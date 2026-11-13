@@ -18,12 +18,17 @@ Only the steps a person must click. Everything else is done in code with default
 ## Needed before public launch
 
 8. **Turnstile.** Cloudflare, Turnstile, Add widget, hostname `ajar.rent`. Site key to `NEXT_PUBLIC_TURNSTILE_SITE_KEY` (build variable), secret to `TURNSTILE_SECRET`. Public forms refuse in production until the secret is set.
-9. **Search Console.** Add the property `ajar.rent` (DNS verification in Cloudflare), then submit `https://ajar.rent/sitemap.xml`.
+9. **Search Console.** Add the property `ajar.rent` (DNS verification in Cloudflare). Create a Google OAuth client (web application, redirect `https://ajar.rent/api/google/search-console/callback`) and put `GOOGLE_OAUTH_CLIENT_ID` and `GOOGLE_OAUTH_CLIENT_SECRET` in the server env file. Then Staff portal, Search Console, Connect. The site submits the sitemap and reads the figures once a day by itself.
 10. **IndexNow key.** Any random 32 character string as `INDEXNOW_KEY` in the server env file. Until then changed pages are logged as "no key".
 11. **Shared phone number.** Admin, Settings, Phone: paste the shared line number in E.164 form. Call and Text buttons appear on the site at once.
 12. **Decisions with defaults in place** (change in Admin, Settings, or answer in `OPEN_QUESTIONS.md`): launch market GTA, CAD, eight categories; lister profile approval on; fees 10 percent each side (charged from the payments release).
 
+13. **Address database.** Run the address load once on the server (`docs/runbooks/addresses.md`). Until then listers type the pickup address by hand.
+
+## Apps (R1A)
+
+14. **Apple Developer Program, Google Play Console and Firebase** for the iOS and Android apps: the exact steps and where each key goes are in `docs/apps/publish.md`. The app code, icons, store text and build workflow are ready.
+
 ## Later releases
 
-- R1A apps: Apple Developer and Google Play accounts (OPEN_QUESTIONS 6).
 - R2 payments: a Stripe account for Ajar with Connect enabled.

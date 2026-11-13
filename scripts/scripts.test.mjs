@@ -1,0 +1,19 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { annotate } from './owner-steps.mjs';
+import { covers, section, titleOf } from './release-notes.mjs';
+
+test('owner steps: one warning naming every open step, a notice when none is open', () => {
+  const a = annotate([{ key: 'dns', feature: 'Point the domain', step: 'Cloudflare, DNS' }, { key: 'ses', feature: 'Email', step: 'Verify the domain' }]);
+  assert.equal(a.level, 'warning');
+  assert.ok(a.line.startsWith('::warning title=owner steps (2 waiting)::- Point the domain: Cloudflare, DNS%0A- Email'));
+  assert.ok(a.summary.includes('## Waiting on an owner step (2)'));
+  assert.equal(annotate([]).level, 'notice');
+});
+test('release notes: a change record covers its migration numbers and is listed by its title', () => {
+  assert.deepEqual(covers('0007_settings_catalogue.md'), [7]);
+  assert.deepEqual(covers('0001_0006_platform.md'), [1, 2, 3, 4, 5, 6]);
+  assert.deepEqual(covers('notes.md'), []);
+  assert.equal(titleOf('# 0014_kit_grants_upgrade: kit grants\n\ntext'), '0014_kit_grants_upgrade: kit grants');
+  assert.equal(section([{ file: '0014_kit_grants_upgrade.md', title: '0014_kit_grants_upgrade: kit grants' }]), '## Change records\n\n- `docs/changes/0014_kit_grants_upgrade.md`: kit grants\n');
+});

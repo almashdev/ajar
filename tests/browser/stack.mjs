@@ -1,0 +1,56 @@
+// The stack the browser tests run against: a fresh database (made by scripts/e2e-browser.sh), the kit's fake hub, the
+// production build, and seed data (a lister with three live listings and a draft, a renter, a rent request, an
+// address to suggest). Writes tests/browser/.state.json for the specs and keeps running until it is stopped.
+//   DATABASE_URL=... PORT=3108 node --experimental-strip-types --no-warnings tests/browser/stack.mjs
+import { spawn } from 'node:child_process';
+import { createHash, randomBytes } from 'node:crypto';
+import { mkdtempSync, existsSync, cpSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import postgres from 'postgres';
+import { FakeHub } from '../../packages/kit/src/sso/fake-hub.ts';
+
+const PORT = Number(process.env.PORT ?? 3108), HUB_PORT = PORT + 800, BASE = `http://127.0.0.1:${PORT}`;
+const sql = postgres(process.env.DATABASE_URL, { max: 2, onnotice: () => {} });
+const api = async (name, p = {}) => (await sql`select app.api(${name}, ${sql.json(p)}) as r`)[0].r;
+const sha = (s) => createHash('sha256').update(s).digest('hex');
+const ADMIN = { id: '00000000-0000-4000-8000-0000000000a1', email: 'ada@example.test', name: 'Ada Admin', role: 'admin' };
+const hub = await FakeHub.create('hub-test-1');
+const hubSrv = await hub.listen({ staff: ADMIN, redirects: { ajar: `${BASE}/sso/callback` }, port: HUB_PORT });
+if (existsSync('.next/static') && existsSync('.next/standalone')) { cpSync('.next/static', '.next/standalone/.next/static', { recursive: true }); cpSync('public', '.next/standalone/public', { recursive: true }); }
+const TICK = randomBytes(16).toString('hex');
+const app = spawn('node', ['.next/standalone/server.js'], { stdio: 'inherit', env: { ...process.env, DATABASE_URL: process.env.APP_DATABASE_URL ?? process.env.DATABASE_URL, PORT: String(PORT), HOSTNAME: '127.0.0.1', NODE_ENV: 'production', APP_ENV: 'test', APP_URL: BASE,
+  SESSION_SECRET: randomBytes(32).toString('hex'), TICK_SECRET: TICK, VISITOR_SALT: 'browser', STORAGE_DIR: mkdtempSync(join(tmpdir(), 'ajar-browser-')), HUB_INTERNAL_URL: hubSrv.url, HUB_PUBLIC_URL: hubSrv.url, HUB_ISSUER: hub.issuer,
+  INTERNAL_KEY_ID: 'hub-to-ajar-test', INTERNAL_KEY_SECRET: randomBytes(24).toString('hex') } });
+const stop = async () => { app.kill('SIGTERM'); await hubSrv.close().catch(() => {}); await sql.end().catch(() => {}); process.exit(0); };
+process.on('SIGTERM', stop); process.on('SIGINT', stop);
+for (let i = 0; i < 120; i++) { try { if ((await fetch(`${BASE}/healthz`)).ok) break; } catch { /* starting */ } await new Promise((r) => setTimeout(r, 250)); }
+
+// --- seed
+await sql`update app.setting set value = 'false' where key = 'require_lister_approval'`;
+// the game shows on the first page in the tests, as often as they ask
+await sql`update app.setting set value = ${sql.json({ on: true, pages: 1, seconds: 1, exit: false, per_day: 100, claim_days: 0 })} where key = 'game_cfg'`;
+const mk = async (email, name) => {
+  const { id } = await api('account_register', { email, name, password_hash: 'x' });
+  await sql`update app.account set email_verified_at = now() where id = ${id}`;
+  const token = randomBytes(24).toString('hex');
+  await api('session_create', { account_id: id, token_hash: sha(token) });
+  return { id, email, token };
+};
+const lister = await mk('lister@example.test', 'Lena Lister'), renter = await mk('renter@example.test', 'Ravi Renter'), fresh = await mk('fresh@example.test', 'Farah Fresh');
+const jpeg = (n) => { const b = Buffer.alloc(n, 7); Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0, 16, 0x4a, 0x46, 0x49, 0x46, 0]).copy(b); b[n - 2] = 0xff; b[n - 1] = 0xd9; return b; };
+const listings = [];
+for (const [title, price, cat] of [['Cordless drill kit', '25', 'tools'], ['Extension ladder 24 foot', '18', 'tools'], ['Pressure washer 2000 PSI', '40', 'tools'], ['Four person camping tent', '30', 'outdoor-camping']]) {
+  const { id } = await api('listing_start', { account_id: lister.id });
+  await api('listing_save', { account_id: lister.id, id, fields: { title, category_id: cat, place_id: 'toronto', condition: 'good', price_day: price, description: 'Clean, complete and ready to use. Comes with everything you need for a weekend job or trip.' } });
+  for (let i = 0; i < 2; i++) await fetch(`${BASE}/api/upload?listing=${id}`, { method: 'POST', body: jpeg(3000 + i), headers: { cookie: `ajar_session=${lister.token}`, origin: BASE, 'content-type': 'application/octet-stream' } });
+  const sub = await api('listing_submit', { account_id: lister.id, id });
+  listings.push({ id, title, slug: sub.slug, price: Number(price) });
+}
+const { id: draft } = await api('listing_start', { account_id: lister.id });
+await sql`insert into app.ca_address (province, num, street, city, postal, lat, lng) values ('ON', '65', 'Front Street West', 'Toronto', 'M5J 1E6', 43.6453, -79.3806)`;
+const day = (n) => new Date(Date.now() + n * 86400000).toISOString().slice(0, 10);
+const request = await api('request_create', { slug: listings[1].slug, account_id: renter.id, start: day(12), end: day(13), message: 'For cleaning the eavestroughs. Call me on 416 555 0143' });
+await sql`select app.live_bump(array['listings'])`;
+writeFileSync(new URL('./.state.json', import.meta.url), JSON.stringify({ base: BASE, hub: hubSrv.url, lister, renter, fresh, listings, draft, request: { id: request.id, number: request.number }, tick: TICK }, null, 1));
+console.log('browser stack ready');

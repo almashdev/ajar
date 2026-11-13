@@ -1,0 +1,81 @@
+import { test, expect } from '@playwright/test';
+import { pageIsSound, signInStaff, state, tick } from './helpers';
+
+// Staff and Admin at both widths: sign-in only through the hub, every portal page opens and is sound (the crawl as
+// a role), and the screens added after the first release work: the games table, Search Console with the test
+// adapter, site health and a listing's search copy.
+const S = state();
+const PAGES = ['/staff', '/staff/requests', `/staff/requests/${S.request.id}`, '/staff/listings', '/staff/listings?status=published', '/staff/listers', '/staff/leads', '/staff/alerts', '/staff/accounts', `/staff/accounts/${S.lister.id}`, '/staff/visitors', '/staff/activity',
+  '/staff/scripts', '/staff/search-console', '/admin', '/admin/settings', '/admin/lister-fields', '/admin/categories', '/admin/game', '/admin/health', '/admin/team', '/admin/audit'];
+
+test('the staff portal sends a visitor to the hub and back in as staff', async ({ page }) => {
+  await signInStaff(page, '/staff/requests');
+  await expect(page.getByText('Ada Admin')).toBeVisible();
+  await expect(page.getByRole('link', { name: S.request.number })).toBeVisible();
+});
+test('every staff and Admin page opens and is sound', async ({ page }) => {
+  await signInStaff(page);
+  for (const p of PAGES) {
+    const res = await page.goto(p);
+    expect(res?.status(), p).toBe(200);
+    await pageIsSound(page);
+  }
+});
+test('Admin turns a game off and on again', async ({ page }) => {
+  await signInStaff(page, '/admin/game');
+  const field = page.getByLabel('Weight for Beat the dealer');
+  await field.fill('0');
+  await field.locator('xpath=ancestor::form').getByRole('button', { name: 'Save' }).click();
+  await expect(page.getByText('Saved.').first()).toBeVisible();
+  await page.reload();
+  await expect(page.getByLabel('Weight for Beat the dealer')).toHaveValue('0');
+  await page.getByLabel('Weight for Beat the dealer').fill('1');
+  await page.getByLabel('Weight for Beat the dealer').locator('xpath=ancestor::form').getByRole('button', { name: 'Save' }).click();
+  await expect(page.getByText('Saved.').first()).toBeVisible();
+});
+test('Search Console: connect in test mode, the next tick brings the figures', async ({ page }) => {
+  await signInStaff(page, '/staff/search-console');
+  if (await page.getByRole('link', { name: 'Connect Search Console' }).count()) {
+    await page.getByRole('link', { name: 'Connect Search Console' }).click();
+    await expect(page.getByText(/Connected\./)).toBeVisible();
+  }
+  await tick(page);
+  await page.goto('/staff/search-console');
+  await expect(page.getByText('clicks').first()).toBeVisible();
+  await expect(page.getByRole('cell', { name: '/rent/tools' }).first()).toBeVisible();
+});
+test('site health shows the jobs after a tick', async ({ page }) => {
+  await signInStaff(page, '/admin/health');
+  await tick(page);
+  await page.reload();
+  await expect(page.getByRole('cell', { name: 'outbox' })).toBeVisible();
+  await expect(page.getByText('Every check passes.')).toBeVisible();
+});
+test('Marketing copy for a listing: a short title is refused in plain words, a good one is saved', async ({ page }) => {
+  await signInStaff(page, '/staff/listings?status=published');
+  const card = page.locator('article.card').filter({ hasText: 'Cordless drill kit' });
+  await card.getByText(/^Search copy/).click();
+  await card.getByLabel('Title (20 to 53 characters)').fill('Drill');
+  await card.getByLabel('Description (70 to 160 characters)').fill('An 18 volt cordless drill with two batteries and a bit set, ready for a weekend job. Pick up in Toronto.');
+  await card.getByRole('button', { name: 'Save search copy' }).click();
+  await expect(card.getByText(/20 to 53 characters/).last()).toBeVisible();
+  await card.getByLabel('Title (20 to 53 characters)').fill('Rent a cordless drill kit in Toronto');
+  await card.getByRole('button', { name: 'Save search copy' }).click();
+  await expect(card.getByText('Saved.')).toBeVisible();
+  await page.goto(`/listing/${S.listings[0]!.slug}`);
+  await expect(page).toHaveTitle(/Rent a cordless drill kit in Toronto/);
+  // back to the copy written from the listing, so the next run starts from the same place
+  await page.goto('/staff/listings?status=published');
+  const again = page.locator('article.card').filter({ hasText: 'Cordless drill kit' });
+  await again.getByText(/^Search copy/).click();
+  await again.getByLabel('Title (20 to 53 characters)').fill('');
+  await again.getByLabel('Description (70 to 160 characters)').fill('');
+  await again.getByRole('button', { name: 'Save search copy' }).click();
+  await expect(again.getByText('Saved.')).toBeVisible();
+});
+test('signing out ends the staff session', async ({ page }) => {
+  await signInStaff(page);
+  await page.goto('/sso/logout');
+  await page.goto('/staff');
+  await expect(page).not.toHaveURL(/\/staff$/);
+});

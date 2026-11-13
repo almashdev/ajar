@@ -1,19 +1,18 @@
 import 'server-only';
 import { createRepo, DbError, type Repo, type SqlClient } from '@almash/kit/db/repo.ts';
 import { createDoor, type DoorCall } from '@almash/kit/db/door.ts';
+import { jsonbSafe } from '@almash/kit/db/postgres.ts';
 import { required } from '@/lib/env';
 
 // The only place the database driver is used. Everything the site does is one of two calls:
 //   api(name, params)   app.api: visitors, customers, the tick and the hub contract (the server passes verified ids)
 //   door(staff, ...)    app.door: staff, with the role and second-step check in the database
 let repoP: Promise<Repo> | null = null;
-function repo(): Promise<Repo> {
+export function repo(): Promise<Repo> {
   repoP ??= (async () => {
     const { default: postgres } = await import('postgres');
     const pg = postgres(required('DATABASE_URL'), { max: 8, idle_timeout: 20, connect_timeout: 10, prepare: false, onnotice: () => {} });
-    // The kit sends an object argument as a JSON string cast to jsonb. The driver would encode that string a second
-    // time (a jsonb string, not an object), so the parameter is typed text and cast in SQL. (Listed in SHARED_TODO.)
-    const sql: SqlClient = { query: async <T,>(text: string, params: readonly unknown[] = []) => (await pg.unsafe(text.replace(/(\$\d+)::jsonb/g, '$1::text::jsonb'), [...params] as never[])) as unknown as T[] };
+    const sql: SqlClient = { query: async <T,>(text: string, params: readonly unknown[] = []) => { const q = jsonbSafe(text, params); return (await pg.unsafe(q.text, q.params as never[])) as unknown as T[]; } };
     return createRepo(sql, { schema: 'app' });
   })();
   return repoP;

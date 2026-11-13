@@ -4,10 +4,16 @@ import { Form } from '@/features/forms/Form';
 import { saveProfile } from '@/server/actions/auth';
 import { requireAccount } from '@/server/account';
 import { boot } from '@/server/site';
+import { api } from '@/lib/db/repo';
+import { when } from '@/lib/format';
+import { accountDeletion } from '@/server/actions/push';
+import { AppAlertsCard } from '@/features/push/AppAlertsCard';
+import { AppUnlockCard } from '@/features/app-shell/AppUnlockCard';
 
 export const metadata = privateMeta('My profile');
 export default async function Profile() {
   const [a, b] = await Promise.all([requireAccount('/account/profile'), boot()]);
+  const del = await api<{ requested_at: string | null; open_rentals: number }>('account_deletion_state', { account_id: a.id });
   return (
     <div className="wrap narrow" style={{ paddingTop: 24 }}>
       <p><Link href="/account">Back to my account</Link></p>
@@ -22,6 +28,20 @@ export default async function Profile() {
           <label className="check"><input type="checkbox" name="marketing_email" defaultChecked={a.marketing_email} /><span>Email me Ajar news and offers</span></label>
         </Form>
       </div>
+      <AppAlertsCard />
+      <AppUnlockCard />
+      <section className="card" aria-labelledby="del-h" data-testid="delete-account">
+        <h2 id="del-h" style={{ marginTop: 0 }}>Delete my account</h2>
+        {del.requested_at ? (
+          <><p>You asked us to delete your account on {when(del.requested_at)}. We do it within 30 days and email you when it is done.</p>
+            <Form action={accountDeletion} submit="Keep my account" variant="ghost sm" className=""><input type="hidden" name="do" value="withdraw" /></Form></>
+        ) : (
+          <><p className="small muted">Your profile, listings, messages and personal details are deleted within 30 days. Records we must keep by law (payments and tax) stay without your personal details.{del.open_rentals > 0 ? ' Your open rentals finish first.' : ''}</p>
+            <Form action={accountDeletion} submit="Ask to delete my account" variant="danger sm" confirm="Ask us to delete your account and personal details?">
+              <label className="field"><span>Anything we should know (optional)</span><textarea name="reason" maxLength={500} /></label>
+            </Form></>
+        )}
+      </section>
     </div>
   );
 }

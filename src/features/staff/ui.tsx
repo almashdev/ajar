@@ -22,10 +22,12 @@ export function Shell({ staff, o, children }: { staff: Staff; o: Overview; child
           <Link href="/staff/requests">Rent requests<N n={o.requests_new + o.requests_accepted} /></Link>
           <Link href="/staff/listings">Listings to review<N n={o.listings_review} /></Link>
           <Link href="/staff/listers">Lister profiles<N n={o.listers_pending} /></Link>
+          <Link href="/staff/money">Money</Link>
           <Link href="/staff/leads">Leads<N n={o.leads_new} /></Link>
           <Link href="/staff/alerts">Alerts<N n={o.alerts_unread} /></Link>
           <Link href="/staff/accounts">Accounts</Link>
           <Link href="/staff/visitors">Visitors</Link>
+          {staff.role === 'admin' || staff.role === 'marketing' ? <Link href="/staff/search-console">Search Console</Link> : null}
           <Link href="/staff/activity">Activity</Link>
           <Link href="/staff/scripts">Call helper</Link>
           {staff.role === 'admin' ? <>
@@ -35,6 +37,7 @@ export function Shell({ staff, o, children }: { staff: Staff; o: Overview; child
             <Link href="/admin/lister-fields">Lister form</Link>
             <Link href="/admin/categories">Categories</Link>
             <Link href="/admin/game">Prize game</Link>
+            <Link href="/admin/health">Site health</Link>
             <Link href="/admin/team">Team</Link>
             <Link href="/admin/audit">Audit log</Link>
           </> : null}

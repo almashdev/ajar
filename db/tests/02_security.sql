@@ -1,12 +1,20 @@
 -- SECURITY DEFINER functions: search_path set, callable only by the server's role. The gateway's list is pinned.
+\set API_COUNT 105
+\set DOOR_COUNT 62
+\set MARKER 21
 select test.suite('security');
 select test.eq('every SECURITY DEFINER function sets search_path', (select count(*) from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname in ('app', 'public') and p.prosecdef and not exists (select 1 from unnest(coalesce(p.proconfig, '{}')) c where c like 'search_path=%')), 0::bigint);
 select test.eq('no function in app is executable by a browser role', (select count(*) from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and (has_function_privilege('anon', p.oid, 'execute') or has_function_privilege('authenticated', p.oid, 'execute'))), 0::bigint);
 select test.ok('the server role may call the gateway and the door', has_function_privilege('service_role', 'app.api(text, jsonb)', 'execute') and has_function_privilege('service_role', 'app.door(uuid, text, text, text, jsonb)', 'execute'));
 select test.throws('the gateway refuses a name that is not on its list', $$select app.api('account_json', '{}')$$, 'not available');
 select test.throws('the gateway refuses SQL as a name', $$select app.api('x; drop table app.account', '{}')$$, 'not available');
-select test.eq('every listed gateway name has its function', (select count(*) from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname like 'api\_%'), 63::bigint);
-select test.eq('the schema marker equals the newest migration', (select version from app.schema_marker), 14);
+-- the allow-lists: every name has its function, every function its name, and both counts are pinned (adding one is a visible decision)
+select test.eq('every gateway name has its function and the reverse', (select count(*) from (select 'api_' || name as f from app.api_allow) a full join (select p.proname as f from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname like 'api\_%') b using (f) where a.f is null or b.f is null), 0::bigint);
+select test.eq('the gateway list is pinned', (select count(*) from app.api_allow), :API_COUNT::bigint);
+select test.eq('every door name has its function', (select count(*) from app.door_allow d where d.name <> 'whoami' and to_regprocedure('app.d_' || d.name || '(jsonb)') is null), 0::bigint);
+select test.eq('every door function is on the list', (select count(*) from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname like 'd\_%' and not exists (select 1 from app.door_allow d where 'd_' || d.name = p.proname)), 0::bigint);
+select test.eq('the door list is pinned', (select count(*) from app.door_allow), :DOOR_COUNT::bigint);
+select test.eq('the schema marker equals the newest migration', (select version from app.schema_marker), :MARKER);
 select test.throws('the audit log cannot be changed', $$insert into app.audit_log (actor, action) values ('t', 't'); update app.audit_log set action = 'x'$$, 'cannot be changed');
 -- kit 0.1.1 posture: the server role works through the two functions and nothing else
 select test.eq('every SECURITY DEFINER function ends its search_path with pg_temp', (select count(*) from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.prosecdef and not exists (select 1 from unnest(p.proconfig) c where c like 'search_path=%pg_temp')), 0::bigint);

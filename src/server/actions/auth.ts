@@ -1,4 +1,5 @@
 'use server';
+import { redirect } from 'next/navigation';
 import { normaliseEmail } from '@almash/kit/track/leads.ts';
 import { safeNext } from '@almash/kit/security/safe-next.ts';
 import { verifyTurnstile } from '@almash/kit/security/turnstile.ts';
@@ -44,6 +45,8 @@ export async function signIn(fd: FormData): Promise<Result> {
 }
 
 export async function signOut(): Promise<Result> { await endSession(); return { ok: true, go: '/' }; }
+/** Sign out from a plain form (the app's lock screen): end the session and go home. */
+export async function signOutNow(): Promise<void> { await endSession(); redirect('/'); }
 
 /** A reset link or a sign-in link. The answer is the same whether or not the address has an account. */
 export async function sendLink(fd: FormData): Promise<Result> {

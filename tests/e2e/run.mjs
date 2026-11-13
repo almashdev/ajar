@@ -13,6 +13,7 @@ import postgres from 'postgres';
 import { FakeHub } from '../../packages/kit/src/sso/fake-hub.ts';
 import { signRequest } from '../../packages/kit/src/internal/sign.ts';
 import { runAudit } from '../../packages/kit/src/seo/audit.ts';
+import { signTestWebhook } from '../../packages/kit/src/payments/stripe.ts';
 import { contract } from '../../scripts/contract.mjs';
 
 const PORT = Number(process.env.PORT ?? 3108), HUB_PORT = PORT + 800;
@@ -33,7 +34,8 @@ const hubSrv = await hub.listen({ staff: ADMIN, redirects: { ajar: `${BASE}/sso/
 if (existsSync('.next/static') && existsSync('.next/standalone')) { cpSync('.next/static', '.next/standalone/.next/static', { recursive: true }); cpSync('public', '.next/standalone/public', { recursive: true }); }
 const app = spawn('node', ['.next/standalone/server.js'], { stdio: ['ignore', 'pipe', 'pipe'], env: { ...process.env, DATABASE_URL: process.env.APP_DATABASE_URL ?? process.env.DATABASE_URL, PORT: String(PORT), HOSTNAME: '127.0.0.1', NODE_ENV: 'production', APP_ENV: 'test', APP_URL: BASE,
   SESSION_SECRET: randomBytes(32).toString('hex'), TICK_SECRET: TICK, VISITOR_SALT: 'e2e', STORAGE_DIR: mkdtempSync(join(tmpdir(), 'ajar-e2e-')), HUB_INTERNAL_URL: hubSrv.url, HUB_PUBLIC_URL: hubSrv.url, HUB_ISSUER: hub.issuer,
-  INTERNAL_KEY_ID: KEY.id, INTERNAL_KEY_SECRET: KEY.secret } });
+  INTERNAL_KEY_ID: KEY.id, INTERNAL_KEY_SECRET: KEY.secret,
+  APP_APPLE_TEAM_ID: 'ABCDE12345', APP_ANDROID_CERT_SHA256: Array.from({ length: 32 }, (_, i) => (i * 7 % 256).toString(16).padStart(2, '0')).join(':') } });
 let log = ''; app.stdout.on('data', (d) => { log += d; }); app.stderr.on('data', (d) => { log += d; });
 const stop = async (code) => { app.kill('SIGTERM'); await hubSrv.close(); await sql.end(); if (code) console.log(log.split('\n').slice(-25).join('\n')); console.log(`\ne2e: ${passed} passed, ${failed} failed`); process.exit(code); };
 for (let i = 0; i < 80; i++) { try { if ((await fetch(`${BASE}/healthz`)).ok) break; } catch { /* starting */ } await new Promise((r) => setTimeout(r, 250)); }
@@ -43,6 +45,7 @@ try {
   // --- health and headers
   const h = await get('/api/health'); const hj = await h.json();
   ok('health is ok with matching schema', h.status === 200 && hj.ok && hj.biz === 'ajar' && hj.schema === hj.db_schema, JSON.stringify(hj));
+  ok('outside production payments use the fake provider, never a real card', hj.payments === 'fake', JSON.stringify(hj));
   const home = await get('/'); const homeHtml = await home.text();
   ok('home answers 200', home.status === 200);
   ok('every response names the schema', home.headers.get('x-almash-schema') === hj.schema);
@@ -104,6 +107,17 @@ try {
   ok('the listing page is live with Product markup and an offer', lp.status === 200 && lpHtml.includes('"@type":"Product"') && lpHtml.includes('"price":"25.00"'));
   ok('the listing page shows the first name only and no contact', lpHtml.includes('Lena') && !lpHtml.includes('Lena Lister') && !lpHtml.includes('example.test') && !lpHtml.includes('5550142'));
   ok('every photo on the page has alt text', !/<img(?![^>]*\salt="[^"]+")[^>]*src="\/media/.test(lpHtml));
+  ok('the listing page carries its own search title and description', lpHtml.includes(`<title>Cordless drill kit ${tag}: rent in Toronto`) && /<meta name="description" content="Rent Cordless drill kit [^"]*\$25\.00 a day/.test(lpHtml), lpHtml.match(/<title>[^<]*/)?.[0]);
+
+  // --- address autofill: our own address database, signed-in listers only, the public page shows the area only
+  await sql`insert into app.ca_address (province, num, street, city, postal, lat, lng) values ('ON', '65', 'Front Street West', 'Toronto', 'M5J 1E6', 43.6453, -79.3806)`;
+  ok('address suggestions need a session', (await get('/api/address?q=65%20front')).status === 401);
+  const sug = await (await get('/api/address?q=65%20front%20st', { cookie: lister.cookie })).json();
+  ok('a typed start suggests the address', sug.items?.[0]?.label === '65 Front Street West, Toronto, ON M5J 1E6', JSON.stringify(sug));
+  const pick = await (await fetch(`${BASE}/api/address`, { method: 'POST', headers: { cookie: lister.cookie, origin: BASE, 'content-type': 'application/json' }, body: JSON.stringify({ listing, address_id: sug.items[0].id }) })).json();
+  ok('picking it fills the private address', pick.ok && pick.pickup_address === '65 Front Street West, Toronto' && pick.pickup_postal === 'M5J 1E6', JSON.stringify(pick));
+  ok('another account cannot set it', (await fetch(`${BASE}/api/address`, { method: 'POST', headers: { cookie: renter.cookie, origin: BASE, 'content-type': 'application/json' }, body: JSON.stringify({ listing, address_id: sug.items[0].id }) })).status === 422);
+  ok('the exact address never reaches the public page', !(await (await get(`/listing/${sub.slug}`)).text()).includes('Front Street'));
   // two more listings so the category and place page passes the inventory gate (3)
   for (const t of ['Extension ladder 24 foot', 'Pressure washer 2000 PSI']) {
     const { id } = await api('listing_start', { account_id: lister.id });
@@ -131,8 +145,10 @@ try {
 
   // --- the tick: needs the secret, sends the IndexNow log
   ok('the tick refuses a wrong secret', (await fetch(`${BASE}/api/tick`, { method: 'POST', headers: { authorization: 'Bearer wrong-secret-here' } })).status === 401);
-  const tick = await fetch(`${BASE}/api/tick`, { method: 'POST', headers: { authorization: `Bearer ${TICK}` } }); const tj = await tick.json();
-  ok('the tick runs every job', tick.status === 200 && tj.jobs.length === 3 && tj.jobs.every((j) => j.ok), JSON.stringify(tj));
+  const tickAll = () => fetch(`${BASE}/api/tick?all=1`, { method: 'POST', headers: { authorization: `Bearer ${TICK}` } });
+  const tick = await tickAll(); const tj = await tick.json();
+  ok('the tick runs every job (upkeep, outbox, IndexNow, phone alerts, rentals, money, signals, Search Console, health)', tick.status === 200 && tj.jobs.length === 9 && tj.jobs.every((j) => j.ok), JSON.stringify(tj));
+  ok('every job reported its outcome to the database', (await sql`select count(*)::int n from app.job_run where last_ok_at is not null`)[0].n === 9);
   ok('the IndexNow log has the listing within the tick', (await sql`select 1 from app.indexnow_queue where path = ${'/listing/' + sub.slug} and sent_at is not null`).length === 1);
 
   // --- rent request and two-sided privacy
@@ -148,6 +164,16 @@ try {
   ok('the email link opens the answer page without answering', ans.status === 200 && (await sql`select status from app.rent_request where id = ${req.id}`)[0].status === 'new');
   ok('a wrong answer link says so', (await (await get('/answer/not-a-real-token')).text()).includes('no longer active'));
 
+  // --- payments: the provider's webhook checks the signature on the raw body and applies an event once
+  const hook = (body, sig) => fetch(`${BASE}/api/webhooks/stripe`, { method: 'POST', headers: { 'content-type': 'application/json', ...(sig ? { 'stripe-signature': sig } : {}) }, body });
+  const evBody = JSON.stringify({ id: `evt_e2e_${tag}`, type: 'customer.created', data: { object: { object: 'customer', id: `cus_e2e_${tag}` } } });
+  ok('a webhook without a signature is refused (400)', (await hook(evBody)).status === 400);
+  ok('a webhook with a wrong signature is refused (400)', (await hook(evBody, signTestWebhook('whsec_wrong_secret', evBody))).status === 400);
+  const first = await (await hook(evBody, signTestWebhook('whsec_fake', evBody))).json();
+  const again = await (await hook(evBody, signTestWebhook('whsec_fake', evBody))).json();
+  ok('a signed event is applied, and a replay only once', first.ok && !first.repeat && again.repeat === true, JSON.stringify([first, again]));
+  ok('the pay page refuses a made-up link', (await get(`/pay/${randomBytes(24).toString('base64url')}`)).status === 404);
+
   // --- hub SSO with the fake hub
   const start = await get('/sso/start?next=/staff/requests');
   const flowCookie = (start.headers.get('set-cookie') ?? '').split(';')[0];
@@ -160,7 +186,20 @@ try {
   ok('a callback without the state cookie is refused', (await fetch(auth.headers.get('location'), { redirect: 'manual' })).status === 403);
   const queuePage = await get('/staff/requests', { cookie: staffCookie }); const queueHtml = await queuePage.text();
   ok('staff see the request in the queue', queuePage.status === 200 && queueHtml.includes(req.number), String(queuePage.status));
-  for (const p of ['/staff', '/staff/listings', '/staff/listers', '/staff/leads', '/staff/alerts', '/staff/accounts', '/staff/visitors', '/staff/activity', '/staff/scripts', `/staff/requests/${req.id}`, `/staff/accounts/${renter.id}`, '/admin', '/admin/settings', '/admin/lister-fields', '/admin/categories', '/admin/game', '/admin/team', '/admin/audit']) {
+  // --- Search Console with the fake adapter: an Admin connects, the tick syncs, Marketing and Admin read the figures
+  const gs = await get('/api/google/search-console/start', { cookie: staffCookie });
+  const gsCookie = (gs.headers.get('set-cookie') ?? '').split(';')[0];
+  ok('connecting Search Console starts with a state cookie', gs.status === 302 && gsCookie.startsWith('ajar_gsc_state=') && gs.headers.get('location').includes('/api/google/search-console/callback'));
+  ok('a callback with the wrong state is refused', (await get('/api/google/search-console/callback?code=fake&state=wrong', { cookie: `${staffCookie}; ${gsCookie}` })).headers.get('location').endsWith('?e=state'));
+  const gs2 = await get('/api/google/search-console/start', { cookie: staffCookie });
+  const gcb = await fetch(gs2.headers.get('location'), { redirect: 'manual', headers: { cookie: `${staffCookie}; ${(gs2.headers.get('set-cookie') ?? '').split(';')[0]}` } });
+  ok('the callback connects it', gcb.headers.get('location').endsWith('?ok=1') && (await sql`select status from app.gsc_link`)[0].status === 'connected', gcb.headers.get('location'));
+  ok('without staff the connect route does nothing', (await get('/api/google/search-console/start')).headers.get('location').endsWith('/staff'));
+  const t2 = await (await tickAll()).json();
+  ok('the next tick syncs the search figures', t2.jobs.find((j) => j.name === 'search_console')?.ok && (await sql`select last_sync_day is not null as done, clicks from app.gsc_link`)[0].done, JSON.stringify(t2.jobs));
+  const scPage = await (await get('/staff/search-console', { cookie: staffCookie })).text();
+  ok('the Search Console page shows pages and searches', scPage.includes('/rent/tools') && scPage.includes('near me') && scPage.includes('clicks'));
+  for (const p of ['/staff/search-console', '/admin/health', '/staff', '/staff/listings', '/staff/listers', '/staff/leads', '/staff/alerts', '/staff/accounts', '/staff/visitors', '/staff/activity', '/staff/scripts', `/staff/requests/${req.id}`, `/staff/accounts/${renter.id}`, '/admin', '/admin/settings', '/admin/lister-fields', '/admin/categories', '/admin/game', '/admin/team', '/admin/audit']) {
     const r = await get(p, { cookie: staffCookie }); ok(`staff page ${p} opens`, r.status === 200, String(r.status));
   }
   ok('a forged staff cookie is refused', [302, 307].includes((await get('/staff', { cookie: staffCookie.slice(0, -6) + 'AAAAAA' })).status));
@@ -184,13 +223,32 @@ try {
   // --- leads: an unassigned lead raises an alert
   const lead = await api('lead_create', { name: 'Lee', email: `lee-${tag}@example.test`, form: 'contact', dedupe: `e2e-${tag}` });
   await sql`update app.lead set created_at = now() - interval '30 minutes' where id = ${lead.id}`;
-  await fetch(`${BASE}/api/tick`, { method: 'POST', headers: { authorization: `Bearer ${TICK}` } });
+  await tickAll();
   ok('an unassigned lead raises an alert for staff', (await sql`select 1 from app.alert where code = 'lead_unassigned' and url = ${'/staff/leads/' + lead.id}`).length >= 1);
   ok('the tick queued staff email in the outbox', (await sql`select count(*)::int n from app.notification_outbox`)[0].n >= 0);
 
   // --- unsubscribe, the game, robots, sitemap, llms, og
+  // --- the hot-visitor alert: interest from the first-party beacon
+  for (const kind of ['contact_click', 'contact_click', 'contact_click', 'form_started', 'browse', 'search']) await fetch(`${BASE}/api/track`, { method: 'POST', headers: { 'content-type': 'application/json', origin: BASE, 'user-agent': 'e2e hot visitor', 'x-forwarded-for': '203.0.113.77' }, body: JSON.stringify({ kind, path: `/listing/${sub.slug}` }) });
+  await tickAll();
+  ok('a visitor who turns hot raises one alert for staff', (await sql`select count(*)::int n from app.alert where code = 'hot_visitor' and staff_id = ${ADMIN.id}`)[0].n === 1);
+  const visR = await get('/staff/visitors', { cookie: staffCookie }); const visHtml = await visR.text();
+  ok('the visitors page shows the interest', /Hot (<!-- -->)?\d+/.test(visHtml), `${visR.status} ${visHtml.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').slice(0, 300)}`);
+
+  // --- the store apps: where the app opens, the shell mark, universal links and app links, account deletion
+  ok('the app opens the home page for a visitor', (await get('/app')).headers.get('location') === `${BASE}/`);
+  ok('and the account for a signed-in person', (await get('/app', { cookie: lister.cookie })).headers.get('location') === `${BASE}/account`);
+  ok('every page carries the script that marks the app shell', homeHtml.includes('AjarApp'));
+  const aasa = await get('/.well-known/apple-app-site-association'); const aasaJ = await aasa.json();
+  ok('universal links name the app and keep the API out', aasa.status === 200 && aasaJ.applinks.details[0].appIDs[0] === 'ABCDE12345.rent.ajar.app' && aasaJ.applinks.details[0].components.some((c) => c['/'] === '/api/*' && c.exclude));
+  const links = await get('/.well-known/assetlinks.json'); const linksJ = await links.json();
+  ok('app links name the Android package', links.status === 200 && linksJ[0].target.package_name === 'rent.ajar.app');
+  const prof = await (await get('/account/profile', { cookie: renter.cookie })).text();
+  ok('the profile offers account deletion (the stores require it)', prof.includes('Delete my account'));
+
   const game = await fetch(`${BASE}/api/game`, { method: 'POST', headers: { 'content-type': 'application/json', origin: BASE, 'user-agent': 'e2e' }, body: JSON.stringify({ do: 'draw' }) }); const gj = await game.json();
   ok('the game draws a prize on the server', game.status === 200 && ['won', 'saved'].includes(gj.state), JSON.stringify(gj));
+  ok('the draw carries the prize table and the twelve games', gj.prizes?.length === 4 && Object.keys(gj.kinds ?? {}).length === 12 && typeof gj.short === 'string');
   const robots = await (await get('/robots.txt')).text();
   ok('robots.txt closes the portals and lists the sitemap', /Disallow: \/staff/.test(robots) && /Disallow: \/api\//.test(robots) && /Disallow: \/internal\//.test(robots) && robots.includes('/sitemap.xml'));
   const sm = await (await get('/sitemap.xml')).text();

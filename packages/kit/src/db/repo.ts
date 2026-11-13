@@ -16,13 +16,22 @@ export class DbError extends Error {
   constructor(message: string, code?: string, hint?: string) { super(message); this.name = 'DbError'; this.code = code; this.hint = hint; }
 }
 
-/** Call a SQL function by name with named arguments, as PostgREST would: `select * from schema.fn(p_a => $1, ...)`. */
+/** A value that must reach SQL as jsonb whatever its shape (an array would otherwise go as a Postgres array). */
+export class Jsonb { readonly value: unknown; constructor(value: unknown) { this.value = value; } }
+export const jsonb = (value: unknown): Jsonb => new Jsonb(value);
+const isJson = (v: unknown): boolean => v instanceof Jsonb
+  || (v !== null && typeof v === 'object' && !(v instanceof Date) && !Array.isArray(v) && !ArrayBuffer.isView(v));
+
+/** Call a SQL function by name with named arguments, as PostgREST would: `select schema.fn(p_a => $1, ...)`.
+ *  A plain object (or `jsonb(value)`, for an array) is sent as JSON TEXT and cast `::text::jsonb`. A bare `::jsonb`
+ *  parameter is described to the driver as jsonb, the driver then JSON-encodes the already encoded string a second
+ *  time, and the function receives a jsonb string instead of an object (the bug before kit 0.1.2). */
 export function callSql(schema: string, fn: string, args: Record<string, unknown>): { text: string; params: unknown[] } {
   if (!/^[a-z_][a-z0-9_]*$/.test(schema) || !/^[a-z_][a-z0-9_]*$/.test(fn)) throw new DbError('Bad function name.');
   const keys = Object.keys(args);
   for (const k of keys) if (!/^[a-z_][a-z0-9_]*$/.test(k)) throw new DbError('Bad argument name.');
-  const params = keys.map((k) => { const v = args[k]; return v !== null && typeof v === 'object' && !(v instanceof Date) && !Array.isArray(v) ? JSON.stringify(v) : v; });
-  const list = keys.map((k, i) => `${k} => $${i + 1}${args[k] !== null && typeof args[k] === 'object' && !(args[k] instanceof Date) && !Array.isArray(args[k]) ? '::jsonb' : ''}`).join(', ');
+  const params = keys.map((k) => { const v = args[k]; return isJson(v) ? JSON.stringify(v instanceof Jsonb ? v.value ?? null : v) : v; });
+  const list = keys.map((k, i) => `${k} => $${i + 1}${isJson(args[k]) ? '::text::jsonb' : ''}`).join(', ');
   return { text: `select ${schema}.${fn}(${list}) as r`, params };
 }
 

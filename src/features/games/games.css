@@ -1,0 +1,172 @@
+/* The prize games: the stage and each game. Loaded with the game card only, after a trigger. Colours are the Ajar
+   palette (ink, amber, paper). The card itself is .game .box in ajar.css. */
+.ajg-play { width: 100%; min-height: 50px; font-weight: 700; }
+.ajg-row { display: flex; gap: 8px; flex-wrap: wrap; }
+.ajg-row > * { flex: 1 1 140px; }
+.ajg-stage { min-height: 300px; display: grid; gap: 12px; justify-items: center; align-content: start; }
+.ajg-live { margin: 0; min-height: 1.4em; text-align: center; font-weight: 700; font-size: 1rem; }
+.ajg-live b { color: var(--amber-ink); }
+/* the wheel */
+.ajg-wheel { position: relative; width: min(280px, 100%); aspect-ratio: 1; }
+.ajg-wheel svg { width: 100%; height: 100%; display: block; }
+.ajg-wheel__disc { transform-origin: 50% 50%; will-change: transform; }
+.ajg-wheel__pin { position: absolute; left: 50%; top: -6px; transform: translateX(-50%); width: 0; height: 0; border-left: 14px solid transparent; border-right: 14px solid transparent;
+  border-top: 26px solid #E8A33D; filter: drop-shadow(0 2px 2px rgb(0 0 0 / 0.35)); z-index: 1; }
+
+/* the scratch card */
+.ajg-scratch { position: relative; width: min(300px, 100%); aspect-ratio: 2 / 1; border-radius: 14px; overflow: hidden; background: #E8A33D; color: #2A1B00;
+  display: grid; place-items: center; text-align: center; touch-action: none; user-select: none; }
+.ajg-scratch__prize { font-family: var(--ff-display); font-size: 2.4rem; font-weight: 800; line-height: 1; }
+.ajg-scratch__prize small { display: block; font-size: 0.9rem; font-weight: 600; margin-top: 6px; }
+.ajg-scratch canvas { position: absolute; inset: 0; width: 100%; height: 100%; cursor: crosshair; transition: opacity 400ms ease; }
+.ajg-scratch canvas.is-gone { opacity: 0; pointer-events: none; }
+
+/* blackjack */
+.ajg-table { width: 100%; background: #0f5132; color: #FBF6EC; border-radius: 14px; padding: 12px; display: grid; gap: 10px; }
+.ajg-hand { display: grid; gap: 6px; }
+.ajg-hand__label { font-size: .8125rem; font-weight: 700; letter-spacing: 0.04em; }
+.ajg-cards { display: flex; gap: 6px; min-height: 64px; flex-wrap: wrap; }
+.ajg-card { width: 44px; height: 62px; border-radius: 6px; background: #FBF6EC; color: #12322B; display: grid; place-items: center; font-weight: 800; font-size: 1.05rem;
+  box-shadow: 0 2px 4px rgb(0 0 0 / 0.3); }
+.ajg-card.is-red { color: var(--bad); }
+.ajg-card.is-down { background: repeating-linear-gradient(45deg, #E8A33D 0 6px, #B36F00 6px 12px); color: transparent; }
+@media (prefers-reduced-motion: no-preference) { .ajg-card { animation: ajg-deal 220ms ease-out; } }
+@keyframes ajg-deal { from { transform: translateY(-14px) rotate(-6deg); opacity: 0; } to { transform: none; opacity: 1; } }
+
+/* the cups */
+.ajg-cups { position: relative; width: 100%; max-width: 300px; height: 150px; }
+.ajg-cup { position: absolute; bottom: 10px; width: 30%; height: 110px; border: 0; padding: 0; background: none; cursor: pointer; transition: transform 380ms cubic-bezier(.5,0,.3,1); }
+.ajg-cup:disabled { cursor: default; }
+.ajg-cup__shape { position: absolute; inset: 0; background: linear-gradient(180deg, #E8A33D, #B36F00); clip-path: polygon(18% 0, 82% 0, 100% 100%, 0 100%); border-radius: 6px;
+  transition: transform 300ms ease; box-shadow: inset 0 -10px 0 rgb(0 0 0 / 0.18); }
+.ajg-cup.is-up .ajg-cup__shape { transform: translateY(-70px); }
+.ajg-ball { position: absolute; left: 50%; bottom: 0; transform: translateX(-50%); width: 30px; height: 30px; border-radius: 50%; background: #12322B; color: #FBF6EC;
+  display: grid; place-items: center; font-size: 0.6rem; font-weight: 800; }
+.ajg-cup__prize { position: absolute; left: 50%; bottom: 36px; transform: translateX(-50%); white-space: nowrap; font-weight: 800; color: var(--amber-ink); font-size: 1.1rem; }
+
+/* plinko */
+.ajg-plinko { width: min(300px, 100%); }
+.ajg-plinko svg { width: 100%; height: auto; display: block; }
+.ajg-plinko__disc { transition: transform 210ms cubic-bezier(.4,0,.6,1); }
+
+/* the card pack: a Ajar foil pack, five cards, the prize last */
+.ajg-pack { position: relative; width: min(300px, 100%); height: 250px; display: grid; place-items: center; }
+.ajg-pack__sealed { position: relative; width: 168px; height: 236px; border-radius: 12px; overflow: hidden; touch-action: none;
+  background: linear-gradient(135deg, #12322B 0%, #1E4A40 45%, #2C6557 72%, #E8A33D 100%); box-shadow: 0 10px 24px rgb(0 0 0 / 0.35), inset 0 0 0 2px rgb(255 255 255 / 0.25); }
+.ajg-pack__strip { position: absolute; left: 0; right: 0; top: 0; height: 44px; border: 0; padding: 0; cursor: grab; touch-action: none;
+  background: repeating-linear-gradient(90deg, #f2f2f2 0 6px, #cfcfcf 6px 12px); }
+.ajg-pack__strip:focus-visible { outline: 3px solid #FBF6EC; outline-offset: -5px; }
+.ajg-pack__tear { position: absolute; left: 0; bottom: 0; height: 4px; width: calc(var(--torn, 0) * 100%); background: #12322B; }
+.ajg-pack__strip::after { content: ''; position: absolute; left: 6px; right: 6px; bottom: 8px; border-top: 2px dashed #555; }
+.ajg-pack__face { position: absolute; inset: 44px 0 0; display: grid; align-content: center; justify-items: center; gap: 6px; color: #FBF6EC; text-align: center; }
+.ajg-pack__brand { font-family: var(--ff-display); font-weight: 800; font-size: 1.6rem; letter-spacing: 0.02em; }
+.ajg-pack__brand img { width: 9rem; height: auto; display: block; }
+.ajg-pack__sub { font-size: .8125rem; text-transform: uppercase; letter-spacing: 0.12em; font-weight: 700; }
+.ajg-pack__count { font-size: .75rem; opacity: 0.85; }
+.ajg-pack__fan { list-style: none; margin: 0; padding: 0; position: relative; width: 100%; height: 100%; perspective: 900px; }
+.ajg-pcard { --x: calc((var(--i) - (var(--n) - 1) / 2) * 40px); --r: calc((var(--i) - (var(--n) - 1) / 2) * 7deg);
+  position: absolute; left: 50%; top: 40px; width: 104px; height: 148px; margin-left: -52px; z-index: var(--i);
+  transform: translateX(var(--x)) rotate(var(--r)); }
+.ajg-pcard.is-prize.is-up { z-index: 10; transform: translateY(-14px) scale(1.12); }
+.ajg-pcard__back, .ajg-pcard__front { position: absolute; inset: 0; border-radius: 10px; backface-visibility: hidden; display: grid; place-items: center; text-align: center;
+  box-shadow: 0 6px 14px rgb(0 0 0 / 0.3); }
+.ajg-pcard__back { background: repeating-linear-gradient(45deg, #E8A33D 0 8px, #B36F00 8px 16px); color: #2A1B00; font-family: var(--ff-display); font-weight: 800; font-size: 1.4rem; border: 3px solid #FBF6EC; }
+.ajg-pcard__front { transform: rotateY(180deg); background: #FBF6EC; color: #12322B; border: 3px solid #12322B; align-content: center; gap: 6px; padding: 8px; }
+.ajg-pcard.is-up .ajg-pcard__back { transform: rotateY(-180deg); }
+.ajg-pcard.is-up .ajg-pcard__front { transform: rotateY(0deg); }
+.ajg-pcard__art { width: 70px; height: 54px; border-radius: 6px; background: linear-gradient(160deg, hsl(var(--h) 70% 55%), hsl(calc(var(--h) + 40) 70% 30%)); position: relative; }
+.ajg-pcard__art::after { content: ''; position: absolute; left: 10px; right: 10px; bottom: 9px; height: 14px; border-radius: 7px 7px 3px 3px; background: #12322B; }
+.ajg-pcard__title { font-size: 0.72rem; font-weight: 700; line-height: 1.2; }
+.ajg-pcard__win { font-family: var(--ff-display); font-weight: 800; font-size: 1.7rem; color: var(--amber-ink); line-height: 1; }
+.ajg-pcard.is-prize .ajg-pcard__front { border-color: #E8A33D; }
+.ajg-pcard.is-holo .ajg-pcard__front, .ajg-holo { background: linear-gradient(115deg, #ffd6e8 0%, #c9f1ff 20%, #fff7c2 40%, #d9ffd6 60%, #e5d4ff 80%, #ffd6e8 100%);
+  background-size: 300% 300%; border-color: #12322B; }
+@media (prefers-reduced-motion: no-preference) {
+  .ajg-pcard, .ajg-pcard__back, .ajg-pcard__front { transition: transform 420ms cubic-bezier(.2,.8,.2,1); }
+  .ajg-pack__fan .ajg-pcard { animation: ajg-fan 380ms cubic-bezier(.2,.8,.2,1) backwards; animation-delay: calc(var(--i) * 40ms); }
+  .ajg-pcard.is-holo .ajg-pcard__front, .ajg-holo { animation: ajg-shine 2.4s linear infinite; }
+}
+@keyframes ajg-fan { from { transform: translateY(40px) scale(0.8); opacity: 0; } }
+@keyframes ajg-shine { to { background-position: 300% 0; } }
+
+/* a rare prize: confetti over the card (never with reduced motion) and a holographic prize line */
+.ajg-confetti { position: absolute; inset: 0; overflow: hidden; pointer-events: none; z-index: 2; border-radius: inherit; }
+.ajg-confetti i { position: absolute; top: -12px; left: var(--x); width: 8px; height: 12px; background: var(--c); border-radius: 2px; opacity: 0;
+  animation: ajg-fall 1.8s cubic-bezier(.25,.6,.4,1) var(--d) forwards; }
+@keyframes ajg-fall { 0% { opacity: 1; transform: translateY(0) rotate(0); } 100% { opacity: 0; transform: translateY(420px) rotate(var(--rot)); } }
+.ajg-prize.ajg-holo { padding: 10px 12px; border-radius: 12px; border: 2px solid #12322B; }
+.ajg-rare { margin: 0; font-size: .8125rem; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: var(--amber-ink); }
+
+
+/* the coin flip */
+.ajg-coin { position: relative; width: 132px; height: 132px; margin-top: 24px; transform-style: preserve-3d; transition: transform 600ms ease-out; }
+.ajg-coin.is-tails { transform: rotateY(180deg); }
+.ajg-coin__face { position: absolute; inset: 0; border-radius: 50%; display: grid; place-content: center; text-align: center; backface-visibility: hidden;
+  font-family: var(--ff-display); font-weight: 800; font-size: 2.4rem; line-height: 1; border: 6px solid #B36F00; box-shadow: inset 0 0 0 3px rgb(255 255 255 / 0.5), 0 8px 18px rgb(0 0 0 / 0.3); }
+.ajg-coin__face small { display: block; font-size: 0.8rem; font-weight: 700; margin-top: 4px; letter-spacing: 0.06em; text-transform: uppercase; }
+.ajg-coin__heads { background: radial-gradient(circle at 35% 30%, #F0B45C, #E8A33D 60%, #B36F00); color: #2A1B00; }
+.ajg-coin__tails { background: radial-gradient(circle at 35% 30%, #4a4a4a, #12322B 70%); color: #FBF6EC; transform: rotateY(180deg); }
+.ajg-coin.is-spinning { animation: ajg-flip 1.7s cubic-bezier(.3,.1,.3,1); }
+@keyframes ajg-flip { 0% { transform: translateY(0) rotateY(0); } 50% { transform: translateY(-70px) rotateY(1440deg); } 100% { transform: translateY(0) rotateY(2520deg); } }
+
+/* the dice */
+.ajg-dice { display: flex; gap: 22px; margin-top: 40px; }
+.ajg-die { width: 76px; height: 76px; border-radius: 14px; background: #FBF6EC; border: 3px solid #12322B; display: grid; grid-template-columns: repeat(3, 1fr); padding: 9px; gap: 3px;
+  box-shadow: 0 6px 14px rgb(0 0 0 / 0.25); }
+.ajg-die i { border-radius: 50%; }
+.ajg-die i.is-on { background: #E8A33D; }
+.ajg-die.is-rolling { animation: ajg-tumble 330ms linear infinite; }
+.ajg-die.is-rolling + .ajg-die.is-rolling { animation-duration: 290ms; animation-direction: reverse; }
+@keyframes ajg-tumble { 0% { transform: translateY(0) rotate(0); } 50% { transform: translateY(-18px) rotate(180deg); } 100% { transform: translateY(0) rotate(360deg); } }
+
+/* the slot machine */
+.ajg-slots { position: relative; display: flex; gap: 6px; padding: 10px; margin-top: 18px; border-radius: 16px; background: linear-gradient(180deg, #E8A33D, #B36F00);
+  box-shadow: 0 10px 22px rgb(0 0 0 / 0.3), inset 0 0 0 3px #12322B; }
+.ajg-reel { width: 82px; height: 132px; overflow: hidden; border-radius: 8px; background: #FBF6EC; box-shadow: inset 0 10px 12px -8px rgb(0 0 0 / 0.5), inset 0 -10px 12px -8px rgb(0 0 0 / 0.5); }
+.ajg-reel__strip { list-style: none; margin: 0; padding: 0; transition-property: transform; transition-timing-function: cubic-bezier(.15,.7,.25,1.04); }
+.ajg-reel__strip li { height: 44px; display: grid; place-items: center; font-family: var(--ff-display); font-weight: 800; font-size: 1.15rem; color: #12322B; }
+.ajg-reel__strip li.is-big { color: var(--amber-ink); }
+/* a longer word (the replay prize, "REPLAY") a little smaller so it fits the reel, the card and the box */
+.ajg-reel__strip li[data-long] { font-size: 0.8rem; }
+.ajg-pcard__win[data-long] { font-size: 1.05rem; }
+.ajg-box.is-open .ajg-box__base b[data-long] { font-size: 0.8rem; }
+.ajg-slots__line { position: absolute; left: 6px; right: 6px; top: 50%; height: 46px; margin-top: -23px; border: 2px solid #12322B; border-radius: 6px; pointer-events: none; }
+
+/* the prize drop (a capsule machine) */
+.ajg-drop { position: relative; width: 170px; height: 250px; margin-top: 4px; }
+.ajg-drop__globe { position: absolute; left: 10px; top: 0; width: 150px; height: 120px; border-radius: 50% 50% 12px 12px; background: rgb(230 240 255 / 0.6);
+  border: 4px solid #12322B; overflow: hidden; }
+.ajg-drop__globe i { position: absolute; width: 32px; height: 32px; border-radius: 50%; left: calc(8px + var(--k) * 17px); bottom: calc(4px + (var(--k) * 23px) % 40px);
+  background: linear-gradient(180deg, #E8A33D 50%, #FBF6EC 50%); border: 2px solid #12322B; }
+.ajg-drop__body { position: absolute; left: 22px; top: 112px; width: 126px; height: 110px; background: #E8A33D; border: 4px solid #12322B; border-radius: 6px 6px 14px 14px; }
+.ajg-drop__handle { position: absolute; left: 14px; top: 18px; width: 38px; height: 38px; border-radius: 50%; background: #FBF6EC; border: 4px solid #12322B; transition: transform 800ms ease-in-out; }
+.ajg-drop__handle::after { content: ''; position: absolute; left: 50%; top: 2px; bottom: 2px; width: 7px; margin-left: -3.5px; background: #12322B; border-radius: 3px; }
+.ajg-drop.is-turning .ajg-drop__handle, .ajg-drop.is-dropped .ajg-drop__handle, .ajg-drop.is-open .ajg-drop__handle { transform: rotate(360deg); }
+.ajg-drop__chute { position: absolute; right: 12px; bottom: 10px; width: 46px; height: 42px; background: #12322B; border-radius: 8px; }
+.ajg-drop__capsule { position: absolute; left: 50%; top: 150px; width: 56px; height: 56px; margin-left: -28px; opacity: 0; display: grid; place-items: center; }
+.ajg-drop__top, .ajg-drop__bottom { position: absolute; left: 0; right: 0; height: 28px; border: 3px solid #12322B; transition: transform 500ms ease-out; }
+.ajg-drop__top { top: 0; border-radius: 28px 28px 0 0; background: #E8A33D; }
+.ajg-drop__bottom { bottom: 0; border-radius: 0 0 28px 28px; background: #FBF6EC; }
+.ajg-drop__prize { position: relative; z-index: 1; font-family: var(--ff-display); font-weight: 800; font-size: 1.05rem; color: var(--amber-ink); background: #FBF6EC; padding: 0 4px; border-radius: 4px; }
+.ajg-drop.is-dropped .ajg-drop__capsule, .ajg-drop.is-open .ajg-drop__capsule { opacity: 1; top: 194px; }
+.ajg-drop.is-open .ajg-drop__top { transform: translateY(-22px) rotate(-18deg); }
+.ajg-drop.is-open .ajg-drop__bottom { transform: translateY(14px); }
+@media (prefers-reduced-motion: no-preference) { .ajg-drop.is-dropped .ajg-drop__capsule { animation: ajg-capsule 1100ms cubic-bezier(.3,.8,.4,1); } }
+@keyframes ajg-capsule { 0% { top: 150px; opacity: 1; } 55% { top: 200px; } 75% { top: 182px; } 100% { top: 194px; } }
+
+/* the mystery boxes */
+.ajg-boxes { display: flex; gap: 12px; margin-top: 48px; }
+.ajg-box { position: relative; width: 88px; height: 96px; border: 0; padding: 0; background: none; cursor: pointer; }
+.ajg-box:disabled { cursor: default; }
+.ajg-box__base { position: absolute; left: 4px; right: 4px; bottom: 0; height: 66px; display: grid; place-items: center; background: #E8A33D; color: #2A1B00; border: 3px solid #12322B;
+  border-radius: 4px 4px 8px 8px; font-family: var(--ff-display); font-weight: 800; font-size: 1.6rem;
+  background-image: linear-gradient(90deg, transparent 42%, #12322B 42%, #12322B 58%, transparent 58%); }
+.ajg-box__lid { position: absolute; left: 0; right: 0; top: 18px; height: 20px; background: #12322B; border-radius: 4px; transition: transform 450ms cubic-bezier(.2,.8,.2,1); }
+.ajg-box.is-open .ajg-box__lid { transform: translateY(-26px) rotate(-14deg); }
+.ajg-box.is-open .ajg-box__base { background: #FBF6EC; color: var(--amber-ink); font-size: 1.15rem; }
+.ajg-box:not(:disabled):hover .ajg-box__lid { transform: translateY(-4px); }
+@media (prefers-reduced-motion: no-preference) { .ajg-box.is-shaking { animation: ajg-shake 180ms linear infinite; } }
+@keyframes ajg-shake { 0%, 100% { transform: rotate(0); } 25% { transform: rotate(-5deg); } 75% { transform: rotate(5deg); } }
+
+@media (prefers-reduced-motion: reduce) { .ajg-cup, .ajg-cup__shape, .ajg-plinko__disc, .ajg-scratch canvas, .ajg-coin, .ajg-reel__strip, .ajg-drop__handle, .ajg-drop__top, .ajg-drop__bottom, .ajg-box__lid { transition: none !important; } }
+@media (max-width: 599px) { .ajg-stage { min-height: 260px; } .ajg-wheel { width: min(240px, 100%); } }

@@ -2,12 +2,20 @@ import 'server-only';
 import { tick, type Job } from '@almash/kit/platform/tick.ts';
 import { runOutbox, sesSender, resendSender, type OutboxRow, type Senders } from '@almash/kit/email/outbox.ts';
 import { sesConfig } from '@almash/kit/email/ses.ts';
+import { runGscSyncNow } from '@almash/kit/seo/gsc-google.ts';
+import type { Begin } from '@almash/kit/seo/gsc-sync.ts';
+import { gscConfig, gscFetch, gscMode } from '@/integrations/gsc';
+import { pushSender } from '@/integrations/push';
+import type { FcmDue } from '@/lib/push/fcm';
+import { holdCardOnFile, releaseHold, runPayouts } from '@almash/kit/payments/flows.ts';
+import { payDb, payments, paymentsReady } from '@/integrations/payments';
 import { api } from '@/lib/db/repo';
 import { appUrl, env } from '@/lib/env';
 import { sendEmail } from '@/server/mail';
 
 // The minute tick (called by the server's scheduler with the shared secret): database upkeep and alerts, the email
-// outbox, and IndexNow. One failing job never stops the next.
+// outbox, IndexNow, phone alerts, visitor signals (the hot-visitor alert), the Search Console sync and site health. One failing job
+// never stops the next; every outcome is reported to the database, which decides when a failure is worth an email.
 interface Due { rows: OutboxRow[]; suppressed: string[]; ses_today: number; resend_today: number; from_name: string; from_address: string; ses_cap: number; resend_cap: number }
 
 async function outbox(): Promise<unknown> {
@@ -19,7 +27,7 @@ async function outbox(): Promise<unknown> {
   if (!senders.ses && !senders.resend) return { held: due.rows.length };
   const now = Date.now();
   const outcomes = await runOutbox(due.rows, `${due.from_name} <${due.from_address}>`, senders, {
-    now, suppressed: new Set(due.suppressed), sesUsedToday: due.ses_today, sesDailyCap: due.ses_cap, sesEnabled: true, sesMarketing: false,
+    now, suppressed: new Set(due.suppressed), sesUsedToday: due.ses_today, sesDailyCap: due.ses_cap, sesEnabled: true, transactionalFallback: true,
     resendUsedToday: due.resend_today, resendDailyCap: due.resend_cap, quiet: { from: 21, until: 8, offsetMinutes: -300 }, batch: 25
   });
   await api('outbox_result', { results: outcomes.map((o) => o.status === 'sent' ? { id: o.id, status: 'sent', provider: o.provider, message_id: o.messageId }
@@ -52,9 +60,71 @@ async function indexNow(): Promise<unknown> {
   return { n: due.rows.length, outcome };
 }
 
+type Notices = { notices: Array<{ code: string; to: string[]; data: Record<string, unknown> }> };
+/** The day's Search Console sync, when the database says it is due (connected, not done today). */
+async function searchConsole(): Promise<unknown> {
+  const mode = gscMode();
+  if (mode === 'off') return { status: 'off' };
+  const r = await runGscSyncNow(gscConfig(), { begin: () => api<Begin>('gsc_begin', { fake: mode === 'fake' }), finish: (p) => api('gsc_finish', p) }, gscFetch());
+  if (r.status === 'error') throw new Error('search console sync');
+  return r;
+}
+/** Offers that expired, rentals that close after the return window, pickup and return reminders. */
+async function rentals(): Promise<unknown> {
+  const r = await api<Notices>('tick_rentals');
+  for (const n of r.notices) await sendEmail(n.code, n.to, n.data);
+  return { notices: r.notices.length };
+}
+/** Money: receipts, deposit holds the morning of pickup, holds given back after a closed rental, payouts to listers. */
+async function money(): Promise<unknown> {
+  const m = await api<Notices & { holds: Array<{ id: string; number: string; party_id: string; amount_cents: number; customer_id: string; method_id: string }>; releases: Array<{ id: string; number: string; intent_id: string }> }>('tick_money');
+  for (const n of m.notices) await sendEmail(n.code, n.to, n.data);
+  if (!paymentsReady()) return { held: true };
+  const { adapter } = payments(); const db = await payDb();
+  const one = async (r: { notice?: { code: string; to: string[]; data: Record<string, unknown> } }) => { if (r.notice) await sendEmail(r.notice.code, r.notice.to, r.notice.data); };
+  for (const h of m.holds) {
+    const r = await holdCardOnFile(adapter, db, { reference: h.number, partyId: h.party_id, card: { customerId: h.customer_id, paymentMethodId: h.method_id }, amountCents: h.amount_cents, extendedHold: true, holdKey: `${h.id}:${new Date().toISOString().slice(0, 10)}` });
+    await one(await api('deposit_result', r.ok ? { id: h.id, payment_id: r.paymentId } : { id: h.id, error: r.message }));
+  }
+  for (const x of m.releases) { try { await releaseHold(adapter, db, x.intent_id); await one(await api('deposit_result', { id: x.id, released: true })); } catch { /* tried again at the next tick */ } }
+  const run = await runPayouts(adapter, db, { limit: 20 });
+  const sent = await api<{ notices: Array<{ code: string; to: string[]; data: Record<string, unknown> }> }>('payout_notices');
+  for (const n of sent.notices) await sendEmail(n.code, n.to, n.data);
+  if (run.failed) throw new Error('payouts');
+  return { holds: m.holds.length, releases: m.releases.length, payouts: run.sent };
+}
+async function health(): Promise<unknown> {
+  const r = await api<Notices & { problems: number }>('tick_health');
+  for (const n of r.notices) await sendEmail(n.code, n.to, n.data);
+  return { problems: r.problems };
+}
+
+/** Phone alerts waiting in the queue, a batch a minute. Without a sender configured the queue waits. */
+async function push(): Promise<unknown> {
+  const sender = pushSender();
+  if (!sender) return { held: true };
+  const due = await api<{ rows: Array<FcmDue & { id: number }> }>('push_due', { limit: 50 });
+  if (!due.rows.length) return { sent: 0 };
+  const results = [];
+  for (const d of due.rows) results.push({ id: d.id, ...(await sender.send(d)) });
+  await api('push_result', { results });
+  return { sent: results.filter((r) => r.outcome === 'sent').length, via: sender.name };
+}
+
 export const JOBS: Job[] = [
   { name: 'upkeep', every: 1, run: upkeep },
   { name: 'outbox', every: 1, run: outbox },
-  { name: 'indexnow', every: 1, run: indexNow }
+  { name: 'indexnow', every: 1, run: indexNow },
+  { name: 'push', every: 1, run: push },
+  { name: 'rentals', every: 5, run: rentals },
+  { name: 'money', every: 5, run: money },
+  { name: 'signals', every: 5, run: () => api('tick_signals') },
+  { name: 'search_console', every: 30, run: searchConsole },
+  { name: 'health', every: 5, run: health }
 ];
-export const runTick = (now = new Date()) => tick(JOBS, now, -300);
+/** Runs the jobs that are due (all of them when asked, for tests and the first run after a deploy) and reports each outcome. */
+export async function runTick(now = new Date(), all = false) {
+  const out = await tick(all ? JOBS.map((j) => ({ ...j, every: 1 })) : JOBS, now, -300);
+  await api('job_report', { jobs: out.map((j) => ({ name: j.name, ok: j.ok, error: j.error })) }).catch(() => undefined);
+  return out;
+}

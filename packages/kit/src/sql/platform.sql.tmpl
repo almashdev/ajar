@@ -75,14 +75,18 @@ revoke all on function app.audit_log_no_change() from public, anon, authenticate
 create trigger audit_log_no_update before update or delete on app.audit_log for each row execute function app.audit_log_no_change();
 create trigger audit_log_no_truncate before truncate on app.audit_log for each statement execute function app.audit_log_no_change();
 
--- Email outbox (kit/email outbox.ts reads due rows, the minute tick sends, results are written back).
+-- Email outbox (kit/email outbox.ts reads due rows, the minute tick sends, results are written back). Every row has a
+-- category, and the category picks the provider (decision 0002): transactional mail (booking, payment, account, staff,
+-- owner, order) goes through Amazon SES, marketing through Resend, so a marketing complaint never puts the SES account
+-- at risk. The table itself refuses a marketing row marked as sent by SES, and one with no unsubscribe link.
 create table app.notification_outbox (
   id              uuid primary key default gen_random_uuid(),
   to_address      text not null,
   subject         text not null,
   html            text not null,
   body_text       text not null,
-  category        text not null check (category in ('transactional', 'marketing', 'staff')),
+  category        text not null,
+  template        text,
   status          text not null default 'queued' check (status in ('queued', 'sent', 'failed', 'suppressed')),
   attempts        integer not null default 0,
   send_after      timestamptz not null default now(),
@@ -91,7 +95,11 @@ create table app.notification_outbox (
   message_id      text,
   last_error      text,
   created_at      timestamptz not null default now(),
-  sent_at         timestamptz
+  sent_at         timestamptz,
+  constraint notification_outbox_category_check check (category in ('transactional', 'booking', 'payment', 'account', 'staff', 'owner', 'order', 'marketing')),
+  constraint notification_outbox_provider_check check (provider is null or provider in ('ses', 'resend')),
+  constraint notification_outbox_marketing_not_ses check (not (category = 'marketing' and provider = 'ses')),
+  constraint notification_outbox_marketing_unsubscribe check (category <> 'marketing' or unsubscribe_url is not null)
 );
 create index notification_outbox_due on app.notification_outbox (send_after) where status = 'queued';
 create table app.email_suppression (
@@ -99,6 +107,36 @@ create table app.email_suppression (
   reason     text not null check (reason in ('bounce', 'complaint', 'unsubscribe')),
   created_at timestamptz not null default now()
 );
+-- May this address get mail of this category? A bounce or a complaint stops everything; an unsubscribe stops marketing.
+create function app.email_may_send(p_address text, p_category text) returns boolean
+language sql stable security definer set search_path = app, pg_temp as $$
+  select not exists (select 1 from app.email_suppression s where s.address = lower(btrim(p_address)) and (s.reason in ('bounce', 'complaint') or p_category = 'marketing')) $$;
+-- Queued mail to an address that may not get it is suppressed as it is written, so it is never offered to a sender.
+-- A trigger function: it runs with the rights of whoever writes the row, and asks app.email_may_send, which reads the
+-- suppression list as its owner (row-level security would hide the list from the writer and let the mail through).
+create function app.notification_outbox_guard() returns trigger language plpgsql set search_path = '' as $$
+begin
+  if new.status = 'queued' and not app.email_may_send(new.to_address, new.category) then new.status := 'suppressed'; end if;
+  return new;
+end $$;
+revoke all on function app.notification_outbox_guard() from public, anon, authenticated;
+create trigger notification_outbox_guard before insert or update of status, to_address, category on app.notification_outbox for each row execute function app.notification_outbox_guard();
+-- Unsubscribe (the one-click link, the unsubscribe page) or record a bounce or complaint: the address is kept, a bounce
+-- or complaint is never downgraded to an unsubscribe, and mail already queued for it is suppressed at once.
+create function app.email_suppress(p_address text, p_reason text default 'unsubscribe') returns integer
+language plpgsql security definer set search_path = app, pg_temp as $$
+declare v_address text := lower(btrim(coalesce(p_address, ''))); v_n integer;
+begin
+  if v_address !~ '^[^@[:space:]]+@[^@[:space:]]+$' then raise exception 'That is not an email address.' using errcode = '22023'; end if;
+  if p_reason not in ('bounce', 'complaint', 'unsubscribe') then raise exception 'Unknown reason.' using errcode = '22023'; end if;
+  insert into app.email_suppression (address, reason) values (v_address, p_reason)
+  on conflict (address) do update set reason = excluded.reason where app.email_suppression.reason = 'unsubscribe' and excluded.reason <> 'unsubscribe';
+  with u as (
+    update app.notification_outbox set status = 'suppressed'
+     where status = 'queued' and lower(btrim(to_address)) = v_address and (category = 'marketing' or p_reason <> 'unsubscribe') returning 1
+  ) select count(*)::integer into v_n from u;
+  return v_n;
+end $$;
 
 -- Rate limits (kit/security rate.ts calls app.rate_check).
 create table app.rate_limit_hits (
@@ -148,5 +186,5 @@ begin
            else 'select, insert, update, delete' end, t);
   end loop;
 end $$;
-revoke all on function app.sso_jti_remember(text, timestamptz), app.rate_limit(text, integer, interval), app.rate_check(text, integer, text), app.rate_limit_purge(), app.live_bump(text[]) from public, anon, authenticated;
-grant execute on function app.sso_jti_remember(text, timestamptz), app.rate_limit(text, integer, interval), app.rate_check(text, integer, text), app.rate_limit_purge(), app.live_bump(text[]) to service_role;
+revoke all on function app.sso_jti_remember(text, timestamptz), app.rate_limit(text, integer, interval), app.rate_check(text, integer, text), app.rate_limit_purge(), app.live_bump(text[]), app.email_may_send(text, text), app.email_suppress(text, text) from public, anon, authenticated;
+grant execute on function app.sso_jti_remember(text, timestamptz), app.rate_limit(text, integer, interval), app.rate_check(text, integer, text), app.rate_limit_purge(), app.live_bump(text[]), app.email_may_send(text, text), app.email_suppress(text, text) to service_role;

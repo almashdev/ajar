@@ -1,0 +1,66 @@
+'use client';
+import { useEffect, useRef, useState } from 'react';
+import { Form } from '@/features/forms/Form';
+import { priceFor, sendRequest, type Quote } from '@/server/actions/request';
+import { money } from '@/lib/format';
+
+// The rent form on a listing: days (and how many, when the lister has several) or, for an item that rents by the
+// hour, a day, a start time and hours. The price is worked out by the server as the renter chooses and shown in
+// full before they send: rental, service fee, tax, total and any deposit hold. Nothing is charged for asking.
+const hhmm = (m: number) => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
+const clock = (m: number) => { const h = Math.floor(m / 60), mm = m % 60, am = h < 12; return `${((h + 11) % 12) + 1}${mm ? `:${String(mm).padStart(2, '0')}` : ''} ${am ? 'am' : 'pm'}`; };
+export function RentForm({ slug, today, units, mode, slot, hours, instant }: { slug: string; today: string; units: number; mode: 'daily' | 'hourly' | 'both'; slot: number; hours: Record<string, [number, number]>; instant: boolean }) {
+  const [by, setBy] = useState<'day' | 'hour'>(mode === 'hourly' ? 'hour' : 'day');
+  const [v, setV] = useState({ start: '', end: '', units: '1', start_time: '', hours: '' });
+  const [q, setQ] = useState<Quote | null>(null);
+  const seq = useRef(0);
+  const set = (k: string, val: string) => setV((o) => ({ ...o, [k]: val }));
+  const open = v.start ? hours[String(new Date(`${v.start}T12:00:00`).getDay())] : undefined;
+  const starts = open ? Array.from({ length: Math.max(0, Math.floor((open[1] - open[0]) / slot)) }, (_, i) => open[0] + i * slot) : [];
+  const startM = v.start_time ? Number(v.start_time.slice(0, 2)) * 60 + Number(v.start_time.slice(3)) : null;
+  const lengths = open && startM !== null ? Array.from({ length: Math.floor((open[1] - startM) / slot) }, (_, i) => ((i + 1) * slot) / 60) : [];
+  useEffect(() => {
+    const ready = by === 'day' ? v.start && v.end && v.end >= v.start : v.start && v.start_time && v.hours;
+    const n = ++seq.current;
+    if (!ready) { const t = setTimeout(() => setQ(null), 0); return () => clearTimeout(t); }
+    const t = setTimeout(async () => { const r = await priceFor({ slug, start: v.start, end: by === 'day' ? v.end : v.start, units: v.units, hours: by === 'hour' ? v.hours : '' }); if (n === seq.current) setQ(r); }, 200);
+    return () => clearTimeout(t);
+  }, [slug, by, v.start, v.end, v.units, v.start_time, v.hours]);
+  return (
+    <Form action={sendRequest} submit={instant ? 'Rent it' : 'Send rent request'} busyText="Sending" testId="request-form" signal="form_started">
+      <input type="hidden" name="slug" value={slug} />
+      {mode === 'both' ? <div className="views" role="group" aria-label="Rent by"><button type="button" aria-pressed={by === 'day'} onClick={() => setBy('day')}>By the day</button><button type="button" aria-pressed={by === 'hour'} onClick={() => setBy('hour')}>By the hour</button></div> : null}
+      {by === 'day' ? (
+        <div className="grid2">
+          <label className="field"><span>First day</span><input type="date" name="start" min={today} required value={v.start} onChange={(e) => set('start', e.target.value)} /></label>
+          <label className="field"><span>Last day</span><input type="date" name="end" min={v.start || today} required value={v.end} onChange={(e) => set('end', e.target.value)} /></label>
+        </div>
+      ) : (
+        <>
+          <label className="field"><span>Day</span><input type="date" name="start" min={today} required value={v.start} onChange={(e) => setV((o) => ({ ...o, start: e.target.value, start_time: '', hours: '' }))} /></label>
+          {v.start && !open ? <p className="note">This item is not rented on that day. Choose another day.</p> : null}
+          <div className="grid2">
+            <label className="field"><span>Start time</span><select name="start_time" required value={v.start_time} onChange={(e) => setV((o) => ({ ...o, start_time: e.target.value, hours: '' }))} disabled={!starts.length}><option value="">Choose</option>{starts.map((m) => <option key={m} value={hhmm(m)}>{clock(m)}</option>)}</select></label>
+            <label className="field"><span>Hours</span><select name="hours" required value={v.hours} onChange={(e) => set('hours', e.target.value)} disabled={!lengths.length}><option value="">Choose</option>{lengths.map((h) => <option key={h} value={String(h)}>{h}</option>)}</select></label>
+          </div>
+        </>
+      )}
+      {units > 1 ? <label className="field"><span>How many (of {units})</span><input type="number" name="units" min={1} max={units} value={v.units} onChange={(e) => set('units', e.target.value)} required /></label> : null}
+      <div aria-live="polite" data-testid="quote">
+        {q && 'error' in q ? <p className="note bad">{q.error}</p> : null}
+        {q && !('error' in q) ? (
+          <dl className="kv quote">
+            <dt>Rental{q.billable_days ? ` (${q.billable_days} ${q.billable_days === 1 ? 'day' : 'days'}${q.units > 1 ? `, ${q.units} items` : ''})` : q.hours ? ` (${q.hours} ${Number(q.hours) === 1 ? 'hour' : 'hours'})` : ''}</dt><dd>{money(q.subtotal_cents, q.currency)}</dd>
+            <dt>Service fee</dt><dd>{money(q.renter_fee_cents, q.currency)}</dd>
+            {q.tax_cents ? <><dt>Tax</dt><dd>{money(q.tax_cents, q.currency)}</dd></> : null}
+            <dt><strong>Total</strong></dt><dd><strong>{money(q.total_cents, q.currency)}</strong></dd>
+            {q.deposit_cents ? <><dt>Deposit hold (returned)</dt><dd>{money(q.deposit_cents, q.currency)}</dd></> : null}
+          </dl>
+        ) : null}
+        {q && !('error' in q) && q.closed.length && q.billable_days !== null && q.billable_days < q.days ? <p className="small muted">Closed days in between are not charged.</p> : null}
+        {q && !('error' in q) && q.free_units < Number(v.units || 1) ? <p className="note bad">{units > 1 ? `Only ${q.free_units} free on those days.` : 'Those days are already booked.'}</p> : null}
+      </div>
+      <label className="field"><span>Message to the lister</span><textarea name="message" maxLength={2000} placeholder="What do you need it for?" /><small>Phone numbers and emails are hidden. {instant ? 'With instant book your rental is accepted at once when you have rented on Ajar before.' : 'Nothing is charged for sending a request.'}</small></label>
+    </Form>
+  );
+}

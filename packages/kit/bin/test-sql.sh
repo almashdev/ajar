@@ -31,7 +31,7 @@ run "$DB_URL" -c "alter database $DB set timezone to 'UTC'" -c "revoke all on sc
               -c "grant usage on schema public to anon, authenticated, service_role"
 
 echo "== templates (each one transaction, as the owner, in the order of the README)"
-for t in platform door signals alerts telephony gsc; do
+for t in platform door signals alerts telephony gsc payments booking esign; do
   echo "   $t.sql.tmpl"
   sed -e 's/{{BUSINESS}}/kit/g' -e 's/{{SCHEMA_VERSION}}/1/g' -e 's/{{USERS_TABLE}}/app.staff/g' "$SQL/$t.sql.tmpl" \
     | run "$DB_URL" -1 -c "set role kit_owner" -f - >/dev/null
@@ -39,6 +39,15 @@ done
 
 echo "== upgrade-grants.sql.tmpl on top (the migration for older databases must change nothing here)"
 run "$DB_URL" -1 -c "set role kit_owner" -c "set client_min_messages = warning" -f "$SQL/upgrade-grants.sql.tmpl" >/dev/null
+
+echo "== upgrade-email-routing.sql.tmpl on top, twice (it must change nothing here and be safe to repeat)"
+for n in 1 2; do run "$DB_URL" -1 -c "set role kit_owner" -c "set client_min_messages = warning" -f "$SQL/upgrade-email-routing.sql.tmpl" >/dev/null; done
+
+echo "== upgrade-email-routing.sql.tmpl on an outbox as kit 0.1.1 made it (database ${DB}_old)"
+OLD_URL="${ADMIN_URL%/*}/${DB}_old"
+run "$ADMIN_URL" -c "set client_min_messages = warning" -c "drop database if exists ${DB}_old" -c "create database ${DB}_old owner kit_owner"
+run "$OLD_URL" -1 -c "set role kit_owner" -c "set client_min_messages = warning" -f "$SQL/tests/fixtures/outbox-0.1.1.sql" -f "$SQL/upgrade-email-routing.sql.tmpl" -f "$SQL/tests/fixtures/outbox-0.1.1-check.sql" >/dev/null
+run "$ADMIN_URL" -c "drop database ${DB}_old"
 
 echo "== tests (a failed assertion prints a WARNING line and is listed in the summary)"
 run "$DB_URL" -f "$SQL/test-helpers.sql" >/dev/null
@@ -52,4 +61,16 @@ psql -X -q -At "$DB_URL" -c "select format('%s: %s passed, %s failed', suite, co
                          -c "select format('FAIL  %s / %s  %s', suite, name, coalesce(detail, '')) from test.results where not passed order by id"
 FAILED="$(psql -X -q -At "$DB_URL" -c "select count(*) from test.results where not passed")"
 [ "$FAILED" = "0" ] || { echo "FAILED: $FAILED assertion(s)"; exit 1; }
+
+echo "== through the real driver (jsonb parameters round-trip; the payment flows on the fake provider against this database)"
+if (cd "$KIT" && node -e "import('postgres')" >/dev/null 2>&1); then
+  for t in src/db/postgres.pg.test.ts src/payments/flows.pg.test.ts src/esign/esign.pg.test.ts; do
+    (cd "$KIT" && KIT_TEST_PGURL="$DB_URL" node --test --experimental-strip-types --no-warnings "$t" > "${TMPDIR:-/tmp}/kit-pg-test.$$" 2>&1) || { cat "${TMPDIR:-/tmp}/kit-pg-test.$$"; rm -f "${TMPDIR:-/tmp}/kit-pg-test.$$"; echo "FAILED: $t"; exit 1; }
+    grep -q '^# skipped 0' "${TMPDIR:-/tmp}/kit-pg-test.$$" || { cat "${TMPDIR:-/tmp}/kit-pg-test.$$"; rm -f "${TMPDIR:-/tmp}/kit-pg-test.$$"; echo "FAILED: $t was skipped"; exit 1; }
+    rm -f "${TMPDIR:-/tmp}/kit-pg-test.$$"
+    echo "   $t passed"
+  done
+else
+  echo "FAILED: the postgres package is not installed (npm install in packages/kit)"; exit 1
+fi
 echo "ALL TESTS PASSED"

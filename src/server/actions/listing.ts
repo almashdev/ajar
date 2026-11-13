@@ -44,3 +44,30 @@ export async function pauseListing(fd: FormData): Promise<Result> {
   const what = String(fd.get('do'));
   try { await api('listing_pause', { account_id: a.id, id: String(fd.get('id')), on: what === 'pause', archive: what === 'archive' }); return { ok: true, go: '/account' }; } catch (e) { return { ok: false, message: said(e) }; }
 }
+
+/** The rental settings of a listing: units and the low-units alert, instant book, renting by the hour, the lister's own terms. */
+export async function saveRentalSettings(fd: FormData): Promise<Result> {
+  const a = await currentAccount();
+  if (!a) return { ok: false, message: 'Sign in to continue.' };
+  const open_hours: Record<string, [number, number]> = {};
+  const mins = (v: FormDataEntryValue | null) => { const m = /^(\d{2}):(\d{2})$/.exec(String(v ?? '')); return m ? Number(m[1]) * 60 + Number(m[2]) : null; };
+  for (let d = 0; d < 7; d++) { const o = mins(fd.get(`open_${d}`)), c = mins(fd.get(`close_${d}`)); if (fd.get(`day_${d}`) === 'on' && o !== null && c !== null) open_hours[String(d)] = [o, c]; }
+  const fields = { units: String(fd.get('units') ?? '1'), low_units_alert: String(fd.get('low_units_alert') ?? ''), instant_book: fd.get('instant_book') === 'on', rent_mode: String(fd.get('rent_mode') ?? 'daily'),
+    price_hour: String(fd.get('price_hour') ?? ''), slot_minutes: String(fd.get('slot_minutes') ?? '60'), open_hours, terms: String(fd.get('terms') ?? '').slice(0, 4000) };
+  try { await api('listing_rental_set', { account_id: a.id, id: String(fd.get('id')), fields }); return { ok: true, message: 'Saved.' }; } catch (e) { return { ok: false, message: said(e) }; }
+}
+/** The lister's calendar: block days for a listing, close days for one listing or for everything they list. */
+export async function calendarSet(fd: FormData): Promise<Result> {
+  const a = await currentAccount();
+  if (!a) return { ok: false, message: 'Sign in to continue.' };
+  const what = String(fd.get('what'));
+  try {
+    if (what === 'block') { const r = await api<{ low_units: Record<string, unknown> | null }>('block_set', { account_id: a.id, listing_id: String(fd.get('listing_id')), start: String(fd.get('start') ?? ''), end: String(fd.get('end') ?? ''), units: String(fd.get('units') ?? '1'), note: String(fd.get('note') ?? '') });
+      if (r.low_units) await sendEmail('lister_low_units', String(r.low_units.email), r.low_units); }
+    else if (what === 'unblock') await api('block_set', { account_id: a.id, id: String(fd.get('id')), remove: true });
+    else if (what === 'close') await api('closed_day_set', { account_id: a.id, listing_id: String(fd.get('listing_id') ?? '') || null, kind: String(fd.get('kind')), start: String(fd.get('start') ?? ''), end: String(fd.get('end') ?? ''), weekday: String(fd.get('weekday') ?? ''), note: String(fd.get('note') ?? '') });
+    else if (what === 'open') await api('closed_day_set', { account_id: a.id, id: String(fd.get('id')), remove: true });
+    else return { ok: false, message: 'That action is not available.' };
+    return { ok: true, message: 'Saved.' };
+  } catch (e) { return { ok: false, message: said(e) }; }
+}

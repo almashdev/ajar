@@ -1,0 +1,40 @@
+import Link from 'next/link';
+import { privateMeta } from '@/features/account/AuthShell';
+import { api } from '@/lib/db/repo';
+import { day, money } from '@/lib/format';
+import { requireAccount } from '@/server/account';
+import { Form } from '@/features/forms/Form';
+import { refreshPayoutAccount, startPayoutSetup, withdraw } from '@/server/actions/pay';
+
+// The lister's money: what is pending (paid, the rental not closed yet), available (closed) and withdrawn, the payout
+// account with the payment provider, and the withdrawal. The renter's fee is never shown here.
+export const metadata = privateMeta('My payouts');
+interface B { pending_cents: number; available_cents: number; withdrawn_cents: number; sent_cents: number; auto: boolean; min_cents: number; min_days: number; account: { account_id: string; payouts_enabled: boolean; details_submitted: boolean; currently_due: string[] } | null;
+  rows: Array<{ id: string; number: string; title: string; end_date: string; earnings_cents: number; state: string }> }
+const STATE: Record<string, string> = { pending: 'Pending', available: 'Available', sending: 'On its way', sent: 'Paid out', held: 'On hold', failed: 'Being retried', reversed: 'Reversed', canceled: 'Cancelled' };
+export default async function Payouts({ searchParams }: { searchParams: Promise<{ back?: string }> }) {
+  const a = await requireAccount('/account/payouts');
+  let b = await api<B>('balance', { account_id: a.id });
+  if ((await searchParams).back && b.account) { await refreshPayoutAccount(b.account.account_id, a.id); b = await api<B>('balance', { account_id: a.id }); }
+  const ready = b.account?.payouts_enabled === true;
+  return (
+    <div className="wrap narrow" style={{ paddingTop: 24 }}>
+      <p><Link href="/account">Back to my account</Link></p>
+      <h1>My payouts</h1>
+      <ul className="stats" data-testid="balance"><li><strong>{money(b.pending_cents)}</strong> pending</li><li><strong>{money(b.available_cents)}</strong> available</li><li><strong>{money(b.withdrawn_cents)}</strong> withdrawn</li></ul>
+      <p className="small muted">Pending is money from paid rentals that are not finished yet. It becomes available when a rental closes, after the return window.{b.auto ? ' Available money is paid out by itself.' : ''}
+        {b.min_cents ? ` The smallest withdrawal is ${money(b.min_cents)}.` : ''}{b.min_days ? ` One withdrawal every ${b.min_days} days.` : ''}</p>
+      <div className="card stack">
+        <h2 style={{ marginTop: 0 }}>Payout account</h2>
+        {ready ? <p className="note ok">Your payout account is set up. Payouts go to the bank account you gave our payment provider.</p>
+          : <p className="note">{b.account ? 'Your payout account still needs a few details before money can be sent.' : 'Set up your payout account to get paid. It takes a few minutes with our payment provider; Ajar never sees your bank details.'}</p>}
+        <form action={startPayoutSetup}><button className={`btn ${ready ? 'ghost' : 'amber'}`} data-testid="payout-setup">{ready ? 'Update my payout account' : b.account ? 'Continue setting up' : 'Set up my payout account'}</button></form>
+      </div>
+      {!b.auto || b.available_cents > 0 ? <div className="card" style={{ marginTop: 16 }}><Form action={withdraw} submit={`Withdraw ${money(b.available_cents)}`} busyText="Sending" testId="withdraw" /></div> : null}
+      <h2>Rentals</h2>
+      {b.rows.length ? <div className="scroll"><table className="tbl"><thead><tr><th scope="col">Rental</th><th scope="col">Item</th><th scope="col">Ended</th><th scope="col">You keep</th><th scope="col">State</th></tr></thead><tbody>
+        {b.rows.map((r) => <tr key={r.id}><td><Link href={`/account/requests/${r.id}`}>{r.number}</Link></td><td>{r.title}</td><td>{day(r.end_date)}</td><td>{money(r.earnings_cents)}</td><td>{STATE[r.state] ?? r.state}</td></tr>)}</tbody></table></div>
+        : <p className="muted">No paid rentals yet.</p>}
+    </div>
+  );
+}

@@ -1,14 +1,16 @@
-import { emailProviderOrder, sesSend, type Provider, type SesConfig, type SesMail } from './ses.ts';
+import { emailProviderOrder, sesSend, streamOf, type MessageCategory, type Provider, type SesConfig, type SesMail } from './ses.ts';
 
 // The outbox: a business queues mail in its database (notification_outbox); the minute tick calls runOutbox with the due
-// rows and the day's counts. This file decides, it does not store. Rules (spec 9):
-//   SES first, Resend as the free fallback for transactional mail only, never marketing on Resend;
+// rows and the day's counts. This file decides, it does not store. Rules (spec 9, decision 0002):
+//   every row has a category, and the category picks the provider: transactional mail (booking, payment, account,
+//   staff, owner, order) through Amazon SES, marketing through Resend, so the SES account is never at risk. Never
+//   Cloudflare Email. A row with no category, or one the kit does not know, is failed: it is never sent on a guess;
 //   daily caps on each provider (free tiers: Resend 100 a day, SES by the account's quota);
-//   suppressed addresses (bounce, complaint, unsubscribe) never get mail;
+//   suppressed addresses (bounce, complaint) never get mail; unsubscribed addresses never get marketing;
 //   marketing waits out quiet hours and carries List-Unsubscribe (RFC 8058 one click);
 //   a failed send backs off 1, 5, 30 minutes, then 6 hours, and gives up after 6 attempts.
 
-export type Category = 'transactional' | 'marketing' | 'staff';
+export type Category = MessageCategory;
 export interface OutboxRow {
   id: string; to: string; subject: string; html: string; text: string; category: Category;
   attempts: number; sendAfter?: number; unsubscribeUrl?: string; replyTo?: string;
@@ -23,9 +25,15 @@ export type Outcome =
 export interface MailSender { send(m: SesMail): Promise<{ id: string } | { error: string; kind?: string }> }
 export interface OutboxState {
   now: number;
+  /** Addresses that get no mail at all (a bounce or a complaint), normalised with normalizeAddress. */
   suppressed: ReadonlySet<string>;
-  sesUsedToday: number; sesDailyCap: number; sesEnabled: boolean; sesMarketing?: boolean;
+  /** Addresses that asked for no marketing: they still get transactional mail. Loading every email_suppression row
+   *  into `suppressed` instead is also safe (it blocks more, never less). */
+  unsubscribed?: ReadonlySet<string>;
+  sesUsedToday: number; sesDailyCap: number; sesEnabled: boolean; sesResting?: boolean;
   resendUsedToday: number; resendDailyCap: number;
+  /** Let transactional mail use Resend while SES cannot send. Off by default; marketing never moves to SES. */
+  transactionalFallback?: boolean;
   /** Local hours when marketing must not send, e.g. { from: 21, until: 8 }. */
   quiet?: { from: number; until: number; offsetMinutes: number };
   /** Rows a minute run may send. Default 50. */
@@ -54,7 +62,7 @@ export function unsubscribeHeaders(url: string, mailto?: string): Record<string,
 export interface Senders { ses?: MailSender; resend?: MailSender }
 export const sesSender = (c: SesConfig, fetcher: typeof fetch = fetch): MailSender => ({ send: (m) => sesSend(c, m, fetcher) });
 
-/** Resend's HTTP API (free plan: 100 a day, 3000 a month). Transactional mail only. */
+/** Resend's HTTP API (free plan: 100 a day, 3000 a month): the marketing provider. */
 export function resendSender(apiKey: string, fetcher: typeof fetch = fetch): MailSender {
   return {
     async send(m) {
@@ -79,21 +87,26 @@ export async function runOutbox(rows: readonly OutboxRow[], from: string, sender
   const out: Outcome[] = [];
   let ses = s.sesUsedToday, resend = s.resendUsedToday, n = 0;
   for (const r of rows) {
-    if (s.suppressed.has(normalizeAddress(r.to))) { out.push({ id: r.id, status: 'suppressed' }); continue; }
+    const stream = streamOf(r.category);
+    if (!stream) { out.push({ id: r.id, status: 'failed', error: 'the message has no known category, so it was not sent' }); continue; }
+    const to = normalizeAddress(r.to);
+    if (s.suppressed.has(to) || (stream === 'marketing' && s.unsubscribed?.has(to))) { out.push({ id: r.id, status: 'suppressed' }); continue; }
     if (r.sendAfter && r.sendAfter > s.now) { out.push({ id: r.id, status: 'held', reason: 'not_yet' }); continue; }
-    if (r.category === 'marketing' && s.quiet && inQuiet(s.now, s.quiet)) { out.push({ id: r.id, status: 'held', reason: 'quiet_hours' }); continue; }
+    if (stream === 'marketing' && s.quiet && inQuiet(s.now, s.quiet)) { out.push({ id: r.id, status: 'held', reason: 'quiet_hours' }); continue; }
     if (n >= (s.batch ?? 50)) { out.push({ id: r.id, status: 'held', reason: 'not_yet' }); continue; }
     const order = emailProviderOrder({
-      sesConfigured: !!senders.ses, sesEnabled: s.sesEnabled, sesLeft: s.sesDailyCap - ses,
-      resendConfigured: !!senders.resend, resendLeft: s.resendDailyCap - resend, category: r.category, sesMarketing: s.sesMarketing
+      sesConfigured: !!senders.ses, sesEnabled: s.sesEnabled, sesLeft: s.sesDailyCap - ses, sesResting: s.sesResting,
+      resendConfigured: !!senders.resend, resendLeft: s.resendDailyCap - resend, category: r.category, transactionalFallback: s.transactionalFallback
     });
+    if (stream === 'marketing' && !r.unsubscribeUrl) { out.push({ id: r.id, status: 'failed', error: 'marketing mail needs an unsubscribe link' }); continue; }
     if (!order.length) { out.push({ id: r.id, status: 'held', reason: 'no_provider' }); continue; }
-    const mail: SesMail = { from, to: r.to, subject: r.subject, html: r.html, text: r.text, reply_to: r.replyTo, headers: r.category === 'marketing' && r.unsubscribeUrl ? unsubscribeHeaders(r.unsubscribeUrl) : undefined };
-    if (r.category === 'marketing' && !r.unsubscribeUrl) { out.push({ id: r.id, status: 'failed', error: 'marketing mail needs an unsubscribe link' }); continue; }
+    const mail: SesMail = { from, to: r.to, subject: r.subject, html: r.html, text: r.text, reply_to: r.replyTo, headers: stream === 'marketing' && r.unsubscribeUrl ? unsubscribeHeaders(r.unsubscribeUrl) : undefined };
     n++;
     let last = 'no provider tried';
     let done = false;
     for (const p of order) {
+      // the last check before the network: marketing never leaves through SES, whatever built the order
+      if (p === 'ses' && stream !== 'transactional') continue;
       const res = await senders[p]!.send(mail);
       if ('id' in res) { if (p === 'ses') ses++; else resend++; out.push({ id: r.id, status: 'sent', provider: p, messageId: res.id }); done = true; break; }
       last = res.error;

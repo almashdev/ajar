@@ -14,11 +14,19 @@ export function send(kind: string, detail: Record<string, string> = {}) {
 }
 export function Beacon() {
   const path = usePathname();
-  useEffect(() => { send('page_view'); }, [path]);
+  useEffect(() => {
+    send('page_view');
+    // what the page view means for interest: a listing looked at, a search made
+    if (path.startsWith('/listing/')) send('browse');
+    else if (path === '/search' || (path.startsWith('/rent') && new URLSearchParams(location.search).has('q'))) send('search');
+  }, [path]);
   useEffect(() => {
     const on = (e: MouseEvent) => { const a = (e.target as HTMLElement | null)?.closest?.('a[href^="tel:"],a[href^="sms:"],a[href^="mailto:"]'); if (a) send('contact_click', { how: (a.getAttribute('href') ?? '').split(':')[0] ?? '' }); };
-    document.addEventListener('click', on);
-    return () => document.removeEventListener('click', on);
+    // a form with data-signal (the rent request form) counts once when it is first touched
+    const started = new WeakSet<Element>();
+    const focus = (e: FocusEvent) => { const f = (e.target as HTMLElement | null)?.closest?.('[data-signal]'); if (f && !started.has(f)) { started.add(f); send(f.getAttribute('data-signal') ?? 'form_started'); } };
+    document.addEventListener('click', on); document.addEventListener('focusin', focus);
+    return () => { document.removeEventListener('click', on); document.removeEventListener('focusin', focus); };
   }, []);
   return null;
 }
