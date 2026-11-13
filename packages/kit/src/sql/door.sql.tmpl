@@ -3,7 +3,7 @@
 -- Calls: admin_read, admin_do, staff_read, staff_do, ops_read, ops_do. A name is dispatched only if it is in the list
 -- for that call: nothing a client sends is ever executed as SQL.
 create function app.door(p_staff uuid, p_aal text, p_call text, p_name text, p jsonb default '{}'::jsonb) returns jsonb
-language plpgsql security definer set search_path = app, public as $$
+language plpgsql security definer set search_path = app, public, pg_temp as $$
 declare
   v_role  text;
   v_owner boolean;

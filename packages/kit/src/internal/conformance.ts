@@ -120,9 +120,14 @@ export async function runConformance(o: ConformanceOptions): Promise<Check[]> {
   const rev = await call(`${P}/staff/revoke`, { method: 'POST', body: { sid: '00000000-0000-0000-0000-000000000000' } });
   check('POST /staff/revoke is idempotent for an unknown session', rev.res.status === 200, `got ${rev.res.status}`);
 
-  // actions need an idempotency key
-  const act1 = await call(`${P}/actions`, { method: 'POST', body: { action: 'todo.close', target: { kind: 'todo', id: 'x' }, params: {} }, actor: o.actors?.money });
-  check('POST /actions without Idempotency-Key is refused', act1.res.status === 400, `got ${act1.res.status}`);
+  // actions need an actor first (401 actor_required: the handler checks the actor before the route runs), then an idempotency key (400)
+  const action = { action: 'todo.close', target: { kind: 'todo', id: 'x' }, params: {} };
+  const act0 = await call(`${P}/actions`, { method: 'POST', body: action });
+  check('POST /actions without an actor gets 401 actor_required', act0.res.status === 401 && act0.json?.error?.code === 'actor_required', `got ${act0.res.status} ${act0.json?.error?.code ?? ''}`);
+  if (o.actors?.money) {
+    const act1 = await call(`${P}/actions`, { method: 'POST', body: action, actor: o.actors.money });
+    check('POST /actions with an actor and no Idempotency-Key gets 400', act1.res.status === 400, `got ${act1.res.status}`);
+  }
   return out;
 }
 

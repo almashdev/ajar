@@ -20,18 +20,23 @@ export async function hubPost<T = unknown>(path: string, body: unknown, timeoutM
   return (j && typeof j === 'object' && 'data' in j && j.data !== undefined ? j.data : j) as T;
 }
 
-/** Open roles for the careers page, from the hub's public role feed. Empty when the hub cannot be reached. */
-export interface OpenRole { id: string; title: string; team?: string; location?: string; type?: string; summary?: string }
+/** Open roles for the careers page, from the central careers feed (contract fixed 2026-11-13):
+ *  GET https://almash.ca/api/careers/roles?business=ajar gives { roles: [{ id, title, business, type, location, summary, apply_url }], updated_at }.
+ *  Cached 10 minutes. On any failure the page links to the central careers site. No applicant data is stored here. */
+export const CAREERS_HOME = 'https://almash.ca/careers';
+export interface OpenRole { id: string; title: string; type?: string; location?: string; summary?: string; apply_url: string }
+const onAlmash = (u: unknown): u is string => { try { const h = new URL(String(u)); return h.protocol === 'https:' && (h.hostname === 'almash.ca' || h.hostname.endsWith('.almash.ca')); } catch { return false; } };
 export async function openRoles(): Promise<{ roles: OpenRole[]; reachable: boolean }> {
-  const base = env('HUB_PUBLIC_URL') ?? env('HUB_INTERNAL_URL');
-  if (!base) return { roles: [], reachable: false };
+  const base = (env('CAREERS_FEED_URL') ?? 'https://almash.ca').replace(/\/$/, '');
   try {
-    const r = await fetch(`${base.replace(/\/$/, '')}/api/public/roles?biz=ajar`, { signal: AbortSignal.timeout(3000), next: { revalidate: 600 } });
+    const r = await fetch(`${base}/api/careers/roles?business=${SLUG_FOR_FEED}`, { signal: AbortSignal.timeout(3000), next: { revalidate: 600 } });
     if (!r.ok) return { roles: [], reachable: false };
-    const j = (await r.json()) as { roles?: unknown; data?: unknown };
-    const list = Array.isArray(j.roles) ? j.roles : Array.isArray(j.data) ? j.data : [];
-    const roles = (list as Array<Record<string, unknown>>).filter((x) => typeof x.id === 'string' && typeof x.title === 'string' && (x.business === undefined || x.business === 'ajar' || x.biz === 'ajar'))
-      .map((x) => ({ id: String(x.id), title: String(x.title).slice(0, 120), team: typeof x.team === 'string' ? x.team : undefined, location: typeof x.location === 'string' ? x.location : undefined, type: typeof x.type === 'string' ? x.type : undefined, summary: typeof x.summary === 'string' ? x.summary.slice(0, 400) : undefined }));
+    const j = (await r.json()) as { roles?: unknown };
+    const list = Array.isArray(j.roles) ? (j.roles as Array<Record<string, unknown>>) : [];
+    const roles = list.filter((x) => typeof x.id === 'string' && typeof x.title === 'string' && (x.business === undefined || x.business === SLUG_FOR_FEED))
+      .map((x) => ({ id: String(x.id), title: String(x.title).slice(0, 120), type: typeof x.type === 'string' ? x.type : undefined, location: typeof x.location === 'string' ? x.location : undefined,
+        summary: typeof x.summary === 'string' ? x.summary.slice(0, 400) : undefined, apply_url: onAlmash(x.apply_url) ? String(x.apply_url) : CAREERS_HOME }));
     return { roles, reachable: true };
   } catch { return { roles: [], reachable: false }; }
 }
+const SLUG_FOR_FEED = 'ajar';

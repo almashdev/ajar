@@ -5,7 +5,7 @@ import { applySecurity } from './headers.ts';
 import { crossSiteWriteRefused, unusedFrameworkPath } from './request-guard.ts';
 import { safeNext } from './safe-next.ts';
 import { signTimestamped, verifyPlain, verifyTimestamped } from './webhook.ts';
-import { addressKey, rateCheck, WindowLimiter } from './rate.ts';
+import { addressKey, rateCheck, RATE_CHECK_SQL, WindowLimiter } from './rate.ts';
 import { verifyTurnstile } from './turnstile.ts';
 import { checkUpload, storageKey, RULES } from './upload.ts';
 import { createHmac } from 'node:crypto';
@@ -71,7 +71,7 @@ test('webhooks: timestamped and plain signatures on the raw body, failing closed
   assert.equal(verifyPlain({ secret: '', header: plain, rawBody: body }).ok, false);
 });
 
-test('rate: address keys are salted and day-scoped; the limiter allows N then refuses; the SQL check fails open on error', async () => {
+test('rate: address keys are salted and day-scoped; the limiter allows N then refuses; the SQL check fails closed', async () => {
   const a = await addressKey('203.0.113.7', 'salt', '2026-11-12'), b = await addressKey('203.0.113.7', 'salt', '2026-11-13'), c = await addressKey('203.0.113.7', 'other', '2026-11-12');
   assert.match(a!, /^[0-9a-f]{16}$/); assert.notEqual(a, b); assert.notEqual(a, c); assert.ok(!a!.includes('203'));
   assert.equal(await addressKey(null, 's'), null);
@@ -79,7 +79,17 @@ test('rate: address keys are salted and day-scoped; the limiter allows N then re
   assert.deepEqual(r, [true, true, true, false]); assert.equal(l.take('other', 1000), true); assert.equal(l.take('k', 1000 + 60_001), true);
   assert.equal(await rateCheck({ query: async () => [{ ok: false }] } as never, 'k', 10, '1 hour'), false);
   assert.equal(await rateCheck({ query: async () => [{ ok: true }] } as never, 'k', 10, '1 hour'), true);
-  assert.equal(await rateCheck({ query: async () => { throw new Error('db'); } } as never, 'k', 10, '1 hour'), true);
+  // fails closed: an error (a missing grant, no such function), no row, or anything but a plain true refuses the call
+  const seen: unknown[] = [];
+  assert.equal(await rateCheck({ query: async () => { throw new Error('permission denied for function rate_check'); } } as never, 'k', 10, '1 hour', (e) => seen.push(e)), false);
+  assert.equal(seen.length, 1);
+  assert.equal(await rateCheck({ query: async () => { throw new Error('db'); } } as never, 'k', 10, '1 hour', () => { throw new Error('logger down'); }), false);
+  assert.equal(await rateCheck({ query: async () => [] } as never, 'k', 10, '1 hour'), false);
+  assert.equal(await rateCheck({ query: async () => [{ ok: null }] } as never, 'k', 10, '1 hour'), false);
+  // the statement has no casts, so it matches the template's app.rate_check(text, integer, text) (sql/tests/02_rate_and_audit.sql runs it)
+  let text = ''; let params: readonly unknown[] = [];
+  await rateCheck({ query: async (t: string, p: readonly unknown[]) => { text = t; params = p; return [{ ok: true }]; } } as never, 'k', 10, '1 hour');
+  assert.equal(text, 'select app.rate_check($1, $2, $3) as ok'); assert.equal(text, RATE_CHECK_SQL); assert.deepEqual(params, ['k', 10, '1 hour']);
 });
 
 test('turnstile fails closed with a secret and no valid answer', async () => {

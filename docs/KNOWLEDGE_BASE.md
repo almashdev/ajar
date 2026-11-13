@@ -4,8 +4,8 @@ Read this first in every new session. Updated at the end of each release.
 
 ## State
 
-- R1 built and checked locally on 2026-11-13 (schema marker 0013). Not deployed: GitHub and the server are not connected yet. Release notes: `docs/releases/r1.md`. Owner steps: `docs/handoff/OWNER_STEPS.md`.
-- Next: R1A (apps), then R2 (payments), per `docs/handoff/BUILD_PLAN.md`.
+- R1 built and checked locally on 2026-11-13 (schema marker 0014, kit 0.1.1). Not deployed: GitHub and the server are not connected yet. Release notes: `docs/releases/r1.md`. Owner steps: `docs/handoff/OWNER_STEPS.md`.
+- Next: the R1 follow-up rows listed in the release notes, R1A (apps), then R2 (payments), per `docs/handoff/BUILD_PLAN.md`. Kit findings: `docs/handoff/SHARED_TODO_AJAR.md`.
 - No earlier Ajar site or data existed (the repository held only a one-line README), so migrations start at `0001_platform` and there is nothing to cut over and no URL to redirect.
 
 ## Hosting (owner rule 2026-11-13)
