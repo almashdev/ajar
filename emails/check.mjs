@@ -1,0 +1,28 @@
+// The email preview test (owner rule: every email in this business's own brand). Renders every catalogue code with the
+// sample data and fails on: a code in the catalogue without a template (or the reverse), another brand's name or
+// colour, a missing Ajar header, legal line or text part, a long dash, an unfilled value, or a missing unsubscribe on marketing.
+//   node --experimental-strip-types --no-warnings emails/check.mjs [--write]   (--write saves previews to emails/preview/)
+import { readFileSync, mkdirSync, writeFileSync } from 'node:fs';
+import { TEMPLATES, renderEmail } from '../src/emails/templates.ts';
+import { BRAND, FOREIGN_MARKS } from '../src/emails/brand.ts';
+
+const cat = JSON.parse(readFileSync(new URL('./catalogue.json', import.meta.url), 'utf8'));
+const problems = [];
+const codes = new Set(cat.emails.map((e) => e.code));
+for (const c of Object.keys(TEMPLATES)) if (!codes.has(c)) problems.push(`${c}: template is not in catalogue.json`);
+for (const e of cat.emails) {
+  if (!TEMPLATES[e.code]) { problems.push(`${e.code}: in the catalogue without a template`); continue; }
+  const r = renderEmail(e.code, cat.sample, 'https://ajar.rent');
+  const all = `${r.subject}\n${r.html}\n${r.text}`;
+  for (const m of FOREIGN_MARKS) if (all.includes(m)) problems.push(`${e.code}: carries another brand's mark (${m})`);
+  if (!r.html.includes('ajar-wordmark.svg') || !r.html.includes(BRAND.colors.accent) || !r.html.includes(BRAND.colors.ink)) problems.push(`${e.code}: not in the Ajar theme`);
+  if (!r.html.includes(BRAND.legal) || !r.text.includes(BRAND.legal)) problems.push(`${e.code}: legal line missing`);
+  if (/[—–]/.test(all)) problems.push(`${e.code}: long dash`);
+  if (/undefined|NaN|\[object/.test(all)) problems.push(`${e.code}: an unfilled value`);
+  if (r.category !== e.category) problems.push(`${e.code}: category ${r.category}, catalogue says ${e.category}`);
+  if (r.category === 'marketing' && !r.unsubscribe_url) problems.push(`${e.code}: marketing without unsubscribe`);
+  if (r.subject.length < 8 || r.subject.length > 90) problems.push(`${e.code}: subject length`);
+  if (process.argv.includes('--write')) { mkdirSync(new URL('./preview/', import.meta.url), { recursive: true }); writeFileSync(new URL(`./preview/${e.code}.html`, import.meta.url), r.html); }
+}
+if (problems.length) { console.log(problems.join('\n')); console.log(`EMAIL CHECK FAILED: ${problems.length}`); process.exit(1); }
+console.log(`emails ok: ${cat.emails.length} templates in the Ajar theme`);

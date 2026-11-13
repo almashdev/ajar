@@ -1,0 +1,20 @@
+import { llmsTxt } from '@almash/kit/seo/llms.ts';
+import { SITE, TAGLINE } from '@/lib/site-seo';
+import { boot, setting } from '@/server/site';
+
+export const dynamic = 'force-dynamic';
+export async function GET() {
+  const b = await boot();
+  const body = llmsTxt({
+    name: 'Ajar', url: SITE.origin, tagline: TAGLINE,
+    summary: 'Ajar is a peer-to-peer marketplace to rent anything from people nearby, starting in the Greater Toronto Area. Listers list items they own; renters send rent requests with dates; the lister answers and the Ajar team confirms.',
+    serviceArea: 'Greater Toronto Area and Ontario, Canada', updated: new Date().toISOString().slice(0, 10),
+    sections: [
+      { title: 'Rent', links: [{ name: 'Browse rentals', path: '/rent' }, ...b.categories.map((c) => ({ name: `${c.name} rentals`, path: `/rent/${c.id}`, note: c.examples }))] },
+      { title: 'List', links: [{ name: 'List your items', path: '/list-your-items' }, { name: 'How Ajar works', path: '/how-it-works' }] },
+      { title: 'About', links: [{ name: 'About Ajar', path: '/about' }, { name: 'Trust and safety', path: '/trust-and-safety' }, { name: 'Questions and answers', path: '/faq' }, { name: 'Contact', path: '/contact' }, { name: 'Terms', path: '/terms' }, { name: 'Privacy', path: '/privacy' }] }
+    ],
+    facts: [['Currency', 'CAD'], ['Renter service fee', `${setting(b, 'renter_fee_percent', 10)} percent of the rental`], ['Lister commission', `${setting(b, 'lister_commission_percent', 10)} percent of the rental`], ['Cost to list', 'Free'], ['Cost to send a rent request', 'Free']]
+  });
+  return new Response(body, { headers: { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'public, max-age=3600' } });
+}

@@ -1,0 +1,52 @@
+import Link from 'next/link';
+import { pageMeta } from '@almash/kit/seo/meta.ts';
+import { SITE } from '@/lib/site-seo';
+import { boot, search, t } from '@/server/site';
+import { JsonLd, ListingCard } from '@/features/site/parts';
+
+export const generateMetadata = () => pageMeta(SITE, { title: 'Ajar: rent anything from people nearby', rawTitle: true, description: 'Rent tools, cameras, camping gear and party supplies from people near you in the Greater Toronto Area, or earn by listing what you own.', path: '/' });
+
+export default async function Home() {
+  const [b, r] = await Promise.all([boot(), search({ per: 8 })]);
+  return (
+    <>
+      <JsonLd />
+      <section className="hero"><div className="wrap hero-grid">
+        <div>
+          <h1>{t(b, 'home.h1', 'Rent anything from people nearby')}</h1>
+          <p className="lead">{t(b, 'home.lead', 'A drill for Saturday, a tent for the long weekend, a projector for movie night. Borrow it from a neighbour for a fair price, then hand it back.')}</p>
+          <form className="searchbar" action="/rent" method="get" role="search" aria-label="Search rentals">
+            <input type="search" name="q" placeholder="What do you need?" aria-label="What do you need?" />
+            <select name="place" aria-label="Pickup area" defaultValue=""><option value="">Anywhere in the GTA</option>{b.places.filter((p) => p.gta).map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select>
+            <button className="btn">Search rentals</button>
+          </form>
+          <p className="small muted" style={{ marginTop: 12 }}>Own things that sit unused? <Link href="/list-your-items">List your items and earn</Link>.</p>
+        </div>
+        <svg className="door" viewBox="0 0 320 400" role="img" aria-label="A door left slightly open with warm light behind it">
+          <rect x="40" y="20" width="240" height="360" rx="10" fill="#F3ECDD" stroke="#12322B" strokeWidth="6" />
+          <polygon points="60,40 60,360 150,360 150,40" fill="#FBEBCB" /><polygon points="150,40 150,360 60,380 60,20" fill="#E8A33D" opacity=".35" />
+          <polygon points="150,40 262,58 262,378 150,360" fill="#12322B" /><circle cx="170" cy="210" r="8" fill="#E8A33D" />
+          <path d="M150 40v320" stroke="#12322B" strokeWidth="4" />
+        </svg>
+      </div></section>
+      <div className="wrap">
+        <h2>Browse by category</h2>
+        <ul className="tiles">{b.categories.map((c) => <li key={c.id}><Link className="tile" href={`/rent/${c.id}`}><b>{c.name}</b><span>{c.examples}</span></Link></li>)}</ul>
+        {r.rows.length ? <><h2>New on Ajar</h2><ul className="cards">{r.rows.map((c, i) => <ListingCard key={c.id} c={c} eager={i < 4} />)}</ul><p style={{ marginTop: 16 }}><Link className="btn ghost" href="/rent">Browse all rentals</Link></p></> : null}
+        <h2>How renting works</h2>
+        <ol className="steps">
+          <li><b>Find it nearby</b>Search by what you need and where you are. Every listing shows the price per day and the pickup area.</li>
+          <li><b>Send a rent request</b>Pick your days and say what it is for. Sending a request is free.</li>
+          <li><b>The lister answers</b>They accept, decline or ask a question. Your phone and email stay private.</li>
+          <li><b>Pick up, use, return</b>Our team confirms the rental and the pickup details with both of you.</li>
+        </ol>
+        <p><Link href="/how-it-works">Read how Ajar works, step by step</Link></p>
+        <h2>Earn from what you own</h2>
+        <div className="card"><p>The ladder in the garage, the camera on the shelf, the folding tables in the basement. List them in a few minutes from your phone. You choose the price and say yes or no to every request.</p>
+          <p className="row"><Link className="btn amber" href="/list-your-items">List your items</Link><Link href="/trust-and-safety">How we keep both sides safe</Link></p></div>
+        <h2>Popular areas</h2>
+        <ul className="chips">{b.places.filter((p) => p.gta).slice(0, 12).map((p) => <li key={p.id}><Link href={`/in/${p.id}`}>Rentals in {p.name}</Link></li>)}</ul>
+      </div>
+    </>
+  );
+}

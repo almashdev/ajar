@@ -1,0 +1,136 @@
+'use client';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { useRouter } from 'next/navigation';
+import { publishListing, removePhoto, saveListing, updatePhoto, pauseListing, type Mine } from '@/server/actions/listing';
+import { Form } from '@/features/forms/Form';
+import { resizePhoto } from './resize';
+import { STATUS_WORDS, REVIEW_WORDS } from '@/lib/format';
+
+// One page, sections, autosave as a draft (a reload keeps everything), photos from the phone's camera or library,
+// an alt-text field per photo, and the list of what is still missing beside Publish.
+const str = (v: unknown) => (v === null || v === undefined ? '' : String(v));
+const dollars = (c: unknown) => (typeof c === 'number' ? (c / 100).toFixed(c % 100 ? 2 : 0) : '');
+export function ListingEditor({ initial, categories, places, maxPhotos, verified }: { initial: Mine; categories: Array<[string, string]>; places: Array<[string, string]>; maxPhotos: number; verified: boolean }) {
+  const router = useRouter();
+  const [l, setL] = useState<Mine>(initial);
+  const [v, setV] = useState<Record<string, string>>({
+    title: str(initial.title), category_id: str(initial.category_id), place_id: str(initial.place_id), condition: str(initial.condition), description: str(initial.description), rules: str(initial.rules),
+    price_day: dollars(initial.price_day_cents), price_week: dollars(initial.price_week_cents), min_days: str(initial.min_days || 1), available_from: str(initial.available_from), pickup_address: str(initial.pickup_address), pickup_postal: str(initial.pickup_postal)
+  });
+  const [saved, setSaved] = useState('');
+  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const [missing, setMissing] = useState<string[]>(initial.status === 'draft' ? [] : initial.missing);
+  const [busy, setBusy] = useState(false);
+  const [uploading, setUploading] = useState(0);
+  const dirty = useRef<Record<string, string>>({});
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const flush = useCallback(async () => {
+    const fields = dirty.current; dirty.current = {};
+    if (!Object.keys(fields).length) return true;
+    setSaved('Saving');
+    const r = await saveListing(l.id, fields);
+    if (!r.ok || !r.listing) { setSaved(''); setMsg({ ok: false, text: r.message ?? 'That did not save. Try again.' }); dirty.current = { ...fields, ...dirty.current }; return false; }
+    setL(r.listing); setSaved('Saved as you type'); setMsg(null);
+    return true;
+  }, [l.id]);
+  const set = (k: string, val: string) => {
+    setV((o) => ({ ...o, [k]: val })); dirty.current[k] = val;
+    if (timer.current) clearTimeout(timer.current);
+    timer.current = setTimeout(() => void flush(), 900);
+  };
+  useEffect(() => { const on = () => { void flush(); }; window.addEventListener('pagehide', on); return () => window.removeEventListener('pagehide', on); }, [flush]);
+
+  async function addPhotos(files: FileList | null) {
+    if (!files?.length) return;
+    setMsg(null);
+    for (const file of Array.from(files)) {
+      if (l.photos.length + uploading >= maxPhotos) { setMsg({ ok: false, text: `A listing holds up to ${maxPhotos} photos.` }); break; }
+      if (file.size > 25 * 1024 * 1024) { setMsg({ ok: false, text: `${file.name} is larger than 25 MB. Choose a smaller photo.` }); continue; }
+      setUploading((n) => n + 1);
+      try {
+        const body = await resizePhoto(file);
+        const res = await fetch(`/api/upload?listing=${l.id}`, { method: 'POST', body, headers: { 'content-type': 'application/octet-stream' } });
+        const j = (await res.json().catch(() => ({ ok: false, message: 'The photo could not be saved. Try again.' }))) as { ok: boolean; message?: string; id?: string; key?: string };
+        if (!j.ok || !j.id || !j.key) setMsg({ ok: false, text: `${file.name}: ${j.message ?? 'not saved'}` });
+        else setL((o) => ({ ...o, photos: [...o.photos, { id: j.id!, key: j.key!, alt: '', sort: o.photos.length }] }));
+      } catch { setMsg({ ok: false, text: 'The upload did not finish. Check your connection and try again.' }); }
+      setUploading((n) => n - 1);
+    }
+    router.refresh();
+  }
+  async function dropPhoto(id: string) {
+    const r = await removePhoto(id);
+    if (!r.ok) { setMsg({ ok: false, text: r.message ?? 'Not removed.' }); return; }
+    setL((o) => ({ ...o, photos: o.photos.filter((p) => p.id !== id) }));
+  }
+  async function publish() {
+    setBusy(true); setMsg(null); setMissing([]);
+    if (!(await flush())) { setBusy(false); return; }
+    const r = await publishListing(l.id);
+    setBusy(false);
+    if (r.missing?.length) { setMissing(r.missing); return; }
+    if (r.ok && r.go) { router.push(r.go); return; }
+    if (r.status) setL((o) => ({ ...o, status: r.status! }));
+    setMsg({ ok: r.ok, text: r.message ?? '' });
+    router.refresh();
+  }
+  const live = l.status === 'published';
+  return (
+    <div data-testid="listing-editor">
+      <p><span className={`badge ${live ? 'ok' : 'warn'}`}>{STATUS_WORDS[l.status] ?? l.status}</span> {l.status === 'review' && l.review_reason ? <span className="small muted">{REVIEW_WORDS[l.review_reason] ?? ''}</span> : null}
+        {live && l.slug ? <> <a href={`/listing/${l.slug}`}>See it on Ajar</a></> : null}</p>
+      {!verified ? <p className="note">Confirm your email before you publish. You can fill everything in now; it is saved as a draft.</p> : null}
+      <fieldset><legend>Basics</legend><div className="stack">
+        <label className="field"><span>Title</span><input type="text" value={v.title} maxLength={90} onChange={(e) => set('title', e.target.value)} placeholder="Cordless drill with two batteries" /></label>
+        <div className="grid2">
+          <label className="field"><span>Category</span><select value={v.category_id} onChange={(e) => set('category_id', e.target.value)}><option value="">Choose a category</option>{categories.map(([id, n]) => <option key={id} value={id}>{n}</option>)}</select></label>
+          <label className="field"><span>Condition</span><select value={v.condition} onChange={(e) => set('condition', e.target.value)}><option value="">Choose one</option><option value="new">New</option><option value="like_new">Like new</option><option value="good">Good</option><option value="well_used">Well used</option></select></label>
+        </div>
+        <label className="field"><span>Description</span><textarea value={v.description} maxLength={4000} onChange={(e) => set('description', e.target.value)} placeholder="What it is, what comes with it, what it is good for." /><small>Leave phone numbers and emails out. Renters reach you through Ajar.</small></label>
+      </div></fieldset>
+      <fieldset><legend>Photos</legend>
+        <ul className="photos">
+          {l.photos.map((p, i) => (
+            <li key={p.id}>
+              <img src={`/media/${p.key}`} alt={p.alt || `${v.title || 'Listing'}, photo ${i + 1}`} width={140} height={140} />
+              <label className="field"><span className="small">Describe photo {i + 1}</span><input type="text" defaultValue={p.alt} maxLength={160} placeholder={`${v.title || 'Item'}, photo ${i + 1}`} onBlur={(e) => { void updatePhoto(p.id, e.target.value); }} /></label>
+              <button type="button" className="btn ghost sm" onClick={() => void dropPhoto(p.id)}>Remove photo {i + 1}</button>
+            </li>
+          ))}
+        </ul>
+        <label className="field" style={{ marginTop: 12 }}><span>Add photos{uploading ? ` (uploading ${uploading})` : ''}</span><input type="file" accept="image/jpeg,image/png,image/*" multiple onChange={(e) => { void addPhotos(e.target.files); e.target.value = ''; }} data-testid="photo-input" /><small>JPEG or PNG. Three or more clear photos work best. Up to {maxPhotos}.</small></label>
+      </fieldset>
+      <fieldset><legend>Price</legend><div className="grid2">
+        <label className="field"><span>Price per day (CAD)</span><input type="number" inputMode="decimal" min="1" step="0.50" value={v.price_day} onChange={(e) => set('price_day', e.target.value)} /></label>
+        <label className="field"><span>Price per week (optional)</span><input type="number" inputMode="decimal" min="1" step="0.50" value={v.price_week} onChange={(e) => set('price_week', e.target.value)} /></label>
+      </div></fieldset>
+      <fieldset><legend>Availability</legend><div className="grid2">
+        <label className="field"><span>Available from (optional)</span><input type="date" value={v.available_from} onChange={(e) => set('available_from', e.target.value)} /></label>
+        <label className="field"><span>Shortest rental, in days</span><input type="number" inputMode="numeric" min="1" max="30" value={v.min_days} onChange={(e) => set('min_days', e.target.value)} /></label>
+      </div></fieldset>
+      <fieldset><legend>Rules</legend>
+        <label className="field"><span>Rules for renters (optional)</span><textarea value={v.rules} maxLength={2000} onChange={(e) => set('rules', e.target.value)} placeholder="Return it clean. Indoor use only." /></label>
+      </fieldset>
+      <fieldset><legend>Pickup area</legend><div className="stack">
+        <label className="field"><span>Area shown on the listing</span><select value={v.place_id} onChange={(e) => set('place_id', e.target.value)}><option value="">Choose an area</option>{places.map(([id, n]) => <option key={id} value={id}>{n}</option>)}</select></label>
+        <div className="grid2">
+          <label className="field"><span>Pickup address (private)</span><input type="text" value={v.pickup_address} maxLength={200} autoComplete="street-address" onChange={(e) => set('pickup_address', e.target.value)} /></label>
+          <label className="field"><span>Postal code (private)</span><input type="text" value={v.pickup_postal} maxLength={12} autoComplete="postal-code" onChange={(e) => set('pickup_postal', e.target.value)} /></label>
+        </div>
+        <p className="small muted">Only the area is public. The address is shared by our team for a confirmed rental.</p>
+      </div></fieldset>
+      <div className="publishbar">
+        <p className="saved" aria-live="polite">{saved}</p>
+        {missing.length ? <div className="note bad" role="alert" data-testid="missing"><strong>Still needed before it can go live:</strong><ul className="missing">{missing.map((m) => <li key={m}>{m}</li>)}</ul></div> : null}
+        {msg?.text ? <p className={`note ${msg.ok ? 'ok' : 'bad'}`} role={msg.ok ? 'status' : 'alert'}>{msg.text}</p> : null}
+        <div className="row" style={{ marginTop: 8 }}>
+          <button type="button" className="btn amber" onClick={() => void publish()} disabled={busy || uploading > 0} data-testid="publish">{busy ? 'Checking' : live ? 'Save and check again' : 'Publish'}</button>
+          {live ? <Form action={pauseListing} submit="Pause listing" variant="ghost" className=""><input type="hidden" name="id" value={l.id} /><input type="hidden" name="do" value="pause" /></Form> : null}
+          {l.status === 'paused' ? <Form action={pauseListing} submit="Make it live again" variant="ghost" className=""><input type="hidden" name="id" value={l.id} /><input type="hidden" name="do" value="resume" /></Form> : null}
+          <Form action={pauseListing} submit="Remove listing" variant="danger" className="" confirm="Remove this listing for good?"><input type="hidden" name="id" value={l.id} /><input type="hidden" name="do" value="archive" /></Form>
+        </div>
+      </div>
+    </div>
+  );
+}

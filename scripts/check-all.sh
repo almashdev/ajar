@@ -1,0 +1,23 @@
+#!/usr/bin/env bash
+# The full local check (the same steps as the CI check job, in the same order). Everything must pass before a push.
+#   PGURL_BASE=postgres://postgres@127.0.0.1:55408 PORT=3108 bash scripts/check-all.sh
+set -euo pipefail
+cd "$(dirname "$0")/.."
+BASE="${PGURL_BASE:-postgres://postgres@127.0.0.1:55408}"; PORT="${PORT:-3108}"
+LOCK="${HEAVY_LOCK:-}"; run() { if [ -n "$LOCK" ]; then flock -o "$LOCK" "$@"; else "$@"; fi; }
+step() { echo; echo "== $1"; }
+step "text check";        bash packages/kit/bin/check-text.sh
+step "copy check";        bash scripts/check-text.extra.sh
+step "lint";              run npx eslint --max-warnings=0 .
+step "types";             run npx tsc --noEmit
+step "migration guard";   node packages/kit/bin/check-migrations.mjs
+step "unit tests";        npm test --silent
+step "emails";            node --experimental-strip-types --no-warnings emails/check.mjs
+step "database suite";    PGURL_BASE="$BASE" bash scripts/test-db.sh
+step "generated types";   DB=ajar_types_$$; psql "$BASE/postgres" -q -c "create database $DB"; DATABASE_URL="$BASE/$DB" bash scripts/migrate.sh >/dev/null; DATABASE_URL="$BASE/$DB" node scripts/gen-types.mjs; psql "$BASE/postgres" -q -c "drop database $DB with (force)"; git diff --exit-code --stat src/lib/db/types.ts
+step "build";             run npx next build
+step "e2e, contract, SEO audit"; DB=ajar_e2e_$$; psql "$BASE/postgres" -q -c "create database $DB"; trap 'psql "$BASE/postgres" -q -c "drop database if exists $DB with (force)"' EXIT
+DATABASE_URL="$BASE/$DB" bash scripts/migrate.sh >/dev/null
+DATABASE_URL="$BASE/$DB" PORT="$PORT" node --experimental-strip-types --no-warnings tests/e2e/run.mjs
+step "npm audit";         npm audit --omit=dev --audit-level=high || { echo "npm audit could not run or found a high finding"; exit 1; }
+echo; echo "ALL CHECKS PASSED"

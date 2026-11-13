@@ -1,0 +1,28 @@
+-- Put at the top of any migration that changes a function in place. Migrations are history (spec section 4): an applied
+-- migration is never edited, so a change to a function is a new migration that wraps or patches it. patch_fn stops the
+-- migration when the old text is not found, so a change another migration made to the same function is noticed instead
+-- of overwritten.
+create function pg_temp.patch_fn(p_sig regprocedure, p_old text, p_new text) returns void
+language plpgsql as $$
+declare
+  d text := pg_get_functiondef(p_sig);
+begin
+  if position(p_old in d) = 0 then
+    raise exception 'the text to change was not found in %: %', p_sig, left(p_old, 120);
+  end if;
+  execute replace(d, p_old, p_new);
+end $$;
+
+-- A new function that must be callable by the same roles as the one it replaces.
+create function pg_temp.copy_grants(p_new regprocedure, p_old regprocedure) returns void
+language plpgsql as $$
+declare g text;
+begin
+  execute format('revoke all on function %s from public, anon, authenticated', p_new);
+  foreach g in array array['anon', 'authenticated', 'service_role'] loop
+    if has_function_privilege(g, p_old, 'execute') then execute format('grant execute on function %s to %I', p_new, g); end if;
+  end loop;
+end $$;
+
+-- Use:
+--   select pg_temp.patch_fn('app.price_lines(jsonb)'::regprocedure, 'old text', 'new text');

@@ -1,0 +1,109 @@
+# .github/workflows/ci.yml for an Almash business repository (spec section 8): ONE workflow, two jobs, no scheduled runs.
+# Replace {{SLUG}} (the business slug, e.g. zillions). Secrets live in the GitHub environment `production`, readable only by
+# the deploy job. The check job needs none: it runs against a throwaway Postgres with test data.
+name: ci
+on:
+  pull_request:
+  push:
+    branches: [main]
+    tags: ['r*']
+  workflow_dispatch:
+    inputs:
+      action: { description: deploy, rollback or switch, type: choice, options: [deploy, rollback, switch], default: deploy }
+      break_glass: { description: Local admin sign-in, type: choice, options: [keep, 'on', 'off'], default: keep }
+permissions:
+  contents: read
+concurrency:
+  group: ${{ github.event_name == 'workflow_dispatch' && 'deploy-{{SLUG}}' || format('ci-{0}', github.ref) }}
+  cancel-in-progress: ${{ github.event_name != 'workflow_dispatch' }}
+env:
+  NEXT_TELEMETRY_DISABLED: '1'
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    services:
+      postgres:
+        image: supabase/postgres:17.6.1.003
+        env: { POSTGRES_PASSWORD: postgres }
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 20
+    env:
+      DATABASE_URL: postgres://postgres:postgres@localhost:5432/postgres
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      # 1. cheap failures first
+      - name: Text check (dashes, focused tests, secrets)
+        run: npx almash-check-text
+      - uses: gitleaks/gitleaks-action@v2
+        env: { GITHUB_TOKEN: '${{ secrets.GITHUB_TOKEN }}' }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run typecheck
+      # 3. migrations are history; the schema marker matches the newest one
+      - name: Migration guard
+        run: npx almash-check-migrations
+      # 4. unit tests
+      - run: npm test
+      # 5. database suite: every migration, then every db/tests/*.sql (they use src/sql/test-helpers.sql from the kit)
+      - name: Database suite
+        run: |
+          for f in db/migrations/*.sql; do psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -q -1 -f "$f"; done
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -q -f node_modules/@almash/kit/src/sql/test-helpers.sql
+          for f in db/tests/*.sql; do psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -q -f "$f"; done
+          psql "$DATABASE_URL" -tAc "select count(*) from test.results where not passed" | grep -qx 0
+      - name: Generated types are current
+        run: npm run db:types && git diff --exit-code src/lib/db/types.ts
+      # 6. the build the deploy ships
+      - run: npm run build
+      - uses: actions/upload-artifact@v4
+        with: { name: standalone, path: .next/standalone, retention-days: 3 }
+      # 7. node smoke against the built app: health, home, sign-in, headers, the v1 contract
+      - name: Smoke and contract test
+        run: |
+          node .next/standalone/server.js > server.log 2>&1 &
+          for i in $(seq 1 60); do curl -fsS http://localhost:3000/api/health > /dev/null && break; sleep 1; done
+          curl -fsS http://localhost:3000/ -o /dev/null
+          curl -fsSI http://localhost:3000/sign-in | grep -i '^content-security-policy'
+          ALMASH_CONTRACT_KEY_ID=ci ALMASH_CONTRACT_SECRET=ci-secret npx almash-contract-test http://localhost:3000
+      # SEO: fails on a missing title, description, canonical or JSON-LD, or a noindex leak (kit/src/ci/seo-check.yml explains each check)
+      - name: SEO audit
+        run: npx almash-seo-audit http://localhost:3000 --site-types=Organization,WebSite --noindex=/sign-in,/staff --require=BreadcrumbList --must-disallow=/staff,/api/,/internal/
+      # 8. end to end at 375 and 1440 with axe; staff SSO against the kit's fake hub
+      - run: npx playwright install --with-deps chromium
+      - run: npm run e2e
+      # 9.
+      - run: npm audit --omit=dev --audit-level=high
+      - if: failure()
+        run: tail -n 60 server.log || true
+
+  deploy:
+    needs: check
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/r')
+    runs-on: ubuntu-24.04
+    environment: production
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: standalone, path: .next/standalone }
+      - name: SSH key
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "${{ secrets.DEPLOY_SSH_KEY }}" > ~/.ssh/id; chmod 600 ~/.ssh/id
+          ssh-keyscan -H "${{ vars.DEPLOY_HOST }}" >> ~/.ssh/known_hosts
+      # the deploy user's key can only run `almash deploy|migrate|rollback {{SLUG}}` (forced command), nothing else
+      - name: Deploy, rollback or switch
+        run: |
+          ACTION="${{ inputs.action || 'deploy' }}"
+          if [ "$ACTION" = rollback ]; then ssh -i ~/.ssh/id "deploy-{{SLUG}}@${{ vars.DEPLOY_HOST }}" almash rollback {{SLUG}}; exit 0; fi
+          docker build -f infra/Dockerfile --target final -t almash-{{SLUG}}:${{ github.sha }} .
+          docker save almash-{{SLUG}}:${{ github.sha }} | zstd -T0 | ssh -i ~/.ssh/id "deploy-{{SLUG}}@${{ vars.DEPLOY_HOST }}" "almash deploy {{SLUG}} ${{ github.sha }}"
+      - name: Verify live
+        run: |
+          curl -fsS "https://${{ vars.PUBLIC_HOST }}/api/health" | tee health.json
+          node -e 'const h=require("./health.json");if(h.version!=="${{ github.sha }}".slice(0,7)&&h.version!=="${{ github.sha }}")process.exit(1);if(h.schema!==h.db_schema)process.exit(1)'

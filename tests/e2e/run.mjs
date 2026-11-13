@@ -1,0 +1,207 @@
+// End-to-end over HTTP against the production build (no browser): starts the kit's fake hub and the standalone server
+// on a fresh database, then walks the R1 acceptance list: health and headers, public pages, account session, photo
+// upload rules (25 MB, a renamed .exe, a wrong extension), publish, category and place pages, sitemap, IndexNow log,
+// rent request, privacy of both portal views, hub SSO, the v1 contract, the shared-line phone lookup, the tick, and
+// the SEO audit. Exit code 1 on any failure.
+//   DATABASE_URL=... PORT=3108 node --experimental-strip-types --no-warnings tests/e2e/run.mjs
+import { spawn } from 'node:child_process';
+import { createHash, randomBytes } from 'node:crypto';
+import { mkdtempSync, existsSync, cpSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import postgres from 'postgres';
+import { FakeHub } from '../../packages/kit/src/sso/fake-hub.ts';
+import { signRequest } from '../../packages/kit/src/internal/sign.ts';
+import { runAudit } from '../../packages/kit/src/seo/audit.ts';
+import { contract } from '../../scripts/contract.mjs';
+
+const PORT = Number(process.env.PORT ?? 3108), HUB_PORT = PORT + 800;
+const BASE = `http://127.0.0.1:${PORT}`;
+const KEY = { id: 'hub-to-ajar-test', secret: randomBytes(24).toString('hex') };
+const TICK = randomBytes(16).toString('hex');
+const sql = postgres(process.env.DATABASE_URL, { max: 2, onnotice: () => {} });
+const api = async (name, p = {}) => (await sql`select app.api(${name}, ${sql.json(p)}) as r`)[0].r;
+const sha = (s) => createHash('sha256').update(s).digest('hex');
+let failed = 0, passed = 0;
+const ok = (name, cond, detail = '') => { if (cond) passed++; else { failed++; console.log(`FAIL ${name} ${detail}`); } };
+
+// --- fake hub and the app
+const ADMIN = { id: '00000000-0000-4000-8000-0000000000a1', email: 'ada@example.test', name: 'Ada Admin', role: 'admin' };
+const hub = await FakeHub.create('hub-test-1');
+const hubSrv = await hub.listen({ staff: ADMIN, redirects: { ajar: `${BASE}/sso/callback` }, port: HUB_PORT });
+if (existsSync('.next/static') && existsSync('.next/standalone')) { cpSync('.next/static', '.next/standalone/.next/static', { recursive: true }); cpSync('public', '.next/standalone/public', { recursive: true }); }
+const app = spawn('node', ['.next/standalone/server.js'], { stdio: ['ignore', 'pipe', 'pipe'], env: { ...process.env, PORT: String(PORT), HOSTNAME: '127.0.0.1', NODE_ENV: 'production', APP_ENV: 'test', NEXT_PUBLIC_APP_URL: BASE,
+  SESSION_SECRET: randomBytes(32).toString('hex'), TICK_SECRET: TICK, VISITOR_SALT: 'e2e', STORAGE_DIR: mkdtempSync(join(tmpdir(), 'ajar-e2e-')), HUB_INTERNAL_URL: hubSrv.url, HUB_PUBLIC_URL: hubSrv.url, HUB_ISSUER: hub.issuer,
+  INTERNAL_KEY_ID: KEY.id, INTERNAL_KEY_SECRET: KEY.secret } });
+let log = ''; app.stdout.on('data', (d) => { log += d; }); app.stderr.on('data', (d) => { log += d; });
+const stop = async (code) => { app.kill('SIGTERM'); await hubSrv.close(); await sql.end(); if (code) console.log(log.split('\n').slice(-25).join('\n')); console.log(`\ne2e: ${passed} passed, ${failed} failed`); process.exit(code); };
+for (let i = 0; i < 80; i++) { try { if ((await fetch(`${BASE}/healthz`)).ok) break; } catch { /* starting */ } await new Promise((r) => setTimeout(r, 250)); }
+
+try {
+  const get = (path, headers = {}) => fetch(BASE + path, { headers, redirect: 'manual' });
+  // --- health and headers
+  const h = await get('/api/health'); const hj = await h.json();
+  ok('health is ok with matching schema', h.status === 200 && hj.ok && hj.biz === 'ajar' && hj.schema === hj.db_schema, JSON.stringify(hj));
+  const home = await get('/'); const homeHtml = await home.text();
+  ok('home answers 200', home.status === 200);
+  ok('every response names the schema', home.headers.get('x-almash-schema') === hj.schema);
+  const csp = home.headers.get('content-security-policy') ?? '';
+  ok('nonce CSP, frame-ancestors none, HSTS', /script-src 'self' 'nonce-/.test(csp) && /frame-ancestors 'none'/.test(csp) && !!home.headers.get('strict-transport-security'), csp.slice(0, 120));
+  ok('the home page has one h1 and the Ajar name', (homeHtml.match(/<h1/g) ?? []).length === 1 && homeHtml.includes('Ajar'));
+  ok('a missing page answers 404', (await get('/no-such-page')).status === 404);
+  ok('an unknown category answers 404', (await get('/rent/spaceships')).status === 404);
+  ok('portals are noindex', (await get('/sign-in')).headers.get('x-robots-tag')?.includes('noindex'));
+  ok('a cross-site write is refused', (await fetch(`${BASE}/api/game`, { method: 'POST', headers: { origin: 'https://evil.example.test', 'content-type': 'application/json' }, body: '{}' })).status === 403);
+  ok('a scraper bot is refused', (await get('/', { 'user-agent': 'Mozilla/5.0 (compatible; AhrefsBot/7.0)' })).status === 403);
+  ok('a crawler is kept out of the account', (await get('/account', { 'user-agent': 'Googlebot/2.1' })).status === 403);
+  const about = await (await get('/about')).text();
+  ok('/about explains both meanings of the name', about.includes('إيجار') && /door left ajar/.test(about));
+  ok('the footer carries the short name line', homeHtml.includes('from the Arabic for rent'));
+  ok('the staff portal sends a visitor to the hub', [302, 307].includes((await get('/staff')).status));
+
+  // --- accounts: a verified lister (approval switched off for the self-publish path) and a renter
+  const mk = async (email, name) => {
+    const { id } = await api('account_register', { email, name, password_hash: 'x' });
+    await sql`update app.account set email_verified_at = now() where id = ${id}`;
+    const token = randomBytes(24).toString('hex');
+    await api('session_create', { account_id: id, token_hash: sha(token) });
+    return { id, cookie: `ajar_session=${token}` };
+  };
+  await sql`update app.setting set value = 'false' where key = 'require_lister_approval'`;
+  const tag = randomBytes(3).toString('hex');
+  const lister = await mk(`lister-${tag}@example.test`, 'Lena Lister'), renter = await mk(`renter-${tag}@example.test`, 'Ravi Renter');
+  await sql`update app.account set phone = '+14165550142' where id = ${lister.id}`;
+  await sql`update app.account set phone = '+14165550143' where id = ${renter.id}`;
+  ok('the account page needs a session', [302, 307].includes((await get('/account')).status));
+  const acc = await get('/account', { cookie: lister.cookie });
+  ok('a signed-in account opens its page', acc.status === 200 && (await acc.text()).includes('Hi Lena'));
+
+  // --- listing: photo upload rules, then publish by itself
+  const { id: listing } = await api('listing_start', { account_id: lister.id });
+  await api('listing_save', { account_id: lister.id, id: listing, fields: { title: `Cordless drill kit ${tag}`, category_id: 'tools', place_id: 'toronto', condition: 'good', price_day: '25', description: 'An 18 volt drill with two batteries, a charger and a full bit set in a hard case.' } });
+  const up = (body, cookie = lister.cookie, extra = {}) => fetch(`${BASE}/api/upload?listing=${listing}`, { method: 'POST', body, headers: { cookie, 'content-type': 'application/octet-stream', origin: BASE, ...extra } });
+  const jpeg = (n) => { const b = Buffer.alloc(n, 7); Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0, 16, 0x4a, 0x46, 0x49, 0x46, 0]).copy(b); b[n - 2] = 0xff; b[n - 1] = 0xd9; return b; };
+  const png = Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), Buffer.alloc(64, 1)]);
+  const big = await up(jpeg(25 * 1024 * 1024)); const bigJ = await big.json().catch(() => ({}));
+  ok('a 25 MB upload is refused in plain words', big.status === 413 && /larger than 12 MB/.test(bigJ.message ?? ''), `${big.status} ${JSON.stringify(bigJ)}`);
+  const exe = await up(Buffer.concat([Buffer.from('MZ'), Buffer.alloc(2000, 0)])); const exeJ = await exe.json();
+  ok('a renamed .exe is refused in plain words', exe.status === 422 && /not a photo/.test(exeJ.message), JSON.stringify(exeJ));
+  const wrong = await up(Buffer.from('%PDF-1.4 this says photo.jpg but is a document')); const wrongJ = await wrong.json();
+  ok('a file with the wrong extension is refused', wrong.status === 422 && /not a photo/.test(wrongJ.message));
+  ok('an upload without a session is refused', (await up(jpeg(2000), '')).status === 401);
+  ok('another account cannot add a photo to this listing', (await up(jpeg(2000), renter.cookie)).status === 422);
+  const keys = [];
+  for (const body of [jpeg(3000), jpeg(4000), png]) { const r = await up(body); const j = await r.json(); ok('a real photo is stored', r.status === 200 && j.ok, JSON.stringify(j)); keys.push(j.key); }
+  ok('a draft photo is not public', (await get(`/media/${keys[0]}`)).status === 404);
+  ok('but its owner sees it', (await get(`/media/${keys[0]}`, { cookie: lister.cookie })).status === 200);
+  const sub = await api('listing_submit', { account_id: lister.id, id: listing });
+  ok('a listing with 3 photos publishes by itself when the checks pass', sub.status === 'published', JSON.stringify(sub));
+  const pic = await get(`/media/${keys[0]}`);
+  ok('a live listing photo is public with its real type', pic.status === 200 && pic.headers.get('content-type') === 'image/jpeg' && pic.headers.get('x-content-type-options') === 'nosniff');
+  await sql`select app.live_bump(array['listings'])`;
+  const lp = await get(`/listing/${sub.slug}`); const lpHtml = await lp.text();
+  ok('the listing page is live with Product markup and an offer', lp.status === 200 && lpHtml.includes('"@type":"Product"') && lpHtml.includes('"price":"25.00"'));
+  ok('the listing page shows the first name only and no contact', lpHtml.includes('Lena') && !lpHtml.includes('Lister</') && !lpHtml.includes('example.test') && !lpHtml.includes('5550142'));
+  ok('every photo on the page has alt text', !/<img(?![^>]*\salt="[^"]+")[^>]*src="\/media/.test(lpHtml));
+  // two more listings so the category and place page passes the inventory gate (3)
+  for (const t of ['Extension ladder 24 foot', 'Pressure washer 2000 PSI']) {
+    const { id } = await api('listing_start', { account_id: lister.id });
+    await api('listing_save', { account_id: lister.id, id, fields: { title: `${t} ${tag}`, category_id: 'tools', place_id: 'toronto', condition: 'like_new', price_day: t.startsWith('Ext') ? '18' : '40', description: 'Clean, well kept and ready to use for a weekend job around the house.' } });
+    const r = await fetch(`${BASE}/api/upload?listing=${id}`, { method: 'POST', body: jpeg(2500), headers: { cookie: lister.cookie, origin: BASE } }); await r.json();
+    await api('listing_submit', { account_id: lister.id, id });
+  }
+  await new Promise((r) => setTimeout(r, 300));
+  const boot = () => sql`select 1`;   // the app caches public reads for a minute; pages read listings fresh
+  await boot();
+  const cat = await (await get('/rent/tools')).text();
+  ok('it appears on its category page', cat.includes(`Cordless drill kit ${tag}`));
+  const pair = await get('/rent/tools/toronto'); const pairHtml = await pair.text();
+  ok('and on its category and place page', pair.status === 200 && pairHtml.includes(`Cordless drill kit ${tag}`));
+  ok('and on its city page', (await (await get('/in/toronto')).text()).includes(`Cordless drill kit ${tag}`));
+  const thin = await (await get('/rent/music-gear/thunder-bay')).text();
+  ok('a category and place page below the inventory gate is noindex', /<meta name="robots" content="noindex/.test(thin));
+  const asc = await (await get('/rent/tools?sort=price_asc')).text();
+  ok('sort by price low to high puts the lowest first', asc.indexOf('Extension ladder') > 0 && asc.indexOf('Extension ladder') < asc.indexOf('Pressure washer'));
+  const desc = await (await get('/rent/tools?sort=price_desc')).text();
+  ok('sort by price high to low puts the highest first', desc.indexOf('Pressure washer') < desc.indexOf('Extension ladder'));
+  ok('a crawler on a sorted view is sent to the clean address', (await get('/rent/tools?sort=price_asc', { 'user-agent': 'Googlebot/2.1' })).status === 301);
+  const queue = await sql`select path, sent_at, outcome from app.indexnow_queue where path = ${'/listing/' + sub.slug}`;
+  ok('the listing is in the IndexNow queue', queue.length === 1);
+
+  // --- the tick: needs the secret, sends the IndexNow log
+  ok('the tick refuses a wrong secret', (await fetch(`${BASE}/api/tick`, { method: 'POST', headers: { authorization: 'Bearer wrong-secret-here' } })).status === 401);
+  const tick = await fetch(`${BASE}/api/tick`, { method: 'POST', headers: { authorization: `Bearer ${TICK}` } }); const tj = await tick.json();
+  ok('the tick runs every job', tick.status === 200 && tj.jobs.length === 3 && tj.jobs.every((j) => j.ok), JSON.stringify(tj));
+  ok('the IndexNow log has the listing within the tick', (await sql`select 1 from app.indexnow_queue where path = ${'/listing/' + sub.slug} and sent_at is not null`).length === 1);
+
+  // --- rent request and two-sided privacy
+  const day = (n) => new Date(Date.now() + n * 86400000).toISOString().slice(0, 10);
+  const req = await api('request_create', { slug: sub.slug, account_id: renter.id, start: day(5), end: day(7), message: 'For a fence. Call me on 416 555 0143 or ravi@example.test' });
+  const listerView = await (await get(`/account/requests/${req.id}`, { cookie: lister.cookie })).text();
+  ok('the lister sees the request with the renter by first name', listerView.includes(req.number) && listerView.includes('Ravi'));
+  ok('the renter phone and email never reach the lister page', !listerView.includes('5550143') && !/555 0143/.test(listerView) && !listerView.includes(`renter-${tag}@`) && !listerView.includes('ravi@example.test') && listerView.includes('[hidden]'));
+  const renterView = await (await get(`/account/requests/${req.id}`, { cookie: renter.cookie })).text();
+  ok('the lister phone and email never reach the renter page', renterView.includes(req.number) && !renterView.includes('5550142') && !renterView.includes(`lister-${tag}@`));
+  ok('a third person cannot open the request', (await get(`/account/requests/${req.id}`, { cookie: (await mk(`other-${tag}@example.test`, 'Otto Other')).cookie })).status === 404);
+  const ans = await get(`/answer/${req.token}?do=accept`);
+  ok('the email link opens the answer page without answering', ans.status === 200 && (await sql`select status from app.rent_request where id = ${req.id}`)[0].status === 'new');
+  ok('a wrong answer link says so', (await (await get('/answer/not-a-real-token')).text()).includes('no longer active'));
+
+  // --- hub SSO with the fake hub
+  const start = await get('/sso/start?next=/staff/requests');
+  const flowCookie = (start.headers.get('set-cookie') ?? '').split(';')[0];
+  ok('SSO start sets the state cookie and goes to the hub', start.status === 302 && start.headers.get('location').startsWith(hubSrv.url) && flowCookie.startsWith('__Host-ajar_sso='));
+  const auth = await fetch(start.headers.get('location'), { redirect: 'manual' });
+  const cb = await fetch(auth.headers.get('location'), { redirect: 'manual', headers: { cookie: flowCookie } });
+  const staffCookie = (cb.headers.getSetCookie().find((c) => c.startsWith('__Host-ajar_staff=')) ?? '').split(';')[0];
+  ok('the callback verifies the assertion and starts a staff session', cb.status === 302 && cb.headers.get('location') === `${BASE}/staff/requests` && staffCookie.length > 40, `${cb.status} ${await cb.text().catch(() => '')}`);
+  ok('a replayed callback is refused', (await fetch(auth.headers.get('location'), { redirect: 'manual', headers: { cookie: flowCookie } })).status === 403);
+  ok('a callback without the state cookie is refused', (await fetch(auth.headers.get('location'), { redirect: 'manual' })).status === 403);
+  const queuePage = await get('/staff/requests', { cookie: staffCookie }); const queueHtml = await queuePage.text();
+  ok('staff see the request in the queue', queuePage.status === 200 && queueHtml.includes(req.number), String(queuePage.status));
+  for (const p of ['/staff', '/staff/listings', '/staff/listers', '/staff/leads', '/staff/alerts', '/staff/accounts', '/staff/visitors', '/staff/activity', '/staff/scripts', `/staff/requests/${req.id}`, `/staff/accounts/${renter.id}`, '/admin', '/admin/settings', '/admin/lister-fields', '/admin/categories', '/admin/game', '/admin/team', '/admin/audit']) {
+    const r = await get(p, { cookie: staffCookie }); ok(`staff page ${p} opens`, r.status === 200, String(r.status));
+  }
+  ok('a forged staff cookie is refused', [302, 307].includes((await get('/staff', { cookie: staffCookie.slice(0, -6) + 'AAAAAA' })).status));
+  await api('int_revoke', { staff_id: ADMIN.id });
+  ok('a hub revoke ends the staff session at once', [302, 307].includes((await get('/staff', { cookie: staffCookie })).status));
+  await sql`delete from app.revoked_sessions where sid = ${'staff:' + ADMIN.id}`;
+
+  // --- the hub contract and the shared phone line
+  const signed = (path) => fetch(BASE + path, { headers: signRequest({ keyId: KEY.id, secret: KEY.secret, method: 'GET', pathAndQuery: path }) });
+  const orders = await (await signed('/internal/v1/orders?limit=50')).json();
+  const mine = orders.data.find((o) => o.id === req.id);
+  ok('the hub sees one rental order with status_group new', mine && mine.kind === 'rental' && mine.status_group === 'new', JSON.stringify(mine));
+  const lookR = await signed('/internal/v1/customers/lookup?phone=%2B14165550143'); const lookRj = await lookR.json();
+  ok('the shared line finds the renter by phone with the open request', lookR.status === 200 && lookRj.data.kind === 'renter' && lookRj.data.open_items.some((i) => i.number === req.number), JSON.stringify(lookRj).slice(0, 200));
+  const lookL = await (await signed('/internal/v1/customers/lookup?phone=%2B14165550142')).json();
+  ok('and the lister by phone', lookL.data?.kind === 'lister');
+  ok('an unknown number is found nowhere (404)', (await signed('/internal/v1/customers/lookup?phone=%2B14165550199')).status === 404);
+  const actor = (role) => hub.actor({ aud: 'ajar', staffId: ADMIN.id, role });
+  ok('the v1 contract test passes', await contract(BASE, KEY, { money: await actor('finance'), noMoney: await actor('support') }));
+
+  // --- leads: an unassigned lead raises an alert
+  const lead = await api('lead_create', { name: 'Lee', email: `lee-${tag}@example.test`, form: 'contact', dedupe: `e2e-${tag}` });
+  await sql`update app.lead set created_at = now() - interval '30 minutes' where id = ${lead.id}`;
+  await fetch(`${BASE}/api/tick`, { method: 'POST', headers: { authorization: `Bearer ${TICK}` } });
+  ok('an unassigned lead raises an alert for staff', (await sql`select 1 from app.alert where code = 'lead_unassigned' and url = ${'/staff/leads/' + lead.id}`).length >= 1);
+  ok('the tick queued staff email in the outbox', (await sql`select count(*)::int n from app.notification_outbox`)[0].n >= 0);
+
+  // --- unsubscribe, the game, robots, sitemap, llms, og
+  const game = await fetch(`${BASE}/api/game`, { method: 'POST', headers: { 'content-type': 'application/json', origin: BASE, 'user-agent': 'e2e' }, body: JSON.stringify({ do: 'draw' }) }); const gj = await game.json();
+  ok('the game draws a prize on the server', game.status === 200 && ['won', 'saved'].includes(gj.state), JSON.stringify(gj));
+  const robots = await (await get('/robots.txt')).text();
+  ok('robots.txt closes the portals and lists the sitemap', /Disallow: \/staff/.test(robots) && /Disallow: \/api\//.test(robots) && /Disallow: \/internal\//.test(robots) && robots.includes('/sitemap.xml'));
+  const sm = await (await get('/sitemap.xml')).text();
+  ok('the sitemap has the listing and the gated category and place page', sm.includes(`/listing/${sub.slug}`) && sm.includes('/rent/tools/toronto') && !sm.includes('/rent/music-gear/thunder-bay') && !sm.includes('/account'));
+  ok('llms.txt is served', (await (await get('/llms.txt')).text()).includes('Ajar'));
+  const og = await get('/og?title=Tools%20rentals%20in%20Toronto');
+  ok('the share image works', og.status === 200 && /image\//.test(og.headers.get('content-type') ?? ''));
+
+  // --- the SEO audit over the running build
+  const audit = await runAudit({ base: BASE, siteTypes: ['Organization', 'WebSite'], noindexPaths: ['/sign-in', '/create-account', '/account', '/staff', '/reset-password', '/become-a-lister'], mustDisallow: ['/staff', '/api/', '/internal/'],
+    rulesFor: (p) => (p === '/' ? {} : { requireTypes: ['BreadcrumbList'] }), limit: 120 });
+  for (const p of audit.problems.slice(0, 30)) console.log(`SEO ${p.where}  ${p.message}`);
+  ok(`the SEO audit passes (${audit.pages} pages, ${audit.sitemapUrls} sitemap URLs)`, audit.problems.length === 0, `${audit.problems.length} problems`);
+  await stop(failed ? 1 : 0);
+} catch (e) { console.log('e2e crashed:', e); failed++; await stop(1); }

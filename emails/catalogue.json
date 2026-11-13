@@ -1,0 +1,148 @@
+{
+ "brand": "Ajar",
+ "sample": {
+  "first": "Sam",
+  "renter_first": "Rae",
+  "lister_first": "Omar",
+  "name": "Sam",
+  "token": "sampletoken",
+  "title": "Cordless drill with two batteries",
+  "slug": "cordless-drill-abc123",
+  "id": "00000000-0000-4000-8000-000000000001",
+  "number": "AJ-10001",
+  "start_date": "2026-11-20",
+  "end_date": "2026-11-22",
+  "days": 3,
+  "subtotal_cents": 7500,
+  "currency": "CAD",
+  "message": "Is the case included?",
+  "note": "Is it for indoor use?",
+  "status": "pending",
+  "published": 1,
+  "reason": "New lister",
+  "reason_words": "Our team is reviewing your lister profile.",
+  "code": "AJAR-SAMPLE01",
+  "label": "25% off the service fee on your first rental",
+  "expires_at": "2027-02-11T00:00:00Z",
+  "form": "contact",
+  "problem": "database",
+  "since": "10:05"
+ },
+ "emails": [
+  {
+   "code": "account_created",
+   "to": "person",
+   "category": "transactional"
+  },
+  {
+   "code": "account_password_reset",
+   "to": "person",
+   "category": "transactional"
+  },
+  {
+   "code": "account_sign_in_link",
+   "to": "person",
+   "category": "transactional"
+  },
+  {
+   "code": "lister_welcome",
+   "to": "lister",
+   "category": "transactional"
+  },
+  {
+   "code": "lister_approved",
+   "to": "lister",
+   "category": "transactional"
+  },
+  {
+   "code": "listing_published",
+   "to": "lister",
+   "category": "transactional"
+  },
+  {
+   "code": "listing_in_review",
+   "to": "lister",
+   "category": "transactional"
+  },
+  {
+   "code": "listing_not_approved",
+   "to": "lister",
+   "category": "transactional"
+  },
+  {
+   "code": "rent_request_received",
+   "to": "renter",
+   "category": "transactional"
+  },
+  {
+   "code": "lister_rent_request_new",
+   "to": "lister",
+   "category": "transactional"
+  },
+  {
+   "code": "lister_request_reply",
+   "to": "lister",
+   "category": "transactional"
+  },
+  {
+   "code": "renter_request_needs_info",
+   "to": "renter",
+   "category": "transactional"
+  },
+  {
+   "code": "rent_request_accepted",
+   "to": "renter",
+   "category": "transactional"
+  },
+  {
+   "code": "rent_request_declined",
+   "to": "renter",
+   "category": "transactional"
+  },
+  {
+   "code": "rent_request_confirmed",
+   "to": "renter",
+   "category": "transactional"
+  },
+  {
+   "code": "game_code",
+   "to": "person",
+   "category": "transactional"
+  },
+  {
+   "code": "staff_rent_request_new",
+   "to": "staff",
+   "category": "staff"
+  },
+  {
+   "code": "staff_request_waiting",
+   "to": "staff",
+   "category": "staff"
+  },
+  {
+   "code": "staff_request_accepted",
+   "to": "staff",
+   "category": "staff"
+  },
+  {
+   "code": "staff_listing_ready_for_review",
+   "to": "staff",
+   "category": "staff"
+  },
+  {
+   "code": "staff_lister_ready_for_review",
+   "to": "staff",
+   "category": "staff"
+  },
+  {
+   "code": "staff_lead_new",
+   "to": "staff",
+   "category": "staff"
+  },
+  {
+   "code": "staff_site_health",
+   "to": "staff",
+   "category": "staff"
+  }
+ ]
+}

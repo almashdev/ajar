@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+# Ajar's own text checks, run after the kit's: no long dash anywhere we write (the kit covers src, db, docs, packages;
+# this adds the root files, emails, tests, scripts and infra), no source-platform names, car words or other brands in
+# the product, and no real-looking contact details in tests (example.test and 555 01xx only).
+set -euo pipefail
+cd "$(git rev-parse --show-toplevel)"
+bad=0
+EM=$'\xe2\x80\x94'; EN=$' \xe2\x80\x93 '
+if out=$(git ls-files -z -- CLAUDE.md emails tests scripts infra .github public '*.json' '*.ts' '*.mjs' ':!package-lock.json' ':!packages' | xargs -0 grep -n -I -e "$EM" -e "$EN" 2>/dev/null); then echo "$out"; echo "long dash"; bad=1; fi
+if out=$(git ls-files -z -- src emails db public tests | xargs -0 grep -n -I -i -E 'carmacars|zillions|cleanguys|tokenrocket|piggybank|adrunners|\bvin\b|licence plate|odometer|\bfleet\b|turo' 2>/dev/null | grep -v -E 'src/emails/brand.ts|ported from carmacars|ported in shape' ); then echo "$out"; echo "another brand or a car word in the product"; bad=1; fi
+if out=$(git ls-files -z -- src db tests emails | xargs -0 grep -n -I -o -E '[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[a-z]{2,}' 2>/dev/null | grep -v -E '@(example\.test|ajar\.rent|almash/kit|b\.test)' | grep -v -E '@(almash|next|types)/' ); then echo "$out"; echo "an email address that is not example.test"; bad=1; fi
+[ "$bad" = 0 ] && echo "COPY CHECK PASSED" || { echo "COPY CHECK FAILED"; exit 1; }
