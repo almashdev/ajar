@@ -1,3 +1,4 @@
 # @almash/kit/db
 `Repo` over Postgres (`postgres.ts`, loaded by path), the staff door (`createDoor`: `app.door(p_staff, p_aal, p_call, p_name, p)` with calls admin/staff/ops _read/_do), friendly error text, refusal mapping, personal-data masking.
 Wire up: `DATABASE_URL`; `app.door` from sql/door.sql.tmpl with one `when` per allowed name; a request-scoped `cache` for reads.
+jsonb arguments: pass the object itself. `repo.rpc` sends a plain object as JSON text cast `::text::jsonb`; wrap an array (or any other value) meant as jsonb in `jsonb(value)`. In your own statements write `$n::jsonb` and pass the value or its JSON text: the adapter sends it as text, encoded once. (Before 0.1.2 an object arrived in SQL as a jsonb string; remove any local `::text::jsonb` workaround.) `src/db/postgres.pg.test.ts` round-trips an object and an array against a real database when `KIT_TEST_PGURL` is set.

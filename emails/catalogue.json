@@ -26,7 +26,19 @@
   "expires_at": "2027-02-11T00:00:00Z",
   "form": "contact",
   "problem": "database",
-  "since": "10:05"
+  "since": "10:05",
+  "to_first": "Rae",
+  "total_cents": 8478,
+  "free": 1,
+  "units": 3,
+  "rating": 5,
+  "lister_earnings_cents": 6750,
+  "request_id": "00000000-0000-4000-8000-000000000001",
+  "role": "renter",
+  "renter_fee_cents": 750,
+  "tax_cents": 98,
+  "deposit_cents": 5000,
+  "amount_cents": 6750
  },
  "emails": [
   {
@@ -143,6 +155,101 @@
    "code": "staff_site_health",
    "to": "staff",
    "category": "staff"
+  },
+  {
+   "code": "staff_site_recovered",
+   "to": "staff",
+   "category": "staff"
+  },
+  {
+   "code": "account_deletion_received",
+   "to": "customer",
+   "category": "transactional"
+  },
+  {
+   "code": "lister_booking_new",
+   "to": "lister",
+   "category": "transactional"
+  },
+  {
+   "code": "lister_low_units",
+   "to": "lister",
+   "category": "transactional"
+  },
+  {
+   "code": "renter_request_message",
+   "to": "renter",
+   "category": "transactional"
+  },
+  {
+   "code": "rent_offer_ready",
+   "to": "renter",
+   "category": "transactional"
+  },
+  {
+   "code": "rent_offer_accepted",
+   "to": "lister",
+   "category": "transactional"
+  },
+  {
+   "code": "rent_offer_declined",
+   "to": "lister",
+   "category": "transactional"
+  },
+  {
+   "code": "rent_offer_expired",
+   "to": "renter",
+   "category": "transactional"
+  },
+  {
+   "code": "renter_review_request",
+   "to": "renter",
+   "category": "transactional"
+  },
+  {
+   "code": "lister_review_received",
+   "to": "lister",
+   "category": "transactional"
+  },
+  {
+   "code": "lister_rental_completed",
+   "to": "lister",
+   "category": "transactional"
+  },
+  {
+   "code": "rental_pickup_soon",
+   "to": "person",
+   "category": "transactional"
+  },
+  {
+   "code": "rental_return_due",
+   "to": "person",
+   "category": "transactional"
+  },
+  {
+   "code": "renter_payment_receipt",
+   "to": "renter",
+   "category": "transactional"
+  },
+  {
+   "code": "lister_booking_confirmed",
+   "to": "lister",
+   "category": "transactional"
+  },
+  {
+   "code": "renter_deposit_declined",
+   "to": "renter",
+   "category": "transactional"
+  },
+  {
+   "code": "renter_deposit_released",
+   "to": "renter",
+   "category": "transactional"
+  },
+  {
+   "code": "lister_payout_sent",
+   "to": "lister",
+   "category": "transactional"
   }
  ]
 }

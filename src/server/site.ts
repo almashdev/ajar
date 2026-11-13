@@ -17,7 +17,7 @@ export const setting = <T = string>(b: Boot, key: string, fallback: T): T => (b.
 /** Public copy by key from the translatable table, with the code's wording as the fallback. */
 export const t = (b: Boot, key: string, fallback: string): string => b.copy[key] ?? fallback;
 
-export interface Card { id: string; slug: string; title: string; price_day_cents: number; price_week_cents: number | null; category_id: string; category: string; place_id: string; place: string; condition: string; published_at: string; status: string; photo: { key: string; alt: string } | null }
+export interface Card { id: string; slug: string; title: string; price_day_cents: number; price_week_cents: number | null; category_id: string; category: string; place_id: string; place: string; condition: string; published_at: string; status: string; seo_title: string | null; seo_description: string | null; seo_manual: boolean; photo: { key: string; alt: string } | null }
 export interface Facts { count: number; min_cents: number | null; max_cents: number | null; median_cents: number | null; newest_at: string | null; weekly_count: number; listers: number; lastmod: string | null }
 export interface SearchResult { rows: Card[]; facts: Facts; page: number; per: number }
 export const search = (p: { category?: string; place?: string; q?: string; sort?: string; page?: number; per?: number }) => api<SearchResult>('listing_search', p);

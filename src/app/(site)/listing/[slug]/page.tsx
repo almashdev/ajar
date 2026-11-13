@@ -8,22 +8,22 @@ import { CONDITIONS, STATUS_WORDS, day, money } from '@/lib/format';
 import { media, type Card } from '@/server/site';
 import { currentAccount } from '@/server/account';
 import { Crumbs, JsonLd, ListingCard, Notice } from '@/features/site/parts';
-import { Form } from '@/features/forms/Form';
-import { sendRequest } from '@/server/actions/request';
+import { RentForm } from '@/features/rentals/RentForm';
+import { ShareButton } from '@/features/app-shell/ShareButton';
 
 // One page per listing, with Product markup and an offer (the price per day). The lister is shown by first name
 // only; the pickup area is a municipality, never an address.
 interface Listing extends Card { description: string; rules: string; min_days: number; available_from: string | null; updated_at: string; mine: boolean; deposit_cents: number;
+  units: number; rent_mode: 'daily' | 'hourly' | 'both'; price_hour_cents: number | null; slot_minutes: number; open_hours: Record<string, [number, number]>; instant_book: boolean; terms: string;
+  rating: { count: number; average: number | null; markup: boolean }; reviews: Array<{ id: string; rating: number; body: string; reply: string | null; at: string; by: string }>;
   photos: Array<{ key: string; alt: string }>; lister: { first: string; since: string; verified: boolean; bio: string | null; business: string | null; listings: number }; booked: Array<{ from: string; to: string }>; related: Card[] }
 type P = { params: Promise<{ slug: string }>; searchParams: Promise<{ new?: string }> };
 const get = async (slug: string) => api<Listing | null>('listing_get', { slug, account_id: (await currentAccount())?.id ?? null });
-const blurb = (l: Listing) => `Rent ${l.title} in ${l.place} for ${money(l.price_day_cents)} a day on Ajar. ${l.description}`.replace(/\s+/g, ' ').slice(0, 157).replace(/[\s,.;:]+\S*$/, '') + '.';
-const fitTitle = (l: Listing) => { const t = `${l.title}: rent in ${l.place}`; return t.length <= 53 ? t : `${l.title.slice(0, 38).trim()}: rent in ${l.place}`.slice(0, 53); };
 
 export async function generateMetadata({ params }: P) {
   const l = await get((await params).slug);
   if (!l) return {};
-  return pageMeta(SITE, { title: fitTitle(l), description: blurb(l), path: `/listing/${l.slug}`, image: l.photo ? media(l.photo.key) : undefined, imageAlt: l.photo?.alt, noindex: l.status !== 'published' });
+  return pageMeta(SITE, { title: l.seo_title ?? l.title, description: l.seo_description ?? l.description.slice(0, 155), path: `/listing/${l.slug}`, image: l.photo ? media(l.photo.key) : undefined, imageAlt: l.photo?.alt, noindex: l.status !== 'published' });
 }
 export default async function ListingPage({ params, searchParams }: P) {
   const [{ slug }, sp] = await Promise.all([params, searchParams]);
@@ -34,7 +34,7 @@ export default async function ListingPage({ params, searchParams }: P) {
   const today = new Date().toISOString().slice(0, 10);
   return (
     <div className="wrap">
-      <JsonLd trail={trail} path={`/listing/${l.slug}`} nodes={[live ? product(SITE, { name: l.title, path: `/listing/${l.slug}`, description: l.description.slice(0, 500), images: l.photos.map((p) => media(p.key)), sku: l.id.slice(0, 8), priceCents: l.price_day_cents, currency: 'CAD', inStock: true }) : null]} />
+      <JsonLd trail={trail} path={`/listing/${l.slug}`} nodes={[live ? product(SITE, { name: l.title, path: `/listing/${l.slug}`, description: l.description.slice(0, 500), images: l.photos.map((p) => media(p.key)), sku: l.id.slice(0, 8), priceCents: l.price_day_cents ?? l.price_hour_cents ?? undefined, currency: 'CAD', inStock: true, rating: l.rating.markup && l.rating.average ? { average: Number(l.rating.average), count: l.rating.count } : undefined }) : null]} />
       <Crumbs trail={trail} />
       {sp.new ? <Notice kind="ok">Your listing is live. Share the link, and watch your email for rent requests.</Notice> : null}
       {!live ? <Notice>Only you can see this page. Status: {STATUS_WORDS[l.status] ?? l.status}.</Notice> : null}
@@ -42,10 +42,19 @@ export default async function ListingPage({ params, searchParams }: P) {
         <div>
           <div className="gallery">{l.photos.map((p, i) => <img key={p.key} src={media(p.key)} alt={p.alt || `${l.title}, photo ${i + 1}`} width={i ? 300 : 900} height={i ? 300 : 675} loading={i ? 'lazy' : 'eager'} />)}</div>
           <h1 style={{ marginTop: 18 }}>{l.title}</h1>
+          {live ? <ShareButton title={l.title} path={`/listing/${l.slug}`} /> : null}
           <p className="row"><span className="badge">{l.category}</span><span className="badge">{CONDITIONS[l.condition] ?? ''}</span><span className="badge">Pickup in {l.place}</span></p>
           <h2>About this item</h2>
           <p style={{ whiteSpace: 'pre-line' }}>{l.description}</p>
           {l.rules ? <><h2>Rules from the lister</h2><p style={{ whiteSpace: 'pre-line' }}>{l.rules}</p></> : null}
+          {l.terms ? <><h2>The lister's rental terms</h2><p style={{ whiteSpace: 'pre-line' }}>{l.terms}</p></> : null}
+          <h2>Reviews{l.rating.count ? ` (${l.rating.count})` : ''}</h2>
+          {l.reviews.length ? (
+            <>
+              {l.rating.average ? <p><strong>{Number(l.rating.average).toFixed(1)} out of 5</strong> from {l.rating.count} {l.rating.count === 1 ? 'rental' : 'rentals'}</p> : null}
+              <ul className="thread" data-testid="reviews">{l.reviews.map((r) => <li key={r.id}><small>{r.by} · {day(r.at)} · {r.rating} of 5</small><p>{r.body}</p>{r.reply ? <p className="small"><strong>The lister replied:</strong> {r.reply}</p> : null}</li>)}</ul>
+            </>
+          ) : <p className="muted">No reviews yet. Reviews come only from renters after a finished rental.</p>}
           <h2>The lister</h2>
           <div className="card">
             <p><strong>{l.lister.business ?? l.lister.first}</strong> {l.lister.verified ? <span className="badge ok">Email confirmed</span> : null}</p>
@@ -56,21 +65,17 @@ export default async function ListingPage({ params, searchParams }: P) {
         </div>
         <aside className="sticky" aria-label="Rent this item">
           <div className="card stack">
-            <p className="price" style={{ fontSize: '1.5rem' }}>{money(l.price_day_cents)} <small>a day</small></p>
+            {l.rent_mode !== 'hourly' ? <p className="price" style={{ fontSize: '1.5rem' }}>{money(l.price_day_cents)} <small>a day</small></p> : null}
+            {l.rent_mode !== 'daily' && l.price_hour_cents ? <p className="price" style={{ fontSize: l.rent_mode === 'hourly' ? '1.5rem' : '1.1rem' }}>{money(l.price_hour_cents)} <small>an hour</small></p> : null}
+            {l.instant_book ? <p><span className="badge ok">Instant book</span></p> : null}
             {l.price_week_cents ? <p className="muted">{money(l.price_week_cents)} a week</p> : null}
             <dl className="kv"><dt>Shortest rental</dt><dd>{l.min_days} {l.min_days === 1 ? 'day' : 'days'}</dd>
               {l.available_from && l.available_from > today ? <><dt>Available from</dt><dd>{day(l.available_from)}</dd></> : null}
               {l.deposit_cents ? <><dt>Deposit hold</dt><dd>{money(l.deposit_cents)}</dd></> : null}</dl>
-            {l.booked.length ? <p className="small muted">Already booked: {l.booked.map((b) => `${day(b.from)} to ${day(b.to)}`).join('; ')}</p> : null}
+            {l.units > 1 ? <p className="small muted">{l.units} to rent.</p> : null}
+            {l.booked.length ? <p className="small muted">Fully booked: {l.booked.slice(0, 8).map((b) => day(b.from)).join(', ')}{l.booked.length > 8 ? ' and more' : ''}</p> : null}
             {l.mine ? <Link className="btn ghost" href={`/account/listings/${l.id}`}>Edit my listing</Link> : live ? (
-              <Form action={sendRequest} submit="Send rent request" busyText="Sending" testId="request-form">
-                <input type="hidden" name="slug" value={l.slug} />
-                <div className="grid2">
-                  <label className="field"><span>First day</span><input type="date" name="start" min={today} required /></label>
-                  <label className="field"><span>Last day</span><input type="date" name="end" min={today} required /></label>
-                </div>
-                <label className="field"><span>Message to the lister</span><textarea name="message" maxLength={2000} placeholder="What do you need it for?" /><small>Phone numbers and emails are hidden. Nothing is charged for sending a request.</small></label>
-              </Form>
+              <RentForm slug={l.slug} today={today} units={l.units} mode={l.rent_mode} slot={l.slot_minutes} hours={l.open_hours} instant={l.instant_book} />
             ) : null}
           </div>
         </aside>

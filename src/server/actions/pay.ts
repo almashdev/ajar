@@ -1,0 +1,80 @@
+'use server';
+import { redirect } from 'next/navigation';
+import { newLinkToken, linkTokenHash } from '@almash/kit/payments/paylink.ts';
+import { connectOnboarding, connectRefresh, ensureCustomer, payLinkFacts, settlePayLink } from '@almash/kit/payments/flows.ts';
+import type { FakePayments } from '@almash/kit/payments/fake.ts';
+import { api, said } from '@/lib/db/repo';
+import { appUrl } from '@/lib/env';
+import { currentAccount, withinLimit } from '@/server/account';
+import { payDb, payments } from '@/integrations/payments';
+import type { Result } from '@/features/forms/Form';
+
+// Paying a rental and getting paid for one. The renter pays an accepted rental on one page (the card goes to the
+// payment provider's own frame, never to this server) and the rental is booked at once. The lister connects a payout
+// account with the provider and withdraws what closed rentals earned.
+interface Begin { payreq_id: string; reference: string; amount_cents: number; currency: string; title: string; party: { id: string; email: string; name: string }; customer_id: string | null }
+
+/** Start paying: one pay link for the whole rental, then the pay page. */
+export async function startPayment(fd: FormData): Promise<Result> {
+  const a = await currentAccount();
+  if (!a) return { ok: false, message: 'Sign in to continue.' };
+  if (!(await withinLimit('pay', 20, '1 hour', a.id))) return { ok: false, message: 'Too many tries. Wait a while.' };
+  try {
+    const { adapter } = payments(); const db = await payDb();
+    const token = newLinkToken();
+    const b = await api<Begin>('pay_begin', { account_id: a.id, id: String(fd.get('id')), token_sha256: await linkTokenHash(token) });
+    const customerId = await ensureCustomer(adapter, db, b.party, b.customer_id);
+    // authorized first (manual capture) and captured when it settles; the card is kept on file for the deposit hold
+    const intent = await adapter.createIntent({ amountCents: b.amount_cents, currency: b.currency, customerId, capture: 'manual', saveCard: true, description: `Ajar rental ${b.reference}`,
+      metadata: { reference: b.reference, payment_request_id: b.payreq_id, purpose: 'link_charge' }, idempotencyKey: `payreq:${b.payreq_id}`, transferGroup: b.reference });
+    await db.rpc('payreq_attach', { p_id: b.payreq_id, p_intent: intent.id });
+    return { ok: true, go: `/pay/${token}` };
+  } catch (e) { return { ok: false, message: said(e, 'Payment could not be started. Try again in a moment.') }; }
+}
+/** After the card was confirmed in the provider's frame (and from the pay page's return): read the payment from the provider and book. */
+export async function settlePayment(token: string): Promise<Result> {
+  if (!(await withinLimit('pay-settle', 60, '1 hour'))) return { ok: false, message: 'Too many tries. Wait a while.' };
+  try {
+    const db = await payDb();
+    const f = await payLinkFacts(db, token);
+    if (!f) return { ok: false, message: 'This payment link is not valid.' };
+    if (f.status === 'paid') return { ok: true, go: `/pay/${token}` };
+    if (f.status !== 'open') return { ok: false, message: 'This payment link has expired. Start again from your rental.' };
+    const r = await settlePayLink(payments().adapter, db, f);
+    return r.ok ? { ok: true, go: `/pay/${token}` } : { ok: false, message: r.message };
+  } catch (e) { return { ok: false, message: said(e, 'The payment could not be confirmed. Nothing was charged twice; try again.') }; }
+}
+/** Tests and local work only: the fake provider plays the provider's card frame. Refused when the provider is real. */
+export async function payWithTestCard(fd: FormData): Promise<Result> {
+  const { adapter, mode } = payments();
+  if (mode !== 'fake') return { ok: false, message: 'That action is not available.' };
+  const token = String(fd.get('token') ?? '');
+  const f = await payLinkFacts(await payDb(), token);
+  if (!f?.intent_id || f.status !== 'open') return { ok: false, message: 'This payment link is not open.' };
+  try { await (adapter as FakePayments).confirm(f.intent_id, { number: String(fd.get('card') ?? '4242424242424242') }); } catch (e) { return { ok: false, message: e instanceof Error ? e.message : 'The card was declined.' }; }
+  return settlePayment(token);
+}
+
+/** The lister sets up (or continues setting up) the payout account with the payment provider. */
+export async function startPayoutSetup(): Promise<void> {
+  const a = await currentAccount();
+  if (!a) redirect('/sign-in?next=/account/payouts');
+  const b = await api<{ account: { account_id: string } | null; party: { id: string; email: string; name: string } }>('balance', { account_id: a.id });
+  const { adapter, mode } = payments(); const db = await payDb();
+  const r = await connectOnboarding(adapter, db, { party: b.party, accountId: b.account?.account_id ?? null, country: 'CA', refreshUrl: `${appUrl()}/account/payouts`, returnUrl: `${appUrl()}/account/payouts?back=1` });
+  // the fake provider has no hosted form: the account is finished at once
+  if (mode === 'fake') { await (adapter as FakePayments).completeOnboarding(r.accountId); await connectRefresh(adapter, db, r.accountId, a.id); redirect('/account/payouts?back=1'); }
+  redirect(r.url);
+}
+/** Back from the provider's form: read the account from the provider (never trust the return address itself). */
+export async function refreshPayoutAccount(accountId: string, partyId: string): Promise<void> {
+  try { await connectRefresh(payments().adapter, await payDb(), accountId, partyId); } catch { /* shown as not ready; the webhook also brings it */ }
+}
+export async function withdraw(): Promise<Result> {
+  const a = await currentAccount();
+  if (!a) return { ok: false, message: 'Sign in to continue.' };
+  try {
+    const r = await api<{ payouts: number; amount_cents: number; account_ready: boolean }>('withdraw', { account_id: a.id });
+    return { ok: true, message: r.account_ready ? 'Your withdrawal is on its way. It reaches your bank in a few business days.' : 'Your withdrawal is queued. It is sent as soon as your payout account is set up.' };
+  } catch (e) { return { ok: false, message: said(e) }; }
+}

@@ -10,5 +10,6 @@ export async function POST(req: Request) {
   if (!secret) return Response.json({ error: 'not configured' }, { status: 503 });
   const given = bearer(req.headers.get('authorization'));
   if (!given || !safeEqual(given, secret)) return Response.json({ error: 'unauthorized' }, { status: 401 });
-  return Response.json({ ok: true, jobs: await runTick() }, { headers: { 'cache-control': 'no-store' } });
+  // ?all=1 runs every job whatever the minute (the deploy's first tick and the tests)
+  return Response.json({ ok: true, jobs: await runTick(new Date(), new URL(req.url).searchParams.get('all') === '1') }, { headers: { 'cache-control': 'no-store' } });
 }

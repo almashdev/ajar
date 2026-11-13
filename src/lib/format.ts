@@ -9,7 +9,8 @@ export const when = (iso: string | null | undefined): string =>
 export const CONDITIONS: Record<string, string> = { new: 'New', like_new: 'Like new', good: 'Good', well_used: 'Well used' };
 export const STATUS_WORDS: Record<string, string> = {
   draft: 'Draft', review: 'In review', published: 'Live', photos_needed: 'Photos needed', paused: 'Paused', rejected: 'Not approved', archived: 'Removed',
-  new: 'Waiting for the lister', needs_info: 'Question for the renter', accepted: 'Accepted, payment by link', declined: 'Declined', confirmed: 'Confirmed', cancelled: 'Cancelled', expired: 'Expired'
+  new: 'Waiting for the lister', needs_info: 'Question for the renter', offered: 'Offer from the lister', accepted: 'Accepted, waiting for payment', declined: 'Declined', confirmed: 'Confirmed', active: 'Picked up', returned: 'Returned',
+  closed: 'Finished', cancelled: 'Cancelled', expired: 'Expired', disputed: 'In dispute'
 };
 export const REVIEW_WORDS: Record<string, string> = {
   lister_approval: 'Our team is reviewing your lister profile. Your listing goes live when it is approved.',

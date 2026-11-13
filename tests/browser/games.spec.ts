@@ -1,0 +1,62 @@
+import { test, expect, type Page } from '@playwright/test';
+import { state } from './helpers';
+
+// The twelve prize games: each opens by itself, plays to the end with a keyboard-reachable control, lands on the
+// prize the server drew and hands over a code for an email address (the claim is a lead). Each game runs as its own
+// visitor. Motion is reduced in these runs, so every game finishes within a second or two.
+const S = state();
+const GAMES = ['wheel', 'doors', 'scratch', 'blackjack', 'cups', 'plinko', 'pack', 'coin', 'dice', 'slots', 'drop', 'mystery'] as const;
+
+async function play(page: Page, kind: (typeof GAMES)[number]) {
+  const stage = page.locator(`[data-game="${kind}"]`);
+  await expect(stage).toBeVisible({ timeout: 15_000 });
+  if (kind === 'mystery') await page.getByTestId('game-box-2').click();
+  else if (kind === 'cups') { await page.getByTestId('game-action').click(); await page.getByTestId('game-cup-2').click(); }
+  else if (kind === 'blackjack') { await page.getByTestId('game-action').click(); await page.getByTestId('game-next').click(); }
+  else await page.getByTestId('game-action').click();
+}
+GAMES.forEach((kind, i) => {
+  test(`${kind}: plays, wins the server's prize and gives a code`, async ({ browser, viewport }) => {
+    const ctx = await browser.newContext({ viewport, reducedMotion: 'reduce', extraHTTPHeaders: { 'x-forwarded-for': `198.51.100.${10 + i}` } });
+    await ctx.addInitScript((k) => { try { localStorage.setItem('ajar.game.next', JSON.stringify(k)); } catch { /* no storage */ } }, kind);
+    const page = await ctx.newPage();
+    const drawn = page.waitForResponse((r) => r.url().endsWith('/api/game') && r.request().postData()?.includes('draw') === true);
+    await page.goto(`${S.base}/rent`);
+    const draw = (await (await drawn).json()) as { state: string; label: string; replay: boolean };
+    expect(draw.state).toBe('won');
+    await play(page, kind);
+    const dialog = page.getByRole('dialog');
+    if (draw.replay) {
+      await expect(dialog.getByRole('heading', { name: 'You won another go' })).toBeVisible();
+    } else {
+      await expect(dialog.getByRole('heading', { name: 'You won' })).toBeVisible();
+      await expect(dialog.getByText(draw.label).first()).toBeVisible();
+      await dialog.getByLabel('First name').fill('Gia');
+      await dialog.getByLabel('Email').fill(`gia-${kind}-${viewport?.width}@example.test`);
+      await dialog.getByRole('button', { name: 'Send my code' }).click();
+      await expect(dialog.getByRole('heading', { name: /^Your code: AJAR-[0-9A-F]{8}$/ })).toBeVisible();
+    }
+    await ctx.close();
+  });
+});
+test('the game closes with Escape and does not come straight back', async ({ browser, viewport }) => {
+  const ctx = await browser.newContext({ viewport, reducedMotion: 'reduce', extraHTTPHeaders: { 'x-forwarded-for': '198.51.100.90' } });
+  const page = await ctx.newPage();
+  await page.goto(`${S.base}/rent`);
+  const dialog = page.getByRole('dialog');
+  await expect(dialog).toBeVisible({ timeout: 15_000 });
+  await page.keyboard.press('Escape');
+  await expect(dialog).toBeHidden();
+  await page.goto(`${S.base}/about`);
+  await page.waitForTimeout(2500);
+  await expect(dialog).toBeHidden();
+  await ctx.close();
+});
+test('no game on the account pages', async ({ browser, viewport }) => {
+  const ctx = await browser.newContext({ viewport, extraHTTPHeaders: { 'x-forwarded-for': '198.51.100.91' } });
+  const page = await ctx.newPage();
+  await page.goto(`${S.base}/sign-in`);
+  await page.waitForTimeout(2500);
+  await expect(page.getByRole('dialog')).toBeHidden();
+  await ctx.close();
+});

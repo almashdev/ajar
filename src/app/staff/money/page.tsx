@@ -1,0 +1,37 @@
+import Link from 'next/link';
+import { asStaff, requireStaff } from '@/server/staff';
+import { Do, Table } from '@/features/staff/ui';
+import { money, when } from '@/lib/format';
+
+// Money for Finance, Admin, Support and Trust and Safety: what was charged, held and paid out. Finance and Admin
+// refund (above the limit only an Admin), release a deposit hold and put a payout on hold; the others read.
+interface M { payments: Array<{ id: string; reference: string; kind: string; method: string; status: string; amount_cents: number; captured_cents: number; refunded_cents: number; card: string | null; created_at: string; disputed: boolean; request_id: string | null }>;
+  payouts: Array<{ id: string; reference: string; lister: string; lister_id: string; amount_cents: number; status: string; eligible_at: string; sent_at: string | null; error: string | null; hold_reason: string | null; account_ready: boolean }>;
+  totals: { charged_cents: number; holds_cents: number; paid_out_cents: number; owed_cents: number }; refund_admin_above_cents: number }
+const KIND: Record<string, string> = { charge: 'Charge', hold: 'Deposit hold', refund: 'Refund', manual: 'By hand', setup: 'Card saved' };
+export default async function Money() {
+  const staff = await requireStaff('/staff/money');
+  const m = await asStaff<M>('staff_read', 'money');
+  const can = staff.role === 'admin' || staff.role === 'finance';
+  return (
+    <>
+      <h1>Money</h1>
+      <ul className="stats"><li><strong>{money(m.totals.charged_cents)}</strong> charged, less refunds</li><li><strong>{money(m.totals.holds_cents)}</strong> in deposit holds</li><li><strong>{money(m.totals.paid_out_cents)}</strong> paid to listers</li><li><strong>{money(m.totals.owed_cents)}</strong> owed to listers</li></ul>
+      <h2>Payments</h2>
+      <Table head={['Rental', 'What', 'Amount', 'State', 'Card', 'When', '']} empty="No payments yet." rows={m.payments.map((y) => [
+        y.request_id ? <Link key="r" href={`/staff/requests/${y.request_id}`}>{y.reference}</Link> : y.reference, KIND[y.kind] ?? y.kind,
+        <span key="a">{money(y.amount_cents)}{y.refunded_cents ? <><br /><span className="small muted">{money(y.refunded_cents)} refunded</span></> : null}</span>,
+        <span key="s" className={`badge ${y.status === 'succeeded' || y.status === 'authorized' ? 'ok' : y.status === 'failed' ? 'bad' : ''}`}>{y.status}{y.disputed ? ', disputed' : ''}</span>, y.card ?? y.method, when(y.created_at),
+        can && y.kind === 'charge' && y.status === 'succeeded' && y.refunded_cents < y.captured_cents ? (
+          <details key="f" className="act"><summary className="btn ghost sm">Refund</summary><Do name="refund_begin" values={{ id: y.id }} label="Refund" variant="danger sm" confirm="Refund this amount to the card?">
+            <label className="field"><span>Amount (CAD), up to {money(y.captured_cents - y.refunded_cents)}</span><input type="number" name="amount" min="0.01" step="0.01" max={(y.captured_cents - y.refunded_cents) / 100} required /></label>
+            <label className="field"><span>Why</span><input type="text" name="reason" maxLength={200} required /></label>
+            <p className="small muted">Above {money(m.refund_admin_above_cents)} an Admin makes the refund.</p></Do></details>) : ''])} />
+      <h2>Payouts to listers</h2>
+      <Table head={['Rental', 'Lister', 'Amount', 'State', 'When', '']} empty="No payouts yet." rows={m.payouts.map((o) => [o.reference, <Link key="l" href={`/staff/accounts/${o.lister_id}`}>{o.lister}</Link>, money(o.amount_cents),
+        <span key="s">{o.status}{o.status === 'pending' && !o.account_ready ? ' (payout account not set up)' : ''}{o.error ? `: ${o.error}` : ''}{o.hold_reason ? `: ${o.hold_reason}` : ''}</span>, when(o.sent_at ?? o.eligible_at),
+        can && o.status === 'pending' ? <Do key="h" name="payout_hold" values={{ id: o.id, hold: 'true' }} label="Hold" variant="ghost sm"><label className="field"><span>Why</span><input type="text" name="reason" maxLength={200} required /></label></Do>
+          : can && o.status === 'held' ? <Do key="h" name="payout_hold" values={{ id: o.id, hold: 'false' }} label="Lift the hold" variant="ghost sm" /> : ''])} />
+    </>
+  );
+}

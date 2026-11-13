@@ -1,9 +1,10 @@
 'use client';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { publishListing, removePhoto, saveListing, updatePhoto, pauseListing, type Mine } from '@/server/actions/listing';
+import { publishListing, removePhoto, saveListing, saveRentalSettings, updatePhoto, pauseListing, type Mine } from '@/server/actions/listing';
 import { Form } from '@/features/forms/Form';
 import { resizePhoto } from './resize';
+import { AddressField } from '@/features/addresses/AddressField';
 import { STATUS_WORDS, REVIEW_WORDS } from '@/lib/format';
 
 // One page, sections, autosave as a draft (a reload keeps everything), photos from the phone's camera or library,
@@ -115,11 +116,34 @@ export function ListingEditor({ initial, categories, places, maxPhotos, verified
       <fieldset><legend>Pickup area</legend><div className="stack">
         <label className="field"><span>Area shown on the listing</span><select value={v.place_id} onChange={(e) => set('place_id', e.target.value)}><option value="">Choose an area</option>{places.map(([id, n]) => <option key={id} value={id}>{n}</option>)}</select></label>
         <div className="grid2">
-          <label className="field"><span>Pickup address (private)</span><input type="text" value={v.pickup_address} maxLength={200} autoComplete="street-address" onChange={(e) => set('pickup_address', e.target.value)} /></label>
+          <AddressField listing={l.id} value={v.pickup_address ?? ''} onType={(x) => set('pickup_address', x)}
+            onPick={(r) => { delete dirty.current.pickup_address; delete dirty.current.pickup_postal; setV((o) => ({ ...o, pickup_address: r.pickup_address, pickup_postal: r.pickup_postal ?? o.pickup_postal ?? '', place_id: r.place_id ?? o.place_id ?? '' })); }} />
           <label className="field"><span>Postal code (private)</span><input type="text" value={v.pickup_postal} maxLength={12} autoComplete="postal-code" onChange={(e) => set('pickup_postal', e.target.value)} /></label>
         </div>
         <p className="small muted">Only the area is public. The address is shared by our team for a confirmed rental.</p>
       </div></fieldset>
+      <fieldset data-testid="rental-settings"><legend>Renting options</legend>
+        <Form action={saveRentalSettings} submit="Save renting options" busyText="Saving" variant="ghost">
+          <input type="hidden" name="id" value={l.id} />
+          <div className="grid2">
+            <label className="field"><span>How many of this item you have</span><input type="number" name="units" min={1} max={500} defaultValue={Number(l.units ?? 1)} required /></label>
+            <label className="field"><span>Alert me when this few are free (optional)</span><input type="number" name="low_units_alert" min={0} max={500} defaultValue={l.low_units_alert === null || l.low_units_alert === undefined ? '' : Number(l.low_units_alert)} /></label>
+          </div>
+          <label className="check"><input type="checkbox" name="instant_book" defaultChecked={Boolean(l.instant_book)} /><span><strong>Instant book</strong><br /><span className="small muted">Renters with a confirmed email who have rented on Ajar before are accepted at once. Everyone else still sends a request.</span></span></label>
+          <label className="field"><span>Rent by</span><select name="rent_mode" defaultValue={String(l.rent_mode ?? 'daily')}><option value="daily">The day</option><option value="hourly">The hour</option><option value="both">The day or the hour</option></select></label>
+          <div className="grid2">
+            <label className="field"><span>Price per hour (CAD)</span><input type="number" name="price_hour" min="1" step="0.50" inputMode="decimal" defaultValue={typeof l.price_hour_cents === 'number' ? l.price_hour_cents / 100 : ''} /></label>
+            <label className="field"><span>Hourly rentals come in blocks of</span><select name="slot_minutes" defaultValue={String(l.slot_minutes ?? 60)}><option value="30">30 minutes</option><option value="60">1 hour</option><option value="120">2 hours</option><option value="180">3 hours</option><option value="240">4 hours</option></select></label>
+          </div>
+          <div className="scroll"><table className="tbl"><caption className="small muted">Hours for pickups and returns (hourly rentals)</caption><thead><tr><th scope="col">Day</th><th scope="col">Open</th><th scope="col">Close</th></tr></thead><tbody>
+            {['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'].map((d, i) => { const h = (l.open_hours as Record<string, [number, number]> | undefined)?.[String(i)]; const t = (m: number) => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`; return (
+              <tr key={d}><td><label className="check"><input type="checkbox" name={`day_${i}`} defaultChecked={Boolean(h)} /><span>{d}</span></label></td>
+                <td><input type="time" name={`open_${i}`} defaultValue={h ? t(h[0]) : '09:00'} step={1800} aria-label={`${d} opens`} /></td><td><input type="time" name={`close_${i}`} defaultValue={h ? t(h[1]) : '18:00'} step={1800} aria-label={`${d} closes`} /></td></tr>); })}
+          </tbody></table></div>
+          <label className="field"><span>My rental terms (optional)</span><textarea name="terms" maxLength={4000} defaultValue={String(l.terms ?? '')} placeholder="How to use it, cleaning, what happens with damage." /><small>Shown on the listing with Ajar's own terms, which always apply. Ajar's commission on this listing is {(Number(l.commission_bps ?? 0) / 100).toFixed(Number(l.commission_bps ?? 0) % 100 ? 1 : 0)} percent of the rental.</small></label>
+        </Form>
+        <p className="small"><a href="/account/calendar">Block days or set closed days in my calendar</a></p>
+      </fieldset>
       <div className="publishbar">
         <p className="saved" aria-live="polite">{saved}</p>
         {missing.length ? <div className="note bad" role="alert" data-testid="missing"><strong>Still needed before it can go live:</strong><ul className="missing">{missing.map((m) => <li key={m}>{m}</li>)}</ul></div> : null}

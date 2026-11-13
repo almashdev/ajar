@@ -136,17 +136,49 @@ export async function sesSend(c: SesConfig, m: SesMail, fetcher: typeof fetch = 
   }
 }
 
-// ---------------------------------------------------------------- which provider first
-// SES first when its keys are set, the business's switch is on, today's SES count is under its daily cap and it is not
-// resting after an account-level refusal. Resend's free plan is the fallback and sends transactional mail only, never
-// marketing (spec 9). A business may keep marketing off SES with sesMarketing: false (AWS wants recipients who asked
-// for the mail). An empty list: nothing may send now and the email is held in the outbox.
+// ---------------------------------------------------------------- which provider sends
+// The owner's rule (decision 0002, 2026-11-13). Every message has a category, and the category picks the provider:
+//   transactional mail (booking, payment, account, staff, owner, order) goes through Amazon SES;
+//   marketing mail goes through Resend (free plan), so a marketing complaint can never put the SES account at risk;
+//   Cloudflare Email is never used.
+// SES sends when its keys are set, the business's switch is on, today's count is under its daily cap and it is not
+// resting after an account-level refusal. A category that is missing or unknown gets no provider at all (the mail is
+// held, never guessed onto a stream). transactionalFallback lets transactional mail use Resend while SES cannot send;
+// it is off by default, and marketing has no fallback in any setting. An empty list: the email waits in the outbox.
 export type Provider = 'ses' | 'resend';
-export const sesMaySend = (category: string, sesMarketing = true) => category !== 'marketing' || sesMarketing;
+export const TRANSACTIONAL_CATEGORIES = ['transactional', 'booking', 'payment', 'account', 'staff', 'owner', 'order'] as const;
+export const MESSAGE_CATEGORIES = [...TRANSACTIONAL_CATEGORIES, 'marketing'] as const;
+export type MessageCategory = (typeof MESSAGE_CATEGORIES)[number];
+export type MailStream = 'transactional' | 'marketing';
+export const isMessageCategory = (c: unknown): c is MessageCategory => typeof c === 'string' && (MESSAGE_CATEGORIES as readonly string[]).includes(c);
+/** The stream of a category; null for a missing or unknown one. */
+export const streamOf = (category: unknown): MailStream | null => (!isMessageCategory(category) ? null : category === 'marketing' ? 'marketing' : 'transactional');
+/** The one provider a stream belongs to. */
+export const providerFor = (stream: MailStream): Provider => (stream === 'marketing' ? 'resend' : 'ses');
+/** SES never carries marketing. */
+export const sesMaySend = (category: unknown): boolean => streamOf(category) === 'transactional';
 export function emailProviderOrder(s: { sesConfigured: boolean; sesEnabled: boolean; sesLeft: number; sesResting?: boolean; resendConfigured?: boolean; resendLeft: number;
-  category?: string; sesMarketing?: boolean }): Provider[] {
+  category: unknown; transactionalFallback?: boolean }): Provider[] {
+  const stream = streamOf(s.category);
+  const resend = s.resendConfigured !== false && s.resendLeft > 0;
+  if (stream === 'marketing') return resend ? ['resend'] : [];
+  if (stream !== 'transactional') return [];
   const out: Provider[] = [];
-  if (s.sesConfigured && s.sesEnabled && s.sesLeft > 0 && !s.sesResting && (s.category === undefined || sesMaySend(s.category, s.sesMarketing ?? true))) out.push('ses');
-  if (s.resendConfigured !== false && s.resendLeft > 0 && s.category !== 'marketing') out.push('resend');
+  if (s.sesConfigured && s.sesEnabled && s.sesLeft > 0 && !s.sesResting) out.push('ses');
+  if (s.transactionalFallback && resend) out.push('resend');
   return out;
+}
+
+// ---------------------------------------------------------------- templates
+// Every email template names its category, so nothing is queued without one. defineTemplates refuses a catalogue with
+// a missing or unknown category when the module loads (a build or test failure, not a wrong send in production).
+export interface EmailTemplate { category: MessageCategory; subject: string; description?: string }
+export function defineTemplates<K extends string>(t: Record<K, EmailTemplate>): Readonly<Record<K, EmailTemplate & { key: K; stream: MailStream; provider: Provider }>> {
+  const out = {} as Record<K, EmailTemplate & { key: K; stream: MailStream; provider: Provider }>;
+  for (const key of Object.keys(t) as K[]) {
+    const stream = streamOf(t[key]?.category);
+    if (!stream) throw new Error(`Email template "${key}" needs a category: one of ${MESSAGE_CATEGORIES.join(', ')}.`);
+    out[key] = { ...t[key], key, stream, provider: providerFor(stream) };
+  }
+  return Object.freeze(out);
 }

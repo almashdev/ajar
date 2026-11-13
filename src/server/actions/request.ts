@@ -14,17 +14,28 @@ export async function sendRequest(fd: FormData): Promise<Result> {
   const slug = String(fd.get('slug') ?? '');
   if (!a) return { ok: true, go: `/sign-in?next=${encodeURIComponent(`/listing/${slug}`)}` };
   if (!(await withinLimit('request', 10, '1 hour', a.id))) return { ok: false, message: 'That is a lot of requests. Wait a while and try again.' };
-  const start = String(fd.get('start') ?? ''), end = String(fd.get('end') ?? '');
-  const missing = [...(start ? [] : ['First day']), ...(end ? [] : ['Last day'])];
+  const start = String(fd.get('start') ?? ''), hours = String(fd.get('hours') ?? ''), start_time = String(fd.get('start_time') ?? '');
+  const hourly = !!(hours || start_time), end = hourly ? start : String(fd.get('end') ?? '');
+  const missing = hourly ? [...(start ? [] : ['Day']), ...(start_time ? [] : ['Start time']), ...(hours ? [] : ['Hours'])] : [...(start ? [] : ['First day']), ...(end ? [] : ['Last day'])];
   if (missing.length) return { ok: false, missing };
   try {
-    const r = await api<Sent>('request_create', { slug, account_id: a.id, start, end, message: String(fd.get('message') ?? '').slice(0, 2000) });
-    await Promise.all([sendEmail('rent_request_received', r.renter_email, r), sendEmail('lister_rent_request_new', r.lister_email, r), sendEmail('staff_rent_request_new', r.staff, r)]);
+    const r = await api<Sent & { instant: boolean; low_units: Record<string, unknown> | null }>('request_create', { slug, account_id: a.id, start, end, units: String(fd.get('units') ?? '1'), start_time, hours, message: String(fd.get('message') ?? '').slice(0, 2000) });
+    if (r.instant) await Promise.all([sendEmail('rent_request_accepted', r.renter_email, r), sendEmail('lister_booking_new', r.lister_email, r), sendEmail('staff_request_accepted', r.staff, r), lowUnits(r.low_units)]);
+    else await Promise.all([sendEmail('rent_request_received', r.renter_email, r), sendEmail('lister_rent_request_new', r.lister_email, r), sendEmail('staff_rent_request_new', r.staff, r)]);
     return { ok: true, go: `/account/requests/${r.id}?sent=1` };
   } catch (e) { return { ok: false, message: said(e) }; }
 }
-async function afterAnswer(r: Answered) {
-  if (r.status === 'accepted') await Promise.all([sendEmail('rent_request_accepted', r.renter_email, r), sendEmail('staff_request_accepted', r.staff, r)]);
+const lowUnits = async (l: Record<string, unknown> | null | undefined) => { if (l) await sendEmail('lister_low_units', String(l.email), l); };
+/** The price of a rental for the renter, as they choose days or hours (the renter's side only). */
+export interface QuoteOk { days: number; billable_days: number | null; hours: string | null; units: number; subtotal_cents: number; renter_fee_cents: number; tax_cents: number; total_cents: number; deposit_cents: number; currency: string; free_units: number; closed: string[] }
+export type Quote = QuoteOk | { error: string };
+export async function priceFor(p: { slug: string; start: string; end: string; units: string; hours: string }): Promise<Quote | null> {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(p.start) || !/^\d{4}-\d{2}-\d{2}$/.test(p.end)) return null;
+  if (!(await withinLimit('quote', 240, '1 hour'))) return { error: 'Too many tries. Wait a while.' };
+  try { return (await api<QuoteOk | null>('quote', { slug: p.slug.slice(0, 120), start: p.start, end: p.end, units: p.units, hours: p.hours })) ?? { error: 'Those dates cannot be priced. Check them and try again.' }; } catch (e) { return { error: said(e) }; }
+}
+async function afterAnswer(r: Answered & { low_units?: Record<string, unknown> | null }) {
+  if (r.status === 'accepted') await Promise.all([sendEmail('rent_request_accepted', r.renter_email, r), sendEmail('staff_request_accepted', r.staff, r), lowUnits(r.low_units)]);
   else if (r.status === 'declined') await sendEmail('rent_request_declined', r.renter_email, r);
   else await sendEmail('renter_request_needs_info', r.renter_email, r);
 }
@@ -42,10 +53,47 @@ export async function answerByToken(fd: FormData): Promise<Result> {
 export async function replyRequest(fd: FormData): Promise<Result> {
   const a = await currentAccount();
   if (!a) return { ok: false, message: 'Sign in to continue.' };
+  if (!(await withinLimit('message', 60, '1 hour', a.id))) return { ok: false, message: 'That is a lot of messages. Wait a while.' };
   try {
-    const r = await api<{ id: string; title: string; lister_email: string; message: string }>('request_reply', { account_id: a.id, id: String(fd.get('id')), body: String(fd.get('body') ?? '') });
-    await sendEmail('lister_request_reply', r.lister_email, r);
-    return { ok: true, message: 'Sent to the lister.' };
+    const r = await api<{ id: string; title: string; from: string; to_email: string; to_first: string; lister_email: string; message: string }>('request_reply', { account_id: a.id, id: String(fd.get('id')), body: String(fd.get('body') ?? '') });
+    await sendEmail(r.from === 'renter' ? 'lister_request_reply' : 'renter_request_message', r.to_email, r);
+    return { ok: true, message: 'Sent.' };
+  } catch (e) { return { ok: false, message: said(e) }; }
+}
+/** The lister offers other days or another price. */
+export async function offerRequest(fd: FormData): Promise<Result> {
+  const a = await currentAccount();
+  if (!a) return { ok: false, message: 'Sign in to continue.' };
+  try {
+    const r = await api<Record<string, unknown>>('request_offer', { account_id: a.id, id: String(fd.get('id')), start: String(fd.get('start') ?? ''), end: String(fd.get('end') ?? ''), price: String(fd.get('price') ?? ''), note: String(fd.get('note') ?? '') });
+    await sendEmail('rent_offer_ready', String(r.renter_email), r);
+    return { ok: true, message: 'Your offer was sent to the renter.' };
+  } catch (e) { return { ok: false, message: said(e) }; }
+}
+export async function answerOffer(fd: FormData): Promise<Result> {
+  const a = await currentAccount();
+  if (!a) return { ok: false, message: 'Sign in to continue.' };
+  try {
+    const accept = fd.get('accept') === 'true';
+    const r = await api<Record<string, unknown> & { staff: string[]; low_units: Record<string, unknown> | null }>('request_offer_answer', { account_id: a.id, id: String(fd.get('id')), accept });
+    await Promise.all([sendEmail(accept ? 'rent_offer_accepted' : 'rent_offer_declined', String(r.lister_email), r), accept ? sendEmail('staff_request_accepted', r.staff, r) : null, lowUnits(r.low_units)]);
+    return { ok: true, message: accept ? 'Accepted. Our team confirms the next step with you.' : 'You declined the offer.' };
+  } catch (e) { return { ok: false, message: said(e) }; }
+}
+/** The lister marks a rental picked up or returned. */
+export async function markRental(fd: FormData): Promise<Result> {
+  const a = await currentAccount();
+  if (!a) return { ok: false, message: 'Sign in to continue.' };
+  try { await api('request_mark', { account_id: a.id, id: String(fd.get('id')), what: String(fd.get('what')) }); return { ok: true, message: 'Saved.' }; } catch (e) { return { ok: false, message: said(e) }; }
+}
+export async function reviewRental(fd: FormData): Promise<Result> {
+  const a = await currentAccount();
+  if (!a) return { ok: false, message: 'Sign in to continue.' };
+  try {
+    if (fd.get('reply_to')) { await api('review_reply', { account_id: a.id, id: String(fd.get('reply_to')), body: String(fd.get('body') ?? '') }); return { ok: true, message: 'Your reply is public now.' }; }
+    const r = await api<Record<string, unknown>>('review_create', { account_id: a.id, id: String(fd.get('id')), rating: String(fd.get('rating') ?? ''), body: String(fd.get('body') ?? '') });
+    await sendEmail('lister_review_received', String(r.lister_email), r);
+    return { ok: true, message: 'Thank you. Your review is public now.' };
   } catch (e) { return { ok: false, message: said(e) }; }
 }
 export async function cancelRequest(fd: FormData): Promise<Result> {

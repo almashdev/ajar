@@ -3,7 +3,7 @@ import { asStaff } from '@/server/staff';
 import { Do } from '@/features/staff/ui';
 import { money, when, CONDITIONS } from '@/lib/format';
 
-interface Row { id: string; title: string; slug: string | null; status: string; review_reason: string | null; description: string; rules: string; price_day_cents: number; category: string; place: string; condition: string; updated_at: string; lister: string; lister_id: string; lister_status: string; photos: Array<{ key: string; alt: string }> }
+interface Row { id: string; title: string; slug: string | null; status: string; review_reason: string | null; description: string; rules: string; price_day_cents: number; category: string; place: string; condition: string; updated_at: string; lister: string; lister_id: string; lister_status: string; seo_title: string | null; seo_description: string | null; seo_manual: boolean; photos: Array<{ key: string; alt: string }> }
 const WHY: Record<string, string> = { lister_approval: 'New lister: approve the profile first', listing_approval: 'Category or setting asks for a review', contact_details: 'Contact details in the text', price_check: 'Price above the usual cap' };
 export default async function Listings({ searchParams }: { searchParams: Promise<{ status?: string }> }) {
   const status = (await searchParams).status ?? 'review';
@@ -24,6 +24,13 @@ export default async function Listings({ searchParams }: { searchParams: Promise
             <Do name="listing_decide" values={{ id: l.id, approve: 'true' }} label="Approve and publish" done="Published. The lister was emailed." />
             <details className="act"><summary className="btn danger sm">Do not approve</summary><Do name="listing_decide" values={{ id: l.id, approve: 'false' }} label="Send to the lister" variant="danger sm"><label className="field"><span>Why (the lister reads this)</span><textarea name="note" required maxLength={300} /></label></Do></details>
           </div> : null}
+          <details className="act"><summary className="small">Search copy{l.seo_manual ? ' (written by the team)' : ' (written from the listing)'}</summary>
+            <p className="small muted">Title: {l.seo_title ?? 'none yet'}<br />Description: {l.seo_description ?? 'none yet'}</p>
+            <Do name="listing_seo_set" values={{ id: l.id }} label="Save search copy" done="Saved.">
+              <label className="field"><span>Title (20 to 53 characters)</span><input type="text" name="title" maxLength={53} defaultValue={l.seo_manual ? l.seo_title ?? '' : ''} /></label>
+              <label className="field"><span>Description (70 to 160 characters)</span><textarea name="description" maxLength={160} defaultValue={l.seo_manual ? l.seo_description ?? '' : ''} /></label>
+              <p className="small muted">Marketing and Admin. Leave both empty to go back to the copy written from the listing.</p>
+            </Do></details>
         </article>))}</div>
     </>
   );

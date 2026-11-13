@@ -2,16 +2,32 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { countShown, mayShow, nextGame, savedPrize, shownToday, wheelTurn, type GameCfg, type GameKind, type GameMemory } from './rules';
+import dynamic from 'next/dynamic';
+import { addSeen, countShown, mayShow, nextGame, savedPrize, type GameCfg, type GameKind, type GameMemory, type PrizeWord } from './rules';
 import { send } from '@/features/track/Beacon';
 
-// The lead-capture prize game. The browser only decides when to show it and draws the animation; the server draws the
-// prize (POST /api/game) and gives the code when the visitor leaves an email (the claim makes a lead).
+// The lead-capture prize games. The browser only decides when to show one and plays the animation; the server draws
+// the prize (POST /api/game) and gives the code when the visitor leaves an email (the claim makes a lead). Twelve
+// games take turns (rules.ts); which are on, and how often each comes, is the game_kinds setting.
+const GameStage = dynamic(() => import('./GameStage'), { ssr: false });
+export const TITLES: Record<GameKind, { title: string; pitch: string }> = {
+  wheel: { title: 'Spin for a prize', pitch: 'Every spin wins something off your first rental.' },
+  doors: { title: 'Pick a door', pitch: 'Every door opens on a prize.' },
+  scratch: { title: 'Scratch to win', pitch: 'Scratch the card. Every card wins.' },
+  blackjack: { title: 'Beat the dealer', pitch: 'One quick hand. Win or lose, you get a prize.' },
+  cups: { title: 'Find the ball', pitch: 'Watch the cups, then pick one. Every cup hides a prize.' },
+  plinko: { title: 'Drop to win', pitch: 'Drop the disc. Every slot is a prize.' },
+  pack: { title: 'Rip the pack', pitch: 'Tear open the Ajar pack. The last card is your prize.' },
+  coin: { title: 'Flip to win', pitch: 'Call heads or tails. Every flip wins.' },
+  dice: { title: 'Roll to win', pitch: 'Roll the dice. Every roll wins.' },
+  slots: { title: 'Pull the lever', pitch: 'Three reels. Every pull wins.' },
+  drop: { title: 'Turn the handle', pitch: 'Every capsule holds a prize.' },
+  mystery: { title: 'Pick a box', pitch: 'Three boxes. Every box holds a prize.' }
+};
 const KEY = 'ajar.game', VISIT = 'ajar.visit';
 const read = <T,>(s: Storage, k: string, d: T): T => { try { return JSON.parse(s.getItem(k) ?? '') as T; } catch { return d; } };
 const write = (s: Storage, k: string, v: unknown) => { try { s.setItem(k, JSON.stringify(v)); } catch { /* private mode */ } };
-interface Draw { state: 'won' | 'saved' | 'claimed' | 'later' | 'off'; prize?: string; label?: string; replay?: boolean; slices?: Array<{ id: string; label: string }> }
-const COLORS = ['#12322B', '#E8A33D', '#1E4A40', '#F0B45C', '#2C6557', '#FBEBCB'];
+interface Draw { state: 'won' | 'saved' | 'claimed' | 'later' | 'off'; prize?: string; label?: string; short?: string; rare?: boolean; replay?: boolean; prizes?: PrizeWord[]; kinds?: Partial<Record<GameKind, number>> }
 
 export function GameGate({ cfg }: { cfg: GameCfg }) {
   const path = usePathname();
@@ -24,17 +40,21 @@ export function GameGate({ cfg }: { cfg: GameCfg }) {
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
   const exit = useRef(false);
+  const [reduced, setReduced] = useState(false);
   const box = useRef<HTMLDivElement>(null);
 
   const start = useCallback(async () => {
     const m = read<GameMemory>(localStorage, KEY, {});
-    setKind(nextGame(shownToday(m, Date.now())));
     setRevealed(false); setDone(null); setErr('');
     const r = (await fetch('/api/game', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ do: 'draw' }) }).then((x) => x.json()).catch(() => ({ state: 'off' }))) as Draw;
     if (r.state === 'claimed') { write(localStorage, KEY, { ...m, claimedAt: Date.now() }); return; }
     if (r.state !== 'won' && r.state !== 'saved') return;
-    setDraw(r); if (r.state === 'saved') setRevealed(true);
-    write(localStorage, KEY, countShown(m, Date.now()));
+    // a game named in this browser's storage comes next (the browser tests walk all twelve; the prize is the server's either way)
+    const want = read<GameKind | null>(localStorage, 'ajar.game.next', null);
+    const k = want && TITLES[want] ? want : nextGame({ seen: m.seen, last: m.last, weights: r.kinds, r: Math.random });
+    if (!k) return;
+    setKind(k); setDraw(r); if (r.state === 'saved') setRevealed(true);
+    write(localStorage, KEY, { ...countShown(m, Date.now()), seen: addSeen(m.seen, k), last: k });
     setOpen(true); send('game_shown');
   }, []);
 
@@ -55,6 +75,7 @@ export function GameGate({ cfg }: { cfg: GameCfg }) {
   }, [path]);
 
   useEffect(() => { if (open) box.current?.focus(); }, [open]);
+  useEffect(() => { const q = window.matchMedia('(prefers-reduced-motion: reduce)'); const t = setTimeout(() => setReduced(q.matches), 0); return () => clearTimeout(t); }, []);
   const close = () => { setOpen(false); const m = read<GameMemory>(localStorage, KEY, {}); write(localStorage, KEY, { ...m, closedAt: Date.now() }); };
   const reveal = () => {
     setRevealed(true);
@@ -69,9 +90,7 @@ export function GameGate({ cfg }: { cfg: GameCfg }) {
     setDone({ code: r.code, label: r.label }); setSaved(null);
     write(localStorage, KEY, { ...read<GameMemory>(localStorage, KEY, {}), claimedAt: Date.now() }); send('game_claimed');
   }
-  const slices = draw?.slices ?? [];
-  const turn = revealed && draw?.prize ? wheelTurn(slices.map((s) => s.id), draw.prize) : 0;
-  const wheelBg = slices.length ? `conic-gradient(${slices.map((_, i) => `${COLORS[i % COLORS.length]} ${(i * 360) / slices.length}deg ${((i + 1) * 360) / slices.length}deg`).join(', ')})` : '#12322B';
+  const prize: PrizeWord | null = draw?.prize ? { key: draw.prize, short: draw.short ?? '', label: draw.label ?? '', replay: draw.replay, rare: draw.rare } : null;
 
   return (
     <>
@@ -86,16 +105,11 @@ export function GameGate({ cfg }: { cfg: GameCfg }) {
                 <p>You won {done.label}. We emailed the code to you. It applies when you pay for your first rental.</p>
                 <Link className="btn" href="/rent" onClick={close}>Find something to rent</Link>
               </div>
-            ) : !revealed ? (
-              <div className="center">
-                <h2 id="game-h" style={{ marginTop: 0 }}>{kind === 'wheel' ? 'Spin for a prize' : 'Pick a door'}</h2>
-                <p className="muted">Every play wins something off your first rental.</p>
-                {kind === 'wheel' ? (
-                  <><div className="wheel-wrap"><div className="wheel" style={{ background: wheelBg, transform: `rotate(${turn}deg)` }} aria-hidden="true" /></div>
-                    <button type="button" className="btn amber" onClick={reveal}>Spin the wheel</button></>
-                ) : (
-                  <div className="doors">{[1, 2, 3].map((n) => <button type="button" key={n} onClick={reveal} aria-label={`Open door ${n}`}>{n}</button>)}</div>
-                )}
+            ) : !revealed && prize ? (
+              <div className="center" data-game={kind}>
+                <h2 id="game-h" style={{ marginTop: 0 }}>{TITLES[kind].title}</h2>
+                <p className="muted">{TITLES[kind].pitch}</p>
+                <GameStage kind={kind} prize={prize} prizes={draw.prizes ?? [prize]} reduced={reduced} onReveal={reveal} />
               </div>
             ) : draw.replay ? (
               <div className="stack center">
@@ -104,7 +118,6 @@ export function GameGate({ cfg }: { cfg: GameCfg }) {
               </div>
             ) : (
               <div>
-                {kind === 'wheel' && slices.length ? <div className="wheel-wrap"><div className="wheel" style={{ background: wheelBg, transform: `rotate(${turn}deg)`, width: 120, height: 120 }} aria-hidden="true" /></div> : null}
                 <h2 id="game-h" style={{ marginTop: 0 }}>{draw.state === 'saved' ? 'Your prize is saved' : 'You won'}</h2>
                 <p><strong>{draw.label}</strong>. Tell us where to send your code.</p>
                 <form className="form" onSubmit={claim}>

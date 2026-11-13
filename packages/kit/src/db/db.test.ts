@@ -1,14 +1,23 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { callSql, createRepo, sharedRead, clearSharedReads, DbError, type SqlClient } from './repo.ts';
+import { callSql, createRepo, jsonb, sharedRead, clearSharedReads, DbError, type SqlClient } from './repo.ts';
+import { jsonbSafe } from './postgres.ts';
 import { createDoor, DOOR_CALLS, type RequestCache } from './door.ts';
 import { friendlyDbError, isRawDbError, maskPersonal, registerConstraints, friendlyText } from './friendly.ts';
 import { refusalMessage, NO_WORDS } from './refusal.ts';
 
 test('callSql builds named arguments, casts objects to jsonb and refuses bad names', () => {
   const c = callSql('app', 'door', { p_staff: 'u1', p: { a: 1 }, p_list: [1, 2] });
-  assert.equal(c.text, 'select app.door(p_staff => $1, p => $2::jsonb, p_list => $3) as r');
+  assert.equal(c.text, 'select app.door(p_staff => $1, p => $2::text::jsonb, p_list => $3) as r');
   assert.deepEqual(c.params, ['u1', '{"a":1}', [1, 2]]);
+  // an array meant as jsonb is wrapped; the text cast keeps the driver from encoding the JSON a second time
+  const j = callSql('app', 'f', { p_rows: jsonb([{ a: 1 }, 2]), p_none: jsonb(null), p_when: new Date(0) });
+  assert.equal(j.text, 'select app.f(p_rows => $1::text::jsonb, p_none => $2::text::jsonb, p_when => $3) as r');
+  assert.deepEqual(j.params.slice(0, 2), ['[{"a":1},2]', 'null']);
+  // the driver adapter: `$n::jsonb` goes as text, encoded once (a string there is JSON text already)
+  assert.deepEqual(jsonbSafe('select f($1::jsonb, $2, $3::jsonb, $4::jsonb, $5)', [{ a: 1 }, 'x', '{"b":2}', [1, 2], jsonb([3])]),
+    { text: 'select f($1::text::jsonb, $2, $3::text::jsonb, $4::text::jsonb, $5)', params: ['{"a":1}', 'x', '{"b":2}', '[1,2]', [3]] });
+  assert.equal(jsonbSafe('select $1::text::jsonb, $10::jsonb', ['{}']).text, 'select $1::text::jsonb, $10::text::jsonb');
   assert.throws(() => callSql('app', 'door; drop table x', {}), DbError);
   assert.throws(() => callSql('app', 'door', { 'p_a) --': 1 }), DbError);
 });

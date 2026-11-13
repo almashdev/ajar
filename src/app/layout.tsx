@@ -1,7 +1,10 @@
 import type { Metadata, Viewport } from 'next';
 import '@almash/kit/ui/tokens.css';
 import './ajar.css';
+import { headers } from 'next/headers';
 import { SITE } from '@/lib/site-seo';
+import { SHELL_MARK_SCRIPT } from '@/lib/native/shell';
+import { AppShellMount } from '@/features/app-shell/AppShellMount';
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE.origin),
@@ -11,12 +14,16 @@ export const metadata: Metadata = {
 };
 export const viewport: Viewport = { width: 'device-width', initialScale: 1, themeColor: '#12322B' };
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+export default async function RootLayout({ children }: { children: React.ReactNode }) {
+  const nonce = (await headers()).get('x-nonce') ?? undefined;
   return (
     <html lang="en-CA">
+      <head>{/* inside the store app: mark <html> before the first paint, so web-only parts never flash */}
+        <script nonce={nonce} dangerouslySetInnerHTML={{ __html: SHELL_MARK_SCRIPT }} /></head>
       <body>
         <a className="skip" href="#main">Skip to the content</a>
         {children}
+        <AppShellMount />
       </body>
     </html>
   );

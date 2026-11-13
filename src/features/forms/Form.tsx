@@ -5,8 +5,8 @@ import { useRouter } from 'next/navigation';
 // One form behaviour for the whole site: send to a server action, keep what was typed, show the answer in plain
 // words beside the send button, and list what is missing.
 export type Result = { ok: boolean; message?: string; go?: string; missing?: string[] };
-export function Form({ action, children, submit, className = 'form', busyText = 'Sending', variant = '', confirm, testId }: {
-  action: (fd: FormData) => Promise<Result>; children?: React.ReactNode; submit: string; className?: string; busyText?: string; variant?: string; confirm?: string; testId?: string;
+export function Form({ action, children, submit, className = 'form', busyText = 'Sending', variant = '', confirm, testId, signal }: {
+  action: (fd: FormData) => Promise<Result>; children?: React.ReactNode; submit: string; className?: string; busyText?: string; variant?: string; confirm?: string; testId?: string; /** the visitor signal sent when the form is first touched */ signal?: string;
 }) {
   const [res, setRes] = useState<Result | null>(null);
   const [busy, setBusy] = useState(false);
@@ -24,7 +24,7 @@ export function Form({ action, children, submit, className = 'form', busyText = 
     if (r.ok) router.refresh();
   }
   return (
-    <form ref={ref} className={className} onSubmit={onSubmit} data-testid={testId} noValidate={false}>
+    <form ref={ref} className={className} onSubmit={onSubmit} data-testid={testId} data-signal={signal} noValidate={false}>
       {children}
       {res?.message ? <p className={`note ${res.ok ? 'ok' : 'bad'}`} role={res.ok ? 'status' : 'alert'}>{res.message}</p> : null}
       {res?.missing?.length ? <div className="note bad" role="alert"><strong>Still needed:</strong><ul className="missing">{res.missing.map((m) => <li key={m}>{m}</li>)}</ul></div> : null}

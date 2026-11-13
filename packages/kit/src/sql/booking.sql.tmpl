@@ -1,0 +1,287 @@
+-- Request, offer and booking core (SHARED_TODO row 10). After platform.sql.tmpl (and signals.sql.tmpl when expired
+-- offers should become leads). Request to book, one offer per request, conflicting times, reopening, booked when
+-- accepted, expired offers become leads. Brand neutral: a business renames to its own words in its copy: `resource` is the thing booked (a
+-- car, a room, a crew, a listing), `party` the customer.
+--
+-- The flow: a customer sends a REQUEST for a resource and a time. One staff member claims it and sends ONE OFFER (a
+-- price and terms, with an expiry); a changed offer is a new version that replaces the last, never a second live offer.
+-- The customer accepts the offer they were shown (its version) and the request is BOOKED at that moment, unless the
+-- time was taken meanwhile. An offer nobody accepts expires, and the request becomes a lead for sales.
+-- Two bookings of one resource never overlap: a trigger refuses the second, whatever wrote it.
+-- The server role only reads these tables; every write goes through a function below.
+
+create table app.booking_request (
+  id            uuid primary key default gen_random_uuid(),
+  number        bigint generated always as identity unique,
+  created_at    timestamptz not null default now(),
+  updated_at    timestamptz not null default now(),
+  party_id      uuid,
+  contact_name  text,
+  contact_email text,
+  contact_phone text,
+  resource_id   uuid not null,
+  starts_at     timestamptz not null,
+  ends_at       timestamptz not null,
+  details       jsonb not null default '{}'::jsonb,
+  -- open: waiting for staff. offered: an offer is with the customer. booked. declined: staff said no.
+  -- expired: the offer ran out (or nobody answered the request). cancelled: the customer withdrew.
+  status        text not null default 'open' check (status in ('open', 'offered', 'booked', 'declined', 'expired', 'cancelled')),
+  claimed_by    uuid references app.staff (id),
+  claimed_at    timestamptz,
+  closed_reason text,
+  lead_id       uuid,
+  check (ends_at > starts_at),
+  check (party_id is not null or contact_email is not null or contact_phone is not null)
+);
+create index booking_request_status on app.booking_request (status, created_at desc);
+create index booking_request_resource on app.booking_request (resource_id, starts_at);
+create index booking_request_party on app.booking_request (party_id, created_at desc);
+create index booking_request_claimed_by on app.booking_request (claimed_by);
+
+create table app.booking_offer (
+  id           uuid primary key default gen_random_uuid(),
+  request_id   uuid not null references app.booking_request (id),
+  version      integer not null check (version >= 1),
+  created_at   timestamptz not null default now(),
+  created_by   uuid not null references app.staff (id),
+  amount_cents bigint not null check (amount_cents >= 0),
+  currency     text not null default 'cad' check (currency ~ '^[a-z]{3}$'),
+  terms        jsonb not null default '{}'::jsonb,
+  -- the offer's own time, when staff offer another time than the one asked for
+  starts_at    timestamptz not null,
+  ends_at      timestamptz not null,
+  status       text not null default 'sent' check (status in ('sent', 'accepted', 'withdrawn', 'expired', 'superseded')),
+  expires_at   timestamptz not null,
+  closed_at    timestamptz,
+  unique (request_id, version),
+  check (ends_at > starts_at)
+);
+-- one live offer per request
+create unique index booking_offer_one_live on app.booking_offer (request_id) where status = 'sent';
+create index booking_offer_created_by on app.booking_offer (created_by);
+create index booking_offer_expiry on app.booking_offer (expires_at) where status = 'sent';
+
+create table app.booking (
+  id           uuid primary key default gen_random_uuid(),
+  number       bigint generated always as identity unique,
+  created_at   timestamptz not null default now(),
+  updated_at   timestamptz not null default now(),
+  request_id   uuid unique references app.booking_request (id),
+  offer_id     uuid unique references app.booking_offer (id),
+  party_id     uuid,
+  resource_id  uuid not null,
+  starts_at    timestamptz not null,
+  ends_at      timestamptz not null,
+  amount_cents bigint not null check (amount_cents >= 0),
+  currency     text not null default 'cad',
+  -- booked: holds the time. placeholder: holds the time with no customer yet (a block staff placed).
+  status       text not null default 'booked' check (status in ('booked', 'placeholder', 'completed', 'cancelled')),
+  cancelled_reason text,
+  check (ends_at > starts_at)
+);
+create index booking_resource_time on app.booking (resource_id, starts_at, ends_at) where status in ('booked', 'placeholder');
+create index booking_party on app.booking (party_id, starts_at desc);
+
+-- The bookings that hold a resource in a time (half open: one ending at 10:00 does not conflict with one starting at 10:00).
+create function app.booking_conflicts(p_resource uuid, p_starts timestamptz, p_ends timestamptz, p_except uuid default null) returns jsonb
+language sql stable security definer set search_path = app, pg_temp as $$
+  select coalesce(jsonb_agg(jsonb_build_object('id', id, 'number', number, 'starts_at', starts_at, 'ends_at', ends_at, 'status', status) order by starts_at), '[]'::jsonb)
+    from app.booking
+   where resource_id = p_resource and status in ('booked', 'placeholder') and starts_at < p_ends and ends_at > p_starts and id is distinct from p_except $$;
+
+-- No double booking, whatever wrote the row. The lock on the resource makes two concurrent writers take turns, so both
+-- cannot pass the check at once. A trigger function: it runs as the writer and nobody calls it directly.
+create function app.booking_no_overlap() returns trigger language plpgsql set search_path = '' as $$
+begin
+  if new.status not in ('booked', 'placeholder') then return new; end if;
+  perform pg_advisory_xact_lock(hashtextextended('app.booking:' || new.resource_id::text, 0));
+  if exists (select 1 from app.booking b where b.resource_id = new.resource_id and b.status in ('booked', 'placeholder')
+              and b.starts_at < new.ends_at and b.ends_at > new.starts_at and b.id <> new.id) then
+    raise exception 'That time is already booked.' using errcode = '23P01';
+  end if;
+  return new;
+end $$;
+revoke all on function app.booking_no_overlap() from public, anon, authenticated;
+create trigger booking_no_overlap before insert or update of resource_id, starts_at, ends_at, status on app.booking for each row execute function app.booking_no_overlap();
+
+-- A customer's request. p: party_id, contact_name, contact_email, contact_phone, resource_id, starts_at, ends_at,
+-- details. Returns {id, number, conflicts}: a request for a taken time is still kept (staff may offer another time).
+create function app.booking_request_create(p jsonb) returns jsonb
+language plpgsql security definer set search_path = app, pg_temp as $$
+declare r app.booking_request; v_from timestamptz := (p ->> 'starts_at')::timestamptz; v_to timestamptz := (p ->> 'ends_at')::timestamptz;
+begin
+  if (p ->> 'resource_id') is null then raise exception 'Choose what you would like to book.' using errcode = '22023'; end if;
+  if v_from is null or v_to is null or v_to <= v_from then raise exception 'The end must be after the start.' using errcode = '22023'; end if;
+  if v_from < now() - interval '1 hour' then raise exception 'That time has passed. Choose a later one.' using errcode = '22023'; end if;
+  if (p ->> 'party_id') is null and coalesce(p ->> 'contact_email', '') = '' and coalesce(p ->> 'contact_phone', '') = '' then raise exception 'Leave an email or a phone number so we can answer.' using errcode = '22023'; end if;
+  insert into app.booking_request (party_id, contact_name, contact_email, contact_phone, resource_id, starts_at, ends_at, details)
+  values ((p ->> 'party_id')::uuid, nullif(left(p ->> 'contact_name', 200), ''), nullif(lower(left(p ->> 'contact_email', 320)), ''), nullif(left(p ->> 'contact_phone', 40), ''),
+          (p ->> 'resource_id')::uuid, v_from, v_to, coalesce(p -> 'details', '{}'::jsonb))
+  returning * into r;
+  return jsonb_build_object('id', r.id, 'number', r.number, 'conflicts', app.booking_conflicts(r.resource_id, r.starts_at, r.ends_at));
+end $$;
+
+-- One staff member works a request at a time. A claim lasts 30 minutes without an offer; then anyone may take it.
+create function app.booking_request_claim(p_staff uuid, p_request uuid) returns jsonb
+language plpgsql security definer set search_path = app, pg_temp as $$
+declare r app.booking_request;
+begin
+  if not exists (select 1 from app.staff where id = p_staff and active) then raise exception 'You do not have access.' using errcode = '42501'; end if;
+  select * into r from app.booking_request where id = p_request for update;
+  if not found then raise exception 'There is no such request.' using errcode = 'P0002'; end if;
+  if r.status not in ('open', 'offered') then raise exception 'This request is closed.' using errcode = '22023'; end if;
+  if r.claimed_by is not null and r.claimed_by <> p_staff and (r.status = 'offered' or r.claimed_at > now() - interval '30 minutes') then
+    raise exception 'A colleague is already working on this request.' using errcode = '55P03';
+  end if;
+  update app.booking_request set claimed_by = p_staff, claimed_at = now(), updated_at = now() where id = p_request;
+  return jsonb_build_object('id', r.id, 'claimed_by', p_staff);
+end $$;
+
+-- Send the offer, or a changed one: the last live offer is superseded and the new one is the next version.
+-- p: amount_cents, terms, starts_at, ends_at (default: the request's), expires_in (an interval as text, default 24 hours).
+create function app.booking_offer_send(p_staff uuid, p_request uuid, p jsonb) returns jsonb
+language plpgsql security definer set search_path = app, pg_temp as $$
+declare
+  r app.booking_request; o app.booking_offer; v_version integer;
+  v_from timestamptz; v_to timestamptz; v_amount bigint := (p ->> 'amount_cents')::bigint;
+begin
+  if not exists (select 1 from app.staff where id = p_staff and active) then raise exception 'You do not have access.' using errcode = '42501'; end if;
+  select * into r from app.booking_request where id = p_request for update;
+  if not found then raise exception 'There is no such request.' using errcode = 'P0002'; end if;
+  -- an expired request is reopened by a new offer (the customer came back)
+  if r.status not in ('open', 'offered', 'expired') then raise exception 'This request is closed.' using errcode = '22023'; end if;
+  if r.claimed_by is not null and r.claimed_by <> p_staff and r.status <> 'expired' and (r.status = 'offered' or r.claimed_at > now() - interval '30 minutes') then
+    raise exception 'A colleague is already working on this request.' using errcode = '55P03';
+  end if;
+  if v_amount is null or v_amount < 0 then raise exception 'Enter the price.' using errcode = '22023'; end if;
+  v_from := coalesce((p ->> 'starts_at')::timestamptz, r.starts_at); v_to := coalesce((p ->> 'ends_at')::timestamptz, r.ends_at);
+  if v_to <= v_from then raise exception 'The end must be after the start.' using errcode = '22023'; end if;
+  if jsonb_array_length(app.booking_conflicts(r.resource_id, v_from, v_to)) > 0 then raise exception 'That time is already booked.' using errcode = '23P01'; end if;
+  update app.booking_offer set status = 'superseded', closed_at = now() where request_id = p_request and status = 'sent';
+  select coalesce(max(version), 0) + 1 into v_version from app.booking_offer where request_id = p_request;
+  insert into app.booking_offer (request_id, version, created_by, amount_cents, currency, terms, starts_at, ends_at, expires_at)
+  values (p_request, v_version, p_staff, v_amount, coalesce(p ->> 'currency', 'cad'), coalesce(p -> 'terms', '{}'::jsonb), v_from, v_to, now() + coalesce(p ->> 'expires_in', '24 hours')::interval)
+  returning * into o;
+  update app.booking_request set status = 'offered', claimed_by = p_staff, claimed_at = now(), closed_reason = null, updated_at = now() where id = p_request;
+  insert into app.audit_log (actor, action, subject, detail) values (p_staff::text, 'booking.offer', o.id::text, jsonb_build_object('request', r.number, 'version', v_version, 'amount_cents', v_amount));
+  return jsonb_build_object('id', o.id, 'version', o.version, 'expires_at', o.expires_at);
+end $$;
+
+-- The customer accepts the offer they were shown. Booked at once: the booking exists when this returns.
+-- Refused when the offer changed since (another version), ran out, or the time was taken meanwhile.
+create function app.booking_offer_accept(p_offer uuid, p_version integer) returns jsonb
+language plpgsql security definer set search_path = app, pg_temp as $$
+declare o app.booking_offer; r app.booking_request; b app.booking;
+begin
+  select * into o from app.booking_offer where id = p_offer for update;
+  if not found then raise exception 'There is no such offer.' using errcode = 'P0002'; end if;
+  select * into r from app.booking_request where id = o.request_id for update;
+  if o.status = 'accepted' then
+    select * into b from app.booking where offer_id = o.id;
+    return jsonb_build_object('booking_id', b.id, 'number', b.number, 'repeat', true);
+  end if;
+  if o.version is distinct from p_version or o.status = 'superseded' then raise exception 'This offer has changed. Read the new one before you accept.' using errcode = '40001'; end if;
+  if o.status <> 'sent' then raise exception 'This offer is not open any more.' using errcode = '22023'; end if;
+  if o.expires_at <= now() then raise exception 'This offer has expired. Ask us for a new one.' using errcode = '22023'; end if;
+  insert into app.booking (request_id, offer_id, party_id, resource_id, starts_at, ends_at, amount_cents, currency)
+  values (r.id, o.id, r.party_id, r.resource_id, o.starts_at, o.ends_at, o.amount_cents, o.currency) returning * into b;
+  update app.booking_offer set status = 'accepted', closed_at = now() where id = o.id;
+  update app.booking_request set status = 'booked', updated_at = now() where id = r.id;
+  return jsonb_build_object('booking_id', b.id, 'number', b.number);
+end $$;
+
+create function app.booking_offer_withdraw(p_staff uuid, p_offer uuid, p_decline boolean default false, p_reason text default null) returns void
+language plpgsql security definer set search_path = app, pg_temp as $$
+declare v_request uuid;
+begin
+  if not exists (select 1 from app.staff where id = p_staff and active) then raise exception 'You do not have access.' using errcode = '42501'; end if;
+  update app.booking_offer set status = 'withdrawn', closed_at = now() where id = p_offer and status = 'sent' returning request_id into v_request;
+  if v_request is null then raise exception 'This offer is not open any more.' using errcode = '22023'; end if;
+  update app.booking_request set status = case when p_decline then 'declined' else 'open' end, closed_reason = case when p_decline then left(p_reason, 300) end, updated_at = now() where id = v_request;
+  insert into app.audit_log (actor, action, subject, detail) values (p_staff::text, 'booking.offer_withdraw', p_offer::text, jsonb_build_object('decline', p_decline, 'reason', p_reason));
+end $$;
+-- Staff decline a request with no offer; the customer withdraws theirs (p_staff null).
+create function app.booking_request_close(p_staff uuid, p_request uuid, p_reason text default null) returns void
+language plpgsql security definer set search_path = app, pg_temp as $$
+begin
+  if p_staff is not null and not exists (select 1 from app.staff where id = p_staff and active) then raise exception 'You do not have access.' using errcode = '42501'; end if;
+  update app.booking_offer set status = 'withdrawn', closed_at = now() where request_id = p_request and status = 'sent';
+  update app.booking_request set status = case when p_staff is null then 'cancelled' else 'declined' end, closed_reason = left(p_reason, 300), updated_at = now()
+    where id = p_request and status in ('open', 'offered');
+  if not found then raise exception 'This request is closed.' using errcode = '22023'; end if;
+end $$;
+
+-- The tick. Offers past their time expire and their request with them; a request nobody answered for p_unanswered
+-- expires too. Each expired request becomes one lead (app.lead of signals.sql.tmpl, when the business took it), so
+-- sales follow up instead of the customer being lost. Returns how many requests expired.
+create function app.booking_expire(p_unanswered text default '7 days') returns integer
+language plpgsql security definer set search_path = app, pg_temp as $$
+declare r record; v_n integer := 0; v_lead uuid; v_leads boolean := to_regclass('app.lead') is not null;
+begin
+  for r in
+    select q.* from app.booking_request q
+     where (q.status = 'offered' and exists (select 1 from app.booking_offer o where o.request_id = q.id and o.status = 'sent' and o.expires_at <= now()))
+        or (q.status = 'open' and q.created_at <= now() - p_unanswered::interval)
+     order by q.created_at for update of q skip locked
+  loop
+    update app.booking_offer set status = 'expired', closed_at = now() where request_id = r.id and status = 'sent';
+    v_lead := r.lead_id;
+    if v_leads and v_lead is null and (r.contact_email is not null or r.contact_phone is not null) then
+      execute 'insert into app.lead (name, email, phone, message, source) values ($1, $2, $3, $4, $5) returning id'
+        into v_lead using r.contact_name, r.contact_email, r.contact_phone, format('Request %s expired without a booking.', r.number), 'expired_offer';
+    end if;
+    update app.booking_request set status = 'expired', lead_id = v_lead, closed_reason = case when r.status = 'offered' then 'offer expired' else 'not answered' end, updated_at = now() where id = r.id;
+    v_n := v_n + 1;
+  end loop;
+  return v_n;
+end $$;
+
+-- A time staff block with no customer (a repair, a personal use), and a booking made directly by staff.
+-- p: resource_id, starts_at, ends_at, party_id, amount_cents, placeholder (boolean).
+create function app.booking_create(p_staff uuid, p jsonb) returns jsonb
+language plpgsql security definer set search_path = app, pg_temp as $$
+declare b app.booking;
+begin
+  if not exists (select 1 from app.staff where id = p_staff and active) then raise exception 'You do not have access.' using errcode = '42501'; end if;
+  insert into app.booking (party_id, resource_id, starts_at, ends_at, amount_cents, status)
+  values ((p ->> 'party_id')::uuid, (p ->> 'resource_id')::uuid, (p ->> 'starts_at')::timestamptz, (p ->> 'ends_at')::timestamptz, coalesce((p ->> 'amount_cents')::bigint, 0),
+          case when coalesce((p ->> 'placeholder')::boolean, false) then 'placeholder' else 'booked' end)
+  returning * into b;
+  insert into app.audit_log (actor, action, subject, detail) values (p_staff::text, 'booking.create', b.id::text, jsonb_build_object('number', b.number, 'status', b.status));
+  return jsonb_build_object('booking_id', b.id, 'number', b.number);
+end $$;
+-- Move a booking to another time, or to another resource: refused when the new time is taken.
+create function app.booking_move(p_staff uuid, p_booking uuid, p jsonb) returns void
+language plpgsql security definer set search_path = app, pg_temp as $$
+begin
+  if not exists (select 1 from app.staff where id = p_staff and active) then raise exception 'You do not have access.' using errcode = '42501'; end if;
+  update app.booking set resource_id = coalesce((p ->> 'resource_id')::uuid, resource_id), starts_at = coalesce((p ->> 'starts_at')::timestamptz, starts_at),
+      ends_at = coalesce((p ->> 'ends_at')::timestamptz, ends_at), updated_at = now()
+    where id = p_booking and status in ('booked', 'placeholder');
+  if not found then raise exception 'This booking cannot be changed now.' using errcode = '22023'; end if;
+  insert into app.audit_log (actor, action, subject, detail) values (p_staff::text, 'booking.move', p_booking::text, p - 'note');
+end $$;
+create function app.booking_cancel(p_staff uuid, p_booking uuid, p_reason text default null) returns void
+language plpgsql security definer set search_path = app, pg_temp as $$
+begin
+  if not exists (select 1 from app.staff where id = p_staff and active) then raise exception 'You do not have access.' using errcode = '42501'; end if;
+  update app.booking set status = 'cancelled', cancelled_reason = left(p_reason, 300), updated_at = now() where id = p_booking and status in ('booked', 'placeholder');
+  if not found then raise exception 'This booking cannot be cancelled now.' using errcode = '22023'; end if;
+  insert into app.audit_log (actor, action, subject, detail) values (p_staff::text, 'booking.cancel', p_booking::text, jsonb_build_object('reason', p_reason));
+end $$;
+
+do $$
+declare t text; f regprocedure;
+begin
+  foreach t in array array['booking_request', 'booking_offer', 'booking'] loop
+    execute format('alter table app.%I enable row level security', t);
+    execute format('revoke all on app.%I from public, anon, authenticated, service_role', t);
+    execute format('grant select on app.%I to service_role', t);
+  end loop;
+  for f in select p.oid::regprocedure from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+            where n.nspname = 'app' and p.prorettype <> 'trigger'::regtype and p.proname = any (array['booking_conflicts', 'booking_request_create', 'booking_request_claim', 'booking_offer_send',
+              'booking_offer_accept', 'booking_offer_withdraw', 'booking_request_close', 'booking_expire', 'booking_create', 'booking_move', 'booking_cancel']) loop
+    execute format('revoke all on function %s from public, anon, authenticated', f);
+    execute format('grant execute on function %s to service_role', f);
+  end loop;
+end $$;

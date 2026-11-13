@@ -7,3 +7,6 @@ node_modules
 tsconfig.tsbuildinfo
 next-env.d.ts
 emails/preview
+tests/browser/.state.json
+test-results/
+playwright-report/
