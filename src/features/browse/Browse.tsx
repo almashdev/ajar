@@ -39,10 +39,11 @@ export function Facts({ r, where }: { r: SearchResult; where: string }) {
   );
 }
 
-export function Browse({ base, boot, q, r, fixed = {}, empty }: { base: string; boot: Boot; q: BrowseQuery; r: SearchResult; fixed?: { category?: string; place?: string }; empty?: React.ReactNode }) {
+export function Browse({ base, boot, q, r, fixed = {}, empty, title }: { base: string; boot: Boot; q: BrowseQuery; r: SearchResult; fixed?: { category?: string; place?: string }; empty?: React.ReactNode; title?: string }) {
   const pages = Math.max(1, Math.ceil(r.facts.count / r.per));
   return (
-    <section aria-label="Listings">
+    <section aria-labelledby="listings-h">
+      <h2 id="listings-h">{title ?? 'Listings'}</h2>
       <form className="toolbar" action={base} method="get" role="search">
         <label className="field"><span>Search</span><input type="search" name="q" defaultValue={q.q ?? ''} placeholder="Drill, tent, projector" /></label>
         {!fixed.category ? <label className="field"><span>Category</span><select name="category" defaultValue={q.category ?? ''}><option value="">All categories</option>{boot.categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select></label> : null}

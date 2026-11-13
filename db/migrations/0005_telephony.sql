@@ -1,5 +1,5 @@
 -- from @almash/kit src/sql/telephony.sql.tmpl (see packages/kit/VENDORED_FROM)
--- The shared phone line (kit/comms). One number serves every Almash business except CarmaCars. The line does not guess the
+-- The shared phone line (kit/comms). One number serves every Almash business on the shared line. The line does not guess the
 -- business: every call rings everyone, one thread per phone number, and the business is a TAG (brand_id) on leads, jobs,
 -- bookings and notes. Run after platform.sql.tmpl and signals.sql.tmpl (it adds the tag column to app.lead and app.visitor_signal).
 create table app.brand (

@@ -1,6 +1,5 @@
 import 'server-only';
-import { createRepo, DbError, type Repo } from '@almash/kit/db/repo.ts';
-import { postgresClient } from '@almash/kit/db/postgres.ts';
+import { createRepo, DbError, type Repo, type SqlClient } from '@almash/kit/db/repo.ts';
 import { createDoor, type DoorCall } from '@almash/kit/db/door.ts';
 import { required } from '@/lib/env';
 
@@ -9,7 +8,14 @@ import { required } from '@/lib/env';
 //   door(staff, ...)    app.door: staff, with the role and second-step check in the database
 let repoP: Promise<Repo> | null = null;
 function repo(): Promise<Repo> {
-  repoP ??= postgresClient(required('DATABASE_URL'), { max: 8, onnotice: () => {} }).then((sql) => createRepo(sql, { schema: 'app' }));
+  repoP ??= (async () => {
+    const { default: postgres } = await import('postgres');
+    const pg = postgres(required('DATABASE_URL'), { max: 8, idle_timeout: 20, connect_timeout: 10, prepare: false, onnotice: () => {} });
+    // The kit sends an object argument as a JSON string cast to jsonb. The driver would encode that string a second
+    // time (a jsonb string, not an object), so the parameter is typed text and cast in SQL. (Listed in SHARED_TODO.)
+    const sql: SqlClient = { query: async <T,>(text: string, params: readonly unknown[] = []) => (await pg.unsafe(text.replace(/(\$\d+)::jsonb/g, '$1::text::jsonb'), [...params] as never[])) as unknown as T[] };
+    return createRepo(sql, { schema: 'app' });
+  })();
   return repoP;
 }
 

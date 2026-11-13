@@ -1,5 +1,6 @@
 'use client';
 import { useCallback, useEffect, useRef, useState } from 'react';
+import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { countShown, mayShow, nextGame, savedPrize, shownToday, wheelTurn, type GameCfg, type GameKind, type GameMemory } from './rules';
 import { send } from '@/features/track/Beacon';
@@ -42,14 +43,14 @@ export function GameGate({ cfg }: { cfg: GameCfg }) {
     const v = read<{ pages: number; startedAt: number }>(sessionStorage, VISIT, { pages: 0, startedAt: now });
     v.pages += 1; write(sessionStorage, VISIT, v);
     const m = read<GameMemory>(localStorage, KEY, {});
-    setSaved(savedPrize(m, now)?.label ?? null);
-    if (/^\/(account|sign-in|create-account)/.test(path)) return;
+    const t0 = setTimeout(() => setSaved(savedPrize(m, now)?.label ?? null), 0);
+    if (/^\/(account|sign-in|create-account)/.test(path)) return () => clearTimeout(t0);
     const check = () => { if (!open && mayShow(cfg, read<GameMemory>(localStorage, KEY, {}), { ...v, exit: exit.current }, Date.now())) void start(); };
     const t = setTimeout(check, 1200);
     const timer = setTimeout(check, Math.max(0, cfg.seconds * 1000 - (now - v.startedAt)) + 300);
     const leave = (e: MouseEvent) => { if (e.clientY <= 0) { exit.current = true; check(); } };
     document.addEventListener('mouseout', leave);
-    return () => { clearTimeout(t); clearTimeout(timer); document.removeEventListener('mouseout', leave); };
+    return () => { clearTimeout(t0); clearTimeout(t); clearTimeout(timer); document.removeEventListener('mouseout', leave); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [path]);
 
@@ -83,7 +84,7 @@ export function GameGate({ cfg }: { cfg: GameCfg }) {
               <div className="stack center">
                 <h2 id="game-h" style={{ marginTop: 0 }}>Your code: {done.code}</h2>
                 <p>You won {done.label}. We emailed the code to you. It applies when you pay for your first rental.</p>
-                <a className="btn" href="/rent" onClick={close}>Find something to rent</a>
+                <Link className="btn" href="/rent" onClick={close}>Find something to rent</Link>
               </div>
             ) : !revealed ? (
               <div className="center">
