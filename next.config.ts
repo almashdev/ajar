@@ -1,0 +1,22 @@
+import type { NextConfig } from 'next';
+import { SCHEMA_MARKER } from './src/lib/schema-marker';
+
+// One Next.js app for the site and every portal, built as a standalone Node server for the Ajar container on the
+// Almash server (behind Caddy, Cloudflare as DNS and proxy only). Every response names the schema it was built for.
+const noindex = [{ key: 'X-Robots-Tag', value: 'noindex, nofollow' }];
+const config: NextConfig = {
+  output: 'standalone',
+  reactStrictMode: true,
+  poweredByHeader: false,
+  images: { unoptimized: true },
+  serverExternalPackages: ['postgres'],
+  experimental: { serverActions: { bodySizeLimit: '2mb' } },
+  async headers() {
+    return [
+      { source: '/:path*', headers: [{ key: 'x-almash-schema', value: SCHEMA_MARKER }] },
+      ...['/account', '/staff', '/admin', '/api', '/sso', '/sign-in', '/create-account', '/reset-password', '/update-password', '/verify-email', '/answer', '/unsubscribe'].flatMap((p) => [{ source: p, headers: noindex }, { source: `${p}/:path*`, headers: noindex }]),
+      ...(process.env.APP_ENV === 'staging' ? [{ source: '/:path*', headers: noindex }] : [])
+    ];
+  }
+};
+export default config;

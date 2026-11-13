@@ -1,0 +1,38 @@
+import Link from 'next/link';
+import { notFound } from 'next/navigation';
+import { pageMeta } from '@almash/kit/seo/meta.ts';
+import { SITE } from '@/lib/site-seo';
+import { boot, search, seoPages } from '@/server/site';
+import { Browse, Facts, readQuery } from '@/features/browse/Browse';
+import { Crumbs, JsonLd } from '@/features/site/parts';
+
+type P = { params: Promise<{ category: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> };
+export async function generateMetadata({ params, searchParams }: P) {
+  const [{ category }, sp, b] = await Promise.all([params, searchParams, boot()]);
+  const c = b.categories.find((x) => x.id === category);
+  if (!c) return {};
+  return pageMeta(SITE, { title: `${c.name} rentals near you`, description: `Rent ${c.examples} and more from people nearby on Ajar. ${c.blurb}`.slice(0, 158), path: `/rent/${c.id}`, noindex: !!readQuery(sp).q });
+}
+export default async function CategoryPage({ params, searchParams }: P) {
+  const [{ category }, sp, b] = await Promise.all([params, searchParams, boot()]);
+  const c = b.categories.find((x) => x.id === category);
+  if (!c) notFound();
+  const q = readQuery(sp, { category: c.id });
+  const [r, seo] = await Promise.all([search(q), seoPages()]);
+  const trail = [['Home', '/'], ['Browse rentals', '/rent'], [c.name]] as const;
+  const here = seo.pairs.filter((p) => p.category === c.id).sort((a, z) => z.count - a.count);
+  const name = (id: string) => b.places.find((p) => p.id === id)?.name ?? id;
+  return (
+    <div className="wrap">
+      <JsonLd trail={trail} path={`/rent/${c.id}`} />
+      <Crumbs trail={trail} />
+      <h1>{c.name} rentals</h1>
+      <p className="muted">{c.blurb}</p>
+      <Facts r={r} where={c.name} />
+      <Browse base={`/rent/${c.id}`} boot={b} q={q} r={r} fixed={{ category: c.id }} empty={<p>No {c.name.toLowerCase()} listings yet. Be the first lister in this category.</p>} />
+      {here.length ? <><h2>{c.name} rentals by area</h2><ul className="chips">{here.map((p) => <li key={p.place}><Link href={`/rent/${c.id}/${p.place}`}>{c.name} rentals in {name(p.place)}</Link></li>)}</ul></> : null}
+      <h2>Other categories</h2>
+      <ul className="chips">{b.categories.filter((x) => x.id !== c.id).map((x) => <li key={x.id}><Link href={`/rent/${x.id}`}>{x.name} rentals</Link></li>)}</ul>
+    </div>
+  );
+}

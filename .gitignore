@@ -1,0 +1,9 @@
+node_modules
+.next
+.env
+.env.local
+*.log
+/var
+tsconfig.tsbuildinfo
+next-env.d.ts
+emails/preview

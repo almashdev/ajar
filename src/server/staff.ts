@@ -1,0 +1,65 @@
+import 'server-only';
+import { cache } from 'react';
+import { cookies } from 'next/headers';
+import { redirect } from 'next/navigation';
+import { open, cookieName, standing, type StaffSession, type CheckReply } from '@almash/kit/sso/session.ts';
+import type { DoorCall } from '@almash/kit/db/door.ts';
+import { api, door } from '@/lib/db/repo';
+import { required, SLUG } from '@/lib/env';
+import { hubPost, hubConfigured } from '@/integrations/hub';
+
+// Staff sign in only through the Almash hub (single sign-on, second step done there). This reads the business
+// session on every request: signature and expiry, the revoked list, the person still active, and a hub check every
+// five minutes with a 30 minute grace period when the hub is down.
+export const HUB_ROLE_MAP: Record<string, string> = { admin: 'admin', service: 'support', field: 'trust_safety', finance: 'finance', sales: 'marketing' };
+export const ROLES = ['admin', 'support', 'trust_safety', 'finance', 'marketing'] as const;
+export const ROLE_WORDS: Record<string, string> = { admin: 'Admin', support: 'Support', trust_safety: 'Trust and Safety', finance: 'Finance', marketing: 'Marketing' };
+export interface Staff { id: string; role: string; name: string; owner: boolean; sid: string; grace: boolean }
+
+const checked = new Map<string, { at: number; ok: boolean }>();
+async function hubSays(s: StaffSession): Promise<boolean | undefined> {
+  const now = Date.now();
+  const seen = checked.get(s.sid);
+  if (seen && now - seen.at < 5 * 60_000) return seen.ok;
+  if (!hubConfigured()) return undefined;
+  try {
+    const r = await hubPost<CheckReply>('/internal/v1/sso/check', { sid: s.sid, biz: SLUG }, 2500);
+    checked.set(s.sid, { at: now, ok: !!r.active });
+    if (checked.size > 500) checked.delete(checked.keys().next().value as string);
+    return !!r.active;
+  } catch { return undefined; }
+}
+
+export const currentStaff = cache(async (): Promise<Staff | null> => {
+  const raw = (await cookies()).get(cookieName(SLUG))?.value;
+  const s = await open(raw, required('SESSION_SECRET'));
+  if (!s) return null;
+  const gate = await api<{ revoked: boolean; active: boolean; role: string | null; name: string | null; owner: boolean }>('staff_gate', { sid: s.sid, staff_id: s.staff_id });
+  if (gate.revoked || !gate.active || !gate.role) return null;
+  const nowS = Math.floor(Date.now() / 1000);
+  let st = standing(s, false, nowS);
+  let grace = false;
+  if (st.state === 'check') {
+    const ok = await hubSays(s);
+    if (ok === false) return null;
+    if (ok === undefined) { st = standing(s, false, nowS, false); if (st.state === 'ended') return null; grace = true; }
+  }
+  if (st.state === 'ended') return null;
+  return { id: s.staff_id, role: gate.owner ? 'admin' : gate.role, name: gate.name ?? 'Staff', owner: gate.owner, sid: s.sid, grace };
+});
+export async function requireStaff(next = '/staff'): Promise<Staff> {
+  const s = await currentStaff();
+  if (!s) redirect(`/sso/start?next=${encodeURIComponent(next)}`);
+  return s;
+}
+export async function requireAdmin(next = '/admin'): Promise<Staff> {
+  const s = await requireStaff(next);
+  if (s.role !== 'admin') redirect('/staff');
+  return s;
+}
+/** A door call as the signed-in staff member. */
+export async function asStaff<T = Record<string, unknown>>(call: DoorCall, name: string, p: Record<string, unknown> = {}): Promise<T> {
+  const s = await currentStaff();
+  if (!s) throw new Error('Sign in to continue.');
+  return door<T>(s.id, call, name, p);
+}

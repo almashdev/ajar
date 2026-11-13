@@ -1,0 +1,45 @@
+# SEO check for a business site. Copy to .github/workflows/seo.yml (or paste the job into ci.yml as the `seo` job).
+# It builds the site, serves the production build and runs almash-seo-audit against it. The job FAILS on:
+#   a missing, too short or too long title or description; a missing, off-origin, query-carrying or trailing-slash
+#   canonical; missing JSON-LD (or no Organization/WebSite, or a Product without offers); noindex on a page that is in
+#   the sitemap (noindex leak); a private path (sign-in, portals, api) that is indexable; a sitemap listing private or
+#   off-site URLs; robots.txt that blocks the site or leaves private trees open; duplicate titles or descriptions;
+#   orphan pages; pages deeper than three clicks; a missing page that answers 200 instead of 404.
+# Edit the three env values below. No secrets are needed: the build uses the fixture environment of your e2e job.
+name: seo
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+concurrency:
+  group: seo-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  seo:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      SEO_PORT: '3000'
+      SEO_NOINDEX: /sign-in,/staff,/admin,/account       # paths that must answer noindex (or redirect to sign-in)
+      SEO_SITE_TYPES: Organization,WebSite               # JSON-LD types every indexable page carries
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+        env:
+          NEXT_PUBLIC_SITE_ORIGIN: http://localhost:3000
+      - name: Start the production build
+        run: |
+          npm run start -- -p "$SEO_PORT" > server.log 2>&1 &
+          for i in $(seq 1 60); do curl -fsS "http://localhost:$SEO_PORT/robots.txt" > /dev/null && exit 0; sleep 1; done
+          cat server.log; exit 1
+      - name: SEO audit
+        run: npx almash-seo-audit "http://localhost:$SEO_PORT" --site-types="$SEO_SITE_TYPES" --noindex="$SEO_NOINDEX" --require=BreadcrumbList --must-disallow=/staff,/api/,/internal/
+      - if: failure()
+        run: tail -n 50 server.log || true

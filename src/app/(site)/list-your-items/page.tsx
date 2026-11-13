@@ -1,0 +1,26 @@
+import Link from 'next/link';
+import { pageMeta } from '@almash/kit/seo/meta.ts';
+import { SITE } from '@/lib/site-seo';
+import { Page } from '@/features/site/Page';
+import { LeadForm } from '@/features/site/LeadForm';
+import { boot, setting } from '@/server/site';
+
+export const generateMetadata = () => pageMeta(SITE, { title: 'List your items and earn on Ajar', description: 'Earn from the tools, cameras and gear you already own. List in minutes from your phone, set your price and approve every rental.', path: '/list-your-items' });
+export default async function ListYourItems() {
+  const b = await boot();
+  return (
+    <Page title="List your items and earn" path="/list-your-items" lead="The things you use a few days a year can pay for themselves." wide>
+      <p className="row"><Link className="btn amber" href="/account/listings/new">List an item now</Link><Link className="btn ghost" href="/become-a-lister">Set up your lister profile</Link></p>
+      <ol className="steps" style={{ marginTop: 22 }}>
+        <li><b>One page, from your phone</b>Title, three photos, a price per day and a pickup area. It saves as you type.</li>
+        <li><b>You stay in charge</b>You set the price and the rules, and you say yes or no to every request.</li>
+        <li><b>Private by default</b>Renters never see your phone, your email or your address before a rental is confirmed.</li>
+        <li><b>Free to list</b>We keep a commission of {setting(b, 'lister_commission_percent', 10)} percent of the rental only when you earn.</li>
+      </ol>
+      <h2>What people list</h2>
+      <ul className="tiles">{b.categories.map((c) => <li key={c.id}><Link className="tile" href={`/rent/${c.id}`}><b>{c.name}</b><span>{c.examples}</span></Link></li>)}</ul>
+      <h2>Have questions first?</h2>
+      <div className="card narrow"><LeadForm form="lister" path="/list-your-items" cta="Ask about listing" ask="What would you like to list?" /></div>
+    </Page>
+  );
+}

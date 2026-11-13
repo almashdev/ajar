@@ -1,0 +1,65 @@
+import Link from 'next/link';
+import { ListingCard } from '@/features/site/parts';
+import { ViewToggle } from './ViewToggle';
+import { money, plural } from '@/lib/format';
+import type { Boot, SearchResult } from '@/server/site';
+
+// The listing browser shared by /rent, category, place and category-in-place pages: filters, sort (newest, price low
+// to high, high to low), grid or list, real facts from the live inventory, and paging.
+export const SORTS: Array<[string, string]> = [['newest', 'Newest first'], ['price_asc', 'Price: low to high'], ['price_desc', 'Price: high to low']];
+export interface BrowseQuery { category?: string; place?: string; q?: string; sort: string; page: number }
+export function readQuery(sp: Record<string, string | string[] | undefined>, fixed: { category?: string; place?: string } = {}): BrowseQuery {
+  const one = (k: string) => (Array.isArray(sp[k]) ? sp[k]![0] : sp[k]) as string | undefined;
+  const sort = SORTS.some(([k]) => k === one('sort')) ? one('sort')! : 'newest';
+  return { category: fixed.category ?? (one('category') || undefined), place: fixed.place ?? (one('place') || undefined), q: one('q')?.slice(0, 80) || undefined, sort, page: Math.min(Math.max(Number(one('page')) || 1, 1), 500) };
+}
+function href(base: string, q: BrowseQuery, over: Partial<BrowseQuery>, fixed: { category?: string; place?: string }) {
+  const n = { ...q, ...over };
+  const p = new URLSearchParams();
+  if (n.q) p.set('q', n.q);
+  if (!fixed.category && n.category) p.set('category', n.category);
+  if (!fixed.place && n.place) p.set('place', n.place);
+  if (n.sort !== 'newest') p.set('sort', n.sort);
+  if (n.page > 1) p.set('page', String(n.page));
+  const s = p.toString();
+  return s ? `${base}?${s}` : base;
+}
+
+export function Facts({ r, where }: { r: SearchResult; where: string }) {
+  const f = r.facts;
+  if (!f.count) return null;
+  return (
+    <ul className="facts" aria-label={`Rental facts for ${where}`}>
+      <li><b>{f.count}</b>{f.count === 1 ? 'listing live now' : 'listings live now'}</li>
+      <li><b>{money(f.min_cents)}</b>lowest price a day</li>
+      <li><b>{money(f.median_cents)}</b>typical price a day</li>
+      <li><b>{f.listers}</b>{f.listers === 1 ? 'lister nearby' : 'listers nearby'}</li>
+      {f.weekly_count > 0 ? <li><b>{f.weekly_count}</b>with a weekly price</li> : null}
+    </ul>
+  );
+}
+
+export function Browse({ base, boot, q, r, fixed = {}, empty }: { base: string; boot: Boot; q: BrowseQuery; r: SearchResult; fixed?: { category?: string; place?: string }; empty?: React.ReactNode }) {
+  const pages = Math.max(1, Math.ceil(r.facts.count / r.per));
+  return (
+    <section aria-label="Listings">
+      <form className="toolbar" action={base} method="get" role="search">
+        <label className="field"><span>Search</span><input type="search" name="q" defaultValue={q.q ?? ''} placeholder="Drill, tent, projector" /></label>
+        {!fixed.category ? <label className="field"><span>Category</span><select name="category" defaultValue={q.category ?? ''}><option value="">All categories</option>{boot.categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select></label> : null}
+        {!fixed.place ? <label className="field"><span>Pickup area</span><select name="place" defaultValue={q.place ?? ''}><option value="">Anywhere</option>{boot.places.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select></label> : null}
+        <label className="field"><span>Sort</span><select name="sort" defaultValue={q.sort}>{SORTS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></label>
+        <button className="btn">Show</button>
+        <ViewToggle target="results" />
+      </form>
+      <p className="muted small" aria-live="polite">{plural(r.facts.count, 'listing')}{pages > 1 ? `, page ${r.page} of ${pages}` : ''}</p>
+      {r.rows.length ? <ul className="cards" id="results" data-testid="results">{r.rows.map((c, i) => <ListingCard key={c.id} c={c} eager={i < 4} />)}</ul>
+        : <div className="card center">{empty ?? <p>Nothing matches yet. Try another category or area.</p>}<p><Link className="btn amber" href="/list-your-items">List the first one</Link></p></div>}
+      {pages > 1 ? (
+        <nav className="pager" aria-label="Pages">
+          {r.page > 1 ? <Link className="btn ghost sm" href={href(base, q, { page: r.page - 1 }, fixed)} rel="prev">Previous page</Link> : null}
+          {r.page < pages ? <Link className="btn ghost sm" href={href(base, q, { page: r.page + 1 }, fixed)} rel="next">Next page</Link> : null}
+        </nav>
+      ) : null}
+    </section>
+  );
+}

@@ -1,0 +1,18 @@
+import Link from 'next/link';
+import { asStaff } from '@/server/staff';
+import { Table } from '@/features/staff/ui';
+import { when } from '@/lib/format';
+
+interface Acc { id: string; name: string; email: string; phone: string | null; lister_status: string; verified: boolean; suspended: boolean; created_at: string }
+export default async function Accounts({ searchParams }: { searchParams: Promise<{ q?: string }> }) {
+  const q = ((await searchParams).q ?? '').slice(0, 80);
+  const rows = await asStaff<Acc[]>('staff_read', 'accounts', { q });
+  return (
+    <>
+      <h1>Accounts</h1>
+      <form className="toolbar" action="/staff/accounts" method="get" role="search"><label className="field"><span>Name, email or phone in +1 form</span><input type="search" name="q" defaultValue={q} /></label><button className="btn">Search</button></form>
+      <Table head={['Name', 'Email', 'Phone', 'Lister', 'Email confirmed', 'Joined']}
+        rows={rows.map((a) => [<Link key="a" href={`/staff/accounts/${a.id}`}>{a.name}{a.suspended ? ' (suspended)' : ''}</Link>, a.email, a.phone ?? '', a.lister_status, a.verified ? 'Yes' : 'No', when(a.created_at)])} />
+    </>
+  );
+}

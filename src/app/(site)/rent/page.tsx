@@ -1,0 +1,28 @@
+import Link from 'next/link';
+import { pageMeta } from '@almash/kit/seo/meta.ts';
+import { SITE } from '@/lib/site-seo';
+import { boot, search } from '@/server/site';
+import { Browse, Facts, readQuery } from '@/features/browse/Browse';
+import { Crumbs, JsonLd } from '@/features/site/parts';
+
+type SP = Promise<Record<string, string | string[] | undefined>>;
+export async function generateMetadata({ searchParams }: { searchParams: SP }) {
+  const q = readQuery(await searchParams);
+  return pageMeta(SITE, { title: 'Browse rentals near you in the GTA', description: 'Browse tools, cameras, camping gear, party supplies and more to rent from people nearby. Real prices per day, no membership.', path: '/rent', noindex: !!q.q });
+}
+export default async function RentPage({ searchParams }: { searchParams: SP }) {
+  const q = readQuery(await searchParams);
+  const [b, r] = await Promise.all([boot(), search(q)]);
+  const trail = [['Home', '/'], ['Browse rentals']] as const;
+  return (
+    <div className="wrap">
+      <JsonLd trail={trail} path="/rent" />
+      <Crumbs trail={trail} />
+      <h1>Browse rentals near you</h1>
+      <p className="muted">Everything here belongs to a person or a small business nearby. Send a rent request with your dates; the lister answers.</p>
+      <ul className="chips" aria-label="Categories">{b.categories.map((c) => <li key={c.id}><Link href={`/rent/${c.id}`}>{c.name}</Link></li>)}</ul>
+      <Facts r={r} where="all listings" />
+      <Browse base="/rent" boot={b} q={q} r={r} />
+    </div>
+  );
+}

@@ -1,0 +1,30 @@
+import Link from 'next/link';
+import { notFound } from 'next/navigation';
+import { asStaff, currentStaff } from '@/server/staff';
+import { Do, Table } from '@/features/staff/ui';
+import { STATUS_WORDS, when } from '@/lib/format';
+
+interface Acc { id: string; name: string; email: string; phone: string | null; verified: boolean; lister_status: string; lister_type: string | null; lister_answers: Record<string, string>; suspended: boolean; suspended_reason: string | null; created_at: string;
+  listings: Array<{ id: string; title: string; slug: string | null; status: string }>; requests: Array<{ id: string; number: string; status: string; as: string; created_at: string }> }
+export default async function AccountDetail({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  const [a, me] = await Promise.all([asStaff<Acc | null>('staff_read', 'account', { id }), currentStaff()]);
+  if (!a) notFound();
+  const may = me?.role === 'admin' || me?.role === 'trust_safety';
+  return (
+    <>
+      <p><Link href="/staff/accounts">All accounts</Link></p>
+      <h1>{a.name}</h1>
+      <div className="card"><dl className="kv"><dt>Email</dt><dd>{a.email} ({a.verified ? 'confirmed' : 'not confirmed'})</dd><dt>Phone</dt><dd>{a.phone ? <><a href={`tel:${a.phone}`}>Call {a.phone}</a> · <a href={`sms:${a.phone}`}>Text</a></> : 'None'}</dd>
+        <dt>Lister</dt><dd>{a.lister_status}{a.lister_type ? `, ${a.lister_type}` : ''}</dd>{Object.entries(a.lister_answers).map(([k, v]) => <span key={k} style={{ display: 'contents' }}><dt>{k.replace(/_/g, ' ')}</dt><dd>{v}</dd></span>)}
+        <dt>Joined</dt><dd>{when(a.created_at)}</dd>{a.suspended ? <><dt>Suspended</dt><dd>{a.suspended_reason}</dd></> : null}</dl></div>
+      {may ? <div className="card" style={{ marginTop: 14, maxWidth: 560 }}>{a.suspended
+        ? <Do name="account_suspend" values={{ id: a.id, on: 'false' }} label="Lift the suspension" done="The account can sign in again." />
+        : <Do name="account_suspend" values={{ id: a.id, on: 'true' }} label="Suspend account" variant="danger sm" confirm="Suspend this account? It is signed out at once." done="Suspended and signed out."><label className="field"><span>Reason</span><input type="text" name="reason" required maxLength={200} /></label></Do>}</div> : null}
+      <h2>Listings</h2>
+      <Table head={['Listing', 'Status']} rows={a.listings.map((l) => [l.slug ? <Link key="l" href={`/listing/${l.slug}`}>{l.title}</Link> : l.title || 'Untitled draft', STATUS_WORDS[l.status] ?? l.status])} empty="No listings." />
+      <h2>Rent requests</h2>
+      <Table head={['Request', 'As', 'Status', 'Sent']} rows={a.requests.map((r) => [<Link key="r" href={`/staff/requests/${r.id}`}>{r.number}</Link>, r.as, STATUS_WORDS[r.status] ?? r.status, when(r.created_at)])} empty="No requests." />
+    </>
+  );
+}
