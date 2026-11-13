@@ -10,7 +10,7 @@ trap 'psql "$BASE/postgres" -q -c "drop database if exists $DB with (force)"' EX
 export DATABASE_URL="$BASE/$DB"
 bash scripts/migrate.sh > /dev/null
 psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -q -f packages/kit/src/sql/test-helpers.sql
-psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -q -c "grant usage on schema test to anon, authenticated; grant execute on all functions in schema test to anon, authenticated"
+psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -q -c "grant usage on schema test to anon, authenticated, service_role; grant execute on all functions in schema test to anon, authenticated, service_role"
 for f in db/tests/*.sql; do psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -q -o /dev/null -f "$f"; done
 psql "$DATABASE_URL" -tAc "select suite || ': ' || name || coalesce(' (' || detail || ')', '') from test.results where not passed"
 total=$(psql "$DATABASE_URL" -tAc "select count(*) from test.results"); bad=$(psql "$DATABASE_URL" -tAc "select count(*) from test.results where not passed")

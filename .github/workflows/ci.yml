@@ -34,52 +34,18 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with: { fetch-depth: 0 }
-      # 1. cheap failures first
-      - name: Text check (dashes, focused tests, secrets)
-        run: npx almash-check-text
       - uses: gitleaks/gitleaks-action@v2
         env: { GITHUB_TOKEN: '${{ secrets.GITHUB_TOKEN }}' }
       - uses: actions/setup-node@v4
         with: { node-version: 22, cache: npm }
       - run: npm ci
-      - run: npm run lint
-      - run: npm run typecheck
-      # 3. migrations are history; the schema marker matches the newest one
-      - name: Migration guard
-        run: npx almash-check-migrations
-      # 4. unit tests
-      - run: npm test
-      # 5. database suite: every migration, then every db/tests/*.sql (they use src/sql/test-helpers.sql from the kit)
-      - name: Database suite
-        run: |
-          for f in db/migrations/*.sql; do psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -q -1 -f "$f"; done
-          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -q -f node_modules/@almash/kit/src/sql/test-helpers.sql
-          for f in db/tests/*.sql; do psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -q -f "$f"; done
-          psql "$DATABASE_URL" -tAc "select count(*) from test.results where not passed" | grep -qx 0
-      - name: Generated types are current
-        run: npm run db:types && git diff --exit-code src/lib/db/types.ts
-      # 6. the build the deploy ships
-      - run: npm run build
+      # The whole check in one script, the same one run locally before every push: text and copy checks, lint, types,
+      # migration guard, unit tests, email preview test, database suite, generated types, build, end-to-end over HTTP
+      # with the kit's fake hub (acceptance list, v1 contract test, SEO audit) and npm audit.
+      - name: Full check
+        run: PGURL_BASE=postgres://postgres:postgres@localhost:5432 PORT=3000 bash scripts/check-all.sh
       - uses: actions/upload-artifact@v4
-        with: { name: standalone, path: .next/standalone, retention-days: 3 }
-      # 7. node smoke against the built app: health, home, sign-in, headers, the v1 contract
-      - name: Smoke and contract test
-        run: |
-          node .next/standalone/server.js > server.log 2>&1 &
-          for i in $(seq 1 60); do curl -fsS http://localhost:3000/api/health > /dev/null && break; sleep 1; done
-          curl -fsS http://localhost:3000/ -o /dev/null
-          curl -fsSI http://localhost:3000/sign-in | grep -i '^content-security-policy'
-          ALMASH_CONTRACT_KEY_ID=ci ALMASH_CONTRACT_SECRET=ci-secret npx almash-contract-test http://localhost:3000
-      # SEO: fails on a missing title, description, canonical or JSON-LD, or a noindex leak (kit/src/ci/seo-check.yml explains each check)
-      - name: SEO audit
-        run: npx almash-seo-audit http://localhost:3000 --site-types=Organization,WebSite --noindex=/sign-in,/staff --require=BreadcrumbList --must-disallow=/staff,/api/,/internal/
-      # 8. end to end at 375 and 1440 with axe; staff SSO against the kit's fake hub
-      - run: npx playwright install --with-deps chromium
-      - run: npm run e2e
-      # 9.
-      - run: npm audit --omit=dev --audit-level=high
-      - if: failure()
-        run: tail -n 60 server.log || true
+        with: { name: standalone, path: .next, retention-days: 3, include-hidden-files: true }
 
   deploy:
     needs: check
@@ -90,7 +56,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
-        with: { name: standalone, path: .next/standalone }
+        with: { name: standalone, path: .next }
       - name: SSH key
         run: |
           install -m 700 -d ~/.ssh
@@ -101,7 +67,7 @@ jobs:
         run: |
           ACTION="${{ inputs.action || 'deploy' }}"
           if [ "$ACTION" = rollback ]; then ssh -i ~/.ssh/id "deploy-ajar@${{ vars.DEPLOY_HOST }}" almash rollback ajar; exit 0; fi
-          docker build -f infra/Dockerfile --target final -t almash-ajar:${{ github.sha }} .
+          docker build -f infra/Dockerfile --build-arg VERSION=${{ github.sha }} -t almash-ajar:${{ github.sha }} .
           docker save almash-ajar:${{ github.sha }} | zstd -T0 | ssh -i ~/.ssh/id "deploy-ajar@${{ vars.DEPLOY_HOST }}" "almash deploy ajar ${{ github.sha }}"
       - name: Verify live
         run: |

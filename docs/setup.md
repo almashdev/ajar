@@ -9,7 +9,8 @@ Environment values are named in `.env.example` (names only; real values are in t
 | `TICK_SECRET` | the minute tick | `/api/tick` answers 503 |
 | `VISITOR_SALT` | visitor keys and rate limits | a development salt is used; set it in production |
 | `STORAGE_ENDPOINT` and keys, or `STORAGE_DIR` | listing photos | photos go to `./var/storage` |
-| `HUB_INTERNAL_URL`, `HUB_PUBLIC_URL`, `HUB_ISSUER` | staff single sign-on, careers feed | `/sso/start` answers 503; careers shows the central link |
+| `HUB_INTERNAL_URL`, `HUB_PUBLIC_URL`, `HUB_ISSUER` | staff single sign-on | `/sso/start` answers 503 |
+| `CAREERS_FEED_URL` | another host for the careers feed | the central careers site is used |
 | `INTERNAL_KEY_ID`, `INTERNAL_KEY_SECRET` (and `_NEXT` pair) | the hub contract | every `/internal/v1` call is refused |
 | `BIZ_TO_HUB_KEY_ID`, `BIZ_TO_HUB_KEY_SECRET` | signed calls to the hub | calls go unsigned (test hub only) |
 | `AWS_*`, `SES_CONFIGURATION_SET`, `RESEND_API_KEY` | sending email | email waits in the outbox |

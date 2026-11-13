@@ -94,13 +94,13 @@ declare t text;
 begin
   foreach t in array array['gsc_link', 'gsc_page_totals', 'gsc_page_queries', 'gsc_url_inspection', 'gsc_rewrite_queue'] loop
     execute format('alter table app.%I enable row level security', t);
-    execute format('revoke all on app.%I from public, anon, authenticated', t);
-    execute format('grant all on app.%I to service_role', t);
+    execute format('revoke all on app.%I from public, anon, authenticated, service_role', t);
+    execute format('grant select, insert, update, delete on app.%I to service_role', t);
   end loop;
 end $$;
 
 create or replace function app.gsc_token_set(p_token text) returns void
-language plpgsql security definer set search_path = public, app as $$
+language plpgsql security definer set search_path = public, app, pg_temp as $$
 declare v_id uuid;
 begin
   if to_regnamespace('vault') is null then
@@ -118,7 +118,7 @@ begin
 end $$;
 
 create or replace function app.gsc_token() returns text
-language plpgsql stable security definer set search_path = public, app as $$
+language plpgsql stable security definer set search_path = public, app, pg_temp as $$
 declare v text;
 begin
   if to_regnamespace('vault') is null then return null; end if;

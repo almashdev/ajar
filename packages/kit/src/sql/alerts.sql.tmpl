@@ -13,6 +13,7 @@ create table app.alert (
   snoozed_until timestamptz
 );
 create index alert_staff_unread on app.alert (staff_id, created_at desc) where read_at is null;
+create index alert_staff on app.alert (staff_id);   -- the foreign key: a partial index does not serve its cascade
 create table app.alert_prefs (
   staff_id     uuid primary key references app.staff (id) on delete cascade,
   quiet_on     boolean not null default true,
@@ -55,6 +56,7 @@ declare t text;
 begin
   foreach t in array array['alert', 'alert_prefs', 'alert_rule', 'todo', 'activity'] loop
     execute format('alter table app.%I enable row level security', t);
-    execute format('revoke all on app.%I from public, anon, authenticated', t);
+    execute format('revoke all on app.%I from public, anon, authenticated, service_role', t);
+    execute format('grant select, insert, update, delete on app.%I to service_role', t);
   end loop;
 end $$;

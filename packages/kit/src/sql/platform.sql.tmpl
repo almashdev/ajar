@@ -2,6 +2,9 @@
 -- business, after the app schema exists. {{BUSINESS}} is the slug, {{SCHEMA_VERSION}} the number of the newest migration
 -- (each later migration ends with: update app.schema_marker set version = NNNN, applied_at = now();).
 create schema if not exists app;
+-- The server role reaches app; the browser roles never do. Each grant below is on purpose: a database without the
+-- Almash server's default privileges gives service_role nothing, and a call that cannot run must not pass as allowed.
+grant usage on schema app to service_role;
 
 -- Schema marker: /api/health reports it; the deploy refuses to serve when it differs from the build's.
 create table app.schema_marker (
@@ -37,7 +40,7 @@ create table app.sso_jti (
 );
 create index sso_jti_expires on app.sso_jti (expires_at);
 create function app.sso_jti_remember(p_jti text, p_expires timestamptz) returns boolean
-language plpgsql security definer set search_path = app as $$
+language plpgsql security definer set search_path = app, pg_temp as $$
 begin
   delete from app.sso_jti where expires_at < now();
   insert into app.sso_jti (jti, expires_at) values (p_jti, p_expires);
@@ -66,8 +69,11 @@ create table app.audit_log (
 );
 create index audit_log_at on app.audit_log (at desc);
 create index audit_log_actor on app.audit_log (actor, at desc);
-create function app.audit_log_no_change() returns trigger language plpgsql as $$ begin raise exception 'The audit log cannot be changed.'; end $$;
+-- A trigger function: it runs with the rights of whoever touches the table, needs no SECURITY DEFINER, and nobody calls it directly.
+create function app.audit_log_no_change() returns trigger language plpgsql set search_path = '' as $$ begin raise exception 'The audit log cannot be changed.'; end $$;
+revoke all on function app.audit_log_no_change() from public, anon, authenticated;
 create trigger audit_log_no_update before update or delete on app.audit_log for each row execute function app.audit_log_no_change();
+create trigger audit_log_no_truncate before truncate on app.audit_log for each statement execute function app.audit_log_no_change();
 
 -- Email outbox (kit/email outbox.ts reads due rows, the minute tick sends, results are written back).
 create table app.notification_outbox (
@@ -105,7 +111,7 @@ create table app.rate_limit_hits (
 );
 create index rate_limit_hits_age_idx on app.rate_limit_hits (window_start);
 create function app.rate_limit(p_key text, p_max integer, p_window interval) returns boolean
-language plpgsql security definer set search_path = app as $$
+language plpgsql security definer set search_path = app, pg_temp as $$
 declare
   v_secs bigint := greatest(1, extract(epoch from p_window)::bigint);
   v_start timestamptz := to_timestamp(floor(extract(epoch from now()) / v_secs) * v_secs);
@@ -117,23 +123,30 @@ begin
   return v_hits <= p_max;
 end $$;
 create function app.rate_check(p_key text, p_max integer, p_window text) returns boolean
-language sql security definer set search_path = app as $$ select app.rate_limit(p_key, p_max, p_window::interval) $$;
-create function app.rate_limit_purge() returns integer language sql security definer set search_path = app as $$
+language sql security definer set search_path = app, pg_temp as $$ select app.rate_limit(p_key, p_max, p_window::interval) $$;
+create function app.rate_limit_purge() returns integer language sql security definer set search_path = app, pg_temp as $$
   with d as (delete from app.rate_limit_hits where window_start < now() - interval '2 days' returning 1) select count(*)::integer from d $$;
 
 -- Live topics (kit/live): one counter per topic; a write bumps it, a screen asks for the ones it shows.
 create table app.live_topic (topic text primary key, version bigint not null default 0, bumped_at timestamptz not null default now());
-create function app.live_bump(p_topics text[]) returns void language sql security definer set search_path = app as $$
+create function app.live_bump(p_topics text[]) returns void language sql security definer set search_path = app, pg_temp as $$
   insert into app.live_topic as t (topic, version) select unnest(p_topics), 1
   on conflict (topic) do update set version = t.version + 1, bumped_at = now() $$;
 
--- Nothing here is reachable from a browser role.
+-- Nothing here is reachable from a browser role. The server role (service_role) gets exactly what it uses: the
+-- functions, read and write on the tables it works with, read only where a function or a migration does the writing,
+-- and no update or delete on the audit log. Row-level security stays on: add the business's own policies.
 do $$
 declare t text;
 begin
   foreach t in array array['schema_marker', 'staff', 'revoked_sessions', 'sso_jti', 'local_admin', 'audit_log', 'notification_outbox', 'email_suppression', 'rate_limit_hits', 'live_topic'] loop
     execute format('alter table app.%I enable row level security', t);
-    execute format('revoke all on app.%I from public, anon, authenticated', t);
+    execute format('revoke all on app.%I from public, anon, authenticated, service_role', t);
+    execute format('grant %s on app.%I to service_role',
+      case when t in ('schema_marker', 'sso_jti', 'rate_limit_hits', 'live_topic') then 'select'
+           when t = 'audit_log' then 'select, insert'
+           else 'select, insert, update, delete' end, t);
   end loop;
 end $$;
 revoke all on function app.sso_jti_remember(text, timestamptz), app.rate_limit(text, integer, interval), app.rate_check(text, integer, text), app.rate_limit_purge(), app.live_bump(text[]) from public, anon, authenticated;
+grant execute on function app.sso_jti_remember(text, timestamptz), app.rate_limit(text, integer, interval), app.rate_check(text, integer, text), app.rate_limit_purge(), app.live_bump(text[]) to service_role;

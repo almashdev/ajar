@@ -26,11 +26,13 @@ create table app.lead (
   owner_id   uuid references app.staff (id) on delete set null
 );
 create index lead_status on app.lead (status, created_at desc);
+create index lead_owner on app.lead (owner_id);
 do $$
 declare t text;
 begin
   foreach t in array array['visitor_signal', 'lead'] loop
     execute format('alter table app.%I enable row level security', t);
-    execute format('revoke all on app.%I from public, anon, authenticated', t);
+    execute format('revoke all on app.%I from public, anon, authenticated, service_role', t);
+    execute format('grant select, insert, update, delete on app.%I to service_role', t);
   end loop;
 end $$;

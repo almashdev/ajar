@@ -1,7 +1,7 @@
 import type { SqlClient } from '../db/repo.ts';
 
 // Rate limits (spec 10.4). One SQL function per database, app.rate_check(p_key, p_limit, p_window) returns boolean,
-// backed by app.rate_limit_hits and cleaned by the minute tick (sql/rate-limit.sql.tmpl). Keys use a salted hash of the
+// backed by app.rate_limit_hits and cleaned by the minute tick (sql/platform.sql.tmpl). Keys use a salted hash of the
 // address, never the address itself. This file builds the keys and calls the function.
 
 /** A short key for the rate limit only: a salted, day-scoped hash, so the address itself is never stored. */
@@ -25,13 +25,21 @@ export const LIMITS = {
   crawlerPages: { limit: 60, window: '1 minute' }
 } as const;
 
-/** True when the call is allowed. Fails open only on a database error, so a rate limiter outage never takes a form down;
- *  the Cloudflare rule and the in-process limiter still stand. */
-export async function rateCheck(sql: SqlClient, key: string, limit: number, window: string): Promise<boolean> {
+/** The statement. The parameters carry no casts on purpose: the database takes their types from the function, so the
+ *  template's app.rate_check(text, integer, text) and a business's own (text, integer, interval) both match. */
+export const RATE_CHECK_SQL = 'select app.rate_check($1, $2, $3) as ok';
+
+/** True only when the database said yes. Fails CLOSED: a missing grant, a missing function, a database error or an empty
+ *  answer all refuse the call, so a limiter that cannot run never passes as "allowed". Pass `onError` to hear about it
+ *  (log it, raise an alert); a caller that must stay up without the limiter decides that itself, on purpose. */
+export async function rateCheck(sql: SqlClient, key: string, limit: number, window: string, onError?: (e: unknown) => void): Promise<boolean> {
   try {
-    const rows = await sql.query<{ ok: boolean }>('select app.rate_check($1, $2, $3::interval) as ok', [key, limit, window]);
-    return rows[0]?.ok !== false;
-  } catch { return true; }
+    const rows = await sql.query<{ ok: boolean }>(RATE_CHECK_SQL, [key, limit, window]);
+    return rows[0]?.ok === true;
+  } catch (e) {
+    try { onError?.(e); } catch { /* reporting never changes the answer */ }
+    return false;
+  }
 }
 
 /** The in-process limiter for the Node entry: per address, all requests to one app (600 a minute), crawlers paced. */
