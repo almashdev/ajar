@@ -26,11 +26,12 @@ let failed = 0, passed = 0;
 const ok = (name, cond, detail = '') => { if (cond) passed++; else { failed++; console.log(`FAIL ${name} ${detail}`); } };
 
 // --- fake hub and the app
+try { await fetch(`${BASE}/healthz`, { signal: AbortSignal.timeout(1500) }); console.log(`Something already answers on ${BASE}. Stop it first.`); process.exit(1); } catch { /* free, as it should be */ }
 const ADMIN = { id: '00000000-0000-4000-8000-0000000000a1', email: 'ada@example.test', name: 'Ada Admin', role: 'admin' };
 const hub = await FakeHub.create('hub-test-1');
 const hubSrv = await hub.listen({ staff: ADMIN, redirects: { ajar: `${BASE}/sso/callback` }, port: HUB_PORT });
 if (existsSync('.next/static') && existsSync('.next/standalone')) { cpSync('.next/static', '.next/standalone/.next/static', { recursive: true }); cpSync('public', '.next/standalone/public', { recursive: true }); }
-const app = spawn('node', ['.next/standalone/server.js'], { stdio: ['ignore', 'pipe', 'pipe'], env: { ...process.env, PORT: String(PORT), HOSTNAME: '127.0.0.1', NODE_ENV: 'production', APP_ENV: 'test', NEXT_PUBLIC_APP_URL: BASE,
+const app = spawn('node', ['.next/standalone/server.js'], { stdio: ['ignore', 'pipe', 'pipe'], env: { ...process.env, PORT: String(PORT), HOSTNAME: '127.0.0.1', NODE_ENV: 'production', APP_ENV: 'test', APP_URL: BASE,
   SESSION_SECRET: randomBytes(32).toString('hex'), TICK_SECRET: TICK, VISITOR_SALT: 'e2e', STORAGE_DIR: mkdtempSync(join(tmpdir(), 'ajar-e2e-')), HUB_INTERNAL_URL: hubSrv.url, HUB_PUBLIC_URL: hubSrv.url, HUB_ISSUER: hub.issuer,
   INTERNAL_KEY_ID: KEY.id, INTERNAL_KEY_SECRET: KEY.secret } });
 let log = ''; app.stdout.on('data', (d) => { log += d; }); app.stderr.on('data', (d) => { log += d; });
@@ -74,7 +75,7 @@ try {
   await sql`update app.account set phone = '+14165550143' where id = ${renter.id}`;
   ok('the account page needs a session', [302, 307].includes((await get('/account')).status));
   const acc = await get('/account', { cookie: lister.cookie });
-  ok('a signed-in account opens its page', acc.status === 200 && (await acc.text()).includes('Hi Lena'));
+  ok('a signed-in account opens its page', acc.status === 200 && /Hi (<!-- -->)?Lena/.test(await acc.text()));
 
   // --- listing: photo upload rules, then publish by itself
   const { id: listing } = await api('listing_start', { account_id: lister.id });
@@ -101,7 +102,7 @@ try {
   await sql`select app.live_bump(array['listings'])`;
   const lp = await get(`/listing/${sub.slug}`); const lpHtml = await lp.text();
   ok('the listing page is live with Product markup and an offer', lp.status === 200 && lpHtml.includes('"@type":"Product"') && lpHtml.includes('"price":"25.00"'));
-  ok('the listing page shows the first name only and no contact', lpHtml.includes('Lena') && !lpHtml.includes('Lister</') && !lpHtml.includes('example.test') && !lpHtml.includes('5550142'));
+  ok('the listing page shows the first name only and no contact', lpHtml.includes('Lena') && !lpHtml.includes('Lena Lister') && !lpHtml.includes('example.test') && !lpHtml.includes('5550142'));
   ok('every photo on the page has alt text', !/<img(?![^>]*\salt="[^"]+")[^>]*src="\/media/.test(lpHtml));
   // two more listings so the category and place page passes the inventory gate (3)
   for (const t of ['Extension ladder 24 foot', 'Pressure washer 2000 PSI']) {

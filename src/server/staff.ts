@@ -60,6 +60,6 @@ export async function requireAdmin(next = '/admin'): Promise<Staff> {
 /** A door call as the signed-in staff member. */
 export async function asStaff<T = Record<string, unknown>>(call: DoorCall, name: string, p: Record<string, unknown> = {}): Promise<T> {
   const s = await currentStaff();
-  if (!s) throw new Error('Sign in to continue.');
+  if (!s) redirect('/sso/start');
   return door<T>(s.id, call, name, p);
 }

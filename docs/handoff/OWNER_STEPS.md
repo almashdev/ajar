@@ -1,0 +1,29 @@
+# Owner steps for Ajar
+
+Only the steps a person must click. Everything else is done in code with defaults. None of these needs a laptop left on; each takes a few minutes in a browser. The same list is in Admin, Setup, where each step can be marked done.
+
+## Needed before the first deploy
+
+1. **GitHub repository.** Create `almashdev/ajar` (private) and connect it to this project. Then push `main`. No other click: the CI workflow is in the repo.
+2. **Deploy key and host.** GitHub, the repository, Settings, Secrets and variables, Actions: add the secret `DEPLOY_SSH_KEY` and the variables `DEPLOY_HOST` and `PUBLIC_HOST` (`ajar.rent`). The server's `almash` tool prints the key for the slug `ajar`.
+3. **Server env file.** On the Almash server, the env file for `ajar` needs the values named in `.env.example` (database URL, session secret, tick secret, visitor salt, storage keys). The infra bootstrap writes all of them; confirm it ran for `ajar`.
+4. **DNS.** Cloudflare, ajar.rent, DNS: point `ajar.rent` and `www` at the Almash server, proxied (orange cloud). Cloudflare is DNS and proxy only.
+5. **Hub.** In the Almash hub, add the business `ajar` with the callback `https://ajar.rent/sso/callback`; the hub shows a key id and secret for each direction. They go into the server env file as `INTERNAL_KEY_ID`, `INTERNAL_KEY_SECRET`, `BIZ_TO_HUB_KEY_ID`, `BIZ_TO_HUB_KEY_SECRET`, with `HUB_INTERNAL_URL` and `HUB_PUBLIC_URL`.
+
+## Needed before email goes out
+
+6. **Amazon SES.** Verify the domain `ajar.rent` (three DNS records, shown by SES; add them in Cloudflare DNS) and ask for production access. Keys go in the server env file (`AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_REGION`). Until then email waits in the outbox; nothing is lost.
+7. **Resend (fallback).** Add the domain `ajar.rent` in Resend and put `RESEND_API_KEY` in the server env file.
+
+## Needed before public launch
+
+8. **Turnstile.** Cloudflare, Turnstile, Add widget, hostname `ajar.rent`. Site key to `NEXT_PUBLIC_TURNSTILE_SITE_KEY` (build variable), secret to `TURNSTILE_SECRET`. Public forms refuse in production until the secret is set.
+9. **Search Console.** Add the property `ajar.rent` (DNS verification in Cloudflare), then submit `https://ajar.rent/sitemap.xml`.
+10. **IndexNow key.** Any random 32 character string as `INDEXNOW_KEY` in the server env file. Until then changed pages are logged as "no key".
+11. **Shared phone number.** Admin, Settings, Phone: paste the shared line number in E.164 form. Call and Text buttons appear on the site at once.
+12. **Decisions with defaults in place** (change in Admin, Settings, or answer in `OPEN_QUESTIONS.md`): launch market GTA, CAD, eight categories; lister profile approval on; fees 10 percent each side (charged from the payments release).
+
+## Later releases
+
+- R1A apps: Apple Developer and Google Play accounts (OPEN_QUESTIONS 6).
+- R2 payments: a Stripe account for Ajar with Connect enabled.
