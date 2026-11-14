@@ -1,7 +1,7 @@
 -- R2, the part that needs no card: a rental's price in one place (the quote), units per listing and blocked dates,
 -- closed days, hourly rentals, offers and instant book, the rental's life after it is confirmed (picked up, returned,
 -- closed), messages between both sides, commission per category, tax rules, reviews of closed rentals and reminders.
--- Ported in shape from carmacars 0003 pricing, 0007 split, 0011 status flows, 0129 offers and rentals, 0177 one offer
+-- Reference: ported in shape from carmacars 0003 pricing, 0007 split, 0011 status flows, 0129 offers and rentals, 0177 one offer
 -- per request, 0283 placeholders, 0284 conflicting dates, 1304 instant book; YP-06, YP-08, YP-09, YP-10 and YP-14 are
 -- new builds (YORENT_PARITY). Card payments, deposit holds and payouts arrive with the payments kit.
 
