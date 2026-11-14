@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { Form } from '@/features/forms/Form';
 import { staffDo } from '@/server/actions/staff';
 import { Live } from './Live';
+import { PortalMenu } from './PortalMenu';
 import type { Staff } from '@/server/staff';
 import { ROLE_WORDS } from '@/server/staff';
 
@@ -17,9 +18,10 @@ export function Shell({ staff, o, children }: { staff: Staff; o: Overview; child
         <nav className="nav" aria-label="Session"><span className="small muted">{staff.name} · {ROLE_WORDS[staff.role] ?? staff.role}{staff.grace ? ' · sign-in service unreachable' : ''}</span><Link href="/">Public site</Link><a href="/sso/logout">Sign out</a></nav>
       </div></header>
       <div className="portal">
-        <aside className="side"><nav aria-label="Portal">
+        <PortalMenu>
           <Link href="/staff">Today</Link>
           <Link href="/staff/requests">Rent requests<N n={o.requests_new + o.requests_accepted} /></Link>
+          <Link href="/staff/availability">Which items are free</Link>
           <Link href="/staff/listings">Listings to review<N n={o.listings_review} /></Link>
           <Link href="/staff/listers">Lister profiles<N n={o.listers_pending} /></Link>
           <Link href="/staff/money">Money</Link>
@@ -41,7 +43,7 @@ export function Shell({ staff, o, children }: { staff: Staff; o: Overview; child
             <Link href="/admin/team">Team</Link>
             <Link href="/admin/audit">Audit log</Link>
           </> : null}
-        </nav></aside>
+        </PortalMenu>
         <main id="main" className="main">{children}</main>
       </div>
       <Live />
@@ -62,6 +64,6 @@ export function Table({ head, rows, empty = 'Nothing here right now.' }: { head:
   if (!rows.length) return <p className="muted">{empty}</p>;
   return <div className="scroll"><table className="tbl"><thead><tr>{head.map((h) => <th key={h} scope="col">{h}</th>)}</tr></thead><tbody>{rows.map((r, i) => <tr key={i}>{r.map((c, j) => <td key={j}>{c}</td>)}</tr>)}</tbody></table></div>;
 }
-export const Contact = ({ p, line }: { p: { name: string; email: string; phone: string | null }; line?: string }) => (
-  <span>{p.name}<br /><span className="small muted">{p.email}{p.phone ? <> · <a href={`tel:${p.phone}`}>{p.phone}</a>{line ? <> · <a href={`sms:${p.phone}`}>Text</a></> : null}</> : null}</span></span>
+export const Contact = ({ p }: { p: { name: string; email: string; phone: string | null }; line?: string }) => (
+  <span>{p.name}<br /><span className="small muted">{p.email}{p.phone ? <> · {p.phone}</> : null}</span></span>
 );

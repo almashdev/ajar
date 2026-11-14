@@ -144,3 +144,13 @@ details.act { display: inline-block; } details.act summary { list-style: none; c
 .addr-list li[aria-selected="true"] button, .addr-list button:hover { background: var(--surface); }
 .stats { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; } .stats li { background: var(--card); border: 1px solid var(--line); border-radius: var(--r); padding: 12px; } .stats strong { display: block; font: 700 1.5rem var(--ff-display); }
 .plain { list-style: none; padding: 0; margin: 0; }
+
+/* r44 port: on a phone the portal menu is a button; open, it covers the page under the header with its button kept at the
+   top, so a long menu scrolls and still closes. */
+.side-toggle { display: none; }
+@media (max-width: 899.98px) {
+  .side-toggle { display: inline-flex; position: sticky; top: 0; z-index: 1; }
+  .side nav { display: none; }
+  .side.is-open { position: fixed; inset: 61px 0 0 0; z-index: 48; overflow-y: auto; overscroll-behavior: contain; padding-bottom: calc(24px + env(safe-area-inset-bottom, 0px)); }
+  .side.is-open nav { display: grid; margin-top: 10px; }
+}

@@ -1,3 +1,4 @@
+import { CallButton } from '@/features/staff/CallButton';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { asStaff } from '@/server/staff';
@@ -15,7 +16,7 @@ export default async function LeadDetail({ params }: { params: Promise<{ id: str
       <p><Link href="/staff/leads">All leads</Link></p>
       <h1>{l.name ?? 'Lead'}</h1>
       <div className="grid2">
-        <div className="card"><dl className="kv"><dt>Email</dt><dd>{l.email ? <a href={`mailto:${l.email}`}>{l.email}</a> : 'None'}</dd><dt>Phone</dt><dd>{l.phone ? <><a href={`tel:${l.phone}`}>Call {l.phone}</a> · <a href={`sms:${l.phone}`}>Text</a></> : 'None'}</dd>
+        <div className="card"><dl className="kv"><dt>Email</dt><dd>{l.email ? <a href={`mailto:${l.email}`}>{l.email}</a> : 'None'}</dd><dt>Phone</dt><dd>{l.phone ? <>{l.phone} <CallButton kind="lead" id={l.id} /></> : 'None'}</dd>
           <dt>From</dt><dd>{l.form} form{l.path ? ` on ${l.path}` : ''}</dd><dt>Came in</dt><dd>{when(l.created_at)}</dd><dt>Status</dt><dd>{l.status}</dd><dt>Next step</dt><dd>{l.next_step ?? 'None'}</dd></dl>
           {l.message ? <p style={{ whiteSpace: 'pre-line', marginTop: 12 }}>{l.message}</p> : null}</div>
         <div className="card stack">

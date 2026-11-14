@@ -19,6 +19,7 @@ export function Form({ action, children, submit, className = 'form', busyText = 
     let r: Result;
     try { r = await action(new FormData(e.currentTarget)); } catch { r = { ok: false, message: 'That did not work. Check your connection and try again.' }; }
     setBusy(false);
+    if (r.ok && r.go && /^https:\/\//.test(r.go)) { window.location.assign(r.go); return; }
     if (r.ok && r.go) { router.push(r.go); router.refresh(); return; }
     setRes(r);
     if (r.ok) router.refresh();
