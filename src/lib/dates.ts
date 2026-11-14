@@ -1,0 +1,29 @@
+// One way to write a date on the server and in the browser (from the reference platform's release 46): only Intl's
+// numbers in Toronto time, the words are ours. Intl's own words differ between Node and browsers (a narrow no-break
+// space before "a.m.", "Sept" or "Sep"), so a page rendered on the server and again in the browser showed two texts and
+// React threw a hydration error. No imports: unit tested in Node.
+const TZ = 'America/Toronto';
+const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+const SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const FMT = new Intl.DateTimeFormat('en-CA', { timeZone: TZ, year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: '2-digit', hourCycle: 'h23' });
+type Parts = { y: number; m: number; d: number; h: number; min: string };
+function parts(iso: string | number | Date): Parts | null {
+  const t = typeof iso === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(iso) ? new Date(`${iso}T12:00:00Z`) : new Date(iso);
+  if (Number.isNaN(t.getTime())) return null;
+  const p: Record<string, string> = {};
+  for (const x of FMT.formatToParts(t)) p[x.type] = x.value;
+  return { y: Number(p.year), m: Number(p.month), d: Number(p.day), h: Number(p.hour) % 24, min: p.minute ?? '00' };
+}
+const clock = (p: Parts) => `${p.h % 12 === 0 ? 12 : p.h % 12}:${p.min} ${p.h < 12 ? 'a.m.' : 'p.m.'}`;
+/** "November 14, 2026" */
+export const longDate = (iso: string | number | Date | null | undefined): string => { const p = iso == null ? null : parts(iso); return p ? `${MONTHS[p.m - 1]} ${p.d}, ${p.y}` : ''; };
+/** "November 14" */
+export const dayMonth = (iso: string | number | Date | null | undefined): string => { const p = iso == null ? null : parts(iso); return p ? `${MONTHS[p.m - 1]} ${p.d}` : ''; };
+/** "Nov 14, 3:05 p.m." */
+export const shortWhen = (iso: string | number | Date | null | undefined): string => { const p = iso == null ? null : parts(iso); return p ? `${SHORT[p.m - 1]} ${p.d}, ${clock(p)}` : ''; };
+/** "November 14, 3:05 p.m." */
+export const longWhen = (iso: string | number | Date | null | undefined): string => { const p = iso == null ? null : parts(iso); return p ? `${MONTHS[p.m - 1]} ${p.d}, ${clock(p)}` : ''; };
+/** "Nov 14, 2026" */
+export const shortDate = (iso: string | number | Date | null | undefined): string => { const p = iso == null ? null : parts(iso); return p ? `${SHORT[p.m - 1]} ${p.d}, ${p.y}` : ''; };
+/** "2026-11-14", today in Toronto */
+export const todayIso = (now: Date = new Date()): string => { const p = parts(now)!; return `${p.y}-${String(p.m).padStart(2, '0')}-${String(p.d).padStart(2, '0')}`; };

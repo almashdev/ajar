@@ -1,0 +1,75 @@
+{
+  "slug": "aj-money",
+  "title": "Money",
+  "blurb": "Payments, holds, refunds and payouts.",
+  "lessons": [
+    {
+      "title": "Payouts",
+      "scenes": [
+        {
+          "caption": "Hold stops a lister payout while something is checked; Lift the hold when it is clear."
+        }
+      ]
+    },
+    {
+      "title": "Refunds",
+      "scenes": [
+        {
+          "caption": "Refund gives money back to a renter with a reason. It cannot be taken back."
+        }
+      ]
+    }
+  ],
+  "questions": [
+    {
+      "prompt": "A payout looks wrong. What do you press?",
+      "options": [
+        "Refund",
+        "Release the deposit hold",
+        "Hold"
+      ],
+      "answer": 2,
+      "explain": "Stop it first, then check."
+    },
+    {
+      "prompt": "Can a refund be undone?",
+      "options": [
+        "Yes, within a day",
+        "Only by an Admin",
+        "No"
+      ],
+      "answer": 2,
+      "explain": "Check the request first."
+    },
+    {
+      "prompt": "Where are the renter service fee and lister commission set?",
+      "options": [
+        "In each request",
+        "In the lister form",
+        "Settings, by an Admin"
+      ],
+      "answer": 2,
+      "explain": "Both are settings in percent of the rental subtotal."
+    },
+    {
+      "prompt": "What does a deposit hold do?",
+      "options": [
+        "Charges the renter",
+        "Holds an amount on the renter card until the return",
+        "Pays the lister"
+      ],
+      "answer": 1,
+      "explain": "It is released when the item is back fine."
+    },
+    {
+      "prompt": "Where are lister payouts listed?",
+      "options": [
+        "Accounts",
+        "Money, Payouts to listers",
+        "Alerts"
+      ],
+      "answer": 1,
+      "explain": "Each payout has its state."
+    }
+  ]
+}

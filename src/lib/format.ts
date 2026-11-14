@@ -1,11 +1,11 @@
 // Display helpers shared by pages and emails. Pure.
+import { shortDate, shortWhen } from './dates.ts';
 export const money = (cents: number | null | undefined, currency = 'CAD'): string =>
   cents === null || cents === undefined ? '' : new Intl.NumberFormat('en-CA', { style: 'currency', currency, minimumFractionDigits: cents % 100 === 0 ? 0 : 2 }).format(cents / 100);
-export const day = (iso: string | null | undefined): string =>
-  !iso ? '' : new Intl.DateTimeFormat('en-CA', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' }).format(new Date(iso.length === 10 ? `${iso}T12:00:00Z` : iso));
+// release 46 port: dates are written from Intl's numbers only (./dates.ts), so the server and the browser write the same text
+export const day = (iso: string | null | undefined): string => shortDate(iso);
 export const dayRange = (a: string, b: string): string => (a === b ? day(a) : `${day(a)} to ${day(b)}`);
-export const when = (iso: string | null | undefined): string =>
-  !iso ? '' : new Intl.DateTimeFormat('en-CA', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', timeZone: 'America/Toronto' }).format(new Date(iso));
+export const when = (iso: string | null | undefined): string => shortWhen(iso);
 export const CONDITIONS: Record<string, string> = { new: 'New', like_new: 'Like new', good: 'Good', well_used: 'Well used' };
 export const STATUS_WORDS: Record<string, string> = {
   draft: 'Draft', review: 'In review', published: 'Live', photos_needed: 'Photos needed', paused: 'Paused', rejected: 'Not approved', archived: 'Removed',

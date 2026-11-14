@@ -27,3 +27,37 @@ export async function pageIsSound(page: Page, opts: { axe?: boolean } = {}): Pro
   }
 }
 export const tick = async (page: Page) => page.request.post('/api/tick?all=1', { headers: { authorization: `Bearer ${state().tick}` } });
+
+/** Release 46 port: nothing on the page runs past the right edge (the element that does is named). */
+export async function noOverflow(page: Page): Promise<void> {
+  const net = await page.addStyleTag({ content: 'html, body { overflow-x: visible !important; }' });
+  const { over, wide } = await page.evaluate(() => {
+    const w = window.innerWidth;
+    const wide = [...document.querySelectorAll('body *')].filter((e) => e.getBoundingClientRect().right > w + 0.5 && !e.closest('[aria-hidden="true"]'))
+      .filter((e, _i, all) => !all.some((o) => o !== e && e.contains(o))).slice(0, 5)
+      .map((e) => `${e.tagName.toLowerCase()}.${String(e.getAttribute('class') ?? '').trim().split(/\s+/).join('.')} right=${Math.round(e.getBoundingClientRect().right)} "${(e.textContent ?? '').trim().slice(0, 40)}"`);
+    return { over: document.documentElement.scrollWidth - w, wide };
+  });
+  await net.evaluate((e) => (e as Element).remove());
+  expect(over, `horizontal overflow in px; past the edge: ${wide.join(' | ') || 'none found'}`).toBeLessThanOrEqual(0);
+}
+/** Release 46 port: an open panel is inside the window and nothing in it passes either side. */
+export async function panelFits(page: Page, panel: ReturnType<Page['locator']>): Promise<void> {
+  await expect(panel).toBeVisible();
+  const { box, wide } = await panel.evaluate((root) => {
+    const w = window.innerWidth; const r = root.getBoundingClientRect();
+    const wide = [...root.querySelectorAll('*')].filter((e) => { const b = e.getBoundingClientRect(); return b.width > 0 && (b.right > w + 0.5 || b.left < -0.5); })
+      .filter((e, _i, all) => !all.some((o) => o !== e && e.contains(o))).slice(0, 5).map((e) => `${e.tagName.toLowerCase()} "${(e.textContent ?? '').trim().slice(0, 30)}"`);
+    return { box: r.left >= -0.5 && r.right <= w + 0.5 ? null : `the panel ${Math.round(r.left)}..${Math.round(r.right)} in ${w}`, wide };
+  });
+  expect(box, 'the panel inside the window').toBeNull();
+  expect(wide, 'nothing inside the panel past the edge').toEqual([]);
+}
+/** Release 46 port: each label in the row stays inside its own button or link (it wraps). */
+export async function labelsInButtons(page: Page, row: string): Promise<void> {
+  const out = await page.evaluate((sel) => [...document.querySelectorAll(`${sel} a, ${sel} button`)].filter((b) => (b as HTMLElement).offsetParent).map((b) => {
+    const r = b.getBoundingClientRect(); const range = document.createRange(); range.selectNodeContents(b); const t = range.getBoundingClientRect();
+    return t.width > 1 && (t.left < r.left - 0.5 || t.right > r.right + 0.5 || r.right > window.innerWidth + 0.5) ? `"${(b.textContent ?? '').trim()}"` : null;
+  }).filter(Boolean), row);
+  expect(out, 'labels past their button').toEqual([]);
+}

@@ -3,7 +3,7 @@
     "id": "r2",
     "title": "R2: bookable, paid, protected rentals (in progress)",
     "date": "2026-11-13",
-    "summary": "Status: part 1 built and checked on the build machine (every local check). Not deployed: no server and no GitHub connection yet.",
+    "summary": "Ajar's staff portal now has written guides and a training path for every role, and every page fits a small phone.",
     "points": [
       "Rentals (0018): one quote for every price, units and blocked dates, closed days, hourly rentals, offers and instant book, the rental after it is confirmed, messages, commission per category, tax...",
       "Public rental parts (0020) and payments (0021): pay an accepted rental on one page, deposit holds, lister balance and withdrawals through Stripe Connect Express, refunds within limits, the signed...",

@@ -1,0 +1,78 @@
+{
+  "slug": "aj-requests",
+  "title": "Rent requests from start to return",
+  "blurb": "Request, answer, pay, pick up, return.",
+  "lessons": [
+    {
+      "title": "The flow",
+      "scenes": [
+        {
+          "caption": "A renter asks for dates; the lister accepts, declines or offers other days; the renter pays and a deposit is held."
+        },
+        {
+          "caption": "On the day: Mark picked up. After: Mark returned, then Release the deposit hold when the item is fine."
+        }
+      ]
+    },
+    {
+      "title": "Helping",
+      "scenes": [
+        {
+          "caption": "Add a note for everything you do. Accept or decline for the lister only when the lister asked you to."
+        }
+      ]
+    }
+  ],
+  "questions": [
+    {
+      "prompt": "What do you press when the item comes back fine?",
+      "options": [
+        "Release the deposit hold",
+        "Refund",
+        "Decline for the lister"
+      ],
+      "answer": 0,
+      "explain": "The hold goes back to the renter."
+    },
+    {
+      "prompt": "A renter paid another way. What do you press?",
+      "options": [
+        "Mark returned",
+        "Accept for the lister",
+        "Confirm by hand (paid another way)"
+      ],
+      "answer": 2,
+      "explain": "It records the payment and moves the request on."
+    },
+    {
+      "prompt": "When may you accept a request for the lister?",
+      "options": [
+        "Always",
+        "When the lister asked you to",
+        "Never"
+      ],
+      "answer": 1,
+      "explain": "It is the lister item and choice."
+    },
+    {
+      "prompt": "The lister says the item came back damaged. What about the deposit?",
+      "options": [
+        "Keep the hold while it is checked",
+        "Release it at once",
+        "Refund the renter"
+      ],
+      "answer": 0,
+      "explain": "The hold covers damage until it is clear."
+    },
+    {
+      "prompt": "Where do you write what you did on a request?",
+      "options": [
+        "Alerts",
+        "Settings",
+        "Add note"
+      ],
+      "answer": 2,
+      "explain": "Notes are the record."
+    }
+  ]
+}

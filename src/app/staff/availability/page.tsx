@@ -1,3 +1,4 @@
+import { todayIso } from '@/lib/dates';
 import Link from 'next/link';
 import { asStaff } from '@/server/staff';
 import { said } from '@/lib/db/repo';
@@ -9,7 +10,7 @@ import { day, money } from '@/lib/format';
 // rule is the rentals' own (units free, blocks, closed days). No renter is named. Every staff role and Admin get it.
 interface Row { id: string; slug: string; title: string; category: string | null; place: string | null; units: number; price_day_cents: number | null; free: boolean; free_units: number; reason: string | null; next_free: string | null }
 const WHY: Record<string, string> = { booked: 'Booked', blocked: 'Blocked by the lister', closed: 'Closed on one of those days', not_yet: 'Not available yet' };
-const today = () => new Date().toLocaleDateString('en-CA', { timeZone: 'America/Toronto' });
+const today = () => todayIso();
 
 export default async function Availability({ searchParams }: { searchParams: Promise<{ from?: string; to?: string; category?: string; max_day?: string }> }) {
   const sp = await searchParams;

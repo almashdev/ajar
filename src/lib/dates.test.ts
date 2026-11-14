@@ -1,0 +1,15 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { dayMonth, longDate, longWhen, shortDate, shortWhen, todayIso } from './dates.ts';
+
+test('dates are written in Toronto time with our own words', () => {
+  assert.equal(longDate('2026-11-14'), 'November 14, 2026');
+  assert.equal(dayMonth('2026-09-03T15:00:00Z'), 'September 3');
+  assert.equal(shortWhen('2026-11-14T20:05:00Z'), 'Nov 14, 3:05 p.m.');
+  assert.equal(longWhen('2026-11-14T05:00:00Z'), 'November 14, 12:00 a.m.');
+  assert.equal(shortWhen(null), '');
+  assert.equal(longDate('not a date'), '');
+  assert.equal(shortDate('2026-11-14'), 'Nov 14, 2026');
+  assert.equal(todayIso(new Date('2026-11-15T03:00:00Z')), '2026-11-14');
+  assert.ok(!/[\u202f\u00a0]/.test(shortWhen('2026-11-14T20:05:00Z')));
+});

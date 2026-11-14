@@ -1,0 +1,78 @@
+{
+  "slug": "aj-basics",
+  "title": "The portal in five minutes",
+  "blurb": "Sign in, Today, to-dos and alerts.",
+  "lessons": [
+    {
+      "title": "Signing in",
+      "scenes": [
+        {
+          "caption": "You sign in through the Almash hub with your own account. Every role uses one portal."
+        },
+        {
+          "caption": "Today lists your to-dos: Done when finished, Snooze a day to move one."
+        }
+      ]
+    },
+    {
+      "title": "Staying on top",
+      "scenes": [
+        {
+          "caption": "A number beside a menu item means work waits there. Alerts tells you what changed."
+        }
+      ]
+    }
+  ],
+  "questions": [
+    {
+      "prompt": "Where do you sign in to the staff portal?",
+      "options": [
+        "On the member sign-in page",
+        "With a shared password",
+        "Through the Almash hub"
+      ],
+      "answer": 2,
+      "explain": "Staff accounts come from the hub."
+    },
+    {
+      "prompt": "A to-do must wait until tomorrow. What do you press?",
+      "options": [
+        "Done",
+        "Snooze a day",
+        "Mark read"
+      ],
+      "answer": 1,
+      "explain": "Snooze keeps it on your list for tomorrow."
+    },
+    {
+      "prompt": "What does a number beside a menu item mean?",
+      "options": [
+        "The page is new",
+        "There is an error",
+        "Work is waiting there"
+      ],
+      "answer": 2,
+      "explain": "It counts what needs you."
+    },
+    {
+      "prompt": "Where do you read what changed?",
+      "options": [
+        "Settings",
+        "Categories",
+        "Alerts"
+      ],
+      "answer": 2,
+      "explain": "Mark them read once seen."
+    },
+    {
+      "prompt": "A page shows an error once. What first?",
+      "options": [
+        "Reload the page once",
+        "Sign out of the hub",
+        "Suspend the account"
+      ],
+      "answer": 0,
+      "explain": "A reload fixes a page left open across an update."
+    }
+  ]
+}

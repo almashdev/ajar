@@ -154,3 +154,19 @@ details.act { display: inline-block; } details.act summary { list-style: none; c
   .side.is-open { position: fixed; inset: 61px 0 0 0; z-index: 48; overflow-y: auto; overscroll-behavior: contain; padding-bottom: calc(24px + env(safe-area-inset-bottom, 0px)); }
   .side.is-open nav { display: grid; margin-top: 10px; }
 }
+
+/* release 46 port: the phone net. At 375 and 320 px every panel (the portal menu, the prize game, the app lock, a
+   dialog) stays inside the screen and its safe area, a long word or link wraps instead of running past the side, and a
+   button's label wraps inside its button. The top row wraps instead of pushing Sign out off the side. */
+html, body { overflow-x: clip; }
+.btn { white-space: normal; overflow-wrap: anywhere; text-align: center; max-width: 100%; }
+.top .wrap { flex-wrap: wrap; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+.top .wrap > * { min-width: 0; }
+.nav a, .nav span { overflow-wrap: anywhere; }
+[role="dialog"], dialog { max-width: calc(100vw - 16px - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px)); overflow-wrap: anywhere; }
+.game { padding: max(16px, env(safe-area-inset-top, 0px)) max(16px, env(safe-area-inset-right, 0px)) max(16px, env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px)); }
+.game[role="dialog"] { max-width: none; }
+@media (max-width: 899px) {
+  .side.is-open { padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+  .side.is-open a { overflow-wrap: anywhere; }
+}

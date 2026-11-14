@@ -1,0 +1,78 @@
+{
+  "slug": "aj-review",
+  "title": "Reviewing listings and listers",
+  "blurb": "Approve what is honest and safe.",
+  "lessons": [
+    {
+      "title": "Listings",
+      "scenes": [
+        {
+          "caption": "Check photos, words and price. Approve and publish, or Send to the lister with what to change."
+        },
+        {
+          "caption": "Save search copy improves the words search shows."
+        }
+      ]
+    },
+    {
+      "title": "Listers",
+      "scenes": [
+        {
+          "caption": "Approve a lister profile, or Do not approve with a reason."
+        }
+      ]
+    }
+  ],
+  "questions": [
+    {
+      "prompt": "A listing is fine. What do you press?",
+      "options": [
+        "Send to the lister",
+        "Save search copy",
+        "Approve and publish"
+      ],
+      "answer": 2,
+      "explain": "It goes live."
+    },
+    {
+      "prompt": "A listing photo shows a phone number. What do you do?",
+      "options": [
+        "Approve it",
+        "Edit the photo yourself",
+        "Send to the lister and say what to remove"
+      ],
+      "answer": 2,
+      "explain": "Contact goes through Ajar only."
+    },
+    {
+      "prompt": "A lister profile is incomplete. What do you press?",
+      "options": [
+        "Approve",
+        "Do not approve, with a reason",
+        "Suspend account"
+      ],
+      "answer": 1,
+      "explain": "The lister can fix it and send it again."
+    },
+    {
+      "prompt": "What does Save search copy change?",
+      "options": [
+        "The words search shows for the listing",
+        "The price",
+        "The photos"
+      ],
+      "answer": 0,
+      "explain": "It never changes what the lister promised."
+    },
+    {
+      "prompt": "Can a listing go live without review?",
+      "options": [
+        "Yes, always",
+        "Only on weekends",
+        "No, it waits in Listings to review"
+      ],
+      "answer": 2,
+      "explain": "New and changed listings are checked."
+    }
+  ]
+}
