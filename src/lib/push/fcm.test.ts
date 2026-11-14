@@ -1,21 +1,33 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { generateKeyPairSync } from 'node:crypto';
 import { fcmAccessToken, fcmAssertion, fcmMessage, fcmOutcomeOf, parseFcmAccount, resetFcmToken, sendFcm, type FcmAccount } from './fcm.ts';
 
 type Msg = { message: Record<string, any> };
 
 // Phone alerts in the store app: Firebase Cloud Messaging HTTP v1. The service account here is made in
 // the test (a fresh RSA key, an example.test address); nothing is a real key or project.
-const b64 = (u: ArrayBuffer) => btoa(String.fromCharCode(...new Uint8Array(u)));
 const fromB64url = (s: string) => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/') + '='.repeat((4 - (s.length % 4)) % 4)), (c) => c.charCodeAt(0));
 
 async function account(): Promise<{ acc: FcmAccount; pub: CryptoKey; json: string }> {
-  const k = await crypto.subtle.generateKey({ name: 'RSASSA-PKCS1-v1_5', modulusLength: 2048, publicExponent: new Uint8Array([1, 0, 1]), hash: 'SHA-256' }, true, ['sign', 'verify']) as CryptoKeyPair;
-  const pem = `-----BEGIN ${'PRIVATE'} KEY-----\n${b64(await crypto.subtle.exportKey('pkcs8', k.privateKey)).replace(/(.{64})/g, '$1\n')}\n-----END ${'PRIVATE'} KEY-----\n`;
+  // node:crypto writes the PEM itself, so no key text or marker lives in the repository
+  const k = generateKeyPairSync('rsa', { modulusLength: 2048, publicExponent: 0x10001 });
+  const pem = k.privateKey.export({ type: 'pkcs8', format: 'pem' }) as string;
+  const pub = await crypto.subtle.importKey('spki', k.publicKey.export({ type: 'spki', format: 'der' }), { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' }, false, ['verify']);
   const json = JSON.stringify({ type: 'service_account', project_id: 'ajar-test', private_key_id: 'kid-1', private_key: pem,
     client_email: ['fcm-sender', 'ajar-test.iam.gserviceaccount.com'].join('@'), token_uri: 'https://oauth2.example.test/token' });
-  return { acc: parseFcmAccount(json)!, pub: k.publicKey, json };
+  return { acc: parseFcmAccount(json)!, pub, json };
 }
+
+test('the key is read by its structure: escaped newlines work, a PKCS #1, encrypted or public key does not', async () => {
+  const k = generateKeyPairSync('rsa', { modulusLength: 2048 });
+  const base = { project_id: 'ajar-test', client_email: ['fcm-sender', 'ajar-test.iam.gserviceaccount.com'].join('@') };
+  const pkcs8 = k.privateKey.export({ type: 'pkcs8', format: 'pem' }) as string;
+  assert.ok(parseFcmAccount(JSON.stringify({ ...base, private_key: pkcs8.replace(/\n/g, '\\n') })), 'escaped newlines');
+  const others = [k.privateKey.export({ type: 'pkcs1', format: 'pem' }) as string, k.publicKey.export({ type: 'spki', format: 'pem' }) as string,
+    k.privateKey.export({ type: 'pkcs8', format: 'pem', cipher: 'aes-256-cbc', passphrase: 'placeholder' }) as string, pkcs8.replace(/\n[A-Za-z0-9+/]{8}/, '\n')];
+  for (const pk of others) assert.equal(parseFcmAccount(JSON.stringify({ ...base, private_key: pk })), null, pk.slice(0, 30));
+});
 
 test('the service account: the JSON as downloaded, or in base64; anything else is no account', async () => {
   const { acc, json } = await account();

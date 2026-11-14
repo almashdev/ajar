@@ -1,5 +1,5 @@
 -- 0022: what the reference platform's release 44 changed that applies to Ajar.
--- Ported in shape from carmacars 2790 (Sales reads only their own leads, two restrictive policies; here the door's read
+-- Reference: ported in shape from carmacars 2790 (Sales reads only their own leads, two restrictive policies; here the door's read
 -- models, since staff reach the data only through the door), 2792 (which cars are free: here which listings are free for
 -- given dates, with the reason and the next free start), 2830 (the owner's rental history: here the lister's, owner-safe
 -- fields only), 2781 (a cancellation counts only for the charge kept) and 2780 (listing photos record the standard they
