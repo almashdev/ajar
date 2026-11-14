@@ -167,6 +167,26 @@ Acceptance: 1. An aggregator key reads listings and availability in JSON and XML
 - YP-41 Homepage personalisation. Homepage rails by the visitor's recent views, saved listings and nearby listings, with a safe default for new visitors; no third-party trackers. Acceptance: A visitor who viewed two camera listings sees a cameras rail on the next visit; a new visitor sees the default rails; clearing cookies resets it; the page stays under the Lighthouse budget.
 - YP-42 Business accounts. A renter account may be a company: company details, several users, invoices on net terms (setting) with a credit limit, and a statement. Acceptance: A company user rents on net-30; the invoice is due in 30 days and appears on the statement; exceeding the credit limit blocks new net-term rentals; a user of another company cannot see these rentals (DB test).
 
+## Release 44 port (reference platform releases 43 and 44, 2026-11-13)
+
+| Piece | From | Ajar change | Status |
+|---|---|---|---|
+| Calls in the browser on the shared line | `2790_r44_browser_calls`, `f/phone/voice.ts` | The hub places every call (kit 0.1.4 `voice`); Call buttons here ask the hub (`requestHubCall`); no `tel:` links | Done (R2 part 1, 0022) |
+| Sales reads only their own leads | `2790` restrictive policies | `marketing` role (hub Sales): own leads only in the door and the internal API | Done (0022) |
+| Which cars are free (availability view) | `2792_r44_fleet_availability`, `AvailabilityView.tsx` | Which items are free, with reason and next free; every staff role | Done (0022) |
+| Owner rental history | `2830_r44_owner_rental_history` | Lister rental history, owner-safe fields only, kept cancellations only | Done (0022) |
+| Cancellations count only what was kept | `2781_r44_cancelled_owner_revenue` | In the rental history now; in lister statements when R4 builds them | Done (history), R4 (statements) |
+| Payment capture asks the processor before marking failed | `s/portal/payment.ts` | Kit `captureChecked` inside `settlePayLink` | Done (kit 0.1.4) |
+| Phone menu stays closable when long | `GroupNav.tsx`, `admin.css` | Menu button on phones, overlay, Esc closes | Done (0022) |
+| Listing photos with Gemini | `2780_r44_photo_spec`, `2782` | Structure only: the standard each photo was made under, originals kept, redo list. Gemini edits from originals only; never an image service that edits photos | Structure done (0022); edits R4 photo studio |
+| First statement period and partial-month notice | `2783_r44_statement_period` | Lister statements | R4 (statements) |
+| Booking totals follow every line change; a hand-set total | `2810` | When rentals get editable lines (R2 booking page sections) | R2 (booking page sections) |
+| Missing check-in and check-out list for field staff | `2815` | Handover photos, for Trust and Safety | R3 (handover photos) |
+| Insurer and third-party documents with a cheque section; agreements after a rental ended | `2811`, `2812`, `2819` | Protection products and claims | R5 (protection products) |
+| AI auto-reply waits when staff reply (by address, account and item; live chat hands over) | `2814`, r43 | With the AI answers | R3 (live chat and AI answers) |
+| Hiring defaults, the welcome, staff terms by country | `2791`, `2820` | Central in the hub (careers sync only here) | Not here (hub) |
+
+
 ## Full row list by release
 
 Generated from the inventory: every row for this business, its release, the CarmaCars files the row cites, and what changes here.

@@ -176,3 +176,16 @@ test('webhook events map to the database calls; unknown events map to none', () 
   assert.equal(ev('transfer.reversed', { object: 'transfer', id: 'tr_1', amount: 100, amount_reversed: 100, reversed: true, metadata: { payout_id: 'po1' } })[0]!.fn, 'payout_transfer_event');
   assert.deepEqual(ev('customer.created', { object: 'customer', id: 'cus_1' }), []); assert.deepEqual(ev('payment_intent.succeeded', { object: 'charge' }), []);
 });
+
+test('capture re-check: a capture that fails because the payment was already captured reads as captured; a real failure still throws', async () => {
+  const { captureChecked } = await import('./flows.ts');
+  const p = fakePayments();
+  const cus = (await p.createCustomer({ email: 'a@example.test', name: 'A', partyId: 'p1', idempotencyKey: 'c1' })).id;
+  const i = await p.createIntent({ amountCents: 2500, customerId: cus, capture: 'manual', description: 'd', metadata: {}, idempotencyKey: 'cap-1' });
+  await p.confirm(i.id, { number: '4242424242424242' });
+  await p.captureIntent(i.id, 'first-settlement');
+  const again = await captureChecked(p, i.id, 'second-settlement');
+  assert.equal(again.status, 'succeeded', 'the other settlement captured it: never marked failed');
+  const j = await p.createIntent({ amountCents: 2500, customerId: cus, capture: 'manual', description: 'd', metadata: {}, idempotencyKey: 'cap-2' });
+  await assert.rejects(() => captureChecked(p, j.id, 'k'), /could not be captured/, 'not authorized, not captured: the error stands');
+});

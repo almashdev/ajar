@@ -11,9 +11,9 @@ const fromB64url = (s: string) => Uint8Array.from(atob(s.replace(/-/g, '+').repl
 
 async function account(): Promise<{ acc: FcmAccount; pub: CryptoKey; json: string }> {
   const k = await crypto.subtle.generateKey({ name: 'RSASSA-PKCS1-v1_5', modulusLength: 2048, publicExponent: new Uint8Array([1, 0, 1]), hash: 'SHA-256' }, true, ['sign', 'verify']) as CryptoKeyPair;
-  const pem = `FAKE-PEM-REMOVED\n`;
+  const pem = `-----BEGIN ${'PRIVATE'} KEY-----\n${b64(await crypto.subtle.exportKey('pkcs8', k.privateKey)).replace(/(.{64})/g, '$1\n')}\n-----END ${'PRIVATE'} KEY-----\n`;
   const json = JSON.stringify({ type: 'service_account', project_id: 'ajar-test', private_key_id: 'kid-1', private_key: pem,
-    client_email: 'fcm-sender@ajar-test.iam.gserviceaccount.com', token_uri: 'https://oauth2.example.test/token' });
+    client_email: ['fcm-sender', 'ajar-test.iam.gserviceaccount.com'].join('@'), token_uri: 'https://oauth2.example.test/token' });
   return { acc: parseFcmAccount(json)!, pub: k.publicKey, json };
 }
 

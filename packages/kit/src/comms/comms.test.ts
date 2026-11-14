@@ -90,3 +90,20 @@ test('a lead carries the business as an optional tag', () => {
   const r = cleanLead({ email: 'a@b.test', brand: 'zillions' }); assert.ok(r.ok && r.lead.brand === 'zillions');
   const u = cleanLead({ email: 'a@b.test' }); assert.ok(u.ok && u.lead.brand === null);
 });
+
+test('hub call intent: E.164, a hub staff id, a short about; signed POST; never throws', async () => {
+  const { hubCallBody, requestHubCall } = await import('./hub-call.ts');
+  const staff = '0b8f6a52-6c1e-4c3b-9d7e-2a1f3c4d5e6f';
+  assert.equal(hubCallBody({ to: 'nope', staffId: staff }).ok, false);
+  assert.equal(hubCallBody({ to: '416 555 0142', staffId: 'x' }).ok, false);
+  const ok = hubCallBody({ to: '416 555 0142', staffId: staff, about: { kind: 'job', id: 'J-12' }, name: ' Sam ' });
+  assert.deepEqual(ok, { ok: true, body: { to: '+14165550142', staff_id: staff, about: { kind: 'job', id: 'J-12' }, name: 'Sam' } });
+  assert.deepEqual(hubCallBody({ to: '+14165550142', staffId: staff, about: { kind: 'Bad Kind', id: '1' } }), { ok: true, body: { to: '+14165550142', staff_id: staff, about: null, name: null } });
+  assert.equal((await requestHubCall(null, { to: '+14165550142', staffId: staff })).ok, false);
+  let seen: Headers | null = null;
+  const f = (async (_u: string, init: RequestInit) => { seen = new Headers(init.headers); return new Response(JSON.stringify({ data: { id: 'i1', url: 'https://hub.example.test/phone/call/i1' } }), { status: 200 }); }) as unknown as typeof fetch;
+  assert.deepEqual(await requestHubCall({ base: 'http://hub:3000', keyId: 'k', secret: 's'.repeat(32) }, { to: '+14165550142', staffId: staff }, f), { ok: true, id: 'i1', url: 'https://hub.example.test/phone/call/i1' });
+  assert.match(seen!.get('x-almash-signature') ?? '', /^v1=/);
+  const down = (async () => { throw new Error('down'); }) as unknown as typeof fetch;
+  assert.equal((await requestHubCall({ base: 'http://hub:3000', keyId: 'k', secret: 's'.repeat(32) }, { to: '+14165550142', staffId: staff }, down)).ok, false);
+});

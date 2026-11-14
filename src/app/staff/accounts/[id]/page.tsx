@@ -1,3 +1,4 @@
+import { CallButton } from '@/features/staff/CallButton';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { asStaff, currentStaff } from '@/server/staff';
@@ -15,7 +16,7 @@ export default async function AccountDetail({ params }: { params: Promise<{ id: 
     <>
       <p><Link href="/staff/accounts">All accounts</Link></p>
       <h1>{a.name}</h1>
-      <div className="card"><dl className="kv"><dt>Email</dt><dd>{a.email} ({a.verified ? 'confirmed' : 'not confirmed'})</dd><dt>Phone</dt><dd>{a.phone ? <><a href={`tel:${a.phone}`}>Call {a.phone}</a> · <a href={`sms:${a.phone}`}>Text</a></> : 'None'}</dd>
+      <div className="card"><dl className="kv"><dt>Email</dt><dd>{a.email} ({a.verified ? 'confirmed' : 'not confirmed'})</dd><dt>Phone</dt><dd>{a.phone ? <>{a.phone} <CallButton kind="account" id={a.id} /></> : 'None'}</dd>
         <dt>Lister</dt><dd>{a.lister_status}{a.lister_type ? `, ${a.lister_type}` : ''}</dd>{Object.entries(a.lister_answers).map(([k, v]) => <span key={k} style={{ display: 'contents' }}><dt>{k.replace(/_/g, ' ')}</dt><dd>{v}</dd></span>)}
         <dt>Joined</dt><dd>{when(a.created_at)}</dd>{a.suspended ? <><dt>Suspended</dt><dd>{a.suspended_reason}</dd></> : null}</dl></div>
       {may ? <div className="card" style={{ marginTop: 14, maxWidth: 560 }}>{a.suspended

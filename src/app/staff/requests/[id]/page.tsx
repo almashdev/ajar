@@ -1,3 +1,4 @@
+import { CallButton } from '@/features/staff/CallButton';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { asStaff } from '@/server/staff';
@@ -18,7 +19,7 @@ export default async function RequestDetail({ params }: { params: Promise<{ id: 
         <div className="card"><dl className="kv"><dt>Status</dt><dd>{STATUS_WORDS[r.status] ?? r.status}{r.answered_by ? ` (answered by ${r.answered_by})` : ''}</dd><dt>Item</dt><dd><Link href={`/listing/${r.slug}`}>{r.title}</Link></dd>
           <dt>Days</dt><dd>{dayRange(r.start_date, r.end_date)} ({plural(r.days, 'day')})</dd><dt>Rental</dt><dd>{money(r.subtotal_cents, r.currency)}{r.units > 1 ? ` (${r.units} items)` : ''}{r.instant ? ' · instant book' : ''}</dd><dt>Renter pays</dt><dd>{money(r.total_cents ?? r.subtotal_cents, r.currency)} (fee {money(r.renter_fee_cents ?? 0, r.currency)}, tax {money(r.tax_cents ?? 0, r.currency)})</dd>
           <dt>Lister keeps</dt><dd>{money(r.lister_earnings_cents ?? r.subtotal_cents, r.currency)} (commission {money(r.commission_cents ?? 0, r.currency)})</dd>{r.deposit_cents ? <><dt>Deposit hold</dt><dd>{money(r.deposit_cents, r.currency)}</dd></> : null}<dt>Payment</dt><dd>{r.paid_at ? `Paid by card ${when(r.paid_at)}` : r.payment_mode === 'manual' ? 'Confirmed by hand' : r.status === 'accepted' ? 'Waiting for the renter to pay' : 'Not yet'}{r.deposit_state ? ` · deposit hold ${r.deposit_state}` : r.deposit_error ? ` · deposit hold failed: ${r.deposit_error}` : ''}{r.payout_state ? ` · payout ${r.payout_state}` : ''}</dd><dt>Sent</dt><dd>{when(r.created_at)}</dd></dl></div>
-        <div className="card stack"><p><strong>Renter</strong><br /><Contact p={r.renter} line="1" /> · <Link href={`/staff/accounts/${r.renter.id}`}>Account</Link></p><p><strong>Lister</strong><br /><Contact p={r.lister} line="1" /> · <Link href={`/staff/accounts/${r.lister.id}`}>Account</Link></p>
+        <div className="card stack"><p><strong>Renter</strong><br /><Contact p={r.renter} line="1" /> · <Link href={`/staff/accounts/${r.renter.id}`}>Account</Link>{r.renter.phone ? <> <CallButton kind="request" id={r.id} side="renter" label="Call the renter" /></> : null}</p><p><strong>Lister</strong><br /><Contact p={r.lister} line="1" /> · <Link href={`/staff/accounts/${r.lister.id}`}>Account</Link>{r.lister.phone ? <> <CallButton kind="request" id={r.id} side="lister" label="Call the lister" /></> : null}</p>
           <p className="small muted">Never read one side's phone or email to the other. Pass messages on.</p></div>
       </div>
       <h2>Actions</h2>
