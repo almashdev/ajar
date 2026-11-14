@@ -42,7 +42,9 @@ test('counter-offer, accept, pay on one page with a test card: booked, and the d
 
   const R = await as(browser, viewport, S.renter);
   await R.p.goto(url);
-  await expect(R.p.getByTestId('offer')).toContainText('$60.00');
+  // whole dollars are written without cents ($60), and the sentence ends with one full stop after the time
+  await expect(R.p.getByTestId('offer')).toContainText('for $60 (total');
+  await expect(R.p.getByTestId('offer')).not.toContainText('..');
   await R.p.getByTestId('offer-accept').getByRole('button').click();
   await expect(R.p.getByTestId('pay-now')).toBeVisible();
   await R.p.getByTestId('pay-now').getByRole('button', { name: 'Pay now' }).click();

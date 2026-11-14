@@ -11,7 +11,7 @@ sort: 1
 You sign in through the Almash hub with your own account. Every staff role uses the same portal; an Admin also sees the Admin section.
 
 1. Sign in at the hub when the portal asks. You land on **Today**.
-2. **Today** lists your to-dos. Press **Done** when one is finished or Snooze a day to move it.
+2. **Today** lists your to-dos. Press **Done** when one is finished or **Snooze a day** to move it.
 3. A number beside a menu item means work is waiting there.
 4. On a phone, open the menu from the top. It closes when you pick a page.
 5. Read this guide, then pass your path in the **Academy**.
@@ -37,7 +37,7 @@ You sign in through the Almash hub with your own account. Every staff role uses 
 
 1. Open Rent requests and open the request.
 2. Read the messages and notes. Add your own with **Add note**.
-3. To speak to someone, press Call the renter or Call the lister.
+3. To speak to someone, press **Call the renter** or **Call the lister**.
 4. If the lister asked you to, press **Accept for the lister** or **Decline for the lister**.
 5. A renter who paid another way: press **Confirm by hand (paid another way)**.
 6. On the day, press **Mark picked up**, and when it comes back, **Mark returned**.
@@ -66,7 +66,7 @@ Returned | The item is back; the hold is released.
 > blurb: For Finance.
 
 1. Open **Money**. Payments, deposit holds and payouts to listers each have a table.
-2. To stop a payout while something is checked, press **Hold**. Press Lift the hold when it is clear.
+2. To stop a payout while something is checked, press **Hold**. Press **Lift the hold** when it is clear.
 3. To give money back to a renter, press **Refund** and give the reason.
 
 > Important: a refund cannot be taken back. Check the request and its messages first.
@@ -94,7 +94,7 @@ Returned | The item is back; the hold is released.
 
 | Problem | What to do |
 | --- | --- |
-| A renter says the item was not there | Open the request, Call the lister, note what was said, and keep the deposit hold until it is clear. |
+| A renter says the item was not there | Open the request, press **Call the lister**, note what was said, and keep the deposit hold until it is clear. |
 | A lister says the item came back damaged | Keep the deposit hold, add a note with what both sides said, and tell an Admin. |
 | A payout looks wrong | Press **Hold** on **Money** and tell Finance. |
 | A listing shows contact details | Press **Send to the lister** and say what to remove. |

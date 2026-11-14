@@ -30,5 +30,4 @@
 }
 .as-toast .as-toast__close { color: var(--paper); }
 
-/* parts shown only inside the store app (the root layout's script marks <html data-shell="app">) */
-.app-only { display: none; } html[data-shell="app"] .app-only { display: revert; } html[data-shell="app"] .web-only { display: none; }
+/* .app-only and .web-only live in src/app/ajar.css: this file loads inside the store app only */

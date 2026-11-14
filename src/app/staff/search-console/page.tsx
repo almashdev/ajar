@@ -1,7 +1,7 @@
 import { redirect } from 'next/navigation';
 import { asStaff, requireStaff } from '@/server/staff';
 import { Do, Table } from '@/features/staff/ui';
-import { when } from '@/lib/format';
+import { endSentence, when } from '@/lib/format';
 import { gscMode } from '@/integrations/gsc';
 
 // Search Console for Marketing and Admin: how the site does in Google search, read once a day by the site itself.
@@ -25,7 +25,7 @@ export default async function SearchConsole({ searchParams }: { searchParams: Pr
           {staff.role === 'admin' ? <p><a className="btn" href="/api/google/search-console/start">Connect Search Console</a>{mode === 'fake' ? <span className="small muted"> Test mode: sample figures, no Google account needed.</span> : null}</p> : <p className="muted">An Admin connects it.</p>}</div>
       ) : (
         <>
-          <p className="muted">{g.account_email ? `Connected as ${g.account_email}. ` : ''}{g.last_sync_at ? `Last read ${when(g.last_sync_at)}, for ${g.window_start} to ${g.window_end}.` : 'Waiting for the first sync.'}{g.sitemap_at ? ` Sitemap submitted ${when(g.sitemap_at)}.` : ''}</p>
+          <p className="muted">{g.account_email ? `Connected as ${g.account_email}. ` : ''}{g.last_sync_at ? `Last read ${when(g.last_sync_at)}, for ${g.window_start} to ${g.window_end}.` : 'Waiting for the first sync.'}{g.sitemap_at ? ` Sitemap submitted ${endSentence(when(g.sitemap_at))}` : ''}</p>
           {g.last_error ? <p className="note bad" role="alert">{g.last_error}</p> : null}
           <ul className="stats"><li><strong>{g.clicks}</strong> clicks</li><li><strong>{g.impressions}</strong> times shown</li><li><strong>{pct(g.ctr)}</strong> click rate</li><li><strong>{g.position === null ? '' : Number(g.position).toFixed(1)}</strong> average position</li></ul>
           <h2>Pages</h2>
