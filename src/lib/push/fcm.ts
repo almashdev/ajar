@@ -11,8 +11,52 @@ export interface FcmDue { token: string; urgent?: boolean; platform?: string | n
 
 const SCOPE = 'https://www.googleapis.com/auth/firebase.messaging';
 const TOKEN_URI = 'https://oauth2.googleapis.com/token';
-// the PEM markers are built from parts so the repository's secret scan does not flag the pattern itself
-const PEM_KEY = new RegExp(`-----BEGIN ${'PRIVATE'} KEY-----[\\s\\S]+-----END ${'PRIVATE'} KEY-----`);
+
+// The key is checked by its structure, not by its text markers: the armor lines are read generically, the body is
+// decoded and must be an unencrypted PKCS #8 RSA key (SEQUENCE, version 0, the rsaEncryption algorithm, the key).
+const RSA_ALG = [0x30, 0x0d, 0x06, 0x09, 0x2a, 0x86, 0x48, 0x86, 0xf7, 0x0d, 0x01, 0x01, 0x01, 0x05, 0x00];
+
+function pemBody(pem: string): string | null {
+  const lines = pem.replace(/\\n/g, '\n').split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+  if (lines.length < 3) return null;
+  const armor = (l: string) => /^-{5}(BEGIN|END) ([A-Z0-9 ]+)-{5}$/.exec(l);
+  const head = armor(lines[0]!), tail = armor(lines[lines.length - 1]!);
+  if (!head || !tail || head[1] !== 'BEGIN' || tail[1] !== 'END' || head[2] !== tail[2]) return null;
+  const body = lines.slice(1, -1).join('');
+  return /^[A-Za-z0-9+/]+={0,2}$/.test(body) ? body : null;
+}
+
+function derLength(d: Uint8Array, i: number): [number, number] | null {
+  const b = d[i];
+  if (b === undefined) return null;
+  if (b < 0x80) return [b, i + 1];
+  const n = b & 0x7f;
+  if (n < 1 || n > 3 || i + n >= d.length) return null;
+  let len = 0;
+  for (let k = 1; k <= n; k++) len = len * 256 + d[i + k]!;
+  return [len, i + 1 + n];
+}
+
+/** The DER bytes of an unencrypted PKCS #8 RSA private key in PEM form, or null when the text is anything else. */
+function pkcs8Der(pem: string): Uint8Array<ArrayBuffer> | null {
+  const body = pemBody(pem);
+  if (!body) return null;
+  let bin: string;
+  try { bin = atob(body); } catch { return null; }
+  const d = new Uint8Array(new ArrayBuffer(bin.length));
+  for (let i = 0; i < bin.length; i++) d[i] = bin.charCodeAt(i);
+  if (d[0] !== 0x30) return null;
+  const outer = derLength(d, 1);
+  if (!outer || outer[1] + outer[0] !== d.length) return null;
+  let i = outer[1];
+  if (d[i] !== 0x02 || d[i + 1] !== 0x01 || d[i + 2] !== 0x00) return null;
+  i += 3;
+  for (let k = 0; k < RSA_ALG.length; k++) if (d[i + k] !== RSA_ALG[k]) return null;
+  i += RSA_ALG.length;
+  if (d[i] !== 0x04) return null;
+  const key = derLength(d, i + 1);
+  return key && key[0] > 64 && key[1] + key[0] <= d.length ? d : null;
+}
 
 function b64url(bytes: ArrayBuffer | Uint8Array | string): string {
   const u = typeof bytes === 'string' ? new TextEncoder().encode(bytes) : bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes);
@@ -33,16 +77,14 @@ export function parseFcmAccount(raw: string | null | undefined): FcmAccount | nu
   const acc = { project_id: str('project_id'), client_email: str('client_email'), private_key: str('private_key'), private_key_id: str('private_key_id') || undefined,
     token_uri: str('token_uri') || TOKEN_URI };
   if (!/^[a-z][a-z0-9-]{4,61}[a-z0-9]$/.test(acc.project_id) || !/^[^@\s]+@[^@\s]+\.gserviceaccount\.com$/.test(acc.client_email)
-    || !PEM_KEY.test(acc.private_key) || !/^https:\/\/[^\s]+$/.test(acc.token_uri)) return null;
+    || !pkcs8Der(acc.private_key) || !/^https:\/\/[^\s]+$/.test(acc.token_uri)) return null;
   return acc;
 }
 
 function pkcs8(pem: string): Uint8Array<ArrayBuffer> {
-  const body = pem.replace(/-----(BEGIN|END) PRIVATE KEY-----/g, '').replace(/\\n/g, '').replace(/\s+/g, '');
-  const bin = atob(body);
-  const out = new Uint8Array(new ArrayBuffer(bin.length));
-  for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
-  return out;
+  const der = pkcs8Der(pem);
+  if (!der) throw new Error('the service account key is not an unencrypted PKCS #8 RSA key');
+  return der;
 }
 
 /** The signed request for an access token (RFC 7523 JWT bearer), valid one hour. */
