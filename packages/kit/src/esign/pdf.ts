@@ -31,7 +31,7 @@ async function writer(L: PdfLib, doc: PdfDoc, o: { footer?: string }) {
   const regular = await doc.embedFont(L.StandardFonts.Helvetica), bold = await doc.embedFont(L.StandardFonts.HelveticaBold);
   const known = new Set(regular.getCharacterSet());
   // the standard fonts cover Latin-1 and a little more: anything else would stop the render, so it becomes "?"
-  const clean = (t: string) => Array.from(t.replace(/[‘’]/g, "'").replace(/[“”]/g, '"').replace(/[–—]/g, '-').replace(/\s+/g, ' '), (ch) => (known.has(ch.codePointAt(0)!) ? ch : '?')).join('');
+  const clean = (t: string) => Array.from(t.replace(/[‘’]/g, "'").replace(/[“”]/g, '"').replace(/[\u2013\u2014]/g, '-').replace(/\s+/g, ' '), (ch) => (known.has(ch.codePointAt(0)!) ? ch : '?')).join('');
   const ink = L.rgb(0.1, 0.1, 0.12), soft = L.rgb(0.4, 0.4, 0.45);
   let page!: PdfPage, y = 0;
   const width = A4[0] - 2 * MARGIN;

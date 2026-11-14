@@ -1,0 +1,12 @@
+/* The browser phone bar (kit voice). Uses the kit tokens with fallbacks, so a business's own theme carries over. */
+.vd { position: fixed; left: 16px; bottom: 16px; z-index: 61; width: min(22rem, calc(100vw - 32px)); display: grid; gap: 8px; padding: 12px 14px;
+  border-radius: 14px; background: var(--bg, #fff); color: var(--text, #000); box-shadow: 0 0 0 1px rgb(0 0 0 / 0.08), 0 18px 40px -16px rgb(0 0 0 / 0.45); }
+.vd-line { margin: 0; display: flex; gap: 8px; flex-wrap: wrap; align-items: baseline; overflow-wrap: anywhere; }
+.vd-muted { color: var(--text-2, #5e5e5e); }
+.vd-warn { padding: 8px 10px; border-radius: 8px; background: var(--red-50, #fdeeee); color: var(--text, #000); font-size: .9rem; }
+.vd-time { font-variant-numeric: tabular-nums; margin-left: auto; }
+.vd-acts { margin: 0; display: flex; gap: 8px; flex-wrap: wrap; }
+.vd-acts button, .vd-pad button { min-height: 44px; min-width: 44px; }
+.vd-pad { margin: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+@media (max-width: 47.99rem) { .vd { top: 12px; bottom: auto; left: 16px; } }
+@media (prefers-color-scheme: dark) { .vd { background: var(--grey-900, #1a1a1a); color: var(--white, #fff); box-shadow: 0 0 0 1px rgb(255 255 255 / 0.08), 0 18px 40px -16px rgb(0 0 0 / 0.9); } }

@@ -29,6 +29,7 @@ const dates = (c: RouteContext) => {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(from) || !/^\d{4}-\d{2}-\d{2}$/.test(to)) throw new ApiFailure(400, 'bad_request', 'Give from and to as dates.');
   return { from, to };
 };
+const salesOnly = (c: RouteContext): Row => (c.actor?.role === 'marketing' ? { only_owner: c.actor.staff_id } : {});
 const refusal = (e: unknown): never => {
   if (e instanceof Refusal) throw new ApiFailure(e.code === '23P01' ? 409 : e.code === '42501' ? 403 : e.code === '42883' ? 404 : 422, e.code === '23P01' ? 'conflict' : e.code === '42501' ? 'forbidden' : e.code === '42883' ? 'not_supported' : 'refused', e.message);
   throw e;
@@ -61,9 +62,15 @@ const routes: Record<string, Route> = {
     const p = page(rows, c.limit, (last) => ({ id: last.id }));
     return { data: p.rows, next_cursor: p.next };
   } },
-  'GET /leads': list('int_leads', 'created_at', 'id', ['status', 'assignee', 'q', 'from', 'to']),
+  // r44 port (0022): a person who works Sales (the marketing role here) reads only their own leads, through the hub too
+  'GET /leads': { async handle(c) {
+    const cur = decodeCursor<{ at: string; id: string }>(c.cursor);
+    const rows = await api<Row[]>('int_leads', { ...q(c, 'status', 'assignee', 'q', 'from', 'to'), ...salesOnly(c), limit: c.limit, ...(cur ? { cursor_at: cur.at, cursor_id: cur.id } : {}) });
+    const p = page(rows, c.limit, (last) => ({ at: last.created_at, id: last.id }));
+    return { data: p.rows, next_cursor: p.next };
+  } },
   'GET /leads/:id': { actor: true, roles: ['admin', 'support', 'marketing'], async handle(c) {
-    const row = await api<Row | null>('int_lead', { id: c.params.id });
+    const row = await api<Row | null>('int_lead', { id: c.params.id, ...salesOnly(c) });
     if (!row) throw new ApiFailure(404, 'not_found', 'That lead was not found.');
     return { data: row };
   } },

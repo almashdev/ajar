@@ -32,7 +32,7 @@ export default async function AccountHome({ searchParams }: { searchParams: Prom
       {a.lister_status === 'rejected' ? <Notice kind="bad">Your lister profile was not approved. Contact the team if you think this is a mistake.</Notice> : null}
 
       <h2>My listings</h2>
-      <p className="row"><Link className="btn amber" href="/account/listings/new">List an item</Link><Link className="btn ghost" href="/account/calendar">My calendar</Link><Link className="btn ghost" href="/account/payouts">My payouts</Link>{a.lister_status === 'none' ? <Link className="btn ghost" href="/become-a-lister">Set up my lister profile</Link> : <Link href="/become-a-lister">My lister profile</Link>}</p>
+      <p className="row"><Link className="btn amber" href="/account/listings/new">List an item</Link><Link className="btn ghost" href="/account/calendar">My calendar</Link><Link className="btn ghost" href="/account/payouts">My payouts</Link><Link className="btn ghost" href="/account/history">Rental history</Link>{a.lister_status === 'none' ? <Link className="btn ghost" href="/become-a-lister">Set up my lister profile</Link> : <Link href="/become-a-lister">My lister profile</Link>}</p>
       {home.listings.length ? (
         <ul className="cards list" style={{ marginTop: 14 }}>
           {home.listings.map((l) => (

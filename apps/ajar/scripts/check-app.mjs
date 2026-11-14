@@ -96,7 +96,7 @@ for (const [store, files] of Object.entries(LIMITS)) {
       const n = [...t].length;
       if (!n) bad(`${rel} is empty`);
       if (n > max) bad(`${rel} has ${n} characters; the store allows ${max}`);
-      if (/[—]| – /.test(t)) bad(`${rel} has an em dash or a spaced en dash`);
+      if (/[\u2014]| \u2013 /.test(t)) bad(`${rel} has an em dash or a spaced en dash`);
       if (f.endsWith('_url.txt') && !/^https:\/\/ajar\.rent(\/[\w/-]*)?$/.test(t)) bad(`${rel} must be an ajar.rent https address`);
       if (f === 'keywords.txt' && /,\s/.test(t)) bad(`${rel}: no space after a comma (each one counts toward the 100)`);
     }

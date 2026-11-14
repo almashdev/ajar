@@ -233,7 +233,7 @@ try {
   await tickAll();
   ok('a visitor who turns hot raises one alert for staff', (await sql`select count(*)::int n from app.alert where code = 'hot_visitor' and staff_id = ${ADMIN.id}`)[0].n === 1);
   const visR = await get('/staff/visitors', { cookie: staffCookie }); const visHtml = await visR.text();
-  ok('the visitors page shows the interest', /Hot (<!-- -->)?\d+/.test(visHtml), `${visR.status} ${visHtml.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').slice(0, 300)}`);
+  ok('the visitors page shows the interest', /Hot(\s|<!-- -->)*\d+/.test(visHtml), `${visR.status} ${visHtml.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').slice(0, 300)}`);
 
   // --- the store apps: where the app opens, the shell mark, universal links and app links, account deletion
   ok('the app opens the home page for a visitor', (await get('/app')).headers.get('location') === `${BASE}/`);
