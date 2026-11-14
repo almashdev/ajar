@@ -1,0 +1,75 @@
+{
+  "slug": "aj-marketing",
+  "title": "Visitors, leads and search",
+  "blurb": "Grow with real data.",
+  "lessons": [
+    {
+      "title": "Visitors and leads",
+      "scenes": [
+        {
+          "caption": "Visitors shows the last 24 hours. Leads come from the contact form and missed calls: Take it, reply, Add note, Save status."
+        }
+      ]
+    },
+    {
+      "title": "Search and the game",
+      "scenes": [
+        {
+          "caption": "Search Console shows searches, pages and index coverage. Search pages need live listings in range to enter the sitemap."
+        }
+      ]
+    }
+  ],
+  "questions": [
+    {
+      "prompt": "A new lead arrives. What do you press first?",
+      "options": [
+        "Assign",
+        "Save status",
+        "Take it"
+      ],
+      "answer": 2,
+      "explain": "It becomes yours to answer."
+    },
+    {
+      "prompt": "When does a search page enter the sitemap?",
+      "options": [
+        "Always",
+        "When you ask",
+        "When it has live listings in range"
+      ],
+      "answer": 2,
+      "explain": "Empty pages stay out."
+    },
+    {
+      "prompt": "Where do you see the searches people used?",
+      "options": [
+        "Money",
+        "Search Console",
+        "Team"
+      ],
+      "answer": 1,
+      "explain": "Admin and Marketing see it."
+    },
+    {
+      "prompt": "After replying to a lead, what do you do?",
+      "options": [
+        "Nothing",
+        "Add note and Save status",
+        "Suspend it"
+      ],
+      "answer": 1,
+      "explain": "Keep the record current."
+    },
+    {
+      "prompt": "Can you invent a review for a listing page?",
+      "options": [
+        "Yes, for new listings",
+        "No, never",
+        "Only one"
+      ],
+      "answer": 1,
+      "explain": "Reviews come only from real rentals."
+    }
+  ]
+}

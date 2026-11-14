@@ -1,18 +1,72 @@
 {
   "paths": [
     {
-      "code": "all_staff",
-      "title": "Everyone",
-      "blurb": "",
+      "code": "admin",
+      "title": "Admin",
+      "blurb": "Set up Ajar and keep it healthy.",
       "roles": [
-        "admin",
-        "support",
-        "trust_safety",
-        "finance",
+        "admin"
+      ],
+      "sections": [
+        "aj-basics",
+        "aj-line",
+        "aj-review",
+        "aj-admin"
+      ]
+    },
+    {
+      "code": "support",
+      "title": "Support",
+      "blurb": "Help renters and listers from request to return.",
+      "roles": [
+        "support"
+      ],
+      "sections": [
+        "aj-basics",
+        "aj-line",
+        "aj-requests",
+        "aj-review"
+      ]
+    },
+    {
+      "code": "trust_safety",
+      "title": "Trust and safety",
+      "blurb": "Keep listings honest and members safe.",
+      "roles": [
+        "trust_safety"
+      ],
+      "sections": [
+        "aj-basics",
+        "aj-line",
+        "aj-review",
+        "aj-trust"
+      ]
+    },
+    {
+      "code": "finance",
+      "title": "Finance",
+      "blurb": "Payments, deposit holds, refunds and payouts.",
+      "roles": [
+        "finance"
+      ],
+      "sections": [
+        "aj-basics",
+        "aj-line",
+        "aj-requests",
+        "aj-money"
+      ]
+    },
+    {
+      "code": "marketing",
+      "title": "Marketing",
+      "blurb": "Visitors, leads, search and the prize game.",
+      "roles": [
         "marketing"
       ],
       "sections": [
-        "getting-started"
+        "aj-basics",
+        "aj-line",
+        "aj-marketing"
       ]
     }
   ]

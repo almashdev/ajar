@@ -1,3 +1,4 @@
+import { StaleBuildListener } from '@/lib/client-error/Recover';
 import type { Metadata, Viewport } from 'next';
 import '@almash/kit/ui/tokens.css';
 import './ajar.css';
@@ -21,6 +22,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
       <head>{/* inside the store app: mark <html> before the first paint, so web-only parts never flash */}
         <script nonce={nonce} dangerouslySetInnerHTML={{ __html: SHELL_MARK_SCRIPT }} /></head>
       <body>
+        <StaleBuildListener />
         <a className="skip" href="#main">Skip to the content</a>
         {children}
         <AppShellMount />

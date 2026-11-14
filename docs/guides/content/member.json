@@ -11,9 +11,49 @@
       "slug": "getting-started",
       "kind": "start",
       "title": "Getting started",
+      "blurb": "One account to rent and to list.",
+      "body_md": "1. Create your account and confirm your email.\n2. Open **My account**. From there you reach your listings, your rent requests, your calendar and your payouts.\n3. To rent, press **Browse rentals**. To earn, press **List an item**.\n\n> Good to know: the other side sees your first name only. Keep every message on Ajar.",
+      "html": "<div class=\"gd-stepblock\"><ol class=\"gd-ol\"><li><span class=\"gd-n\" aria-hidden=\"true\">1</span><div class=\"gd-t\">Create your account and confirm your email.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">2</span><div class=\"gd-t\">Open <b class=\"gd-ui\">My account</b>. From there you reach your listings, your rent requests, your calendar and your payouts.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">3</span><div class=\"gd-t\">To rent, press <b class=\"gd-ui\">Browse rentals</b>. To earn, press <b class=\"gd-ui\">List an item</b>.</div></li></ol></div><aside class=\"gd-box\"><span class=\"gd-lbl\">Good to know</span><div>the other side sees your first name only. Keep every message on Ajar.</div></aside>"
+    },
+    {
+      "slug": "rent",
+      "kind": "chapter",
+      "title": "Rent an item",
       "blurb": "",
-      "body_md": "This guide is being written. Its chapters will show here.",
-      "html": "<p class=\"gd-p\">This guide is being written. Its chapters will show here.</p>"
+      "body_md": "1. Open a listing and choose the days (or the hours, when the lister rents by the hour).\n2. Write a message to the lister and press **Send rent request**. With instant book, press **Rent it**.\n3. When the lister accepts, press **Pay now**. A deposit hold may be placed on your card and is returned after the rental.\n4. If the lister offers other days or another price, press **Accept the offer**, or **Cancel my request**.\n5. On the day, press **Mark as picked up**. After the rental, leave a review and press **Publish my review**.",
+      "html": "<div class=\"gd-stepblock\"><ol class=\"gd-ol\"><li><span class=\"gd-n\" aria-hidden=\"true\">1</span><div class=\"gd-t\">Open a listing and choose the days (or the hours, when the lister rents by the hour).</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">2</span><div class=\"gd-t\">Write a message to the lister and press <b class=\"gd-ui\">Send rent request</b>. With instant book, press <b class=\"gd-ui\">Rent it</b>.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">3</span><div class=\"gd-t\">When the lister accepts, press <b class=\"gd-ui\">Pay now</b>. A deposit hold may be placed on your card and is returned after the rental.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">4</span><div class=\"gd-t\">If the lister offers other days or another price, press <b class=\"gd-ui\">Accept the offer</b>, or <b class=\"gd-ui\">Cancel my request</b>.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">5</span><div class=\"gd-t\">On the day, press <b class=\"gd-ui\">Mark as picked up</b>. After the rental, leave a review and press <b class=\"gd-ui\">Publish my review</b>.</div></li></ol></div>"
+    },
+    {
+      "slug": "list",
+      "kind": "chapter",
+      "title": "List an item",
+      "blurb": "",
+      "body_md": "1. Press **Set up my lister profile** and finish it. Our team approves it.\n2. Press **List an item**. Fill the basics, the price per day, the pickup area and the photos.\n3. The form saves as you type. Press **Publish**. If something is missing, the form lists it; fix it and press **Save and check again**.\n4. Press **Set up my payout account** so we can pay you.",
+      "html": "<div class=\"gd-stepblock\"><ol class=\"gd-ol\"><li><span class=\"gd-n\" aria-hidden=\"true\">1</span><div class=\"gd-t\">Press <b class=\"gd-ui\">Set up my lister profile</b> and finish it. Our team approves it.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">2</span><div class=\"gd-t\">Press <b class=\"gd-ui\">List an item</b>. Fill the basics, the price per day, the pickup area and the photos.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">3</span><div class=\"gd-t\">The form saves as you type. Press <b class=\"gd-ui\">Publish</b>. If something is missing, the form lists it; fix it and press <b class=\"gd-ui\">Save and check again</b>.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">4</span><div class=\"gd-t\">Press <b class=\"gd-ui\">Set up my payout account</b> so we can pay you.</div></li></ol></div>"
+    },
+    {
+      "slug": "answer",
+      "kind": "chapter",
+      "title": "Answer a rent request",
+      "blurb": "",
+      "body_md": "1. Open the request under Requests for my items.\n2. Press **Accept** or **Decline**, or offer other days or another price and press **Send the offer**.\n3. Ask a question with **Ask the renter**. Reply with **Send message**.\n4. When the item comes back, press **Mark as returned**.",
+      "html": "<div class=\"gd-stepblock\"><ol class=\"gd-ol\"><li><span class=\"gd-n\" aria-hidden=\"true\">1</span><div class=\"gd-t\">Open the request under Requests for my items.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">2</span><div class=\"gd-t\">Press <b class=\"gd-ui\">Accept</b> or <b class=\"gd-ui\">Decline</b>, or offer other days or another price and press <b class=\"gd-ui\">Send the offer</b>.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">3</span><div class=\"gd-t\">Ask a question with <b class=\"gd-ui\">Ask the renter</b>. Reply with <b class=\"gd-ui\">Send message</b>.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">4</span><div class=\"gd-t\">When the item comes back, press <b class=\"gd-ui\">Mark as returned</b>.</div></li></ol></div>"
+    },
+    {
+      "slug": "calendar",
+      "kind": "chapter",
+      "title": "Your calendar",
+      "blurb": "",
+      "body_md": "1. Open **My calendar**.\n2. Choose days and press **Block these days**, or set the days you are closed and press **Add closed days**.\n3. **Unblock** frees blocked days again.",
+      "html": "<div class=\"gd-stepblock\"><ol class=\"gd-ol\"><li><span class=\"gd-n\" aria-hidden=\"true\">1</span><div class=\"gd-t\">Open <b class=\"gd-ui\">My calendar</b>.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">2</span><div class=\"gd-t\">Choose days and press <b class=\"gd-ui\">Block these days</b>, or set the days you are closed and press <b class=\"gd-ui\">Add closed days</b>.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">3</span><div class=\"gd-t\"><b class=\"gd-ui\">Unblock</b> frees blocked days again.</div></li></ol></div>"
+    },
+    {
+      "slug": "problems",
+      "kind": "reference",
+      "title": "If something goes wrong",
+      "blurb": "",
+      "body_md": "| Problem | What to do |\n| --- | --- |\n| **Publish** says something is missing | Fill each item in the list, then press **Save and check again**. |\n| You cannot pay | Check the card details and try again. If it still fails, contact the team. |\n| The item was not there at pickup | Do not press **Mark as picked up**. Contact the team from your rental. |\n| You did not get paid | Open **My payouts** and check your payout account is set up. |",
+      "html": "<div class=\"gd-tablewrap\"><table class=\"gd-table\"><thead><tr><th scope=\"col\">Problem</th><th scope=\"col\">What to do</th></tr></thead><tbody><tr><td><b class=\"gd-ui\">Publish</b> says something is missing</td><td>Fill each item in the list, then press <b class=\"gd-ui\">Save and check again</b>.</td></tr><tr><td>You cannot pay</td><td>Check the card details and try again. If it still fails, contact the team.</td></tr><tr><td>The item was not there at pickup</td><td>Do not press <b class=\"gd-ui\">Mark as picked up</b>. Contact the team from your rental.</td></tr><tr><td>You did not get paid</td><td>Open <b class=\"gd-ui\">My payouts</b> and check your payout account is set up.</td></tr></tbody></table></div>"
     }
   ]
 }
