@@ -32,6 +32,8 @@ export function Shell({ staff, o, children }: { staff: Staff; o: Overview; child
           {staff.role === 'admin' || staff.role === 'marketing' ? <Link href="/staff/search-console">Search Console</Link> : null}
           <Link href="/staff/activity">Activity</Link>
           <Link href="/staff/scripts">Call helper</Link>
+          <Link href="/staff/guide">Guide</Link>
+          <Link href="/staff/academy">Academy</Link>
           {staff.role === 'admin' ? <>
             <h2>Admin</h2>
             <Link href="/admin">Setup<N n={o.owner_steps_open} /></Link>
@@ -42,6 +44,8 @@ export function Shell({ staff, o, children }: { staff: Staff; o: Overview; child
             <Link href="/admin/health">Site health</Link>
             <Link href="/admin/team">Team</Link>
             <Link href="/admin/audit">Audit log</Link>
+            <Link href="/admin/academy">Academy setup</Link>
+            <Link href="/admin/deck">Investor deck</Link>
           </> : null}
         </PortalMenu>
         <main id="main" className="main">{children}</main>

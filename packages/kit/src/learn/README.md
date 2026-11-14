@@ -1,0 +1,3 @@
+# @almash/kit/learn
+User guides per portal, the staff training academy and the investor deck: content in the repository, built and checked by `almash-learn` (bin/learn.mjs), loaded into the database by generated content migrations (sql/learn.sql.tmpl, `app.learn_seed`), shown by the screens in `./ui` (server components, plain forms) with `./learn.css`.
+Wire up: `learn.config.json`, the tables migration (`almash-learn sql`), a content migration (`almash-learn migration`), the pages and server actions, the portal navigation and, if wanted, the gate in the staff layout. Step by step: docs/kit/guides-academy-deck.md in the platform repository.

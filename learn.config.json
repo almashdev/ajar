@@ -1,0 +1,30 @@
+{
+  "business": "Ajar",
+  "roles": [
+    "admin",
+    "support",
+    "trust_safety",
+    "finance",
+    "marketing"
+  ],
+  "migrations": "db/migrations",
+  "guides": {
+    "src": "docs/guides/src",
+    "out": "docs/guides/content"
+  },
+  "academy": "docs/academy",
+  "releases": "docs/releases",
+  "deckUpdates": "src/content/deck-updates.json",
+  "deck": "src/content/deck.ts",
+  "ui": [
+    "src"
+  ],
+  "ignoreLabels": [],
+  "sql": {
+    "staffTable": "app.staff",
+    "staffActive": "s.active",
+    "staffAdmin": "(s.owner or s.role = 'admin')",
+    "tableSelect": false,
+    "entry": "app.learn"
+  }
+}
