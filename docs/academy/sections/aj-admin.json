@@ -1,0 +1,75 @@
+{
+  "slug": "aj-admin",
+  "title": "Admin setup",
+  "blurb": "Settings, catalogue, team and audit.",
+  "lessons": [
+    {
+      "title": "Settings and catalogue",
+      "scenes": [
+        {
+          "caption": "Change settings and press Save; the audit log keeps the old value. Categories and the lister form change without a deploy."
+        }
+      ]
+    },
+    {
+      "title": "Team and health",
+      "scenes": [
+        {
+          "caption": "Team shows roles from the hub. Site health shows data, email and jobs."
+        }
+      ]
+    }
+  ],
+  "questions": [
+    {
+      "prompt": "Where do you add a question to the lister form?",
+      "options": [
+        "Settings",
+        "Categories",
+        "Lister form, Add field"
+      ],
+      "answer": 2,
+      "explain": "Fields change without a deploy."
+    },
+    {
+      "prompt": "A setting change broke something. How do you find the old value?",
+      "options": [
+        "Visitors",
+        "Audit log",
+        "Alerts"
+      ],
+      "answer": 1,
+      "explain": "Every change is audited."
+    },
+    {
+      "prompt": "Where does a staff member role come from?",
+      "options": [
+        "The Almash hub",
+        "Settings",
+        "The member account"
+      ],
+      "answer": 0,
+      "explain": "Fix roles in the hub."
+    },
+    {
+      "prompt": "Where do you see whether emails are going out?",
+      "options": [
+        "Site health",
+        "Categories",
+        "Prize game"
+      ],
+      "answer": 0,
+      "explain": "Email has its own line there."
+    },
+    {
+      "prompt": "Where is the lead capture game set up?",
+      "options": [
+        "Team",
+        "Money",
+        "Prize game"
+      ],
+      "answer": 2,
+      "explain": "Turn games on or off and set prizes."
+    }
+  ]
+}

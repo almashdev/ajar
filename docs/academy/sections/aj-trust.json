@@ -1,0 +1,79 @@
+{
+  "slug": "aj-trust",
+  "title": "Trust and safety calls",
+  "blurb": "Suspensions, disputes and evidence.",
+  "lessons": [
+    {
+      "title": "Suspending",
+      "scenes": [
+        {
+          "caption": "Suspend account signs the member out at once. Lift the suspension gives access back.",
+          "points": [
+            "Only for a serious breach",
+            "Write the reason"
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Disputes",
+      "scenes": [
+        {
+          "caption": "Keep the deposit hold, read the messages, call both sides and note what each said before anything is decided."
+        }
+      ]
+    }
+  ],
+  "questions": [
+    {
+      "prompt": "What happens when you suspend an account?",
+      "options": [
+        "Nothing until tomorrow",
+        "Their listings are deleted",
+        "The member is signed out at once"
+      ],
+      "answer": 2,
+      "explain": "Access ends at once."
+    },
+    {
+      "prompt": "When do you suspend?",
+      "options": [
+        "For a serious breach of the rules",
+        "When a member is rude once",
+        "Never"
+      ],
+      "answer": 0,
+      "explain": "Use it with a written reason."
+    },
+    {
+      "prompt": "A damage dispute starts. What do you keep?",
+      "options": [
+        "The deposit hold",
+        "Nothing",
+        "The lister payout only"
+      ],
+      "answer": 0,
+      "explain": "The hold waits until it is clear."
+    },
+    {
+      "prompt": "What is the evidence in a dispute?",
+      "options": [
+        "What one side says on the phone only",
+        "The messages, notes and photos on the request",
+        "Social media"
+      ],
+      "answer": 1,
+      "explain": "The record on Ajar decides."
+    },
+    {
+      "prompt": "How do you give a suspended member access back?",
+      "options": [
+        "Create a new account",
+        "Lift the suspension",
+        "Ask the hub"
+      ],
+      "answer": 1,
+      "explain": "It is on their account page."
+    }
+  ]
+}

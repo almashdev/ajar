@@ -36,7 +36,7 @@ export function StripeCard({ publishableKey, clientSecret, token, total, nonce }
     if (done.ok) router.refresh(); else setMsg(done.message ?? 'The payment could not be confirmed.');
   }
   return (
-    <div className="stack">
+    <div className="stack" translate="no">
       <div ref={box} data-testid="card-frame" />
       <p className="note bad" role="alert" hidden={!msg}>{msg}</p>
       <button type="button" className="btn amber" disabled={!ready || busy} onClick={() => void pay()}>{busy ? 'Paying' : `Pay ${total}`}</button>

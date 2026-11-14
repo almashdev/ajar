@@ -28,7 +28,7 @@ export default async function Payouts({ searchParams }: { searchParams: Promise<
         <h2 style={{ marginTop: 0 }}>Payout account</h2>
         {ready ? <p className="note ok">Your payout account is set up. Payouts go to the bank account you gave our payment provider.</p>
           : <p className="note">{b.account ? 'Your payout account still needs a few details before money can be sent.' : 'Set up your payout account to get paid. It takes a few minutes with our payment provider; Ajar never sees your bank details.'}</p>}
-        <form action={startPayoutSetup}><button className={`btn ${ready ? 'ghost' : 'amber'}`} data-testid="payout-setup">{ready ? 'Update my payout account' : b.account ? 'Continue setting up' : 'Set up my payout account'}</button></form>
+        <form action={startPayoutSetup} translate="no"><button className={`btn ${ready ? 'ghost' : 'amber'}`} data-testid="payout-setup">{ready ? 'Update my payout account' : b.account ? 'Continue setting up' : 'Set up my payout account'}</button></form>
       </div>
       {!b.auto || b.available_cents > 0 ? <div className="card" style={{ marginTop: 16 }}><Form action={withdraw} submit={`Withdraw ${money(b.available_cents)}`} busyText="Sending" testId="withdraw" /></div> : null}
       <h2>Rentals</h2>

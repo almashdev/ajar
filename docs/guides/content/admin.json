@@ -1,7 +1,7 @@
 {
   "portal": "admin",
   "title": "Ajar admin guide",
-  "blurb": "Setup, settings, categories and the team.",
+  "blurb": "Setup, settings, categories, the lister form, the prize game and the team.",
   "audience": [
     "admin"
   ],
@@ -11,9 +11,57 @@
       "slug": "getting-started",
       "kind": "start",
       "title": "Getting started",
+      "blurb": "The Admin section of the portal.",
+      "body_md": "As an Admin you see every staff page plus the Admin section. Start at Setup: it lists the owner steps still open.\n\n| Admin page | What it is for |\n| --- | --- |\n| Setup | Owner steps still open |\n| **Settings** | Fees, limits and wording, without a deploy |\n| **Lister form** | The questions a lister answers |\n| **Categories** | The categories renters browse |\n| **Prize game** | The lead capture game and its prizes |\n| **Site health** | Data, email and scheduled jobs |\n| **Team** | Who is on staff and their role |\n| **Audit log** | Every sensitive change, by person |\n| **Academy setup** | Pass mark, the gate, lessons and progress |\n| **Investor deck** | The deck and the investor updates |",
+      "html": "<p class=\"gd-p\">As an Admin you see every staff page plus the Admin section. Start at Setup: it lists the owner steps still open.</p><div class=\"gd-tablewrap\"><table class=\"gd-table\"><thead><tr><th scope=\"col\">Admin page</th><th scope=\"col\">What it is for</th></tr></thead><tbody><tr><td>Setup</td><td>Owner steps still open</td></tr><tr><td><b class=\"gd-ui\">Settings</b></td><td>Fees, limits and wording, without a deploy</td></tr><tr><td><b class=\"gd-ui\">Lister form</b></td><td>The questions a lister answers</td></tr><tr><td><b class=\"gd-ui\">Categories</b></td><td>The categories renters browse</td></tr><tr><td><b class=\"gd-ui\">Prize game</b></td><td>The lead capture game and its prizes</td></tr><tr><td><b class=\"gd-ui\">Site health</b></td><td>Data, email and scheduled jobs</td></tr><tr><td><b class=\"gd-ui\">Team</b></td><td>Who is on staff and their role</td></tr><tr><td><b class=\"gd-ui\">Audit log</b></td><td>Every sensitive change, by person</td></tr><tr><td><b class=\"gd-ui\">Academy setup</b></td><td>Pass mark, the gate, lessons and progress</td></tr><tr><td><b class=\"gd-ui\">Investor deck</b></td><td>The deck and the investor updates</td></tr></tbody></table></div>"
+    },
+    {
+      "slug": "settings",
+      "kind": "chapter",
+      "title": "Change a setting",
       "blurb": "",
-      "body_md": "This guide is being written. Its chapters will show here.",
-      "html": "<p class=\"gd-p\">This guide is being written. Its chapters will show here.</p>"
+      "body_md": "1. Open **Settings**. Change a value and press **Save**.\n2. The renter service fee and the lister commission are settings, in percent of the rental subtotal.\n3. Every change is in the **Audit log**.",
+      "html": "<div class=\"gd-stepblock\"><ol class=\"gd-ol\"><li><span class=\"gd-n\" aria-hidden=\"true\">1</span><div class=\"gd-t\">Open <b class=\"gd-ui\">Settings</b>. Change a value and press <b class=\"gd-ui\">Save</b>.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">2</span><div class=\"gd-t\">The renter service fee and the lister commission are settings, in percent of the rental subtotal.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">3</span><div class=\"gd-t\">Every change is in the <b class=\"gd-ui\">Audit log</b>.</div></li></ol></div>"
+    },
+    {
+      "slug": "catalogue",
+      "kind": "chapter",
+      "title": "Categories and the lister form",
+      "blurb": "",
+      "body_md": "1. Open **Categories**, change a name, blurb or examples and press **Save**.\n2. Open **Lister form**. Fill Add a field and press **Add field**, or change a field and press **Save**.",
+      "html": "<div class=\"gd-stepblock\"><ol class=\"gd-ol\"><li><span class=\"gd-n\" aria-hidden=\"true\">1</span><div class=\"gd-t\">Open <b class=\"gd-ui\">Categories</b>, change a name, blurb or examples and press <b class=\"gd-ui\">Save</b>.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">2</span><div class=\"gd-t\">Open <b class=\"gd-ui\">Lister form</b>. Fill Add a field and press <b class=\"gd-ui\">Add field</b>, or change a field and press <b class=\"gd-ui\">Save</b>.</div></li></ol></div>"
+    },
+    {
+      "slug": "game",
+      "kind": "chapter",
+      "title": "The prize game",
+      "blurb": "",
+      "body_md": "1. Open **Prize game**. Turn games on or off and set the prizes, then press **Save**.",
+      "html": "<div class=\"gd-stepblock\"><ol class=\"gd-ol\"><li><span class=\"gd-n\" aria-hidden=\"true\">1</span><div class=\"gd-t\">Open <b class=\"gd-ui\">Prize game</b>. Turn games on or off and set the prizes, then press <b class=\"gd-ui\">Save</b>.</div></li></ol></div>"
+    },
+    {
+      "slug": "search",
+      "kind": "chapter",
+      "title": "Search Console",
+      "blurb": "",
+      "body_md": "Admin and Marketing see **Search Console**: searches, pages and index coverage. **Disconnect Search Console** removes the link.",
+      "html": "<p class=\"gd-p\">Admin and Marketing see <b class=\"gd-ui\">Search Console</b>: searches, pages and index coverage. <b class=\"gd-ui\">Disconnect Search Console</b> removes the link.</p>"
+    },
+    {
+      "slug": "health",
+      "kind": "chapter",
+      "title": "Site health",
+      "blurb": "",
+      "body_md": "1. Open **Site health**. Data, Email and Jobs each show their state.\n2. A job that keeps failing raises an alert. Fix the cause, then check the page again.",
+      "html": "<div class=\"gd-stepblock\"><ol class=\"gd-ol\"><li><span class=\"gd-n\" aria-hidden=\"true\">1</span><div class=\"gd-t\">Open <b class=\"gd-ui\">Site health</b>. Data, Email and Jobs each show their state.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">2</span><div class=\"gd-t\">A job that keeps failing raises an alert. Fix the cause, then check the page again.</div></li></ol></div>"
+    },
+    {
+      "slug": "problems",
+      "kind": "reference",
+      "title": "If something goes wrong",
+      "blurb": "",
+      "body_md": "| Problem | What to do |\n| --- | --- |\n| Emails are not going out | Look at Email on **Site health** and the email settings. |\n| A category has no listings in search | Search pages need live listings in range before they enter the sitemap. |\n| A staff member cannot see a page | Their role comes from the hub. Check **Team**, then the hub. |\n| A setting change broke something | Find the old value in the **Audit log** and set it back. |",
+      "html": "<div class=\"gd-tablewrap\"><table class=\"gd-table\"><thead><tr><th scope=\"col\">Problem</th><th scope=\"col\">What to do</th></tr></thead><tbody><tr><td>Emails are not going out</td><td>Look at Email on <b class=\"gd-ui\">Site health</b> and the email settings.</td></tr><tr><td>A category has no listings in search</td><td>Search pages need live listings in range before they enter the sitemap.</td></tr><tr><td>A staff member cannot see a page</td><td>Their role comes from the hub. Check <b class=\"gd-ui\">Team</b>, then the hub.</td></tr><tr><td>A setting change broke something</td><td>Find the old value in the <b class=\"gd-ui\">Audit log</b> and set it back.</td></tr></tbody></table></div>"
     }
   ]
 }

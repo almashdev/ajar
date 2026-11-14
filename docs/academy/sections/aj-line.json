@@ -1,0 +1,85 @@
+{
+  "slug": "aj-line",
+  "title": "Members, privacy and the shared line",
+  "blurb": "First names, messages on Ajar, your own name on the phone.",
+  "lessons": [
+    {
+      "title": "Privacy",
+      "scenes": [
+        {
+          "caption": "Members see each other by first name only and talk through Ajar messages.",
+          "points": [
+            "No phone numbers in listings",
+            "No emails in messages"
+          ]
+        },
+        {
+          "caption": "Contact details typed into public text are hidden."
+        }
+      ]
+    },
+    {
+      "title": "The phone",
+      "scenes": [
+        {
+          "caption": "The shared line rings everyone at every Almash business. Answer with your own name."
+        },
+        {
+          "caption": "The Call helper holds the situations and quick answers."
+        }
+      ]
+    }
+  ],
+  "questions": [
+    {
+      "prompt": "What does a renter see of a lister?",
+      "options": [
+        "Their first name",
+        "Their full name and phone",
+        "Their email"
+      ],
+      "answer": 0,
+      "explain": "Members see first names only."
+    },
+    {
+      "prompt": "A listing description includes a phone number. What happens?",
+      "options": [
+        "It is shown",
+        "It is hidden and the listing goes back to the lister",
+        "It is emailed to renters"
+      ],
+      "answer": 1,
+      "explain": "Members talk through Ajar."
+    },
+    {
+      "prompt": "How do you answer the shared line?",
+      "options": [
+        "With the business name",
+        "With the owner name",
+        "With your own name"
+      ],
+      "answer": 2,
+      "explain": "The line is shared across businesses."
+    },
+    {
+      "prompt": "Where are the call situations?",
+      "options": [
+        "Money",
+        "Team",
+        "Call helper"
+      ],
+      "answer": 2,
+      "explain": "Use them as a guide, not a script to read."
+    },
+    {
+      "prompt": "Why keep messages on Ajar?",
+      "options": [
+        "It is faster",
+        "It is not needed",
+        "So both sides and our team can see what was agreed"
+      ],
+      "answer": 2,
+      "explain": "Messages are the record when something goes wrong."
+    }
+  ]
+}
