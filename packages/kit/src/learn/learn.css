@@ -1,6 +1,6 @@
 /* kit learn screens (guide, academy, deck). Colours come from the portal's tokens when it has them (kit ui tokens:
    --text, --text-2, --bg, --surface, --border, --accent, --destructive), with plain fallbacks otherwise. */
-.lr { max-width: 60rem; line-height: 1.55; color: var(--text, inherit); }
+.lr { max-width: 60rem; min-width: 0; line-height: 1.55; color: var(--text, inherit); overflow-wrap: anywhere; }
 .lr a { color: var(--accent, #1d4ed8); text-decoration: underline; text-underline-offset: 2px; }
 .lr-h1 { font-size: 1.6rem; font-weight: 700; margin: 0.25rem 0 0.75rem; }
 .lr-h2 { font-size: 1.2rem; font-weight: 700; margin: 0 0 0.5rem; }
@@ -42,8 +42,8 @@
 .lr-edit summary { cursor: pointer; font-weight: 600; }
 .lr-table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
 .lr-table th, .lr-table td { text-align: left; padding: 0.35rem 0.4rem; border-top: 1px solid var(--border, #eee); }
-.lr-deck { display: grid; gap: 1rem; margin: 0 0 1rem; }
-.lr-slide { min-height: 22rem; display: flex; flex-direction: column; justify-content: center; padding: 2rem; border: 1px solid var(--border, #ddd); border-radius: 0.8rem; background: var(--surface, #fff); scroll-margin-top: 1rem; }
+.lr-deck { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; margin: 0 0 1rem; }
+.lr-slide { min-width: 0; min-height: 22rem; display: flex; flex-direction: column; justify-content: center; padding: 2rem; border: 1px solid var(--border, #ddd); border-radius: 0.8rem; background: var(--surface, #fff); scroll-margin-top: 1rem; }
 .lr-slide-title { font-size: 1.8rem; font-weight: 800; margin: 0.2rem 0 0.8rem; }
 .lr-slide-title + .lr-lead { font-size: 1.2rem; }
 .lr-points { font-size: 1.1rem; margin: 0 0 0 1.2rem; }
@@ -53,6 +53,7 @@
 .lr-figs dd.lr-small { font-size: 0.8rem; font-weight: 400; }
 .lr-notes { margin-top: 1rem; }
 .lr-update { border-top: 1px solid var(--border, #eee); padding: 0.6rem 0; }
+@media (max-width: 640px) { .lr-slide { padding: 1.2rem; min-height: 16rem; } .lr-slide-title { font-size: 1.4rem; } .lr-table { display: block; overflow-x: auto; } }
 @media print { .lr-tabs, .lr-notes { display: none; } .lr-slide { break-after: page; min-height: 90vh; } }
 
 /* the guide Markdown's HTML (kit guides/markdown.ts): tasks, steps, tips, tables, screenshots with frames and pins */
