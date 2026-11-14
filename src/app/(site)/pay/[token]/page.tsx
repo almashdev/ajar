@@ -51,7 +51,8 @@ export default async function Pay({ params, searchParams }: { params: Promise<{ 
         <>
           <h2>Terms</h2>
           <div className="card stack"><p className="small">By paying you agree to the <Link href="/terms">Ajar terms</Link>: you return the item on time and in the condition you got it, and you are responsible for loss or damage while you have it.</p>
-            {v.lister_terms ? <><p className="small"><strong>The lister's own terms</strong></p><p className="small" style={{ whiteSpace: 'pre-line' }}>{v.lister_terms}</p></> : null}</div>
+            {/* both sets of terms are always named, so the renter knows when the lister added none */}
+            <p className="small"><strong>The lister's own terms</strong></p>{v.lister_terms ? <p className="small" style={{ whiteSpace: 'pre-line' }}>{v.lister_terms}</p> : <p className="small muted">The lister has added no terms of their own.</p>}</div>
           <h2>Card</h2>
           {mode === 'fake' ? (
             <div className="card"><Form action={payWithTestCard} submit={`Pay ${total}`} busyText="Paying" testId="pay-form"><input type="hidden" name="token" value={token} />

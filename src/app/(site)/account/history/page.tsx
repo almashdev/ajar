@@ -30,7 +30,7 @@ export default async function History({ searchParams }: { searchParams: Promise<
         <label className="field"><span>Order</span><select name="order" defaultValue={order}><option value="oldest">Oldest first</option><option value="newest">Newest first</option></select></label>
         <button className="btn sm">Show</button>
       </form>
-      {h.rows.length ? <div className="scroll"><table className="tbl"><thead><tr><th scope="col">Rental</th><th scope="col">Item</th><th scope="col">Pickup</th><th scope="col">Return</th><th scope="col">Days</th><th scope="col">Status</th><th scope="col">You earn</th></tr></thead><tbody>
+      {h.rows.length ? <div className="scroll" tabIndex={0} role="region" aria-label="Rental history"><table className="tbl"><thead><tr><th scope="col">Rental</th><th scope="col">Item</th><th scope="col">Pickup</th><th scope="col">Return</th><th scope="col">Days</th><th scope="col">Status</th><th scope="col">You earn</th></tr></thead><tbody>
         {h.rows.map((r) => <tr key={r.id}><td>{r.number}</td><td>{r.title}</td><td>{day(r.start_date)}</td><td>{day(r.end_date)}</td><td>{r.days}</td><td>{STATUS[r.status] ?? r.status}</td><td>{money(r.earnings_cents)}</td></tr>)}</tbody></table></div>
         : <p className="muted">No rentals on your listings yet.</p>}
       <p className="row">{page > 1 ? <Link href={q({ page: String(page - 1) })}>Previous 50</Link> : null}{h.rows.length === 50 ? <Link href={q({ page: String(page + 1) })}>Next 50</Link> : null}</p>

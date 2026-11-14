@@ -15,7 +15,7 @@ export function Shell({ staff, o, children }: { staff: Staff; o: Overview; child
     <>
       <header className="top"><div className="wrap" style={{ maxWidth: 'none' }}>
         <Link href="/staff" className="brand"><img src="/brand/ajar-mark.svg" alt="" width={34} height={34} />ajar <span className="badge">{staff.role === 'admin' ? 'Admin' : 'Staff'}</span></Link>
-        <nav className="nav" aria-label="Session"><span className="small muted">{staff.name} · {ROLE_WORDS[staff.role] ?? staff.role}{staff.grace ? ' · sign-in service unreachable' : ''}</span><Link href="/">Public site</Link><a href="/sso/logout">Sign out</a></nav>
+        <nav className="nav" aria-label="Session"><span className="small muted">{staff.name} · {ROLE_WORDS[staff.role] ?? staff.role}{staff.grace ? ' · sign-in service unreachable' : ''}</span><Link href="/">Public site</Link><form method="post" action="/sso/logout" className="nav-form"><button type="submit">Sign out</button></form></nav>
       </div></header>
       <div className="portal">
         <PortalMenu>
@@ -64,9 +64,10 @@ export function Do({ name, values = {}, label, variant = 'sm', done, confirm, ch
     </Form>
   );
 }
-export function Table({ head, rows, empty = 'Nothing here right now.' }: { head: string[]; rows: React.ReactNode[][]; empty?: string }) {
+// a table wider than a phone scrolls sideways in its own region, which a keyboard can reach (tabIndex) and a screen reader names
+export function Table({ head, rows, empty = 'Nothing here right now.', label = 'Table' }: { head: string[]; rows: React.ReactNode[][]; empty?: string; label?: string }) {
   if (!rows.length) return <p className="muted">{empty}</p>;
-  return <div className="scroll"><table className="tbl"><thead><tr>{head.map((h) => <th key={h} scope="col">{h}</th>)}</tr></thead><tbody>{rows.map((r, i) => <tr key={i}>{r.map((c, j) => <td key={j}>{c}</td>)}</tr>)}</tbody></table></div>;
+  return <div className="scroll" tabIndex={0} role="region" aria-label={label}><table className="tbl"><thead><tr>{head.map((h) => <th key={h} scope="col">{h}</th>)}</tr></thead><tbody>{rows.map((r, i) => <tr key={i}>{r.map((c, j) => <td key={j}>{c}</td>)}</tr>)}</tbody></table></div>;
 }
 export const Contact = ({ p }: { p: { name: string; email: string; phone: string | null }; line?: string }) => (
   <span>{p.name}<br /><span className="small muted">{p.email}{p.phone ? <> · {p.phone}</> : null}</span></span>

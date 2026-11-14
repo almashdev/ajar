@@ -33,6 +33,8 @@ p { margin: 0 0 1em; }
 .nav { margin-left: auto; display: flex; align-items: center; gap: 4px; flex-wrap: wrap; justify-content: flex-end; }
 .nav a { padding: 8px 10px; border-radius: 9px; text-decoration: none; font-weight: 600; font-size: .95rem; }
 .nav a:hover { background: var(--surface); }
+.nav-form { display: contents; } .nav-form button { padding: 8px 10px; border-radius: 9px; border: 0; background: none; color: inherit; font: inherit; font-weight: 600; font-size: .95rem; cursor: pointer; min-height: 0; }
+.nav-form button:hover { background: var(--surface); }
 .foot { margin-top: 64px; background: var(--ink); color: #E9E3D4; padding: 40px 0 28px; }
 .foot a { color: #FBF6EC; } .foot h2 { color: #FBF6EC; font-size: 1rem; margin: 0 0 .6em; font-family: var(--ff-text); letter-spacing: .04em; text-transform: uppercase; }
 .foot ul { list-style: none; padding: 0; margin: 0; } .foot li { margin: 6px 0; }
@@ -162,7 +164,7 @@ html, body { overflow-x: clip; }
 .btn { white-space: normal; overflow-wrap: anywhere; text-align: center; max-width: 100%; }
 .top .wrap { flex-wrap: wrap; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
 .top .wrap > * { min-width: 0; }
-.nav a, .nav span { overflow-wrap: anywhere; }
+.nav a, .nav span, .nav button { overflow-wrap: anywhere; }
 [role="dialog"], dialog { max-width: calc(100vw - 16px - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px)); overflow-wrap: anywhere; }
 .game { padding: max(16px, env(safe-area-inset-top, 0px)) max(16px, env(safe-area-inset-right, 0px)) max(16px, env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px)); }
 .game[role="dialog"] { max-width: none; }
@@ -170,3 +172,9 @@ html, body { overflow-x: clip; }
   .side.is-open { padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
   .side.is-open a { overflow-wrap: anywhere; }
 }
+
+/* parts shown only inside the store app, or only in a browser (the root layout's script marks <html data-shell="app">
+   before the first paint). Global, so a browser hides app-only parts without loading the app shell; the element keeps
+   its own display (a .btn stays inline-flex) where it shows. */
+html:not([data-shell="app"]) .app-only { display: none !important; }
+html[data-shell="app"] .web-only { display: none !important; }

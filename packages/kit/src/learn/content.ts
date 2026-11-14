@@ -131,16 +131,20 @@ export function guideLabels(md: string): string[] {
   for (const m of md.matchAll(/\*\*([^*\n]{1,80})\*\*/g)) out.add(m[1]!.trim());
   return [...out];
 }
-/** Every text a screen can show, read from source code: string literals and JSX text. A template literal with values
- *  in it (`Mark ${status}`) becomes a pattern, written "~Mark *", that matches any label it can make. */
+/** Every text a screen can show, read from source code: string literals, JSX attribute values and JSX text. A template
+ *  literal with values in it (`Mark ${status}`) becomes a pattern, written "~Mark *", that matches any label it can make.
+ *  Literals of any length are paired (a one-letter '1' or "d" must not shift the pairing of the quotes after it), and
+ *  attribute values (label="Snooze a day") are read on their own as well, so an apostrophe in JSX text cannot hide them. */
 export function uiLabels(source: string): string[] {
   const out = new Set<string>();
-  for (const m of source.matchAll(/'((?:[^'\\\n]|\\.){2,120})'|"((?:[^"\\\n]|\\.){2,120})"|`([^`\n]{2,160})`/g)) {
+  const add = (v: string) => { v = v.trim(); if (v.length >= 2 && /[A-Za-z]/.test(v)) out.add(v); };
+  for (const m of source.matchAll(/'((?:[^'\\\n]|\\.){0,120})'|"((?:[^"\\\n]|\\.){0,120})"|`([^`\n]{0,160})`/g)) {
     let v = (m[1] ?? m[2] ?? m[3] ?? '').replace(/\\(.)/g, '$1');
     if (m[3] !== undefined && v.includes('${')) v = `~${v.replace(/\$\{[^}]*\}/g, '*')}`;
-    if (/[A-Za-z]/.test(v)) out.add(v);
+    add(v);
   }
-  for (const m of source.matchAll(/>([^<>{}\n]{2,120})</g)) if (/[A-Za-z]/.test(m[1]!)) out.add(m[1]!.trim());
+  for (const m of source.matchAll(/[\s{(,][A-Za-z_][\w-]*=(?:"([^"\n]{2,120})"|\{\s*(?:'([^'\n]{2,120})'|"([^"\n]{2,120})")\s*\})/g)) add(m[1] ?? m[2] ?? m[3] ?? '');
+  for (const m of source.matchAll(/>([^<>{}\n]{2,120})</g)) add(m[1]!);
   return [...out];
 }
 /** Bold words that are emphasis, not labels. */

@@ -48,6 +48,17 @@ test('upkeep: every bold label of a guide is on a screen, matched loosely', () =
   assert.deepEqual(missingLabels('Press **Mark shipped**, then **Mark**, then **Ship**.', tpl), ['Mark', 'Ship']);
 });
 
+test('upkeep: one-letter literals and apostrophes do not hide the labels after them', () => {
+  // a one-letter "d" or '1' used to shift the pairing of every quote after it on the line
+  const line = uiLabels(`t.kind === 'task' ? <Do key="d" name="todo_close" values={{ id: t.id }} label="Done" /> : <Do key="s" name="todo_snooze" values={{ id: t.id, days: '1' }} label="Snooze a day" variant="ghost sm" />`);
+  assert.ok(line.includes('Snooze a day') && line.includes('Done'), JSON.stringify(line));
+  assert.ok(!line.some((l) => l.includes('label=')), JSON.stringify(line));
+  // an apostrophe in JSX text opens no string: the attribute after it is still read
+  const apos = uiLabels(`<p>Don't wait</p> <Btn label="Hold for later" /> <Act label={'Send again'} title={"Mark lost"} />`);
+  for (const l of ['Hold for later', 'Send again', 'Mark lost', "Don't wait"]) assert.ok(apos.includes(l), `${l}: ${JSON.stringify(apos)}`);
+  assert.deepEqual(missingLabels('Press **Snooze a day**, **Hold for later**, **Send again** or **Mark lost**.', [...line, ...apos]), []);
+});
+
 test('deck: a figure names its source; updates from release notes, newest first', () => {
   assert.deepEqual(checkDeck({ business: 'B', title: 'Deck', slides: [{ kind: 'title', title: 'B' }] }), []);
   assert.match(checkDeck({ business: 'B', title: 'D', slides: [{ kind: 'figures', title: 'F', figures: [{ label: 'Sales', value: '10', source: '' }] }] }).join(), /names no source/);
