@@ -1,0 +1,19 @@
+{
+  "portal": "admin",
+  "title": "Ajar admin guide",
+  "blurb": "Setup, settings, categories and the team.",
+  "audience": [
+    "admin"
+  ],
+  "sort": 2,
+  "sections": [
+    {
+      "slug": "getting-started",
+      "kind": "start",
+      "title": "Getting started",
+      "blurb": "",
+      "body_md": "This guide is being written. Its chapters will show here.",
+      "html": "<p class=\"gd-p\">This guide is being written. Its chapters will show here.</p>"
+    }
+  ]
+}

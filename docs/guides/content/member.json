@@ -1,0 +1,19 @@
+{
+  "portal": "member",
+  "title": "Member guide",
+  "blurb": "List an item, rent one and manage your rentals.",
+  "audience": [
+    "public"
+  ],
+  "sort": 12,
+  "sections": [
+    {
+      "slug": "getting-started",
+      "kind": "start",
+      "title": "Getting started",
+      "blurb": "",
+      "body_md": "This guide is being written. Its chapters will show here.",
+      "html": "<p class=\"gd-p\">This guide is being written. Its chapters will show here.</p>"
+    }
+  ]
+}

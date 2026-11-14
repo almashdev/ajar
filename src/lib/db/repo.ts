@@ -4,9 +4,10 @@ import { createDoor, type DoorCall } from '@almash/kit/db/door.ts';
 import { jsonbSafe } from '@almash/kit/db/postgres.ts';
 import { required } from '@/lib/env';
 
-// The only place the database driver is used. Everything the site does is one of two calls:
+// The only place the database driver is used. Everything the site does is one of three calls:
 //   api(name, params)   app.api: visitors, customers, the tick and the hub contract (the server passes verified ids)
 //   door(staff, ...)    app.door: staff, with the role and second-step check in the database
+//   learnEntry(name, p) app.learn: guides and the academy (kit learn)
 let repoP: Promise<Repo> | null = null;
 export function repo(): Promise<Repo> {
   repoP ??= (async () => {
@@ -27,6 +28,11 @@ function rethrow(e: unknown): never {
 
 export async function api<T = Record<string, unknown>>(name: string, p: Record<string, unknown> = {}): Promise<T> {
   try { return await (await repo()).rpc<T>('api', { p_name: name, p }, { schema: 'app', context: { api: name } }); } catch (e) { rethrow(e); }
+}
+/** Guides and the academy (kit learn): app.learn(name, params), the one entry to the app.learn_* functions. The staff id
+ *  in the params always comes from the signed-in session (src/features/learn). */
+export async function learnEntry<T = unknown>(name: string, p: Record<string, unknown> = {}): Promise<T> {
+  try { return await (await repo()).rpc<T>('learn', { p_name: name, p }, { schema: 'app', context: { learn: name } }); } catch (e) { rethrow(e); }
 }
 export async function door<T = Record<string, unknown>>(staffId: string, call: DoorCall, name: string, p: Record<string, unknown> = {}): Promise<T> {
   try { return await createDoor(await repo(), { schema: 'app' })<T>({ id: staffId, aal: 'aal2' }, call, name, p); } catch (e) { rethrow(e); }

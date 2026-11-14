@@ -1,7 +1,7 @@
 {
   "name": "@almash/kit",
-  "version": "0.1.4",
-  "description": "Shared Almash services: staff SSO, internal API, security, email, tracking, UI shell, SQL and CI helpers. Used by every business app as a git dependency.",
+  "version": "0.1.5",
+  "description": "Shared Almash services: staff SSO, internal API, security, email, tracking, UI shell, guides, academy and investor deck, SQL and CI helpers. Used by every business app as a git dependency.",
   "type": "module",
   "private": true,
   "license": "UNLICENSED",
@@ -29,6 +29,10 @@
     "./sort": "./src/sort/index.ts",
     "./seo": "./src/seo/index.ts",
     "./guides": "./src/guides/index.ts",
+    "./learn": "./src/learn/index.ts",
+    "./learn/build": "./src/learn/build.ts",
+    "./learn/ui": "./src/learn/ui.tsx",
+    "./learn/learn.css": "./src/learn/learn.css",
     "./forms": "./src/forms/index.ts",
     "./time": "./src/time/index.ts",
     "./platform": "./src/platform/index.ts",
@@ -42,7 +46,8 @@
     "almash-contract-test": "./bin/contract-test.mjs",
     "almash-check-migrations": "./bin/check-migrations.mjs",
     "almash-check-text": "./bin/check-text.sh",
-    "almash-seo-audit": "./bin/seo-audit.mjs"
+    "almash-seo-audit": "./bin/seo-audit.mjs",
+    "almash-learn": "./bin/learn.mjs"
   },
   "scripts": {
     "typecheck": "tsc --noEmit",
