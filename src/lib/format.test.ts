@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { money, dayRange, toE164, plural } from './format.ts';
+import { money, dayRange, endSentence, toE164, plural } from './format.ts';
 
 test('money shows whole dollars without cents and cents when there are some', () => {
   assert.equal(money(2500), '$25'); assert.equal(money(2550), '$25.50'); assert.equal(money(null), '');
@@ -10,3 +10,7 @@ test('phone numbers become E.164 or nothing', () => {
   assert.equal(toE164('(416) 555-0101'), '+14165550101'); assert.equal(toE164('+44 20 7946 0958'), '+442079460958'); assert.equal(toE164('12345'), null); assert.equal(toE164(''), null);
 });
 test('plural', () => { assert.equal(plural(1, 'day'), '1 day'); assert.equal(plural(3, 'day'), '3 days'); });
+test('a sentence that ends on a time gets one full stop, not two', () => {
+  assert.equal(endSentence('It waits until Nov 15, 7:13 a.m.'), 'It waits until Nov 15, 7:13 a.m.');
+  assert.equal(endSentence('Saved on Nov 15'), 'Saved on Nov 15.');
+});

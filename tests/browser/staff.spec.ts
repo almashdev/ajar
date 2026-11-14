@@ -73,9 +73,18 @@ test('Marketing copy for a listing: a short title is refused in plain words, a g
   await again.getByRole('button', { name: 'Save search copy' }).click();
   await expect(again.getByText('Saved.')).toBeVisible();
 });
-test('signing out ends the staff session', async ({ page }) => {
+// Signing out ends this session: the cookie goes and the session id is revoked, so a copied cookie is dead. (Opening
+// /staff again goes back through the hub, which signs a person with a live hub session straight back in: that is single
+// sign-on, not a session left open.)
+test('signing out ends the staff session and a copied cookie stops working', async ({ page, context }) => {
   await signInStaff(page);
-  await page.goto('/sso/logout');
-  await page.goto('/staff');
-  await expect(page).not.toHaveURL(/\/staff$/);
+  const old = (await context.cookies()).find((c) => c.name.endsWith('_staff'));
+  expect(old, 'the staff session cookie').toBeTruthy();
+  await page.locator('header').getByRole('button', { name: 'Sign out' }).click();
+  await expect(page).toHaveURL(`${S.base}/`);
+  expect((await context.cookies()).some((c) => c.name === old!.name)).toBe(false);
+  await context.addCookies([old!]);
+  const r = await page.request.get('/staff', { maxRedirects: 0 });
+  expect(r.status()).toBe(307);
+  expect(r.headers()['location']).toContain('/sso/start');
 });

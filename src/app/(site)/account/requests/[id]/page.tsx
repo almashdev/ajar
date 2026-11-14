@@ -2,7 +2,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { privateMeta } from '@/features/account/AuthShell';
 import { api } from '@/lib/db/repo';
-import { STATUS_WORDS, dayRange, money, plural, when } from '@/lib/format';
+import { STATUS_WORDS, dayRange, endSentence, money, plural, when } from '@/lib/format';
 import { requireAccount } from '@/server/account';
 import { Form } from '@/features/forms/Form';
 import { Notice } from '@/features/site/parts';
@@ -47,7 +47,7 @@ export default async function RequestPage({ params, searchParams }: { params: Pr
         {r.status === 'returned' ? <p className="note ok">Returned. The rental closes after the return window, then the review opens.</p> : null}
         {v.offer && r.status === 'offered' ? (
           <div className="note" data-testid="offer">
-            <p><strong>{v.role === 'renter' ? 'The lister made you an offer' : 'Your offer is with the renter'}</strong>: {dayRange(v.offer.start_date, v.offer.end_date)} for {money(v.offer.subtotal_cents, r.currency)}{v.role === 'renter' ? ` (total ${money(r.total_cents ?? 0, r.currency)} with the service fee and tax)` : ''}. It waits until {when(v.offer.expires_at)}.</p>
+            <p><strong>{v.role === 'renter' ? 'The lister made you an offer' : 'Your offer is with the renter'}</strong>: {dayRange(v.offer.start_date, v.offer.end_date)} for {money(v.offer.subtotal_cents, r.currency)}{v.role === 'renter' ? ` (total ${money(r.total_cents ?? 0, r.currency)} with the service fee and tax)` : ''}. It waits until {endSentence(when(v.offer.expires_at))}</p>
             {v.offer.note ? <p style={{ whiteSpace: 'pre-line' }}>{v.offer.note}</p> : null}
             {v.role === 'renter' ? <div className="row"><Form action={answerOffer} submit="Accept the offer" className="" testId="offer-accept"><input type="hidden" name="id" value={r.id} /><input type="hidden" name="accept" value="true" /></Form>
               <Form action={answerOffer} submit="Decline" variant="ghost" className=""><input type="hidden" name="id" value={r.id} /><input type="hidden" name="accept" value="false" /></Form></div> : null}

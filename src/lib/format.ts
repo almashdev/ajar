@@ -6,6 +6,8 @@ export const money = (cents: number | null | undefined, currency = 'CAD'): strin
 export const day = (iso: string | null | undefined): string => shortDate(iso);
 export const dayRange = (a: string, b: string): string => (a === b ? day(a) : `${day(a)} to ${day(b)}`);
 export const when = (iso: string | null | undefined): string => shortWhen(iso);
+/** Text that ends a sentence: one full stop, never two (a time already ends in "a.m." or "p.m."). */
+export const endSentence = (s: string): string => (s.endsWith('.') ? s : `${s}.`);
 export const CONDITIONS: Record<string, string> = { new: 'New', like_new: 'Like new', good: 'Good', well_used: 'Well used' };
 export const STATUS_WORDS: Record<string, string> = {
   draft: 'Draft', review: 'In review', published: 'Live', photos_needed: 'Photos needed', paused: 'Paused', rejected: 'Not approved', archived: 'Removed',

@@ -13,7 +13,7 @@ interface Req { id: string; number: string; status: string; start_date: string; 
 const tone = (s: string) => (['published', 'confirmed', 'accepted'].includes(s) ? 'ok' : ['declined', 'rejected', 'cancelled', 'expired'].includes(s) ? 'bad' : 'warn');
 function Requests({ rows, who }: { rows: Req[]; who: string }) {
   return (
-    <div className="scroll"><table className="tbl"><thead><tr><th>Request</th><th>Item</th><th>{who}</th><th>Days</th><th>Rental</th><th>Status</th></tr></thead><tbody>
+    <div className="scroll" tabIndex={0} role="region" aria-label="Requests"><table className="tbl"><thead><tr><th>Request</th><th>Item</th><th>{who}</th><th>Days</th><th>Rental</th><th>Status</th></tr></thead><tbody>
       {rows.map((r) => <tr key={r.id}><td><Link href={`/account/requests/${r.id}`}>{r.number}</Link></td><td>{r.title}</td><td>{r.other_first}</td><td>{dayRange(r.start_date, r.end_date)}</td><td>{money(r.subtotal_cents, r.currency)}</td><td><span className={`badge ${tone(r.status)}`}>{STATUS_WORDS[r.status] ?? r.status}</span></td></tr>)}
     </tbody></table></div>
   );

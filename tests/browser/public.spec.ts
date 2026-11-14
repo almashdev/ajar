@@ -40,8 +40,16 @@ test('browse: each sort orders the first page', async ({ page }) => {
   expect((await titles())[0]).toContain('Extension ladder');
   await page.goto('/rent/tools?sort=price_desc');
   expect((await titles())[0]).toContain('Pressure washer');
+  // the default sort is newest first: the seeded tools come in reverse order of listing (other specs add newer
+  // tools listings to the same database, so the count is not fixed)
   await page.goto('/rent/tools');
-  expect((await titles()).length).toBe(3);
+  const newest = await titles();
+  const at = (t: string) => newest.findIndex((x) => x.includes(t));
+  expect(at('Pressure washer')).toBeGreaterThanOrEqual(0);
+  expect(at('Pressure washer')).toBeLessThan(at('Extension ladder'));
+  expect(at('Extension ladder')).toBeLessThan(at('Cordless drill'));
+  await page.goto('/rent/tools?sort=newest');
+  expect(await titles()).toEqual(newest);
 });
 test('a listing page: price, first name only, area only, photos with alt text, Product markup', async ({ page }) => {
   await page.goto(`/listing/${S.listings[0]!.slug}`);

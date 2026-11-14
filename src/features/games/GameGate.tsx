@@ -42,11 +42,17 @@ export function GameGate({ cfg }: { cfg: GameCfg }) {
   const exit = useRef(false);
   const [reduced, setReduced] = useState(false);
   const box = useRef<HTMLDivElement>(null);
+  // one draw at a time: the first-look timer and the page-count timer can both fire before the first draw answers,
+  // and a second draw would replace the game with "Your prize is saved" before it is played
+  const drawing = useRef(false), shown = useRef(false);
 
   const start = useCallback(async () => {
+    if (drawing.current) return;
+    drawing.current = true;
     const m = read<GameMemory>(localStorage, KEY, {});
     setRevealed(false); setDone(null); setErr('');
     const r = (await fetch('/api/game', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ do: 'draw' }) }).then((x) => x.json()).catch(() => ({ state: 'off' }))) as Draw;
+    drawing.current = false;
     if (r.state === 'claimed') { write(localStorage, KEY, { ...m, claimedAt: Date.now() }); return; }
     if (r.state !== 'won' && r.state !== 'saved') return;
     // a game named in this browser's storage comes next (the browser tests walk all twelve; the prize is the server's either way)
@@ -55,7 +61,7 @@ export function GameGate({ cfg }: { cfg: GameCfg }) {
     if (!k) return;
     setKind(k); setDraw(r); if (r.state === 'saved') setRevealed(true);
     write(localStorage, KEY, { ...countShown(m, Date.now()), seen: addSeen(m.seen, k), last: k });
-    setOpen(true); send('game_shown');
+    shown.current = true; setOpen(true); send('game_shown');
   }, []);
 
   useEffect(() => {
@@ -65,7 +71,7 @@ export function GameGate({ cfg }: { cfg: GameCfg }) {
     const m = read<GameMemory>(localStorage, KEY, {});
     const t0 = setTimeout(() => setSaved(savedPrize(m, now)?.label ?? null), 0);
     if (/^\/(account|sign-in|create-account)/.test(path)) return () => clearTimeout(t0);
-    const check = () => { if (!open && mayShow(cfg, read<GameMemory>(localStorage, KEY, {}), { ...v, exit: exit.current }, Date.now())) void start(); };
+    const check = () => { if (!shown.current && mayShow(cfg, read<GameMemory>(localStorage, KEY, {}), { ...v, exit: exit.current }, Date.now())) void start(); };
     const t = setTimeout(check, 1200);
     const timer = setTimeout(check, Math.max(0, cfg.seconds * 1000 - (now - v.startedAt)) + 300);
     const leave = (e: MouseEvent) => { if (e.clientY <= 0) { exit.current = true; check(); } };
@@ -76,7 +82,7 @@ export function GameGate({ cfg }: { cfg: GameCfg }) {
 
   useEffect(() => { if (open) box.current?.focus(); }, [open]);
   useEffect(() => { const q = window.matchMedia('(prefers-reduced-motion: reduce)'); const t = setTimeout(() => setReduced(q.matches), 0); return () => clearTimeout(t); }, []);
-  const close = () => { setOpen(false); const m = read<GameMemory>(localStorage, KEY, {}); write(localStorage, KEY, { ...m, closedAt: Date.now() }); };
+  const close = () => { setOpen(false); shown.current = false; const m = read<GameMemory>(localStorage, KEY, {}); write(localStorage, KEY, { ...m, closedAt: Date.now() }); };
   const reveal = () => {
     setRevealed(true);
     if (draw?.label && !draw.replay) { const m = read<GameMemory>(localStorage, KEY, {}); write(localStorage, KEY, { ...m, won: { label: draw.label, at: Date.now() } }); setSaved(draw.label); }

@@ -32,7 +32,7 @@ export default async function Payouts({ searchParams }: { searchParams: Promise<
       </div>
       {!b.auto || b.available_cents > 0 ? <div className="card" style={{ marginTop: 16 }}><Form action={withdraw} submit={`Withdraw ${money(b.available_cents)}`} busyText="Sending" testId="withdraw" /></div> : null}
       <h2>Rentals</h2>
-      {b.rows.length ? <div className="scroll"><table className="tbl"><thead><tr><th scope="col">Rental</th><th scope="col">Item</th><th scope="col">Ended</th><th scope="col">You keep</th><th scope="col">State</th></tr></thead><tbody>
+      {b.rows.length ? <div className="scroll" tabIndex={0} role="region" aria-label="Rentals and payouts"><table className="tbl"><thead><tr><th scope="col">Rental</th><th scope="col">Item</th><th scope="col">Ended</th><th scope="col">You keep</th><th scope="col">State</th></tr></thead><tbody>
         {b.rows.map((r) => <tr key={r.id}><td><Link href={`/account/requests/${r.id}`}>{r.number}</Link></td><td>{r.title}</td><td>{day(r.end_date)}</td><td>{money(r.earnings_cents)}</td><td>{STATE[r.state] ?? r.state}</td></tr>)}</tbody></table></div>
         : <p className="muted">No paid rentals yet.</p>}
     </div>
