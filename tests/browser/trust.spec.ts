@@ -98,3 +98,18 @@ test('Finance pages: reports and wallets', async ({ page }) => {
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Wallets');
   await pageIsSound(page);
 });
+test('a renter sees the checkout questions on the rent form', async ({ page, context }) => {
+  await signInAs(context, S.renter);
+  const l = S.listings[S.listings.length - 1];
+  await page.goto(`/listing/${l.slug}`);
+  await expect(page.getByTestId('checkout-steps')).toContainText('What will you use it for?');
+  await pageIsSound(page);
+});
+test('Admin and Finance pages: checkout steps and currencies', async ({ page }) => {
+  await signInStaff(page, '/admin/checkout-steps');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Checkout steps');
+  await pageIsSound(page);
+  await page.goto('/staff/currencies');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Currencies');
+  await pageIsSound(page);
+});

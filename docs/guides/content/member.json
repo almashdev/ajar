@@ -200,6 +200,22 @@
       "html": "<div class=\"gd-stepblock\"><ol class=\"gd-ol\"><li><span class=\"gd-n\" aria-hidden=\"true\">1</span><div class=\"gd-t\">On your listing, under <b class=\"gd-ui\">How renters pay</b>, tick <b class=\"gd-ui\">Renters may pay me in cash at pickup</b> and save.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">2</span><div class=\"gd-t\">When a renter books that way, you get an email with the amount to collect.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">3</span><div class=\"gd-t\">At pickup, count the cash, then press <b class=\"gd-ui\">Cash received</b> on the rental page. The renter gets a receipt.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">4</span><div class=\"gd-t\">Ajar&#39;s share (the service fee, tax and commission) comes out of your next withdrawal. <b class=\"gd-ui\">My payouts</b> shows what is owed.</div></li></ol></div>"
     },
     {
+      "slug": "currency",
+      "kind": "chapter",
+      "title": "Prices in other currencies",
+      "blurb": "See rough prices in your currency, or price your listings in another one.",
+      "body_md": "1. On a listing, choose your currency under **Show prices in** and press **Show**. A rough price appears in brackets beside the lister's price.\n2. You always pay in the listing's own currency, at the price shown first. Your bank may convert it for you.\n3. Wallet credit is in Canadian dollars, so it is used on rentals priced in Canadian dollars.\n4. Listers: on any of your listings, **Your currency** sets the currency for all of them. Renters pay you in it and payouts are in it. Change it when no rental is open or waiting for its payout, then check your prices.",
+      "html": "<div class=\"gd-stepblock\"><ol class=\"gd-ol\"><li><span class=\"gd-n\" aria-hidden=\"true\">1</span><div class=\"gd-t\">On a listing, choose your currency under <b class=\"gd-ui\">Show prices in</b> and press <b class=\"gd-ui\">Show</b>. A rough price appears in brackets beside the lister&#39;s price.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">2</span><div class=\"gd-t\">You always pay in the listing&#39;s own currency, at the price shown first. Your bank may convert it for you.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">3</span><div class=\"gd-t\">Wallet credit is in Canadian dollars, so it is used on rentals priced in Canadian dollars.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">4</span><div class=\"gd-t\">Listers: on any of your listings, <b class=\"gd-ui\">Your currency</b> sets the currency for all of them. Renters pay you in it and payouts are in it. Change it when no rental is open or waiting for its payout, then check your prices.</div></li></ol></div>"
+    },
+    {
+      "slug": "checkout-questions",
+      "kind": "chapter",
+      "title": "Questions before you send a request",
+      "blurb": "Short questions some rentals ask before the request goes to the lister.",
+      "body_md": "1. Some categories ask a question or two on the rent form, such as what you need the item for. Ones marked **(optional)** can be left empty.\n2. A box to tick is a promise the lister counts on, so read it first.\n3. The lister sees your answers with the request, and you find them on the rental page.",
+      "html": "<div class=\"gd-stepblock\"><ol class=\"gd-ol\"><li><span class=\"gd-n\" aria-hidden=\"true\">1</span><div class=\"gd-t\">Some categories ask a question or two on the rent form, such as what you need the item for. Ones marked <b class=\"gd-ui\">(optional)</b> can be left empty.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">2</span><div class=\"gd-t\">A box to tick is a promise the lister counts on, so read it first.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">3</span><div class=\"gd-t\">The lister sees your answers with the request, and you find them on the rental page.</div></li></ol></div>"
+    },
+    {
       "slug": "map",
       "kind": "chapter",
       "title": "Search on a map",

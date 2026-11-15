@@ -13,10 +13,14 @@ import { RentForm } from '@/features/rentals/RentForm';
 import { ShareButton } from '@/features/app-shell/ShareButton';
 import { Form } from '@/features/forms/Form';
 import { toggleSaved } from '@/server/actions/trust';
+import { showCurrency } from '@/server/actions/money';
+import { cookies } from 'next/headers';
+import { convertCents } from '@/lib/fx';
+import type { Step } from '@/features/rentals/RentForm';
 
 // One page per listing, with Product markup and an offer (the price per day). The lister is shown by first name
 // only; the pickup area is a municipality, never an address.
-interface Listing extends Card { description: string; rules: string; min_days: number; available_from: string | null; updated_at: string; mine: boolean; deposit_cents: number;
+interface Listing extends Card { currency: string; checkout_steps: Step[]; description: string; rules: string; min_days: number; available_from: string | null; updated_at: string; mine: boolean; deposit_cents: number;
   units: number; rent_mode: 'daily' | 'hourly' | 'both'; price_hour_cents: number | null; slot_minutes: number; open_hours: Record<string, [number, number]>; instant_book: boolean; terms: string;
   saved: boolean; rating: { count: number; average: number | null; markup: boolean }; reviews: Array<{ id: string; rating: number; body: string; reply: string | null; at: string; by: string }>;
   photos: Array<{ key: string; alt: string }>; files: Array<{ id: string; key: string; label: string; type: string; bytes: number }>; shop: string | null; attributes: Array<{ label: string; value: string }>; lister: { first: string; since: string; verified: boolean; bio: string | null; business: string | null; listings: number }; booked: Array<{ from: string; to: string }>; related: Card[] }
@@ -30,14 +34,19 @@ export async function generateMetadata({ params }: P) {
 }
 export default async function ListingPage({ params, searchParams }: P) {
   const [{ slug }, sp] = await Promise.all([params, searchParams]);
-  const [l, recos] = await Promise.all([get(slug), listingRecos(slug)]);
+  const [l, recos, fx, jar] = await Promise.all([get(slug), listingRecos(slug), api<{ base: string; rates: Record<string, number>; day: string | null }>('fx_rates').catch(() => ({ base: 'CAD', rates: {} as Record<string, number>, day: null })), cookies()]);
   if (!l) notFound();
   const live = l.status === 'published';
+  // "about" prices in the visitor's chosen currency (YP-35): the charge is always in the listing's own currency
+  const cur = l.currency;
+  const show = jar.get('ajar_show_currency')?.value ?? cur;
+  const about = (cents: number | null | undefined) => { if (!cents || show === cur) return null; const x = convertCents(cents, cur, show, fx.base, fx.rates); return x === null ? null : <small className="muted" data-testid="about-price"> (about {money(x, show)})</small>; };
+  const shown = [fx.base, ...Object.keys(fx.rates)];
   const trail = [['Home', '/'], ['Browse rentals', '/rent'], [l.category, `/rent/${l.category_id}`], [l.place, `/rent/${l.category_id}/${l.place_id}`], [l.title]] as const;
   const today = new Date().toISOString().slice(0, 10);
   return (
     <div className="wrap">
-      <JsonLd trail={trail} path={`/listing/${l.slug}`} nodes={[live ? product(SITE, { name: l.title, path: `/listing/${l.slug}`, description: l.description.slice(0, 500), images: l.photos.map((p) => media(p.key)), sku: l.id.slice(0, 8), priceCents: l.price_day_cents ?? l.price_hour_cents ?? undefined, currency: 'CAD', inStock: true, rating: l.rating.markup && l.rating.average ? { average: Number(l.rating.average), count: l.rating.count } : undefined }) : null]} />
+      <JsonLd trail={trail} path={`/listing/${l.slug}`} nodes={[live ? product(SITE, { name: l.title, path: `/listing/${l.slug}`, description: l.description.slice(0, 500), images: l.photos.map((p) => media(p.key)), sku: l.id.slice(0, 8), priceCents: l.price_day_cents ?? l.price_hour_cents ?? undefined, currency: cur, inStock: true, rating: l.rating.markup && l.rating.average ? { average: Number(l.rating.average), count: l.rating.count } : undefined }) : null]} />
       <Crumbs trail={trail} />
       {sp.new ? <Notice kind="ok">Your listing is live. Share the link, and watch your email for rent requests.</Notice> : null}
       {!live ? <Notice>Only you can see this page. Status: {STATUS_WORDS[l.status] ?? l.status}.</Notice> : null}
@@ -71,18 +80,21 @@ export default async function ListingPage({ params, searchParams }: P) {
         </div>
         <aside className="sticky" aria-label="Rent this item">
           <div className="card stack">
-            {l.rent_mode !== 'hourly' ? <p className="price" style={{ fontSize: '1.5rem' }}>{money(l.price_day_cents)} <small>a day</small></p> : null}
-            {l.rent_mode !== 'daily' && l.price_hour_cents ? <p className="price" style={{ fontSize: l.rent_mode === 'hourly' ? '1.5rem' : '1.1rem' }}>{money(l.price_hour_cents)} <small>an hour</small></p> : null}
+            {l.rent_mode !== 'hourly' ? <p className="price" style={{ fontSize: '1.5rem' }}>{money(l.price_day_cents, cur)} <small>a day</small>{about(l.price_day_cents)}</p> : null}
+            {l.rent_mode !== 'daily' && l.price_hour_cents ? <p className="price" style={{ fontSize: l.rent_mode === 'hourly' ? '1.5rem' : '1.1rem' }}>{money(l.price_hour_cents, cur)} <small>an hour</small>{about(l.price_hour_cents)}</p> : null}
             {l.instant_book ? <p><span className="badge ok">Instant book</span></p> : null}
-            {l.price_week_cents ? <p className="muted">{money(l.price_week_cents)} a week</p> : null}
+            {l.price_week_cents ? <p className="muted">{money(l.price_week_cents, cur)} a week</p> : null}
             <dl className="kv"><dt>Shortest rental</dt><dd>{l.min_days} {l.min_days === 1 ? 'day' : 'days'}</dd>
               {l.available_from && l.available_from > today ? <><dt>Available from</dt><dd>{day(l.available_from)}</dd></> : null}
-              {l.deposit_cents ? <><dt>Deposit hold</dt><dd>{money(l.deposit_cents)}</dd></> : null}</dl>
+              {l.deposit_cents ? <><dt>Deposit hold</dt><dd>{money(l.deposit_cents, cur)}</dd></> : null}</dl>
             {l.units > 1 ? <p className="small muted">{l.units} to rent.</p> : null}
             {l.booked.length ? <p className="small muted">Fully booked: {l.booked.slice(0, 8).map((b) => day(b.from)).join(', ')}{l.booked.length > 8 ? ' and more' : ''}</p> : null}
             {l.mine ? <Link className="btn ghost" href={`/account/listings/${l.id}`}>Edit my listing</Link> : live ? (
-              <RentForm slug={l.slug} today={today} units={l.units} mode={l.rent_mode} slot={l.slot_minutes} hours={l.open_hours} instant={l.instant_book} />
+              <RentForm slug={l.slug} today={today} units={l.units} mode={l.rent_mode} slot={l.slot_minutes} hours={l.open_hours} instant={l.instant_book} steps={l.checkout_steps} />
             ) : null}
+            {cur !== fx.base || show !== cur ? <p className="small muted">Prices are charged in {cur}.{show !== cur ? ` Amounts in brackets are a guide at the rate of ${fx.day ? day(fx.day) : 'today'}.` : ''}</p> : null}
+            {shown.length > 1 ? <Form action={showCurrency} submit="Show" variant="sm" className="row"><input type="hidden" name="back" value={`/listing/${l.slug}`} />
+              <label className="field"><span>Show prices in</span><select name="currency" defaultValue={show}>{shown.map((c) => <option key={c} value={c}>{c}</option>)}</select></label></Form> : null}
           </div>
         </aside>
       </div>

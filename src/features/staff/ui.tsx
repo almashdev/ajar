@@ -12,9 +12,9 @@ export interface Overview { requests_new: number; requests_accepted: number; lis
 const N = ({ n }: { n: number }) => (n > 0 ? <span className="count">{n}</span> : null);
 // each menu link's admin area (YP-18): an Admin's per-person "none" hides it; the database refuses it anyway
 const AREA: Record<string, string> = { '/staff/requests': 'rentals', '/staff/availability': 'listings', '/staff/book': 'rentals', '/staff/approvals': 'payments', '/staff/listings': 'listings', '/staff/listers': 'users',
-  '/staff/money': 'payments', '/staff/wallet': 'payments', '/staff/reports': 'payments', '/staff/fees': 'payments', '/staff/sponsored': 'listings', '/staff/stores': 'listings', '/staff/plans': 'payments', '/staff/leads': 'users', '/staff/accounts': 'users', '/staff/privacy': 'users', '/staff/claims': 'rentals', '/staff/checklists': 'settings', '/staff/catalog': 'listings', '/staff/quotes': 'rentals', '/staff/pricing': 'settings', '/staff/collections': 'content',
+  '/staff/money': 'payments', '/staff/wallet': 'payments', '/staff/currencies': 'payments', '/staff/reports': 'payments', '/staff/fees': 'payments', '/staff/sponsored': 'listings', '/staff/stores': 'listings', '/staff/plans': 'payments', '/staff/leads': 'users', '/staff/accounts': 'users', '/staff/privacy': 'users', '/staff/claims': 'rentals', '/staff/checklists': 'settings', '/staff/catalog': 'listings', '/staff/quotes': 'rentals', '/staff/pricing': 'settings', '/staff/collections': 'content',
   '/staff/visitors': 'users', '/staff/search-console': 'content', '/staff/scripts': 'content', '/admin/settings': 'settings', '/admin/lister-fields': 'settings', '/admin/categories': 'settings', '/admin/attributes': 'settings',
-  '/admin/content': 'content', '/admin/rental-terms': 'settings', '/admin/game': 'settings', '/admin/health': 'settings', '/admin/team': 'settings', '/admin/access': 'settings', '/admin/audit': 'settings' };
+  '/admin/content': 'content', '/admin/rental-terms': 'settings', '/admin/checkout-steps': 'settings', '/admin/game': 'settings', '/admin/health': 'settings', '/admin/team': 'settings', '/admin/access': 'settings', '/admin/audit': 'settings' };
 export function Shell({ staff, o, children }: { staff: Staff; o: Overview; children: React.ReactNode }) {
   const hidden = (href: string) => o.perms?.[AREA[href] ?? ''] === 'none';
   return (
@@ -34,6 +34,7 @@ export function Shell({ staff, o, children }: { staff: Staff; o: Overview; child
           {hidden('/staff/listers') ? null : <Link href="/staff/listers">Lister profiles<N n={o.listers_pending} /></Link>}
           {hidden('/staff/money') ? null : <Link href="/staff/money">Money</Link>}
           {(staff.role === 'admin' || staff.role === 'finance') && !hidden('/staff/wallet') ? <Link href="/staff/wallet">Wallets</Link> : null}
+          {(staff.role === 'admin' || staff.role === 'finance') && !hidden('/staff/currencies') ? <Link href="/staff/currencies">Currencies</Link> : null}
           {staff.role !== 'trust_safety' && !hidden('/staff/reports') ? <Link href="/staff/reports">Reports</Link> : null}
           {hidden('/staff/fees') ? null : <Link href="/staff/fees">Fees</Link>}
           {hidden('/staff/sponsored') ? null : <Link href="/staff/sponsored">Sponsored listings</Link>}
@@ -64,6 +65,7 @@ export function Shell({ staff, o, children }: { staff: Staff; o: Overview; child
             {hidden('/admin/attributes') ? null : <Link href="/admin/attributes">Category details</Link>}
             {hidden('/admin/content') ? null : <Link href="/admin/content">Pages, blog and FAQ</Link>}
             {hidden('/admin/rental-terms') ? null : <Link href="/admin/rental-terms">Rental terms</Link>}
+            {hidden('/admin/checkout-steps') ? null : <Link href="/admin/checkout-steps">Checkout steps</Link>}
             {hidden('/admin/game') ? null : <Link href="/admin/game">Prize game</Link>}
             {hidden('/admin/health') ? null : <Link href="/admin/health">Site health</Link>}
             {hidden('/admin/team') ? null : <Link href="/admin/team">Team</Link>}

@@ -192,6 +192,21 @@ sort: 12
 3. At pickup, count the cash, then press **Cash received** on the rental page. The renter gets a receipt.
 4. Ajar's share (the service fee, tax and commission) comes out of your next withdrawal. **My payouts** shows what is owed.
 
+## Prices in other currencies {#currency}
+> blurb: See rough prices in your currency, or price your listings in another one.
+
+1. On a listing, choose your currency under **Show prices in** and press **Show**. A rough price appears in brackets beside the lister's price.
+2. You always pay in the listing's own currency, at the price shown first. Your bank may convert it for you.
+3. Wallet credit is in Canadian dollars, so it is used on rentals priced in Canadian dollars.
+4. Listers: on any of your listings, **Your currency** sets the currency for all of them. Renters pay you in it and payouts are in it. Change it when no rental is open or waiting for its payout, then check your prices.
+
+## Questions before you send a request {#checkout-questions}
+> blurb: Short questions some rentals ask before the request goes to the lister.
+
+1. Some categories ask a question or two on the rent form, such as what you need the item for. Ones marked **(optional)** can be left empty.
+2. A box to tick is a promise the lister counts on, so read it first.
+3. The lister sees your answers with the request, and you find them on the rental page.
+
 ## Search on a map {#map}
 1. Open **Search on a map** from the footer.
 2. Choose a category and a place, or press **Use my location** to sort by distance.

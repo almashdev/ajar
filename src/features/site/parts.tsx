@@ -68,7 +68,7 @@ export function ListingCard({ c, eager = false }: { c: Card; eager?: boolean }) 
         <div className="body">
           {c.promoted || c.featured ? <span className="badge sponsored-mark">{c.featured && !c.promoted ? 'Featured · Sponsored' : 'Sponsored'}</span> : null}
           <h3>{c.title}</h3>
-          <span className="price">{money(c.price_day_cents)} <small>a day</small></span>
+          <span className="price">{money(c.price_day_cents, c.currency ?? 'CAD')} <small>a day</small></span>
           <span className="muted small">{c.place} · {CONDITIONS[c.condition] ?? ''}</span>
         </div>
       </Link>

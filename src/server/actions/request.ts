@@ -20,7 +20,8 @@ export async function sendRequest(fd: FormData): Promise<Result> {
   const missing = hourly ? [...(start ? [] : ['Day']), ...(start_time ? [] : ['Start time']), ...(hours ? [] : ['Hours'])] : [...(start ? [] : ['First day']), ...(end ? [] : ['Last day'])];
   if (missing.length) return { ok: false, missing };
   try {
-    const r = await api<Sent & { instant: boolean; low_units: Record<string, unknown> | null }>('request_create', { slug, account_id: a.id, start, end, units: String(fd.get('units') ?? '1'), start_time, hours, message: String(fd.get('message') ?? '').slice(0, 2000) });
+    const r = await api<Sent & { instant: boolean; low_units: Record<string, unknown> | null }>('request_create', { slug, account_id: a.id, start, end, units: String(fd.get('units') ?? '1'), start_time, hours, message: String(fd.get('message') ?? '').slice(0, 2000),
+      answers: Object.fromEntries([...fd.entries()].filter(([k, v]) => k.startsWith('step_') && typeof v === 'string').map(([k, v]) => [k.slice(5), String(v).slice(0, 2000)])) });
     const host = await storeHost();
     if (host) await api('request_store_set', { host, id: r.id, account_id: a.id });
     if (r.instant) await Promise.all([sendEmail('rent_request_accepted', r.renter_email, r), sendEmail('lister_booking_new', r.lister_email, r), sendEmail('staff_request_accepted', r.staff, r), lowUnits(r.low_units)]);
