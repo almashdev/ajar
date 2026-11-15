@@ -143,6 +143,21 @@ Listers pay to put a listing first in its category (featured) or in the Sponsore
 
 > Good to know: Support and Admin answer privacy requests. Every answer is in the audit log, and the morning summary lists requests close to their date.
 
+## Claims and late returns {#claims}
+> blurb: Decide claims from both photo sets; chase late items.
+
+1. Open **Claims**. Each open claim waits for a decision; the rental and its deposit hold wait with it.
+2. Open a claim to see the lister's words, the renter's answer and the pickup and return checks side by side.
+3. Trust and Safety or Admin: write the reason both sides will read, then press **Approve** (with the amount, at most the deposit hold) or **Decline**.
+4. Finance or Admin: press **Collect from the hold** on an approved claim. Above the Finance limit, an Admin collects it.
+5. Late returns: the renter is reminded 2 hours after the end, and a to do is made after 24 hours. Call the renter and note the call.
+
+## Checklists {#checklists}
+> blurb: The pickup and return lists per category.
+
+1. Open **Checklists**. The general list applies to every category without its own.
+2. Admin and Trust and Safety: edit a list, one item per line, ending a line with (photo) to ask for a photo, then press **Save**. **Add** makes a list for a category.
+
 ## Leads {#leads}
 > blurb: Contact messages and missed calls.
 

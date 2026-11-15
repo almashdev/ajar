@@ -75,7 +75,15 @@
   "level": "read",
   "due_at": "2026-12-15T12:00:00Z",
   "old_cents": 6000,
-  "new_cents": 5000
+  "new_cents": 5000,
+  "stage": "return",
+  "findings": 1,
+  "items": [
+   "Inner tent and fly, no tears"
+  ],
+  "approved": true,
+  "final": false,
+  "claim_id": "00000000-0000-4000-8000-000000000002"
  },
  "emails": [
   {
@@ -446,6 +454,66 @@
   {
    "code": "renter_saved_back",
    "to": "renter",
+   "category": "transactional"
+  },
+  {
+   "code": "rental_handover_done",
+   "to": "renter and lister",
+   "category": "transactional"
+  },
+  {
+   "code": "staff_return_findings",
+   "to": "staff",
+   "category": "staff"
+  },
+  {
+   "code": "renter_damage_found",
+   "to": "renter",
+   "category": "transactional"
+  },
+  {
+   "code": "staff_claim_opened",
+   "to": "staff",
+   "category": "staff"
+  },
+  {
+   "code": "lister_claim_decided",
+   "to": "lister",
+   "category": "transactional"
+  },
+  {
+   "code": "renter_claim_closed",
+   "to": "renter",
+   "category": "transactional"
+  },
+  {
+   "code": "renter_extra_charge",
+   "to": "renter",
+   "category": "transactional"
+  },
+  {
+   "code": "renter_late_return_first",
+   "to": "renter",
+   "category": "transactional"
+  },
+  {
+   "code": "renter_late_return_final",
+   "to": "renter",
+   "category": "transactional"
+  },
+  {
+   "code": "lister_late_return",
+   "to": "lister",
+   "category": "transactional"
+  },
+  {
+   "code": "staff_late_return_alert",
+   "to": "staff",
+   "category": "staff"
+  },
+  {
+   "code": "lister_review_renter",
+   "to": "lister",
    "category": "transactional"
   }
  ]

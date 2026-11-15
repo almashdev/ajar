@@ -30,3 +30,19 @@ test('Admin sees team access and privacy requests', async ({ page }) => {
   await page.goto('/staff/privacy');
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Privacy requests');
 });
+test('a lister sees labels, checklists and the scan page', async ({ page, context }) => {
+  await signInAs(context, S.lister);
+  for (const [path, h1] of [['/account/labels', 'Item labels'], ['/account/checklists', 'My checklists'], ['/account/scan', 'Scan a label']] as const) {
+    await page.goto(path);
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(h1);
+    await pageIsSound(page);
+  }
+});
+test('Trust and Safety pages: claims and checklists', async ({ page }) => {
+  await signInStaff(page, '/staff/claims');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Claims');
+  await pageIsSound(page);
+  await page.goto('/staff/checklists');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Checklists');
+  await pageIsSound(page);
+});

@@ -88,6 +88,22 @@
       "html": "<div class=\"gd-stepblock\"><ol class=\"gd-ol\"><li><span class=\"gd-n\" aria-hidden=\"true\">1</span><div class=\"gd-t\">Open <b class=\"gd-ui\">Privacy requests</b>. Each open request shows the member, what they asked for and the date it must be answered by. A red date is less than 5 days away.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">2</span><div class=\"gd-t\">For a copy of their data, press <b class=\"gd-ui\">Send the download link</b>. The member gets an email with a link that works for 7 days, only when they are signed in.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">3</span><div class=\"gd-t\">For a deletion, check the member has no open rental, then press <b class=\"gd-ui\">Delete the account now</b>. Personal details are removed for good; payment records stay without the name.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">4</span><div class=\"gd-t\">If you cannot do it yet, write the reason the member will read and press <b class=\"gd-ui\">Decline</b>.</div></li></ol></div><aside class=\"gd-box\"><span class=\"gd-lbl\">Good to know</span><div>Support and Admin answer privacy requests. Every answer is in the audit log, and the morning summary lists requests close to their date.</div></aside>"
     },
     {
+      "slug": "claims",
+      "kind": "chapter",
+      "title": "Claims and late returns",
+      "blurb": "Decide claims from both photo sets; chase late items.",
+      "body_md": "1. Open **Claims**. Each open claim waits for a decision; the rental and its deposit hold wait with it.\n2. Open a claim to see the lister's words, the renter's answer and the pickup and return checks side by side.\n3. Trust and Safety or Admin: write the reason both sides will read, then press **Approve** (with the amount, at most the deposit hold) or **Decline**.\n4. Finance or Admin: press **Collect from the hold** on an approved claim. Above the Finance limit, an Admin collects it.\n5. Late returns: the renter is reminded 2 hours after the end, and a to do is made after 24 hours. Call the renter and note the call.",
+      "html": "<div class=\"gd-stepblock\"><ol class=\"gd-ol\"><li><span class=\"gd-n\" aria-hidden=\"true\">1</span><div class=\"gd-t\">Open <b class=\"gd-ui\">Claims</b>. Each open claim waits for a decision; the rental and its deposit hold wait with it.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">2</span><div class=\"gd-t\">Open a claim to see the lister&#39;s words, the renter&#39;s answer and the pickup and return checks side by side.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">3</span><div class=\"gd-t\">Trust and Safety or Admin: write the reason both sides will read, then press <b class=\"gd-ui\">Approve</b> (with the amount, at most the deposit hold) or <b class=\"gd-ui\">Decline</b>.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">4</span><div class=\"gd-t\">Finance or Admin: press <b class=\"gd-ui\">Collect from the hold</b> on an approved claim. Above the Finance limit, an Admin collects it.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">5</span><div class=\"gd-t\">Late returns: the renter is reminded 2 hours after the end, and a to do is made after 24 hours. Call the renter and note the call.</div></li></ol></div>"
+    },
+    {
+      "slug": "checklists",
+      "kind": "chapter",
+      "title": "Checklists",
+      "blurb": "The pickup and return lists per category.",
+      "body_md": "1. Open **Checklists**. The general list applies to every category without its own.\n2. Admin and Trust and Safety: edit a list, one item per line, ending a line with (photo) to ask for a photo, then press **Save**. **Add** makes a list for a category.",
+      "html": "<div class=\"gd-stepblock\"><ol class=\"gd-ol\"><li><span class=\"gd-n\" aria-hidden=\"true\">1</span><div class=\"gd-t\">Open <b class=\"gd-ui\">Checklists</b>. The general list applies to every category without its own.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">2</span><div class=\"gd-t\">Admin and Trust and Safety: edit a list, one item per line, ending a line with (photo) to ask for a photo, then press <b class=\"gd-ui\">Save</b>. <b class=\"gd-ui\">Add</b> makes a list for a category.</div></li></ol></div>"
+    },
+    {
       "slug": "leads",
       "kind": "chapter",
       "title": "Leads",

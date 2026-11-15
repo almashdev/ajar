@@ -14,13 +14,13 @@ Release rule: marketplace essentials land in R1 and R2 (vendor accounts, listing
 - [x] Booking calendar with availability and rental dates; prevents double bookings: Covered by Calendar (Admin/staff) (16) [R2]; Availability, public calendar and master calendar (16) [R2]; Double-booking clash check and feed failure (16) [R2]; Placeholders and conflicting dates (16) [R2]. Built in R1 and R2 (checked 2026-11-15).
 - [ ] Rental invoicing, automated and synced to accounting (Xero): Covered by Customer invoices (22) [R2]; Statement and invoice emails with PDFs (9) [R3] + New build YP-39 (R5). Note: invoices and PDFs exist; the accounting push is new.
 - [ ] Document verification collected at checkout; only verified orders processed: Covered by ID/licence upload + read (19) [R3]; Licence and selfie requirements (16) [R2]; Unverified requests (16) [R3].
-- [ ] Rental security: online security deposits and damage reimbursement: Covered by Deposit holds (17) [R2]; Deposit guard + review (17) [R3]; Damage and claims (20) [R3]; Extra charges after the rental (17) [R3].
+- [x] Rental security: online security deposits and damage reimbursement: Covered by Deposit holds (17) [R2]; Deposit guard + review (17) [R3]; Damage and claims (20) [R3]; Extra charges after the rental (17) [R3]. Built in R3 (0041, 2026-11-15): claims from the deposit hold.
 - [ ] Rental add-ons (customisable, hourly to monthly pricing): Covered by Add-ons (16) [R3] + New build YP-08 (R2). Note: add-ons exist; hourly pricing needs YP-08.
-- [ ] Product inspection: custom pre- and post-rental condition checklists: Covered by Condition reports (20) [R3]; Handover (check-out/check-in) (20) [R3]; Condition report engine and photo list (20) [R3] + New build YP-20 (R3).
+- [x] Product inspection: custom pre- and post-rental condition checklists: Covered by Condition reports (20) [R3]; Handover (check-out/check-in) (20) [R3]; Condition report engine and photo list (20) [R3] + New build YP-20 (R3). YP-20 built in R3 (0041, 2026-11-15).
 - [ ] Rental buffer period (returned items held for maintenance, synced to inventory): Covered by Turnaround and cleaning blocks (16) [R2]; One turnaround between trips (16) [R2].
-- [ ] Late returns management (custom late periods, recovery of lost opportunity cost): Covered by Late return is a staff choice (16) [R2]; Late-return chase (20) [R3]; Late-return panel, re-shoot and daily checks (20) [R3]; Extra charges after the rental (17) [R3].
+- [x] Late returns management (custom late periods, recovery of lost opportunity cost): Covered by Late return is a staff choice (16) [R2]; Late-return chase (20) [R3]; Late-return panel, re-shoot and daily checks (20) [R3]; Extra charges after the rental (17) [R3]. Built in R3 (0041, 2026-11-15).
 - [x] Late cancellations management (recover processing costs): Covered by Cancellation tiers + non-refundable (16) [R2]; Cancellation refund tiers as settings (22) [R2]. Built in R1 and R2 (checked 2026-11-15).
-- [ ] Overdue returns tracking with real-time alerts: Covered by Returns and overdue (20) [R3]; Late-return chase (20) [R3]; In-app alerts bell (9) [R1].
+- [x] Overdue returns tracking with real-time alerts: Covered by Returns and overdue (20) [R3]; Late-return chase (20) [R3]; In-app alerts bell (9) [R1]. Built in R3 (0041, 2026-11-15).
 - [ ] Rental agreement management with store-level terms and e-sign at checkout: Covered by In-house e-signature everywhere (18) [R2]; Agreement generation, versions, wording per booking (18) [R2]; Supplier agreement set (18) [R4] + New build YP-15 (R2).
 
 ### User and vendor management
@@ -58,7 +58,7 @@ Release rule: marketplace essentials land in R1 and R2 (vendor accounts, listing
 
 ### Inventory and order management
 
-- [ ] SKU management with barcode / QR scanning: Covered by Camera + barcode in browser (27) [R5]; VIN by barcode or photo (21) [R1] + New build YP-21 (R3).
+- [x] SKU management with barcode / QR scanning: Covered by Camera + barcode in browser (27) [R5]; VIN by barcode or photo (21) [R1] + New build YP-21 (R3). YP-21 built in R3 (0041, 2026-11-15): codes, QR labels, browser camera scan.
 - [x] Single-page product listing form: Covered by Add items (VIN first, VIN list, permit photo, Drive import) (21) [R1] + New build YP-03 (R1). Built in R1 and R2 (checked 2026-11-15).
 - [ ] Master catalog maintained by admin; vendors list from it; request a new product: New build YP-24 (R4).
 - [x] File attachments on listings (manuals, guides, size charts): New build YP-11 (R2). Built in R1 and R2 (checked 2026-11-15).
@@ -116,7 +116,7 @@ Release rule: marketplace essentials land in R1 and R2 (vendor accounts, listing
 ### Marketplace essentials the page does not detail
 
 - [x] Vendor accounts (one account, lister and renter): Covered by Supplier application (21) [R1] + New build YP-01 (R1), YP-05 (R2). Note: plan R1. Built in R1 and R2 (checked 2026-11-15).
-- [ ] Reviews and ratings: Covered by Reviews: requests (15) [R3]; Reviews (submission rules) (16) [R4] + New build YP-14 (R2). Note: basic reviews R2, two-way in R3.
+- [x] Reviews and ratings: Covered by Reviews: requests (15) [R3]; Reviews (submission rules) (16) [R4] + New build YP-14 (R2). Note: basic reviews R2, two-way in R3. Two-way reviews built in R3 (0041, 2026-11-15).
 - [x] Renter and lister messaging with contact masking: Already in the plan. Note: already a new item in BUILD_PLAN R2 ("renter and lister messaging with contact masking"). Built in R1 and R2 (checked 2026-11-15).
 - [ ] Mobile app / installable site: Covered by PWA manifest + install (14) [R3]; Native app links (6) [R4].
 - [ ] B2B rental (company accounts): New build YP-42 (R5).

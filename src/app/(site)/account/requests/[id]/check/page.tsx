@@ -1,0 +1,49 @@
+import Link from 'next/link';
+import { notFound } from 'next/navigation';
+import { privateMeta } from '@/features/account/AuthShell';
+import { api, said } from '@/lib/db/repo';
+import { media } from '@/server/site';
+import { requireAccount } from '@/server/account';
+import { Form } from '@/features/forms/Form';
+import { Notice } from '@/features/site/parts';
+import { CheckPhoto } from '@/features/handover/CheckPhoto';
+import { Results, STAGE, type Check } from '@/features/handover/Results';
+import { handoverSave } from '@/server/actions/trust';
+
+// The pickup or return check (Handover, Condition reports, YP-20): the listing's checklist, each item fine or not,
+// photos where the checklist asks for them. Both sides may do their own; the lister's check moves the rental on.
+export const metadata = privateMeta('Pickup and return check');
+interface H { mine: Check; other: Check | null; pickup: Check | null; number: string; status: string; title: string }
+type P = { params: Promise<{ id: string }>; searchParams: Promise<{ stage?: string; unit?: string }> };
+export default async function CheckPage({ params, searchParams }: P) {
+  const [{ id }, sp] = await Promise.all([params, searchParams]);
+  if (!/^[0-9a-f-]{36}$/.test(id)) notFound();
+  const a = await requireAccount(`/account/requests/${id}/check`);
+  const stage = sp.stage === 'return' ? 'return' : 'pickup';
+  let h: H;
+  try { h = await api<H>('handover_get', { account_id: a.id, id, stage, unit: sp.unit ?? '' }); }
+  catch (e) { return <div className="wrap narrow" style={{ paddingTop: 24 }}><p><Link href={`/account/requests/${id}`}>Back to the rental</Link></p><h1>{STAGE[stage]} check</h1><Notice kind="bad">{said(e)}</Notice></div>; }
+  const m = h.mine; const done = !!m.completed_at;
+  return (
+    <div className="wrap narrow" style={{ paddingTop: 24 }}>
+      <p><Link href={`/account/requests/${id}`}>Back to rental {h.number}</Link></p>
+      <h1>{STAGE[stage]} check: {h.title}</h1>
+      <p className="muted">Checklist: {m.checklist}. {m.by_role === 'lister' ? `Finishing it marks the item as ${stage === 'pickup' ? 'picked up' : 'returned'}.` : 'Your own record of the item, kept with the rental.'} Photos are seen only by the two of you and our Trust and Safety team.</p>
+      {done ? <Results c={m} title="Your check (complete)" /> : (
+        <Form action={handoverSave} submit={`Finish the ${stage} check`} busyText="Saving" testId="handover-form">
+          <input type="hidden" name="id" value={id} /><input type="hidden" name="stage" value={stage} /><input type="hidden" name="complete" value="true" />
+          {m.items.map((it, i) => (
+            <fieldset key={i} className="card stack" style={{ marginBottom: 12 }}>
+              <legend>{it.label}{it.photo ? ' (photo needed)' : ''}</legend>
+              {h.pickup ? <p className="small muted">At pickup: {h.pickup.results[i]?.ok === false ? `not fine${h.pickup.results[i]?.note ? `, ${h.pickup.results[i].note}` : ''}` : 'fine'}</p> : null}
+              <div className="row"><label><input type="radio" name={`ok_${i}`} value="yes" defaultChecked={m.results[i]?.ok === true} required /> Fine</label>
+                <label><input type="radio" name={`ok_${i}`} value="no" defaultChecked={m.results[i]?.ok === false} /> Not fine</label></div>
+              <label className="field"><span>Note (optional)</span><input name={`note_${i}`} maxLength={300} defaultValue={m.results[i]?.note ?? ''} /></label>
+              {m.photos.filter((ph) => ph.item === i).map((ph) => <img key={ph.key} src={media(ph.key)} alt={`${it.label}, photo`} width={120} height={90} style={{ objectFit: 'cover' }} />)}
+            </fieldset>))}
+        </Form>)}
+      {!done ? <><h2>Photos</h2><div className="stack">{m.items.map((it, i) => <CheckPhoto key={i} request={id} stage={stage} item={i} label={it.label} />)}</div></> : null}
+      {h.other ? <><h2>The other side&rsquo;s check</h2><Results c={h.other} /></> : null}
+    </div>
+  );
+}

@@ -6,7 +6,7 @@ import { isStoreHost, storeHostName, storePath } from '@/lib/hosts';
 
 // Before every page and route: the bot shield (scrapers refused, crawlers kept out of portals and off query views),
 // the cross-site write guard, and the security headers with a per-request nonce CSP.
-const { shield } = createShield({ portalSegments: [...DEFAULT_PORTAL_SEGMENTS, 'verify-email', 'answer', 'unsubscribe', 'pay', 'app', 'sp'], queryViewPattern: /^\/(rent|in|listing)(\/|$)/ });
+const { shield } = createShield({ portalSegments: [...DEFAULT_PORTAL_SEGMENTS, 'verify-email', 'answer', 'unsubscribe', 'pay', 'app', 'sp', 'u'], queryViewPattern: /^\/(rent|in|listing)(\/|$)/ });
 
 export function proxy(req: NextRequest) {
   const { pathname } = req.nextUrl;

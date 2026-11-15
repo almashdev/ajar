@@ -145,6 +145,8 @@ select test.throws('once', format($$select app.api('review_create', '{"account_i
 select test.ok('the review hides contact details', (select body from app.review where id = :'rev') like '%[hidden]%');
 select app.api('review_reply', jsonb_build_object('account_id', :'lister', 'id', :'rev', 'body', 'Thank you, Remy.'));
 select test.throws('the lister replies once', format($$select app.api('review_reply', '{"account_id": "%s", "id": "%s", "body": "again"}')$$, :'lister', :'rev'), 'already replied');
+-- two-way reviews (R3): the renter's review shows once the lister has rated the renter
+select app.api('renter_review_create', jsonb_build_object('account_id', :'lister', 'id', :'rq_stove', 'rating', '5'));
 select test.ok('one review shows without rating markup (the minimum is 3)', (app.rating_of(:'stove_id', null) ->> 'count')::integer = 1 and not (app.rating_of(:'stove_id', null) ->> 'markup')::boolean
   and (app.reviews_json(:'stove_id', null) #>> '{0,by}') = 'Remy' and (app.reviews_json(:'stove_id', null) #>> '{0,reply}') = 'Thank you, Remy.');
 select test.throws('hiding a review is for Trust and Safety and Admin', format($$select app.door(%L, 'aal2', 'staff_do', 'review_hide', '{"id": "%s"}')$$, :'sid', :'rev'), 'role cannot');

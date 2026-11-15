@@ -42,3 +42,52 @@ export async function savedAlerts(fd: FormData): Promise<Result> {
     return { ok: true, message: on ? 'On. We email you when a saved listing drops its price or is back to rent.' : 'Off. Your saved listings stay here.' };
   } catch (e) { return { ok: false, message: said(e) }; }
 }
+// Handover checks (pickup and return, by either side) and claims
+export async function handoverSave(fd: FormData): Promise<Result> {
+  const a = await currentAccount();
+  if (!a) return SIGN_IN;
+  const results: Record<string, { ok: boolean; note: string }> = {};
+  for (const [k, v] of fd.entries()) { const m = /^ok_(\d+)$/.exec(k)?.[1]; if (m) results[m] = { ok: v === 'yes', note: String(fd.get(`note_${m}`) ?? '') }; }
+  try {
+    await api('handover_save', { account_id: a.id, id: String(fd.get('id') ?? ''), stage: String(fd.get('stage') ?? ''), results });
+    if (fd.get('complete') !== 'true') return { ok: true, message: 'Saved.' };
+    const r = await api<Notices & { findings: string[]; status: string }>('handover_complete', { account_id: a.id, id: String(fd.get('id') ?? ''), stage: String(fd.get('stage') ?? '') });
+    await sendAll(r.notices);
+    return { ok: true, go: `/account/requests/${String(fd.get('id'))}?check=${r.findings.length ? 'findings' : 'done'}` };
+  } catch (e) { return { ok: false, message: said(e) }; }
+}
+export async function claimOpen(fd: FormData): Promise<Result> {
+  const a = await currentAccount();
+  if (!a) return SIGN_IN;
+  try {
+    const r = await api<Notices>('claim_open', { account_id: a.id, id: String(fd.get('id') ?? ''), kind: String(fd.get('kind') ?? ''), amount: String(fd.get('amount') ?? ''), description: String(fd.get('description') ?? '') });
+    await sendAll(r.notices);
+    return { ok: true, message: 'Sent. Our Trust and Safety team looks at both photo sets and decides. The renter can answer.' };
+  } catch (e) { return { ok: false, message: said(e) }; }
+}
+export async function claimAnswer(fd: FormData): Promise<Result> {
+  const a = await currentAccount();
+  if (!a) return SIGN_IN;
+  try { await api('claim_answer', { account_id: a.id, claim_id: String(fd.get('claim_id') ?? ''), note: String(fd.get('note') ?? '') }); return { ok: true, message: 'Sent to the Trust and Safety team.' }; } catch (e) { return { ok: false, message: said(e) }; }
+}
+export async function claimWithdraw(fd: FormData): Promise<Result> {
+  const a = await currentAccount();
+  if (!a) return SIGN_IN;
+  try { await api('claim_withdraw', { account_id: a.id, claim_id: String(fd.get('claim_id') ?? '') }); return { ok: true, message: 'Withdrawn.' }; } catch (e) { return { ok: false, message: said(e) }; }
+}
+export async function rateRenter(fd: FormData): Promise<Result> {
+  const a = await currentAccount();
+  if (!a) return SIGN_IN;
+  try { await api('renter_review_create', { account_id: a.id, id: String(fd.get('id') ?? ''), rating: String(fd.get('rating') ?? ''), body: String(fd.get('body') ?? '') }); return { ok: true, message: 'Thanks. Both reviews show once the renter has reviewed too, or after 14 days.' }; } catch (e) { return { ok: false, message: said(e) }; }
+}
+// Checklists (YP-20)
+export async function checklistSave(fd: FormData): Promise<Result> {
+  const a = await currentAccount();
+  if (!a) return SIGN_IN;
+  try { await api('checklist_save', { account_id: a.id, id: String(fd.get('id') ?? ''), name: String(fd.get('name') ?? ''), category_id: String(fd.get('category_id') ?? ''), items: String(fd.get('items') ?? ''), remove: fd.get('remove') === 'true' }); return { ok: true, message: 'Saved.' }; } catch (e) { return { ok: false, message: said(e) }; }
+}
+export async function listingChecklist(fd: FormData): Promise<Result> {
+  const a = await currentAccount();
+  if (!a) return SIGN_IN;
+  try { await api('listing_checklist_set', { account_id: a.id, listing_id: String(fd.get('listing_id') ?? ''), checklist_id: String(fd.get('checklist_id') ?? '') }); return { ok: true, message: 'Saved.' }; } catch (e) { return { ok: false, message: said(e) }; }
+}

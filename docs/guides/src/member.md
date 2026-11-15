@@ -21,7 +21,7 @@ sort: 12
 2. Write a message to the lister and press **Send rent request**. With instant book, press **Rent it**.
 3. When the lister accepts, press **Sign and pay**. Read the rental terms, type your full name, tick the box and press **Sign and continue to payment**. Then pay by card on the same page. A deposit hold may be placed on your card the morning of pickup and is released after the return.
 4. If the lister offers other days or another price, press **Accept the offer**, or **Cancel my request**.
-5. On the day, press **Mark as picked up**. After the rental, leave a review and press **Publish my review**.
+5. On the day, press **Mark as picked up**. After the rental, leave a review and press **Send my review**.
 
 ## List an item {#list}
 1. Press **Set up my lister profile** and finish it. Our team approves it.
@@ -111,6 +111,37 @@ sort: 12
 2. Press **Ask for my data**. Within 30 days we email you a link; sign in and press **Download my data** to get one ZIP file.
 3. Press **Ask to delete my account** to have your profile, listings and messages removed. Open rentals finish first.
 4. Changed your mind? Press **Withdraw** while the request is still open.
+
+## Pickup and return checks {#checks}
+> blurb: A checklist and photos, at both ends of the rental.
+
+1. On the day, open the rental and press **Pickup check** (or **Return check**). Scanning the item's label opens the same page.
+2. Mark each item **Fine** or **Not fine**, add a note if needed, and add a photo wherever the list says photo needed.
+3. Press **Finish the pickup check**. When the lister finishes it, the rental shows as out (or returned). Both of you can do your own check, and each can read the other's.
+
+> Good to know: photos are seen only by the two of you and Ajar's Trust and Safety team.
+
+## Claims {#claims}
+> blurb: When something is damaged, missing or late.
+
+1. Listers: open the rental and press **Claims** while the item is out or within the return window.
+2. Choose what happened, write the amount and describe it, then press **Send the claim**. For late days the usual amount is filled in for you.
+3. Renters: you get an email. Open the claim, tell us your side and press **Send my answer**.
+4. Trust and Safety compare both checks side by side and decide. An approved amount comes from the deposit hold; the rest of the hold is let go.
+
+## Item labels and checklists {#labels}
+> blurb: A code on every item and your own checklists.
+
+1. Open **Item labels** and press **Print all labels (PDF)**. Stick each label on its item.
+2. At pickup and return, press **Scan a label** (or use the phone's camera app) to open that rental's check.
+3. Open **My checklists** to write your own list for a category: one item per line, and end a line with (photo) to ask for a photo. Choose which list each listing uses.
+
+## Reviews both ways {#reviews}
+> blurb: Renters rate the item; listers rate the renter.
+
+1. When a rental finishes, the renter reviews the item and the lister, and the lister rates the renter.
+2. Each review stays sealed until the other side has written theirs, or 14 days pass. Then both show.
+3. Listers see a renter's rating from other listers on new rental requests.
 
 ## Search on a map {#map}
 1. Open **Search on a map** from the footer.

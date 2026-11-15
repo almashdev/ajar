@@ -80,6 +80,14 @@
       "html": "<div class=\"gd-stepblock\"><ol class=\"gd-ol\"><li><span class=\"gd-n\" aria-hidden=\"true\">1</span><div class=\"gd-t\">Open <b class=\"gd-ui\">Team access</b>. Each person starts with what their role allows.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">2</span><div class=\"gd-t\">To narrow or widen one area for one person, choose <b class=\"gd-ui\">No access</b>, <b class=\"gd-ui\">See only</b> or <b class=\"gd-ui\">See and change</b> in that area and press <b class=\"gd-ui\">Set</b>. <b class=\"gd-ui\">Role decides</b> removes the change.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">3</span><div class=\"gd-t\">The person is emailed, their menu follows from the next page, and the database refuses anything the setting does not allow.</div></li></ol></div><aside class=\"gd-box\"><span class=\"gd-lbl\">Good to know</span><div>nobody changes their own access, and the owner always has full access.</div></aside>"
     },
     {
+      "slug": "returns",
+      "kind": "chapter",
+      "title": "Returns, claims and reviews settings",
+      "blurb": "",
+      "body_md": "1. In **Settings** under returns: hours before the first late reminder, hours before the final notice, the suggested late claim per day and the most Finance collects alone.\n2. Under reviews: the days before a one-sided review shows.",
+      "html": "<div class=\"gd-stepblock\"><ol class=\"gd-ol\"><li><span class=\"gd-n\" aria-hidden=\"true\">1</span><div class=\"gd-t\">In <b class=\"gd-ui\">Settings</b> under returns: hours before the first late reminder, hours before the final notice, the suggested late claim per day and the most Finance collects alone.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">2</span><div class=\"gd-t\">Under reviews: the days before a one-sided review shows.</div></li></ol></div>"
+    },
+    {
       "slug": "game",
       "kind": "chapter",
       "title": "The prize game",
