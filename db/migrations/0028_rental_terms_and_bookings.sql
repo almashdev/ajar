@@ -480,6 +480,16 @@ select pg_temp.patch_fn('app.api_request_view(jsonb)'::regprocedure, $o$  return
     'cancel', case when v_role = 'renter' then app.api_cancel_quote(jsonb_build_object('id', v_id, 'account_id', v_me)) end,
     'refunds', (select coalesce(jsonb_agg(jsonb_build_object('amount_cents', a.amount_cents, 'status', a.status, 'at', a.created_at) order by a.created_at), '[]'::jsonb) from app.refund_ask a where a.request_id = v_id and v_role = 'renter' and a.status <> 'declined'),$n$);
 
+-- Rentals search for staff: a number, an item, or a renter's or lister's name or email, across every status.
+select pg_temp.patch_fn('app.d_requests(jsonb)'::regprocedure,
+  $o$select * from app.rent_request where (nullif(p ->> 'status', '') is null and status in ('new', 'needs_info', 'offered', 'accepted', 'confirmed', 'active', 'returned') or status = p ->> 'status') order by created_at desc limit 200$o$,
+  $n$select * from app.rent_request r where (case when length(btrim(coalesce(p ->> 'q', ''))) >= 2 then
+        (nullif(p ->> 'status', '') is null or r.status = p ->> 'status') and (r.number ilike '%' || btrim(p ->> 'q') || '%'
+          or exists (select 1 from app.listing l where l.id = r.listing_id and l.title ilike '%' || replace(replace(btrim(p ->> 'q'), '%', ''), '_', '') || '%')
+          or exists (select 1 from app.account a where a.id in (r.renter_id, r.lister_id) and (a.name ilike '%' || replace(replace(btrim(p ->> 'q'), '%', ''), '_', '') || '%' or a.email = lower(btrim(p ->> 'q')))))
+      else (nullif(p ->> 'status', '') is null and r.status in ('new', 'needs_info', 'offered', 'accepted', 'confirmed', 'active', 'returned') or r.status = p ->> 'status') end)
+      order by r.created_at desc limit 200$n$);
+
 -- ------------------------------------------------------------------ disputes: Finance is told at once
 alter table app.payment_dispute add column noticed_at timestamptz;
 create function app.dispute_opened() returns trigger language plpgsql security definer set search_path = app, pg_temp as $$

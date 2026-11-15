@@ -9,7 +9,7 @@ sort: 12
 > blurb: One account to rent and to list.
 
 1. Create your account and confirm your email.
-2. Open **My account**. From there you reach your listings, your rent requests, your calendar and your payouts.
+2. Open **My account**. From there you reach your listings, your rent requests, your calendar, your payouts and your **Updates**.
 3. To rent, press **Browse rentals**. To earn, press **List an item**.
 
 > Good to know: the other side sees your first name only. Keep every message on Ajar.
@@ -17,7 +17,7 @@ sort: 12
 ## Rent an item {#rent}
 1. Open a listing and choose the days (or the hours, when the lister rents by the hour).
 2. Write a message to the lister and press **Send rent request**. With instant book, press **Rent it**.
-3. When the lister accepts, press **Pay now**. A deposit hold may be placed on your card and is returned after the rental.
+3. When the lister accepts, press **Sign and pay**. Read the rental terms, type your full name, tick the box and press **Sign and continue to payment**. Then pay by card on the same page. A deposit hold may be placed on your card the morning of pickup and is released after the return.
 4. If the lister offers other days or another price, press **Accept the offer**, or **Cancel my request**.
 5. On the day, press **Mark as picked up**. After the rental, leave a review and press **Publish my review**.
 
@@ -27,11 +27,47 @@ sort: 12
 3. The form saves as you type. Press **Publish**. If something is missing, the form lists it; fix it and press **Save and check again**.
 4. Press **Set up my payout account** so we can pay you.
 
+## Cancel a rental {#cancel}
+> blurb: What comes back and when.
+
+1. Open the rental from **My account**.
+2. Before it is confirmed, press **Cancel my request**. Nothing was charged.
+3. Once it is confirmed, press **Cancel this rental**. The page shows what comes back to your card before you confirm: all of it when you cancel 48 hours or more before the pickup day, half of the rental price after that (the service fee is kept). Press **Cancel the rental**.
+4. A lister who cannot do a confirmed rental presses **I cannot do this rental**, writes why and presses **Cancel the rental**. The renter gets everything back.
+
+> Good to know: the hours and the share that comes back are Ajar's settings and are always shown on the page before you confirm.
+
+## Your signed rental terms {#terms}
+1. Every rental has one short agreement: Ajar's terms for both sides and the lister's own terms as they were when the renter signed.
+2. The renter signs on the pay page. A signed copy, with its certificate, is emailed to both sides.
+3. Open the rental and press **Download the signed copy** any time.
+
+## Updates {#updates}
+1. Press **Updates** on **My account**. Every email we send you about rentals, listings and payments is listed there too, newest first.
+2. Urgent ones, like a cancelled rental or a declined card, also come by text to the phone on your profile.
+
 ## Answer a rent request {#answer}
 1. Open the request under Requests for my items.
 2. Press **Accept** or **Decline**, or offer other days or another price and press **Send the offer**.
 3. Ask a question with **Ask the renter**. Reply with **Send message**.
 4. When the item comes back, press **Mark as returned**.
+
+## Files and details on a listing {#files}
+1. Open the listing from **My account**.
+2. Under Details for this category, fill what renters filter by (for example the brand) and press **Save the details**. Required details are needed before the listing goes live.
+3. Under Files for renters, type a name, then **Choose a file**: a manual, a set-up guide or a size chart, as a PDF, JPEG or PNG up to 15 MB. Renters download it from the listing page. **Remove** takes it off.
+
+## Your shop page {#shop}
+1. Once your lister profile is approved, press **My shop page**.
+2. Choose your shop address, name, introduction and area, then press **Open my shop**. Later changes: **Save my shop**.
+3. Add a logo and a banner. Your shop lists every live item and your reviews, and goes live with your first live listing.
+
+> Watch out: keep phone numbers, emails and web addresses out of your shop. Renters reach you through Ajar.
+
+## Search on a map {#map}
+1. Open **Search on a map** from the footer.
+2. Choose a category and a place, or press **Use my location** to sort by distance.
+3. Move the map: the list shows what is in that part of it. Pins show the area, never an address.
 
 ## Your calendar {#calendar}
 1. Open **My calendar**.
@@ -45,5 +81,7 @@ sort: 12
 | --- | --- |
 | **Publish** says something is missing | Fill each item in the list, then press **Save and check again**. |
 | You cannot pay | Check the card details and try again. If it still fails, contact the team. |
+| The card does not show on the pay page | Sign the rental terms first: type your full name exactly as shown and tick the box. |
+| A refund has not arrived | Refunds reach the card in 5 to 10 business days. Open the rental to see where it is. |
 | The item was not there at pickup | Do not press **Mark as picked up**. Contact the team from your rental. |
 | You did not get paid | Open **My payouts** and check your payout account is set up. |
