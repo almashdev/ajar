@@ -31,4 +31,7 @@ Only the steps a person must click. Everything else is done in code with default
 
 ## Later releases
 
-- R2 payments: a Stripe account for Ajar with Connect enabled.
+- R2 payments: a Stripe account for Ajar with Connect enabled. Keys in the server env file (`STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY` as a build variable); webhook to `https://ajar.rent/api/webhooks/stripe`. Until then the pay page says card payments are not on yet; refunds wait in the queue.
+- R2 rental terms: have a lawyer read Admin, Rental terms (the text every renter signs). A change becomes a new version; signed rentals keep theirs.
+- R2 map: the search map uses OpenStreetMap's free map pictures, capped at 5,000 loads a day. When traffic grows, take a paid map picture service and paste its address in Admin, Settings, `map_tiles_url`.
+- R2 texts: urgent texts go out through the hub's text gateway on the shared line; nothing to set here once the hub keys (step 5) are in.

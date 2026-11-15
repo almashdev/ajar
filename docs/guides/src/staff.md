@@ -29,6 +29,8 @@ You sign in through the Almash hub with your own account. Every staff role uses 
 | **Accounts** | Members, their listings and their requests |
 | **Visitors** | Who is on the site, last 24 hours |
 | **Call helper** | Situations and quick answers for the shared line |
+| **Book it now** | Set up a rental for a renter who asked by phone or chat; drafts and held days |
+| **Approvals** | Refunds above the Finance limit, for Admin and Finance |
 
 > Good to know: the shared phone line rings everyone. Answer with your own name.
 
@@ -42,6 +44,9 @@ You sign in through the Almash hub with your own account. Every staff role uses 
 5. A renter who paid another way: press **Confirm by hand (paid another way)**.
 6. On the day, press **Mark picked up**, and when it comes back, **Mark returned**.
 7. When the item is back in good order, press **Release the deposit hold**.
+8. A red box at the top lists other rentals on the same item and days. Check there are enough units before you accept.
+9. The request shows whether the rental terms are signed; staff can open the signed copy.
+10. To cancel a confirmed rental, press **Cancel the rental**, write why (both sides read it) and press **Cancel and refund**. Leave the refund empty to give back everything paid.
 
 :::flow
 Request | The renter asks for dates.
@@ -50,6 +55,17 @@ Paid | The renter pays and the deposit is held.
 Picked up | The item leaves the lister.
 Returned | The item is back; the hold is released.
 :::
+
+## Book it now {#book}
+> blurb: For Support and Admin: a renter asks by phone or chat.
+
+1. Open **Book it now** and search for the item. Press **Choose**.
+2. Fill the renter's email (their Ajar account), the days, a price for the whole rental if it differs, and why you are booking for them.
+3. Press **Book it for the renter**. They get an email to sign the rental terms and pay. Nothing is booked until they pay.
+4. Not ready? Fill the form and press **Save draft**. Your drafts are listed below; only you see them.
+5. A renter who is deciding: hold the days with **Hold the days**. The hold ends by itself after a day; **Let go** ends it now.
+
+> Good to know: the renter needs an Ajar account first. Ask them to create one, then book.
 
 ## Review listings and listers {#review}
 > blurb: For Support and Trust and safety.
@@ -67,7 +83,10 @@ Returned | The item is back; the hold is released.
 
 1. Open **Money**. Payments, deposit holds and payouts to listers each have a table.
 2. To stop a payout while something is checked, press **Hold**. Press **Lift the hold** when it is clear.
-3. To give money back to a renter, press **Refund** and give the reason.
+3. To give money back to a renter, open the rental, press **Refund**, enter the amount and why, and press **Refund to the card**.
+4. Up to the Finance limit the refund goes out within a minute. Above it, it waits on **Approvals** for an Admin other than the person who asked; that Admin presses **Approve** or **Decline**.
+5. A cancelled rental's refund follows the cancellation rules by itself.
+6. A card dispute comes as an urgent alert and a to do with its due date; the lister's payout for that rental is held until it ends.
 
 > Important: a refund cannot be taken back. Check the request and its messages first.
 
@@ -94,6 +113,8 @@ Returned | The item is back; the hold is released.
 
 | Problem | What to do |
 | --- | --- |
+| A refund says it waits for an Admin | It is above the Finance limit. Another Admin approves it on **Approvals**. |
+| A renter paid but the terms are not signed | Ask them to open the rental and sign; a to do reminds you. |
 | A renter says the item was not there | Open the request, press **Call the lister**, note what was said, and keep the deposit hold until it is clear. |
 | A lister says the item came back damaged | Keep the deposit hold, add a note with what both sides said, and tell an Admin. |
 | A payout looks wrong | Press **Hold** on **Money** and tell Finance. |

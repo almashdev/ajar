@@ -6,7 +6,7 @@ import { pageIsSound, signInStaff, state, tick } from './helpers';
 // adapter, site health and a listing's search copy.
 const S = state();
 const PAGES = ['/staff', '/staff/requests', `/staff/requests/${S.request.id}`, '/staff/listings', '/staff/listings?status=published', '/staff/listers', '/staff/leads', '/staff/alerts', '/staff/accounts', `/staff/accounts/${S.lister.id}`, '/staff/visitors', '/staff/activity',
-  '/staff/scripts', '/staff/search-console', '/admin', '/admin/settings', '/admin/lister-fields', '/admin/categories', '/admin/game', '/admin/health', '/admin/team', '/admin/audit'];
+  '/staff/scripts', '/staff/search-console', '/admin', '/admin/settings', '/admin/lister-fields', '/admin/categories', '/admin/attributes', '/admin/content', '/admin/rental-terms', '/staff/book', '/staff/approvals', '/admin/game', '/admin/health', '/admin/team', '/admin/audit'];
 
 test('the staff portal sends a visitor to the hub and back in as staff', async ({ page }) => {
   await signInStaff(page, '/staff/requests');

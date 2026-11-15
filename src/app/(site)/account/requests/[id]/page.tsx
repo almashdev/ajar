@@ -49,7 +49,7 @@ export default async function RequestPage({ params, searchParams }: { params: Pr
         {r.status === 'cancelled' && v.terms?.cancelled_by ? <p className="note">Cancelled by {WHO[v.terms.cancelled_by] ?? v.terms.cancelled_by}{v.terms.cancelled_at ? ` ${when(v.terms.cancelled_at)}` : ''}.{v.terms.cancel_reason ? ` "${v.terms.cancel_reason}"` : ''}</p> : null}
         {v.refunds?.length ? <p className="small">{v.refunds.map((x, i) => <span key={i}>Refund of {money(x.amount_cents, r.currency)}: {x.status === 'done' ? 'sent to your card' : x.status === 'failed' ? 'our team is looking into it' : 'on its way'}. </span>)}</p> : null}
         {r.status === 'accepted' && v.role === 'lister' ? <p className="note">Accepted. The rental is confirmed as soon as the renter pays.</p> : null}
-        {r.status === 'confirmed' ? <p className="note ok">This rental is confirmed. Use the messages to agree on the pickup time.</p> : null}
+        {r.status === 'confirmed' ? <p className="note ok">This rental is confirmed. Use the messages to agree on the pickup time. <a href={`/account/requests/${r.id}/calendar.ics`} download>Add it to my calendar</a></p> : null}
         {r.status === 'active' ? <p className="note ok">The item is out. {v.role === 'renter' ? `Return it by the end of ${dayRange(r.end_date, r.end_date)}.` : 'Mark it returned when you have it back.'}</p> : null}
         {r.status === 'returned' ? <p className="note ok">Returned. The rental closes after the return window, then the review opens.</p> : null}
         {v.offer && r.status === 'offered' ? (
