@@ -8,7 +8,7 @@ import type { Result } from '@/features/forms/Form';
 
 // The lister's own listing: autosave, photos, publish, pause.
 const FIELDS = ['title', 'category_id', 'place_id', 'condition', 'description', 'rules', 'price_day', 'price_week', 'min_days', 'available_from', 'pickup_address', 'pickup_postal'] as const;
-export interface Mine { pay_at_pickup?: boolean; currency?: string; currencies?: string[]; id: string; status: string; review_reason: string | null; slug: string | null; missing: string[]; updated_at: string; photos: Array<{ id: string; key: string; alt: string; sort: number }>; [k: string]: unknown }
+export interface Mine { pay_at_pickup?: boolean; sale_on?: boolean; sale_mode?: string; sale_price_cents?: number | null; sale_was_cents?: number | null; sale_qty?: number; clearance?: boolean; currency?: string; currencies?: string[]; id: string; status: string; review_reason: string | null; slug: string | null; missing: string[]; updated_at: string; photos: Array<{ id: string; key: string; alt: string; sort: number }>; [k: string]: unknown }
 
 export async function saveListing(id: string, fields: Record<string, string>): Promise<{ ok: boolean; message?: string; listing?: Mine }> {
   const a = await currentAccount();

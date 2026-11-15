@@ -20,8 +20,8 @@ export const setting = <T = string>(b: Boot, key: string, fallback: T): T => (b.
 /** Public copy by key from the translatable table, with the code's wording as the fallback. */
 export const t = (b: Boot, key: string, fallback: string): string => b.copy[key] ?? fallback;
 
-export interface Card { id: string; slug: string; title: string; price_day_cents: number; price_week_cents: number | null; currency?: string; category_id: string; category: string; place_id: string; place: string; condition: string; published_at: string; status: string; seo_title: string | null; seo_description: string | null; seo_manual: boolean; photo: { key: string; alt: string } | null; featured?: boolean; promoted?: string }
-export interface Facts { count: number; min_cents: number | null; max_cents: number | null; median_cents: number | null; newest_at: string | null; weekly_count: number; listers: number; lastmod: string | null }
+export interface Card { id: string; slug: string; title: string; price_day_cents: number; price_week_cents: number | null; currency?: string; sale_mode?: 'rent' | 'sell' | 'both'; sale_price_cents?: number | null; sale_was_cents?: number | null; clearance?: boolean; sold_out?: boolean; category_id: string; category: string; place_id: string; place: string; condition: string; published_at: string; status: string; seo_title: string | null; seo_description: string | null; seo_manual: boolean; photo: { key: string; alt: string } | null; featured?: boolean; promoted?: string }
+export interface Facts { count: number; min_cents: number | null; max_cents: number | null; median_cents: number | null; newest_at: string | null; weekly_count: number; listers: number; lastmod: string | null; currency?: string; for_sale?: boolean }
 export interface SearchResult { rows: Card[]; facts: Facts; page: number; per: number; filters?: Array<{ key: string; label: string; kind: string; values: Array<{ value: string; count: number }> }> }
 /** The promoted slots for a page (YP-34): counted as shown on the server, not for bots. Never breaks the page. */
 export async function promoted(p: { category?: string; place?: string; q?: string }, exclude: string[]): Promise<Card[]> {
@@ -30,7 +30,7 @@ export async function promoted(p: { category?: string; place?: string; q?: strin
 }
 /** Listings featured on the home page (YP-29). */
 export const featuredHome = () => api<Card[]>('featured_home').catch(() => [] as Card[]);
-export const search = (p: { category?: string; place?: string; q?: string; sort?: string; page?: number; per?: number; attrs?: Record<string, string> }) => api<SearchResult>('listing_search', p);
+export const search = (p: { category?: string; place?: string; q?: string; sort?: string; page?: number; per?: number; attrs?: Record<string, string>; sale?: string; price_min?: string; price_max?: string }) => api<SearchResult>('listing_search', p);
 
 export interface SeoPages { min: number; all: { count: number; lastmod: string | null }; categories: Array<{ id: string; count: number; lastmod: string }>; places: Array<{ id: string; count: number; lastmod: string }>;
   pairs: Array<{ category: string; place: string; count: number; lastmod: string }>; listings: Array<{ slug: string; lastmod: string; title: string; photo: string | null }> }

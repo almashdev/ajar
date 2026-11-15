@@ -222,3 +222,20 @@ Listers pay to put a listing first in its category (featured) or in the Sponsore
 | A renter asks why a payment came from their wallet | Credit is always used first at card checkout. They can untick it before paying next time. |
 | A lister cannot change their currency | Something is still open or waiting for its payout. Ask them to wait until the payout is sent. |
 | A page shows an error | Reload the page once. If it stays, tell an Admin. |
+
+## Sales {#sales}
+> blurb: Orders for items members bought from listers, and settling a stuck one.
+
+1. Admin, Finance and Support open **Sales** to see every order, newest first, with filters for orders waiting for handover and open returns.
+2. When a paid order is not handed over in time, Support gets a to do and an email; the buyer is told they may cancel. Call the seller first.
+3. When a return is not confirmed by the seller, Support gets a to do. Check with both sides.
+4. To settle an order, choose it under **Settle an order**: **Refund in full** (the buyer is emailed; tick **Put the item back in stock** when the seller has it) or **Close as final** when the buyer keeps it. Write why; it goes into the audit log.
+5. Refunds go through the same refund queue as rentals. With no card payment on the order, Finance gets a to do to refund by hand.
+6. Two buyers paying for the last item gives Support a to do: refund one or ask the seller for another.
+
+## Cart payments {#cart}
+> blurb: Rentals a renter paid together with one card payment.
+
+1. A renter can pay several accepted rentals, from different listers, in one checkout. The rental page shows the cart number (AJC-) it was paid in.
+2. Each rental is still its own booking: refunds, deposit holds, claims and payouts work per rental as usual.
+3. If a rental was cancelled while the cart link was open, its share is refunded automatically when the cart is paid.

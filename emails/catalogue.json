@@ -109,6 +109,30 @@
     "label": "What will you use it for?",
     "value": "A backyard party"
    }
+  ],
+  "qty": 1,
+  "final_sale": false,
+  "return_days": 14,
+  "handover_days": 7,
+  "place": "Toronto",
+  "tracking": "Picked up in person",
+  "return_until": "2026-11-29T12:00:00Z",
+  "due": "2026-11-22T12:00:00Z",
+  "rentals": [
+   {
+    "number": "AJ-10001",
+    "title": "Cordless drill with two batteries",
+    "start_date": "2026-11-20",
+    "end_date": "2026-11-22",
+    "booked": true
+   },
+   {
+    "number": "AJ-10002",
+    "title": "Tile saw with water tray",
+    "start_date": "2026-11-21",
+    "end_date": "2026-11-21",
+    "booked": true
+   }
   ]
  },
  "emails": [
@@ -646,6 +670,91 @@
    "code": "staff_fx_stale",
    "to": "staff",
    "category": "staff"
+  },
+  {
+   "code": "buyer_sale_paid",
+   "to": "renter",
+   "category": "transactional"
+  },
+  {
+   "code": "lister_sale_new",
+   "to": "lister",
+   "category": "transactional"
+  },
+  {
+   "code": "buyer_sale_handed",
+   "to": "renter",
+   "category": "transactional"
+  },
+  {
+   "code": "lister_sale_return_asked",
+   "to": "lister",
+   "category": "transactional"
+  },
+  {
+   "code": "buyer_sale_return_asked",
+   "to": "renter",
+   "category": "transactional"
+  },
+  {
+   "code": "buyer_sale_returned",
+   "to": "renter",
+   "category": "transactional"
+  },
+  {
+   "code": "buyer_sale_refunded",
+   "to": "renter",
+   "category": "transactional"
+  },
+  {
+   "code": "buyer_sale_cancelled",
+   "to": "renter",
+   "category": "transactional"
+  },
+  {
+   "code": "lister_sale_cancelled",
+   "to": "lister",
+   "category": "transactional"
+  },
+  {
+   "code": "lister_sale_handover_due",
+   "to": "lister",
+   "category": "transactional"
+  },
+  {
+   "code": "buyer_sale_may_cancel",
+   "to": "renter",
+   "category": "transactional"
+  },
+  {
+   "code": "lister_sale_final",
+   "to": "lister",
+   "category": "transactional"
+  },
+  {
+   "code": "lister_sale_message",
+   "to": "lister",
+   "category": "transactional"
+  },
+  {
+   "code": "buyer_sale_message",
+   "to": "renter",
+   "category": "transactional"
+  },
+  {
+   "code": "staff_sale_stuck",
+   "to": "staff",
+   "category": "staff"
+  },
+  {
+   "code": "staff_sale_return_stuck",
+   "to": "staff",
+   "category": "staff"
+  },
+  {
+   "code": "renter_cart_paid",
+   "to": "renter",
+   "category": "transactional"
   }
  ]
 }

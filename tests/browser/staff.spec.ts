@@ -14,6 +14,8 @@ test('the staff portal sends a visitor to the hub and back in as staff', async (
   await expect(page.getByRole('link', { name: S.request.number })).toBeVisible();
 });
 test('every staff and Admin page opens and is sound', async ({ page }) => {
+  // a crawl of every page with axe on each: its time grows with the page list, so the limit does too
+  test.setTimeout(30_000 + PAGES.length * 3_000);
   await signInStaff(page);
   for (const p of PAGES) {
     const res = await page.goto(p);

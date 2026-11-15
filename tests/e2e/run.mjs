@@ -151,8 +151,8 @@ try {
   ok('the tick refuses a wrong secret', (await fetch(`${BASE}/api/tick`, { method: 'POST', headers: { authorization: 'Bearer wrong-secret-here' } })).status === 401);
   const tickAll = () => fetch(`${BASE}/api/tick?all=1`, { method: 'POST', headers: { authorization: `Bearer ${TICK}` } });
   const tick = await tickAll(); const tj = await tick.json();
-  ok('the tick runs every job (upkeep, outbox, IndexNow, phone alerts, rentals, money, signals, Search Console, health, refunds, texts, signed copies, R2 upkeep, sponsored, plans, store domains, trust, rates)', tick.status === 200 && tj.jobs.length === 18 && tj.jobs.every((j) => j.ok), JSON.stringify(tj));
-  ok('every job reported its outcome to the database', (await sql`select count(*)::int n from app.job_run where last_ok_at is not null`)[0].n === 18);
+  ok('the tick runs every job (upkeep, outbox, IndexNow, phone alerts, rentals, money, signals, Search Console, health, refunds, texts, signed copies, R2 upkeep, sponsored, plans, store domains, trust, rates, market)', tick.status === 200 && tj.jobs.length === 19 && tj.jobs.every((j) => j.ok), JSON.stringify(tj));
+  ok('every job reported its outcome to the database', (await sql`select count(*)::int n from app.job_run where last_ok_at is not null`)[0].n === 19);
   ok('the IndexNow log has the listing within the tick', (await sql`select 1 from app.indexnow_queue where path = ${'/listing/' + sub.slug} and sent_at is not null`).length === 1);
 
   // --- rent request and two-sided privacy
@@ -240,7 +240,7 @@ try {
   ok('acting as a member shows the banner and the member\'s account', actPage.includes('data-testid="acting"') && /Hi (<!-- -->)?Lena/.test(actPage), actPage.slice(0, 200));
   ok('every call made while acting is audited with the Admin as actor', (await sql`select count(*)::int n from app.audit_log where actor = ${ADMIN.id} and subject = ${lister.id} and action like 'act_as.%'`)[0].n >= 2);
   ok('the act-as cookie alone, without the Admin\'s staff session, opens nothing', [302, 307].includes((await get('/account', { cookie: `ajar_act_as=${actTok}` })).status));
-  for (const p of ['/staff/currencies', '/admin/checkout-steps', '/staff/reports', '/staff/reports?report=listings', '/staff/reports?report=inventory', '/staff/reports?report=listers', '/staff/reports?report=users', '/staff/wallet', '/staff/catalog', '/staff/quotes', '/staff/pricing', '/staff/collections', '/staff/sponsored', '/staff/stores', '/staff/plans', '/staff/fees', '/staff/book', '/staff/approvals', '/admin/attributes', '/admin/content', '/admin/rental-terms', '/staff/search-console', '/admin/health', '/staff', '/staff/listings', '/staff/listers', '/staff/leads', '/staff/alerts', '/staff/accounts', '/staff/visitors', '/staff/activity', '/staff/scripts', '/staff/guide', '/staff/academy', '/admin/academy', '/admin/deck', `/staff/requests/${req.id}`, `/staff/accounts/${renter.id}`, '/admin', '/admin/settings', '/admin/lister-fields', '/admin/categories', '/admin/game', '/admin/team', '/admin/audit', '/staff/privacy', '/admin/access', '/staff/claims', '/staff/checklists']) {
+  for (const p of ['/staff/sales', '/staff/sales?status=paid', '/staff/currencies', '/admin/checkout-steps', '/staff/reports', '/staff/reports?report=listings', '/staff/reports?report=inventory', '/staff/reports?report=listers', '/staff/reports?report=users', '/staff/wallet', '/staff/catalog', '/staff/quotes', '/staff/pricing', '/staff/collections', '/staff/sponsored', '/staff/stores', '/staff/plans', '/staff/fees', '/staff/book', '/staff/approvals', '/admin/attributes', '/admin/content', '/admin/rental-terms', '/staff/search-console', '/admin/health', '/staff', '/staff/listings', '/staff/listers', '/staff/leads', '/staff/alerts', '/staff/accounts', '/staff/visitors', '/staff/activity', '/staff/scripts', '/staff/guide', '/staff/academy', '/admin/academy', '/admin/deck', `/staff/requests/${req.id}`, `/staff/accounts/${renter.id}`, '/admin', '/admin/settings', '/admin/lister-fields', '/admin/categories', '/admin/game', '/admin/team', '/admin/audit', '/staff/privacy', '/admin/access', '/staff/claims', '/staff/checklists']) {
     const r = await get(p, { cookie: staffCookie }); ok(`staff page ${p} opens`, r.status === 200, String(r.status));
   }
   const stmt = await get('/account/payouts/statement.csv', { cookie: lister.cookie }); const stmtText = await stmt.text();
@@ -297,6 +297,18 @@ try {
   const lpage = await (await get(`/listing/${lslug}`, { cookie: 'ajar_show_currency=USD' })).text();
   ok('a visitor sees a rough price in their currency', lpage.includes('data-testid="about-price"') && lpage.includes('US$'), lpage.slice(0, 120));
   ok('the rent form asks the checkout steps', (await (await get(`/listing/${lslug}`, { cookie: renter.cookie })).text()).includes('data-testid="checkout-steps"'));
+  // --- rent plus sell (YP-36) and search on base prices
+  ok('the lister can sell a listing', (await (await get(`/account/listings/${listing}`, { cookie: lister.cookie })).text()).includes('data-testid="sale-options"'));
+  await api('listing_sale_set', { account_id: lister.id, id: listing, sale_mode: 'both', sale_price: '120', sale_qty: '2' });
+  const buyPage = await (await get('/buy', BROWSER)).text();
+  ok('the buy page lists items for sale', buyPage.includes(`/listing/${lslug}`) && buyPage.includes('to buy'), buyPage.slice(0, 120));
+  ok('the listing page has a buy box', (await (await get(`/listing/${lslug}`, { cookie: renter.cookie })).text()).includes('data-testid="buy-form"'));
+  const sb = await api('sale_begin', { account_id: renter.id, slug: lslug, token_sha256: 'e'.repeat(64) });
+  await sql`update app.payment_request set status = 'paid' where reference = ${sb.reference}`;
+  ok('a paid order shows on the buyer\'s orders page', (await (await get('/account/orders', { cookie: renter.cookie })).text()).includes(`order-${sb.reference}`));
+  ok('the seller sees the sale', (await (await get('/account/orders', { cookie: lister.cookie })).text()).includes('Mark handed over'));
+  ok('the cart page opens', (await get('/account/cart', { cookie: renter.cookie })).status === 200);
+  ok('the price range filter answers', (await get('/rent?price_min=1&price_max=500', BROWSER)).status === 200);
   for (const pth of ['/account/promote', '/account/store', '/account/plan']) ok(`member page ${pth} opens`, (await get(pth, { cookie: lister.cookie })).status === 200);
   await sql`insert into app.ad_ledger (account_id, kind, amount_cents, note) values (${lister.id}, 'grant', 1000, 'e2e credit')`;
   const promo = await api('promo_save', { account_id: lister.id, listing_id: listing, bid: '0.50', daily_cap: '5' });

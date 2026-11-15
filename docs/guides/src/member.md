@@ -228,3 +228,29 @@ sort: 12
 | A refund has not arrived | Refunds reach the card in 5 to 10 business days. Open the rental to see where it is. |
 | The item was not there at pickup | Do not press **Mark as picked up**. Contact the team from your rental. |
 | You did not get paid | Open **My payouts** and check your payout account is set up. |
+
+## Buying an item from a lister {#buying}
+> blurb: Buy instead of rent, with a return window on regular sales.
+
+1. Some listings show **For sale** or **Also for sale** with a price to buy. Clearance items show the old price too. You can also open **Buy from listers** at the bottom of any page.
+2. Press **Buy**, choose how many and pay by card on Ajar. The seller is told at once.
+3. Agree the pickup or shipping in the messages on **My orders**. Phone numbers and emails stay private.
+4. The seller hands it over within the handover days. If they do not, you can cancel for a full refund.
+5. Not right? On a regular sale, press **Ask to return it** within the return window after handover. You get a full refund once the seller confirms it came back. Clearance items are final sale.
+
+## Selling an item {#selling}
+> blurb: Sell a listing outright, as clearance or alongside renting it.
+
+1. Open the listing and find **Sell this item**. Choose for rent and for sale, or for sale only. For sale only hides the calendar and the rent form.
+2. Write the sale price and how many you have. For clearance, tick **Clearance** and write the old price; clearance is final sale.
+3. When someone buys, you get an email. Agree the handover in **My orders**, then press **Mark handed over** (add a tracking number if you shipped it).
+4. Your earnings join your balance once the return window closes. Ajar's commission for the category applies to the sale price.
+5. If the buyer asks for a return, agree how it comes back, then press **It came back**. The buyer is refunded and the item goes back into your stock.
+
+## Paying for several rentals at once {#cart}
+> blurb: Pay every accepted rental together, even from different listers.
+
+1. Each request goes to its own lister. When a lister accepts, the rental joins **Cart** in My account.
+2. Open **Cart**, untick anything you want to pay later, and press **Pay**. Rentals in different currencies are paid separately.
+3. Sign each rental's terms in turn, then pay the total with one card.
+4. Each rental keeps its own receipt, deposit hold, cancellation rules and lister. Cancelling one later refunds that one only.

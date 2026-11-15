@@ -171,6 +171,11 @@ async function sponsored(): Promise<unknown> {
   const r = await api<Notices>('tick_sponsored'); await sendAll(r.notices);
   return { notices: r.notices.length };
 }
+/** Sales (YP-36): receipts and new-sale emails, handover nudges, return windows that closed, returns nobody confirmed. */
+async function market(): Promise<unknown> {
+  const r = await api<Notices>('tick_market'); await sendAll(r.notices);
+  return { notices: r.notices.length };
+}
 /** Monthly plans (a store on its own domain, lister plans): end what is due to end, renew the rest from the card on
  *  file (the kit payments), each once a day at most; a failed renewal leaves the plan working for the grace days. */
 async function plans(): Promise<unknown> {
@@ -250,7 +255,8 @@ export const JOBS: Job[] = [
   { name: 'plans', every: 5, run: plans },
   { name: 'store_domains', every: 5, run: storeDomains },
   { name: 'trust', every: 5, run: trust },
-  { name: 'rates', every: 60, run: rates }
+  { name: 'rates', every: 60, run: rates },
+  { name: 'market', every: 1, run: market }
 ];
 /** Runs the jobs that are due (all of them when asked, for tests and the first run after a deploy) and reports each outcome. */
 export async function runTick(now = new Date(), all = false) {
