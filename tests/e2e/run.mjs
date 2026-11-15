@@ -165,9 +165,10 @@ try {
   ok('a wrong answer link says so', (await (await get('/answer/not-a-real-token')).text()).includes('no longer active'));
 
   // --- R2: sign the rental terms before the card, the shop page, listing files, category filters, map search, content
-  await api('request_answer', { account_id: lister.id, id: req.id, action: 'accept' });
+  const req2 = await api('request_create', { slug: sub.slug, account_id: renter.id, start: day(20), end: day(21) });
+  await api('request_answer', { account_id: lister.id, id: req2.id, action: 'accept' });
   const payTok = randomBytes(24).toString('base64url');
-  await api('pay_begin', { account_id: renter.id, id: req.id, token_sha256: sha(payTok) });
+  await api('pay_begin', { account_id: renter.id, id: req2.id, token_sha256: sha(payTok) });
   const payHtml = await (await get(`/pay/${payTok}`, { cookie: renter.cookie })).text();
   ok('the pay page shows the rental terms to sign before any card', payHtml.includes('data-testid="terms"') && payHtml.includes('Ajar rental terms') && payHtml.includes('sign-form') && !payHtml.includes('pay-form'));
   ok('the terms carry no contact details of either side', !payHtml.includes('5550142') && !payHtml.includes(`lister-${tag}@`) && !payHtml.includes('Front Street'));
