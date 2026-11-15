@@ -5,21 +5,48 @@ import { api } from '@/lib/db/repo';
 import { requireAccount } from '@/server/account';
 import { boot, setting } from '@/server/site';
 import { ListingEditor } from '@/features/listing/ListingEditor';
-import type { Mine } from '@/server/actions/listing';
+import { removeFile, saveAttributes, type Mine } from '@/server/actions/listing';
+import { Form } from '@/features/forms/Form';
+import { FileUpload } from '@/features/listing/FileUpload';
+
+type Attr = { id: string; key: string; label: string; kind: 'text' | 'number' | 'choice' | 'yes_no'; choices: string[]; required: boolean; value: string | null };
+type LFile = { id: string; key: string; label: string; type: string; bytes: number };
 
 // The single-page listing form (YP-03): basics, photos, price, availability, rules, pickup area.
 export const metadata = privateMeta('My listing');
+export const dynamic = 'force-dynamic';
 export default async function EditListing({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const a = await requireAccount(`/account/listings/${id}`);
   if (!/^[0-9a-f-]{36}$/.test(id)) notFound();
   const [l, b] = await Promise.all([api<Mine | null>('listing_mine', { account_id: a.id, id }), boot()]);
   if (!l) notFound();
+  const attrs = (l.attributes ?? []) as Attr[], files = (l.files ?? []) as LFile[];
   return (
     <div className="wrap narrow" style={{ paddingTop: 24 }}>
       <p><Link href="/account">Back to my account</Link></p>
       <h1>{l.status === 'draft' ? 'List an item' : 'My listing'}</h1>
       <ListingEditor initial={l} categories={b.categories.map((c) => [c.id, c.name])} places={b.places.map((p) => [p.id, p.name])} maxPhotos={setting(b, 'listing_max_photos', 12)} verified={a.verified} />
+      {attrs.length ? (
+        <section className="card stack" style={{ marginTop: 16 }} aria-labelledby="attr-h" data-testid="attr-form">
+          <h2 id="attr-h" style={{ marginTop: 0 }}>Details for this category</h2>
+          <p className="small muted">Renters filter by these. Required ones are needed before the listing goes live.</p>
+          <Form action={saveAttributes} submit="Save the details"><input type="hidden" name="id" value={l.id} />
+            {attrs.map((x) => <label key={x.id} className="field"><span>{x.label}{x.required ? '' : ' (optional)'}</span>
+              {x.kind === 'choice' ? <select name={`attr_${x.key}`} defaultValue={x.value ?? ''} required={x.required}><option value="">Choose</option>{x.choices.map((c) => <option key={c} value={c}>{c}</option>)}</select>
+                : x.kind === 'yes_no' ? <select name={`attr_${x.key}`} defaultValue={x.value ?? ''} required={x.required}><option value="">Choose</option><option value="yes">Yes</option><option value="no">No</option></select>
+                : <input type={x.kind === 'number' ? 'number' : 'text'} step="any" name={`attr_${x.key}`} defaultValue={x.value ?? ''} maxLength={120} required={x.required} />}</label>)}
+          </Form>
+        </section>
+      ) : null}
+      {l.id ? (
+        <section className="card stack" style={{ marginTop: 16 }} aria-labelledby="files-h">
+          <h2 id="files-h" style={{ marginTop: 0 }}>Files for renters</h2>
+          <p className="small muted">A manual, a set-up guide or a size chart. Renters download them from the listing page. Keep phone numbers and emails out of them.</p>
+          {files.length ? <ul className="files">{files.map((f) => <li key={f.id} className="row"><a href={`/media/${f.key}`}>{f.label}</a><Form action={removeFile} submit="Remove" variant="ghost sm" className="" confirm="Remove this file?"><input type="hidden" name="id" value={f.id} /><input type="hidden" name="listing_id" value={l.id} /></Form></li>)}</ul> : null}
+          <FileUpload listingId={l.id} max={setting(b, 'listing_max_files', 5)} count={files.length} />
+        </section>
+      ) : null}
     </div>
   );
 }

@@ -6,7 +6,8 @@ import { api } from '@/lib/db/repo';
 // minute, with the last good copy when the database is slow (kit sharedRead).
 export interface Category { id: string; name: string; blurb: string; examples: string; deposit_cents: number; count: number }
 export interface Place { id: string; name: string; gta: boolean; count: number }
-export interface Boot { settings: Record<string, unknown>; categories: Category[]; places: Place[]; copy: Record<string, string>; sig: number }
+export interface NavLink { area: 'header' | 'footer'; label: string; href: string }
+export interface Boot { settings: Record<string, unknown>; categories: Category[]; places: Place[]; copy: Record<string, string>; sig: number; nav?: NavLink[] }
 let at = 0;
 export async function boot(): Promise<Boot> {
   const fresh = Date.now() - at > 60_000;
@@ -19,10 +20,16 @@ export const t = (b: Boot, key: string, fallback: string): string => b.copy[key]
 
 export interface Card { id: string; slug: string; title: string; price_day_cents: number; price_week_cents: number | null; category_id: string; category: string; place_id: string; place: string; condition: string; published_at: string; status: string; seo_title: string | null; seo_description: string | null; seo_manual: boolean; photo: { key: string; alt: string } | null }
 export interface Facts { count: number; min_cents: number | null; max_cents: number | null; median_cents: number | null; newest_at: string | null; weekly_count: number; listers: number; lastmod: string | null }
-export interface SearchResult { rows: Card[]; facts: Facts; page: number; per: number }
-export const search = (p: { category?: string; place?: string; q?: string; sort?: string; page?: number; per?: number }) => api<SearchResult>('listing_search', p);
+export interface SearchResult { rows: Card[]; facts: Facts; page: number; per: number; filters?: Array<{ key: string; label: string; kind: string; values: Array<{ value: string; count: number }> }> }
+export const search = (p: { category?: string; place?: string; q?: string; sort?: string; page?: number; per?: number; attrs?: Record<string, string> }) => api<SearchResult>('listing_search', p);
 
 export interface SeoPages { min: number; all: { count: number; lastmod: string | null }; categories: Array<{ id: string; count: number; lastmod: string }>; places: Array<{ id: string; count: number; lastmod: string }>;
   pairs: Array<{ category: string; place: string; count: number; lastmod: string }>; listings: Array<{ slug: string; lastmod: string; title: string; photo: string | null }> }
 export const seoPages = () => sharedRead<SeoPages>('seo_pages', () => api<SeoPages>('seo_pages'));
 export const media = (key: string) => `/media/${key}`;
+
+/** Admin-written pages, blog posts and FAQ answers (YP-17). */
+export interface ContentRow { slug: string; title: string; summary: string; body: string | null; image: string | null; published_at: string; updated_at: string; path: string }
+export interface ContentOne { kind: string; slug: string; title: string; body: string; meta_title: string | null; meta_description: string | null; image: string | null; published_at: string; updated_at: string; path: string }
+export const contentList = (kind: 'page' | 'post' | 'faq') => sharedRead<ContentRow[]>(`content_${kind}`, () => api<ContentRow[]>('content_list', { kind }));
+export const contentGet = (kind: 'page' | 'post', slug: string) => api<ContentOne | null>('content_get', { kind, slug: slug.slice(0, 80) });

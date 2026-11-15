@@ -3,11 +3,11 @@ import { headers } from 'next/headers';
 import { graph, jsonLdScript, organization, website, breadcrumbs, type Node, type Trail } from '@almash/kit/seo/jsonld.ts';
 import { SITE, TAGLINE } from '@/lib/site-seo';
 import { money, CONDITIONS } from '@/lib/format';
-import { media, type Card, type Boot } from '@/server/site';
+import { media, type Card, type Boot, type NavLink } from '@/server/site';
 import type { Account } from '@/server/account';
 
 // The parts every public page shares: header, footer, breadcrumbs with their JSON-LD, and the listing card.
-export function Header({ account }: { account: Account | null }) {
+export function Header({ account, nav = [] }: { account: Account | null; nav?: NavLink[] }) {
   return (
     <header className="top">
       <div className="wrap">
@@ -16,6 +16,7 @@ export function Header({ account }: { account: Account | null }) {
           <Link href="/rent">Browse rentals</Link>
           <Link href="/list-your-items">List your items</Link>
           <Link href="/how-it-works">How it works</Link>
+          {nav.filter((n) => n.area === 'header').map((n) => <Link key={n.href + n.label} href={n.href}>{n.label}</Link>)}
           {account ? <Link href="/account">My account</Link> : <Link href="/sign-in">Sign in</Link>}
         </nav>
       </div>
@@ -33,9 +34,10 @@ export function Footer({ boot }: { boot: Boot }) {
           <div><h2>Places</h2><ul>{boot.places.filter((p) => p.gta).slice(0, 8).map((p) => <li key={p.id}><Link href={`/in/${p.id}`}>Rentals in {p.name}</Link></li>)}</ul></div>
           <div><h2>Ajar</h2><ul>
             <li><Link href="/about">About Ajar</Link></li><li><Link href="/how-it-works">How Ajar works</Link></li><li><Link href="/list-your-items">Earn by listing your items</Link></li>
-            <li><Link href="/trust-and-safety">Trust and safety</Link></li><li><Link href="/faq">Questions and answers</Link></li><li><Link href="/guide">Member guide</Link></li><li><Link href="/careers">Careers at Ajar</Link></li><li><Link href="/contact">Contact the team</Link></li>
+            <li><Link href="/trust-and-safety">Trust and safety</Link></li><li><Link href="/faq">Questions and answers</Link></li><li><Link href="/guide">Member guide</Link></li><li><Link href="/blog">The Ajar blog</Link></li><li><Link href="/search">Search on a map</Link></li><li><Link href="/careers">Careers at Ajar</Link></li><li><Link href="/contact">Contact the team</Link></li>
           </ul></div>
-          <div><h2>Legal</h2><ul><li><Link href="/terms">Terms of use</Link></li><li><Link href="/privacy">Privacy policy</Link></li></ul>
+          <div><h2>Legal</h2><ul><li><Link href="/terms">Terms of use</Link></li><li><Link href="/privacy">Privacy policy</Link></li>
+            {(boot.nav ?? []).filter((n) => n.area === 'footer').map((n) => <li key={n.href + n.label}><Link href={n.href}>{n.label}</Link></li>)}</ul>
             {line ? <p style={{ marginTop: 14 }}><a href={`tel:${line}`}>Call us</a> or <a href={`sms:${line}`}>text us</a></p> : null}</div>
         </div>
         <p className="fine">{TAGLINE}<br />Ajar is a brand of Almash Corp, Toronto, Ontario. Prices in Canadian dollars.</p>

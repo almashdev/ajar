@@ -3,6 +3,9 @@ import { Beacon } from '@/features/track/Beacon';
 import { GameGate } from '@/features/games/GameGate';
 import { boot } from '@/server/site';
 import { currentAccount } from '@/server/account';
+import { Form } from '@/features/forms/Form';
+import { endActAs } from '@/server/actions/act-as';
+import { when } from '@/lib/format';
 
 // The public site: header, footer, the first-party beacon and the prize game.
 export default async function SiteLayout({ children }: { children: React.ReactNode }) {
@@ -10,7 +13,9 @@ export default async function SiteLayout({ children }: { children: React.ReactNo
   const cfg = (b.settings.game_cfg ?? { on: false }) as { on: boolean; pages: number; seconds: number; exit: boolean };
   return (
     <>
-      <Header account={account} />
+      {account?.acting ? <div className="acting" role="status" data-testid="acting"><div className="wrap"><span><strong>{account.acting.staff_name}</strong> (Admin) is acting as <strong>{account.name}</strong> until {when(account.acting.expires_at)}. Every change is logged. Payments, payouts and passwords are read-only.</span>
+        <Form action={endActAs} submit="Stop acting" variant="ghost sm" className="" /></div></div> : null}
+      <Header account={account} nav={b.nav} />
       <main id="main">{children}</main>
       <Footer boot={b} />
       <Beacon />

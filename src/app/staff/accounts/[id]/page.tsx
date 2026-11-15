@@ -4,6 +4,8 @@ import { notFound } from 'next/navigation';
 import { asStaff, currentStaff } from '@/server/staff';
 import { Do, Table } from '@/features/staff/ui';
 import { STATUS_WORDS, when } from '@/lib/format';
+import { Form } from '@/features/forms/Form';
+import { startActAs } from '@/server/actions/act-as';
 
 interface Acc { id: string; name: string; email: string; phone: string | null; verified: boolean; lister_status: string; lister_type: string | null; lister_answers: Record<string, string>; suspended: boolean; suspended_reason: string | null; created_at: string;
   listings: Array<{ id: string; title: string; slug: string | null; status: string }>; requests: Array<{ id: string; number: string; status: string; as: string; created_at: string }> }
@@ -12,6 +14,7 @@ export default async function AccountDetail({ params }: { params: Promise<{ id: 
   const [a, me] = await Promise.all([asStaff<Acc | null>('staff_read', 'account', { id }), currentStaff()]);
   if (!a) notFound();
   const may = me?.role === 'admin' || me?.role === 'trust_safety';
+  const log = me?.role === 'admin' ? await asStaff<Array<{ id: string; staff: string; reason: string; started_at: string; ended_at: string | null; calls: number }>>('admin_read', 'act_as_log', { account_id: a.id }).catch(() => []) : [];
   return (
     <>
       <p><Link href="/staff/accounts">All accounts</Link></p>
@@ -22,6 +25,11 @@ export default async function AccountDetail({ params }: { params: Promise<{ id: 
       {may ? <div className="card" style={{ marginTop: 14, maxWidth: 560 }}>{a.suspended
         ? <Do name="account_suspend" values={{ id: a.id, on: 'false' }} label="Lift the suspension" done="The account can sign in again." />
         : <Do name="account_suspend" values={{ id: a.id, on: 'true' }} label="Suspend account" variant="danger sm" confirm="Suspend this account? It is signed out at once." done="Suspended and signed out."><label className="field"><span>Reason</span><input type="text" name="reason" required maxLength={200} /></label></Do>}</div> : null}
+      {me?.role === 'admin' && !a.suspended ? <details className="act" style={{ marginTop: 14 }} data-testid="act-as"><summary className="btn ghost sm">Open this account as the member</summary>
+        <div className="card" style={{ maxWidth: 560 }}><Form action={startActAs} submit="Open the account" variant="sm"><input type="hidden" name="account_id" value={a.id} />
+          <label className="field"><span>Why (kept in the audit log)</span><input type="text" name="reason" required minLength={3} maxLength={300} /></label>
+          <p className="small muted">For helping with onboarding. Every change you make is logged with your name. Payments, payouts and passwords stay read-only, and the member is not told you looked.</p></Form></div></details> : null}
+      {log.length ? <><h2>Opened by an Admin</h2><Table label="Opened by an Admin" head={['Admin', 'Why', 'When', 'Changes']} rows={log.map((x) => [x.staff, x.reason, when(x.started_at), String(x.calls)])} /></> : null}
       <h2>Listings</h2>
       <Table head={['Listing', 'Status']} rows={a.listings.map((l) => [l.slug ? <Link key="l" href={`/listing/${l.slug}`}>{l.title}</Link> : l.title || 'Untitled draft', STATUS_WORDS[l.status] ?? l.status])} empty="No listings." />
       <h2>Rent requests</h2>

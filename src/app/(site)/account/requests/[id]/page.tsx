@@ -7,14 +7,18 @@ import { requireAccount } from '@/server/account';
 import { Form } from '@/features/forms/Form';
 import { Notice } from '@/features/site/parts';
 import { startPayment } from '@/server/actions/pay';
-import { answerOffer, answerRequest, cancelRequest, markRental, offerRequest, replyRequest, reviewRental } from '@/server/actions/request';
+import { answerOffer, answerRequest, cancelRental, cancelRequest, markRental, offerRequest, replyRequest, reviewRental } from '@/server/actions/request';
 
 // My request page: the renter and the lister each see their own view. Neither view carries the other's contact details.
 export const metadata = privateMeta('Rent request');
+export const dynamic = 'force-dynamic';
 interface R { id: string; number: string; status: string; start_date: string; end_date: string; days: number; billable_days: number | null; units: number; hours: string | null; start_at: string | null; subtotal_cents: number; currency: string; title: string; slug: string;
   other_first: string; other_verified: boolean; pickup_area?: string; instant: boolean; renter_fee_cents?: number; tax_cents?: number; total_cents?: number; deposit_cents?: number; commission_cents?: number; commission_bps?: number; lister_earnings_cents?: number }
 interface View { role: 'lister' | 'renter'; request: R; offer: { start_date: string; end_date: string; subtotal_cents: number; note: string | null; expires_at: string } | null; review: { id: string; rating: number; body: string; reply: string | null } | null;
-  messages: Array<{ from: string; body: string; at: string }> }
+  messages: Array<{ from: string; body: string; at: string }>;
+  terms: { signed_at: string | null; document_id: string | null; cancelled_by: string | null; cancel_reason: string | null; cancelled_at: string | null; booked_by_team: boolean } | null;
+  cancel: { paid_cents: number; refund_cents: number; full: boolean; hours: number; percent: number } | null; refunds: Array<{ amount_cents: number; status: string; at: string }> }
+const WHO: Record<string, string> = { renter: 'the renter', lister: 'the lister', staff: 'the Ajar team' };
 const TALK = ['new', 'needs_info', 'offered', 'accepted', 'confirmed', 'active', 'returned'];
 export default async function RequestPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ sent?: string }> }) {
   const [{ id }, sp] = await Promise.all([params, searchParams]);
@@ -40,7 +44,10 @@ export default async function RequestPage({ params, searchParams }: { params: Pr
             : <><dt>Ajar commission ({((r.commission_bps ?? 0) / 100).toFixed(r.commission_bps && r.commission_bps % 100 ? 1 : 0)}%)</dt><dd>{money(r.commission_cents ?? 0, r.currency)}</dd><dt><strong>You keep</strong></dt><dd><strong>{money(r.lister_earnings_cents ?? r.subtotal_cents, r.currency)}</strong></dd></>}
           {r.pickup_area ? <><dt>Pickup area</dt><dd>{r.pickup_area}</dd></> : null}
         </dl>
-        {r.status === 'accepted' && v.role === 'renter' ? <div className="note" data-testid="pay-now"><p><strong>{r.instant ? 'Booked.' : 'The lister said yes.'}</strong> Pay {money(r.total_cents ?? r.subtotal_cents, r.currency)} to confirm your rental.</p><Form action={startPayment} submit="Pay now" busyText="Opening" className="" variant="amber"><input type="hidden" name="id" value={r.id} /></Form></div> : null}
+        {r.status === 'accepted' && v.role === 'renter' ? <div className="note" data-testid="pay-now"><p><strong>{v.terms?.booked_by_team ? 'The Ajar team set this up for you.' : r.instant ? 'Booked.' : 'The lister said yes.'}</strong> Sign the rental terms and pay {money(r.total_cents ?? r.subtotal_cents, r.currency)} on one page to confirm your rental.</p><Form action={startPayment} submit="Sign and pay" busyText="Opening" className="" variant="amber"><input type="hidden" name="id" value={r.id} /></Form></div> : null}
+        {v.terms?.signed_at ? <p className="small" data-testid="signed-terms">Rental terms signed {when(v.terms.signed_at)}. {v.terms.document_id ? <a href={`/account/documents/${v.terms.document_id}`}>Download the signed copy</a> : 'The signed copy is being made and will be here in a minute.'}</p> : null}
+        {r.status === 'cancelled' && v.terms?.cancelled_by ? <p className="note">Cancelled by {WHO[v.terms.cancelled_by] ?? v.terms.cancelled_by}{v.terms.cancelled_at ? ` ${when(v.terms.cancelled_at)}` : ''}.{v.terms.cancel_reason ? ` "${v.terms.cancel_reason}"` : ''}</p> : null}
+        {v.refunds?.length ? <p className="small">{v.refunds.map((x, i) => <span key={i}>Refund of {money(x.amount_cents, r.currency)}: {x.status === 'done' ? 'sent to your card' : x.status === 'failed' ? 'our team is looking into it' : 'on its way'}. </span>)}</p> : null}
         {r.status === 'accepted' && v.role === 'lister' ? <p className="note">Accepted. The rental is confirmed as soon as the renter pays.</p> : null}
         {r.status === 'confirmed' ? <p className="note ok">This rental is confirmed. Use the messages to agree on the pickup time.</p> : null}
         {r.status === 'active' ? <p className="note ok">The item is out. {v.role === 'renter' ? `Return it by the end of ${dayRange(r.end_date, r.end_date)}.` : 'Mark it returned when you have it back.'}</p> : null}
@@ -86,6 +93,16 @@ export default async function RequestPage({ params, searchParams }: { params: Pr
           <Form action={answerRequest} submit="Ask the renter" variant="ghost"><input type="hidden" name="id" value={r.id} /><input type="hidden" name="action" value="needs_info" /><label className="field"><span>A question for the renter</span><textarea name="note" maxLength={2000} required /></label></Form>
           <Form action={answerRequest} submit="Decline" variant="danger" confirm="Decline this request?"><input type="hidden" name="id" value={r.id} /><input type="hidden" name="action" value="decline" /></Form>
         </div>
+      ) : null}
+      {r.status === 'confirmed' && v.role === 'renter' && v.cancel ? (
+        <details className="act" style={{ marginTop: 16 }} data-testid="cancel-rental"><summary className="btn danger">Cancel this rental</summary>
+          <div className="card stack"><p>{v.cancel.full ? `You cancel ${v.cancel.hours} hours or more before the pickup day, so all of it comes back: ${money(v.cancel.refund_cents, r.currency)}.` : `The pickup is less than ${v.cancel.hours} hours away, so ${v.cancel.percent} percent of the rental price comes back: ${money(v.cancel.refund_cents, r.currency)}. The service fee is kept.`}</p>
+            <Form action={cancelRental} submit="Cancel the rental" variant="danger" confirm="Cancel this rental? This cannot be undone."><input type="hidden" name="id" value={r.id} /></Form></div></details>
+      ) : null}
+      {r.status === 'confirmed' && v.role === 'lister' ? (
+        <details className="act" style={{ marginTop: 16 }}><summary className="btn ghost">I cannot do this rental</summary>
+          <div className="card stack"><p className="small">The renter gets everything back and you earn nothing for it. Our team may follow up to help the renter find another item.</p>
+            <Form action={cancelRental} submit="Cancel the rental" variant="danger" confirm="Cancel this rental for the renter?"><input type="hidden" name="id" value={r.id} /><label className="field"><span>Why (the renter reads this)</span><textarea name="reason" maxLength={1000} required /></label></Form></div></details>
       ) : null}
       {v.role === 'renter' && (open || r.status === 'accepted' || r.status === 'offered') ? <div style={{ marginTop: 16 }}><Form action={cancelRequest} submit="Cancel my request" variant="danger" className="" confirm="Cancel this request?"><input type="hidden" name="id" value={r.id} /></Form></div> : null}
     </div>

@@ -101,3 +101,23 @@ export async function cancelRequest(fd: FormData): Promise<Result> {
   if (!a) return { ok: false, message: 'Sign in to continue.' };
   try { await api('request_cancel', { account_id: a.id, id: String(fd.get('id')) }); return { ok: true, message: 'Your request is cancelled.' }; } catch (e) { return { ok: false, message: said(e) }; }
 }
+type Cancelled = { id: string; number: string; title: string; by: 'renter' | 'lister' | 'staff'; renter_email: string; lister_email: string; staff: string[] } & Record<string, unknown>;
+/** The emails after a confirmed rental is cancelled, whoever cancelled it. Used by members here and by staff. */
+export async function afterCancel(r: Cancelled): Promise<void> {
+  await Promise.all([
+    sendEmail(r.by === 'renter' ? 'renter_booking_cancelled' : 'renter_booking_cancelled_by_us', r.renter_email, r),
+    sendEmail('lister_booking_cancelled', r.lister_email, r),
+    r.by === 'staff' ? Promise.resolve() : sendEmail('staff_cancellation_received', r.staff, r)
+  ]);
+}
+/** Cancel a confirmed rental: the renter by the refund tiers, the lister with a reason (the renter gets everything back). */
+export async function cancelRental(fd: FormData): Promise<Result> {
+  const a = await currentAccount();
+  if (!a) return { ok: false, message: 'Sign in to continue.' };
+  if (a.acting) return { ok: false, message: 'Cancelling is read-only while you act as a member. Cancel from the staff portal.' };
+  try {
+    const r = await api<Cancelled>('rental_cancel', { account_id: a.id, id: String(fd.get('id')), reason: String(fd.get('reason') ?? '').slice(0, 1000) });
+    await afterCancel(r);
+    return { ok: true, message: r.by === 'renter' ? 'Your rental is cancelled. Check your email for the refund.' : 'The rental is cancelled. The renter gets everything back.' };
+  } catch (e) { return { ok: false, message: said(e) }; }
+}
