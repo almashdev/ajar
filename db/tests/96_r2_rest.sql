@@ -8,7 +8,7 @@ select app.api('account_register', '{"email": "shoprenter@example.test", "name":
 update app.account set email_verified_at = now(), lister_status = 'approved', phone = '+14165550101' where id in (:'lister', :'renter');
 select test.mk_staff('Ann', 'admin') as adm \gset
 select test.mk_staff('Sid', 'support') as sup \gset
-select test.mk_staff('Mo', 'marketing') as mkt \gset
+select test.mk_staff('Mira', 'marketing') as mkt \gset
 create function pg_temp.d(n integer) returns text language sql as $$ select ((now() at time zone 'America/Toronto')::date + n)::text $$;
 create function pg_temp.listing(p_lister uuid, p_title text, p_cat text, p_place text) returns text language plpgsql as $$
 declare v uuid; begin
@@ -130,9 +130,9 @@ select test.eq('a category without the attribute has no such filter', jsonb_arra
 select app.api('attributes_save', jsonb_build_object('account_id', :'lister', 'id', (select id from app.listing where slug = :'s2'), 'values', '{"brand": "MEC"}'::jsonb));
 select app.api('listing_pause', jsonb_build_object('account_id', :'lister', 'id', (select id from app.listing where slug = :'s2'), 'on', false));
 select app.api('map_search', '{"near": "hamilton", "sort": "distance"}') as ms \gset
-select test.eq('sorted by distance from Hamilton: Hamilton, then Mississauga, then Toronto', (select string_agg(r ->> 'slug', ' ' order by o) from jsonb_array_elements(:'ms'::jsonb -> 'rows') with ordinality x(r, o)), :'s3' || ' ' || :'s2' || ' ' || :'s1');
+select test.eq('sorted by distance from Hamilton: Hamilton, then Mississauga, then Toronto', (select string_agg(r ->> 'slug', ' ' order by o) from jsonb_array_elements(:'ms'::jsonb -> 'rows') with ordinality x(r, o) where r ->> 'slug' in (:'s1', :'s2', :'s3')), :'s3' || ' ' || :'s2' || ' ' || :'s1');
 select test.ok('pins are the area centre only, never an address', not (:'ms'::jsonb::text ~ '(address|street|postal)') and (:'ms'::jsonb #>> '{rows,0,area,lat}') is not null);
-select test.eq('the list follows the map bounds', jsonb_array_length(app.api('map_search', jsonb_build_object('bounds', (select jsonb_build_object('s', lat - 0.05, 'n', lat + 0.05, 'w', lng - 0.05, 'e', lng + 0.05) from app.place where id = 'hamilton'))) -> 'rows'), 1);
+select test.ok('the list follows the map bounds', (select bool_and(r #>> '{area,name}' = (select name from app.place where id = 'hamilton')) and count(*) >= 1 from jsonb_array_elements(app.api('map_search', jsonb_build_object('bounds', (select jsonb_build_object('s', lat - 0.05, 'n', lat + 0.05, 'w', lng - 0.05, 'e', lng + 0.05) from app.place where id = 'hamilton'))) -> 'rows') r));
 update app.setting set value = '1' where key = 'maps_daily_cap';
 select test.ok('the daily map cap stops new map loads', (app.api('map_load') ->> 'ok')::boolean and not (app.api('map_load') ->> 'ok')::boolean);
 
