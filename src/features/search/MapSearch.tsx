@@ -1,0 +1,105 @@
+'use client';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import Link from 'next/link';
+import { mapLoad, mapSearch, type MapResult, type MapRow } from '@/server/actions/search';
+
+// The map beside the list: map tiles drawn as images (no script from a map provider), one pin per listing at its
+// area's centre, the list following the map. Drag to move, the buttons or the wheel to zoom. When the day's map cap
+// is reached the page shows the list only.
+const TILE = 256;
+const lon2x = (lng: number, z: number) => ((lng + 180) / 360) * TILE * 2 ** z;
+const lat2y = (lat: number, z: number) => { const r = (lat * Math.PI) / 180; return ((1 - Math.log(Math.tan(r) + 1 / Math.cos(r)) / Math.PI) / 2) * TILE * 2 ** z; };
+const x2lon = (x: number, z: number) => (x / (TILE * 2 ** z)) * 360 - 180;
+const y2lat = (y: number, z: number) => { const n = Math.PI - (2 * Math.PI * y) / (TILE * 2 ** z); return (180 / Math.PI) * Math.atan(0.5 * (Math.exp(n) - Math.exp(-n))); };
+const money = (c: number) => `$${(c / 100).toFixed(c % 100 ? 2 : 0)}`;
+
+export function MapSearch({ initial, query, tiles }: { initial: MapResult; query: { category?: string; q?: string; near?: string; sort?: string }; tiles: string }) {
+  const [rows, setRows] = useState<MapRow[]>(initial.rows);
+  const [mapOn, setMapOn] = useState<boolean | null>(null);
+  const [msg, setMsg] = useState<string | null>(null);
+  const [sort, setSort] = useState(query.sort === 'distance' ? 'distance' : 'newest');
+  const [me, setMe] = useState<{ lat: number; lng: number } | null>(null);
+  const box = useRef<HTMLDivElement>(null);
+  const [size, setSize] = useState({ w: 600, h: 420 });
+  const start = initial.near ?? (initial.rows[0] ? { lat: initial.rows[0].area.lat, lng: initial.rows[0].area.lng } : { lat: 43.6532, lng: -79.3832 });
+  const [view, setView] = useState({ lat: start.lat, lng: start.lng, z: 10 });
+  const drag = useRef<{ x: number; y: number; cx: number; cy: number } | null>(null);
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [moved, setMoved] = useState(false);
+
+  useEffect(() => { void mapLoad().then(setMapOn); }, []);
+  useEffect(() => {
+    const el = box.current; if (!el) return;
+    const ro = new ResizeObserver(() => setSize({ w: el.clientWidth, h: el.clientHeight }));
+    ro.observe(el); return () => ro.disconnect();
+  }, [mapOn]);
+  const cx = lon2x(view.lng, view.z), cy = lat2y(view.lat, view.z);
+  const left = cx - size.w / 2, top = cy - size.h / 2;
+  const bounds = useMemo(() => ({ n: y2lat(top, view.z), s: y2lat(top + size.h, view.z), w: x2lon(left, view.z), e: x2lon(left + size.w, view.z) }), [left, top, size.w, size.h, view.z]);
+
+  const load = useCallback(async (p: Parameters<typeof mapSearch>[0]) => {
+    const r = await mapSearch({ category: query.category, q: query.q, ...p });
+    if ('error' in r) setMsg(r.error); else { setMsg(null); setRows(r.rows); }
+  }, [query.category, query.q]);
+  // the list follows the map once the person has moved it
+  useEffect(() => {
+    if (!moved || !mapOn) return;
+    if (timer.current) clearTimeout(timer.current);
+    timer.current = setTimeout(() => { void load({ bounds, sort, ...(me ?? {}), near: me ? undefined : query.near }); }, 350);
+  }, [bounds, mapOn, moved, load, sort, me, query.near]);
+
+  const pan = (dx: number, dy: number) => { setMoved(true); setView((v) => ({ ...v, lng: x2lon(lon2x(v.lng, v.z) + dx, v.z), lat: y2lat(lat2y(v.lat, v.z) + dy, v.z) })); };
+  const zoom = (d: number) => { setMoved(true); setView((v) => ({ ...v, z: Math.min(16, Math.max(5, v.z + d)) })); };
+  function useMyLocation() {
+    if (!navigator.geolocation) { setMsg('This browser does not share a location. Choose a place instead.'); return; }
+    navigator.geolocation.getCurrentPosition((p) => {
+      const at = { lat: Math.round(p.coords.latitude * 100) / 100, lng: Math.round(p.coords.longitude * 100) / 100 };
+      setMe(at); setSort('distance'); setView((v) => ({ ...v, ...at })); void load({ ...at, sort: 'distance' });
+    }, () => setMsg('Your location was not shared. Choose a place instead.'), { maximumAge: 600_000, timeout: 8000 });
+  }
+
+  const tilesShown: React.ReactNode[] = [];
+  if (mapOn) {
+    const n = 2 ** view.z;
+    for (let tx = Math.floor(left / TILE); tx <= Math.floor((left + size.w) / TILE); tx++)
+      for (let ty = Math.max(0, Math.floor(top / TILE)); ty <= Math.min(n - 1, Math.floor((top + size.h) / TILE)); ty++) {
+        const wx = ((tx % n) + n) % n;
+        tilesShown.push(<img key={`${view.z}/${tx}/${ty}`} alt="" src={tiles.replace('{z}', String(view.z)).replace('{x}', String(wx)).replace('{y}', String(ty))} style={{ left: tx * TILE - left, top: ty * TILE - top }} draggable={false} loading="lazy" />);
+      }
+  }
+  return (
+    <div className="mapsearch">
+      <section aria-labelledby="list-h">
+        <div className="row" style={{ justifyContent: 'space-between' }}>
+          <h2 id="list-h" style={{ margin: 0 }}>{rows.length} {rows.length === 1 ? 'listing' : 'listings'}{mapOn && moved ? ' in this part of the map' : ''}</h2>
+          <div className="row">
+            <label className="field" style={{ margin: 0 }}><select aria-label="Sort" value={sort} data-testid="map-sort" onChange={(e) => { setSort(e.target.value); void load({ sort: e.target.value, near: query.near, ...(me ?? {}), bounds: moved ? bounds : null }); }}>
+              <option value="newest">Newest first</option><option value="distance">Nearest first</option></select></label>
+            <button type="button" className="btn ghost sm" onClick={useMyLocation}>Use my location</button>
+          </div>
+        </div>
+        {msg ? <p className="note bad" role="alert">{msg}</p> : null}
+        {sort === 'distance' && !me && !query.near ? <p className="small muted">Choose a place above or use your location to sort by distance.</p> : null}
+        <ul className="cards list" data-testid="map-results" aria-live="polite">{rows.map((c) => (
+          <li className="lcard" key={c.id}><Link href={`/listing/${c.slug}`}>
+            <div className="ph">{c.photo ? <img src={`/media/${c.photo.key}`} alt={c.photo.alt || c.title} width={132} height={132} loading="lazy" /> : null}</div>
+            <div className="body"><h3>{c.title}</h3><span className="price">{money(c.price_day_cents)} <small>a day</small></span><span className="muted small">{c.area.name}{c.km !== null ? ` · about ${c.km} km away` : ''}</span></div>
+          </Link></li>))}</ul>
+        {!rows.length ? <p className="muted">Nothing here yet. Move the map or zoom out to see more.</p> : null}
+      </section>
+      {mapOn === false ? <p className="note small">The map is resting for today. The list shows every match.</p> : mapOn ? (
+        <div className="map" ref={box} role="application" aria-label="Map of listings. Drag to move, use the buttons to zoom." data-testid="map"
+          onPointerDown={(e) => { (e.target as HTMLElement).setPointerCapture?.(e.pointerId); drag.current = { x: e.clientX, y: e.clientY, cx, cy }; }}
+          onPointerMove={(e) => { const d = drag.current; if (!d) return; setMoved(true); setView((v) => ({ ...v, lng: x2lon(d.cx - (e.clientX - d.x), v.z), lat: y2lat(d.cy - (e.clientY - d.y), v.z) })); }}
+          onPointerUp={() => { drag.current = null; }} onPointerCancel={() => { drag.current = null; }}
+          onWheel={(e) => zoom(e.deltaY < 0 ? 1 : -1)}
+          onKeyDown={(e) => { const k: Record<string, [number, number]> = { ArrowLeft: [-80, 0], ArrowRight: [80, 0], ArrowUp: [0, -80], ArrowDown: [0, 80] }; if (k[e.key]) { e.preventDefault(); pan(...k[e.key]!); } if (e.key === '+') zoom(1); if (e.key === '-') zoom(-1); }} tabIndex={0}>
+          <div className="tiles">{tilesShown}</div>
+          {rows.map((c) => <Link key={c.id} className="pin" href={`/listing/${c.slug}`} style={{ left: lon2x(c.area.lng, view.z) - left, top: lat2y(c.area.lat, view.z) - top }} title={`${c.title}, ${c.area.name}`}>{money(c.price_day_cents)}</Link>)}
+          <div className="zoom"><button type="button" aria-label="Zoom in" onClick={() => zoom(1)}>+</button><button type="button" aria-label="Zoom out" onClick={() => zoom(-1)}>-</button></div>
+          <span className="attr">Map data from OpenStreetMap contributors. Pins show the area, never an address.</span>
+        </div>
+      ) : <div className="map" aria-hidden="true" />}
+    </div>
+  );
+}

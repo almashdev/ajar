@@ -1,6 +1,10 @@
 'use server';
 import { redirect } from 'next/navigation';
-import { newLinkToken, linkTokenHash } from '@almash/kit/payments/paylink.ts';
+import { headers } from 'next/headers';
+import { completeSignature, createSignRequest } from '@almash/kit/esign/flow.ts';
+import { signatureCheck } from '@almash/kit/esign/content.ts';
+import { esign } from '@/integrations/esign';
+import { isLinkToken, newLinkToken, linkTokenHash } from '@almash/kit/payments/paylink.ts';
 import { connectOnboarding, connectRefresh, ensureCustomer, payLinkFacts, settlePayLink } from '@almash/kit/payments/flows.ts';
 import type { FakePayments } from '@almash/kit/payments/fake.ts';
 import { api, said } from '@/lib/db/repo';
@@ -12,12 +16,14 @@ import type { Result } from '@/features/forms/Form';
 // Paying a rental and getting paid for one. The renter pays an accepted rental on one page (the card goes to the
 // payment provider's own frame, never to this server) and the rental is booked at once. The lister connects a payout
 // account with the provider and withdraws what closed rentals earned.
+const READ_ONLY = 'Payments, payouts and passwords are read-only while you act as a member.';
 interface Begin { payreq_id: string; reference: string; amount_cents: number; currency: string; title: string; party: { id: string; email: string; name: string }; customer_id: string | null }
 
 /** Start paying: one pay link for the whole rental, then the pay page. */
 export async function startPayment(fd: FormData): Promise<Result> {
   const a = await currentAccount();
   if (!a) return { ok: false, message: 'Sign in to continue.' };
+  if (a.acting) return { ok: false, message: READ_ONLY };
   if (!(await withinLimit('pay', 20, '1 hour', a.id))) return { ok: false, message: 'Too many tries. Wait a while.' };
   try {
     const { adapter } = payments(); const db = await payDb();
@@ -59,6 +65,7 @@ export async function payWithTestCard(fd: FormData): Promise<Result> {
 export async function startPayoutSetup(): Promise<void> {
   const a = await currentAccount();
   if (!a) redirect('/sign-in?next=/account/payouts');
+  if (a.acting) redirect('/account/payouts?read_only=1');
   const b = await api<{ account: { account_id: string } | null; party: { id: string; email: string; name: string } }>('balance', { account_id: a.id });
   const { adapter, mode } = payments(); const db = await payDb();
   const r = await connectOnboarding(adapter, db, { party: b.party, accountId: b.account?.account_id ?? null, country: 'CA', refreshUrl: `${appUrl()}/account/payouts`, returnUrl: `${appUrl()}/account/payouts?back=1` });
@@ -73,8 +80,39 @@ export async function refreshPayoutAccount(accountId: string, partyId: string): 
 export async function withdraw(): Promise<Result> {
   const a = await currentAccount();
   if (!a) return { ok: false, message: 'Sign in to continue.' };
+  if (a.acting) return { ok: false, message: READ_ONLY };
   try {
     const r = await api<{ payouts: number; amount_cents: number; account_ready: boolean }>('withdraw', { account_id: a.id });
     return { ok: true, message: r.account_ready ? 'Your withdrawal is on its way. It reaches your bank in a few business days.' : 'Your withdrawal is queued. It is sent as soon as your payout account is set up.' };
   } catch (e) { return { ok: false, message: said(e) }; }
+}
+
+/** The rental terms (YP-15), signed on the pay page before the card shows. The text shown is built from the rental's
+ *  values at that moment; the sign request keeps those values and the hash of what was shown, and the signature is
+ *  accepted only for that same hash. The signed PDF is made by the tick and both sides are emailed. */
+export async function signRentalTerms(fd: FormData): Promise<Result> {
+  const token = String(fd.get('token') ?? '');
+  if (!isLinkToken(token)) return { ok: false, message: 'This payment link is not valid.' };
+  const a = await currentAccount();
+  if (!a) return { ok: false, message: 'Sign in to continue.' };
+  if (a.acting) return { ok: false, message: READ_ONLY };
+  if (!(await withinLimit('sign', 20, '1 hour', a.id))) return { ok: false, message: 'Too many tries. Wait a while.' };
+  const name = String(fd.get('signed_name') ?? '').trim(), consent = fd.get('consent') === 'on', shown = String(fd.get('content_sha256') ?? '');
+  const missing = [...(name ? [] : ['Your full name']), ...(consent ? [] : ['The box to sign electronically'])];
+  if (missing.length) return { ok: false, missing };
+  try {
+    const t = await api<{ number: string; subject: string; party_id: string; signer_name: string; signer_email: string; fields: Record<string, string>; signed: boolean }>('terms_begin', { token_sha256: await linkTokenHash(token) });
+    if (t.party_id !== a.id) return { ok: false, message: 'Sign in as the renter of this rental to sign.' };
+    if (t.signed) return { ok: true, go: `/pay/${token}` };
+    const check = signatureCheck({ method: 'typed', signedName: name, signerName: t.signer_name, consent });
+    if (!check.ok) return { ok: false, message: check.message };
+    const db = await esign();
+    const r = await createSignRequest(db, { kind: 'rental_terms', subject: t.subject, partyId: t.party_id, signerName: t.signer_name, signerEmail: t.signer_email, fields: t.fields, expiresIn: '1 day' });
+    if (r.contentSha256 !== shown) return { ok: false, message: 'The terms changed while the page was open. Read them again and sign.', go: `/pay/${token}` };
+    const h = await headers();
+    const done = await completeSignature(db, r.token, { signer_name: t.signer_name }, { method: 'typed', signedName: name, consent, contentSha256: shown,
+      ip: h.get('cf-connecting-ip') ?? h.get('x-forwarded-for')?.split(',')[0]?.trim() ?? null, userAgent: h.get('user-agent')?.slice(0, 300) ?? null });
+    if (!done.ok) return { ok: false, message: done.message };
+    return { ok: true, go: `/pay/${token}` };
+  } catch (e) { return { ok: false, message: said(e, 'The terms could not be signed. Try again in a moment.') }; }
 }

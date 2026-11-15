@@ -11,7 +11,7 @@ export async function generateMetadata({ params, searchParams }: P) {
   const [{ category }, sp, b] = await Promise.all([params, searchParams, boot()]);
   const c = b.categories.find((x) => x.id === category);
   if (!c) return {};
-  return pageMeta(SITE, { title: `${c.name} rentals near you`, description: `Rent ${c.examples} and more from people nearby on Ajar. ${c.blurb}`.slice(0, 158), path: `/rent/${c.id}`, noindex: !!readQuery(sp).q });
+  return pageMeta(SITE, { title: `${c.name} rentals near you`, description: `Rent ${c.examples} and more from people nearby on Ajar. ${c.blurb}`.slice(0, 158), path: `/rent/${c.id}`, noindex: !!readQuery(sp).q || !!readQuery(sp).attrs });
 }
 export default async function CategoryPage({ params, searchParams }: P) {
   const [{ category }, sp, b] = await Promise.all([params, searchParams, boot()]);

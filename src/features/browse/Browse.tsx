@@ -7,11 +7,14 @@ import type { Boot, SearchResult } from '@/server/site';
 // The listing browser shared by /rent, category, place and category-in-place pages: filters, sort (newest, price low
 // to high, high to low), grid or list, real facts from the live inventory, and paging.
 export const SORTS: Array<[string, string]> = [['newest', 'Newest first'], ['price_asc', 'Price: low to high'], ['price_desc', 'Price: high to low']];
-export interface BrowseQuery { category?: string; place?: string; q?: string; sort: string; page: number }
+export interface BrowseQuery { category?: string; place?: string; q?: string; sort: string; page: number; attrs?: Record<string, string> }
 export function readQuery(sp: Record<string, string | string[] | undefined>, fixed: { category?: string; place?: string } = {}): BrowseQuery {
   const one = (k: string) => (Array.isArray(sp[k]) ? sp[k]![0] : sp[k]) as string | undefined;
   const sort = SORTS.some(([k]) => k === one('sort')) ? one('sort')! : 'newest';
-  return { category: fixed.category ?? (one('category') || undefined), place: fixed.place ?? (one('place') || undefined), q: one('q')?.slice(0, 80) || undefined, sort, page: Math.min(Math.max(Number(one('page')) || 1, 1), 500) };
+  // the category's own filters (YP-12) arrive as a_<key>=<value>
+  const attrs: Record<string, string> = {};
+  for (const k of Object.keys(sp)) if (/^a_[a-z][a-z0-9_]{1,29}$/.test(k) && one(k)) attrs[k.slice(2)] = one(k)!.slice(0, 120);
+  return { category: fixed.category ?? (one('category') || undefined), place: fixed.place ?? (one('place') || undefined), q: one('q')?.slice(0, 80) || undefined, sort, page: Math.min(Math.max(Number(one('page')) || 1, 1), 500), ...(Object.keys(attrs).length ? { attrs } : {}) };
 }
 function href(base: string, q: BrowseQuery, over: Partial<BrowseQuery>, fixed: { category?: string; place?: string }) {
   const n = { ...q, ...over };
@@ -20,6 +23,7 @@ function href(base: string, q: BrowseQuery, over: Partial<BrowseQuery>, fixed: {
   if (!fixed.category && n.category) p.set('category', n.category);
   if (!fixed.place && n.place) p.set('place', n.place);
   if (n.sort !== 'newest') p.set('sort', n.sort);
+  for (const [k, v] of Object.entries(n.attrs ?? {})) p.set(`a_${k}`, v);
   if (n.page > 1) p.set('page', String(n.page));
   const s = p.toString();
   return s ? `${base}?${s}` : base;
@@ -48,6 +52,7 @@ export function Browse({ base, boot, q, r, fixed = {}, empty, title }: { base: s
         <label className="field"><span>Search</span><input type="search" name="q" defaultValue={q.q ?? ''} placeholder="Drill, tent, projector" /></label>
         {!fixed.category ? <label className="field"><span>Category</span><select name="category" defaultValue={q.category ?? ''}><option value="">All categories</option>{boot.categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select></label> : null}
         {!fixed.place ? <label className="field"><span>Pickup area</span><select name="place" defaultValue={q.place ?? ''}><option value="">Anywhere</option>{boot.places.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select></label> : null}
+        {(r.filters ?? []).map((f) => <label key={f.key} className="field"><span>{f.label}</span><select name={`a_${f.key}`} defaultValue={q.attrs?.[f.key] ?? ''} data-testid={`filter-${f.key}`}><option value="">Any</option>{f.values.map((v) => <option key={v.value} value={v.value}>{v.value === 'yes' ? 'Yes' : v.value === 'no' ? 'No' : v.value} ({v.count})</option>)}</select></label>)}
         <label className="field"><span>Sort</span><select name="sort" defaultValue={q.sort}>{SORTS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></label>
         <button className="btn">Show</button>
         <ViewToggle target="results" />

@@ -8,7 +8,9 @@ import { env } from '@/lib/env';
 import { dayRange, money, plural, when } from '@/lib/format';
 import { payDb, payments } from '@/integrations/payments';
 import { Form } from '@/features/forms/Form';
-import { payWithTestCard, settlePayment } from '@/server/actions/pay';
+import { payWithTestCard, settlePayment, signRentalTerms } from '@/server/actions/pay';
+import { prepareContent, CONSENT_TEXT, type Block } from '@almash/kit/esign/content.ts';
+import { esign } from '@/integrations/esign';
 import { StripeCard } from '@/features/pay/StripeCard';
 
 // Sign and pay on one page: what is rented and when, the price in full, the terms (Ajar's and the lister's own), and
@@ -31,6 +33,14 @@ export default async function Pay({ params, searchParams }: { params: Promise<{ 
   const total = money(v.total_cents, v.currency);
   const intent = f.status === 'open' && f.intent_id ? await adapter.retrieveIntent(f.intent_id).catch(() => null) : null;
   const nonce = (await headers()).get('x-nonce') ?? undefined;
+  // the rental terms come first: the card shows only once they are signed (rental_terms_required)
+  const ready = f.status === 'open' ? await api<{ signed: boolean; document_id: string | null }>('pay_ready', { token_sha256: await linkTokenHash(token) }) : { signed: true, document_id: null };
+  let terms: { blocks: Block[]; sha: string; signer: string } | null = null;
+  if (!ready.signed) {
+    const t = await api<{ fields: Record<string, string>; signer_name: string }>('terms_begin', { token_sha256: await linkTokenHash(token) }).catch(() => null);
+    const ag = t ? await (await esign()).rpc<{ title: string; version: number; body: string } | null>('agreement_current', { p_kind: 'rental_terms' }) : null;
+    if (t && ag) { const c = await prepareContent(ag, t.fields); terms = { blocks: c.blocks, sha: c.contentSha256, signer: t.signer_name }; }
+  }
   return (
     <div className="wrap narrow" style={{ paddingTop: 24 }}>
       <h1>{f.status === 'paid' ? 'You are booked' : 'Pay for your rental'}</h1>
@@ -47,13 +57,25 @@ export default async function Pay({ params, searchParams }: { params: Promise<{ 
         <div className="note ok" role="status" data-testid="paid"><p><strong>Paid: {total}.</strong> Rental {v.number} is confirmed. A receipt is on its way by email, and the lister has been told.</p><p><Link className="btn" href={`/account/requests/${v.request_id}`}>Open my rental</Link></p></div>
       ) : f.status !== 'open' ? (
         <div className="note" role="status"><p>This payment link is no longer open. Start again from your rental.</p><p><Link className="btn" href={`/account/requests/${v.request_id}`}>Open my rental</Link></p></div>
+      ) : terms ? (
+        <>
+          <h2>Step 1 of 2: sign the rental terms</h2>
+          <div className="card stack terms-doc" data-testid="terms">{terms.blocks.map((b, i) => b.t === 'title' ? <h3 key={i}>{b.text}</h3> : b.t === 'h' ? <h4 key={i}>{b.text}</h4> : b.t === 'li' ? <p key={i} className="small">&bull; {b.text}</p> : <p key={i} className="small" style={{ whiteSpace: 'pre-line' }}>{b.text}</p>)}</div>
+          <div className="card"><Form action={signRentalTerms} submit="Sign and continue to payment" busyText="Signing" testId="sign-form"><input type="hidden" name="token" value={token} /><input type="hidden" name="content_sha256" value={terms.sha} />
+            <label className="field"><span>Type your full name to sign</span><input type="text" name="signed_name" autoComplete="name" maxLength={120} required /><small>As it appears above: {terms.signer}.</small></label>
+            <label className="check"><input type="checkbox" name="consent" required /> <span>{CONSENT_TEXT}</span></label></Form></div>
+          <p className="small muted">You and the lister each get the signed copy by email. Nothing is charged until step 2.</p>
+        </>
+      ) : !ready.signed ? (
+        <p className="note bad" role="alert">The rental terms could not be shown. Try again in a moment, or contact our team.</p>
       ) : (
         <>
+          <p className="note ok small" data-testid="terms-signed">The rental terms are signed. The signed copy is on its way to you and the lister.</p>
           <h2>Terms</h2>
           <div className="card stack"><p className="small">By paying you agree to the <Link href="/terms">Ajar terms</Link>: you return the item on time and in the condition you got it, and you are responsible for loss or damage while you have it.</p>
             {/* both sets of terms are always named, so the renter knows when the lister added none */}
             <p className="small"><strong>The lister's own terms</strong></p>{v.lister_terms ? <p className="small" style={{ whiteSpace: 'pre-line' }}>{v.lister_terms}</p> : <p className="small muted">The lister has added no terms of their own.</p>}</div>
-          <h2>Card</h2>
+          <h2>{ready.signed ? 'Step 2 of 2: pay by card' : 'Card'}</h2>
           {mode === 'fake' ? (
             <div className="card"><Form action={payWithTestCard} submit={`Pay ${total}`} busyText="Paying" testId="pay-form"><input type="hidden" name="token" value={token} />
               <label className="field"><span>Test card</span><select name="card" defaultValue="4242424242424242"><option value="4242424242424242">Visa, approved</option><option value="4000000000000002">Declined</option><option value="4000000000009995">Not enough funds</option></select><small>Test mode: no real card is charged.</small></label></Form></div>

@@ -20,11 +20,12 @@ function Requests({ rows, who }: { rows: Req[]; who: string }) {
 }
 export default async function AccountHome({ searchParams }: { searchParams: Promise<{ welcome?: string; lister?: string }> }) {
   const [a, sp] = await Promise.all([requireAccount('/account'), searchParams]);
-  const home = await api<{ listings: Array<Card & { review_reason: string | null }>; received: Req[]; sent: Req[] }>('account_home', { account_id: a.id });
+  const [home, upd] = await Promise.all([api<{ listings: Array<Card & { review_reason: string | null }>; received: Req[]; sent: Req[] }>('account_home', { account_id: a.id }),
+    api<{ unread: number }>('updates', { account_id: a.id, limit: 1 })]);
   return (
     <div className="wrap" style={{ paddingTop: 24 }}>
       <div className="row" style={{ justifyContent: 'space-between' }}><h1 style={{ margin: 0 }}>Hi {a.first}</h1>
-        <div className="row"><Link className="btn ghost sm" href="/account/profile">My profile</Link><Form action={signOut} submit="Sign out" variant="ghost sm" className="" /></div></div>
+        <div className="row"><Link className="btn ghost sm" href="/account/updates" data-testid="updates-link">Updates{upd.unread ? <span className="count">{upd.unread}</span> : null}</Link><Link className="btn ghost sm" href="/account/profile">My profile</Link><Form action={signOut} submit="Sign out" variant="ghost sm" className="" /></div></div>
       {sp.welcome ? <Notice kind="ok">Welcome to Ajar. We sent an email to {a.email}: press the button in it to confirm your address.</Notice> : null}
       {sp.lister ? <Notice kind="ok">{a.lister_status === 'approved' ? 'Your lister profile is active.' : 'Thanks. Our team is reviewing your lister profile. You can add items now.'}</Notice> : null}
       {!a.verified ? <div className="note" style={{ marginTop: 14 }}><p>Confirm your email to publish listings. Check your inbox for the email from Ajar.</p><Form action={resendVerify} submit="Send the email again" variant="ghost sm" className="" /></div> : null}
@@ -32,7 +33,7 @@ export default async function AccountHome({ searchParams }: { searchParams: Prom
       {a.lister_status === 'rejected' ? <Notice kind="bad">Your lister profile was not approved. Contact the team if you think this is a mistake.</Notice> : null}
 
       <h2>My listings</h2>
-      <p className="row"><Link className="btn amber" href="/account/listings/new">List an item</Link><Link className="btn ghost" href="/account/calendar">My calendar</Link><Link className="btn ghost" href="/account/payouts">My payouts</Link><Link className="btn ghost" href="/account/history">Rental history</Link>{a.lister_status === 'none' ? <Link className="btn ghost" href="/become-a-lister">Set up my lister profile</Link> : <Link href="/become-a-lister">My lister profile</Link>}</p>
+      <p className="row"><Link className="btn amber" href="/account/listings/new">List an item</Link><Link className="btn ghost" href="/account/calendar">My calendar</Link><Link className="btn ghost" href="/account/payouts">My payouts</Link><Link className="btn ghost" href="/account/history">Rental history</Link>{a.lister_status === 'approved' ? <Link className="btn ghost" href="/account/shop">My shop page</Link> : null}{a.lister_status === 'none' ? <Link className="btn ghost" href="/become-a-lister">Set up my lister profile</Link> : <Link href="/become-a-lister">My lister profile</Link>}</p>
       {home.listings.length ? (
         <ul className="cards list" style={{ marginTop: 14 }}>
           {home.listings.map((l) => (

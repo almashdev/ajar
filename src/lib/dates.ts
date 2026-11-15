@@ -27,3 +27,11 @@ export const longWhen = (iso: string | number | Date | null | undefined): string
 export const shortDate = (iso: string | number | Date | null | undefined): string => { const p = iso == null ? null : parts(iso); return p ? `${SHORT[p.m - 1]} ${p.d}, ${p.y}` : ''; };
 /** "2026-11-14", today in Toronto */
 export const todayIso = (now: Date = new Date()): string => { const p = parts(now)!; return `${p.y}-${String(p.m).padStart(2, '0')}-${String(p.d).padStart(2, '0')}`; };
+/** A "YYYY-MM-DDTHH:MM" picked in Toronto time (a datetime-local field) as an ISO instant, summer or winter. */
+export function torontoLocalToIso(local: string): string | null {
+  if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(local)) return null;
+  const guess = new Date(`${local}:00Z`);
+  const name = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto', timeZoneName: 'longOffset' }).formatToParts(guess).find((p) => p.type === 'timeZoneName')?.value ?? 'GMT-05:00';
+  const off = name === 'GMT' ? '+00:00' : name.replace('GMT', '');
+  return new Date(`${local}:00${off}`).toISOString();
+}

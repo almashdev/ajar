@@ -22,6 +22,8 @@ export function Shell({ staff, o, children }: { staff: Staff; o: Overview; child
           <Link href="/staff">Today</Link>
           <Link href="/staff/requests">Rent requests<N n={o.requests_new + o.requests_accepted} /></Link>
           <Link href="/staff/availability">Which items are free</Link>
+          <Link href="/staff/book">Book it now</Link>
+          {staff.role === 'admin' || staff.role === 'finance' ? <Link href="/staff/approvals">Approvals</Link> : null}
           <Link href="/staff/listings">Listings to review<N n={o.listings_review} /></Link>
           <Link href="/staff/listers">Lister profiles<N n={o.listers_pending} /></Link>
           <Link href="/staff/money">Money</Link>
@@ -40,6 +42,9 @@ export function Shell({ staff, o, children }: { staff: Staff; o: Overview; child
             <Link href="/admin/settings">Settings</Link>
             <Link href="/admin/lister-fields">Lister form</Link>
             <Link href="/admin/categories">Categories</Link>
+            <Link href="/admin/attributes">Category details</Link>
+            <Link href="/admin/content">Pages, blog and FAQ</Link>
+            <Link href="/admin/rental-terms">Rental terms</Link>
             <Link href="/admin/game">Prize game</Link>
             <Link href="/admin/health">Site health</Link>
             <Link href="/admin/team">Team</Link>
