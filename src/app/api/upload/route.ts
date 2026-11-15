@@ -30,7 +30,7 @@ export async function POST(req: Request) {
   let bytes: Uint8Array;
   try { const buf = await req.arrayBuffer(); if (buf.byteLength > rule.maxBytes) return no(tooBig, 413); bytes = new Uint8Array(buf); } catch { return no('The upload did not arrive. Try again.', 400); }
   const check = checkUpload(bytes, { kind: rule.kind, maxBytes: rule.maxBytes });
-  if (!check.ok) return no(rule.kind === 'image' ? `That file is not a picture. Upload a JPEG or PNG ${rule.noun}.` : 'That file type is not accepted. Upload a PDF, JPEG or PNG.');
+  if (!check.ok) return no(rule.kind === 'image' ? `That file is not a photo. Upload a JPEG or PNG${kind === 'photo' ? '' : ` ${rule.noun}`}.` : 'That file type is not accepted. Upload a PDF, JPEG or PNG.');
   const id = crypto.randomUUID().replace(/-/g, '');
   const key = kind === 'photo' ? `listing/${listing.replace(/-/g, '')}/${id}.${check.ext}` : kind === 'file' ? `attach/${listing.replace(/-/g, '')}/${id}.${check.ext}` : `shop/${a.id.replace(/-/g, '')}/${kind}-${id}.${check.ext}`;
   try {
