@@ -16,10 +16,13 @@ test('people, headless browsers (the e2e tests) and scripts pass everywhere', ()
   }
 });
 
-test('SEO tools and scrapers: 403 on every page but robots.txt, the API and the internal API', () => {
-  assert.deepEqual(shield('GET', u('/items/a/b'), AHREFS), { kind: 'refuse', reason: 'blocked' });
-  for (const p of ['/robots.txt', '/api/health', '/internal/v1/health']) assert.equal(shield('GET', u(p), AHREFS).kind, 'pass', p);
-  assert.equal(shield('POST', u('/items'), AHREFS).kind, 'pass');
+test('SEO tools and scrapers read the public pages by default (0.1.7: no crawler is restricted); refused only when a business opts in', () => {
+  assert.equal(shield('GET', u('/items/a/b'), AHREFS).kind, 'pass');
+  assert.deepEqual(shield('GET', u('/admin'), AHREFS), { kind: 'refuse', reason: 'portal' });
+  const strict = createShield({ portalSegments: DEFAULT_PORTAL_SEGMENTS, refuseSeoTools: true }).shield;
+  assert.deepEqual(strict('GET', u('/items/a/b'), AHREFS), { kind: 'refuse', reason: 'blocked' });
+  for (const p of ['/robots.txt', '/api/health', '/internal/v1/health']) assert.equal(strict('GET', u(p), AHREFS).kind, 'pass', p);
+  assert.equal(strict('POST', u('/items'), AHREFS).kind, 'pass');
 });
 
 test('a crawler on a portal or sign-in page: 403; on a public page: pass', () => {

@@ -12,7 +12,7 @@ export async function GET() {
     sections: [
       { title: 'Rent', links: [{ name: 'Browse rentals', path: '/rent' }, ...b.categories.map((c) => ({ name: `${c.name} rentals`, path: `/rent/${c.id}`, note: c.examples }))] },
       { title: 'List', links: [{ name: 'List your items', path: '/list-your-items' }, { name: 'How Ajar works', path: '/how-it-works' }] },
-      { title: 'About', links: [{ name: 'About Ajar', path: '/about' }, { name: 'Trust and safety', path: '/trust-and-safety' }, { name: 'Questions and answers', path: '/faq' }, { name: 'Contact', path: '/contact' }, { name: 'Terms', path: '/terms' }, { name: 'Privacy', path: '/privacy' }] }
+      { title: 'About', links: [{ name: 'About Ajar', path: '/about' }, { name: 'Trust and safety', path: '/trust-and-safety' }, { name: 'Questions and answers', path: '/faq' }, { name: 'Member guide', path: '/guide' }, { name: 'Contact', path: '/contact' }, { name: 'Terms', path: '/terms' }, { name: 'Privacy', path: '/privacy' }] }
     ],
     facts: [['Currency', 'CAD'], ['Renter service fee', `${setting(b, 'renter_fee_percent', 10)} percent of the rental`], ['Lister commission', `${setting(b, 'lister_commission_percent', 10)} percent of the rental`], ['Cost to list', 'Free'], ['Cost to send a rent request', 'Free']]
   });
