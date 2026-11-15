@@ -34,7 +34,7 @@ export function Footer({ boot }: { boot: Boot }) {
           <div><h2>Places</h2><ul>{boot.places.filter((p) => p.gta).slice(0, 8).map((p) => <li key={p.id}><Link href={`/in/${p.id}`}>Rentals in {p.name}</Link></li>)}</ul></div>
           <div><h2>Ajar</h2><ul>
             <li><Link href="/about">About Ajar</Link></li><li><Link href="/how-it-works">How Ajar works</Link></li><li><Link href="/list-your-items">Earn by listing your items</Link></li>
-            <li><Link href="/trust-and-safety">Trust and safety</Link></li><li><Link href="/faq">Questions and answers</Link></li><li><Link href="/guide">Member guide</Link></li><li><Link href="/blog">The Ajar blog</Link></li><li><Link href="/search">Search on a map</Link></li><li><Link href="/careers">Careers at Ajar</Link></li><li><Link href="/contact">Contact the team</Link></li>
+            <li><Link href="/trust-and-safety">Trust and safety</Link></li><li><Link href="/faq">Questions and answers</Link></li><li><Link href="/guide">Member guide</Link></li><li><Link href="/blog">The Ajar blog</Link></li><li><Link href="/search">Search on a map</Link></li><li><Link href="/buy">Buy from listers</Link></li><li><Link href="/careers">Careers at Ajar</Link></li><li><Link href="/contact">Contact the team</Link></li>
           </ul></div>
           <div><h2>Legal</h2><ul><li><Link href="/terms">Terms of use</Link></li><li><Link href="/privacy">Privacy policy</Link></li>
             {(boot.nav ?? []).filter((n) => n.area === 'footer').map((n) => <li key={n.href + n.label}><Link href={n.href}>{n.label}</Link></li>)}</ul>
@@ -68,7 +68,9 @@ export function ListingCard({ c, eager = false }: { c: Card; eager?: boolean }) 
         <div className="body">
           {c.promoted || c.featured ? <span className="badge sponsored-mark">{c.featured && !c.promoted ? 'Featured · Sponsored' : 'Sponsored'}</span> : null}
           <h3>{c.title}</h3>
-          <span className="price">{money(c.price_day_cents, c.currency ?? 'CAD')} <small>a day</small></span>
+          {c.clearance ? <span className="badge warn">Clearance</span> : null}
+          {c.sale_mode === 'sell' && c.sale_price_cents ? <span className="price">{money(c.sale_price_cents, c.currency ?? 'CAD')} <small>to buy</small>{c.sale_was_cents ? <s className="small muted"> {money(c.sale_was_cents, c.currency ?? 'CAD')}</s> : null}</span>
+            : <span className="price">{money(c.price_day_cents, c.currency ?? 'CAD')} <small>a day</small>{c.sale_mode === 'both' && c.sale_price_cents ? <small className="muted"> or {money(c.sale_price_cents, c.currency ?? 'CAD')} to buy</small> : null}</span>}
           <span className="muted small">{c.place} · {CONDITIONS[c.condition] ?? ''}</span>
         </div>
       </Link>

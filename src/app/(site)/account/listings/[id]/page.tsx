@@ -9,6 +9,7 @@ import { removeFile, saveAttributes, type Mine } from '@/server/actions/listing'
 import { Form } from '@/features/forms/Form';
 import { FileUpload } from '@/features/listing/FileUpload';
 import { listerCurrency, listingPayOptions } from '@/server/actions/money';
+import { listingSale } from '@/server/actions/sale';
 
 type Attr = { id: string; key: string; label: string; kind: 'text' | 'number' | 'choice' | 'yes_no'; choices: string[]; required: boolean; value: string | null };
 type LFile = { id: string; key: string; label: string; type: string; bytes: number };
@@ -54,6 +55,22 @@ export default async function EditListing({ params }: { params: Promise<{ id: st
           <p className="small muted">Renters always can pay online by card. You can also let them pay you in cash at pickup: they save a card for the deposit, you tap "Cash received", and Ajar's share comes out of your next withdrawal.</p>
           <Form action={listingPayOptions} submit="Save" className="stack"><input type="hidden" name="id" value={l.id} />
             <label className="check"><input type="checkbox" name="pay_at_pickup" defaultChecked={!!l.pay_at_pickup} /> <span>Renters may pay me in cash at pickup</span></label></Form>
+        </section>
+      ) : null}
+      {l.id && l.sale_on ? (
+        <section className="card stack" style={{ marginTop: 16 }} aria-labelledby="sale-h" data-testid="sale-options">
+          <h2 id="sale-h" style={{ marginTop: 0 }}>Sell this item</h2>
+          <p className="small muted">Rent it, sell it, or both. A buyer pays on Ajar, you hand it over or ship it, and the money joins your balance once the {setting(b, 'sale_return_days', 14)}-day return window closes. Ajar&rsquo;s commission for the category applies to the sale price. Clearance items show the old price and are final sale.</p>
+          <Form action={listingSale} submit="Save" className="stack"><input type="hidden" name="id" value={l.id} />
+            <label className="field"><span>This item is</span><select name="sale_mode" defaultValue={String(l.sale_mode ?? 'rent')}><option value="rent">For rent only</option><option value="both">For rent and for sale</option><option value="sell">For sale only</option></select></label>
+            <div className="row">
+              <label className="field"><span>Sale price ({l.currency})</span><input name="sale_price" inputMode="decimal" defaultValue={l.sale_price_cents ? String(Number(l.sale_price_cents) / 100) : ''} placeholder="250" /></label>
+              <label className="field"><span>How many to sell</span><input name="sale_qty" type="number" min={0} max={10000} defaultValue={String(l.sale_qty ?? 1)} /></label>
+            </div>
+            <label className="check"><input type="checkbox" name="clearance" defaultChecked={!!l.clearance} /> <span>Clearance: show the old price, final sale</span></label>
+            <label className="field"><span>Old price for clearance ({l.currency}, optional)</span><input name="sale_was" inputMode="decimal" defaultValue={l.sale_was_cents ? String(Number(l.sale_was_cents) / 100) : ''} placeholder="400" /></label>
+          </Form>
+          <p className="small"><Link href="/account/orders">See my orders and sales</Link></p>
         </section>
       ) : null}
       {l.id && (l.currencies?.length ?? 0) > 1 ? (

@@ -21,7 +21,7 @@ const WRITES: Record<string, DoorCall> = {
   feature_grant: 'staff_do', feature_package_set: 'admin_do', plan_grant: 'admin_do', lister_package_set: 'admin_do', sponsored_stop: 'staff_do', store_set: 'staff_do', ad_credit: 'staff_do',
   permission_set: 'admin_do', privacy_decide: 'staff_do', claim_decide: 'staff_do', claim_capture: 'staff_do', checklist_save: 'staff_do',
   catalog_save: 'staff_do', catalog_decide: 'staff_do', catalog_photo_remove: 'staff_do', price_rule_save: 'staff_do', collection_save: 'staff_do', slide_save: 'staff_do', reco_save: 'staff_do',
-  wallet_credit: 'staff_do', fx_set: 'staff_do', checkout_step_save: 'admin_do', checkout_step_move: 'admin_do'
+  wallet_credit: 'staff_do', fx_set: 'staff_do', sale_resolve: 'staff_do', checkout_step_save: 'admin_do', checkout_step_move: 'admin_do'
 };
 type Notice = { code: string; to: string[]; data: Record<string, unknown> };
 const BOOL = new Set(['approve', 'on', 'requires_approval', 'active', 'remove', 'hide', 'hold', 'required', 'is_filter']);

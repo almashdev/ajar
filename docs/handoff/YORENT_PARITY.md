@@ -45,12 +45,12 @@ Release rule: marketplace essentials land in R1 and R2 (vendor accounts, listing
 - [x] Tiered pricing across durations: Covered by Pricing: rate cards + overrides (16) [R2]. Built in R1 and R2 (checked 2026-11-15).
 - [x] Flexible payment: upfront or instalments for rentals over a month: Covered by Long rentals + monthly (16) [R4]; Balance overdue chase (17) [R2] + New build YP-31 (R4). Built in R3 (0045, 2026-11-15).
 - [ ] Distance-based delivery and shipping costs: Covered by Delivery priced by distance (16) [R4]; Delivery fee rules and airports (16) [R2] + New build YP-40 (R5). Note: delivery by distance exists; carrier shipping profiles are YP-40.
-- [ ] Rent plus sell: sale-only listings and clearance: New build YP-36 (R5).
+- [x] Rent plus sell: sale-only listings and clearance: New build YP-36 (R5). Built in R3 (0049, 2026-11-15).
 - [x] Request for quote: negotiation and stored quotes for complex or bulk orders: Covered by One offer per request (16) [R2] + New build YP-25, built in R3 (0043, 2026-11-15).
 - [x] Custom checkout steps (add, remove, reorder): New build YP-38 (R5). Built in R3 (0047, 2026-11-15).
 - [x] Cash on delivery: Covered by Manual payments (cash, e-Transfer) (17) [R2] + New build YP-32 (R4). Built in R3 (0045, 2026-11-15): cash at pickup.
 - [x] Tax management with custom tax categories per product: Covered by Tax rules (16) [R2]. Built in R1 and R2 (checked 2026-11-15).
-- [ ] Multi-cart checkout across vendors: New build YP-37 (R5).
+- [x] Multi-cart checkout across vendors: New build YP-37 (R5). Built in R3 (0051, 2026-11-15): accepted rentals from any lister paid in one checkout.
 - [x] Multi-currency: New build YP-35 (R5). Built in R3 (0047, 2026-11-15).
 - [x] eWallet for returns, refunds, reimbursements and vendor payouts: Covered by Refunds and disputes (17) [R2]; Issue an approved refund (17) [R2]; Payouts (22) [R2] + New build YP-07 (R2), YP-33 (R4). Note: vendor side is YP-07, renter side is YP-33. Built in R3 (0045, 2026-11-15).
 - [x] Price surge module for seasonal demand: Covered by Lead-time pricing (16) [R4]; Price limits for dynamic pricing (16) [R4] + New build YP-26, built in R3 (0043, 2026-11-15).
@@ -67,7 +67,7 @@ Release rule: marketplace essentials land in R1 and R2 (vendor accounts, listing
 - [ ] Shipping profiles per product: New build YP-40 (R5).
 - [ ] Unavailability management: offline rentals synced with online inventory: Covered by Manual rentals + rentals in progress (16) [R2]; Calendar sync (iCal) (16) [R4]; Calendar blocking switch (16) [R2].
 - [x] Custom stock-level alerts: New build YP-10 (R2). Built in R1 and R2 (checked 2026-11-15).
-- [ ] Sales order return window: New build YP-36 (R5).
+- [x] Sales order return window: New build YP-36 (R5). Built in R3 (0049, 2026-11-15).
 - [x] Order and payment notifications: Covered by Notification catalogue (9) [R1]. Built in R1 and R2 (checked 2026-11-15).
 
 ### Search and filtering
