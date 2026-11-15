@@ -240,7 +240,7 @@ try {
   ok('acting as a member shows the banner and the member\'s account', actPage.includes('data-testid="acting"') && /Hi (<!-- -->)?Lena/.test(actPage), actPage.slice(0, 200));
   ok('every call made while acting is audited with the Admin as actor', (await sql`select count(*)::int n from app.audit_log where actor = ${ADMIN.id} and subject = ${lister.id} and action like 'act_as.%'`)[0].n >= 2);
   ok('the act-as cookie alone, without the Admin\'s staff session, opens nothing', [302, 307].includes((await get('/account', { cookie: `ajar_act_as=${actTok}` })).status));
-  for (const p of ['/staff/sponsored', '/staff/stores', '/staff/plans', '/staff/fees', '/staff/book', '/staff/approvals', '/admin/attributes', '/admin/content', '/admin/rental-terms', '/staff/search-console', '/admin/health', '/staff', '/staff/listings', '/staff/listers', '/staff/leads', '/staff/alerts', '/staff/accounts', '/staff/visitors', '/staff/activity', '/staff/scripts', '/staff/guide', '/staff/academy', '/admin/academy', '/admin/deck', `/staff/requests/${req.id}`, `/staff/accounts/${renter.id}`, '/admin', '/admin/settings', '/admin/lister-fields', '/admin/categories', '/admin/game', '/admin/team', '/admin/audit', '/staff/privacy', '/admin/access', '/staff/claims', '/staff/checklists']) {
+  for (const p of ['/staff/catalog', '/staff/quotes', '/staff/pricing', '/staff/collections', '/staff/sponsored', '/staff/stores', '/staff/plans', '/staff/fees', '/staff/book', '/staff/approvals', '/admin/attributes', '/admin/content', '/admin/rental-terms', '/staff/search-console', '/admin/health', '/staff', '/staff/listings', '/staff/listers', '/staff/leads', '/staff/alerts', '/staff/accounts', '/staff/visitors', '/staff/activity', '/staff/scripts', '/staff/guide', '/staff/academy', '/admin/academy', '/admin/deck', `/staff/requests/${req.id}`, `/staff/accounts/${renter.id}`, '/admin', '/admin/settings', '/admin/lister-fields', '/admin/categories', '/admin/game', '/admin/team', '/admin/audit', '/staff/privacy', '/admin/access', '/staff/claims', '/staff/checklists']) {
     const r = await get(p, { cookie: staffCookie }); ok(`staff page ${p} opens`, r.status === 200, String(r.status));
   }
   const stmt = await get('/account/payouts/statement.csv', { cookie: lister.cookie }); const stmtText = await stmt.text();
@@ -266,6 +266,22 @@ try {
   const uo = await get(`/u/${ucode}`, { cookie: renter.cookie });
   ok('a label scanned by someone with no rental of that item is refused in plain words', [302, 303, 307].includes(uo.status) && (uo.headers.get('location') ?? '').includes('/account/scan?e='), `${uo.status} ${uo.headers.get('location')}`);
   ok('a label scanned signed out asks to sign in', ((await get(`/u/${ucode}`)).headers.get('location') ?? '').includes('/sign-in?next='));
+  // --- catalog (YP-24), quotes (YP-25), price rules (YP-26), compare (YP-27), collections (YP-28)
+  for (const pth of ['/account/catalog', '/account/quotes', '/account/pricing']) ok(`member page ${pth} opens`, (await get(pth, { cookie: lister.cookie })).status === 200);
+  ok('the catalog lists its items', (await (await get('/account/catalog', { cookie: lister.cookie })).text()).includes('data-testid="catalog"'));
+  const cmp = await get(`/compare?ids=${sub.slug}`); const cmpText = await cmp.text();
+  ok('compare shows a listing side by side and is never indexed', cmp.status === 200 && cmpText.includes('data-testid="compare-table"') && /noindex/.test(cmpText), String(cmp.status));
+  ok('a fifth listing in compare is refused in plain words', (await (await get('/compare?ids=aaa,bbb,ccc,ddd,eee')).text()).includes('Compare up to 4 listings'));
+  const col = await sql`select app.door(${ADMIN.id}::uuid, 'aal2', 'staff_do', 'collection_save', ${sql.json({ title: 'Weekend project picks', status: 'live', listings: `/listing/${sub.slug}` })}) as r`;
+  const colPage = await get(`/collections/${col[0].r.slug}`); const colText = await colPage.text();
+  ok('a live collection has its own page with its listings', colPage.status === 200 && colText.includes(sub.slug) && colText.includes('ItemList'), String(colPage.status));
+  ok('the collection is in the sitemap', (await (await get('/sitemap.xml')).text()).includes(`/collections/${col[0].r.slug}`));
+  ok('a missing collection answers 404', (await get('/collections/no-such-collection')).status === 404);
+  await sql`select app.door(${ADMIN.id}::uuid, 'aal2', 'staff_do', 'slide_save', ${sql.json({ title: 'Weekend project picks', collection_id: col[0].r.id })})`;
+  ok('the home page shows the slide', (await (await get('/')).text()).includes('data-testid="home-slides"'));
+  const rfq = await api('rfq_create', { account_id: renter.id, category_id: (await sql`select category_id from app.listing where id = ${listing}`)[0].category_id, title: 'Two of these for a weekend',
+    details: 'Two of the same item for a family weekend away, picked up Friday.', quantity: '1', start: new Date(Date.now() + 9 * 86400000).toISOString().slice(0, 10) });
+  ok('a quote request reaches the lister of that category', (await (await get('/account/quotes', { cookie: lister.cookie })).text()).includes(rfq.number));
   for (const pth of ['/account/promote', '/account/store', '/account/plan']) ok(`member page ${pth} opens`, (await get(pth, { cookie: lister.cookie })).status === 200);
   await sql`insert into app.ad_ledger (account_id, kind, amount_cents, note) values (${lister.id}, 'grant', 1000, 'e2e credit')`;
   const promo = await api('promo_save', { account_id: lister.id, listing_id: listing, bid: '0.50', daily_cap: '5' });

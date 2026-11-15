@@ -143,6 +143,39 @@ sort: 12
 2. Each review stays sealed until the other side has written theirs, or 14 days pass. Then both show.
 3. Listers see a renter's rating from other listers on new rental requests.
 
+## List from the catalog {#catalog}
+> blurb: Start a listing from a common item in a few taps.
+
+1. Open **List from the catalog** from your account. Search, or pick a category.
+2. Press **List mine from this**. Your listing opens with the name, details, a typical price and stock photos filled in.
+3. Change anything that differs on your item, add your own photos, then publish as usual.
+4. Not there? Fill in **Ask for a new catalog item**. We answer by email; an approved item is in the catalog for every lister.
+
+## Quotes {#quotes}
+> blurb: Ask several listers for a price, or answer a renter.
+
+1. Renters: open **Quotes**, say what you need, the days and how many, and press **Send to listers**. Listers with that kind of item, nearby first, get it by email.
+2. Prices arrive by email and in a table on the same page. Press **Accept** on the one you like: it becomes a rental at that price, ready for you to sign and pay.
+3. A request stays open 7 days. Press **Close this request** if you no longer need it.
+4. Listers: requests sent to you are under **Requests sent to me**. Choose the listing, write your price for the whole rental and press **Send my quote**. You can change it until the renter decides.
+
+## Your pricing {#pricing}
+> blurb: Busy-day prices, discounts and early-booking deals.
+
+1. Open **My pricing** and press **Add a rule**.
+2. Choose **Dates** (a season), **Days of the week** (like weekends) or **Booking lead time** (like last minute, or booked a month ahead).
+3. Write the change in percent: 20 for 20 percent more, -10 for a 10 percent discount. Apply it to one listing, a category or all your listings.
+4. Renters see the final price for their days before they send a request. Prices agreed in an offer or a quote never move.
+
+> Good to know: on any day the change stays within the limits shown on the page. Your own rule comes before an Ajar rule for the same days.
+
+## Compare and collections {#compare}
+> blurb: Weigh up to four rentals side by side.
+
+1. On a listing, press **Compare**. Add up to four, then open the compare link under the button.
+2. The compare page shows prices, deposit, condition, details and reviews side by side. **Take out** removes one.
+3. **Collections** on the home page are hand-picked sets of rentals for projects, trips and parties.
+
 ## Search on a map {#map}
 1. Open **Search on a map** from the footer.
 2. Choose a category and a place, or press **Use my location** to sort by distance.

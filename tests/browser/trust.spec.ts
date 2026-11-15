@@ -46,3 +46,37 @@ test('Trust and Safety pages: claims and checklists', async ({ page }) => {
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Checklists');
   await pageIsSound(page);
 });
+test('a lister finds the catalog, quotes and pricing', async ({ page, context }) => {
+  await signInAs(context, S.lister);
+  for (const [path, h1] of [['/account/catalog', 'List from the catalog'], ['/account/quotes', 'Quotes'], ['/account/pricing', 'My pricing']] as const) {
+    await page.goto(path);
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(h1);
+    await pageIsSound(page);
+  }
+});
+test('compare holds up to four listings', async ({ page }) => {
+  const l = S.listings[S.listings.length - 1];
+  await page.goto(`/listing/${l.slug}`);
+  await page.getByTestId('compare').getByRole('button').click();
+  await page.getByTestId('compare').getByRole('link').click();
+  await expect(page.getByTestId('compare-table')).toBeVisible();
+  await pageIsSound(page);
+});
+test('Marketing pages: catalog and price rules', async ({ page }) => {
+  await signInStaff(page, '/staff/catalog');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Catalog');
+  await pageIsSound(page);
+  await page.goto('/staff/pricing');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Price rules');
+  await pageIsSound(page);
+});
+test('Marketing pages: collections and quote requests', async ({ page }) => {
+  await signInStaff(page, '/staff/collections');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Collections');
+  await pageIsSound(page);
+  for (const [path, h1] of [['/staff/quotes', 'Quote requests']] as const) {
+    await page.goto(path);
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(h1);
+    await pageIsSound(page);
+  }
+});
