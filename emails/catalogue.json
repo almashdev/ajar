@@ -100,7 +100,16 @@
   "fee_cents": 975,
   "wallet_cents": 1500,
   "plan": "monthly",
-  "months": 2
+  "months": 2,
+  "from": "CAD",
+  "last_day": "2026-11-10",
+  "listings": 3,
+  "answers": [
+   {
+    "label": "What will you use it for?",
+    "value": "A backyard party"
+   }
+  ]
  },
  "emails": [
   {
@@ -627,6 +636,16 @@
    "code": "lister_cash_fee",
    "to": "lister",
    "category": "transactional"
+  },
+  {
+   "code": "lister_currency_set",
+   "to": "lister",
+   "category": "transactional"
+  },
+  {
+   "code": "staff_fx_stale",
+   "to": "staff",
+   "category": "staff"
   }
  ]
 }

@@ -12,6 +12,9 @@ const small = (text: string): Block => ({ kind: 'small', text });
 const requestFacts = (d: D): Block => ({ kind: 'facts', rows: [['Item', s(d, 'title')], ['Days', `${dayRange(s(d, 'start_date'), s(d, 'end_date'))}${d.days ? ` (${plural(n(d, 'days'), 'day')})` : ''}`],
   ...(d.subtotal_cents ? [['Rental', money(n(d, 'subtotal_cents'), s(d, 'currency') || 'CAD')] as [string, string]] : []), ['Request', s(d, 'number')]] });
 
+/** The renter's answers to the checkout steps (YP-38), when there are any. */
+const answersBlock = (d: D): Block[] => { const a = Array.isArray(d.answers) ? (d.answers as Array<{ label?: string; value?: string }>) : [];
+  return a.length ? [{ kind: 'facts', rows: a.map((x) => [String(x.label ?? ''), String(x.value ?? '')] as [string, string]) }] : []; };
 /** What a lister earns on one rental: the rental price, Ajar's commission and what they keep (never the renter's fee). */
 const listerMoney = (d: D): Block => { const c = s(d, 'currency') || 'CAD'; return { kind: 'facts', rows: [['Item', s(d, 'title')],
   ...(d.subtotal_cents ? [['Rental price', money(n(d, 'subtotal_cents'), c)], ['Ajar commission', money(n(d, 'commission_cents'), c)]] as Array<[string, string]> : []), ['You keep', money(n(d, 'lister_earnings_cents'), c)]] }; };
@@ -46,7 +49,7 @@ export const TEMPLATES: Record<string, Make> = {
   rent_request_received: (d, o) => ({ subject: `We sent your rent request: ${s(d, 'title')}`, preheader: 'The lister has been asked.', heading: 'Your request is with the lister',
     blocks: [p(`Hi ${s(d, 'renter_first')}, we asked the lister. You will get an email as soon as there is an answer. Nothing is charged for sending a request.`), requestFacts(d), btn('See my request', `${o}/account/requests/${s(d, 'id')}`)] }),
   lister_rent_request_new: (d, o) => ({ subject: `New rent request for ${s(d, 'title')}`, preheader: `${s(d, 'renter_first')} wants to rent your item.`, heading: `${s(d, 'renter_first')} wants to rent your item`,
-    blocks: [requestFacts(d), ...(d.message ? [{ kind: 'quote', text: s(d, 'message') } as Block] : []), btn('Accept', `${o}/answer/${s(d, 'token')}?do=accept`), btn('Decline', `${o}/answer/${s(d, 'token')}?do=decline`),
+    blocks: [requestFacts(d), ...answersBlock(d), ...(d.message ? [{ kind: 'quote', text: s(d, 'message') } as Block] : []), btn('Accept', `${o}/answer/${s(d, 'token')}?do=accept`), btn('Decline', `${o}/answer/${s(d, 'token')}?do=decline`),
       btn('Ask a question', `${o}/answer/${s(d, 'token')}?do=needs_info`), small('Each button opens a page where you confirm your answer. Contact details stay private: messages go through Ajar.')] }),
   lister_request_reply: (d, o) => ({ subject: `The renter replied about ${s(d, 'title')}`, preheader: 'Read the reply and answer.', heading: 'The renter replied',
     blocks: [{ kind: 'quote', text: s(d, 'message') }, btn('Open the request', `${o}/account/requests/${s(d, 'id')}`)] }),
@@ -75,7 +78,7 @@ export const TEMPLATES: Record<string, Make> = {
   staff_site_health: (d, o) => ({ category: 'staff', subject: `Ajar site health: ${s(d, 'problem')}`, preheader: 'A check failed.', heading: 'A site check failed',
     blocks: [{ kind: 'facts', rows: [['Check', s(d, 'problem')], ['Since', s(d, 'since')]] }, btn('Open site health', `${o}/admin/health`)] }),
   lister_booking_new: (d, o) => ({ subject: `Booked: ${s(d, 'title')}`, preheader: 'Instant book accepted a rental for you.', heading: 'You have a new booking',
-    blocks: [p(`Hi ${s(d, 'lister_first')}, a renter who has rented on Ajar before booked your item with instant book. It is confirmed as soon as they sign the rental terms and pay.`), requestFacts(d), btn('Open the rental', `${o}/account/requests/${s(d, 'id')}`)] }),
+    blocks: [p(`Hi ${s(d, 'lister_first')}, a renter who has rented on Ajar before booked your item with instant book. It is confirmed as soon as they sign the rental terms and pay.`), requestFacts(d), ...answersBlock(d), btn('Open the rental', `${o}/account/requests/${s(d, 'id')}`)] }),
   lister_low_units: (d, o) => ({ subject: `Running low: ${s(d, 'title')}`, preheader: 'Few are left to rent.', heading: 'Your listing is running low',
     blocks: [p(`Hi ${s(d, 'first')}, ${n(d, 'free')} of your ${n(d, 'units')} are free on at least one of the coming days for "${s(d, 'title')}". Add more, or block days you cannot serve.`), btn('Open my calendar', `${o}/account/calendar`)] }),
   renter_request_message: (d, o) => ({ subject: `New message about ${s(d, 'title')}`, preheader: 'The lister wrote to you.', heading: 'You have a new message',
@@ -261,6 +264,11 @@ export const TEMPLATES: Record<string, Make> = {
     blocks: [p(`Hi ${s(d, 'first')}, the lister confirmed your cash payment of ${money(n(d, 'total_cents'), s(d, 'currency') || 'CAD')} for rental ${s(d, 'number')}. Keep this email as your receipt.`), btn('Open my rental', `${o}/account/requests/${s(d, 'id')}`)] }),
   lister_cash_fee: (d, o) => ({ subject: `Cash confirmed for ${s(d, 'number')}`, preheader: `${money(n(d, 'fee_cents'), s(d, 'currency') || 'CAD')} comes out of your next withdrawal.`, heading: 'Thanks, the renter has a receipt',
     blocks: [p(`Hi ${s(d, 'first')}, you confirmed ${money(n(d, 'total_cents'), s(d, 'currency') || 'CAD')} in cash for rental ${s(d, 'number')}. Ajar's share, ${money(n(d, 'fee_cents'), s(d, 'currency') || 'CAD')}, is taken from your next withdrawal. Your payouts page shows what is owed.`), btn('See my payouts', `${o}/account/payouts`)] }),
+  lister_currency_set: (d, o) => ({ subject: `Your Ajar prices are now in ${s(d, 'currency')}`, preheader: `Renters pay you in ${s(d, 'currency')} from now on.`, heading: 'Your currency changed',
+    blocks: [p(`Hi ${s(d, 'first')}, your listings are now priced in ${s(d, 'currency')} (before: ${s(d, 'from')}). The numbers you typed stay the same, so check they still make sense in ${s(d, 'currency')}${n(d, 'listings') ? `: ${plural(n(d, 'listings'), 'live listing')} changed` : ''}. Renters pay in ${s(d, 'currency')} and your payouts are in it too.`),
+      small('Renters browsing in another currency see a rough price beside yours; they are always charged in yours.'), btn('Check my prices', `${o}/account`)] }),
+  staff_fx_stale: (d, o) => ({ subject: `No fresh exchange rate for ${s(d, 'currency')}`, preheader: `Nothing new for ${plural(n(d, 'days'), 'day')} or more.`, heading: 'An exchange rate needs typing', category: 'staff',
+    blocks: [p(`The daily rates job has not had a rate for ${s(d, 'currency')} ${d.last_day ? `since ${dayRange(s(d, 'last_day'), s(d, 'last_day'))}` : 'yet'}. Prices in ${s(d, 'currency')} still use the newest rate, and reports may drift. Type today's rate on the Currencies page; a to do is waiting.`), btn('Open Currencies', `${o}/staff/currencies`)] }),
   lister_in_collection: (d, o) => ({ subject: `Your listing is in "${s(d, 'collection')}"`, preheader: 'Featured in a collection on Ajar.', heading: 'Your listing is in a collection',
     blocks: [p(`Hi ${s(d, 'first')}, our team added "${s(d, 'title')}" to the collection "${s(d, 'collection')}" on Ajar. Collections are hand-picked, free for you, and shown to renters browsing for ideas.`), btn('See the collection', `${o}/collections/${s(d, 'slug')}`)] })
 };

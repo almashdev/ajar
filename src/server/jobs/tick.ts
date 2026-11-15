@@ -15,6 +15,7 @@ import { sendAll, sendEmail } from '@/server/mail';
 import { runPdfJobs, signedCopyHandler } from '@almash/kit/esign/flow.ts';
 import { documents, esign } from '@/integrations/esign';
 import { hubConfigured, hubPost } from '@/integrations/hub';
+import { fetchRates } from '@/integrations/fx';
 
 // The minute tick (called by the server's scheduler with the shared secret): database upkeep and alerts, the email
 // outbox, IndexNow, phone alerts, visitor signals (the hot-visitor alert), the Search Console sync and site health. One failing job
@@ -203,6 +204,16 @@ async function storeDomains(): Promise<unknown> {
   }
   return { checked: due.length, verified: ok };
 }
+/** The day's exchange rates (YP-35), once a day when due. A failed fetch still saves nothing and lets the database
+ *  check how old the rates are, so Finance hears when a currency has gone days without one. */
+async function rates(): Promise<unknown> {
+  const due = await api<{ due: boolean; base: string; currencies: string[] }>('fx_due');
+  let got: Record<string, number> = {}; let failed = false;
+  if (due.due) { try { got = await fetchRates(due.base, due.currencies); } catch { failed = true; } }
+  const r = await api<Notices & { saved: number }>('fx_save', { rates: got });
+  await sendAll(r.notices);
+  return { saved: r.saved, failed };
+}
 async function health(): Promise<unknown> {
   const r = await api<Notices & { problems: number }>('tick_health');
   for (const n of r.notices) await sendEmail(n.code, n.to, n.data);
@@ -238,7 +249,8 @@ export const JOBS: Job[] = [
   { name: 'sponsored', every: 1, run: sponsored },
   { name: 'plans', every: 5, run: plans },
   { name: 'store_domains', every: 5, run: storeDomains },
-  { name: 'trust', every: 5, run: trust }
+  { name: 'trust', every: 5, run: trust },
+  { name: 'rates', every: 60, run: rates }
 ];
 /** Runs the jobs that are due (all of them when asked, for tests and the first run after a deploy) and reports each outcome. */
 export async function runTick(now = new Date(), all = false) {

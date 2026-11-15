@@ -16,7 +16,7 @@ export const dynamic = 'force-dynamic';
 interface R { id: string; number: string; status: string; start_date: string; end_date: string; days: number; billable_days: number | null; units: number; hours: string | null; start_at: string | null; subtotal_cents: number; currency: string; title: string; slug: string;
   other_first: string; other_verified: boolean; pickup_area?: string; instant: boolean; renter_fee_cents?: number; tax_cents?: number; total_cents?: number; deposit_cents?: number; commission_cents?: number; commission_bps?: number; lister_earnings_cents?: number }
 interface View { role: 'lister' | 'renter'; request: R; offer: { start_date: string; end_date: string; subtotal_cents: number; note: string | null; expires_at: string } | null; review: { id: string; rating: number; body: string; reply: string | null } | null;
-  messages: Array<{ from: string; body: string; at: string }>;
+  messages: Array<{ from: string; body: string; at: string }>; answers?: Array<{ label: string; value: string }>;
   terms: { signed_at: string | null; document_id: string | null; cancelled_by: string | null; cancel_reason: string | null; cancelled_at: string | null; booked_by_team: boolean } | null;
   cancel: { paid_cents: number; refund_cents: number; full: boolean; hours: number; percent: number } | null; refunds: Array<{ amount_cents: number; status: string; at: string }> }
 const WHO: Record<string, string> = { renter: 'the renter', lister: 'the lister', staff: 'the support team' };
@@ -87,6 +87,7 @@ export default async function RequestPage({ params, searchParams }: { params: Pr
               <label className="field"><span>How was the renter? Other listers read this.</span><textarea name="body" maxLength={2000} /></label></Form>) : null}
         </section>
       ) : null}
+      {v.answers?.length ? <div className="card" data-testid="checkout-answers"><h2 style={{ marginTop: 0 }}>Answers at checkout</h2><dl className="kv">{v.answers.map((x, i) => <div key={i} style={{ display: 'contents' }}><dt>{x.label}</dt><dd>{x.value}</dd></div>)}</dl></div> : null}
       <h2>Messages</h2>
       {v.messages.length ? <ul className="thread">{v.messages.map((m, i) => <li key={i} className={m.from === v.role ? 'me' : ''}><small>{m.from === v.role ? 'You' : m.from === 'staff' ? 'Support team' : m.from === 'lister' ? 'Lister' : 'Renter'} · {when(m.at)}</small>{m.body}</li>)}</ul> : <p className="muted">No messages yet.</p>}
       <p className="small muted">Phone numbers and emails are hidden in messages. That keeps both sides protected.</p>

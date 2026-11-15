@@ -188,6 +188,15 @@ Listers pay to put a listing first in its category (featured) or in the Sponsore
 4. Monthly payments on long rentals are taken from the renter's card by themselves. After three declines, Finance gets a to do and an alert: call the renter and agree how they pay.
 5. A rental paid in cash at pickup shows **Cash at pickup**. If the lister has not pressed **Cash received** by the return, Support gets a to do to ask them.
 
+## Currencies and checkout steps {#currencies}
+> blurb: Exchange rates for other currencies, and the questions on the rent form.
+
+1. Finance and Admin open **Currencies** to see each currency listers may use, its newest rate and where it came from. Rates arrive once a day.
+2. When a currency has had no new rate for a few days, Finance gets a to do, an alert and an email. Type today's rate (how many of that currency for 1 Canadian dollar) and press **Save the rate**.
+3. Reports add every rental up in Canadian dollars at the rate of the day it was paid.
+4. Admin opens **Checkout steps** to add a question renters answer before they send a request: a short answer, a pick from a list, a box to tick or a longer note, for every category or one. **Move up** and **Move down** set the order; **Remove** takes a step away. Signing and paying always follow.
+5. The renter's answers show on the rental page in staff, for the lister and for the renter.
+
 ## Leads {#leads}
 > blurb: Contact messages and missed calls.
 
@@ -211,4 +220,5 @@ Listers pay to put a listing first in its category (featured) or in the Sponsore
 | A payout looks wrong | Press **Hold** on **Money** and tell Finance. |
 | A listing shows contact details | Press **Send to the lister** and say what to remove. |
 | A renter asks why a payment came from their wallet | Credit is always used first at card checkout. They can untick it before paying next time. |
+| A lister cannot change their currency | Something is still open or waiting for its payout. Ask them to wait until the payout is sent. |
 | A page shows an error | Reload the page once. If it stays, tell an Admin. |

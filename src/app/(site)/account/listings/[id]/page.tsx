@@ -8,7 +8,7 @@ import { ListingEditor } from '@/features/listing/ListingEditor';
 import { removeFile, saveAttributes, type Mine } from '@/server/actions/listing';
 import { Form } from '@/features/forms/Form';
 import { FileUpload } from '@/features/listing/FileUpload';
-import { listingPayOptions } from '@/server/actions/money';
+import { listerCurrency, listingPayOptions } from '@/server/actions/money';
 
 type Attr = { id: string; key: string; label: string; kind: 'text' | 'number' | 'choice' | 'yes_no'; choices: string[]; required: boolean; value: string | null };
 type LFile = { id: string; key: string; label: string; type: string; bytes: number };
@@ -54,6 +54,14 @@ export default async function EditListing({ params }: { params: Promise<{ id: st
           <p className="small muted">Renters always can pay online by card. You can also let them pay you in cash at pickup: they save a card for the deposit, you tap "Cash received", and Ajar's share comes out of your next withdrawal.</p>
           <Form action={listingPayOptions} submit="Save" className="stack"><input type="hidden" name="id" value={l.id} />
             <label className="check"><input type="checkbox" name="pay_at_pickup" defaultChecked={!!l.pay_at_pickup} /> <span>Renters may pay me in cash at pickup</span></label></Form>
+        </section>
+      ) : null}
+      {l.id && (l.currencies?.length ?? 0) > 1 ? (
+        <section className="card stack" style={{ marginTop: 16 }} aria-labelledby="cur-h" data-testid="currency">
+          <h2 id="cur-h" style={{ marginTop: 0 }}>Your currency</h2>
+          <p className="small muted">Your prices are in {l.currency}. Renters pay in it and your payouts are in it; they can see a rough price in their own currency too. The choice is for all your listings and can change once no rental is open or waiting for its payout.</p>
+          <Form action={listerCurrency} submit="Save" className="row">
+            <label className="field"><span>Currency</span><select name="currency" defaultValue={l.currency}>{l.currencies?.map((c) => <option key={c} value={c}>{c}</option>)}</select></label></Form>
         </section>
       ) : null}
     </div>
