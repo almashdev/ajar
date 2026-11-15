@@ -30,7 +30,7 @@ export async function sendRequest(fd: FormData): Promise<Result> {
 }
 const lowUnits = async (l: Record<string, unknown> | null | undefined) => { if (l) await sendEmail('lister_low_units', String(l.email), l); };
 /** The price of a rental for the renter, as they choose days or hours (the renter's side only). */
-export interface QuoteOk { days: number; billable_days: number | null; hours: string | null; units: number; subtotal_cents: number; renter_fee_cents: number; tax_cents: number; total_cents: number; deposit_cents: number; currency: string; free_units: number; closed: string[] }
+export interface QuoteOk { days: number; billable_days: number | null; hours: string | null; units: number; price_adjust_percent?: number; subtotal_cents: number; renter_fee_cents: number; tax_cents: number; total_cents: number; deposit_cents: number; currency: string; free_units: number; closed: string[] }
 export type Quote = QuoteOk | { error: string };
 export async function priceFor(p: { slug: string; start: string; end: string; units: string; hours: string }): Promise<Quote | null> {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(p.start) || !/^\d{4}-\d{2}-\d{2}$/.test(p.end)) return null;

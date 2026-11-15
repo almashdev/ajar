@@ -42,3 +42,10 @@ export interface ContentRow { slug: string; title: string; summary: string; body
 export interface ContentOne { kind: string; slug: string; title: string; body: string; meta_title: string | null; meta_description: string | null; image: string | null; published_at: string; updated_at: string; path: string }
 export const contentList = (kind: 'page' | 'post' | 'faq') => sharedRead<ContentRow[]>(`content_${kind}`, () => api<ContentRow[]>('content_list', { kind }));
 export const contentGet = (kind: 'page' | 'post', slug: string) => api<ContentOne | null>('content_get', { kind, slug: slug.slice(0, 80) });
+
+/** Collections, the home page slides and the suggestions on a listing page (YP-28). */
+export interface CollectionRow { slug: string; title: string; blurb: string; count: number; lastmod: string; photo: { key: string; alt: string } | null }
+export interface Slide { id: string; title: string; body: string; href: string; photo: { key: string; alt: string } | null }
+export const collections = () => api<CollectionRow[]>('collections').catch(() => [] as CollectionRow[]);
+export const homeSlides = () => api<Slide[]>('home_slides').catch(() => [] as Slide[]);
+export const listingRecos = (slug: string) => api<Card[]>('listing_recos', { slug }).catch(() => [] as Card[]);

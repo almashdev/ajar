@@ -2,13 +2,13 @@ import Link from 'next/link';
 import { pageMeta } from '@almash/kit/seo/meta.ts';
 import { SITE } from '@/lib/site-seo';
 import { redirect } from 'next/navigation';
-import { boot, featuredHome, search, setting, t } from '@/server/site';
+import { boot, collections, featuredHome, homeSlides, media, search, setting, t } from '@/server/site';
 import { JsonLd, ListingCard } from '@/features/site/parts';
 
 export const generateMetadata = () => pageMeta(SITE, { title: 'Ajar: rent anything from people nearby', rawTitle: true, description: 'Rent tools, cameras, camping gear and party supplies from people near you in the Greater Toronto Area, or earn by listing what you own.', path: '/' });
 
 export default async function Home() {
-  const [b, r, feat] = await Promise.all([boot(), search({ per: 8 }), featuredHome()]);
+  const [b, r, feat, slides, cols] = await Promise.all([boot(), search({ per: 8 }), featuredHome(), homeSlides(), collections()]);
   // single-vendor store mode (YP-05, off unless an Admin names a shop): the home page opens that shop
   const only = setting(b, 'single_vendor_handle', '');
   if (/^[a-z0-9][a-z0-9-]{2,39}$/.test(only)) redirect(`/shop/${only}`);
@@ -34,9 +34,13 @@ export default async function Home() {
         </svg>
       </div></section>
       <div className="wrap">
+        {slides.length ? <section aria-label="Highlights" className="slides" data-testid="home-slides"><ul className="slide-row">{slides.slice(0, 6).map((x, i) => <li key={x.id} className="slide"><Link href={x.href}>
+          {x.photo ? <img src={media(x.photo.key)} alt={x.photo.alt || x.title} width={640} height={360} loading={i ? 'lazy' : 'eager'} decoding="async" /> : null}
+          <span className="slide-text"><b>{x.title}</b>{x.body ? <span>{x.body}</span> : null}</span></Link></li>)}</ul></section> : null}
         <h2>Browse by category</h2>
         <ul className="tiles">{b.categories.map((c) => <li key={c.id}><Link className="tile" href={`/rent/${c.id}`}><b>{c.name}</b><span>{c.examples}</span></Link></li>)}</ul>
         {feat.length ? <><h2>Featured rentals</h2><p className="small muted">Sponsored: listers pay to feature these.</p><ul className="cards" data-testid="featured-home">{feat.slice(0, 8).map((c) => <ListingCard key={c.id} c={c} />)}</ul></> : null}
+        {cols.length ? <><h2>Collections</h2><ul className="chips">{cols.slice(0, 8).map((c) => <li key={c.slug}><Link href={`/collections/${c.slug}`}>{c.title}</Link></li>)}</ul><p><Link href="/collections">See every collection</Link></p></> : null}
         {r.rows.length ? <><h2>New on Ajar</h2><ul className="cards">{r.rows.map((c, i) => <ListingCard key={c.id} c={c} eager={i < 4} />)}</ul><p style={{ marginTop: 16 }}><Link className="btn ghost" href="/rent">Browse all rentals</Link></p></> : null}
         <h2>How renting works</h2>
         <ol className="steps">

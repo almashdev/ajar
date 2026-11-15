@@ -104,6 +104,30 @@
       "html": "<div class=\"gd-stepblock\"><ol class=\"gd-ol\"><li><span class=\"gd-n\" aria-hidden=\"true\">1</span><div class=\"gd-t\">Open <b class=\"gd-ui\">Checklists</b>. The general list applies to every category without its own.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">2</span><div class=\"gd-t\">Admin and Trust and Safety: edit a list, one item per line, ending a line with (photo) to ask for a photo, then press <b class=\"gd-ui\">Save</b>. <b class=\"gd-ui\">Add</b> makes a list for a category.</div></li></ol></div>"
     },
     {
+      "slug": "catalog",
+      "kind": "chapter",
+      "title": "Catalog",
+      "blurb": "The common items listers start from.",
+      "body_md": "1. Open **Catalog**. Requests from listers are on top: change the name if needed and press **Approve into the catalog**, or write a reason and press **Decline**. The lister is emailed either way.\n2. Under **Items**, open one to change its details and price band, add or remove stock photos, or take it out of the catalog. Listings made from it keep everything.\n3. Admin and Marketing change the catalog; other roles see it.",
+      "html": "<div class=\"gd-stepblock\"><ol class=\"gd-ol\"><li><span class=\"gd-n\" aria-hidden=\"true\">1</span><div class=\"gd-t\">Open <b class=\"gd-ui\">Catalog</b>. Requests from listers are on top: change the name if needed and press <b class=\"gd-ui\">Approve into the catalog</b>, or write a reason and press <b class=\"gd-ui\">Decline</b>. The lister is emailed either way.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">2</span><div class=\"gd-t\">Under <b class=\"gd-ui\">Items</b>, open one to change its details and price band, add or remove stock photos, or take it out of the catalog. Listings made from it keep everything.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">3</span><div class=\"gd-t\">Admin and Marketing change the catalog; other roles see it.</div></li></ol></div>"
+    },
+    {
+      "slug": "quotes",
+      "kind": "chapter",
+      "title": "Quote requests",
+      "blurb": "What renters asked listers to price.",
+      "body_md": "1. Open **Quote requests** to see each request, how many listers got it, the replies and the lowest price.\n2. An accepted one links to its rental. Requests with no replies point to a category that needs more listers.",
+      "html": "<div class=\"gd-stepblock\"><ol class=\"gd-ol\"><li><span class=\"gd-n\" aria-hidden=\"true\">1</span><div class=\"gd-t\">Open <b class=\"gd-ui\">Quote requests</b> to see each request, how many listers got it, the replies and the lowest price.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">2</span><div class=\"gd-t\">An accepted one links to its rental. Requests with no replies point to a category that needs more listers.</div></li></ol></div>"
+    },
+    {
+      "slug": "pricing",
+      "kind": "chapter",
+      "title": "Price rules and collections",
+      "blurb": "Ajar price rules, collections, home slides and suggestions.",
+      "body_md": "1. **Price rules**: add a rule for a category or for all, by dates, days of the week or booking lead time, in percent. Listers with live listings in the category are emailed. A lister's own rule comes first; the cap and the floor are in **Settings**.\n2. **Collections**: give a title and paste listing addresses, one per line, then set it **Live**. Listers whose listing joins a live collection are emailed.\n3. Slides: each one opens a collection or a page of the site, with optional first and last days.\n4. **Also consider**: paste a listing address and up to eight others to suggest on its page.",
+      "html": "<div class=\"gd-stepblock\"><ol class=\"gd-ol\"><li><span class=\"gd-n\" aria-hidden=\"true\">1</span><div class=\"gd-t\"><b class=\"gd-ui\">Price rules</b>: add a rule for a category or for all, by dates, days of the week or booking lead time, in percent. Listers with live listings in the category are emailed. A lister&#39;s own rule comes first; the cap and the floor are in <b class=\"gd-ui\">Settings</b>.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">2</span><div class=\"gd-t\"><b class=\"gd-ui\">Collections</b>: give a title and paste listing addresses, one per line, then set it <b class=\"gd-ui\">Live</b>. Listers whose listing joins a live collection are emailed.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">3</span><div class=\"gd-t\">Slides: each one opens a collection or a page of the site, with optional first and last days.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">4</span><div class=\"gd-t\"><b class=\"gd-ui\">Also consider</b>: paste a listing address and up to eight others to suggest on its page.</div></li></ol></div>"
+    },
+    {
       "slug": "leads",
       "kind": "chapter",
       "title": "Leads",

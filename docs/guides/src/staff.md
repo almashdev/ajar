@@ -158,6 +158,27 @@ Listers pay to put a listing first in its category (featured) or in the Sponsore
 1. Open **Checklists**. The general list applies to every category without its own.
 2. Admin and Trust and Safety: edit a list, one item per line, ending a line with (photo) to ask for a photo, then press **Save**. **Add** makes a list for a category.
 
+## Catalog {#catalog}
+> blurb: The common items listers start from.
+
+1. Open **Catalog**. Requests from listers are on top: change the name if needed and press **Approve into the catalog**, or write a reason and press **Decline**. The lister is emailed either way.
+2. Under **Items**, open one to change its details and price band, add or remove stock photos, or take it out of the catalog. Listings made from it keep everything.
+3. Admin and Marketing change the catalog; other roles see it.
+
+## Quote requests {#quotes}
+> blurb: What renters asked listers to price.
+
+1. Open **Quote requests** to see each request, how many listers got it, the replies and the lowest price.
+2. An accepted one links to its rental. Requests with no replies point to a category that needs more listers.
+
+## Price rules and collections {#pricing}
+> blurb: Ajar price rules, collections, home slides and suggestions.
+
+1. **Price rules**: add a rule for a category or for all, by dates, days of the week or booking lead time, in percent. Listers with live listings in the category are emailed. A lister's own rule comes first; the cap and the floor are in **Settings**.
+2. **Collections**: give a title and paste listing addresses, one per line, then set it **Live**. Listers whose listing joins a live collection are emailed.
+3. Slides: each one opens a collection or a page of the site, with optional first and last days.
+4. **Also consider**: paste a listing address and up to eight others to suggest on its page.
+
 ## Leads {#leads}
 > blurb: Contact messages and missed calls.
 
