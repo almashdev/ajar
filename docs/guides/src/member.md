@@ -254,3 +254,12 @@ sort: 12
 2. Open **Cart**, untick anything you want to pay later, and press **Pay**. Rentals in different currencies are paid separately.
 3. Sign each rental's terms in turn, then pay the total with one card.
 4. Each rental keeps its own receipt, deposit hold, cancellation rules and lister. Cancelling one later refunds that one only.
+
+## Delivery and shipping {#shipping}
+> blurb: Deliver near you or ship further away, priced before the renter asks.
+
+1. Open **My shipping** in My account and add a profile for each way you ship: one flat fee, a table by weight, or a carrier's base fee plus a fee per kilo. Set how many days it takes to arrive.
+2. On a listing, find **Delivery and shipping**. Choose a profile and write the packed weight. To deliver yourself, tick **I deliver** and set the distance, the base fee and the fee per km (the pickup address must be on the listing).
+3. Renters choose pickup, delivery or shipping on the rent form and see the fee before they send. The fee is added to the rental total and is yours in full; Ajar takes no commission on it.
+4. Shipping is offered only when the first day leaves enough time for the parcel to arrive.
+5. Once it is paid and on its way, open the rental and press **Mark as shipped** with the tracking number (or **Mark as out for delivery**). We email the renter.
