@@ -8,6 +8,7 @@ import { ListingEditor } from '@/features/listing/ListingEditor';
 import { removeFile, saveAttributes, type Mine } from '@/server/actions/listing';
 import { Form } from '@/features/forms/Form';
 import { FileUpload } from '@/features/listing/FileUpload';
+import { listingPayOptions } from '@/server/actions/money';
 
 type Attr = { id: string; key: string; label: string; kind: 'text' | 'number' | 'choice' | 'yes_no'; choices: string[]; required: boolean; value: string | null };
 type LFile = { id: string; key: string; label: string; type: string; bytes: number };
@@ -45,6 +46,14 @@ export default async function EditListing({ params }: { params: Promise<{ id: st
           <p className="small muted">A manual, a set-up guide or a size chart. Renters download them from the listing page. Keep phone numbers and emails out of them.</p>
           {files.length ? <ul className="files">{files.map((f) => <li key={f.id} className="row"><a href={`/media/${f.key}`}>{f.label}</a><Form action={removeFile} submit="Remove" variant="ghost sm" className="" confirm="Remove this file?"><input type="hidden" name="id" value={f.id} /><input type="hidden" name="listing_id" value={l.id} /></Form></li>)}</ul> : null}
           <FileUpload listingId={l.id} max={setting(b, 'listing_max_files', 5)} count={files.length} />
+        </section>
+      ) : null}
+      {l.id && setting(b, 'pay_at_pickup_on', true) ? (
+        <section className="card stack" style={{ marginTop: 16 }} aria-labelledby="pay-h" data-testid="pay-options">
+          <h2 id="pay-h" style={{ marginTop: 0 }}>How renters pay</h2>
+          <p className="small muted">Renters always can pay online by card. You can also let them pay you in cash at pickup: they save a card for the deposit, you tap "Cash received", and Ajar's share comes out of your next withdrawal.</p>
+          <Form action={listingPayOptions} submit="Save" className="stack"><input type="hidden" name="id" value={l.id} />
+            <label className="check"><input type="checkbox" name="pay_at_pickup" defaultChecked={!!l.pay_at_pickup} /> <span>Renters may pay me in cash at pickup</span></label></Form>
         </section>
       ) : null}
     </div>

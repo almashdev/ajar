@@ -17,7 +17,7 @@ import type { Result } from '@/features/forms/Form';
 // payment provider's own frame, never to this server) and the rental is booked at once. The lister connects a payout
 // account with the provider and withdraws what closed rentals earned.
 const READ_ONLY = 'Payments, payouts and passwords are read-only while you act as a member.';
-interface Begin { payreq_id: string; reference: string; amount_cents: number; currency: string; title: string; party: { id: string; email: string; name: string }; customer_id: string | null }
+interface Begin { payreq_id: string; reference: string; amount_cents: number; kind: 'charge' | 'setup'; plan: string; currency: string; title: string; party: { id: string; email: string; name: string }; customer_id: string | null }
 
 /** Start paying: one pay link for the whole rental, then the pay page. */
 export async function startPayment(fd: FormData): Promise<Result> {
@@ -28,10 +28,13 @@ export async function startPayment(fd: FormData): Promise<Result> {
   try {
     const { adapter } = payments(); const db = await payDb();
     const token = newLinkToken();
-    const b = await api<Begin>('pay_begin', { account_id: a.id, id: String(fd.get('id')), token_sha256: await linkTokenHash(token) });
+    // how to pay (in full, monthly, or cash at pickup) and whether wallet credit goes first: the database checks both
+    const b = await api<Begin>('pay_begin', { account_id: a.id, id: String(fd.get('id')), token_sha256: await linkTokenHash(token), plan: String(fd.get('plan') ?? 'full'), use_wallet: fd.get('use_wallet') !== 'false' && fd.get('use_wallet') !== null });
     const customerId = await ensureCustomer(adapter, db, b.party, b.customer_id);
+    // cash at pickup: the card is only saved (for the deposit hold), nothing is charged
+    const intent = b.kind === 'setup' ? await adapter.createCardSetup({ customerId, description: `Card on file: Ajar rental ${b.reference}`, metadata: { reference: b.reference, payment_request_id: b.payreq_id, purpose: 'link_setup' }, idempotencyKey: `payreq:${b.payreq_id}` })
     // authorized first (manual capture) and captured when it settles; the card is kept on file for the deposit hold
-    const intent = await adapter.createIntent({ amountCents: b.amount_cents, currency: b.currency, customerId, capture: 'manual', saveCard: true, description: `Ajar rental ${b.reference}`,
+    : await adapter.createIntent({ amountCents: b.amount_cents, currency: b.currency, customerId, capture: 'manual', saveCard: true, description: `Ajar rental ${b.reference}`,
       metadata: { reference: b.reference, payment_request_id: b.payreq_id, purpose: 'link_charge' }, idempotencyKey: `payreq:${b.payreq_id}`, transferGroup: b.reference });
     await db.rpc('payreq_attach', { p_id: b.payreq_id, p_intent: intent.id });
     return { ok: true, go: `/pay/${token}` };

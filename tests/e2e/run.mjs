@@ -240,7 +240,7 @@ try {
   ok('acting as a member shows the banner and the member\'s account', actPage.includes('data-testid="acting"') && /Hi (<!-- -->)?Lena/.test(actPage), actPage.slice(0, 200));
   ok('every call made while acting is audited with the Admin as actor', (await sql`select count(*)::int n from app.audit_log where actor = ${ADMIN.id} and subject = ${lister.id} and action like 'act_as.%'`)[0].n >= 2);
   ok('the act-as cookie alone, without the Admin\'s staff session, opens nothing', [302, 307].includes((await get('/account', { cookie: `ajar_act_as=${actTok}` })).status));
-  for (const p of ['/staff/catalog', '/staff/quotes', '/staff/pricing', '/staff/collections', '/staff/sponsored', '/staff/stores', '/staff/plans', '/staff/fees', '/staff/book', '/staff/approvals', '/admin/attributes', '/admin/content', '/admin/rental-terms', '/staff/search-console', '/admin/health', '/staff', '/staff/listings', '/staff/listers', '/staff/leads', '/staff/alerts', '/staff/accounts', '/staff/visitors', '/staff/activity', '/staff/scripts', '/staff/guide', '/staff/academy', '/admin/academy', '/admin/deck', `/staff/requests/${req.id}`, `/staff/accounts/${renter.id}`, '/admin', '/admin/settings', '/admin/lister-fields', '/admin/categories', '/admin/game', '/admin/team', '/admin/audit', '/staff/privacy', '/admin/access', '/staff/claims', '/staff/checklists']) {
+  for (const p of ['/staff/reports', '/staff/reports?report=listings', '/staff/reports?report=inventory', '/staff/reports?report=listers', '/staff/reports?report=users', '/staff/wallet', '/staff/catalog', '/staff/quotes', '/staff/pricing', '/staff/collections', '/staff/sponsored', '/staff/stores', '/staff/plans', '/staff/fees', '/staff/book', '/staff/approvals', '/admin/attributes', '/admin/content', '/admin/rental-terms', '/staff/search-console', '/admin/health', '/staff', '/staff/listings', '/staff/listers', '/staff/leads', '/staff/alerts', '/staff/accounts', '/staff/visitors', '/staff/activity', '/staff/scripts', '/staff/guide', '/staff/academy', '/admin/academy', '/admin/deck', `/staff/requests/${req.id}`, `/staff/accounts/${renter.id}`, '/admin', '/admin/settings', '/admin/lister-fields', '/admin/categories', '/admin/game', '/admin/team', '/admin/audit', '/staff/privacy', '/admin/access', '/staff/claims', '/staff/checklists']) {
     const r = await get(p, { cookie: staffCookie }); ok(`staff page ${p} opens`, r.status === 200, String(r.status));
   }
   const stmt = await get('/account/payouts/statement.csv', { cookie: lister.cookie }); const stmtText = await stmt.text();
@@ -282,6 +282,14 @@ try {
   const rfq = await api('rfq_create', { account_id: renter.id, category_id: (await sql`select category_id from app.listing where id = ${listing}`)[0].category_id, title: 'Two of these for a weekend',
     details: 'Two of the same item for a family weekend away, picked up Friday.', quantity: '1', start: new Date(Date.now() + 9 * 86400000).toISOString().slice(0, 10) });
   ok('a quote request reaches the lister of that category', (await (await get('/account/quotes', { cookie: lister.cookie })).text()).includes(rfq.number));
+  // --- reports (YP-30), wallet (YP-33), pay options (YP-31, YP-32)
+  const xl = await get('/staff/reports/export?report=sales', { cookie: staffCookie }); const xlBytes = Buffer.from(await xl.arrayBuffer());
+  ok('a report downloads as a spreadsheet', xl.status === 200 && (xl.headers.get('content-type') ?? '').includes('spreadsheetml') && xlBytes.readUInt32LE(0) === 0x04034b50, String(xl.status));
+  ok('the export needs a staff session', (await get('/staff/reports/export?report=sales')).status === 401);
+  ok('the member wallet page opens', (await (await get('/account/wallet', { cookie: renter.cookie })).text()).includes('data-testid="wallet"'));
+  await sql`select app.door(${ADMIN.id}::uuid, 'aal2', 'staff_do', 'wallet_credit', ${sql.json({ email: `renter-${tag}@example.test`, amount: '5', note: 'A thank you for the e2e run' })})`;
+  ok('credit given by Admin shows on the wallet page', (await (await get('/account/wallet', { cookie: renter.cookie })).text()).includes('A thank you for the e2e run'));
+  ok('the listing page offers cash at pickup to its lister', (await (await get(`/account/listings/${listing}`, { cookie: lister.cookie })).text()).includes('data-testid="pay-options"'));
   for (const pth of ['/account/promote', '/account/store', '/account/plan']) ok(`member page ${pth} opens`, (await get(pth, { cookie: lister.cookie })).status === 200);
   await sql`insert into app.ad_ledger (account_id, kind, amount_cents, note) values (${lister.id}, 'grant', 1000, 'e2e credit')`;
   const promo = await api('promo_save', { account_id: lister.id, listing_id: listing, bid: '0.50', daily_cap: '5' });

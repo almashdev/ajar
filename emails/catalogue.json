@@ -70,7 +70,7 @@
   "origin": "https://sams-tools.ajar.rent",
   "domain": "rentals.example.com",
   "live": true,
-  "kind": "export",
+  "kind": "gift",
   "area": "payments",
   "level": "read",
   "due_at": "2026-12-15T12:00:00Z",
@@ -92,7 +92,15 @@
   "quantity": 2,
   "percent": 20,
   "category": "Tools",
-  "chosen": true
+  "chosen": true,
+  "seq": 2,
+  "due_on": "2026-12-20",
+  "left": 1,
+  "tries": 3,
+  "fee_cents": 975,
+  "wallet_cents": 1500,
+  "plan": "monthly",
+  "months": 2
  },
  "emails": [
   {
@@ -572,6 +580,51 @@
   },
   {
    "code": "lister_in_collection",
+   "to": "lister",
+   "category": "transactional"
+  },
+  {
+   "code": "renter_wallet_credit",
+   "to": "renter",
+   "category": "transactional"
+  },
+  {
+   "code": "renter_instalment_soon",
+   "to": "renter",
+   "category": "transactional"
+  },
+  {
+   "code": "renter_instalment_paid",
+   "to": "renter",
+   "category": "transactional"
+  },
+  {
+   "code": "renter_instalment_failed",
+   "to": "renter",
+   "category": "transactional"
+  },
+  {
+   "code": "staff_instalment_failed",
+   "to": "staff",
+   "category": "staff"
+  },
+  {
+   "code": "renter_booked_pay_pickup",
+   "to": "renter",
+   "category": "transactional"
+  },
+  {
+   "code": "lister_booked_pay_pickup",
+   "to": "lister",
+   "category": "transactional"
+  },
+  {
+   "code": "renter_cash_receipt",
+   "to": "renter",
+   "category": "transactional"
+  },
+  {
+   "code": "lister_cash_fee",
    "to": "lister",
    "category": "transactional"
   }

@@ -176,6 +176,22 @@ sort: 12
 2. The compare page shows prices, deposit, condition, details and reviews side by side. **Take out** removes one.
 3. **Collections** on the home page are hand-picked sets of rentals for projects, trips and parties.
 
+## Ways to pay and your wallet {#paying}
+> blurb: Pay in full, monthly on a long rental, or cash at pickup.
+
+1. When the lister says yes, open the rental and choose how to pay. **All now by card** is the usual way.
+2. A rental of a month or more can be paid **Monthly by card**: the first payment today, then one every 30 days from the same card. We email you a few days before each one.
+3. If the lister allows it, choose **Cash at pickup**. You sign the terms and save a card (nothing is charged; it covers the deposit hold), then pay the lister in cash. You get a receipt by email when they confirm it.
+4. Your **Wallet** holds credit from refunds and from our team. It is used first when you pay by card, and it never expires. On the wallet page you choose whether refunds go back to your card or into the wallet.
+
+## Cash at pickup for listers {#cash}
+> blurb: Let renters pay you in cash, and how Ajar's share is settled.
+
+1. On your listing, under **How renters pay**, tick **Renters may pay me in cash at pickup** and save.
+2. When a renter books that way, you get an email with the amount to collect.
+3. At pickup, count the cash, then press **Cash received** on the rental page. The renter gets a receipt.
+4. Ajar's share (the service fee, tax and commission) comes out of your next withdrawal. **My payouts** shows what is owed.
+
 ## Search on a map {#map}
 1. Open **Search on a map** from the footer.
 2. Choose a category and a place, or press **Use my location** to sort by distance.
