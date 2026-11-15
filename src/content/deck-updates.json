@@ -1,9 +1,9 @@
 [
   {
     "id": "r2",
-    "title": "R2: bookable, paid, protected rentals (in progress)",
+    "title": "R2: bookable, paid, protected rentals",
     "date": "2026-11-13",
-    "summary": "Ajar's staff portal now has written guides and a training path for every role, and every page fits a small phone.",
+    "summary": "Ajar rentals are now bookable end to end: the renter signs the rental terms and pays on one page, refunds and cancellations follow clear rules with a second approval for large refunds, listers get shop pages, and renters can search on a map.",
     "points": [
       "Rentals (0018): one quote for every price, units and blocked dates, closed days, hourly rentals, offers and instant book, the rental after it is confirmed, messages, commission per category, tax...",
       "Public rental parts (0020) and payments (0021): pay an accepted rental on one page, deposit holds, lister balance and withdrawals through Stripe Connect Express, refunds within limits, the signed...",

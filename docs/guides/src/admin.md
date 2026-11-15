@@ -16,6 +16,9 @@ As an Admin you see every staff page plus the Admin section. Start at Setup: it 
 | **Settings** | Fees, limits and wording, without a deploy |
 | **Lister form** | The questions a lister answers |
 | **Categories** | The categories renters browse |
+| **Category details** | Details listings fill in per category, and the filters renters use |
+| **Pages, blog and FAQ** | Pages, blog posts, FAQ answers and the header and footer links |
+| **Rental terms** | The text every renter signs with a rental |
 | **Prize game** | The lead capture game and its prizes |
 | **Site health** | Data, email and scheduled jobs |
 | **Team** | Who is on staff and their role |
@@ -31,6 +34,31 @@ As an Admin you see every staff page plus the Admin section. Start at Setup: it 
 ## Categories and the lister form {#catalogue}
 1. Open **Categories**, change a name, blurb or examples and press **Save**.
 2. Open **Lister form**. Fill Add a field and press **Add field**, or change a field and press **Save**.
+
+## Category details {#details}
+1. Open **Category details**. Under a category press **Add a detail**.
+2. Give it a label and a kind (text, number, a list, yes or no). For a list, write the choices with commas.
+3. Choose whether it is required to go live and whether it is a filter on the category page, then press **Add**.
+4. **Edit** changes it; **Remove** hides it (listings keep their value hidden).
+
+## Pages, blog and FAQ {#content}
+1. Open **Pages, blog and FAQ**. Press **New blog post**, **New page** or **New FAQ answer**.
+2. Write the title and the text: a blank line between paragraphs, ## for a heading, - for a list item.
+3. A page or a post needs a search title (20 to 60 characters) and a description (70 to 160) before it can be published. Choose a publish time, or leave it empty for now.
+4. Set the state to Published and press **Create** (later **Save**). It joins the sitemap and is sent to search engines at its time.
+5. Under Header and footer links, press **Add the link** to put a link on every page.
+
+## Rental terms and approvals {#terms}
+1. **Rental terms** shows what every renter signs with a rental: Ajar's clauses, then the lister's own terms. The cancellation hours and refund share come from **Settings**.
+2. Refunds above the Finance limit wait on **Approvals**. You cannot approve a refund you asked for; another Admin does.
+
+## Open a member's account {#act-as}
+1. Open the member in **Accounts** and press **Open this account as the member**.
+2. Write why and press **Open the account**. A banner shows on every page while you act as them, for 30 minutes.
+3. Help with their listings, profile or shop. Payments, payouts, passwords, cancelling and reviews stay read-only.
+4. Press **Stop acting** when you are done. Every change is in the audit log with your name, and the account page lists each time.
+
+> Important: only open an account to help the member, and say why. The member is not told about a look, so use it with care.
 
 ## The prize game {#game}
 1. Open **Prize game**. Turn games on or off and set the prizes, then press **Save**.

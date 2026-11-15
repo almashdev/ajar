@@ -166,3 +166,7 @@ select test.throws('a link must be a path or https', format($$select app.door(%L
 update app.setting set value = '0' where key = 'digest_hour';
 select app.api('digest_due') as dg \gset
 select test.ok('each active staff member gets one digest a day', jsonb_array_length(:'dg'::jsonb -> 'notices') >= 3 and jsonb_array_length(app.api('digest_due') -> 'notices') = 0);
+
+-- ------------------------------------------------------------------ staff search and cancelling by staff
+select test.ok('staff find a rental by the renter''s email in any status', app.door(:'sup', 'aal2', 'staff_read', 'requests', '{"q": "shoprenter@example.test"}')::text ~ (select number from app.rent_request where id = :'q1'));
+select test.throws('Marketing cannot cancel a rental', format($$select app.door(%L, 'aal2', 'ops_do', 'rental_cancel', '{"id": "%s", "reason": "lister unwell"}')$$, :'mkt', (:'bn'::jsonb ->> 'id')), 'role cannot');

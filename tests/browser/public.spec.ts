@@ -8,7 +8,7 @@ const S = state();
 // keep the prize game out of the way of these tests (it has its own spec)
 test.beforeEach(async ({ context }) => { await context.addInitScript(() => { try { localStorage.setItem('ajar.game', JSON.stringify({ claimedAt: Date.now() })); } catch { /* no storage */ } }); });
 
-for (const path of ['/', '/rent', '/rent/tools', '/rent/tools/toronto', '/in/toronto', '/about', '/how-it-works', '/faq', '/guide', '/contact', '/list-your-items', '/trust-and-safety', '/careers', '/terms', '/privacy', '/sign-in', '/create-account']) {
+for (const path of ['/', '/rent', '/rent/tools', '/rent/tools/toronto', '/in/toronto', '/about', '/how-it-works', '/faq', '/guide', '/blog', '/search', '/contact', '/list-your-items', '/trust-and-safety', '/careers', '/terms', '/privacy', '/sign-in', '/create-account']) {
   test(`${path} is sound`, async ({ page }) => {
     const res = await page.goto(path);
     expect(res?.status()).toBe(200);

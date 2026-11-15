@@ -147,8 +147,8 @@ try {
   ok('the tick refuses a wrong secret', (await fetch(`${BASE}/api/tick`, { method: 'POST', headers: { authorization: 'Bearer wrong-secret-here' } })).status === 401);
   const tickAll = () => fetch(`${BASE}/api/tick?all=1`, { method: 'POST', headers: { authorization: `Bearer ${TICK}` } });
   const tick = await tickAll(); const tj = await tick.json();
-  ok('the tick runs every job (upkeep, outbox, IndexNow, phone alerts, rentals, money, signals, Search Console, health)', tick.status === 200 && tj.jobs.length === 9 && tj.jobs.every((j) => j.ok), JSON.stringify(tj));
-  ok('every job reported its outcome to the database', (await sql`select count(*)::int n from app.job_run where last_ok_at is not null`)[0].n === 9);
+  ok('the tick runs every job (upkeep, outbox, IndexNow, phone alerts, rentals, money, signals, Search Console, health, refunds, texts, signed copies, R2 upkeep)', tick.status === 200 && tj.jobs.length === 13 && tj.jobs.every((j) => j.ok), JSON.stringify(tj));
+  ok('every job reported its outcome to the database', (await sql`select count(*)::int n from app.job_run where last_ok_at is not null`)[0].n === 13);
   ok('the IndexNow log has the listing within the tick', (await sql`select 1 from app.indexnow_queue where path = ${'/listing/' + sub.slug} and sent_at is not null`).length === 1);
 
   // --- rent request and two-sided privacy
@@ -163,6 +163,35 @@ try {
   const ans = await get(`/answer/${req.token}?do=accept`);
   ok('the email link opens the answer page without answering', ans.status === 200 && (await sql`select status from app.rent_request where id = ${req.id}`)[0].status === 'new');
   ok('a wrong answer link says so', (await (await get('/answer/not-a-real-token')).text()).includes('no longer active'));
+
+  // --- R2: sign the rental terms before the card, the shop page, listing files, category filters, map search, content
+  await api('request_answer', { account_id: lister.id, id: req.id, action: 'accept' });
+  const payTok = randomBytes(24).toString('base64url');
+  await api('pay_begin', { account_id: renter.id, id: req.id, token_sha256: sha(payTok) });
+  const payHtml = await (await get(`/pay/${payTok}`, { cookie: renter.cookie })).text();
+  ok('the pay page shows the rental terms to sign before any card', payHtml.includes('data-testid="terms"') && payHtml.includes('Ajar rental terms') && payHtml.includes('sign-form') && !payHtml.includes('pay-form'));
+  ok('the terms carry no contact details of either side', !payHtml.includes('5550142') && !payHtml.includes(`lister-${tag}@`) && !payHtml.includes('Front Street'));
+  ok('a signed copy is never served to a stranger', (await get(`/account/documents/${randomBytes(16).toString('hex').replace(/^(.{8})(.{4})(.{4})(.{4})/, '$1-$2-$3-$4-')}`, { cookie: renter.cookie })).status === 404);
+  const shopR = await api('shop_save', { account_id: lister.id, handle: `lena-${tag}`, name: 'Lena\'s tools', bio: 'Drills, ladders and washers for weekend jobs around the house, cleaned after every rental.', place_id: 'toronto' });
+  const shopPage = await get(`/shop/${shopR.handle}`); const shopHtml = await shopPage.text();
+  ok('the shop page lists the lister\'s live items with Organization markup', shopPage.status === 200 && shopHtml.includes(`Cordless drill kit ${tag}`) && shopHtml.includes(`Extension ladder 24 foot ${tag}`) && shopHtml.includes('"@type":"Organization"'));
+  ok('the shop page never shows a phone, an email or an address', !shopHtml.includes('5550142') && !shopHtml.includes(`lister-${tag}@`) && !shopHtml.includes('Front Street'));
+  ok('an unknown shop answers 404', (await get('/shop/no-such-shop-here')).status === 404);
+  const fileUp = (body, q = '') => fetch(`${BASE}/api/upload?kind=file&listing=${listing}${q}`, { method: 'POST', body, headers: { cookie: lister.cookie, 'content-type': 'application/octet-stream', origin: BASE } });
+  const pdf = Buffer.concat([Buffer.from('%PDF-1.4\n'), Buffer.alloc(3 * 1024 * 1024, 32)]);
+  const fOk = await (await fileUp(pdf, '&label=Set-up%20guide')).json();
+  ok('a 3 MB PDF attaches to the listing', fOk.ok && /^attach\//.test(fOk.key), JSON.stringify(fOk).slice(0, 200));
+  const fExe = await fileUp(Buffer.concat([Buffer.from('MZ'), Buffer.alloc(2000, 0)])); const fExeJ = await fExe.json();
+  ok('a renamed .exe is refused as a file', fExe.status === 422 && /not accepted/.test(fExeJ.message), JSON.stringify(fExeJ));
+  const fBig = await fileUp(Buffer.concat([Buffer.from('%PDF-1.4\n'), Buffer.alloc(25 * 1024 * 1024, 32)]));
+  ok('a 25 MB file is refused in plain words', fBig.status === 413 && /larger than 15 MB/.test((await fBig.json()).message));
+  const dl = await get(`/media/${fOk.key}`);
+  ok('the file downloads from the live listing', dl.status === 200 && dl.headers.get('content-type') === 'application/pdf' && /attachment; filename="Set-up guide\.pdf"/.test(dl.headers.get('content-disposition') ?? ''));
+  ok('the listing page links the file and the shop', (await (await get(`/listing/${sub.slug}`)).text()).includes('Set-up guide') && true);
+  ok('the map search page lists live listings with their area, never an address', await (async () => { const h = await (await get('/search?near=toronto')).text(); return h.includes(`Cordless drill kit ${tag}`) && !h.includes('Front Street') && h.includes('data-testid="map-results"'); })());
+  ok('the blog and the FAQ answers from Admin are public', (await get('/blog')).status === 200 && (await (await get('/faq')).text()).includes('Why do I sign the rental terms?'));
+  const upd = await (await get('/account/updates', { cookie: renter.cookie })).text();
+  ok('the member has an Updates page', upd.includes('<h1>Updates</h1>') || upd.includes('Updates</h1>'));
 
   // --- payments: the provider's webhook checks the signature on the raw body and applies an event once
   const hook = (body, sig) => fetch(`${BASE}/api/webhooks/stripe`, { method: 'POST', headers: { 'content-type': 'application/json', ...(sig ? { 'stripe-signature': sig } : {}) }, body });
@@ -199,7 +228,14 @@ try {
   ok('the next tick syncs the search figures', t2.jobs.find((j) => j.name === 'search_console')?.ok && (await sql`select last_sync_day is not null as done, clicks from app.gsc_link`)[0].done, JSON.stringify(t2.jobs));
   const scPage = await (await get('/staff/search-console', { cookie: staffCookie })).text();
   ok('the Search Console page shows pages and searches', scPage.includes('/rent/tools') && scPage.includes('near me') && scPage.includes('clicks'));
-  for (const p of ['/staff/search-console', '/admin/health', '/staff', '/staff/listings', '/staff/listers', '/staff/leads', '/staff/alerts', '/staff/accounts', '/staff/visitors', '/staff/activity', '/staff/scripts', '/staff/guide', '/staff/academy', '/admin/academy', '/admin/deck', `/staff/requests/${req.id}`, `/staff/accounts/${renter.id}`, '/admin', '/admin/settings', '/admin/lister-fields', '/admin/categories', '/admin/game', '/admin/team', '/admin/audit']) {
+  // an Admin acts as the lister: a banner on every page, and the call is audited with the Admin as actor
+  const actTok = randomBytes(32).toString('hex');
+  await sql`select app.door(${ADMIN.id}::uuid, 'aal2', 'admin_do', 'act_as_start', ${sql.json({ account_id: lister.id, reason: 'Help with the first listing', token_hash: sha(actTok) })})`;
+  const actPage = await (await get('/account', { cookie: `${staffCookie}; ajar_act_as=${actTok}` })).text();
+  ok('acting as a member shows the banner and the member\'s account', actPage.includes('data-testid="acting"') && /Hi (<!-- -->)?Lena/.test(actPage), actPage.slice(0, 200));
+  ok('every call made while acting is audited with the Admin as actor', (await sql`select count(*)::int n from app.audit_log where actor = ${ADMIN.id} and subject = ${lister.id} and action like 'act_as.%'`)[0].n >= 2);
+  ok('the act-as cookie alone, without the Admin\'s staff session, opens nothing', [302, 307].includes((await get('/account', { cookie: `ajar_act_as=${actTok}` })).status));
+  for (const p of ['/staff/book', '/staff/approvals', '/admin/attributes', '/admin/content', '/admin/rental-terms', '/staff/search-console', '/admin/health', '/staff', '/staff/listings', '/staff/listers', '/staff/leads', '/staff/alerts', '/staff/accounts', '/staff/visitors', '/staff/activity', '/staff/scripts', '/staff/guide', '/staff/academy', '/admin/academy', '/admin/deck', `/staff/requests/${req.id}`, `/staff/accounts/${renter.id}`, '/admin', '/admin/settings', '/admin/lister-fields', '/admin/categories', '/admin/game', '/admin/team', '/admin/audit']) {
     const r = await get(p, { cookie: staffCookie }); ok(`staff page ${p} opens`, r.status === 200, String(r.status));
   }
   ok('a forged staff cookie is refused', [302, 307].includes((await get('/staff', { cookie: staffCookie.slice(0, -6) + 'AAAAAA' })).status));

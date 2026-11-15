@@ -27,7 +27,16 @@ async function request(browser: Browser, viewport: ViewportSize | null, slug: st
   return url;
 }
 
-test('counter-offer, accept, pay on one page with a test card: booked, and the days block the calendar', async ({ browser, viewport }) => {
+/** Sign the rental terms on the pay page: the renter's full name as the page shows it, and the consent box. */
+async function signTerms(p: import('@playwright/test').Page) {
+  const form = p.getByTestId('sign-form');
+  const name = (await form.innerText()).match(/As it appears above: ([^\n]+?)\./)?.[1] ?? '';
+  await form.getByLabel(/type your full name/i).fill(name);
+  await form.getByRole('checkbox').check();
+  await form.getByRole('button', { name: /sign and continue/i }).click();
+}
+
+test('counter-offer, accept, sign the rental terms and pay on one page with a test card: booked, and the days block the calendar', async ({ browser, viewport }) => {
   const wide = viewport?.width === 1440, item = S.listings[0]!;
   const from = wide ? 40 : 30, url = await request(browser, viewport, item.slug, from, from + 2);
 
@@ -47,11 +56,15 @@ test('counter-offer, accept, pay on one page with a test card: booked, and the d
   await expect(R.p.getByTestId('offer')).not.toContainText('..');
   await R.p.getByTestId('offer-accept').getByRole('button').click();
   await expect(R.p.getByTestId('pay-now')).toBeVisible();
-  await R.p.getByTestId('pay-now').getByRole('button', { name: 'Pay now' }).click();
+  await R.p.getByTestId('pay-now').getByRole('button', { name: 'Sign and pay' }).click();
   await expect(R.p).toHaveURL(/\/pay\//);
+  // step 1: the rental terms (Ajar's clauses and the lister's own), signed by typing the renter's name; no card yet
+  await expect(R.p.getByTestId('terms')).toContainText('The lister');
+  await expect(R.p.getByTestId('pay-form')).toHaveCount(0);
   await pageIsSound(R.p);
-  await expect(R.p.locator('body')).toContainText('The lister');
   await expect(R.p.locator('body')).not.toContainText('lister@example.test');
+  await signTerms(R.p);
+  await expect(R.p.getByTestId('terms-signed')).toBeVisible();
   await R.p.getByTestId('pay-form').getByRole('button', { name: /^Pay / }).click();
   await expect(R.p.getByTestId('paid')).toBeVisible();
   await R.p.getByRole('link', { name: 'Open my rental' }).click();
@@ -81,8 +94,9 @@ test('a declined test card is refused in plain words and the link stays open', a
 
   const R = await as(browser, viewport, S.renter);
   await R.p.goto(url);
-  await R.p.getByTestId('pay-now').getByRole('button', { name: 'Pay now' }).click();
+  await R.p.getByTestId('pay-now').getByRole('button', { name: 'Sign and pay' }).click();
   await expect(R.p).toHaveURL(/\/pay\//);
+  await signTerms(R.p);
   await R.p.getByTestId('pay-form').getByLabel(/test card/i).selectOption('4000000000000002');
   await R.p.getByTestId('pay-form').getByRole('button', { name: /^Pay / }).click();
   await expect(R.p.getByRole('alert').filter({ hasText: /declined/i })).toBeVisible();
