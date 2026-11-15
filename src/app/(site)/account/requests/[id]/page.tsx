@@ -6,6 +6,7 @@ import { requireAccount } from '@/server/account';
 import { Form } from '@/features/forms/Form';
 import { Notice } from '@/features/site/parts';
 import { startPayment } from '@/server/actions/pay';
+import { rateRenter } from '@/server/actions/trust';
 import { answerOffer, answerRequest, cancelRental, cancelRequest, markRental, offerRequest, replyRequest, reviewRental } from '@/server/actions/request';
 
 // My request page: the renter and the lister each see their own view. Neither view carries the other's contact details.
@@ -19,12 +20,13 @@ interface View { role: 'lister' | 'renter'; request: R; offer: { start_date: str
   terms: { signed_at: string | null; document_id: string | null; cancelled_by: string | null; cancel_reason: string | null; cancelled_at: string | null; booked_by_team: boolean } | null;
   cancel: { paid_cents: number; refund_cents: number; full: boolean; hours: number; percent: number } | null; refunds: Array<{ amount_cents: number; status: string; at: string }> }
 const WHO: Record<string, string> = { renter: 'the renter', lister: 'the lister', staff: 'the support team' };
+interface RS { listing_review: { status: string; mine: boolean } | null; renter_review: { status: string; rating: number | null; body: string | null } | null; renter_rating: { count: number; average: number | null } | null; blind_days: number }
 const TALK = ['new', 'needs_info', 'offered', 'accepted', 'confirmed', 'active', 'returned'];
-export default async function RequestPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ sent?: string }> }) {
+export default async function RequestPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ sent?: string; check?: string }> }) {
   const [{ id }, sp] = await Promise.all([params, searchParams]);
   const a = await requireAccount(`/account/requests/${id}`);
   if (!/^[0-9a-f-]{36}$/.test(id)) notFound();
-  const v = await api<View | null>('request_view', { account_id: a.id, id });
+  const [v, rs] = await Promise.all([api<View | null>('request_view', { account_id: a.id, id }), api<RS | null>('review_state', { account_id: a.id, id })]);
   if (!v) notFound();
   const r = v.request, open = r.status === 'new' || r.status === 'needs_info';
   return (
@@ -62,15 +64,26 @@ export default async function RequestPage({ params, searchParams }: { params: Pr
         ) : null}
         {v.role === 'lister' && r.status === 'confirmed' ? <Form action={markRental} submit="Mark as picked up" className="" testId="mark-picked-up"><input type="hidden" name="id" value={r.id} /><input type="hidden" name="what" value="picked_up" /></Form> : null}
         {v.role === 'lister' && r.status === 'active' ? <Form action={markRental} submit="Mark as returned" className="" testId="mark-returned"><input type="hidden" name="id" value={r.id} /><input type="hidden" name="what" value="returned" /></Form> : null}
+        {sp.check ? <Notice kind="ok">{sp.check === 'findings' ? 'Check saved. Something was not fine at the return: you can open a claim within the return window.' : 'Check saved. The other side was emailed.'}</Notice> : null}
+        {['confirmed', 'active', 'returned', 'closed'].includes(r.status) ? <p className="row" data-testid="checks">
+          {['confirmed', 'active'].includes(r.status) ? <Link className="btn ghost sm" href={`/account/requests/${r.id}/check?stage=pickup`}>Pickup check</Link> : null}
+          {['active', 'returned'].includes(r.status) ? <Link className="btn ghost sm" href={`/account/requests/${r.id}/check?stage=return`}>Return check</Link> : null}
+          <Link className="btn ghost sm" href={`/account/requests/${r.id}/claim`}>Claims</Link>
+          {v.role === 'lister' && rs?.renter_rating?.count ? <span className="small muted">Renter rated {rs.renter_rating.average} of 5 by {plural(rs.renter_rating.count, 'lister')}</span> : null}</p> : null}
       </div>
       {r.status === 'closed' ? (
         <section className="card stack" style={{ marginTop: 16 }} aria-labelledby="rev-h" data-testid="review">
           <h2 id="rev-h" style={{ marginTop: 0 }}>Review</h2>
           {v.review ? <><p><strong>{v.review.rating} of 5</strong></p><p style={{ whiteSpace: 'pre-line' }}>{v.review.body}</p>
             {v.review.reply ? <p className="small"><strong>The lister replied:</strong> {v.review.reply}</p> : v.role === 'lister' ? <Form action={reviewRental} submit="Reply once, in public"><input type="hidden" name="reply_to" value={v.review.id} /><label className="field"><span>Your reply</span><textarea name="body" maxLength={1000} required /></label></Form> : null}</>
-            : v.role === 'renter' ? <Form action={reviewRental} submit="Publish my review"><input type="hidden" name="id" value={r.id} />
+            : rs?.listing_review?.status === 'waiting' ? <p className="muted">{v.role === 'renter' ? 'Your review is sealed until the lister rates you too' : 'The renter left a review. It shows once you rate the renter'}, or after {rs.blind_days} days.</p>
+            : v.role === 'renter' ? <Form action={reviewRental} submit="Send my review"><input type="hidden" name="id" value={r.id} />
               <label className="field"><span>Stars</span><select name="rating" required defaultValue=""><option value="">Choose</option>{[5, 4, 3, 2, 1].map((n) => <option key={n} value={n}>{n} of 5</option>)}</select></label>
               <label className="field"><span>How was the item and the lister?</span><textarea name="body" maxLength={2000} /></label></Form> : <p className="muted">The renter has not reviewed this rental yet.</p>}
+          {v.role === 'lister' ? (rs?.renter_review ? <p className="small">You rated the renter {rs.renter_review.rating} of 5{rs.renter_review.status === 'waiting' ? '. It shows to other listers once the renter has reviewed too.' : '.'}</p>
+            : <Form action={rateRenter} submit="Rate the renter" testId="rate-renter"><input type="hidden" name="id" value={r.id} />
+              <label className="field"><span>Stars for the renter</span><select name="rating" required defaultValue=""><option value="">Choose</option>{[5, 4, 3, 2, 1].map((n) => <option key={n} value={n}>{n} of 5</option>)}</select></label>
+              <label className="field"><span>How was the renter? Other listers read this.</span><textarea name="body" maxLength={2000} /></label></Form>) : null}
         </section>
       ) : null}
       <h2>Messages</h2>

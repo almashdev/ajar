@@ -240,7 +240,7 @@ try {
   ok('acting as a member shows the banner and the member\'s account', actPage.includes('data-testid="acting"') && /Hi (<!-- -->)?Lena/.test(actPage), actPage.slice(0, 200));
   ok('every call made while acting is audited with the Admin as actor', (await sql`select count(*)::int n from app.audit_log where actor = ${ADMIN.id} and subject = ${lister.id} and action like 'act_as.%'`)[0].n >= 2);
   ok('the act-as cookie alone, without the Admin\'s staff session, opens nothing', [302, 307].includes((await get('/account', { cookie: `ajar_act_as=${actTok}` })).status));
-  for (const p of ['/staff/sponsored', '/staff/stores', '/staff/plans', '/staff/fees', '/staff/book', '/staff/approvals', '/admin/attributes', '/admin/content', '/admin/rental-terms', '/staff/search-console', '/admin/health', '/staff', '/staff/listings', '/staff/listers', '/staff/leads', '/staff/alerts', '/staff/accounts', '/staff/visitors', '/staff/activity', '/staff/scripts', '/staff/guide', '/staff/academy', '/admin/academy', '/admin/deck', `/staff/requests/${req.id}`, `/staff/accounts/${renter.id}`, '/admin', '/admin/settings', '/admin/lister-fields', '/admin/categories', '/admin/game', '/admin/team', '/admin/audit', '/staff/privacy', '/admin/access']) {
+  for (const p of ['/staff/sponsored', '/staff/stores', '/staff/plans', '/staff/fees', '/staff/book', '/staff/approvals', '/admin/attributes', '/admin/content', '/admin/rental-terms', '/staff/search-console', '/admin/health', '/staff', '/staff/listings', '/staff/listers', '/staff/leads', '/staff/alerts', '/staff/accounts', '/staff/visitors', '/staff/activity', '/staff/scripts', '/staff/guide', '/staff/academy', '/admin/academy', '/admin/deck', `/staff/requests/${req.id}`, `/staff/accounts/${renter.id}`, '/admin', '/admin/settings', '/admin/lister-fields', '/admin/categories', '/admin/game', '/admin/team', '/admin/audit', '/staff/privacy', '/admin/access', '/staff/claims', '/staff/checklists']) {
     const r = await get(p, { cookie: staffCookie }); ok(`staff page ${p} opens`, r.status === 200, String(r.status));
   }
   const stmt = await get('/account/payouts/statement.csv', { cookie: lister.cookie }); const stmtText = await stmt.text();
@@ -258,6 +258,14 @@ try {
   const pz = await get(`/account/privacy/${pr.id}/download.zip?t=${ptok}`, { cookie: renter.cookie }); const pzb = Buffer.from(await pz.arrayBuffer());
   ok('the privacy export downloads as a ZIP for its member', pz.status === 200 && pzb.readUInt32LE(0) === 0x04034b50 && pzb.includes(Buffer.from('saved_listings.json')), String(pz.status));
   ok('another member cannot open it', (await get(`/account/privacy/${pr.id}/download.zip?t=${ptok}`, { cookie: lister.cookie })).status === 410);
+  // --- item labels (YP-21) and checklists (YP-20)
+  for (const pth of ['/account/checklists', '/account/labels', '/account/scan']) ok(`member page ${pth} opens`, (await get(pth, { cookie: lister.cookie })).status === 200);
+  const lab = await get('/account/labels/labels.pdf', { cookie: lister.cookie }); const labb = Buffer.from(await lab.arrayBuffer());
+  ok('the label sheet is a PDF', lab.status === 200 && labb.subarray(0, 5).toString() === '%PDF-', String(lab.status));
+  const ucode = (await sql`select code from app.listing_unit where listing_id = ${listing} and n = 1`)[0].code;
+  const uo = await get(`/u/${ucode}`, { cookie: renter.cookie });
+  ok('a label scanned by someone with no rental of that item is refused in plain words', [302, 303, 307].includes(uo.status) && (uo.headers.get('location') ?? '').includes('/account/scan?e='), `${uo.status} ${uo.headers.get('location')}`);
+  ok('a label scanned signed out asks to sign in', ((await get(`/u/${ucode}`)).headers.get('location') ?? '').includes('/sign-in?next='));
   for (const pth of ['/account/promote', '/account/store', '/account/plan']) ok(`member page ${pth} opens`, (await get(pth, { cookie: lister.cookie })).status === 200);
   await sql`insert into app.ad_ledger (account_id, kind, amount_cents, note) values (${lister.id}, 'grant', 1000, 'e2e credit')`;
   const promo = await api('promo_save', { account_id: lister.id, listing_id: listing, bid: '0.50', daily_cap: '5' });
