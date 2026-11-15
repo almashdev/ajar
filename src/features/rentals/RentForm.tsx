@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Form } from '@/features/forms/Form';
 import { priceFor, sendRequest, type Quote } from '@/server/actions/request';
 import { money } from '@/lib/format';
+import { handoffQuote } from '@/server/actions/shipping';
 
 // The rent form on a listing: days (and how many, when the lister has several) or, for an item that rents by the
 // hour, a day, a start time and hours. The price is worked out by the server as the renter chooses and shown in
@@ -19,9 +20,33 @@ function StepField({ s }: { s: Step }) {
       {s.help ? <small>{s.help}</small> : null}</label>
   );
 }
+/** The ways the item can reach the renter (YP-40): pickup always; delivery within a radius and shipping when the lister set them. */
+export interface Handoff { delivery: { km: number; base_cents: number; km_cents: number } | null; shipping: { name: string; lead_days: number; both_ways: boolean; regions: string[]; cents: number } | null }
+function HandoffField({ slug, h, units, currency }: { slug: string; h: Handoff; units: string; currency: string }) {
+  const [m, setM] = useState<'pickup' | 'delivery' | 'shipping'>('pickup');
+  const [postal, setPostal] = useState('');
+  const [fee, setFee] = useState<{ cents?: number; km?: number; message?: string } | null>(null);
+  useEffect(() => {
+    if (m === 'pickup' || postal.replace(/\s/g, '').length < 6) { const t = setTimeout(() => setFee(null), 0); return () => clearTimeout(t); }
+    const t = setTimeout(async () => setFee(await handoffQuote(slug, m, postal, Number(units) || 1)), 250);
+    return () => clearTimeout(t);
+  }, [slug, m, postal, units]);
+  return (
+    <fieldset className="stack" data-testid="handoff"><legend>How do you want it?</legend>
+      <label className="check"><input type="radio" name="handoff" value="pickup" checked={m === 'pickup'} onChange={() => setM('pickup')} /> <span>I will pick it up (free)</span></label>
+      {h.delivery ? <label className="check"><input type="radio" name="handoff" value="delivery" checked={m === 'delivery'} onChange={() => setM('delivery')} /> <span>Deliver it to me (within {h.delivery.km} km, from {money(h.delivery.base_cents, currency)})</span></label> : null}
+      {h.shipping ? <label className="check"><input type="radio" name="handoff" value="shipping" checked={m === 'shipping'} onChange={() => setM('shipping')} /> <span>Ship it to me ({h.shipping.lead_days === 1 ? '1 day' : `${h.shipping.lead_days} days`} to arrive{h.shipping.regions.length ? `, to ${h.shipping.regions.join(', ')}` : ''}{h.shipping.both_ways ? ', return label included' : ''})</span></label> : null}
+      {m !== 'pickup' ? <div className="grid2">
+        <label className="field"><span>Street address and city</span><input name="handoff_address" required minLength={6} maxLength={300} autoComplete="street-address" /></label>
+        <label className="field"><span>Postal code</span><input name="handoff_postal" required maxLength={10} autoComplete="postal-code" value={postal} onChange={(e) => setPostal(e.target.value)} /></label>
+      </div> : null}
+      <div aria-live="polite">{fee?.message ? <p className="note bad">{fee.message}</p> : fee?.cents !== undefined ? <p className="small" data-testid="handoff-fee">{m === 'shipping' ? 'Shipping' : 'Delivery'}: {money(fee.cents, currency)}{fee.km !== undefined ? ` (${fee.km} km)` : ''}, added to the total when you send.</p> : null}</div>
+    </fieldset>
+  );
+}
 const hhmm = (m: number) => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
 const clock = (m: number) => { const h = Math.floor(m / 60), mm = m % 60, am = h < 12; return `${((h + 11) % 12) + 1}${mm ? `:${String(mm).padStart(2, '0')}` : ''} ${am ? 'am' : 'pm'}`; };
-export function RentForm({ slug, today, units, mode, slot, hours, instant, steps = [] }: { slug: string; today: string; units: number; mode: 'daily' | 'hourly' | 'both'; slot: number; hours: Record<string, [number, number]>; instant: boolean; steps?: Step[] }) {
+export function RentForm({ slug, today, units, mode, slot, hours, instant, steps = [], handoff = null, currency = 'CAD' }: { slug: string; today: string; units: number; mode: 'daily' | 'hourly' | 'both'; slot: number; hours: Record<string, [number, number]>; instant: boolean; steps?: Step[]; handoff?: Handoff | null; currency?: string }) {
   const [by, setBy] = useState<'day' | 'hour'>(mode === 'hourly' ? 'hour' : 'day');
   const [v, setV] = useState({ start: '', end: '', units: '1', start_time: '', hours: '' });
   const [q, setQ] = useState<Quote | null>(null);
@@ -73,6 +98,7 @@ export function RentForm({ slug, today, units, mode, slot, hours, instant, steps
         {q && !('error' in q) && q.closed.length && q.billable_days !== null && q.billable_days < q.days ? <p className="small muted">Closed days in between are not charged.</p> : null}
         {q && !('error' in q) && q.free_units < Number(v.units || 1) ? <p className="note bad">{units > 1 ? `Only ${q.free_units} free on those days.` : 'Those days are already booked.'}</p> : null}
       </div>
+      {handoff && (handoff.delivery || handoff.shipping) ? <HandoffField slug={slug} h={handoff} units={v.units} currency={q && !('error' in q) ? q.currency : currency} /> : null}
       {steps.length ? <div className="stack" data-testid="checkout-steps">{steps.map((st) => <StepField key={st.id} s={st} />)}</div> : null}
       <label className="field"><span>Message to the lister</span><textarea name="message" maxLength={2000} placeholder="What do you need it for?" /><small>Phone numbers and emails are hidden. {instant ? 'With instant book your rental is accepted at once when you have rented on Ajar before.' : 'Nothing is charged for sending a request.'}</small></label>
     </Form>

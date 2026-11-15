@@ -667,6 +667,16 @@
    "category": "transactional"
   },
   {
+   "code": "staff_acct_failed",
+   "to": "staff",
+   "category": "staff"
+  },
+  {
+   "code": "renter_rental_shipped",
+   "to": "renter",
+   "category": "transactional"
+  },
+  {
    "code": "staff_fx_stale",
    "to": "staff",
    "category": "staff"

@@ -239,3 +239,18 @@ Listers pay to put a listing first in its category (featured) or in the Sponsore
 1. A renter can pay several accepted rentals, from different listers, in one checkout. The rental page shows the cart number (AJC-) it was paid in.
 2. Each rental is still its own booking: refunds, deposit holds, claims and payouts work per rental as usual.
 3. If a rental was cancelled while the cart link was open, its share is refunded automatically when the cart is paid.
+
+## Accounting sync {#accounting}
+> blurb: Invoices, credit notes and lister bills pushed to the books.
+
+1. Admin connects the books under **Accounting**: choose Xero or QuickBooks and write the organisation name. The developer adds the server keys; the page says whether they are set.
+2. From that moment, paid rentals and sales go as invoices, refunds as credit notes and sent payouts as bills to the lister, every few minutes. Earlier months: export them to XLSX from **Reports**.
+3. A push that keeps failing stops after five tries. Finance gets an email and a to do. Fix the cause, then **Retry**, or enter it by hand and **Mark as entered by hand**.
+4. **Pause pushing** holds everything in the queue; **Resume** sends what waited. **Disconnect** stops pushing; connecting again starts from that moment.
+
+## Delivery and shipping {#shipping}
+> blurb: Rentals that are delivered or shipped instead of picked up.
+
+1. A rental page shows **Delivery** or **Shipping** with the address, the fee and, once sent, the tracking number.
+2. The fee is part of the rental total and goes to the lister in full. Refunds of a cancelled rental include it, by the usual tiers.
+3. Delivery distances are measured in a straight line from the pickup point to the renter's postal code. If a renter's postal code cannot be placed, they choose pickup or shipping.

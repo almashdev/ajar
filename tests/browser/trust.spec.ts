@@ -133,3 +133,19 @@ test('the cart is sound', async ({ page, context }) => {
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('My cart');
   await pageIsSound(page);
 });
+test('a lister adds a shipping profile', async ({ page, context }) => {
+  await signInAs(context, S.lister);
+  await page.goto('/account/shipping');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('My shipping');
+  const form = page.getByTestId('ship-new');
+  await form.getByLabel('Name', { exact: true }).fill(`Parcel ${Date.now() % 100000}`);
+  await form.getByRole('textbox', { name: 'Flat fee' }).fill('12');
+  await form.getByRole('button', { name: 'Save the profile' }).click();
+  await expect(page.getByText('Saved. Put it on a listing').first()).toBeVisible();
+  await pageIsSound(page);
+});
+test('staff see the accounting page', async ({ page }) => {
+  await signInStaff(page, '/staff/accounting');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Accounting');
+  await pageIsSound(page);
+});

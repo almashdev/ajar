@@ -12,7 +12,7 @@ Release rule: marketplace essentials land in R1 and R2 (vendor accounts, listing
 ### Rental management
 
 - [x] Booking calendar with availability and rental dates; prevents double bookings: Covered by Calendar (Admin/staff) (16) [R2]; Availability, public calendar and master calendar (16) [R2]; Double-booking clash check and feed failure (16) [R2]; Placeholders and conflicting dates (16) [R2]. Built in R1 and R2 (checked 2026-11-15).
-- [ ] Rental invoicing, automated and synced to accounting (Xero): Covered by Customer invoices (22) [R2]; Statement and invoice emails with PDFs (9) [R3] + New build YP-39 (R5). Note: invoices and PDFs exist; the accounting push is new.
+- [x] Rental invoicing, automated and synced to accounting (Xero): Covered by Customer invoices (22) [R2]; Statement and invoice emails with PDFs (9) [R3] + New build YP-39 (R5). Note: invoices and PDFs exist; the accounting push is new. Built in R3 (0053, 2026-11-15).
 - [ ] Document verification collected at checkout; only verified orders processed: Covered by ID/licence upload + read (19) [R3]; Licence and selfie requirements (16) [R2]; Unverified requests (16) [R3].
 - [x] Rental security: online security deposits and damage reimbursement: Covered by Deposit holds (17) [R2]; Deposit guard + review (17) [R3]; Damage and claims (20) [R3]; Extra charges after the rental (17) [R3]. Built in R3 (0041, 2026-11-15): claims from the deposit hold.
 - [ ] Rental add-ons (customisable, hourly to monthly pricing): Covered by Add-ons (16) [R3] + New build YP-08 (R2). Note: add-ons exist; hourly pricing needs YP-08.
@@ -44,7 +44,7 @@ Release rule: marketplace essentials land in R1 and R2 (vendor accounts, listing
 - [ ] Dynamic prices per duration (hourly, daily, weekly, monthly), auto-calculated gaps: Covered by Pricing: rate cards + overrides (16) [R2]; Lead-time pricing (16) [R4] + New build YP-08 (R2).
 - [x] Tiered pricing across durations: Covered by Pricing: rate cards + overrides (16) [R2]. Built in R1 and R2 (checked 2026-11-15).
 - [x] Flexible payment: upfront or instalments for rentals over a month: Covered by Long rentals + monthly (16) [R4]; Balance overdue chase (17) [R2] + New build YP-31 (R4). Built in R3 (0045, 2026-11-15).
-- [ ] Distance-based delivery and shipping costs: Covered by Delivery priced by distance (16) [R4]; Delivery fee rules and airports (16) [R2] + New build YP-40 (R5). Note: delivery by distance exists; carrier shipping profiles are YP-40.
+- [x] Distance-based delivery and shipping costs: Covered by Delivery priced by distance (16) [R4]; Delivery fee rules and airports (16) [R2] + New build YP-40 (R5). Note: delivery by distance exists; carrier shipping profiles are YP-40. Built in R3 (0054, 2026-11-15).
 - [x] Rent plus sell: sale-only listings and clearance: New build YP-36 (R5). Built in R3 (0049, 2026-11-15).
 - [x] Request for quote: negotiation and stored quotes for complex or bulk orders: Covered by One offer per request (16) [R2] + New build YP-25, built in R3 (0043, 2026-11-15).
 - [x] Custom checkout steps (add, remove, reorder): New build YP-38 (R5). Built in R3 (0047, 2026-11-15).
@@ -64,7 +64,7 @@ Release rule: marketplace essentials land in R1 and R2 (vendor accounts, listing
 - [x] File attachments on listings (manuals, guides, size charts): New build YP-11 (R2). Built in R1 and R2 (checked 2026-11-15).
 - [x] Order history (orders, payments, fulfilment, returns, refunds): Covered by Bookings > Now (16) [R2]; Stripe payments (17) [R2]; Bookings search (8) [R2]. Built in R1 and R2 (checked 2026-11-15).
 - [ ] Inventory management: stock alerts, pending returns, inventory reports, offline order sync: Covered by Returns and overdue (20) [R3]; Calendar sync (iCal) (16) [R4] + New build YP-10 (R2), YP-30 (R4).
-- [ ] Shipping profiles per product: New build YP-40 (R5).
+- [x] Shipping profiles per product: New build YP-40 (R5). Built in R3 (0054, 2026-11-15).
 - [ ] Unavailability management: offline rentals synced with online inventory: Covered by Manual rentals + rentals in progress (16) [R2]; Calendar sync (iCal) (16) [R4]; Calendar blocking switch (16) [R2].
 - [x] Custom stock-level alerts: New build YP-10 (R2). Built in R1 and R2 (checked 2026-11-15).
 - [x] Sales order return window: New build YP-36 (R5). Built in R3 (0049, 2026-11-15).

@@ -151,8 +151,8 @@ try {
   ok('the tick refuses a wrong secret', (await fetch(`${BASE}/api/tick`, { method: 'POST', headers: { authorization: 'Bearer wrong-secret-here' } })).status === 401);
   const tickAll = () => fetch(`${BASE}/api/tick?all=1`, { method: 'POST', headers: { authorization: `Bearer ${TICK}` } });
   const tick = await tickAll(); const tj = await tick.json();
-  ok('the tick runs every job (upkeep, outbox, IndexNow, phone alerts, rentals, money, signals, Search Console, health, refunds, texts, signed copies, R2 upkeep, sponsored, plans, store domains, trust, rates, market)', tick.status === 200 && tj.jobs.length === 19 && tj.jobs.every((j) => j.ok), JSON.stringify(tj));
-  ok('every job reported its outcome to the database', (await sql`select count(*)::int n from app.job_run where last_ok_at is not null`)[0].n === 19);
+  ok('the tick runs every job (upkeep, outbox, IndexNow, phone alerts, rentals, money, signals, Search Console, health, refunds, texts, signed copies, R2 upkeep, sponsored, plans, store domains, trust, rates, market, accounting)', tick.status === 200 && tj.jobs.length === 20 && tj.jobs.every((j) => j.ok), JSON.stringify(tj));
+  ok('every job reported its outcome to the database', (await sql`select count(*)::int n from app.job_run where last_ok_at is not null`)[0].n === 20);
   ok('the IndexNow log has the listing within the tick', (await sql`select 1 from app.indexnow_queue where path = ${'/listing/' + sub.slug} and sent_at is not null`).length === 1);
 
   // --- rent request and two-sided privacy
@@ -240,7 +240,7 @@ try {
   ok('acting as a member shows the banner and the member\'s account', actPage.includes('data-testid="acting"') && /Hi (<!-- -->)?Lena/.test(actPage), actPage.slice(0, 200));
   ok('every call made while acting is audited with the Admin as actor', (await sql`select count(*)::int n from app.audit_log where actor = ${ADMIN.id} and subject = ${lister.id} and action like 'act_as.%'`)[0].n >= 2);
   ok('the act-as cookie alone, without the Admin\'s staff session, opens nothing', [302, 307].includes((await get('/account', { cookie: `ajar_act_as=${actTok}` })).status));
-  for (const p of ['/staff/sales', '/staff/sales?status=paid', '/staff/currencies', '/admin/checkout-steps', '/staff/reports', '/staff/reports?report=listings', '/staff/reports?report=inventory', '/staff/reports?report=listers', '/staff/reports?report=users', '/staff/wallet', '/staff/catalog', '/staff/quotes', '/staff/pricing', '/staff/collections', '/staff/sponsored', '/staff/stores', '/staff/plans', '/staff/fees', '/staff/book', '/staff/approvals', '/admin/attributes', '/admin/content', '/admin/rental-terms', '/staff/search-console', '/admin/health', '/staff', '/staff/listings', '/staff/listers', '/staff/leads', '/staff/alerts', '/staff/accounts', '/staff/visitors', '/staff/activity', '/staff/scripts', '/staff/guide', '/staff/academy', '/admin/academy', '/admin/deck', `/staff/requests/${req.id}`, `/staff/accounts/${renter.id}`, '/admin', '/admin/settings', '/admin/lister-fields', '/admin/categories', '/admin/game', '/admin/team', '/admin/audit', '/staff/privacy', '/admin/access', '/staff/claims', '/staff/checklists']) {
+  for (const p of ['/staff/accounting', '/staff/sales', '/staff/sales?status=paid', '/staff/currencies', '/admin/checkout-steps', '/staff/reports', '/staff/reports?report=listings', '/staff/reports?report=inventory', '/staff/reports?report=listers', '/staff/reports?report=users', '/staff/wallet', '/staff/catalog', '/staff/quotes', '/staff/pricing', '/staff/collections', '/staff/sponsored', '/staff/stores', '/staff/plans', '/staff/fees', '/staff/book', '/staff/approvals', '/admin/attributes', '/admin/content', '/admin/rental-terms', '/staff/search-console', '/admin/health', '/staff', '/staff/listings', '/staff/listers', '/staff/leads', '/staff/alerts', '/staff/accounts', '/staff/visitors', '/staff/activity', '/staff/scripts', '/staff/guide', '/staff/academy', '/admin/academy', '/admin/deck', `/staff/requests/${req.id}`, `/staff/accounts/${renter.id}`, '/admin', '/admin/settings', '/admin/lister-fields', '/admin/categories', '/admin/game', '/admin/team', '/admin/audit', '/staff/privacy', '/admin/access', '/staff/claims', '/staff/checklists']) {
     const r = await get(p, { cookie: staffCookie }); ok(`staff page ${p} opens`, r.status === 200, String(r.status));
   }
   const stmt = await get('/account/payouts/statement.csv', { cookie: lister.cookie }); const stmtText = await stmt.text();
@@ -267,7 +267,20 @@ try {
   ok('a label scanned by someone with no rental of that item is refused in plain words', [302, 303, 307].includes(uo.status) && (uo.headers.get('location') ?? '').includes('/account/scan?e='), `${uo.status} ${uo.headers.get('location')}`);
   ok('a label scanned signed out asks to sign in', ((await get(`/u/${ucode}`)).headers.get('location') ?? '').includes('/sign-in?next='));
   // --- catalog (YP-24), quotes (YP-25), price rules (YP-26), compare (YP-27), collections (YP-28)
-  for (const pth of ['/account/catalog', '/account/quotes', '/account/pricing']) ok(`member page ${pth} opens`, (await get(pth, { cookie: lister.cookie })).status === 200);
+  // --- accounting sync (YP-39): with the books connected, the tick pushes a paid rental (the fake books outside production)
+  await sql`insert into app.acct_link (provider, org_name, connected_at) values ('xero', 'Ajar test books', now() - interval '1 minute') on conflict (id) do update set status = 'connected', connected_at = excluded.connected_at`;
+  await sql`update app.rent_request set paid_at = now(), total_cents = subtotal_cents + coalesce(renter_fee_cents, 0) + coalesce(tax_cents, 0) where id = ${req.id}::uuid`;
+  const tAcct = await (await tickAll()).json();
+  ok('the accounting job pushes a paid rental to the books', tAcct.jobs.find((j) => j.name === 'accounting')?.ok && (await sql`select count(*)::int n from app.acct_push where source_id = ${req.id} and status = 'sent' and external_id like 'fake-%'`)[0].n === 1, JSON.stringify(tAcct.jobs.find((j) => j.name === 'accounting')));
+  await sql`delete from app.acct_link`;
+  // --- shipping profiles (YP-40): a profile saved over HTTP shows on the listing's rent form
+  await sql`select app.api('ship_profile_save', ${sql.json({ account_id: lister.id, name: 'Small parcel', kind: 'flat', flat: '15', lead_days: '2' })})`;
+  const spId = (await sql`select id from app.ship_profile where account_id = ${lister.id}::uuid limit 1`)[0].id;
+  await sql`update app.listing set ship_profile_id = ${spId}::uuid, weight_kg = 3 where slug = ${sub.slug}`;
+  const shipPage = await (await get(`/listing/${sub.slug}`)).text();
+  ok('a listing with a shipping profile offers shipping on the rent form', shipPage.includes('data-testid="handoff"') && shipPage.includes('Ship it to me'), shipPage.length);
+  await sql`update app.listing set ship_profile_id = null where slug = ${sub.slug}`;
+  for (const pth of ['/account/catalog', '/account/quotes', '/account/pricing', '/account/shipping']) ok(`member page ${pth} opens`, (await get(pth, { cookie: lister.cookie })).status === 200);
   ok('the catalog lists its items', (await (await get('/account/catalog', { cookie: lister.cookie })).text()).includes('data-testid="catalog"'));
   const cmp = await get(`/compare?ids=${sub.slug}`); const cmpText = await cmp.text();
   ok('compare shows a listing side by side and is never indexed', cmp.status === 200 && cmpText.includes('data-testid="compare-table"') && /noindex/.test(cmpText), String(cmp.status));

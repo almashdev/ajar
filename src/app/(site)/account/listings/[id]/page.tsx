@@ -10,6 +10,7 @@ import { Form } from '@/features/forms/Form';
 import { FileUpload } from '@/features/listing/FileUpload';
 import { listerCurrency, listingPayOptions } from '@/server/actions/money';
 import { listingSale } from '@/server/actions/sale';
+import { listingHandoffSave } from '@/server/actions/shipping';
 
 type Attr = { id: string; key: string; label: string; kind: 'text' | 'number' | 'choice' | 'yes_no'; choices: string[]; required: boolean; value: string | null };
 type LFile = { id: string; key: string; label: string; type: string; bytes: number };
@@ -21,7 +22,7 @@ export default async function EditListing({ params }: { params: Promise<{ id: st
   const { id } = await params;
   const a = await requireAccount(`/account/listings/${id}`);
   if (!/^[0-9a-f-]{36}$/.test(id)) notFound();
-  const [l, b] = await Promise.all([api<Mine | null>('listing_mine', { account_id: a.id, id }), boot()]);
+  const [l, b, profiles] = await Promise.all([api<Mine | null>('listing_mine', { account_id: a.id, id }), boot(), api<{ rows: Array<{ id: string; name: string; active: boolean }> }>('ship_profiles', { account_id: a.id }).then((x) => x.rows)]);
   if (!l) notFound();
   const attrs = (l.attributes ?? []) as Attr[], files = (l.files ?? []) as LFile[];
   return (
@@ -55,6 +56,25 @@ export default async function EditListing({ params }: { params: Promise<{ id: st
           <p className="small muted">Renters always can pay online by card. You can also let them pay you in cash at pickup: they save a card for the deposit, you tap "Cash received", and Ajar's share comes out of your next withdrawal.</p>
           <Form action={listingPayOptions} submit="Save" className="stack"><input type="hidden" name="id" value={l.id} />
             <label className="check"><input type="checkbox" name="pay_at_pickup" defaultChecked={!!l.pay_at_pickup} /> <span>Renters may pay me in cash at pickup</span></label></Form>
+        </section>
+      ) : null}
+      {l.id && l.handoff_on ? (
+        <section className="card stack" style={{ marginTop: 16 }} aria-labelledby="handoff-h" data-testid="handoff-options">
+          <h2 id="handoff-h" style={{ marginTop: 0 }}>Delivery and shipping</h2>
+          <p className="small muted">Pickup is always on. Add delivery within a distance of your pickup point, a shipping profile, or both; the renter chooses on the rent form and the fee is yours in full. Shipping profiles live on <Link href="/account/shipping">My shipping</Link>.</p>
+          <Form action={listingHandoffSave} submit="Save" className="stack"><input type="hidden" name="id" value={l.id} />
+            <label className="check"><input type="checkbox" name="delivers" defaultChecked={l.delivery_km != null} disabled={!l.has_pickup_point} /> <span>I deliver</span></label>
+            {l.has_pickup_point ? null : <p className="small muted">Add the pickup address above first; delivery distances are measured from it.</p>}
+            <div className="row">
+              <label className="field"><span>Within (km)</span><input name="delivery_km" type="number" min={1} max={setting(b, 'delivery_max_km', 100)} defaultValue={l.delivery_km != null ? String(l.delivery_km) : '15'} /></label>
+              <label className="field"><span>Base fee ({l.currency})</span><input name="delivery_base" inputMode="decimal" defaultValue={l.delivery_base_cents != null ? String(Number(l.delivery_base_cents) / 100) : '10'} /></label>
+              <label className="field"><span>Per km ({l.currency})</span><input name="delivery_per_km" inputMode="decimal" defaultValue={l.delivery_km_cents != null ? String(Number(l.delivery_km_cents) / 100) : '1'} /></label>
+            </div>
+            <div className="row">
+              <label className="field"><span>Shipping profile</span><select name="ship_profile_id" defaultValue={String(l.ship_profile_id ?? '')}><option value="">No shipping</option>{profiles.filter((x) => x.active).map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}</select></label>
+              <label className="field"><span>Packed weight (kg)</span><input name="weight_kg" inputMode="decimal" defaultValue={l.weight_kg != null ? String(Number(l.weight_kg)) : ''} placeholder="4.5" /></label>
+            </div>
+          </Form>
         </section>
       ) : null}
       {l.id && l.sale_on ? (
