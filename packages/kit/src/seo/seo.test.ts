@@ -63,10 +63,10 @@ test('json-ld: nodes link by @id, empty values are dropped, ratings need real re
   assert.ok(!ld.jsonLdScript({ a: '</script><script>alert(1)' }).includes('</script>'));
 });
 
-test('robots.txt: private trees out, scrapers named, sitemaps listed; a closed site blocks all', () => {
+test('robots.txt: private trees out, no crawler named, refused or paced, sitemaps listed; a closed site blocks all', () => {
   const t = robotsTxt({ origin: C.origin, privatePaths: ['/vip'], sitemaps: ['/sitemap.xml', '/sitemap-news.xml'], allow: ['/guides/a$'] });
-  assert.match(t, /User-agent: AhrefsBot\n(User-agent: [^\n]+\n)+Disallow: \//); assert.match(t, /User-agent: \*\nAllow: \/guides\/a\$\nDisallow: \/admin/); assert.match(t, /Disallow: \/vip/);
-  assert.match(t, /User-agent: Bytespider\nCrawl-delay: 10/); assert.match(t, /Sitemap: https:\/\/shop\.example\.test\/sitemap\.xml\nSitemap: https:\/\/shop\.example\.test\/sitemap-news\.xml/);
+  assert.match(t, /^User-agent: \*\nAllow: \/guides\/a\$\nDisallow: \/admin/); assert.match(t, /Disallow: \/vip/);
+  assert.equal((t.match(/User-agent:/g) ?? []).length, 1); assert.ok(!/Crawl-delay|Disallow: \/\n/.test(t)); assert.match(t, /Sitemap: https:\/\/shop\.example\.test\/sitemap\.xml\nSitemap: https:\/\/shop\.example\.test\/sitemap-news\.xml/);
   assert.deepEqual(auditRobots(t, { origin: C.origin }), []);
   assert.equal(robotsTxt({ origin: C.origin, closed: true }), 'User-agent: *\nDisallow: /\n');
   assert.ok(auditRobots('User-agent: *\nDisallow: /\n', { origin: C.origin }).some((p) => /whole site/.test(p.message)));

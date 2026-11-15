@@ -56,7 +56,7 @@ try {
   ok('an unknown category answers 404', (await get('/rent/spaceships')).status === 404);
   ok('portals are noindex', (await get('/sign-in')).headers.get('x-robots-tag')?.includes('noindex'));
   ok('a cross-site write is refused', (await fetch(`${BASE}/api/game`, { method: 'POST', headers: { origin: 'https://evil.example.test', 'content-type': 'application/json' }, body: '{}' })).status === 403);
-  ok('a scraper bot is refused', (await get('/', { 'user-agent': 'Mozilla/5.0 (compatible; AhrefsBot/7.0)' })).status === 403);
+  ok('an SEO tool reads the public pages (no crawler is refused)', (await get('/', { 'user-agent': 'Mozilla/5.0 (compatible; AhrefsBot/7.0)' })).status === 200);
   ok('a crawler is kept out of the account', (await get('/account', { 'user-agent': 'Googlebot/2.1' })).status === 403);
   const about = await (await get('/about')).text();
   ok('/about explains both meanings of the name', about.includes('إيجار') && /door left ajar/.test(about));

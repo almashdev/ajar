@@ -1,7 +1,7 @@
-import { ANSWER_CRAWLERS, BLOCKED_CRAWLERS, CRAWL_DELAY_S, PRIVATE_PATHS, SLOW_CRAWLERS } from './crawlers.ts';
+import { PRIVATE_PATHS } from './crawlers.ts';
 
-// robots.txt for a site: search and AI crawlers read every public page; SEO tools and scrapers are named and refused;
-// private paths (portals, sign-in, the API, internal routes) are kept out for everyone; every sitemap is listed.
+// robots.txt for a site (kit 0.1.7, the owner: no crawler is restricted): one group for every crawler, no crawler named,
+// refused or paced; only the private paths (portals, sign-in, the API, internal routes) are kept out; every sitemap is listed.
 
 export interface RobotsInput {
   origin: string;
@@ -20,13 +20,7 @@ export function robotsTxt(o: RobotsInput): string {
   if (o.closed) return 'User-agent: *\nDisallow: /\n';
   const priv = [...new Set([...PRIVATE_PATHS, ...(o.privatePaths ?? [])])];
   const rules = [...(o.allow ?? []).map((p) => `Allow: ${p}`), ...priv.map((p) => `Disallow: ${p}`)];
-  const slow = new Set<string>(SLOW_CRAWLERS);
-  const lines: string[] = [];
-  const group = (agents: readonly string[], body: readonly string[]) => { lines.push(...agents.map((a) => `User-agent: ${a}`), ...body, ''); };
-  group(BLOCKED_CRAWLERS, ['Disallow: /']);
-  group(ANSWER_CRAWLERS.filter((b) => !slow.has(b)), rules);
-  if (slow.size) group([...slow], [`Crawl-delay: ${CRAWL_DELAY_S}`, ...rules]);
-  group(['*'], rules);
+  const lines: string[] = ['User-agent: *', ...rules, ''];
   const maps = (o.sitemaps?.length ? o.sitemaps : ['/sitemap.xml']).map((s) => (/^https?:/.test(s) ? s : origin + s));
   lines.push(...maps.map((m) => `Sitemap: ${m}`), '');
   return lines.join('\n');

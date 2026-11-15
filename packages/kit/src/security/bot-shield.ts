@@ -38,6 +38,8 @@ export interface ShieldConfig {
   portalSegments: readonly string[];
   /** The public trees whose query-string views robots.txt keeps out (a crawler there is sent to the clean address). */
   queryViewPattern?: RegExp;
+  /** Refuse the SEO tools and scrapers of BLOCKED_BOT (kit 0.1.7: off by default, the owner restricts no crawler). */
+  refuseSeoTools?: boolean;
   /** Pages outside the crawl scope (programmatic trees). Used only when `core` is true. */
   outOfScope?: (path: string) => boolean;
 }
@@ -51,7 +53,7 @@ export function createShield(cfg: ShieldConfig) {
     const u = new URL(url);
     const path = u.pathname;
     if (path === '/robots.txt' || path.startsWith('/api/') || path.startsWith('/_next/') || path.startsWith('/internal/')) return { kind: 'pass' };
-    if (BLOCKED_BOT.test(ua)) return { kind: 'refuse', reason: 'blocked' };
+    if (cfg.refuseSeoTools && BLOCKED_BOT.test(ua)) return { kind: 'refuse', reason: 'blocked' };
     if (!CRAWLER.test(ua)) return { kind: 'pass' };
     if (portal.has(path.split('/')[1] ?? '')) return { kind: 'refuse', reason: 'portal' };
     if (core && cfg.outOfScope?.(path)) return { kind: 'refuse', reason: 'scope' };
