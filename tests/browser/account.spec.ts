@@ -90,7 +90,7 @@ test('the profile: save, and ask for the account to be deleted then keep it', as
   const card = page.getByTestId('delete-account');
   page.once('dialog', (d) => void d.accept());
   await card.getByRole('button', { name: 'Ask to delete my account' }).click();
-  await expect(card.getByText(/within 30 days/).first()).toBeVisible();
+  await expect(card.getByText(/You asked us to delete your account/)).toBeVisible();
   await page.reload();
   await page.getByTestId('delete-account').getByRole('button', { name: 'Keep my account' }).click();
   await expect(page.getByTestId('delete-account').getByRole('button', { name: 'Ask to delete my account' })).toBeVisible();

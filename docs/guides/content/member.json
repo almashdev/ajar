@@ -152,6 +152,38 @@
       "html": "<div class=\"gd-stepblock\"><ol class=\"gd-ol\"><li><span class=\"gd-n\" aria-hidden=\"true\">1</span><div class=\"gd-t\">When a rental finishes, the renter reviews the item and the lister, and the lister rates the renter.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">2</span><div class=\"gd-t\">Each review stays sealed until the other side has written theirs, or 14 days pass. Then both show.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">3</span><div class=\"gd-t\">Listers see a renter&#39;s rating from other listers on new rental requests.</div></li></ol></div>"
     },
     {
+      "slug": "catalog",
+      "kind": "chapter",
+      "title": "List from the catalog",
+      "blurb": "Start a listing from a common item in a few taps.",
+      "body_md": "1. Open **List from the catalog** from your account. Search, or pick a category.\n2. Press **List mine from this**. Your listing opens with the name, details, a typical price and stock photos filled in.\n3. Change anything that differs on your item, add your own photos, then publish as usual.\n4. Not there? Fill in **Ask for a new catalog item**. We answer by email; an approved item is in the catalog for every lister.",
+      "html": "<div class=\"gd-stepblock\"><ol class=\"gd-ol\"><li><span class=\"gd-n\" aria-hidden=\"true\">1</span><div class=\"gd-t\">Open <b class=\"gd-ui\">List from the catalog</b> from your account. Search, or pick a category.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">2</span><div class=\"gd-t\">Press <b class=\"gd-ui\">List mine from this</b>. Your listing opens with the name, details, a typical price and stock photos filled in.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">3</span><div class=\"gd-t\">Change anything that differs on your item, add your own photos, then publish as usual.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">4</span><div class=\"gd-t\">Not there? Fill in <b class=\"gd-ui\">Ask for a new catalog item</b>. We answer by email; an approved item is in the catalog for every lister.</div></li></ol></div>"
+    },
+    {
+      "slug": "quotes",
+      "kind": "chapter",
+      "title": "Quotes",
+      "blurb": "Ask several listers for a price, or answer a renter.",
+      "body_md": "1. Renters: open **Quotes**, say what you need, the days and how many, and press **Send to listers**. Listers with that kind of item, nearby first, get it by email.\n2. Prices arrive by email and in a table on the same page. Press **Accept** on the one you like: it becomes a rental at that price, ready for you to sign and pay.\n3. A request stays open 7 days. Press **Close this request** if you no longer need it.\n4. Listers: requests sent to you are under **Requests sent to me**. Choose the listing, write your price for the whole rental and press **Send my quote**. You can change it until the renter decides.",
+      "html": "<div class=\"gd-stepblock\"><ol class=\"gd-ol\"><li><span class=\"gd-n\" aria-hidden=\"true\">1</span><div class=\"gd-t\">Renters: open <b class=\"gd-ui\">Quotes</b>, say what you need, the days and how many, and press <b class=\"gd-ui\">Send to listers</b>. Listers with that kind of item, nearby first, get it by email.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">2</span><div class=\"gd-t\">Prices arrive by email and in a table on the same page. Press <b class=\"gd-ui\">Accept</b> on the one you like: it becomes a rental at that price, ready for you to sign and pay.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">3</span><div class=\"gd-t\">A request stays open 7 days. Press <b class=\"gd-ui\">Close this request</b> if you no longer need it.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">4</span><div class=\"gd-t\">Listers: requests sent to you are under <b class=\"gd-ui\">Requests sent to me</b>. Choose the listing, write your price for the whole rental and press <b class=\"gd-ui\">Send my quote</b>. You can change it until the renter decides.</div></li></ol></div>"
+    },
+    {
+      "slug": "pricing",
+      "kind": "chapter",
+      "title": "Your pricing",
+      "blurb": "Busy-day prices, discounts and early-booking deals.",
+      "body_md": "1. Open **My pricing** and press **Add a rule**.\n2. Choose **Dates** (a season), **Days of the week** (like weekends) or **Booking lead time** (like last minute, or booked a month ahead).\n3. Write the change in percent: 20 for 20 percent more, -10 for a 10 percent discount. Apply it to one listing, a category or all your listings.\n4. Renters see the final price for their days before they send a request. Prices agreed in an offer or a quote never move.\n\n> Good to know: on any day the change stays within the limits shown on the page. Your own rule comes before an Ajar rule for the same days.",
+      "html": "<div class=\"gd-stepblock\"><ol class=\"gd-ol\"><li><span class=\"gd-n\" aria-hidden=\"true\">1</span><div class=\"gd-t\">Open <b class=\"gd-ui\">My pricing</b> and press <b class=\"gd-ui\">Add a rule</b>.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">2</span><div class=\"gd-t\">Choose <b class=\"gd-ui\">Dates</b> (a season), <b class=\"gd-ui\">Days of the week</b> (like weekends) or <b class=\"gd-ui\">Booking lead time</b> (like last minute, or booked a month ahead).</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">3</span><div class=\"gd-t\">Write the change in percent: 20 for 20 percent more, -10 for a 10 percent discount. Apply it to one listing, a category or all your listings.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">4</span><div class=\"gd-t\">Renters see the final price for their days before they send a request. Prices agreed in an offer or a quote never move.</div></li></ol></div><aside class=\"gd-box\"><span class=\"gd-lbl\">Good to know</span><div>on any day the change stays within the limits shown on the page. Your own rule comes before an Ajar rule for the same days.</div></aside>"
+    },
+    {
+      "slug": "compare",
+      "kind": "chapter",
+      "title": "Compare and collections",
+      "blurb": "Weigh up to four rentals side by side.",
+      "body_md": "1. On a listing, press **Compare**. Add up to four, then open the compare link under the button.\n2. The compare page shows prices, deposit, condition, details and reviews side by side. **Take out** removes one.\n3. **Collections** on the home page are hand-picked sets of rentals for projects, trips and parties.",
+      "html": "<div class=\"gd-stepblock\"><ol class=\"gd-ol\"><li><span class=\"gd-n\" aria-hidden=\"true\">1</span><div class=\"gd-t\">On a listing, press <b class=\"gd-ui\">Compare</b>. Add up to four, then open the compare link under the button.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">2</span><div class=\"gd-t\">The compare page shows prices, deposit, condition, details and reviews side by side. <b class=\"gd-ui\">Take out</b> removes one.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">3</span><div class=\"gd-t\"><b class=\"gd-ui\">Collections</b> on the home page are hand-picked sets of rentals for projects, trips and parties.</div></li></ol></div>"
+    },
+    {
       "slug": "map",
       "kind": "chapter",
       "title": "Search on a map",

@@ -46,21 +46,21 @@ Release rule: marketplace essentials land in R1 and R2 (vendor accounts, listing
 - [ ] Flexible payment: upfront or instalments for rentals over a month: Covered by Long rentals + monthly (16) [R4]; Balance overdue chase (17) [R2] + New build YP-31 (R4).
 - [ ] Distance-based delivery and shipping costs: Covered by Delivery priced by distance (16) [R4]; Delivery fee rules and airports (16) [R2] + New build YP-40 (R5). Note: delivery by distance exists; carrier shipping profiles are YP-40.
 - [ ] Rent plus sell: sale-only listings and clearance: New build YP-36 (R5).
-- [ ] Request for quote: negotiation and stored quotes for complex or bulk orders: Covered by One offer per request (16) [R2] + New build YP-25 (R4).
+- [x] Request for quote: negotiation and stored quotes for complex or bulk orders: Covered by One offer per request (16) [R2] + New build YP-25, built in R3 (0043, 2026-11-15).
 - [ ] Custom checkout steps (add, remove, reorder): New build YP-38 (R5).
 - [ ] Cash on delivery: Covered by Manual payments (cash, e-Transfer) (17) [R2] + New build YP-32 (R4).
 - [x] Tax management with custom tax categories per product: Covered by Tax rules (16) [R2]. Built in R1 and R2 (checked 2026-11-15).
 - [ ] Multi-cart checkout across vendors: New build YP-37 (R5).
 - [ ] Multi-currency: New build YP-35 (R5).
 - [ ] eWallet for returns, refunds, reimbursements and vendor payouts: Covered by Refunds and disputes (17) [R2]; Issue an approved refund (17) [R2]; Payouts (22) [R2] + New build YP-07 (R2), YP-33 (R4). Note: vendor side is YP-07, renter side is YP-33.
-- [ ] Price surge module for seasonal demand: Covered by Lead-time pricing (16) [R4]; Price limits for dynamic pricing (16) [R4] + New build YP-26 (R4).
+- [x] Price surge module for seasonal demand: Covered by Lead-time pricing (16) [R4]; Price limits for dynamic pricing (16) [R4] + New build YP-26, built in R3 (0043, 2026-11-15).
 - [x] Many payment gateways, payment hold and deductions: Covered by Stripe payments (17) [R2]; Deposit holds (17) [R2]; Integration adapters with fakes (1) [R1]. Note: Stripe is the one gateway (Almash rule: one Stripe account per business); holds and deductions are covered; another gateway is an adapter with a fake if the owner asks. Built in R1 and R2 (checked 2026-11-15).
 
 ### Inventory and order management
 
 - [x] SKU management with barcode / QR scanning: Covered by Camera + barcode in browser (27) [R5]; VIN by barcode or photo (21) [R1] + New build YP-21 (R3). YP-21 built in R3 (0041, 2026-11-15): codes, QR labels, browser camera scan.
 - [x] Single-page product listing form: Covered by Add items (VIN first, VIN list, permit photo, Drive import) (21) [R1] + New build YP-03 (R1). Built in R1 and R2 (checked 2026-11-15).
-- [ ] Master catalog maintained by admin; vendors list from it; request a new product: New build YP-24 (R4).
+- [x] Master catalog maintained by admin; vendors list from it; request a new product: New build YP-24, built in R3 (0043, 2026-11-15).
 - [x] File attachments on listings (manuals, guides, size charts): New build YP-11 (R2). Built in R1 and R2 (checked 2026-11-15).
 - [x] Order history (orders, payments, fulfilment, returns, refunds): Covered by Bookings > Now (16) [R2]; Stripe payments (17) [R2]; Bookings search (8) [R2]. Built in R1 and R2 (checked 2026-11-15).
 - [ ] Inventory management: stock alerts, pending returns, inventory reports, offline order sync: Covered by Returns and overdue (20) [R3]; Calendar sync (iCal) (16) [R4] + New build YP-10 (R2), YP-30 (R4).
@@ -74,7 +74,7 @@ Release rule: marketplace essentials land in R1 and R2 (vendor accounts, listing
 
 - [x] Advanced search by category, price, location, dates and features: Covered by Catalogue listing + filters (14) [R1]; Quote and availability search (16) [R2] + New build YP-12 (R2), YP-13 (R2). Built in R1 and R2 (checked 2026-11-15).
 - [x] Admin-set category filters: New build YP-12 (R2). Built in R1 and R2 (checked 2026-11-15).
-- [ ] Product comparison (up to 4): New build YP-27 (R4).
+- [x] Product comparison (up to 4): New build YP-27, built in R3 (0043, 2026-11-15).
 - [ ] Map view for sellers and products: Covered by Google Maps daily caps (3) [R3]; Address autofill (8) [R1] + New build YP-13 (R2).
 - [x] Grid and list views: Covered by Catalogue listing + filters (14) [R1] + New build YP-04 (R1). Built in R1 and R2 (checked 2026-11-15).
 - [x] Location-based sorting: New build YP-13 (R2). Built in R1 and R2 (checked 2026-11-15).
@@ -83,7 +83,7 @@ Release rule: marketplace essentials land in R1 and R2 (vendor accounts, listing
 
 - [ ] Homepage personalisation: New build YP-41 (R5).
 - [ ] Blog: Covered by Guides on the public site (14) [R4] + New build YP-17 (R2).
-- [ ] Curated collections: New build YP-28 (R4).
+- [x] Curated collections: New build YP-28, built in R3 (0043, 2026-11-15).
 - [x] Header and footer navigation management: New build YP-17 (R2). Built in R1 and R2 (checked 2026-11-15).
 - [x] FAQ management: New build YP-17 (R2). Built in R1 and R2 (checked 2026-11-15).
 - [x] Custom content pages: Covered by Legal texts managed in DB (5) [R1] + New build YP-17 (R2). Built in R1 and R2 (checked 2026-11-15).
@@ -98,9 +98,9 @@ Release rule: marketplace essentials land in R1 and R2 (vendor accounts, listing
 
 - [x] Abandoned cart alerts: Covered by Recovery emails (abandoned steps) (16) [R2]. Built in R1 and R2 (checked 2026-11-15).
 - [ ] Discounts and promotions (duration, bulk, flat, percentage, reward points): Covered by Promo codes + expiry (15) [R3]; My discounts (15) [R3]; Rewards (loyalty) (15) [R4]; Promo codes (rules) (16) [R2].
-- [ ] Homepage slider and banners: New build YP-28 (R4).
+- [x] Homepage slider and banners: New build YP-28, built in R3 (0043, 2026-11-15).
 - [x] Featured products (optional vendor charge): New build YP-29, built in R3 (0035, 2026-11-15).
-- [ ] Admin-set product recommendations: New build YP-28 (R4).
+- [x] Admin-set product recommendations: New build YP-28, built in R3 (0043, 2026-11-15).
 - [x] Pay-per-click promoted listings (CPC, budgets, impression and click tracking): New build YP-34, built in R3 (0035, 2026-11-15).
 - [x] Rental duration discounts and bulk order discounts: Covered by Pricing: rate cards + overrides (16) [R2]; Promo codes (rules) (16) [R2]. Built in R1 and R2 (checked 2026-11-15).
 - [x] Custom email templates: Covered by Hand-built email templates (9) [R1]. Built in R1 and R2 (checked 2026-11-15).

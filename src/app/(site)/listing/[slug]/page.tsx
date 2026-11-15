@@ -5,7 +5,8 @@ import { product } from '@almash/kit/seo/jsonld.ts';
 import { SITE } from '@/lib/site-seo';
 import { api } from '@/lib/db/repo';
 import { CONDITIONS, STATUS_WORDS, day, money } from '@/lib/format';
-import { media, type Card } from '@/server/site';
+import { listingRecos, media, type Card } from '@/server/site';
+import { CompareButton } from '@/features/market/Compare';
 import { currentAccount } from '@/server/account';
 import { Crumbs, JsonLd, ListingCard, Notice } from '@/features/site/parts';
 import { RentForm } from '@/features/rentals/RentForm';
@@ -29,7 +30,7 @@ export async function generateMetadata({ params }: P) {
 }
 export default async function ListingPage({ params, searchParams }: P) {
   const [{ slug }, sp] = await Promise.all([params, searchParams]);
-  const l = await get(slug);
+  const [l, recos] = await Promise.all([get(slug), listingRecos(slug)]);
   if (!l) notFound();
   const live = l.status === 'published';
   const trail = [['Home', '/'], ['Browse rentals', '/rent'], [l.category, `/rent/${l.category_id}`], [l.place, `/rent/${l.category_id}/${l.place_id}`], [l.title]] as const;
@@ -44,7 +45,7 @@ export default async function ListingPage({ params, searchParams }: P) {
         <div>
           <div className="gallery">{l.photos.map((p, i) => <img key={p.key} src={media(p.key)} alt={p.alt || `${l.title}, photo ${i + 1}`} width={i ? 300 : 900} height={i ? 300 : 675} loading={i ? 'lazy' : 'eager'} />)}</div>
           <h1 style={{ marginTop: 18 }}>{l.title}</h1>
-          {live ? <div className="row"><ShareButton title={l.title} path={`/listing/${l.slug}`} />{l.mine ? null : <Form action={toggleSaved} submit={l.saved ? 'Saved' : 'Save'} variant="ghost sm" className="" busyText="Saving" testId="save-listing"><input type="hidden" name="slug" value={l.slug} /></Form>}</div> : null}
+          {live ? <div className="row"><ShareButton title={l.title} path={`/listing/${l.slug}`} /><CompareButton slug={l.slug} />{l.mine ? null : <Form action={toggleSaved} submit={l.saved ? 'Saved' : 'Save'} variant="ghost sm" className="" busyText="Saving" testId="save-listing"><input type="hidden" name="slug" value={l.slug} /></Form>}</div> : null}
           <p className="row"><span className="badge">{l.category}</span><span className="badge">{CONDITIONS[l.condition] ?? ''}</span><span className="badge">Pickup in {l.place}</span></p>
           <h2>About this item</h2>
           <p style={{ whiteSpace: 'pre-line' }}>{l.description}</p>
@@ -85,6 +86,7 @@ export default async function ListingPage({ params, searchParams }: P) {
           </div>
         </aside>
       </div>
+      {recos.length ? <><h2>Also consider</h2><ul className="cards" data-testid="recos">{recos.map((c) => <ListingCard key={c.id} c={c} />)}</ul></> : null}
       {l.related.length ? <><h2>More {l.category.toLowerCase()} to rent</h2><ul className="cards">{l.related.map((c) => <ListingCard key={c.id} c={c} />)}</ul></> : null}
     </div>
   );

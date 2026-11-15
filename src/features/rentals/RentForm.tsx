@@ -57,6 +57,7 @@ export function RentForm({ slug, today, units, mode, slot, hours, instant }: { s
             {q.deposit_cents ? <><dt>Deposit hold (returned)</dt><dd>{money(q.deposit_cents, q.currency)}</dd></> : null}
           </dl>
         ) : null}
+        {q && !('error' in q) && q.price_adjust_percent ? <p className="small muted" data-testid="price-adjust">Includes {q.price_adjust_percent > 0 ? 'busy-day pricing' : 'a discount'} for these days ({q.price_adjust_percent > 0 ? '+' : ''}{q.price_adjust_percent}%).</p> : null}
         {q && !('error' in q) && q.closed.length && q.billable_days !== null && q.billable_days < q.days ? <p className="small muted">Closed days in between are not charged.</p> : null}
         {q && !('error' in q) && q.free_units < Number(v.units || 1) ? <p className="note bad">{units > 1 ? `Only ${q.free_units} free on those days.` : 'Those days are already booked.'}</p> : null}
       </div>

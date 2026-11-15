@@ -83,7 +83,16 @@
   ],
   "approved": true,
   "final": false,
-  "claim_id": "00000000-0000-4000-8000-000000000002"
+  "claim_id": "00000000-0000-4000-8000-000000000002",
+  "collection": "Deck build kit",
+  "quote": "Q-1001",
+  "item": "Cordless drill driver",
+  "listers": 3,
+  "replies": 2,
+  "quantity": 2,
+  "percent": 20,
+  "category": "Tools",
+  "chosen": true
  },
  "emails": [
   {
@@ -513,6 +522,56 @@
   },
   {
    "code": "lister_review_renter",
+   "to": "lister",
+   "category": "transactional"
+  },
+  {
+   "code": "staff_catalog_request",
+   "to": "staff",
+   "category": "staff"
+  },
+  {
+   "code": "lister_catalog_decided",
+   "to": "lister",
+   "category": "transactional"
+  },
+  {
+   "code": "renter_rfq_sent",
+   "to": "renter",
+   "category": "transactional"
+  },
+  {
+   "code": "lister_rfq_new",
+   "to": "lister",
+   "category": "transactional"
+  },
+  {
+   "code": "renter_rfq_reply",
+   "to": "renter",
+   "category": "transactional"
+  },
+  {
+   "code": "lister_rfq_accepted",
+   "to": "lister",
+   "category": "transactional"
+  },
+  {
+   "code": "lister_rfq_closed",
+   "to": "lister",
+   "category": "transactional"
+  },
+  {
+   "code": "renter_rfq_expired",
+   "to": "renter",
+   "category": "transactional"
+  },
+  {
+   "code": "lister_price_rule_team",
+   "to": "lister",
+   "category": "transactional"
+  },
+  {
+   "code": "lister_in_collection",
    "to": "lister",
    "category": "transactional"
   }

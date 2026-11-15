@@ -77,6 +77,12 @@ As an Admin you see every staff page plus the Admin section. Start at Setup: it 
 1. In **Settings** under returns: hours before the first late reminder, hours before the final notice, the suggested late claim per day and the most Finance collects alone.
 2. Under reviews: the days before a one-sided review shows.
 
+## Pricing limits and quotes {#market}
+> blurb: Settings for price rules, quotes and compare.
+
+1. In **Settings**, price_cap_percent and price_floor_percent hold every day price within limits (your default, confirm: +100 and -50).
+2. rfq_expiry_days (7), rfq_max_listers (25) and rfq_open_max (5) shape quote requests; compare_max (4) is the compare limit.
+
 ## The prize game {#game}
 1. Open **Prize game**. Turn games on or off and set the prizes, then press **Save**.
 

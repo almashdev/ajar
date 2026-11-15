@@ -4,6 +4,7 @@ import { captureHold, releaseHold } from '@almash/kit/payments/flows.ts';
 import { api, said } from '@/lib/db/repo';
 import { payDb, payments } from '@/integrations/payments';
 import { asStaff, currentStaff } from '@/server/staff';
+import { storage } from '@/integrations/storage';
 import { sendAll, sendEmail } from '@/server/mail';
 import { randomToken, sha256 } from '@almash/kit/auth/crypto.ts';
 import type { Result } from '@/features/forms/Form';
@@ -18,7 +19,8 @@ const WRITES: Record<string, DoorCall> = {
   rental_cancel: 'ops_do', hold_set: 'staff_do', draft_close: 'staff_do', attribute_set: 'admin_do', content_save: 'admin_do', nav_set: 'admin_do',
   // R3: these screens sent names that were missing here, so their buttons answered "not available" (fixed)
   feature_grant: 'staff_do', feature_package_set: 'admin_do', plan_grant: 'admin_do', lister_package_set: 'admin_do', sponsored_stop: 'staff_do', store_set: 'staff_do', ad_credit: 'staff_do',
-  permission_set: 'admin_do', privacy_decide: 'staff_do', claim_decide: 'staff_do', claim_capture: 'staff_do', checklist_save: 'staff_do'
+  permission_set: 'admin_do', privacy_decide: 'staff_do', claim_decide: 'staff_do', claim_capture: 'staff_do', checklist_save: 'staff_do',
+  catalog_save: 'staff_do', catalog_decide: 'staff_do', catalog_photo_remove: 'staff_do', price_rule_save: 'staff_do', collection_save: 'staff_do', slide_save: 'staff_do', reco_save: 'staff_do'
 };
 type Notice = { code: string; to: string[]; data: Record<string, unknown> };
 const BOOL = new Set(['approve', 'on', 'requires_approval', 'active', 'remove', 'hide', 'hold', 'required', 'is_filter']);
@@ -38,10 +40,12 @@ export async function staffDo(fd: FormData): Promise<Result> {
     // the privacy export link: the token goes only into the member's email; the database keeps its hash
     let token = '';
     if (name === 'privacy_decide' && p.do === 'complete') { token = randomToken(); p.token_sha256 = sha256(token); }
+    if (name === 'price_rule_save') p.weekdays = fd.getAll('weekdays').map(String).join(',');
     if (name === 'todo_snooze') p.until = new Date(Date.now() + Number(p.days ?? 1) * 86_400_000).toISOString();
     if (name === 'content_save') p.publish_at = torontoLocalToIso(String(p.publish_at ?? '')) ?? '';
     if (name === 'category_set' && p.deposit !== undefined) { p.deposit_cents = Math.round(Number(p.deposit) * 100); delete p.deposit; }
     const r = await asStaff<Record<string, unknown>>(call, name, p);
+    if (name === 'catalog_photo_remove' && typeof r.key === 'string') await storage().delete(r.key).catch(() => null);
     // money actions: the database decides who may and how much, then the payment provider is asked, then the ledger records its answer
     // refunds: the database approves within the Finance limit at once (the tick sends it) or asks another Admin
     if (name === 'refund_ask') {

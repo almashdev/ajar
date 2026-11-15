@@ -88,6 +88,14 @@
       "html": "<div class=\"gd-stepblock\"><ol class=\"gd-ol\"><li><span class=\"gd-n\" aria-hidden=\"true\">1</span><div class=\"gd-t\">In <b class=\"gd-ui\">Settings</b> under returns: hours before the first late reminder, hours before the final notice, the suggested late claim per day and the most Finance collects alone.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">2</span><div class=\"gd-t\">Under reviews: the days before a one-sided review shows.</div></li></ol></div>"
     },
     {
+      "slug": "market",
+      "kind": "chapter",
+      "title": "Pricing limits and quotes",
+      "blurb": "Settings for price rules, quotes and compare.",
+      "body_md": "1. In **Settings**, price_cap_percent and price_floor_percent hold every day price within limits (your default, confirm: +100 and -50).\n2. rfq_expiry_days (7), rfq_max_listers (25) and rfq_open_max (5) shape quote requests; compare_max (4) is the compare limit.",
+      "html": "<div class=\"gd-stepblock\"><ol class=\"gd-ol\"><li><span class=\"gd-n\" aria-hidden=\"true\">1</span><div class=\"gd-t\">In <b class=\"gd-ui\">Settings</b>, price_cap_percent and price_floor_percent hold every day price within limits (your default, confirm: +100 and -50).</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">2</span><div class=\"gd-t\">rfq_expiry_days (7), rfq_max_listers (25) and rfq_open_max (5) shape quote requests; compare_max (4) is the compare limit.</div></li></ol></div>"
+    },
+    {
       "slug": "game",
       "kind": "chapter",
       "title": "The prize game",
