@@ -16,12 +16,12 @@ import { toggleSaved } from '@/server/actions/trust';
 import { showCurrency } from '@/server/actions/money';
 import { cookies } from 'next/headers';
 import { convertCents } from '@/lib/fx';
-import type { Step } from '@/features/rentals/RentForm';
+import type { Handoff, Step } from '@/features/rentals/RentForm';
 import { BuyBox, type Sale } from '@/features/market/BuyBox';
 
 // One page per listing, with Product markup and an offer (the price per day). The lister is shown by first name
 // only; the pickup area is a municipality, never an address.
-interface Listing extends Card { currency: string; checkout_steps: Step[]; sale: Sale | null; description: string; rules: string; min_days: number; available_from: string | null; updated_at: string; mine: boolean; deposit_cents: number;
+interface Listing extends Card { currency: string; checkout_steps: Step[]; handoff: Handoff | null; sale: Sale | null; description: string; rules: string; min_days: number; available_from: string | null; updated_at: string; mine: boolean; deposit_cents: number;
   units: number; rent_mode: 'daily' | 'hourly' | 'both'; price_hour_cents: number | null; slot_minutes: number; open_hours: Record<string, [number, number]>; instant_book: boolean; terms: string;
   saved: boolean; rating: { count: number; average: number | null; markup: boolean }; reviews: Array<{ id: string; rating: number; body: string; reply: string | null; at: string; by: string }>;
   photos: Array<{ key: string; alt: string }>; files: Array<{ id: string; key: string; label: string; type: string; bytes: number }>; shop: string | null; attributes: Array<{ label: string; value: string }>; lister: { first: string; since: string; verified: boolean; bio: string | null; business: string | null; listings: number }; booked: Array<{ from: string; to: string }>; related: Card[] }
@@ -93,7 +93,7 @@ export default async function ListingPage({ params, searchParams }: P) {
             {l.units > 1 ? <p className="small muted">{l.units} to rent.</p> : null}
             {l.booked.length ? <p className="small muted">Fully booked: {l.booked.slice(0, 8).map((b) => day(b.from)).join(', ')}{l.booked.length > 8 ? ' and more' : ''}</p> : null}
             {l.mine ? <Link className="btn ghost" href={`/account/listings/${l.id}`}>Edit my listing</Link> : live ? (
-              <RentForm slug={l.slug} today={today} units={l.units} mode={l.rent_mode} slot={l.slot_minutes} hours={l.open_hours} instant={l.instant_book} steps={l.checkout_steps} />
+              <RentForm slug={l.slug} today={today} units={l.units} mode={l.rent_mode} slot={l.slot_minutes} hours={l.open_hours} instant={l.instant_book} steps={l.checkout_steps} handoff={l.handoff} currency={l.currency} />
             ) : null}
             {cur !== fx.base || show !== cur ? <p className="small muted">Prices are charged in {cur}.{show !== cur ? ` Amounts in brackets are a guide at the rate of ${fx.day ? day(fx.day) : 'today'}.` : ''}</p> : null}
             {shown.length > 1 ? <Form action={showCurrency} submit="Show" variant="sm" className="row"><input type="hidden" name="back" value={`/listing/${l.slug}`} />

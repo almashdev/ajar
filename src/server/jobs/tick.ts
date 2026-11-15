@@ -16,6 +16,8 @@ import { runPdfJobs, signedCopyHandler } from '@almash/kit/esign/flow.ts';
 import { documents, esign } from '@/integrations/esign';
 import { hubConfigured, hubPost } from '@/integrations/hub';
 import { fetchRates } from '@/integrations/fx';
+import { pushToBooks } from '@/integrations/accounting';
+import type { AcctPayload } from '@/lib/accounting';
 
 // The minute tick (called by the server's scheduler with the shared secret): database upkeep and alerts, the email
 // outbox, IndexNow, phone alerts, visitor signals (the hot-visitor alert), the Search Console sync and site health. One failing job
@@ -219,6 +221,17 @@ async function rates(): Promise<unknown> {
   await sendAll(r.notices);
   return { saved: r.saved, failed };
 }
+/** Accounting sync (YP-39): paid rentals, sales, refunds and sent payouts go to the connected books, a batch at a time.
+ *  Not connected (or paused): nothing is due and the XLSX export on Reports stays the way to the books. */
+async function accounting(): Promise<unknown> {
+  const due = await api<{ provider: string | null; rows: Array<{ id: number; payload: AcctPayload }> }>('acct_due', { limit: 20 });
+  if (!due.provider || !due.rows.length) return { pushed: 0 };
+  const results = [];
+  for (const r of due.rows) results.push({ id: r.id, ...(await pushToBooks(due.provider, r.payload)) });
+  const out = await api<Notices & { sent: number }>('acct_result', { results });
+  await sendAll(out.notices);
+  return { pushed: out.sent, failed: results.length - out.sent };
+}
 async function health(): Promise<unknown> {
   const r = await api<Notices & { problems: number }>('tick_health');
   for (const n of r.notices) await sendEmail(n.code, n.to, n.data);
@@ -256,7 +269,8 @@ export const JOBS: Job[] = [
   { name: 'store_domains', every: 5, run: storeDomains },
   { name: 'trust', every: 5, run: trust },
   { name: 'rates', every: 60, run: rates },
-  { name: 'market', every: 1, run: market }
+  { name: 'market', every: 1, run: market },
+  { name: 'accounting', every: 5, run: accounting }
 ];
 /** Runs the jobs that are due (all of them when asked, for tests and the first run after a deploy) and reports each outcome. */
 export async function runTick(now = new Date(), all = false) {

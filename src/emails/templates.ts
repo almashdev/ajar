@@ -10,7 +10,8 @@ const p = (text: string): Block => ({ kind: 'p', text });
 const btn = (text: string, href: string): Block => ({ kind: 'button', text, href });
 const small = (text: string): Block => ({ kind: 'small', text });
 const requestFacts = (d: D): Block => ({ kind: 'facts', rows: [['Item', s(d, 'title')], ['Days', `${dayRange(s(d, 'start_date'), s(d, 'end_date'))}${d.days ? ` (${plural(n(d, 'days'), 'day')})` : ''}`],
-  ...(d.subtotal_cents ? [['Rental', money(n(d, 'subtotal_cents'), s(d, 'currency') || 'CAD')] as [string, string]] : []), ['Request', s(d, 'number')]] });
+  ...(d.subtotal_cents ? [['Rental', money(n(d, 'subtotal_cents'), s(d, 'currency') || 'CAD')] as [string, string]] : []),
+  ...(d.handoff === 'delivery' || d.handoff === 'shipping' ? [[d.handoff === 'shipping' ? 'Shipping to' : 'Delivery to', `${s(d, 'handoff_address')}${d.handoff_cents ? ` (${money(n(d, 'handoff_cents'), s(d, 'currency') || 'CAD')})` : ''}`] as [string, string]] : []), ['Request', s(d, 'number')]] });
 
 /** The renter's answers to the checkout steps (YP-38), when there are any. */
 const answersBlock = (d: D): Block[] => { const a = Array.isArray(d.answers) ? (d.answers as Array<{ label?: string; value?: string }>) : [];
@@ -269,6 +270,11 @@ export const TEMPLATES: Record<string, Make> = {
   lister_currency_set: (d, o) => ({ subject: `Your Ajar prices are now in ${s(d, 'currency')}`, preheader: `Renters pay you in ${s(d, 'currency')} from now on.`, heading: 'Your currency changed',
     blocks: [p(`Hi ${s(d, 'first')}, your listings are now priced in ${s(d, 'currency')} (before: ${s(d, 'from')}). The numbers you typed stay the same, so check they still make sense in ${s(d, 'currency')}${n(d, 'listings') ? `: ${plural(n(d, 'listings'), 'live listing')} changed` : ''}. Renters pay in ${s(d, 'currency')} and your payouts are in it too.`),
       small('Renters browsing in another currency see a rough price beside yours; they are always charged in yours.'), btn('Check my prices', `${o}/account`)] }),
+  staff_acct_failed: (d, o) => ({ subject: `${s(d, 'ref')} did not reach the books`, preheader: `Stopped after ${plural(n(d, 'tries'), 'try')}.`, heading: 'An accounting push needs a look', category: 'staff',
+    blocks: [p(`Ajar tried to push ${s(d, 'ref')} (${s(d, 'kind')}) to the connected books ${plural(n(d, 'tries'), 'time')} and stopped. The last reply was: ${s(d, 'error') || 'no reason given'}. Fix the cause, then retry it on the Accounting page, or enter it by hand and mark it skipped. A to do is waiting.`), btn('Open Accounting', `${o}/staff/accounting`)] }),
+  renter_rental_shipped: (d, o) => ({ subject: d.method === 'shipping' ? `Shipped: ${s(d, 'title')}` : `On its way: ${s(d, 'title')}`, preheader: d.tracking ? `Tracking number ${s(d, 'tracking')}.` : 'The lister is bringing it to you.', heading: d.method === 'shipping' ? 'Your rental is shipped' : 'Your rental is on its way',
+    blocks: [p(`Hi ${s(d, 'first')}, the lister ${d.method === 'shipping' ? 'shipped' : 'is delivering'} ${s(d, 'title')} for rental ${s(d, 'number')}, which starts ${dayRange(s(d, 'start_date'), s(d, 'start_date'))}.${d.tracking ? ` The tracking number is ${s(d, 'tracking')}; use it on the carrier's site.` : ''}`),
+      small('Check it over when it arrives and use the handover checklist on the rental page. Something missing or damaged? Tell us from the rental page the same day.'), btn('Open my rental', `${o}/account/requests/${s(d, 'id')}`)] }),
   staff_fx_stale: (d, o) => ({ subject: `No fresh exchange rate for ${s(d, 'currency')}`, preheader: `Nothing new for ${plural(n(d, 'days'), 'day')} or more.`, heading: 'An exchange rate needs typing', category: 'staff',
     blocks: [p(`The daily rates job has not had a rate for ${s(d, 'currency')} ${d.last_day ? `since ${dayRange(s(d, 'last_day'), s(d, 'last_day'))}` : 'yet'}. Prices in ${s(d, 'currency')} still use the newest rate, and reports may drift. Type today's rate on the Currencies page; a to do is waiting.`), btn('Open Currencies', `${o}/staff/currencies`)] }),
   renter_cart_paid: (d, o) => { const rows = Array.isArray(d.rentals) ? (d.rentals as Array<{ number?: string; title?: string; start_date?: string; end_date?: string; booked?: boolean }>) : [];
