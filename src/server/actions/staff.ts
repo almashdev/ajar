@@ -4,7 +4,8 @@ import { releaseHold } from '@almash/kit/payments/flows.ts';
 import { api, said } from '@/lib/db/repo';
 import { payDb, payments } from '@/integrations/payments';
 import { asStaff, currentStaff } from '@/server/staff';
-import { sendEmail } from '@/server/mail';
+import { sendAll, sendEmail } from '@/server/mail';
+import { randomToken, sha256 } from '@almash/kit/auth/crypto.ts';
 import type { Result } from '@/features/forms/Form';
 import { afterCancel } from '@/server/actions/request';
 import { torontoLocalToIso } from '@/lib/dates';
@@ -14,8 +15,12 @@ const WRITES: Record<string, DoorCall> = {
   request_answer: 'ops_do', request_confirm: 'ops_do', listing_decide: 'ops_do', lister_decide: 'ops_do', account_suspend: 'ops_do', order_note: 'staff_do',
   lead_assign: 'staff_do', lead_status: 'staff_do', lead_note: 'staff_do', todo_close: 'staff_do', todo_snooze: 'staff_do', alert_read: 'staff_do',
   setting_set: 'admin_do', lister_field_set: 'admin_do', category_set: 'admin_do', owner_step_done: 'admin_do', prize_set: 'admin_do', game_kind_set: 'admin_do', gsc_disconnect: 'admin_do', listing_seo_set: 'staff_do', request_mark: 'ops_do', commission_set: 'staff_do', closed_day_set: 'admin_do', review_hide: 'staff_do', refund_ask: 'staff_do', refund_decide: 'admin_do', deposit_release: 'staff_do', payout_hold: 'staff_do',
-  rental_cancel: 'ops_do', hold_set: 'staff_do', draft_close: 'staff_do', attribute_set: 'admin_do', content_save: 'admin_do', nav_set: 'admin_do'
+  rental_cancel: 'ops_do', hold_set: 'staff_do', draft_close: 'staff_do', attribute_set: 'admin_do', content_save: 'admin_do', nav_set: 'admin_do',
+  // R3: these screens sent names that were missing here, so their buttons answered "not available" (fixed)
+  feature_grant: 'staff_do', feature_package_set: 'admin_do', plan_grant: 'admin_do', lister_package_set: 'admin_do', sponsored_stop: 'staff_do', store_set: 'staff_do', ad_credit: 'staff_do',
+  permission_set: 'admin_do', privacy_decide: 'staff_do'
 };
+type Notice = { code: string; to: string[]; data: Record<string, unknown> };
 const BOOL = new Set(['approve', 'on', 'requires_approval', 'active', 'remove', 'hide', 'hold', 'required', 'is_filter']);
 export async function staffDo(fd: FormData): Promise<Result> {
   const s = await currentStaff();
@@ -30,6 +35,9 @@ export async function staffDo(fd: FormData): Promise<Result> {
   }
   try {
     if (name === 'setting_set') { try { p.value = JSON.parse(String(fd.get('value_json') ?? p.value)); } catch { p.value = String(p.value ?? ''); } delete p.value_json; }
+    // the privacy export link: the token goes only into the member's email; the database keeps its hash
+    let token = '';
+    if (name === 'privacy_decide' && p.do === 'complete') { token = randomToken(); p.token_sha256 = sha256(token); }
     if (name === 'todo_snooze') p.until = new Date(Date.now() + Number(p.days ?? 1) * 86_400_000).toISOString();
     if (name === 'content_save') p.publish_at = torontoLocalToIso(String(p.publish_at ?? '')) ?? '';
     if (name === 'category_set' && p.deposit !== undefined) { p.deposit_cents = Math.round(Number(p.deposit) * 100); delete p.deposit; }
@@ -49,6 +57,7 @@ export async function staffDo(fd: FormData): Promise<Result> {
       return { ok: true, message: 'The deposit hold was released.' };
     }
     // the emails that follow a staff decision, in the Ajar theme
+    if (Array.isArray(r.notices)) await sendAll((r.notices as Notice[]).map((x) => (token && x.code === 'account_privacy_export_ready' ? { ...x, data: { ...x.data, token } } : x)));
     if (name === 'listing_decide') await sendEmail(r.status === 'published' ? 'listing_published' : 'listing_not_approved', String(r.email), r);
     if (name === 'lister_decide' && r.status === 'approved') await sendEmail('lister_approved', String(r.email), { first: String(r.name).split(' ')[0], published: r.published });
     if (name === 'request_confirm') await sendEmail('rent_request_confirmed', String(r.renter_email), r);

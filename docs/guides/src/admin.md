@@ -66,6 +66,13 @@ As an Admin you see every staff page plus the Admin section. Start at Setup: it 
 3. **Plans**: change Plus or Pro (price, listing limit, points off the commission, featured days) and press **Save**. The Free plan stays free.
 4. Store and plan settings (the own-domain price, the grace days) are in **Settings** under stores and plans.
 
+## Team access {#access}
+1. Open **Team access**. Each person starts with what their role allows.
+2. To narrow or widen one area for one person, choose **No access**, **See only** or **See and change** in that area and press **Set**. **Role decides** removes the change.
+3. The person is emailed, their menu follows from the next page, and the database refuses anything the setting does not allow.
+
+> Good to know: nobody changes their own access, and the owner always has full access.
+
 ## The prize game {#game}
 1. Open **Prize game**. Turn games on or off and set the prizes, then press **Save**.
 

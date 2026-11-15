@@ -20,12 +20,12 @@ function Requests({ rows, who }: { rows: Req[]; who: string }) {
 }
 export default async function AccountHome({ searchParams }: { searchParams: Promise<{ welcome?: string; lister?: string }> }) {
   const [a, sp] = await Promise.all([requireAccount('/account'), searchParams]);
-  const [home, upd] = await Promise.all([api<{ listings: Array<Card & { review_reason: string | null }>; received: Req[]; sent: Req[] }>('account_home', { account_id: a.id }),
-    api<{ unread: number }>('updates', { account_id: a.id, limit: 1 })]);
+  const [home, upd, saves] = await Promise.all([api<{ listings: Array<Card & { review_reason: string | null }>; received: Req[]; sent: Req[] }>('account_home', { account_id: a.id }),
+    api<{ unread: number }>('updates', { account_id: a.id, limit: 1 }), api<Record<string, number>>('saved_counts', { account_id: a.id })]);
   return (
     <div className="wrap" style={{ paddingTop: 24 }}>
       <div className="row" style={{ justifyContent: 'space-between' }}><h1 style={{ margin: 0 }}>Hi {a.first}</h1>
-        <div className="row"><Link className="btn ghost sm" href="/account/updates" data-testid="updates-link">Updates{upd.unread ? <span className="count">{upd.unread}</span> : null}</Link><Link className="btn ghost sm" href="/account/profile">My profile</Link><Form action={signOut} submit="Sign out" variant="ghost sm" className="" /></div></div>
+        <div className="row"><Link className="btn ghost sm" href="/account/updates" data-testid="updates-link">Updates{upd.unread ? <span className="count">{upd.unread}</span> : null}</Link><Link className="btn ghost sm" href="/account/saved">Saved</Link><Link className="btn ghost sm" href="/account/profile">My profile</Link><Link className="btn ghost sm" href="/account/privacy">My privacy</Link><Form action={signOut} submit="Sign out" variant="ghost sm" className="" /></div></div>
       {sp.welcome ? <Notice kind="ok">Welcome to Ajar. We sent an email to {a.email}: press the button in it to confirm your address.</Notice> : null}
       {sp.lister ? <Notice kind="ok">{a.lister_status === 'approved' ? 'Your lister profile is active.' : 'Thanks. Our team is reviewing your lister profile. You can add items now.'}</Notice> : null}
       {!a.verified ? <div className="note" style={{ marginTop: 14 }}><p>Confirm your email to publish listings. Check your inbox for the email from Ajar.</p><Form action={resendVerify} submit="Send the email again" variant="ghost sm" className="" /></div> : null}
@@ -40,7 +40,7 @@ export default async function AccountHome({ searchParams }: { searchParams: Prom
             <li className="lcard" key={l.id}><Link href={`/account/listings/${l.id}`}>
               <div className="ph">{l.photo ? <img src={media(l.photo.key)} alt="" width={132} height={132} loading="lazy" /> : null}</div>
               <div className="body"><h3>{l.title || 'Untitled draft'}</h3><span><span className={`badge ${tone(l.status)}`}>{STATUS_WORDS[l.status] ?? l.status}</span> {l.price_day_cents ? <span className="price">{money(l.price_day_cents)} <small>a day</small></span> : null}</span>
-                {l.status === 'review' && l.review_reason ? <span className="small muted">{REVIEW_WORDS[l.review_reason] ?? ''}</span> : null}{l.status === 'rejected' ? <span className="small muted">{l.review_reason}</span> : null}</div>
+                {saves[l.id] ? <span className="small muted">Saved by {saves[l.id]} {saves[l.id] === 1 ? 'renter' : 'renters'}</span> : null}{l.status === 'review' && l.review_reason ? <span className="small muted">{REVIEW_WORDS[l.review_reason] ?? ''}</span> : null}{l.status === 'rejected' ? <span className="small muted">{l.review_reason}</span> : null}</div>
             </Link></li>
           ))}
         </ul>

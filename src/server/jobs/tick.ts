@@ -151,6 +151,12 @@ async function upkeepR2(): Promise<unknown> {
   const g = await api<Notices>('digest_due'); await sendAll(g.notices);
   return { disputes: d.notices.length, holds: h.released, content: c.queued, digests: g.notices.length };
 }
+/** Trust and safety upkeep (R3): saved-listing alerts, privacy requests close to their due date, and the jobs that
+ *  join it (handovers, late returns, claims, reviews). */
+async function trust(): Promise<unknown> {
+  const r = await api<Notices>('tick_trust'); await sendAll(r.notices);
+  return { notices: r.notices.length };
+}
 /** Sponsored listings: receipts for top-ups and featured placements, features that ended, promotions out of money. */
 async function sponsored(): Promise<unknown> {
   const r = await api<Notices>('tick_sponsored'); await sendAll(r.notices);
@@ -223,7 +229,8 @@ export const JOBS: Job[] = [
   { name: 'upkeep_r2', every: 5, run: upkeepR2 },
   { name: 'sponsored', every: 1, run: sponsored },
   { name: 'plans', every: 5, run: plans },
-  { name: 'store_domains', every: 5, run: storeDomains }
+  { name: 'store_domains', every: 5, run: storeDomains },
+  { name: 'trust', every: 5, run: trust }
 ];
 /** Runs the jobs that are due (all of them when asked, for tests and the first run after a deploy) and reports each outcome. */
 export async function runTick(now = new Date(), all = false) {

@@ -133,6 +133,16 @@ Listers pay to put a listing first in its category (featured) or in the Sponsore
 2. Open the account to see its listings and rent requests.
 3. For a serious breach of the rules, press **Suspend account**. The member is signed out at once. **Lift the suspension** gives access back.
 
+## Privacy requests {#privacy}
+> blurb: Copies of data and account deletions, within 30 days.
+
+1. Open **Privacy requests**. Each open request shows the member, what they asked for and the date it must be answered by. A red date is less than 5 days away.
+2. For a copy of their data, press **Send the download link**. The member gets an email with a link that works for 7 days, only when they are signed in.
+3. For a deletion, check the member has no open rental, then press **Delete the account now**. Personal details are removed for good; payment records stay without the name.
+4. If you cannot do it yet, write the reason the member will read and press **Decline**.
+
+> Good to know: Support and Admin answer privacy requests. Every answer is in the audit log, and the morning summary lists requests close to their date.
+
 ## Leads {#leads}
 > blurb: Contact messages and missed calls.
 

@@ -1,7 +1,7 @@
 import { CallButton } from '@/features/staff/CallButton';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { asStaff, currentStaff } from '@/server/staff';
+import { asStaff, currentStaff, mayChange } from '@/server/staff';
 import { settle } from '@/lib/settle';
 import { Do, Contact } from '@/features/staff/ui';
 import { STATUS_WORDS, dayRange, money, plural, when } from '@/lib/format';
@@ -14,9 +14,9 @@ const REFUND: Record<string, string> = { waiting: 'Waiting for an Admin', approv
 export default async function RequestDetail({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ booked?: string }> }) {
   const [{ id }, sp] = await Promise.all([params, searchParams]);
   if (!/^[0-9a-f-]{36}$/.test(id)) notFound();
-  const [r, m, me] = await Promise.all([asStaff<StaffRequest | null>('staff_read', 'request', { id }), settle(asStaff<More | null>('staff_read', 'request_more', { id }), null, 'request more'), currentStaff()]);
+  const [r, m, me, payWrite] = await Promise.all([asStaff<StaffRequest | null>('staff_read', 'request', { id }), settle(asStaff<More | null>('staff_read', 'request_more', { id }), null, 'request more'), currentStaff(), mayChange('payments')]);
   if (!r) notFound();
-  const money_ = me?.role === 'admin' || me?.role === 'finance';
+  const money_ = (me?.role === 'admin' || me?.role === 'finance') && payWrite;
   const open = r.status === 'new' || r.status === 'needs_info';
   return (
     <>

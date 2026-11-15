@@ -72,6 +72,14 @@
       "html": "<div class=\"gd-stepblock\"><ol class=\"gd-ol\"><li><span class=\"gd-n\" aria-hidden=\"true\">1</span><div class=\"gd-t\"><b class=\"gd-ui\">Fees</b>: the renter fee and the lister commission per category and per lister.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">2</span><div class=\"gd-t\"><b class=\"gd-ui\">Sponsored listings</b>: change a featured package&#39;s name, days or price under <b class=\"gd-ui\">Featured packages</b> and press <b class=\"gd-ui\">Save</b>. Bids, caps, the click window and the number of Sponsored places are in <b class=\"gd-ui\">Settings</b> under sponsored.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">3</span><div class=\"gd-t\"><b class=\"gd-ui\">Plans</b>: change Plus or Pro (price, listing limit, points off the commission, featured days) and press <b class=\"gd-ui\">Save</b>. The Free plan stays free.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">4</span><div class=\"gd-t\">Store and plan settings (the own-domain price, the grace days) are in <b class=\"gd-ui\">Settings</b> under stores and plans.</div></li></ol></div>"
     },
     {
+      "slug": "access",
+      "kind": "chapter",
+      "title": "Team access",
+      "blurb": "",
+      "body_md": "1. Open **Team access**. Each person starts with what their role allows.\n2. To narrow or widen one area for one person, choose **No access**, **See only** or **See and change** in that area and press **Set**. **Role decides** removes the change.\n3. The person is emailed, their menu follows from the next page, and the database refuses anything the setting does not allow.\n\n> Good to know: nobody changes their own access, and the owner always has full access.",
+      "html": "<div class=\"gd-stepblock\"><ol class=\"gd-ol\"><li><span class=\"gd-n\" aria-hidden=\"true\">1</span><div class=\"gd-t\">Open <b class=\"gd-ui\">Team access</b>. Each person starts with what their role allows.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">2</span><div class=\"gd-t\">To narrow or widen one area for one person, choose <b class=\"gd-ui\">No access</b>, <b class=\"gd-ui\">See only</b> or <b class=\"gd-ui\">See and change</b> in that area and press <b class=\"gd-ui\">Set</b>. <b class=\"gd-ui\">Role decides</b> removes the change.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">3</span><div class=\"gd-t\">The person is emailed, their menu follows from the next page, and the database refuses anything the setting does not allow.</div></li></ol></div><aside class=\"gd-box\"><span class=\"gd-lbl\">Good to know</span><div>nobody changes their own access, and the owner always has full access.</div></aside>"
+    },
+    {
       "slug": "game",
       "kind": "chapter",
       "title": "The prize game",

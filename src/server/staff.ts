@@ -63,3 +63,6 @@ export async function asStaff<T = Record<string, unknown>>(call: DoorCall, name:
   if (!s) redirect('/sso/start');
   return door<T>(s.id, call, name, p);
 }
+/** The signed-in staff member's per-area overrides (YP-18), for hiding buttons the database would refuse. */
+export const staffPerms = cache(async (): Promise<Record<string, string>> => (await asStaff<{ perms?: Record<string, string> }>('staff_read', 'whoami')).perms ?? {});
+export async function mayChange(area: string): Promise<boolean> { const l = (await staffPerms())[area]; return l !== 'read' && l !== 'none'; }
