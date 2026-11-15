@@ -80,3 +80,21 @@ test('Marketing pages: collections and quote requests', async ({ page }) => {
     await pageIsSound(page);
   }
 });
+test('a renter sees the wallet and chooses where refunds go', async ({ page, context }) => {
+  await signInAs(context, S.renter);
+  await page.goto('/account/wallet');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('My wallet');
+  await page.getByTestId('refund-to').getByLabel(/Into my wallet/).check();
+  await page.getByTestId('refund-to').getByRole('button').click();
+  await expect(page.getByTestId('refund-to')).toContainText('Saved');
+  await pageIsSound(page);
+});
+test('Finance pages: reports and wallets', async ({ page }) => {
+  await signInStaff(page, '/staff/reports');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Reports');
+  await expect(page.getByTestId('report-export')).toBeVisible();
+  await pageIsSound(page);
+  await page.goto('/staff/wallet');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Wallets');
+  await pageIsSound(page);
+});

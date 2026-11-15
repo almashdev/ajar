@@ -179,6 +179,15 @@ Listers pay to put a listing first in its category (featured) or in the Sponsore
 3. Slides: each one opens a collection or a page of the site, with optional first and last days.
 4. **Also consider**: paste a listing address and up to eight others to suggest on its page.
 
+## Reports and wallets {#reports}
+> blurb: Sales, listings, stock, listers and members, and renter credit.
+
+1. Open **Reports**. Pick **Sales**, **Listing performance**, **Inventory**, **Listers** or **Members**, choose the dates and press **Show**.
+2. **Download the spreadsheet** gives the same tables in a file for accounting or a meeting.
+3. Finance and Admin open **Wallets** to see who holds credit and to give credit (a gift, money paid back, or a correction). Write the reason the member reads; large amounts are given by an Admin.
+4. Monthly payments on long rentals are taken from the renter's card by themselves. After three declines, Finance gets a to do and an alert: call the renter and agree how they pay.
+5. A rental paid in cash at pickup shows **Cash at pickup**. If the lister has not pressed **Cash received** by the return, Support gets a to do to ask them.
+
 ## Leads {#leads}
 > blurb: Contact messages and missed calls.
 
@@ -201,4 +210,5 @@ Listers pay to put a listing first in its category (featured) or in the Sponsore
 | A lister says the item came back damaged | Keep the deposit hold, add a note with what both sides said, and tell an Admin. |
 | A payout looks wrong | Press **Hold** on **Money** and tell Finance. |
 | A listing shows contact details | Press **Send to the lister** and say what to remove. |
+| A renter asks why a payment came from their wallet | Credit is always used first at card checkout. They can untick it before paying next time. |
 | A page shows an error | Reload the page once. If it stays, tell an Admin. |

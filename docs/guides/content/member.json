@@ -184,6 +184,22 @@
       "html": "<div class=\"gd-stepblock\"><ol class=\"gd-ol\"><li><span class=\"gd-n\" aria-hidden=\"true\">1</span><div class=\"gd-t\">On a listing, press <b class=\"gd-ui\">Compare</b>. Add up to four, then open the compare link under the button.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">2</span><div class=\"gd-t\">The compare page shows prices, deposit, condition, details and reviews side by side. <b class=\"gd-ui\">Take out</b> removes one.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">3</span><div class=\"gd-t\"><b class=\"gd-ui\">Collections</b> on the home page are hand-picked sets of rentals for projects, trips and parties.</div></li></ol></div>"
     },
     {
+      "slug": "paying",
+      "kind": "chapter",
+      "title": "Ways to pay and your wallet",
+      "blurb": "Pay in full, monthly on a long rental, or cash at pickup.",
+      "body_md": "1. When the lister says yes, open the rental and choose how to pay. **All now by card** is the usual way.\n2. A rental of a month or more can be paid **Monthly by card**: the first payment today, then one every 30 days from the same card. We email you a few days before each one.\n3. If the lister allows it, choose **Cash at pickup**. You sign the terms and save a card (nothing is charged; it covers the deposit hold), then pay the lister in cash. You get a receipt by email when they confirm it.\n4. Your **Wallet** holds credit from refunds and from our team. It is used first when you pay by card, and it never expires. On the wallet page you choose whether refunds go back to your card or into the wallet.",
+      "html": "<div class=\"gd-stepblock\"><ol class=\"gd-ol\"><li><span class=\"gd-n\" aria-hidden=\"true\">1</span><div class=\"gd-t\">When the lister says yes, open the rental and choose how to pay. <b class=\"gd-ui\">All now by card</b> is the usual way.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">2</span><div class=\"gd-t\">A rental of a month or more can be paid <b class=\"gd-ui\">Monthly by card</b>: the first payment today, then one every 30 days from the same card. We email you a few days before each one.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">3</span><div class=\"gd-t\">If the lister allows it, choose <b class=\"gd-ui\">Cash at pickup</b>. You sign the terms and save a card (nothing is charged; it covers the deposit hold), then pay the lister in cash. You get a receipt by email when they confirm it.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">4</span><div class=\"gd-t\">Your <b class=\"gd-ui\">Wallet</b> holds credit from refunds and from our team. It is used first when you pay by card, and it never expires. On the wallet page you choose whether refunds go back to your card or into the wallet.</div></li></ol></div>"
+    },
+    {
+      "slug": "cash",
+      "kind": "chapter",
+      "title": "Cash at pickup for listers",
+      "blurb": "Let renters pay you in cash, and how Ajar's share is settled.",
+      "body_md": "1. On your listing, under **How renters pay**, tick **Renters may pay me in cash at pickup** and save.\n2. When a renter books that way, you get an email with the amount to collect.\n3. At pickup, count the cash, then press **Cash received** on the rental page. The renter gets a receipt.\n4. Ajar's share (the service fee, tax and commission) comes out of your next withdrawal. **My payouts** shows what is owed.",
+      "html": "<div class=\"gd-stepblock\"><ol class=\"gd-ol\"><li><span class=\"gd-n\" aria-hidden=\"true\">1</span><div class=\"gd-t\">On your listing, under <b class=\"gd-ui\">How renters pay</b>, tick <b class=\"gd-ui\">Renters may pay me in cash at pickup</b> and save.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">2</span><div class=\"gd-t\">When a renter books that way, you get an email with the amount to collect.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">3</span><div class=\"gd-t\">At pickup, count the cash, then press <b class=\"gd-ui\">Cash received</b> on the rental page. The renter gets a receipt.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">4</span><div class=\"gd-t\">Ajar&#39;s share (the service fee, tax and commission) comes out of your next withdrawal. <b class=\"gd-ui\">My payouts</b> shows what is owed.</div></li></ol></div>"
+    },
+    {
       "slug": "map",
       "kind": "chapter",
       "title": "Search on a map",

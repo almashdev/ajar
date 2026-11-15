@@ -84,7 +84,8 @@ async function rentals(): Promise<unknown> {
 }
 /** Money: receipts, deposit holds the morning of pickup, holds given back after a closed rental, payouts to listers. */
 async function money(): Promise<unknown> {
-  const m = await api<Notices & { holds: Array<{ id: string; number: string; party_id: string; amount_cents: number; customer_id: string; method_id: string }>; releases: Array<{ id: string; number: string; intent_id: string }> }>('tick_money');
+  const m = await api<Notices & { holds: Array<{ id: string; number: string; party_id: string; amount_cents: number; customer_id: string; method_id: string }>; releases: Array<{ id: string; number: string; intent_id: string }>;
+    instalments: Array<{ id: string; number: string; seq: number; party_id: string; amount_cents: number; customer_id: string; method_id: string }> }>('tick_money');
   for (const n of m.notices) await sendEmail(n.code, n.to, n.data);
   if (!paymentsReady()) return { held: true };
   const { adapter } = payments(); const db = await payDb();
@@ -93,12 +94,19 @@ async function money(): Promise<unknown> {
     const r = await holdCardOnFile(adapter, db, { reference: h.number, partyId: h.party_id, card: { customerId: h.customer_id, paymentMethodId: h.method_id }, amountCents: h.amount_cents, extendedHold: true, holdKey: `${h.id}:${new Date().toISOString().slice(0, 10)}` });
     await one(await api('deposit_result', r.ok ? { id: h.id, payment_id: r.paymentId } : { id: h.id, error: r.message }));
   }
+  // monthly payments (YP-31) due today on the card the renter paid with; the database records each answer and decides
+  // when Finance takes over
+  for (const i of m.instalments) {
+    const x = await chargeCardOnFile(adapter, db, { reference: i.number, partyId: i.party_id, card: { customerId: i.customer_id, paymentMethodId: i.method_id },
+      parts: [{ part: `instalment ${i.seq}`, openCents: i.amount_cents }], description: `Ajar rental ${i.number}, payment ${i.seq}`, chargeKey: `instalment:${i.id}:${new Date().toISOString().slice(0, 10)}` });
+    await sendAll((await api<Notices>('instalment_result', x.ok ? { id: i.id, payment_id: x.paymentId } : { id: i.id, error: x.message })).notices);
+  }
   for (const x of m.releases) { try { await releaseHold(adapter, db, x.intent_id); await one(await api('deposit_result', { id: x.id, released: true })); } catch { /* tried again at the next tick */ } }
   const run = await runPayouts(adapter, db, { limit: 20 });
   const sent = await api<{ notices: Array<{ code: string; to: string[]; data: Record<string, unknown> }> }>('payout_notices');
   for (const n of sent.notices) await sendEmail(n.code, n.to, n.data);
   if (run.failed) throw new Error('payouts');
-  return { holds: m.holds.length, releases: m.releases.length, payouts: run.sent };
+  return { holds: m.holds.length, releases: m.releases.length, instalments: m.instalments.length, payouts: run.sent };
 }
 /** Approved refunds (within the Finance limit, approved by a second Admin, or given by the cancellation rules) go to the
  *  payment provider here, each once; the provider's answer is recorded and the renter is emailed. */

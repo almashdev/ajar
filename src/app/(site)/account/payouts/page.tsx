@@ -9,7 +9,7 @@ import { refreshPayoutAccount, startPayoutSetup, withdraw } from '@/server/actio
 // The lister's money: what is pending (paid, the rental not closed yet), available (closed) and withdrawn, the payout
 // account with the payment provider, and the withdrawal. The renter's fee is never shown here.
 export const metadata = privateMeta('My payouts');
-interface B { pending_cents: number; available_cents: number; withdrawn_cents: number; sent_cents: number; auto: boolean; min_cents: number; min_days: number; account: { account_id: string; payouts_enabled: boolean; details_submitted: boolean; currently_due: string[] } | null;
+interface B { fees_owed_cents: number; pending_cents: number; available_cents: number; withdrawn_cents: number; sent_cents: number; auto: boolean; min_cents: number; min_days: number; account: { account_id: string; payouts_enabled: boolean; details_submitted: boolean; currently_due: string[] } | null;
   rows: Array<{ id: string; number: string; title: string; end_date: string; earnings_cents: number; rental_cents: number; commission_cents: number; state: string }> }
 const STATE: Record<string, string> = { pending: 'Pending', available: 'Available', sending: 'On its way', sent: 'Paid out', held: 'On hold', failed: 'Being retried', reversed: 'Reversed', canceled: 'Cancelled' };
 export default async function Payouts({ searchParams }: { searchParams: Promise<{ back?: string }> }) {
@@ -21,7 +21,7 @@ export default async function Payouts({ searchParams }: { searchParams: Promise<
     <div className="wrap narrow" style={{ paddingTop: 24 }}>
       <p><Link href="/account">Back to my account</Link></p>
       <h1>My payouts</h1>
-      <ul className="stats" data-testid="balance"><li><strong>{money(b.pending_cents)}</strong> pending</li><li><strong>{money(b.available_cents)}</strong> available</li><li><strong>{money(b.withdrawn_cents)}</strong> withdrawn</li></ul>
+      <ul className="stats" data-testid="balance"><li><strong>{money(b.pending_cents)}</strong> pending</li><li><strong>{money(b.available_cents)}</strong> available</li><li><strong>{money(b.withdrawn_cents)}</strong> withdrawn</li>{b.fees_owed_cents ? <li data-testid="fees-owed"><strong>{money(b.fees_owed_cents)}</strong> owed from cash rentals, taken from your next withdrawal</li> : null}</ul>
       <p className="small muted">Pending is money from paid rentals that are not finished yet. It becomes available when a rental closes, after the return window.{b.auto ? ' Available money is paid out by itself.' : ''}
         {b.min_cents ? ` The smallest withdrawal is ${money(b.min_cents)}.` : ''}{b.min_days ? ` One withdrawal every ${b.min_days} days.` : ''}</p>
       <div className="card stack">
