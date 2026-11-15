@@ -1,13 +1,17 @@
 import Link from 'next/link';
 import { pageMeta } from '@almash/kit/seo/meta.ts';
 import { SITE } from '@/lib/site-seo';
-import { boot, search, t } from '@/server/site';
+import { redirect } from 'next/navigation';
+import { boot, search, setting, t } from '@/server/site';
 import { JsonLd, ListingCard } from '@/features/site/parts';
 
 export const generateMetadata = () => pageMeta(SITE, { title: 'Ajar: rent anything from people nearby', rawTitle: true, description: 'Rent tools, cameras, camping gear and party supplies from people near you in the Greater Toronto Area, or earn by listing what you own.', path: '/' });
 
 export default async function Home() {
   const [b, r] = await Promise.all([boot(), search({ per: 8 })]);
+  // single-vendor store mode (YP-05, off unless an Admin names a shop): the home page opens that shop
+  const only = setting(b, 'single_vendor_handle', '');
+  if (/^[a-z0-9][a-z0-9-]{2,39}$/.test(only)) redirect(`/shop/${only}`);
   return (
     <>
       <JsonLd />

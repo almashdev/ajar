@@ -71,3 +71,30 @@ export async function calendarSet(fd: FormData): Promise<Result> {
     return { ok: true, message: 'Saved.' };
   } catch (e) { return { ok: false, message: said(e) }; }
 }
+/** The category's own details on a listing (YP-12): the values are checked against each attribute's kind in the database. */
+export async function saveAttributes(fd: FormData): Promise<Result> {
+  const a = await currentAccount();
+  if (!a) return { ok: false, message: 'Sign in to continue.' };
+  const values: Record<string, string> = {};
+  for (const [k, v] of fd.entries()) if (k.startsWith('attr_') && typeof v === 'string') values[k.slice(5)] = v.slice(0, 120);
+  try { await api('attributes_save', { account_id: a.id, id: String(fd.get('id')), values }); return { ok: true, message: 'Saved.' }; } catch (e) { return { ok: false, message: said(e) }; }
+}
+/** Remove a file from a listing (YP-11); the stored file goes with it. */
+export async function removeFile(fd: FormData): Promise<Result> {
+  const a = await currentAccount();
+  if (!a) return { ok: false, message: 'Sign in to continue.' };
+  try {
+    const r = await api<{ key: string }>('attachment_remove', { account_id: a.id, id: String(fd.get('id')) });
+    await storage().delete(r.key).catch(() => null);
+    return { ok: true, go: `/account/listings/${String(fd.get('listing_id'))}?files=1` };
+  } catch (e) { return { ok: false, message: said(e) }; }
+}
+/** The lister's shop page (YP-05). */
+export async function saveShop(fd: FormData): Promise<Result> {
+  const a = await currentAccount();
+  if (!a) return { ok: false, message: 'Sign in to continue.' };
+  try {
+    const r = await api<{ handle: string }>('shop_save', { account_id: a.id, handle: String(fd.get('handle') ?? ''), name: String(fd.get('name') ?? ''), bio: String(fd.get('bio') ?? '').slice(0, 1500), place_id: String(fd.get('place_id') ?? '') });
+    return { ok: true, message: `Saved. Your shop is at ajar.rent/shop/${r.handle}.`, go: '/account/shop' };
+  } catch (e) { return { ok: false, message: said(e) }; }
+}

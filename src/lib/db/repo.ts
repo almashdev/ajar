@@ -26,7 +26,16 @@ function rethrow(e: unknown): never {
   throw e;
 }
 
+/** While an Admin acts as a member (YP-16), every call made for that member carries the Admin's id, so the database
+ *  checks the window, refuses money, payout and password calls, and audits the call with the Admin as the actor. */
+type ActAs = () => Promise<{ account_id: string; staff_id: string } | null>;
+let actAs: ActAs | null = null;
+export function setActAsResolver(f: ActAs): void { actAs = f; }
 export async function api<T = Record<string, unknown>>(name: string, p: Record<string, unknown> = {}): Promise<T> {
+  if (actAs && typeof p.account_id === 'string' && !name.startsWith('act_as_')) {
+    const x = await actAs().catch(() => null);
+    if (x && x.account_id === p.account_id) p = { ...p, _act_as: x.staff_id };
+  }
   try { return await (await repo()).rpc<T>('api', { p_name: name, p }, { schema: 'app', context: { api: name } }); } catch (e) { rethrow(e); }
 }
 /** Guides and the academy (kit learn): app.learn(name, params), the one entry to the app.learn_* functions. The staff id

@@ -4,19 +4,36 @@ import { cookies, headers } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { randomToken, sha256 } from '@almash/kit/auth/crypto.ts';
 import { addressKey } from '@almash/kit/security/rate.ts';
-import { api } from '@/lib/db/repo';
+import { api, setActAsResolver } from '@/lib/db/repo';
+import { currentStaff } from '@/server/staff';
 import { appUrl, env } from '@/lib/env';
 
 // Customer sessions (listers and renters): an opaque token in an HttpOnly cookie, only its hash in the database.
 export interface Account {
   id: string; email: string; name: string; first: string; phone: string | null; place_id: string | null; bio: string | null; verified: boolean;
   lister_status: 'none' | 'pending' | 'approved' | 'rejected'; lister_type: string | null; lister_answers: Record<string, string>; marketing_email: boolean; suspended: boolean;
+  /** set while an Admin acts as this member (YP-16): who, and until when */
+  acting?: { staff_name: string; expires_at: string };
 }
 const secure = () => appUrl().startsWith('https://');
 export const SESSION_COOKIE = () => (secure() ? '__Host-ajar_session' : 'ajar_session');
 const DAYS = 30;
 
+export const ACT_AS_COOKIE = () => (secure() ? '__Host-ajar_act_as' : 'ajar_act_as');
+/** An Admin acting as a member: the act-as cookie, checked against the Admin's own live staff session and the window. */
+const actingAs = cache(async (): Promise<{ account: Account; staff_id: string } | null> => {
+  const t = (await cookies()).get(ACT_AS_COOKIE())?.value;
+  if (!t || t.length < 20) return null;
+  const s = await currentStaff();
+  if (!s || s.role !== 'admin') return null;
+  const x = await api<{ staff_id: string; staff_name: string; expires_at: string; account: Account } | null>('act_as_get', { token_hash: sha256(t), staff_id: s.id });
+  return x ? { account: { ...x.account, acting: { staff_name: x.staff_name, expires_at: x.expires_at } }, staff_id: x.staff_id } : null;
+});
+setActAsResolver(async () => { const x = await actingAs(); return x ? { account_id: x.account.id, staff_id: x.staff_id } : null; });
+
 export const currentAccount = cache(async (): Promise<Account | null> => {
+  const acting = await actingAs().catch(() => null);
+  if (acting) return acting.account;
   const t = (await cookies()).get(SESSION_COOKIE())?.value;
   if (!t || t.length < 20) return null;
   return (await api<Account | null>('session_get', { token_hash: sha256(t) })) ?? null;

@@ -6,14 +6,17 @@ import { payDb, payments } from '@/integrations/payments';
 import { asStaff, currentStaff } from '@/server/staff';
 import { sendEmail } from '@/server/mail';
 import type { Result } from '@/features/forms/Form';
+import { afterCancel } from '@/server/actions/request';
+import { torontoLocalToIso } from '@/lib/dates';
 
 // Staff and Admin actions. Each one is a name on the door's allow-list; the database checks the role again.
 const WRITES: Record<string, DoorCall> = {
   request_answer: 'ops_do', request_confirm: 'ops_do', listing_decide: 'ops_do', lister_decide: 'ops_do', account_suspend: 'ops_do', order_note: 'staff_do',
   lead_assign: 'staff_do', lead_status: 'staff_do', lead_note: 'staff_do', todo_close: 'staff_do', todo_snooze: 'staff_do', alert_read: 'staff_do',
-  setting_set: 'admin_do', lister_field_set: 'admin_do', category_set: 'admin_do', owner_step_done: 'admin_do', prize_set: 'admin_do', game_kind_set: 'admin_do', gsc_disconnect: 'admin_do', listing_seo_set: 'staff_do', request_mark: 'ops_do', commission_set: 'staff_do', closed_day_set: 'admin_do', review_hide: 'staff_do', refund_begin: 'staff_do', deposit_release: 'staff_do', payout_hold: 'staff_do'
+  setting_set: 'admin_do', lister_field_set: 'admin_do', category_set: 'admin_do', owner_step_done: 'admin_do', prize_set: 'admin_do', game_kind_set: 'admin_do', gsc_disconnect: 'admin_do', listing_seo_set: 'staff_do', request_mark: 'ops_do', commission_set: 'staff_do', closed_day_set: 'admin_do', review_hide: 'staff_do', refund_ask: 'staff_do', refund_decide: 'admin_do', deposit_release: 'staff_do', payout_hold: 'staff_do',
+  rental_cancel: 'ops_do', hold_set: 'staff_do', draft_close: 'staff_do', attribute_set: 'admin_do', content_save: 'admin_do', nav_set: 'admin_do'
 };
-const BOOL = new Set(['approve', 'on', 'requires_approval', 'active', 'remove', 'hide', 'hold']);
+const BOOL = new Set(['approve', 'on', 'requires_approval', 'active', 'remove', 'hide', 'hold', 'required', 'is_filter']);
 export async function staffDo(fd: FormData): Promise<Result> {
   const s = await currentStaff();
   if (!s) return { ok: false, message: 'Your session ended. Sign in again from the hub.' };
@@ -28,15 +31,17 @@ export async function staffDo(fd: FormData): Promise<Result> {
   try {
     if (name === 'setting_set') { try { p.value = JSON.parse(String(fd.get('value_json') ?? p.value)); } catch { p.value = String(p.value ?? ''); } delete p.value_json; }
     if (name === 'todo_snooze') p.until = new Date(Date.now() + Number(p.days ?? 1) * 86_400_000).toISOString();
+    if (name === 'content_save') p.publish_at = torontoLocalToIso(String(p.publish_at ?? '')) ?? '';
     if (name === 'category_set' && p.deposit !== undefined) { p.deposit_cents = Math.round(Number(p.deposit) * 100); delete p.deposit; }
     const r = await asStaff<Record<string, unknown>>(call, name, p);
     // money actions: the database decides who may and how much, then the payment provider is asked, then the ledger records its answer
-    if (name === 'refund_begin') {
-      const { adapter } = payments(); const db = await payDb();
-      const f = await adapter.refund({ paymentIntentId: (r.intent_id as string | null) ?? null, chargeId: (r.charge_id as string | null) ?? null, amountCents: Number(r.amount_cents), idempotencyKey: String(r.key), metadata: { reference: String(r.reference), staff_id: s.id } });
-      await db.rpc('refund_event', { p: { refund_id: f.id, status: f.status, amount: f.amountCents, intent_id: r.intent_id, charge_id: r.charge_id, failure_reason: f.failureReason } });
-      return f.status === 'failed' ? { ok: false, message: f.failureReason ?? 'The refund failed at the payment provider.' } : { ok: true, message: 'Refunded. It reaches the card in 5 to 10 business days.' };
+    // refunds: the database approves within the Finance limit at once (the tick sends it) or asks another Admin
+    if (name === 'refund_ask') {
+      if (r.status === 'waiting') { await sendEmail('staff_refund_approval', r.staff as string[], r); return { ok: true, message: 'Above the Finance limit: the other Admins are asked to approve it.' }; }
+      return { ok: true, message: 'Approved. The refund goes to the card within a minute and the renter is emailed.' };
     }
+    if (name === 'refund_decide') return { ok: true, message: r.status === 'approved' ? 'Approved. The refund goes to the card within a minute.' : 'Declined. The person who asked can see it on the rental.' };
+    if (name === 'rental_cancel') { await afterCancel(r as Parameters<typeof afterCancel>[0]); return { ok: true, message: 'Cancelled. The renter and the lister were emailed, and the refund is on its way.' }; }
     if (name === 'deposit_release') {
       await releaseHold(payments().adapter, await payDb(), String(r.intent_id));
       const d = await api<{ notice?: { code: string; to: string[]; data: Record<string, unknown> } }>('deposit_result', { id: r.id, released: true });
@@ -49,5 +54,32 @@ export async function staffDo(fd: FormData): Promise<Result> {
     if (name === 'request_confirm') await sendEmail('rent_request_confirmed', String(r.renter_email), r);
     if (name === 'request_answer') await sendEmail(r.status === 'accepted' ? 'rent_request_accepted' : r.status === 'declined' ? 'rent_request_declined' : 'renter_request_needs_info', String(r.renter_email), r);
     return { ok: true, message: String(fd.get('_done') ?? 'Done.') };
+  } catch (e) { return { ok: false, message: said(e) }; }
+}
+
+type Booked = { id: string; number: string; title: string; renter_email: string; lister_email: string; low_units: Record<string, unknown> | null } & Record<string, unknown>;
+/** Book it now: staff set up a rental for a renter who asked by phone or chat. It waits for the renter to sign and pay. */
+export async function bookNow(fd: FormData): Promise<Result> {
+  const s = await currentStaff();
+  if (!s) return { ok: false, message: 'Your session ended. Sign in again from the hub.' };
+  const g = (k: string) => String(fd.get(k) ?? '').trim();
+  const missing = [...(g('slug') ? [] : ['Listing']), ...(g('renter_email') ? [] : ['Renter email']), ...(g('start') ? [] : ['First day']), ...(g('reason') ? [] : ['Why'])];
+  if (missing.length) return { ok: false, missing };
+  try {
+    const r = await asStaff<Booked>('staff_do', 'book_now', { slug: g('slug'), renter_email: g('renter_email'), start: g('start'), end: g('end') || g('start'), units: g('units') || '1', start_time: g('start_time'), hours: g('hours'), price: g('price'), reason: g('reason'), message: g('message') });
+    await Promise.all([sendEmail('renter_booked_by_team', r.renter_email, r), sendEmail('lister_booked_by_team', r.lister_email, r), r.low_units ? sendEmail('lister_low_units', String(r.low_units.email), r.low_units) : Promise.resolve()]);
+    if (g('draft_id')) await asStaff('staff_do', 'draft_close', { id: g('draft_id') }).catch(() => null);
+    return { ok: true, go: `/staff/requests/${r.id}?booked=1` };
+  } catch (e) { return { ok: false, message: said(e) }; }
+}
+/** Keep a Book it now form to finish later (only the person who saved it sees it). */
+export async function saveDraft(fd: FormData): Promise<Result> {
+  const s = await currentStaff();
+  if (!s) return { ok: false, message: 'Your session ended. Sign in again from the hub.' };
+  const data: Record<string, string> = {};
+  for (const k of ['slug', 'renter_email', 'start', 'end', 'units', 'start_time', 'hours', 'price', 'reason', 'message']) data[k] = String(fd.get(k) ?? '').slice(0, 1000);
+  try {
+    await asStaff('staff_do', 'draft_save', { id: String(fd.get('draft_id') ?? '') || null, kind: 'book_now', title: `${data.renter_email || 'Renter'}: ${data.slug || 'listing'}`.slice(0, 120), data });
+    return { ok: true, go: '/staff/book?saved=1' };
   } catch (e) { return { ok: false, message: said(e) }; }
 }

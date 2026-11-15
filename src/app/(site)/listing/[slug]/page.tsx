@@ -16,7 +16,7 @@ import { ShareButton } from '@/features/app-shell/ShareButton';
 interface Listing extends Card { description: string; rules: string; min_days: number; available_from: string | null; updated_at: string; mine: boolean; deposit_cents: number;
   units: number; rent_mode: 'daily' | 'hourly' | 'both'; price_hour_cents: number | null; slot_minutes: number; open_hours: Record<string, [number, number]>; instant_book: boolean; terms: string;
   rating: { count: number; average: number | null; markup: boolean }; reviews: Array<{ id: string; rating: number; body: string; reply: string | null; at: string; by: string }>;
-  photos: Array<{ key: string; alt: string }>; lister: { first: string; since: string; verified: boolean; bio: string | null; business: string | null; listings: number }; booked: Array<{ from: string; to: string }>; related: Card[] }
+  photos: Array<{ key: string; alt: string }>; files: Array<{ id: string; key: string; label: string; type: string; bytes: number }>; shop: string | null; attributes: Array<{ label: string; value: string }>; lister: { first: string; since: string; verified: boolean; bio: string | null; business: string | null; listings: number }; booked: Array<{ from: string; to: string }>; related: Card[] }
 type P = { params: Promise<{ slug: string }>; searchParams: Promise<{ new?: string }> };
 const get = async (slug: string) => api<Listing | null>('listing_get', { slug, account_id: (await currentAccount())?.id ?? null });
 
@@ -46,6 +46,8 @@ export default async function ListingPage({ params, searchParams }: P) {
           <p className="row"><span className="badge">{l.category}</span><span className="badge">{CONDITIONS[l.condition] ?? ''}</span><span className="badge">Pickup in {l.place}</span></p>
           <h2>About this item</h2>
           <p style={{ whiteSpace: 'pre-line' }}>{l.description}</p>
+          {l.attributes?.length ? <dl className="kv" data-testid="attributes">{l.attributes.map((x) => <span key={x.label} style={{ display: 'contents' }}><dt>{x.label}</dt><dd>{x.value === 'yes' ? 'Yes' : x.value === 'no' ? 'No' : x.value}</dd></span>)}</dl> : null}
+          {l.files?.length ? <><h2>Files from the lister</h2><ul className="files" data-testid="files">{l.files.map((f) => <li key={f.id}><a href={media(f.key)} download>{f.label}</a> <span className="small muted">({f.type === 'application/pdf' ? 'PDF' : 'image'}, {Math.max(1, Math.round(f.bytes / 1024))} KB)</span></li>)}</ul></> : null}
           {l.rules ? <><h2>Rules from the lister</h2><p style={{ whiteSpace: 'pre-line' }}>{l.rules}</p></> : null}
           {l.terms ? <><h2>The lister's rental terms</h2><p style={{ whiteSpace: 'pre-line' }}>{l.terms}</p></> : null}
           <h2>Reviews{l.rating.count ? ` (${l.rating.count})` : ''}</h2>
@@ -60,6 +62,7 @@ export default async function ListingPage({ params, searchParams }: P) {
             <p><strong>{l.lister.business ?? l.lister.first}</strong> {l.lister.verified ? <span className="badge ok">Email confirmed</span> : null}</p>
             <p className="muted small">On Ajar since {day(l.lister.since)} · {l.lister.listings} {l.lister.listings === 1 ? 'listing' : 'listings'}</p>
             {l.lister.bio ? <p>{l.lister.bio}</p> : null}
+            {l.shop ? <p><Link href={`/shop/${l.shop}`}>See every item from {l.lister.business ?? l.lister.first}</Link></p> : null}
             <p className="small muted">Phone numbers and emails stay private. Messages go through Ajar.</p>
           </div>
         </div>

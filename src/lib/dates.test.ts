@@ -13,3 +13,10 @@ test('dates are written in Toronto time with our own words', () => {
   assert.equal(todayIso(new Date('2026-11-15T03:00:00Z')), '2026-11-14');
   assert.ok(!/[\u202f\u00a0]/.test(shortWhen('2026-11-14T20:05:00Z')));
 });
+
+test('a Toronto time picked in a form becomes the right instant in winter and in summer', async () => {
+  const { torontoLocalToIso } = await import('./dates.ts');
+  assert.equal(torontoLocalToIso('2026-01-15T10:00'), '2026-01-15T15:00:00.000Z');
+  assert.equal(torontoLocalToIso('2026-07-15T10:00'), '2026-07-15T14:00:00.000Z');
+  assert.equal(torontoLocalToIso('tomorrow'), null);
+});
