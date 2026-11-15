@@ -120,7 +120,7 @@ export function ListingEditor({ initial, categories, places, maxPhotos, verified
             onPick={(r) => { delete dirty.current.pickup_address; delete dirty.current.pickup_postal; setV((o) => ({ ...o, pickup_address: r.pickup_address, pickup_postal: r.pickup_postal ?? o.pickup_postal ?? '', place_id: r.place_id ?? o.place_id ?? '' })); }} />
           <label className="field"><span>Postal code (private)</span><input type="text" value={v.pickup_postal} maxLength={12} autoComplete="postal-code" onChange={(e) => set('pickup_postal', e.target.value)} /></label>
         </div>
-        <p className="small muted">Only the area is public. The address is shared by our team for a confirmed rental.</p>
+        <p className="small muted">Only the area is public. Your renter sees the address once a rental is booked.</p>
       </div></fieldset>
       <fieldset data-testid="rental-settings"><legend>Renting options</legend>
         <Form action={saveRentalSettings} submit="Save renting options" busyText="Saving" variant="ghost">

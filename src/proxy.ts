@@ -2,10 +2,11 @@ import { NextResponse, type NextRequest } from 'next/server';
 import { applySecurity } from '@almash/kit/security/headers.ts';
 import { crossSiteWriteRefused, CROSS_SITE_REFUSAL, unusedFrameworkPath } from '@almash/kit/security/request-guard.ts';
 import { createShield, DEFAULT_PORTAL_SEGMENTS } from '@almash/kit/security/bot-shield.ts';
+import { isStoreHost, storeHostName, storePath } from '@/lib/hosts';
 
 // Before every page and route: the bot shield (scrapers refused, crawlers kept out of portals and off query views),
 // the cross-site write guard, and the security headers with a per-request nonce CSP.
-const { shield } = createShield({ portalSegments: [...DEFAULT_PORTAL_SEGMENTS, 'verify-email', 'answer', 'unsubscribe', 'pay', 'app'], queryViewPattern: /^\/(rent|in|listing)(\/|$)/ });
+const { shield } = createShield({ portalSegments: [...DEFAULT_PORTAL_SEGMENTS, 'verify-email', 'answer', 'unsubscribe', 'pay', 'app', 'sp'], queryViewPattern: /^\/(rent|in|listing)(\/|$)/ });
 
 export function proxy(req: NextRequest) {
   const { pathname } = req.nextUrl;
@@ -14,6 +15,10 @@ export function proxy(req: NextRequest) {
   if (s.kind === 'refuse') return new NextResponse('Not available', { status: 403, headers: { 'x-robots-tag': 'noindex' } });
   if (s.kind === 'redirect') return NextResponse.redirect(s.location, 301);
   const host = req.headers.get('x-forwarded-host') ?? req.headers.get('host') ?? req.nextUrl.host;
+  // white-label stores: a store host is served from /st (the database decides which live store it is); /st is never
+  // reached on Ajar's own host
+  const store = isStoreHost(host);
+  if (!store && (pathname === '/st' || pathname.startsWith('/st/'))) return new NextResponse('Not found', { status: 404 });
   const seenUrl = `${req.nextUrl.protocol}//${host}${pathname}`;
   if (crossSiteWriteRefused(req.method, seenUrl, req.headers.get('origin'), req.headers.get('sec-fetch-site'), ['/internal/', '/api/tick', '/api/webhooks/', '/api/unsubscribe'])) {
     return new NextResponse(CROSS_SITE_REFUSAL, { status: 403 });
@@ -26,7 +31,13 @@ export function proxy(req: NextRequest) {
   reqHeaders.set('x-nonce', nonce);
   reqHeaders.set('content-security-policy', out.get('Content-Security-Policy')!);
   reqHeaders.set('x-path', pathname);
-  const res = NextResponse.next({ request: { headers: reqHeaders } });
+  reqHeaders.delete('x-store-host');
+  if (store) reqHeaders.set('x-store-host', storeHostName(host));
+  const to = store ? storePath(pathname) : null;
+  let target: URL | null = null;
+  if (to) { const u = req.nextUrl.clone(); u.pathname = to; target = u; }
+  const res = target ? NextResponse.rewrite(target, { request: { headers: reqHeaders } }) : NextResponse.next({ request: { headers: reqHeaders } });
+  if (to === '/st/missing') res.headers.set('x-robots-tag', 'noindex, nofollow');
   out.forEach((v, k) => { if (k !== 'x-nonce') res.headers.set(k, v); });
   return res;
 }

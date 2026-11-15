@@ -10,7 +10,7 @@ import { refreshPayoutAccount, startPayoutSetup, withdraw } from '@/server/actio
 // account with the payment provider, and the withdrawal. The renter's fee is never shown here.
 export const metadata = privateMeta('My payouts');
 interface B { pending_cents: number; available_cents: number; withdrawn_cents: number; sent_cents: number; auto: boolean; min_cents: number; min_days: number; account: { account_id: string; payouts_enabled: boolean; details_submitted: boolean; currently_due: string[] } | null;
-  rows: Array<{ id: string; number: string; title: string; end_date: string; earnings_cents: number; state: string }> }
+  rows: Array<{ id: string; number: string; title: string; end_date: string; earnings_cents: number; rental_cents: number; commission_cents: number; state: string }> }
 const STATE: Record<string, string> = { pending: 'Pending', available: 'Available', sending: 'On its way', sent: 'Paid out', held: 'On hold', failed: 'Being retried', reversed: 'Reversed', canceled: 'Cancelled' };
 export default async function Payouts({ searchParams }: { searchParams: Promise<{ back?: string }> }) {
   const a = await requireAccount('/account/payouts');
@@ -32,8 +32,9 @@ export default async function Payouts({ searchParams }: { searchParams: Promise<
       </div>
       {!b.auto || b.available_cents > 0 ? <div className="card" style={{ marginTop: 16 }}><Form action={withdraw} submit={`Withdraw ${money(b.available_cents)}`} busyText="Sending" testId="withdraw" /></div> : null}
       <h2>Rentals</h2>
-      {b.rows.length ? <div className="scroll" tabIndex={0} role="region" aria-label="Rentals and payouts"><table className="tbl"><thead><tr><th scope="col">Rental</th><th scope="col">Item</th><th scope="col">Ended</th><th scope="col">You keep</th><th scope="col">State</th></tr></thead><tbody>
-        {b.rows.map((r) => <tr key={r.id}><td><Link href={`/account/requests/${r.id}`}>{r.number}</Link></td><td>{r.title}</td><td>{day(r.end_date)}</td><td>{money(r.earnings_cents)}</td><td>{STATE[r.state] ?? r.state}</td></tr>)}</tbody></table></div>
+      <p className="small"><a href="/account/payouts/statement.csv" download>Download my statement (spreadsheet)</a></p>
+      {b.rows.length ? <div className="scroll" tabIndex={0} role="region" aria-label="Rentals and payouts"><table className="tbl"><thead><tr><th scope="col">Rental</th><th scope="col">Item</th><th scope="col">Ended</th><th scope="col">Rental price</th><th scope="col">Ajar commission</th><th scope="col">You keep</th><th scope="col">State</th></tr></thead><tbody>
+        {b.rows.map((r) => <tr key={r.id}><td><Link href={`/account/requests/${r.id}`}>{r.number}</Link></td><td>{r.title}</td><td>{day(r.end_date)}</td><td>{money(r.rental_cents)}</td><td>{money(r.commission_cents)}</td><td>{money(r.earnings_cents)}</td><td>{STATE[r.state] ?? r.state}</td></tr>)}</tbody></table></div>
         : <p className="muted">No paid rentals yet.</p>}
     </div>
   );

@@ -12,6 +12,8 @@ export default function About() {
       <p><strong>In English</strong>, a door left ajar is slightly open: an invitation in. Owners open up what they have to others, and renters find a way in without buying.</p>
       <h2>What we are building</h2>
       <p>Most homes hold things that are used a few days a year. Ajar lets the owner earn from them and lets a neighbour use them for a fair price. Listers set the price and answer every request. Renters see real prices and a pickup area before they ask.</p>
+      <h2>The marketplace, not the rental shop</h2>
+      <p>Ajar is the marketplace; owners rent their own items. We run the site, the payments and the rules both sides agree to. We do not own, store, deliver or insure the items, and we do not manage anyone&rsquo;s rentals.</p>
       <h2>Where we are</h2>
       <p>Ajar is starting in the Greater Toronto Area, in Canadian dollars, with eight categories. It is a brand of Almash Corp, based in Toronto.</p>
       <p className="row"><Link className="btn" href="/rent">Browse rentals</Link><Link className="btn ghost" href="/list-your-items">List your items</Link></p>

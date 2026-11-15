@@ -9,7 +9,7 @@ export const generateMetadata = () => pageMeta(SITE, { title: 'Ajar questions an
 export default async function Faq() {
   const [b, more] = await Promise.all([boot(), contentList('faq').catch(() => [])]);
   const items: Array<{ question: string; answer: string }> = [
-    { question: 'What does Ajar cost?', answer: `Listing is free and sending a rent request is free. When a rental is paid, the renter pays a service fee of ${setting(b, 'renter_fee_percent', 10)} percent of the rental and the lister keeps the rental price less a commission of ${setting(b, 'lister_commission_percent', 10)} percent.` },
+    { question: 'What does Ajar cost?', answer: `Listing is free and sending a rent request is free. When a rental is paid, the renter pays a service fee of ${setting(b, 'renter_fee_percent', 10)} percent of the rental and the lister keeps the rental price less a commission of ${setting(b, 'lister_commission_percent', 10)} percent. These are the usual rates; some categories differ, and the quote shows the exact amounts first.` },
     { question: 'How do I pay?', answer: 'When the lister accepts, open the rental from your account and choose Sign and pay. You sign the rental terms and pay by card on one page, and the rental is booked at once. Your card details go straight to our payment provider.' },
     { question: 'Is there a deposit?', answer: 'Some categories carry a refundable deposit hold. When there is one, the amount is shown on the listing before you send a request.' },
     { question: 'How long does a lister have to answer?', answer: `Listers have ${setting(b, 'request_expiry_hours', 48)} hours. After that our team follows up with the lister for you.` },

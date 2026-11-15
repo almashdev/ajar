@@ -6,7 +6,8 @@ import { Form } from '@/features/forms/Form';
 import { signIn, sendLink } from '@/server/actions/auth';
 import { currentAccount } from '@/server/account';
 
-export const metadata = privateMeta('Sign in');
+import { brandedMeta } from '@/server/store';
+export const generateMetadata = brandedMeta('Sign in');
 export default async function SignIn({ searchParams }: { searchParams: Promise<{ next?: string; e?: string }> }) {
   const sp = await searchParams;
   const next = safeNext(sp.next, '/account');

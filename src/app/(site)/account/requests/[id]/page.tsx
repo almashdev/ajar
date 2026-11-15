@@ -1,6 +1,5 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { privateMeta } from '@/features/account/AuthShell';
 import { api } from '@/lib/db/repo';
 import { STATUS_WORDS, dayRange, endSentence, money, plural, when } from '@/lib/format';
 import { requireAccount } from '@/server/account';
@@ -10,7 +9,8 @@ import { startPayment } from '@/server/actions/pay';
 import { answerOffer, answerRequest, cancelRental, cancelRequest, markRental, offerRequest, replyRequest, reviewRental } from '@/server/actions/request';
 
 // My request page: the renter and the lister each see their own view. Neither view carries the other's contact details.
-export const metadata = privateMeta('Rent request');
+import { brandedMeta } from '@/server/store';
+export const generateMetadata = brandedMeta('Rent request');
 export const dynamic = 'force-dynamic';
 interface R { id: string; number: string; status: string; start_date: string; end_date: string; days: number; billable_days: number | null; units: number; hours: string | null; start_at: string | null; subtotal_cents: number; currency: string; title: string; slug: string;
   other_first: string; other_verified: boolean; pickup_area?: string; instant: boolean; renter_fee_cents?: number; tax_cents?: number; total_cents?: number; deposit_cents?: number; commission_cents?: number; commission_bps?: number; lister_earnings_cents?: number }
@@ -18,7 +18,7 @@ interface View { role: 'lister' | 'renter'; request: R; offer: { start_date: str
   messages: Array<{ from: string; body: string; at: string }>;
   terms: { signed_at: string | null; document_id: string | null; cancelled_by: string | null; cancel_reason: string | null; cancelled_at: string | null; booked_by_team: boolean } | null;
   cancel: { paid_cents: number; refund_cents: number; full: boolean; hours: number; percent: number } | null; refunds: Array<{ amount_cents: number; status: string; at: string }> }
-const WHO: Record<string, string> = { renter: 'the renter', lister: 'the lister', staff: 'the Ajar team' };
+const WHO: Record<string, string> = { renter: 'the renter', lister: 'the lister', staff: 'the support team' };
 const TALK = ['new', 'needs_info', 'offered', 'accepted', 'confirmed', 'active', 'returned'];
 export default async function RequestPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ sent?: string }> }) {
   const [{ id }, sp] = await Promise.all([params, searchParams]);
@@ -44,7 +44,7 @@ export default async function RequestPage({ params, searchParams }: { params: Pr
             : <><dt>Ajar commission ({((r.commission_bps ?? 0) / 100).toFixed(r.commission_bps && r.commission_bps % 100 ? 1 : 0)}%)</dt><dd>{money(r.commission_cents ?? 0, r.currency)}</dd><dt><strong>You keep</strong></dt><dd><strong>{money(r.lister_earnings_cents ?? r.subtotal_cents, r.currency)}</strong></dd></>}
           {r.pickup_area ? <><dt>Pickup area</dt><dd>{r.pickup_area}</dd></> : null}
         </dl>
-        {r.status === 'accepted' && v.role === 'renter' ? <div className="note" data-testid="pay-now"><p><strong>{v.terms?.booked_by_team ? 'The Ajar team set this up for you.' : r.instant ? 'Booked.' : 'The lister said yes.'}</strong> Sign the rental terms and pay {money(r.total_cents ?? r.subtotal_cents, r.currency)} on one page to confirm your rental.</p><Form action={startPayment} submit="Sign and pay" busyText="Opening" className="" variant="amber"><input type="hidden" name="id" value={r.id} /></Form></div> : null}
+        {r.status === 'accepted' && v.role === 'renter' ? <div className="note" data-testid="pay-now"><p><strong>{v.terms?.booked_by_team ? 'Our support team set this up for you.' : r.instant ? 'Booked.' : 'The lister said yes.'}</strong> Sign the rental terms and pay {money(r.total_cents ?? r.subtotal_cents, r.currency)} on one page to confirm your rental.</p><Form action={startPayment} submit="Sign and pay" busyText="Opening" className="" variant="amber"><input type="hidden" name="id" value={r.id} /></Form></div> : null}
         {v.terms?.signed_at ? <p className="small" data-testid="signed-terms">Rental terms signed {when(v.terms.signed_at)}. {v.terms.document_id ? <a href={`/account/documents/${v.terms.document_id}`}>Download the signed copy</a> : 'The signed copy is being made and will be here in a minute.'}</p> : null}
         {r.status === 'cancelled' && v.terms?.cancelled_by ? <p className="note">Cancelled by {WHO[v.terms.cancelled_by] ?? v.terms.cancelled_by}{v.terms.cancelled_at ? ` ${when(v.terms.cancelled_at)}` : ''}.{v.terms.cancel_reason ? ` "${v.terms.cancel_reason}"` : ''}</p> : null}
         {v.refunds?.length ? <p className="small">{v.refunds.map((x, i) => <span key={i}>Refund of {money(x.amount_cents, r.currency)}: {x.status === 'done' ? 'sent to your card' : x.status === 'failed' ? 'our team is looking into it' : 'on its way'}. </span>)}</p> : null}
@@ -74,7 +74,7 @@ export default async function RequestPage({ params, searchParams }: { params: Pr
         </section>
       ) : null}
       <h2>Messages</h2>
-      {v.messages.length ? <ul className="thread">{v.messages.map((m, i) => <li key={i} className={m.from === v.role ? 'me' : ''}><small>{m.from === v.role ? 'You' : m.from === 'staff' ? 'Ajar team' : m.from === 'lister' ? 'Lister' : 'Renter'} · {when(m.at)}</small>{m.body}</li>)}</ul> : <p className="muted">No messages yet.</p>}
+      {v.messages.length ? <ul className="thread">{v.messages.map((m, i) => <li key={i} className={m.from === v.role ? 'me' : ''}><small>{m.from === v.role ? 'You' : m.from === 'staff' ? 'Support team' : m.from === 'lister' ? 'Lister' : 'Renter'} · {when(m.at)}</small>{m.body}</li>)}</ul> : <p className="muted">No messages yet.</p>}
       <p className="small muted">Phone numbers and emails are hidden in messages. That keeps both sides protected.</p>
       {TALK.includes(r.status) ? (
         <div className="card stack" style={{ marginTop: 16 }}>

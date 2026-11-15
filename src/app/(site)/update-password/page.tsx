@@ -1,8 +1,9 @@
-import { AuthShell, privateMeta } from '@/features/account/AuthShell';
+import { AuthShell } from '@/features/account/AuthShell';
 import { Form } from '@/features/forms/Form';
 import { updatePassword } from '@/server/actions/auth';
 
-export const metadata = privateMeta('Choose a new password');
+import { brandedMeta } from '@/server/store';
+export const generateMetadata = brandedMeta('Choose a new password');
 export default async function Update({ searchParams }: { searchParams: Promise<{ token?: string }> }) {
   const token = (await searchParams).token ?? '';
   return (
