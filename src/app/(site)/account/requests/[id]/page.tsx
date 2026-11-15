@@ -5,7 +5,7 @@ import { STATUS_WORDS, dayRange, endSentence, money, plural, when } from '@/lib/
 import { requireAccount } from '@/server/account';
 import { Form } from '@/features/forms/Form';
 import { Notice } from '@/features/site/parts';
-import { startPayment } from '@/server/actions/pay';
+import { MoneyFacts, PayChoice, rentalMoney } from '@/features/pay/RentalMoney';
 import { rateRenter } from '@/server/actions/trust';
 import { answerOffer, answerRequest, cancelRental, cancelRequest, markRental, offerRequest, replyRequest, reviewRental } from '@/server/actions/request';
 
@@ -26,7 +26,7 @@ export default async function RequestPage({ params, searchParams }: { params: Pr
   const [{ id }, sp] = await Promise.all([params, searchParams]);
   const a = await requireAccount(`/account/requests/${id}`);
   if (!/^[0-9a-f-]{36}$/.test(id)) notFound();
-  const [v, rs] = await Promise.all([api<View | null>('request_view', { account_id: a.id, id }), api<RS | null>('review_state', { account_id: a.id, id })]);
+  const [v, rs, money_] = await Promise.all([api<View | null>('request_view', { account_id: a.id, id }), api<RS | null>('review_state', { account_id: a.id, id }), rentalMoney(a.id, id)]);
   if (!v) notFound();
   const r = v.request, open = r.status === 'new' || r.status === 'needs_info';
   return (
@@ -46,10 +46,11 @@ export default async function RequestPage({ params, searchParams }: { params: Pr
             : <><dt>Ajar commission ({((r.commission_bps ?? 0) / 100).toFixed(r.commission_bps && r.commission_bps % 100 ? 1 : 0)}%)</dt><dd>{money(r.commission_cents ?? 0, r.currency)}</dd><dt><strong>You keep</strong></dt><dd><strong>{money(r.lister_earnings_cents ?? r.subtotal_cents, r.currency)}</strong></dd></>}
           {r.pickup_area ? <><dt>Pickup area</dt><dd>{r.pickup_area}</dd></> : null}
         </dl>
-        {r.status === 'accepted' && v.role === 'renter' ? <div className="note" data-testid="pay-now"><p><strong>{v.terms?.booked_by_team ? 'Our support team set this up for you.' : r.instant ? 'Booked.' : 'The lister said yes.'}</strong> Sign the rental terms and pay {money(r.total_cents ?? r.subtotal_cents, r.currency)} on one page to confirm your rental.</p><Form action={startPayment} submit="Sign and pay" busyText="Opening" className="" variant="amber"><input type="hidden" name="id" value={r.id} /></Form></div> : null}
+        {r.status === 'accepted' && v.role === 'renter' ? <div className="note" data-testid="pay-now"><p><strong>{v.terms?.booked_by_team ? 'Our support team set this up for you.' : r.instant ? 'Booked.' : 'The lister said yes.'}</strong> Sign the rental terms and pay {money(r.total_cents ?? r.subtotal_cents, r.currency)} on one page to confirm your rental.</p>{money_ ? <PayChoice id={r.id} m={money_} /> : null}</div> : null}
         {v.terms?.signed_at ? <p className="small" data-testid="signed-terms">Rental terms signed {when(v.terms.signed_at)}. {v.terms.document_id ? <a href={`/account/documents/${v.terms.document_id}`}>Download the signed copy</a> : 'The signed copy is being made and will be here in a minute.'}</p> : null}
         {r.status === 'cancelled' && v.terms?.cancelled_by ? <p className="note">Cancelled by {WHO[v.terms.cancelled_by] ?? v.terms.cancelled_by}{v.terms.cancelled_at ? ` ${when(v.terms.cancelled_at)}` : ''}.{v.terms.cancel_reason ? ` "${v.terms.cancel_reason}"` : ''}</p> : null}
         {v.refunds?.length ? <p className="small">{v.refunds.map((x, i) => <span key={i}>Refund of {money(x.amount_cents, r.currency)}: {x.status === 'done' ? 'sent to your card' : x.status === 'failed' ? 'our team is looking into it' : 'on its way'}. </span>)}</p> : null}
+        {money_ ? <MoneyFacts id={r.id} m={money_} /> : null}
         {r.status === 'accepted' && v.role === 'lister' ? <p className="note">Accepted. The rental is confirmed as soon as the renter pays.</p> : null}
         {r.status === 'confirmed' ? <p className="note ok">This rental is confirmed. Use the messages to agree on the pickup time. <a href={`/account/requests/${r.id}/calendar.ics`} download>Add it to my calendar</a></p> : null}
         {r.status === 'active' ? <p className="note ok">The item is out. {v.role === 'renter' ? `Return it by the end of ${dayRange(r.end_date, r.end_date)}.` : 'Mark it returned when you have it back.'}</p> : null}

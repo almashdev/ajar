@@ -43,16 +43,16 @@ Release rule: marketplace essentials land in R1 and R2 (vendor accounts, listing
 - [x] Holiday module: non-operating days at shop or product level, billing adjusted: Covered by Calendar blocking switch (16) [R2] + New build YP-09 (R2). Built in R1 and R2 (checked 2026-11-15).
 - [ ] Dynamic prices per duration (hourly, daily, weekly, monthly), auto-calculated gaps: Covered by Pricing: rate cards + overrides (16) [R2]; Lead-time pricing (16) [R4] + New build YP-08 (R2).
 - [x] Tiered pricing across durations: Covered by Pricing: rate cards + overrides (16) [R2]. Built in R1 and R2 (checked 2026-11-15).
-- [ ] Flexible payment: upfront or instalments for rentals over a month: Covered by Long rentals + monthly (16) [R4]; Balance overdue chase (17) [R2] + New build YP-31 (R4).
+- [x] Flexible payment: upfront or instalments for rentals over a month: Covered by Long rentals + monthly (16) [R4]; Balance overdue chase (17) [R2] + New build YP-31 (R4). Built in R3 (0045, 2026-11-15).
 - [ ] Distance-based delivery and shipping costs: Covered by Delivery priced by distance (16) [R4]; Delivery fee rules and airports (16) [R2] + New build YP-40 (R5). Note: delivery by distance exists; carrier shipping profiles are YP-40.
 - [ ] Rent plus sell: sale-only listings and clearance: New build YP-36 (R5).
 - [x] Request for quote: negotiation and stored quotes for complex or bulk orders: Covered by One offer per request (16) [R2] + New build YP-25, built in R3 (0043, 2026-11-15).
 - [ ] Custom checkout steps (add, remove, reorder): New build YP-38 (R5).
-- [ ] Cash on delivery: Covered by Manual payments (cash, e-Transfer) (17) [R2] + New build YP-32 (R4).
+- [x] Cash on delivery: Covered by Manual payments (cash, e-Transfer) (17) [R2] + New build YP-32 (R4). Built in R3 (0045, 2026-11-15): cash at pickup.
 - [x] Tax management with custom tax categories per product: Covered by Tax rules (16) [R2]. Built in R1 and R2 (checked 2026-11-15).
 - [ ] Multi-cart checkout across vendors: New build YP-37 (R5).
 - [ ] Multi-currency: New build YP-35 (R5).
-- [ ] eWallet for returns, refunds, reimbursements and vendor payouts: Covered by Refunds and disputes (17) [R2]; Issue an approved refund (17) [R2]; Payouts (22) [R2] + New build YP-07 (R2), YP-33 (R4). Note: vendor side is YP-07, renter side is YP-33.
+- [x] eWallet for returns, refunds, reimbursements and vendor payouts: Covered by Refunds and disputes (17) [R2]; Issue an approved refund (17) [R2]; Payouts (22) [R2] + New build YP-07 (R2), YP-33 (R4). Note: vendor side is YP-07, renter side is YP-33. Built in R3 (0045, 2026-11-15).
 - [x] Price surge module for seasonal demand: Covered by Lead-time pricing (16) [R4]; Price limits for dynamic pricing (16) [R4] + New build YP-26, built in R3 (0043, 2026-11-15).
 - [x] Many payment gateways, payment hold and deductions: Covered by Stripe payments (17) [R2]; Deposit holds (17) [R2]; Integration adapters with fakes (1) [R1]. Note: Stripe is the one gateway (Almash rule: one Stripe account per business); holds and deductions are covered; another gateway is an adapter with a fake if the owner asks. Built in R1 and R2 (checked 2026-11-15).
 
@@ -107,11 +107,11 @@ Release rule: marketplace essentials land in R1 and R2 (vendor accounts, listing
 
 ### Performance and analytics
 
-- [ ] Product performance reports: New build YP-30 (R4).
-- [ ] Inventory reports: New build YP-30 (R4).
-- [ ] Vendor reports: Covered by Role KPIs + scorecards (25) [R4] + New build YP-30 (R4).
-- [ ] User reports: New build YP-30 (R4).
-- [ ] Sales reports: Covered by Company monthly statement (22) [R4] + New build YP-30 (R4).
+- [x] Product performance reports: New build YP-30 (R4). Built in R3 (0045, 2026-11-15).
+- [x] Inventory reports: New build YP-30 (R4). Built in R3 (0045, 2026-11-15).
+- [x] Vendor reports: Covered by Role KPIs + scorecards (25) [R4] + New build YP-30 (R4). Built in R3 (0045, 2026-11-15).
+- [x] User reports: New build YP-30 (R4). Built in R3 (0045, 2026-11-15).
+- [x] Sales reports: Covered by Company monthly statement (22) [R4] + New build YP-30 (R4). Built in R3 (0045, 2026-11-15).
 
 ### Marketplace essentials the page does not detail
 
