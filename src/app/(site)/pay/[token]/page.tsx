@@ -12,10 +12,12 @@ import { payWithTestCard, settlePayment, signRentalTerms } from '@/server/action
 import { prepareContent, CONSENT_TEXT, type Block } from '@almash/kit/esign/content.ts';
 import { esign } from '@/integrations/esign';
 import { StripeCard } from '@/features/pay/StripeCard';
+import { PurchasePay, type PurchaseView } from '@/features/pay/PurchasePay';
+import { brandName, brandedMeta } from '@/server/store';
 
 // Sign and pay on one page: what is rented and when, the price in full, the terms (Ajar's and the lister's own), and
 // the card. Paying books the rental at once. The link is the key: it expires, and it shows no contact details.
-export const metadata = { title: 'Pay for your rental | Ajar', robots: { index: false, follow: false } };
+export const generateMetadata = brandedMeta('Pay for your rental');
 export const dynamic = 'force-dynamic';
 interface V { request_id: string; number: string; title: string; slug: string; start_date: string; end_date: string; hours: string | null; start_at: string | null; units: number; billable_days: number | null; subtotal_cents: number; renter_fee_cents: number; tax_cents: number; total_cents: number;
   deposit_cents: number; currency: string; status: string; lister_terms: string }
@@ -28,8 +30,14 @@ export default async function Pay({ params, searchParams }: { params: Promise<{ 
   // back from the bank's own check (3-D Secure): read the payment again
   if (sp.back && f.status === 'open') { await settlePayment(token); f = (await payLinkFacts(db, token)) ?? f; }
   const v = await api<V | null>('pay_view', { token_sha256: await linkTokenHash(token) });
-  if (!v) notFound();
+  if (!v) {
+    // not a rental: something a lister buys from Ajar (sponsored listings, store and lister plans)
+    const pv = await api<PurchaseView | null>('purchase_view', { token_sha256: await linkTokenHash(token) });
+    if (!pv) notFound();
+    return <PurchasePay token={token} status={f.status} intentId={f.intent_id} pv={pv} />;
+  }
   const { adapter, mode } = payments();
+  const brand = await brandName();
   const total = money(v.total_cents, v.currency);
   const intent = f.status === 'open' && f.intent_id ? await adapter.retrieveIntent(f.intent_id).catch(() => null) : null;
   const nonce = (await headers()).get('x-nonce') ?? undefined;
@@ -72,7 +80,7 @@ export default async function Pay({ params, searchParams }: { params: Promise<{ 
         <>
           <p className="note ok small" data-testid="terms-signed">The rental terms are signed. The signed copy is on its way to you and the lister.</p>
           <h2>Terms</h2>
-          <div className="card stack"><p className="small">By paying you agree to the <Link href="/terms">Ajar terms</Link>: you return the item on time and in the condition you got it, and you are responsible for loss or damage while you have it.</p>
+          <div className="card stack"><p className="small">By paying you agree to the <Link href="/terms">{brand === 'Ajar' ? 'Ajar terms' : 'rental terms'}</Link>: you return the item on time and in the condition you got it, and you are responsible for loss or damage while you have it.</p>
             {/* both sets of terms are always named, so the renter knows when the lister added none */}
             <p className="small"><strong>The lister's own terms</strong></p>{v.lister_terms ? <p className="small" style={{ whiteSpace: 'pre-line' }}>{v.lister_terms}</p> : <p className="small muted">The lister has added no terms of their own.</p>}</div>
           <h2>{ready.signed ? 'Step 2 of 2: pay by card' : 'Card'}</h2>
@@ -82,7 +90,7 @@ export default async function Pay({ params, searchParams }: { params: Promise<{ 
           ) : env('NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY') && intent?.clientSecret ? (
             <div className="card"><StripeCard publishableKey={env('NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY')!} clientSecret={intent.clientSecret} token={token} total={total} nonce={nonce} /></div>
           ) : <p className="note bad" role="alert">Card payments are not switched on yet. Our team will send you a way to pay.</p>}
-          <p className="small muted">Your card details go straight to our payment provider. Ajar never sees or stores the card number.</p>
+          <p className="small muted">Your card details go straight to our payment provider. {brand === 'Ajar' ? 'Ajar never sees' : 'This site never sees'} or stores the card number.</p>
         </>
       )}
     </div>

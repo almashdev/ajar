@@ -4,7 +4,8 @@ import { api, said } from '@/lib/db/repo';
 import { tokenHash } from '@/server/account';
 
 // The confirm link from the welcome email. Works once; the page says what happened in plain words.
-export const metadata = privateMeta('Confirm your email');
+import { brandedMeta } from '@/server/store';
+export const generateMetadata = brandedMeta('Confirm your email');
 export default async function Verify({ searchParams }: { searchParams: Promise<{ token?: string }> }) {
   const token = (await searchParams).token ?? '';
   let ok = false, message = '';

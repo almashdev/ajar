@@ -1,9 +1,10 @@
 import Link from 'next/link';
-import { AuthShell, privateMeta } from '@/features/account/AuthShell';
+import { AuthShell } from '@/features/account/AuthShell';
 import { Form } from '@/features/forms/Form';
 import { sendLink } from '@/server/actions/auth';
 
-export const metadata = privateMeta('Reset your password');
+import { brandedMeta } from '@/server/store';
+export const generateMetadata = brandedMeta('Reset your password');
 export default function Reset() {
   return (
     <AuthShell title="Reset your password" lead="We email you a link to choose a new one.">

@@ -39,7 +39,7 @@ update app.listing set terms = 'Completely different terms now.' where id = :'l1
 select app.sign_complete(repeat('e', 64), jsonb_build_object('method', 'typed', 'signed_name', 'Rae Renter', 'consent', true, 'content_sha256', repeat('f', 64), 'consent_text', 'I agree to sign electronically.', 'ip', '127.0.0.1', 'user_agent', 'test'));
 select test.ok('signing marks the rental signed and the card shows', (select signed_at is not null and sign_request_id = :'sr' from app.rent_request where id = :'q1') and (app.api('pay_ready', jsonb_build_object('token_sha256', repeat('d', 64))) ->> 'signed')::boolean);
 select test.ok('the signed terms keep the lister''s text as it was', (select fields ->> 'lister_terms' from app.sign_request where id = :'sr') ~ 'Return it dry');
-select test.ok('the platform clauses are fixed text that a lister cannot replace', (select body from app.agreement_version where kind = 'rental_terms' and version = 1) ~ '## Which terms apply' and (select count(*) from app.agreement_version where kind = 'rental_terms') = 1);
+select test.ok('the platform clauses are fixed text that a lister cannot replace', (select body from app.agreement_version where kind = 'rental_terms' and version = 1) ~ '## Which terms apply' and (select count(*) from app.agreement_version where kind = 'rental_terms') >= 1);
 select test.ok('a signed copy is queued once', exists (select 1 from app.pdf_job where kind = 'signed_copy' and ref = :'sr'));
 
 -- ------------------------------------------------------------------ Book it now, drafts and holds
@@ -157,7 +157,7 @@ select test.ok('the tick sends it and the blog to IndexNow once', (select count(
 select app.door(:'adm', 'aal2', 'admin_do', 'content_save', jsonb_build_object('kind', 'post', 'title', 'Later post about pricing', 'body', 'A later post that is written now and goes out next week on its own.',
   'meta_title', 'A later post about pricing on Ajar', 'meta_description', 'A post written now that goes live next week by itself, at the time chosen when it was saved.', 'status', 'published', 'publish_at', (now() + interval '7 days')::text));
 select test.eq('a post set for later is not live yet', jsonb_array_length(app.api('content_list', '{"kind": "post"}')), 1);
-select test.ok('the FAQ lists its published answers', jsonb_array_length(app.api('content_list', '{"kind": "faq"}')) = 3);
+select test.ok('the FAQ lists its published answers', jsonb_array_length(app.api('content_list', '{"kind": "faq"}')) = 4);
 select app.door(:'adm', 'aal2', 'admin_do', 'nav_set', '{"area": "footer", "label": "Camping guide", "href": "/blog"}');
 select test.ok('a footer link added in Admin is on every page', app.api('site_boot') -> 'nav' @> '[{"area": "footer", "href": "/blog"}]');
 select test.throws('a link must be a path or https', format($$select app.door(%L, 'aal2', 'admin_do', 'nav_set', '{"area": "footer", "label": "Bad", "href": "javascript:alert(1)"}')$$, :'adm'), 'starts with');

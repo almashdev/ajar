@@ -15,7 +15,7 @@ export default async function ListYourItems() {
         <li><b>One page, from your phone</b>Title, three photos, a price per day and a pickup area. It saves as you type.</li>
         <li><b>You stay in charge</b>You set the price and the rules, and you say yes or no to every request.</li>
         <li><b>Private by default</b>Renters never see your phone, your email or your address before a rental is confirmed.</li>
-        <li><b>Free to list</b>We keep a commission of {setting(b, 'lister_commission_percent', 10)} percent of the rental only when you earn.</li>
+        <li><b>Free to list</b>Ajar keeps a commission, usually {setting(b, 'lister_commission_percent', 10)} percent of the rental, only when you earn. Your listing shows your exact rate.</li>
       </ol>
       <h2>What people list</h2>
       <ul className="tiles">{b.categories.map((c) => <li key={c.id}><Link className="tile" href={`/rent/${c.id}`}><b>{c.name}</b><span>{c.examples}</span></Link></li>)}</ul>

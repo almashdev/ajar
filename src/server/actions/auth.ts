@@ -8,6 +8,7 @@ import { env, isProd } from '@/lib/env';
 import { hashPassword, passwordProblem, verifyPassword } from '@/lib/auth/password';
 import { toE164 } from '@/lib/format';
 import { currentAccount, endSession, mintToken, startSession, tokenHash, withinLimit } from '@/server/account';
+import { storeMailBrand } from '@/server/store';
 import { sendEmail } from '@/server/mail';
 import type { Result } from '@/features/forms/Form';
 
@@ -27,7 +28,7 @@ export async function createAccount(fd: FormData): Promise<Result> {
     const { id } = await api<{ id: string }>('account_register', { email, name, password_hash: await hashPassword(password) });
     await startSession(id);
     // one confirmation email: it welcomes and verifies in one
-    await sendEmail('account_created', email, { first: name.split(' ')[0], token: await mintToken(id, 'verify', 3 * 24 * 60) });
+    await sendEmail('account_created', email, { ...(await storeMailBrand()), first: name.split(' ')[0], token: await mintToken(id, 'verify', 3 * 24 * 60) });
     return { ok: true, go: safeNext(str(fd, 'next', 300), '/account?welcome=1') };
   } catch (e) { return { ok: false, message: said(e) }; }
 }
@@ -55,8 +56,8 @@ export async function sendLink(fd: FormData): Promise<Result> {
   if (!(await withinLimit('link', 5, '15 minutes')) || !(await withinLimit('link-email', 3, '15 minutes', email))) return { ok: false, message: 'Too many tries. Wait a few minutes.' };
   const a = await api<{ id: string; first: string; suspended: boolean } | null>('account_lookup', { email });
   if (a && !a.suspended) {
-    if (kind === 'reset') await sendEmail('account_password_reset', email, { first: a.first, token: await mintToken(a.id, 'reset', 60) });
-    else await sendEmail('account_sign_in_link', email, { first: a.first, token: await mintToken(a.id, 'link', 20) });
+    if (kind === 'reset') await sendEmail('account_password_reset', email, { ...(await storeMailBrand()), first: a.first, token: await mintToken(a.id, 'reset', 60) });
+    else await sendEmail('account_sign_in_link', email, { ...(await storeMailBrand()), first: a.first, token: await mintToken(a.id, 'link', 20) });
   }
   return { ok: true, message: 'If that address has an account, the email is on its way. Check your inbox.' };
 }
@@ -77,7 +78,7 @@ export async function resendVerify(): Promise<Result> {
   if (!a) return { ok: false, message: 'Sign in to continue.' };
   if (a.verified) return { ok: true, message: 'Your email is already confirmed.' };
   if (!(await withinLimit('verify', 3, '15 minutes', a.id))) return { ok: false, message: 'We just sent one. Check your inbox, then try again in a few minutes.' };
-  await sendEmail('account_created', a.email, { first: a.first, token: await mintToken(a.id, 'verify', 3 * 24 * 60) });
+  await sendEmail('account_created', a.email, { ...(await storeMailBrand()), first: a.first, token: await mintToken(a.id, 'verify', 3 * 24 * 60) });
   return { ok: true, message: 'Sent. Open the email and press the button.' };
 }
 

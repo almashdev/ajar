@@ -1,5 +1,19 @@
 [
   {
+    "id": "r3",
+    "title": "R3: the marketplace for owners, every Yo!Rent feature",
+    "date": "2026-11-15",
+    "summary": "Status: being built on the build machine (every local check before each push). Not deployed: no server yet.",
+    "points": [
+      "Terms of use: a new section \"Ajar is the marketplace; owners rent their own items\": Ajar is not a party to rentals and does not own, rent out, store, inspect, deliver or insure items or manage...",
+      "Rental terms version 2 starts with who the rental is between. Signed rentals keep version 1.",
+      "Every page, email, alert, call helper script and llms.txt that said \"our team confirms the rental\" now says the renter signs and pays on Ajar and the lister hands over the item.",
+      "The renter service fee is now a rate per category with a per-lister override, like the commission. Both are set on the new Fees page (Admin and Finance change them; every staff role reads them).",
+      "Listers see the rental price, the Ajar commission and what they keep on My payouts, in a statement spreadsheet, and in the booked and finished emails.",
+      "Featured: a lister features a listing by package (days, category or home page), paid by card or from their ad balance; it comes first in its category until its end and shows \"Featured ·..."
+    ]
+  },
+  {
     "id": "r2",
     "title": "R2: bookable, paid, protected rentals",
     "date": "2026-11-13",

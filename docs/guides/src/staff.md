@@ -24,6 +24,10 @@ You sign in through the Almash hub with your own account. Every staff role uses 
 | Listings to review | New and changed listings waiting for a check |
 | Lister profiles | Lister profiles waiting for approval |
 | **Money** | Payments, deposit holds, refunds and lister payouts |
+| **Fees** | The renter service fee and the lister commission, per category and per lister |
+| **Sponsored listings** | Featured and promoted listings, their numbers, ad credit and packages |
+| **Stores** | Listers' own stores, their own domains and plans |
+| **Plans** | Who is on a paid plan, the monthly total, and the lister plans |
 | Leads | Messages from the contact form and missed calls |
 | Alerts | What changed that you should know |
 | **Accounts** | Members, their listings and their requests |
@@ -33,6 +37,8 @@ You sign in through the Almash hub with your own account. Every staff role uses 
 | **Approvals** | Refunds above the Finance limit, for Admin and Finance |
 
 > Good to know: the shared phone line rings everyone. Answer with your own name.
+
+> Good to know: Ajar is the marketplace; owners rent their own items. We help both sides and run the payments, but we never promise that we own, deliver, inspect or insure an item, and we do not run anyone's rentals for them.
 
 ## Rent requests {#requests}
 > blurb: Help a renter and a lister agree, hand over and return.
@@ -89,6 +95,36 @@ Returned | The item is back; the hold is released.
 6. A card dispute comes as an urgent alert and a to do with its due date; the lister's payout for that rental is held until it ends.
 
 > Important: a refund cannot be taken back. Check the request and its messages first.
+
+## Fees {#fees}
+> blurb: The renter fee and the lister commission.
+
+Ajar earns on both ends of every rental: the renter pays a service fee on top of the rental price, and the lister pays a commission out of it.
+
+1. Open **Fees** to read the rates for a caller. A lister's own rate wins over the category's; the category's wins over the default.
+2. Admin and Finance: type a percent beside a category and press **Save**. Leave the box empty to use the default.
+3. To give one lister their own rate, fill in **Give a lister their own rate** with their email, choose which fee and press **Save the rate**.
+
+> Good to know: a new rate applies to quotes made from then on. Booked rentals keep the rate they were booked with. Every change is in the audit log.
+
+## Sponsored listings {#sponsored}
+> blurb: Featured and promoted listings.
+
+Listers pay to put a listing first in its category (featured) or in the Sponsored places above search results (promoted, paid per click from their ad balance). Renters always see these marked Sponsored.
+
+1. Open **Sponsored listings** for what is featured now and every promoted listing with its clicks and bot hits. Bot hits are never charged.
+2. Admin and Trust and Safety: press **Stop** or **Pause** on a placement that breaks the rules.
+3. Admin and Finance: add or take back ad credit under **Add ad credit** with the member's email, the amount and why, then press **Add credit**.
+4. Admin and Marketing: feature a listing for free under **Feature a listing for free** and press **Feature it**.
+
+## Stores and plans {#stores}
+> blurb: Listers' own stores and monthly plans.
+
+1. **Stores** lists every open store with its address, its own domain and its plan. A store shows only its owner's items and never names Ajar.
+2. Admin and Trust and Safety: press **Close the store** to stop a store at once.
+3. **Plans** lists who pays for a plan and the monthly total. Admin gives a plan by hand under **Give a plan by hand** and press **Give the plan**.
+
+> Good to know: a caller from a store may not know the name Ajar. Greet with your own name and use the store's name.
 
 ## Accounts {#accounts}
 > blurb: Find a member; suspend when you must.

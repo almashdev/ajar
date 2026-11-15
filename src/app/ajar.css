@@ -105,6 +105,7 @@ input:focus, select:focus, textarea:focus { border-color: var(--ink); }
 .gallery { display: grid; gap: 8px; grid-template-columns: repeat(4, 1fr); } .gallery img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 10px; background: var(--surface); }
 .gallery img:first-child { grid-column: 1 / -1; aspect-ratio: 4 / 3; border-radius: var(--r); }
 .badge { display: inline-block; padding: 3px 10px; border-radius: 999px; background: var(--surface); font-size: .8rem; font-weight: 600; color: var(--ink); }
+.badge.sponsored-mark { background: var(--amber-soft); color: #5A3D00; margin-bottom: 4px; }
 .badge.ok { background: #E4F3EA; color: #113F2B; } .badge.warn { background: var(--amber-soft); color: #5A3D00; } .badge.bad { background: #FBE9E7; color: #6D1810; }
 .kv { display: grid; grid-template-columns: auto 1fr; gap: 6px 16px; margin: 0; } .kv dt { color: var(--text-2); } .kv dd { margin: 0; font-weight: 600; }
 .sticky { position: sticky; top: 76px; }
@@ -198,3 +199,14 @@ html[data-shell="app"] .web-only { display: none !important; }
 .map .zoom { position: absolute; right: 8px; top: 8px; display: grid; gap: 4px; z-index: 2; }
 .map .zoom button { width: 34px; height: 34px; border-radius: 8px; border: 1px solid #ccc; background: #fff; font-size: 1.1rem; cursor: pointer; }
 .map .attr { position: absolute; right: 0; bottom: 0; background: rgba(255,255,255,.85); font-size: .7rem; padding: 2px 6px; z-index: 2; }
+
+/* white-label stores: the store's own colour, nothing of Ajar */
+.store { --store: #1F5F4A; }
+.store-top { border-bottom: 3px solid var(--store); background: #fff; }
+.store-top .wrap { padding-top: 12px; padding-bottom: 12px; gap: 12px; flex-wrap: wrap; }
+.store-brand { display: inline-flex; align-items: center; gap: 10px; font-weight: 700; font-size: 1.2rem; color: var(--store); text-decoration: none; }
+.store-brand img { border-radius: 8px; object-fit: cover; }
+.store-top nav { display: flex; gap: 16px; }
+.store-foot { margin-top: 48px; padding: 24px 0; border-top: 1px solid var(--line, #e6dfd0); }
+.store-banner { width: 100%; height: auto; border-radius: 12px; margin-top: 16px; }
+.store .btn { background: var(--store); border-color: var(--store); }

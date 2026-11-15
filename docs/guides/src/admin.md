@@ -60,6 +60,12 @@ As an Admin you see every staff page plus the Admin section. Start at Setup: it 
 
 > Important: only open an account to help the member, and say why. The member is not told about a look, so use it with care.
 
+## Fees, sponsored listings and plans {#money-settings}
+1. **Fees**: the renter fee and the lister commission per category and per lister.
+2. **Sponsored listings**: change a featured package's name, days or price under **Featured packages** and press **Save**. Bids, caps, the click window and the number of Sponsored places are in **Settings** under sponsored.
+3. **Plans**: change Plus or Pro (price, listing limit, points off the commission, featured days) and press **Save**. The Free plan stays free.
+4. Store and plan settings (the own-domain price, the grace days) are in **Settings** under stores and plans.
+
 ## The prize game {#game}
 1. Open **Prize game**. Turn games on or off and set the prizes, then press **Save**.
 

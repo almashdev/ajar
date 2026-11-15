@@ -28,7 +28,7 @@ Release rule: marketplace essentials land in R1 and R2 (vendor accounts, listing
 - [ ] User management dashboard (profiles, transactions, removing fraudulent accounts): Covered by Whole person on the lead (12) [R2]; Person signals timeline (12) [R2]; Risk-style flags (existing) (12) [R3]; Role matrix (7) [R1]; Account deletion (5) [R2].
 - [ ] Commission rate settings per product category: Covered by Booking split (22) [R2]; Rates and fees admin functions (22) [R5]; Owner fee privacy (5) [R2] + New build YP-06 (R2).
 - [ ] Custom vendor registration page (configurable fields): Covered by Supplier application (21) [R1] + New build YP-01 (R1).
-- [ ] Vendor subscriptions (subscription packages): New build YP-23 (R4).
+- [x] Vendor subscriptions (subscription packages): New build YP-23, built in R3 (0037, 2026-11-15).
 - [ ] Admin can sign in to a vendor profile to help with onboarding: Covered by View-as (read-only) (5) [R2] + New build YP-16 (R2).
 - [ ] Minimum withdrawal interval for vendors: Covered by Payouts (22) [R2] + New build YP-07 (R2).
 - [ ] Minimum withdrawal balance for vendors: Covered by Payouts (22) [R2] + New build YP-07 (R2).
@@ -99,9 +99,9 @@ Release rule: marketplace essentials land in R1 and R2 (vendor accounts, listing
 - [ ] Abandoned cart alerts: Covered by Recovery emails (abandoned steps) (16) [R2].
 - [ ] Discounts and promotions (duration, bulk, flat, percentage, reward points): Covered by Promo codes + expiry (15) [R3]; My discounts (15) [R3]; Rewards (loyalty) (15) [R4]; Promo codes (rules) (16) [R2].
 - [ ] Homepage slider and banners: New build YP-28 (R4).
-- [ ] Featured products (optional vendor charge): New build YP-29 (R4).
+- [x] Featured products (optional vendor charge): New build YP-29, built in R3 (0035, 2026-11-15).
 - [ ] Admin-set product recommendations: New build YP-28 (R4).
-- [ ] Pay-per-click promoted listings (CPC, budgets, impression and click tracking): New build YP-34 (R5).
+- [x] Pay-per-click promoted listings (CPC, budgets, impression and click tracking): New build YP-34, built in R3 (0035, 2026-11-15).
 - [ ] Rental duration discounts and bulk order discounts: Covered by Pricing: rate cards + overrides (16) [R2]; Promo codes (rules) (16) [R2].
 - [ ] Custom email templates: Covered by Hand-built email templates (9) [R1].
 
@@ -121,6 +121,7 @@ Release rule: marketplace essentials land in R1 and R2 (vendor accounts, listing
 - [ ] Mobile app / installable site: Covered by PWA manifest + install (14) [R3]; Native app links (6) [R4].
 - [ ] B2B rental (company accounts): New build YP-42 (R5).
 - [ ] Single-vendor store: New build YP-05 (R2).
+- [x] White-label store for a rental business owner: free on `<handle>.ajar.rent`, own domain on a monthly plan (owner, 2026-11-15). Built in R3 (0036).
 - [ ] Industries (equipment, vehicles, party and event, adventure and sports): Already in the plan. Note: categories are data (OPEN_QUESTIONS 1): add equipment hire, vehicles and trailers, boats and watercraft, party and event, adventure and sports as settings rows with their attributes (YP-12); no code per industry.
 
 ## New builds (spec, release, acceptance in BUILD_PLAN.md)
@@ -171,6 +172,9 @@ Release rule: marketplace essentials land in R1 and R2 (vendor accounts, listing
 | YP-42 | Business accounts | R5 | A renter account may be a company: company details, several users, invoices on net terms (setting) with a credit limit, and a statement. |
 
 Counts: R1 4, R2 13, R3 5, R4 11, R5 9; total 42 new builds across 87 checklist lines.
+
+Owner, 2026-11-15: every row is built now, whatever its release label; nothing waits for R4 or R5. Rows ticked above
+were built in R3 parts 1 to 5; the rest are next, in the order of this file.
 
 ## Rules for this file
 

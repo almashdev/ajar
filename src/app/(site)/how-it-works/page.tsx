@@ -15,7 +15,7 @@ export default async function How() {
         <li><b>Search</b>Browse by category or area. Each listing shows photos, the price per day, the condition and the pickup area.</li>
         <li><b>Send a rent request</b>Choose your first and last day and add a short message. You need a free account.</li>
         <li><b>Wait for the answer</b>The lister accepts, declines or asks a question. If {hours} hours pass, our team follows up for you.</li>
-        <li><b>Confirm and pick up</b>When the lister says yes, our team confirms the rental with you and sends a payment link. Then you get the pickup details.</li>
+        <li><b>Confirm and pick up</b>When the lister says yes, you sign the rental terms and pay on one page. Then you get the pickup details from the lister.</li>
       </ol>
       <h2>If you want to list</h2>
       <ol className="steps">
@@ -25,7 +25,7 @@ export default async function How() {
         <li><b>Answer requests</b>Accept, decline or ask a question from the email or your account.</li>
       </ol>
       <h2>What it costs</h2>
-      <p>Listing is free. When a rental is paid, the renter pays a service fee of {setting(b, 'renter_fee_percent', 10)} percent of the rental, and the lister keeps the rental price less a commission of {setting(b, 'lister_commission_percent', 10)} percent.</p>
+      <p>Listing is free. When a rental is paid, the renter pays a service fee of {setting(b, 'renter_fee_percent', 10)} percent of the rental, and the lister keeps the rental price less a commission of {setting(b, 'lister_commission_percent', 10)} percent. These are the usual rates; some categories differ, and the quote always shows the exact amounts before anything is paid.</p>
       <h2>What stays private</h2>
       <p>Neither side sees the other's phone number or email. Messages go through the request page and anything that looks like contact details is hidden. The exact pickup address is shared only for a confirmed rental. Read more on <Link href="/trust-and-safety">trust and safety</Link>.</p>
       <p className="row"><Link className="btn" href="/rent">Browse rentals</Link><Link className="btn ghost" href="/list-your-items">List your items</Link></p>

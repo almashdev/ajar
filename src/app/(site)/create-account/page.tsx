@@ -1,18 +1,20 @@
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { safeNext } from '@almash/kit/security/safe-next.ts';
-import { AuthShell, privateMeta } from '@/features/account/AuthShell';
+import { AuthShell } from '@/features/account/AuthShell';
+import { brandName, brandedMeta } from '@/server/store';
 import { Form } from '@/features/forms/Form';
 import { createAccount } from '@/server/actions/auth';
 import { currentAccount } from '@/server/account';
 import { Turnstile } from '@/features/forms/Turnstile';
 
-export const metadata = privateMeta('Create an account');
+export const generateMetadata = brandedMeta('Create an account');
 export default async function CreateAccount({ searchParams }: { searchParams: Promise<{ next?: string }> }) {
   const next = safeNext((await searchParams).next, '');
   if (await currentAccount()) redirect(next || '/account');
+  const brand = await brandName();
   return (
-    <AuthShell title="Create an account" lead="Free. Rent from people nearby, list what you own, or both.">
+    <AuthShell title="Create an account" lead={brand === 'Ajar' ? 'Free. Rent from people nearby, list what you own, or both.' : `Free. Book and manage your rentals with ${brand}.`}>
       <Form action={createAccount} submit="Create my account" busyText="Creating" testId="create-account">
         <input type="hidden" name="next" value={next} />
         <div className="hp" aria-hidden="true"><label>Website<input type="text" name="website" tabIndex={-1} autoComplete="off" /></label></div>
@@ -20,7 +22,7 @@ export default async function CreateAccount({ searchParams }: { searchParams: Pr
         <label className="field"><span>Email</span><input type="email" name="email" autoComplete="email" required /></label>
         <label className="field"><span>Password</span><input type="password" name="password" autoComplete="new-password" minLength={10} required /><small>At least 10 characters.</small></label>
         <Turnstile />
-        <p className="small muted">By creating an account you agree to the <Link href="/terms">terms of use</Link> and the <Link href="/privacy">privacy policy</Link>. We email you about your account and Ajar news now and then; unsubscribe with one click.</p>
+        <p className="small muted">By creating an account you agree to the <Link href="/terms">terms of use</Link> and the <Link href="/privacy">privacy policy</Link>. {brand === 'Ajar' ? 'We email you about your account and Ajar news now and then; unsubscribe with one click.' : 'We email you about your account and your rentals.'}</p>
       </Form>
       <p>Already have one? <Link href={`/sign-in${next ? `?next=${encodeURIComponent(next)}` : ''}`}>Sign in</Link></p>
     </AuthShell>

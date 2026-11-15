@@ -6,9 +6,17 @@ import { currentAccount } from '@/server/account';
 import { Form } from '@/features/forms/Form';
 import { endActAs } from '@/server/actions/act-as';
 import { when } from '@/lib/format';
+import { notFound } from 'next/navigation';
+import { currentStore, storeHost } from '@/server/store';
+import { StoreChrome } from '@/features/store/Chrome';
 
 // The public site: header, footer, the first-party beacon and the prize game.
 export default async function SiteLayout({ children }: { children: React.ReactNode }) {
+  if (await storeHost()) {
+    const [store, acc] = await Promise.all([currentStore(), currentAccount().catch(() => null)]);
+    if (!store) notFound();
+    return <StoreChrome store={store} account={acc}>{children}</StoreChrome>;
+  }
   const [b, account] = await Promise.all([boot(), currentAccount()]);
   const cfg = (b.settings.game_cfg ?? { on: false }) as { on: boolean; pages: number; seconds: number; exit: boolean };
   return (
