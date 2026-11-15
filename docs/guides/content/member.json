@@ -104,6 +104,22 @@
       "html": "<div class=\"gd-stepblock\"><ol class=\"gd-ol\"><li><span class=\"gd-n\" aria-hidden=\"true\">1</span><div class=\"gd-t\">Open <b class=\"gd-ui\">My plan</b> to see your listing limit, your commission discount and your featured days.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">2</span><div class=\"gd-t\">Press Choose Plus or Choose Pro on the plan you want and pay by card. It renews each month from the same card.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">3</span><div class=\"gd-t\">Use your featured days under <b class=\"gd-ui\">Use your featured days</b>: choose a listing and the days, and press <b class=\"gd-ui\">Feature it</b>.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">4</span><div class=\"gd-t\"><b class=\"gd-ui\">Cancel my plan</b> moves you to Free at the end of the paid month. Every listing stays live.</div></li></ol></div>"
     },
     {
+      "slug": "saved",
+      "kind": "chapter",
+      "title": "Saved listings",
+      "blurb": "Keep listings you like and hear when they change.",
+      "body_md": "1. Press **Save** on any listing. Sign in first if asked.\n2. Open **Saved** on your account to see them all. **Remove** takes one off.\n3. Press **Turn emails on** to hear when a saved listing drops its price or is back to rent. Turning emails off keeps your list.\n\n> Good to know: listers see how many people saved their listing, never who.",
+      "html": "<div class=\"gd-stepblock\"><ol class=\"gd-ol\"><li><span class=\"gd-n\" aria-hidden=\"true\">1</span><div class=\"gd-t\">Press <b class=\"gd-ui\">Save</b> on any listing. Sign in first if asked.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">2</span><div class=\"gd-t\">Open <b class=\"gd-ui\">Saved</b> on your account to see them all. <b class=\"gd-ui\">Remove</b> takes one off.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">3</span><div class=\"gd-t\">Press <b class=\"gd-ui\">Turn emails on</b> to hear when a saved listing drops its price or is back to rent. Turning emails off keeps your list.</div></li></ol></div><aside class=\"gd-box\"><span class=\"gd-lbl\">Good to know</span><div>listers see how many people saved their listing, never who.</div></aside>"
+    },
+    {
+      "slug": "privacy",
+      "kind": "chapter",
+      "title": "Your privacy",
+      "blurb": "A copy of your data, or deleting your account.",
+      "body_md": "1. Open **My privacy** on your account.\n2. Press **Ask for my data**. Within 30 days we email you a link; sign in and press **Download my data** to get one ZIP file.\n3. Press **Ask to delete my account** to have your profile, listings and messages removed. Open rentals finish first.\n4. Changed your mind? Press **Withdraw** while the request is still open.",
+      "html": "<div class=\"gd-stepblock\"><ol class=\"gd-ol\"><li><span class=\"gd-n\" aria-hidden=\"true\">1</span><div class=\"gd-t\">Open <b class=\"gd-ui\">My privacy</b> on your account.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">2</span><div class=\"gd-t\">Press <b class=\"gd-ui\">Ask for my data</b>. Within 30 days we email you a link; sign in and press <b class=\"gd-ui\">Download my data</b> to get one ZIP file.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">3</span><div class=\"gd-t\">Press <b class=\"gd-ui\">Ask to delete my account</b> to have your profile, listings and messages removed. Open rentals finish first.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">4</span><div class=\"gd-t\">Changed your mind? Press <b class=\"gd-ui\">Withdraw</b> while the request is still open.</div></li></ol></div>"
+    },
+    {
       "slug": "map",
       "kind": "chapter",
       "title": "Search on a map",

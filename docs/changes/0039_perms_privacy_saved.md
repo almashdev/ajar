@@ -1,0 +1,10 @@
+# 0039_perms_privacy_saved: team access per area, privacy requests and saved listings
+
+Migration `db/migrations/0039_perms_privacy_saved.sql`, DB test `db/tests/99_yp_perms_privacy_saved.sql`. New builds (YP-18, YP-19, YP-22); no CarmaCars row covers them.
+
+| Part | What changed |
+| --- | --- |
+| Team access (YP-18) | `app.door_area` puts every door name in one area (listings, rentals, payments, users, content, settings); `app.staff_permission` holds per-person overrides (none, read, write); `app.door` checks them before any call and audits writes as before; `whoami` and the menu counts carry them so the menu hides an area set to none. Page `/admin/access`; the person is emailed (`staff_access_changed`). Nobody changes their own access; the owner is never limited (your default, confirm). |
+| Privacy requests (YP-19) | `app.privacy_request` with a due date (`privacy_days`, 30) and a to do; `/account/privacy` to ask, withdraw and download; `/staff/privacy` for Support and Admin. The export is a ZIP built on request from the member's own records, reached by a token link (`privacy_export_days`, 7) that only works signed in as that member. Deletion (`app.account_erase`) removes personal fields, archives listings, blanks the member's messages and reviews, ends sessions, and keeps money rows without the person; refused while a rental is open. Emails `account_privacy_*`, `staff_privacy_request`, `staff_privacy_due` (5 days before the due date). |
+| Saved listings (YP-22) | `app.saved_listing` (one row per person and listing), Save on the listing page, `/account/saved`, opt-in emails (`renter_saved_price_drop`, `renter_saved_back`, off by default) from the new `trust` tick; listers see the count on My listings, never who. |
+| Fix | the Plans, Sponsored and Stores screens sent door names the staff action did not route (`plan_grant`, `lister_package_set`, `feature_grant`, `feature_package_set`, `sponsored_stop`, `store_set`, `ad_credit`), so their buttons answered "not available"; routed now. |
