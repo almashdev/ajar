@@ -11,7 +11,10 @@ import { holdCardOnFile, releaseHold, runPayouts } from '@almash/kit/payments/fl
 import { payDb, payments, paymentsReady } from '@/integrations/payments';
 import { api } from '@/lib/db/repo';
 import { appUrl, env } from '@/lib/env';
-import { sendEmail } from '@/server/mail';
+import { sendAll, sendEmail } from '@/server/mail';
+import { runPdfJobs, signedCopyHandler } from '@almash/kit/esign/flow.ts';
+import { documents, esign } from '@/integrations/esign';
+import { hubConfigured, hubPost } from '@/integrations/hub';
 
 // The minute tick (called by the server's scheduler with the shared secret): database upkeep and alerts, the email
 // outbox, IndexNow, phone alerts, visitor signals (the hot-visitor alert), the Search Console sync and site health. One failing job
@@ -93,6 +96,57 @@ async function money(): Promise<unknown> {
   if (run.failed) throw new Error('payouts');
   return { holds: m.holds.length, releases: m.releases.length, payouts: run.sent };
 }
+/** Approved refunds (within the Finance limit, approved by a second Admin, or given by the cancellation rules) go to the
+ *  payment provider here, each once; the provider's answer is recorded and the renter is emailed. */
+async function refunds(): Promise<unknown> {
+  if (!paymentsReady()) return { held: true };
+  const due = await api<Array<{ id: string; amount_cents: number; intent_id: string | null; charge_id: string | null; reference: string; key: string }>>('refunds_due');
+  const { adapter } = payments(); const db = await payDb();
+  let sent = 0;
+  for (const r of due) {
+    try {
+      const f = await adapter.refund({ paymentIntentId: r.intent_id, chargeId: r.charge_id, amountCents: r.amount_cents, idempotencyKey: r.key, metadata: { reference: r.reference, refund_ask: r.id } });
+      await db.rpc('refund_event', { p: { refund_id: f.id, status: f.status, amount: f.amountCents, intent_id: r.intent_id, charge_id: r.charge_id, failure_reason: f.failureReason } });
+      const x = await api<{ notice?: { code: string; to: string[]; data: Record<string, unknown> } }>('refund_result', { id: r.id, ok: f.status !== 'failed', refund_id: f.id, error: f.failureReason ?? null });
+      if (x.notice) await sendEmail(x.notice.code, x.notice.to, x.notice.data);
+      sent += f.status === 'failed' ? 0 : 1;
+    } catch (e) { await api('refund_result', { id: r.id, retry: true, error: e instanceof Error ? e.message.slice(0, 200) : 'not reached' }); }
+  }
+  return { sent };
+}
+/** Urgent texts go out on the shared line through the hub, which keeps quiet hours and STOP for every business. Without
+ *  the hub they wait, and after a day they are dropped (the email always went). */
+async function texts(): Promise<unknown> {
+  if (!hubConfigured()) return { held: true };
+  const due = await api<Array<{ id: string; to: string; body: string; code: string }>>('text_due');
+  if (!due.length) return { sent: 0 };
+  const outcomes: Array<{ id: string; status: string; error?: string }> = [];
+  for (const t of due) {
+    try {
+      const r = await hubPost<{ id?: string; refused?: string }>('/internal/v1/comms/text', { to: t.to, body: t.body, kind: 'transactional', idempotency_key: `ajar:${t.id}` }, 4000);
+      outcomes.push(r?.id ? { id: t.id, status: 'sent' } : { id: t.id, status: r?.refused && r.refused !== 'quiet_hours' ? 'failed' : 'retry', error: r?.refused ?? 'no answer' });
+    } catch (e) { outcomes.push({ id: t.id, status: 'retry', error: e instanceof Error ? e.message.slice(0, 120) : 'hub not reached' }); }
+  }
+  await api('text_result', { outcomes });
+  return { sent: outcomes.filter((o) => o.status === 'sent').length };
+}
+/** Signed rental terms: the PDF with its certificate is made after the signature (nobody waits for it), then both sides are told. */
+async function signedCopies(): Promise<unknown> {
+  const db = await esign();
+  const r = await runPdfJobs(db, { signed_copy: signedCopyHandler(db, documents(), { verifyUrl: `${appUrl()}/terms` }) });
+  const n = await api<Notices>('signed_notices');
+  await sendAll(n.notices);
+  if (r.failed) throw new Error('signed copies');
+  return { done: r.done, notices: n.notices.length };
+}
+/** Card disputes (Finance is told at once), expired holds on dates, pages whose publish time came, the morning digest. */
+async function upkeepR2(): Promise<unknown> {
+  const d = await api<Notices>('dispute_notices'); await sendAll(d.notices);
+  const h = await api<{ released: number }>('tick_holds');
+  const c = await api<{ queued: number }>('tick_content');
+  const g = await api<Notices>('digest_due'); await sendAll(g.notices);
+  return { disputes: d.notices.length, holds: h.released, content: c.queued, digests: g.notices.length };
+}
 async function health(): Promise<unknown> {
   const r = await api<Notices & { problems: number }>('tick_health');
   for (const n of r.notices) await sendEmail(n.code, n.to, n.data);
@@ -120,7 +174,11 @@ export const JOBS: Job[] = [
   { name: 'money', every: 5, run: money },
   { name: 'signals', every: 5, run: () => api('tick_signals') },
   { name: 'search_console', every: 30, run: searchConsole },
-  { name: 'health', every: 5, run: health }
+  { name: 'health', every: 5, run: health },
+  { name: 'refunds', every: 1, run: refunds },
+  { name: 'texts', every: 1, run: texts },
+  { name: 'signed_copies', every: 1, run: signedCopies },
+  { name: 'upkeep_r2', every: 5, run: upkeepR2 }
 ];
 /** Runs the jobs that are due (all of them when asked, for tests and the first run after a deploy) and reports each outcome. */
 export async function runTick(now = new Date(), all = false) {
