@@ -14,6 +14,9 @@ const config: NextConfig = {
   // the universal links and app links files of the store apps
   async rewrites() {
     return [
+      // the Search Console and Bing verification slot (kit 0.1.7)
+      { source: '/:file(google[0-9a-z]+\\.html)', destination: '/api/site-verification/:file' },
+      { source: '/BingSiteAuth.xml', destination: '/api/site-verification/BingSiteAuth.xml' },
       { source: '/.well-known/apple-app-site-association', destination: '/api/app-links/apple' },
       { source: '/apple-app-site-association', destination: '/api/app-links/apple' },
       { source: '/.well-known/assetlinks.json', destination: '/api/app-links/android' }

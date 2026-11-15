@@ -136,6 +136,8 @@ export function auditRobots(txt: string, o: { origin: string; closed?: boolean; 
   const star = /User-agent:\s*\*\s*\n((?:(?!User-agent).*\n?)*)/i.exec(txt)?.[1] ?? '';
   if (o.closed) { if (!/^Disallow:\s*\/\s*$/m.test(star)) bad('a closed site must disallow everything'); return out; }
   if (/^Disallow:\s*\/\s*$/m.test(star)) bad('production robots.txt disallows the whole site');
+  // 0.1.7 (the owner: no crawler is restricted): no group of a named crawler may refuse the site or pace it
+  for (const g of txt.split(/\n\s*\n/)) if (/User-agent:\s*(?!\*)\S/i.test(g) && /^(Disallow:\s*\/\s*$|Crawl-delay:)/im.test(g)) bad(`robots.txt restricts a crawler (${/User-agent:\s*(\S+)/i.exec(g)?.[1]})`);
   for (const p of o.mustDisallow ?? ['/admin', '/staff', '/api/', '/internal/']) if (!new RegExp(`^Disallow:\\s*${p.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`, 'm').test(star)) bad(`robots.txt does not disallow ${p}`);
   if (!new RegExp(`^Sitemap:\\s*${o.origin.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}/\\S+`, 'm').test(txt)) bad('robots.txt names no Sitemap on the site\'s origin');
   return out;

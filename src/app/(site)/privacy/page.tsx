@@ -6,11 +6,11 @@ import { Page } from '@/features/site/Page';
 export const generateMetadata = () => pageMeta(SITE, { title: 'Ajar privacy policy', description: 'What Ajar collects, why, who sees it and your choices: account details, listings, messages, first-party visit data and marketing email.', path: '/privacy' });
 export default function Privacy() {
   return (
-    <Page title="Privacy policy" path="/privacy" lead="Last updated November 13, 2026.">
+    <Page title="Privacy policy" path="/privacy" lead="Last updated November 15, 2026.">
       <h2>What we collect</h2><p>Account details you give us (name, email, mobile number, pickup area), your listings and photos, rent requests and messages, and what you send through forms and the prize game.</p>
       <h2>Visit data</h2><p>We count page views with our own first-party beacon. It sets no cookie and uses no outside analytics service. Visitors are told apart by a salted code that changes every day and cannot be turned back into an address.</p>
       <h2>Who sees what</h2><p>Renters and listers see each other's first name only. Phone numbers, emails and exact addresses are seen by our team, and shared with the other side only as needed for a confirmed rental. We do not sell personal information.</p>
-      <h2>Service providers</h2><p>We use providers to host the site, send email and, when payments open, process payments. They handle data only to provide those services.</p>
+      <h2>Service providers</h2><p>We use providers to host the site, send email and texts, and process payments. Card details go straight to our payment processor and never reach Ajar; we see the card brand and its last four digits. Listers who withdraw their balance give their identity and bank details to the payment processor, not to us. Every provider handles data only to give us the service.</p>
       <h2>Marketing messages</h2><p>If you give us an email we may send Ajar news and offers. Every marketing email has a one-click unsubscribe, and unsubscribing takes effect at once. Emails about your account or a rental are sent either way. A text that says STOP ends marketing texts.</p>
       <h2>Phone calls and texts</h2><p>Calls and texts to our number are answered by our team and logged with your number so the next person has the history.</p>
       <h2>Your choices</h2><p>You can see and change your details in your account, ask for a copy, or ask us to delete your account. Some records are kept as the law requires.</p>

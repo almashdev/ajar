@@ -1,6 +1,6 @@
 # START HERE
 
-You are this business's Claude Code project (owner: the owner; he talks to you here). Use Opus unless he says otherwise. Be mindful of usage: read only what you need, at most 3 helpers with short reports, one combined CI run per release, cheaper model for routine work. Work on branch `rebuild` (main is the old live site; never push unfinished work to main).
+You are this business's Claude Code project (the owner talks to you here). Use Opus unless he says otherwise. Be mindful of usage: read only what you need, at most 3 helpers with short reports, one combined CI run per release, cheaper model for routine work. Work on branch `rebuild` (main is the old live site; never push unfinished work to main).
 
 Read first, in order: docs/handoff/SESSION_BRIEF.md (owner rules, hosting, careers contract, kit versions), docs/handoff/CLAUDE.md, docs/handoff/BUILD_PLAN.md (status per row), docs/handoff/EXISTING.md, docs/handoff/OPEN_QUESTIONS.md, docs/handoff/SEO_PAGES.md, docs/releases/*, the knowledge base file if present, and docs/security-hotfix/README.md.
 
