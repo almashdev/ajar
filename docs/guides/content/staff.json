@@ -80,6 +80,14 @@
       "html": "<div class=\"gd-stepblock\"><ol class=\"gd-ol\"><li><span class=\"gd-n\" aria-hidden=\"true\">1</span><div class=\"gd-t\">Open <b class=\"gd-ui\">Accounts</b> and press <b class=\"gd-ui\">Search</b> after typing a name or email.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">2</span><div class=\"gd-t\">Open the account to see its listings and rent requests.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">3</span><div class=\"gd-t\">For a serious breach of the rules, press <b class=\"gd-ui\">Suspend account</b>. The member is signed out at once. <b class=\"gd-ui\">Lift the suspension</b> gives access back.</div></li></ol></div>"
     },
     {
+      "slug": "privacy",
+      "kind": "chapter",
+      "title": "Privacy requests",
+      "blurb": "Copies of data and account deletions, within 30 days.",
+      "body_md": "1. Open **Privacy requests**. Each open request shows the member, what they asked for and the date it must be answered by. A red date is less than 5 days away.\n2. For a copy of their data, press **Send the download link**. The member gets an email with a link that works for 7 days, only when they are signed in.\n3. For a deletion, check the member has no open rental, then press **Delete the account now**. Personal details are removed for good; payment records stay without the name.\n4. If you cannot do it yet, write the reason the member will read and press **Decline**.\n\n> Good to know: Support and Admin answer privacy requests. Every answer is in the audit log, and the morning summary lists requests close to their date.",
+      "html": "<div class=\"gd-stepblock\"><ol class=\"gd-ol\"><li><span class=\"gd-n\" aria-hidden=\"true\">1</span><div class=\"gd-t\">Open <b class=\"gd-ui\">Privacy requests</b>. Each open request shows the member, what they asked for and the date it must be answered by. A red date is less than 5 days away.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">2</span><div class=\"gd-t\">For a copy of their data, press <b class=\"gd-ui\">Send the download link</b>. The member gets an email with a link that works for 7 days, only when they are signed in.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">3</span><div class=\"gd-t\">For a deletion, check the member has no open rental, then press <b class=\"gd-ui\">Delete the account now</b>. Personal details are removed for good; payment records stay without the name.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">4</span><div class=\"gd-t\">If you cannot do it yet, write the reason the member will read and press <b class=\"gd-ui\">Decline</b>.</div></li></ol></div><aside class=\"gd-box\"><span class=\"gd-lbl\">Good to know</span><div>Support and Admin answer privacy requests. Every answer is in the audit log, and the morning summary lists requests close to their date.</div></aside>"
+    },
+    {
       "slug": "leads",
       "kind": "chapter",
       "title": "Leads",

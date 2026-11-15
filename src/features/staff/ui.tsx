@@ -8,9 +8,15 @@ import { ROLE_WORDS } from '@/server/staff';
 
 // The one portal shell for every staff role and for Admin. Admin sees the Admin section as well; every screen a
 // role needs lives under /staff, so an upgrade to one is an upgrade for all of them.
-export interface Overview { requests_new: number; requests_accepted: number; listings_review: number; listers_pending: number; leads_new: number; todos_open: number; alerts_unread: number; listings_live: number; accounts_7d: number; visitors_24h: number; owner_steps_open: number }
+export interface Overview { requests_new: number; requests_accepted: number; listings_review: number; listers_pending: number; leads_new: number; todos_open: number; alerts_unread: number; listings_live: number; accounts_7d: number; visitors_24h: number; owner_steps_open: number; perms?: Record<string, string> }
 const N = ({ n }: { n: number }) => (n > 0 ? <span className="count">{n}</span> : null);
+// each menu link's admin area (YP-18): an Admin's per-person "none" hides it; the database refuses it anyway
+const AREA: Record<string, string> = { '/staff/requests': 'rentals', '/staff/availability': 'listings', '/staff/book': 'rentals', '/staff/approvals': 'payments', '/staff/listings': 'listings', '/staff/listers': 'users',
+  '/staff/money': 'payments', '/staff/fees': 'payments', '/staff/sponsored': 'listings', '/staff/stores': 'listings', '/staff/plans': 'payments', '/staff/leads': 'users', '/staff/accounts': 'users', '/staff/privacy': 'users',
+  '/staff/visitors': 'users', '/staff/search-console': 'content', '/staff/scripts': 'content', '/admin/settings': 'settings', '/admin/lister-fields': 'settings', '/admin/categories': 'settings', '/admin/attributes': 'settings',
+  '/admin/content': 'content', '/admin/rental-terms': 'settings', '/admin/game': 'settings', '/admin/health': 'settings', '/admin/team': 'settings', '/admin/access': 'settings', '/admin/audit': 'settings' };
 export function Shell({ staff, o, children }: { staff: Staff; o: Overview; children: React.ReactNode }) {
+  const hidden = (href: string) => o.perms?.[AREA[href] ?? ''] === 'none';
   return (
     <>
       <header className="top"><div className="wrap" style={{ maxWidth: 'none' }}>
@@ -20,41 +26,43 @@ export function Shell({ staff, o, children }: { staff: Staff; o: Overview; child
       <div className="portal">
         <PortalMenu>
           <Link href="/staff">Today</Link>
-          <Link href="/staff/requests">Rent requests<N n={o.requests_new + o.requests_accepted} /></Link>
-          <Link href="/staff/availability">Which items are free</Link>
-          <Link href="/staff/book">Book it now</Link>
-          {staff.role === 'admin' || staff.role === 'finance' ? <Link href="/staff/approvals">Approvals</Link> : null}
-          <Link href="/staff/listings">Listings to review<N n={o.listings_review} /></Link>
-          <Link href="/staff/listers">Lister profiles<N n={o.listers_pending} /></Link>
-          <Link href="/staff/money">Money</Link>
-          <Link href="/staff/fees">Fees</Link>
-          <Link href="/staff/sponsored">Sponsored listings</Link>
-          <Link href="/staff/stores">Stores</Link>
-          <Link href="/staff/plans">Plans</Link>
-          <Link href="/staff/leads">Leads<N n={o.leads_new} /></Link>
-          <Link href="/staff/alerts">Alerts<N n={o.alerts_unread} /></Link>
-          <Link href="/staff/accounts">Accounts</Link>
-          <Link href="/staff/visitors">Visitors</Link>
-          {staff.role === 'admin' || staff.role === 'marketing' ? <Link href="/staff/search-console">Search Console</Link> : null}
-          <Link href="/staff/activity">Activity</Link>
-          <Link href="/staff/scripts">Call helper</Link>
-          <Link href="/staff/guide">Guide</Link>
-          <Link href="/staff/academy">Academy</Link>
+          {hidden('/staff/requests') ? null : <Link href="/staff/requests">Rent requests<N n={o.requests_new + o.requests_accepted} /></Link>}
+          {hidden('/staff/availability') ? null : <Link href="/staff/availability">Which items are free</Link>}
+          {hidden('/staff/book') ? null : <Link href="/staff/book">Book it now</Link>}
+          {(staff.role === 'admin' || staff.role === 'finance') && !hidden('/staff/approvals') ? <Link href="/staff/approvals">Approvals</Link> : null}
+          {hidden('/staff/listings') ? null : <Link href="/staff/listings">Listings to review<N n={o.listings_review} /></Link>}
+          {hidden('/staff/listers') ? null : <Link href="/staff/listers">Lister profiles<N n={o.listers_pending} /></Link>}
+          {hidden('/staff/money') ? null : <Link href="/staff/money">Money</Link>}
+          {hidden('/staff/fees') ? null : <Link href="/staff/fees">Fees</Link>}
+          {hidden('/staff/sponsored') ? null : <Link href="/staff/sponsored">Sponsored listings</Link>}
+          {hidden('/staff/stores') ? null : <Link href="/staff/stores">Stores</Link>}
+          {hidden('/staff/plans') ? null : <Link href="/staff/plans">Plans</Link>}
+          {hidden('/staff/leads') ? null : <Link href="/staff/leads">Leads<N n={o.leads_new} /></Link>}
+          {hidden('/staff/alerts') ? null : <Link href="/staff/alerts">Alerts<N n={o.alerts_unread} /></Link>}
+          {hidden('/staff/accounts') ? null : <Link href="/staff/accounts">Accounts</Link>}
+          {hidden('/staff/privacy') ? null : <Link href="/staff/privacy">Privacy requests</Link>}
+          {hidden('/staff/visitors') ? null : <Link href="/staff/visitors">Visitors</Link>}
+          {(staff.role === 'admin' || staff.role === 'marketing') && !hidden('/staff/search-console') ? <Link href="/staff/search-console">Search Console</Link> : null}
+          {hidden('/staff/activity') ? null : <Link href="/staff/activity">Activity</Link>}
+          {hidden('/staff/scripts') ? null : <Link href="/staff/scripts">Call helper</Link>}
+          {hidden('/staff/guide') ? null : <Link href="/staff/guide">Guide</Link>}
+          {hidden('/staff/academy') ? null : <Link href="/staff/academy">Academy</Link>}
           {staff.role === 'admin' ? <>
             <h2>Admin</h2>
             <Link href="/admin">Setup<N n={o.owner_steps_open} /></Link>
-            <Link href="/admin/settings">Settings</Link>
-            <Link href="/admin/lister-fields">Lister form</Link>
-            <Link href="/admin/categories">Categories</Link>
-            <Link href="/admin/attributes">Category details</Link>
-            <Link href="/admin/content">Pages, blog and FAQ</Link>
-            <Link href="/admin/rental-terms">Rental terms</Link>
-            <Link href="/admin/game">Prize game</Link>
-            <Link href="/admin/health">Site health</Link>
-            <Link href="/admin/team">Team</Link>
-            <Link href="/admin/audit">Audit log</Link>
-            <Link href="/admin/academy">Academy setup</Link>
-            <Link href="/admin/deck">Investor deck</Link>
+            {hidden('/admin/settings') ? null : <Link href="/admin/settings">Settings</Link>}
+            {hidden('/admin/lister-fields') ? null : <Link href="/admin/lister-fields">Lister form</Link>}
+            {hidden('/admin/categories') ? null : <Link href="/admin/categories">Categories</Link>}
+            {hidden('/admin/attributes') ? null : <Link href="/admin/attributes">Category details</Link>}
+            {hidden('/admin/content') ? null : <Link href="/admin/content">Pages, blog and FAQ</Link>}
+            {hidden('/admin/rental-terms') ? null : <Link href="/admin/rental-terms">Rental terms</Link>}
+            {hidden('/admin/game') ? null : <Link href="/admin/game">Prize game</Link>}
+            {hidden('/admin/health') ? null : <Link href="/admin/health">Site health</Link>}
+            {hidden('/admin/team') ? null : <Link href="/admin/team">Team</Link>}
+            {hidden('/admin/access') ? null : <Link href="/admin/access">Team access</Link>}
+            {hidden('/admin/audit') ? null : <Link href="/admin/audit">Audit log</Link>}
+            {hidden('/admin/academy') ? null : <Link href="/admin/academy">Academy setup</Link>}
+            {hidden('/admin/deck') ? null : <Link href="/admin/deck">Investor deck</Link>}
           </> : null}
         </PortalMenu>
         <main id="main" className="main">{children}</main>

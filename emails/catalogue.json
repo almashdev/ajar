@@ -69,7 +69,13 @@
   "cancelled": true,
   "origin": "https://sams-tools.ajar.rent",
   "domain": "rentals.example.com",
-  "live": true
+  "live": true,
+  "kind": "export",
+  "area": "payments",
+  "level": "read",
+  "due_at": "2026-12-15T12:00:00Z",
+  "old_cents": 6000,
+  "new_cents": 5000
  },
  "emails": [
   {
@@ -395,6 +401,51 @@
   {
    "code": "lister_store_domain_ready",
    "to": "lister",
+   "category": "transactional"
+  },
+  {
+   "code": "staff_access_changed",
+   "to": "staff",
+   "category": "staff"
+  },
+  {
+   "code": "account_privacy_received",
+   "to": "member",
+   "category": "transactional"
+  },
+  {
+   "code": "account_privacy_export_ready",
+   "to": "member",
+   "category": "transactional"
+  },
+  {
+   "code": "account_privacy_deleted",
+   "to": "member",
+   "category": "transactional"
+  },
+  {
+   "code": "account_privacy_declined",
+   "to": "member",
+   "category": "transactional"
+  },
+  {
+   "code": "staff_privacy_request",
+   "to": "staff",
+   "category": "staff"
+  },
+  {
+   "code": "staff_privacy_due",
+   "to": "staff",
+   "category": "staff"
+  },
+  {
+   "code": "renter_saved_price_drop",
+   "to": "renter",
+   "category": "transactional"
+  },
+  {
+   "code": "renter_saved_back",
+   "to": "renter",
    "category": "transactional"
   }
  ]

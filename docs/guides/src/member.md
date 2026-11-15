@@ -95,6 +95,23 @@ sort: 12
 3. Use your featured days under **Use your featured days**: choose a listing and the days, and press **Feature it**.
 4. **Cancel my plan** moves you to Free at the end of the paid month. Every listing stays live.
 
+## Saved listings {#saved}
+> blurb: Keep listings you like and hear when they change.
+
+1. Press **Save** on any listing. Sign in first if asked.
+2. Open **Saved** on your account to see them all. **Remove** takes one off.
+3. Press **Turn emails on** to hear when a saved listing drops its price or is back to rent. Turning emails off keeps your list.
+
+> Good to know: listers see how many people saved their listing, never who.
+
+## Your privacy {#privacy}
+> blurb: A copy of your data, or deleting your account.
+
+1. Open **My privacy** on your account.
+2. Press **Ask for my data**. Within 30 days we email you a link; sign in and press **Download my data** to get one ZIP file.
+3. Press **Ask to delete my account** to have your profile, listings and messages removed. Open rentals finish first.
+4. Changed your mind? Press **Withdraw** while the request is still open.
+
 ## Search on a map {#map}
 1. Open **Search on a map** from the footer.
 2. Choose a category and a place, or press **Use my location** to sort by distance.
