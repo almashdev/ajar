@@ -27,6 +27,10 @@ export function Shell({ staff, o, children }: { staff: Staff; o: Overview; child
           <Link href="/staff/listings">Listings to review<N n={o.listings_review} /></Link>
           <Link href="/staff/listers">Lister profiles<N n={o.listers_pending} /></Link>
           <Link href="/staff/money">Money</Link>
+          <Link href="/staff/fees">Fees</Link>
+          <Link href="/staff/sponsored">Sponsored listings</Link>
+          <Link href="/staff/stores">Stores</Link>
+          <Link href="/staff/plans">Plans</Link>
           <Link href="/staff/leads">Leads<N n={o.leads_new} /></Link>
           <Link href="/staff/alerts">Alerts<N n={o.alerts_unread} /></Link>
           <Link href="/staff/accounts">Accounts</Link>

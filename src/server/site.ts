@@ -1,6 +1,8 @@
 import 'server-only';
 import { sharedRead } from '@almash/kit/db/repo.ts';
+import { headers } from 'next/headers';
 import { api } from '@/lib/db/repo';
+import { isBotAgent } from '@/lib/bots';
 
 // What every public page needs: public settings, categories and places with live counts. One read, shared for a
 // minute, with the last good copy when the database is slow (kit sharedRead).
@@ -18,9 +20,16 @@ export const setting = <T = string>(b: Boot, key: string, fallback: T): T => (b.
 /** Public copy by key from the translatable table, with the code's wording as the fallback. */
 export const t = (b: Boot, key: string, fallback: string): string => b.copy[key] ?? fallback;
 
-export interface Card { id: string; slug: string; title: string; price_day_cents: number; price_week_cents: number | null; category_id: string; category: string; place_id: string; place: string; condition: string; published_at: string; status: string; seo_title: string | null; seo_description: string | null; seo_manual: boolean; photo: { key: string; alt: string } | null }
+export interface Card { id: string; slug: string; title: string; price_day_cents: number; price_week_cents: number | null; category_id: string; category: string; place_id: string; place: string; condition: string; published_at: string; status: string; seo_title: string | null; seo_description: string | null; seo_manual: boolean; photo: { key: string; alt: string } | null; featured?: boolean; promoted?: string }
 export interface Facts { count: number; min_cents: number | null; max_cents: number | null; median_cents: number | null; newest_at: string | null; weekly_count: number; listers: number; lastmod: string | null }
 export interface SearchResult { rows: Card[]; facts: Facts; page: number; per: number; filters?: Array<{ key: string; label: string; kind: string; values: Array<{ value: string; count: number }> }> }
+/** The promoted slots for a page (YP-34): counted as shown on the server, not for bots. Never breaks the page. */
+export async function promoted(p: { category?: string; place?: string; q?: string }, exclude: string[]): Promise<Card[]> {
+  const ua = (await headers()).get('user-agent');
+  return api<Card[]>('promo_serve', { ...p, exclude, bot: isBotAgent(ua) }).catch(() => []);
+}
+/** Listings featured on the home page (YP-29). */
+export const featuredHome = () => api<Card[]>('featured_home').catch(() => [] as Card[]);
 export const search = (p: { category?: string; place?: string; q?: string; sort?: string; page?: number; per?: number; attrs?: Record<string, string> }) => api<SearchResult>('listing_search', p);
 
 export interface SeoPages { min: number; all: { count: number; lastmod: string | null }; categories: Array<{ id: string; count: number; lastmod: string }>; places: Array<{ id: string; count: number; lastmod: string }>;

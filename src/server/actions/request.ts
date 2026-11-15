@@ -1,6 +1,7 @@
 'use server';
 import { api, said } from '@/lib/db/repo';
 import { currentAccount, withinLimit } from '@/server/account';
+import { storeHost } from '@/server/store';
 import { sendEmail } from '@/server/mail';
 import type { Result } from '@/features/forms/Form';
 
@@ -20,6 +21,8 @@ export async function sendRequest(fd: FormData): Promise<Result> {
   if (missing.length) return { ok: false, missing };
   try {
     const r = await api<Sent & { instant: boolean; low_units: Record<string, unknown> | null }>('request_create', { slug, account_id: a.id, start, end, units: String(fd.get('units') ?? '1'), start_time, hours, message: String(fd.get('message') ?? '').slice(0, 2000) });
+    const host = await storeHost();
+    if (host) await api('request_store_set', { host, id: r.id, account_id: a.id });
     if (r.instant) await Promise.all([sendEmail('rent_request_accepted', r.renter_email, r), sendEmail('lister_booking_new', r.lister_email, r), sendEmail('staff_request_accepted', r.staff, r), lowUnits(r.low_units)]);
     else await Promise.all([sendEmail('rent_request_received', r.renter_email, r), sendEmail('lister_rent_request_new', r.lister_email, r), sendEmail('staff_rent_request_new', r.staff, r)]);
     return { ok: true, go: `/account/requests/${r.id}?sent=1` };
@@ -77,7 +80,7 @@ export async function answerOffer(fd: FormData): Promise<Result> {
     const accept = fd.get('accept') === 'true';
     const r = await api<Record<string, unknown> & { staff: string[]; low_units: Record<string, unknown> | null }>('request_offer_answer', { account_id: a.id, id: String(fd.get('id')), accept });
     await Promise.all([sendEmail(accept ? 'rent_offer_accepted' : 'rent_offer_declined', String(r.lister_email), r), accept ? sendEmail('staff_request_accepted', r.staff, r) : null, lowUnits(r.low_units)]);
-    return { ok: true, message: accept ? 'Accepted. Our team confirms the next step with you.' : 'You declined the offer.' };
+    return { ok: true, message: accept ? 'Accepted. Sign the rental terms and pay on your rental page to book it.' : 'You declined the offer.' };
   } catch (e) { return { ok: false, message: said(e) }; }
 }
 /** The lister marks a rental picked up or returned. */

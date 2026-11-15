@@ -24,5 +24,13 @@ for (const e of cat.emails) {
   if (r.subject.length < 8 || r.subject.length > 90) problems.push(`${e.code}: subject length`);
   if (process.argv.includes('--write')) { mkdirSync(new URL('./preview/', import.meta.url), { recursive: true }); writeFileSync(new URL(`./preview/${e.code}.html`, import.meta.url), r.html); }
 }
+// a white-label store's renter and account emails never name Ajar or carry its look (owner rule)
+const store = { name: 'Sam Party Rentals', color: '#7A1FA2', origin: 'https://sams-party.ajar.rent' };
+for (const e of cat.emails.filter((x) => /^(renter_|rent_request_(received|accepted|declined)|rent_offer_ready|rental_|account_)/.test(x.code))) {
+  const r = renderEmail(e.code, cat.sample, store.origin, store);
+  const all = `${r.subject}\n${r.html}\n${r.text}\n${r.sms ?? ''}`;
+  if (/Ajar|ajar-wordmark|Almash/.test(all.replace(/https:\/\/sams-party\.ajar\.rent/g, ''))) problems.push(`${e.code}: a store email names Ajar`);
+  if (!all.includes(store.name)) problems.push(`${e.code}: a store email does not carry the store's name`);
+}
 if (problems.length) { console.log(problems.join('\n')); console.log(`EMAIL CHECK FAILED: ${problems.length}`); process.exit(1); }
 console.log(`emails ok: ${cat.emails.length} templates in the Ajar theme`);

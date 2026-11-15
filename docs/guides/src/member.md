@@ -14,6 +14,8 @@ sort: 12
 
 > Good to know: the other side sees your first name only. Keep every message on Ajar.
 
+> Good to know: Ajar is the marketplace; owners rent their own items. Each rental is between the renter and the lister. Ajar runs the site, the payments and the rental terms, and does not own, deliver or insure the items.
+
 ## Rent an item {#rent}
 1. Open a listing and choose the days (or the hours, when the lister rents by the hour).
 2. Write a message to the lister and press **Send rent request**. With instant book, press **Rent it**.
@@ -26,6 +28,7 @@ sort: 12
 2. Press **List an item**. Fill the basics, the price per day, the pickup area and the photos.
 3. The form saves as you type. Press **Publish**. If something is missing, the form lists it; fix it and press **Save and check again**.
 4. Press **Set up my payout account** so we can pay you.
+5. Your listing shows your commission rate. **My payouts** lists every paid rental with the rental price, the Ajar commission and what you keep. Press **Download my statement (spreadsheet)** for your records.
 
 ## Cancel a rental {#cancel}
 > blurb: What comes back and when.
@@ -63,6 +66,34 @@ sort: 12
 3. Add a logo and a banner. Your shop lists every live item and your reviews, and goes live with your first live listing.
 
 > Watch out: keep phone numbers, emails and web addresses out of your shop. Renters reach you through Ajar.
+
+## Promote your listings {#promote}
+> blurb: Featured places and promoted listings, always marked Sponsored.
+
+1. Open **My account** and press **Promote my listings**.
+2. To come first in your category for a few days, choose a listing and a package under **Feature a listing**, choose to pay by card or from your ad balance, and press **Feature it**.
+3. To show in the Sponsored places above search results and pay only per click, add money with **Top up by card**. Then choose a listing, a bid per click, a daily cap and, if you like, a total budget, and press **Promote it**.
+4. Each promotion shows how often it was shown, the clicks and what it cost, by day. Press **Pause**, **Show it again** or **End this promotion** at any time.
+
+> Good to know: you never pay for a robot, for your own click, or twice for the same person within a short time. A promotion stops by itself when its budget or your balance runs out, and starts again when you top up.
+
+## Your own store {#store}
+> blurb: Your own rental website, on our address or your domain.
+
+1. Set up **My shop page** first: your store uses its name, logo, banner and introduction.
+2. Open **My store**, choose **Open**, add a tagline and a colour, and press **Save my store**. Your store is live at your name followed by .ajar.rent, with only your items.
+3. For your own domain, type it under **Your own domain** and save. Add the two DNS records the page shows at the company where you bought the domain; we email you when they are found.
+4. Press **Start the own-domain plan** and pay by card. It renews each month from the same card. **Cancel my plan** puts your store back on its free address at the end of the paid month.
+
+> Good to know: renters book and pay on your store, sign the rental terms and get their emails in your store's name.
+
+## Your plan {#plan}
+> blurb: Free, Plus or Pro.
+
+1. Open **My plan** to see your listing limit, your commission discount and your featured days.
+2. Press Choose Plus or Choose Pro on the plan you want and pay by card. It renews each month from the same card.
+3. Use your featured days under **Use your featured days**: choose a listing and the days, and press **Feature it**.
+4. **Cancel my plan** moves you to Free at the end of the paid month. Every listing stays live.
 
 ## Search on a map {#map}
 1. Open **Search on a map** from the footer.

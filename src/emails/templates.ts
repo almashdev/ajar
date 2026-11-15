@@ -1,4 +1,4 @@
-import { render, type Block, type EmailDoc, type Rendered } from './layout.ts';
+import { render, type Block, type EmailDoc, type Rendered, type StoreBrand } from './layout.ts';
 import { money, dayRange, plural } from '../lib/format.ts';
 
 // Every email Ajar sends, by code (emails/catalogue.json lists them with who gets each and when). Codes are ported
@@ -11,6 +11,15 @@ const btn = (text: string, href: string): Block => ({ kind: 'button', text, href
 const small = (text: string): Block => ({ kind: 'small', text });
 const requestFacts = (d: D): Block => ({ kind: 'facts', rows: [['Item', s(d, 'title')], ['Days', `${dayRange(s(d, 'start_date'), s(d, 'end_date'))}${d.days ? ` (${plural(n(d, 'days'), 'day')})` : ''}`],
   ...(d.subtotal_cents ? [['Rental', money(n(d, 'subtotal_cents'), s(d, 'currency') || 'CAD')] as [string, string]] : []), ['Request', s(d, 'number')]] });
+
+/** What a lister earns on one rental: the rental price, Ajar's commission and what they keep (never the renter's fee). */
+const listerMoney = (d: D): Block => { const c = s(d, 'currency') || 'CAD'; return { kind: 'facts', rows: [['Item', s(d, 'title')],
+  ...(d.subtotal_cents ? [['Rental price', money(n(d, 'subtotal_cents'), c)], ['Ajar commission', money(n(d, 'commission_cents'), c)]] as Array<[string, string]> : []), ['You keep', money(n(d, 'lister_earnings_cents'), c)]] }; };
+
+const PLAN_NAMES: Record<string, string> = { store_domain: 'own-domain store plan', lister_plus: 'Plus plan', lister_pro: 'Pro plan' };
+const planName = (d: D) => PLAN_NAMES[s(d, 'product')] ?? 'plan';
+const planPage = (d: D) => (s(d, 'product') === 'store_domain' ? '/account/store' : '/account/plan');
+const planWhat = (d: D) => (s(d, 'product') === 'store_domain' ? 'Your store can open on your own domain as soon as its DNS records are found.' : 'Your plan\'s listing limit, lower commission and featured days apply now.');
 
 type Make = (d: D, o: string) => Omit<EmailDoc, 'category'> & { category?: EmailDoc['category'] };
 export const TEMPLATES: Record<string, Make> = {
@@ -79,8 +88,26 @@ export const TEMPLATES: Record<string, Make> = {
     blocks: [p(`Hi ${s(d, 'first')}, your rental ${s(d, 'number')} is finished. Tell other renters how the item and the lister were. It takes a minute.`), btn('Write my review', `${o}/account/requests/${s(d, 'id')}`)] }),
   lister_review_received: (d, o) => ({ subject: `A new review of ${s(d, 'title')}`, preheader: 'A renter reviewed your item.', heading: 'You got a review',
     blocks: [p(`Hi ${s(d, 'lister_first')}, a renter gave "${s(d, 'title')}" ${n(d, 'rating')} of 5. You can reply once, in public.`), btn('Read and reply', `${o}/account/requests/${s(d, 'request_id')}`)] }),
+  lister_ad_topup_receipt: (d, o) => ({ subject: `Receipt: ad balance top-up ${s(d, 'number')}`, preheader: 'Your ad balance is topped up.', heading: 'Your ad balance is topped up',
+    blocks: [p(`Hi ${s(d, 'first')}, thank you. Your card was charged and the money is in your ad balance. Promotions that stopped for lack of money show again.`), { kind: 'facts', rows: [['Receipt', s(d, 'number')], ['Paid', money(n(d, 'amount_cents'), s(d, 'currency') || 'CAD')], ['Ad balance now', money(n(d, 'balance_cents'), s(d, 'currency') || 'CAD')]] }, btn('Promote my listings', `${o}/account/promote`)] }),
+  lister_featured_receipt: (d, o) => ({ subject: `Receipt: featured listing ${s(d, 'number')}`, preheader: 'Your listing is featured now.', heading: 'Your listing is featured',
+    blocks: [p(`Hi ${s(d, 'first')}, your listing now comes first in its category with a Featured mark${d.ends_at ? ` until ${dayRange(s(d, 'ends_at').slice(0, 10), s(d, 'ends_at').slice(0, 10))}` : ''}. Renters see it marked Sponsored.`), { kind: 'facts', rows: [['What', s(d, 'title')], ['Receipt', s(d, 'number')], ['Paid', `${money(n(d, 'amount_cents'), s(d, 'currency') || 'CAD')}${d.paid_with === 'ad_balance' ? ' from your ad balance' : ' by card'}`]] }, btn('See my promotions', `${o}/account/promote`)] }),
+  lister_feature_ended: (d, o) => ({ subject: `Featuring ended: ${s(d, 'title')}`, preheader: 'Your listing is back in the usual order.', heading: 'Your featured days are over',
+    blocks: [p(`Hi ${s(d, 'first')}, "${s(d, 'title')}" is back in the usual order. Feature it again or promote it per click to keep it in front of renters.`), btn('Promote my listings', `${o}/account/promote`)] }),
+  lister_promo_stopped: (d, o) => ({ subject: `Your promoted listing stopped: ${s(d, 'title')}`, preheader: d.reason === 'budget' ? 'The total budget is used up.' : 'Your ad balance ran out.', heading: 'Your promotion has stopped',
+    blocks: [p(`Hi ${s(d, 'first')}, "${s(d, 'title')}" is no longer shown in the Sponsored places because ${d.reason === 'budget' ? 'its total budget is used up' : 'your ad balance cannot cover another click'}. Nothing more is charged.`), { kind: 'facts', rows: [['Spent on this promotion', money(n(d, 'spent_cents'), 'CAD')], ['Ad balance', money(n(d, 'balance_cents'), 'CAD')]] }, p(d.reason === 'budget' ? 'Raise the budget to start it again.' : 'Top up your balance and it starts again by itself.'), btn('Promote my listings', `${o}/account/promote`)] }),
+  lister_plan_receipt: (d, o) => ({ subject: `Receipt: ${planName(d)} ${s(d, 'number')}`, preheader: 'Your plan is on.', heading: 'Your plan is on',
+    blocks: [p(`Hi ${s(d, 'first')}, thank you. ${planWhat(d)} It renews each month from the same card until you cancel.`), { kind: 'facts', rows: [['Plan', planName(d)], ['Receipt', s(d, 'number')], ['Paid', money(n(d, 'amount_cents'), 'CAD')], ...(d.period_end ? [['Next renewal', dayRange(s(d, 'period_end').slice(0, 10), s(d, 'period_end').slice(0, 10))] as [string, string]] : [])] }, btn('Open my plan', `${o}${planPage(d)}`)] }),
+  lister_plan_renewed: (d, o) => ({ subject: `Receipt: ${planName(d)} renewed`, preheader: 'Your plan renewed for another month.', heading: 'Your plan renewed',
+    blocks: [p(`Hi ${s(d, 'first')}, your ${planName(d)} renewed for another month from your card on file.`), { kind: 'facts', rows: [['Receipt', s(d, 'number')], ['Paid', money(n(d, 'amount_cents'), 'CAD')], ...(d.period_end ? [['Next renewal', dayRange(s(d, 'period_end').slice(0, 10), s(d, 'period_end').slice(0, 10))] as [string, string]] : [])] }, btn('Open my plan', `${o}${planPage(d)}`)] }),
+  lister_plan_payment_failed: (d, o) => ({ subject: `Your ${planName(d)} payment did not go through`, preheader: 'Update the card to keep your plan.', heading: 'The renewal did not go through',
+    blocks: [p(`Hi ${s(d, 'first')}, we could not charge ${money(n(d, 'amount_cents'), 'CAD')} for your ${planName(d)}: ${s(d, 'error')} It keeps working for ${n(d, 'grace_days')} days. Pay now with a card that works to keep it.`), btn('Pay now', `${o}${planPage(d)}`)] }),
+  lister_plan_ended: (d, o) => ({ subject: `Your ${planName(d)} has ended`, preheader: d.product === 'store_domain' ? 'Your store is back on its free address.' : 'You are on the free plan now.', heading: 'Your plan has ended',
+    blocks: [p(`Hi ${s(d, 'first')}, your ${planName(d)} has ended${d.cancelled ? ', as you asked' : ' because the renewal could not be paid'}. ${d.product === 'store_domain' ? `Your store stays open at its free address${d.origin ? ` (${s(d, 'origin')})` : ''}.` : 'Your listings stay as they are; extras of the plan are paused.'} You can start it again any time.`), btn('Open my plan', `${o}${planPage(d)}`)] }),
+  lister_store_domain_ready: (d, o) => ({ subject: `Your domain is connected: ${s(d, 'domain')}`, preheader: 'Your store works on your own domain.', heading: 'Your domain is connected',
+    blocks: [p(`Hi ${s(d, 'first')}, we found your DNS records for ${s(d, 'domain')}. ${d.live ? 'Your store opens there now; the secure certificate is made on the first visit.' : 'Start the own-domain plan and your store opens there at once.'}`), btn('Open my store settings', `${o}/account/store`)] }),
   lister_rental_completed: (d, o) => ({ subject: `Finished: ${s(d, 'title')}`, preheader: 'The rental is closed.', heading: 'A rental is finished',
-    blocks: [p(`Hi ${s(d, 'first')}, rental ${s(d, 'number')} is closed.`), { kind: 'facts', rows: [['Item', s(d, 'title')], ['You keep', money(n(d, 'lister_earnings_cents'), s(d, 'currency') || 'CAD')]] }, btn('Open the rental', `${o}/account/requests/${s(d, 'id')}`)] }),
+    blocks: [p(`Hi ${s(d, 'first')}, rental ${s(d, 'number')} is closed.`), listerMoney(d), btn('Open the rental', `${o}/account/requests/${s(d, 'id')}`)] }),
   rental_pickup_soon: (d, o) => ({ subject: `Pickup soon: ${s(d, 'title')}`, preheader: 'A reminder for both sides.', heading: 'The pickup is coming up',
     blocks: [p(`Hi ${s(d, 'first')}, ${d.role === 'lister' ? 'your renter picks up' : 'you pick up'} "${s(d, 'title')}" on ${dayRange(s(d, 'start_date'), s(d, 'start_date'))}. Use the messages on the rental to agree on the time.`), btn('Open the rental', `${o}/account/requests/${s(d, 'id')}`)] }),
   rental_return_due: (d, o) => ({ subject: `Return due: ${s(d, 'title')}`, preheader: 'A reminder for both sides.', heading: 'The return is coming up',
@@ -89,9 +116,9 @@ export const TEMPLATES: Record<string, Make> = {
     blocks: [p(`Hi ${s(d, 'first')}, thank you. Your payment went through and rental ${s(d, 'number')} is confirmed.`), { kind: 'facts', rows: [['Item', s(d, 'title')], ['Days', dayRange(s(d, 'start_date'), s(d, 'end_date'))], ['Rental', money(n(d, 'subtotal_cents'), s(d, 'currency') || 'CAD')], ['Service fee', money(n(d, 'renter_fee_cents'), s(d, 'currency') || 'CAD')],
       ['Tax', money(n(d, 'tax_cents'), s(d, 'currency') || 'CAD')], ['Paid', money(n(d, 'total_cents'), s(d, 'currency') || 'CAD')]] }, ...(n(d, 'deposit_cents') ? [small(`A deposit hold of ${money(n(d, 'deposit_cents'), s(d, 'currency') || 'CAD')} is placed on your card the morning of pickup and released after the return.`)] : []), btn('Open my rental', `${o}/account/requests/${s(d, 'id')}`)] }),
   lister_booking_confirmed: (d, o) => ({ subject: `Paid and confirmed: ${s(d, 'title')}`, preheader: 'The renter paid.', heading: 'A rental is confirmed',
-    blocks: [p(`Hi ${s(d, 'first')}, the renter paid and rental ${s(d, 'number')} is confirmed for ${dayRange(s(d, 'start_date'), s(d, 'end_date'))}. Use the messages on the rental to agree on the pickup time.`), { kind: 'facts', rows: [['Item', s(d, 'title')], ['You keep', money(n(d, 'lister_earnings_cents'), s(d, 'currency') || 'CAD')]] }, btn('Open the rental', `${o}/account/requests/${s(d, 'id')}`)] }),
-  renter_deposit_declined: (d, o) => ({ subject: `Your deposit hold did not go through: ${s(d, 'title')}`, preheader: 'Our team will reach out.', heading: 'The deposit hold did not go through',
-    blocks: [p(`Hi ${s(d, 'first')}, we tried to place the deposit hold of ${money(n(d, 'deposit_cents'), s(d, 'currency') || 'CAD')} for rental ${s(d, 'number')} and your bank said no. Check that the card has room for it. Our team will be in touch before the pickup.`), btn('Open my rental', `${o}/account/requests/${s(d, 'id')}`)] }),
+    blocks: [p(`Hi ${s(d, 'first')}, the renter paid and rental ${s(d, 'number')} is confirmed for ${dayRange(s(d, 'start_date'), s(d, 'end_date'))}. Use the messages on the rental to agree on the pickup time.`), listerMoney(d), btn('Open the rental', `${o}/account/requests/${s(d, 'id')}`)] }),
+  renter_deposit_declined: (d, o) => ({ subject: `Your deposit hold did not go through: ${s(d, 'title')}`, preheader: 'Update the card before pickup.', heading: 'The deposit hold did not go through',
+    blocks: [p(`Hi ${s(d, 'first')}, we tried to place the deposit hold of ${money(n(d, 'deposit_cents'), s(d, 'currency') || 'CAD')} for rental ${s(d, 'number')} and your bank said no. Check that the card has room for it, or add another card on your rental page before the pickup. Our support team can help if it keeps failing.`), btn('Open my rental', `${o}/account/requests/${s(d, 'id')}`)] }),
   renter_deposit_released: (d, o) => ({ subject: `Your deposit hold is released: ${s(d, 'title')}`, preheader: 'Nothing was charged.', heading: 'Your deposit hold is released',
     blocks: [p(`Hi ${s(d, 'first')}, the deposit hold of ${money(n(d, 'deposit_cents'), s(d, 'currency') || 'CAD')} for rental ${s(d, 'number')} was released. Nothing was charged. Your bank may take a few days to show it.`), btn('Open my rental', `${o}/account/requests/${s(d, 'id')}`)] }),
   lister_payout_sent: (d, o) => ({ subject: `Payout sent: ${money(n(d, 'amount_cents'), s(d, 'currency') || 'CAD')}`, preheader: 'Money is on its way to your bank.', heading: 'Your payout is on its way',
@@ -154,12 +181,21 @@ export const URGENT_TEXT: Record<string, (d: D, o: string, link: string | null) 
 export type EmailCode = keyof typeof TEMPLATES;
 /** What the account page shows for an email (an update) and, for urgent codes only, the text. */
 export interface Notice { note: string; link: string | null; sms: string | null }
-export function renderEmail(code: string, data: D, origin: string): Rendered & Notice {
+export type MailBrand = StoreBrand;
+/** On a store, every mention of the marketplace becomes the store's name (the store never shows Ajar). */
+const rebrand = (t: string, name: string) => t.replace(/Ajar's team|the Ajar team|Ajar team/g, 'our support team').replace(/\bAjar\b/g, name);
+export function renderEmail(code: string, data: D, origin: string, brand?: MailBrand | null): Rendered & Notice {
   const make = TEMPLATES[code];
   if (!make) throw new Error(`Unknown email code ${code}`);
   const o = origin.replace(/\/$/, '');
   const d = make(data, o);
   const href = d.blocks.find((b) => b.kind === 'button')?.href ?? '';
   const link = href.startsWith(o + '/') ? href.slice(o.length) : null;
+  if (brand) {
+    const name = brand.name.replace(/[<>&"]/g, '');
+    const b = { ...d, subject: rebrand(d.subject, name), heading: rebrand(d.heading, name), preheader: rebrand(d.preheader, name), blocks: d.blocks.map((x) => ({ ...x, ...(x.text ? { text: rebrand(x.text, name) } : {}), ...(x.rows ? { rows: x.rows.map(([k, v]) => [rebrand(k, name), rebrand(v, name)] as [string, string]) } : {}) })) };
+    const sms = URGENT_TEXT[code]?.(data, o, link);
+    return { ...render({ ...b, category: b.category ?? 'transactional' }, o, brand), note: b.preheader, link, sms: sms ? rebrand(sms, name) : null };
+  }
   return { ...render({ ...d, category: d.category ?? 'transactional' }, o), note: d.preheader, link, sms: URGENT_TEXT[code]?.(data, o, link) ?? null };
 }

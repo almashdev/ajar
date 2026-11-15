@@ -5,6 +5,7 @@
 // the SEO audit. Exit code 1 on any failure.
 //   DATABASE_URL=... PORT=3108 node --experimental-strip-types --no-warnings tests/e2e/run.mjs
 import { spawn } from 'node:child_process';
+import { request as httpRequest } from 'node:http';
 import { createHash, randomBytes } from 'node:crypto';
 import { mkdtempSync, existsSync, cpSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -60,6 +61,9 @@ try {
   ok('a crawler is kept out of the account', (await get('/account', { 'user-agent': 'Googlebot/2.1' })).status === 403);
   const about = await (await get('/about')).text();
   ok('/about explains both meanings of the name', about.includes('إيجار') && /door left ajar/.test(about));
+  const terms = await (await get('/terms')).text();
+  ok('the terms say Ajar is the marketplace and owners rent their own items', terms.includes('Ajar is the marketplace; owners rent their own items') && terms.includes('not a party to any rental'));
+  ok('no public page says the team confirms rentals', !/team confirms/.test(homeHtml + about + terms + (await (await get('/how-it-works')).text())));
   ok('the footer carries the short name line', homeHtml.includes('from the Arabic for rent'));
   ok('the staff portal sends a visitor to the hub', [302, 307].includes((await get('/staff')).status));
 
@@ -147,8 +151,8 @@ try {
   ok('the tick refuses a wrong secret', (await fetch(`${BASE}/api/tick`, { method: 'POST', headers: { authorization: 'Bearer wrong-secret-here' } })).status === 401);
   const tickAll = () => fetch(`${BASE}/api/tick?all=1`, { method: 'POST', headers: { authorization: `Bearer ${TICK}` } });
   const tick = await tickAll(); const tj = await tick.json();
-  ok('the tick runs every job (upkeep, outbox, IndexNow, phone alerts, rentals, money, signals, Search Console, health, refunds, texts, signed copies, R2 upkeep)', tick.status === 200 && tj.jobs.length === 13 && tj.jobs.every((j) => j.ok), JSON.stringify(tj));
-  ok('every job reported its outcome to the database', (await sql`select count(*)::int n from app.job_run where last_ok_at is not null`)[0].n === 13);
+  ok('the tick runs every job (upkeep, outbox, IndexNow, phone alerts, rentals, money, signals, Search Console, health, refunds, texts, signed copies, R2 upkeep, sponsored, plans, store domains)', tick.status === 200 && tj.jobs.length === 16 && tj.jobs.every((j) => j.ok), JSON.stringify(tj));
+  ok('every job reported its outcome to the database', (await sql`select count(*)::int n from app.job_run where last_ok_at is not null`)[0].n === 16);
   ok('the IndexNow log has the listing within the tick', (await sql`select 1 from app.indexnow_queue where path = ${'/listing/' + sub.slug} and sent_at is not null`).length === 1);
 
   // --- rent request and two-sided privacy
@@ -170,7 +174,7 @@ try {
   const payTok = randomBytes(24).toString('base64url');
   await api('pay_begin', { account_id: renter.id, id: req2.id, token_sha256: sha(payTok) });
   const payHtml = await (await get(`/pay/${payTok}`, { cookie: renter.cookie })).text();
-  ok('the pay page shows the rental terms to sign before any card', payHtml.includes('data-testid="terms"') && payHtml.includes('Ajar rental terms') && payHtml.includes('sign-form') && !payHtml.includes('pay-form'));
+  ok('the pay page shows the rental terms to sign before any card', payHtml.includes('data-testid="terms"') && payHtml.includes('Rental terms') && payHtml.includes('Ajar is the marketplace') && payHtml.includes('sign-form') && !payHtml.includes('pay-form'));
   ok('the terms carry no contact details of either side', !payHtml.includes('5550142') && !payHtml.includes(`lister-${tag}@`) && !payHtml.includes('Front Street'));
   ok('a signed copy is never served to a stranger', (await get(`/account/documents/${randomBytes(16).toString('hex').replace(/^(.{8})(.{4})(.{4})(.{4})/, '$1-$2-$3-$4-')}`, { cookie: renter.cookie })).status === 404);
   const shopR = await api('shop_save', { account_id: lister.id, handle: `lena-${tag}`, name: 'Lena\'s tools', bio: 'Drills, ladders and washers for weekend jobs around the house, cleaned after every rental.', place_id: 'toronto' });
@@ -236,9 +240,53 @@ try {
   ok('acting as a member shows the banner and the member\'s account', actPage.includes('data-testid="acting"') && /Hi (<!-- -->)?Lena/.test(actPage), actPage.slice(0, 200));
   ok('every call made while acting is audited with the Admin as actor', (await sql`select count(*)::int n from app.audit_log where actor = ${ADMIN.id} and subject = ${lister.id} and action like 'act_as.%'`)[0].n >= 2);
   ok('the act-as cookie alone, without the Admin\'s staff session, opens nothing', [302, 307].includes((await get('/account', { cookie: `ajar_act_as=${actTok}` })).status));
-  for (const p of ['/staff/book', '/staff/approvals', '/admin/attributes', '/admin/content', '/admin/rental-terms', '/staff/search-console', '/admin/health', '/staff', '/staff/listings', '/staff/listers', '/staff/leads', '/staff/alerts', '/staff/accounts', '/staff/visitors', '/staff/activity', '/staff/scripts', '/staff/guide', '/staff/academy', '/admin/academy', '/admin/deck', `/staff/requests/${req.id}`, `/staff/accounts/${renter.id}`, '/admin', '/admin/settings', '/admin/lister-fields', '/admin/categories', '/admin/game', '/admin/team', '/admin/audit']) {
+  for (const p of ['/staff/sponsored', '/staff/stores', '/staff/plans', '/staff/fees', '/staff/book', '/staff/approvals', '/admin/attributes', '/admin/content', '/admin/rental-terms', '/staff/search-console', '/admin/health', '/staff', '/staff/listings', '/staff/listers', '/staff/leads', '/staff/alerts', '/staff/accounts', '/staff/visitors', '/staff/activity', '/staff/scripts', '/staff/guide', '/staff/academy', '/admin/academy', '/admin/deck', `/staff/requests/${req.id}`, `/staff/accounts/${renter.id}`, '/admin', '/admin/settings', '/admin/lister-fields', '/admin/categories', '/admin/game', '/admin/team', '/admin/audit']) {
     const r = await get(p, { cookie: staffCookie }); ok(`staff page ${p} opens`, r.status === 200, String(r.status));
   }
+  const stmt = await get('/account/payouts/statement.csv', { cookie: lister.cookie }); const stmtText = await stmt.text();
+  ok('the lister statement lists the rental price, the commission and what they keep', stmt.status === 200 && stmtText.startsWith('Rental,Item,Pickup,Return,Rental price,Ajar commission,You keep'), stmtText.slice(0, 80));
+  ok('a visitor gets no statement', (await get('/account/payouts/statement.csv')).status === 404);
+  // --- sponsored listings (YP-29, YP-34): a promoted slot is marked, a click is counted once and goes to the listing
+  const BROWSER = { 'user-agent': 'Mozilla/5.0 (Macintosh; Intel Mac OS X 14_5) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Safari/605.1.15' };
+  for (const pth of ['/account/promote', '/account/store', '/account/plan']) ok(`member page ${pth} opens`, (await get(pth, { cookie: lister.cookie })).status === 200);
+  await sql`insert into app.ad_ledger (account_id, kind, amount_cents, note) values (${lister.id}, 'grant', 1000, 'e2e credit')`;
+  const promo = await api('promo_save', { account_id: lister.id, listing_id: listing, bid: '0.50', daily_cap: '5' });
+  const catPage = await (await get('/rent/tools', BROWSER)).text();
+  ok('a promoted listing shows in a Sponsored place on its category page', catPage.includes(`/sp/${promo.id}`) && catPage.includes('Sponsored') && /rel="sponsored nofollow"/.test(catPage));
+  const click = await get(`/sp/${promo.id}`, BROWSER);
+  ok('a click on it goes to the listing', [302, 307].includes(click.status) && (click.headers.get('location') ?? '').endsWith(`/listing/${sub.slug}`), String(click.status));
+  await get(`/sp/${promo.id}`, BROWSER);
+  const seen = async () => (await sql`select coalesce(sum(impressions), 0)::int n from app.promo_day where campaign_id = ${promo.id}`)[0].n;
+  const before = await seen();
+  await get('/rent/tools', { 'user-agent': 'Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)' });
+  ok('a crawler on the page counts no Sponsored impression', (await seen()) === before && before >= 1, `${before}`);
+  await get(`/sp/${promo.id}`, { 'user-agent': 'Googlebot/2.1 (+http://www.google.com/bot.html)' });
+  const spent = (await sql`select spent_cents from app.promo_campaign where id = ${promo.id}`)[0].spent_cents;
+  ok('the click is charged once, a repeat and a crawler are free', spent === 50, String(spent));
+
+  // --- a lister's own store (white label): served on its own host, only its own pages, nothing of Ajar
+  await sql`insert into app.shop (account_id, handle, name, bio) values (${lister.id}, ${'lena-' + tag}, 'Lena Gear Rentals', 'Tools for weekend projects.') on conflict (account_id) do nothing`;
+  await sql`update app.shop set name = 'Lena Gear Rentals' where account_id = ${lister.id}`;
+  const { handle, name: storeName } = (await sql`select handle, name from app.shop where account_id = ${lister.id}`)[0];
+  await api('store_save', { account_id: lister.id, store_on: true, color: '#7a1fa2', tagline: 'Tools for weekend projects' });
+  // a store answers on its own host name (fetch cannot set Host, so these go through node:http with the real Host header)
+  const onHost = (h) => (path) => new Promise((resolve, reject) => {
+    const r = httpRequest({ host: '127.0.0.1', port: PORT, path, headers: { host: h, ...BROWSER } }, (res) => { let b = ''; res.on('data', (c) => { b += c; }); res.on('end', () => resolve({ status: res.statusCode, text: async () => b })); });
+    r.on('error', reject); r.end();
+  });
+  const sget = onHost(`${handle}.ajar.rent`);
+  const sHome = await sget('/'); const sHomeHtml = await sHome.text();
+  ok('the store home opens on its own host with its name', sHome.status === 200 && sHomeHtml.includes(storeName) && sHomeHtml.includes(`/listing/${sub.slug}`), String(sHome.status));
+  ok('the store never shows Ajar', !/Ajar|ajar-mark|ajar-wordmark/.test(sHomeHtml.replace(/[a-z0-9-]+\.ajar\.rent/g, '')));
+  const sItem = await sget(`/listing/${sub.slug}`); const sItemHtml = await sItem.text();
+  ok('its listing page books on the store, without Ajar', sItem.status === 200 && sItemHtml.includes(storeName) && !/Ajar/.test(sItemHtml.replace(/[a-z0-9-]+\.ajar\.rent/g, '')));
+  ok('the marketplace pages are missing on a store', (await sget('/rent')).status === 404 && (await sget('/about')).status === 404);
+  const sSign = await (await sget('/sign-in')).text();
+  ok('sign in on a store carries the store name and not Ajar', sSign.includes(storeName) && !/Ajar/.test(sSign.replace(/[a-z0-9-]+\.ajar\.rent/g, '')));
+  ok('the store has its own sitemap and robots', (await (await sget('/sitemap.xml')).text()).includes(`https://${handle}.ajar.rent/listing/${sub.slug}`) && (await (await sget('/robots.txt')).text()).includes(`https://${handle}.ajar.rent/sitemap.xml`));
+  ok('Caddy may get a certificate for a live store only', (await get(`/internal/tls-allowed?domain=${handle}.ajar.rent`)).status === 200 && (await get('/internal/tls-allowed?domain=nobody.example.com')).status === 404);
+  ok('an unknown host shows nothing', (await onHost('nobody.example.com')('/')).status === 404);
+  ok('/st is never reached on the marketplace itself', (await get('/st')).status === 404);
   ok('a forged staff cookie is refused', [302, 307].includes((await get('/staff', { cookie: staffCookie.slice(0, -6) + 'AAAAAA' })).status));
   await api('int_revoke', { staff_id: ADMIN.id });
   ok('a hub revoke ends the staff session at once', [302, 307].includes((await get('/staff', { cookie: staffCookie })).status));

@@ -7,7 +7,7 @@ import type { Begin } from '@almash/kit/seo/gsc-sync.ts';
 import { gscConfig, gscFetch, gscMode } from '@/integrations/gsc';
 import { pushSender } from '@/integrations/push';
 import type { FcmDue } from '@/lib/push/fcm';
-import { holdCardOnFile, releaseHold, runPayouts } from '@almash/kit/payments/flows.ts';
+import { chargeCardOnFile, holdCardOnFile, releaseHold, runPayouts } from '@almash/kit/payments/flows.ts';
 import { payDb, payments, paymentsReady } from '@/integrations/payments';
 import { api } from '@/lib/db/repo';
 import { appUrl, env } from '@/lib/env';
@@ -29,10 +29,14 @@ async function outbox(): Promise<unknown> {
   // no provider configured (local runs, before the owner's email step): leave the queue as it is
   if (!senders.ses && !senders.resend) return { held: due.rows.length };
   const now = Date.now();
-  const outcomes = await runOutbox(due.rows, `${due.from_name} <${due.from_address}>`, senders, {
+  // rows are sent in groups by sender name: Ajar's own, and each store's name for its renters' emails
+  const groups = new Map<string, OutboxRow[]>();
+  for (const r of due.rows as Array<OutboxRow & { fromName?: string | null }>) { const k = r.fromName ?? due.from_name; groups.set(k, [...(groups.get(k) ?? []), r]); }
+  const outcomes = [];
+  for (const [name, rows] of groups) outcomes.push(...(await runOutbox(rows, `${name.replace(/[<>"]/g, '')} <${due.from_address}>`, senders, {
     now, suppressed: new Set(due.suppressed), sesUsedToday: due.ses_today, sesDailyCap: due.ses_cap, sesEnabled: true, transactionalFallback: true,
     resendUsedToday: due.resend_today, resendDailyCap: due.resend_cap, quiet: { from: 21, until: 8, offsetMinutes: -300 }, batch: 25
-  });
+  })));
   await api('outbox_result', { results: outcomes.map((o) => o.status === 'sent' ? { id: o.id, status: 'sent', provider: o.provider, message_id: o.messageId }
     : o.status === 'retry' ? { id: o.id, status: 'retry', error: o.error, delay_s: Math.round((o.retryAt - now) / 1000) }
     : o.status === 'failed' ? { id: o.id, status: 'failed', error: o.error } : o.status === 'suppressed' ? { id: o.id, status: 'suppressed' } : { id: o.id, status: 'later', delay_s: 300 }) });
@@ -147,6 +151,44 @@ async function upkeepR2(): Promise<unknown> {
   const g = await api<Notices>('digest_due'); await sendAll(g.notices);
   return { disputes: d.notices.length, holds: h.released, content: c.queued, digests: g.notices.length };
 }
+/** Sponsored listings: receipts for top-ups and featured placements, features that ended, promotions out of money. */
+async function sponsored(): Promise<unknown> {
+  const r = await api<Notices>('tick_sponsored'); await sendAll(r.notices);
+  return { notices: r.notices.length };
+}
+/** Monthly plans (a store on its own domain, lister plans): end what is due to end, renew the rest from the card on
+ *  file (the kit payments), each once a day at most; a failed renewal leaves the plan working for the grace days. */
+async function plans(): Promise<unknown> {
+  const r = await api<Notices & { due: Array<{ id: string; account_id: string; product: string; amount_cents: number; customer_id: string | null; method_id: string | null }> }>('plans_due');
+  await sendAll(r.notices);
+  let renewed = 0;
+  for (const d of r.due) {
+    let res: { ok: boolean; paymentId?: string; message?: string } = { ok: false, message: 'There is no card on file.' };
+    if (d.customer_id && d.method_id && paymentsReady()) {
+      const x = await chargeCardOnFile(payments().adapter, await payDb(), { reference: `PLAN-${d.id.slice(0, 8)}-${new Date().toISOString().slice(0, 7)}`, partyId: d.account_id, card: { customerId: d.customer_id, paymentMethodId: d.method_id },
+        parts: [{ part: 'plan', openCents: d.amount_cents }], description: 'Monthly plan', chargeKey: `plan:${d.id}:${new Date().toISOString().slice(0, 10)}` });
+      res = x.ok ? { ok: true, paymentId: x.paymentId } : { ok: false, message: x.message };
+    } else if (!paymentsReady()) continue;
+    const out = await api<{ notice: Notices['notices'][number] | null }>('plan_renewed', { id: d.id, ok: res.ok, payment_id: res.paymentId ?? null, error: res.message ?? null });
+    if (out.notice) await sendEmail(out.notice.code, out.notice.to, out.notice.data);
+    renewed += res.ok ? 1 : 0;
+  }
+  return { ended: r.notices.length, renewed };
+}
+/** Own domains of stores: the DNS has the TXT record _ajar-verify.<domain> with the store's token. */
+async function storeDomains(): Promise<unknown> {
+  const due = await api<Array<{ account_id: string; domain: string; token: string }>>('store_domains_due');
+  const { resolveTxt } = await import('node:dns/promises');
+  let ok = 0;
+  for (const d of due) {
+    const txt = await resolveTxt(`_ajar-verify.${d.domain}`).catch(() => [] as string[][]);
+    const found = txt.some((parts) => parts.join('').trim() === d.token);
+    const r = await api<{ notice: Notices['notices'][number] | null }>('store_domain_result', { account_id: d.account_id, domain: d.domain, ok: found });
+    if (r.notice) await sendEmail(r.notice.code, r.notice.to, r.notice.data);
+    ok += found ? 1 : 0;
+  }
+  return { checked: due.length, verified: ok };
+}
 async function health(): Promise<unknown> {
   const r = await api<Notices & { problems: number }>('tick_health');
   for (const n of r.notices) await sendEmail(n.code, n.to, n.data);
@@ -178,7 +220,10 @@ export const JOBS: Job[] = [
   { name: 'refunds', every: 1, run: refunds },
   { name: 'texts', every: 1, run: texts },
   { name: 'signed_copies', every: 1, run: signedCopies },
-  { name: 'upkeep_r2', every: 5, run: upkeepR2 }
+  { name: 'upkeep_r2', every: 5, run: upkeepR2 },
+  { name: 'sponsored', every: 1, run: sponsored },
+  { name: 'plans', every: 5, run: plans },
+  { name: 'store_domains', every: 5, run: storeDomains }
 ];
 /** Runs the jobs that are due (all of them when asked, for tests and the first run after a deploy) and reports each outcome. */
 export async function runTick(now = new Date(), all = false) {

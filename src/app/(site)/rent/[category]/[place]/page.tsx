@@ -37,7 +37,7 @@ export default async function CategoryPlacePage(p: P) {
   const qa = f.count ? [
     { question: `How much does it cost to rent ${c.name.toLowerCase()} in ${pl.name}?`, answer: `Right now prices in ${pl.name} run from ${money(f.min_cents)} to ${money(f.max_cents)} a day, and a typical listing is ${money(f.median_cents)} a day.` },
     { question: `How many ${c.name.toLowerCase()} listings are there in ${pl.name}?`, answer: `${f.count} live ${f.count === 1 ? 'listing' : 'listings'} from ${f.listers} ${f.listers === 1 ? 'lister' : 'listers'} today. The count changes as people list and rent.` },
-    { question: 'How do I rent one?', answer: 'Open a listing, choose your days and send a rent request. The lister answers, then our team confirms the rental with you.' }
+    { question: 'How do I rent one?', answer: 'Open a listing, choose your days and send a rent request. The lister answers, and you book by signing the rental terms and paying on Ajar.' }
   ] : [];
   const nearby = seo.pairs.filter((x) => x.category === c.id && x.place !== pl.id).sort((a, z) => z.count - a.count).slice(0, 8);
   const others = seo.pairs.filter((x) => x.place === pl.id && x.category !== c.id);

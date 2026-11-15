@@ -2,7 +2,7 @@ import Link from 'next/link';
 import { ListingCard } from '@/features/site/parts';
 import { ViewToggle } from './ViewToggle';
 import { money, plural } from '@/lib/format';
-import type { Boot, SearchResult } from '@/server/site';
+import { promoted, type Boot, type SearchResult } from '@/server/site';
 
 // The listing browser shared by /rent, category, place and category-in-place pages: filters, sort (newest, price low
 // to high, high to low), grid or list, real facts from the live inventory, and paging.
@@ -43,8 +43,9 @@ export function Facts({ r, where }: { r: SearchResult; where: string }) {
   );
 }
 
-export function Browse({ base, boot, q, r, fixed = {}, empty, title }: { base: string; boot: Boot; q: BrowseQuery; r: SearchResult; fixed?: { category?: string; place?: string }; empty?: React.ReactNode; title?: string }) {
+export async function Browse({ base, boot, q, r, fixed = {}, empty, title }: { base: string; boot: Boot; q: BrowseQuery; r: SearchResult; fixed?: { category?: string; place?: string }; empty?: React.ReactNode; title?: string }) {
   const pages = Math.max(1, Math.ceil(r.facts.count / r.per));
+  const promo = r.page === 1 ? await promoted({ category: q.category, place: q.place, q: q.q }, []) : [];
   return (
     <section aria-labelledby="listings-h">
       <h2 id="listings-h">{title ?? 'Listings'}</h2>
@@ -58,6 +59,7 @@ export function Browse({ base, boot, q, r, fixed = {}, empty, title }: { base: s
         <ViewToggle target="results" />
       </form>
       <p className="muted small" aria-live="polite">{plural(r.facts.count, 'listing')}{pages > 1 ? `, page ${r.page} of ${pages}` : ''}</p>
+      {promo.length ? <section aria-label="Sponsored listings" data-testid="promoted"><p className="small muted">Sponsored: listers pay to show these here.</p><ul className="cards">{promo.map((c) => <ListingCard key={c.id} c={c} />)}</ul></section> : null}
       {r.rows.length ? <ul className="cards" id="results" data-testid="results">{r.rows.map((c, i) => <ListingCard key={c.id} c={c} eager={i < 4} />)}</ul>
         : <div className="card center">{empty ?? <p>Nothing matches yet. Try another category or area.</p>}<p><Link className="btn amber" href="/list-your-items">List the first one</Link></p></div>}
       {pages > 1 ? (

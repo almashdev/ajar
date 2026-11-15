@@ -56,7 +56,20 @@
   "deposits_failed": 0,
   "payouts_stuck": 0,
   "disputes_open": 0,
-  "leads_new": 5
+  "leads_new": 5,
+  "commission_cents": 750,
+  "balance_cents": 2500,
+  "paid_with": "card",
+  "ends_at": "2026-11-27T12:00:00Z",
+  "placement": "category",
+  "spent_cents": 1250,
+  "product": "store_domain",
+  "period_end": "2026-12-15T12:00:00Z",
+  "grace_days": 7,
+  "cancelled": true,
+  "origin": "https://sams-tools.ajar.rent",
+  "domain": "rentals.example.com",
+  "live": true
  },
  "emails": [
   {
@@ -338,6 +351,51 @@
    "code": "staff_digest",
    "to": "staff",
    "category": "staff"
+  },
+  {
+   "code": "lister_ad_topup_receipt",
+   "to": "lister",
+   "category": "transactional"
+  },
+  {
+   "code": "lister_featured_receipt",
+   "to": "lister",
+   "category": "transactional"
+  },
+  {
+   "code": "lister_feature_ended",
+   "to": "lister",
+   "category": "transactional"
+  },
+  {
+   "code": "lister_promo_stopped",
+   "to": "lister",
+   "category": "transactional"
+  },
+  {
+   "code": "lister_plan_receipt",
+   "to": "lister",
+   "category": "transactional"
+  },
+  {
+   "code": "lister_plan_renewed",
+   "to": "lister",
+   "category": "transactional"
+  },
+  {
+   "code": "lister_plan_payment_failed",
+   "to": "lister",
+   "category": "transactional"
+  },
+  {
+   "code": "lister_plan_ended",
+   "to": "lister",
+   "category": "transactional"
+  },
+  {
+   "code": "lister_store_domain_ready",
+   "to": "lister",
+   "category": "transactional"
   }
  ]
 }

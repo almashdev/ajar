@@ -28,7 +28,7 @@ export default async function PlacePage({ params, searchParams }: P) {
       <JsonLd trail={trail} path={`/in/${pl.id}`} />
       <Crumbs trail={trail} />
       <h1>Rent anything in {pl.name}</h1>
-      <p className="muted">Listings with a pickup area in {pl.name}. The exact address is shared by our team once a rental is confirmed.</p>
+      <p className="muted">Listings with a pickup area in {pl.name}. The lister&rsquo;s exact address is shown to you once a rental is booked.</p>
       <Facts r={r} where={pl.name} />
       {cats.length ? <ul className="chips" aria-label={`Categories in ${pl.name}`}>{cats.map((x) => <li key={x.category}><Link href={`/rent/${x.category}/${pl.id}`}>{b.categories.find((k) => k.id === x.category)?.name} rentals in {pl.name}</Link></li>)}</ul> : null}
       <Browse base={`/in/${pl.id}`} boot={b} q={q} r={r} fixed={{ place: pl.id }} empty={<p>Nothing is listed in {pl.name} yet. Live in {pl.name}? List what you own.</p>} />
