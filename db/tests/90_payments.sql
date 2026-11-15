@@ -105,16 +105,25 @@ select app.api('tick_money');
 select test.ok('with automatic payouts the tick queues a closed rental by itself', (select payout_id is not null from app.rent_request where id = :'r3'));
 select test.throws('a payout cannot be queued twice with another amount', format($$select app.payout_queue('{"party_id": "%s", "reference": "%s", "amount_cents": 1}')$$, :'lister', (select number from app.rent_request where id = :'r3')), 'already exists');
 
--- refunds: Finance up to the limit, an Admin above it, never more than was taken
+-- refunds: Finance at once up to the Finance limit; above it a second Admin approves; never more than was taken
 select id as pay1 from app.payment where intent_id = 'pi_test_r1' \gset
-select test.throws('Support does not refund', format($$select app.door(%L, 'aal2', 'staff_do', 'refund_begin', '{"id": "%s", "amount": "10", "reason": "goodwill"}')$$, :'sup', :'pay1'), 'role cannot');
-select test.throws('a refund needs a reason', format($$select app.door(%L, 'aal2', 'staff_do', 'refund_begin', '{"id": "%s", "amount": "10", "reason": ""}')$$, :'fin', :'pay1'), 'Write why');
-select test.eq('Finance refunds up to the limit', (app.door(:'fin', 'aal2', 'staff_do', 'refund_begin', jsonb_build_object('id', :'pay1', 'amount', '50', 'reason', 'late pickup')) ->> 'amount_cents')::integer, 5000);
+select test.mk_staff('Ann', 'admin') as adm2 \gset
+select test.throws('Support does not refund', format($$select app.door(%L, 'aal2', 'staff_do', 'refund_ask', '{"id": "%s", "amount": "10", "reason": "goodwill"}')$$, :'sup', :'r1'), 'role cannot');
+select test.throws('a refund needs a reason', format($$select app.door(%L, 'aal2', 'staff_do', 'refund_ask', '{"id": "%s", "amount": "10", "reason": ""}')$$, :'fin', :'r1'), 'Write why');
+select test.eq('Finance refunds up to the limit at once', app.door(:'fin', 'aal2', 'staff_do', 'refund_ask', jsonb_build_object('id', :'r1', 'amount', '50', 'reason', 'late pickup')) ->> 'status', 'approved');
 update app.setting set value = '4000' where key = 'refund_admin_above_cents';
-select test.throws('above the limit needs an Admin', format($$select app.door(%L, 'aal2', 'staff_do', 'refund_begin', '{"id": "%s", "amount": "50", "reason": "late pickup"}')$$, :'fin', :'pay1'), 'needs an Admin');
-select test.lives('an Admin makes it', format($$select app.door(%L, 'aal2', 'staff_do', 'refund_begin', '{"id": "%s", "amount": "50", "reason": "late pickup"}')$$, :'adm', :'pay1'));
-select test.throws('never more than was taken', format($$select app.door(%L, 'aal2', 'staff_do', 'refund_begin', '{"id": "%s", "amount": "999", "reason": "x y z"}')$$, :'adm', :'pay1'), 'Refund up to');
+select app.door(:'adm', 'aal2', 'staff_do', 'refund_ask', jsonb_build_object('id', :'r1', 'amount', '45', 'reason', 'goodwill for a late item')) ->> 'id' as ask2 \gset
+select test.eq('above the limit it waits for approval, even when an Admin asks', (select status from app.refund_ask where id = :'ask2'), 'waiting');
+select test.ok('the other Admins are alerted and get a to do', exists (select 1 from app.alert where code = 'refund_approval' and staff_id = :'adm2') and not exists (select 1 from app.alert where code = 'refund_approval' and staff_id = :'adm'));
+select test.throws('nobody approves their own refund', format($$select app.door(%L, 'aal2', 'admin_do', 'refund_decide', '{"id": "%s", "approve": true}')$$, :'adm', :'ask2'), 'another Admin');
+select test.throws('Finance does not approve', format($$select app.door(%L, 'aal2', 'admin_do', 'refund_decide', '{"id": "%s", "approve": true}')$$, :'fin', :'ask2'), 'administrators');
+select test.ok('the approvals page lists it', jsonb_array_length(app.door(:'adm2', 'aal2', 'staff_read', 'approvals') -> 'refunds') = 1);
+select test.eq('a second Admin decides', app.door(:'adm2', 'aal2', 'admin_do', 'refund_decide', jsonb_build_object('id', :'ask2', 'approve', false)) ->> 'status', 'declined');
+select test.throws('never more than was taken', format($$select app.door(%L, 'aal2', 'staff_do', 'refund_ask', '{"id": "%s", "amount": "999", "reason": "x y z"}')$$, :'adm', :'r1'), 'Refund up to');
+select app.api('refunds_due') -> 0 ->> 'id' as ask1 \gset
+select test.eq('the tick claims each approved refund once', jsonb_array_length(app.api('refunds_due')), 0);
 select app.refund_event(jsonb_build_object('refund_id', 're_test_1', 'status', 'succeeded', 'amount', 5000, 'intent_id', 'pi_test_r1'));
+select test.eq('the provider''s answer emails the renter', app.api('refund_result', jsonb_build_object('id', :'ask1', 'ok', true, 'refund_id', 're_test_1')) #>> '{notice,code}', 'renter_refund_issued');
 select test.eq('the refund is in the ledger and the hub sees what is left', (select refunded_cents from app.payment where id = :'pay1') || '/' || (app.order_row(q) ->> 'paid_cents'), '5000/6130') from app.rent_request q where q.id = :'r1';
 select test.ok('the money page reads for staff with the totals', (app.door(:'fin', 'aal2', 'staff_read', 'money') #>> '{totals,paid_out_cents}')::bigint = 9000 and jsonb_array_length(app.door(:'sup', 'aal2', 'staff_read', 'money') -> 'payments') >= 3);
 -- by hand still works, marked as such

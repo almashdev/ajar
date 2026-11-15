@@ -1,0 +1,11 @@
+# 0029_shops_attachments_attributes_map: shop pages, listing files, category details, map search, acting as a member
+
+Migration `db/migrations/0029_shops_attachments_attributes_map.sql`, DB test `db/tests/96_r2_rest.sql`. New builds (YORENT_PARITY YP-05, YP-11, YP-12, YP-13, YP-16); no exact address leaves the database on a public read.
+
+| Part | What changed |
+| --- | --- |
+| Shop page (YP-05) | `/shop/<handle>`: name, logo, banner, introduction, area (the place's centre), response time (median over 90 days, from 3 answers), every live listing and the reviews. Never a phone, an email or an address; contact details are refused in the name and introduction. In the sitemap for approved listers with a live listing, with Organization JSON-LD. The lister edits it at My shop page. Setting `single_vendor_handle` (empty, off) is the single-vendor store mode |
+| Listing files (YP-11) | A lister adds up to `listing_max_files` (default 5) PDF, JPEG or PNG files to a listing; type read from the bytes, 15 MB cap, key built by the server (`attach/...`). Shown as downloads on the listing page; served after the media check |
+| Category details (YP-12) | Admin, Category details: per category, text, number, list or yes or no, required or not, filter or not. A required detail must be filled before a listing goes live (`listing_missing`). Filters show on the category page with a count per value; `attrs` filters search |
+| Map search (YP-13) | `/search`: the list beside a map; pins at the area's centre; the list follows the map's bounds; sort by distance from a chosen place or the browser's location (rounded to two decimals). Setting `maps_daily_cap` (default 5,000 a day) stops new map loads and leaves the list; `map_tiles_url` names the map pictures (OpenStreetMap by default; your default, confirm) |
+| Acting as a member (YP-16) | Only an Admin, with a reason, for `act_as_minutes` (default 30). Every call in the window is audited with the Admin as the actor and the member as the subject; payments, payouts, passwords, cancelling, reviews, account deletion and phone alerts are refused. A banner shows on every page; reading updates does not mark them read. The account page lists every window and its number of changes |

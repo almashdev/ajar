@@ -38,7 +38,25 @@
   "renter_fee_cents": 750,
   "tax_cents": 98,
   "deposit_cents": 5000,
-  "amount_cents": 6750
+  "amount_cents": 6750,
+  "by": "renter",
+  "refund_cents": 4500,
+  "refund_waiting": false,
+  "document_id": "00000000-0000-4000-8000-000000000001",
+  "error": "Your card was declined.",
+  "evidence_due_at": "2026-12-01T12:00:00Z",
+  "todos": 4,
+  "requests_waiting": 2,
+  "unpaid": 1,
+  "pickups_today": 3,
+  "returns_today": 1,
+  "listings_review": 2,
+  "listers_pending": 1,
+  "refunds_waiting": 0,
+  "deposits_failed": 0,
+  "payouts_stuck": 0,
+  "disputes_open": 0,
+  "leads_new": 5
  },
  "emails": [
   {
@@ -250,6 +268,76 @@
    "code": "lister_payout_sent",
    "to": "lister",
    "category": "transactional"
+  },
+  {
+   "code": "renter_agreement_signed",
+   "to": "renter and lister",
+   "category": "transactional"
+  },
+  {
+   "code": "renter_booked_by_team",
+   "to": "renter",
+   "category": "transactional"
+  },
+  {
+   "code": "lister_booked_by_team",
+   "to": "lister",
+   "category": "transactional"
+  },
+  {
+   "code": "renter_booking_cancelled",
+   "to": "renter",
+   "category": "transactional"
+  },
+  {
+   "code": "renter_booking_cancelled_by_us",
+   "to": "renter",
+   "category": "transactional"
+  },
+  {
+   "code": "lister_booking_cancelled",
+   "to": "lister",
+   "category": "transactional"
+  },
+  {
+   "code": "staff_cancellation_received",
+   "to": "staff",
+   "category": "staff"
+  },
+  {
+   "code": "staff_refund_approval",
+   "to": "staff",
+   "category": "staff"
+  },
+  {
+   "code": "renter_refund_issued",
+   "to": "renter",
+   "category": "transactional"
+  },
+  {
+   "code": "renter_balance_overdue",
+   "to": "renter",
+   "category": "transactional"
+  },
+  {
+   "code": "renter_payment_failed",
+   "to": "renter",
+   "category": "transactional"
+  },
+  {
+   "code": "staff_payment_failed",
+   "to": "staff",
+   "category": "staff"
+  },
+  {
+   "code": "staff_dispute_opened",
+   "to": "staff",
+   "category": "staff"
+  },
+  {
+   "code": "staff_digest",
+   "to": "staff",
+   "category": "staff"
   }
  ]
 }
