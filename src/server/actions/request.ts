@@ -96,7 +96,7 @@ export async function reviewRental(fd: FormData): Promise<Result> {
     if (fd.get('reply_to')) { await api('review_reply', { account_id: a.id, id: String(fd.get('reply_to')), body: String(fd.get('body') ?? '') }); return { ok: true, message: 'Your reply is public now.' }; }
     const r = await api<Record<string, unknown>>('review_create', { account_id: a.id, id: String(fd.get('id')), rating: String(fd.get('rating') ?? ''), body: String(fd.get('body') ?? '') });
     await sendEmail('lister_review_received', String(r.lister_email), r);
-    return { ok: true, message: 'Thank you. Your review is public now.' };
+    return { ok: true, message: 'Thank you. Your review shows once the lister rates you too, or after 14 days.' };
   } catch (e) { return { ok: false, message: said(e) }; }
 }
 export async function cancelRequest(fd: FormData): Promise<Result> {

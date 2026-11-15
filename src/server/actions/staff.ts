@@ -1,6 +1,6 @@
 'use server';
 import type { DoorCall } from '@almash/kit/db/door.ts';
-import { releaseHold } from '@almash/kit/payments/flows.ts';
+import { captureHold, releaseHold } from '@almash/kit/payments/flows.ts';
 import { api, said } from '@/lib/db/repo';
 import { payDb, payments } from '@/integrations/payments';
 import { asStaff, currentStaff } from '@/server/staff';
@@ -18,7 +18,7 @@ const WRITES: Record<string, DoorCall> = {
   rental_cancel: 'ops_do', hold_set: 'staff_do', draft_close: 'staff_do', attribute_set: 'admin_do', content_save: 'admin_do', nav_set: 'admin_do',
   // R3: these screens sent names that were missing here, so their buttons answered "not available" (fixed)
   feature_grant: 'staff_do', feature_package_set: 'admin_do', plan_grant: 'admin_do', lister_package_set: 'admin_do', sponsored_stop: 'staff_do', store_set: 'staff_do', ad_credit: 'staff_do',
-  permission_set: 'admin_do', privacy_decide: 'staff_do'
+  permission_set: 'admin_do', privacy_decide: 'staff_do', claim_decide: 'staff_do', claim_capture: 'staff_do', checklist_save: 'staff_do'
 };
 type Notice = { code: string; to: string[]; data: Record<string, unknown> };
 const BOOL = new Set(['approve', 'on', 'requires_approval', 'active', 'remove', 'hide', 'hold', 'required', 'is_filter']);
@@ -47,6 +47,12 @@ export async function staffDo(fd: FormData): Promise<Result> {
     if (name === 'refund_ask') {
       if (r.status === 'waiting') { await sendEmail('staff_refund_approval', r.staff as string[], r); return { ok: true, message: 'Above the Finance limit: the other Admins are asked to approve it.' }; }
       return { ok: true, message: 'Approved. The refund goes to the card within a minute and the renter is emailed.' };
+    }
+    // an approved claim: the amount comes from the deposit hold (the rest is let go), then the ledger and the renter's email
+    if (name === 'claim_capture') {
+      await captureHold(payments().adapter, await payDb(), String(r.intent_id), Number(r.amount_cents));
+      await sendAll((await api<{ notices: Notice[] }>('claim_captured', { claim_id: r.claim_id })).notices);
+      return { ok: true, message: 'Collected from the deposit hold. The renter was emailed.' };
     }
     if (name === 'refund_decide') return { ok: true, message: r.status === 'approved' ? 'Approved. The refund goes to the card within a minute.' : 'Declined. The person who asked can see it on the rental.' };
     if (name === 'rental_cancel') { await afterCancel(r as Parameters<typeof afterCancel>[0]); return { ok: true, message: 'Cancelled. The renter and the lister were emailed, and the refund is on its way.' }; }

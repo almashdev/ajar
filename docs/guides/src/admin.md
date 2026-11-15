@@ -73,6 +73,10 @@ As an Admin you see every staff page plus the Admin section. Start at Setup: it 
 
 > Good to know: nobody changes their own access, and the owner always has full access.
 
+## Returns, claims and reviews settings {#returns}
+1. In **Settings** under returns: hours before the first late reminder, hours before the final notice, the suggested late claim per day and the most Finance collects alone.
+2. Under reviews: the days before a one-sided review shows.
+
 ## The prize game {#game}
 1. Open **Prize game**. Turn games on or off and set the prizes, then press **Save**.
 

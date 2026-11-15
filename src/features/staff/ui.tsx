@@ -12,7 +12,7 @@ export interface Overview { requests_new: number; requests_accepted: number; lis
 const N = ({ n }: { n: number }) => (n > 0 ? <span className="count">{n}</span> : null);
 // each menu link's admin area (YP-18): an Admin's per-person "none" hides it; the database refuses it anyway
 const AREA: Record<string, string> = { '/staff/requests': 'rentals', '/staff/availability': 'listings', '/staff/book': 'rentals', '/staff/approvals': 'payments', '/staff/listings': 'listings', '/staff/listers': 'users',
-  '/staff/money': 'payments', '/staff/fees': 'payments', '/staff/sponsored': 'listings', '/staff/stores': 'listings', '/staff/plans': 'payments', '/staff/leads': 'users', '/staff/accounts': 'users', '/staff/privacy': 'users',
+  '/staff/money': 'payments', '/staff/fees': 'payments', '/staff/sponsored': 'listings', '/staff/stores': 'listings', '/staff/plans': 'payments', '/staff/leads': 'users', '/staff/accounts': 'users', '/staff/privacy': 'users', '/staff/claims': 'rentals', '/staff/checklists': 'settings',
   '/staff/visitors': 'users', '/staff/search-console': 'content', '/staff/scripts': 'content', '/admin/settings': 'settings', '/admin/lister-fields': 'settings', '/admin/categories': 'settings', '/admin/attributes': 'settings',
   '/admin/content': 'content', '/admin/rental-terms': 'settings', '/admin/game': 'settings', '/admin/health': 'settings', '/admin/team': 'settings', '/admin/access': 'settings', '/admin/audit': 'settings' };
 export function Shell({ staff, o, children }: { staff: Staff; o: Overview; children: React.ReactNode }) {
@@ -41,6 +41,8 @@ export function Shell({ staff, o, children }: { staff: Staff; o: Overview; child
           {hidden('/staff/alerts') ? null : <Link href="/staff/alerts">Alerts<N n={o.alerts_unread} /></Link>}
           {hidden('/staff/accounts') ? null : <Link href="/staff/accounts">Accounts</Link>}
           {hidden('/staff/privacy') ? null : <Link href="/staff/privacy">Privacy requests</Link>}
+          {hidden('/staff/claims') ? null : <Link href="/staff/claims">Claims</Link>}
+          {hidden('/staff/checklists') ? null : <Link href="/staff/checklists">Checklists</Link>}
           {hidden('/staff/visitors') ? null : <Link href="/staff/visitors">Visitors</Link>}
           {(staff.role === 'admin' || staff.role === 'marketing') && !hidden('/staff/search-console') ? <Link href="/staff/search-console">Search Console</Link> : null}
           {hidden('/staff/activity') ? null : <Link href="/staff/activity">Activity</Link>}
