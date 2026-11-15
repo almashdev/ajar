@@ -7,7 +7,7 @@ import { Do, Contact } from '@/features/staff/ui';
 import { STATUS_WORDS, dayRange, money, plural, when } from '@/lib/format';
 import type { StaffRequest } from '../page';
 
-interface More { conflicts: Array<{ id: string; number: string; status: string; start_date: string; end_date: string; units: number }>; units: number; free: number; signed_at: string | null; document_id: string | null; booked_by: string | null; book_now_reason: string | null;
+interface More { answers?: Array<{ label: string; value: string }>; conflicts: Array<{ id: string; number: string; status: string; start_date: string; end_date: string; units: number }>; units: number; free: number; signed_at: string | null; document_id: string | null; booked_by: string | null; book_now_reason: string | null;
   cancelled_at: string | null; cancelled_by: string | null; cancel_reason: string | null; paid_cents: number; refund_left_cents: number | null; card_payment_id: string | null;
   refunds: Array<{ id: string; amount_cents: number; reason: string; status: string; asked_by: string; decided_by: string | null; error: string | null; created_at: string }> }
 const REFUND: Record<string, string> = { waiting: 'Waiting for an Admin', approved: 'Approved, sending', sending: 'Sending', done: 'Refunded', declined: 'Declined', failed: 'Failed at the provider' };
@@ -33,6 +33,7 @@ export default async function RequestDetail({ params, searchParams }: { params: 
       </div>
       {m ? <div className="card" style={{ marginTop: 14 }}><dl className="kv">
         <dt>Rental terms</dt><dd>{m.signed_at ? <>Signed {when(m.signed_at)}{m.document_id ? <> · <a href={`/account/documents/${m.document_id}`}>Signed copy</a></> : ' · copy being made'}</> : r.status === 'accepted' ? 'Not signed yet (the renter signs on the pay page)' : 'Not signed'}</dd>
+        {m.answers?.map((x, i) => <div key={`a${i}`} style={{ display: 'contents' }}><dt>{x.label}</dt><dd>{x.value}</dd></div>)}
         {m.booked_by ? <><dt>Booked by</dt><dd>{m.booked_by}: {m.book_now_reason}</dd></> : null}
         {m.cancelled_at ? <><dt>Cancelled</dt><dd>{when(m.cancelled_at)} by the {m.cancelled_by === 'staff' ? 'team' : m.cancelled_by}{m.cancel_reason ? `: ${m.cancel_reason}` : ''}</dd></> : null}
         {m.refunds.length ? <><dt>Refunds</dt><dd>{m.refunds.map((x) => <span key={x.id} style={{ display: 'block' }}>{money(x.amount_cents, r.currency)}, {REFUND[x.status] ?? x.status} ({x.asked_by}{x.decided_by ? `, decided by ${x.decided_by}` : ''}): {x.reason}{x.error ? `. ${x.error}` : ''}</span>)}</dd></> : null}

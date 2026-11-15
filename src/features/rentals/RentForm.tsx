@@ -7,9 +7,21 @@ import { money } from '@/lib/format';
 // The rent form on a listing: days (and how many, when the lister has several) or, for an item that rents by the
 // hour, a day, a start time and hours. The price is worked out by the server as the renter chooses and shown in
 // full before they send: rental, service fee, tax, total and any deposit hold. Nothing is charged for asking.
+/** A question Admin added to checkout (YP-38), asked before the request is sent. */
+export interface Step { id: string; label: string; help: string | null; kind: 'text' | 'choice' | 'agree' | 'notes'; choices: string[]; required: boolean }
+function StepField({ s }: { s: Step }) {
+  const name = `step_${s.id}`;
+  if (s.kind === 'agree') return <label className="check"><input type="checkbox" name={name} required={s.required} /> <span>{s.label}</span></label>;
+  return (
+    <label className="field"><span>{s.label}{s.required ? '' : ' (optional)'}</span>
+      {s.kind === 'choice' ? <select name={name} required={s.required} defaultValue=""><option value="">Choose</option>{s.choices.map((c) => <option key={c} value={c}>{c}</option>)}</select>
+        : s.kind === 'notes' ? <textarea name={name} required={s.required} maxLength={2000} /> : <input name={name} required={s.required} maxLength={300} />}
+      {s.help ? <small>{s.help}</small> : null}</label>
+  );
+}
 const hhmm = (m: number) => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
 const clock = (m: number) => { const h = Math.floor(m / 60), mm = m % 60, am = h < 12; return `${((h + 11) % 12) + 1}${mm ? `:${String(mm).padStart(2, '0')}` : ''} ${am ? 'am' : 'pm'}`; };
-export function RentForm({ slug, today, units, mode, slot, hours, instant }: { slug: string; today: string; units: number; mode: 'daily' | 'hourly' | 'both'; slot: number; hours: Record<string, [number, number]>; instant: boolean }) {
+export function RentForm({ slug, today, units, mode, slot, hours, instant, steps = [] }: { slug: string; today: string; units: number; mode: 'daily' | 'hourly' | 'both'; slot: number; hours: Record<string, [number, number]>; instant: boolean; steps?: Step[] }) {
   const [by, setBy] = useState<'day' | 'hour'>(mode === 'hourly' ? 'hour' : 'day');
   const [v, setV] = useState({ start: '', end: '', units: '1', start_time: '', hours: '' });
   const [q, setQ] = useState<Quote | null>(null);
@@ -61,6 +73,7 @@ export function RentForm({ slug, today, units, mode, slot, hours, instant }: { s
         {q && !('error' in q) && q.closed.length && q.billable_days !== null && q.billable_days < q.days ? <p className="small muted">Closed days in between are not charged.</p> : null}
         {q && !('error' in q) && q.free_units < Number(v.units || 1) ? <p className="note bad">{units > 1 ? `Only ${q.free_units} free on those days.` : 'Those days are already booked.'}</p> : null}
       </div>
+      {steps.length ? <div className="stack" data-testid="checkout-steps">{steps.map((st) => <StepField key={st.id} s={st} />)}</div> : null}
       <label className="field"><span>Message to the lister</span><textarea name="message" maxLength={2000} placeholder="What do you need it for?" /><small>Phone numbers and emails are hidden. {instant ? 'With instant book your rental is accepted at once when you have rented on Ajar before.' : 'Nothing is charged for sending a request.'}</small></label>
     </Form>
   );

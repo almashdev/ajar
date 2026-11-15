@@ -47,11 +47,11 @@ Release rule: marketplace essentials land in R1 and R2 (vendor accounts, listing
 - [ ] Distance-based delivery and shipping costs: Covered by Delivery priced by distance (16) [R4]; Delivery fee rules and airports (16) [R2] + New build YP-40 (R5). Note: delivery by distance exists; carrier shipping profiles are YP-40.
 - [ ] Rent plus sell: sale-only listings and clearance: New build YP-36 (R5).
 - [x] Request for quote: negotiation and stored quotes for complex or bulk orders: Covered by One offer per request (16) [R2] + New build YP-25, built in R3 (0043, 2026-11-15).
-- [ ] Custom checkout steps (add, remove, reorder): New build YP-38 (R5).
+- [x] Custom checkout steps (add, remove, reorder): New build YP-38 (R5). Built in R3 (0047, 2026-11-15).
 - [x] Cash on delivery: Covered by Manual payments (cash, e-Transfer) (17) [R2] + New build YP-32 (R4). Built in R3 (0045, 2026-11-15): cash at pickup.
 - [x] Tax management with custom tax categories per product: Covered by Tax rules (16) [R2]. Built in R1 and R2 (checked 2026-11-15).
 - [ ] Multi-cart checkout across vendors: New build YP-37 (R5).
-- [ ] Multi-currency: New build YP-35 (R5).
+- [x] Multi-currency: New build YP-35 (R5). Built in R3 (0047, 2026-11-15).
 - [x] eWallet for returns, refunds, reimbursements and vendor payouts: Covered by Refunds and disputes (17) [R2]; Issue an approved refund (17) [R2]; Payouts (22) [R2] + New build YP-07 (R2), YP-33 (R4). Note: vendor side is YP-07, renter side is YP-33. Built in R3 (0045, 2026-11-15).
 - [x] Price surge module for seasonal demand: Covered by Lead-time pricing (16) [R4]; Price limits for dynamic pricing (16) [R4] + New build YP-26, built in R3 (0043, 2026-11-15).
 - [x] Many payment gateways, payment hold and deductions: Covered by Stripe payments (17) [R2]; Deposit holds (17) [R2]; Integration adapters with fakes (1) [R1]. Note: Stripe is the one gateway (Almash rule: one Stripe account per business); holds and deductions are covered; another gateway is an adapter with a fake if the owner asks. Built in R1 and R2 (checked 2026-11-15).
