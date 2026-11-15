@@ -15,6 +15,8 @@ const requestFacts = (d: D): Block => ({ kind: 'facts', rows: [['Item', s(d, 'ti
 /** The renter's answers to the checkout steps (YP-38), when there are any. */
 const answersBlock = (d: D): Block[] => { const a = Array.isArray(d.answers) ? (d.answers as Array<{ label?: string; value?: string }>) : [];
   return a.length ? [{ kind: 'facts', rows: a.map((x) => [String(x.label ?? ''), String(x.value ?? '')] as [string, string]) }] : []; };
+/** An order for an item bought from a lister (YP-36). */
+const saleFacts = (d: D): Block => ({ kind: 'facts', rows: [['Item', s(d, 'title')], ['Order', s(d, 'number')], ['Paid', money(n(d, 'total_cents'), s(d, 'currency') || 'CAD')]] });
 /** What a lister earns on one rental: the rental price, Ajar's commission and what they keep (never the renter's fee). */
 const listerMoney = (d: D): Block => { const c = s(d, 'currency') || 'CAD'; return { kind: 'facts', rows: [['Item', s(d, 'title')],
   ...(d.subtotal_cents ? [['Rental price', money(n(d, 'subtotal_cents'), c)], ['Ajar commission', money(n(d, 'commission_cents'), c)]] as Array<[string, string]> : []), ['You keep', money(n(d, 'lister_earnings_cents'), c)]] }; };
@@ -269,6 +271,50 @@ export const TEMPLATES: Record<string, Make> = {
       small('Renters browsing in another currency see a rough price beside yours; they are always charged in yours.'), btn('Check my prices', `${o}/account`)] }),
   staff_fx_stale: (d, o) => ({ subject: `No fresh exchange rate for ${s(d, 'currency')}`, preheader: `Nothing new for ${plural(n(d, 'days'), 'day')} or more.`, heading: 'An exchange rate needs typing', category: 'staff',
     blocks: [p(`The daily rates job has not had a rate for ${s(d, 'currency')} ${d.last_day ? `since ${dayRange(s(d, 'last_day'), s(d, 'last_day'))}` : 'yet'}. Prices in ${s(d, 'currency')} still use the newest rate, and reports may drift. Type today's rate on the Currencies page; a to do is waiting.`), btn('Open Currencies', `${o}/staff/currencies`)] }),
+  renter_cart_paid: (d, o) => { const rows = Array.isArray(d.rentals) ? (d.rentals as Array<{ number?: string; title?: string; start_date?: string; end_date?: string; booked?: boolean }>) : [];
+    return { subject: `Paid: ${plural(rows.length, 'rental')} in one go`, preheader: `${money(n(d, 'total_cents'), s(d, 'currency') || 'CAD')} for everything in your cart.`, heading: 'Your rentals are booked',
+      blocks: [p(`Hi ${s(d, 'first')}, you paid ${money(n(d, 'total_cents'), s(d, 'currency') || 'CAD')} for your cart (${s(d, 'number')}). Each rental has its own receipt and lister, and keeps its own deposit hold and cancellation rules.`),
+        { kind: 'facts', rows: rows.map((r) => [String(r.title ?? ''), `${r.start_date && r.end_date ? dayRange(r.start_date, r.end_date) : ''}${r.booked === false ? ', no longer available: refunded' : ''}`] as [string, string]) },
+        btn('Open my rentals', `${o}/account`)] }; },
+  // rent plus sell (YP-36): orders for items bought from a lister
+  buyer_sale_paid: (d, o) => ({ subject: `Order ${s(d, 'number')} is paid: ${s(d, 'title')}`, preheader: 'The seller has been told.', heading: 'Thanks for your order',
+    blocks: [p(`Hi ${s(d, 'first')}, you paid ${money(n(d, 'total_cents'), s(d, 'currency') || 'CAD')} for ${n(d, 'qty') > 1 ? `${n(d, 'qty')} of ` : ''}"${s(d, 'title')}". The seller hands it over in ${s(d, 'place') || 'their pickup area'} or ships it within ${plural(n(d, 'handover_days'), 'day')}; agree the details in your order messages.`),
+      saleFacts(d), p(d.final_sale ? 'This is a clearance item, so it is final sale.' : `Not right? Ask for a return within ${plural(n(d, 'return_days'), 'day')} of handover and get a full refund once the seller has it back.`),
+      btn('Open my orders', `${o}/account/orders`), small('Keep this email as your receipt.')] }),
+  lister_sale_new: (d, o) => ({ subject: `You sold ${s(d, 'title')}`, preheader: `Hand it over within ${plural(n(d, 'handover_days'), 'day')}.`, heading: 'You made a sale',
+    blocks: [p(`Hi ${s(d, 'first')}, a buyer paid for ${n(d, 'qty') > 1 ? `${n(d, 'qty')} of ` : ''}"${s(d, 'title')}" (order ${s(d, 'number')}). Agree a pickup time or ship it within ${plural(n(d, 'handover_days'), 'day')}, then tap "Mark handed over".`),
+      { kind: 'facts', rows: [['Sale price', money(n(d, 'subtotal_cents'), s(d, 'currency') || 'CAD')], ['Ajar commission', money(n(d, 'commission_cents'), s(d, 'currency') || 'CAD')], ['You keep', money(n(d, 'lister_earnings_cents'), s(d, 'currency') || 'CAD')], ['Left to sell', String(n(d, 'left'))]] },
+      small('Your earnings become available to withdraw once the return window closes.'), btn('Open my sales', `${o}/account/orders`)] }),
+  buyer_sale_handed: (d, o) => ({ subject: `Handed over: ${s(d, 'title')}`, preheader: d.final_sale ? 'Enjoy it.' : 'Your return window has started.', heading: 'Your item is on its way to you',
+    blocks: [p(`Hi ${s(d, 'first')}, the seller marked order ${s(d, 'number')} as handed over.${d.tracking ? ` Their note: ${s(d, 'tracking')}.` : ''}`),
+      p(d.final_sale ? 'Clearance items are final sale. Enjoy it.' : `If something is wrong, ask for a return from your orders page by ${dayRange(s(d, 'return_until'), s(d, 'return_until'))} for a full refund.`), btn('Open my orders', `${o}/account/orders`)] }),
+  lister_sale_return_asked: (d, o) => ({ subject: `Return asked on ${s(d, 'number')}`, preheader: 'Agree how it comes back.', heading: 'The buyer wants to send it back',
+    blocks: [p(`Hi ${s(d, 'first')}, the buyer of "${s(d, 'title')}" asked to return it, inside the return window.`), { kind: 'quote', text: s(d, 'reason') },
+      p('Agree how it comes back in the order messages. Once you have it, tap "It came back" and Ajar refunds the buyer in full. The item goes back into your stock.'), btn('Open my sales', `${o}/account/orders`)] }),
+  buyer_sale_return_asked: (d, o) => ({ subject: `Your return on ${s(d, 'number')} is asked`, preheader: 'The seller has been told.', heading: 'Your return is on its way',
+    blocks: [p(`Hi ${s(d, 'first')}, we told the seller you are sending back "${s(d, 'title')}". Agree how to hand it back in your order messages. You get a full refund as soon as the seller confirms it arrived; our team steps in if that takes too long.`), btn('Open my orders', `${o}/account/orders`)] }),
+  buyer_sale_returned: (d, o) => ({ subject: `Refund on its way for ${s(d, 'number')}`, preheader: 'The seller has your item back.', heading: 'Your refund is on its way',
+    blocks: [p(`Hi ${s(d, 'first')}, the seller confirmed "${s(d, 'title')}" came back. ${money(n(d, 'total_cents'), s(d, 'currency') || 'CAD')} goes back to you; card refunds take a few business days to show.`), btn('Open my orders', `${o}/account/orders`)] }),
+  buyer_sale_refunded: (d, o) => ({ subject: `Refunded: order ${s(d, 'number')}`, preheader: `${money(n(d, 'amount_cents'), s(d, 'currency') || 'CAD')} is back with you.`, heading: 'Your refund was sent',
+    blocks: [p(`Hi ${s(d, 'first')}, we refunded ${money(n(d, 'amount_cents'), s(d, 'currency') || 'CAD')} for "${s(d, 'title')}". Keep this email as your receipt.`), btn('Open my orders', `${o}/account/orders`)] }),
+  buyer_sale_cancelled: (d, o) => ({ subject: `Order ${s(d, 'number')} is cancelled`, preheader: 'You get a full refund.', heading: 'Your order is cancelled',
+    blocks: [p(`Hi ${s(d, 'first')}, order ${s(d, 'number')} for "${s(d, 'title')}" is cancelled${s(d, 'by') === 'seller' ? ' by the seller' : s(d, 'by') === 'team' ? ' by our team' : ''}. ${money(n(d, 'total_cents'), s(d, 'currency') || 'CAD')} is refunded in full.`), btn('Find something similar', `${o}/buy`)] }),
+  lister_sale_cancelled: (d, o) => ({ subject: `Order ${s(d, 'number')} is cancelled`, preheader: 'The buyer is refunded.', heading: 'A sale was cancelled',
+    blocks: [p(`Hi ${s(d, 'first')}, order ${s(d, 'number')} for "${s(d, 'title')}" is cancelled${s(d, 'by') === 'buyer' ? ' by the buyer, as it was not handed over in time' : ''}. The buyer is refunded and the item is back in your stock.`), btn('Open my sales', `${o}/account/orders`)] }),
+  lister_sale_handover_due: (d, o) => ({ subject: `Hand over ${s(d, 'title')} soon`, preheader: 'The buyer is waiting.', heading: 'Your buyer is waiting',
+    blocks: [p(`Hi ${s(d, 'first')}, order ${s(d, 'number')} is paid and not handed over yet. Please hand it over or ship it by ${dayRange(s(d, 'due'), s(d, 'due'))}; after that the buyer may cancel for a full refund.`), btn('Open my sales', `${o}/account/orders`)] }),
+  buyer_sale_may_cancel: (d, o) => ({ subject: `Still waiting for ${s(d, 'title')}?`, preheader: 'You can cancel for a full refund.', heading: 'You can cancel if you like',
+    blocks: [p(`Hi ${s(d, 'first')}, the seller has not marked order ${s(d, 'number')} as handed over yet. You can keep waiting, message them, or cancel from your orders page for a full refund. Our team is checking in with them too.`), btn('Open my orders', `${o}/account/orders`)] }),
+  lister_sale_final: (d, o) => ({ subject: `Sale complete: ${s(d, 'title')}`, preheader: `${money(n(d, 'lister_earnings_cents'), s(d, 'currency') || 'CAD')} is ready to withdraw.`, heading: 'Your sale is complete',
+    blocks: [p(`Hi ${s(d, 'first')}, order ${s(d, 'number')} is final. ${money(n(d, 'lister_earnings_cents'), s(d, 'currency') || 'CAD')} is now in your available balance.`), btn('See my payouts', `${o}/account/payouts`)] }),
+  lister_sale_message: (d, o) => ({ subject: `The buyer wrote about ${s(d, 'number')}`, preheader: 'Read and reply.', heading: 'A message from your buyer',
+    blocks: [{ kind: 'quote', text: s(d, 'message') }, btn('Reply', `${o}/account/orders`), small('Phone numbers and emails stay private. Reply through Ajar.')] }),
+  buyer_sale_message: (d, o) => ({ subject: `The seller wrote about ${s(d, 'number')}`, preheader: 'Read and reply.', heading: 'A message from the seller',
+    blocks: [{ kind: 'quote', text: s(d, 'message') }, btn('Reply', `${o}/account/orders`), small('Phone numbers and emails stay private. Reply through Ajar.')] }),
+  staff_sale_stuck: (d, o) => ({ category: 'staff', subject: `Order ${s(d, 'number')} is not handed over`, preheader: `Paid ${plural(n(d, 'days'), 'day')} ago.`, heading: 'A paid order is stuck',
+    blocks: [p(`"${s(d, 'title')}" was paid ${plural(n(d, 'days'), 'day')} ago and the seller has not handed it over. The buyer was told they can cancel. Call the seller, then settle it on the Sales page if needed.`), btn('Open Sales', `${o}/staff/sales`)] }),
+  staff_sale_return_stuck: (d, o) => ({ category: 'staff', subject: `Return on ${s(d, 'number')} is not confirmed`, preheader: `${plural(n(d, 'days'), 'day')} with no answer.`, heading: 'A return needs a hand',
+    blocks: [p(`The buyer of "${s(d, 'title')}" asked to return it ${plural(n(d, 'days'), 'day')} ago and the seller has not confirmed it came back. Check with both, then refund or close it on the Sales page.`), btn('Open Sales', `${o}/staff/sales?status=return_asked`)] }),
   lister_in_collection: (d, o) => ({ subject: `Your listing is in "${s(d, 'collection')}"`, preheader: 'Featured in a collection on Ajar.', heading: 'Your listing is in a collection',
     blocks: [p(`Hi ${s(d, 'first')}, our team added "${s(d, 'title')}" to the collection "${s(d, 'collection')}" on Ajar. Collections are hand-picked, free for you, and shown to renters browsing for ideas.`), btn('See the collection', `${o}/collections/${s(d, 'slug')}`)] })
 };

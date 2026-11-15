@@ -17,10 +17,11 @@ import { showCurrency } from '@/server/actions/money';
 import { cookies } from 'next/headers';
 import { convertCents } from '@/lib/fx';
 import type { Step } from '@/features/rentals/RentForm';
+import { BuyBox, type Sale } from '@/features/market/BuyBox';
 
 // One page per listing, with Product markup and an offer (the price per day). The lister is shown by first name
 // only; the pickup area is a municipality, never an address.
-interface Listing extends Card { currency: string; checkout_steps: Step[]; description: string; rules: string; min_days: number; available_from: string | null; updated_at: string; mine: boolean; deposit_cents: number;
+interface Listing extends Card { currency: string; checkout_steps: Step[]; sale: Sale | null; description: string; rules: string; min_days: number; available_from: string | null; updated_at: string; mine: boolean; deposit_cents: number;
   units: number; rent_mode: 'daily' | 'hourly' | 'both'; price_hour_cents: number | null; slot_minutes: number; open_hours: Record<string, [number, number]>; instant_book: boolean; terms: string;
   saved: boolean; rating: { count: number; average: number | null; markup: boolean }; reviews: Array<{ id: string; rating: number; body: string; reply: string | null; at: string; by: string }>;
   photos: Array<{ key: string; alt: string }>; files: Array<{ id: string; key: string; label: string; type: string; bytes: number }>; shop: string | null; attributes: Array<{ label: string; value: string }>; lister: { first: string; since: string; verified: boolean; bio: string | null; business: string | null; listings: number }; booked: Array<{ from: string; to: string }>; related: Card[] }
@@ -37,6 +38,7 @@ export default async function ListingPage({ params, searchParams }: P) {
   const [l, recos, fx, jar] = await Promise.all([get(slug), listingRecos(slug), api<{ base: string; rates: Record<string, number>; day: string | null }>('fx_rates').catch(() => ({ base: 'CAD', rates: {} as Record<string, number>, day: null })), cookies()]);
   if (!l) notFound();
   const live = l.status === 'published';
+  const sellOnly = l.sale?.mode === 'sell';
   // "about" prices in the visitor's chosen currency (YP-35): the charge is always in the listing's own currency
   const cur = l.currency;
   const show = jar.get('ajar_show_currency')?.value ?? cur;
@@ -46,7 +48,7 @@ export default async function ListingPage({ params, searchParams }: P) {
   const today = new Date().toISOString().slice(0, 10);
   return (
     <div className="wrap">
-      <JsonLd trail={trail} path={`/listing/${l.slug}`} nodes={[live ? product(SITE, { name: l.title, path: `/listing/${l.slug}`, description: l.description.slice(0, 500), images: l.photos.map((p) => media(p.key)), sku: l.id.slice(0, 8), priceCents: l.price_day_cents ?? l.price_hour_cents ?? undefined, currency: cur, inStock: true, rating: l.rating.markup && l.rating.average ? { average: Number(l.rating.average), count: l.rating.count } : undefined }) : null]} />
+      <JsonLd trail={trail} path={`/listing/${l.slug}`} nodes={[live ? product(SITE, { name: l.title, path: `/listing/${l.slug}`, description: l.description.slice(0, 500), images: l.photos.map((p) => media(p.key)), sku: l.id.slice(0, 8), priceCents: (sellOnly ? l.sale?.price_cents : l.price_day_cents ?? l.price_hour_cents) ?? undefined, currency: cur, inStock: sellOnly ? (l.sale?.left ?? 0) > 0 : true, rating: l.rating.markup && l.rating.average ? { average: Number(l.rating.average), count: l.rating.count } : undefined }) : null]} />
       <Crumbs trail={trail} />
       {sp.new ? <Notice kind="ok">Your listing is live. Share the link, and watch your email for rent requests.</Notice> : null}
       {!live ? <Notice>Only you can see this page. Status: {STATUS_WORDS[l.status] ?? l.status}.</Notice> : null}
@@ -78,8 +80,9 @@ export default async function ListingPage({ params, searchParams }: P) {
             <p className="small muted">Phone numbers and emails stay private. Messages go through Ajar.</p>
           </div>
         </div>
-        <aside className="sticky" aria-label="Rent this item">
-          <div className="card stack">
+        <aside className="sticky" aria-label={sellOnly ? 'Buy this item' : 'Rent this item'}>
+          {l.sale ? <BuyBox slug={l.slug} sale={l.sale} currency={cur} live={live} mine={l.mine} about={about(l.sale.price_cents)} /> : null}
+          {sellOnly ? (l.mine ? <p><Link className="btn ghost" href={`/account/listings/${l.id}`}>Edit my listing</Link></p> : null) : <div className="card stack">
             {l.rent_mode !== 'hourly' ? <p className="price" style={{ fontSize: '1.5rem' }}>{money(l.price_day_cents, cur)} <small>a day</small>{about(l.price_day_cents)}</p> : null}
             {l.rent_mode !== 'daily' && l.price_hour_cents ? <p className="price" style={{ fontSize: l.rent_mode === 'hourly' ? '1.5rem' : '1.1rem' }}>{money(l.price_hour_cents, cur)} <small>an hour</small>{about(l.price_hour_cents)}</p> : null}
             {l.instant_book ? <p><span className="badge ok">Instant book</span></p> : null}
@@ -95,7 +98,7 @@ export default async function ListingPage({ params, searchParams }: P) {
             {cur !== fx.base || show !== cur ? <p className="small muted">Prices are charged in {cur}.{show !== cur ? ` Amounts in brackets are a guide at the rate of ${fx.day ? day(fx.day) : 'today'}.` : ''}</p> : null}
             {shown.length > 1 ? <Form action={showCurrency} submit="Show" variant="sm" className="row"><input type="hidden" name="back" value={`/listing/${l.slug}`} />
               <label className="field"><span>Show prices in</span><select name="currency" defaultValue={show}>{shown.map((c) => <option key={c} value={c}>{c}</option>)}</select></label></Form> : null}
-          </div>
+          </div>}
         </aside>
       </div>
       {recos.length ? <><h2>Also consider</h2><ul className="cards" data-testid="recos">{recos.map((c) => <ListingCard key={c.id} c={c} />)}</ul></> : null}

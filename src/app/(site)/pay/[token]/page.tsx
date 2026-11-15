@@ -13,6 +13,7 @@ import { prepareContent, CONSENT_TEXT, type Block } from '@almash/kit/esign/cont
 import { esign } from '@/integrations/esign';
 import { StripeCard } from '@/features/pay/StripeCard';
 import { PurchasePay, type PurchaseView } from '@/features/pay/PurchasePay';
+import { CartPay, type CartView } from '@/features/pay/CartPay';
 import { brandName, brandedMeta } from '@/server/store';
 
 // Sign and pay on one page: what is rented and when, the price in full, the terms (Ajar's and the lister's own), and
@@ -32,8 +33,15 @@ export default async function Pay({ params, searchParams }: { params: Promise<{ 
   const v = await api<V | null>('pay_view', { token_sha256: await linkTokenHash(token) });
   if (!v) {
     // not a rental: something a lister buys from Ajar (sponsored listings, store and lister plans)
-    const pv = await api<PurchaseView | null>('purchase_view', { token_sha256: await linkTokenHash(token) });
-    if (!pv) notFound();
+    // or an order for an item bought from a lister (YP-36)
+    const h = await linkTokenHash(token);
+    const pv = (await api<PurchaseView | null>('purchase_view', { token_sha256: h })) ?? (await api<PurchaseView | null>('sale_view', { token_sha256: h }));
+    if (!pv) {
+      // or a cart: rentals from several listers paid together (YP-37)
+      const cv = await api<CartView | null>('cart_view', { token_sha256: h });
+      if (!cv) notFound();
+      return <CartPay token={token} status={f.status} intentId={f.intent_id} cv={cv} />;
+    }
     return <PurchasePay token={token} status={f.status} intentId={f.intent_id} pv={pv} />;
   }
   const { adapter, mode } = payments();

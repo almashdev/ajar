@@ -113,3 +113,23 @@ test('Admin and Finance pages: checkout steps and currencies', async ({ page }) 
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Currencies');
   await pageIsSound(page);
 });
+test('the buy page and my orders are sound', async ({ page, context }) => {
+  await page.goto('/buy');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Buy from listers near you');
+  await pageIsSound(page);
+  await signInAs(context, S.renter);
+  await page.goto('/account/orders');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('My orders');
+  await pageIsSound(page);
+});
+test('staff see sales', async ({ page }) => {
+  await signInStaff(page, '/staff/sales');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Sales');
+  await pageIsSound(page);
+});
+test('the cart is sound', async ({ page, context }) => {
+  await signInAs(context, S.renter);
+  await page.goto('/account/cart');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('My cart');
+  await pageIsSound(page);
+});
