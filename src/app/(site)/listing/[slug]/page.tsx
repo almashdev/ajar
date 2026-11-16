@@ -18,13 +18,13 @@ import { companyList } from '@/server/actions/company';
 import { showCurrency } from '@/server/actions/money';
 import { cookies } from 'next/headers';
 import { convertCents } from '@/lib/fx';
-import type { Handoff, Step } from '@/features/rentals/RentForm';
+import type { Addon, Handoff, Step } from '@/features/rentals/RentForm';
 import { BuyBox, type Sale } from '@/features/market/BuyBox';
 
 // One page per listing, with Product markup and an offer (the price per day). The lister is shown by first name
 // only; the pickup area is a municipality, never an address.
 interface Listing extends Card { currency: string; checkout_steps: Step[]; handoff: Handoff | null; sale: Sale | null; description: string; rules: string; min_days: number; available_from: string | null; updated_at: string; mine: boolean; deposit_cents: number;
-  units: number; rent_mode: 'daily' | 'hourly' | 'both'; price_hour_cents: number | null; slot_minutes: number; open_hours: Record<string, [number, number]>; instant_book: boolean; terms: string;
+  units: number; rent_mode: 'daily' | 'hourly' | 'both'; price_hour_cents: number | null; slot_minutes: number; open_hours: Record<string, [number, number]>; instant_book: boolean; terms: string; store_terms: string | null; addons: Addon[]; turnaround_days: number; price_month_cents: number | null;
   saved: boolean; team_list?: boolean | null; rating: { count: number; average: number | null; markup: boolean }; reviews: Array<{ id: string; rating: number; body: string; reply: string | null; at: string; by: string }>;
   photos: Array<{ key: string; alt: string }>; files: Array<{ id: string; key: string; label: string; type: string; bytes: number }>; shop: string | null; attributes: Array<{ label: string; value: string }>; lister: { first: string; since: string; verified: boolean; bio: string | null; business: string | null; listings: number }; booked: Array<{ from: string; to: string }>; related: Card[] }
 type P = { params: Promise<{ slug: string }>; searchParams: Promise<{ new?: string }> };
@@ -68,7 +68,7 @@ export default async function ListingPage({ params, searchParams }: P) {
           {l.attributes?.length ? <dl className="kv" data-testid="attributes">{l.attributes.map((x) => <span key={x.label} style={{ display: 'contents' }}><dt>{x.label}</dt><dd>{x.value === 'yes' ? 'Yes' : x.value === 'no' ? 'No' : x.value}</dd></span>)}</dl> : null}
           {l.files?.length ? <><h2>Files from the lister</h2><ul className="files" data-testid="files">{l.files.map((f) => <li key={f.id}><a href={media(f.key)} download>{f.label}</a> <span className="small muted">({f.type === 'application/pdf' ? 'PDF' : 'image'}, {Math.max(1, Math.round(f.bytes / 1024))} KB)</span></li>)}</ul></> : null}
           {l.rules ? <><h2>Rules from the lister</h2><p style={{ whiteSpace: 'pre-line' }}>{l.rules}</p></> : null}
-          {l.terms ? <><h2>The lister's rental terms</h2><p style={{ whiteSpace: 'pre-line' }}>{l.terms}</p></> : null}
+          {l.terms || l.store_terms ? <><h2>The lister's rental terms</h2>{l.store_terms ? <p style={{ whiteSpace: 'pre-line' }} data-testid="store-terms">{l.store_terms}</p> : null}{l.terms ? <p style={{ whiteSpace: 'pre-line' }}>{l.terms}</p> : null}<p className="small muted">You sign these with the rental agreement before you pay.</p></> : null}
           <h2>Reviews{l.rating.count ? ` (${l.rating.count})` : ''}</h2>
           {l.reviews.length ? (
             <>
@@ -92,13 +92,15 @@ export default async function ListingPage({ params, searchParams }: P) {
             {l.rent_mode !== 'daily' && l.price_hour_cents ? <p className="price" style={{ fontSize: l.rent_mode === 'hourly' ? '1.5rem' : '1.1rem' }}>{money(l.price_hour_cents, cur)} <small>an hour</small>{about(l.price_hour_cents)}</p> : null}
             {l.instant_book ? <p><span className="badge ok">Instant book</span></p> : null}
             {l.price_week_cents ? <p className="muted">{money(l.price_week_cents, cur)} a week</p> : null}
+            {l.price_month_cents ? <p className="muted">{money(l.price_month_cents, cur)} a month</p> : null}
             <dl className="kv"><dt>Shortest rental</dt><dd>{l.min_days} {l.min_days === 1 ? 'day' : 'days'}</dd>
               {l.available_from && l.available_from > today ? <><dt>Available from</dt><dd>{day(l.available_from)}</dd></> : null}
+              {l.turnaround_days ? <><dt>Between rentals</dt><dd>{l.turnaround_days} {l.turnaround_days === 1 ? 'day' : 'days'} after each return</dd></> : null}
               {l.deposit_cents ? <><dt>Deposit hold</dt><dd>{money(l.deposit_cents, cur)}</dd></> : null}</dl>
             {l.units > 1 ? <p className="small muted">{l.units} to rent.</p> : null}
             {l.booked.length ? <p className="small muted">Fully booked: {l.booked.slice(0, 8).map((b) => day(b.from)).join(', ')}{l.booked.length > 8 ? ' and more' : ''}</p> : null}
             {l.mine ? <Link className="btn ghost" href={`/account/listings/${l.id}`}>Edit my listing</Link> : live ? (
-              <RentForm slug={l.slug} today={today} units={l.units} mode={l.rent_mode} slot={l.slot_minutes} hours={l.open_hours} instant={l.instant_book} steps={l.checkout_steps} handoff={l.handoff} currency={l.currency} />
+              <RentForm slug={l.slug} today={today} units={l.units} mode={l.rent_mode} slot={l.slot_minutes} hours={l.open_hours} instant={l.instant_book} steps={l.checkout_steps} handoff={l.handoff} currency={l.currency} addons={l.addons} />
             ) : null}
             {cur !== fx.base || show !== cur ? <p className="small muted">Prices are charged in {cur}.{show !== cur ? ` Amounts in brackets are a guide at the rate of ${fx.day ? day(fx.day) : 'today'}.` : ''}</p> : null}
             {shown.length > 1 ? <Form action={showCurrency} submit="Show" variant="sm" className="row"><input type="hidden" name="back" value={`/listing/${l.slug}`} />

@@ -288,3 +288,18 @@ sort: 12
 2. Choose the kind of ID and its expiry date, then **Send for checking**. Our team checks it within a few hours and emails you. You can pay as soon as it is approved.
 3. An approved ID is good for two years, or until the ID expires if that is sooner.
 4. Listers never see your ID. We delete the images 90 days after the check; your account keeps only the decision and the date the images were removed.
+
+## Add-ons, monthly prices and turnaround {#addons}
+> blurb: Extras with a rental, longer rentals and time between trips.
+
+1. Listers: under **Add-ons** on a listing, add extras such as a helmet or set-up with a price per rental, per hour, day, week or month, then **Add it**. Tick "Included with every rental" for an extra every renter gets.
+2. Renters tick the add-ons they want on the rent form and see each one in the price before they send. Add-ons are part of the rental price, so the service fee applies to them as to the item.
+3. Add a price per month as well as per day and week. Long rentals are priced in months of 30 days, then weeks, then days, and a remainder never costs more than the next period up.
+4. Set **Days held after each return** in the renting options to keep time for cleaning and checks. The calendar keeps those days free after every return.
+
+## Your own rental terms {#lister-terms}
+> blurb: Terms for every item you rent out.
+
+1. Open **My store** and write **My rental terms for all my items**, then **Save my terms**. Leave phone numbers and emails out.
+2. They show on every one of your listings, with any terms you set on a single listing added after them.
+3. Renters sign them with the rental agreement before they pay. Ajar's own terms always apply too.
