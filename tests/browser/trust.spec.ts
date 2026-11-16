@@ -144,9 +144,12 @@ test('a lister adds a shipping profile', async ({ page, context }) => {
   await expect(page.getByText('Saved. Put it on a listing').first()).toBeVisible();
   await pageIsSound(page);
 });
-test('staff see the accounting page', async ({ page }) => {
+test('finance reads the books and the GST/HST return', async ({ page }) => {
   await signInStaff(page, '/staff/accounting');
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Accounting');
+  await expect(page.getByRole('heading', { name: 'Trial balance', level: 2 })).toBeVisible();
+  await page.getByRole('link', { name: 'GST/HST return', exact: true }).click();
+  await expect(page.getByRole('cell', { name: 'Net tax', exact: true })).toBeVisible();
   await pageIsSound(page);
 });
 test('the home page remembers a listing the visitor opened', async ({ page }) => {

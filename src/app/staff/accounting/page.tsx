@@ -1,49 +1,60 @@
+import Link from 'next/link';
 import { asStaff, requireStaff } from '@/server/staff';
 import { Do, Table } from '@/features/staff/ui';
-import { day, money } from '@/lib/format';
-import { acctKeys, acctMode } from '@/integrations/accounting';
+import { day } from '@/lib/format';
+import { VIEWS, isDay, isView, ledgerTables } from '@/features/staff/ledger';
 
-// Accounting (YP-39): the connected books, what was pushed and what failed. Paid rentals and sales go as invoices,
-// refunds as credit notes and sent payouts as bills to the lister, from the moment the books are connected. Keys are
-// server settings only; until the books are connected the monthly XLSX export on Reports is the way in.
-interface Row { id: number; kind: string; ref: string; amount_cents: number; currency: string; status: string; tries: number; error: string | null; external_id: string | null; at: string }
-interface D { link: { provider: string; status: string; org_name: string | null; connected_at: string; last_push_at: string | null; last_error: string | null; by: string | null } | null; auto: boolean; counts: Record<string, number> | null; rows: Row[] }
-const KIND: Record<string, string> = { invoice: 'Rental invoice', sale: 'Sale invoice', refund: 'Credit note', payout: 'Lister bill' };
-const STATUS: Record<string, string> = { waiting: 'Waiting', sent: 'In the books', failed: 'Stopped', skipped: 'Entered by hand' };
-const NAME: Record<string, string> = { xero: 'Xero', quickbooks: 'QuickBooks' };
-export default async function Accounting() {
+// Accounting (the in-house ledger): every money event is posted as a balanced entry within a minute. Finance and Admin
+// read the trial balance, P&L, balance sheet, general ledger, GST/HST return and payouts owed, write manual entries,
+// close months and download any view as CSV or PDF for the accountant.
+export const dynamic = 'force-dynamic';
+type R = Record<string, unknown>;
+const LINES = [1, 2, 3, 4];
+export default async function Accounting({ searchParams }: { searchParams: Promise<{ view?: string; from?: string; to?: string; account?: string }> }) {
   const st = await requireStaff('/staff/accounting');
-  const d = await asStaff<D>('staff_read', 'accounting');
-  const k = d.link;
-  const canFix = st.role === 'admin' || st.role === 'finance';
+  const sp = await searchParams;
+  const view = isView(sp.view ?? '') ? sp.view! : 'tb';
+  const q = { view, ...(isDay(sp.from ?? '') ? { from: sp.from } : {}), ...(isDay(sp.to ?? '') ? { to: sp.to } : {}), ...(sp.account && /^\d{4}$/.test(sp.account) ? { account: sp.account } : {}) };
+  let d: R | null = null, error = '';
+  try { d = await asStaff<R>('staff_read', 'accounting', q); } catch (e) { error = e instanceof Error ? e.message : 'The books could not be read.'; }
+  const qs = (k: string, more: Record<string, string> = {}) => new URLSearchParams({ view: k, from: String(d?.from ?? ''), to: String(d?.to ?? ''), ...more }).toString();
+  const accounts = Array.isArray(d?.accounts) ? (d.accounts as Array<{ code: string; name: string }>) : [];
+  const periods = Array.isArray(d?.periods) ? (d.periods as Array<{ month: string; closed_at: string; by: string | null }>) : [];
   return (<>
     <h1>Accounting</h1>
-    <p className="muted">Paid rentals and sales go to the books as invoices, refunds as credit notes and sent payouts as bills to the lister, every few minutes. Only money from the moment the books were connected is pushed; for anything earlier, use the XLSX export on Reports.</p>
-    {k ? <dl className="kv" data-testid="acct-link"><dt>Books</dt><dd>{NAME[k.provider] ?? k.provider}{k.org_name ? ` (${k.org_name})` : ''}</dd>
-      <dt>State</dt><dd>{k.status === 'connected' ? (d.auto ? 'Connected and pushing' : 'Connected; pushing is off in Settings') : k.status === 'paused' ? 'Paused' : 'Disconnected'}</dd>
-      <dt>Since</dt><dd>{day(k.connected_at)}{k.by ? ` by ${k.by}` : ''}</dd>
-      <dt>Server keys</dt><dd>{acctMode() === 'fake' ? 'Test mode: nothing leaves the server' : acctKeys(k.provider) ? 'Set' : 'Not set yet: ask the developer to add them'}</dd>
-      <dt>Last push</dt><dd>{k.last_push_at ? day(k.last_push_at) : 'None yet'}</dd>
-      {k.last_error ? <><dt>Last problem</dt><dd>{k.last_error}</dd></> : null}</dl>
-      : <p className="note">No books are connected. Reports still export every month to XLSX.</p>}
-    {st.role === 'admin' ? <>
-      <h2>{k && k.status !== 'disconnected' ? 'Change the connection' : 'Connect the books'}</h2>
-      <Do name="acct_connect" label="Connect" done="Connected. New payments go to the books from now on.">
-        <div className="row"><label className="field"><span>Books</span><select name="provider" defaultValue={k?.provider ?? 'xero'}><option value="xero">Xero</option><option value="quickbooks">QuickBooks</option></select></label>
-          <label className="field"><span>Organisation name (as in the books)</span><input name="org_name" maxLength={200} defaultValue={k?.org_name ?? ''} /></label></div></Do>
-      {k && k.status === 'connected' ? <Do name="acct_connect" label="Pause pushing" done="Paused. Nothing is pushed until you resume."><input type="hidden" name="action" value="pause" /></Do> : null}
-      {k && k.status === 'paused' ? <Do name="acct_connect" label="Resume pushing" done="Resumed. What waited goes in the next run."><input type="hidden" name="action" value="resume" /></Do> : null}
-      {k && k.status !== 'disconnected' ? <Do name="acct_connect" label="Disconnect" done="Disconnected."><input type="hidden" name="action" value="disconnect" /></Do> : null}
+    <p className="muted">Ajar keeps its own books. Every payment, refund, payout, platform fee, chargeback and wallet credit is posted as a balanced entry within a minute, once. Amounts are in {String(d?.currency ?? 'CAD')}.</p>
+    <nav className="row" aria-label="Accounting views">{Object.entries(VIEWS).map(([k, label]) => <Link key={k} className={`btn sm ${k === view ? '' : 'ghost'}`} href={`/staff/accounting?${qs(k)}`} aria-current={k === view ? 'page' : undefined}>{label}</Link>)}</nav>
+    <form className="row" method="get" action="/staff/accounting" style={{ alignItems: 'flex-end' }}>
+      <input type="hidden" name="view" value={view} />
+      {view === 'tb' || view === 'bs' ? null : <label className="field"><span>From</span><input type="date" name="from" defaultValue={String(d?.from ?? '')} /></label>}
+      <label className="field"><span>{view === 'tb' || view === 'bs' ? 'As of' : 'To'}</span><input type="date" name="to" defaultValue={String(d?.to ?? '')} /></label>
+      {view === 'gl' ? <label className="field"><span>Account (blank: all)</span><input name="account" inputMode="numeric" maxLength={4} defaultValue={sp.account ?? ''} placeholder="2000" /></label> : null}
+      <div><button className="btn sm">Show</button></div>
+      {d ? <><a className="btn ghost sm" href={`/staff/accounting/export?${qs(view, { format: 'csv', ...(sp.account ? { account: sp.account } : {}) })}`} data-testid="ledger-csv">Download CSV</a>
+        <a className="btn ghost sm" href={`/staff/accounting/export?${qs(view, { format: 'pdf', ...(sp.account ? { account: sp.account } : {}) })}`}>Download PDF</a></> : null}
+    </form>
+    {error ? <p className="note bad" role="alert">{error}</p> : null}
+    {d && view === 'journal' && Number(d.problems) > 0 ? <p className="note bad" role="alert">{Number(d.problems)} money events could not be posted. They are on the to do list for Finance.</p> : null}
+    {d ? ledgerTables(d).map((x) => <section key={x.title}><h2>{x.title}</h2><Table label={x.title} head={x.head} rows={x.rows} empty="Nothing in this period." /></section>) : null}
+    {d && view === 'journal' ? <>
+      <h2>Write a manual entry</h2>
+      <p className="small muted">For what the platform does not post itself: bank fees, GST/HST paid on bills (account 1300), a remittance to the CRA, an opening balance. Debits must equal credits. Entries are never changed; reverse one instead.</p>
+      <Do name="ledger_entry" label="Post the entry" done="Posted.">
+        <div className="row"><label className="field"><span>Date</span><input type="date" name="posted_on" /></label>
+          <label className="field"><span>What it is for</span><input name="memo" required minLength={2} maxLength={300} /></label>
+          <label className="field"><span>Reference (optional)</span><input name="ref" maxLength={80} /></label></div>
+        {LINES.map((i) => <div className="row" key={i}><label className="field"><span>Account {i}</span><select name={`account_${i}`} defaultValue=""><option value="">None</option>{accounts.map((a) => <option key={a.code} value={a.code}>{a.code} {a.name}</option>)}</select></label>
+          <label className="field"><span>Debit {i}</span><input name={`debit_${i}`} inputMode="decimal" /></label><label className="field"><span>Credit {i}</span><input name={`credit_${i}`} inputMode="decimal" /></label></div>)}
+      </Do>
+      <h2>Reverse a manual entry</h2>
+      <Do name="ledger_entry" label="Reverse it" done="Reversed with a new entry." confirm="Post a reversing entry?"><input type="hidden" name="action" value="reverse" />
+        <label className="field"><span>Entry number</span><input name="id" inputMode="numeric" required /></label></Do>
+      <h2>Close a month</h2>
+      <p className="small muted">A closed month takes no manual entries; anything the platform posts for it lands on the first open day after. Close a month once the bank and Stripe statements match.</p>
+      <Do name="ledger_period" label="Close the month" done="Closed." confirm="Close this month?"><label className="field"><span>Month (any day in it)</span><input type="date" name="month" required /></label></Do>
+      <Table label="Closed months" head={['Month', 'Closed', 'By']} empty="No month is closed yet." rows={periods.map((p) => [String(p.month).slice(0, 7), day(p.closed_at), p.by ?? ''])} />
+      {st.role === 'admin' && periods.length ? <Do name="ledger_period" label="Reopen" done="Reopened."><input type="hidden" name="action" value="reopen" />
+        <label className="field"><span>Month</span><select name="month">{periods.map((p) => <option key={p.month} value={p.month}>{String(p.month).slice(0, 7)}</option>)}</select></label></Do> : null}
     </> : null}
-    <h2>Pushes</h2>
-    <p className="small muted">{['waiting', 'sent', 'failed', 'skipped'].map((s) => `${STATUS[s]}: ${d.counts?.[s] ?? 0}`).join(' · ')}</p>
-    <Table label="Pushes" head={['Record', 'Kind', 'Amount', 'State', 'Tries', 'Books id or problem', 'Date']} empty="Nothing pushed yet."
-      rows={d.rows.map((r) => [r.ref, KIND[r.kind] ?? r.kind, money(r.amount_cents, r.currency), STATUS[r.status] ?? r.status, String(r.tries), r.external_id ?? r.error ?? '', day(r.at)])} />
-    {canFix && d.rows.some((r) => r.status === 'failed') ? <><h2>Fix a stopped push</h2>
-      <Do name="acct_retry" label="Retry" done="Queued again for the next run.">
-        <label className="field"><span>Record</span><select name="id">{d.rows.filter((r) => r.status === 'failed').map((r) => <option key={r.id} value={String(r.id)}>{r.ref} ({KIND[r.kind]})</option>)}</select></label></Do>
-      <Do name="acct_retry" label="Mark as entered by hand" done="Marked. It will not be pushed.">
-        <input type="hidden" name="action" value="skip" />
-        <label className="field"><span>Record</span><select name="id">{d.rows.filter((r) => r.status === 'failed').map((r) => <option key={r.id} value={String(r.id)}>{r.ref} ({KIND[r.kind]})</option>)}</select></label></Do></> : null}
   </>);
 }

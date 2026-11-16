@@ -151,7 +151,7 @@ try {
   ok('the tick refuses a wrong secret', (await fetch(`${BASE}/api/tick`, { method: 'POST', headers: { authorization: 'Bearer wrong-secret-here' } })).status === 401);
   const tickAll = () => fetch(`${BASE}/api/tick?all=1`, { method: 'POST', headers: { authorization: `Bearer ${TICK}` } });
   const tick = await tickAll(); const tj = await tick.json();
-  ok('the tick runs every job (upkeep, outbox, IndexNow, phone alerts, rentals, money, signals, Search Console, health, refunds, texts, signed copies, R2 upkeep, sponsored, plans, store domains, trust, rates, market, accounting)', tick.status === 200 && tj.jobs.length === 20 && tj.jobs.every((j) => j.ok), JSON.stringify(tj));
+  ok('the tick runs every job (upkeep, outbox, IndexNow, phone alerts, rentals, money, signals, Search Console, health, refunds, texts, signed copies, R2 upkeep, sponsored, plans, store domains, trust, rates, market, ledger)', tick.status === 200 && tj.jobs.length === 20 && tj.jobs.every((j) => j.ok), JSON.stringify(tj));
   ok('every job reported its outcome to the database', (await sql`select count(*)::int n from app.job_run where last_ok_at is not null`)[0].n === 20);
   ok('the IndexNow log has the listing within the tick', (await sql`select 1 from app.indexnow_queue where path = ${'/listing/' + sub.slug} and sent_at is not null`).length === 1);
 
@@ -240,7 +240,7 @@ try {
   ok('acting as a member shows the banner and the member\'s account', actPage.includes('data-testid="acting"') && /Hi (<!-- -->)?Lena/.test(actPage), actPage.slice(0, 200));
   ok('every call made while acting is audited with the Admin as actor', (await sql`select count(*)::int n from app.audit_log where actor = ${ADMIN.id} and subject = ${lister.id} and action like 'act_as.%'`)[0].n >= 2);
   ok('the act-as cookie alone, without the Admin\'s staff session, opens nothing', [302, 307].includes((await get('/account', { cookie: `ajar_act_as=${actTok}` })).status));
-  for (const p of ['/staff/accounting', '/staff/sales', '/staff/sales?status=paid', '/staff/currencies', '/admin/checkout-steps', '/staff/reports', '/staff/reports?report=listings', '/staff/reports?report=inventory', '/staff/reports?report=listers', '/staff/reports?report=users', '/staff/wallet', '/staff/catalog', '/staff/quotes', '/staff/pricing', '/staff/collections', '/staff/sponsored', '/staff/stores', '/staff/plans', '/staff/fees', '/staff/book', '/staff/approvals', '/admin/attributes', '/admin/content', '/admin/rental-terms', '/staff/search-console', '/admin/health', '/staff', '/staff/listings', '/staff/listers', '/staff/leads', '/staff/alerts', '/staff/accounts', '/staff/visitors', '/staff/activity', '/staff/scripts', '/staff/guide', '/staff/academy', '/admin/academy', '/admin/deck', `/staff/requests/${req.id}`, `/staff/accounts/${renter.id}`, '/admin', '/admin/settings', '/admin/lister-fields', '/admin/categories', '/admin/game', '/admin/team', '/admin/audit', '/staff/privacy', '/admin/access', '/staff/claims', '/staff/checklists']) {
+  for (const p of ['/staff/accounting', '/staff/accounting?view=pl', '/staff/accounting?view=bs', '/staff/accounting?view=gl', '/staff/accounting?view=tax', '/staff/accounting?view=payouts', '/staff/accounting?view=journal', '/staff/sales', '/staff/sales?status=paid', '/staff/currencies', '/admin/checkout-steps', '/staff/reports', '/staff/reports?report=listings', '/staff/reports?report=inventory', '/staff/reports?report=listers', '/staff/reports?report=users', '/staff/wallet', '/staff/catalog', '/staff/quotes', '/staff/pricing', '/staff/collections', '/staff/sponsored', '/staff/stores', '/staff/plans', '/staff/fees', '/staff/book', '/staff/approvals', '/admin/attributes', '/admin/content', '/admin/rental-terms', '/staff/search-console', '/admin/health', '/staff', '/staff/listings', '/staff/listers', '/staff/leads', '/staff/alerts', '/staff/accounts', '/staff/visitors', '/staff/activity', '/staff/scripts', '/staff/guide', '/staff/academy', '/admin/academy', '/admin/deck', `/staff/requests/${req.id}`, `/staff/accounts/${renter.id}`, '/admin', '/admin/settings', '/admin/lister-fields', '/admin/categories', '/admin/game', '/admin/team', '/admin/audit', '/staff/privacy', '/admin/access', '/staff/claims', '/staff/checklists']) {
     const r = await get(p, { cookie: staffCookie }); ok(`staff page ${p} opens`, r.status === 200, String(r.status));
   }
   const stmt = await get('/account/payouts/statement.csv', { cookie: lister.cookie }); const stmtText = await stmt.text();
@@ -267,12 +267,15 @@ try {
   ok('a label scanned by someone with no rental of that item is refused in plain words', [302, 303, 307].includes(uo.status) && (uo.headers.get('location') ?? '').includes('/account/scan?e='), `${uo.status} ${uo.headers.get('location')}`);
   ok('a label scanned signed out asks to sign in', ((await get(`/u/${ucode}`)).headers.get('location') ?? '').includes('/sign-in?next='));
   // --- catalog (YP-24), quotes (YP-25), price rules (YP-26), compare (YP-27), collections (YP-28)
-  // --- accounting sync (YP-39): with the books connected, the tick pushes a paid rental (the fake books outside production)
-  await sql`insert into app.acct_link (provider, org_name, connected_at) values ('xero', 'Ajar test books', now() - interval '1 minute') on conflict (id) do update set status = 'connected', connected_at = excluded.connected_at`;
-  await sql`update app.rent_request set paid_at = now(), total_cents = subtotal_cents + coalesce(renter_fee_cents, 0) + coalesce(tax_cents, 0) where id = ${req.id}::uuid`;
-  const tAcct = await (await tickAll()).json();
-  ok('the accounting job pushes a paid rental to the books', tAcct.jobs.find((j) => j.name === 'accounting')?.ok && (await sql`select count(*)::int n from app.acct_push where source_id = ${req.id} and status = 'sent' and external_id like 'fake-%'`)[0].n === 1, JSON.stringify(tAcct.jobs.find((j) => j.name === 'accounting')));
-  await sql`delete from app.acct_link`;
+  // --- the ledger: the tick posts every money event as a balanced entry, once; the accountant's exports download
+  const tLed = await (await tickAll()).json();
+  ok('the ledger job runs and every entry balances', tLed.jobs.find((j) => j.name === 'ledger')?.ok && (await sql`select count(*)::int n from (select j.id from app.journal j join app.journal_line l on l.journal_id = j.id group by j.id having sum(l.debit_cents) <> sum(l.credit_cents)) x`)[0].n === 0, JSON.stringify(tLed.jobs.find((j) => j.name === 'ledger')));
+  const posted = (await sql`select count(*)::int n from app.journal`)[0].n; await tickAll();
+  ok('a second run posts nothing twice', (await sql`select count(*)::int n from app.journal`)[0].n === posted && (await sql`select count(*)::int n from (select source_key from app.journal group by 1 having count(*) > 1) x`)[0].n === 0);
+  const csv = await get('/staff/accounting/export?view=tb&format=csv', { cookie: staffCookie }); const csvText = await csv.text();
+  ok('the trial balance downloads as CSV', csv.status === 200 && csvText.startsWith('Trial balance') && (csv.headers.get('content-type') ?? '').includes('text/csv'), `${csv.status} ${csvText.slice(0, 80)}`);
+  const pdfR = await get('/staff/accounting/export?view=tax&format=pdf', { cookie: staffCookie }); const pdfB = Buffer.from(await pdfR.arrayBuffer());
+  ok('the GST/HST return downloads as PDF', pdfR.status === 200 && pdfB.subarray(0, 5).toString() === '%PDF-', String(pdfR.status));
   // --- the home page for each visitor (YP-41): the served page is the same for everyone; the rails come from the browser's list
   const homeServed = await (await get('/')).text();
   ok('the served home page carries nothing personal', !homeServed.includes('Pick up where you left off'));
