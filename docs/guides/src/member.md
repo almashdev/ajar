@@ -303,3 +303,11 @@ sort: 12
 1. Open **My store** and write **My rental terms for all my items**, then **Save my terms**. Leave phone numbers and emails out.
 2. They show on every one of your listings, with any terms you set on a single listing added after them.
 3. Renters sign them with the rental agreement before they pay. Ajar's own terms always apply too.
+
+## Calendar sync {#calendar-sync}
+> blurb: Keep other calendars and rental sites in step with Ajar.
+
+1. On a listing, open **Calendar sync** and choose **Make my calendar link**. Copy the link shown: it is shown once. Add it to Google, Apple or Outlook calendar, or to another rental site, as a calendar to subscribe to.
+2. To read another site's bookings, paste its calendar link (it often ends in .ics) and **Add calendar**. We read it every hour; its busy days block your Ajar calendar so nothing is booked twice.
+3. If a calendar cannot be read three times in a row we email you. Remove it, or add a fresh link from the other site.
+4. Lost your link? **Make a new link**. The old one stops working at once.

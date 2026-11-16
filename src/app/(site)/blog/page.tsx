@@ -14,6 +14,7 @@ export default async function Blog() {
     <Page title="The Ajar blog" path="/blog" lead="Tips for renting what you need and earning from what you own.">
       {posts.length ? <ul className="posts">{posts.map((x) => <li key={x.slug}><h2><Link href={x.path}>{x.title}</Link></h2><p className="small muted">{when(x.published_at)}</p><p>{x.summary}</p></li>)}</ul>
         : <p className="muted">The first posts are on their way. Meanwhile, the <Link href="/guide">member guide</Link> answers how renting and listing work.</p>}
+      <p className="small">Step by step: <Link href="/guide">the member guide</Link>, one topic a page. Follow the blog by <a href="/blog/rss.xml">RSS feed</a>.</p>
     </Page>
   );
 }

@@ -25,8 +25,8 @@ Release rule: marketplace essentials land in R1 and R2 (vendor accounts, listing
 
 ### User and vendor management
 
-- [ ] User management dashboard (profiles, transactions, removing fraudulent accounts): Covered by Whole person on the lead (12) [R2]; Person signals timeline (12) [R2]; Risk-style flags (existing) (12) [R3]; Role matrix (7) [R1]; Account deletion (5) [R2].
-- [ ] Commission rate settings per product category: Covered by Booking split (22) [R2]; Rates and fees admin functions (22) [R5]; Owner fee privacy (5) [R2] + New build YP-06 (R2).
+- [x] User management dashboard (profiles, transactions, removing fraudulent accounts): Covered by Whole person on the lead (12) [R2]; Person signals timeline (12) [R2]; Risk-style flags (existing) (12) [R3]; Role matrix (7) [R1]; Account deletion (5) [R2]. Built in R3 (0066, 2026-11-16): risk panel with flags and timeline, risk queue, one-step fraud removal.
+- [x] Commission rate settings per product category: Covered by Booking split (22) [R2]; Rates and fees admin functions (22) [R5]; Owner fee privacy (5) [R2] + New build YP-06 (R2). Built in R3 (0066, 2026-11-16): defaults, minimums, tax rates, fee preview and change history on Fees.
 - [x] Custom vendor registration page (configurable fields): Covered by Supplier application (21) [R1] + New build YP-01 (R1). Built in R1 and R2 (checked 2026-11-15).
 - [x] Vendor subscriptions (subscription packages): New build YP-23, built in R3 (0037, 2026-11-15).
 - [x] Admin can sign in to a vendor profile to help with onboarding: Covered by View-as (read-only) (5) [R2] + New build YP-16 (R2). Built in R1 and R2 (checked 2026-11-15).
@@ -63,9 +63,9 @@ Release rule: marketplace essentials land in R1 and R2 (vendor accounts, listing
 - [x] Master catalog maintained by admin; vendors list from it; request a new product: New build YP-24, built in R3 (0043, 2026-11-15).
 - [x] File attachments on listings (manuals, guides, size charts): New build YP-11 (R2). Built in R1 and R2 (checked 2026-11-15).
 - [x] Order history (orders, payments, fulfilment, returns, refunds): Covered by Bookings > Now (16) [R2]; Stripe payments (17) [R2]; Bookings search (8) [R2]. Built in R1 and R2 (checked 2026-11-15).
-- [ ] Inventory management: stock alerts, pending returns, inventory reports, offline order sync: Covered by Returns and overdue (20) [R3]; Calendar sync (iCal) (16) [R4] + New build YP-10 (R2), YP-30 (R4).
+- [x] Inventory management: stock alerts, pending returns, inventory reports, offline order sync: Covered by Returns and overdue (20) [R3]; Calendar sync (iCal) (16) [R4] + New build YP-10 (R2), YP-30 (R4). Built in R3 (0067, 2026-11-16): iCal feed per listing and outside calendars read every hour.
 - [x] Shipping profiles per product: New build YP-40 (R5). Built in R3 (0054, 2026-11-15).
-- [ ] Unavailability management: offline rentals synced with online inventory: Covered by Manual rentals + rentals in progress (16) [R2]; Calendar sync (iCal) (16) [R4]; Calendar blocking switch (16) [R2].
+- [x] Unavailability management: offline rentals synced with online inventory: Covered by Manual rentals + rentals in progress (16) [R2]; Calendar sync (iCal) (16) [R4]; Calendar blocking switch (16) [R2]. Built in R3 (0067, 2026-11-16): bookings elsewhere block the calendar through iCal.
 - [x] Custom stock-level alerts: New build YP-10 (R2). Built in R1 and R2 (checked 2026-11-15).
 - [x] Sales order return window: New build YP-36 (R5). Built in R3 (0049, 2026-11-15).
 - [x] Order and payment notifications: Covered by Notification catalogue (9) [R1]. Built in R1 and R2 (checked 2026-11-15).
@@ -75,14 +75,14 @@ Release rule: marketplace essentials land in R1 and R2 (vendor accounts, listing
 - [x] Advanced search by category, price, location, dates and features: Covered by Catalogue listing + filters (14) [R1]; Quote and availability search (16) [R2] + New build YP-12 (R2), YP-13 (R2). Built in R1 and R2 (checked 2026-11-15).
 - [x] Admin-set category filters: New build YP-12 (R2). Built in R1 and R2 (checked 2026-11-15).
 - [x] Product comparison (up to 4): New build YP-27, built in R3 (0043, 2026-11-15).
-- [ ] Map view for sellers and products: Covered by Google Maps daily caps (3) [R3]; Address autofill (8) [R1] + New build YP-13 (R2).
+- [x] Map view for sellers and products: Covered by Google Maps daily caps (3) [R3]; Address autofill (8) [R1] + New build YP-13 (R2). Built in R3 (0067, 2026-11-16): listers on the map, daily map count against the cap on Site health.
 - [x] Grid and list views: Covered by Catalogue listing + filters (14) [R1] + New build YP-04 (R1). Built in R1 and R2 (checked 2026-11-15).
 - [x] Location-based sorting: New build YP-13 (R2). Built in R1 and R2 (checked 2026-11-15).
 
 ### SEO and content
 
 - [x] Homepage personalisation: New build YP-41 (R5). Built in R3 (0056, 2026-11-15).
-- [ ] Blog: Covered by Guides on the public site (14) [R4] + New build YP-17 (R2).
+- [x] Blog: Covered by Guides on the public site (14) [R4] + New build YP-17 (R2). Built in R3 (0067, 2026-11-16): each guide topic on its own page, blog RSS feed.
 - [x] Curated collections: New build YP-28, built in R3 (0043, 2026-11-15).
 - [x] Header and footer navigation management: New build YP-17 (R2). Built in R1 and R2 (checked 2026-11-15).
 - [x] FAQ management: New build YP-17 (R2). Built in R1 and R2 (checked 2026-11-15).

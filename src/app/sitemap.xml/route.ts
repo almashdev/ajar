@@ -2,6 +2,7 @@ import { urlset, type SitemapUrl } from '@almash/kit/seo/sitemap.ts';
 import { SITE } from '@/lib/site-seo';
 import { api } from '@/lib/db/repo';
 import { boot, collections, seoPages, media } from '@/server/site';
+import { learn } from '@/features/learn/server';
 
 // Only indexable, canonical pages with real content: static pages, every category, and the places and
 // category-in-place pages that pass the inventory gate (at least the setting's number of live listings), and every
@@ -9,7 +10,7 @@ import { boot, collections, seoPages, media } from '@/server/site';
 export const dynamic = 'force-dynamic';
 const STATIC = ['/', '/rent', '/list-your-items', '/how-it-works', '/about', '/trust-and-safety', '/faq', '/guide', '/blog', '/search', '/buy', '/contact', '/careers', '/terms', '/privacy'];
 export async function GET() {
-  const [b, s, cols, shops, content] = await Promise.all([boot(), seoPages(), collections(), api<Array<{ handle: string; lastmod: string }>>('shop_pages').catch(() => []), api<Array<{ path: string; lastmod: string }>>('content_pages').catch(() => [])]);
+  const [b, s, cols, shops, content, guide] = await Promise.all([boot(), seoPages(), collections(), api<Array<{ handle: string; lastmod: string }>>('shop_pages').catch(() => []), api<Array<{ path: string; lastmod: string }>>('content_pages').catch(() => []), learn.publicGuide('member').catch(() => null)]);
   const cat = new Map(s.categories.map((c) => [c.id, c.lastmod]));
   const urls: SitemapUrl[] = [
     ...STATIC.map((path) => ({ path, lastmod: path === '/' || path === '/rent' ? s.all.lastmod : null })),
@@ -20,6 +21,7 @@ export async function GET() {
     ...cols.map((c) => ({ path: `/collections/${c.slug}`, lastmod: c.lastmod })),
     ...shops.map((x) => ({ path: `/shop/${x.handle}`, lastmod: x.lastmod })),
     ...content.map((x) => ({ path: x.path, lastmod: x.lastmod })),
+    ...(guide?.sections ?? []).map((x) => ({ path: `/guide/${x.slug}`, lastmod: null })),
     ...s.listings.map((l) => ({ path: `/listing/${l.slug}`, lastmod: l.lastmod, images: l.photo ? [{ loc: `${SITE.origin}${media(l.photo)}`, title: l.title }] : undefined }))
   ];
   return new Response(urlset(SITE.origin, urls.slice(0, 50_000)), { headers: { 'content-type': 'application/xml; charset=utf-8', 'cache-control': 'public, max-age=600' } });
