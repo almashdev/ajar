@@ -149,3 +149,13 @@ test('staff see the accounting page', async ({ page }) => {
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Accounting');
   await pageIsSound(page);
 });
+test('the home page remembers a listing the visitor opened', async ({ page }) => {
+  const l = S.listings[S.listings.length - 1];
+  await page.goto(`/listing/${l.slug}`);
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+  await page.goto('/');
+  await expect(page.getByTestId('for-you')).toContainText('Pick up where you left off');
+  await page.getByRole('button', { name: 'Forget what I looked at' }).click();
+  await expect(page.getByText('Pick up where you left off')).toHaveCount(0);
+  await pageIsSound(page);
+});

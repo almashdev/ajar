@@ -273,6 +273,11 @@ try {
   const tAcct = await (await tickAll()).json();
   ok('the accounting job pushes a paid rental to the books', tAcct.jobs.find((j) => j.name === 'accounting')?.ok && (await sql`select count(*)::int n from app.acct_push where source_id = ${req.id} and status = 'sent' and external_id like 'fake-%'`)[0].n === 1, JSON.stringify(tAcct.jobs.find((j) => j.name === 'accounting')));
   await sql`delete from app.acct_link`;
+  // --- the home page for each visitor (YP-41): the served page is the same for everyone; the rails come from the browser's list
+  const homeServed = await (await get('/')).text();
+  ok('the served home page carries nothing personal', !homeServed.includes('Pick up where you left off'));
+  const fy = await api('home_for_you', { recent: [sub.id ?? listing], account_id: null });
+  ok('a listing the visitor opened comes back on their home page', fy.rails.some((r) => r.id === 'recent'), JSON.stringify(fy).slice(0, 200));
   // --- shipping profiles (YP-40): a profile saved over HTTP shows on the listing's rent form
   await sql`select app.api('ship_profile_save', ${sql.json({ account_id: lister.id, name: 'Small parcel', kind: 'flat', flat: '15', lead_days: '2' })})`;
   const spId = (await sql`select id from app.ship_profile where account_id = ${lister.id}::uuid limit 1`)[0].id;

@@ -2,8 +2,7 @@ import Link from 'next/link';
 import { headers } from 'next/headers';
 import { graph, jsonLdScript, organization, website, breadcrumbs, type Node, type Trail } from '@almash/kit/seo/jsonld.ts';
 import { SITE, TAGLINE } from '@/lib/site-seo';
-import { money, CONDITIONS } from '@/lib/format';
-import { media, type Card, type Boot, type NavLink } from '@/server/site';
+import type { Card, Boot, NavLink } from '@/server/site';
 import type { Account } from '@/server/account';
 
 // The parts every public page shares: header, footer, breadcrumbs with their JSON-LD, and the listing card.
@@ -60,23 +59,7 @@ export function Crumbs({ trail }: { trail: Trail }) {
   );
 }
 
-export function ListingCard({ c, eager = false }: { c: Card; eager?: boolean }) {
-  return (
-    <li className={`lcard${c.promoted || c.featured ? ' sponsored' : ''}`}>
-      <Link href={c.promoted ? `/sp/${c.promoted}` : `/listing/${c.slug}`} {...(c.promoted ? { rel: 'sponsored nofollow', prefetch: false } : {})}>
-        <div className="ph">{c.photo ? <img src={media(c.photo.key)} alt={c.photo.alt || c.title} width={400} height={300} loading={eager ? 'eager' : 'lazy'} decoding="async" /> : null}</div>
-        <div className="body">
-          {c.promoted || c.featured ? <span className="badge sponsored-mark">{c.featured && !c.promoted ? 'Featured · Sponsored' : 'Sponsored'}</span> : null}
-          <h3>{c.title}</h3>
-          {c.clearance ? <span className="badge warn">Clearance</span> : null}
-          {c.sale_mode === 'sell' && c.sale_price_cents ? <span className="price">{money(c.sale_price_cents, c.currency ?? 'CAD')} <small>to buy</small>{c.sale_was_cents ? <s className="small muted"> {money(c.sale_was_cents, c.currency ?? 'CAD')}</s> : null}</span>
-            : <span className="price">{money(c.price_day_cents, c.currency ?? 'CAD')} <small>a day</small>{c.sale_mode === 'both' && c.sale_price_cents ? <small className="muted"> or {money(c.sale_price_cents, c.currency ?? 'CAD')} to buy</small> : null}</span>}
-          <span className="muted small">{c.place} · {CONDITIONS[c.condition] ?? ''}</span>
-        </div>
-      </Link>
-    </li>
-  );
-}
+export { ListingCard } from './CardView';
 export const Notice = ({ kind, children }: { kind?: 'ok' | 'bad'; children: React.ReactNode }) => <p className={`note ${kind ?? ''}`} role={kind === 'bad' ? 'alert' : 'status'}>{children}</p>;
 /** The listings on a page as an ItemList (each item is a listing page with its own Product markup). */
 export const itemList = (name: string, cards: Card[]): Node => ({ '@type': 'ItemList', name, numberOfItems: cards.length,
