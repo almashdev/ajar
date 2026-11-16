@@ -133,6 +133,28 @@
     "end_date": "2026-11-21",
     "booked": true
    }
+  ],
+  "month": "October 2026",
+  "revenue_cents": 125000,
+  "expense_cents": 4200,
+  "net_cents": 120800,
+  "owed_cents": 88000,
+  "tax": [
+   {
+    "line": "103",
+    "label": "GST/HST collected",
+    "cents": 16250
+   },
+   {
+    "line": "106",
+    "label": "ITCs",
+    "cents": 0
+   },
+   {
+    "line": "109",
+    "label": "Net tax",
+    "cents": 16250
+   }
   ]
  },
  "emails": [
@@ -667,7 +689,7 @@
    "category": "transactional"
   },
   {
-   "code": "staff_acct_failed",
+   "code": "staff_ledger_statement",
    "to": "staff",
    "category": "staff"
   },

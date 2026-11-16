@@ -12,7 +12,7 @@ Release rule: marketplace essentials land in R1 and R2 (vendor accounts, listing
 ### Rental management
 
 - [x] Booking calendar with availability and rental dates; prevents double bookings: Covered by Calendar (Admin/staff) (16) [R2]; Availability, public calendar and master calendar (16) [R2]; Double-booking clash check and feed failure (16) [R2]; Placeholders and conflicting dates (16) [R2]. Built in R1 and R2 (checked 2026-11-15).
-- [x] Rental invoicing, automated and synced to accounting (Xero): Covered by Customer invoices (22) [R2]; Statement and invoice emails with PDFs (9) [R3] + New build YP-39 (R5). Note: invoices and PDFs exist; the accounting push is new. Built in R3 (0053, 2026-11-15).
+- [x] Rental invoicing, automated and synced to accounting (Xero): Covered by Customer invoices (22) [R2]; Statement and invoice emails with PDFs (9) [R3] + New build YP-39 (R5). Note: invoices and PDFs exist. Built in R3 (0053, 2026-11-15); owner change the same day: Ajar keeps its own double-entry books instead of pushing to Xero (0058), with CSV and PDF exports for the accountant.
 - [ ] Document verification collected at checkout; only verified orders processed: Covered by ID/licence upload + read (19) [R3]; Licence and selfie requirements (16) [R2]; Unverified requests (16) [R3].
 - [x] Rental security: online security deposits and damage reimbursement: Covered by Deposit holds (17) [R2]; Deposit guard + review (17) [R3]; Damage and claims (20) [R3]; Extra charges after the rental (17) [R3]. Built in R3 (0041, 2026-11-15): claims from the deposit hold.
 - [ ] Rental add-ons (customisable, hourly to monthly pricing): Covered by Add-ons (16) [R3] + New build YP-08 (R2). Note: add-ons exist; hourly pricing needs YP-08.
@@ -166,7 +166,7 @@ Release rule: marketplace essentials land in R1 and R2 (vendor accounts, listing
 | YP-36 | Rent plus sell | R5 | A listing may be for sale (or both): sale price, quantity, clearance flag, buy checkout with a return window; stock reduces on sale; sale-only listings skip the calendar. |
 | YP-37 | Multi-cart checkout across listers | R5 | A cart holds rentals from several listers and pays once; the payment is split to each lister at payout; each rental keeps its own terms, deposit and cancellation. |
 | YP-38 | Custom checkout steps | R5 | Admin adds, removes and reorders optional checkout steps (extra info, add-ons, documents, notes) within the fixed required steps (sign and pay). |
-| YP-39 | Accounting sync | R5 | Invoices and payouts are pushed to Xero (or QuickBooks) through an adapter with a fake; until connected, the XLSX export is the fallback. |
+| YP-39 | Accounting | R5 | Owner change 2026-11-15: an in-house double-entry ledger (0058) posts every money event; reports, GST/HST return, month close and CSV/PDF exports. No external push. |
 | YP-40 | Shipping profiles | R5 | For items that can be shipped, a shipping profile per listing or category: flat fee, per-weight table or carrier rate, with a lead time; the renter picks pickup, delivery or shipping. |
 | YP-41 | Homepage personalisation | R5 | Homepage rails by the visitor's recent views, saved listings and nearby listings, with a safe default for new visitors; no third-party trackers. |
 | YP-42 | Business accounts | R5 | A renter account may be a company: company details, several users, invoices on net terms (setting) with a credit limit, and a statement. |

@@ -240,13 +240,15 @@ Listers pay to put a listing first in its category (featured) or in the Sponsore
 2. Each rental is still its own booking: refunds, deposit holds, claims and payouts work per rental as usual.
 3. If a rental was cancelled while the cart link was open, its share is refunded automatically when the cart is paid.
 
-## Accounting sync {#accounting}
-> blurb: Invoices, credit notes and lister bills pushed to the books.
+## Accounting {#accounting}
+> blurb: Ajar's own books: reports, manual entries and closing a month.
 
-1. Admin connects the books under **Accounting**: choose Xero or QuickBooks and write the organisation name. The developer adds the server keys; the page says whether they are set.
-2. From that moment, paid rentals and sales go as invoices, refunds as credit notes and sent payouts as bills to the lister, every few minutes. Earlier months: export them to XLSX from **Reports**.
-3. A push that keeps failing stops after five tries. Finance gets an email and a to do. Fix the cause, then **Retry**, or enter it by hand and **Mark as entered by hand**.
-4. **Pause pushing** holds everything in the queue; **Resume** sends what waited. **Disconnect** stops pushing; connecting again starts from that moment.
+1. Ajar keeps its own double-entry books. Every card payment, payment recorded by hand, refund, payout, platform fee, chargeback and wallet credit is posted within a minute as an entry that balances, and never twice. Finance and Admin open them under **Accounting**.
+2. Pick a view: **Trial balance**, **Profit and loss**, **Balance sheet**, **General ledger** (one account or all), **GST/HST return** (the CRA lines 101 to 109 for the period), **Payouts owed** (what each lister is owed) and **Manual entries**. Choose the dates, then **Download CSV** or **Download PDF** for the accountant.
+3. Revenue is split by fee: renter-side service fees, lister-side commission, sponsored listings, and plans and stores. Fees given back on refunds show as refunded fees. Card processing fees are booked on each card payment at the rate in Settings; correct them from the Stripe statement with a manual entry.
+4. Use **Post the entry** for what the platform does not post: bank fees, GST/HST paid on bills (account 1300, which feeds line 106), a remittance to the CRA or an opening balance. Debits must equal credits. Entries are never changed: **Reverse it** posts the opposite entry. Every manual entry is in the audit log.
+5. When the bank and Stripe statements match, **Close the month**. A closed month takes no manual entries; anything the platform posts for it lands on the first open day after. Only an Admin can **Reopen** a month.
+6. On the 1st, Finance gets last month's statement by email. A money event that cannot be posted becomes a to do for Finance; fix it before closing the month.
 
 ## Delivery and shipping {#shipping}
 > blurb: Rentals that are delivered or shipped instead of picked up.
