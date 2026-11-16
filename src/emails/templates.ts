@@ -11,6 +11,8 @@ const btn = (text: string, href: string): Block => ({ kind: 'button', text, href
 const small = (text: string): Block => ({ kind: 'small', text });
 const requestFacts = (d: D): Block => ({ kind: 'facts', rows: [['Item', s(d, 'title')], ['Days', `${dayRange(s(d, 'start_date'), s(d, 'end_date'))}${d.days ? ` (${plural(n(d, 'days'), 'day')})` : ''}`],
   ...(d.subtotal_cents ? [['Rental', money(n(d, 'subtotal_cents'), s(d, 'currency') || 'CAD')] as [string, string]] : []),
+  ...(n(d, 'tip_cents') > 0 ? [['Tip for the lister', money(n(d, 'tip_cents'), s(d, 'currency') || 'CAD')] as [string, string]] : []),
+  ...(d.discount && typeof d.discount === 'object' ? [['Promo code', `${String((d.discount as { code?: string }).code ?? '')}: -${money(Number((d.discount as { cents?: number }).cents ?? 0), s(d, 'currency') || 'CAD')}`] as [string, string]] : []),
   ...(Array.isArray(d.addons) && d.addons.length ? [['Add-ons (in the rental)', (d.addons as Array<{ name?: string; qty?: number }>).map((x) => `${String(x.name ?? '')}${Number(x.qty) > 1 ? ` x ${Number(x.qty)}` : ''}`).join(', ')] as [string, string]] : []),
   ...(d.handoff === 'delivery' || d.handoff === 'shipping' ? [[d.handoff === 'shipping' ? 'Shipping to' : 'Delivery to', `${s(d, 'handoff_address')}${d.handoff_cents ? ` (${money(n(d, 'handoff_cents'), s(d, 'currency') || 'CAD')})` : ''}`] as [string, string]] : []), ['Request', s(d, 'number')]] });
 
@@ -96,7 +98,8 @@ export const TEMPLATES: Record<string, Make> = {
   rent_offer_expired: (d, o) => ({ subject: `The offer for ${s(d, 'title')} has expired`, preheader: 'Send a new request any time.', heading: 'The offer expired',
     blocks: [p(`Hi ${s(d, 'first')}, the lister's offer on request ${s(d, 'number')} was not answered in time, so it closed. The item may still be free: send a new request.`), btn('See the listing', `${o}/listing/${s(d, 'slug')}`)] }),
   renter_review_request: (d, o) => ({ subject: `How was ${s(d, 'title')}?`, preheader: 'A short review helps the next renter.', heading: 'Review your rental',
-    blocks: [p(`Hi ${s(d, 'first')}, your rental ${s(d, 'number')} is finished. Tell other renters how the item and the lister were. It takes a minute.`), btn('Write my review', `${o}/account/requests/${s(d, 'id')}`)] }),
+    blocks: [p(`Hi ${s(d, 'first')}, your rental ${s(d, 'number')} is finished. Tell other renters how the item and the lister were. It takes a minute.`), btn('Write my review', `${o}/account/requests/${s(d, 'id')}`),
+      ...(d.tips_on ? [p('Happy with it? You can thank the lister with a tip. All of it goes to them.'), btn('Add a tip', `${o}/account/requests/${s(d, 'id')}#tip`)] : [])] }),
   lister_review_received: (d, o) => ({ subject: `A new review of ${s(d, 'title')}`, preheader: 'A renter reviewed your item.', heading: 'You got a review',
     blocks: [p(`Hi ${s(d, 'lister_first')}, a renter reviewed "${s(d, 'title')}". Rate the renter and both reviews show together; otherwise they show after 14 days. Then you can reply once, in public.`), btn('Rate the renter', `${o}/account/requests/${s(d, 'request_id')}`)] }),
   lister_ad_topup_receipt: (d, o) => ({ subject: `Receipt: ad balance top-up ${s(d, 'number')}`, preheader: 'Your ad balance is topped up.', heading: 'Your ad balance is topped up',
@@ -306,6 +309,9 @@ export const TEMPLATES: Record<string, Make> = {
         { kind: 'facts', rows: [['Revenue', money(n(d, 'revenue_cents'), cur)], ['Expenses', money(n(d, 'expense_cents'), cur)], ['Net income', money(n(d, 'net_cents'), cur)], ['Owed to listers now', money(n(d, 'owed_cents'), cur)],
           ...tax.filter((x) => ['103', '106', '109'].includes(String(x.line))).map((x) => [`GST/HST line ${String(x.line)}`, money(Number(x.cents ?? 0), cur)] as [string, string])] },
         small('The full P&L, balance sheet, trial balance and GST/HST return download as CSV or PDF from the Accounting page.'), btn('Open Accounting', `${o}/staff/accounting?view=pl`)] }; },
+  lister_tip_received: (d, o) => ({ subject: `You got a tip for ${s(d, 'title')}`, preheader: 'All of it is yours.', heading: 'A renter tipped you',
+    blocks: [p(`Hi ${s(d, 'first')}, your renter on ${s(d, 'number')} added a tip of ${money(n(d, 'tip_cents'), s(d, 'currency') || 'CAD')}. Ajar takes no fee on tips: it joins your balance and goes out with your next payout.`),
+      ...(d.note ? [{ kind: 'quote', text: s(d, 'note') } as Block] : []), btn('See my payouts', `${o}/account/payouts`)] }),
   lister_ical_failed: (d, o) => ({ subject: `We cannot read your ${s(d, 'name')} calendar`, preheader: 'Busy days from it are not blocked until it reads again.', heading: 'A calendar link stopped working',
     blocks: [p(`Hi ${s(d, 'first')}, we tried several times to read the "${s(d, 'name')}" calendar on "${s(d, 'title')}" and could not. Bookings made there may not block your Ajar calendar until it works again.`), small(s(d, 'error')),
       p('Copy a fresh calendar link from the other site and add it again, or remove it.'), btn('Open my listing', `${o}/account/listings/${s(d, 'id')}`)] }),

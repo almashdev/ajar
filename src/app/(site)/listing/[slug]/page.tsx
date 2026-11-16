@@ -5,7 +5,7 @@ import { product } from '@almash/kit/seo/jsonld.ts';
 import { SITE } from '@/lib/site-seo';
 import { api } from '@/lib/db/repo';
 import { CONDITIONS, STATUS_WORDS, day, money } from '@/lib/format';
-import { listingRecos, media, type Card } from '@/server/site';
+import { boot, listingRecos, media, setting, type Card } from '@/server/site';
 import { CompareButton } from '@/features/market/Compare';
 import { currentAccount } from '@/server/account';
 import { Crumbs, JsonLd, ListingCard, Notice } from '@/features/site/parts';
@@ -37,7 +37,7 @@ export async function generateMetadata({ params }: P) {
 }
 export default async function ListingPage({ params, searchParams }: P) {
   const [{ slug }, sp] = await Promise.all([params, searchParams]);
-  const [l, recos, fx, jar] = await Promise.all([get(slug), listingRecos(slug), api<{ base: string; rates: Record<string, number>; day: string | null }>('fx_rates').catch(() => ({ base: 'CAD', rates: {} as Record<string, number>, day: null })), cookies()]);
+  const [l, recos, fx, jar, b] = await Promise.all([get(slug), listingRecos(slug), api<{ base: string; rates: Record<string, number>; day: string | null }>('fx_rates').catch(() => ({ base: 'CAD', rates: {} as Record<string, number>, day: null })), cookies(), boot()]);
   if (!l) notFound();
   const live = l.status === 'published';
   const sellOnly = l.sale?.mode === 'sell';
@@ -100,7 +100,7 @@ export default async function ListingPage({ params, searchParams }: P) {
             {l.units > 1 ? <p className="small muted">{l.units} to rent.</p> : null}
             {l.booked.length ? <p className="small muted">Fully booked: {l.booked.slice(0, 8).map((b) => day(b.from)).join(', ')}{l.booked.length > 8 ? ' and more' : ''}</p> : null}
             {l.mine ? <Link className="btn ghost" href={`/account/listings/${l.id}`}>Edit my listing</Link> : live ? (
-              <RentForm slug={l.slug} today={today} units={l.units} mode={l.rent_mode} slot={l.slot_minutes} hours={l.open_hours} instant={l.instant_book} steps={l.checkout_steps} handoff={l.handoff} currency={l.currency} addons={l.addons} />
+              <RentForm slug={l.slug} today={today} units={l.units} mode={l.rent_mode} slot={l.slot_minutes} hours={l.open_hours} instant={l.instant_book} steps={l.checkout_steps} handoff={l.handoff} currency={l.currency} addons={l.addons} tips={setting(b, 'tips_on', true) ? setting<number[]>(b, 'tips_percents', [10, 15, 20]) : []} promo={setting(b, 'promo_on', true)} />
             ) : null}
             {cur !== fx.base || show !== cur ? <p className="small muted">Prices are charged in {cur}.{show !== cur ? ` Amounts in brackets are a guide at the rate of ${fx.day ? day(fx.day) : 'today'}.` : ''}</p> : null}
             {shown.length > 1 ? <Form action={showCurrency} submit="Show" variant="sm" className="row"><input type="hidden" name="back" value={`/listing/${l.slug}`} />

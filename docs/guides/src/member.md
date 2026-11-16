@@ -311,3 +311,25 @@ sort: 12
 2. To read another site's bookings, paste its calendar link (it often ends in .ics) and **Add calendar**. We read it every hour; its busy days block your Ajar calendar so nothing is booked twice.
 3. If a calendar cannot be read three times in a row we email you. Remove it, or add a fresh link from the other site.
 4. Lost your link? **Make a new link**. The old one stops working at once.
+
+## Tips for the lister {#tips}
+> blurb: Thank a lister with a tip: all of it goes to them.
+
+1. On the rent form, under **Tip for the lister (optional)**, choose 10, 15 or 20 percent of the rental price, or **Other amount**. The tip shows in the price and joins your total.
+2. Change it on the rental page before you pay with **Save the tip**.
+3. After the rental, the email that asks for your review has an **Add a tip** button, and the rental page has **Tip the lister** for 14 days after the return. You pay it by card on the next page.
+4. Ajar takes no fee on tips. Listers see every tip on the rental and on **My payouts**, and it goes out with their next payout.
+
+## Promo codes and rewards {#discounts}
+> blurb: Codes, points and what you saved.
+
+1. Type a code under **Promo code (optional)** on the rent form. The saving shows in the price before you send; if the code cannot be used, the form says why (expired, too short a rental, too few items).
+2. **My discounts** lists codes sent to you, what codes have saved you and your reward points.
+3. Every finished rental earns points for each dollar of its price. Turn them into wallet credit from **My discounts**; the credit is used on your next rental.
+4. Ajar pays every discount: the lister always gets their full share.
+
+## Installing Ajar {#install}
+> blurb: Ajar on your home screen.
+
+1. In Chrome, Edge or Samsung Internet, choose **Install the Ajar app** at the bottom of any page. On iPhone or iPad, tap Share, then Add to Home Screen.
+2. It opens like an app. With no connection it shows an offline page; prices and calendars are always loaded fresh.
