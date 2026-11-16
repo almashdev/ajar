@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { InstallApp } from '@/features/site/InstallApp';
 import { headers } from 'next/headers';
 import { graph, jsonLdScript, organization, website, breadcrumbs, type Node, type Trail } from '@almash/kit/seo/jsonld.ts';
 import { SITE, TAGLINE } from '@/lib/site-seo';
@@ -37,6 +38,7 @@ export function Footer({ boot }: { boot: Boot }) {
           </ul></div>
           <div><h2>Legal</h2><ul><li><Link href="/terms">Terms of use</Link></li><li><Link href="/privacy">Privacy policy</Link></li>
             {(boot.nav ?? []).filter((n) => n.area === 'footer').map((n) => <li key={n.href + n.label}><Link href={n.href}>{n.label}</Link></li>)}</ul>
+            <InstallApp />
             {line ? <p style={{ marginTop: 14 }}><a href={`tel:${line}`}>Call us</a> or <a href={`sms:${line}`}>text us</a></p> : null}</div>
         </div>
         <p className="fine">{TAGLINE}<br />Ajar is a brand of Almash Corp, Toronto, Ontario. Prices in Canadian dollars.</p>

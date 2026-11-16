@@ -97,7 +97,7 @@ Release rule: marketplace essentials land in R1 and R2 (vendor accounts, listing
 ### Marketing and promotions
 
 - [x] Abandoned cart alerts: Covered by Recovery emails (abandoned steps) (16) [R2]. Built in R1 and R2 (checked 2026-11-15).
-- [ ] Discounts and promotions (duration, bulk, flat, percentage, reward points): Covered by Promo codes + expiry (15) [R3]; My discounts (15) [R3]; Rewards (loyalty) (15) [R4]; Promo codes (rules) (16) [R2].
+- [x] Discounts and promotions (duration, bulk, flat, percentage, reward points): Covered by Promo codes + expiry (15) [R3]; My discounts (15) [R3]; Rewards (loyalty) (15) [R4]; Promo codes (rules) (16) [R2]. Built in R3 (0069, 2026-11-16): codes with rules paid by Ajar and booked in the ledger, My discounts, reward points to wallet credit.
 - [x] Homepage slider and banners: New build YP-28, built in R3 (0043, 2026-11-15).
 - [x] Featured products (optional vendor charge): New build YP-29, built in R3 (0035, 2026-11-15).
 - [x] Admin-set product recommendations: New build YP-28, built in R3 (0043, 2026-11-15).
@@ -118,11 +118,11 @@ Release rule: marketplace essentials land in R1 and R2 (vendor accounts, listing
 - [x] Vendor accounts (one account, lister and renter): Covered by Supplier application (21) [R1] + New build YP-01 (R1), YP-05 (R2). Note: plan R1. Built in R1 and R2 (checked 2026-11-15).
 - [x] Reviews and ratings: Covered by Reviews: requests (15) [R3]; Reviews (submission rules) (16) [R4] + New build YP-14 (R2). Note: basic reviews R2, two-way in R3. Two-way reviews built in R3 (0041, 2026-11-15).
 - [x] Renter and lister messaging with contact masking: Already in the plan. Note: already a new item in BUILD_PLAN R2 ("renter and lister messaging with contact masking"). Built in R1 and R2 (checked 2026-11-15).
-- [ ] Mobile app / installable site: Covered by PWA manifest + install (14) [R3]; Native app links (6) [R4].
+- [x] Mobile app / installable site: Covered by PWA manifest + install (14) [R3]; Native app links (6) [R4]. Built in R3 (0069, 2026-11-16): manifest, install button, service worker with an offline page.
 - [x] B2B rental (company accounts): New build YP-42 (R5). Built in R3 (0060, 2026-11-15): company profile with tax number, team roles, shared list, one monthly invoice on net terms with a credit limit.
 - [x] Single-vendor store: New build YP-05 (R2). Built in R1 and R2 (checked 2026-11-15).
 - [x] White-label store for a rental business owner: free on `<handle>.ajar.rent`, own domain on a monthly plan (owner, 2026-11-15). Built in R3 (0036).
-- [ ] Industries (equipment, vehicles, party and event, adventure and sports): Already in the plan. Note: categories are data (OPEN_QUESTIONS 1): add equipment hire, vehicles and trailers, boats and watercraft, party and event, adventure and sports as settings rows with their attributes (YP-12); no code per industry.
+- [x] Industries (equipment, vehicles, party and event, adventure and sports): Already in the plan. Note: categories are data (OPEN_QUESTIONS 1): add equipment hire, vehicles and trailers, boats and watercraft, party and event, adventure and sports as settings rows with their attributes (YP-12); no code per industry. Built in R3 (0069, 2026-11-16): equipment hire, vehicles and trailers, boats and watercraft, adventure and sports, with filters.
 
 ## New builds (spec, release, acceptance in BUILD_PLAN.md)
 

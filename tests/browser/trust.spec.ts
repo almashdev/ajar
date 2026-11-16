@@ -217,3 +217,13 @@ test('each guide topic has its own page', async ({ page }) => {
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Calendar sync');
   await pageIsSound(page);
 });
+test('the rent form offers a tip and a promo code, and My discounts lists points', async ({ page, context }) => {
+  await signInAs(context, S.renter);
+  await page.goto(`/listing/${S.listings[2].slug}`);
+  const tip = page.getByTestId('tip');
+  await tip.getByLabel('15%').check();
+  await expect(page.getByTestId('promo')).toBeVisible();
+  await page.goto('/account/discounts');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('My discounts');
+  await pageIsSound(page);
+});

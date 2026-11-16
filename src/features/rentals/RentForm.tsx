@@ -4,6 +4,7 @@ import { Form } from '@/features/forms/Form';
 import { priceFor, sendRequest, type Quote } from '@/server/actions/request';
 import { money } from '@/lib/format';
 import { handoffQuote } from '@/server/actions/shipping';
+import { promoCheck } from '@/server/actions/promo';
 
 // The rent form on a listing: days (and how many, when the lister has several) or, for an item that rents by the
 // hour, a day, a start time and hours. The price is worked out by the server as the renter chooses and shown in
@@ -68,11 +69,14 @@ function AddonsField({ list, by, sel, setSel, currency }: { list: Addon[]; by: '
 }
 const hhmm = (m: number) => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
 const clock = (m: number) => { const h = Math.floor(m / 60), mm = m % 60, am = h < 12; return `${((h + 11) % 12) + 1}${mm ? `:${String(mm).padStart(2, '0')}` : ''} ${am ? 'am' : 'pm'}`; };
-export function RentForm({ slug, today, units, mode, slot, hours, instant, steps = [], handoff = null, currency = 'CAD', addons = [] }: { slug: string; today: string; units: number; mode: 'daily' | 'hourly' | 'both'; slot: number; hours: Record<string, [number, number]>; instant: boolean; steps?: Step[]; handoff?: Handoff | null; currency?: string; addons?: Addon[] }) {
+export function RentForm({ slug, today, units, mode, slot, hours, instant, steps = [], handoff = null, currency = 'CAD', addons = [], tips = [10, 15, 20], promo = true }: { slug: string; today: string; units: number; mode: 'daily' | 'hourly' | 'both'; slot: number; hours: Record<string, [number, number]>; instant: boolean; steps?: Step[]; handoff?: Handoff | null; currency?: string; addons?: Addon[]; tips?: number[]; promo?: boolean }) {
   const [by, setBy] = useState<'day' | 'hour'>(mode === 'hourly' ? 'hour' : 'day');
   const [v, setV] = useState({ start: '', end: '', units: '1', start_time: '', hours: '' });
   const [q, setQ] = useState<Quote | null>(null);
   const [sel, setSel] = useState<Record<string, number>>({});
+  const [tip, setTip] = useState({ choice: 'none', amount: '' });
+  const [code, setCode] = useState('');
+  const [off, setOff] = useState<{ ok: boolean; cents?: number; label?: string; message?: string } | null>(null);
   const seq = useRef(0);
   const set = (k: string, val: string) => setV((o) => ({ ...o, [k]: val }));
   const open = v.start ? hours[String(new Date(`${v.start}T12:00:00`).getDay())] : undefined;
@@ -83,9 +87,14 @@ export function RentForm({ slug, today, units, mode, slot, hours, instant, steps
     const ready = by === 'day' ? v.start && v.end && v.end >= v.start : v.start && v.start_time && v.hours;
     const n = ++seq.current;
     if (!ready) { const t = setTimeout(() => setQ(null), 0); return () => clearTimeout(t); }
-    const t = setTimeout(async () => { const r = await priceFor({ slug, start: v.start, end: by === 'day' ? v.end : v.start, units: v.units, hours: by === 'hour' ? v.hours : '', addons: sel }); if (n === seq.current) setQ(r); }, 200);
+    const t = setTimeout(async () => { const r = await priceFor({ slug, start: v.start, end: by === 'day' ? v.end : v.start, units: v.units, hours: by === 'hour' ? v.hours : '', addons: sel, tip_percent: /^\d+$/.test(tip.choice) ? tip.choice : '', tip: tip.choice === 'custom' ? tip.amount : '' }); if (n === seq.current) setQ(r); }, 200);
     return () => clearTimeout(t);
-  }, [slug, by, v.start, v.end, v.units, v.start_time, v.hours, sel]);
+  }, [slug, by, v.start, v.end, v.units, v.start_time, v.hours, sel, tip]);
+  useEffect(() => {
+    const ready = code.trim().length >= 4 && v.start && (by === 'day' ? v.end : v.hours);
+    const t = setTimeout(async () => setOff(ready ? await promoCheck({ slug, start: v.start, end: by === 'day' ? v.end : v.start, units: v.units, hours: by === 'hour' ? v.hours : '', code, addons: sel }) : null), 300);
+    return () => clearTimeout(t);
+  }, [slug, by, code, v.start, v.end, v.units, v.hours, sel]);
   return (
     <Form action={sendRequest} submit={instant ? 'Rent it' : 'Send rent request'} busyText="Sending" testId="request-form" signal="form_started">
       <input type="hidden" name="slug" value={slug} />
@@ -114,7 +123,9 @@ export function RentForm({ slug, today, units, mode, slot, hours, instant, steps
             {q.addons?.map((x) => <Fragment key={x.id}><dt>{x.name}{x.qty > 1 ? ` x ${x.qty}` : ''}</dt><dd>{money(x.cents, q.currency)}</dd></Fragment>)}
             <dt>Service fee</dt><dd>{money(q.renter_fee_cents, q.currency)}</dd>
             {q.tax_cents ? <><dt>Tax</dt><dd>{money(q.tax_cents, q.currency)}</dd></> : null}
-            <dt><strong>Total</strong></dt><dd><strong>{money(q.total_cents, q.currency)}</strong></dd>
+            {q.tip_cents ? <><dt>Tip for the lister</dt><dd>{money(q.tip_cents, q.currency)}</dd></> : null}
+            {off?.ok && off.cents ? <><dt>{off.label}</dt><dd>-{money(off.cents, q.currency)}</dd></> : null}
+            <dt><strong>Total</strong></dt><dd><strong>{money(q.total_cents - (off?.ok ? off.cents ?? 0 : 0), q.currency)}</strong></dd>
             {q.deposit_cents ? <><dt>Deposit hold (returned)</dt><dd>{money(q.deposit_cents, q.currency)}</dd></> : null}
           </dl>
         ) : null}
@@ -124,6 +135,15 @@ export function RentForm({ slug, today, units, mode, slot, hours, instant, steps
       </div>
       {addons.length ? <AddonsField list={addons} by={by} sel={sel} setSel={setSel} currency={q && !('error' in q) ? q.currency : currency} /> : null}
       {handoff && (handoff.delivery || handoff.shipping) ? <HandoffField slug={slug} h={handoff} units={v.units} currency={q && !('error' in q) ? q.currency : currency} /> : null}
+      {tips.length ? <fieldset className="stack" data-testid="tip"><legend>Tip for the lister (optional)</legend>
+        <div className="row" role="radiogroup" aria-label="Tip">
+          {['none', ...tips.map(String), 'custom'].map((c) => <label key={c} className="check"><input type="radio" name="tip_choice" value={c} checked={tip.choice === c} onChange={() => setTip((o) => ({ ...o, choice: c }))} /> <span>{c === 'none' ? 'No tip' : c === 'custom' ? 'Other amount' : `${c}%`}</span></label>)}
+        </div>
+        {tip.choice === 'custom' ? <label className="field"><span>Tip amount</span><input name="tip_amount" inputMode="decimal" value={tip.amount} onChange={(e) => setTip((o) => ({ ...o, amount: e.target.value }))} placeholder="10" /></label> : null}
+        <small>All of it goes to the lister, with no fee taken. You can also tip after the rental.</small>
+      </fieldset> : null}
+      {promo ? <label className="field"><span>Promo code (optional)</span><input name="promo" value={code} onChange={(e) => setCode(e.target.value.toUpperCase())} maxLength={24} autoComplete="off" data-testid="promo" />
+        <span aria-live="polite">{off && !off.ok ? <small className="bad">{off.message}</small> : off?.ok ? <small>{off.label}: you save {money(off.cents ?? 0, currency)}.</small> : null}</span></label> : null}
       {steps.length ? <div className="stack" data-testid="checkout-steps">{steps.map((st) => <StepField key={st.id} s={st} />)}</div> : null}
       <label className="field"><span>Message to the lister</span><textarea name="message" maxLength={2000} placeholder="What do you need it for?" /><small>Phone numbers and emails are hidden. {instant ? 'With instant book your rental is accepted at once when you have rented on Ajar before.' : 'Nothing is charged for sending a request.'}</small></label>
     </Form>

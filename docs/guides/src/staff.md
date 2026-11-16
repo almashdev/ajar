@@ -308,3 +308,12 @@ Listers pay to put a listing first in its category (featured) or in the Sponsore
 1. Listers share a private calendar link per listing and read up to five outside calendars (Settings). Busy days read from outside show on the listing as blocks named after the calendar; they are never sent back out.
 2. Admin's **Site health** page shows the map loads today against the daily cap (Settings, maps_daily_cap). Above the cap the search page shows the list only.
 3. The map on **Search on a map** shows items or listers; each lister links to their shop.
+
+## Promo codes, rewards and tips {#promos}
+> blurb: Codes with rules, points, and tips that go to listers.
+
+1. **Promo codes** lists every code with its rules, uses and the amount given away. Marketing and Admin make codes (percent off, amount off, or percent off the service fee) with a start, an end, a smallest number of days or items or amount, a category, a use limit and first rental only, and **Stop** them.
+2. Ajar pays every discount. The ledger books it to Promotions and goodwill credit (5020) with the rental's payment; the lister's share never changes.
+3. Reward points (Settings): 1 point for each dollar of a finished rental, 500 points become $5 of wallet credit.
+4. Tips go to the lister in full: no fee, no commission, no tax. A tip at checkout is part of the rental's total; a tip after the rental is its own payment (AJT- numbers). The ledger holds tips in 2200 and moves them to the lister's payable (2000) when the rental closes, journal kind tip.
+5. New categories: Equipment hire, Vehicles and trailers (Admin approves listings), Boats and watercraft (Admin approves listings), Adventure and sports, each with filters.

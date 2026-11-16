@@ -12,12 +12,14 @@ import { answerOffer, answerRequest, cancelRental, cancelRequest, markRental, of
 // My request page: the renter and the lister each see their own view. Neither view carries the other's contact details.
 import { brandedMeta } from '@/server/store';
 import { requestShip } from '@/server/actions/shipping';
+import { tipSet } from '@/server/actions/tips';
 export const generateMetadata = brandedMeta('Rent request');
 export const dynamic = 'force-dynamic';
 interface R { id: string; number: string; status: string; start_date: string; end_date: string; days: number; billable_days: number | null; units: number; hours: string | null; start_at: string | null; subtotal_cents: number; currency: string; title: string; slug: string;
   other_first: string; other_verified: boolean; pickup_area?: string; instant: boolean; renter_fee_cents?: number; tax_cents?: number; total_cents?: number; deposit_cents?: number; commission_cents?: number; commission_bps?: number; lister_earnings_cents?: number }
 interface View { role: 'lister' | 'renter'; request: R; offer: { start_date: string; end_date: string; subtotal_cents: number; note: string | null; expires_at: string } | null; review: { id: string; rating: number; body: string; reply: string | null } | null;
-  messages: Array<{ from: string; body: string; at: string }>; answers?: Array<{ label: string; value: string }>; addons?: Array<{ id: string; name: string; qty: number; cents: number }>; addons_cents?: number;
+  messages: Array<{ from: string; body: string; at: string }>; answers?: Array<{ label: string; value: string }>; addons?: Array<{ id: string; name: string; qty: number; cents: number }>; addons_cents?: number; discount?: { code: string; cents: number } | null;
+  tip?: { on: boolean; percents: number[]; checkout_cents: number; percent: number | null; after: Array<{ number: string; cents: number; paid_at: string }>; can_add: boolean };
   handoff?: { method: 'pickup' | 'delivery' | 'shipping'; address: string | null; postal: string | null; km: number | null; cents: number; lead_days: number | null; tracking: string | null; shipped_at: string | null } | null;
   terms: { signed_at: string | null; document_id: string | null; cancelled_by: string | null; cancel_reason: string | null; cancelled_at: string | null; booked_by_team: boolean } | null;
   cancel: { paid_cents: number; refund_cents: number; full: boolean; hours: number; percent: number } | null; refunds: Array<{ amount_cents: number; status: string; at: string }> }
@@ -96,6 +98,16 @@ export default async function RequestPage({ params, searchParams }: { params: Pr
         {v.role === 'lister' && !v.handoff.shipped_at && (r.status === 'confirmed' || r.status === 'active') ? <Form action={requestShip} submit={v.handoff.method === 'shipping' ? 'Mark as shipped' : 'Mark as out for delivery'} testId="mark-shipped"><input type="hidden" name="id" value={r.id} />
           <label className="field"><span>Tracking number{v.handoff.method === 'shipping' ? '' : ' (optional)'}</span><input name="tracking" maxLength={120} required={v.handoff.method === 'shipping'} /></label>
           <p className="small muted">{v.handoff.method === 'shipping' ? `Ship it so it arrives by the first day${v.handoff.lead_days ? ` (allow ${plural(v.handoff.lead_days, 'day')})` : ''}. We email the renter the tracking number.` : 'We tell the renter it is on its way.'}</p></Form> : null}
+      </div> : null}
+      {v.discount || v.tip?.checkout_cents || v.tip?.after.length || (v.role === 'renter' && v.tip?.can_add) ? <div className="card stack" id="tip" data-testid="tip-view"><h2 style={{ marginTop: 0 }}>Tip and discount</h2>
+        <dl className="kv">{v.discount ? <><dt>Code {v.discount.code}</dt><dd>-{money(v.discount.cents, r.currency)} (paid by Ajar)</dd></> : null}
+          {v.tip?.checkout_cents ? <><dt>Tip in the total{v.tip.percent ? ` (${v.tip.percent}%)` : ''}</dt><dd>{money(v.tip.checkout_cents, r.currency)}</dd></> : null}
+          {v.tip?.after.map((t) => <span key={t.number} style={{ display: 'contents' }}><dt>Tip {t.number}</dt><dd>{money(t.cents, r.currency)}, {when(t.paid_at)}</dd></span>)}</dl>
+        {v.role === 'lister' && (v.tip?.checkout_cents || v.tip?.after.length) ? <p className="small muted">Tips are all yours: no commission, and they are paid out with your earnings.</p> : null}
+        {v.role === 'renter' && v.tip?.on && v.tip.can_add ? <Form action={tipSet} submit={r.status === 'returned' || r.status === 'closed' ? 'Tip the lister' : 'Save the tip'} busyText="Saving" className="stack"><input type="hidden" name="id" value={r.id} />
+          <div className="row" role="radiogroup" aria-label="Tip">{['none', ...v.tip.percents.map(String), 'custom'].map((c) => <label key={c} className="check"><input type="radio" name="tip_choice" value={c} defaultChecked={c === (v.tip?.percent ? String(v.tip.percent) : 'none')} /> <span>{c === 'none' ? 'No tip' : c === 'custom' ? 'Other amount' : `${c}%`}</span></label>)}</div>
+          <label className="field"><span>Other amount (optional)</span><input name="tip_amount" inputMode="decimal" placeholder="10" /></label>
+          <p className="small muted">All of it goes to the lister. {r.status === 'returned' || r.status === 'closed' ? 'You pay it by card on the next page.' : 'It is added to your total before you pay.'}</p></Form> : null}
       </div> : null}
       {v.addons?.length ? <div className="card" data-testid="addons-view"><h2 style={{ marginTop: 0 }}>Add-ons</h2><dl className="kv">{v.addons.map((x) => <div key={x.id} style={{ display: 'contents' }}><dt>{x.name}{x.qty > 1 ? ` x ${x.qty}` : ''}</dt><dd>{money(x.cents, r.currency)}</dd></div>)}</dl>
         <p className="small muted">Included in the rental price above{v.role === 'lister' ? ', with Ajar\'s commission on it as on the item' : ''}.</p></div> : null}
