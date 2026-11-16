@@ -119,7 +119,7 @@ Release rule: marketplace essentials land in R1 and R2 (vendor accounts, listing
 - [x] Reviews and ratings: Covered by Reviews: requests (15) [R3]; Reviews (submission rules) (16) [R4] + New build YP-14 (R2). Note: basic reviews R2, two-way in R3. Two-way reviews built in R3 (0041, 2026-11-15).
 - [x] Renter and lister messaging with contact masking: Already in the plan. Note: already a new item in BUILD_PLAN R2 ("renter and lister messaging with contact masking"). Built in R1 and R2 (checked 2026-11-15).
 - [ ] Mobile app / installable site: Covered by PWA manifest + install (14) [R3]; Native app links (6) [R4].
-- [ ] B2B rental (company accounts): New build YP-42 (R5).
+- [x] B2B rental (company accounts): New build YP-42 (R5). Built in R3 (0060, 2026-11-15): company profile with tax number, team roles, shared list, one monthly invoice on net terms with a credit limit.
 - [x] Single-vendor store: New build YP-05 (R2). Built in R1 and R2 (checked 2026-11-15).
 - [x] White-label store for a rental business owner: free on `<handle>.ajar.rent`, own domain on a monthly plan (owner, 2026-11-15). Built in R3 (0036).
 - [ ] Industries (equipment, vehicles, party and event, adventure and sports): Already in the plan. Note: categories are data (OPEN_QUESTIONS 1): add equipment hire, vehicles and trailers, boats and watercraft, party and event, adventure and sports as settings rows with their attributes (YP-12); no code per industry.

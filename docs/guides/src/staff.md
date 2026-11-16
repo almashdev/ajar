@@ -263,3 +263,11 @@ Listers pay to put a listing first in its category (featured) or in the Sponsore
 1. Visitors see rails picked from the listings they opened on their device, their saved listings and their area. New visitors and search engines see the regular home page.
 2. Admin switches the rails off, or sets how many listings each rail shows, in **Settings** under the Home page settings.
 3. Suggestions use the listings' own suggestions first (set on the listing in staff), then the same categories.
+
+## Business accounts {#business}
+> blurb: Approving companies, their terms, invoices and payments.
+
+1. A new company shows on **Business accounts** as waiting for approval, with a to do for Finance. Check the name and tax number, then choose **Approve with these terms**: net days and a credit limit (defaults from Settings).
+2. Companies rent on one invoice a month, issued on the 1st and emailed to their billing address. **Issue the invoice now** issues it early.
+3. When a company pays, **Record the payment**. Every rental on the invoice becomes paid, the company is emailed, and each lister is paid when the rental closes.
+4. Reminders go a few days before the due date, and once when it is overdue, with a to do for Finance. After 15 days overdue the company is put on hold until it pays; paying opens it again by itself. **Put on hold**, **Reopen** and **Close** are there for other reasons.

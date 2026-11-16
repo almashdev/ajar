@@ -155,7 +155,12 @@
     "label": "Net tax",
     "cents": 16250
    }
-  ]
+  ],
+  "company": "Brightside Events",
+  "net_days": 30,
+  "credit_cents": 500000,
+  "hold_days": 15,
+  "rental_count": 3
  },
  "emails": [
   {
@@ -785,6 +790,51 @@
   },
   {
    "code": "renter_cart_paid",
+   "to": "renter",
+   "category": "transactional"
+  },
+  {
+   "code": "company_invite",
+   "to": "renter",
+   "category": "transactional"
+  },
+  {
+   "code": "company_approved",
+   "to": "renter",
+   "category": "transactional"
+  },
+  {
+   "code": "company_rental_booked",
+   "to": "renter",
+   "category": "transactional"
+  },
+  {
+   "code": "lister_booked_company",
+   "to": "lister",
+   "category": "transactional"
+  },
+  {
+   "code": "company_invoice_issued",
+   "to": "renter",
+   "category": "transactional"
+  },
+  {
+   "code": "company_invoice_soon",
+   "to": "renter",
+   "category": "transactional"
+  },
+  {
+   "code": "company_invoice_overdue",
+   "to": "renter",
+   "category": "transactional"
+  },
+  {
+   "code": "company_on_hold",
+   "to": "renter",
+   "category": "transactional"
+  },
+  {
+   "code": "company_invoice_paid",
    "to": "renter",
    "category": "transactional"
   }
