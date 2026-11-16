@@ -5,7 +5,7 @@ import { when } from '@/lib/format';
 // Site health for Admin: what is wrong right now (each problem emails the admins once, and once more when it clears),
 // the minute jobs with their last run, and the email queue.
 interface H { problems: Array<{ code: string; detail: string; since: string }>; jobs: Array<{ name: string; last_ok_at: string | null; last_fail_at: string | null; fails: number; last_error: string | null }>;
-  outbox: { queued: number; failed_24h: number; sent_24h: number }; schema: number; addresses: number }
+  outbox: { queued: number; failed_24h: number; sent_24h: number }; schema: number; addresses: number; maps: { today: number; cap: number } }
 export default async function Health() {
   const h = await asStaff<H>('admin_read', 'site_health');
   return (
@@ -18,7 +18,7 @@ export default async function Health() {
       <h2>Email</h2>
       <p>{h.outbox.queued} waiting, {h.outbox.sent_24h} sent and {h.outbox.failed_24h} failed in the last day.</p>
       <h2>Data</h2>
-      <p>Database schema {String(h.schema).padStart(4, '0')}. Address database: {h.addresses > 0 ? `${h.addresses} addresses loaded` : 'not loaded yet (listers type the pickup address by hand)'}.</p>
+      <p>Database schema {String(h.schema).padStart(4, '0')}. Address database: {h.addresses > 0 ? `${h.addresses} addresses loaded` : 'not loaded yet (listers type the pickup address by hand)'}. Map loads today: {h.maps.today} of {h.maps.cap} (Settings, maps_daily_cap); above the cap the search page shows the list only.</p>
     </>
   );
 }

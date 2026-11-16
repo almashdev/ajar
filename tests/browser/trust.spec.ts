@@ -204,3 +204,16 @@ test('a lister adds an add-on and the renter sees it on the rent form', async ({
   await page.goto(`/listing/${l.slug}`);
   await expect(page.getByTestId('addons')).toContainText('Carry bag');
 });
+test('staff see the risk queue and the fee preview', async ({ page }) => {
+  await signInStaff(page, '/staff/risk');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Risk');
+  await pageIsSound(page);
+  await page.goto('/staff/fees?amount=120');
+  await expect(page.getByTestId('fee-preview-result')).toContainText('Ajar earns');
+});
+test('each guide topic has its own page', async ({ page }) => {
+  await page.goto('/guide');
+  await page.getByTestId('guide-topics').getByRole('link', { name: 'Calendar sync' }).click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Calendar sync');
+  await pageIsSound(page);
+});

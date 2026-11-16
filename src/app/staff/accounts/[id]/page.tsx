@@ -6,12 +6,18 @@ import { Do, Table } from '@/features/staff/ui';
 import { STATUS_WORDS, when } from '@/lib/format';
 import { Form } from '@/features/forms/Form';
 import { startActAs } from '@/server/actions/act-as';
+import { money } from '@/lib/format';
+
+interface Risk { score: number; age_days: number; fraud_at: string | null; flags: Array<{ code: string; level: number; text: string }>; id: { status: string; valid_until: string | null } | null;
+  payments: { paid: number; failed: number; paid_cents: number; refunded_cents: number }; disputes: number; claims: number; cancelled: number; late: number; rating: { count: number; average: number | null }; duplicates: number;
+  timeline: Array<{ at: string; what: string; url?: string }> }
+const LEVEL = ['', 'Watch', 'Look now', 'Act'];
 
 interface Acc { id: string; name: string; email: string; phone: string | null; verified: boolean; lister_status: string; lister_type: string | null; lister_answers: Record<string, string>; suspended: boolean; suspended_reason: string | null; created_at: string;
   listings: Array<{ id: string; title: string; slug: string | null; status: string }>; requests: Array<{ id: string; number: string; status: string; as: string; created_at: string }> }
 export default async function AccountDetail({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const [a, me] = await Promise.all([asStaff<Acc | null>('staff_read', 'account', { id }), currentStaff()]);
+  const [a, me, risk] = await Promise.all([asStaff<Acc | null>('staff_read', 'account', { id }), currentStaff(), asStaff<Risk | null>('staff_read', 'account_risk', { id }).catch(() => null)]);
   if (!a) notFound();
   const may = me?.role === 'admin' || me?.role === 'trust_safety';
   const log = me?.role === 'admin' ? await asStaff<Array<{ id: string; staff: string; reason: string; started_at: string; ended_at: string | null; calls: number }>>('admin_read', 'act_as_log', { account_id: a.id }).catch(() => []) : [];
@@ -25,6 +31,21 @@ export default async function AccountDetail({ params }: { params: Promise<{ id: 
       {may ? <div className="card" style={{ marginTop: 14, maxWidth: 560 }}>{a.suspended
         ? <Do name="account_suspend" values={{ id: a.id, on: 'false' }} label="Lift the suspension" done="The account can sign in again." />
         : <Do name="account_suspend" values={{ id: a.id, on: 'true' }} label="Suspend account" variant="danger sm" confirm="Suspend this account? It is signed out at once." done="Suspended and signed out."><label className="field"><span>Reason</span><input type="text" name="reason" required maxLength={200} /></label></Do>}</div> : null}
+      {risk ? <section className="card stack" style={{ marginTop: 14 }} aria-labelledby="risk-h" data-testid="risk-panel">
+        <h2 id="risk-h" style={{ marginTop: 0 }}>Risk panel</h2>
+        <p className="small muted">Score {risk.score}: the sum of the signs below (Watch 1, Look now 2, Act 3).</p>
+        {risk.fraud_at ? <p className="note bad">Removed as fraud on {when(risk.fraud_at)}.</p> : null}
+        {risk.flags.length ? <ul>{risk.flags.map((f) => <li key={f.code}><strong>{LEVEL[f.level]}</strong>: {f.text}</li>)}</ul> : <p className="muted">No warning signs.</p>}
+        <dl className="kv"><dt>Account age</dt><dd>{risk.age_days} {risk.age_days === 1 ? 'day' : 'days'}</dd><dt>ID</dt><dd>{risk.id ? `${risk.id.status}${risk.id.valid_until ? `, good until ${risk.id.valid_until}` : ''}` : 'Not sent'}</dd>
+          <dt>Card payments</dt><dd>{risk.payments.paid} paid ({money(risk.payments.paid_cents)}), {risk.payments.failed} failed, {money(risk.payments.refunded_cents)} refunded</dd>
+          <dt>Disputes and claims</dt><dd>{risk.disputes} disputes, {risk.claims} claims</dd><dt>Cancelled by them</dt><dd>{risk.cancelled}</dd><dt>Late returns</dt><dd>{risk.late}</dd>
+          <dt>Rated by listers</dt><dd>{risk.rating.count ? `${risk.rating.average} of 5 from ${risk.rating.count}` : 'No ratings yet'}</dd><dt>Copied listings</dt><dd>{risk.duplicates}</dd></dl>
+        {may && !risk.fraud_at ? <details className="act"><summary className="btn danger sm">Remove as fraud</summary>
+          <Do name="account_fraud" values={{ id: a.id }} label="Remove this account" variant="danger sm" confirm="Remove as fraud? The person is suspended and signed out, every listing comes down and unpaid requests are cancelled." done="Removed. Paid rentals, if any, are on Finance's to do list.">
+            <label className="field"><span>Why (kept in the audit log)</span><input type="text" name="reason" required minLength={3} maxLength={300} /></label></Do></details> : null}
+        <h3>Timeline</h3>
+        <Table label="Timeline" head={['When', 'What']} rows={risk.timeline.map((t) => [when(t.at), t.url ? <Link key="t" href={t.url}>{t.what}</Link> : t.what])} />
+      </section> : null}
       {me?.role === 'admin' && !a.suspended ? <details className="act" style={{ marginTop: 14 }} data-testid="act-as"><summary className="btn ghost sm">Open this account as the member</summary>
         <div className="card" style={{ maxWidth: 560 }}><Form action={startActAs} submit="Open the account" variant="sm"><input type="hidden" name="account_id" value={a.id} />
           <label className="field"><span>Why (kept in the audit log)</span><input type="text" name="reason" required minLength={3} maxLength={300} /></label>
