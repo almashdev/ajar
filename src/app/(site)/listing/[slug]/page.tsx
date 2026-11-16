@@ -10,6 +10,7 @@ import { CompareButton } from '@/features/market/Compare';
 import { currentAccount } from '@/server/account';
 import { Crumbs, JsonLd, ListingCard, Notice } from '@/features/site/parts';
 import { RentForm } from '@/features/rentals/RentForm';
+import { RememberView } from '@/features/home/ForYou';
 import { ShareButton } from '@/features/app-shell/ShareButton';
 import { Form } from '@/features/forms/Form';
 import { toggleSaved } from '@/server/actions/trust';
@@ -48,6 +49,7 @@ export default async function ListingPage({ params, searchParams }: P) {
   const today = new Date().toISOString().slice(0, 10);
   return (
     <div className="wrap">
+      {live && !l.mine ? <RememberView id={l.id} place={l.place_id ?? null} /> : null}
       <JsonLd trail={trail} path={`/listing/${l.slug}`} nodes={[live ? product(SITE, { name: l.title, path: `/listing/${l.slug}`, description: l.description.slice(0, 500), images: l.photos.map((p) => media(p.key)), sku: l.id.slice(0, 8), priceCents: (sellOnly ? l.sale?.price_cents : l.price_day_cents ?? l.price_hour_cents) ?? undefined, currency: cur, inStock: sellOnly ? (l.sale?.left ?? 0) > 0 : true, rating: l.rating.markup && l.rating.average ? { average: Number(l.rating.average), count: l.rating.count } : undefined }) : null]} />
       <Crumbs trail={trail} />
       {sp.new ? <Notice kind="ok">Your listing is live. Share the link, and watch your email for rent requests.</Notice> : null}

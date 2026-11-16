@@ -198,6 +198,14 @@
       "blurb": "Rentals that are delivered or shipped instead of picked up.",
       "body_md": "1. A rental page shows **Delivery** or **Shipping** with the address, the fee and, once sent, the tracking number.\n2. The fee is part of the rental total and goes to the lister in full. Refunds of a cancelled rental include it, by the usual tiers.\n3. Delivery distances are measured in a straight line from the pickup point to the renter's postal code. If a renter's postal code cannot be placed, they choose pickup or shipping.",
       "html": "<div class=\"gd-stepblock\"><ol class=\"gd-ol\"><li><span class=\"gd-n\" aria-hidden=\"true\">1</span><div class=\"gd-t\">A rental page shows <b class=\"gd-ui\">Delivery</b> or <b class=\"gd-ui\">Shipping</b> with the address, the fee and, once sent, the tracking number.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">2</span><div class=\"gd-t\">The fee is part of the rental total and goes to the lister in full. Refunds of a cancelled rental include it, by the usual tiers.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">3</span><div class=\"gd-t\">Delivery distances are measured in a straight line from the pickup point to the renter&#39;s postal code. If a renter&#39;s postal code cannot be placed, they choose pickup or shipping.</div></li></ol></div>"
+    },
+    {
+      "slug": "for-you",
+      "kind": "chapter",
+      "title": "The home page for each visitor",
+      "blurb": "Personal rails on the home page, and how to switch them off.",
+      "body_md": "1. Visitors see rails picked from the listings they opened on their device, their saved listings and their area. New visitors and search engines see the regular home page.\n2. Admin switches the rails off, or sets how many listings each rail shows, in **Settings** under the Home page settings.\n3. Suggestions use the listings' own suggestions first (set on the listing in staff), then the same categories.",
+      "html": "<div class=\"gd-stepblock\"><ol class=\"gd-ol\"><li><span class=\"gd-n\" aria-hidden=\"true\">1</span><div class=\"gd-t\">Visitors see rails picked from the listings they opened on their device, their saved listings and their area. New visitors and search engines see the regular home page.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">2</span><div class=\"gd-t\">Admin switches the rails off, or sets how many listings each rail shows, in <b class=\"gd-ui\">Settings</b> under the Home page settings.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">3</span><div class=\"gd-t\">Suggestions use the listings&#39; own suggestions first (set on the listing in staff), then the same categories.</div></li></ol></div>"
     }
   ]
 }

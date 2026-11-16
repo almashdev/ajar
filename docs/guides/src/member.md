@@ -263,3 +263,10 @@ sort: 12
 3. Renters choose pickup, delivery or shipping on the rent form and see the fee before they send. The fee is added to the rental total and is yours in full; Ajar takes no commission on it.
 4. Shipping is offered only when the first day leaves enough time for the parcel to arrive.
 5. Once it is paid and on its way, open the rental and press **Mark as shipped** with the tracking number (or **Mark as out for delivery**). We email the renter.
+
+## Your home page {#for-you}
+> blurb: Listings picked from what you opened, saved and where you are.
+
+1. The home page remembers the listings you opened on this device and shows them under **Pick up where you left off**, with more like them.
+2. Signed in, your saved listings and new listings in your area show too.
+3. Nothing about what you looked at is kept by Ajar, and no outside tracker is used. Press **Forget what I looked at** on the home page to clear it.

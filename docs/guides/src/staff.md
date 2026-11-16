@@ -254,3 +254,10 @@ Listers pay to put a listing first in its category (featured) or in the Sponsore
 1. A rental page shows **Delivery** or **Shipping** with the address, the fee and, once sent, the tracking number.
 2. The fee is part of the rental total and goes to the lister in full. Refunds of a cancelled rental include it, by the usual tiers.
 3. Delivery distances are measured in a straight line from the pickup point to the renter's postal code. If a renter's postal code cannot be placed, they choose pickup or shipping.
+
+## The home page for each visitor {#for-you}
+> blurb: Personal rails on the home page, and how to switch them off.
+
+1. Visitors see rails picked from the listings they opened on their device, their saved listings and their area. New visitors and search engines see the regular home page.
+2. Admin switches the rails off, or sets how many listings each rail shows, in **Settings** under the Home page settings.
+3. Suggestions use the listings' own suggestions first (set on the listing in staff), then the same categories.

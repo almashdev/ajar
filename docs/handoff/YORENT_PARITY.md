@@ -81,7 +81,7 @@ Release rule: marketplace essentials land in R1 and R2 (vendor accounts, listing
 
 ### SEO and content
 
-- [ ] Homepage personalisation: New build YP-41 (R5).
+- [x] Homepage personalisation: New build YP-41 (R5). Built in R3 (0056, 2026-11-15).
 - [ ] Blog: Covered by Guides on the public site (14) [R4] + New build YP-17 (R2).
 - [x] Curated collections: New build YP-28, built in R3 (0043, 2026-11-15).
 - [x] Header and footer navigation management: New build YP-17 (R2). Built in R1 and R2 (checked 2026-11-15).
