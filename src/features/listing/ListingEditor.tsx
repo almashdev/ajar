@@ -16,7 +16,7 @@ export function ListingEditor({ initial, categories, places, maxPhotos, verified
   const [l, setL] = useState<Mine>(initial);
   const [v, setV] = useState<Record<string, string>>({
     title: str(initial.title), category_id: str(initial.category_id), place_id: str(initial.place_id), condition: str(initial.condition), description: str(initial.description), rules: str(initial.rules),
-    price_day: dollars(initial.price_day_cents), price_week: dollars(initial.price_week_cents), min_days: str(initial.min_days || 1), available_from: str(initial.available_from), pickup_address: str(initial.pickup_address), pickup_postal: str(initial.pickup_postal)
+    price_day: dollars(initial.price_day_cents), price_week: dollars(initial.price_week_cents), price_month: dollars(initial.price_month_cents), min_days: str(initial.min_days || 1), available_from: str(initial.available_from), pickup_address: str(initial.pickup_address), pickup_postal: str(initial.pickup_postal)
   });
   const [saved, setSaved] = useState('');
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
@@ -105,6 +105,7 @@ export function ListingEditor({ initial, categories, places, maxPhotos, verified
       <fieldset><legend>Price</legend><div className="grid2">
         <label className="field"><span>Price per day (CAD)</span><input type="number" inputMode="decimal" min="1" step="0.50" value={v.price_day} onChange={(e) => set('price_day', e.target.value)} /></label>
         <label className="field"><span>Price per week (optional)</span><input type="number" inputMode="decimal" min="1" step="0.50" value={v.price_week} onChange={(e) => set('price_week', e.target.value)} /></label>
+        <label className="field"><span>Price per month (optional)</span><input type="number" inputMode="decimal" min="1" step="0.50" value={v.price_month} onChange={(e) => set('price_month', e.target.value)} /><small>Longer rentals are priced in months of 30 days, then weeks, then days, and never cost more than the next period up.</small></label>
       </div></fieldset>
       <fieldset><legend>Availability</legend><div className="grid2">
         <label className="field"><span>Available from (optional)</span><input type="date" value={v.available_from} onChange={(e) => set('available_from', e.target.value)} /></label>
@@ -140,6 +141,7 @@ export function ListingEditor({ initial, categories, places, maxPhotos, verified
               <tr key={d}><td><label className="check"><input type="checkbox" name={`day_${i}`} defaultChecked={Boolean(h)} /><span>{d}</span></label></td>
                 <td><input type="time" name={`open_${i}`} defaultValue={h ? t(h[0]) : '09:00'} step={1800} aria-label={`${d} opens`} /></td><td><input type="time" name={`close_${i}`} defaultValue={h ? t(h[1]) : '18:00'} step={1800} aria-label={`${d} closes`} /></td></tr>); })}
           </tbody></table></div>
+          <label className="field"><span>Days held after each return</span><select name="turnaround_days" defaultValue={String(l.turnaround_days ?? 0)}>{[0, 1, 2, 3, 4, 5, 6, 7].map((d) => <option key={d} value={d}>{d === 0 ? 'None: it can go out the same day' : d === 1 ? '1 day' : `${d} days`}</option>)}</select><small>For cleaning and checks. The calendar keeps these days free after every return.</small></label>
           <label className="field"><span>My rental terms (optional)</span><textarea name="terms" maxLength={4000} defaultValue={String(l.terms ?? '')} placeholder="How to use it, cleaning, what happens with damage." /><small>Shown on the listing with Ajar's own terms, which always apply. Ajar's commission on this listing is {(Number(l.commission_bps ?? 0) / 100).toFixed(Number(l.commission_bps ?? 0) % 100 ? 1 : 0)} percent of the rental.</small></label>
         </Form>
         <p className="small"><a href="/account/calendar">Block days or set closed days in my calendar</a></p>

@@ -15,13 +15,13 @@ Release rule: marketplace essentials land in R1 and R2 (vendor accounts, listing
 - [x] Rental invoicing, automated and synced to accounting (Xero): Covered by Customer invoices (22) [R2]; Statement and invoice emails with PDFs (9) [R3] + New build YP-39 (R5). Note: invoices and PDFs exist. Built in R3 (0053, 2026-11-15); owner change the same day: Ajar keeps its own double-entry books instead of pushing to Xero (0058), with CSV and PDF exports for the accountant.
 - [x] Document verification collected at checkout; only verified orders processed: Covered by ID/licence upload + read (19) [R3]; Licence and selfie requirements (16) [R2]; Unverified requests (16) [R3]. Built in R3 (0062, 2026-11-15): ID and selfie checked before payment, 90-day image removal, one-minute logged View.
 - [x] Rental security: online security deposits and damage reimbursement: Covered by Deposit holds (17) [R2]; Deposit guard + review (17) [R3]; Damage and claims (20) [R3]; Extra charges after the rental (17) [R3]. Built in R3 (0041, 2026-11-15): claims from the deposit hold.
-- [ ] Rental add-ons (customisable, hourly to monthly pricing): Covered by Add-ons (16) [R3] + New build YP-08 (R2). Note: add-ons exist; hourly pricing needs YP-08.
+- [x] Rental add-ons (customisable, hourly to monthly pricing): Covered by Add-ons (16) [R3] + New build YP-08 (R2). Note: add-ons exist; hourly pricing needs YP-08. Built in R3 (0064, 2026-11-15): add-ons per rental, hour, day, week or month, inside the rental price.
 - [x] Product inspection: custom pre- and post-rental condition checklists: Covered by Condition reports (20) [R3]; Handover (check-out/check-in) (20) [R3]; Condition report engine and photo list (20) [R3] + New build YP-20 (R3). YP-20 built in R3 (0041, 2026-11-15).
-- [ ] Rental buffer period (returned items held for maintenance, synced to inventory): Covered by Turnaround and cleaning blocks (16) [R2]; One turnaround between trips (16) [R2].
+- [x] Rental buffer period (returned items held for maintenance, synced to inventory): Covered by Turnaround and cleaning blocks (16) [R2]; One turnaround between trips (16) [R2]. Built in R3 (0064, 2026-11-15): turnaround days after each return.
 - [x] Late returns management (custom late periods, recovery of lost opportunity cost): Covered by Late return is a staff choice (16) [R2]; Late-return chase (20) [R3]; Late-return panel, re-shoot and daily checks (20) [R3]; Extra charges after the rental (17) [R3]. Built in R3 (0041, 2026-11-15).
 - [x] Late cancellations management (recover processing costs): Covered by Cancellation tiers + non-refundable (16) [R2]; Cancellation refund tiers as settings (22) [R2]. Built in R1 and R2 (checked 2026-11-15).
 - [x] Overdue returns tracking with real-time alerts: Covered by Returns and overdue (20) [R3]; Late-return chase (20) [R3]; In-app alerts bell (9) [R1]. Built in R3 (0041, 2026-11-15).
-- [ ] Rental agreement management with store-level terms and e-sign at checkout: Covered by In-house e-signature everywhere (18) [R2]; Agreement generation, versions, wording per booking (18) [R2]; Supplier agreement set (18) [R4] + New build YP-15 (R2).
+- [x] Rental agreement management with store-level terms and e-sign at checkout: Covered by In-house e-signature everywhere (18) [R2]; Agreement generation, versions, wording per booking (18) [R2]; Supplier agreement set (18) [R4] + New build YP-15 (R2). Built in R3 (0064, 2026-11-15): lister terms for all items on My store, signed with the agreement.
 
 ### User and vendor management
 
@@ -41,7 +41,7 @@ Release rule: marketplace essentials land in R1 and R2 (vendor accounts, listing
 ### Checkout and pricing
 
 - [x] Holiday module: non-operating days at shop or product level, billing adjusted: Covered by Calendar blocking switch (16) [R2] + New build YP-09 (R2). Built in R1 and R2 (checked 2026-11-15).
-- [ ] Dynamic prices per duration (hourly, daily, weekly, monthly), auto-calculated gaps: Covered by Pricing: rate cards + overrides (16) [R2]; Lead-time pricing (16) [R4] + New build YP-08 (R2).
+- [x] Dynamic prices per duration (hourly, daily, weekly, monthly), auto-calculated gaps: Covered by Pricing: rate cards + overrides (16) [R2]; Lead-time pricing (16) [R4] + New build YP-08 (R2). Built in R3 (0064, 2026-11-15): price per month and the month, week, day ladder.
 - [x] Tiered pricing across durations: Covered by Pricing: rate cards + overrides (16) [R2]. Built in R1 and R2 (checked 2026-11-15).
 - [x] Flexible payment: upfront or instalments for rentals over a month: Covered by Long rentals + monthly (16) [R4]; Balance overdue chase (17) [R2] + New build YP-31 (R4). Built in R3 (0045, 2026-11-15).
 - [x] Distance-based delivery and shipping costs: Covered by Delivery priced by distance (16) [R4]; Delivery fee rules and airports (16) [R2] + New build YP-40 (R5). Note: delivery by distance exists; carrier shipping profiles are YP-40. Built in R3 (0054, 2026-11-15).

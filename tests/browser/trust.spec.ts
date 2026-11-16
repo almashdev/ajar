@@ -190,3 +190,17 @@ test('the home page remembers a listing the visitor opened', async ({ page }) =>
   await expect(page.getByText('Pick up where you left off')).toHaveCount(0);
   await pageIsSound(page);
 });
+test('a lister adds an add-on and the renter sees it on the rent form', async ({ page, context }) => {
+  await signInAs(context, S.lister);
+  const l = S.listings[0];
+  await page.goto(`/account/listings/${l.id}`);
+  const box = page.getByTestId('addon-new');
+  await box.getByLabel('Name', { exact: true }).fill('Carry bag');
+  await box.getByLabel('Per day', { exact: true }).fill('4');
+  await box.getByRole('button', { name: 'Add it' }).click();
+  await expect(page.getByTestId('addon-options')).toContainText('Saved');
+  await pageIsSound(page);
+  await signInAs(context, S.renter);
+  await page.goto(`/listing/${l.slug}`);
+  await expect(page.getByTestId('addons')).toContainText('Carry bag');
+});

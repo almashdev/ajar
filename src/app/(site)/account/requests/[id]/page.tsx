@@ -17,7 +17,7 @@ export const dynamic = 'force-dynamic';
 interface R { id: string; number: string; status: string; start_date: string; end_date: string; days: number; billable_days: number | null; units: number; hours: string | null; start_at: string | null; subtotal_cents: number; currency: string; title: string; slug: string;
   other_first: string; other_verified: boolean; pickup_area?: string; instant: boolean; renter_fee_cents?: number; tax_cents?: number; total_cents?: number; deposit_cents?: number; commission_cents?: number; commission_bps?: number; lister_earnings_cents?: number }
 interface View { role: 'lister' | 'renter'; request: R; offer: { start_date: string; end_date: string; subtotal_cents: number; note: string | null; expires_at: string } | null; review: { id: string; rating: number; body: string; reply: string | null } | null;
-  messages: Array<{ from: string; body: string; at: string }>; answers?: Array<{ label: string; value: string }>;
+  messages: Array<{ from: string; body: string; at: string }>; answers?: Array<{ label: string; value: string }>; addons?: Array<{ id: string; name: string; qty: number; cents: number }>; addons_cents?: number;
   handoff?: { method: 'pickup' | 'delivery' | 'shipping'; address: string | null; postal: string | null; km: number | null; cents: number; lead_days: number | null; tracking: string | null; shipped_at: string | null } | null;
   terms: { signed_at: string | null; document_id: string | null; cancelled_by: string | null; cancel_reason: string | null; cancelled_at: string | null; booked_by_team: boolean } | null;
   cancel: { paid_cents: number; refund_cents: number; full: boolean; hours: number; percent: number } | null; refunds: Array<{ amount_cents: number; status: string; at: string }> }
@@ -97,6 +97,8 @@ export default async function RequestPage({ params, searchParams }: { params: Pr
           <label className="field"><span>Tracking number{v.handoff.method === 'shipping' ? '' : ' (optional)'}</span><input name="tracking" maxLength={120} required={v.handoff.method === 'shipping'} /></label>
           <p className="small muted">{v.handoff.method === 'shipping' ? `Ship it so it arrives by the first day${v.handoff.lead_days ? ` (allow ${plural(v.handoff.lead_days, 'day')})` : ''}. We email the renter the tracking number.` : 'We tell the renter it is on its way.'}</p></Form> : null}
       </div> : null}
+      {v.addons?.length ? <div className="card" data-testid="addons-view"><h2 style={{ marginTop: 0 }}>Add-ons</h2><dl className="kv">{v.addons.map((x) => <div key={x.id} style={{ display: 'contents' }}><dt>{x.name}{x.qty > 1 ? ` x ${x.qty}` : ''}</dt><dd>{money(x.cents, r.currency)}</dd></div>)}</dl>
+        <p className="small muted">Included in the rental price above{v.role === 'lister' ? ', with Ajar\'s commission on it as on the item' : ''}.</p></div> : null}
       {v.answers?.length ? <div className="card" data-testid="checkout-answers"><h2 style={{ marginTop: 0 }}>Answers at checkout</h2><dl className="kv">{v.answers.map((x, i) => <div key={i} style={{ display: 'contents' }}><dt>{x.label}</dt><dd>{x.value}</dd></div>)}</dl></div> : null}
       <h2>Messages</h2>
       {v.messages.length ? <ul className="thread">{v.messages.map((m, i) => <li key={i} className={m.from === v.role ? 'me' : ''}><small>{m.from === v.role ? 'You' : m.from === 'staff' ? 'Support team' : m.from === 'lister' ? 'Lister' : 'Renter'} · {when(m.at)}</small>{m.body}</li>)}</ul> : <p className="muted">No messages yet.</p>}

@@ -1,5 +1,5 @@
 'use client';
-import { useEffect, useRef, useState } from 'react';
+import { Fragment, useEffect, useRef, useState } from 'react';
 import { Form } from '@/features/forms/Form';
 import { priceFor, sendRequest, type Quote } from '@/server/actions/request';
 import { money } from '@/lib/format';
@@ -44,12 +44,35 @@ function HandoffField({ slug, h, units, currency }: { slug: string; h: Handoff; 
     </fieldset>
   );
 }
+/** An extra the lister offers with the item (row 18): priced per rental and per hour, day, week or month. */
+export interface Addon { id: string; name: string; note: string | null; rental_cents: number | null; hour_cents: number | null; day_cents: number | null; week_cents: number | null; month_cents: number | null; max_qty: number; required: boolean }
+const addonPrice = (a: Addon, c: string) => [a.rental_cents !== null ? `${money(a.rental_cents, c)} a rental` : '', a.hour_cents !== null ? `${money(a.hour_cents, c)} an hour` : '', a.day_cents !== null ? `${money(a.day_cents, c)} a day` : '',
+  a.week_cents !== null ? `${money(a.week_cents, c)} a week` : '', a.month_cents !== null ? `${money(a.month_cents, c)} a month` : ''].filter(Boolean).join(', ');
+const hourOnly = (a: Addon) => a.hour_cents !== null && a.rental_cents === null && a.day_cents === null && a.week_cents === null && a.month_cents === null;
+function AddonsField({ list, by, sel, setSel, currency }: { list: Addon[]; by: 'day' | 'hour'; sel: Record<string, number>; setSel: (f: (o: Record<string, number>) => Record<string, number>) => void; currency: string }) {
+  const shown = list.filter((a) => by === 'hour' || !hourOnly(a));
+  if (!shown.length) return null;
+  return (
+    <fieldset className="stack" data-testid="addons"><legend>Add-ons</legend>
+      {shown.map((a) => a.max_qty > 1 ? (
+        <label key={a.id} className="field"><span>{a.name} ({addonPrice(a, currency)}){a.required ? ', included' : ''}</span>
+          <input type="number" name={`addon_${a.id}`} min={a.required ? 1 : 0} max={a.max_qty} value={sel[a.id] ?? (a.required ? 1 : 0)} onChange={(e) => { const n = Math.max(0, Math.min(a.max_qty, Number(e.target.value) || 0)); setSel((o) => ({ ...o, [a.id]: n })); }} />
+          {a.note ? <small>{a.note}</small> : null}</label>
+      ) : (
+        <label key={a.id} className="check"><input type="checkbox" name={`addon_${a.id}`} value="1" checked={a.required || (sel[a.id] ?? 0) > 0} disabled={a.required} onChange={(e) => setSel((o) => ({ ...o, [a.id]: e.target.checked ? 1 : 0 }))} />
+          <span>{a.name} ({addonPrice(a, currency)}){a.required ? ', included with every rental' : ''}{a.note ? <><br /><span className="small muted">{a.note}</span></> : null}</span>
+          {a.required ? <input type="hidden" name={`addon_${a.id}`} value="1" /> : null}</label>
+      ))}
+    </fieldset>
+  );
+}
 const hhmm = (m: number) => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
 const clock = (m: number) => { const h = Math.floor(m / 60), mm = m % 60, am = h < 12; return `${((h + 11) % 12) + 1}${mm ? `:${String(mm).padStart(2, '0')}` : ''} ${am ? 'am' : 'pm'}`; };
-export function RentForm({ slug, today, units, mode, slot, hours, instant, steps = [], handoff = null, currency = 'CAD' }: { slug: string; today: string; units: number; mode: 'daily' | 'hourly' | 'both'; slot: number; hours: Record<string, [number, number]>; instant: boolean; steps?: Step[]; handoff?: Handoff | null; currency?: string }) {
+export function RentForm({ slug, today, units, mode, slot, hours, instant, steps = [], handoff = null, currency = 'CAD', addons = [] }: { slug: string; today: string; units: number; mode: 'daily' | 'hourly' | 'both'; slot: number; hours: Record<string, [number, number]>; instant: boolean; steps?: Step[]; handoff?: Handoff | null; currency?: string; addons?: Addon[] }) {
   const [by, setBy] = useState<'day' | 'hour'>(mode === 'hourly' ? 'hour' : 'day');
   const [v, setV] = useState({ start: '', end: '', units: '1', start_time: '', hours: '' });
   const [q, setQ] = useState<Quote | null>(null);
+  const [sel, setSel] = useState<Record<string, number>>({});
   const seq = useRef(0);
   const set = (k: string, val: string) => setV((o) => ({ ...o, [k]: val }));
   const open = v.start ? hours[String(new Date(`${v.start}T12:00:00`).getDay())] : undefined;
@@ -60,9 +83,9 @@ export function RentForm({ slug, today, units, mode, slot, hours, instant, steps
     const ready = by === 'day' ? v.start && v.end && v.end >= v.start : v.start && v.start_time && v.hours;
     const n = ++seq.current;
     if (!ready) { const t = setTimeout(() => setQ(null), 0); return () => clearTimeout(t); }
-    const t = setTimeout(async () => { const r = await priceFor({ slug, start: v.start, end: by === 'day' ? v.end : v.start, units: v.units, hours: by === 'hour' ? v.hours : '' }); if (n === seq.current) setQ(r); }, 200);
+    const t = setTimeout(async () => { const r = await priceFor({ slug, start: v.start, end: by === 'day' ? v.end : v.start, units: v.units, hours: by === 'hour' ? v.hours : '', addons: sel }); if (n === seq.current) setQ(r); }, 200);
     return () => clearTimeout(t);
-  }, [slug, by, v.start, v.end, v.units, v.start_time, v.hours]);
+  }, [slug, by, v.start, v.end, v.units, v.start_time, v.hours, sel]);
   return (
     <Form action={sendRequest} submit={instant ? 'Rent it' : 'Send rent request'} busyText="Sending" testId="request-form" signal="form_started">
       <input type="hidden" name="slug" value={slug} />
@@ -87,7 +110,8 @@ export function RentForm({ slug, today, units, mode, slot, hours, instant, steps
         {q && 'error' in q ? <p className="note bad">{q.error}</p> : null}
         {q && !('error' in q) ? (
           <dl className="kv quote">
-            <dt>Rental{q.billable_days ? ` (${q.billable_days} ${q.billable_days === 1 ? 'day' : 'days'}${q.units > 1 ? `, ${q.units} items` : ''})` : q.hours ? ` (${q.hours} ${Number(q.hours) === 1 ? 'hour' : 'hours'})` : ''}</dt><dd>{money(q.subtotal_cents, q.currency)}</dd>
+            <dt>Rental{q.billable_days ? ` (${q.billable_days} ${q.billable_days === 1 ? 'day' : 'days'}${q.units > 1 ? `, ${q.units} items` : ''})` : q.hours ? ` (${q.hours} ${Number(q.hours) === 1 ? 'hour' : 'hours'})` : ''}</dt><dd>{money(q.rental_cents ?? q.subtotal_cents, q.currency)}</dd>
+            {q.addons?.map((x) => <Fragment key={x.id}><dt>{x.name}{x.qty > 1 ? ` x ${x.qty}` : ''}</dt><dd>{money(x.cents, q.currency)}</dd></Fragment>)}
             <dt>Service fee</dt><dd>{money(q.renter_fee_cents, q.currency)}</dd>
             {q.tax_cents ? <><dt>Tax</dt><dd>{money(q.tax_cents, q.currency)}</dd></> : null}
             <dt><strong>Total</strong></dt><dd><strong>{money(q.total_cents, q.currency)}</strong></dd>
@@ -98,6 +122,7 @@ export function RentForm({ slug, today, units, mode, slot, hours, instant, steps
         {q && !('error' in q) && q.closed.length && q.billable_days !== null && q.billable_days < q.days ? <p className="small muted">Closed days in between are not charged.</p> : null}
         {q && !('error' in q) && q.free_units < Number(v.units || 1) ? <p className="note bad">{units > 1 ? `Only ${q.free_units} free on those days.` : 'Those days are already booked.'}</p> : null}
       </div>
+      {addons.length ? <AddonsField list={addons} by={by} sel={sel} setSel={setSel} currency={q && !('error' in q) ? q.currency : currency} /> : null}
       {handoff && (handoff.delivery || handoff.shipping) ? <HandoffField slug={slug} h={handoff} units={v.units} currency={q && !('error' in q) ? q.currency : currency} /> : null}
       {steps.length ? <div className="stack" data-testid="checkout-steps">{steps.map((st) => <StepField key={st.id} s={st} />)}</div> : null}
       <label className="field"><span>Message to the lister</span><textarea name="message" maxLength={2000} placeholder="What do you need it for?" /><small>Phone numbers and emails are hidden. {instant ? 'With instant book your rental is accepted at once when you have rented on Ajar before.' : 'Nothing is charged for sending a request.'}</small></label>

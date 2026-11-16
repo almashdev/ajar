@@ -21,7 +21,7 @@ export async function sendRequest(fd: FormData): Promise<Result> {
   if (missing.length) return { ok: false, missing };
   try {
     const r = await api<Sent & { instant: boolean; low_units: Record<string, unknown> | null }>('request_create', { slug, account_id: a.id, start, end, units: String(fd.get('units') ?? '1'), start_time, hours, message: String(fd.get('message') ?? '').slice(0, 2000),
-      handoff: String(fd.get('handoff') ?? 'pickup'), handoff_address: String(fd.get('handoff_address') ?? '').slice(0, 300), handoff_postal: String(fd.get('handoff_postal') ?? '').slice(0, 10),
+      addons: addonsOf(fd), handoff: String(fd.get('handoff') ?? 'pickup'), handoff_address: String(fd.get('handoff_address') ?? '').slice(0, 300), handoff_postal: String(fd.get('handoff_postal') ?? '').slice(0, 10),
       answers: Object.fromEntries([...fd.entries()].filter(([k, v]) => k.startsWith('step_') && typeof v === 'string').map(([k, v]) => [k.slice(5), String(v).slice(0, 2000)])) });
     const host = await storeHost();
     if (host) await api('request_store_set', { host, id: r.id, account_id: a.id });
@@ -30,14 +30,17 @@ export async function sendRequest(fd: FormData): Promise<Result> {
     return { ok: true, go: `/account/requests/${r.id}?sent=1` };
   } catch (e) { return { ok: false, message: said(e) }; }
 }
+/** The add-ons ticked on the rent form, as { id: how many } (fields addon_<id>). */
+const addonsOf = (fd: FormData) => Object.fromEntries([...fd.entries()].filter(([k, v]) => /^addon_[0-9a-f-]{36}$/.test(k) && typeof v === 'string' && /^\d{1,2}$/.test(v) && v !== '0').map(([k, v]) => [k.slice(6), String(v)]));
 const lowUnits = async (l: Record<string, unknown> | null | undefined) => { if (l) await sendEmail('lister_low_units', String(l.email), l); };
 /** The price of a rental for the renter, as they choose days or hours (the renter's side only). */
-export interface QuoteOk { days: number; billable_days: number | null; hours: string | null; units: number; price_adjust_percent?: number; subtotal_cents: number; renter_fee_cents: number; tax_cents: number; total_cents: number; deposit_cents: number; currency: string; free_units: number; closed: string[] }
+export interface QuoteOk { days: number; billable_days: number | null; hours: string | null; units: number; price_adjust_percent?: number; subtotal_cents: number; renter_fee_cents: number; tax_cents: number; total_cents: number; deposit_cents: number; currency: string; free_units: number; closed: string[]; rental_cents?: number; addons?: Array<{ id: string; name: string; qty: number; cents: number }>; addons_cents?: number }
 export type Quote = QuoteOk | { error: string };
-export async function priceFor(p: { slug: string; start: string; end: string; units: string; hours: string }): Promise<Quote | null> {
+export async function priceFor(p: { slug: string; start: string; end: string; units: string; hours: string; addons?: Record<string, number> }): Promise<Quote | null> {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(p.start) || !/^\d{4}-\d{2}-\d{2}$/.test(p.end)) return null;
   if (!(await withinLimit('quote', 240, '1 hour'))) return { error: 'Too many tries. Wait a while.' };
-  try { return (await api<QuoteOk | null>('quote', { slug: p.slug.slice(0, 120), start: p.start, end: p.end, units: p.units, hours: p.hours })) ?? { error: 'Those dates cannot be priced. Check them and try again.' }; } catch (e) { return { error: said(e) }; }
+  try { return (await api<QuoteOk | null>('quote', { slug: p.slug.slice(0, 120), start: p.start, end: p.end, units: p.units, hours: p.hours,
+    addons: Object.fromEntries(Object.entries(p.addons ?? {}).filter(([k, v]) => /^[0-9a-f-]{36}$/.test(k) && Number.isInteger(v) && v > 0 && v <= 50).slice(0, 20).map(([k, v]) => [k, String(v)])) })) ?? { error: 'Those dates cannot be priced. Check them and try again.' }; } catch (e) { return { error: said(e) }; }
 }
 async function afterAnswer(r: Answered & { low_units?: Record<string, unknown> | null }) {
   if (r.status === 'accepted') await Promise.all([sendEmail('rent_request_accepted', r.renter_email, r), sendEmail('staff_request_accepted', r.staff, r), lowUnits(r.low_units)]);

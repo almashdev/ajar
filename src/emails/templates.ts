@@ -11,6 +11,7 @@ const btn = (text: string, href: string): Block => ({ kind: 'button', text, href
 const small = (text: string): Block => ({ kind: 'small', text });
 const requestFacts = (d: D): Block => ({ kind: 'facts', rows: [['Item', s(d, 'title')], ['Days', `${dayRange(s(d, 'start_date'), s(d, 'end_date'))}${d.days ? ` (${plural(n(d, 'days'), 'day')})` : ''}`],
   ...(d.subtotal_cents ? [['Rental', money(n(d, 'subtotal_cents'), s(d, 'currency') || 'CAD')] as [string, string]] : []),
+  ...(Array.isArray(d.addons) && d.addons.length ? [['Add-ons (in the rental)', (d.addons as Array<{ name?: string; qty?: number }>).map((x) => `${String(x.name ?? '')}${Number(x.qty) > 1 ? ` x ${Number(x.qty)}` : ''}`).join(', ')] as [string, string]] : []),
   ...(d.handoff === 'delivery' || d.handoff === 'shipping' ? [[d.handoff === 'shipping' ? 'Shipping to' : 'Delivery to', `${s(d, 'handoff_address')}${d.handoff_cents ? ` (${money(n(d, 'handoff_cents'), s(d, 'currency') || 'CAD')})` : ''}`] as [string, string]] : []), ['Request', s(d, 'number')]] });
 
 /** The renter's answers to the checkout steps (YP-38), when there are any. */

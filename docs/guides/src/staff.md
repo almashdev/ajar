@@ -279,3 +279,10 @@ Listers pay to put a listing first in its category (featured) or in the Sponsore
 2. **View** opens the ID photo and **View selfie** the selfie, each through a link that works for one minute. Every view is logged with your name. A reviewed ID opens only while the person has a booked or live rental or an open claim.
 3. Check the photo is clear, the ID is valid and the selfie matches, then **Approve**, or **Turn down** with a reason the renter reads.
 4. Images are deleted for good 90 days after the check (Settings), along with uploads never sent. The row then shows the date they were removed; the decision stays.
+
+## Add-ons and turnaround {#addons}
+> blurb: Extras on a rental and days held between trips.
+
+1. A rental page lists any **Add-ons** the renter chose with their price. They are inside the rental price, so the service fee and commission include them, and the payment books in the ledger with the rental.
+2. Settings: add-ons on or off, the most add-ons on one listing (12) and the most days a lister may hold an item after a return (7).
+3. A listing with turnaround days shows "Between rentals" on its page. Those days count as taken in every availability check, including Book it now.

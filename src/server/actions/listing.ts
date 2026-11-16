@@ -7,7 +7,7 @@ import { storage } from '@/integrations/storage';
 import type { Result } from '@/features/forms/Form';
 
 // The lister's own listing: autosave, photos, publish, pause.
-const FIELDS = ['title', 'category_id', 'place_id', 'condition', 'description', 'rules', 'price_day', 'price_week', 'min_days', 'available_from', 'pickup_address', 'pickup_postal'] as const;
+const FIELDS = ['title', 'category_id', 'place_id', 'condition', 'description', 'rules', 'price_day', 'price_week', 'price_month', 'min_days', 'available_from', 'pickup_address', 'pickup_postal'] as const;
 export interface Mine { handoff_on?: boolean; ship_profile_id?: string | null; weight_kg?: number | null; delivery_km?: number | null; delivery_base_cents?: number | null; delivery_km_cents?: number | null; has_pickup_point?: boolean; pay_at_pickup?: boolean; sale_on?: boolean; sale_mode?: string; sale_price_cents?: number | null; sale_was_cents?: number | null; sale_qty?: number; clearance?: boolean; currency?: string; currencies?: string[]; id: string; status: string; review_reason: string | null; slug: string | null; missing: string[]; updated_at: string; photos: Array<{ id: string; key: string; alt: string; sort: number }>; [k: string]: unknown }
 
 export async function saveListing(id: string, fields: Record<string, string>): Promise<{ ok: boolean; message?: string; listing?: Mine }> {
@@ -53,7 +53,7 @@ export async function saveRentalSettings(fd: FormData): Promise<Result> {
   const mins = (v: FormDataEntryValue | null) => { const m = /^(\d{2}):(\d{2})$/.exec(String(v ?? '')); return m ? Number(m[1]) * 60 + Number(m[2]) : null; };
   for (let d = 0; d < 7; d++) { const o = mins(fd.get(`open_${d}`)), c = mins(fd.get(`close_${d}`)); if (fd.get(`day_${d}`) === 'on' && o !== null && c !== null) open_hours[String(d)] = [o, c]; }
   const fields = { units: String(fd.get('units') ?? '1'), low_units_alert: String(fd.get('low_units_alert') ?? ''), instant_book: fd.get('instant_book') === 'on', rent_mode: String(fd.get('rent_mode') ?? 'daily'),
-    price_hour: String(fd.get('price_hour') ?? ''), slot_minutes: String(fd.get('slot_minutes') ?? '60'), open_hours, terms: String(fd.get('terms') ?? '').slice(0, 4000) };
+    price_hour: String(fd.get('price_hour') ?? ''), slot_minutes: String(fd.get('slot_minutes') ?? '60'), open_hours, terms: String(fd.get('terms') ?? '').slice(0, 4000), turnaround_days: String(fd.get('turnaround_days') ?? '0') };
   try { await api('listing_rental_set', { account_id: a.id, id: String(fd.get('id')), fields }); return { ok: true, message: 'Saved.' }; } catch (e) { return { ok: false, message: said(e) }; }
 }
 /** The lister's calendar: block days for a listing, close days for one listing or for everything they list. */
