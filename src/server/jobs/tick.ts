@@ -113,6 +113,7 @@ async function money(): Promise<unknown> {
   const m = await api<Notices & { holds: Array<{ id: string; number: string; party_id: string; amount_cents: number; customer_id: string; method_id: string }>; releases: Array<{ id: string; number: string; intent_id: string }>;
     instalments: Array<{ id: string; number: string; seq: number; party_id: string; amount_cents: number; customer_id: string; method_id: string }> }>('tick_money');
   for (const n of m.notices) await sendEmail(n.code, n.to, n.data);
+  await sendAll((await api<Notices>('tip_notices')).notices);
   if (!paymentsReady()) return { held: true };
   const { adapter } = payments(); const db = await payDb();
   const one = async (r: { notice?: { code: string; to: string[]; data: Record<string, unknown> } }) => { if (r.notice) await sendEmail(r.notice.code, r.notice.to, r.notice.data); };

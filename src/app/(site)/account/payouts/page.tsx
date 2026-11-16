@@ -9,7 +9,7 @@ import { refreshPayoutAccount, startPayoutSetup, withdraw } from '@/server/actio
 // The lister's money: what is pending (paid, the rental not closed yet), available (closed) and withdrawn, the payout
 // account with the payment provider, and the withdrawal. The renter's fee is never shown here.
 export const metadata = privateMeta('My payouts');
-interface B { fees_owed_cents: number; pending_cents: number; available_cents: number; withdrawn_cents: number; sent_cents: number; auto: boolean; min_cents: number; min_days: number; account: { account_id: string; payouts_enabled: boolean; details_submitted: boolean; currently_due: string[] } | null;
+interface B { tips_cents?: number; fees_owed_cents: number; pending_cents: number; available_cents: number; withdrawn_cents: number; sent_cents: number; auto: boolean; min_cents: number; min_days: number; account: { account_id: string; payouts_enabled: boolean; details_submitted: boolean; currently_due: string[] } | null;
   rows: Array<{ id: string; number: string; title: string; end_date: string; earnings_cents: number; rental_cents: number; commission_cents: number; state: string }> }
 const STATE: Record<string, string> = { pending: 'Pending', available: 'Available', sending: 'On its way', sent: 'Paid out', held: 'On hold', failed: 'Being retried', reversed: 'Reversed', canceled: 'Cancelled' };
 export default async function Payouts({ searchParams }: { searchParams: Promise<{ back?: string }> }) {
@@ -21,7 +21,7 @@ export default async function Payouts({ searchParams }: { searchParams: Promise<
     <div className="wrap narrow" style={{ paddingTop: 24 }}>
       <p><Link href="/account">Back to my account</Link></p>
       <h1>My payouts</h1>
-      <ul className="stats" data-testid="balance"><li><strong>{money(b.pending_cents)}</strong> pending</li><li><strong>{money(b.available_cents)}</strong> available</li><li><strong>{money(b.withdrawn_cents)}</strong> withdrawn</li>{b.fees_owed_cents ? <li data-testid="fees-owed"><strong>{money(b.fees_owed_cents)}</strong> owed from cash rentals, taken from your next withdrawal</li> : null}</ul>
+      <ul className="stats" data-testid="balance"><li><strong>{money(b.pending_cents)}</strong> pending</li><li><strong>{money(b.available_cents)}</strong> available</li><li><strong>{money(b.withdrawn_cents)}</strong> withdrawn</li>{b.tips_cents ? <li data-testid="tips"><strong>{money(b.tips_cents)}</strong> in tips, all yours</li> : null}{b.fees_owed_cents ? <li data-testid="fees-owed"><strong>{money(b.fees_owed_cents)}</strong> owed from cash rentals, taken from your next withdrawal</li> : null}</ul>
       <p className="small muted">Pending is money from paid rentals that are not finished yet. It becomes available when a rental closes, after the return window.{b.auto ? ' Available money is paid out by itself.' : ''}
         {b.min_cents ? ` The smallest withdrawal is ${money(b.min_cents)}.` : ''}{b.min_days ? ` One withdrawal every ${b.min_days} days.` : ''}</p>
       <div className="card stack">
@@ -34,7 +34,7 @@ export default async function Payouts({ searchParams }: { searchParams: Promise<
       <h2>Rentals</h2>
       <p className="small"><a href="/account/payouts/statement.csv" download>Download my statement (spreadsheet)</a></p>
       {b.rows.length ? <div className="scroll" tabIndex={0} role="region" aria-label="Rentals and payouts"><table className="tbl"><thead><tr><th scope="col">Rental</th><th scope="col">Item</th><th scope="col">Ended</th><th scope="col">Rental price</th><th scope="col">Ajar commission</th><th scope="col">You keep</th><th scope="col">State</th></tr></thead><tbody>
-        {b.rows.map((r) => <tr key={r.id}><td><Link href={`/account/requests/${r.id}`}>{r.number}</Link></td><td>{r.title}</td><td>{day(r.end_date)}</td><td>{money(r.rental_cents)}</td><td>{money(r.commission_cents)}</td><td>{money(r.earnings_cents)}</td><td>{STATE[r.state] ?? r.state}</td></tr>)}</tbody></table></div>
+        {b.rows.map((r) => <tr key={r.number}><td><Link href={`/account/requests/${r.id}`}>{r.number}</Link></td><td>{r.title}</td><td>{day(r.end_date)}</td><td>{money(r.rental_cents)}</td><td>{money(r.commission_cents)}</td><td>{money(r.earnings_cents)}</td><td>{STATE[r.state] ?? r.state}</td></tr>)}</tbody></table></div>
         : <p className="muted">No paid rentals yet.</p>}
     </div>
   );
