@@ -157,6 +157,21 @@ test('a renter starts a business account', async ({ page, context }) => {
   await expect(page.getByTestId('company-facts')).toContainText('Northwind Events');
   await pageIsSound(page);
 });
+test('a new member adds their ID for checking', async ({ page, context }) => {
+  await signInAs(context, S.fresh);
+  await page.goto('/account/id');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('My ID');
+  if (await page.getByTestId('id-submit').isVisible()) {
+    const jpg = Buffer.alloc(3000, 7); Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0, 16, 0x4a, 0x46, 0x49, 0x46, 0]).copy(jpg); jpg[2998] = 0xff; jpg[2999] = 0xd9;
+    await page.getByTestId('id-front').locator('input[type=file]').setInputFiles({ name: 'id.jpg', mimeType: 'image/jpeg', buffer: jpg });
+    await expect(page.getByTestId('id-front')).toContainText('added');
+    await page.getByTestId('id-selfie').locator('input[type=file]').setInputFiles({ name: 'me.jpg', mimeType: 'image/jpeg', buffer: jpg });
+    await expect(page.getByTestId('id-selfie')).toContainText('added');
+    await page.getByTestId('id-submit').getByRole('button', { name: 'Send for checking' }).click();
+  }
+  await expect(page.getByTestId('id-state')).toContainText('being checked');
+  await pageIsSound(page);
+});
 test('finance reads the books and the GST/HST return', async ({ page }) => {
   await signInStaff(page, '/staff/accounting');
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Accounting');

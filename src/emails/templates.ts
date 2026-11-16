@@ -294,6 +294,11 @@ export const TEMPLATES: Record<string, Make> = {
     blocks: [p(`An invoice for ${s(d, 'company')} is long overdue, so new rentals on invoice are paused. Rentals already booked go ahead. Once the invoice is paid, booking on invoice opens again by itself.`), btn('Open the business account', `${o}/account/company`)] }),
   company_invoice_paid: (d, o) => ({ subject: `Thank you: invoice ${s(d, 'number')} is paid`, preheader: `We received ${money(n(d, 'total_cents'), s(d, 'currency') || 'CAD')}.`, heading: 'Payment received',
     blocks: [p(`We received ${money(n(d, 'total_cents'), s(d, 'currency') || 'CAD')} for invoice ${s(d, 'number')} from ${s(d, 'company')}. Thank you.`), btn('View the invoice', `${o}/account/company/invoices/${s(d, 'id')}`)] }),
+  id_check_approved: (d, o) => ({ subject: 'Your ID is verified', preheader: `Good until ${dayRange(s(d, 'valid_until'), s(d, 'valid_until'))}.`, heading: 'Your ID is verified',
+    blocks: [p(`Hi ${s(d, 'first')}, your ID is verified, so you can pay your rentals now. It is good until ${dayRange(s(d, 'valid_until'), s(d, 'valid_until'))}.`),
+      small(`We delete the ID images ${plural(n(d, 'retention_days'), 'day')} after the check; the lister never sees them.`), btn('Open my rentals', `${o}/account`)] }),
+  id_check_rejected: (d, o) => ({ subject: 'We could not verify your ID', preheader: s(d, 'reason') || 'Please add a new photo.', heading: 'Please add your ID again',
+    blocks: [p(`Hi ${s(d, 'first')}, we could not verify the ID you sent: ${s(d, 'reason')}. Add a new photo and a selfie holding it; it takes a minute.`), btn('Add my ID again', `${o}/account/id`)] }),
   staff_ledger_statement: (d, o) => { const tax = Array.isArray(d.tax) ? (d.tax as Array<{ line?: string; label?: string; cents?: number }>) : []; const cur = s(d, 'currency') || 'CAD';
     return { subject: `Ajar books for ${s(d, 'month')}`, preheader: `Net income ${money(n(d, 'net_cents'), cur)}.`, heading: `The books for ${s(d, 'month')}`, category: 'staff',
       blocks: [p(`Here is last month's statement from the Ajar ledger. Check it against the bank and Stripe statements, then close the month on the Accounting page.`),

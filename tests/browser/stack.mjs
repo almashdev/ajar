@@ -38,6 +38,8 @@ const mk = async (email, name) => {
   return { id, email, token };
 };
 const lister = await mk('lister@example.test', 'Lena Lister'), renter = await mk('renter@example.test', 'Ravi Renter'), fresh = await mk('fresh@example.test', 'Farah Fresh');
+// the lister's and renter's IDs were checked (ID checks gate payment); fresh has none, for the ID page test
+for (const who of [lister, renter]) await sql`insert into app.id_check (account_id, status, doc_kind, submitted_at, reviewed_at, valid_until, purge_after) values (${who.id}, 'approved', 'passport', now(), now(), current_date + 365, now() + interval '90 days')`;
 const jpeg = (n) => { const b = Buffer.alloc(n, 7); Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0, 16, 0x4a, 0x46, 0x49, 0x46, 0]).copy(b); b[n - 2] = 0xff; b[n - 1] = 0xd9; return b; };
 const listings = [];
 for (const [title, price, cat] of [['Cordless drill kit', '25', 'tools'], ['Extension ladder 24 foot', '18', 'tools'], ['Pressure washer 2000 PSI', '40', 'tools'], ['Four person camping tent', '30', 'outdoor-camping']]) {

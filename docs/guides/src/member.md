@@ -280,3 +280,11 @@ sort: 12
 4. Everything booked on invoice in a month comes on one invoice on the 1st, with your tax number, due after your net days. Open it from **Invoices** on the business account page.
 5. Use **Add to my team's list** on any listing to keep a shared list of what your team rents often.
 6. An invoice more than 15 days overdue pauses new rentals on invoice until it is paid. Rentals already booked go ahead.
+
+## Verifying your ID {#id}
+> blurb: A one-time ID check before you pay a rental.
+
+1. Before your first payment, open **My ID** (or **Verify my ID** on the rental page). Add a photo of your driver's licence, passport or ID card, and a selfie holding the same ID.
+2. Choose the kind of ID and its expiry date, then **Send for checking**. Our team checks it within a few hours and emails you. You can pay as soon as it is approved.
+3. An approved ID is good for two years, or until the ID expires if that is sooner.
+4. Listers never see your ID. We delete the images 90 days after the check; your account keeps only the decision and the date the images were removed.

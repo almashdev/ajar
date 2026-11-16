@@ -271,3 +271,11 @@ Listers pay to put a listing first in its category (featured) or in the Sponsore
 2. Companies rent on one invoice a month, issued on the 1st and emailed to their billing address. **Issue the invoice now** issues it early.
 3. When a company pays, **Record the payment**. Every rental on the invoice becomes paid, the company is emailed, and each lister is paid when the rental closes.
 4. Reminders go a few days before the due date, and once when it is overdue, with a to do for Finance. After 15 days overdue the company is put on hold until it pays; paying opens it again by itself. **Put on hold**, **Reopen** and **Close** are there for other reasons.
+
+## ID checks {#id-checks}
+> blurb: Checking renters' IDs, viewing images safely, and the 90-day removal.
+
+1. Renters verify their ID once before paying a rental. New checks come to **ID checks** with a to do for Trust and Safety.
+2. **View** opens the ID photo and **View selfie** the selfie, each through a link that works for one minute. Every view is logged with your name. A reviewed ID opens only while the person has a booked or live rental or an open claim.
+3. Check the photo is clear, the ID is valid and the selfie matches, then **Approve**, or **Turn down** with a reason the renter reads.
+4. Images are deleted for good 90 days after the check (Settings), along with uploads never sent. The row then shows the date they were removed; the decision stays.

@@ -2,6 +2,7 @@
 -- the refund tiers, notices (email, account update, text only when urgent), the shop page (YP-05), files on a listing
 -- (YP-11), category attributes and filters (YP-12), map search (YP-13), acting as a member (YP-16), content (YP-17).
 select test.suite('r2_rest');
+update app.setting set value = 'false' where key = 'id_check_on';  -- ID checks have their own suite (99_yp_ids)
 update app.setting set value = 'false' where key = 'require_lister_approval';
 select app.api('account_register', '{"email": "shoplister@example.test", "name": "Sam Shop", "password_hash": "x"}') ->> 'id' as lister \gset
 select app.api('account_register', '{"email": "shoprenter@example.test", "name": "Rae Renter", "password_hash": "x"}') ->> 'id' as renter \gset

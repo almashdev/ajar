@@ -160,7 +160,9 @@
   "net_days": 30,
   "credit_cents": 500000,
   "hold_days": 15,
-  "rental_count": 3
+  "rental_count": 3,
+  "valid_until": "2028-11-15",
+  "retention_days": 90
  },
  "emails": [
   {
@@ -835,6 +837,16 @@
   },
   {
    "code": "company_invoice_paid",
+   "to": "renter",
+   "category": "transactional"
+  },
+  {
+   "code": "id_check_approved",
+   "to": "renter",
+   "category": "transactional"
+  },
+  {
+   "code": "id_check_rejected",
    "to": "renter",
    "category": "transactional"
   }
