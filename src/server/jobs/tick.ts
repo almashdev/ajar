@@ -17,11 +17,35 @@ import { runPdfJobs, signedCopyHandler } from '@almash/kit/esign/flow.ts';
 import { documents, esign } from '@/integrations/esign';
 import { hubConfigured, hubPost } from '@/integrations/hub';
 import { fetchRates } from '@/integrations/fx';
+import { parseFeed } from '@/lib/ical';
 
 // The minute tick (called by the server's scheduler with the shared secret): database upkeep and alerts, the email
 // outbox, IndexNow, phone alerts, visitor signals (the hot-visitor alert), the Search Console sync and site health. One failing job
 // never stops the next; every outcome is reported to the database, which decides when a failure is worth an email.
 interface Due { rows: OutboxRow[]; suppressed: string[]; ses_today: number; resend_today: number; from_name: string; from_address: string; ses_cap: number; resend_cap: number }
+
+// Calendar sync (rows 66 and 68): read other sites' feeds of a listing and turn their busy days into blocks. Only
+// public https addresses (no IP literals or local names), 10 seconds and 1 MB at most per feed.
+async function readFeed(url: string) {
+  const u = new URL(url);
+  if (u.protocol !== 'https:' || /^[0-9.]+$|:|^localhost$|\.(local|internal|localhost|lan)$/.test(u.hostname)) throw new Error('This address cannot be read.');
+  const res = await fetch(u, { signal: AbortSignal.timeout(10_000), headers: { accept: 'text/calendar' } });
+  if (!res.ok) throw new Error(`The other site answered ${res.status}.`);
+  const text = (await res.text()).slice(0, 1_000_000);
+  if (!text.includes('BEGIN:VCALENDAR')) throw new Error('That link is not a calendar (.ics) feed.');
+  return parseFeed(text);
+}
+async function ical(): Promise<unknown> {
+  const due = await api<Array<{ id: string; url: string }>>('ical_due', { limit: 10 });
+  let read = 0, failed = 0;
+  for (const d of due) {
+    let r: { notices?: Array<{ code: string; to: string[]; data: Record<string, unknown> }> };
+    try { r = await api('ical_result', { id: d.id, events: await readFeed(d.url) }); read++; }
+    catch (e) { failed++; r = await api('ical_result', { id: d.id, error: e instanceof Error ? e.message.slice(0, 300) : 'The calendar could not be read.' }); }
+    await sendAll(r.notices);
+  }
+  return { read, failed };
+}
 
 async function outbox(): Promise<unknown> {
   const due = await api<Due>('outbox_due', { limit: 25 });
@@ -270,7 +294,8 @@ export const JOBS: Job[] = [
   { name: 'trust', every: 5, run: trust },
   { name: 'rates', every: 60, run: rates },
   { name: 'market', every: 1, run: market },
-  { name: 'ledger', every: 1, run: ledger }
+  { name: 'ledger', every: 1, run: ledger },
+  { name: 'ical', every: 5, run: ical }
 ];
 /** Runs the jobs that are due (all of them when asked, for tests and the first run after a deploy) and reports each outcome. */
 export async function runTick(now = new Date(), all = false) {

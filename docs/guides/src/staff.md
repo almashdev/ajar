@@ -286,3 +286,25 @@ Listers pay to put a listing first in its category (featured) or in the Sponsore
 1. A rental page lists any **Add-ons** the renter chose with their price. They are inside the rental price, so the service fee and commission include them, and the payment books in the ledger with the rental.
 2. Settings: add-ons on or off, the most add-ons on one listing (12) and the most days a lister may hold an item after a return (7).
 3. A listing with turnaround days shows "Between rentals" on its page. Those days count as taken in every availability check, including Book it now.
+
+## The risk panel {#risk}
+> blurb: Warning signs about a person in one place, and removing fraud.
+
+1. **Risk** lists people who joined or rented lately with the most warning signs first. Open a name for their account page.
+2. The **Risk panel** on an account shows the score, each sign (Watch, Look now, Act), the ID check, card payments, disputes, claims, cancellations, late returns, ratings and copied listings, then a timeline of everything they did.
+3. Trust and Safety and Admin use **Remove as fraud** with a reason. The person is suspended and signed out, every listing comes down and requests not yet paid are cancelled. Paid rentals go to Finance as a to do: tell the other side and decide refunds.
+4. Suspending and lifting a suspension now show on the timeline too.
+
+## Rates and fees admin {#rates}
+> blurb: Defaults, minimums, tax and what a rental pays.
+
+1. On **Fees**, **What a rental pays** works out the renter's total, the lister's share and what Ajar earns for a price, a category and, if you add one, a lister's email. Every role can use it to answer a caller.
+2. Admin and Finance change the default renter fee and commission and their smallest amounts under **Defaults and minimums**, and each tax rate and whether it is charged under **Tax**. New quotes use them at once.
+3. **Changes** lists every fee change with who made it and when.
+
+## Calendar sync and the map {#calendar-sync}
+> blurb: Listing calendars shared by iCal, and the map's daily cap.
+
+1. Listers share a private calendar link per listing and read up to five outside calendars (Settings). Busy days read from outside show on the listing as blocks named after the calendar; they are never sent back out.
+2. Admin's **Site health** page shows the map loads today against the daily cap (Settings, maps_daily_cap). Above the cap the search page shows the list only.
+3. The map on **Search on a map** shows items or listers; each lister links to their shop.

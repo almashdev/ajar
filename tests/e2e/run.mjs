@@ -153,8 +153,8 @@ try {
   ok('the tick refuses a wrong secret', (await fetch(`${BASE}/api/tick`, { method: 'POST', headers: { authorization: 'Bearer wrong-secret-here' } })).status === 401);
   const tickAll = () => fetch(`${BASE}/api/tick?all=1`, { method: 'POST', headers: { authorization: `Bearer ${TICK}` } });
   const tick = await tickAll(); const tj = await tick.json();
-  ok('the tick runs every job (upkeep, outbox, IndexNow, phone alerts, rentals, money, signals, Search Console, health, refunds, texts, signed copies, R2 upkeep, sponsored, plans, store domains, trust, rates, market, ledger)', tick.status === 200 && tj.jobs.length === 20 && tj.jobs.every((j) => j.ok), JSON.stringify(tj));
-  ok('every job reported its outcome to the database', (await sql`select count(*)::int n from app.job_run where last_ok_at is not null`)[0].n === 20);
+  ok('the tick runs every job (upkeep, outbox, IndexNow, phone alerts, rentals, money, signals, Search Console, health, refunds, texts, signed copies, R2 upkeep, sponsored, plans, store domains, trust, rates, market, ledger, calendars)', tick.status === 200 && tj.jobs.length === 21 && tj.jobs.every((j) => j.ok), JSON.stringify(tj));
+  ok('every job reported its outcome to the database', (await sql`select count(*)::int n from app.job_run where last_ok_at is not null`)[0].n === 21);
   ok('the IndexNow log has the listing within the tick', (await sql`select 1 from app.indexnow_queue where path = ${'/listing/' + sub.slug} and sent_at is not null`).length === 1);
 
   // --- rent request and two-sided privacy

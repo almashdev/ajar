@@ -12,9 +12,12 @@ import { listerCurrency, listingPayOptions } from '@/server/actions/money';
 import { listingSale } from '@/server/actions/sale';
 import { listingHandoffSave } from '@/server/actions/shipping';
 import { addonSave } from '@/server/actions/addons';
+import { icalImportSave, icalLink } from '@/server/actions/ical';
+import { when } from '@/lib/format';
 
 type Attr = { id: string; key: string; label: string; kind: 'text' | 'number' | 'choice' | 'yes_no'; choices: string[]; required: boolean; value: string | null };
 type AddonRow = { id: string; name: string; note: string | null; rental_cents: number | null; hour_cents: number | null; day_cents: number | null; week_cents: number | null; month_cents: number | null; max_qty: number; required: boolean; active: boolean };
+type Cal = { on: boolean; linked: boolean; link_read_at: string | null; max: number; rows: Array<{ id: string; name: string; host: string; active: boolean; ok_at: string | null; fetched_at: string | null; error: string | null; events: number }> };
 type LFile = { id: string; key: string; label: string; type: string; bytes: number };
 
 // The single-page listing form (YP-03): basics, photos, price, availability, rules, pickup area.
@@ -24,8 +27,9 @@ export default async function EditListing({ params }: { params: Promise<{ id: st
   const { id } = await params;
   const a = await requireAccount(`/account/listings/${id}`);
   if (!/^[0-9a-f-]{36}$/.test(id)) notFound();
-  const [l, b, profiles, addons] = await Promise.all([api<Mine | null>('listing_mine', { account_id: a.id, id }), boot(), api<{ rows: Array<{ id: string; name: string; active: boolean }> }>('ship_profiles', { account_id: a.id }).then((x) => x.rows),
-    api<{ on: boolean; max: number; currency: string; rows: AddonRow[] }>('listing_addons', { account_id: a.id, id }).catch(() => null)]);
+  const [l, b, profiles, addons, cal] = await Promise.all([api<Mine | null>('listing_mine', { account_id: a.id, id }), boot(), api<{ rows: Array<{ id: string; name: string; active: boolean }> }>('ship_profiles', { account_id: a.id }).then((x) => x.rows),
+    api<{ on: boolean; max: number; currency: string; rows: AddonRow[] }>('listing_addons', { account_id: a.id, id }).catch(() => null),
+    api<Cal>('ical_imports', { account_id: a.id, id }).catch(() => null)]);
   if (!l) notFound();
   const attrs = (l.attributes ?? []) as Attr[], files = (l.files ?? []) as LFile[];
   return (
@@ -59,6 +63,19 @@ export default async function EditListing({ params }: { params: Promise<{ id: st
           <p className="small muted">Extras renters can add on the rent form: a helmet, a carry bag, set-up. Give each a price per rental, per hour, day, week or month (or several). They join the rental price, so the service fee and Ajar&rsquo;s commission apply as on the item. Up to {addons.max}.</p>
           {addons.rows.map((x) => <AddonForm key={x.id} listingId={l.id} cur={addons.currency} x={x} />)}
           {addons.rows.length < addons.max ? <AddonForm listingId={l.id} cur={addons.currency} x={null} /> : null}
+        </section>
+      ) : null}
+      {l.id && cal?.on ? (
+        <section className="card stack" style={{ marginTop: 16 }} aria-labelledby="cal-h" data-testid="calendar-sync">
+          <h2 id="cal-h" style={{ marginTop: 0 }}>Calendar sync</h2>
+          <p className="small muted">Share this listing&rsquo;s busy days with your own calendar or another rental site, and read their calendars here so an item booked elsewhere cannot be booked twice. We read other calendars every hour.</p>
+          <Form action={icalLink} submit={cal.linked ? 'Make a new link' : 'Make my calendar link'} variant="ghost sm" className="" confirm={cal.linked ? 'Make a new link? The old one stops working.' : undefined}><input type="hidden" name="id" value={l.id} /></Form>
+          {cal.linked ? <p className="small muted">You have a link{cal.link_read_at ? `, last read ${when(cal.link_read_at)}` : ', not read yet'}. Lost it? Make a new one.</p> : null}
+          {cal.rows.length ? <ul className="files">{cal.rows.map((x) => <li key={x.id} className="row"><span>{x.name} ({x.host}): {x.error ? <span className="bad">{x.error}</span> : x.ok_at ? `${x.events} busy ${x.events === 1 ? 'period' : 'periods'}, read ${when(x.ok_at)}` : 'waiting for the first read'}</span>
+            <Form action={icalImportSave} submit="Remove" variant="ghost sm" className="" confirm="Stop reading this calendar?"><input type="hidden" name="id" value={l.id} /><input type="hidden" name="import_id" value={x.id} /><input type="hidden" name="action" value="delete" /></Form></li>)}</ul> : null}
+          {cal.rows.length < cal.max ? <Form action={icalImportSave} submit="Add calendar" className="stack"><input type="hidden" name="id" value={l.id} />
+            <div className="grid2"><label className="field"><span>Calendar link (.ics)</span><input name="url" type="url" required maxLength={600} placeholder="https://" /></label>
+              <label className="field"><span>Name (optional)</span><input name="name" maxLength={60} placeholder="My other rental site" /></label></div></Form> : null}
         </section>
       ) : null}
       {l.id && setting(b, 'pay_at_pickup_on', true) ? (

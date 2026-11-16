@@ -701,6 +701,11 @@
    "category": "staff"
   },
   {
+   "code": "lister_ical_failed",
+   "to": "lister",
+   "category": "transactional"
+  },
+  {
    "code": "renter_rental_shipped",
    "to": "renter",
    "category": "transactional"

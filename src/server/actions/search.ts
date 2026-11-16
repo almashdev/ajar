@@ -5,7 +5,8 @@ import { withinLimit } from '@/server/account';
 // Search with a map (YP-13): the list follows the map's bounds or sorts by distance from a place or the browser's
 // location (rounded to about a kilometre before it leaves the browser). Pins are the centre of each listing's area.
 export interface MapRow { id: string; slug: string; title: string; price_day_cents: number; place: string; photo: { key: string; alt: string } | null; area: { lat: number; lng: number; name: string }; km: number | null }
-export interface MapResult { rows: MapRow[]; near: { place: string | null; lat: number; lng: number } | null }
+export interface MapLister { handle: string; name: string; count: number; area: { lat: number; lng: number; name: string } }
+export interface MapResult { rows: MapRow[]; listers?: MapLister[]; near: { place: string | null; lat: number; lng: number } | null }
 const num = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? Math.round(v * 1000) / 1000 : null);
 export async function mapSearch(p: { category?: string; q?: string; near?: string; lat?: number; lng?: number; sort?: string; bounds?: { s: number; w: number; n: number; e: number } | null }): Promise<MapResult | { error: string }> {
   if (!(await withinLimit('map_search', 600, '1 hour'))) return { error: 'Too many searches. Wait a moment.' };

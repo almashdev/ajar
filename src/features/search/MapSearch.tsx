@@ -1,7 +1,7 @@
 'use client';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
-import { mapLoad, mapSearch, type MapResult, type MapRow } from '@/server/actions/search';
+import { mapLoad, mapSearch, type MapLister, type MapResult, type MapRow } from '@/server/actions/search';
 
 // The map beside the list: map tiles drawn as images (no script from a map provider), one pin per listing at its
 // area's centre, the list following the map. Drag to move, the buttons or the wheel to zoom. When the day's map cap
@@ -15,6 +15,8 @@ const money = (c: number) => `$${(c / 100).toFixed(c % 100 ? 2 : 0)}`;
 
 export function MapSearch({ initial, query, tiles }: { initial: MapResult; query: { category?: string; q?: string; near?: string; sort?: string }; tiles: string }) {
   const [rows, setRows] = useState<MapRow[]>(initial.rows);
+  const [listers, setListers] = useState<MapLister[]>(initial.listers ?? []);
+  const [pins, setPins] = useState<'items' | 'listers'>('items');
   const [mapOn, setMapOn] = useState<boolean | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
   const [sort, setSort] = useState(query.sort === 'distance' ? 'distance' : 'newest');
@@ -39,7 +41,7 @@ export function MapSearch({ initial, query, tiles }: { initial: MapResult; query
 
   const load = useCallback(async (p: Parameters<typeof mapSearch>[0]) => {
     const r = await mapSearch({ category: query.category, q: query.q, ...p });
-    if ('error' in r) setMsg(r.error); else { setMsg(null); setRows(r.rows); }
+    if ('error' in r) setMsg(r.error); else { setMsg(null); setRows(r.rows); setListers(r.listers ?? []); }
   }, [query.category, query.q]);
   // the list follows the map once the person has moved it
   useEffect(() => {
@@ -76,6 +78,7 @@ export function MapSearch({ initial, query, tiles }: { initial: MapResult; query
             <label className="field" style={{ margin: 0 }}><select aria-label="Sort" value={sort} data-testid="map-sort" onChange={(e) => { setSort(e.target.value); void load({ sort: e.target.value, near: query.near, ...(me ?? {}), bounds: moved ? bounds : null }); }}>
               <option value="newest">Newest first</option><option value="distance">Nearest first</option></select></label>
             <button type="button" className="btn ghost sm" onClick={useMyLocation}>Use my location</button>
+            <div className="views" role="group" aria-label="Pins"><button type="button" aria-pressed={pins === 'items'} onClick={() => setPins('items')}>Items</button><button type="button" aria-pressed={pins === 'listers'} onClick={() => setPins('listers')} data-testid="pins-listers">Listers</button></div>
           </div>
         </div>
         {msg ? <p className="note bad" role="alert">{msg}</p> : null}
@@ -86,6 +89,7 @@ export function MapSearch({ initial, query, tiles }: { initial: MapResult; query
             <div className="body"><h3>{c.title}</h3><span className="price">{money(c.price_day_cents)} <small>a day</small></span><span className="muted small">{c.area.name}{c.km !== null ? ` · about ${c.km} km away` : ''}</span></div>
           </Link></li>))}</ul>
         {!rows.length ? <p className="muted">Nothing here yet. Move the map or zoom out to see more.</p> : null}
+        {listers.length ? <><h2 className="small">Listers on this map</h2><ul className="row" data-testid="map-listers">{listers.map((x) => <li key={x.handle}><Link href={`/shop/${x.handle}`}>{x.name}</Link> <span className="muted small">({x.count} {x.count === 1 ? 'item' : 'items'}, {x.area.name})</span></li>)}</ul></> : null}
       </section>
       {mapOn === false ? <p className="note small">The map is resting for today. The list shows every match.</p> : mapOn ? (
         <div className="map" ref={box} role="application" aria-label="Map of listings. Drag to move, use the buttons to zoom." data-testid="map"
@@ -95,7 +99,8 @@ export function MapSearch({ initial, query, tiles }: { initial: MapResult; query
           onWheel={(e) => zoom(e.deltaY < 0 ? 1 : -1)}
           onKeyDown={(e) => { const k: Record<string, [number, number]> = { ArrowLeft: [-80, 0], ArrowRight: [80, 0], ArrowUp: [0, -80], ArrowDown: [0, 80] }; if (k[e.key]) { e.preventDefault(); pan(...k[e.key]!); } if (e.key === '+') zoom(1); if (e.key === '-') zoom(-1); }} tabIndex={0}>
           <div className="tiles">{tilesShown}</div>
-          {rows.map((c) => <Link key={c.id} className="pin" href={`/listing/${c.slug}`} style={{ left: lon2x(c.area.lng, view.z) - left, top: lat2y(c.area.lat, view.z) - top }} title={`${c.title}, ${c.area.name}`}>{money(c.price_day_cents)}</Link>)}
+          {pins === 'listers' ? listers.map((x) => <Link key={x.handle} className="pin" href={`/shop/${x.handle}`} style={{ left: lon2x(x.area.lng, view.z) - left, top: lat2y(x.area.lat, view.z) - top }} title={`${x.name}, ${x.count} items`}>{x.name.slice(0, 14)}</Link>) : null}
+          {pins === 'items' && rows.map((c) => <Link key={c.id} className="pin" href={`/listing/${c.slug}`} style={{ left: lon2x(c.area.lng, view.z) - left, top: lat2y(c.area.lat, view.z) - top }} title={`${c.title}, ${c.area.name}`}>{money(c.price_day_cents)}</Link>)}
           <div className="zoom"><button type="button" aria-label="Zoom in" onClick={() => zoom(1)}>+</button><button type="button" aria-label="Zoom out" onClick={() => zoom(-1)}>-</button></div>
           <span className="attr">Map data from OpenStreetMap contributors. Pins show the area, never an address.</span>
         </div>
