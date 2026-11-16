@@ -5,6 +5,7 @@ import { day, money } from '@/lib/format';
 import { requireAccount } from '@/server/account';
 import { Form } from '@/features/forms/Form';
 import { cancelPlan, saveStore, startStorePlan } from '@/server/actions/store';
+import { listerTermsSave } from '@/server/actions/addons';
 
 // The lister's own store: free on a subdomain, or on their own domain with the monthly plan.
 export const metadata = privateMeta('My store');
@@ -14,13 +15,18 @@ interface M { on: boolean; approved: boolean; price_cents: number; cname_target:
 const DOMAIN: Record<string, string> = { none: '', pending: 'Waiting for your DNS records', verified: 'Verified', failed: 'Not found yet: check the records' };
 export default async function MyStore() {
   const a = await requireAccount('/account/store');
-  const m = await api<M>('store_mine', { account_id: a.id });
+  const [m, t] = await Promise.all([api<M>('store_mine', { account_id: a.id }), api<{ terms: string }>('lister_terms', { account_id: a.id })]);
   const s = m.shop;
   return (
     <div className="wrap narrow" style={{ paddingTop: 24 }}>
       <p><Link href="/account">Back to my account</Link></p>
       <h1>My store</h1>
       <p className="muted">Your own rental website with your name, logo and colour, showing only your items. Renters book and pay on it, and it never shows the marketplace. Free on {m.root}; on your own domain for {money(m.price_cents)} a month.</p>
+      <section className="card stack" aria-labelledby="terms-h" data-testid="store-terms-form">
+        <h2 id="terms-h" style={{ marginTop: 0 }}>My rental terms for all my items</h2>
+        <p className="small muted">Your own terms for every item you rent out, on Ajar and on your store. Renters read them on each listing and sign them with the rental agreement before they pay. Ajar&rsquo;s own terms always apply too; terms on one listing are added after these.</p>
+        <Form action={listerTermsSave} submit="Save my terms" busyText="Saving"><label className="field"><span>Terms (optional)</span><textarea name="terms" maxLength={4000} rows={6} defaultValue={t.terms} placeholder="Clean it before return. Report damage the same day." /></label></Form>
+      </section>
       {!m.approved ? <p className="note">Your store opens once your lister profile is approved.</p> : !s ? <p className="note">Set up <Link href="/account/shop">your shop page</Link> first: your store uses its name, logo, banner and introduction.</p> : <>
         <div className="card">
           <Form action={saveStore} submit="Save my store" busyText="Saving" testId="store-form">
