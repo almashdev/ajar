@@ -144,6 +144,19 @@ test('a lister adds a shipping profile', async ({ page, context }) => {
   await expect(page.getByText('Saved. Put it on a listing').first()).toBeVisible();
   await pageIsSound(page);
 });
+test('a renter starts a business account', async ({ page, context }) => {
+  await signInAs(context, S.renter);
+  await page.goto('/account/company');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('My business account');
+  const form = page.getByTestId('company-new');
+  if (await form.isVisible()) {
+    await form.getByLabel('Company name', { exact: true }).fill('Northwind Events');
+    await form.getByLabel('GST/HST or tax number', { exact: true }).fill('123456789 RT0001');
+    await form.getByRole('button', { name: 'Send for approval' }).click();
+  }
+  await expect(page.getByTestId('company-facts')).toContainText('Northwind Events');
+  await pageIsSound(page);
+});
 test('finance reads the books and the GST/HST return', async ({ page }) => {
   await signInStaff(page, '/staff/accounting');
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Accounting');
