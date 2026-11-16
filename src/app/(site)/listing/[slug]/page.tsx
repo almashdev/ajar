@@ -14,6 +14,7 @@ import { RememberView } from '@/features/home/ForYou';
 import { ShareButton } from '@/features/app-shell/ShareButton';
 import { Form } from '@/features/forms/Form';
 import { toggleSaved } from '@/server/actions/trust';
+import { companyList } from '@/server/actions/company';
 import { showCurrency } from '@/server/actions/money';
 import { cookies } from 'next/headers';
 import { convertCents } from '@/lib/fx';
@@ -24,7 +25,7 @@ import { BuyBox, type Sale } from '@/features/market/BuyBox';
 // only; the pickup area is a municipality, never an address.
 interface Listing extends Card { currency: string; checkout_steps: Step[]; handoff: Handoff | null; sale: Sale | null; description: string; rules: string; min_days: number; available_from: string | null; updated_at: string; mine: boolean; deposit_cents: number;
   units: number; rent_mode: 'daily' | 'hourly' | 'both'; price_hour_cents: number | null; slot_minutes: number; open_hours: Record<string, [number, number]>; instant_book: boolean; terms: string;
-  saved: boolean; rating: { count: number; average: number | null; markup: boolean }; reviews: Array<{ id: string; rating: number; body: string; reply: string | null; at: string; by: string }>;
+  saved: boolean; team_list?: boolean | null; rating: { count: number; average: number | null; markup: boolean }; reviews: Array<{ id: string; rating: number; body: string; reply: string | null; at: string; by: string }>;
   photos: Array<{ key: string; alt: string }>; files: Array<{ id: string; key: string; label: string; type: string; bytes: number }>; shop: string | null; attributes: Array<{ label: string; value: string }>; lister: { first: string; since: string; verified: boolean; bio: string | null; business: string | null; listings: number }; booked: Array<{ from: string; to: string }>; related: Card[] }
 type P = { params: Promise<{ slug: string }>; searchParams: Promise<{ new?: string }> };
 const get = async (slug: string) => api<Listing | null>('listing_get', { slug, account_id: (await currentAccount())?.id ?? null });
@@ -58,7 +59,9 @@ export default async function ListingPage({ params, searchParams }: P) {
         <div>
           <div className="gallery">{l.photos.map((p, i) => <img key={p.key} src={media(p.key)} alt={p.alt || `${l.title}, photo ${i + 1}`} width={i ? 300 : 900} height={i ? 300 : 675} loading={i ? 'lazy' : 'eager'} />)}</div>
           <h1 style={{ marginTop: 18 }}>{l.title}</h1>
-          {live ? <div className="row"><ShareButton title={l.title} path={`/listing/${l.slug}`} /><CompareButton slug={l.slug} />{l.mine ? null : <Form action={toggleSaved} submit={l.saved ? 'Saved' : 'Save'} variant="ghost sm" className="" busyText="Saving" testId="save-listing"><input type="hidden" name="slug" value={l.slug} /></Form>}</div> : null}
+          {live ? <div className="row"><ShareButton title={l.title} path={`/listing/${l.slug}`} /><CompareButton slug={l.slug} />{l.mine ? null : <Form action={toggleSaved} submit={l.saved ? 'Saved' : 'Save'} variant="ghost sm" className="" busyText="Saving" testId="save-listing"><input type="hidden" name="slug" value={l.slug} /></Form>}
+            {l.team_list === false ? <Form action={companyList} submit="Add to my team's list" variant="ghost sm" className="" busyText="Adding" testId="team-list"><input type="hidden" name="listing_id" value={l.id} /></Form> : null}
+            {l.team_list ? <Form action={companyList} submit="On my team's list" variant="ghost sm" className="" busyText="Saving"><input type="hidden" name="listing_id" value={l.id} /><input type="hidden" name="on" value="false" /></Form> : null}</div> : null}
           <p className="row"><span className="badge">{l.category}</span><span className="badge">{CONDITIONS[l.condition] ?? ''}</span><span className="badge">Pickup in {l.place}</span></p>
           <h2>About this item</h2>
           <p style={{ whiteSpace: 'pre-line' }}>{l.description}</p>

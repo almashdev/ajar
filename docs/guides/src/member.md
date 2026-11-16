@@ -270,3 +270,13 @@ sort: 12
 1. The home page remembers the listings you opened on this device and shows them under **Pick up where you left off**, with more like them.
 2. Signed in, your saved listings and new listings in your area show too.
 3. Nothing about what you looked at is kept by Ajar, and no outside tracker is used. Press **Forget what I looked at** on the home page to clear it.
+
+## Business accounts {#business}
+> blurb: Rent for your company on one monthly invoice.
+
+1. Open **My business account** from your account and fill in the company's name, legal name, tax number and the email for invoices, then **Send for approval**. Our team checks it and sets the terms, usually within a business day. You become the owner.
+2. Owners **Send the invite** to colleagues and give each a role: owners run the team and the profile, bookers rent on the invoice and share listings, viewers see the rentals, the list and the invoices.
+3. When paying an accepted rental, bookers and owners choose **Bill my company**. A card is saved for the deposit hold; nothing is charged to it for the rental.
+4. Everything booked on invoice in a month comes on one invoice on the 1st, with your tax number, due after your net days. Open it from **Invoices** on the business account page.
+5. Use **Add to my team's list** on any listing to keep a shared list of what your team rents often.
+6. An invoice more than 15 days overdue pauses new rentals on invoice until it is paid. Rentals already booked go ahead.

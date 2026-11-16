@@ -21,7 +21,7 @@ import { brandName, brandedMeta } from '@/server/store';
 export const generateMetadata = brandedMeta('Pay for your rental');
 export const dynamic = 'force-dynamic';
 interface V { request_id: string; number: string; title: string; slug: string; start_date: string; end_date: string; hours: string | null; start_at: string | null; units: number; billable_days: number | null; subtotal_cents: number; renter_fee_cents: number; tax_cents: number; total_cents: number;
-  deposit_cents: number; currency: string; status: string; lister_terms: string; plan: 'full' | 'monthly' | 'pickup'; wallet_cents: number; today_cents: number; months: number | null; month_cents: number | null }
+  deposit_cents: number; currency: string; status: string; lister_terms: string; plan: 'full' | 'monthly' | 'pickup' | 'invoice'; wallet_cents: number; today_cents: number; months: number | null; month_cents: number | null }
 export default async function Pay({ params, searchParams }: { params: Promise<{ token: string }>; searchParams: Promise<{ back?: string }> }) {
   const [{ token }, sp] = await Promise.all([params, searchParams]);
   if (!isLinkToken(token)) notFound();
@@ -48,7 +48,7 @@ export default async function Pay({ params, searchParams }: { params: Promise<{ 
   const brand = await brandName();
   const total = money(v.total_cents, v.currency);
   // what this link takes today: the whole rental, the first monthly payment, or nothing (cash at pickup, card saved)
-  const today = money(v.today_cents, v.currency), setup = v.plan === 'pickup';
+  const today = money(v.today_cents, v.currency), setup = v.plan === 'pickup' || v.plan === 'invoice', billed = v.plan === 'invoice';
   const intent = f.status === 'open' && f.intent_id ? await adapter.retrieveIntent(f.intent_id).catch(() => null) : null;
   const nonce = (await headers()).get('x-nonce') ?? undefined;
   // the rental terms come first: the card shows only once they are signed (rental_terms_required)
@@ -70,12 +70,12 @@ export default async function Pay({ params, searchParams }: { params: Promise<{ 
           <dt><strong>Total</strong></dt><dd><strong>{total}</strong></dd>
           {v.wallet_cents ? <><dt>Wallet credit</dt><dd>{money(v.wallet_cents, v.currency)} used first</dd></> : null}
           {v.plan === 'monthly' ? <><dt>Monthly</dt><dd>{plural(v.months ?? 1, 'payment')}: {today} today, then about {money(v.month_cents ?? 0, v.currency)} every 30 days from the start, on this card</dd></> : null}
-          {setup ? <><dt>Paying</dt><dd>{total} in cash to the lister at pickup. Saving a card here charges nothing.</dd></> : <><dt>Today</dt><dd data-testid="today">{today}</dd></>}
+          {setup ? <><dt>Paying</dt><dd>{billed ? `${total} on your company's next monthly invoice.` : `${total} in cash to the lister at pickup.`} Saving a card here charges nothing.</dd></> : <><dt>Today</dt><dd data-testid="today">{today}</dd></>}
           {v.deposit_cents ? <><dt>Deposit hold</dt><dd>{money(v.deposit_cents, v.currency)}, held on this card the morning of pickup and released after the return. It is a hold, never a charge, unless a damage claim is approved.</dd></> : null}
         </dl>
       </div>
       {f.status === 'paid' ? (
-        <div className="note ok" role="status" data-testid="paid"><p><strong>{setup ? 'Card saved.' : `Paid: ${today}.`}</strong> Rental {v.number} is confirmed{setup ? `; pay ${total} in cash at pickup` : ''}. A receipt is on its way by email, and the lister has been told.</p><p><Link className="btn" href={`/account/requests/${v.request_id}`}>Open my rental</Link></p></div>
+        <div className="note ok" role="status" data-testid="paid"><p><strong>{setup ? 'Card saved.' : `Paid: ${today}.`}</strong> Rental {v.number} is confirmed{billed ? `; ${total} goes on your company's invoice` : setup ? `; pay ${total} in cash at pickup` : ''}. A receipt is on its way by email, and the lister has been told.</p><p><Link className="btn" href={`/account/requests/${v.request_id}`}>Open my rental</Link></p></div>
       ) : f.status !== 'open' ? (
         <div className="note" role="status"><p>This payment link is no longer open. Start again from your rental.</p><p><Link className="btn" href={`/account/requests/${v.request_id}`}>Open my rental</Link></p></div>
       ) : terms ? (
