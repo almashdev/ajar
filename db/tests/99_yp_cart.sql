@@ -1,5 +1,6 @@
 -- YP-37 one checkout for rentals from several listers.
 select test.suite('yp_cart');
+update app.setting set value = 'false' where key = 'id_check_on';  -- ID checks have their own suite (99_yp_ids)
 update app.setting set value = 'false' where key = 'require_lister_approval';
 select app.api('account_register', '{"email": "ycal1@example.test", "name": "Ana First", "password_hash": "x"}') ->> 'id' as l1 \gset
 select app.api('account_register', '{"email": "ycal2@example.test", "name": "Ben Second", "password_hash": "x"}') ->> 'id' as l2 \gset

@@ -1,5 +1,6 @@
 -- YP-30 reports, YP-31 monthly payments, YP-32 pay at pickup, YP-33 the renter wallet.
 select test.suite('yp_money');
+update app.setting set value = 'false' where key = 'id_check_on';  -- ID checks have their own suite (99_yp_ids)
 update app.setting set value = 'false' where key = 'require_lister_approval';
 update app.setting set value = 'false' where key = 'payout_auto';
 select app.api('account_register', '{"email": "ymlister@example.test", "name": "Yara Money", "password_hash": "x"}') ->> 'id' as ml \gset

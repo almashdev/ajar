@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import { api } from '@/lib/db/repo';
 import { day, money, plural } from '@/lib/format';
 import { Form } from '@/features/forms/Form';
@@ -8,6 +9,7 @@ import { cashReceived } from '@/server/actions/money';
 // the monthly schedule after, and the lister's "cash received". The database decides what is allowed; this shows it.
 export interface Money { role: 'renter' | 'lister'; status: string; plan: string; mode: string | null; wallet_cents: number; cash_received_at: string | null; total_cents: number | null; currency: string; deposit_cents: number;
   fee_cents: number | null; wallet_balance_cents: number; wallet_min_card_cents: number; monthly: boolean; months: number; pickup: boolean;
+  id?: { on: boolean; ok: boolean; current: { status: string } | null } | null;
   company: { name: string; offer?: boolean; net_days?: number; invoice?: string | null; due_on?: string | null; invoice_status?: string | null } | null; instalments: Array<{ seq: number; due_on: string; amount_cents: number; status: string }> }
 const INST: Record<string, string> = { due: 'Due', paid: 'Paid', failed: 'Declined, tried again', cancelled: 'Not needed' };
 export const rentalMoney = (accountId: string, id: string) => api<Money | null>('rental_money', { account_id: accountId, id });
@@ -17,6 +19,10 @@ export function PayChoice({ id, m }: { id: string; m: Money }) {
   const total = m.total_cents ?? 0;
   const credit = Math.max(Math.min(m.wallet_balance_cents, total - m.wallet_min_card_cents), 0);
   const many = m.monthly || m.pickup || Boolean(m.company?.offer);
+  // ID checks: a rental is paid only once the renter's ID is approved
+  if (m.id && m.id.on && !m.id.ok) return (
+    <div className="note" data-testid="id-needed"><p>{m.id.current?.status === 'pending' ? 'Your ID is being checked. You can pay as soon as it is approved; we email you.' : 'Verify your ID once before paying. It takes a minute; our team checks it within a few hours.'}</p>
+      {m.id.current?.status === 'pending' ? null : <p><Link className="btn amber" href="/account/id">Verify my ID</Link></p>}</div>);
   return (
     <Form action={startPayment} submit="Sign and pay" busyText="Opening" className="stack" variant="amber" testId="pay-choice">
       <input type="hidden" name="id" value={id} />

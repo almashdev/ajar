@@ -10,6 +10,7 @@ import type { FcmDue } from '@/lib/push/fcm';
 import { chargeCardOnFile, holdCardOnFile, releaseHold, runPayouts } from '@almash/kit/payments/flows.ts';
 import { payDb, payments, paymentsReady } from '@/integrations/payments';
 import { api } from '@/lib/db/repo';
+import { storage } from '@/integrations/storage';
 import { appUrl, env } from '@/lib/env';
 import { sendAll, sendEmail } from '@/server/mail';
 import { runPdfJobs, signedCopyHandler } from '@almash/kit/esign/flow.ts';
@@ -164,7 +165,12 @@ async function upkeepR2(): Promise<unknown> {
  *  join it (handovers, late returns, claims, reviews). */
 async function trust(): Promise<unknown> {
   const r = await api<Notices>('tick_trust'); await sendAll(r.notices);
-  return { notices: r.notices.length };
+  // ID images past the keeping period are deleted for good; the check keeps its decision and the date they went
+  const due = await api<Array<{ id: string; keys: string[] }>>('id_purge_due');
+  const done: string[] = [];
+  for (const c of due) { try { for (const k of c.keys) await storage().delete(k); done.push(c.id); } catch { /* the next run tries again */ } }
+  const p = done.length ? await api<{ purged: number }>('id_purged', { ids: done }) : { purged: 0 };
+  return { notices: r.notices.length, ids_removed: p.purged };
 }
 /** Sponsored listings: receipts for top-ups and featured placements, features that ended, promotions out of money. */
 async function sponsored(): Promise<unknown> {

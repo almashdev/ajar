@@ -1,6 +1,7 @@
 -- R2 payments: a paid link books the rental; the deposit hold lists; the lister's balance and the withdrawal rules
 -- (YP-07); refunds above the limit need an Admin; each side still sees only its own money.
 select test.suite('payments');
+update app.setting set value = 'false' where key = 'id_check_on';  -- ID checks have their own suite (99_yp_ids)
 update app.setting set value = 'false' where key = 'require_lister_approval';
 update app.setting set value = 'false' where key = 'payout_auto';
 select app.api('account_register', '{"email": "paylister@example.test", "name": "Lia Lister", "password_hash": "x"}') ->> 'id' as lister \gset

@@ -13,7 +13,7 @@ Release rule: marketplace essentials land in R1 and R2 (vendor accounts, listing
 
 - [x] Booking calendar with availability and rental dates; prevents double bookings: Covered by Calendar (Admin/staff) (16) [R2]; Availability, public calendar and master calendar (16) [R2]; Double-booking clash check and feed failure (16) [R2]; Placeholders and conflicting dates (16) [R2]. Built in R1 and R2 (checked 2026-11-15).
 - [x] Rental invoicing, automated and synced to accounting (Xero): Covered by Customer invoices (22) [R2]; Statement and invoice emails with PDFs (9) [R3] + New build YP-39 (R5). Note: invoices and PDFs exist. Built in R3 (0053, 2026-11-15); owner change the same day: Ajar keeps its own double-entry books instead of pushing to Xero (0058), with CSV and PDF exports for the accountant.
-- [ ] Document verification collected at checkout; only verified orders processed: Covered by ID/licence upload + read (19) [R3]; Licence and selfie requirements (16) [R2]; Unverified requests (16) [R3].
+- [x] Document verification collected at checkout; only verified orders processed: Covered by ID/licence upload + read (19) [R3]; Licence and selfie requirements (16) [R2]; Unverified requests (16) [R3]. Built in R3 (0062, 2026-11-15): ID and selfie checked before payment, 90-day image removal, one-minute logged View.
 - [x] Rental security: online security deposits and damage reimbursement: Covered by Deposit holds (17) [R2]; Deposit guard + review (17) [R3]; Damage and claims (20) [R3]; Extra charges after the rental (17) [R3]. Built in R3 (0041, 2026-11-15): claims from the deposit hold.
 - [ ] Rental add-ons (customisable, hourly to monthly pricing): Covered by Add-ons (16) [R3] + New build YP-08 (R2). Note: add-ons exist; hourly pricing needs YP-08.
 - [x] Product inspection: custom pre- and post-rental condition checklists: Covered by Condition reports (20) [R3]; Handover (check-out/check-in) (20) [R3]; Condition report engine and photo list (20) [R3] + New build YP-20 (R3). YP-20 built in R3 (0041, 2026-11-15).
@@ -35,7 +35,7 @@ Release rule: marketplace essentials land in R1 and R2 (vendor accounts, listing
 - [x] Vendor email verification: Covered by One confirmation email per sign-up (6) [R1] + New build YP-02 (R1). Built in R1 and R2 (checked 2026-11-15).
 - [x] Admin approval of listings and vendor profiles (can be turned off): Covered by Listing pipeline (21) [R1]; Approvals (26) [R2] + New build YP-02 (R1). Built in R1 and R2 (checked 2026-11-15).
 - [x] Maximum vendor registration attempts (anti-spam): Covered by Public sign-in code limits (5) [R1]; Turnstile on forms (5) [R1]; Rate limits (5) [R1]. Built in R1 and R2 (checked 2026-11-15).
-- [ ] GDPR / privacy data requests: Covered by Account deletion (5) [R2]; Consents ("saved as you type") (5) [R1]; Data retention purge (4) [R3] + New build YP-19 (R3).
+- [x] GDPR / privacy data requests: Covered by Account deletion (5) [R2]; Consents ("saved as you type") (5) [R1]; Data retention purge (4) [R3] + New build YP-19 (R3). ID images now join the retention purge (0062, 90 days after review).
 - [x] Sub-admin accounts with granular read/write permissions: Covered by Role matrix (7) [R1]; Approval and money-limit guards (5) [R2] + New build YP-18 (R3). YP-18 built in R3 (0039, 2026-11-15).
 
 ### Checkout and pricing
