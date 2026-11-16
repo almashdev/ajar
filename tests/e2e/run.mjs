@@ -80,6 +80,8 @@ try {
   const lister = await mk(`lister-${tag}@example.test`, 'Lena Lister'), renter = await mk(`renter-${tag}@example.test`, 'Ravi Renter');
   await sql`update app.account set phone = '+14165550142' where id = ${lister.id}`;
   await sql`update app.account set phone = '+14165550143' where id = ${renter.id}`;
+  // the renter's ID was checked (ID checks gate payment; the upload and review are tested below)
+  await sql`insert into app.id_check (account_id, status, doc_kind, submitted_at, reviewed_at, valid_until, purge_after) values (${renter.id}, 'approved', 'passport', now(), now(), current_date + 365, now() + interval '90 days')`;
   ok('the account page needs a session', [302, 307].includes((await get('/account')).status));
   const acc = await get('/account', { cookie: lister.cookie });
   ok('a signed-in account opens its page', acc.status === 200 && /Hi (<!-- -->)?Lena/.test(await acc.text()));
@@ -240,7 +242,7 @@ try {
   ok('acting as a member shows the banner and the member\'s account', actPage.includes('data-testid="acting"') && /Hi (<!-- -->)?Lena/.test(actPage), actPage.slice(0, 200));
   ok('every call made while acting is audited with the Admin as actor', (await sql`select count(*)::int n from app.audit_log where actor = ${ADMIN.id} and subject = ${lister.id} and action like 'act_as.%'`)[0].n >= 2);
   ok('the act-as cookie alone, without the Admin\'s staff session, opens nothing', [302, 307].includes((await get('/account', { cookie: `ajar_act_as=${actTok}` })).status));
-  for (const p of ['/staff/companies', '/staff/accounting', '/staff/accounting?view=pl', '/staff/accounting?view=bs', '/staff/accounting?view=gl', '/staff/accounting?view=tax', '/staff/accounting?view=payouts', '/staff/accounting?view=journal', '/staff/sales', '/staff/sales?status=paid', '/staff/currencies', '/admin/checkout-steps', '/staff/reports', '/staff/reports?report=listings', '/staff/reports?report=inventory', '/staff/reports?report=listers', '/staff/reports?report=users', '/staff/wallet', '/staff/catalog', '/staff/quotes', '/staff/pricing', '/staff/collections', '/staff/sponsored', '/staff/stores', '/staff/plans', '/staff/fees', '/staff/book', '/staff/approvals', '/admin/attributes', '/admin/content', '/admin/rental-terms', '/staff/search-console', '/admin/health', '/staff', '/staff/listings', '/staff/listers', '/staff/leads', '/staff/alerts', '/staff/accounts', '/staff/visitors', '/staff/activity', '/staff/scripts', '/staff/guide', '/staff/academy', '/admin/academy', '/admin/deck', `/staff/requests/${req.id}`, `/staff/accounts/${renter.id}`, '/admin', '/admin/settings', '/admin/lister-fields', '/admin/categories', '/admin/game', '/admin/team', '/admin/audit', '/staff/privacy', '/admin/access', '/staff/claims', '/staff/checklists']) {
+  for (const p of ['/staff/id-checks', '/staff/companies', '/staff/accounting', '/staff/accounting?view=pl', '/staff/accounting?view=bs', '/staff/accounting?view=gl', '/staff/accounting?view=tax', '/staff/accounting?view=payouts', '/staff/accounting?view=journal', '/staff/sales', '/staff/sales?status=paid', '/staff/currencies', '/admin/checkout-steps', '/staff/reports', '/staff/reports?report=listings', '/staff/reports?report=inventory', '/staff/reports?report=listers', '/staff/reports?report=users', '/staff/wallet', '/staff/catalog', '/staff/quotes', '/staff/pricing', '/staff/collections', '/staff/sponsored', '/staff/stores', '/staff/plans', '/staff/fees', '/staff/book', '/staff/approvals', '/admin/attributes', '/admin/content', '/admin/rental-terms', '/staff/search-console', '/admin/health', '/staff', '/staff/listings', '/staff/listers', '/staff/leads', '/staff/alerts', '/staff/accounts', '/staff/visitors', '/staff/activity', '/staff/scripts', '/staff/guide', '/staff/academy', '/admin/academy', '/admin/deck', `/staff/requests/${req.id}`, `/staff/accounts/${renter.id}`, '/admin', '/admin/settings', '/admin/lister-fields', '/admin/categories', '/admin/game', '/admin/team', '/admin/audit', '/staff/privacy', '/admin/access', '/staff/claims', '/staff/checklists']) {
     const r = await get(p, { cookie: staffCookie }); ok(`staff page ${p} opens`, r.status === 200, String(r.status));
   }
   const stmt = await get('/account/payouts/statement.csv', { cookie: lister.cookie }); const stmtText = await stmt.text();
@@ -259,7 +261,7 @@ try {
   ok('the privacy export downloads as a ZIP for its member', pz.status === 200 && pzb.readUInt32LE(0) === 0x04034b50 && pzb.includes(Buffer.from('saved_listings.json')), String(pz.status));
   ok('another member cannot open it', (await get(`/account/privacy/${pr.id}/download.zip?t=${ptok}`, { cookie: lister.cookie })).status === 410);
   // --- item labels (YP-21) and checklists (YP-20)
-  for (const pth of ['/account/checklists', '/account/labels', '/account/scan', '/account/company', '/account/company/join?t=abcdefghijklmnopqrstuvwx']) ok(`member page ${pth} opens`, (await get(pth, { cookie: lister.cookie })).status === 200);
+  for (const pth of ['/account/checklists', '/account/labels', '/account/scan', '/account/id', '/account/company', '/account/company/join?t=abcdefghijklmnopqrstuvwx']) ok(`member page ${pth} opens`, (await get(pth, { cookie: lister.cookie })).status === 200);
   const lab = await get('/account/labels/labels.pdf', { cookie: lister.cookie }); const labb = Buffer.from(await lab.arrayBuffer());
   ok('the label sheet is a PDF', lab.status === 200 && labb.subarray(0, 5).toString() === '%PDF-', String(lab.status));
   const ucode = (await sql`select code from app.listing_unit where listing_id = ${listing} and n = 1`)[0].code;
@@ -267,6 +269,16 @@ try {
   ok('a label scanned by someone with no rental of that item is refused in plain words', [302, 303, 307].includes(uo.status) && (uo.headers.get('location') ?? '').includes('/account/scan?e='), `${uo.status} ${uo.headers.get('location')}`);
   ok('a label scanned signed out asks to sign in', ((await get(`/u/${ucode}`)).headers.get('location') ?? '').includes('/sign-in?next='));
   // --- catalog (YP-24), quotes (YP-25), price rules (YP-26), compare (YP-27), collections (YP-28)
+  // --- ID checks: the lister uploads an ID (kept out of /media), sends it, and an expired View link opens nothing
+  const idImg = Buffer.alloc(3000, 7); Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0, 16, 0x4a, 0x46, 0x49, 0x46, 0]).copy(idImg); idImg[2998] = 0xff; idImg[2999] = 0xd9;
+  for (const side of ['front', 'selfie']) {
+    const up = await fetch(`${BASE}/api/upload?kind=id&side=${side}`, { method: 'POST', body: idImg, headers: { cookie: lister.cookie, origin: BASE, 'content-type': 'application/octet-stream' } });
+    ok(`the ID ${side} uploads`, up.status === 200, String(up.status));
+  }
+  const idKey = (await sql`select front_key from app.id_check where account_id = ${lister.id} and status = 'draft'`)[0]?.front_key;
+  ok('an ID image is never served by /media', idKey && (await get(`/media/${idKey}`, { cookie: lister.cookie })).status === 404, String(idKey));
+  await api('id_submit', { account_id: lister.id, doc_kind: 'passport', expires_on: '' });
+  ok('a View link that was never made opens nothing', (await get('/staff/id/abcdefghijklmnopqrstuvwxyz012345', { cookie: staffCookie })).status === 410);
   // --- the ledger: the tick posts every money event as a balanced entry, once; the accountant's exports download
   const tLed = await (await tickAll()).json();
   ok('the ledger job runs and every entry balances', tLed.jobs.find((j) => j.name === 'ledger')?.ok && (await sql`select count(*)::int n from (select j.id from app.journal j join app.journal_line l on l.journal_id = j.id group by j.id having sum(l.debit_cents) <> sum(l.credit_cents)) x`)[0].n === 0, JSON.stringify(tLed.jobs.find((j) => j.name === 'ledger')));

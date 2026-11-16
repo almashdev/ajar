@@ -7,10 +7,10 @@ import { storage } from '@/integrations/storage';
 // banner. The size cap comes first (a file over the cap never reaches memory), the type is read from the file's own
 // bytes (a renamed .exe or a wrong extension is refused), and the storage key is built here, never from the name.
 export const dynamic = 'force-dynamic';
-type Kind = 'photo' | 'file' | 'logo' | 'banner' | 'handover';
+type Kind = 'photo' | 'file' | 'logo' | 'banner' | 'handover' | 'id';
 const RULE: Record<Kind, { kind: 'image' | 'image_or_pdf'; maxBytes: number; noun: string }> = {
   photo: { kind: 'image', maxBytes: RULES.photo.maxBytes, noun: 'photo' }, file: { kind: 'image_or_pdf', maxBytes: RULES.document.maxBytes, noun: 'file' },
-  logo: { kind: 'image', maxBytes: 5 * 1024 * 1024, noun: 'logo' }, handover: { kind: 'image', maxBytes: RULES.photo.maxBytes, noun: 'photo' }, banner: { kind: 'image', maxBytes: RULES.photo.maxBytes, noun: 'banner' }
+  logo: { kind: 'image', maxBytes: 5 * 1024 * 1024, noun: 'logo' }, handover: { kind: 'image', maxBytes: RULES.photo.maxBytes, noun: 'photo' }, id: { kind: 'image', maxBytes: RULES.photo.maxBytes, noun: 'photo' }, banner: { kind: 'image', maxBytes: RULES.photo.maxBytes, noun: 'banner' }
 };
 const no = (message: string, status = 422) => Response.json({ ok: false, message }, { status });
 const mb = (n: number) => Math.round(n / 1024 / 1024);
@@ -34,9 +34,16 @@ export async function POST(req: Request) {
   const check = checkUpload(bytes, { kind: rule.kind, maxBytes: rule.maxBytes });
   if (!check.ok) return no(rule.kind === 'image' ? `That file is not a photo. Upload a JPEG or PNG${kind === 'photo' ? '' : ` ${rule.noun}`}.` : 'That file type is not accepted. Upload a PDF, JPEG or PNG.');
   const id = crypto.randomUUID().replace(/-/g, '');
-  const key = kind === 'handover' ? `handover/${request.replace(/-/g, '')}/${id}.${check.ext}` : kind === 'photo' ? `listing/${listing.replace(/-/g, '')}/${id}.${check.ext}` : kind === 'file' ? `attach/${listing.replace(/-/g, '')}/${id}.${check.ext}` : `shop/${a.id.replace(/-/g, '')}/${kind}-${id}.${check.ext}`;
+  const side = u.searchParams.get('side') === 'selfie' ? 'selfie' : 'front';
+  // ID images (ID checks): kept under id/, never served by /media; staff open them only through a one-minute link
+  const key = kind === 'id' ? `id/${a.id.replace(/-/g, '')}/${id}.${check.ext}` : kind === 'handover' ? `handover/${request.replace(/-/g, '')}/${id}.${check.ext}` : kind === 'photo' ? `listing/${listing.replace(/-/g, '')}/${id}.${check.ext}` : kind === 'file' ? `attach/${listing.replace(/-/g, '')}/${id}.${check.ext}` : `shop/${a.id.replace(/-/g, '')}/${kind}-${id}.${check.ext}`;
   try {
     await storage().put(key, bytes, check.contentType);
+    if (kind === 'id') {
+      const r = await api<{ old_key: string | null }>('id_add', { account_id: a.id, side, key, content_type: check.contentType, bytes: bytes.length });
+      if (r.old_key) await storage().delete(r.old_key).catch(() => null);
+      return Response.json({ ok: true });
+    }
     const r = kind === 'handover' ? await api<{ item: number }>('handover_photo_add', { account_id: a.id, id: request, stage: u.searchParams.get('stage') ?? '', item: u.searchParams.get('item') ?? '0', key, content_type: check.contentType, bytes: bytes.length })
       : kind === 'photo' ? await api<{ id: string; key: string; count: number }>('photo_add', { account_id: a.id, listing_id: listing, key, content_type: check.contentType, bytes: bytes.length })
       : kind === 'file' ? await api<{ id: string; key: string; label: string }>('attachment_add', { account_id: a.id, listing_id: listing, key, content_type: check.contentType, bytes: bytes.length, label: (u.searchParams.get('label') ?? '').slice(0, 80) })

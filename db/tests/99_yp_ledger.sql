@@ -1,5 +1,6 @@
 -- The in-house ledger: balanced entries, every money event posted once, manual entries, month close, reports.
 select test.suite('yp_ledger');
+update app.setting set value = 'false' where key = 'id_check_on';  -- ID checks have their own suite (99_yp_ids)
 update app.setting set value = 'false' where key = 'require_lister_approval';
 update app.setting set value = 'false' where key = 'payout_auto';
 select test.mk_staff('YlFin', 'finance') as fin \gset

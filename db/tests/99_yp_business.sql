@@ -1,5 +1,6 @@
 -- YP-42 business accounts: the company, its team and roles, the shared list, one monthly invoice on net terms.
 select test.suite('yp_business');
+update app.setting set value = 'false' where key = 'id_check_on';  -- ID checks have their own suite (99_yp_ids)
 update app.setting set value = 'false' where key = 'require_lister_approval';
 update app.setting set value = 'false' where key = 'payout_auto';
 select test.mk_staff('YbFin', 'finance') as fin \gset
