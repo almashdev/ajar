@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { privateMeta } from '@/features/account/AuthShell';
 import { Form } from '@/features/forms/Form';
 import { saveProfile } from '@/server/actions/auth';
+import { birthdaySet } from '@/server/actions/prefs';
 import { requireAccount } from '@/server/account';
 import { boot } from '@/server/site';
 import { api } from '@/lib/db/repo';
@@ -28,6 +29,12 @@ export default async function Profile() {
           <label className="check"><input type="checkbox" name="marketing_email" defaultChecked={a.marketing_email} /><span>Email me Ajar news and offers</span></label>
         </Form>
       </div>
+      <div className="card stack" data-testid="birthday"><h2 style={{ marginTop: 0 }}>Birthday credit</h2>
+        <p className="small muted">Tell us the day (no year) and we add wallet credit on your birthday. It can be changed once a year.</p>
+        <Form action={birthdaySet} submit="Save my birthday" busyText="Saving" variant="ghost sm"><div className="grid2">
+          <label className="field"><span>Month</span><select name="month" required defaultValue="">{['', 'January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'].map((m, i) => <option key={m} value={i || ''}>{m || 'Choose'}</option>)}</select></label>
+          <label className="field"><span>Day</span><input type="number" name="day" min={1} max={31} inputMode="numeric" required /></label></div></Form></div>
+      <p><Link className="btn ghost sm" href="/account/notifications">Notification choices</Link></p>
       <AppAlertsCard />
       <AppUnlockCard />
       <section className="card" aria-labelledby="del-h" data-testid="delete-account">

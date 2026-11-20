@@ -14,7 +14,7 @@ const N = ({ n }: { n: number }) => (n > 0 ? <span className="count">{n}</span> 
 const AREA: Record<string, string> = { '/staff/requests': 'rentals', '/staff/availability': 'listings', '/staff/book': 'rentals', '/staff/approvals': 'payments', '/staff/listings': 'listings', '/staff/listers': 'users',
   '/staff/money': 'payments', '/staff/wallet': 'payments', '/staff/currencies': 'payments', '/staff/accounting': 'payments', '/staff/companies': 'payments', '/staff/id-checks': 'users', '/staff/risk': 'users', '/staff/promos': 'content', '/staff/sales': 'payments', '/staff/reports': 'payments', '/staff/fees': 'payments', '/staff/sponsored': 'listings', '/staff/stores': 'listings', '/staff/plans': 'payments', '/staff/leads': 'users', '/staff/accounts': 'users', '/staff/privacy': 'users', '/staff/claims': 'rentals', '/staff/checklists': 'settings', '/staff/catalog': 'listings', '/staff/quotes': 'rentals', '/staff/pricing': 'settings', '/staff/collections': 'content',
   '/staff/visitors': 'users', '/staff/search-console': 'content', '/staff/scripts': 'content', '/admin/settings': 'settings', '/admin/lister-fields': 'settings', '/admin/categories': 'settings', '/admin/attributes': 'settings',
-  '/admin/content': 'content', '/admin/rental-terms': 'settings', '/admin/checkout-steps': 'settings', '/admin/game': 'settings', '/admin/health': 'settings', '/admin/team': 'settings', '/admin/access': 'settings', '/admin/audit': 'settings' };
+  '/admin/content': 'content', '/admin/rental-terms': 'settings', '/admin/terms': 'settings', '/staff/social': 'content', '/admin/checkout-steps': 'settings', '/admin/game': 'settings', '/admin/health': 'settings', '/admin/team': 'settings', '/admin/access': 'settings', '/admin/audit': 'settings' };
 export function Shell({ staff, o, children }: { staff: Staff; o: Overview; children: React.ReactNode }) {
   const hidden = (href: string) => o.perms?.[AREA[href] ?? ''] === 'none';
   return (
@@ -47,6 +47,7 @@ export function Shell({ staff, o, children }: { staff: Staff; o: Overview; child
           {hidden('/staff/stores') ? null : <Link href="/staff/stores">Stores</Link>}
           {hidden('/staff/plans') ? null : <Link href="/staff/plans">Plans</Link>}
           {hidden('/staff/leads') ? null : <Link href="/staff/leads">Leads<N n={o.leads_new} /></Link>}
+          {hidden('/staff/social') || (staff.role !== 'admin' && staff.role !== 'marketing') ? null : <Link href="/staff/social">Social plan</Link>}
           {hidden('/staff/alerts') ? null : <Link href="/staff/alerts">Alerts<N n={o.alerts_unread} /></Link>}
           {hidden('/staff/accounts') ? null : <Link href="/staff/accounts">Accounts</Link>}
           {hidden('/staff/privacy') ? null : <Link href="/staff/privacy">Privacy requests</Link>}
@@ -71,6 +72,7 @@ export function Shell({ staff, o, children }: { staff: Staff; o: Overview; child
             {hidden('/admin/attributes') ? null : <Link href="/admin/attributes">Category details</Link>}
             {hidden('/admin/content') ? null : <Link href="/admin/content">Pages, blog and FAQ</Link>}
             {hidden('/admin/rental-terms') ? null : <Link href="/admin/rental-terms">Rental terms</Link>}
+            {hidden('/admin/terms') ? null : <Link href="/admin/terms">Terms notices</Link>}
             {hidden('/admin/checkout-steps') ? null : <Link href="/admin/checkout-steps">Checkout steps</Link>}
             {hidden('/admin/game') ? null : <Link href="/admin/game">Prize game</Link>}
             {hidden('/admin/health') ? null : <Link href="/admin/health">Site health</Link>}

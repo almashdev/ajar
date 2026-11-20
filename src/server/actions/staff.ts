@@ -22,7 +22,9 @@ const WRITES: Record<string, DoorCall> = {
   permission_set: 'admin_do', privacy_decide: 'staff_do', claim_decide: 'staff_do', claim_capture: 'staff_do', checklist_save: 'staff_do',
   catalog_save: 'staff_do', catalog_decide: 'staff_do', catalog_photo_remove: 'staff_do', price_rule_save: 'staff_do', collection_save: 'staff_do', slide_save: 'staff_do', reco_save: 'staff_do',
   promo_save: 'staff_do', account_fraud: 'staff_do', fees_default_set: 'staff_do', tax_rule_set: 'staff_do',
-  wallet_credit: 'staff_do', fx_set: 'staff_do', sale_resolve: 'staff_do', checkout_step_save: 'admin_do', checkout_step_move: 'admin_do', ledger_entry: 'staff_do', ledger_period: 'staff_do', company_decide: 'staff_do', company_paid: 'staff_do', id_decide: 'staff_do', id_view: 'staff_do'
+  wallet_credit: 'staff_do', fx_set: 'staff_do', sale_resolve: 'staff_do', checkout_step_save: 'admin_do', checkout_step_move: 'admin_do', ledger_entry: 'staff_do', ledger_period: 'staff_do', company_decide: 'staff_do', company_paid: 'staff_do', id_decide: 'staff_do', id_view: 'staff_do',
+  // R48: charges, the terms notice, the social plan, duplicate leads
+  terms_ack: 'staff_do', terms_publish: 'admin_do', social_decide: 'staff_do', lead_merge: 'staff_do'
 };
 type Notice = { code: string; to: string[]; data: Record<string, unknown> };
 const BOOL = new Set(['approve', 'on', 'requires_approval', 'active', 'remove', 'hide', 'hold', 'required', 'is_filter']);
