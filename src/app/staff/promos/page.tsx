@@ -30,11 +30,11 @@ export default async function Promos() {
             <label className="field"><span>Label renters see (optional)</span><input name="label" maxLength={120} placeholder="15% off spring rentals" /></label>
             <label className="field"><span>Starts (optional)</span><input name="starts" type="date" /></label>
             <label className="field"><span>Ends (optional)</span><input name="expires" type="date" /></label>
-            <label className="field"><span>Rentals of at least (days)</span><input name="min_days" type="number" min={1} max={365} /></label>
-            <label className="field"><span>At least this many items</span><input name="min_units" type="number" min={1} max={500} /></label>
+            <label className="field"><span>Rentals of at least (days)</span><input name="min_days" type="number" inputMode="numeric" min={1} max={365} /></label>
+            <label className="field"><span>At least this many items</span><input name="min_units" type="number" inputMode="numeric" min={1} max={500} /></label>
             <label className="field"><span>Rental price of at least</span><input name="min_subtotal" inputMode="decimal" /></label>
             <label className="field"><span>Category (optional)</span><select name="category" defaultValue=""><option value="">Any</option>{b.categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
-            <label className="field"><span>Uses in all (optional)</span><input name="max_uses" type="number" min={1} /></label>
+            <label className="field"><span>Uses in all (optional)</span><input name="max_uses" type="number" inputMode="numeric" min={1} /></label>
           </div>
           <label className="check"><input type="checkbox" name="first_rental" /> <span>First rental only</span></label>
         </Do>

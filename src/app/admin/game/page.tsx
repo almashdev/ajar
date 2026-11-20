@@ -12,12 +12,12 @@ export default async function Game() {
       <h1>Prize game</h1>
       <p className="muted">Plays in 7 days: {g.plays_7d}. Codes claimed: {g.claims_7d}. Each claim is a lead. When it shows is in <Link href="/admin/settings">Settings</Link>.</p>
       <Table head={['Prize', 'Chance', 'Change']} rows={g.prizes.map((p) => [p.label, p.active ? `${Math.round((p.weight / total) * 100)}%` : 'Off',
-        <Do key="d" name="prize_set" values={{ id: p.id }} label="Save" done="Saved."><div className="grid2"><label className="field"><span>Weight</span><input type="number" name="weight" min="0" defaultValue={p.weight} required /></label>
+        <Do key="d" name="prize_set" values={{ id: p.id }} label="Save" done="Saved."><div className="grid2"><label className="field"><span>Weight</span><input type="number" inputMode="numeric" name="weight" min="0" defaultValue={p.weight} required /></label>
           <label className="field"><span>In the game</span><select name="active" defaultValue={String(p.active)}><option value="true">Yes</option><option value="false">No</option></select></label></div></Do>])} />
       <h2>Games</h2>
       <p className="muted">Twelve games take turns: every game once before one repeats. A weight of 0 turns a game off; a higher weight brings it more often.</p>
       <Table head={['Game', 'Weight', 'Change']} rows={Object.keys(GAME_WORDS).map((k) => [GAME_WORDS[k], g.kinds[k] ?? 0,
-        <Do key="d" name="game_kind_set" values={{ kind: k }} label="Save" done="Saved."><label className="field"><span>Weight for {GAME_WORDS[k]}</span><input type="number" name="weight" min="0" max="100" defaultValue={g.kinds[k] ?? 0} required /></label></Do>])} />
+        <Do key="d" name="game_kind_set" values={{ kind: k }} label="Save" done="Saved."><label className="field"><span>Weight for {GAME_WORDS[k]}</span><input type="number" inputMode="numeric" name="weight" min="0" max="100" defaultValue={g.kinds[k] ?? 0} required /></label></Do>])} />
     </>
   );
 }

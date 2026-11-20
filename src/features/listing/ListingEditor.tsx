@@ -127,8 +127,8 @@ export function ListingEditor({ initial, categories, places, maxPhotos, verified
         <Form action={saveRentalSettings} submit="Save renting options" busyText="Saving" variant="ghost">
           <input type="hidden" name="id" value={l.id} />
           <div className="grid2">
-            <label className="field"><span>How many of this item you have</span><input type="number" name="units" min={1} max={500} defaultValue={Number(l.units ?? 1)} required /></label>
-            <label className="field"><span>Alert me when this few are free (optional)</span><input type="number" name="low_units_alert" min={0} max={500} defaultValue={l.low_units_alert === null || l.low_units_alert === undefined ? '' : Number(l.low_units_alert)} /></label>
+            <label className="field"><span>How many of this item you have</span><input type="number" inputMode="numeric" name="units" min={1} max={500} defaultValue={Number(l.units ?? 1)} required /></label>
+            <label className="field"><span>Alert me when this few are free (optional)</span><input type="number" inputMode="numeric" name="low_units_alert" min={0} max={500} defaultValue={l.low_units_alert === null || l.low_units_alert === undefined ? '' : Number(l.low_units_alert)} /></label>
           </div>
           <label className="check"><input type="checkbox" name="instant_book" defaultChecked={Boolean(l.instant_book)} /><span><strong>Instant book</strong><br /><span className="small muted">Renters with a confirmed email who have rented on Ajar before are accepted at once. Everyone else still sends a request.</span></span></label>
           <label className="field"><span>Rent by</span><select name="rent_mode" defaultValue={String(l.rent_mode ?? 'daily')}><option value="daily">The day</option><option value="hourly">The hour</option><option value="both">The day or the hour</option></select></label>

@@ -18,6 +18,12 @@ export default async function Home() {
       <JsonLd />
       <section className="hero"><div className="wrap hero-grid">
         <div>
+          {/* the Ajar mark draws itself once (frame, lintel, then the letter); still under reduced motion */}
+          <svg className="hero-mark" viewBox="0 0 64 64" width="56" height="56" aria-hidden="true" focusable="false">
+            <path pathLength={1} d="M22 14h20v5c5 3 8 8 8 15v10c0 5-4 8-9 8H23c-5 0-9-3-9-8V34c0-7 3-12 8-15z" fill="none" stroke="var(--ink)" strokeWidth="3.5" strokeLinejoin="round" />
+            <path pathLength={1} d="M21 12.5h22" stroke="var(--amber)" strokeWidth="4" strokeLinecap="round" />
+            <path pathLength={1} d="M39 29H26v16h13M26 37h10" fill="none" stroke="var(--amber)" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round" />
+          </svg>
           <h1>{t(b, 'home.h1', 'Rent anything from people nearby')}</h1>
           <p className="lead">{t(b, 'home.lead', 'A drill for Saturday, a tent for the long weekend, a projector for movie night. Borrow it from a neighbour for a fair price, then hand it back.')}</p>
           <form className="searchbar" action="/rent" method="get" role="search" aria-label="Search rentals">

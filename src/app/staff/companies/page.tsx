@@ -25,7 +25,7 @@ export default async function Companies() {
       <Do name="company_decide" label="Save" done="Saved. The company was emailed if it was just approved.">
         <div className="row"><label className="field"><span>Company</span><select name="id">{d.rows.map((c) => <option key={c.id} value={c.id}>{c.name} ({STATUS[c.status]})</option>)}</select></label>
           <label className="field"><span>Do</span><select name="action" defaultValue="approve"><option value="approve">Approve with these terms</option><option value="terms">Change terms only</option></select></label>
-          <label className="field"><span>Net days</span><input name="net_days" type="number" min={0} max={120} defaultValue={String(d.defaults.net_days)} /></label>
+          <label className="field"><span>Net days</span><input name="net_days" type="number" inputMode="numeric" min={0} max={120} defaultValue={String(d.defaults.net_days)} /></label>
           <label className="field"><span>Credit limit</span><input name="credit" inputMode="decimal" defaultValue={String(d.defaults.credit_cents / 100)} /></label></div></Do>
       <h2>Hold, close, reopen or invoice now</h2>
       <Do name="company_decide" label="Do it" done="Done.">
