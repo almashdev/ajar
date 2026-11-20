@@ -18,7 +18,7 @@ export default async function Settings() {
                 {typeof r.value === 'boolean'
                   ? <label className="field"><span>{r.label}</span><select name="value_json" defaultValue={String(r.value)}><option value="true">On</option><option value="false">Off</option></select></label>
                   : typeof r.value === 'number'
-                    ? <label className="field"><span>{r.label}</span><input type="number" name="value_json" defaultValue={r.value} required /></label>
+                    ? <label className="field"><span>{r.label}</span><input type="number" inputMode="numeric" name="value_json" defaultValue={r.value} required /></label>
                     : typeof r.value === 'string'
                       ? <label className="field"><span>{r.label}</span><input type="text" name="value" defaultValue={r.value} /></label>
                       : <label className="field"><span>{r.label}</span><textarea name="value_json" defaultValue={JSON.stringify(r.value)} required /><small>Keep the same shape.</small></label>}

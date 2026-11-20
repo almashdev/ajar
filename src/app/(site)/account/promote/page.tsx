@@ -34,7 +34,7 @@ export default async function Promote() {
       <ul className="stats" data-testid="ad-balance"><li><strong>{money(m.balance_cents)}</strong> to spend</li></ul>
       <p className="small muted">Promoted listings are paid from this balance, click by click. Featured placement can be paid from it or by card.</p>
       <div className="card"><Form action={topUpAds} submit="Top up by card" busyText="Opening" testId="topup">
-        <label className="field"><span>Amount (CAD)</span><input type="number" name="amount" min={m.topup_min_cents / 100} max="5000" step="1" defaultValue={Math.max(25, m.topup_min_cents / 100)} required /><small>At least {money(m.topup_min_cents)}. Unspent balance stays yours for your next promotion.</small></label>
+        <label className="field"><span>Amount (CAD)</span><input type="number" inputMode="numeric" name="amount" min={m.topup_min_cents / 100} max="5000" step="1" defaultValue={Math.max(25, m.topup_min_cents / 100)} required /><small>At least {money(m.topup_min_cents)}. Unspent balance stays yours for your next promotion.</small></label>
       </Form></div>
 
       <h2>Feature a listing</h2>
@@ -61,9 +61,9 @@ export default async function Promote() {
             {c.days.map((x) => <tr key={x.day}><td>{day(x.day)}</td><td>{x.impressions}</td><td>{x.clicks}</td><td>{money(x.spend_cents)}</td></tr>)}</tbody></table></div></details> : null}
           <Form action={savePromo} submit="Save changes" busyText="Saving"><input type="hidden" name="listing_id" value={c.listing_id} />
             <div className="grid2">
-              <label className="field"><span>Bid per click (CAD)</span><input type="number" name="bid" min={m.min_cpc_cents / 100} max={m.max_cpc_cents / 100} step="0.05" defaultValue={d2(c.bid_cents)} required /></label>
-              <label className="field"><span>Daily cap (CAD)</span><input type="number" name="daily_cap" min={m.min_daily_cents / 100} step="1" defaultValue={d2(c.daily_cap_cents)} required /></label>
-              <label className="field"><span>Total budget (CAD, optional)</span><input type="number" name="budget" min="1" step="1" defaultValue={c.budget_cents ? d2(c.budget_cents) : ''} /></label>
+              <label className="field"><span>Bid per click (CAD)</span><input type="number" inputMode="decimal" name="bid" min={m.min_cpc_cents / 100} max={m.max_cpc_cents / 100} step="0.05" defaultValue={d2(c.bid_cents)} required /></label>
+              <label className="field"><span>Daily cap (CAD)</span><input type="number" inputMode="numeric" name="daily_cap" min={m.min_daily_cents / 100} step="1" defaultValue={d2(c.daily_cap_cents)} required /></label>
+              <label className="field"><span>Total budget (CAD, optional)</span><input type="number" inputMode="numeric" name="budget" min="1" step="1" defaultValue={c.budget_cents ? d2(c.budget_cents) : ''} /></label>
             </div></Form>
           <p className="row">{c.status === 'active' ? <Form action={savePromo} submit="Pause" variant="ghost sm" className=""><input type="hidden" name="what" value="pause" /><input type="hidden" name="id" value={c.id} /></Form>
             : <Form action={savePromo} submit="Show it again" variant="ghost sm" className=""><input type="hidden" name="what" value="resume" /><input type="hidden" name="id" value={c.id} /></Form>}
@@ -73,9 +73,9 @@ export default async function Promote() {
       {free.length ? <div className="card"><h3 style={{ marginTop: 0 }}>Promote a listing</h3><Form action={savePromo} submit="Promote it" busyText="Saving" testId="promo-new">
         <div className="grid2">
           <label className="field"><span>Listing</span><select name="listing_id" required>{free.map((l) => <option key={l.id} value={l.id}>{l.title}</option>)}</select></label>
-          <label className="field"><span>Bid per click (CAD)</span><input type="number" name="bid" min={m.min_cpc_cents / 100} max={m.max_cpc_cents / 100} step="0.05" defaultValue={d2(Math.max(m.min_cpc_cents, 50))} required /><small>From {money(m.min_cpc_cents)} to {money(m.max_cpc_cents)}. A higher bid shows first.</small></label>
-          <label className="field"><span>Daily cap (CAD)</span><input type="number" name="daily_cap" min={m.min_daily_cents / 100} step="1" defaultValue={Math.max(5, m.min_daily_cents / 100)} required /></label>
-          <label className="field"><span>Total budget (CAD, optional)</span><input type="number" name="budget" min="1" step="1" /><small>Leave empty to run until your balance runs out.</small></label>
+          <label className="field"><span>Bid per click (CAD)</span><input type="number" inputMode="decimal" name="bid" min={m.min_cpc_cents / 100} max={m.max_cpc_cents / 100} step="0.05" defaultValue={d2(Math.max(m.min_cpc_cents, 50))} required /><small>From {money(m.min_cpc_cents)} to {money(m.max_cpc_cents)}. A higher bid shows first.</small></label>
+          <label className="field"><span>Daily cap (CAD)</span><input type="number" inputMode="numeric" name="daily_cap" min={m.min_daily_cents / 100} step="1" defaultValue={Math.max(5, m.min_daily_cents / 100)} required /></label>
+          <label className="field"><span>Total budget (CAD, optional)</span><input type="number" inputMode="numeric" name="budget" min="1" step="1" /><small>Leave empty to run until your balance runs out.</small></label>
         </div></Form></div> : null}
 
       {m.ledger.length ? <><h2>Balance history</h2><div className="scroll" tabIndex={0} role="region" aria-label="Balance history"><table className="tbl"><thead><tr><th scope="col">When</th><th scope="col">What</th><th scope="col">Amount</th></tr></thead><tbody>

@@ -17,7 +17,7 @@ export default async function Fees({ searchParams }: { searchParams: Promise<Sp>
   const pv = sp.amount ? await asStaff<Pv>('staff_read', 'fee_preview', { amount: String(sp.amount).slice(0, 12), category: String(sp.category ?? '').slice(0, 40), email: String(sp.email ?? '').slice(0, 200) }).catch((e: Error) => ({ error: e.message })) : null;
   const edit = s.role === 'admin' || s.role === 'finance';
   const rate = (side: 'renter' | 'lister', values: Record<string, string>, bps: number | null, label: string) => edit
-    ? <Do name="commission_set" values={{ ...values, side }} label="Save" done="Saved."><label className="field"><span>{label}</span><input type="number" name="percent" min="0" max="50" step="0.1" defaultValue={pct(bps)} placeholder="Default" /></label></Do>
+    ? <Do name="commission_set" values={{ ...values, side }} label="Save" done="Saved."><label className="field"><span>{label}</span><input type="number" inputMode="decimal" name="percent" min="0" max="50" step="0.1" defaultValue={pct(bps)} placeholder="Default" /></label></Do>
     : null;
   return (
     <>
@@ -33,14 +33,14 @@ export default async function Fees({ searchParams }: { searchParams: Promise<Sp>
       <dl className="kv"><dt>Renter service fee</dt><dd>{r.renter_default_percent}%, at least {money(r.renter_fee_min_cents ?? 0)}</dd><dt>Lister commission</dt><dd>{r.default_percent}%, at least {money(r.commission_min_cents ?? 0)}</dd></dl>
       {edit ? <Do name="fees_default_set" label="Save the defaults" done="Saved. New quotes use them.">
         <div className="row">
-          <label className="field"><span>Renter fee, percent</span><input type="number" name="renter_percent" min="0" max="50" step="1" defaultValue={String(r.renter_default_percent)} /></label>
+          <label className="field"><span>Renter fee, percent</span><input type="number" inputMode="numeric" name="renter_percent" min="0" max="50" step="1" defaultValue={String(r.renter_default_percent)} /></label>
           <label className="field"><span>Smallest renter fee</span><input name="renter_min" inputMode="decimal" defaultValue={String((r.renter_fee_min_cents ?? 0) / 100)} /></label>
-          <label className="field"><span>Commission, percent</span><input type="number" name="lister_percent" min="0" max="50" step="1" defaultValue={String(r.default_percent)} /></label>
+          <label className="field"><span>Commission, percent</span><input type="number" inputMode="numeric" name="lister_percent" min="0" max="50" step="1" defaultValue={String(r.default_percent)} /></label>
           <label className="field"><span>Smallest commission</span><input name="lister_min" inputMode="decimal" defaultValue={String((r.commission_min_cents ?? 0) / 100)} /></label>
         </div></Do> : null}
       <h2>Tax</h2>
       <Table label="Tax rules" head={['Tax', 'Rate', 'On', ...(edit ? ['Change'] : [])]} rows={r.tax.map((t) => [t.label, `${t.bps / 100}%${t.active ? '' : ' (off)'}`, t.applies_to === 'fee' ? 'Service fee' : t.applies_to === 'rental' ? 'Rental' : 'Rental and fee',
-        ...(edit ? [<Do key="t" name="tax_rule_set" values={{ id: t.id }} label="Save" done="Saved."><label className="field"><span>Percent</span><input type="number" name="percent" min="0" max="30" step="0.01" defaultValue={String(t.bps / 100)} /></label>
+        ...(edit ? [<Do key="t" name="tax_rule_set" values={{ id: t.id }} label="Save" done="Saved."><label className="field"><span>Percent</span><input type="number" inputMode="decimal" name="percent" min="0" max="30" step="0.01" defaultValue={String(t.bps / 100)} /></label>
           <input type="hidden" name="active" value="false" /><label className="check"><input type="checkbox" name="active" defaultChecked={t.active} /> <span>Charged</span></label></Do>] : [])])} />
       <h2>By category</h2>
       <Table label="Fees by category" head={['Category', 'Renter service fee', 'Lister commission', ...(edit ? ['Change the renter fee', 'Change the commission'] : [])]} rows={r.categories.map((c) => [c.name, shown(c.renter_fee_bps, r.renter_default_percent), shown(c.commission_bps, r.default_percent),
@@ -57,7 +57,7 @@ export default async function Fees({ searchParams }: { searchParams: Promise<Sp>
           <div className="grid2">
             <label className="field"><span>Lister&rsquo;s email</span><input type="email" name="email" required /></label>
             <label className="field"><span>Which fee</span><select name="side" defaultValue="lister"><option value="lister">Lister commission</option><option value="renter">Renter service fee on their items</option></select></label>
-            <label className="field"><span>Percent</span><input type="number" name="percent" min="0" max="50" step="0.1" required /></label>
+            <label className="field"><span>Percent</span><input type="number" inputMode="decimal" name="percent" min="0" max="50" step="0.1" required /></label>
           </div>
         </Do>
       </> : null}

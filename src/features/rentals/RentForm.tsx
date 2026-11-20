@@ -57,7 +57,7 @@ function AddonsField({ list, by, sel, setSel, currency }: { list: Addon[]; by: '
     <fieldset className="stack" data-testid="addons"><legend>Add-ons</legend>
       {shown.map((a) => a.max_qty > 1 ? (
         <label key={a.id} className="field"><span>{a.name} ({addonPrice(a, currency)}){a.required ? ', included' : ''}</span>
-          <input type="number" name={`addon_${a.id}`} min={a.required ? 1 : 0} max={a.max_qty} value={sel[a.id] ?? (a.required ? 1 : 0)} onChange={(e) => { const n = Math.max(0, Math.min(a.max_qty, Number(e.target.value) || 0)); setSel((o) => ({ ...o, [a.id]: n })); }} />
+          <input type="number" inputMode="numeric" name={`addon_${a.id}`} min={a.required ? 1 : 0} max={a.max_qty} value={sel[a.id] ?? (a.required ? 1 : 0)} onChange={(e) => { const n = Math.max(0, Math.min(a.max_qty, Number(e.target.value) || 0)); setSel((o) => ({ ...o, [a.id]: n })); }} />
           {a.note ? <small>{a.note}</small> : null}</label>
       ) : (
         <label key={a.id} className="check"><input type="checkbox" name={`addon_${a.id}`} value="1" checked={a.required || (sel[a.id] ?? 0) > 0} disabled={a.required} onChange={(e) => setSel((o) => ({ ...o, [a.id]: e.target.checked ? 1 : 0 }))} />
@@ -114,7 +114,7 @@ export function RentForm({ slug, today, units, mode, slot, hours, instant, steps
           </div>
         </>
       )}
-      {units > 1 ? <label className="field"><span>How many (of {units})</span><input type="number" name="units" min={1} max={units} value={v.units} onChange={(e) => set('units', e.target.value)} required /></label> : null}
+      {units > 1 ? <label className="field"><span>How many (of {units})</span><input type="number" inputMode="numeric" name="units" min={1} max={units} value={v.units} onChange={(e) => set('units', e.target.value)} required /></label> : null}
       <div aria-live="polite" data-testid="quote">
         {q && 'error' in q ? <p className="note bad">{q.error}</p> : null}
         {q && !('error' in q) ? (
