@@ -16,6 +16,7 @@ step "release notes";     node scripts/release-notes.mjs --check
 step "store app";         node apps/ajar/scripts/check-app.mjs
 step "emails";            node --experimental-strip-types --no-warnings emails/check.mjs
 step "database suite";    PGURL_BASE="$BASE" bash scripts/test-db.sh
+step "ledger package";    PGURL_BASE="$BASE" bash packages/ledger/bin/test-db.sh
 step "generated types";   DB=ajar_types_$$; psql "$BASE/postgres" -q -c "create database $DB"; DATABASE_URL="$BASE/$DB" bash scripts/migrate.sh >/dev/null; DATABASE_URL="$BASE/$DB" node scripts/gen-types.mjs; psql "$BASE/postgres" -q -c "drop database $DB with (force)"; git diff --exit-code --stat src/lib/db/types.ts
 step "build";             run npx next build
 step "e2e, contract, SEO audit"; DB=ajar_e2e_$$; psql "$BASE/postgres" -q -c "create database $DB"; trap 'psql "$BASE/postgres" -q -c "drop database if exists $DB with (force)"' EXIT

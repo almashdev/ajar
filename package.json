@@ -12,7 +12,7 @@
     "start": "node .next/standalone/server.js",
     "lint": "eslint --max-warnings=0 .",
     "typecheck": "tsc --noEmit",
-    "test": "node --test --experimental-strip-types --no-warnings 'src/**/*.test.ts' 'emails/**/*.test.mjs' 'scripts/**/*.test.mjs'",
+    "test": "node --test --experimental-strip-types --no-warnings 'src/**/*.test.ts' 'packages/ledger/src/**/*.test.ts' 'emails/**/*.test.mjs' 'scripts/**/*.test.mjs'",
     "test:db": "bash scripts/test-db.sh",
     "db:migrate": "bash scripts/migrate.sh",
     "db:types": "node scripts/gen-types.mjs",
@@ -25,7 +25,8 @@
     "check:contract": "node --experimental-strip-types --no-warnings scripts/contract.mjs",
     "check:seo": "node --experimental-strip-types --no-warnings packages/kit/bin/seo-audit.mjs",
     "check:all": "bash scripts/check-all.sh",
-    "test:browser": "bash scripts/e2e-browser.sh"
+    "test:browser": "bash scripts/e2e-browser.sh",
+    "test:ledger": "bash packages/ledger/bin/test-db.sh"
   },
   "dependencies": {
     "next": "16.4.6",

@@ -1,0 +1,21 @@
+-- @almash/ledger: a Canadian starter chart of accounts, version {{LEDGER_VERSION}}. After core.sql.tmpl. The codes the
+-- posting code relies on are fixed (1000, 1010, 1200, 1300, 2100, 2400, 4900, 5000, 5010, 5900 and the payable
+-- account); a business adds its own revenue (40xx), liability and expense accounts after this in its own migration.
+
+-- @section tables
+insert into app.ledger_account (code, name, type, cra_line, note) values
+  ('1000', 'Stripe balance', 'asset', null, 'Card payments in, payouts and card refunds out'),
+  ('1010', 'Bank account', 'asset', null, 'Payments recorded by hand (e-transfer, cheque, bank, cash)'),
+  ('1200', 'Funds held in disputes', 'asset', null, 'Money the card network holds while a chargeback is open'),
+  ('1300', 'GST/HST paid on purchases (ITCs)', 'asset', '106', 'Input tax credits, entered by hand from supplier bills'),
+  ('{{PAYABLE_CODE}}', '{{PAYABLE_NAME}}', 'liability', null, 'What the business owes each party'),
+  ('2100', 'GST/HST payable', 'liability', '103', 'Tax collected on sales and services'),
+  ('2400', 'Unallocated payments', 'liability', null, 'Money in that no order claims yet'),
+  ('3000', 'Owner''s equity', 'equity', null, null),
+  ('3100', 'Retained earnings', 'equity', null, 'Profit of closed years'),
+  ('4000', 'Sales and service revenue', 'revenue', '101', null),
+  ('4900', 'Refunded fees', 'revenue', '101', 'Fees given back on refunds (reduces revenue)'),
+  ('5000', 'Card processing fees', 'expense', null, 'Booked on each card payment at the rate in Settings'),
+  ('5010', 'Chargebacks lost', 'expense', null, null),
+  ('5900', 'Rounding and currency differences', 'expense', null, null)
+on conflict (code) do nothing;
