@@ -33,7 +33,7 @@ Read these files in this folder first:
 13. Branded mail: SPF/DKIM/DMARC alignment, a BIMI SVG Tiny PS made from this brand's final logo (in this repo), Apple Business Connect steps.
 14. Guides/academy accuracy gate: if a vital layout changes, the guides and training change with it.
 15. Native app for customers and staff.
-16. Fable-level security audit against security-checklist-reel.md.
+16. Security audit (Opus; Fable is never used) against security-checklist-reel.md.
 
 ## Brand-specific sets
 - **Ajar** (P2P rental marketplace for EVERY product): generic rental set (deposits with 30-day hold, extensions, debit deposits doubled); charges per category (damage, late, non-return/theft, improper return, cleaning, smoking where relevant; speeding/tires/roadside only for vehicles); check-in/out photo evidence; dispute kit for both sides; AI photo standardisation for every category; taxonomy normalisation ("iPhone 15 Pro" = "iPhone15pro"); drive-off hover only for vehicles; tracker alerts only where a listing has a tracker; host tips; the BuyBack device checklist engine for its electronics category.
