@@ -19,10 +19,10 @@ export default async function Plans() {
       <Table label="Lister plans" head={['Plan', 'Price a month', 'Listings', 'Points off', 'Featured days', ...(st.role === 'admin' ? ['Change'] : [])]} rows={p.packages.map((k) => [k.name, money(k.price_cents), k.listing_limit ? String(k.listing_limit) : 'No limit', String(k.commission_off_bps / 100), String(k.featured_days),
         ...(st.role === 'admin' ? [<Do key="e" name="lister_package_set" values={{ id: k.id }} label="Save" done="Saved."><div className="grid2">
           <label className="field"><span>Name</span><input name="name" defaultValue={k.name} /></label>
-          <label className="field"><span>Price a month (CAD)</span><input type="number" name="price" min="0" step="0.01" defaultValue={(k.price_cents / 100).toFixed(2)} /></label>
-          <label className="field"><span>Listing limit (empty: none)</span><input type="number" name="listing_limit" min="1" defaultValue={k.listing_limit ?? ''} /></label>
-          <label className="field"><span>Points off the commission</span><input type="number" name="commission_off" min="0" max="50" step="0.5" defaultValue={k.commission_off_bps / 100} /></label>
-          <label className="field"><span>Featured days a month</span><input type="number" name="featured_days" min="0" max="365" defaultValue={k.featured_days} /></label>
+          <label className="field"><span>Price a month (CAD)</span><input type="number" inputMode="decimal" name="price" min="0" step="0.01" defaultValue={(k.price_cents / 100).toFixed(2)} /></label>
+          <label className="field"><span>Listing limit (empty: none)</span><input type="number" inputMode="numeric" name="listing_limit" min="1" defaultValue={k.listing_limit ?? ''} /></label>
+          <label className="field"><span>Points off the commission</span><input type="number" inputMode="decimal" name="commission_off" min="0" max="50" step="0.5" defaultValue={k.commission_off_bps / 100} /></label>
+          <label className="field"><span>Featured days a month</span><input type="number" inputMode="numeric" name="featured_days" min="0" max="365" defaultValue={k.featured_days} /></label>
           <label className="field"><span>What it says</span><input name="blurb" maxLength={200} defaultValue={k.blurb} /></label></div></Do>] : [])])} />
       {st.role === 'admin' ? <><h2>Give a plan by hand</h2>
         <Do name="plan_grant" label="Give the plan" done="Given."><div className="grid2">

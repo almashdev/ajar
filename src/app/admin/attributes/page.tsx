@@ -11,7 +11,7 @@ function Fields({ a }: { a?: A['attributes'][number] }) {
       <label className="field"><span>Label</span><input type="text" name="label" defaultValue={a?.label ?? ''} minLength={2} maxLength={60} required /></label>
       <label className="field"><span>Kind</span><select name="kind" defaultValue={a?.kind ?? 'text'}>{Object.entries(KIND).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></label>
       <label className="field"><span>Choices for a list, with commas</span><input type="text" name="choices" defaultValue={a?.choices.join(', ') ?? ''} maxLength={1000} /></label>
-      <label className="field"><span>Order</span><input type="number" name="sort" min={0} max={999} defaultValue={a?.sort ?? 100} /></label>
+      <label className="field"><span>Order</span><input type="number" inputMode="numeric" name="sort" min={0} max={999} defaultValue={a?.sort ?? 100} /></label>
       <label className="field"><span>Required to go live</span><select name="required" defaultValue={String(a?.required ?? false)}><option value="false">No</option><option value="true">Yes</option></select></label>
       <label className="field"><span>Use as a filter</span><select name="is_filter" defaultValue={String(a?.is_filter ?? false)}><option value="false">No</option><option value="true">Yes</option></select></label>
     </div>

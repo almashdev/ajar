@@ -17,7 +17,7 @@ function Fields({ p }: { p?: P }) {
     {p ? <input type="hidden" name="id" value={p.id} /> : null}
     <div className="row"><label className="field"><span>Name</span><input name="name" required minLength={2} maxLength={60} defaultValue={p?.name ?? ''} placeholder="Small parcel" /></label>
       <label className="field"><span>Priced</span><select name="kind" defaultValue={p?.kind ?? 'flat'}><option value="flat">One flat fee</option><option value="weight">By weight (table)</option><option value="carrier">Carrier rate (base plus per kilo)</option></select></label>
-      <label className="field"><span>Days to arrive</span><input name="lead_days" type="number" min={0} max={30} defaultValue={String(p?.lead_days ?? 2)} /></label></div>
+      <label className="field"><span>Days to arrive</span><input name="lead_days" type="number" inputMode="numeric" min={0} max={30} defaultValue={String(p?.lead_days ?? 2)} /></label></div>
     <div className="row"><label className="field"><span>Flat fee</span><input name="flat" inputMode="decimal" defaultValue={p?.flat_cents != null ? String(p.flat_cents / 100) : ''} placeholder="15" /></label>
       <label className="field"><span>Carrier name</span><input name="carrier" maxLength={60} defaultValue={p?.carrier ?? ''} placeholder="Your usual courier" /></label>
       <label className="field"><span>Carrier base fee</span><input name="base" inputMode="decimal" defaultValue={p?.base_cents != null ? String(p.base_cents / 100) : ''} placeholder="9" /></label>

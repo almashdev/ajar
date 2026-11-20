@@ -20,7 +20,7 @@ function Editor({ c, kind }: { c?: One; kind: string }) {
         <label className="field"><span>Search title (20 to 60 characters)</span><input type="text" name="meta_title" defaultValue={c?.meta_title ?? ''} minLength={20} maxLength={60} /></label>
         <label className="field"><span>Search description (70 to 160 characters)</span><textarea name="meta_description" rows={2} defaultValue={c?.meta_description ?? ''} minLength={70} maxLength={160} /><small>Needed before it can be published.</small></label>
         <label className="field"><span>Publish at (Toronto time)</span><input type="datetime-local" name="publish_at" defaultValue={local(c?.publish_at ?? null)} /><small>Empty: now. A later time publishes it by itself.</small></label>
-      </> : <label className="field"><span>Order</span><input type="number" name="sort" min={0} max={999} defaultValue={c?.sort ?? 100} /></label>}
+      </> : <label className="field"><span>Order</span><input type="number" inputMode="numeric" name="sort" min={0} max={999} defaultValue={c?.sort ?? 100} /></label>}
       <label className="field"><span>State</span><select name="status" defaultValue={c?.status ?? 'draft'}><option value="draft">Draft</option><option value="published">Published</option></select></label>
     </Do>
   );
@@ -44,7 +44,7 @@ export default async function Content({ searchParams }: { searchParams: Promise<
       <Table label="Links" head={['Where', 'Label', 'Address', '']} empty="No extra links." rows={d.nav.map((n) => [n.area === 'header' ? 'Header' : 'Footer', n.label, n.href, <Do key="r" name="nav_set" values={{ id: n.id, remove: 'true' }} label="Remove" variant="ghost sm" done="Removed." />])} />
       <div className="card" style={{ maxWidth: 560, marginTop: 12 }}><Do name="nav_set" label="Add the link" done="Added. It shows on every page within a minute.">
         <div className="grid2"><label className="field"><span>Where</span><select name="area" defaultValue="footer"><option value="footer">Footer</option><option value="header">Header</option></select></label>
-          <label className="field"><span>Order</span><input type="number" name="sort" min={0} max={999} defaultValue={100} /></label></div>
+          <label className="field"><span>Order</span><input type="number" inputMode="numeric" name="sort" min={0} max={999} defaultValue={100} /></label></div>
         <label className="field"><span>Label</span><input type="text" name="label" minLength={2} maxLength={40} required /></label>
         <label className="field"><span>Address</span><input type="text" name="href" required maxLength={200} /></label></Do></div>
     </>

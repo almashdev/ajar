@@ -6,7 +6,7 @@ import type { Card } from '@/server/site';
 const media = (key: string) => `/media/${key}`;
 export function ListingCard({ c, eager = false }: { c: Card; eager?: boolean }) {
   return (
-    <li className={`lcard${c.promoted || c.featured ? ' sponsored' : ''}`}>
+    <li className={`lcard${c.promoted || c.featured ? ' sponsored' : ''}${c.category_id === 'vehicles-trailers' ? ' drive' : ''}`}>
       <Link href={c.promoted ? `/sp/${c.promoted}` : `/listing/${c.slug}`} {...(c.promoted ? { rel: 'sponsored nofollow', prefetch: false } : {})}>
         <div className="ph">{c.photo ? <img src={media(c.photo.key)} alt={c.photo.alt || c.title} width={400} height={300} loading={eager ? 'eager' : 'lazy'} decoding="async" /> : null}</div>
         <div className="body">

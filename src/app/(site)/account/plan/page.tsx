@@ -36,7 +36,7 @@ export default async function MyPlan() {
       <p className="small muted">Paid by card and renewed each month from the same card. If a plan ends, every listing stays live; only new listings beyond the free limit, the discount and the featured days stop.</p>
       {m.featured_left > 0 && m.live_listings.length ? <><h2>Use your featured days</h2><div className="card"><Form action={usePlanFeatured} submit="Feature it" busyText="Saving" testId="plan-feature">
         <div className="grid2"><label className="field"><span>Listing</span><select name="listing_id">{m.live_listings.map((l) => <option key={l.id} value={l.id}>{l.title}</option>)}</select></label>
-          <label className="field"><span>Days</span><input type="number" name="days" min="1" max={m.featured_left} defaultValue={Math.min(7, m.featured_left)} /></label></div></Form></div></> : null}
+          <label className="field"><span>Days</span><input type="number" inputMode="numeric" name="days" min="1" max={m.featured_left} defaultValue={Math.min(7, m.featured_left)} /></label></div></Form></div></> : null}
     </div>
   );
 }

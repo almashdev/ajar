@@ -94,7 +94,7 @@ export default async function EditListing({ params }: { params: Promise<{ id: st
             <label className="check"><input type="checkbox" name="delivers" defaultChecked={l.delivery_km != null} disabled={!l.has_pickup_point} /> <span>I deliver</span></label>
             {l.has_pickup_point ? null : <p className="small muted">Add the pickup address above first; delivery distances are measured from it.</p>}
             <div className="row">
-              <label className="field"><span>Within (km)</span><input name="delivery_km" type="number" min={1} max={setting(b, 'delivery_max_km', 100)} defaultValue={l.delivery_km != null ? String(l.delivery_km) : '15'} /></label>
+              <label className="field"><span>Within (km)</span><input name="delivery_km" type="number" inputMode="numeric" min={1} max={setting(b, 'delivery_max_km', 100)} defaultValue={l.delivery_km != null ? String(l.delivery_km) : '15'} /></label>
               <label className="field"><span>Base fee ({l.currency})</span><input name="delivery_base" inputMode="decimal" defaultValue={l.delivery_base_cents != null ? String(Number(l.delivery_base_cents) / 100) : '10'} /></label>
               <label className="field"><span>Per km ({l.currency})</span><input name="delivery_per_km" inputMode="decimal" defaultValue={l.delivery_km_cents != null ? String(Number(l.delivery_km_cents) / 100) : '1'} /></label>
             </div>
@@ -113,7 +113,7 @@ export default async function EditListing({ params }: { params: Promise<{ id: st
             <label className="field"><span>This item is</span><select name="sale_mode" defaultValue={String(l.sale_mode ?? 'rent')}><option value="rent">For rent only</option><option value="both">For rent and for sale</option><option value="sell">For sale only</option></select></label>
             <div className="row">
               <label className="field"><span>Sale price ({l.currency})</span><input name="sale_price" inputMode="decimal" defaultValue={l.sale_price_cents ? String(Number(l.sale_price_cents) / 100) : ''} placeholder="250" /></label>
-              <label className="field"><span>How many to sell</span><input name="sale_qty" type="number" min={0} max={10000} defaultValue={String(l.sale_qty ?? 1)} /></label>
+              <label className="field"><span>How many to sell</span><input name="sale_qty" type="number" inputMode="numeric" min={0} max={10000} defaultValue={String(l.sale_qty ?? 1)} /></label>
             </div>
             <label className="check"><input type="checkbox" name="clearance" defaultChecked={!!l.clearance} /> <span>Clearance: show the old price, final sale</span></label>
             <label className="field"><span>Old price for clearance ({l.currency}, optional)</span><input name="sale_was" inputMode="decimal" defaultValue={l.sale_was_cents ? String(Number(l.sale_was_cents) / 100) : ''} placeholder="400" /></label>
@@ -140,7 +140,7 @@ function AddonForm({ listingId, cur, x }: { listingId: string; cur: string; x: A
       <Form action={addonSave} submit={x ? 'Save add-on' : 'Add it'} className="stack"><input type="hidden" name="id" value={listingId} />{x ? <input type="hidden" name="addon_id" value={x.id} /> : null}
         <div className="grid2">
           <label className="field"><span>Name</span><input name="name" required minLength={2} maxLength={60} defaultValue={x?.name ?? ''} placeholder="Helmet" /></label>
-          <label className="field"><span>Most a renter can add</span><input name="max_qty" type="number" min={1} max={50} defaultValue={String(x?.max_qty ?? 1)} /></label>
+          <label className="field"><span>Most a renter can add</span><input name="max_qty" type="number" inputMode="numeric" min={1} max={50} defaultValue={String(x?.max_qty ?? 1)} /></label>
         </div>
         <label className="field"><span>Note for renters (optional)</span><input name="note" maxLength={200} defaultValue={x?.note ?? ''} /></label>
         <div className="row">

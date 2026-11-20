@@ -29,18 +29,18 @@ export default async function Sponsored() {
         <Do name="feature_grant" label="Feature it" done="Featured."><div className="grid2">
           <label className="field"><span>Listing address (the part after /listing/)</span><input name="slug" required /></label>
           <label className="field"><span>Where</span><select name="placement" defaultValue="category"><option value="category">Top of its category</option><option value="home">Home page and category</option></select></label>
-          <label className="field"><span>Days</span><input type="number" name="days" min="1" max="90" defaultValue="7" /></label></div></Do></> : null}
+          <label className="field"><span>Days</span><input type="number" inputMode="numeric" name="days" min="1" max="90" defaultValue="7" /></label></div></Do></> : null}
       {r === 'admin' || r === 'finance' ? <><h2>Add ad credit</h2>
         <Do name="ad_credit" label="Add credit" done="Credit added."><div className="grid2">
           <label className="field"><span>Member&rsquo;s email</span><input type="email" name="email" required /></label>
-          <label className="field"><span>Amount (CAD; below zero takes credit back)</span><input type="number" name="amount" step="0.01" required /></label>
+          <label className="field"><span>Amount (CAD; below zero takes credit back)</span><input type="number" inputMode="decimal" name="amount" step="0.01" required /></label>
           <label className="field"><span>Why</span><input name="note" maxLength={200} required /></label></div></Do></> : null}
       <h2>Featured packages</h2>
       <Table label="Featured packages" head={['Package', 'Where', 'Days', 'Price', ...(r === 'admin' ? ['Change'] : [])]} rows={s.packages.map((k) => [k.name, k.placement === 'home' ? 'Home and category' : 'Category', String(k.days), `${money(k.price_cents)}${k.active ? '' : ' (off)'}`,
         ...(r === 'admin' ? [<Do key="e" name="feature_package_set" values={{ id: k.id, placement: k.placement, sort: String(k.sort) }} label="Save" done="Saved."><div className="grid2">
           <label className="field"><span>Name</span><input name="name" defaultValue={k.name} required /></label>
-          <label className="field"><span>Days</span><input type="number" name="days" min="1" max="365" defaultValue={k.days} /></label>
-          <label className="field"><span>Price (CAD)</span><input type="number" name="price" min="0" step="0.01" defaultValue={(k.price_cents / 100).toFixed(2)} /></label>
+          <label className="field"><span>Days</span><input type="number" inputMode="numeric" name="days" min="1" max="365" defaultValue={k.days} /></label>
+          <label className="field"><span>Price (CAD)</span><input type="number" inputMode="decimal" name="price" min="0" step="0.01" defaultValue={(k.price_cents / 100).toFixed(2)} /></label>
           <label className="field"><span>Offered</span><select name="active" defaultValue={String(k.active)}><option value="true">Yes</option><option value="false">No</option></select></label></div></Do>] : [])])} />
       <p className="small muted">Bids, caps, the click window and the number of promoted places are in Admin, Settings, under sponsored.</p>
     </>
