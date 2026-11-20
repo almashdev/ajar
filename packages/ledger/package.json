@@ -1,0 +1,13 @@
+{
+  "name": "@almash/ledger",
+  "version": "1.0.0",
+  "description": "In-house double-entry ledger for an Almash business: SQL templates (chart, journal, period lock, posting, reports) and the TypeScript that turns a report into tables, CSV and PDF.",
+  "type": "module",
+  "private": true,
+  "license": "UNLICENSED",
+  "engines": { "node": ">=22" },
+  "exports": { ".": "./src/index.ts", "./pdf": "./src/pdf.ts", "./render": "./bin/render.mjs" },
+  "bin": { "almash-ledger-render": "./bin/render.mjs" },
+  "scripts": { "test": "node --test --experimental-strip-types --no-warnings 'src/**/*.test.ts'", "test:db": "bash bin/test-db.sh" },
+  "peerDependencies": { "pdf-lib": "^1.17.1" }
+}
