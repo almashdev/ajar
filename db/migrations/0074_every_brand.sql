@@ -160,7 +160,7 @@ create function app.api_notify_prefs(p jsonb) returns jsonb language sql stable 
   select jsonb_build_object('frequency', coalesce(s.frequency, 'instant'), 'quiet_on', coalesce(s.quiet_on, false), 'quiet_from', to_char(coalesce(s.quiet_from, '22:00'), 'HH24:MI'), 'quiet_until', to_char(coalesce(s.quiet_until, '07:00'), 'HH24:MI'),
     'has_phone', a.phone is not null, 'has_app', exists (select 1 from app.push_device d where d.account_id = a.id),
     'types', (select jsonb_agg(jsonb_build_object('code', t.code, 'label', t.label, 'help', t.help, 'locked', t.locked, 'email', t.locked or coalesce(f.email, true), 'push', t.locked or coalesce(f.push, true), 'text', t.locked or coalesce(f.text, true)) order by t.sort)
-      from app.notify_type t left join app.notify_pref f on f.type = t.code and f.account_id = a.id where t.audience = 'member' or a.lister_status is not null))
+      from app.notify_type t left join app.notify_pref f on f.type = t.code and f.account_id = a.id where t.audience = 'member' or a.lister_status <> 'none'))
   from app.account a left join app.notify_setting s on s.account_id = a.id where a.id = app.uuid_of(p, 'account_id') $$;
 
 create function app.api_notify_prefs_save(p jsonb) returns jsonb language plpgsql security definer set search_path = app, pg_temp as $$
@@ -210,6 +210,9 @@ select pg_temp.patch_fn('app.api_text_result(jsonb)'::regprocedure, $o$where t.i
     select distinct f.account_id, 'text_failed', 'We could not text you', 'A text to your phone did not go through, so we emailed you instead. Check the number on your profile.', '/account/profile'
     from u f where f.status = 'failed' and f.account_id is not null
       and not exists (select 1 from app.account_update x where x.account_id = f.account_id and x.code = 'text_failed' and x.created_at > now() - interval '7 days') returning 1)$n$);
+-- A text older than a day is dropped, never sent late: the claim skipped no stale row before, so one could still go out.
+select pg_temp.patch_fn('app.api_text_due(jsonb)'::regprocedure, $o$(select id from app.text_outbox where status = 'queued' order by created_at limit 20 for update skip locked)$o$,
+  $n$(select id from app.text_outbox where status = 'queued' and created_at >= now() - interval '1 day' order by created_at limit 20 for update skip locked)$n$);
 -- Phone alerts that stopped (the phone refused three times): the member is told on their account, staff by an alert.
 select pg_temp.patch_fn('app.api_push_result(jsonb)'::regprocedure, $o$      delete from app.push_device where id = o.device_id and fails >= 3;$o$,
   $n$      if exists (select 1 from app.push_device where id = o.device_id and fails >= 3) then
@@ -482,7 +485,7 @@ begin
   if k.id is null or o.id is null or k.id = o.id then raise exception 'Choose two different leads.' using errcode = 'P0001'; end if;
   if not ((k.email is not null and k.email = o.email) or (k.phone is not null and k.phone = o.phone)) then raise exception 'These leads do not share an email or a phone number.' using errcode = 'P0001'; end if;
   update app.lead_note set lead_id = k.id where lead_id = o.id;
-  insert into app.lead_note (lead_id, body, author) values (k.id, left('Merged with a later lead from ' || o.source || coalesce(' (' || nullif(o.origin ->> 'utm_campaign', '') || ')', '') || coalesce(': ' || o.message, ''), 2000), 'system');
+  insert into app.lead_note (lead_id, body, author) values (k.id, left('Merged with a later lead from ' || o.source || coalesce(' (' || nullif(o.origin ->> 'utm_campaign', '') || ')', '') || coalesce(': ' || o.message, ''), 2000), app.me());
   update app.lead set name = coalesce(name, o.name), email = coalesce(email, o.email), phone = coalesce(phone, o.phone), account_id = coalesce(account_id, o.account_id), consent_marketing = consent_marketing or o.consent_marketing,
     origin = o.origin || origin, updated_at = now() where id = k.id;
   update app.lead set status = 'merged', merged_into = k.id, dedupe = null, updated_at = now() where id = o.id;
