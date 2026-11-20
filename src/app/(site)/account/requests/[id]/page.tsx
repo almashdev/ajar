@@ -13,6 +13,7 @@ import { answerOffer, answerRequest, cancelRental, cancelRequest, markRental, of
 import { brandedMeta } from '@/server/store';
 import { requestShip } from '@/server/actions/shipping';
 import { tipSet } from '@/server/actions/tips';
+import { extensionAnswer, extensionAsk } from '@/server/actions/trust';
 export const generateMetadata = brandedMeta('Rent request');
 export const dynamic = 'force-dynamic';
 interface R { id: string; number: string; status: string; start_date: string; end_date: string; days: number; billable_days: number | null; units: number; hours: string | null; start_at: string | null; subtotal_cents: number; currency: string; title: string; slug: string;
@@ -26,11 +27,14 @@ interface View { role: 'lister' | 'renter'; request: R; offer: { start_date: str
 const WHO: Record<string, string> = { renter: 'the renter', lister: 'the lister', staff: 'the support team' };
 interface RS { listing_review: { status: string; mine: boolean } | null; renter_review: { status: string; rating: number | null; body: string | null } | null; renter_rating: { count: number; average: number | null } | null; blind_days: number }
 const TALK = ['new', 'needs_info', 'offered', 'accepted', 'confirmed', 'active', 'returned'];
+// Extensions: the renter asks to keep the item longer, the lister answers, the card on file is charged
+interface Ext { role: 'lister' | 'renter'; on: boolean; end_date: string; can_ask: boolean; extensions: Array<{ id: string; number: string; old_end: string; new_end: string; days: number; total_cents: number; lister_earnings_cents: number; currency: string; status: string; error: string | null }> }
+const EXT_STATE: Record<string, string> = { asked: 'Waiting for the lister', accepted: 'Agreed, being charged', declined: 'Declined', lapsed: 'Not answered in time', paid: 'Extended', failed: 'The card was not charged', cancelled: 'Withdrawn' };
 export default async function RequestPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ sent?: string; check?: string }> }) {
   const [{ id }, sp] = await Promise.all([params, searchParams]);
   const a = await requireAccount(`/account/requests/${id}`);
   if (!/^[0-9a-f-]{36}$/.test(id)) notFound();
-  const [v, rs, money_] = await Promise.all([api<View | null>('request_view', { account_id: a.id, id }), api<RS | null>('review_state', { account_id: a.id, id }), rentalMoney(a.id, id)]);
+  const [v, rs, money_, ext] = await Promise.all([api<View | null>('request_view', { account_id: a.id, id }), api<RS | null>('review_state', { account_id: a.id, id }), rentalMoney(a.id, id), api<Ext | null>('extension_view', { account_id: a.id, id }).catch(() => null)]);
   if (!v) notFound();
   const r = v.request, open = r.status === 'new' || r.status === 'needs_info';
   return (
@@ -91,6 +95,16 @@ export default async function RequestPage({ params, searchParams }: { params: Pr
               <label className="field"><span>How was the renter? Other listers read this.</span><textarea name="body" maxLength={2000} /></label></Form>) : null}
         </section>
       ) : null}
+      {ext && (ext.can_ask || ext.extensions.length) ? <section className="card stack" id="extend" data-testid="extend" aria-labelledby="ext-h"><h2 id="ext-h" style={{ marginTop: 0 }}>Keep it longer</h2>
+        {ext.extensions.length ? <ul className="thread">{ext.extensions.map((x) => <li key={x.id}><small>{x.number} · {EXT_STATE[x.status] ?? x.status}</small>
+          <p>Until {dayRange(x.new_end, x.new_end)} ({plural(x.days, 'more day')}): {ext.role === 'renter' ? money(x.total_cents, x.currency) : `you keep ${money(x.lister_earnings_cents, x.currency)}`}{x.status === 'failed' && x.error ? `. ${x.error}` : ''}</p>
+          {x.status === 'asked' && ext.role === 'lister' ? <div className="row"><Form action={extensionAnswer} submit="Agree" className="" testId="ext-accept"><input type="hidden" name="extension_id" value={x.id} /><input type="hidden" name="accept" value="true" /></Form>
+            <Form action={extensionAnswer} submit="Decline" variant="ghost" className=""><input type="hidden" name="extension_id" value={x.id} /><input type="hidden" name="accept" value="false" /></Form></div> : null}
+          {x.status === 'asked' && ext.role === 'renter' ? <Form action={extensionAnswer} submit="Withdraw my ask" variant="ghost sm" className=""><input type="hidden" name="extension_id" value={x.id} /><input type="hidden" name="accept" value="false" /></Form> : null}</li>)}</ul> : null}
+        {ext.can_ask ? <Form action={extensionAsk} submit="Ask to extend" busyText="Asking" testId="ext-form"><input type="hidden" name="id" value={r.id} />
+          <label className="field"><span>New last day (now {dayRange(ext.end_date, ext.end_date)})</span><input type="date" name="end" min={ext.end_date} required /></label>
+          <p className="small muted">The extra days cost the same daily price, with the usual fees. Nothing is charged until the lister agrees; then your card on file is charged and you get a receipt.</p></Form> : null}
+      </section> : null}
       {v.handoff && v.handoff.method !== 'pickup' ? <div className="card stack" data-testid="handoff-view"><h2 style={{ marginTop: 0 }}>{v.handoff.method === 'shipping' ? 'Shipping' : 'Delivery'}</h2>
         <dl className="kv"><dt>To</dt><dd>{v.handoff.address}{v.handoff.postal ? `, ${v.handoff.postal}` : ''}</dd>
           <dt>Fee</dt><dd>{money(v.handoff.cents, r.currency)}{v.handoff.km != null ? ` (${v.handoff.km} km)` : ''}</dd>

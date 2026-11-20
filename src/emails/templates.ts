@@ -1,5 +1,5 @@
 import { render, type Block, type EmailDoc, type Rendered, type StoreBrand } from './layout.ts';
-import { money, dayRange, plural } from '../lib/format.ts';
+import { money, day, dayRange, plural } from '../lib/format.ts';
 
 // Every email Ajar sends, by code (emails/catalogue.json lists them with who gets each and when). Codes are ported
 // from the source platform's catalogue and renamed for a marketplace; lister_rent_request_new is new here.
@@ -215,6 +215,29 @@ export const TEMPLATES: Record<string, Make> = {
     blocks: [p(`Hi ${s(d, 'first')}, Trust and Safety ${d.approved ? `approved ${money(n(d, 'amount_cents'), s(d, 'currency') || 'CAD')} on rental ${s(d, 'number')}. It is collected from the renter's deposit hold and added to your payout for the rental.` : `declined your claim on rental ${s(d, 'number')}.`}`), { kind: 'quote', text: s(d, 'reason') }, btn('Open the rental', `${o}/account/requests/${s(d, 'id')}`)] }),
   renter_claim_closed: (d, o) => ({ subject: `Claim closed, nothing charged: ${s(d, 'title')}`, preheader: 'Your deposit hold is let go as usual.', heading: 'The claim is closed',
     blocks: [p(`Hi ${s(d, 'first')}, the claim on rental ${s(d, 'number')} was declined by Ajar's Trust and Safety team. Nothing is charged, and your deposit hold is let go as usual.`), btn('Open my rental', `${o}/account/requests/${s(d, 'id')}`)] }),
+  renter_charge_approved: (d, o) => ({ subject: `A charge on your rental was approved: ${s(d, 'title')}`, preheader: `${s(d, 'kind_label')}: ${money(n(d, 'amount_cents'), s(d, 'currency') || 'CAD')}`, heading: 'A charge was approved',
+    blocks: [p(`Hi ${s(d, 'first')}, the Trust and Safety team looked at the evidence from both sides and approved charge ${s(d, 'claim_number')} on rental ${s(d, 'number')}.`),
+      { kind: 'facts', rows: [['Charge', s(d, 'kind_label')], ['Amount', money(n(d, 'amount_cents'), s(d, 'currency') || 'CAD')], ['Collected from', n(d, 'deposit_cents') > 0 ? 'Your deposit hold first, then your card on file for any rest' : 'Your card on file']] },
+      { kind: 'quote', text: s(d, 'reason') }, btn('See the evidence', `${o}/account/requests/${s(d, 'id')}/claim`), small('The charge page has every photo and document, and a dispute kit you can download.')] }),
+  lister_charge_collected: (d, o) => ({ subject: `Collected for you: charge ${s(d, 'claim_number')}`, preheader: money(n(d, 'amount_cents'), s(d, 'currency') || 'CAD'), heading: 'Your charge was collected',
+    blocks: [p(`Hi ${s(d, 'first')}, we collected ${money(n(d, 'amount_cents'), s(d, 'currency') || 'CAD')} from the renter for charge ${s(d, 'claim_number')} on rental ${s(d, 'number')}. All of it is yours and is paid out with your earnings.`),
+      ...(n(d, 'amount_cents') < n(d, 'approved_cents') ? [small(`${money(n(d, 'approved_cents') - n(d, 'amount_cents'), s(d, 'currency') || 'CAD')} of the approved amount could not be collected yet. Our Finance team is following up with the renter.`)] : []),
+      btn('Open the rental', `${o}/account/requests/${s(d, 'id')}`)] }),
+  lister_extension_asked: (d, o) => ({ subject: `${s(d, 'renter')} asks to keep ${s(d, 'title')} longer`, preheader: `Until ${day(s(d, 'new_end'))}. Answer within ${n(d, 'answer_hours')} hours.`, heading: 'An extension to answer',
+    blocks: [p(`Hi ${s(d, 'first')}, ${s(d, 'renter')} would like to keep the item on rental ${s(d, 'number')} for ${plural(n(d, 'days'), 'more day')}.`),
+      { kind: 'facts', rows: [['Now ends', day(s(d, 'old_end'))], ['Would end', day(s(d, 'new_end'))], ['You keep', money(n(d, 'lister_earnings_cents'), s(d, 'currency') || 'CAD')]] },
+      btn('Answer the extension', `${o}/account/requests/${s(d, 'id')}#extend`), small(`With no answer in ${n(d, 'answer_hours')} hours the ask lapses and the rental ends on the day agreed.`)] }),
+  lister_extension_booked: (d, o) => ({ subject: `Extended: ${s(d, 'title')} now ends ${day(s(d, 'new_end'))}`, preheader: `You keep ${money(n(d, 'lister_earnings_cents'), s(d, 'currency') || 'CAD')} more.`, heading: 'The rental was extended',
+    blocks: [p(`Hi ${s(d, 'first')}, rental ${s(d, 'number')} is extended by ${plural(n(d, 'days'), 'day')}${d.paid ? ' and the renter has paid' : ': your listing takes extensions at once, and the renter\'s card is charged now'}.`),
+      { kind: 'facts', rows: [['Was ending', day(s(d, 'old_end'))], ['Now ends', day(s(d, 'new_end'))], ['You keep', money(n(d, 'lister_earnings_cents'), s(d, 'currency') || 'CAD')]] }, btn('Open the rental', `${o}/account/requests/${s(d, 'id')}`)] }),
+  renter_extension_confirmed: (d, o) => ({ subject: `Extended: keep ${s(d, 'title')} until ${day(s(d, 'new_end'))}`, preheader: `${money(n(d, 'total_cents'), s(d, 'currency') || 'CAD')} charged to your card.`, heading: 'Your rental is extended',
+    blocks: [p(`Hi ${s(d, 'first')}, rental ${s(d, 'number')} now ends on ${day(s(d, 'new_end'))}. This is your receipt for the extra ${plural(n(d, 'days'), 'day')}.`),
+      { kind: 'facts', rows: [['Was ending', day(s(d, 'old_end'))], ['Now ends', day(s(d, 'new_end'))], ['Charged', `${money(n(d, 'total_cents'), s(d, 'currency') || 'CAD')}${s(d, 'card') ? ` (${s(d, 'card')})` : ''}`]] }, btn('Open my rental', `${o}/account/requests/${s(d, 'id')}`)] }),
+  renter_extension_declined: (d, o) => ({ subject: `Not extended: ${s(d, 'title')} is due back ${day(s(d, 'old_end'))}`, preheader: d.lapsed ? 'The lister did not answer in time.' : 'The lister could not extend it.', heading: 'The rental was not extended',
+    blocks: [p(`Hi ${s(d, 'first')}, ${d.lapsed ? 'the lister did not answer your ask in time' : 'the lister could not extend'} rental ${s(d, 'number')}. Nothing was charged. Please return the item on ${day(s(d, 'old_end'))} as agreed.`), btn('Open my rental', `${o}/account/requests/${s(d, 'id')}`)] }),
+  renter_extension_failed: (d, o) => ({ subject: `Your card was not charged: extension of ${s(d, 'title')}`, preheader: `The rental still ends ${day(s(d, 'old_end'))}.`, heading: 'The extension did not go through',
+    blocks: [p(`Hi ${s(d, 'first')}, the lister agreed to extend rental ${s(d, 'number')} until ${day(s(d, 'new_end'))}, but your card on file was not charged ${money(n(d, 'total_cents'), s(d, 'currency') || 'CAD')}. The rental still ends on ${day(s(d, 'old_end'))}.`),
+      p('Update your card, then ask again from your rental page.'), btn('Open my rental', `${o}/account/requests/${s(d, 'id')}#extend`)] }),
   renter_extra_charge: (d, o) => ({ subject: `Charged from your deposit hold: ${s(d, 'title')}`, preheader: money(n(d, 'amount_cents'), s(d, 'currency') || 'CAD'), heading: 'An amount was charged from your deposit hold',
     blocks: [p(`Hi ${s(d, 'first')}, after comparing the pickup and return checks, Ajar's Trust and Safety team approved the lister's claim on rental ${s(d, 'number')}. We collected it from your deposit hold and let the rest go.`),
       { kind: 'facts', rows: [['Collected', money(n(d, 'amount_cents'), s(d, 'currency') || 'CAD')], ['Deposit hold', money(n(d, 'deposit_cents'), s(d, 'currency') || 'CAD')], ['Let go', money(Math.max(0, n(d, 'deposit_cents') - n(d, 'amount_cents')), s(d, 'currency') || 'CAD')]] },
@@ -377,7 +400,11 @@ export const URGENT_TEXT: Record<string, (d: D, o: string, link: string | null) 
   renter_late_return_first: (d, o) => `Rental ${s(d, 'number')} (${s(d, 'title')}) was due back. Please return it now or message the lister: ${o}/account/requests/${s(d, 'id')}`,
   renter_late_return_final: (d, o) => `Final notice: rental ${s(d, 'number')} (${s(d, 'title')}) is still not back. Return it today: ${o}/account/requests/${s(d, 'id')}`,
   renter_instalment_failed: (d, o) => `Your bank declined payment ${n(d, 'seq')} for rental ${s(d, 'number')}. ${d.final ? 'Our team will contact you.' : 'We try again tomorrow.'} Details: ${o}/account/requests/${s(d, 'id')}`,
-  rental_pickup_soon: (d, o) => `Reminder: pickup of ${s(d, 'title')} is on ${dayRange(s(d, 'start_date'), s(d, 'start_date'))}. Agree the time in the rental messages: ${o}/account/requests/${s(d, 'id')}`
+  rental_pickup_soon: (d, o) => `Reminder: pickup of ${s(d, 'title')} is on ${dayRange(s(d, 'start_date'), s(d, 'start_date'))}. Agree the time in the rental messages: ${o}/account/requests/${s(d, 'id')}`,
+  renter_charge_approved: (d, o) => `A ${s(d, 'kind_label').toLowerCase()} charge of ${money(n(d, 'amount_cents'), s(d, 'currency') || 'CAD')} was approved on rental ${s(d, 'number')}. Evidence: ${o}/account/requests/${s(d, 'id')}/claim`,
+  lister_extension_asked: (d, o) => `Ajar: ${s(d, 'renter')} asks to keep ${s(d, 'title')} until ${day(s(d, 'new_end'))}. Answer: ${o}/account/requests/${s(d, 'id')}#extend`,
+  renter_extension_declined: (d, o) => `Your rental ${s(d, 'number')} was not extended. Please return the item on ${day(s(d, 'old_end'))} as agreed.`,
+  renter_extension_failed: (d, o) => `Your card was not charged for the extension of rental ${s(d, 'number')}. It still ends ${day(s(d, 'old_end'))}. Update your card: ${o}/account/requests/${s(d, 'id')}#extend`
 };
 export type EmailCode = keyof typeof TEMPLATES;
 /** What the account page shows for an email (an update) and, for urgent codes only, the text. */

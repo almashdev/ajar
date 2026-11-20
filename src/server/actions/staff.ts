@@ -1,6 +1,6 @@
 'use server';
 import type { DoorCall } from '@almash/kit/db/door.ts';
-import { captureHold, releaseHold } from '@almash/kit/payments/flows.ts';
+import { captureHold, chargeCardOnFile, releaseHold } from '@almash/kit/payments/flows.ts';
 import { api, said } from '@/lib/db/repo';
 import { payDb, payments } from '@/integrations/payments';
 import { asStaff, currentStaff } from '@/server/staff';
@@ -59,9 +59,19 @@ export async function staffDo(fd: FormData): Promise<Result> {
     }
     // an approved claim: the amount comes from the deposit hold (the rest is let go), then the ledger and the renter's email
     if (name === 'claim_capture') {
-      await captureHold(payments().adapter, await payDb(), String(r.intent_id), Number(r.amount_cents));
-      await sendAll((await api<{ notices: Notice[] }>('claim_captured', { claim_id: r.claim_id })).notices);
-      return { ok: true, message: 'Collected from the deposit hold. The renter was emailed.' };
+      const hold = Number(r.amount_cents ?? 0); const extra = Number(r.extra_cents ?? 0);
+      if (hold > 0) await captureHold(payments().adapter, await payDb(), String(r.intent_id), hold);
+      // the part the hold does not cover is charged to the card on file under the charge's own number
+      let extraId: string | null = null; let extraError: string | null = null;
+      if (extra > 0) {
+        const x = await chargeCardOnFile(payments().adapter, await payDb(), { reference: String(r.number), partyId: String(r.party_id), card: { customerId: String(r.customer_id), paymentMethodId: String(r.method_id) },
+          parts: [{ part: 'charge', openCents: extra }], description: `Ajar charge ${String(r.number)}`, chargeKey: `claim:${String(r.claim_id)}` });
+        if (x.ok) extraId = x.paymentId; else extraError = x.message;
+      }
+      const done = await api<{ notices: Notice[]; collected_cents: number }>('claim_captured', { claim_id: r.claim_id, hold_cents: hold, extra_payment_id: extraId, extra_error: extraError });
+      await sendAll(done.notices);
+      if (!done.collected_cents) return { ok: false, message: `Nothing was collected: ${extraError ?? 'the card on file was not charged'}. Send the renter a pay link.` };
+      return { ok: true, message: extraError ? 'The deposit hold was collected. The card on file was declined for the rest: Finance has a task to send a pay link.' : 'Collected. The renter and the lister were emailed.' };
     }
     if (name === 'refund_decide') return { ok: true, message: r.status === 'approved' ? 'Approved. The refund goes to the card within a minute.' : 'Declined. The person who asked can see it on the rental.' };
     if (name === 'rental_cancel') { await afterCancel(r as Parameters<typeof afterCancel>[0]); return { ok: true, message: 'Cancelled. The renter and the lister were emailed, and the refund is on its way.' }; }
