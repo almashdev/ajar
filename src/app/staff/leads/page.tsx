@@ -4,16 +4,23 @@ import { Do, Table } from '@/features/staff/ui';
 import { when } from '@/lib/format';
 
 interface Lead { id: string; created_at: string; status: string; source: string; form: string; name: string | null; email: string | null; phone: string | null; message: string | null; owner: string | null; owner_id: string | null }
+interface Side { id: string; name: string | null; email: string | null; phone: string | null; source: string; created_at: string }
+interface Dup { keep: Side; other: Side; same: string }
 export default async function Leads({ searchParams }: { searchParams: Promise<{ status?: string }> }) {
   const status = (await searchParams).status ?? '';
-  const rows = await asStaff<Lead[]>('staff_read', 'leads', { status });
+  const [rows, dup] = await Promise.all([asStaff<Lead[]>('staff_read', 'leads', { status }), asStaff<{ rows: Dup[] }>('staff_read', 'lead_duplicates').catch(() => ({ rows: [] as Dup[] }))]);
   return (
     <>
       <h1>Leads</h1>
-      <ul className="chips">{[['', 'Open'], ['new', 'New'], ['contacted', 'Contacted'], ['won', 'Won'], ['lost', 'Lost'], ['spam', 'Spam']].map(([k, l]) => <li key={k}><Link href={k ? `/staff/leads?status=${k}` : '/staff/leads'} aria-current={k === status ? 'page' : undefined}>{l}</Link></li>)}</ul>
+      <ul className="chips">{[['', 'Open'], ['new', 'New'], ['contacted', 'Contacted'], ['won', 'Won'], ['lost', 'Lost'], ['spam', 'Spam'], ['merged', 'Merged']].map(([k, l]) => <li key={k}><Link href={k ? `/staff/leads?status=${k}` : '/staff/leads'} aria-current={k === status ? 'page' : undefined}>{l}</Link></li>)}</ul>
       <Table head={['Lead', 'From', 'Message', 'Status', 'Owner', 'Came in', '']}
-        rows={rows.map((l) => [<Link key="l" href={`/staff/leads/${l.id}`}>{l.name ?? 'No name'}</Link>, `${l.form} form`, <span key="m" className="small">{(l.message ?? '').slice(0, 120)}</span>, l.status, l.owner ?? 'Unassigned', when(l.created_at),
+        rows={rows.map((l) => [<Link key="l" href={`/staff/leads/${l.id}`}>{l.name ?? 'No name'}</Link>, `${l.form} form, ${l.source.replace(/_/g, ' ')}`, <span key="m" className="small">{(l.message ?? '').slice(0, 120)}</span>, l.status, l.owner ?? 'Unassigned', when(l.created_at),
           l.owner_id ? null : <Do key="t" name="lead_assign" values={{ id: l.id }} label="Take it" done="It is yours." />])} />
+      {dup.rows.length ? <section className="card stack" style={{ marginTop: 16 }} data-testid="lead-duplicates"><h2 style={{ marginTop: 0 }}>Possible duplicates ({dup.rows.length})</h2>
+        <p className="small muted">The same email or phone number came in more than once. Merging keeps the first lead with the notes, details and sources of both.</p>
+        <ul className="thread">{dup.rows.map((d) => <li key={d.other.id}><small>Same {d.same}: {d.same === 'email' ? d.keep.email : d.keep.phone}</small>
+          <p><Link href={`/staff/leads/${d.keep.id}`}>{d.keep.name ?? 'No name'}</Link> ({d.keep.source.replace(/_/g, ' ')}, {when(d.keep.created_at)}) and <Link href={`/staff/leads/${d.other.id}`}>{d.other.name ?? 'No name'}</Link> ({d.other.source.replace(/_/g, ' ')}, {when(d.other.created_at)})</p>
+          <Do name="lead_merge" values={{ keep: d.keep.id, other: d.other.id }} label="Merge into the first" confirm="Merge these two leads? The later one is closed as merged." done="Merged." /></li>)}</ul></section> : null}
     </>
   );
 }

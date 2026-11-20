@@ -108,6 +108,12 @@ async function rentals(): Promise<unknown> {
   for (const n of r.notices) await sendEmail(n.code, n.to, n.data);
   return { notices: r.notices.length };
 }
+/** Members: the daily or weekly summary of notices that waited, the birthday credit, next month's social plan. */
+async function members(): Promise<unknown> {
+  const [d, b, s] = [await api<Notices>('notify_digest_due'), await api<Notices>('birthday_credits'), await api<Notices & { created: number }>('social_generate')];
+  await sendAll([...d.notices, ...b.notices, ...s.notices]);
+  return { digests: d.notices.length, birthdays: b.notices.length, social: s.created };
+}
 /** Extensions: asks nobody answered lapse; accepted ones are charged to the card on file and the rental's last day moves. */
 async function extensions(): Promise<unknown> {
   const d = await api<Notices & { charges: Array<{ id: string; number: string; party_id: string; amount_cents: number; customer_id: string; method_id: string }> }>('extensions_due');
@@ -308,6 +314,7 @@ export const JOBS: Job[] = [
   { name: 'rates', every: 60, run: rates },
   { name: 'market', every: 1, run: market },
   { name: 'extensions', every: 1, run: extensions },
+  { name: 'members', every: 15, run: members },
   { name: 'ledger', every: 1, run: ledger },
   { name: 'ical', every: 5, run: ical }
 ];
