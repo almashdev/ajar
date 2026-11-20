@@ -197,7 +197,7 @@ begin
     with d as (delete from app.notify_digest_item where account_id = r.id returning subject, link, created_at)
       select jsonb_agg(jsonb_build_object('subject', subject, 'link', link) order by created_at) into v_items from d;
     update app.notify_setting set digest_sent_at = now() where account_id = r.id;
-    v_notices := v_notices || jsonb_build_array(jsonb_build_object('code', 'account_digest', 'to', jsonb_build_array(r.email), 'data', jsonb_build_object('first', app.first_name(r.name), 'items', v_items, 'count', jsonb_array_length(v_items), 'weekly', r.frequency = 'weekly')));
+    v_notices := v_notices || jsonb_build_array(jsonb_build_object('code', 'account_digest', 'to', jsonb_build_array(r.email), 'data', jsonb_build_object('first', app.first_name(r.name), 'updates', v_items, 'count', jsonb_array_length(v_items), 'weekly', r.frequency = 'weekly')));
   end loop;
   return jsonb_build_object('notices', v_notices);
 end $$;

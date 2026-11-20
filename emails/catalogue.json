@@ -134,7 +134,7 @@
     "booked": true
    }
   ],
-  "month": "October 2026",
+  "month": "December 2026",
   "revenue_cents": 125000,
   "expense_cents": 4200,
   "net_cents": 120800,
@@ -169,7 +169,20 @@
   "kind_label": "Cleaning",
   "answer_hours": 12,
   "renter": "Rae",
-  "approved_cents": 5000
+  "approved_cents": 5000,
+  "weekly": false,
+  "cents": 2500,
+  "month_date": "2026-12-01",
+  "updates": [
+   {
+    "subject": "An offer is ready for you",
+    "link": "/account"
+   },
+   {
+    "subject": "How was your rental?",
+    "link": "/account"
+   }
+  ]
  },
  "emails": [
   {
@@ -900,6 +913,21 @@
   {
    "code": "renter_extension_failed",
    "to": "renter",
+   "category": "transactional"
+  },
+  {
+   "code": "account_digest",
+   "to": "person",
+   "category": "transactional"
+  },
+  {
+   "code": "account_birthday_credit",
+   "to": "person",
+   "category": "transactional"
+  },
+  {
+   "code": "staff_social_plan_ready",
+   "to": "staff",
    "category": "transactional"
   }
  ]
