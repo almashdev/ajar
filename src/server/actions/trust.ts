@@ -62,7 +62,8 @@ export async function claimOpen(fd: FormData): Promise<Result> {
   try {
     const r = await api<Notices>('claim_open', { account_id: a.id, id: String(fd.get('id') ?? ''), kind: String(fd.get('kind') ?? ''), amount: String(fd.get('amount') ?? ''), description: String(fd.get('description') ?? '') });
     await sendAll(r.notices);
-    return { ok: true, message: 'Sent. Our Trust and Safety team looks at both photo sets and decides. The renter can answer.' };
+    const missing = (r as Notices & { missing?: string[] }).missing ?? [];
+    return { ok: true, message: missing.length ? 'Sent. Add the evidence listed on the charge below so Trust and Safety can decide.' : 'Sent. Our Trust and Safety team looks at the evidence and decides. The renter can answer.' };
   } catch (e) { return { ok: false, message: said(e) }; }
 }
 export async function claimAnswer(fd: FormData): Promise<Result> {
@@ -74,6 +75,30 @@ export async function claimWithdraw(fd: FormData): Promise<Result> {
   const a = await currentAccount();
   if (!a) return SIGN_IN;
   try { await api('claim_withdraw', { account_id: a.id, claim_id: String(fd.get('claim_id') ?? '') }); return { ok: true, message: 'Withdrawn.' }; } catch (e) { return { ok: false, message: said(e) }; }
+}
+export async function claimNote(fd: FormData): Promise<Result> {
+  const a = await currentAccount();
+  if (!a) return SIGN_IN;
+  try { await api('claim_evidence_add', { account_id: a.id, claim_id: String(fd.get('claim_id') ?? ''), kind: 'note', label: String(fd.get('label') ?? '') }); return { ok: true, message: 'Added to the evidence.' }; } catch (e) { return { ok: false, message: said(e) }; }
+}
+// Extensions: the renter asks to keep the item longer; the lister answers; the card on file is charged by the minute job
+export async function extensionAsk(fd: FormData): Promise<Result> {
+  const a = await currentAccount();
+  if (!a) return SIGN_IN;
+  try {
+    const r = await api<Notices & { extension: { status: string } }>('extension_ask', { account_id: a.id, id: String(fd.get('id') ?? ''), end: String(fd.get('end') ?? '') });
+    await sendAll(r.notices);
+    return { ok: true, message: r.extension.status === 'accepted' ? 'Extended. Your card on file is charged in a minute and your receipt comes by email.' : 'Asked. The lister answers within a few hours; nothing is charged until they agree.' };
+  } catch (e) { return { ok: false, message: said(e) }; }
+}
+export async function extensionAnswer(fd: FormData): Promise<Result> {
+  const a = await currentAccount();
+  if (!a) return SIGN_IN;
+  try {
+    const r = await api<Notices & { extension: { status: string } }>('extension_answer', { account_id: a.id, extension_id: String(fd.get('extension_id') ?? ''), accept: fd.get('accept') === 'true' });
+    await sendAll(r.notices);
+    return { ok: true, message: r.extension.status === 'accepted' ? 'Agreed. The renter is charged now and you both get an email.' : r.extension.status === 'cancelled' ? 'Withdrawn. Nothing was charged.' : 'Declined. The renter was told the rental ends as agreed.' };
+  } catch (e) { return { ok: false, message: said(e) }; }
 }
 export async function rateRenter(fd: FormData): Promise<Result> {
   const a = await currentAccount();
