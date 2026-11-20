@@ -223,3 +223,8 @@ html[data-shell="app"] .web-only { display: none !important; }
 .tbl.compare th[scope="col"] { vertical-align: top; min-width: 170px; }
 .tbl.compare th[scope="row"] { white-space: nowrap; }
 .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* evidence on a charge: a grid of photos with what each shows */
+.ev-grid { list-style: none; padding: 0; margin: 0; display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); }
+.ev-grid li { display: grid; gap: 6px; min-width: 0; } .ev-grid img { width: 100%; height: auto; aspect-ratio: 4 / 3; object-fit: cover; border-radius: calc(var(--r) - 6px); border: 1px solid rgb(0 0 0 / 0.12); }
+.ev-grid small { color: var(--text-2); overflow-wrap: anywhere; }

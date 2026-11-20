@@ -162,7 +162,14 @@
   "hold_days": 15,
   "rental_count": 3,
   "valid_until": "2028-11-15",
-  "retention_days": 90
+  "retention_days": 90,
+  "old_end": "2026-12-04",
+  "new_end": "2026-12-06",
+  "claim_number": "AJX-1001",
+  "kind_label": "Cleaning",
+  "answer_hours": 12,
+  "renter": "Rae",
+  "approved_cents": 5000
  },
  "emails": [
   {
@@ -857,6 +864,41 @@
   },
   {
    "code": "id_check_rejected",
+   "to": "renter",
+   "category": "transactional"
+  },
+  {
+   "code": "renter_charge_approved",
+   "to": "renter",
+   "category": "transactional"
+  },
+  {
+   "code": "lister_charge_collected",
+   "to": "lister",
+   "category": "transactional"
+  },
+  {
+   "code": "lister_extension_asked",
+   "to": "lister",
+   "category": "transactional"
+  },
+  {
+   "code": "lister_extension_booked",
+   "to": "lister",
+   "category": "transactional"
+  },
+  {
+   "code": "renter_extension_confirmed",
+   "to": "renter",
+   "category": "transactional"
+  },
+  {
+   "code": "renter_extension_declined",
+   "to": "renter",
+   "category": "transactional"
+  },
+  {
+   "code": "renter_extension_failed",
    "to": "renter",
    "category": "transactional"
   }

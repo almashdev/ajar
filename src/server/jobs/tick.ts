@@ -108,6 +108,18 @@ async function rentals(): Promise<unknown> {
   for (const n of r.notices) await sendEmail(n.code, n.to, n.data);
   return { notices: r.notices.length };
 }
+/** Extensions: asks nobody answered lapse; accepted ones are charged to the card on file and the rental's last day moves. */
+async function extensions(): Promise<unknown> {
+  const d = await api<Notices & { charges: Array<{ id: string; number: string; party_id: string; amount_cents: number; customer_id: string; method_id: string }> }>('extensions_due');
+  await sendAll(d.notices);
+  if (!paymentsReady()) return { lapsed: d.notices.length, held: true };
+  for (const c of d.charges) {
+    const x = await chargeCardOnFile(payments().adapter, await payDb(), { reference: c.number, partyId: c.party_id, card: { customerId: c.customer_id, paymentMethodId: c.method_id },
+      parts: [{ part: 'extension', openCents: c.amount_cents }], description: `Ajar rental extension ${c.number}`, chargeKey: `extension:${c.id}` });
+    await sendAll((await api<Notices>('extension_result', x.ok ? { id: c.id, payment_id: x.paymentId } : { id: c.id, error: x.message })).notices);
+  }
+  return { lapsed: d.notices.length, charged: d.charges.length };
+}
 /** Money: receipts, deposit holds the morning of pickup, holds given back after a closed rental, payouts to listers. */
 async function money(): Promise<unknown> {
   const m = await api<Notices & { holds: Array<{ id: string; number: string; party_id: string; amount_cents: number; customer_id: string; method_id: string }>; releases: Array<{ id: string; number: string; intent_id: string }>;
@@ -295,6 +307,7 @@ export const JOBS: Job[] = [
   { name: 'trust', every: 5, run: trust },
   { name: 'rates', every: 60, run: rates },
   { name: 'market', every: 1, run: market },
+  { name: 'extensions', every: 1, run: extensions },
   { name: 'ledger', every: 1, run: ledger },
   { name: 'ical', every: 5, run: ical }
 ];
