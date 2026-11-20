@@ -1,0 +1,98 @@
+-- @almash/ledger posting for the kit's payment tables (app.payment, app.payout, app.payment_dispute), version {{LEDGER_VERSION}}.
+-- After core.sql.tmpl and a chart of accounts with 1000 (processor balance), 1010 (bank), 1200 (funds held in
+-- disputes), 2400 (unallocated payments), 5000 (processing fees), 5010 (chargebacks lost), the payable account and the
+-- 40xx revenue accounts (a refund books fees given back to 4900).
+
+-- @section functions
+-- ------------------------------------------------------------------ posting each kind of event
+create function app.ledger_payment(x app.payment) returns bigint language plpgsql security definer set search_path = app, pg_temp as $$
+declare v_day date := (coalesce(x.updated_at, x.created_at) at time zone '{{TZ}}')::date; v_amt bigint; v_parts jsonb; v_cash text := case when x.kind = 'manual' then '1010' else '1000' end; v_fee bigint := 0; v_lines jsonb;
+begin
+  v_amt := app.ledger_base(x.captured_cents, x.currency, v_day);
+  v_parts := app.ledger_parts(x.reference, x.kind);
+  if v_parts is null then v_parts := jsonb_build_array(jsonb_build_object('a', '2400', 'cents', 1)); end if;
+  if v_cash = '1000' then v_fee := least(round(v_amt * coalesce(app.setting_int('ledger_card_fee_bps'), 0) / 10000.0) + coalesce(app.setting_int('ledger_card_fee_cents'), 0), v_amt); end if;
+  v_lines := jsonb_build_array(jsonb_build_object('a', v_cash, 'cents', v_amt), jsonb_build_object('a', '5000', 'cents', v_fee), jsonb_build_object('a', '1000', 'cents', -v_fee)) || app.ledger_alloc(v_amt, v_parts, -1);
+  return app.ledger_post('pay:' || x.id, 'payment', v_day, x.reference, case x.kind when 'hold' then 'Deposit hold collected for ' when 'manual' then 'Payment recorded by hand for ' else 'Card payment for ' end || x.reference, v_lines);
+end $$;
+
+-- a refund gives back, in proportion, what the payment paid for; the business's fees given back show as refunded fees
+create function app.ledger_refund(x app.payment) returns bigint language plpgsql security definer set search_path = app, pg_temp as $$
+declare v_day date := (coalesce(x.updated_at, x.created_at) at time zone '{{TZ}}')::date; v_amt bigint; v_parts jsonb; v_cash text;
+begin
+  select coalesce(jsonb_agg(jsonb_build_object('a', case when l.account_code like '40%' then '4900' else l.account_code end, 'party', l.party_id, 'cents', l.credit_cents)), '[]'), max(case when l.debit_cents > 0 and l.account_code in ('1000', '1010') then l.account_code end)
+    into v_parts, v_cash from app.journal j join app.journal_line l on l.journal_id = j.id
+   where j.source_key = 'pay:' || x.parent_id and l.credit_cents > 0 and not (l.account_code = '1000');
+  if jsonb_array_length(v_parts) = 0 then return null; end if;  -- its payment is posted first
+  v_amt := app.ledger_base(x.amount_cents, x.currency, v_day);
+  return app.ledger_post('refund:' || x.id, 'refund', v_day, x.reference, 'Refund on ' || x.reference, app.ledger_alloc(v_amt, v_parts) || jsonb_build_array(jsonb_build_object('a', coalesce(v_cash, '1000'), 'cents', -v_amt)));
+end $$;
+
+-- ------------------------------------------------------------------ the sweep: posts what is new, idempotently
+-- One pass over every money event that has no entry yet, oldest kind first. The processor's own events (payments,
+-- refunds, payouts, chargebacks) are posted here; the business adds its own events through the two hooks
+-- ledger_extra_due (what is waiting: key, order, id) and ledger_extra_post (post one). Orders: payments 10, refunds 20,
+-- payouts 60, payouts that came back 70, chargebacks 80 and 90; a business picks its own numbers around them. An event
+-- that cannot post becomes one to do for Finance and never stops the others.
+create function app.api_ledger_sweep(p jsonb) returns jsonb language plpgsql security definer set search_path = app, pg_temp as $$
+declare r record; v_n integer := 0; v_err integer := 0; v_lim integer := greatest(least(coalesce((p ->> 'limit')::integer, 500), 5000), 1); v_notices jsonb := '[]'; v_key text;
+  v_month date := (date_trunc('month', now() at time zone '{{TZ}}') - interval '1 month')::date; v_s jsonb;
+begin
+  if not app.setting_bool('ledger_on') then return jsonb_build_object('posted', 0, 'failed', 0, 'notices', v_notices); end if;
+  for r in
+    select c.k, c.o, c.i from (
+      select 'pay:' || x.id k, 10 o, x.id::text i from app.payment x where x.kind in ('charge', 'manual', 'hold') and x.status = 'succeeded' and x.captured_cents > 0 and not exists (select 1 from app.journal j where j.source_key = 'pay:' || x.id)
+      union all select 'refund:' || x.id, 20, x.id::text from app.payment x where x.kind = 'refund' and x.status = 'succeeded' and not exists (select 1 from app.journal j where j.source_key = 'refund:' || x.id)
+      union all select 'payout:' || o.id, 60, o.id::text from app.payout o where o.status in ('sent', 'reversed') and not exists (select 1 from app.journal j where j.source_key = 'payout:' || o.id)
+      union all select 'payout_rev:' || o.id, 70, o.id::text from app.payout o where o.reversed_cents > 0 and not exists (select 1 from app.journal j where j.source_key = 'payout_rev:' || o.id)
+      union all select 'dispute:' || d.dispute_id || ':open', 80, d.dispute_id from app.payment_dispute d where d.amount_cents > 0 and not exists (select 1 from app.journal j where j.source_key = 'dispute:' || d.dispute_id || ':open')
+      union all select 'dispute:' || d.dispute_id || ':' || d.status, 90, d.dispute_id from app.payment_dispute d where d.status in ('won', 'lost') and d.amount_cents > 0 and not exists (select 1 from app.journal j where j.source_key = 'dispute:' || d.dispute_id || ':' || d.status)
+      union all select e.k, e.o, e.i from app.ledger_extra_due(v_lim) e) c
+    order by c.o, c.k limit v_lim
+  loop
+    begin
+      v_key := r.k;
+      case r.o
+        when 10 then perform app.ledger_payment(x) from app.payment x where x.id = r.i::uuid;
+        when 20 then perform app.ledger_refund(x) from app.payment x where x.id = r.i::uuid;
+        when 60 then perform app.ledger_post(r.k, 'payout', (coalesce(o.sent_at, o.updated_at) at time zone '{{TZ}}')::date, o.reference, 'Payout for ' || o.reference,
+            jsonb_build_array(jsonb_build_object('a', '{{PAYABLE_CODE}}', 'party', o.party_id, 'cents', app.ledger_base(o.amount_cents, o.currency, (coalesce(o.sent_at, o.updated_at) at time zone '{{TZ}}')::date)),
+              jsonb_build_object('a', '1000', 'cents', -app.ledger_base(o.amount_cents, o.currency, (coalesce(o.sent_at, o.updated_at) at time zone '{{TZ}}')::date))))
+          from app.payout o where o.id = r.i::uuid;
+        when 70 then perform app.ledger_post(r.k, 'payout_reversal', (o.updated_at at time zone '{{TZ}}')::date, o.reference, 'Payout for ' || o.reference || ' came back',
+            jsonb_build_array(jsonb_build_object('a', '1000', 'cents', app.ledger_base(o.reversed_cents, o.currency, (o.updated_at at time zone '{{TZ}}')::date)),
+              jsonb_build_object('a', '{{PAYABLE_CODE}}', 'party', o.party_id, 'cents', -app.ledger_base(o.reversed_cents, o.currency, (o.updated_at at time zone '{{TZ}}')::date))))
+          from app.payout o where o.id = r.i::uuid;
+        when 80 then perform app.ledger_post(r.k, 'dispute', (d.updated_at at time zone '{{TZ}}')::date, x.reference, 'Chargeback opened on ' || coalesce(x.reference, d.dispute_id),
+            jsonb_build_array(jsonb_build_object('a', '1200', 'cents', app.ledger_base(d.amount_cents, coalesce(x.currency, 'cad'), (d.updated_at at time zone '{{TZ}}')::date)),
+              jsonb_build_object('a', '1000', 'cents', -app.ledger_base(d.amount_cents, coalesce(x.currency, 'cad'), (d.updated_at at time zone '{{TZ}}')::date))))
+          from app.payment_dispute d left join app.payment x on x.id = d.payment_id where d.dispute_id = r.i;
+        when 90 then perform app.ledger_post(r.k, 'dispute', (d.updated_at at time zone '{{TZ}}')::date, x.reference, 'Chargeback ' || d.status || ' on ' || coalesce(x.reference, d.dispute_id),
+            jsonb_build_array(jsonb_build_object('a', case when d.status = 'won' then '1000' else '5010' end, 'cents', app.ledger_base(d.amount_cents, coalesce(x.currency, 'cad'), (d.updated_at at time zone '{{TZ}}')::date)),
+              jsonb_build_object('a', '1200', 'cents', -app.ledger_base(d.amount_cents, coalesce(x.currency, 'cad'), (d.updated_at at time zone '{{TZ}}')::date))))
+          from app.payment_dispute d left join app.payment x on x.id = d.payment_id where d.dispute_id = r.i and exists (select 1 from app.journal j where j.source_key = 'dispute:' || d.dispute_id || ':open');
+        else perform app.ledger_extra_post(r.k, r.o, r.i);
+      end case;
+      if exists (select 1 from app.journal where source_key = v_key) then v_n := v_n + 1; end if;
+    exception when others then
+      v_err := v_err + 1;
+      insert into app.todo (title, priority, source, kind, role, url, subject, detail) values ('The ledger could not post ' || v_key || ': check it on the Accounting page', 2, 'system', 'ledger_failed', 'finance', '{{ACCOUNTING_URL}}', 'ledger:' || v_key, left(sqlerrm, 300))
+        on conflict (subject) where done_at is null do nothing;
+    end;
+  end loop;
+  -- the monthly statement for Finance, once, for last month (from the first month with entries)
+  if app.setting_bool('ledger_statement_on') and exists (select 1 from app.journal where posted_on < v_month + interval '1 month')
+     and not exists (select 1 from app.ledger_period where month = v_month and statement_at is not null) then
+    insert into app.ledger_period (month, statement_at) values (v_month, now()) on conflict (month) do update set statement_at = now();
+    v_s := app.ledger_report(jsonb_build_object('view', 'pl', 'from', v_month, 'to', (v_month + interval '1 month' - interval '1 day')::date));
+    v_notices := v_notices || jsonb_build_array(jsonb_build_object('code', 'staff_ledger_statement', 'to', coalesce(nullif(app.staff_emails('finance'), '[]'::jsonb), app.staff_emails('admin')),
+      'data', jsonb_build_object('month', to_char(v_month, 'FMMonth YYYY'), 'from', v_month, 'revenue_cents', v_s -> 'revenue_cents', 'expense_cents', v_s -> 'expense_cents', 'net_cents', v_s -> 'net_cents',
+        'tax', app.ledger_report(jsonb_build_object('view', 'tax', 'from', v_month, 'to', (v_month + interval '1 month' - interval '1 day')::date)) -> 'lines',
+        'owed_cents', (select coalesce(sum(credit_cents - debit_cents), 0) from app.journal_line where account_code = '{{PAYABLE_CODE}}'), 'currency', app.ledger_currency())));
+  end if;
+  return jsonb_build_object('posted', v_n, 'failed', v_err, 'notices', v_notices);
+end $$;
+
+-- @section grants
+-- The minute job calls api_ledger_sweep({limit}) as the server role and sends the notices it returns.
+{{SWEEP_GRANTS_SQL}}
