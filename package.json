@@ -12,7 +12,7 @@
     "start": "node .next/standalone/server.js",
     "lint": "eslint --max-warnings=0 .",
     "typecheck": "tsc --noEmit",
-    "test": "node --test --experimental-strip-types --no-warnings 'src/**/*.test.ts' 'packages/ledger/src/**/*.test.ts' 'emails/**/*.test.mjs' 'scripts/**/*.test.mjs' 'tests/lint/**/*.test.mjs'",
+    "test": "node --test --experimental-strip-types --no-warnings 'src/**/*.test.ts' 'packages/ledger/src/**/*.test.ts' 'emails/**/*.test.mjs' 'scripts/**/*.test.mjs' 'tests/lint/**/*.test.mjs' 'apps/ajar-native/src/*.test.ts'",
     "test:db": "bash scripts/test-db.sh",
     "db:migrate": "bash scripts/migrate.sh",
     "db:types": "node scripts/gen-types.mjs",
