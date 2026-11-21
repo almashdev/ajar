@@ -27,7 +27,22 @@ Only the steps a person must click. Everything else is done in code with default
 
 ## Apps (R1A)
 
-14. **Apple Developer Program, Google Play Console and Firebase** for the iOS and Android apps: the exact steps and where each key goes are in `docs/apps/publish.md`. The app code, icons, store text and build workflow are ready.
+14. **Apps, under Almash Corp (not any other brand's account).** In this order, each in a browser:
+    1. **D-U-N-S number for Almash Corp**: request it free at Apple's D-U-N-S lookup (developer.apple.com/enroll/duns-lookup) with the legal name and address exactly as registered. Takes up to 5 business days.
+    2. **Apple Developer Program** as the organisation Almash Corp (99 USD a year, the one cost here; the owner pays it, Claude never does), then App Store Connect, New App, bundle id `rent.ajar.app`, and an App Store Connect API key (App Manager): paste the key id, issuer id and `.p8` into GitHub secrets when Claude asks.
+    3. **Google Play Console** as the organisation Almash Corp (25 USD once), Create app, package `rent.ajar.app`, and a service account JSON for uploads into GitHub secrets.
+    4. **Expo account** (free) named for Almash, and say the user name: Claude links `apps/ajar-native` to it and makes the EAS project.
+    5. **Firebase** project Ajar (free): download nothing; Claude makes the Android app and the service account by API once you sign in, and `FCM_SERVICE_ACCOUNT` goes in the server env file.
+   The native app (`apps/ajar-native`, Expo) is the one that goes to the stores; `docs/apps/publish.md` has the store text and where each key goes. The older Capacitor shell (`apps/ajar`) is kept only until the first Expo build is approved.
+
+## Branded mail (R48)
+
+15. **DMARC to enforcement, then BIMI.** Once SES and Resend have sent for two weeks with no failures, Claude moves the DMARC record to `p=quarantine` and adds the BIMI record pointing at `https://ajar.rent/brand/ajar-bimi.svg` (made from the final Ajar logo, SVG Tiny PS). Nothing to click unless you want the logo in Gmail: that needs a paid mark certificate (VMC or CMC) and a registered trademark, which is your decision.
+16. **Apple Business Connect.** Sign in at businessconnect.apple.com with the Almash Apple account, add the brand Ajar, and verify the domain `ajar.rent` (Claude adds the DNS record). Then Branded Mail shows the Ajar logo in Apple Mail.
+
+## Defaults to confirm (R48, each a setting in Admin, Settings)
+
+17. Deposit holds stay 30 days after the return on items with late charges; a debit or prepaid card holds twice the deposit; 3 days to answer a charge; 12 hours to answer an extension; $25 birthday credit; the social plan is written on the 20th. Change any of them there, or leave them.
 
 ## Later releases
 
