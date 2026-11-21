@@ -44,6 +44,10 @@ jobs:
       # with the kit's fake hub (acceptance list, v1 contract test, SEO audit) and npm audit.
       - name: Full check
         run: PGURL_BASE=postgres://postgres:postgres@localhost:5432 PORT=3000 bash scripts/check-all.sh
+      # The Expo app's own types (its packages are not part of the site's install)
+      - name: Native app types
+        working-directory: apps/ajar-native
+        run: npm ci --ignore-scripts --no-audit --no-fund && npx tsc --noEmit
       - uses: actions/upload-artifact@v4
         with: { name: standalone, path: .next, retention-days: 3, include-hidden-files: true }
 

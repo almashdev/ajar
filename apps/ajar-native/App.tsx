@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { AppState } from 'react-native';
-import { NavigationContainer, DefaultTheme, DarkTheme } from '@react-navigation/native';
+import { NavigationContainer, DefaultTheme, DarkTheme, type LinkingOptions, type NavigatorScreenParams } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
@@ -17,11 +17,12 @@ import { Request } from './src/screens/Request';
 import { Updates } from './src/screens/Updates';
 import { Settings } from './src/screens/Settings';
 
-type Stack = { Tabs: undefined; Listing: { slug: string }; Request: { id: string } };
+type TabList = { Explore: undefined; Rentals: undefined; Updates: undefined; Settings: undefined };
+type Stack = { Tabs: NavigatorScreenParams<TabList> | undefined; Listing: { slug: string }; Request: { id: string } };
 const S = createNativeStackNavigator<Stack>();
-const T = createBottomTabNavigator();
+const T = createBottomTabNavigator<TabList>();
 // Links from emails and texts (universal links and app links on ajar.rent) open the matching screen.
-const linking = { prefixes: ['https://ajar.rent', 'ajar://', Linking.createURL('/')], config: { screens: { Listing: 'listing/:slug', Request: 'account/requests/:id', Tabs: { screens: { Explore: 'search', Rentals: 'account', Updates: 'account/updates', Settings: 'account/notifications' } } } } };
+const linking: LinkingOptions<Stack> = { prefixes: ['https://ajar.rent', 'ajar://', Linking.createURL('/')], config: { screens: { Listing: 'listing/:slug', Request: 'account/requests/:id', Tabs: { screens: { Explore: 'search', Rentals: 'account', Updates: 'account/updates', Settings: 'account/notifications' } } } } };
 
 function Main({ signedOut }: { signedOut: () => void }) {
   const { c } = useTheme();

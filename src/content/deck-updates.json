@@ -3,7 +3,7 @@
     "id": "r48",
     "title": "R48 port: the every-business list, the rental set, the ledger package, the native app and the security audit",
     "date": null,
-    "summary": "Status: built and checked on the build machine. Not deployed: no server yet (docs/handoff/GO_LIVE.md). Schema 0075.",
+    "summary": "Status: built and checked on the build machine. Not deployed: no server yet (docs/handoff/GO_LIVE.md). Schema 0076.",
     "points": [
       "Charges by category, with evidence. Damage, missing parts, late, not returned, returned the wrong way and cleaning on every item; smoking where an item is enclosed; tickets, tires and roadside on...",
       "Deposits: a debit or prepaid card holds twice the deposit; holds on items with late charges stay 30 days after the return.",
