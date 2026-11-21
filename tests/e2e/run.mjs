@@ -55,12 +55,6 @@ try {
   ok('the home page has one h1 and the Ajar name', (homeHtml.match(/<h1/g) ?? []).length === 1 && homeHtml.includes('Ajar'));
   ok('a missing page answers 404', (await get('/no-such-page')).status === 404);
   ok('an unknown category answers 404', (await get('/rent/spaceships')).status === 404);
-  // no soft 404s and no meta-refresh redirects (docs/almash-port/design-rules-reels.md, HTTP status): a missing public
-  // page is a real 404 and a redirect is a real 307 with a Location header, never a streamed 200
-  for (const p of ['/listing/no-such-listing-here', '/rent/tools/atlantis', '/blog/no-such-post-here', '/guide/no-such-guide-here', '/pages/no-such-page-here', '/in/atlantis']) {
-    const r = await get(p); ok(`missing ${p} answers a real 404`, r.status === 404 && !/http-equiv="refresh"/.test(await r.text()), String(r.status));
-  }
-  { const r = await get('/account/orders'); ok('a signed-out visit to an account page is a real 307 to sign-in', r.status === 307 && (r.headers.get('location') ?? '').includes('/sign-in'), `${r.status} ${r.headers.get('location')}`); }
   ok('portals are noindex', (await get('/sign-in')).headers.get('x-robots-tag')?.includes('noindex'));
   ok('a cross-site write is refused', (await fetch(`${BASE}/api/game`, { method: 'POST', headers: { origin: 'https://evil.example.test', 'content-type': 'application/json' }, body: '{}' })).status === 403);
   ok('an SEO tool reads the public pages (no crawler is refused)', (await get('/', { 'user-agent': 'Mozilla/5.0 (compatible; AhrefsBot/7.0)' })).status === 200);
@@ -441,6 +435,14 @@ try {
   ok('llms.txt is served', (await (await get('/llms.txt')).text()).includes('Ajar'));
   const og = await get('/og?title=Tools%20rentals%20in%20Toronto');
   ok('the share image works', og.status === 200 && /image\//.test(og.headers.get('content-type') ?? ''));
+
+  // no soft 404s and no meta-refresh redirects (docs/almash-port/design-rules-reels.md, HTTP status): a missing public
+  // page is a real 404 and a redirect is a real 307 with a Location header, never a streamed 200. Run last: a place
+  // page read primes the page layer's five-minute copy of the SEO gate, so an early read would go stale in the audit.
+  for (const p of ['/listing/no-such-listing-here', '/rent/tools/atlantis', '/blog/no-such-post-here', '/guide/no-such-guide-here', '/pages/no-such-page-here', '/in/atlantis']) {
+    const r = await get(p); ok(`missing ${p} answers a real 404`, r.status === 404 && !/http-equiv="refresh"/.test(await r.text()), String(r.status));
+  }
+  { const r = await get('/account/orders'); ok('a signed-out visit to an account page is a real 307 to sign-in', r.status === 307 && (r.headers.get('location') ?? '').includes('/sign-in'), `${r.status} ${r.headers.get('location')}`); }
 
   // --- the SEO audit over the running build
   const audit = await runAudit({ base: BASE, siteTypes: ['Organization', 'WebSite'], noindexPaths: ['/sign-in', '/create-account', '/account', '/staff', '/reset-password', '/become-a-lister'], mustDisallow: ['/staff', '/api/', '/internal/'],
