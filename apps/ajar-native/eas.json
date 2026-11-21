@@ -1,0 +1,13 @@
+{
+  "cli": { "version": ">= 16.0.0", "appVersionSource": "local" },
+  "build": {
+    "preview": { "distribution": "internal", "channel": "preview" },
+    "production": { "channel": "production", "autoIncrement": false }
+  },
+  "submit": {
+    "production": {
+      "ios": { "ascAppId": "SET_AFTER_APP_STORE_CONNECT_RECORD" },
+      "android": { "track": "internal" }
+    }
+  }
+}
