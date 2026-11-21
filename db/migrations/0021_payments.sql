@@ -3,7 +3,7 @@
 -- accounts and payouts. Then Ajar's own part: a renter pays an accepted rental on one page and it is booked at once;
 -- the deposit hold is placed the morning of pickup and released after the return; the lister's balance (pending,
 -- available, withdrawn) with the withdrawal rules (YP-07); refunds above a limit need an Admin.
--- Reference: ported in shape from carmacars 0019 booking app, 0261 deposit pickup day, 0541 deposit holds stay, 0007 split.
+-- Ported in shape from carmacars 0019 booking app, 0261 deposit pickup day, 0541 deposit holds stay, 0007 split.
 -- Payments beyond Checkout, and Stripe Connect Express payouts (kit/payments; SHARED_TODO rows 7 and 8). After
 -- platform.sql.tmpl. Pay links, payments taken outside the site, deposit holds with extended authorization, one
 -- charge of the card on file, unlinked processor payments, manual payments within role limits, payouts.
