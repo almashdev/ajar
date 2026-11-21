@@ -6,7 +6,9 @@ Read this first in every new session. Updated at the end of each release.
 
 - R1 built and checked locally on 2026-11-13 (schema marker 0014, kit 0.1.1). Not deployed: GitHub and the server are not connected yet. Release notes: `docs/releases/r1.md`. Owner steps: `docs/handoff/OWNER_STEPS.md`.
 - R1A (apps) and R2 (bookable, paid rentals) built and checked locally on 2026-11-15 (schema marker 0031, kit 0.1.7). Release notes: `docs/releases/r1a.md`, `docs/releases/r2.md` (with the defaults to confirm and what moved to R3 and R4).
-- Next: R3 (trust and safety) per `docs/handoff/BUILD_PLAN.md`. Kit findings: `docs/handoff/SHARED_TODO_AJAR.md`.
+- R3 parity (14 parts) and the R48 port built and checked locally by 2026-11-20 (schema marker 0076): ledger package `packages/ledger` (the one other brands port), charges by category with evidence and the dispute kit, the every-brand list, mobile API `/api/m/v1`, the Expo app `apps/ajar-native`, the security audit (`docs/handoff/SECURITY_AUDIT.md`). Release note `docs/releases/r48.md`.
+- Go-live: `docs/handoff/GO_LIVE.md`. The production build and end to end run in GitHub CI (the shared build machine does not run them). Not deployed.
+- Next: run CI on `almash-rebuild`, then the owner clicks in GO_LIVE, then the deploy; after that the next release in `docs/handoff/BUILD_PLAN.md`. Kit findings: `docs/handoff/SHARED_TODO_AJAR.md`.
 - No earlier Ajar site or data existed (the repository held only a one-line README), so migrations start at `0001_platform` and there is nothing to cut over and no URL to redirect.
 
 ## Hosting (owner rule 2026-11-13)
