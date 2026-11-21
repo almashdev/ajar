@@ -17,7 +17,8 @@
   "deckUpdates": "src/content/deck-updates.json",
   "deck": "src/content/deck.ts",
   "ui": [
-    "src"
+    "src",
+    "packages/ledger/src"
   ],
   "ignoreLabels": [],
   "sql": {
