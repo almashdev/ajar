@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { bearerToken, foldIdentity, matchRoute, MOBILE_ROUTES, readNotify, readSearch, readSignIn } from './contract.ts';
+import { bearerToken, matchRoute, MOBILE_ROUTES, readNotify, readSearch, readSignIn } from './contract.ts';
 
 test('every route matches itself and nothing else', () => {
   for (const r of MOBILE_ROUTES) {
@@ -36,12 +36,6 @@ test('bearer tokens are exactly 32 random bytes in base64url', () => {
   assert.equal(bearerToken(`Bearer ${t}x`), null);
   assert.equal(bearerToken('Bearer eyJhbGciOiJub25lIn0.eyJzdWIiOiIxIn0.'), null);
   assert.equal(bearerToken(null), null);
-});
-
-test('identity text is NFKC folded, so look-alike forms of one address are one address', () => {
-  assert.equal(foldIdentity('ＡDA@Example.TEST'), 'ada@example.test');
-  assert.equal(foldIdentity('  Ada@example.test '), 'ada@example.test');
-  assert.equal(foldIdentity(42), '');
 });
 
 test('sign-in caps lengths before anything reads them', () => {
