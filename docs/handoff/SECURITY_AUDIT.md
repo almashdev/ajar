@@ -1,6 +1,6 @@
 # Ajar security audit (R48)
 
-Checked 2026-11-20 on branch `almash-rebuild` (schema 0075) against `docs/almash-port/security-checklist-reel.md`. Scope: the site, the hub contract, the mobile API (`/api/m/v1`), the native app (`apps/ajar-native`), the ledger package and the database. Each item has a test, or the reason it does not apply. Tests: `tests/lint/security.test.mjs` (lint), `db/tests/99_r48_security.sql` (DB), `src/lib/identity.test.ts` and `src/features/mobile/contract.test.ts` (unit).
+Checked 2026-11-20 on branch `almash-rebuild` (schema 0076) against `docs/almash-port/security-checklist-reel.md`. Scope: the site, the hub contract, the mobile API (`/api/m/v1`), the native app (`apps/ajar-native`), the ledger package and the database. Each item has a test, or the reason it does not apply. Tests: `tests/lint/security.test.mjs` (lint), `db/tests/99_r48_security.sql` (DB), `src/lib/identity.test.ts` and `src/features/mobile/contract.test.ts` (unit).
 
 ## Fixed in this audit
 

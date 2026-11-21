@@ -125,7 +125,7 @@ sort: 12
 > blurb: When something is damaged, missing or late.
 
 1. Listers: open the rental and press **Claims** while the item is out or within the return window.
-2. Choose what happened, write the amount and describe it, then press **Send the claim**. For late days the usual amount is filled in for you.
+2. Choose what happened, write the amount and describe it, then press **Send the charge**. For late days the usual amount is filled in for you.
 3. Renters: you get an email. Open the claim, tell us your side and press **Send my answer**.
 4. Trust and Safety compare both checks side by side and decide. An approved amount comes from the deposit hold; the rest of the hold is let go.
 
