@@ -19,6 +19,12 @@ export function proxy(req: NextRequest) {
   // reached on Ajar's own host
   const store = isStoreHost(host);
   if (!store && (pathname === '/st' || pathname.startsWith('/st/'))) return new NextResponse('Not found', { status: 404 });
+  // customer account pages need a session: a visitor with neither the session nor the act-as cookie gets a real 307 to
+  // sign-in here (the account layout checks the session itself, above the skeleton's Suspense boundary)
+  if (!store && /^\/account(\/[^.]*)?$/.test(pathname) && !req.cookies.has('ajar_session') && !req.cookies.has('__Host-ajar_session') && !req.cookies.has('ajar_act_as') && !req.cookies.has('__Host-ajar_act_as')) {
+    const u = req.nextUrl.clone(); u.pathname = '/sign-in'; u.search = `?next=${encodeURIComponent(pathname)}`;
+    return NextResponse.redirect(u, 307);
+  }
   const seenUrl = `${req.nextUrl.protocol}//${host}${pathname}`;
   if (crossSiteWriteRefused(req.method, seenUrl, req.headers.get('origin'), req.headers.get('sec-fetch-site'), ['/internal/', '/api/tick', '/api/webhooks/', '/api/unsubscribe'])) {
     return new NextResponse(CROSS_SITE_REFUSAL, { status: 403 });
