@@ -58,3 +58,10 @@
 - Motion and colour tokens in the design kit carry these defaults (OKLCH palette, alpha borders, radius helpers, easing and duration tokens, stagger helper).
 - A lint/check flags `100vh`, linear easing on UI transitions, solid hex borders in components, inputs under 16px, hover outside `(hover: hover)`, and animations over 300ms.
 - This is part of definition-of-done.md (design item).
+
+## HTTP status (no soft 404s, no meta-refresh redirects)
+- A segment `loading.tsx` wraps every page below it in Suspense. Once its skeleton streams, the status is already 200, so a later `notFound()` is a soft 404 and a later `redirect()` becomes a meta refresh. Search engines index the first and ignore the second.
+- Never put a `loading.tsx` above a page or layout that can call `notFound()`, `redirect()` or a helper that does (public dynamic pages: listings, products, places, blog, guides, careers; customer portal detail pages).
+- Settle existence and redirects before any Suspense boundary: in the page itself (with no segment skeleton above it), in a layout above the boundary, or in the proxy. Auth gates live in the proxy (a real 307 to sign-in) and in the portal layout above the skeleton.
+- Keep the fast feel with a nested `<Suspense>` inside the page around slow, secondary sections (suggestions, reviews, related items), after the existence check. Portal skeletons go in a `(skeleton)` route group that holds only pages that never 404 or redirect; Staff and Admin portals keep theirs (signed in, never indexed, gated by their layout).
+- Enforced: a lint test fails when a `loading.tsx` sits above a page that can 404 or redirect, and the smoke or e2e run asserts a known-missing public URL answers a real 404 and a known redirect answers a real 307 or 308 (fetch with `redirect: 'manual'`). Never loosen those checks to accept a 200.

@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { Suspense } from 'react';
 import { notFound } from 'next/navigation';
 import { pageMeta } from '@almash/kit/seo/meta.ts';
 import { product } from '@almash/kit/seo/jsonld.ts';
@@ -37,7 +38,7 @@ export async function generateMetadata({ params }: P) {
 }
 export default async function ListingPage({ params, searchParams }: P) {
   const [{ slug }, sp] = await Promise.all([params, searchParams]);
-  const [l, recos, fx, jar, b] = await Promise.all([get(slug), listingRecos(slug), api<{ base: string; rates: Record<string, number>; day: string | null }>('fx_rates').catch(() => ({ base: 'CAD', rates: {} as Record<string, number>, day: null })), cookies(), boot()]);
+  const [l, fx, jar, b] = await Promise.all([get(slug), api<{ base: string; rates: Record<string, number>; day: string | null }>('fx_rates').catch(() => ({ base: 'CAD', rates: {} as Record<string, number>, day: null })), cookies(), boot()]);
   if (!l) notFound();
   const live = l.status === 'published';
   const sellOnly = l.sale?.mode === 'sell';
@@ -108,8 +109,15 @@ export default async function ListingPage({ params, searchParams }: P) {
           </div>}
         </aside>
       </div>
-      {recos.length ? <><h2>Also consider</h2><ul className="cards" data-testid="recos">{recos.map((c) => <ListingCard key={c.id} c={c} />)}</ul></> : null}
+      <Suspense fallback={null}><Recos slug={l.slug} /></Suspense>
       {l.related.length ? <><h2>More {l.category.toLowerCase()} to rent</h2><ul className="cards">{l.related.map((c) => <ListingCard key={c.id} c={c} />)}</ul></> : null}
     </div>
   );
+}
+
+// The suggestions stream in after the listing itself (a nested Suspense, never a segment loading.tsx: the listing's
+// existence is settled first, so a missing listing answers a real 404).
+async function Recos({ slug }: { slug: string }) {
+  const recos = await listingRecos(slug);
+  return recos.length ? <><h2>Also consider</h2><ul className="cards" data-testid="recos">{recos.map((c) => <ListingCard key={c.id} c={c} />)}</ul></> : null;
 }

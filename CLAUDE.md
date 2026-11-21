@@ -117,7 +117,7 @@ Only write new code when no row covers the feature, and say so in the change rec
 - Open Graph and Twitter tags with a working `/og` share image.
 - `robots.txt` closes sign-in, portals, `/api`, `/internal`; lists the sitemap. Staging is closed.
 - Sitemap: only indexable, canonical, 200 pages; under 50,000 URLs a file; honest lastmod.
-- Private pages `noindex` with no canonical; no indexable page carries noindex. A missing URL answers 404.
+- Private pages `noindex` with no canonical; no indexable page carries noindex. A missing URL answers a real 404 and a redirect a real 307/308: no segment `loading.tsx` above a page that can 404 or redirect (docs/almash-port/design-rules-reels.md, HTTP status).
 - Every page linked from another and within three clicks of home. Descriptive link text.
 - Copy passes copy-lint. `llms.txt` served. Search Console connected, sitemap submitted, IndexNow on changes. The `seo` CI job is required.
 
