@@ -1,5 +1,19 @@
 [
   {
+    "id": "r48",
+    "title": "R48 port: the every-business list, the rental set, the ledger package, the native app and the security audit",
+    "date": null,
+    "summary": "Status: built and checked on the build machine. Not deployed: no server yet (docs/handoff/GO_LIVE.md). Schema 0075.",
+    "points": [
+      "Charges by category, with evidence. Damage, missing parts, late, not returned, returned the wrong way and cleaning on every item; smoking where an item is enclosed; tickets, tires and roadside on...",
+      "Deposits: a debit or prepaid card holds twice the deposit; holds on items with late charges stay 30 days after the return.",
+      "Extensions: ask for a later last day; instant-book listings agree at once.",
+      "Notification choices (Account, Notifications): each kind of notice by email, phone alert and text, quiet hours, at once, daily or weekly. Receipts, charges, bookings, agreements and security...",
+      "\"We've updated our terms\" with one button, and data checks above every account page with the link that fixes each one.",
+      "Birthday credit: $25 in the wallet on the day."
+    ]
+  },
+  {
     "id": "r3",
     "title": "R3: the marketplace for owners, every Yo!Rent feature",
     "date": "2026-11-15",

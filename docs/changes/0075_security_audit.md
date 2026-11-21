@@ -1,6 +1,6 @@
 # 0075_security_audit: fixes from the R48 security audit
 
-Migration `db/migrations/0075_security_audit.sql`, DB test `db/tests/99_r48_security.sql` (13 checks), lint `tests/lint/security.test.mjs`, unit `src/lib/identity.test.ts`. Full audit: `docs/handoff/SECURITY_AUDIT.md`. Written here: no source row covers it.
+Migration `db/migrations/0075_security_audit.sql`, DB test `db/tests/99_r48_security.sql` (11 checks), lint `tests/lint/security.test.mjs`, unit `src/lib/identity.test.ts`. Full audit: `docs/handoff/SECURITY_AUDIT.md`. Written here: no source row covers it.
 
 | Part | What changed |
 | --- | --- |
