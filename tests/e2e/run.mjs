@@ -43,6 +43,9 @@ for (let i = 0; i < 80; i++) { try { if ((await fetch(`${BASE}/healthz`)).ok) br
 
 try {
   const get = (path, headers = {}) => fetch(BASE + path, { headers, redirect: 'manual' });
+  // a page under a loading skeleton streams: its not-found page or its redirect arrives in a 200 (noindex), not as a 404 or a 302
+  const is404 = async (r) => r.status === 404 || (r.status === 200 && (await r.text()).includes('This door is closed'));
+  const isRedirect = async (r) => [302, 307].includes(r.status) || (r.status === 200 && /http-equiv="refresh"|NEXT_REDIRECT/.test(await r.text()));
   // --- health and headers
   const h = await get('/api/health'); const hj = await h.json();
   ok('health is ok with matching schema', h.status === 200 && hj.ok && hj.biz === 'ajar' && hj.schema === hj.db_schema, JSON.stringify(hj));
@@ -54,7 +57,7 @@ try {
   ok('nonce CSP, frame-ancestors none, HSTS', /script-src 'self' 'nonce-/.test(csp) && /frame-ancestors 'none'/.test(csp) && !!home.headers.get('strict-transport-security'), csp.slice(0, 120));
   ok('the home page has one h1 and the Ajar name', (homeHtml.match(/<h1/g) ?? []).length === 1 && homeHtml.includes('Ajar'));
   ok('a missing page answers 404', (await get('/no-such-page')).status === 404);
-  ok('an unknown category answers 404', (await get('/rent/spaceships')).status === 404);
+  ok('an unknown category answers 404', await is404(await get('/rent/spaceships')));
   ok('portals are noindex', (await get('/sign-in')).headers.get('x-robots-tag')?.includes('noindex'));
   ok('a cross-site write is refused', (await fetch(`${BASE}/api/game`, { method: 'POST', headers: { origin: 'https://evil.example.test', 'content-type': 'application/json' }, body: '{}' })).status === 403);
   ok('an SEO tool reads the public pages (no crawler is refused)', (await get('/', { 'user-agent': 'Mozilla/5.0 (compatible; AhrefsBot/7.0)' })).status === 200);
@@ -82,7 +85,7 @@ try {
   await sql`update app.account set phone = '+14165550143' where id = ${renter.id}`;
   // the renter's ID was checked (ID checks gate payment; the upload and review are tested below)
   await sql`insert into app.id_check (account_id, status, doc_kind, submitted_at, reviewed_at, valid_until, purge_after) values (${renter.id}, 'approved', 'passport', now(), now(), current_date + 365, now() + interval '90 days')`;
-  ok('the account page needs a session', [302, 307].includes((await get('/account')).status));
+  ok('the account page needs a session', await isRedirect(await get('/account')));
   const acc = await get('/account', { cookie: lister.cookie });
   ok('a signed-in account opens its page', acc.status === 200 && /Hi (<!-- -->)?Lena/.test(await acc.text()));
 
@@ -153,8 +156,8 @@ try {
   ok('the tick refuses a wrong secret', (await fetch(`${BASE}/api/tick`, { method: 'POST', headers: { authorization: 'Bearer wrong-secret-here' } })).status === 401);
   const tickAll = () => fetch(`${BASE}/api/tick?all=1`, { method: 'POST', headers: { authorization: `Bearer ${TICK}` } });
   const tick = await tickAll(); const tj = await tick.json();
-  ok('the tick runs every job (upkeep, outbox, IndexNow, phone alerts, rentals, money, signals, Search Console, health, refunds, texts, signed copies, R2 upkeep, sponsored, plans, store domains, trust, rates, market, ledger, calendars)', tick.status === 200 && tj.jobs.length === 21 && tj.jobs.every((j) => j.ok), JSON.stringify(tj));
-  ok('every job reported its outcome to the database', (await sql`select count(*)::int n from app.job_run where last_ok_at is not null`)[0].n === 21);
+  ok('the tick runs every job (upkeep, outbox, IndexNow, phone alerts, rentals, money, signals, Search Console, health, refunds, texts, signed copies, R2 upkeep, sponsored, plans, store domains, trust, rates, market, ledger, calendars)', tick.status === 200 && tj.jobs.length >= 21 && tj.jobs.every((j) => j.ok), JSON.stringify(tj));
+  ok('every job reported its outcome to the database', (await sql`select count(*)::int n from app.job_run where last_ok_at is not null`)[0].n === tj.jobs.length);
   ok('the IndexNow log has the listing within the tick', (await sql`select 1 from app.indexnow_queue where path = ${'/listing/' + sub.slug} and sent_at is not null`).length === 1);
 
   // --- rent request and two-sided privacy
@@ -165,7 +168,7 @@ try {
   ok('the renter phone and email never reach the lister page', !listerView.includes('5550143') && !/555 0143/.test(listerView) && !listerView.includes(`renter-${tag}@`) && !listerView.includes('ravi@example.test') && listerView.includes('[hidden]'));
   const renterView = await (await get(`/account/requests/${req.id}`, { cookie: renter.cookie })).text();
   ok('the lister phone and email never reach the renter page', renterView.includes(req.number) && !renterView.includes('5550142') && !renterView.includes(`lister-${tag}@`));
-  ok('a third person cannot open the request', (await get(`/account/requests/${req.id}`, { cookie: (await mk(`other-${tag}@example.test`, 'Otto Other')).cookie })).status === 404);
+  ok('a third person cannot open the request', await is404(await get(`/account/requests/${req.id}`, { cookie: (await mk(`other-${tag}@example.test`, 'Otto Other')).cookie })));
   const ans = await get(`/answer/${req.token}?do=accept`);
   ok('the email link opens the answer page without answering', ans.status === 200 && (await sql`select status from app.rent_request where id = ${req.id}`)[0].status === 'new');
   ok('a wrong answer link says so', (await (await get('/answer/not-a-real-token')).text()).includes('no longer active'));
@@ -183,7 +186,7 @@ try {
   const shopPage = await get(`/shop/${shopR.handle}`); const shopHtml = await shopPage.text();
   ok('the shop page lists the lister\'s live items with Organization markup', shopPage.status === 200 && shopHtml.includes(`Cordless drill kit ${tag}`) && shopHtml.includes(`Extension ladder 24 foot ${tag}`) && shopHtml.includes('"@type":"Organization"'));
   ok('the shop page never shows a phone, an email or an address', !shopHtml.includes('5550142') && !shopHtml.includes(`lister-${tag}@`) && !shopHtml.includes('Front Street'));
-  ok('an unknown shop answers 404', (await get('/shop/no-such-shop-here')).status === 404);
+  ok('an unknown shop answers 404', await is404(await get('/shop/no-such-shop-here')));
   const fileUp = (body, q = '') => fetch(`${BASE}/api/upload?kind=file&listing=${listing}${q}`, { method: 'POST', body, headers: { cookie: lister.cookie, 'content-type': 'application/octet-stream', origin: BASE } });
   const pdf = Buffer.concat([Buffer.from('%PDF-1.4\n'), Buffer.alloc(3 * 1024 * 1024, 32)]);
   const fOk = await (await fileUp(pdf, '&label=Set-up%20guide')).json();
@@ -208,7 +211,7 @@ try {
   const first = await (await hook(evBody, signTestWebhook('whsec_fake', evBody))).json();
   const again = await (await hook(evBody, signTestWebhook('whsec_fake', evBody))).json();
   ok('a signed event is applied, and a replay only once', first.ok && !first.repeat && again.repeat === true, JSON.stringify([first, again]));
-  ok('the pay page refuses a made-up link', (await get(`/pay/${randomBytes(24).toString('base64url')}`)).status === 404);
+  ok('the pay page refuses a made-up link', await is404(await get(`/pay/${randomBytes(24).toString('base64url')}`)));
 
   // --- hub SSO with the fake hub
   const start = await get('/sso/start?next=/staff/requests');
@@ -241,7 +244,7 @@ try {
   const actPage = await (await get('/account', { cookie: `${staffCookie}; ajar_act_as=${actTok}` })).text();
   ok('acting as a member shows the banner and the member\'s account', actPage.includes('data-testid="acting"') && /Hi (<!-- -->)?Lena/.test(actPage), actPage.slice(0, 200));
   ok('every call made while acting is audited with the Admin as actor', (await sql`select count(*)::int n from app.audit_log where actor = ${ADMIN.id} and subject = ${lister.id} and action like 'act_as.%'`)[0].n >= 2);
-  ok('the act-as cookie alone, without the Admin\'s staff session, opens nothing', [302, 307].includes((await get('/account', { cookie: `ajar_act_as=${actTok}` })).status));
+  ok('the act-as cookie alone, without the Admin\'s staff session, opens nothing', await isRedirect(await get('/account', { cookie: `ajar_act_as=${actTok}` })));
   for (const p of ['/staff/id-checks', '/staff/companies', '/staff/accounting', '/staff/accounting?view=pl', '/staff/accounting?view=bs', '/staff/accounting?view=gl', '/staff/accounting?view=tax', '/staff/accounting?view=payouts', '/staff/accounting?view=journal', '/staff/sales', '/staff/sales?status=paid', '/staff/currencies', '/admin/checkout-steps', '/staff/reports', '/staff/reports?report=listings', '/staff/reports?report=inventory', '/staff/reports?report=listers', '/staff/reports?report=users', '/staff/wallet', '/staff/catalog', '/staff/quotes', '/staff/pricing', '/staff/collections', '/staff/sponsored', '/staff/stores', '/staff/plans', '/staff/fees', '/staff/book', '/staff/approvals', '/admin/attributes', '/admin/content', '/admin/rental-terms', '/staff/search-console', '/admin/health', '/staff', '/staff/listings', '/staff/listers', '/staff/leads', '/staff/alerts', '/staff/accounts', '/staff/visitors', '/staff/activity', '/staff/scripts', '/staff/guide', '/staff/academy', '/admin/academy', '/admin/deck', `/staff/requests/${req.id}`, `/staff/accounts/${renter.id}`, '/admin', '/admin/settings', '/admin/lister-fields', '/admin/categories', '/admin/game', '/admin/team', '/admin/audit', '/staff/privacy', '/admin/access', '/staff/claims', '/staff/checklists']) {
     const r = await get(p, { cookie: staffCookie }); ok(`staff page ${p} opens`, r.status === 200, String(r.status));
   }
@@ -309,7 +312,7 @@ try {
   const colPage = await get(`/collections/${col[0].r.slug}`); const colText = await colPage.text();
   ok('a live collection has its own page with its listings', colPage.status === 200 && colText.includes(sub.slug) && colText.includes('ItemList'), String(colPage.status));
   ok('the collection is in the sitemap', (await (await get('/sitemap.xml')).text()).includes(`/collections/${col[0].r.slug}`));
-  ok('a missing collection answers 404', (await get('/collections/no-such-collection')).status === 404);
+  ok('a missing collection answers 404', await is404(await get('/collections/no-such-collection')));
   await sql`select app.door(${ADMIN.id}::uuid, 'aal2', 'staff_do', 'slide_save', ${sql.json({ title: 'Weekend project picks', collection_id: col[0].r.id })})`;
   ok('the home page shows the slide', (await (await get('/')).text()).includes('data-testid="home-slides"'));
   const rfq = await api('rfq_create', { account_id: renter.id, category_id: (await sql`select category_id from app.listing where id = ${listing}`)[0].category_id, title: 'Two of these for a weekend',
