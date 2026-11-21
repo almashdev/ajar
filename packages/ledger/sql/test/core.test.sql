@@ -50,7 +50,7 @@ insert into app.ledger_account (code, name, type) values ('5020', 'Goodwill cred
 create or replace function app.ledger_extra_due(p_limit integer) returns table (k text, o integer, i text) language sql stable as $$
   select 'gift:' || g.id, 30, g.id::text from app.gift g where not exists (select 1 from app.journal j where j.source_key = 'gift:' || g.id) limit p_limit $$;
 create or replace function app.ledger_extra_post(p_key text, p_o integer, p_i text) returns void language plpgsql as $$
-begin perform app.ledger_post(p_key, 'gift', current_date, null, 'Goodwill credit', jsonb_build_array(jsonb_build_object('a', case when g.bad then '9999' else '5020' end, 'cents', g.cents), jsonb_build_object('a', '2300', 'cents', -g.cents))) from app.gift g where g.id = p_i::uuid; end $$;
+begin perform app.ledger_post(p_key, 'gift', (now() at time zone 'America/Toronto')::date, null, 'Goodwill credit', jsonb_build_array(jsonb_build_object('a', case when g.bad then '9999' else '5020' end, 'cents', g.cents), jsonb_build_object('a', '2300', 'cents', -g.cents))) from app.gift g where g.id = p_i::uuid; end $$;
 insert into app.gift (cents) values (700); insert into app.gift (cents, bad) values (300, true);
 select app.api_ledger_sweep('{}') as sw \gset
 select pg_temp.ok((:'sw'::jsonb ->> 'posted')::integer = 1 and (:'sw'::jsonb ->> 'failed')::integer = 1, 'the hook posts the good event and counts the bad one');
