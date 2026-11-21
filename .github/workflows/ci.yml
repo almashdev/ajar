@@ -9,7 +9,7 @@ on:
     tags: ['r*']
   workflow_dispatch:
     inputs:
-      action: { description: deploy, rollback or switch, type: choice, options: [deploy, rollback, switch], default: deploy }
+      action: { description: deploy or rollback, type: choice, options: [deploy, rollback], default: deploy }
       break_glass: { description: Local admin sign-in, type: choice, options: [keep, 'on', 'off'], default: keep }
 permissions:
   contents: read
@@ -53,29 +53,13 @@ jobs:
       - uses: actions/upload-artifact@v4
         with: { name: standalone, path: .next, retention-days: 3, include-hidden-files: true }
 
+  # The Almash server's one deploy (almashdev/almash .github/workflows/deploy-brand.yml, docs/server/RUNBOOK.md): the image
+  # is built on the runner, sent with the migrations and site file as deploy-ajar (forced command: the server's gate),
+  # then dump, drift check, migrate, blue/green switch, verify; a failed check rolls back. Settings in environment
+  # production: DEPLOY_HOST, DEPLOY_KNOWN_HOSTS, PUBLIC_HOST, DEPLOY_SSH_KEY (set by server-provision), APP_SECRETS.
   deploy:
     needs: check
     if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/r')
-    runs-on: ubuntu-24.04
-    environment: production
-    timeout-minutes: 20
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
-        with: { name: standalone, path: .next }
-      - name: SSH key
-        run: |
-          install -m 700 -d ~/.ssh
-          printf '%s\n' "${{ secrets.DEPLOY_SSH_KEY }}" > ~/.ssh/id; chmod 600 ~/.ssh/id
-          ssh-keyscan -H "${{ vars.DEPLOY_HOST }}" >> ~/.ssh/known_hosts
-      # the deploy user's key can only run `almash deploy|migrate|rollback ajar` (forced command), nothing else
-      - name: Deploy, rollback or switch
-        run: |
-          ACTION="${{ inputs.action || 'deploy' }}"
-          if [ "$ACTION" = rollback ]; then ssh -i ~/.ssh/id "deploy-ajar@${{ vars.DEPLOY_HOST }}" almash rollback ajar; exit 0; fi
-          docker build -f infra/Dockerfile --build-arg VERSION=${{ github.sha }} -t almash-ajar:${{ github.sha }} .
-          docker save almash-ajar:${{ github.sha }} | zstd -T0 | ssh -i ~/.ssh/id "deploy-ajar@${{ vars.DEPLOY_HOST }}" "almash deploy ajar ${{ github.sha }}"
-      - name: Verify live
-        run: |
-          curl -fsS "https://${{ vars.PUBLIC_HOST }}/api/health" | tee health.json
-          node -e 'const h=require("./health.json");if(h.version!=="${{ github.sha }}".slice(0,7)&&h.version!=="${{ github.sha }}")process.exit(1);if(h.schema!==h.db_schema)process.exit(1)'
+    uses: almashdev/almash/.github/workflows/deploy-brand.yml@main
+    with: { slug: ajar, action: "${{ inputs.action || 'deploy' }}", artifact: standalone, artifact_path: .next }
+    secrets: inherit
