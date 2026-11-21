@@ -58,6 +58,9 @@ The database must already have, in schema `app` (a business built on the Almash 
      `[{a, cents, party}]`. Revenue to 40xx, tax to 2100, what is owed to a partner to the payable account with the
      party. Null means "nobody claims it" (it waits in 2400).
    - `app.ledger_extra_due(p_limit)` and `app.ledger_extra_post(key, order, id)`: the business's own events.
+   - Date every entry in the business's own time zone, `(now() at time zone '<TZ>')::date` or the event's own
+     time converted the same way, never `current_date`: the server runs in UTC, so an evening event would land on
+     the next day and fall outside the month's reports.
 5. Add the minute job: `api('ledger_sweep', {limit: 500})`, then send the notices it returns (`staff_ledger_statement`).
 6. Add the Accounting page and the export route (copy `src/app/staff/accounting` from Ajar; they only call
    `d_accounting`, `ledgerTables`, `ledgerCsv`, `ledgerPdf`).
