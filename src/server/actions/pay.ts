@@ -11,6 +11,7 @@ import { api, said } from '@/lib/db/repo';
 import { appUrl } from '@/lib/env';
 import { currentAccount, withinLimit } from '@/server/account';
 import { payDb, payments } from '@/integrations/payments';
+import { clientIp } from '@/lib/identity';
 import type { Result } from '@/features/forms/Form';
 
 // Paying a rental and getting paid for one. The renter pays an accepted rental on one page (the card goes to the
@@ -114,7 +115,7 @@ export async function signRentalTerms(fd: FormData): Promise<Result> {
     if (r.contentSha256 !== shown) return { ok: false, message: 'The terms changed while the page was open. Read them again and sign.', go: `/pay/${token}` };
     const h = await headers();
     const done = await completeSignature(db, r.token, { signer_name: t.signer_name }, { method: 'typed', signedName: name, consent, contentSha256: shown,
-      ip: h.get('cf-connecting-ip') ?? h.get('x-forwarded-for')?.split(',')[0]?.trim() ?? null, userAgent: h.get('user-agent')?.slice(0, 300) ?? null });
+      ip: ((ip) => (ip === 'unknown' ? null : ip))(clientIp(h)), userAgent: h.get('user-agent')?.slice(0, 300) ?? null });
     if (!done.ok) return { ok: false, message: done.message };
     return { ok: true, go: `/pay/${token}` };
   } catch (e) { return { ok: false, message: said(e, 'The terms could not be signed. Try again in a moment.') }; }

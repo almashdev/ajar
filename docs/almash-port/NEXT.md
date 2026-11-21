@@ -6,22 +6,16 @@ A fresh session can resume from this branch (`almash-rebuild`) with this file. U
 
 1. Ledger package: `packages/ledger` (README has the porting steps). Ajar runs it through migration 0072. Tests: `npm run test:ledger` (42), `npm test`.
 2. Rental set: migration 0073 (`docs/changes/0073_rental_charges.md`), DB test `db/tests/99_r48_charges.sql`, pages, emails, dispute kit PDF, extension job.
-3. Every-brand list, database part: migration 0074 (notification preferences, comms fallbacks, terms notice, data checks, birthday credit, social plan, lead origin and merge). Applies cleanly.
+3. Every-brand list: migration 0074 (`docs/changes/0074_every_brand.md`), DB test `99_r48_every_brand.sql`, pages, jobs, emails, design lint, skeletons. DB suite 1091 assertions pass; types pass.
+4. Mobile API v1 (`/api/m/v1`, contract `src/features/mobile/contract.ts`, handlers `src/server/mobile.ts`, test `contract.test.ts`) and the Expo app `apps/ajar-native` (README there). Unit 96 pass.
 
-## In progress (step 3, not finished)
+## In progress
 
-- DB test for 0074: `db/tests/99_r48_every_brand.sql` (not written yet). Then set `\set MARKER`, `API_COUNT` (+9), `DOOR_COUNT` (+8) in `db/tests/02_security.sql`, `SCHEMA_MARKER` in `src/lib/schema-marker.ts` to 0074, and regenerate types (`DATABASE_URL=... node scripts/gen-types.mjs`).
-- Server and pages for 0074: `/account/notifications` (api `notify_prefs`, `notify_prefs_save`), the terms pop-up in the account and staff layouts (`terms_pending`, `terms_ack`; Admin page for `terms_publish`), the data-check banner (`data_checks`), birthday on the profile (`birthday_set`), `/staff/social` (`social`, `social_decide`), lead duplicates on `/staff/leads` (`lead_duplicates`, `lead_merge`), lead origin passed by the lead action.
-- Tick jobs to add in `src/server/jobs/tick.ts`: `notify_digest_due`, `birthday_credits`, `social_generate` (each returns `notices`).
-- Emails to add (templates + `emails/catalogue.json`): `account_digest`, `account_birthday_credit`, `staff_social_plan_ready`.
-- UI rules: route `loading.tsx` skeletons, motion tokens, hero logo line-draw, the design lint (`tests/lint`), drive-off hover on vehicle cards only, BIMI SVG from `public/brand`.
-- Change record `docs/changes/0074_every_brand.md`, guides (`docs/guides/src`, then `npm run learn:build` and `learn:migration`), release note `docs/releases/r48.md`.
+5. Security audit: `docs/handoff/SECURITY_AUDIT.md`, one line per item of `security-checklist-reel.md` with a test or a reason.
 
 ## Not started
 
-4. Native app (Expo / React Native) under `apps/ajar-native`; the Capacitor shell in `apps/ajar` is the older app.
-5. Security audit against `security-checklist-reel.md`: write `docs/handoff/SECURITY_AUDIT.md`, a test or a reason for each of the 20.
-6. `docs/handoff/GO_LIVE.md` (template `GO_LIVE.example.md`) and `OWNER_STEPS.md`; then one `next build` at the very end, alone.
+6. `docs/handoff/GO_LIVE.md` (template `GO_LIVE.example.md`), refresh `OWNER_STEPS.md` (Almash Corp D-U-N-S, Apple, Google, Expo), release note `docs/releases/r48.md`; then one `next build` at the very end, alone.
 
 ## Local database for tests
 

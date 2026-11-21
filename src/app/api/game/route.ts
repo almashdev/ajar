@@ -1,3 +1,4 @@
+import { foldIdentity } from '@/lib/identity';
 import { normaliseEmail } from '@almash/kit/track/leads.ts';
 import { api, said } from '@/lib/db/repo';
 import { visitorKey, withinLimit } from '@/server/account';
@@ -13,7 +14,7 @@ export async function POST(req: Request) {
   try {
     if (b.do === 'draw') return Response.json(await api('game_draw', { visitor }), { headers: { 'cache-control': 'no-store' } });
     if (b.do === 'claim') {
-      const email = normaliseEmail(b.email);
+      const email = normaliseEmail(foldIdentity(b.email));
       if (!email) return Response.json({ error: 'Enter a valid email address.' }, { status: 422 });
       const r = await api<{ code: string; label: string; email: string; name: string; expires_at: string }>('game_claim', { visitor, name: String(b.name ?? '').slice(0, 60), email, path: String(b.path ?? '/').slice(0, 200) });
       await sendEmail('game_code', r.email, r);
