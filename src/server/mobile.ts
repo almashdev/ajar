@@ -30,7 +30,7 @@ const HANDLERS: Record<string, Handler> = {
   'POST /auth/sign-in': async ({ req }) => {
     const r = readSignIn(await body(req));
     if (!r.ok) return fail('bad_request', r.message, 400);
-    const email = normaliseEmail(r.v.email);
+    const email = normaliseEmail(r.v.email); // already NFKC folded by readSignIn
     if (!email) return fail('refused', 'That email and password do not match. Try again or reset your password.', 401);
     if (!(await withinLimit('signin-email', 10, '15 minutes', email))) return fail('rate', 'Too many tries. Wait a few minutes, or use a sign-in link.', 429);
     const a = await api<{ id: string; password_hash: string | null; suspended: boolean } | null>('account_lookup', { email });

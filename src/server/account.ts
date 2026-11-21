@@ -7,6 +7,7 @@ import { addressKey } from '@almash/kit/security/rate.ts';
 import { api, setActAsResolver } from '@/lib/db/repo';
 import { currentStaff } from '@/server/staff';
 import { appUrl, env } from '@/lib/env';
+import { clientIp } from '@/lib/identity';
 
 // Customer sessions (listers and renters): an opaque token in an HttpOnly cookie, only its hash in the database.
 export interface Account {
@@ -65,7 +66,7 @@ export const tokenHash = sha256;
 /** The caller's address as a salted daily key (never the address itself), for rate limits and visitor signals. */
 export async function visitorKey(): Promise<string> {
   const h = await headers();
-  const ip = h.get('cf-connecting-ip') ?? h.get('x-forwarded-for')?.split(',')[0]?.trim() ?? '0.0.0.0';
+  const ip = clientIp(h);
   return (await addressKey(ip, env('VISITOR_SALT') ?? 'dev-salt')) ?? 'unknown';
 }
 /** True when the caller is within the limit for this action. */

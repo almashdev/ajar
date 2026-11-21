@@ -7,6 +7,7 @@ import { api, said } from '@/lib/db/repo';
 import { env, isProd } from '@/lib/env';
 import { hashPassword, passwordProblem, verifyPassword } from '@/lib/auth/password';
 import { toE164 } from '@/lib/format';
+import { foldIdentity, signupEmailProblem } from '@/lib/identity';
 import { currentAccount, endSession, mintToken, startSession, tokenHash, withinLimit } from '@/server/account';
 import { storeMailBrand } from '@/server/store';
 import { sendEmail } from '@/server/mail';
@@ -19,10 +20,12 @@ const str = (fd: FormData, k: string, max = 200) => String(fd.get(k) ?? '').trim
 export async function createAccount(fd: FormData): Promise<Result> {
   if (!(await human(fd))) return { ok: false, message: 'Please confirm you are not a robot and try again.' };
   if (!(await withinLimit('signup', 30, '1 hour'))) return { ok: false, message: 'Too many tries from here. Wait a while and try again.' };
-  const email = normaliseEmail(fd.get('email')); const name = str(fd, 'name', 80); const password = String(fd.get('password') ?? '');
+  const email = normaliseEmail(foldIdentity(fd.get('email'))); const name = str(fd, 'name', 80); const password = String(fd.get('password') ?? '');
   const missing = [...(name ? [] : ['Your name']), ...(email ? [] : ['A valid email address'])];
   const pw = passwordProblem(password);
   if (missing.length) return { ok: false, missing };
+  const bad = signupEmailProblem(email!);
+  if (bad) return { ok: false, message: bad };
   if (pw) return { ok: false, message: pw };
   try {
     const { id } = await api<{ id: string }>('account_register', { email, name, password_hash: await hashPassword(password) });
@@ -34,7 +37,7 @@ export async function createAccount(fd: FormData): Promise<Result> {
 }
 
 export async function signIn(fd: FormData): Promise<Result> {
-  const email = normaliseEmail(fd.get('email')); const password = String(fd.get('password') ?? '');
+  const email = normaliseEmail(foldIdentity(fd.get('email'))); const password = String(fd.get('password') ?? '');
   if (!email || !password) return { ok: false, message: 'Enter your email address and password.' };
   if (!(await withinLimit('signin', 10, '5 minutes')) || !(await withinLimit('signin-email', 10, '15 minutes', email))) return { ok: false, message: 'Too many tries. Wait a few minutes, or use a sign-in link.' };
   const a = await api<{ id: string; password_hash: string | null; suspended: boolean } | null>('account_lookup', { email });
@@ -51,7 +54,7 @@ export async function signOutNow(): Promise<void> { await endSession(); redirect
 
 /** A reset link or a sign-in link. The answer is the same whether or not the address has an account. */
 export async function sendLink(fd: FormData): Promise<Result> {
-  const email = normaliseEmail(fd.get('email')); const kind = fd.get('kind') === 'link' ? 'link' : 'reset';
+  const email = normaliseEmail(foldIdentity(fd.get('email'))); const kind = fd.get('kind') === 'link' ? 'link' : 'reset';
   if (!email) return { ok: false, message: 'Enter a valid email address.' };
   if (!(await withinLimit('link', 5, '15 minutes')) || !(await withinLimit('link-email', 3, '15 minutes', email))) return { ok: false, message: 'Too many tries. Wait a few minutes.' };
   const a = await api<{ id: string; first: string; suspended: boolean } | null>('account_lookup', { email });

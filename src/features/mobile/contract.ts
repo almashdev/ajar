@@ -7,6 +7,8 @@
 // there is no algorithm to confuse (security checklist 8). Cookies are never read on these routes, so a cross-site
 // page cannot ride a member's browser session into them.
 
+import { foldIdentity } from '../../lib/identity.ts';
+
 export const MOBILE_API_VERSION = 1;
 /** The oldest app build this server still serves; an older app shows "Update Ajar" (the store link). */
 export const MOBILE_MIN_BUILD = 1;
@@ -66,8 +68,6 @@ export function bearerToken(h: string | null | undefined): string | null {
   return m ? m[1]! : null;
 }
 
-/** Identity text as the site compares it: Unicode NFKC, then case folded, trimmed (security checklist 20). */
-export const foldIdentity = (v: unknown): string => (typeof v === 'string' ? v.normalize('NFKC').toLowerCase().trim() : '');
 
 export interface SignInBody { email: string; password: string; device: string; platform: 'ios' | 'android' }
 /** The sign-in body, or the words to show. Lengths are capped before anything else reads them (checklist 2). */
