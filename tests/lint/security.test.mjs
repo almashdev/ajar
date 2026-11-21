@@ -26,3 +26,6 @@ test('15, 17, 18: no CBC cipher, no code from strings, no XML parser', () => {
 test('16: no deep merge of request JSON', () => {
   assert.deepEqual(hits(/deepMerge|lodash\.merge|from 'lodash'|structuredMerge/), []);
 });
+test('go-live: no public value is fixed at build time (the image is built without keys; read it with env() when the page is drawn)', () => {
+  assert.deepEqual(hits(/process\.env\.NEXT_PUBLIC_/, (f) => /src\/(app|features|lib|server|integrations)\//.test(f.p)), []);
+});
