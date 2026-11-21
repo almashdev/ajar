@@ -1,0 +1,3 @@
+# Fake test keys and false positives, checked by hand on 2026-11-20 (owner approved option 1).
+# Each line is one exact finding (commit:file:rule:line). A real secret is never listed here.
+3c2edfda3a44ff508b496016336069f62a33e64a:docs/changes/0047_currency_checkout_steps.md:generic-api-key:8
