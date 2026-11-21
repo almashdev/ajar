@@ -17,7 +17,7 @@ Only the steps a person must click. Everything else is done in code with default
 
 ## Needed before public launch
 
-8. **Turnstile.** Cloudflare, Turnstile, Add widget, hostname `ajar.rent`. Site key to `NEXT_PUBLIC_TURNSTILE_SITE_KEY` (build variable), secret to `TURNSTILE_SECRET`. Public forms refuse in production until the secret is set.
+8. **Turnstile.** Cloudflare, Turnstile, Add widget, hostname `ajar.rent`. Site key to `NEXT_PUBLIC_TURNSTILE_SITE_KEY` in the server env file (read when each page is drawn, not at build), secret to `TURNSTILE_SECRET`. Public forms refuse in production until the secret is set.
 9. **Search Console.** Add the property `ajar.rent` (DNS verification in Cloudflare). Create a Google OAuth client (web application, redirect `https://ajar.rent/api/google/search-console/callback`) and put `GOOGLE_OAUTH_CLIENT_ID` and `GOOGLE_OAUTH_CLIENT_SECRET` in the server env file. Then Staff portal, Search Console, Connect. The site submits the sitemap and reads the figures once a day by itself.
 10. **IndexNow key.** Any random 32 character string as `INDEXNOW_KEY` in the server env file. Until then changed pages are logged as "no key".
 11. **Shared phone number.** Admin, Settings, Phone: paste the shared line number in E.164 form. Call and Text buttons appear on the site at once.
@@ -46,7 +46,7 @@ Only the steps a person must click. Everything else is done in code with default
 
 ## Later releases
 
-- R2 payments: a Stripe account for Ajar with Connect enabled. Keys in the server env file (`STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY` as a build variable); webhook to `https://ajar.rent/api/webhooks/stripe`. Until then the pay page says card payments are not on yet; refunds wait in the queue.
+- R2 payments: a Stripe account for Ajar with Connect enabled. Keys in the server env file (`STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY`, all read at run time); webhook to `https://ajar.rent/api/webhooks/stripe`. Until then the pay page says card payments are not on yet; refunds wait in the queue.
 - R2 rental terms: have a lawyer read Admin, Rental terms (the text every renter signs). A change becomes a new version; signed rentals keep theirs.
 - **Lawyer review, platform-only wording (R3):** have a lawyer read `/terms` sections 2, 6 and 8 and rental terms version 2 ("Who this rental is between"). They say Ajar is the marketplace, is not a party to rentals, does not own, manage, deliver or insure items, collects payments for listers, and limits its liability to the fees kept. Change the wording in code (terms) or Admin, Rental terms (a new version) if the lawyer asks.
 - **Stores (R3):** Cloudflare DNS: add `*.ajar.rent` (A record to the Almash server) **without** the orange cloud (DNS only), and `stores.ajar.rent` the same way (the CNAME target listers use). On the server, the Caddy global block needs `on_demand_tls { ask http://ajar-web:3000/internal/tls-allowed }` once (shared with the other white-label sites). Then listers' stores get certificates by themselves.
