@@ -117,3 +117,13 @@ test('uploads: size cap, type from bytes not names, keys built by the server', (
   assert.match(k, /^zillions\/artwork\/2026\/11\/[0-9a-f-]{36}\.png$/);
   assert.throws(() => storageKey('../etc', 'png')); assert.throws(() => storageKey('a//b', 'png'));
 });
+
+// reference-platform hotfix 3420: the Payment Element's frames and Link need these origins, and wallets need the Permissions-Policy grant.
+test('csp: Stripe Payment Element subdomain frames, Link, and the wallet permission', () => {
+  const p = Object.fromEntries(cspHeader('n', { stripe: true }).split('; ').map((d) => { const [k, ...v] = d.split(' '); return [k!, v]; }));
+  for (const o of ['https://js.stripe.com', 'https://*.js.stripe.com']) { assert.ok(p['script-src']!.includes(o), `script-src ${o}`); assert.ok(p['frame-src']!.includes(o), `frame-src ${o}`); }
+  for (const o of ['https://hooks.stripe.com', 'https://link.com', 'https://*.link.com']) assert.ok(p['frame-src']!.includes(o), `frame-src ${o}`);
+  assert.ok(p['connect-src']!.includes('https://api.stripe.com') && p['connect-src']!.includes('https://*.link.com'));
+  assert.ok(!/link\.com|stripe/.test(cspHeader('n')), 'no Stripe origin unless stripe is on');
+  assert.match(securityHeaders()['Permissions-Policy']!, /payment=\(self "https:\/\/js\.stripe\.com" "https:\/\/\*\.js\.stripe\.com"\)/);
+});
