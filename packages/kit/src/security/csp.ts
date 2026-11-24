@@ -8,7 +8,10 @@ export function newNonce(): string {
   return btoa(s);
 }
 
-const STRIPE_JS = 'https://js.stripe.com', STRIPE_HOOKS = 'https://hooks.stripe.com', STRIPE_API = 'https://api.stripe.com';
+// reference-platform hotfix 3420 (Nov 23): Stripe.js starts its Payment Element frames on subdomains of js.stripe.com, and Link's frames
+// come from link.com; a policy without them leaves the card box empty. Only on when `stripe` is on.
+const STRIPE_JS = 'https://js.stripe.com https://*.js.stripe.com', STRIPE_HOOKS = 'https://hooks.stripe.com', STRIPE_API = 'https://api.stripe.com';
+const STRIPE_LINK = 'https://link.com https://*.link.com';
 const TURNSTILE = 'https://challenges.cloudflare.com';
 
 export interface CspOptions {
@@ -36,9 +39,9 @@ export function cspHeader(nonce: string, o: CspOptions = {}): string {
   const t = o.turnstile ? ` ${TURNSTILE}` : '';
   const stripe = o.stripe ? ` ${STRIPE_JS}` : '';
   const img = ['\'self\'', 'data:', 'blob:', ...(o.imgOrigins ?? [])].join(' ');
-  const connect = ['\'self\'', ...(o.connectOrigins ?? []), ...(o.stripe ? [STRIPE_API] : [])].join(' ');
+  const connect = ['\'self\'', ...(o.connectOrigins ?? []), ...(o.stripe ? [STRIPE_API, STRIPE_LINK] : [])].join(' ');
   const media = ['\'self\'', 'blob:', ...(o.mediaOrigins ?? o.connectOrigins ?? [])].join(' ');
-  const frames = [...(o.turnstile ? [TURNSTILE] : []), ...(o.stripe ? [STRIPE_JS, STRIPE_HOOKS] : [])].join(' ');
+  const frames = [...(o.turnstile ? [TURNSTILE] : []), ...(o.stripe ? [STRIPE_JS, STRIPE_HOOKS, STRIPE_LINK] : [])].join(' ');
   return [
     `default-src 'self'`,
     `script-src 'self' 'nonce-${nonce}'${o.wasm ? " 'wasm-unsafe-eval'" : ''}${t}${stripe}`,
@@ -64,7 +67,7 @@ export function securityHeaders(): Record<string, string> {
     'X-Content-Type-Options': 'nosniff',
     'X-Frame-Options': 'DENY',
     'Referrer-Policy': 'strict-origin-when-cross-origin',
-    'Permissions-Policy': 'camera=(self), microphone=(self), geolocation=(self), payment=(self), usb=(), interest-cohort=()',
+    'Permissions-Policy': 'camera=(self), microphone=(self), geolocation=(self), payment=(self "https://js.stripe.com" "https://*.js.stripe.com"), usb=(), interest-cohort=()',
     'Cross-Origin-Opener-Policy': 'same-origin'
   };
 }
