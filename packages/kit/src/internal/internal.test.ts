@@ -97,3 +97,23 @@ test('a rate limit of 600 a minute per key answers 429 with retry-after', async 
     const r = await go(); assert.ok(Number(r.headers.get('retry-after')) >= 1);
   } finally { await server.close(); }
 });
+
+import { parseApprovalAction, parseDoorCall, bridgeFailure } from './bridge.ts';
+test('hub bridge: approval actions parse, a decline needs a reason', () => {
+  assert.equal(parseApprovalAction({ action: 'todo.close' }), null);
+  assert.deepEqual(parseApprovalAction({ action: 'approval.approve', target: { id: 'social_post:abc-1' } }), { id: 'social_post:abc-1', approve: true, reason: null });
+  assert.throws(() => parseApprovalAction({ action: 'approval.decline', target: { id: 'review:1' } }), /why/);
+  assert.equal(parseApprovalAction({ action: 'approval.decline', target: { id: 'review:1' }, reason: ' Off brand ' })?.reason, 'Off brand');
+  assert.throws(() => parseApprovalAction({ action: 'approval.approve', target: { id: "x'; drop" } }));
+  assert.throws(() => parseApprovalAction({ action: 'approval.approve', target: { id: 'refund:1' } }), /business portal/);
+});
+test('hub bridge: door calls are checked and private params dropped', () => {
+  assert.deepEqual(parseDoorCall({ call: 'staff_read', name: 'visitors', params: { _via: 'x', q: 1 } }), { call: 'staff_read', name: 'visitors', params: { q: 1 } });
+  assert.throws(() => parseDoorCall({ call: 'root', name: 'x' }));
+  assert.throws(() => parseDoorCall({ call: 'staff_do', name: 'Bad-Name' }));
+});
+test('hub bridge: refusals map to API errors', () => {
+  assert.equal(bridgeFailure('P0003', 'm').status, 409);
+  assert.equal(bridgeFailure('42501', 'm').status, 403);
+  assert.equal(bridgeFailure('42883', 'm').code, 'not_supported');
+});
