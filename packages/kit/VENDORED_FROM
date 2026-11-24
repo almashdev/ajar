@@ -1,2 +1,3 @@
 almash platform repo almash-rebuild @ 2c4b6cd54b35c50fecf99a7d1a2335a2a9018bb3 (kit 0.1.7), vendored 2026-11-15. Do not edit here; changes go to the platform repo.
 Local patch 2026-11-24: security/csp.ts allows Stripe's *.js.stripe.com frames and Link (link.com) when stripe is on, and the Permissions-Policy payment grant (reference-platform hotfix 3420). The same change is in the platform repo (almash-rebuild), so the next re-vendor keeps it.
+Local patch 2026-11-24: internal/bridge.ts (the hub's admin bridge), the approvals check in internal/conformance.ts, sql/hub-bridge.sql.tmpl and sql/tests/hub-bridge.sql.tmpl (hub release R3). The same change is in the platform repo (almash-rebuild), so the next re-vendor keeps it.

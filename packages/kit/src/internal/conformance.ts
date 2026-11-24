@@ -1,4 +1,5 @@
 import { signRequest } from './sign.ts';
+import * as B from './bridge.ts';
 import * as S from './schemas.ts';
 
 // The contract conformance test (spec 7, "Done when"). Run it against a running app:
@@ -68,6 +69,7 @@ export async function runConformance(o: ConformanceOptions): Promise<Check[]> {
     shapeOK('changes', ch.json.data, S.CHANGES);
     for (const t of (ch.json.data.todos ?? []).slice(0, 3)) shapeOK('changes.todo', t, S.TODO);
     for (const t of (ch.json.data.alerts ?? []).slice(0, 3)) shapeOK('changes.alert', t, S.ALERT);
+    for (const t of (ch.json.data.approvals ?? []).slice(0, 3)) shapeOK('changes.approval', t, B.APPROVAL);
   }
 
   // lists, paging

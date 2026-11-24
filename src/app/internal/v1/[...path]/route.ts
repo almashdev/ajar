@@ -1,5 +1,6 @@
 import { createInternalHandler, healthPayload, ApiFailure, REQUIRED_ACTIONS, type Route, type RouteContext } from '@almash/kit/internal/handler.ts';
 import { decodeCursor, page } from '@almash/kit/internal/envelope.ts';
+import { APPROVAL_ACTIONS, bridgeFailure, parseApprovalAction, parseDoorCall } from '@almash/kit/internal/bridge.ts';
 import { api, Refusal } from '@/lib/db/repo';
 import { env, SLUG } from '@/lib/env';
 import { SCHEMA_MARKER } from '@/lib/schema-marker';
@@ -45,14 +46,14 @@ const routes: Record<string, Route> = {
       roles: ROLES.map((r) => ({ role: r, label: ROLE_WORDS[r], description: r === 'trust_safety' ? 'Live rentals, pickups, returns, damage and disputes' : r === 'support' ? 'Requests, accounts, listings and payment questions' : `${ROLE_WORDS[r]} work`, is_admin: r === 'admin', functions: [] })),
       hub_role_map: { admin: 'admin', service: 'support', field: 'trust_safety', finance: 'finance', sales: 'marketing' },
       order_kinds: ['rental'], lead_statuses: LEAD_STATUSES, order_statuses: ORDER_STATUSES,
-      actions: REQUIRED_ACTIONS.map((a) => ({ action: a, target_kind: a.split('.')[0], roles: [...ROLES], money: false })),
+      actions: [...REQUIRED_ACTIONS, ...APPROVAL_ACTIONS].map((a) => ({ action: a, target_kind: a.split('.')[0], roles: [...ROLES], money: false })),
       metrics: ['open_todos', 'open_leads', 'open_orders', 'unanswered', 'listings_review', 'listers_pending'] } };
   } },
   'GET /changes': { async handle(c) {
     const cur = decodeCursor<{ since: string }>(c.cursor);
     const asOf = new Date().toISOString();
-    const data = await api<Row>('int_changes', cur ? { since: cur.since } : {});
-    return { data, next_cursor: Buffer.from(JSON.stringify({ since: asOf })).toString('base64url') };
+    const [data, approvals] = await Promise.all([api<Row>('int_changes', cur ? { since: cur.since } : {}), api<unknown[]>('int_approvals')]);
+    return { data: { ...data, approvals }, next_cursor: Buffer.from(JSON.stringify({ since: asOf })).toString('base64url') };
   } },
   'GET /todos': list('int_todos', 'opened_at', 'id', ['status', 'assignee', 'role']),
   'GET /alerts': list('int_alerts', 'raised_at', 'id', ['open']),
@@ -100,8 +101,22 @@ const routes: Record<string, Route> = {
   'GET /staff': { async handle(c) { return { data: (await api<Row[]>('int_staff', { limit: c.limit })).slice(0, c.limit), next_cursor: null }; } },
   'POST /staff/sync': { async handle(c) { try { return { data: await api<Row>('int_staff_sync', (c.body ?? {}) as Row) }; } catch (e) { return refusal(e); } } },
   'POST /staff/revoke': { async handle(c) { return { data: await api<Row>('int_revoke', (c.body ?? {}) as Row) }; } },
+  // the hub's admin bridge (kit internal/bridge.ts): approvals, and this business's own door for the names it lists
+  'GET /approvals': { actor: true, async handle() { return { data: await api('int_approvals') }; } },
+  'GET /door/catalog': { actor: true, async handle() { return { data: await api('int_hub_catalog') }; } },
+  'POST /door': { actor: true, async handle(c) {
+    const d = parseDoorCall(c.body);
+    if (d.call.endsWith('_do') && !c.idempotencyKey) throw new ApiFailure(400, 'idempotency_key_required', 'Idempotency-Key header is required.');
+    try { return { data: await api('int_hub_door', { staff_id: c.actor!.staff_id, call: d.call, name: d.name, params: d.params, request_id: c.requestId }) }; }
+    catch (e) { if (e instanceof Refusal) throw bridgeFailure(e.code, e.message); throw e; }
+  } },
   'POST /actions': { actor: true, async handle(c) {
     if (!c.idempotencyKey) throw new ApiFailure(400, 'idempotency_key_required', 'Idempotency-Key header is required.');
+    const ap = parseApprovalAction(c.body);
+    if (ap) {
+      try { return { data: await api('int_approval_decide', { staff_id: c.actor!.staff_id, id: ap.id, approve: ap.approve, reason: ap.reason, request_id: c.requestId }) }; }
+      catch (e) { if (e instanceof Refusal) throw bridgeFailure(e.code, e.message); throw e; }
+    }
     const b = (c.body ?? {}) as { action?: string; target?: { kind?: string; id?: string }; params?: Row };
     if (!b.action || !(REQUIRED_ACTIONS as readonly string[]).includes(b.action)) throw new ApiFailure(404, 'not_supported', 'This business does not support that action.');
     try { return { data: await api<Row>('int_action', { key: `${c.actor!.staff_id}:${c.idempotencyKey}`, staff_id: c.actor!.staff_id, action: b.action, target: b.target ?? {}, params: { ...(b.params ?? {}), _request: c.requestId } }) }; }
