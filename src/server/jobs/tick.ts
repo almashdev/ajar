@@ -9,7 +9,9 @@ import { pushSender } from '@/integrations/push';
 import type { FcmDue } from '@/lib/push/fcm';
 import { chargeCardOnFile, holdCardOnFile, queueManualPayouts, releaseHold, runPayouts } from '@almash/kit/payments/flows.ts';
 import { payDb, payments, paymentsReady } from '@/integrations/payments';
-import { api } from '@/lib/db/repo';
+import { api, repo } from '@/lib/db/repo';
+import { runPhotoRenders } from '@almash/kit/photos';
+import { renderProviders } from '@/integrations/renders';
 import { storage } from '@/integrations/storage';
 import { appUrl, env } from '@/lib/env';
 import { sendAll, sendEmail } from '@/server/mail';
@@ -297,6 +299,16 @@ async function push(): Promise<unknown> {
   return { sent: results.filter((r) => r.outcome === 'sent').length, via: sender.name };
 }
 
+// Listing photo renders (0084, kit photos): only with an image model key; at most 4 a minute, the daily cap in the
+// database; the real photo stays until a render passes the gate.
+async function photoRenders() {
+  const providers = renderProviders();
+  if (!providers.length) return { claimed: 0 };
+  const st = storage();
+  return runPhotoRenders(await repo(), { get: async (k) => (await st.get(k))?.body ?? null, put: (k, b, t) => st.put(k, b, t) }, providers,
+    { limit: 4, minSide: 600, keyOf: (j, ext) => `listing/render/${j.id}.${ext}` });
+}
+
 export const JOBS: Job[] = [
   { name: 'upkeep', every: 1, run: upkeep },
   { name: 'outbox', every: 1, run: outbox },
@@ -320,7 +332,8 @@ export const JOBS: Job[] = [
   { name: 'extensions', every: 1, run: extensions },
   { name: 'members', every: 15, run: members },
   { name: 'ledger', every: 1, run: ledger },
-  { name: 'ical', every: 5, run: ical }
+  { name: 'ical', every: 5, run: ical },
+  { name: 'photo_renders', every: 1, run: photoRenders }
 ];
 /** Runs the jobs that are due (all of them when asked, for tests and the first run after a deploy) and reports each outcome. */
 export async function runTick(now = new Date(), all = false) {

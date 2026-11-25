@@ -11,6 +11,7 @@ export default async function Listings({ searchParams }: { searchParams: Promise
   return (
     <>
       <h1>Listings</h1>
+      <p className="small"><Link href="/staff/listings/renders">Photo renders: waiting, passed and flagged</Link></p>
       <ul className="chips">{[['review', 'To review'], ['published', 'Live'], ['photos_needed', 'Photos needed'], ['paused', 'Paused'], ['rejected', 'Not approved']].map(([k, l]) => <li key={k}><Link href={`/staff/listings?status=${k}`} aria-current={k === status ? 'page' : undefined}>{l}</Link></li>)}</ul>
       {rows.length === 0 ? <p className="muted">Nothing here right now.</p> : null}
       <div className="stack">{rows.map((l) => (
