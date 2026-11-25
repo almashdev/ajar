@@ -8,7 +8,7 @@ import { gateAllows, parseAdminChange, parseQuiz, parseScenes, scenesText } from
 import { check, generate, learnSql, writeMigration, type LearnConfig } from './build.ts';
 import type { AcademyContent } from './types.ts';
 
-const quiz = (n: number) => Array.from({ length: n }, (_, i) => ({ prompt: `Q${i}`, options: ['Yes', 'No'], answer: 0 }));
+const quiz = (n: number) => Array.from({ length: n }, (_, i) => ({ prompt: `Q${i}`, options: ['Yes', 'No', 'Ask the office plant'], answer: 0, joke: 2 }));
 const fd = (o: Record<string, string>) => { const f = new FormData(); for (const [k, v] of Object.entries(o)) f.set(k, v); return f; };
 
 test('a guide source: front matter, sections with slugs, kinds and blurbs, rendered HTML', () => {
@@ -31,6 +31,8 @@ test('academy: at least 5 questions, answers among the options, known roles and 
   const bad: AcademyContent = { paths: [{ code: 'sales', title: 'Sales', roles: ['nobody'], sections: ['two'] }], sections: [{ slug: 'one', title: 'One', lessons: [], questions: [...quiz(4).slice(0, 3), { prompt: 'Q', options: ['A', 'B'], answer: 2 }] }] };
   const p = checkAcademy(bad, ['sales']).problems.join('\n');
   for (const want of ['needs at least 5', 'answer is the index', 'role "nobody"', 'section "two"', 'no lesson']) assert.match(p, new RegExp(want));
+  const noJoke: AcademyContent = { ...ok, sections: [{ ...ok.sections[0]!, questions: quiz(5).map((q, i) => (i ? q : { ...q, joke: 0 })) }] };
+  assert.match(checkAcademy(noJoke, ['sales']).problems.join('\n'), /one funny wrong option/, 'the joke is never the answer');
 });
 test('academy: a placeholder section is a notice and stays out of the database', () => {
   const c: AcademyContent = { paths: [{ code: 'all', title: 'All', roles: ['sales'], sections: ['todo'] }], sections: [{ slug: 'todo', title: 'To write', placeholder: true, lessons: [], questions: [] }] };

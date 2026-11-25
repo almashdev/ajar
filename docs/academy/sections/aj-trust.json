@@ -28,52 +28,62 @@
     {
       "prompt": "What happens when you suspend an account?",
       "options": [
+        "Bake a cake and see what happens",
         "Nothing until tomorrow",
         "Their listings are deleted",
         "The member is signed out at once"
       ],
-      "answer": 2,
-      "explain": "Access ends at once."
+      "answer": 3,
+      "explain": "Access ends at once.",
+      "joke": 0
     },
     {
       "prompt": "When do you suspend?",
       "options": [
         "For a serious breach of the rules",
+        "Blame the printer",
         "When a member is rude once",
         "Never"
       ],
       "answer": 0,
-      "explain": "Use it with a written reason."
+      "explain": "Use it with a written reason.",
+      "joke": 1
     },
     {
       "prompt": "A damage dispute starts. What do you keep?",
       "options": [
+        "Write a sad poem about it",
         "The deposit hold",
         "Nothing",
         "The lister payout only"
       ],
-      "answer": 0,
-      "explain": "The hold waits until it is clear."
+      "answer": 1,
+      "explain": "The hold waits until it is clear.",
+      "joke": 0
     },
     {
       "prompt": "What is the evidence in a dispute?",
       "options": [
+        "Read the manual for a toaster",
         "What one side says on the phone only",
         "The messages, notes and photos on the request",
         "Social media"
       ],
-      "answer": 1,
-      "explain": "The record on Ajar decides."
+      "answer": 2,
+      "explain": "The record on Ajar decides.",
+      "joke": 0
     },
     {
       "prompt": "How do you give a suspended member access back?",
       "options": [
         "Create a new account",
         "Lift the suspension",
+        "Let the office cat decide",
         "Ask the hub"
       ],
       "answer": 1,
-      "explain": "It is on their account page."
+      "explain": "It is on their account page.",
+      "joke": 2
     }
   ]
 }

@@ -25,51 +25,61 @@
       "prompt": "Where do you add a question to the lister form?",
       "options": [
         "Settings",
+        "Blame the printer",
         "Categories",
         "Lister form, Add field"
       ],
-      "answer": 2,
-      "explain": "Fields change without a deploy."
+      "answer": 3,
+      "explain": "Fields change without a deploy.",
+      "joke": 1
     },
     {
       "prompt": "A setting change broke something. How do you find the old value?",
       "options": [
         "Visitors",
+        "Ask a pigeon in the park",
         "Audit log",
         "Alerts"
       ],
-      "answer": 1,
-      "explain": "Every change is audited."
+      "answer": 2,
+      "explain": "Every change is audited.",
+      "joke": 1
     },
     {
       "prompt": "Where does a staff member role come from?",
       "options": [
         "The Almash hub",
         "Settings",
+        "Hum loudly until someone else does it",
         "The member account"
       ],
       "answer": 0,
-      "explain": "Fix roles in the hub."
+      "explain": "Fix roles in the hub.",
+      "joke": 2
     },
     {
       "prompt": "Where do you see whether emails are going out?",
       "options": [
         "Site health",
         "Categories",
-        "Prize game"
+        "Prize game",
+        "Ask the weather app"
       ],
       "answer": 0,
-      "explain": "Email has its own line there."
+      "explain": "Email has its own line there.",
+      "joke": 3
     },
     {
       "prompt": "Where is the lead capture game set up?",
       "options": [
         "Team",
+        "Read the manual for a toaster",
         "Money",
         "Prize game"
       ],
-      "answer": 2,
-      "explain": "Turn games on or off and set prizes."
+      "answer": 3,
+      "explain": "Turn games on or off and set prizes.",
+      "joke": 1
     }
   ]
 }

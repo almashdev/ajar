@@ -26,50 +26,60 @@
       "options": [
         "Assign",
         "Save status",
-        "Take it"
+        "Take it",
+        "Hide under the desk until it goes away"
       ],
       "answer": 2,
-      "explain": "It becomes yours to answer."
+      "explain": "It becomes yours to answer.",
+      "joke": 3
     },
     {
       "prompt": "When does a search page enter the sitemap?",
       "options": [
         "Always",
         "When you ask",
-        "When it has live listings in range"
+        "When it has live listings in range",
+        "Check under the couch cushions"
       ],
       "answer": 2,
-      "explain": "Empty pages stay out."
+      "explain": "Empty pages stay out.",
+      "joke": 3
     },
     {
       "prompt": "Where do you see the searches people used?",
       "options": [
         "Money",
         "Search Console",
-        "Team"
+        "Team",
+        "Ask the coffee machine for advice"
       ],
       "answer": 1,
-      "explain": "Admin and Marketing see it."
+      "explain": "Admin and Marketing see it.",
+      "joke": 3
     },
     {
       "prompt": "After replying to a lead, what do you do?",
       "options": [
         "Nothing",
+        "Flip a coin and hope for the best",
         "Add note and Save status",
         "Suspend it"
       ],
-      "answer": 1,
-      "explain": "Keep the record current."
+      "answer": 2,
+      "explain": "Keep the record current.",
+      "joke": 1
     },
     {
       "prompt": "Can you invent a review for a listing page?",
       "options": [
         "Yes, for new listings",
         "No, never",
+        "Draw it in the sand at the beach",
         "Only one"
       ],
       "answer": 1,
-      "explain": "Reviews come only from real rentals."
+      "explain": "Reviews come only from real rentals.",
+      "joke": 2
     }
   ]
 }

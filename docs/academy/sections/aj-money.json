@@ -25,51 +25,61 @@
       "prompt": "A payout looks wrong. What do you press?",
       "options": [
         "Refund",
+        "Ask a pigeon in the park",
         "Release the deposit hold",
         "Hold"
       ],
-      "answer": 2,
-      "explain": "Stop it first, then check."
+      "answer": 3,
+      "explain": "Stop it first, then check.",
+      "joke": 1
     },
     {
       "prompt": "Can a refund be undone?",
       "options": [
         "Yes, within a day",
         "Only by an Admin",
-        "No"
+        "No",
+        "Whisper it to a houseplant"
       ],
       "answer": 2,
-      "explain": "Check the request first."
+      "explain": "Check the request first.",
+      "joke": 3
     },
     {
       "prompt": "Where are the renter service fee and lister commission set?",
       "options": [
         "In each request",
         "In the lister form",
-        "Settings, by an Admin"
+        "Settings, by an Admin",
+        "Hide under the desk until it goes away"
       ],
       "answer": 2,
-      "explain": "Both are settings in percent of the rental subtotal."
+      "explain": "Both are settings in percent of the rental subtotal.",
+      "joke": 3
     },
     {
       "prompt": "What does a deposit hold do?",
       "options": [
         "Charges the renter",
         "Holds an amount on the renter card until the return",
-        "Pays the lister"
+        "Pays the lister",
+        "Read the manual for a toaster"
       ],
       "answer": 1,
-      "explain": "It is released when the item is back fine."
+      "explain": "It is released when the item is back fine.",
+      "joke": 3
     },
     {
       "prompt": "Where are lister payouts listed?",
       "options": [
         "Accounts",
+        "Ask the coffee machine for advice",
         "Money, Payouts to listers",
         "Alerts"
       ],
-      "answer": 1,
-      "explain": "Each payout has its state."
+      "answer": 2,
+      "explain": "Each payout has its state.",
+      "joke": 1
     }
   ]
 }
