@@ -7,7 +7,7 @@ import type { Begin } from '@almash/kit/seo/gsc-sync.ts';
 import { gscConfig, gscFetch, gscMode } from '@/integrations/gsc';
 import { pushSender } from '@/integrations/push';
 import type { FcmDue } from '@/lib/push/fcm';
-import { chargeCardOnFile, holdCardOnFile, releaseHold, runPayouts } from '@almash/kit/payments/flows.ts';
+import { chargeCardOnFile, holdCardOnFile, queueManualPayouts, releaseHold, runPayouts } from '@almash/kit/payments/flows.ts';
 import { payDb, payments, paymentsReady } from '@/integrations/payments';
 import { api } from '@/lib/db/repo';
 import { storage } from '@/integrations/storage';
@@ -132,7 +132,8 @@ async function money(): Promise<unknown> {
     instalments: Array<{ id: string; number: string; seq: number; party_id: string; amount_cents: number; customer_id: string; method_id: string }> }>('tick_money');
   for (const n of m.notices) await sendEmail(n.code, n.to, n.data);
   await sendAll((await api<Notices>('tip_notices')).notices);
-  if (!paymentsReady()) return { held: true };
+  // payouts due become Admin To dos even while cards are off (they are sent by e-Transfer either way)
+  if (!paymentsReady()) { await queueManualPayouts(await payDb()); return { held: true }; }
   const { adapter } = payments(); const db = await payDb();
   const one = async (r: { notice?: { code: string; to: string[]; data: Record<string, unknown> } }) => { if (r.notice) await sendEmail(r.notice.code, r.notice.to, r.notice.data); };
   for (const h of m.holds) {
@@ -147,7 +148,10 @@ async function money(): Promise<unknown> {
     await sendAll((await api<Notices>('instalment_result', x.ok ? { id: i.id, payment_id: x.paymentId } : { id: i.id, error: x.message })).notices);
   }
   for (const x of m.releases) { try { await releaseHold(adapter, db, x.intent_id); await one(await api('deposit_result', { id: x.id, released: true })); } catch { /* tried again at the next tick */ } }
+  // owner rule 2026-11-24: Helcim has no Connect, so every payout due becomes an Admin To do (send the e-Transfer, mark it
+  // done: kit sql/manual-payout.sql.tmpl); the fake processor (tests) still pays out by itself
   const run = await runPayouts(adapter, db, { limit: 20 });
+  if (adapter.name !== 'fake') await queueManualPayouts(db);
   const sent = await api<{ notices: Array<{ code: string; to: string[]; data: Record<string, unknown> }> }>('payout_notices');
   for (const n of sent.notices) await sendEmail(n.code, n.to, n.data);
   if (run.failed) throw new Error('payouts');

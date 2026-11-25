@@ -1,0 +1,64 @@
+/* Guide me (kit guide-me; reference platform 3950, 4100): the button and its menu, the ring around the element to use,
+   and the coach card. The ring and the card never take the page's clicks except on the card itself. A business sets
+   --gm-accent (its brand colour), --gm-card (the card), --gm-surface, --gm-line and --gm-muted to match its kit. */
+.gm-anchor { position: relative; display: inline-flex; }
+.gm-btn-base { display: inline-flex; align-items: center; gap: .4rem; min-height: 40px; padding: .4rem .8rem; font: inherit; font-size: .9rem; font-weight: 600; cursor: pointer;
+  background: var(--gm-surface, #fff); color: inherit; border: 1px solid var(--gm-line, rgb(0 0 0 / .14)); border-radius: 999px; white-space: nowrap;
+  transition: border-color 150ms ease, color 150ms ease; }
+.gm-btn-base:hover { border-color: currentColor; }
+.gm-btn svg { width: 18px; height: 18px; flex: none; }
+.gm-btn.is-on { color: var(--gm-accent, #2563eb); }
+.gm-btn:focus-visible, .gm-act:focus-visible, .gm-flows button:focus-visible, .gm-card__x:focus-visible { outline: 3px solid var(--gm-accent, #2563eb); outline-offset: 2px; }
+.gm-menu { position: absolute; z-index: 72; top: calc(100% + .5rem); right: 0; width: min(22rem, calc(100vw - 32px)); max-height: min(70dvh, 34rem); overflow-y: auto;
+  padding: .75rem; background: var(--gm-surface, #fff); color: var(--gm-ink, #111); border: 1px solid var(--gm-line, rgb(0 0 0 / .14)); border-radius: 12px; box-shadow: 0 12px 32px rgb(0 0 0 / .18);
+  text-align: left; white-space: normal; }
+@media (max-width: 40rem) { .gm-menu { position: fixed; top: 1rem; left: 1rem; right: 1rem; width: auto; } }
+@media (max-width: 359px) { .gm-menu { left: .5rem; right: .5rem; } }
+.gm-switch { display: flex; gap: .75rem; align-items: flex-start; padding-bottom: .75rem; border-bottom: 1px solid var(--gm-line, rgb(0 0 0 / .1)); cursor: pointer; }
+.gm-switch input { margin-top: .2rem; flex: none; width: 1.1rem; height: 1.1rem; accent-color: var(--gm-accent, #2563eb); }
+.gm-switch > span { display: grid; gap: .15rem; min-width: 0; }
+.gm-muted { font-size: .85rem; color: var(--gm-muted, #52525b); }
+.gm-menu__h { margin: .75rem 0 .5rem; font-size: .75rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--gm-muted, #52525b); }
+.gm-flows { list-style: none; margin: 0; padding: 0; display: grid; gap: .25rem; }
+.gm-flows button { display: grid; gap: .15rem; width: 100%; min-height: 44px; padding: .5rem .75rem; text-align: left; background: none; border: 1px solid transparent; border-radius: 8px;
+  color: inherit; font: inherit; cursor: pointer; transition: background-color 150ms ease, border-color 150ms ease; }
+.gm-flows button:hover { background: rgb(0 0 0 / 0.04); border-color: rgb(0 0 0 / 0.12); }
+.gm-flows button span { font-size: .875rem; color: var(--gm-muted, #52525b); overflow-wrap: anywhere; }
+.gm-menu__foot { margin: .75rem 0 0; padding-top: .5rem; border-top: 1px solid var(--gm-line, rgb(0 0 0 / .1)); }
+.gm-act { display: inline-flex; align-items: center; justify-content: center; min-height: 40px; padding: .35rem .8rem; font: inherit; font-size: .875rem; font-weight: 600; cursor: pointer;
+  background: transparent; color: inherit; border: 1px solid currentColor; border-radius: 999px; transition: background-color 150ms ease, opacity 150ms ease; }
+.gm-act:disabled { opacity: .5; cursor: not-allowed; }
+.gm-act--primary { background: var(--gm-accent, #2563eb); border-color: var(--gm-accent, #2563eb); color: var(--gm-on-accent, #fff); }
+
+.gm-ring { position: fixed; z-index: 69; left: 0; top: 0; pointer-events: none; border-radius: 10px; box-shadow: 0 0 0 3px var(--gm-accent, #2563eb), 0 0 0 7px rgb(37 99 235 / 0.18);
+  transition: transform 200ms ease-out, width 200ms ease-out, height 200ms ease-out; }
+.gm-card { position: fixed; z-index: 70; left: 0; top: 0; width: min(22rem, calc(100vw - 32px)); padding: .75rem 1rem; background: var(--gm-card, #111); color: var(--gm-on-card, #fff);
+  border-left: 5px solid var(--gm-accent, #2563eb); border-radius: 12px; box-shadow: 0 12px 32px rgb(0 0 0 / .25); transition: transform 200ms ease-out; }
+@media (max-width: 359px) { .gm-card { width: calc(100vw - 16px); padding: .75rem; } }
+.gm-card--offer { left: auto; top: auto; right: 1rem; bottom: calc(1rem + env(safe-area-inset-bottom, 0px)); transform: none; }
+.gm-card__arrow { position: absolute; width: 12px; height: 12px; margin-left: -6px; background: var(--gm-card, #111); transform: rotate(45deg); }
+.gm-card--below .gm-card__arrow { top: -6px; }
+.gm-card--above .gm-card__arrow { bottom: -6px; }
+.gm-card__top { display: flex; justify-content: space-between; gap: .5rem; margin: 0 0 .25rem; font-size: .75rem; letter-spacing: .02em; opacity: .85; }
+.gm-card__flow { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.gm-card__n { flex: none; font-variant-numeric: tabular-nums; }
+.gm-card__bar { height: 3px; margin-bottom: .5rem; background: rgb(255 255 255 / 0.18); border-radius: 2px; overflow: hidden; }
+.gm-card__bar span { display: block; height: 100%; background: var(--gm-accent, #2563eb); transition: width 200ms ease-out; }
+.gm-card__text { margin: 0 0 .5rem; line-height: 1.45; overflow-wrap: break-word; }
+.gm-small { margin: 0 0 .5rem; font-size: .85rem; }
+.gm-card__ok { color: #86efac; }
+.gm-card__acts { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
+.gm-card__x { margin-left: auto; display: inline-grid; place-items: center; width: 2.5rem; height: 2.5rem; padding: 0; background: none; border: 0; border-radius: 50%; color: inherit; cursor: pointer;
+  transition: background-color 150ms ease; }
+.gm-card__x:hover { background: rgb(255 255 255 / 0.12); }
+.gm-card__x svg { width: 1rem; height: 1rem; }
+.gm-card__more { margin: .5rem 0 0; }
+.gm-a { color: inherit; text-decoration: underline; }
+.gm-link { display: inline-flex; align-items: center; gap: .35rem; min-height: 40px; padding: 0; background: none; border: 0; cursor: pointer; font: inherit; color: inherit; text-decoration: underline; }
+.gm-link svg { width: 1rem; height: 1rem; flex: none; }
+@media (prefers-reduced-motion: no-preference) {
+  .gm-card, .gm-menu { animation: gm-in 160ms ease-out; }
+  @keyframes gm-in { from { opacity: 0; } to { opacity: 1; } }
+}
+@media (prefers-reduced-motion: reduce) { .gm-ring, .gm-card, .gm-card__bar span, .gm-act, .gm-btn-base, .gm-flows button { transition: none; } }
+@media (max-width: 40rem) { .gm-lbl { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; } }

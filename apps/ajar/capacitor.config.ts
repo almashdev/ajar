@@ -27,10 +27,10 @@ const config: CapacitorConfig = {
   server: {
     // the live site; /app routes to the right portal
     url: `${SITE}/app`,
-    // pages the app keeps inside itself: the site, Stripe's payment pages (card checks, 3-D Secure) and the staff
+    // pages the app keeps inside itself: the site, Helcim's card window (card checks, 3-D Secure) and the staff
     // sign-in. Every other
     // link (Google Maps, the guides' PDFs on other hosts, social pages) opens in the phone's browser.
-    allowNavigation: ['ajar.rent', 'www.ajar.rent', '*.stripe.com', '*.stripe.network', 'challenges.cloudflare.com', 'hub.almash.ca'],
+    allowNavigation: ['ajar.rent', 'www.ajar.rent', 'secure.helcim.app', '*.helcim.app', 'challenges.cloudflare.com', 'hub.almash.ca'],
     // no connection, or the site did not answer: the bundled screen with Try again
     errorPath: 'offline.html',
     cleartext: false,

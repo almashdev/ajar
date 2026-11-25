@@ -5,6 +5,7 @@ import { day, money } from '@/lib/format';
 import { requireAccount } from '@/server/account';
 import { Form } from '@/features/forms/Form';
 import { refreshPayoutAccount, startPayoutSetup, withdraw } from '@/server/actions/pay';
+import { payments } from '@/integrations/payments';
 
 // The lister's money: what is pending (paid, the rental not closed yet), available (closed) and withdrawn, the payout
 // account with the payment provider, and the withdrawal. The renter's fee is never shown here.
@@ -17,6 +18,8 @@ export default async function Payouts({ searchParams }: { searchParams: Promise<
   let b = await api<B>('balance', { account_id: a.id });
   if ((await searchParams).back && b.account) { await refreshPayoutAccount(b.account.account_id, a.id); b = await api<B>('balance', { account_id: a.id }); }
   const ready = b.account?.payouts_enabled === true;
+  // owner rule 2026-11-24: cards run on Helcim, which has no payout accounts; Ajar's team sends each payout by Interac e-Transfer
+  let manual = true; try { manual = payments().mode !== 'fake'; } catch { manual = true; }
   return (
     <div className="wrap narrow" style={{ paddingTop: 24 }}>
       <p><Link href="/account">Back to my account</Link></p>
@@ -26,9 +29,10 @@ export default async function Payouts({ searchParams }: { searchParams: Promise<
         {b.min_cents ? ` The smallest withdrawal is ${money(b.min_cents)}.` : ''}{b.min_days ? ` One withdrawal every ${b.min_days} days.` : ''}</p>
       <div className="card stack">
         <h2 style={{ marginTop: 0 }}>Payout account</h2>
-        {ready ? <p className="note ok">Your payout account is set up. Payouts go to the bank account you gave our payment provider.</p>
+        {manual ? <p className="note" data-testid="payout-manual">Payouts are sent by Interac e-Transfer to the email on your account, within two business days of a withdrawal or an automatic payout. Keep that email up to date in your profile.</p>
+          : ready ? <p className="note ok">Your payout account is set up. Payouts go to the bank account you gave our payment provider.</p>
           : <p className="note">{b.account ? 'Your payout account still needs a few details before money can be sent.' : 'Set up your payout account to get paid. It takes a few minutes with our payment provider; Ajar never sees your bank details.'}</p>}
-        <form action={startPayoutSetup} translate="no"><button className={`btn ${ready ? 'ghost' : 'amber'}`} data-testid="payout-setup">{ready ? 'Update my payout account' : b.account ? 'Continue setting up' : 'Set up my payout account'}</button></form>
+        {manual ? null : <form action={startPayoutSetup} translate="no"><button className={`btn ${ready ? 'ghost' : 'amber'}`} data-testid="payout-setup">{ready ? 'Update my payout account' : b.account ? 'Continue setting up' : 'Set up my payout account'}</button></form>}
       </div>
       {!b.auto || b.available_cents > 0 ? <div className="card" style={{ marginTop: 16 }}><Form action={withdraw} submit={`Withdraw ${money(b.available_cents)}`} busyText="Sending" testId="withdraw" /></div> : null}
       <h2>Rentals</h2>
