@@ -11,7 +11,7 @@
 -- One entry, the server only: app.investor(p_name, p). The server passes the staff id of the verified staff session
 -- (`staff`) or the SHA-256 of the investor's session cookie (`session`), never anything the browser chose.
 -- Replace {{STAFF_TABLE}} (id uuid), {{STAFF_ACTIVE}} and {{STAFF_ADMIN}} (conditions on alias s). A business whose
--- outbox is not app.notification_outbox replaces app.investor_mail_put; one with its own investors table replaces
+-- outbox is not app.notification_outbox replaces app.investor_mail_put (and one with its own audit writer app.investor_audit); one with its own investors table replaces
 -- app.investor_by_session and app.investor_active_list (their contracts are in the comments above them).
 
 create table app.investor (
@@ -147,6 +147,12 @@ language sql security definer set search_path = app, public, pg_temp as $$
   values (p_to, left(p_subject, 200), p_html, p_text, 'account', 'investor')
 $$;
 
+-- One audit row (actor: a staff id or 'investor:<id>'). A business with its own audit writer replaces the body.
+create function app.investor_audit(p_actor text, p_action text, p_subject text, p_detail jsonb) returns void
+language sql security definer set search_path = app, public, pg_temp as $$
+  insert into app.audit_log (actor, action, subject, detail) values (p_actor, p_action, p_subject, coalesce(p_detail, '{}'::jsonb))
+$$;
+
 -- ------------------------------------------------------------------ the library as JSON
 create function app.investor_library_json(p_admin boolean) returns jsonb
 language sql stable security definer set search_path = app, public, pg_temp as $$
@@ -228,8 +234,7 @@ begin
     insert into app.investor_notice (investor_id, item_id, version, title) values (r.id, i.id, v_ver, i.title) on conflict do nothing;
     if found then v_told := v_told || jsonb_build_object('id', r.id, 'name', r.name, 'email', r.email); end if;
   end loop;
-  insert into app.audit_log (actor, action, subject, detail)
-  values (p_staff::text, 'investor_library_save', i.id::text, jsonb_build_object('version', v_ver, 'file_kind', v_fk, 'told', jsonb_array_length(v_told)));
+  perform app.investor_audit(p_staff::text, 'investor_library_save', i.id::text, jsonb_build_object('version', v_ver, 'file_kind', v_fk, 'told', jsonb_array_length(v_told)));
   return jsonb_build_object('item', i.id, 'version', v_ver, 'new', v_new, 'title', i.title,
     'kind', (select label from app.investor_library_kind where key = i.kind), 'told', v_told);
 end $$;
@@ -275,7 +280,7 @@ begin
     if coalesce(p_ ->> 'session_sha256', '') !~ '^[0-9a-f]{64}$' then raise exception 'Bad session.' using errcode = '22023'; end if;
     delete from app.investor_session where investor_id = v_id and (expires_at < now() or ended_at is not null);
     insert into app.investor_session (token_sha256, investor_id, expires_at) values (p_ ->> 'session_sha256', v_id, now() + interval '14 days');
-    insert into app.audit_log (actor, action, subject, detail) values ('investor:' || v_id, 'investor_sign_in', v_id::text, '{}'::jsonb);
+    perform app.investor_audit('investor:' || v_id, 'investor_sign_in', v_id::text, '{}'::jsonb);
     return jsonb_build_object('ok', true);
   elsif p_name = 'sign_out' then
     update app.investor_session set ended_at = now() where token_sha256 = p_ ->> 'session' and ended_at is null;
@@ -343,7 +348,7 @@ begin
       values (btrim(coalesce(p_ ->> 'name', '')), lower(btrim(coalesce(p_ ->> 'email', ''))), nullif(left(btrim(coalesce(p_ ->> 'note', '')), 500), ''), v_staff)
       returning id into v_id;
     end if;
-    insert into app.audit_log (actor, action, subject, detail) values (v_staff::text, 'investor_save', v_id::text, jsonb_build_object('keys', (select jsonb_agg(k) from jsonb_object_keys(p_ - 'staff') k)));
+    perform app.investor_audit(v_staff::text, 'investor_save', v_id::text, jsonb_build_object('keys', (select jsonb_agg(k) from jsonb_object_keys(p_ - 'staff') k)));
     return (select jsonb_build_object('id', i.id, 'name', i.name, 'email', i.email, 'status', i.status) from app.investor i where i.id = v_id);
   elsif p_name = 'investor_link' then
     -- p: id, link_sha256, subject, html, text: an Admin sends an investor a sign-in link (the invitation)
@@ -352,7 +357,7 @@ begin
     if coalesce(p_ ->> 'link_sha256', '') !~ '^[0-9a-f]{64}$' then raise exception 'Bad link.' using errcode = '22023'; end if;
     insert into app.investor_link (token_sha256, investor_id, expires_at) values (p_ ->> 'link_sha256', v_inv.id, now() + interval '3 days');
     perform app.investor_mail_put(v_inv.email, p_ ->> 'subject', p_ ->> 'html', p_ ->> 'text');
-    insert into app.audit_log (actor, action, subject, detail) values (v_staff::text, 'investor_link', v_inv.id::text, '{}'::jsonb);
+    perform app.investor_audit(v_staff::text, 'investor_link', v_inv.id::text, '{}'::jsonb);
     return jsonb_build_object('ok', true);
   elsif p_name = 'library_save' then
     return app.investor_library_save(v_staff, p_ - 'staff');
@@ -360,7 +365,7 @@ begin
     update app.investor_library_item set archived_at = case when coalesce((p_ ->> 'archived')::boolean, true) then now() end, updated_at = now()
      where id = (p_ ->> 'item')::uuid returning id into v_id;
     if v_id is null then raise exception 'No such document.' using errcode = 'P0002'; end if;
-    insert into app.audit_log (actor, action, subject, detail) values (v_staff::text, 'investor_library_archive', v_id::text, jsonb_build_object('archived', coalesce((p_ ->> 'archived')::boolean, true)));
+    perform app.investor_audit(v_staff::text, 'investor_library_archive', v_id::text, jsonb_build_object('archived', coalesce((p_ ->> 'archived')::boolean, true)));
     return jsonb_build_object('item', v_id, 'archived', coalesce((p_ ->> 'archived')::boolean, true));
   elsif p_name = 'admin_version' then
     select * into v_ver from app.investor_library_version where id = (p_ ->> 'version')::uuid;
@@ -383,7 +388,7 @@ declare f record;
 begin
   for f in select p.oid::regprocedure as sig from pg_proc p join pg_namespace n on n.oid = p.pronamespace
             where n.nspname = 'app' and p.proname in ('investor', 'investor_assert_admin', 'investor_by_session', 'investor_active_list',
-              'investor_mail_put', 'investor_library_json', 'investor_library_save') loop
+              'investor_mail_put', 'investor_audit', 'investor_library_json', 'investor_library_save') loop
     execute format('revoke all on function %s from public, anon, authenticated, service_role', f.sig);
   end loop;
 end $$;
