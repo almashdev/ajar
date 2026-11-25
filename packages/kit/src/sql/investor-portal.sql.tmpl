@@ -378,13 +378,14 @@ begin
   raise exception 'That action is not available.' using errcode = '42883';
 end $$;
 
+-- Only the entry is callable, and only by the server; the functions behind it run as their owner from inside it.
 do $$
 declare f record;
 begin
   for f in select p.oid::regprocedure as sig from pg_proc p join pg_namespace n on n.oid = p.pronamespace
             where n.nspname = 'app' and p.proname in ('investor', 'investor_assert_admin', 'investor_by_session', 'investor_active_list',
               'investor_mail_put', 'investor_library_json', 'investor_library_save') loop
-    execute format('revoke all on function %s from public, anon, authenticated', f.sig);
-    execute format('grant execute on function %s to service_role', f.sig);
+    execute format('revoke all on function %s from public, anon, authenticated, service_role', f.sig);
   end loop;
 end $$;
+grant execute on function app.investor(text, jsonb) to service_role;
