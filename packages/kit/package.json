@@ -5,7 +5,9 @@
   "type": "module",
   "private": true,
   "license": "UNLICENSED",
-  "engines": { "node": ">=22" },
+  "engines": {
+    "node": ">=22"
+  },
   "exports": {
     ".": "./src/index.ts",
     "./sso": "./src/sso/index.ts",
@@ -54,7 +56,8 @@
     "./investor/ui": "./src/investor/ui.tsx",
     "./investor/investor.css": "./src/investor/investor.css",
     "./sql/*": "./src/sql/*",
-    "./ci/*": "./src/ci/*"
+    "./ci/*": "./src/ci/*",
+    "./steps": "./src/steps/index.ts"
   },
   "bin": {
     "almash-contract-test": "./bin/contract-test.mjs",
@@ -76,8 +79,12 @@
     "pdf-lib": ">=1.17"
   },
   "peerDependenciesMeta": {
-    "postgres": { "optional": true },
-    "pdf-lib": { "optional": true }
+    "postgres": {
+      "optional": true
+    },
+    "pdf-lib": {
+      "optional": true
+    }
   },
   "devDependencies": {
     "@types/node": "^22",

@@ -1,5 +1,5 @@
 import { render, type Block, type EmailDoc, type Rendered, type StoreBrand } from './layout.ts';
-import { money, day, dayRange, plural } from '../lib/format.ts';
+import { money, day, dayRange, plural, when } from '../lib/format.ts';
 
 // Every email Ajar sends, by code (emails/catalogue.json lists them with who gets each and when). Codes are ported
 // from the source platform's catalogue and renamed for a marketplace; lister_rent_request_new is new here.
@@ -36,6 +36,24 @@ const planWhat = (d: D) => (s(d, 'product') === 'store_domain' ? 'Your store can
 
 type Make = (d: D, o: string) => Omit<EmailDoc, 'category'> & { category?: EmailDoc['category'] };
 export const TEMPLATES: Record<string, Make> = {
+  // monthly check-ins on long rentals (0086)
+  renter_checkin_due: (d, o) => ({ subject: `Your monthly check-in for ${s(d, 'title')}: pick a time`, preheader: 'About 15 minutes, at no cost.', heading: 'A quick monthly check-in',
+    blocks: [p(`Hi ${s(d, 'first')}, you are renting ${s(d, 'title')} for a while, so about once a month ${s(d, 'lister_first')} looks it over with you, in person or on a video call. It takes about 15 minutes, costs nothing, and catches anything that needs a fix early.`),
+      p(`It is due around ${day(s(d, 'due_on'))}. Pick a time that suits you.`), btn('Pick a time', `${o}/account/requests/${s(d, 'id')}#checkin`)] }),
+  renter_checkin_followup: (d, o) => ({ subject: `A time for your check-in: ${s(d, 'title')}`, preheader: 'Pick one on your rental page.', heading: 'Your check-in is due',
+    blocks: [p(`Hi ${s(d, 'first')}, the monthly check-in for ${s(d, 'title')} is due. Pick a time on your rental page, or send ${s(d, 'lister_first')} a message to find one together.`), btn('Pick a time', `${o}/account/requests/${s(d, 'id')}#checkin`)] }),
+  renter_checkin_booked: (d, o) => ({ subject: `Check-in booked: ${s(d, 'title')}, ${when(s(d, 'slot_at'))}`, preheader: 'About 15 minutes.', heading: 'Your check-in is booked',
+    blocks: [p(`Hi ${s(d, 'first')}, ${s(d, 'other_first')} checks ${s(d, 'title')} with you on ${when(s(d, 'slot_at'))}. Need another time? Change it on your rental page.`), btn('Open my rental', `${o}/account/requests/${s(d, 'id')}#checkin`)] }),
+  lister_checkin_booked: (d, o) => ({ subject: `Check-in booked for ${s(d, 'title')}: ${when(s(d, 'slot_at'))}`, preheader: `${s(d, 'other_first')} picked a time.`, heading: 'A check-in is booked',
+    blocks: [p(`Hi ${s(d, 'first')}, ${s(d, 'other_first')} picked ${when(s(d, 'slot_at'))} for the monthly check-in of ${s(d, 'title')} (rental ${s(d, 'number')}).`),
+      p('Look the item over together, add at least two photos and answer the short checklist on the rental page.'), btn('Open the rental', `${o}/account/requests/${s(d, 'id')}#checkin`)] }),
+  lister_checkin_today: (d, o) => ({ subject: `Check-in today: ${s(d, 'title')}`, preheader: `With ${s(d, 'renter_first')} at ${when(s(d, 'slot_at'))}.`, heading: 'Your check-in is today',
+    blocks: [p(`Hi ${s(d, 'first')}, the monthly check-in of ${s(d, 'title')} with ${s(d, 'renter_first')} is today, ${when(s(d, 'slot_at'))}.`), btn('Open the checklist', `${o}/account/requests/${s(d, 'id')}#checkin`)] }),
+  // the lister step pipeline (0086)
+  lister_step_your_turn: (d, o) => ({ subject: `Your next step for ${s(d, 'title')}`, preheader: s(d, 'action'), heading: 'Your next step',
+    blocks: [p(`Hi ${s(d, 'first')}, ${s(d, 'title')} is one step closer to going live. Next: ${s(d, 'action')}.`), btn('Open my listing', `${o}/account/listings/${s(d, 'id')}`)] }),
+  lister_step_nudge: (d, o) => ({ subject: `A reminder about ${s(d, 'title')}`, preheader: s(d, 'action'), heading: 'Your listing is waiting',
+    blocks: [p(`Hi ${s(d, 'first')}, ${s(d, 'title')} is waiting on one thing: ${s(d, 'action')}.`), p('Reply to this email if anything is in the way and our team helps.'), btn('Open my listing', `${o}/account/listings/${s(d, 'id')}`)] }),
   account_created: (d, o) => ({ subject: 'Welcome to Ajar: confirm your email', preheader: 'One tap confirms your email address.', heading: `Welcome, ${s(d, 'first')}`,
     blocks: [p('Your Ajar account is ready. Confirm your email address so you can publish listings and send rent requests.'), btn('Confirm my email', `${o}/verify-email?token=${s(d, 'token')}`), small('The link works once and lasts 3 days. If you did not make this account, ignore this email.')] }),
   account_password_reset: (d, o) => ({ subject: 'Reset your Ajar password', preheader: 'Choose a new password.', heading: 'Choose a new password',

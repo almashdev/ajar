@@ -94,7 +94,7 @@
   "category": "Tools",
   "chosen": true,
   "seq": 2,
-  "due_on": "2026-12-20",
+  "due_on": "2026-12-01",
   "left": 1,
   "tries": 3,
   "fee_cents": 975,
@@ -182,7 +182,10 @@
     "subject": "How was your rental?",
     "link": "/account"
    }
-  ]
+  ],
+  "slot_at": "2026-12-01T15:00:00Z",
+  "other_first": "Omar",
+  "action": "Add clear photos of the item"
  },
  "emails": [
   {
@@ -928,6 +931,41 @@
   {
    "code": "staff_social_plan_ready",
    "to": "staff",
+   "category": "transactional"
+  },
+  {
+   "code": "renter_checkin_due",
+   "to": "renter",
+   "category": "transactional"
+  },
+  {
+   "code": "renter_checkin_followup",
+   "to": "renter",
+   "category": "transactional"
+  },
+  {
+   "code": "renter_checkin_booked",
+   "to": "renter",
+   "category": "transactional"
+  },
+  {
+   "code": "lister_checkin_booked",
+   "to": "lister",
+   "category": "transactional"
+  },
+  {
+   "code": "lister_checkin_today",
+   "to": "lister",
+   "category": "transactional"
+  },
+  {
+   "code": "lister_step_your_turn",
+   "to": "lister",
+   "category": "transactional"
+  },
+  {
+   "code": "lister_step_nudge",
+   "to": "lister",
    "category": "transactional"
   }
  ]

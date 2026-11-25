@@ -121,6 +121,18 @@ sort: 12
 
 > Good to know: photos are seen only by the two of you and Ajar's Trust and Safety team.
 
+## Monthly check-ins on a long rental {#checkins}
+> blurb: About once a month, a short look at the item together.
+
+1. On a rental of 28 days or more, the lister looks the item over with the renter about once a month, in person or on a video call. It takes about 15 minutes and costs nothing.
+2. Renters: we email you a few days before. On the rental page, under Monthly check-in, pick a time and press **Book this time**. To move it, pick another and press **Change the time**.
+3. Listers: on the day, add at least two photos with **Add a photo of the item**, answer each checklist line Yes or No, and press **The check-in is done**. A No or damage goes to our Trust and safety team.
+
+## Your steps to go live {#steps}
+> blurb: What your listing still needs, one step at a time.
+
+Each listing page shows **Your steps to go live**: every step, whose turn it is and the one thing to do now. We email you when it is your turn and when the listing is live.
+
 ## Claims {#claims}
 > blurb: When something is damaged, missing or late.
 

@@ -21,6 +21,85 @@
           "caption": "Add a note for everything you do. Accept or decline for the lister only when the lister asked you to."
         }
       ]
+    },
+    {
+      "title": "See it",
+      "scenes": [
+        {
+          "caption": "A rental from request to return.",
+          "visual": {
+            "kind": "flow",
+            "heading": "A rent request",
+            "alt": "Five steps: the renter asks, the lister accepts, the renter pays, Mark picked up, Mark returned and release the hold",
+            "steps": [
+              {
+                "icon": "chat",
+                "label": "The renter asks"
+              },
+              {
+                "icon": "check",
+                "label": "The lister accepts"
+              },
+              {
+                "icon": "card",
+                "label": "The renter pays"
+              },
+              {
+                "icon": "box",
+                "label": "Mark picked up"
+              },
+              {
+                "icon": "lock",
+                "label": "Mark returned, release the hold"
+              }
+            ]
+          }
+        },
+        {
+          "caption": "Helping on a request.",
+          "visual": {
+            "kind": "dodont",
+            "heading": "Helping",
+            "alt": "Do add a note for everything you do; do not accept for a lister who did not ask",
+            "pairs": [
+              {
+                "do": "Add a note for each step",
+                "dont": "Act without a note"
+              },
+              {
+                "do": "Accept only when the lister asked you to",
+                "dont": "Accept on the lister's behalf by guess"
+              }
+            ]
+          }
+        },
+        {
+          "caption": "The buttons on a request.",
+          "visual": {
+            "kind": "icons",
+            "heading": "Request buttons",
+            "alt": "Mark picked up, Mark returned, Release the deposit hold, Confirm by hand",
+            "items": [
+              {
+                "icon": "box",
+                "text": "Mark picked up"
+              },
+              {
+                "icon": "home",
+                "text": "Mark returned"
+              },
+              {
+                "icon": "lock",
+                "text": "Release the deposit hold"
+              },
+              {
+                "icon": "check",
+                "text": "Confirm by hand (paid another way)"
+              }
+            ]
+          }
+        }
+      ]
     }
   ],
   "questions": [
@@ -28,61 +107,53 @@
       "prompt": "What do you press when the item comes back fine?",
       "options": [
         "Release the deposit hold",
-        "Shake the magic 8 ball",
         "Refund",
         "Decline for the lister"
       ],
       "answer": 0,
-      "explain": "The hold goes back to the renter.",
-      "joke": 1
+      "explain": "The hold goes back to the renter."
     },
     {
       "prompt": "A renter paid another way. What do you press?",
       "options": [
-        "Ask the office plant",
         "Mark returned",
         "Accept for the lister",
         "Confirm by hand (paid another way)"
       ],
-      "answer": 3,
-      "explain": "It records the payment and moves the request on.",
-      "joke": 0
+      "answer": 2,
+      "explain": "It records the payment and moves the request on."
     },
     {
       "prompt": "When may you accept a request for the lister?",
       "options": [
         "Always",
         "When the lister asked you to",
-        "Never",
-        "Ask the weather app"
+        "Never"
       ],
       "answer": 1,
-      "explain": "It is the lister item and choice.",
-      "joke": 3
+      "explain": "It is the lister item and choice."
     },
     {
       "prompt": "The lister says the item came back damaged. What about the deposit?",
       "options": [
-        "Hum loudly until someone else does it",
         "Keep the hold while it is checked",
         "Release it at once",
         "Refund the renter"
       ],
-      "answer": 1,
-      "explain": "The hold covers damage until it is clear.",
-      "joke": 0
+      "answer": 0,
+      "explain": "The hold covers damage until it is clear."
     },
     {
       "prompt": "Where do you write what you did on a request?",
       "options": [
         "Alerts",
+        "On the back of the renter's hand",
         "Settings",
-        "Add note",
-        "Draw it in the sand at the beach"
+        "Add note"
       ],
-      "answer": 2,
+      "answer": 3,
       "explain": "Notes are the record.",
-      "joke": 3
+      "joke": 1
     }
   ]
 }

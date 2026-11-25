@@ -15,13 +15,27 @@ export interface GuideDoc {
 }
 
 // ------------------------------------------------------------------ academy (docs/academy)
-export interface Scene { caption: string; say?: string; points?: string[]; image?: { src: string; alt: string } }
+/** A picture of the "See it" lesson every section ends with (reference platform release 50, 4201): a flow drawn as an
+ *  inline SVG, Do and Do not pairs, an icon list, or an annotated screen (a webp under public/academy, at most
+ *  150 KB, with numbered pins and a legend). Every one carries alt text. */
+export type Visual =
+  | { kind: 'flow'; heading: string; alt: string; steps: Array<{ icon: string; label: string }> }
+  | { kind: 'dodont'; heading: string; alt: string; pairs: Array<{ do: string; dont: string }> }
+  | { kind: 'icons'; heading: string; alt: string; items: Array<{ icon: string; text: string }> }
+  | { kind: 'pic'; heading: string; alt: string; src: string; w: number; h: number; pins?: Array<{ n: number; x: number; y: number; label: string }>; text?: string };
+export interface Scene { caption: string; say?: string; points?: string[]; image?: { src: string; alt: string }; visual?: Visual }
 export interface Lesson { title: string; scenes: Scene[] }
-/** joke: the index of the one funny wrong option every question carries (reference platform release 50, 4200). */
+/** joke: the index of a funny wrong option written for this question (reference platform release 50, 4200; owner rule
+ *  2026-11-24: only where one fits, about one question in three, never on safety, legal, money, ID or damage; never
+ *  shared between questions). */
 export interface Question { prompt: string; options: string[]; answer: number; joke?: number; explain?: string }
 export interface AcademySection { slug: string; title: string; blurb?: string; placeholder?: boolean; lessons: Lesson[]; questions: Question[] }
 export interface AcademyPath { code: string; title: string; blurb?: string; roles: string[]; sort?: number; sections: string[] }
 export interface AcademyContent { paths: AcademyPath[]; sections: AcademySection[] }
+/** The title of the lesson of pictures every section ends with. */
+export const SEE_IT = 'See it';
+/** The largest academy picture, in bytes. */
+export const MAX_PICTURE_BYTES = 150 * 1024;
 /** The fewest questions a section's quiz may have. */
 export const MIN_QUESTIONS = 5;
 /** The default pass mark, in basis points (8000 is 80%). An Admin changes it in the portal. */

@@ -108,7 +108,10 @@ async function searchConsole(): Promise<unknown> {
 async function rentals(): Promise<unknown> {
   const r = await api<Notices>('tick_rentals');
   for (const n of r.notices) await sendEmail(n.code, n.to, n.data);
-  return { notices: r.notices.length };
+  // monthly check-ins on long rentals and the lister step pipeline (0086)
+  const [c, l] = [await api<Notices>('checkins_due'), await api<Notices>('lister_steps_due')];
+  await sendAll([...c.notices, ...l.notices]);
+  return { notices: r.notices.length + c.notices.length + l.notices.length };
 }
 /** Members: the daily or weekly summary of notices that waited, the birthday credit, next month's social plan. */
 async function members(): Promise<unknown> {

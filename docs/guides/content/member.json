@@ -128,6 +128,22 @@
       "html": "<div class=\"gd-stepblock\"><ol class=\"gd-ol\"><li><span class=\"gd-n\" aria-hidden=\"true\">1</span><div class=\"gd-t\">On the day, open the rental and press <b class=\"gd-ui\">Pickup check</b> (or <b class=\"gd-ui\">Return check</b>). Scanning the item&#39;s label opens the same page.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">2</span><div class=\"gd-t\">Mark each item <b class=\"gd-ui\">Fine</b> or <b class=\"gd-ui\">Not fine</b>, add a note if needed, and add a photo wherever the list says photo needed.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">3</span><div class=\"gd-t\">Press <b class=\"gd-ui\">Finish the pickup check</b>. When the lister finishes it, the rental shows as out (or returned). Both of you can do your own check, and each can read the other&#39;s.</div></li></ol></div><aside class=\"gd-box\"><span class=\"gd-lbl\">Good to know</span><div>photos are seen only by the two of you and Ajar&#39;s Trust and Safety team.</div></aside>"
     },
     {
+      "slug": "checkins",
+      "kind": "chapter",
+      "title": "Monthly check-ins on a long rental",
+      "blurb": "About once a month, a short look at the item together.",
+      "body_md": "1. On a rental of 28 days or more, the lister looks the item over with the renter about once a month, in person or on a video call. It takes about 15 minutes and costs nothing.\n2. Renters: we email you a few days before. On the rental page, under Monthly check-in, pick a time and press **Book this time**. To move it, pick another and press **Change the time**.\n3. Listers: on the day, add at least two photos with **Add a photo of the item**, answer each checklist line Yes or No, and press **The check-in is done**. A No or damage goes to our Trust and safety team.",
+      "html": "<div class=\"gd-stepblock\"><ol class=\"gd-ol\"><li><span class=\"gd-n\" aria-hidden=\"true\">1</span><div class=\"gd-t\">On a rental of 28 days or more, the lister looks the item over with the renter about once a month, in person or on a video call. It takes about 15 minutes and costs nothing.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">2</span><div class=\"gd-t\">Renters: we email you a few days before. On the rental page, under Monthly check-in, pick a time and press <b class=\"gd-ui\">Book this time</b>. To move it, pick another and press <b class=\"gd-ui\">Change the time</b>.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">3</span><div class=\"gd-t\">Listers: on the day, add at least two photos with <b class=\"gd-ui\">Add a photo of the item</b>, answer each checklist line Yes or No, and press <b class=\"gd-ui\">The check-in is done</b>. A No or damage goes to our Trust and safety team.</div></li></ol></div>"
+    },
+    {
+      "slug": "steps",
+      "kind": "chapter",
+      "title": "Your steps to go live",
+      "blurb": "What your listing still needs, one step at a time.",
+      "body_md": "Each listing page shows **Your steps to go live**: every step, whose turn it is and the one thing to do now. We email you when it is your turn and when the listing is live.",
+      "html": "<p class=\"gd-p\">Each listing page shows <b class=\"gd-ui\">Your steps to go live</b>: every step, whose turn it is and the one thing to do now. We email you when it is your turn and when the listing is live.</p>"
+    },
+    {
       "slug": "claims",
       "kind": "chapter",
       "title": "Claims",

@@ -1,0 +1,198 @@
+-- The owner or supplier step pipeline (kit steps; reference platform release 50, 4510 to 4513): onboarding as one
+-- guided pipeline per subject (a property, a listing, a supplier), with one next action for the right person, nudges,
+-- stall alerts and an Admin override. Built for marketplaces with owners or listers.
+--   app.step_flow      one row a pipeline: its title, on, the days a stage may wait before it stalls (3)
+--   app.step_def       the stages of a flow in order, with who acts (owner, sales, ops, admin), the action in the owner's
+--                      and in staff's words, what to bring, where, the expected time and the call script (wording an Admin
+--                      may change: a table, not code)
+--   app.step_pipeline  one row a subject: its owner, the stage and since when, who was told, nudges, stalled
+--   app.step_override  an Admin marks a stage done or not needed (or takes that back), with a note; audited by the business
+-- The business answers what is true with its own function, defined after this template:
+--   app.step_facts(flow text, subject uuid) returns jsonb
+--     {"owner_id": uuid, "name": "the subject's name", "owner_name": "...", "codes": {"<code>": {"done": bool, "needed": bool,
+--      "items": [{"label": "...", "done": bool}], "href": "/where/to/act"}}}
+--   app.step_subjects(flow text) returns setof uuid      the subjects in the pipeline now
+-- Functions (the server role alone, through the business's door):
+--   app.step_track(flow, subject)        every stage done, current, later or not needed; the current one's actor, action,
+--                                        blockers (its items not done) and days in stage
+--   app.step_sweep()                     every flow: the pipeline rows kept current; returns the notices to send, each
+--                                        once: your_turn (the owner), staff_turn (a To do for sales, ops or an Admin),
+--                                        stalled (the Admins, after stall_days), listed (every stage done)
+--   app.step_board(flow)                 every subject by stage, days in stage, the next action and whose it is
+--   app.step_nudge(flow, subject, by)    a nudge was sent (the business sends it); counted
+--   app.step_override_set(flow, subject, code, status, note, by)
+create table app.step_flow (
+  flow        text primary key check (flow ~ '^[a-z][a-z_]{2,30}$'),
+  title       text not null check (char_length(title) between 3 and 80),
+  enabled     boolean not null default true,
+  stall_days  int not null default 3 check (stall_days between 1 and 60),
+  updated_at  timestamptz not null default now()
+);
+create table app.step_def (
+  flow          text not null references app.step_flow on delete cascade,
+  code          text not null check (code ~ '^[a-z][a-z_]{1,30}$'),
+  label         text not null check (char_length(label) between 3 and 80),
+  sort          int not null,
+  actor         text not null check (actor in ('owner', 'sales', 'ops', 'admin')),
+  owner_action  text not null check (char_length(owner_action) between 3 and 300),
+  staff_action  text not null check (char_length(staff_action) between 3 and 300),
+  bring         text check (char_length(bring) <= 300),
+  where_text    text check (char_length(where_text) <= 300),
+  expected      text not null check (char_length(expected) between 3 and 80),
+  call_script   text not null check (char_length(call_script) between 10 and 600),
+  updated_at    timestamptz not null default now(),
+  primary key (flow, code),
+  unique (flow, sort)
+);
+create table app.step_pipeline (
+  flow           text not null references app.step_flow on delete cascade,
+  subject_id     uuid not null,
+  owner_id       uuid,
+  stage          text,
+  actor          text check (actor in ('owner', 'sales', 'ops', 'admin')),
+  since          timestamptz not null default now(),
+  told_stage     text,
+  stalled_stage  text,
+  nudges         int not null default 0,
+  last_nudge_at  timestamptz,
+  done_at        timestamptz,
+  updated_at     timestamptz not null default now(),
+  primary key (flow, subject_id)
+);
+create index step_pipeline_owner_idx on app.step_pipeline (owner_id);
+create index step_pipeline_stage_idx on app.step_pipeline (flow, stage, since);
+create table app.step_override (
+  flow        text not null,
+  subject_id  uuid not null,
+  code        text not null,
+  status      text not null check (status in ('done', 'not_needed')),
+  note        text not null check (char_length(btrim(note)) between 3 and 300),
+  by_staff    uuid,
+  at          timestamptz not null default now(),
+  primary key (flow, subject_id, code),
+  foreign key (flow, code) references app.step_def on delete cascade
+);
+create index step_override_code_idx on app.step_override (flow, code);
+create index step_override_by_idx on app.step_override (by_staff);
+alter table app.step_flow enable row level security;
+alter table app.step_def enable row level security;
+alter table app.step_pipeline enable row level security;
+alter table app.step_override enable row level security;
+revoke all on app.step_flow, app.step_def, app.step_pipeline, app.step_override from public, anon, authenticated;
+
+set local check_function_bodies = off;
+
+create function app.step_track(p_flow text, p_subject uuid) returns jsonb
+language plpgsql stable security definer set search_path = pg_catalog, pg_temp as $$
+declare f app.step_flow; fx jsonb; d app.step_def; o app.step_override; c jsonb; st text; cur app.step_def; stages jsonb := '[]'; n_done int := 0; n_all int := 0; p app.step_pipeline;
+  v_items jsonb; v_block jsonb;
+begin
+  select * into f from app.step_flow where flow = p_flow;
+  if f.flow is null then raise exception 'No such pipeline.' using errcode = 'P0002'; end if;
+  fx := app.step_facts(p_flow, p_subject);
+  if fx is null then raise exception 'No such subject.' using errcode = 'P0002'; end if;
+  select * into p from app.step_pipeline where flow = p_flow and subject_id = p_subject;
+  for d in select * from app.step_def where flow = p_flow order by sort loop
+    c := coalesce(fx -> 'codes' -> d.code, '{}');
+    select * into o from app.step_override where flow = p_flow and subject_id = p_subject and code = d.code;
+    v_items := coalesce(c -> 'items', '[]');
+    st := case when o.status = 'not_needed' or (o.status is null and (c ->> 'needed')::boolean is false) then 'not_needed'
+               when o.status = 'done' or coalesce((c ->> 'done')::boolean, false) then 'done'
+               when cur.code is null then 'current' else 'todo' end;
+    if st = 'current' then cur := d; end if;
+    if st <> 'not_needed' then n_all := n_all + 1; end if;
+    if st = 'done' then n_done := n_done + 1; end if;
+    select coalesce(jsonb_agg(i ->> 'label'), '[]') into v_block from jsonb_array_elements(v_items) i where st = 'current' and not coalesce((i ->> 'done')::boolean, false);
+    stages := stages || jsonb_build_object('code', d.code, 'label', d.label, 'state', st, 'actor', d.actor, 'owner_action', d.owner_action, 'staff_action', d.staff_action,
+      'bring', d.bring, 'where', d.where_text, 'expected', d.expected, 'call_script', d.call_script, 'items', v_items, 'href', c ->> 'href', 'blockers', v_block,
+      'override', case when o.status is not null then jsonb_build_object('status', o.status, 'note', o.note, 'at', o.at) end);
+  end loop;
+  return jsonb_build_object('flow', p_flow, 'title', f.title, 'subject_id', p_subject, 'name', fx ->> 'name', 'owner_id', fx ->> 'owner_id', 'owner_name', fx ->> 'owner_name',
+    'stages', stages, 'stage', cur.code, 'actor', cur.actor, 'done', n_done, 'total', n_all, 'stall_days', f.stall_days,
+    'since', coalesce(case when p.stage is not distinct from cur.code then p.since end, now()),
+    'days_in_stage', coalesce(case when p.stage is not distinct from cur.code then floor(extract(epoch from now() - p.since) / 86400)::int end, 0),
+    'nudges', coalesce(p.nudges, 0), 'last_nudge_at', p.last_nudge_at);
+end $$;
+
+create function app.step_sweep() returns jsonb
+language plpgsql security definer set search_path = pg_catalog, pg_temp as $$
+declare f app.step_flow; s uuid; t jsonb; p app.step_pipeline; v_out jsonb := '[]'; v_stage text; v_actor text;
+begin
+  for f in select * from app.step_flow where enabled loop
+    for s in select x from app.step_subjects(f.flow) x loop
+      t := app.step_track(f.flow, s);
+      v_stage := t ->> 'stage'; v_actor := t ->> 'actor';
+      select * into p from app.step_pipeline where flow = f.flow and subject_id = s for update;
+      if p.flow is null then
+        insert into app.step_pipeline (flow, subject_id, owner_id, stage, actor) values (f.flow, s, (t ->> 'owner_id')::uuid, v_stage, v_actor) returning * into p;
+      elsif p.stage is distinct from v_stage then
+        update app.step_pipeline set stage = v_stage, actor = v_actor, since = now(), stalled_stage = null, updated_at = now(),
+          owner_id = (t ->> 'owner_id')::uuid, done_at = case when v_stage is null then now() end where flow = f.flow and subject_id = s returning * into p;
+      end if;
+      if v_stage is null then
+        if p.told_stage is distinct from '__listed' then
+          update app.step_pipeline set told_stage = '__listed' where flow = f.flow and subject_id = s;
+          v_out := v_out || jsonb_build_object('kind', 'listed', 'flow', f.flow, 'subject', s, 'owner_id', t ->> 'owner_id', 'name', t ->> 'name');
+        end if;
+        continue;
+      end if;
+      if p.told_stage is distinct from v_stage then
+        update app.step_pipeline set told_stage = v_stage where flow = f.flow and subject_id = s;
+        v_out := v_out || jsonb_build_object('kind', case when v_actor = 'owner' then 'your_turn' else 'staff_turn' end, 'flow', f.flow, 'subject', s,
+          'owner_id', t ->> 'owner_id', 'name', t ->> 'name', 'stage', v_stage, 'actor', v_actor,
+          'action', (select case when v_actor = 'owner' then x ->> 'owner_action' else x ->> 'staff_action' end from jsonb_array_elements(t -> 'stages') x where x ->> 'code' = v_stage));
+      end if;
+      if p.since < now() - make_interval(days => f.stall_days) and p.stalled_stage is distinct from v_stage then
+        update app.step_pipeline set stalled_stage = v_stage where flow = f.flow and subject_id = s;
+        v_out := v_out || jsonb_build_object('kind', 'stalled', 'flow', f.flow, 'subject', s, 'owner_id', t ->> 'owner_id', 'name', t ->> 'name', 'stage', v_stage, 'actor', v_actor,
+          'days', floor(extract(epoch from now() - p.since) / 86400)::int);
+      end if;
+    end loop;
+  end loop;
+  return v_out;
+end $$;
+
+create function app.step_board(p_flow text) returns jsonb
+language sql stable security definer set search_path = pg_catalog, pg_temp as $$
+  select jsonb_build_object('flow', f.flow, 'title', f.title, 'stall_days', f.stall_days,
+    'stages', coalesce((select jsonb_agg(jsonb_build_object('code', d.code, 'label', d.label, 'actor', d.actor, 'expected', d.expected, 'call_script', d.call_script) order by d.sort) from app.step_def d where d.flow = f.flow), '[]'),
+    'rows', coalesce((select jsonb_agg(jsonb_build_object('subject_id', p.subject_id, 'owner_id', p.owner_id, 'stage', p.stage, 'actor', p.actor, 'since', p.since,
+        'days_in_stage', floor(extract(epoch from now() - p.since) / 86400)::int, 'stalled', p.stage is not null and p.since < now() - make_interval(days => f.stall_days),
+        'nudges', p.nudges, 'last_nudge_at', p.last_nudge_at, 'done_at', p.done_at,
+        'next_action', (select case when d.actor = 'owner' then d.owner_action else d.staff_action end from app.step_def d where d.flow = p.flow and d.code = p.stage))
+        order by p.stage is null, p.since) from app.step_pipeline p where p.flow = f.flow), '[]'))
+  from app.step_flow f where f.flow = p_flow
+$$;
+
+create function app.step_nudge(p_flow text, p_subject uuid, p_by uuid) returns jsonb
+language plpgsql security definer set search_path = pg_catalog, pg_temp as $$
+declare p app.step_pipeline;
+begin
+  select * into p from app.step_pipeline where flow = p_flow and subject_id = p_subject for update;
+  if p.flow is null or p.stage is null then raise exception 'Nothing is waiting on this one.' using errcode = 'P0002'; end if;
+  if p.actor <> 'owner' then raise exception 'It is the team''s turn, not the owner''s.' using errcode = '22023'; end if;
+  if p.last_nudge_at > now() - interval '20 hours' then raise exception 'A nudge went out in the last day. Wait before sending another.' using errcode = '22023'; end if;
+  update app.step_pipeline set nudges = nudges + 1, last_nudge_at = now(), updated_at = now() where flow = p_flow and subject_id = p_subject returning * into p;
+  return app.step_track(p_flow, p_subject) || jsonb_build_object('nudged_by', p_by);
+end $$;
+
+create function app.step_override_set(p_flow text, p_subject uuid, p_code text, p_status text, p_note text, p_by uuid) returns jsonb
+language plpgsql security definer set search_path = pg_catalog, pg_temp as $$
+begin
+  if not exists (select 1 from app.step_def where flow = p_flow and code = p_code) then raise exception 'No such stage.' using errcode = 'P0002'; end if;
+  if p_status is null then
+    delete from app.step_override where flow = p_flow and subject_id = p_subject and code = p_code;
+  else
+    if p_status not in ('done', 'not_needed') then raise exception 'A stage is marked done or not needed.' using errcode = '22023'; end if;
+    if char_length(btrim(coalesce(p_note, ''))) < 3 then raise exception 'Write why (it is kept with the stage).' using errcode = '22023'; end if;
+    insert into app.step_override (flow, subject_id, code, status, note, by_staff) values (p_flow, p_subject, p_code, p_status, btrim(p_note), p_by)
+    on conflict (flow, subject_id, code) do update set status = excluded.status, note = excluded.note, by_staff = excluded.by_staff, at = now();
+  end if;
+  return app.step_track(p_flow, p_subject);
+end $$;
+
+revoke all on function app.step_track(text, uuid), app.step_sweep(), app.step_board(text), app.step_nudge(text, uuid, uuid),
+  app.step_override_set(text, uuid, text, text, text, uuid) from public, anon, authenticated;
+grant execute on function app.step_track(text, uuid), app.step_sweep(), app.step_board(text), app.step_nudge(text, uuid, uuid),
+  app.step_override_set(text, uuid, text, text, text, uuid) to service_role;
+grant select, insert, update, delete on app.step_flow, app.step_def, app.step_pipeline, app.step_override to service_role;

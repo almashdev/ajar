@@ -1,3 +1,5 @@
+import type { Track } from '@almash/kit/steps';
+import { ListerSteps } from '@/features/steps/ListerSteps';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { privateMeta } from '@/features/account/AuthShell';
@@ -27,6 +29,7 @@ export default async function EditListing({ params }: { params: Promise<{ id: st
   const { id } = await params;
   const a = await requireAccount(`/account/listings/${id}`);
   if (!/^[0-9a-f-]{36}$/.test(id)) notFound();
+  const steps = await api<Track | null>('lister_steps', { account_id: a.id, id }).catch(() => null);
   const [l, b, profiles, addons, cal] = await Promise.all([api<Mine | null>('listing_mine', { account_id: a.id, id }), boot(), api<{ rows: Array<{ id: string; name: string; active: boolean }> }>('ship_profiles', { account_id: a.id }).then((x) => x.rows),
     api<{ on: boolean; max: number; currency: string; rows: AddonRow[] }>('listing_addons', { account_id: a.id, id }).catch(() => null),
     api<Cal>('ical_imports', { account_id: a.id, id }).catch(() => null)]);
@@ -36,6 +39,7 @@ export default async function EditListing({ params }: { params: Promise<{ id: st
     <div className="wrap narrow" style={{ paddingTop: 24 }}>
       <p><Link href="/account">Back to my account</Link></p>
       <h1>{l.status === 'draft' ? 'List an item' : 'My listing'}</h1>
+      {steps && steps.stage ? <section className="card" aria-label="Your steps to go live"><h2 style={{ marginTop: 0 }}>Your steps to go live</h2><ListerSteps t={steps} viewer="owner" /></section> : null}
       <ListingEditor initial={l} categories={b.categories.map((c) => [c.id, c.name])} places={b.places.map((p) => [p.id, p.name])} maxPhotos={setting(b, 'listing_max_photos', 12)} verified={a.verified} />
       {attrs.length ? (
         <section className="card stack" style={{ marginTop: 16 }} aria-labelledby="attr-h" data-testid="attr-form">

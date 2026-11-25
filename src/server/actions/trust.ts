@@ -116,3 +116,24 @@ export async function listingChecklist(fd: FormData): Promise<Result> {
   if (!a) return SIGN_IN;
   try { await api('listing_checklist_set', { account_id: a.id, listing_id: String(fd.get('listing_id') ?? ''), checklist_id: String(fd.get('checklist_id') ?? '') }); return { ok: true, message: 'Saved.' }; } catch (e) { return { ok: false, message: said(e) }; }
 }
+
+// Monthly check-ins on long rentals (0086): the renter picks a time; the lister answers the checklist with photos.
+export async function checkinPick(fd: FormData): Promise<Result> {
+  const a = await currentAccount();
+  if (!a) return SIGN_IN;
+  try {
+    const r = await api<Notices>('checkin_pick', { account_id: a.id, visit: String(fd.get('visit') ?? ''), at: String(fd.get('at') ?? '') });
+    await sendAll(r.notices);
+    return { ok: true, message: 'Booked. You both get an email with the time.' };
+  } catch (e) { return { ok: false, message: said(e) }; }
+}
+export async function checkinComplete(fd: FormData): Promise<Result> {
+  const a = await currentAccount();
+  if (!a) return SIGN_IN;
+  try {
+    const items = fd.getAll('item').map(String);
+    await api('checkin_complete', { account_id: a.id, id: String(fd.get('id') ?? ''), checklist: Object.fromEntries(items.map((i) => [i, fd.get(`ok:${i}`) === 'yes'])),
+      damage_found: fd.get('damage') === 'on', notes: String(fd.get('notes') ?? '') });
+    return { ok: true, message: 'Saved. Thank you: the renter and our team can see it on the rental.' };
+  } catch (e) { return { ok: false, message: said(e) }; }
+}

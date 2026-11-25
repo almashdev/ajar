@@ -18,6 +18,81 @@
           "caption": "Team shows roles from the hub. Site health shows data, email and jobs."
         }
       ]
+    },
+    {
+      "title": "See it",
+      "scenes": [
+        {
+          "caption": "A setting change, safely.",
+          "visual": {
+            "kind": "flow",
+            "heading": "Changing a setting",
+            "alt": "Three steps: change the setting, press Save, the audit log keeps the old value",
+            "steps": [
+              {
+                "icon": "cog",
+                "label": "Change the setting"
+              },
+              {
+                "icon": "check",
+                "label": "Press Save"
+              },
+              {
+                "icon": "doc",
+                "label": "The audit log keeps the old value"
+              }
+            ]
+          }
+        },
+        {
+          "caption": "Changing the catalogue.",
+          "visual": {
+            "kind": "dodont",
+            "heading": "Admin habits",
+            "alt": "Do check Site health after a change; do not guess an old value",
+            "pairs": [
+              {
+                "do": "Check Site health after a change",
+                "dont": "Assume emails are going out"
+              },
+              {
+                "do": "Find the old value in the Audit log",
+                "dont": "Guess what it used to be"
+              }
+            ]
+          }
+        },
+        {
+          "caption": "Where Admin things live.",
+          "visual": {
+            "kind": "icons",
+            "heading": "Admin setup",
+            "alt": "Lister form, Audit log, Team, Site health and Prize game",
+            "items": [
+              {
+                "icon": "pen",
+                "text": "Lister form: Add field"
+              },
+              {
+                "icon": "doc",
+                "text": "Audit log: old values"
+              },
+              {
+                "icon": "users",
+                "text": "Team: roles from the hub"
+              },
+              {
+                "icon": "chart",
+                "text": "Site health: data, email, jobs"
+              },
+              {
+                "icon": "star",
+                "text": "Prize game: lead capture"
+              }
+            ]
+          }
+        }
+      ]
     }
   ],
   "questions": [
@@ -25,55 +100,47 @@
       "prompt": "Where do you add a question to the lister form?",
       "options": [
         "Settings",
-        "Blame the printer",
         "Categories",
         "Lister form, Add field"
       ],
-      "answer": 3,
-      "explain": "Fields change without a deploy.",
-      "joke": 1
+      "answer": 2,
+      "explain": "Fields change without a deploy."
     },
     {
       "prompt": "A setting change broke something. How do you find the old value?",
       "options": [
         "Visitors",
-        "Ask a pigeon in the park",
         "Audit log",
         "Alerts"
       ],
-      "answer": 2,
-      "explain": "Every change is audited.",
-      "joke": 1
+      "answer": 1,
+      "explain": "Every change is audited."
     },
     {
       "prompt": "Where does a staff member role come from?",
       "options": [
         "The Almash hub",
         "Settings",
-        "Hum loudly until someone else does it",
         "The member account"
       ],
       "answer": 0,
-      "explain": "Fix roles in the hub.",
-      "joke": 2
+      "explain": "Fix roles in the hub."
     },
     {
       "prompt": "Where do you see whether emails are going out?",
       "options": [
         "Site health",
         "Categories",
-        "Prize game",
-        "Ask the weather app"
+        "Prize game"
       ],
       "answer": 0,
-      "explain": "Email has its own line there.",
-      "joke": 3
+      "explain": "Email has its own line there."
     },
     {
       "prompt": "Where is the lead capture game set up?",
       "options": [
         "Team",
-        "Read the manual for a toaster",
+        "Under the office couch, next to the lost charger",
         "Money",
         "Prize game"
       ],

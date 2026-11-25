@@ -8,7 +8,10 @@ import { gateAllows, parseAdminChange, parseQuiz, parseScenes, scenesText } from
 import { check, generate, learnSql, writeMigration, type LearnConfig } from './build.ts';
 import type { AcademyContent } from './types.ts';
 
-const quiz = (n: number) => Array.from({ length: n }, (_, i) => ({ prompt: `Q${i}`, options: ['Yes', 'No', 'Ask the office plant'], answer: 0, joke: 2 }));
+const quiz = (n: number) => Array.from({ length: n }, (_, i) => (i % 3 === 0 ? { prompt: `Q${i}`, options: ['Yes', 'No', `Ask office plant number ${i}`], answer: 0, joke: 2 } : { prompt: `Q${i}`, options: ['Yes', 'No'], answer: 0 }));
+const seeIt = { title: 'See it', scenes: [
+  { caption: 'The steps', visual: { kind: 'flow' as const, heading: 'From lead to booking', alt: 'Three steps: a lead, a call, a booking', steps: [{ icon: 'user', label: 'A lead' }, { icon: 'phone', label: 'Call them' }, { icon: 'calendar', label: 'Book it' }] } },
+  { caption: 'Do and do not', visual: { kind: 'dodont' as const, heading: 'On the phone', alt: 'Do greet with your own name; do not name the business', pairs: [{ do: 'Greet with your name', dont: 'Name the business' }] } }] };
 const fd = (o: Record<string, string>) => { const f = new FormData(); for (const [k, v] of Object.entries(o)) f.set(k, v); return f; };
 
 test('a guide source: front matter, sections with slugs, kinds and blurbs, rendered HTML', () => {
@@ -26,13 +29,19 @@ test('a guide source without front matter, with a long dash or a repeated slug i
 });
 
 test('academy: at least 5 questions, answers among the options, known roles and sections', () => {
-  const ok: AcademyContent = { paths: [{ code: 'sales', title: 'Sales', roles: ['sales'], sections: ['one'] }], sections: [{ slug: 'one', title: 'One', lessons: [{ title: 'L', scenes: [{ caption: 'C' }] }], questions: quiz(5) }] };
+  const ok: AcademyContent = { paths: [{ code: 'sales', title: 'Sales', roles: ['sales'], sections: ['one'] }], sections: [{ slug: 'one', title: 'One', lessons: [{ title: 'L', scenes: [{ caption: 'C' }] }, seeIt], questions: quiz(5) }] };
   assert.deepEqual(checkAcademy(ok, ['sales']).problems, []);
+  const noPics: AcademyContent = { ...ok, sections: [{ ...ok.sections[0]!, lessons: [{ title: 'L', scenes: [{ caption: 'C' }] }] }] };
+  assert.match(checkAcademy(noPics, ['sales']).problems.join('\n'), /no "See it" lesson/);
+  const badPic: AcademyContent = { ...ok, sections: [{ ...ok.sections[0]!, lessons: [{ ...seeIt, scenes: [seeIt.scenes[0]!, { caption: 'x', visual: { kind: 'pic' as const, heading: 'A screen', alt: 'short', src: '/academy/x.png', w: 0, h: 0 } }] }] }] };
+  assert.match(checkAcademy(badPic, ['sales']).problems.join('\n'), /alt text[\s\S]*webp[\s\S]*width/);
+  const pooled: AcademyContent = { ...ok, sections: [{ ...ok.sections[0]!, questions: quiz(5).map((q) => ({ prompt: q.prompt, options: ['Yes', 'No', 'Ask the office plant'], answer: 0, joke: 2 })) }] };
+  assert.match(checkAcademy(pooled, ['sales']).problems.join('\n'), /also on/, 'a joke is written for its own question, never shared');
   const bad: AcademyContent = { paths: [{ code: 'sales', title: 'Sales', roles: ['nobody'], sections: ['two'] }], sections: [{ slug: 'one', title: 'One', lessons: [], questions: [...quiz(4).slice(0, 3), { prompt: 'Q', options: ['A', 'B'], answer: 2 }] }] };
   const p = checkAcademy(bad, ['sales']).problems.join('\n');
   for (const want of ['needs at least 5', 'answer is the index', 'role "nobody"', 'section "two"', 'no lesson']) assert.match(p, new RegExp(want));
   const noJoke: AcademyContent = { ...ok, sections: [{ ...ok.sections[0]!, questions: quiz(5).map((q, i) => (i ? q : { ...q, joke: 0 })) }] };
-  assert.match(checkAcademy(noJoke, ['sales']).problems.join('\n'), /one funny wrong option/, 'the joke is never the answer');
+  assert.match(checkAcademy(noJoke, ['sales']).problems.join('\n'), /never the answer/, 'the joke is never the answer');
 });
 test('academy: a placeholder section is a notice and stays out of the database', () => {
   const c: AcademyContent = { paths: [{ code: 'all', title: 'All', roles: ['sales'], sections: ['todo'] }], sections: [{ slug: 'todo', title: 'To write', placeholder: true, lessons: [], questions: [] }] };
@@ -93,7 +102,7 @@ test('build: generate, write a content migration once, and check a repository', 
   writeFileSync(join(root, 'db/migrations/0001_base.sql'), 'select 1;\n');
   writeFileSync(join(root, 'docs/guides/src/staff.md'), '---\ntitle: Staff guide\n---\n## Start\nPress **Save**.\n');
   writeFileSync(join(root, 'docs/academy/paths.json'), JSON.stringify({ paths: [{ code: 'sales', title: 'Sales', roles: ['sales'], sections: ['one'] }] }));
-  writeFileSync(join(root, 'docs/academy/sections/one.json'), JSON.stringify({ slug: 'one', title: 'One', lessons: [{ title: 'L', scenes: [{ caption: 'C' }] }], questions: quiz(5) }));
+  writeFileSync(join(root, 'docs/academy/sections/one.json'), JSON.stringify({ slug: 'one', title: 'One', lessons: [{ title: 'L', scenes: [{ caption: 'C' }] }, seeIt], questions: quiz(5) }));
   writeFileSync(join(root, 'docs/releases/r1.md'), '# R1\n\nFirst.\n');
   writeFileSync(join(root, 'src/content/deck.ts'), "export const deck = { business: 'Test', title: 'Test deck', slides: [{ kind: 'title', title: 'Test' }] };\n");
   writeFileSync(join(root, 'src/page.tsx'), 'export const P = () => <button>Save</button>;\n');
