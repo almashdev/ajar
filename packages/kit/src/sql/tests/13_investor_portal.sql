@@ -18,7 +18,7 @@ select app.investor('sign_in_request', jsonb_build_object('email', 'INA@example.
 select app.investor('sign_in_request', jsonb_build_object('email', 'pat@example.test', 'link_sha256', repeat('c', 64), 'subject', 'Sign in', 'html', '<p>x</p>', 'text', 'x'));
 reset role;
 select test.eq('only the active investor got a link and an email', (select count(*)::int from app.investor_link), 1);
-select test.eq('the email is queued', (select count(*)::int from app.notification_outbox where template = 'investor' and to_address = 'ina@example.test'), 1);
+select test.eq('the email is queued', (select count(*)::int from app.notification_outbox where subject = 'Sign in' and to_address = 'ina@example.test'), 1);
 set role service_role;
 select test.eq('a link signs in once', app.investor('sign_in_use', jsonb_build_object('link_sha256', repeat('b', 64), 'session_sha256', repeat('d', 64))) ->> 'ok', 'true');
 select test.eq('and never twice', app.investor('sign_in_use', jsonb_build_object('link_sha256', repeat('b', 64), 'session_sha256', repeat('e', 64))) ->> 'ok', 'false');
