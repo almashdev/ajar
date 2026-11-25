@@ -81,6 +81,7 @@ export function Shell({ staff, o, children }: { staff: Staff; o: Overview; child
             {hidden('/admin/audit') ? null : <Link href="/admin/audit">Audit log</Link>}
             {hidden('/admin/academy') ? null : <Link href="/admin/academy">Academy setup</Link>}
             {hidden('/admin/deck') ? null : <Link href="/admin/deck">Investor deck</Link>}
+            {hidden('/admin/investors') ? null : <Link href="/admin/investors">Investors</Link>}
           </> : null}
         </PortalMenu>
         <main id="main" className="main">{children}</main>

@@ -50,6 +50,9 @@
     "./guide-me/link": "./src/guide-me/GuideMeLink.tsx",
     "./guide-me/guide-me.css": "./src/guide-me/guide-me.css",
     "./photos": "./src/photos/index.ts",
+    "./investor": "./src/investor/index.ts",
+    "./investor/ui": "./src/investor/ui.tsx",
+    "./investor/investor.css": "./src/investor/investor.css",
     "./sql/*": "./src/sql/*",
     "./ci/*": "./src/ci/*"
   },

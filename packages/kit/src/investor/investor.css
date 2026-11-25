@@ -1,0 +1,32 @@
+/* kit investor portal (iv-*), beside @almash/kit/learn/learn.css. Colours from the portal's tokens (kit ui tokens) with
+   plain fallbacks. Motion: colour changes only, 150 ms; none with prefers-reduced-motion. Text wraps at 320 px. */
+.iv { min-height: 100dvh; background: var(--bg, #fafafa); color: var(--text, #111); }
+.iv-head { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1rem; padding: 0.75rem 1rem; border-bottom: 1px solid var(--border, #e5e5e5); background: var(--surface, #fff); }
+.iv-brand { margin: 0; min-width: 0; }
+.iv-nav { margin: 0; flex: 1 1 auto; }
+.iv-out { margin: 0 0 0 auto; }
+.iv-main { margin: 0 auto; padding: 1rem; }
+.iv-sign { max-width: 28rem; margin: 2rem auto; padding: 0 1rem; }
+.iv-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr)); gap: 1rem; }
+.iv-form { display: grid; gap: 0.75rem; margin: 0.75rem 0 0; }
+.iv-field { display: grid; gap: 0.25rem; min-width: 0; }
+.iv-field input, .iv-field select { font: inherit; font-size: 1rem; min-height: 2.75rem; padding: 0.45rem 0.6rem; border: 1px solid var(--border, #ccc); border-radius: 0.4rem; background: var(--surface, #fff); color: inherit; max-width: 100%; }
+.iv-doc { display: grid; gap: 0.1rem; min-width: 0; }
+.iv-doc-title { font-weight: 600; overflow-wrap: anywhere; }
+.iv-open { white-space: nowrap; min-height: 2.75rem; display: inline-flex; align-items: center; text-decoration: none; }
+.lr a.iv-open { color: var(--accent-fg, #fff); text-decoration: none; }
+.iv-btn-2 { font: inherit; font-weight: 600; min-height: 2.75rem; padding: 0.45rem 0.9rem; border-radius: 0.45rem; border: 1px solid var(--border, #ccc); background: var(--surface, #fff); color: inherit; cursor: pointer; transition: background-color 150ms ease-out, border-color 150ms ease-out; }
+@media (hover: hover) { .iv-btn-2:hover { border-color: var(--accent, #1d4ed8); } }
+.iv-btn-2:focus-visible, .iv-open:focus-visible { outline: 2px solid var(--accent, #1d4ed8); outline-offset: 2px; }
+.iv-count { margin-left: 0.35rem; }
+.iv-kind { margin: 0 0 1rem; }
+.iv-wn { margin: 0; padding-left: 1.2rem; }
+.iv-wn > li { margin: 0 0 0.75rem; }
+.iv-details { margin: 0.5rem 0; }
+.iv-details summary { cursor: pointer; font-weight: 600; min-height: 2.75rem; display: flex; align-items: center; }
+.iv-history { margin: 0.5rem 0 0 1.2rem; }
+.iv-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; justify-content: flex-end; }
+.iv-a-item { border-top: 1px solid var(--border, #eee); padding: 0.25rem 0; }
+.iv-a-item > .lr-row { border-top: 0; }
+@media (max-width: 30rem) { .lr-row.iv-person, .iv-a-item > .lr-row { flex-wrap: wrap; } .iv-actions { justify-content: flex-start; } }
+@media (prefers-reduced-motion: reduce) { .iv-btn-2 { transition: none; } }
