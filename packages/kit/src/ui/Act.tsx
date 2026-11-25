@@ -118,9 +118,9 @@ const fill = (tpl: string, data: unknown) => tpl.replace(/\{(\w+)\}/g, (_, k: st
 export const signal = (ok: boolean) => { try { window.dispatchEvent(new Event(ok ? 'almash:progress' : 'almash:error')); } catch { /* not in a browser */ } };
 
 /** A button that runs one action, optionally after a dialog with fields or a confirmation. */
-export function Act({ action, payload = {}, fields = [], label, confirm, variant = 'ghost', title, go, done = 'Done.', refresh = [], nest, testId, disabled, inline, submitLabel, ops }: {
+export function Act({ action, payload = {}, fields = [], label, confirm, variant = 'ghost', title, go, done = 'Done.', refresh = [], nest, testId, disabled, disabledHint, inline, submitLabel, ops }: {
   action: string; payload?: Record<string, unknown>; fields?: Field[]; label: string; confirm?: string; variant?: 'primary' | 'ghost' | 'quiet' | 'danger';
-  title?: string; go?: string; done?: string; refresh?: string[]; nest?: string; testId?: string; disabled?: boolean; inline?: boolean; submitLabel?: string;
+  title?: string; go?: string; done?: string; refresh?: string[]; nest?: string; testId?: string; disabled?: boolean; disabledHint?: string; inline?: boolean; submitLabel?: string;
   /** The action is one the door's ops_do runs, the same for an Admin and every staff role. */
   ops?: boolean;
 }) {
@@ -160,7 +160,7 @@ export function Act({ action, payload = {}, fields = [], label, confirm, variant
         fill={(patch) => f.setVals((s) => ({ ...s, ...patch }))} />)}</div>}
       {res && !res.ok && <p className="alert alert--error" role="alert"><span>{res.message}</span></p>}
       <div className="row">
-        <button className={`btn btn--sm ${variant === 'danger' ? 'btn--primary ad-btn--danger' : 'btn--primary'}`} type="submit" disabled={pending || disabled} data-testid={testId ? `${testId}-submit` : undefined}>{pending ? 'Working' : submitLabel ?? label}</button>
+        <button className={`btn btn--sm ${variant === 'danger' ? 'btn--primary ad-btn--danger' : 'btn--primary'}`} type="submit" disabled={pending || disabled} title={pending ? 'One moment: this is still working.' : disabled ? disabledHint ?? 'Not available yet.' : undefined} data-testid={testId ? `${testId}-submit` : undefined}>{pending ? 'Working' : submitLabel ?? label}</button>
         {needsDialog && <button className="btn btn--ghost btn--sm" type="button" onClick={() => dlg.current?.close()}>Cancel</button>}
       </div>
     </form>
@@ -168,7 +168,7 @@ export function Act({ action, payload = {}, fields = [], label, confirm, variant
   if (inline) return <div className="ad-inline">{form}{res?.ok && done ? <p className="small" role="status">{done}</p> : null}</div>;
   return (
     <>
-      <button className={cls} type="button" disabled={pending || disabled} data-testid={testId} aria-haspopup={needsDialog ? 'dialog' : undefined}
+      <button className={cls} type="button" disabled={pending || disabled} title={pending ? 'One moment: this is still working.' : disabled ? disabledHint ?? 'Not available yet.' : undefined} data-testid={testId} aria-haspopup={needsDialog ? 'dialog' : undefined}
         onClick={() => { setRes(null); if (needsDialog) dlg.current?.showModal(); else run(); }}>{pending ? 'Working' : label}</button>
       {!needsDialog && res && !res.ok && <span className="ad-err" role="alert">{res.message}</span>}
       {needsDialog && (
@@ -206,7 +206,7 @@ export function SaveForm({ table, rowKey, fields, label = 'Save', extra, testId,
         fill={(patch) => { setDirty(true); f.setVals((s) => ({ ...s, ...patch })); }} />)}</div>
       {res && !res.ok && <p className="alert alert--error" role="alert"><span>{res.message}</span></p>}
       <div className="row">
-        <button className="btn btn--primary btn--sm" type="submit" disabled={pending} data-testid={testId ? `${testId}-save` : undefined}>{pending ? 'Saving' : label}</button>
+        <button className="btn btn--primary btn--sm" type="submit" disabled={pending} title={pending ? 'One moment: this is still working.' : undefined} data-testid={testId ? `${testId}-save` : undefined}>{pending ? 'Saving' : label}</button>
         {res?.ok && <span className="small" role="status">{done}</span>}
         {dirty && !res && <span className="small muted">Unsaved changes</span>}
       </div>
