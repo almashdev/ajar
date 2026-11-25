@@ -1,15 +1,17 @@
 -- kit investor portal (investor-portal.sql.tmpl): investors sign in by an emailed link, read the library; Admins add
 -- documents and versions, and every active investor is told once per version.
 select test.suite('kit investor portal');
+grant usage on schema test to anon, service_role;
+grant execute on all functions in schema test to anon, service_role;
 insert into app.staff (id, email, name, role, owner, active) values
-  ('00000000-0000-4000-8000-0000000000d1', 'iv-admin@example.test', 'Ivy Admin', 'admin', false, true),
-  ('00000000-0000-4000-8000-0000000000d2', 'iv-sales@example.test', 'Sol Sales', 'sales', false, true);
+  ('00000000-0000-4000-8000-00000000a1d1', 'iv-admin@example.test', 'Ivy Admin', 'admin', false, true),
+  ('00000000-0000-4000-8000-00000000a1d2', 'iv-sales@example.test', 'Sol Sales', 'sales', false, true);
 set role service_role;
-select test.throws('staff who are not Admins cannot manage investors', $$select app.investor('admin', '{"staff": "00000000-0000-4000-8000-0000000000d2"}')$$, 'Only an Admin');
+select test.throws('staff who are not Admins cannot manage investors', $$select app.investor('admin', '{"staff": "00000000-0000-4000-8000-00000000a1d2"}')$$, 'Only an Admin');
 select test.throws('nobody signed in cannot manage investors', $$select app.investor('admin', '{}')$$, 'Only an Admin');
-select app.investor('investor_save', '{"staff": "00000000-0000-4000-8000-0000000000d1", "name": "Ina Investor", "email": "Ina@Example.test"}');
-select app.investor('investor_save', '{"staff": "00000000-0000-4000-8000-0000000000d1", "name": "Pat Paused", "email": "pat@example.test"}');
-select test.throws('one investor per email', $$select app.investor('investor_save', '{"staff": "00000000-0000-4000-8000-0000000000d1", "name": "Ina Again", "email": "ina@example.test"}')$$, 'already belongs');
+select app.investor('investor_save', '{"staff": "00000000-0000-4000-8000-00000000a1d1", "name": "Ina Investor", "email": "Ina@Example.test"}');
+select app.investor('investor_save', '{"staff": "00000000-0000-4000-8000-00000000a1d1", "name": "Pat Paused", "email": "pat@example.test"}');
+select test.throws('one investor per email', $$select app.investor('investor_save', '{"staff": "00000000-0000-4000-8000-00000000a1d1", "name": "Ina Again", "email": "ina@example.test"}')$$, 'already belongs');
 reset role;
 update app.investor set status = 'paused' where email = 'pat@example.test';
 set role service_role;
@@ -24,25 +26,25 @@ select test.eq('a link signs in once', app.investor('sign_in_use', jsonb_build_o
 select test.eq('and never twice', app.investor('sign_in_use', jsonb_build_object('link_sha256', repeat('b', 64), 'session_sha256', repeat('e', 64))) ->> 'ok', 'false');
 select test.eq('the session reads who it is', app.investor('me', jsonb_build_object('session', repeat('d', 64))) ->> 'name', 'Ina Investor');
 select test.throws('an unknown session reads nothing', $$select app.investor('library', jsonb_build_object('session', repeat('f', 64)))$$, 'Sign in');
-select test.throws('a file that is not a PDF is refused', $$select app.investor('library_save', '{"staff": "00000000-0000-4000-8000-0000000000d1", "kind": "business_plan", "title": "Business plan", "file_kind": "pdf", "b64": "aGVsbG8gd29ybGQ="}')$$, 'not a PDF');
-select test.throws('a link must be https', $$select app.investor('library_save', '{"staff": "00000000-0000-4000-8000-0000000000d1", "kind": "pitch_deck", "title": "Pitch deck", "file_kind": "link", "link_url": "http://example.test/deck"}')$$, 'https');
-select test.eq('a new PDF tells the one active investor', jsonb_array_length(app.investor('library_save', jsonb_build_object('staff', '00000000-0000-4000-8000-0000000000d1', 'kind', 'business_plan', 'title', 'Business plan', 'file_kind', 'pdf', 'b64', encode(convert_to('%PDF-1.4 test', 'UTF8'), 'base64'))) -> 'told'), 1);
-select test.eq('a new section from its name', app.investor('library_save', '{"staff": "00000000-0000-4000-8000-0000000000d1", "kind_label": "Market studies", "title": "Market study", "file_kind": "link", "link_url": "https://example.test/study"}') ->> 'version', '1');
+select test.throws('a file that is not a PDF is refused', $$select app.investor('library_save', '{"staff": "00000000-0000-4000-8000-00000000a1d1", "kind": "business_plan", "title": "Business plan", "file_kind": "pdf", "b64": "aGVsbG8gd29ybGQ="}')$$, 'not a PDF');
+select test.throws('a link must be https', $$select app.investor('library_save', '{"staff": "00000000-0000-4000-8000-00000000a1d1", "kind": "pitch_deck", "title": "Pitch deck", "file_kind": "link", "link_url": "http://example.test/deck"}')$$, 'https');
+select test.eq('a new PDF tells the active investor, never the paused one', (select bool_or(t ->> 'email' = 'ina@example.test') and not bool_or(t ->> 'email' = 'pat@example.test') from jsonb_array_elements(app.investor('library_save', jsonb_build_object('staff', '00000000-0000-4000-8000-00000000a1d1', 'kind', 'business_plan', 'title', 'Business plan', 'file_kind', 'pdf', 'b64', encode(convert_to('%PDF-1.4 test', 'UTF8'), 'base64'))) -> 'told') t), true);
+select test.eq('a new section from its name', app.investor('library_save', '{"staff": "00000000-0000-4000-8000-00000000a1d1", "kind_label": "Market studies", "title": "Market study", "file_kind": "link", "link_url": "https://example.test/study"}') ->> 'version', '1');
 reset role;
 select test.eq('the section was made', (select label from app.investor_library_kind where key = 'market_studies'), 'Market studies');
 set role service_role;
-select test.eq('a replacement is version 2', app.investor('library_save', jsonb_build_object('staff', '00000000-0000-4000-8000-0000000000d1', 'item', (select (x ->> 'id')::uuid from jsonb_path_query(app.investor('admin', '{"staff": "00000000-0000-4000-8000-0000000000d1"}'), '$.library.kinds[*].items[*] ? (@.title == "Business plan")') x), 'file_kind', 'pdf', 'b64', encode(convert_to('%PDF-1.5 newer', 'UTF8'), 'base64'))) ->> 'version', '2');
+select test.eq('a replacement is version 2', app.investor('library_save', jsonb_build_object('staff', '00000000-0000-4000-8000-00000000a1d1', 'item', (select (x ->> 'id')::uuid from jsonb_path_query(app.investor('admin', '{"staff": "00000000-0000-4000-8000-00000000a1d1"}'), '$.library.kinds[*].items[*] ? (@.title == "Business plan")') x), 'file_kind', 'pdf', 'b64', encode(convert_to('%PDF-1.5 newer', 'UTF8'), 'base64'))) ->> 'version', '2');
 select test.eq('the investor sees two sections', jsonb_array_length(app.investor('library', jsonb_build_object('session', repeat('d', 64))) -> 'kinds'), 2);
 select test.eq('and the latest version only', app.investor('library', jsonb_build_object('session', repeat('d', 64))) #>> '{kinds,0,items,0,version}', '2');
 select test.eq('two notices, one per version', (app.investor('me', jsonb_build_object('session', repeat('d', 64))) ->> 'unread')::int, 3);
-select test.eq('the investor opens the latest file', app.investor('library_file', jsonb_build_object('session', repeat('d', 64), 'item', (select (x ->> 'id')::uuid from jsonb_path_query(app.investor('admin', '{"staff": "00000000-0000-4000-8000-0000000000d1"}'), '$.library.kinds[*].items[*] ? (@.title == "Business plan")') x))) ->> 'version', '2');
-select test.eq('the signed file has its bytes', convert_from(decode(app.investor('file_signed', jsonb_build_object('version', (select (x ->> 'id')::uuid from jsonb_path_query(app.investor('admin', '{"staff": "00000000-0000-4000-8000-0000000000d1"}'), '$.library.kinds[*].items[*].history[*] ? (@.version == 2)') x))) ->> 'b64', 'base64'), 'UTF8'), '%PDF-1.5 newer');
-select app.investor('library_archive', jsonb_build_object('staff', '00000000-0000-4000-8000-0000000000d1', 'item', (select (x ->> 'id')::uuid from jsonb_path_query(app.investor('admin', '{"staff": "00000000-0000-4000-8000-0000000000d1"}'), '$.library.kinds[*].items[*] ? (@.title == "Market study")') x), 'archived', true));
+select test.eq('the investor opens the latest file', app.investor('library_file', jsonb_build_object('session', repeat('d', 64), 'item', (select (x ->> 'id')::uuid from jsonb_path_query(app.investor('admin', '{"staff": "00000000-0000-4000-8000-00000000a1d1"}'), '$.library.kinds[*].items[*] ? (@.title == "Business plan")') x))) ->> 'version', '2');
+select test.eq('the signed file has its bytes', convert_from(decode(app.investor('file_signed', jsonb_build_object('version', (select (x ->> 'id')::uuid from jsonb_path_query(app.investor('admin', '{"staff": "00000000-0000-4000-8000-00000000a1d1"}'), '$.library.kinds[*].items[*].history[*] ? (@.version == 2)') x))) ->> 'b64', 'base64'), 'UTF8'), '%PDF-1.5 newer');
+select app.investor('library_archive', jsonb_build_object('staff', '00000000-0000-4000-8000-00000000a1d1', 'item', (select (x ->> 'id')::uuid from jsonb_path_query(app.investor('admin', '{"staff": "00000000-0000-4000-8000-00000000a1d1"}'), '$.library.kinds[*].items[*] ? (@.title == "Market study")') x), 'archived', true));
 select test.eq('a hidden document is not shown', jsonb_array_length(app.investor('library', jsonb_build_object('session', repeat('d', 64))) -> 'kinds'), 1);
-select test.eq('Admins still see every version', jsonb_array_length(app.investor('admin', '{"staff": "00000000-0000-4000-8000-0000000000d1"}') #> '{library,kinds,0,items,0,history}'), 2);
-select app.investor('investor_save', jsonb_build_object('staff', '00000000-0000-4000-8000-0000000000d1', 'id', (select (x ->> 'id')::uuid from jsonb_path_query(app.investor('admin', '{"staff": "00000000-0000-4000-8000-0000000000d1"}'), '$.investors[*] ? (@.email == "ina@example.test")') x), 'status', 'ended'));
+select test.eq('Admins still see every version', jsonb_array_length(app.investor('admin', '{"staff": "00000000-0000-4000-8000-00000000a1d1"}') #> '{library,kinds,0,items,0,history}'), 2);
+select app.investor('investor_save', jsonb_build_object('staff', '00000000-0000-4000-8000-00000000a1d1', 'id', (select (x ->> 'id')::uuid from jsonb_path_query(app.investor('admin', '{"staff": "00000000-0000-4000-8000-00000000a1d1"}'), '$.investors[*] ? (@.email == "ina@example.test")') x), 'status', 'ended'));
 select test.throws('ending an investor ends the session at once', $$select app.investor('me', jsonb_build_object('session', repeat('d', 64)))$$, 'Sign in');
-select test.throws('an unknown action is refused', $$select app.investor('drop_all', '{"staff": "00000000-0000-4000-8000-0000000000d1"}')$$, 'not available');
+select test.throws('an unknown action is refused', $$select app.investor('drop_all', '{"staff": "00000000-0000-4000-8000-00000000a1d1"}')$$, 'not available');
 reset role;
 set role anon;
 select test.throws('a browser role cannot call the entry', $$select app.investor('library', '{}')$$, 'permission denied');
