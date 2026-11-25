@@ -3,3 +3,4 @@
 export * from './types.ts';
 export * from './store.ts';
 export * from './content.ts';
+export { ICONS, ICON_NAMES } from './icons.ts';

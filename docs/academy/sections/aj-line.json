@@ -28,6 +28,73 @@
           "caption": "The Call helper holds the situations and quick answers."
         }
       ]
+    },
+    {
+      "title": "See it",
+      "scenes": [
+        {
+          "caption": "How a call is answered.",
+          "visual": {
+            "kind": "flow",
+            "heading": "The shared line",
+            "alt": "Three steps: the line rings everyone, answer with your own name, use the Call helper",
+            "steps": [
+              {
+                "icon": "phone",
+                "label": "The line rings everyone"
+              },
+              {
+                "icon": "user",
+                "label": "Answer with your name"
+              },
+              {
+                "icon": "doc",
+                "label": "Use the Call helper"
+              }
+            ]
+          }
+        },
+        {
+          "caption": "Keeping members safe.",
+          "visual": {
+            "kind": "dodont",
+            "heading": "Privacy",
+            "alt": "Do keep messages on Ajar; do not share a member's contact details",
+            "pairs": [
+              {
+                "do": "Keep messages on Ajar",
+                "dont": "Move the talk to a private number"
+              },
+              {
+                "do": "Use first names only",
+                "dont": "Share a last name or address"
+              }
+            ]
+          }
+        },
+        {
+          "caption": "What members see.",
+          "visual": {
+            "kind": "icons",
+            "heading": "Members and privacy",
+            "alt": "First names only, contact details hidden in public text, messages kept on Ajar",
+            "items": [
+              {
+                "icon": "user",
+                "text": "First name only"
+              },
+              {
+                "icon": "eye",
+                "text": "Contact details in text are hidden"
+              },
+              {
+                "icon": "chat",
+                "text": "Messages stay on Ajar"
+              }
+            ]
+          }
+        }
+      ]
     }
   ],
   "questions": [
@@ -36,36 +103,30 @@
       "options": [
         "Their first name",
         "Their full name and phone",
-        "Wait until the rubber duck answers",
         "Their email"
       ],
       "answer": 0,
-      "explain": "Members see first names only.",
-      "joke": 2
+      "explain": "Members see first names only."
     },
     {
       "prompt": "A listing description includes a phone number. What happens?",
       "options": [
         "It is shown",
         "It is hidden and the listing goes back to the lister",
-        "It is emailed to renters",
-        "Turn the screen upside down"
+        "It is emailed to renters"
       ],
       "answer": 1,
-      "explain": "Members talk through Ajar.",
-      "joke": 3
+      "explain": "Members talk through Ajar."
     },
     {
       "prompt": "How do you answer the shared line?",
       "options": [
         "With the business name",
         "With the owner name",
-        "Write it on a sticky note, then lose the sticky note",
         "With your own name"
       ],
-      "answer": 3,
-      "explain": "The line is shared across businesses.",
-      "joke": 2
+      "answer": 2,
+      "explain": "The line is shared across businesses."
     },
     {
       "prompt": "Where are the call situations?",
@@ -73,7 +134,7 @@
         "Money",
         "Team",
         "Call helper",
-        "Leave it to the office ghost"
+        "In the fortune cookie from lunch"
       ],
       "answer": 2,
       "explain": "Use them as a guide, not a script to read.",
@@ -83,13 +144,11 @@
       "prompt": "Why keep messages on Ajar?",
       "options": [
         "It is faster",
-        "Send it by carrier pigeon",
         "It is not needed",
         "So both sides and our team can see what was agreed"
       ],
-      "answer": 3,
-      "explain": "Messages are the record when something goes wrong.",
-      "joke": 1
+      "answer": 2,
+      "explain": "Messages are the record when something goes wrong."
     }
   ]
 }

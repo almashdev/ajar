@@ -1,0 +1,213 @@
+-- Monthly check-in visits for long rentals (kit checkins; reference platform release 50, 4000 to 4002). A guest or renter
+-- on a long rental (min_nights, 28 by default) is asked, never required and never charged, to let the team look in about
+-- once a month: the condition, damage, and whether maintenance is due. What the kit keeps:
+--   app.checkin_setting   one row: on by default, min_nights, interval_days (30), lead_days (5: the reminder and the window
+--                         either side of the due day), slot_minutes, day_start and day_end (Toronto hours), slot_capacity,
+--                         photo_min, the checklist items (wording an Admin may change) and the place words
+--   app.checkin_visit     one row a visit: the booking (the business's own id), its number in the stay, the due day, status
+--                         (due, booked, done, skipped, cancelled), the picked time and who picked it, the checklist answers,
+--                         the photos (storage keys built by the server), damage found, notes, who did it
+-- Functions (the server role alone; each business calls them through its own door and sends the notices in its brand):
+--   app.checkin_plan(booking, start, end, on)  the visits of a stay: one every interval_days from the start, while it ends
+--                                              at least 2 days later; a changed stay cancels what no longer fits
+--   app.checkin_slots(visit)                   the free times in the visit's window
+--   app.checkin_book(visit, at, by)            a time is picked (by 'guest' or 'staff')
+--   app.checkin_complete(visit, staff, p)      the checklist (every item answered, photo_min photos)
+--   app.checkin_skip(visit, staff, reason)     not needed this month
+--   app.checkin_sweep()                        reminders (lead_days ahead), one follow-up on the due day, today's list;
+--                                              returns the notices to send, each once
+--   app.checkin_queue()                        staff: booked, due, overdue, and done in the last 30 days
+--   app.checkin_read(booking)                  a stay's visits and the free times of the next one
+create table app.checkin_setting (
+  id            boolean primary key default true check (id),
+  enabled       boolean not null default true,
+  min_nights    int not null default 28 check (min_nights between 7 and 365),
+  interval_days int not null default 30 check (interval_days between 7 and 120),
+  lead_days     int not null default 5 check (lead_days between 1 and 30),
+  slot_minutes  int not null default 30 check (slot_minutes in (15, 20, 30, 45, 60)),
+  day_start     int not null default 10 check (day_start between 6 and 20),
+  day_end       int not null default 18 check (day_end between 8 and 22 and day_end > day_start),
+  slot_capacity int not null default 2 check (slot_capacity between 1 and 10),
+  photo_min     int not null default 4 check (photo_min between 0 and 12),
+  checklist     text[] not null default array['General condition is good', 'No new damage', 'Nothing needs maintenance'] check (cardinality(checklist) between 1 and 20),
+  place_text    text not null default 'At the place of the rental' check (char_length(place_text) between 3 and 200),
+  updated_at    timestamptz not null default now()
+);
+insert into app.checkin_setting default values;
+
+create table app.checkin_visit (
+  id            uuid primary key default gen_random_uuid(),
+  booking_id    uuid not null,
+  seq           int not null check (seq >= 1),
+  due_on        date not null,
+  status        text not null default 'due' check (status in ('due', 'booked', 'done', 'skipped', 'cancelled')),
+  slot_at       timestamptz,
+  picked_by     text check (picked_by in ('guest', 'staff')),
+  reminded_at   timestamptz,
+  followup_at   timestamptz,
+  today_at      timestamptz,
+  checklist     jsonb check (checklist is null or jsonb_typeof(checklist) = 'object'),
+  photos        text[] not null default '{}' check (cardinality(photos) <= 20),
+  damage_found  boolean,
+  notes         text check (char_length(notes) <= 2000),
+  done_at       timestamptz,
+  done_by       uuid,
+  closed_reason text check (char_length(closed_reason) <= 200),
+  created_at    timestamptz not null default now(),
+  unique (booking_id, seq),
+  check (status <> 'booked' or slot_at is not null),
+  check (status <> 'done' or done_at is not null)
+);
+create index checkin_visit_status_idx on app.checkin_visit (status, due_on);
+create index checkin_visit_slot_idx on app.checkin_visit (slot_at) where status = 'booked';
+create index checkin_visit_done_by_idx on app.checkin_visit (done_by);
+alter table app.checkin_setting enable row level security;
+alter table app.checkin_visit enable row level security;
+revoke all on app.checkin_setting, app.checkin_visit from public, anon, authenticated;
+
+create function app._checkin_window(v app.checkin_visit, s app.checkin_setting) returns tstzrange
+language sql stable set search_path = pg_catalog, pg_temp as $$
+  select tstzrange(((v.due_on - s.lead_days)::timestamp) at time zone 'America/Toronto', ((v.due_on + s.lead_days + 1)::timestamp) at time zone 'America/Toronto')
+$$;
+
+create function app.checkin_plan(p_booking uuid, p_start timestamptz, p_end timestamptz, p_on boolean default true) returns int
+language plpgsql security definer set search_path = pg_catalog, pg_temp as $$
+declare s app.checkin_setting; d date; k int := 0; v_start date := (p_start at time zone 'America/Toronto')::date; v_end date := (p_end at time zone 'America/Toronto')::date;
+begin
+  select * into s from app.checkin_setting;
+  if not p_on or not s.enabled or v_end - v_start < s.min_nights then
+    update app.checkin_visit set status = 'cancelled', closed_reason = 'The stay is not a long one any more' where booking_id = p_booking and status in ('due', 'booked');
+    return 0;
+  end if;
+  loop
+    k := k + 1;
+    d := v_start + k * s.interval_days;
+    exit when d > v_end - 2 or k > 24;
+    insert into app.checkin_visit (booking_id, seq, due_on) values (p_booking, k, d)
+    on conflict (booking_id, seq) do update set due_on = excluded.due_on, status = case when app.checkin_visit.status = 'cancelled' then 'due' else app.checkin_visit.status end,
+      closed_reason = case when app.checkin_visit.status = 'cancelled' then null else app.checkin_visit.closed_reason end
+      where app.checkin_visit.status in ('due', 'cancelled');
+  end loop;
+  update app.checkin_visit set status = 'cancelled', slot_at = null, closed_reason = 'The stay ends before this visit' where booking_id = p_booking and seq >= k and status in ('due', 'booked');
+  return (select count(*) from app.checkin_visit where booking_id = p_booking and status in ('due', 'booked'))::int;
+end $$;
+
+create function app.checkin_slots(p_visit uuid) returns timestamptz[]
+language plpgsql stable security definer set search_path = pg_catalog, pg_temp as $$
+declare s app.checkin_setting; v app.checkin_visit; w tstzrange; d date; t timestamptz; v_out timestamptz[] := '{}';
+begin
+  select * into s from app.checkin_setting;
+  select * into v from app.checkin_visit where id = p_visit;
+  if v.id is null or v.status not in ('due', 'booked') then return v_out; end if;
+  w := app._checkin_window(v, s);
+  for d in select generate_series(greatest(v.due_on - s.lead_days, (now() at time zone 'America/Toronto')::date), v.due_on + s.lead_days, interval '1 day')::date loop
+    for t in select generate_series(((d + make_time(s.day_start, 0, 0))::timestamp) at time zone 'America/Toronto',
+                                    ((d + make_time(s.day_end, 0, 0))::timestamp) at time zone 'America/Toronto' - make_interval(mins => s.slot_minutes),
+                                    make_interval(mins => s.slot_minutes)) loop
+      if t > now() + interval '2 hours' and t <@ w
+         and (select count(*) from app.checkin_visit x where x.status = 'booked' and x.slot_at = t and x.id <> v.id) < s.slot_capacity then
+        v_out := v_out || t;
+      end if;
+    end loop;
+  end loop;
+  return v_out;
+end $$;
+
+create function app.checkin_book(p_visit uuid, p_at timestamptz, p_by text) returns jsonb
+language plpgsql security definer set search_path = pg_catalog, pg_temp as $$
+declare v app.checkin_visit;
+begin
+  if p_by not in ('guest', 'staff') then raise exception 'Not a known person.' using errcode = '22023'; end if;
+  select * into v from app.checkin_visit where id = p_visit for update;
+  if v.id is null or v.status not in ('due', 'booked') then raise exception 'This check-in is not open.' using errcode = 'P0002'; end if;
+  if not (p_at = any (app.checkin_slots(p_visit))) then raise exception 'That time is not free. Pick another.' using errcode = '22023'; end if;
+  update app.checkin_visit set status = 'booked', slot_at = p_at, picked_by = p_by, today_at = null where id = p_visit returning * into v;
+  return to_jsonb(v);
+end $$;
+
+create function app.checkin_complete(p_visit uuid, p_staff uuid, p jsonb) returns jsonb
+language plpgsql security definer set search_path = pg_catalog, pg_temp as $$
+declare s app.checkin_setting; v app.checkin_visit; v_photos text[]; i text;
+begin
+  select * into s from app.checkin_setting;
+  select * into v from app.checkin_visit where id = p_visit for update;
+  if v.id is null or v.status not in ('due', 'booked') then raise exception 'This check-in is not open.' using errcode = 'P0002'; end if;
+  if jsonb_typeof(p -> 'checklist') is distinct from 'object' then raise exception 'Answer every checklist item.' using errcode = '22023'; end if;
+  foreach i in array s.checklist loop
+    if jsonb_typeof(p -> 'checklist' -> i) is distinct from 'boolean' then raise exception 'Answer every checklist item: %', i using errcode = '22023'; end if;
+  end loop;
+  select coalesce(array_agg(x), '{}') into v_photos from jsonb_array_elements_text(coalesce(p -> 'photos', '[]')) x;
+  if cardinality(v_photos) < s.photo_min then raise exception 'Add at least % photos.', s.photo_min using errcode = '22023'; end if;
+  if exists (select 1 from unnest(v_photos) x where x !~ '^[a-z0-9][a-z0-9/_.-]{5,200}$' or x like '%..%') then raise exception 'A photo was not uploaded here.' using errcode = '22023'; end if;
+  update app.checkin_visit set status = 'done', done_at = now(), done_by = p_staff, checklist = p -> 'checklist', photos = v_photos,
+    damage_found = coalesce((p ->> 'damage_found')::boolean, false), notes = nullif(btrim(coalesce(p ->> 'notes', '')), '') where id = p_visit returning * into v;
+  return to_jsonb(v);
+end $$;
+
+create function app.checkin_skip(p_visit uuid, p_staff uuid, p_reason text) returns void
+language plpgsql security definer set search_path = pg_catalog, pg_temp as $$
+begin
+  if char_length(btrim(coalesce(p_reason, ''))) < 3 then raise exception 'Say why it is skipped.' using errcode = '22023'; end if;
+  update app.checkin_visit set status = 'skipped', closed_reason = btrim(p_reason), done_by = p_staff where id = p_visit and status in ('due', 'booked');
+  if not found then raise exception 'This check-in is not open.' using errcode = 'P0002'; end if;
+end $$;
+
+-- The notices due now, each returned once: reminder (lead_days before, no time picked), followup (the due day, still no
+-- time), today (a booked visit today, for staff). The business sends them in its brand.
+create function app.checkin_sweep() returns jsonb
+language plpgsql security definer set search_path = pg_catalog, pg_temp as $$
+declare s app.checkin_setting; v_today date := (now() at time zone 'America/Toronto')::date; v_out jsonb := '[]'; r app.checkin_visit;
+begin
+  select * into s from app.checkin_setting;
+  if not s.enabled then return v_out; end if;
+  for r in update app.checkin_visit set reminded_at = now() where status = 'due' and reminded_at is null and due_on - s.lead_days <= v_today and due_on >= v_today returning * loop
+    v_out := v_out || jsonb_build_object('kind', 'reminder', 'visit', r.id, 'booking', r.booking_id, 'due_on', r.due_on);
+  end loop;
+  for r in update app.checkin_visit set followup_at = now() where status = 'due' and followup_at is null and reminded_at is not null and due_on <= v_today and due_on + s.lead_days >= v_today returning * loop
+    v_out := v_out || jsonb_build_object('kind', 'followup', 'visit', r.id, 'booking', r.booking_id, 'due_on', r.due_on);
+  end loop;
+  for r in update app.checkin_visit set today_at = now() where status = 'booked' and today_at is null and (slot_at at time zone 'America/Toronto')::date = v_today returning * loop
+    v_out := v_out || jsonb_build_object('kind', 'today', 'visit', r.id, 'booking', r.booking_id, 'slot_at', r.slot_at);
+  end loop;
+  return v_out;
+end $$;
+
+create function app.checkin_queue() returns jsonb
+language sql stable security definer set search_path = pg_catalog, pg_temp as $$
+  select jsonb_build_object('settings', (select to_jsonb(s) from app.checkin_setting s),
+    'visits', coalesce((select jsonb_agg(to_jsonb(v) || jsonb_build_object('bucket',
+        case when v.status = 'done' then 'done' when v.status = 'booked' then 'booked'
+             when v.due_on + (select lead_days from app.checkin_setting) < (now() at time zone 'America/Toronto')::date then 'overdue' else 'due' end)
+        order by coalesce(v.slot_at, v.due_on::timestamptz))
+      from app.checkin_visit v
+     where v.status in ('due', 'booked') and v.due_on - (select lead_days from app.checkin_setting) <= (now() at time zone 'America/Toronto')::date + 7
+        or (v.status = 'done' and v.done_at > now() - interval '30 days')), '[]'))
+$$;
+
+create function app.checkin_read(p_booking uuid) returns jsonb
+language sql stable security definer set search_path = pg_catalog, pg_temp as $$
+  select jsonb_build_object('settings', (select jsonb_build_object('enabled', s.enabled, 'interval_days', s.interval_days, 'checklist', s.checklist, 'photo_min', s.photo_min, 'place_text', s.place_text) from app.checkin_setting s),
+    'visits', coalesce((select jsonb_agg(to_jsonb(v) order by v.seq) from app.checkin_visit v where v.booking_id = p_booking), '[]'),
+    'next', (select to_jsonb(v) || jsonb_build_object('slots', to_jsonb(app.checkin_slots(v.id))) from app.checkin_visit v
+              where v.booking_id = p_booking and v.status in ('due', 'booked') order by v.seq limit 1))
+$$;
+
+create function app.checkin_settings_save(p jsonb) returns void
+language plpgsql security definer set search_path = pg_catalog, pg_temp as $$
+begin
+  update app.checkin_setting set
+    enabled = coalesce((p ->> 'enabled')::boolean, enabled), min_nights = coalesce((p ->> 'min_nights')::int, min_nights),
+    interval_days = coalesce((p ->> 'interval_days')::int, interval_days), lead_days = coalesce((p ->> 'lead_days')::int, lead_days),
+    slot_minutes = coalesce((p ->> 'slot_minutes')::int, slot_minutes), day_start = coalesce((p ->> 'day_start')::int, day_start),
+    day_end = coalesce((p ->> 'day_end')::int, day_end), slot_capacity = coalesce((p ->> 'slot_capacity')::int, slot_capacity),
+    photo_min = coalesce((p ->> 'photo_min')::int, photo_min), place_text = coalesce(nullif(btrim(p ->> 'place_text'), ''), place_text),
+    checklist = coalesce((select array_agg(btrim(x)) from jsonb_array_elements_text(p -> 'checklist') x where btrim(x) <> ''), checklist), updated_at = now()
+  where id;
+end $$;
+
+revoke all on function app._checkin_window(app.checkin_visit, app.checkin_setting), app.checkin_plan(uuid, timestamptz, timestamptz, boolean), app.checkin_slots(uuid),
+  app.checkin_book(uuid, timestamptz, text), app.checkin_complete(uuid, uuid, jsonb), app.checkin_skip(uuid, uuid, text), app.checkin_sweep(), app.checkin_queue(),
+  app.checkin_read(uuid), app.checkin_settings_save(jsonb) from public, anon, authenticated;
+grant execute on function app._checkin_window(app.checkin_visit, app.checkin_setting), app.checkin_plan(uuid, timestamptz, timestamptz, boolean), app.checkin_slots(uuid), app.checkin_book(uuid, timestamptz, text),
+  app.checkin_complete(uuid, uuid, jsonb), app.checkin_skip(uuid, uuid, text), app.checkin_sweep(), app.checkin_queue(), app.checkin_read(uuid), app.checkin_settings_save(jsonb) to service_role;
+grant select, insert, update, delete on app.checkin_setting, app.checkin_visit to service_role;

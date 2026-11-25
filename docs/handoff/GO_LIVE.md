@@ -91,3 +91,7 @@ Never set in production: `PAYMENTS_PROVIDER=fake`.
 - The photo standard remakes every listing photo to one size and crop; no AI model is connected to it yet.
 - BIMI (the Ajar logo in Gmail) waits for two weeks of clean sending and DMARC at enforcement; a mark certificate is the owner's decision (`OWNER_STEPS.md` step 15).
 - Until the native app is in the stores, alerts go by email, in the portal and by urgent text on the shared line.
+
+## Round 4 (2026-11-25)
+
+No new owner step. Check-ins and the lister steps run from the rentals job once deployed; an Admin can change the check-in settings on Staff > Check-ins.

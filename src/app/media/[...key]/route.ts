@@ -8,7 +8,7 @@ import { storage } from '@/integrations/storage';
 export const dynamic = 'force-dynamic';
 export async function GET(_req: Request, ctx: { params: Promise<{ key: string[] }> }) {
   const key = (await ctx.params).key.join('/');
-  if (!/^(listing|attach|shop|handover|catalog|evidence)\/[a-z0-9/_.-]+$/.test(key) || key.includes('..')) return new Response('Not found', { status: 404 });
+  if (!/^(listing|attach|shop|handover|checkin|catalog|evidence)\/[a-z0-9/_.-]+$/.test(key) || key.includes('..')) return new Response('Not found', { status: 404 });
   let a = await api<{ ok: boolean; content_type: string | null; filename?: string; download?: boolean; render?: string; serve_key?: string | null; serve_type?: string | null }>('media_access', { key });
   let isPublic = a.ok;
   if (!a.ok) {

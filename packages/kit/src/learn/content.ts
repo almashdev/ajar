@@ -2,7 +2,8 @@
 // upkeep check that every bold label of a guide is on a screen, and investor updates from release notes. The build
 // script (bin/learn.mjs, build.ts) reads the files and calls these; the unit tests call them directly.
 import { render, slugify } from '../guides/markdown.ts';
-import { MIN_QUESTIONS, type AcademyContent, type Deck, type DeckUpdate, type GuideDoc, type GuideKind, type GuideSection } from './types.ts';
+import { ICON_NAMES } from './icons.ts';
+import { MIN_QUESTIONS, SEE_IT, type AcademyContent, type Visual, type Deck, type DeckUpdate, type GuideDoc, type GuideKind, type GuideSection } from './types.ts';
 
 const EM = '\u2014', EN_SPACED = ' \u2013 ';
 const hasLongDash = (s: string) => s.includes(EM) || s.includes(EN_SPACED);
@@ -74,6 +75,7 @@ export function parseGuideSource(portal: string, md: string): { doc: GuideDoc; p
 export function checkAcademy(c: AcademyContent, roles: readonly string[]): { problems: string[]; notices: string[] } {
   const problems: string[] = []; const notices: string[] = [];
   const slugs = new Set<string>();
+  const jokes = new Map<string, string>();
   for (const s of c.sections) {
     const at = `academy/${s.slug}`;
     if (!/^[a-z0-9][a-z0-9-]{1,60}$/.test(s.slug)) problems.push(`${at}: the slug is lower case letters, digits and -`);
@@ -92,8 +94,20 @@ export function checkAcademy(c: AcademyContent, roles: readonly string[]): { pro
       if (!Array.isArray(q.options) || q.options.length < 2 || q.options.length > 6) problems.push(`${at} question ${i + 1}: 2 to 6 options`);
       else if (!Number.isInteger(q.answer) || q.answer < 0 || q.answer >= q.options.length) problems.push(`${at} question ${i + 1}: answer is the index (from 0) of the right option`);
       else if (new Set(q.options.map((o) => o.trim().toLowerCase())).size !== q.options.length) problems.push(`${at} question ${i + 1}: two options are the same`);
-      else if (!s.placeholder && (!Number.isInteger(q.joke) || q.joke! < 0 || q.joke! >= q.options.length || q.joke === q.answer)) problems.push(`${at} question ${i + 1}: one funny wrong option, its index in joke (never the answer)`);
+      else if (q.joke !== undefined && (!Number.isInteger(q.joke) || q.joke < 0 || q.joke >= q.options.length || q.joke === q.answer)) problems.push(`${at} question ${i + 1}: joke is the index of the funny wrong option (never the answer)`);
+      else if (q.joke !== undefined) {
+        const j = q.options[q.joke]!.trim().toLowerCase();
+        if (jokes.has(j)) problems.push(`${at} question ${i + 1}: the joke "${q.options[q.joke]}" is also on ${jokes.get(j)}; write one for this question`);
+        else jokes.set(j, `${at} question ${i + 1}`);
+        if (q.options[q.joke]!.length > 90) problems.push(`${at} question ${i + 1}: keep the joke under 90 characters`);
+      }
     });
+    const see = s.lessons?.find((l) => l.title === SEE_IT);
+    if (!see) problems.push(`${at}: no "${SEE_IT}" lesson of pictures (a flow, Do and Do not pairs, an icon list or an annotated screen)`);
+    else {
+      if (see.scenes.filter((x) => x.visual).length < 2) problems.push(`${at} ${SEE_IT}: at least two pictures`);
+      see.scenes.forEach((x, k) => { if (x.visual) for (const m of checkVisual(x.visual)) problems.push(`${at} ${SEE_IT} picture ${k + 1}: ${m}`); });
+    }
   }
   const codes = new Set<string>();
   for (const p of c.paths) {
@@ -108,6 +122,35 @@ export function checkAcademy(c: AcademyContent, roles: readonly string[]): { pro
   }
   if (hasLongDash(JSON.stringify(c))) problems.push('academy: a long dash; write a comma, a colon or two sentences');
   return { problems, notices };
+}
+
+/** Problems with one picture: alt text, a heading, known icons, short labels, a webp under /academy/ with its size. */
+export function checkVisual(v: Visual): string[] {
+  const p: string[] = [];
+  if (!v.heading?.trim()) p.push('a heading');
+  if (!v.alt?.trim() || v.alt.length < 15) p.push('alt text that says what the picture shows (15 characters or more)');
+  const icon = (n: string) => { if (!ICON_NAMES.includes(n)) p.push(`the icon "${n}" is not one of ${ICON_NAMES.join(', ')}`); };
+  switch (v.kind) {
+    case 'flow':
+      if (v.steps.length < 2 || v.steps.length > 7) p.push('a flow has 2 to 7 steps');
+      for (const st of v.steps) { icon(st.icon); if (!st.label.trim() || st.label.length > 60) p.push('every step label is 1 to 60 characters'); }
+      break;
+    case 'dodont':
+      if (!v.pairs.length || v.pairs.length > 4) p.push('1 to 4 Do and Do not pairs');
+      for (const x of v.pairs) if (!x.do.trim() || !x.dont.trim()) p.push('every pair has a Do and a Do not');
+      break;
+    case 'icons':
+      if (v.items.length < 2 || v.items.length > 8) p.push('an icon list has 2 to 8 items');
+      for (const x of v.items) { icon(x.icon); if (!x.text.trim()) p.push('every icon has its text'); }
+      break;
+    case 'pic':
+      if (!/^\/academy\/[a-z0-9-]+\.webp$/.test(v.src)) p.push('a screen is a webp under /academy/');
+      if (!(v.w > 0 && v.h > 0)) p.push('its width and height (no layout jump)');
+      for (const pin of v.pins ?? []) if (pin.x < 0 || pin.x > 100 || pin.y < 0 || pin.y > 100 || !pin.label.trim()) p.push('pins are at 0 to 100% with a label');
+      break;
+    default: p.push('an unknown kind of picture');
+  }
+  return p;
 }
 
 /** The academy as the database receives it: placeholder sections and their place on the paths left out. */
