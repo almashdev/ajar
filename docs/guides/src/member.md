@@ -18,7 +18,7 @@ sort: 12
 
 ## Rent an item {#rent}
 1. Open a listing and choose the days (or the hours, when the lister rents by the hour).
-2. Write a message to the lister and press **Send rent request**. With instant book, press **Rent it**.
+2. Write a message to the lister and press **Send rent request**. On an instant-book listing choose **Book instantly** (accepted at once) or **Request to book** (the lister answers), then press the button with the same words.
 3. When the lister accepts, press **Sign and pay**. Read the rental terms, type your full name, tick the box and press **Sign and continue to payment**. Then pay by card on the same page. A deposit hold may be placed on your card the morning of pickup and is released after the return.
 4. If the lister offers other days or another price, press **Accept the offer**, or **Cancel my request**.
 5. On the day, press **Mark as picked up**. After the rental, leave a review and press **Send my review**.

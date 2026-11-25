@@ -92,6 +92,7 @@ export function checkAcademy(c: AcademyContent, roles: readonly string[]): { pro
       if (!Array.isArray(q.options) || q.options.length < 2 || q.options.length > 6) problems.push(`${at} question ${i + 1}: 2 to 6 options`);
       else if (!Number.isInteger(q.answer) || q.answer < 0 || q.answer >= q.options.length) problems.push(`${at} question ${i + 1}: answer is the index (from 0) of the right option`);
       else if (new Set(q.options.map((o) => o.trim().toLowerCase())).size !== q.options.length) problems.push(`${at} question ${i + 1}: two options are the same`);
+      else if (!s.placeholder && (!Number.isInteger(q.joke) || q.joke! < 0 || q.joke! >= q.options.length || q.joke === q.answer)) problems.push(`${at} question ${i + 1}: one funny wrong option, its index in joke (never the answer)`);
     });
   }
   const codes = new Set<string>();

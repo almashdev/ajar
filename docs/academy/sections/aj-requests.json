@@ -28,51 +28,61 @@
       "prompt": "What do you press when the item comes back fine?",
       "options": [
         "Release the deposit hold",
+        "Shake the magic 8 ball",
         "Refund",
         "Decline for the lister"
       ],
       "answer": 0,
-      "explain": "The hold goes back to the renter."
+      "explain": "The hold goes back to the renter.",
+      "joke": 1
     },
     {
       "prompt": "A renter paid another way. What do you press?",
       "options": [
+        "Ask the office plant",
         "Mark returned",
         "Accept for the lister",
         "Confirm by hand (paid another way)"
       ],
-      "answer": 2,
-      "explain": "It records the payment and moves the request on."
+      "answer": 3,
+      "explain": "It records the payment and moves the request on.",
+      "joke": 0
     },
     {
       "prompt": "When may you accept a request for the lister?",
       "options": [
         "Always",
         "When the lister asked you to",
-        "Never"
+        "Never",
+        "Ask the weather app"
       ],
       "answer": 1,
-      "explain": "It is the lister item and choice."
+      "explain": "It is the lister item and choice.",
+      "joke": 3
     },
     {
       "prompt": "The lister says the item came back damaged. What about the deposit?",
       "options": [
+        "Hum loudly until someone else does it",
         "Keep the hold while it is checked",
         "Release it at once",
         "Refund the renter"
       ],
-      "answer": 0,
-      "explain": "The hold covers damage until it is clear."
+      "answer": 1,
+      "explain": "The hold covers damage until it is clear.",
+      "joke": 0
     },
     {
       "prompt": "Where do you write what you did on a request?",
       "options": [
         "Alerts",
         "Settings",
-        "Add note"
+        "Add note",
+        "Draw it in the sand at the beach"
       ],
       "answer": 2,
-      "explain": "Notes are the record."
+      "explain": "Notes are the record.",
+      "joke": 3
     }
   ]
 }
