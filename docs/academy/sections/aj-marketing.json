@@ -18,6 +18,77 @@
           "caption": "Search Console shows searches, pages and index coverage. Search pages need live listings in range to enter the sitemap."
         }
       ]
+    },
+    {
+      "title": "See it",
+      "scenes": [
+        {
+          "caption": "A lead, start to finish.",
+          "visual": {
+            "kind": "flow",
+            "heading": "Answering a lead",
+            "alt": "Four steps: Take it, reply, Add note, Save status",
+            "steps": [
+              {
+                "icon": "user",
+                "label": "Take it"
+              },
+              {
+                "icon": "chat",
+                "label": "Reply"
+              },
+              {
+                "icon": "pen",
+                "label": "Add note"
+              },
+              {
+                "icon": "check",
+                "label": "Save status"
+              }
+            ]
+          }
+        },
+        {
+          "caption": "Search and honesty.",
+          "visual": {
+            "kind": "dodont",
+            "heading": "Search pages",
+            "alt": "Do let live listings earn a search page; do not invent a review",
+            "pairs": [
+              {
+                "do": "Wait for live listings in range",
+                "dont": "Publish an empty search page"
+              },
+              {
+                "do": "Show only real reviews",
+                "dont": "Write a review yourself"
+              }
+            ]
+          }
+        },
+        {
+          "caption": "Where to look.",
+          "visual": {
+            "kind": "icons",
+            "heading": "Marketing tools",
+            "alt": "Visitors for the last day, Leads for forms and missed calls, Search Console for searches",
+            "items": [
+              {
+                "icon": "eye",
+                "text": "Visitors: the last 24 hours"
+              },
+              {
+                "icon": "mail",
+                "text": "Leads: forms and missed calls"
+              },
+              {
+                "icon": "search",
+                "text": "Search Console: searches and pages"
+              }
+            ]
+          }
+        }
+      ]
     }
   ],
   "questions": [
@@ -25,61 +96,55 @@
       "prompt": "A new lead arrives. What do you press first?",
       "options": [
         "Assign",
+        "Do a little victory dance first",
         "Save status",
-        "Take it",
-        "Hide under the desk until it goes away"
+        "Take it"
       ],
-      "answer": 2,
+      "answer": 3,
       "explain": "It becomes yours to answer.",
-      "joke": 3
+      "joke": 1
     },
     {
       "prompt": "When does a search page enter the sitemap?",
       "options": [
         "Always",
         "When you ask",
-        "When it has live listings in range",
-        "Check under the couch cushions"
+        "When it has live listings in range"
       ],
       "answer": 2,
-      "explain": "Empty pages stay out.",
-      "joke": 3
+      "explain": "Empty pages stay out."
     },
     {
       "prompt": "Where do you see the searches people used?",
       "options": [
         "Money",
+        "In the tea leaves at the bottom of your mug",
         "Search Console",
-        "Team",
-        "Ask the coffee machine for advice"
+        "Team"
       ],
-      "answer": 1,
+      "answer": 2,
       "explain": "Admin and Marketing see it.",
-      "joke": 3
+      "joke": 1
     },
     {
       "prompt": "After replying to a lead, what do you do?",
       "options": [
         "Nothing",
-        "Flip a coin and hope for the best",
         "Add note and Save status",
         "Suspend it"
       ],
-      "answer": 2,
-      "explain": "Keep the record current.",
-      "joke": 1
+      "answer": 1,
+      "explain": "Keep the record current."
     },
     {
       "prompt": "Can you invent a review for a listing page?",
       "options": [
         "Yes, for new listings",
         "No, never",
-        "Draw it in the sand at the beach",
         "Only one"
       ],
       "answer": 1,
-      "explain": "Reviews come only from real rentals.",
-      "joke": 2
+      "explain": "Reviews come only from real rentals."
     }
   ]
 }

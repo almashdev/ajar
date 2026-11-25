@@ -21,6 +21,73 @@
           "caption": "A number beside a menu item means work waits there. Alerts tells you what changed."
         }
       ]
+    },
+    {
+      "title": "See it",
+      "scenes": [
+        {
+          "caption": "Your first minute in the portal.",
+          "visual": {
+            "kind": "flow",
+            "heading": "Starting the day",
+            "alt": "Three steps: sign in through the hub, open Today, finish or snooze each to-do",
+            "steps": [
+              {
+                "icon": "lock",
+                "label": "Sign in through the hub"
+              },
+              {
+                "icon": "calendar",
+                "label": "Open Today"
+              },
+              {
+                "icon": "check",
+                "label": "Done or Snooze a day"
+              }
+            ]
+          }
+        },
+        {
+          "caption": "Working the to-do list.",
+          "visual": {
+            "kind": "dodont",
+            "heading": "To-dos",
+            "alt": "Do snooze a to-do that must wait; do not ignore the numbers beside the menu",
+            "pairs": [
+              {
+                "do": "Press Snooze a day when it must wait",
+                "dont": "Leave it to go stale"
+              },
+              {
+                "do": "Open the menu item with a number",
+                "dont": "Ignore work that is waiting"
+              }
+            ]
+          }
+        },
+        {
+          "caption": "Signals in the portal.",
+          "visual": {
+            "kind": "icons",
+            "heading": "What the portal tells you",
+            "alt": "A number means work waits, Alerts says what changed, a one-off error is fixed by reloading once",
+            "items": [
+              {
+                "icon": "bell",
+                "text": "A number: work waits there"
+              },
+              {
+                "icon": "alert",
+                "text": "Alerts: what changed"
+              },
+              {
+                "icon": "spark",
+                "text": "One error: reload once"
+              }
+            ]
+          }
+        }
+      ]
     }
   ],
   "questions": [
@@ -29,54 +96,48 @@
       "options": [
         "On the member sign-in page",
         "With a shared password",
-        "Through the Almash hub",
-        "Do a little dance and hope it fixes itself"
+        "Through the Almash hub"
       ],
       "answer": 2,
-      "explain": "Staff accounts come from the hub.",
-      "joke": 3
+      "explain": "Staff accounts come from the hub."
     },
     {
       "prompt": "A to-do must wait until tomorrow. What do you press?",
       "options": [
-        "Write a sad poem about it",
         "Done",
         "Snooze a day",
-        "Mark read"
+        "Mark read",
+        "Hide under the desk until tomorrow"
       ],
-      "answer": 2,
+      "answer": 1,
       "explain": "Snooze keeps it on your list for tomorrow.",
-      "joke": 0
+      "joke": 3
     },
     {
       "prompt": "What does a number beside a menu item mean?",
       "options": [
         "The page is new",
         "There is an error",
-        "Work is waiting there",
-        "Whisper it to a houseplant"
+        "Work is waiting there"
       ],
       "answer": 2,
-      "explain": "It counts what needs you.",
-      "joke": 3
+      "explain": "It counts what needs you."
     },
     {
       "prompt": "Where do you read what changed?",
       "options": [
         "Settings",
-        "Wait until the rubber duck answers",
         "Categories",
         "Alerts"
       ],
-      "answer": 3,
-      "explain": "Mark them read once seen.",
-      "joke": 1
+      "answer": 2,
+      "explain": "Mark them read once seen."
     },
     {
       "prompt": "A page shows an error once. What first?",
       "options": [
         "Reload the page once",
-        "Blame the printer",
+        "Unplug the internet and plug it back in angrily",
         "Sign out of the hub",
         "Suspend the account"
       ],

@@ -5,7 +5,7 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSy
 import { dirname, join, relative } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { academyForSeed, checkAcademy, checkDeck, missingLabels, parseGuideSource, releaseOrder, releaseUpdate, uiLabels } from './content.ts';
-import type { AcademyContent, AcademyPath, AcademySection, Deck, DeckUpdate, GuideDoc, LearnBundle } from './types.ts';
+import { MAX_PICTURE_BYTES, type AcademyContent, type AcademyPath, type AcademySection, type Deck, type DeckUpdate, type GuideDoc, type LearnBundle } from './types.ts';
 
 export interface LearnConfig {
   /** The business name, for messages. */
@@ -202,8 +202,17 @@ export async function check(root: string, c: LearnConfig): Promise<{ problems: s
     if (!existsSync(out) || read(out) !== json(d)) problems.push(`${relative(root, out)} is not current: run npm run learn:build`);
   }
   for (const f of files(join(root, c.guides.out), /\.json$/)) if (!g.docs.some((d) => `${d.portal}.json` === f)) problems.push(`${c.guides.out}/${f} has no source in ${c.guides.src}`);
-  const a = checkAcademy(loadAcademy(root, c), c.roles);
+  const ac = loadAcademy(root, c);
+  const a = checkAcademy(ac, c.roles);
   problems.push(...a.problems); notices.push(...a.notices);
+  // the academy's screens: each webp is in public/ and at most 150 KB
+  for (const sec of ac.sections) for (const l of sec.lessons ?? []) for (const sc of l.scenes ?? []) {
+    const v = sc.visual;
+    if (v?.kind !== 'pic') continue;
+    const f = join(root, 'public', v.src);
+    if (!existsSync(f)) problems.push(`academy/${sec.slug}: ${v.src} is not in public/`);
+    else if (statSync(f).size > MAX_PICTURE_BYTES) problems.push(`academy/${sec.slug}: ${v.src} is ${Math.round(statSync(f).size / 1024)} KB; keep it at 150 KB or less`);
+  }
   const up = join(root, c.deckUpdates);
   if (!existsSync(up) || read(up) !== json(buildUpdates(root, c))) problems.push(`${c.deckUpdates} is not current: run npm run learn:build`);
   const { hash } = bundle(root, c);

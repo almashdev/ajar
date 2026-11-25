@@ -21,6 +21,77 @@
           "caption": "Approve a lister profile, or Do not approve with a reason."
         }
       ]
+    },
+    {
+      "title": "See it",
+      "scenes": [
+        {
+          "caption": "A listing on its way to going live.",
+          "visual": {
+            "kind": "flow",
+            "heading": "Reviewing a listing",
+            "alt": "Three steps: check photos, words and price, then Approve and publish or Send to the lister",
+            "steps": [
+              {
+                "icon": "camera",
+                "label": "Check photos"
+              },
+              {
+                "icon": "doc",
+                "label": "Check words and price"
+              },
+              {
+                "icon": "check",
+                "label": "Approve and publish"
+              }
+            ]
+          }
+        },
+        {
+          "caption": "What to send back.",
+          "visual": {
+            "kind": "dodont",
+            "heading": "Sending back",
+            "alt": "Do say exactly what to change; do not approve a photo with a phone number",
+            "pairs": [
+              {
+                "do": "Say what to remove",
+                "dont": "Send back with no reason"
+              },
+              {
+                "do": "Send back a photo showing a number",
+                "dont": "Publish it as it is"
+              }
+            ]
+          }
+        },
+        {
+          "caption": "Review outcomes.",
+          "visual": {
+            "kind": "icons",
+            "heading": "Outcomes",
+            "alt": "Approve and publish, Send to the lister, Do not approve with a reason, Save search copy",
+            "items": [
+              {
+                "icon": "check",
+                "text": "Approve and publish"
+              },
+              {
+                "icon": "mail",
+                "text": "Send to the lister"
+              },
+              {
+                "icon": "x",
+                "text": "Do not approve, with a reason"
+              },
+              {
+                "icon": "search",
+                "text": "Save search copy"
+              }
+            ]
+          }
+        }
+      ]
     }
   ],
   "questions": [
@@ -29,36 +100,30 @@
       "options": [
         "Send to the lister",
         "Save search copy",
-        "Put it in a time capsule for next year",
         "Approve and publish"
       ],
-      "answer": 3,
-      "explain": "It goes live.",
-      "joke": 2
+      "answer": 2,
+      "explain": "It goes live."
     },
     {
       "prompt": "A listing photo shows a phone number. What do you do?",
       "options": [
         "Approve it",
         "Edit the photo yourself",
-        "Send to the lister and say what to remove",
-        "Whisper it to a houseplant"
+        "Send to the lister and say what to remove"
       ],
       "answer": 2,
-      "explain": "Contact goes through Ajar only.",
-      "joke": 3
+      "explain": "Contact goes through Ajar only."
     },
     {
       "prompt": "A lister profile is incomplete. What do you press?",
       "options": [
         "Approve",
         "Do not approve, with a reason",
-        "Suspend account",
-        "Wait until the rubber duck answers"
+        "Suspend account"
       ],
       "answer": 1,
-      "explain": "The lister can fix it and send it again.",
-      "joke": 3
+      "explain": "The lister can fix it and send it again."
     },
     {
       "prompt": "What does Save search copy change?",
@@ -66,7 +131,7 @@
         "The words search shows for the listing",
         "The price",
         "The photos",
-        "Ask the weather app"
+        "The font, to Comic Sans"
       ],
       "answer": 0,
       "explain": "It never changes what the lister promised.",
@@ -77,12 +142,10 @@
       "options": [
         "Yes, always",
         "Only on weekends",
-        "No, it waits in Listings to review",
-        "Ask the coffee machine for advice"
+        "No, it waits in Listings to review"
       ],
       "answer": 2,
-      "explain": "New and changed listings are checked.",
-      "joke": 3
+      "explain": "New and changed listings are checked."
     }
   ]
 }

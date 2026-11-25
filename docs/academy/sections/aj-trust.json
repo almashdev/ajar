@@ -22,68 +22,129 @@
           "caption": "Keep the deposit hold, read the messages, call both sides and note what each said before anything is decided."
         }
       ]
+    },
+    {
+      "title": "See it",
+      "scenes": [
+        {
+          "caption": "Handling a dispute.",
+          "visual": {
+            "kind": "flow",
+            "heading": "A dispute",
+            "alt": "Four steps: keep the deposit hold, read the messages, call both sides, note what each said",
+            "steps": [
+              {
+                "icon": "lock",
+                "label": "Keep the deposit hold"
+              },
+              {
+                "icon": "chat",
+                "label": "Read the messages"
+              },
+              {
+                "icon": "phone",
+                "label": "Call both sides"
+              },
+              {
+                "icon": "pen",
+                "label": "Note what each said"
+              }
+            ]
+          }
+        },
+        {
+          "caption": "Suspending fairly.",
+          "visual": {
+            "kind": "dodont",
+            "heading": "Suspensions",
+            "alt": "Do suspend for a serious breach; do not decide a dispute before hearing both sides",
+            "pairs": [
+              {
+                "do": "Suspend for a serious breach of the rules",
+                "dont": "Suspend for a small mistake"
+              },
+              {
+                "do": "Hear both sides first",
+                "dont": "Decide from one message"
+              }
+            ]
+          }
+        },
+        {
+          "caption": "The evidence.",
+          "visual": {
+            "kind": "icons",
+            "heading": "What counts",
+            "alt": "Messages, notes and photos on the request",
+            "items": [
+              {
+                "icon": "chat",
+                "text": "Messages"
+              },
+              {
+                "icon": "pen",
+                "text": "Notes"
+              },
+              {
+                "icon": "camera",
+                "text": "Photos"
+              }
+            ]
+          }
+        }
+      ]
     }
   ],
   "questions": [
     {
       "prompt": "What happens when you suspend an account?",
       "options": [
-        "Bake a cake and see what happens",
         "Nothing until tomorrow",
         "Their listings are deleted",
         "The member is signed out at once"
       ],
-      "answer": 3,
-      "explain": "Access ends at once.",
-      "joke": 0
+      "answer": 2,
+      "explain": "Access ends at once."
     },
     {
       "prompt": "When do you suspend?",
       "options": [
         "For a serious breach of the rules",
-        "Blame the printer",
         "When a member is rude once",
         "Never"
       ],
       "answer": 0,
-      "explain": "Use it with a written reason.",
-      "joke": 1
+      "explain": "Use it with a written reason."
     },
     {
       "prompt": "A damage dispute starts. What do you keep?",
       "options": [
-        "Write a sad poem about it",
         "The deposit hold",
         "Nothing",
         "The lister payout only"
       ],
-      "answer": 1,
-      "explain": "The hold waits until it is clear.",
-      "joke": 0
+      "answer": 0,
+      "explain": "The hold waits until it is clear."
     },
     {
       "prompt": "What is the evidence in a dispute?",
       "options": [
-        "Read the manual for a toaster",
         "What one side says on the phone only",
         "The messages, notes and photos on the request",
         "Social media"
       ],
-      "answer": 2,
-      "explain": "The record on Ajar decides.",
-      "joke": 0
+      "answer": 1,
+      "explain": "The record on Ajar decides."
     },
     {
       "prompt": "How do you give a suspended member access back?",
       "options": [
         "Create a new account",
         "Lift the suspension",
-        "Let the office cat decide",
         "Ask the hub"
       ],
       "answer": 1,
-      "explain": "It is on their account page.",
-      "joke": 2
+      "explain": "It is on their account page."
     }
   ]
 }

@@ -4,6 +4,7 @@
 // to server actions the business passes in (see docs/kit/guides-academy-deck.md for the few lines each page needs).
 import type { ReactNode } from 'react';
 import { scenesText } from './store.ts';
+import { VisualView } from './visuals.tsx';
 import { pct, type AcademyAdminData, type AcademyHome, type Deck, type DeckUpdate, type GuideRead, type Slide, type StudySection } from './types.ts';
 
 type Action = (f: FormData) => void | Promise<void>;
@@ -104,6 +105,7 @@ export function StudyView({ section, base, quiz, seen, error }: { section: Study
                 {s.points?.length ? <ul>{s.points.map((p, k) => <li key={k}>{p}</li>)}</ul> : null}
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 {s.image ? <img className="lr-img" src={s.image.src} alt={s.image.alt} loading="lazy" /> : null}
+                {s.visual ? <VisualView v={s.visual} /> : null}
               </li>
             ))}
           </ol>

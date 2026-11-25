@@ -24,7 +24,9 @@ const WRITES: Record<string, DoorCall> = {
   promo_save: 'staff_do', account_fraud: 'staff_do', fees_default_set: 'staff_do', tax_rule_set: 'staff_do',
   wallet_credit: 'staff_do', fx_set: 'staff_do', sale_resolve: 'staff_do', checkout_step_save: 'admin_do', checkout_step_move: 'admin_do', ledger_entry: 'staff_do', ledger_period: 'staff_do', company_decide: 'staff_do', company_paid: 'staff_do', id_decide: 'staff_do', id_view: 'staff_do',
   // R48: charges, the terms notice, the social plan, duplicate leads
-  terms_ack: 'staff_do', terms_publish: 'admin_do', social_decide: 'staff_do', lead_merge: 'staff_do'
+  terms_ack: 'staff_do', terms_publish: 'admin_do', social_decide: 'staff_do', lead_merge: 'staff_do',
+  // R4: check-ins on long rentals, the lister step pipeline (0086)
+  checkin: 'staff_do', checkin_settings: 'admin_do', lister_nudge: 'staff_do', lister_step_override: 'admin_do'
 };
 type Notice = { code: string; to: string[]; data: Record<string, unknown> };
 const BOOL = new Set(['approve', 'on', 'requires_approval', 'active', 'remove', 'hide', 'hold', 'required', 'is_filter']);
@@ -46,6 +48,8 @@ export async function staffDo(fd: FormData): Promise<Result> {
     if (name === 'privacy_decide' && p.do === 'complete') { token = randomToken(); p.token_sha256 = sha256(token); }
     // an ID image opens through a link that works for one minute; the database logs the view and keeps only the hash
     if (name === 'id_view') { token = randomToken(); p.token_sha256 = sha256(token); }
+    if (name === 'checkin' && p.op === 'complete') { const items = fd.getAll('item').map(String); p.checklist = Object.fromEntries(items.map((i) => [i, fd.get(`ok:${i}`) === 'yes'])); p.damage_found = fd.get('damage') === 'on'; for (const k of Object.keys(p)) if (k.startsWith('ok:') || k === 'item' || k === 'damage') delete p[k]; }
+    if (name === 'checkin_settings') { p.enabled = fd.get('enabled') === 'on'; p.checklist = String(fd.get('checklist') ?? '').split('\n').map((x) => x.trim()).filter(Boolean); }
     if (name === 'price_rule_save') p.weekdays = fd.getAll('weekdays').map(String).join(',');
     if (name === 'todo_snooze') p.until = new Date(Date.now() + Number(p.days ?? 1) * 86_400_000).toISOString();
     if (name === 'content_save') p.publish_at = torontoLocalToIso(String(p.publish_at ?? '')) ?? '';

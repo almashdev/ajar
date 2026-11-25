@@ -18,6 +18,73 @@
           "caption": "Refund gives money back to a renter with a reason. It cannot be taken back."
         }
       ]
+    },
+    {
+      "title": "See it",
+      "scenes": [
+        {
+          "caption": "When a payout needs a second look.",
+          "visual": {
+            "kind": "flow",
+            "heading": "Holding a payout",
+            "alt": "Three steps: press Hold, check what looks wrong, Lift the hold when it is clear",
+            "steps": [
+              {
+                "icon": "alert",
+                "label": "Press Hold"
+              },
+              {
+                "icon": "search",
+                "label": "Check it"
+              },
+              {
+                "icon": "check",
+                "label": "Lift the hold"
+              }
+            ]
+          }
+        },
+        {
+          "caption": "Money moves carefully.",
+          "visual": {
+            "kind": "dodont",
+            "heading": "Refunds",
+            "alt": "Do give a reason with every refund; do not refund in a hurry, it cannot be undone",
+            "pairs": [
+              {
+                "do": "Write the reason with the refund",
+                "dont": "Refund without saying why"
+              },
+              {
+                "do": "Hold a payout that looks wrong",
+                "dont": "Let it go and hope"
+              }
+            ]
+          }
+        },
+        {
+          "caption": "Where money things are.",
+          "visual": {
+            "kind": "icons",
+            "heading": "Money at a glance",
+            "alt": "Payouts to listers, deposit holds, fees set by an Admin",
+            "items": [
+              {
+                "icon": "wallet",
+                "text": "Money, Payouts to listers"
+              },
+              {
+                "icon": "lock",
+                "text": "Deposit hold: until the return"
+              },
+              {
+                "icon": "cog",
+                "text": "Fees: Settings, by an Admin"
+              }
+            ]
+          }
+        }
+      ]
     }
   ],
   "questions": [
@@ -25,61 +92,51 @@
       "prompt": "A payout looks wrong. What do you press?",
       "options": [
         "Refund",
-        "Ask a pigeon in the park",
         "Release the deposit hold",
         "Hold"
       ],
-      "answer": 3,
-      "explain": "Stop it first, then check.",
-      "joke": 1
+      "answer": 2,
+      "explain": "Stop it first, then check."
     },
     {
       "prompt": "Can a refund be undone?",
       "options": [
         "Yes, within a day",
         "Only by an Admin",
-        "No",
-        "Whisper it to a houseplant"
+        "No"
       ],
       "answer": 2,
-      "explain": "Check the request first.",
-      "joke": 3
+      "explain": "Check the request first."
     },
     {
       "prompt": "Where are the renter service fee and lister commission set?",
       "options": [
         "In each request",
         "In the lister form",
-        "Settings, by an Admin",
-        "Hide under the desk until it goes away"
+        "Settings, by an Admin"
       ],
       "answer": 2,
-      "explain": "Both are settings in percent of the rental subtotal.",
-      "joke": 3
+      "explain": "Both are settings in percent of the rental subtotal."
     },
     {
       "prompt": "What does a deposit hold do?",
       "options": [
         "Charges the renter",
         "Holds an amount on the renter card until the return",
-        "Pays the lister",
-        "Read the manual for a toaster"
+        "Pays the lister"
       ],
       "answer": 1,
-      "explain": "It is released when the item is back fine.",
-      "joke": 3
+      "explain": "It is released when the item is back fine."
     },
     {
       "prompt": "Where are lister payouts listed?",
       "options": [
         "Accounts",
-        "Ask the coffee machine for advice",
         "Money, Payouts to listers",
         "Alerts"
       ],
-      "answer": 2,
-      "explain": "Each payout has its state.",
-      "joke": 1
+      "answer": 1,
+      "explain": "Each payout has its state."
     }
   ]
 }
