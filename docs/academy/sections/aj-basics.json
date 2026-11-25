@@ -29,50 +29,60 @@
       "options": [
         "On the member sign-in page",
         "With a shared password",
-        "Through the Almash hub"
+        "Through the Almash hub",
+        "Do a little dance and hope it fixes itself"
       ],
       "answer": 2,
-      "explain": "Staff accounts come from the hub."
+      "explain": "Staff accounts come from the hub.",
+      "joke": 3
     },
     {
       "prompt": "A to-do must wait until tomorrow. What do you press?",
       "options": [
+        "Write a sad poem about it",
         "Done",
         "Snooze a day",
         "Mark read"
       ],
-      "answer": 1,
-      "explain": "Snooze keeps it on your list for tomorrow."
+      "answer": 2,
+      "explain": "Snooze keeps it on your list for tomorrow.",
+      "joke": 0
     },
     {
       "prompt": "What does a number beside a menu item mean?",
       "options": [
         "The page is new",
         "There is an error",
-        "Work is waiting there"
+        "Work is waiting there",
+        "Whisper it to a houseplant"
       ],
       "answer": 2,
-      "explain": "It counts what needs you."
+      "explain": "It counts what needs you.",
+      "joke": 3
     },
     {
       "prompt": "Where do you read what changed?",
       "options": [
         "Settings",
+        "Wait until the rubber duck answers",
         "Categories",
         "Alerts"
       ],
-      "answer": 2,
-      "explain": "Mark them read once seen."
+      "answer": 3,
+      "explain": "Mark them read once seen.",
+      "joke": 1
     },
     {
       "prompt": "A page shows an error once. What first?",
       "options": [
         "Reload the page once",
+        "Blame the printer",
         "Sign out of the hub",
         "Suspend the account"
       ],
       "answer": 0,
-      "explain": "A reload fixes a page left open across an update."
+      "explain": "A reload fixes a page left open across an update.",
+      "joke": 1
     }
   ]
 }

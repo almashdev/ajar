@@ -17,7 +17,8 @@ export interface GuideDoc {
 // ------------------------------------------------------------------ academy (docs/academy)
 export interface Scene { caption: string; say?: string; points?: string[]; image?: { src: string; alt: string } }
 export interface Lesson { title: string; scenes: Scene[] }
-export interface Question { prompt: string; options: string[]; answer: number; explain?: string }
+/** joke: the index of the one funny wrong option every question carries (reference platform release 50, 4200). */
+export interface Question { prompt: string; options: string[]; answer: number; joke?: number; explain?: string }
 export interface AcademySection { slug: string; title: string; blurb?: string; placeholder?: boolean; lessons: Lesson[]; questions: Question[] }
 export interface AcademyPath { code: string; title: string; blurb?: string; roles: string[]; sort?: number; sections: string[] }
 export interface AcademyContent { paths: AcademyPath[]; sections: AcademySection[] }

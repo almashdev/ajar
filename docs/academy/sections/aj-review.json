@@ -29,50 +29,60 @@
       "options": [
         "Send to the lister",
         "Save search copy",
+        "Put it in a time capsule for next year",
         "Approve and publish"
       ],
-      "answer": 2,
-      "explain": "It goes live."
+      "answer": 3,
+      "explain": "It goes live.",
+      "joke": 2
     },
     {
       "prompt": "A listing photo shows a phone number. What do you do?",
       "options": [
         "Approve it",
         "Edit the photo yourself",
-        "Send to the lister and say what to remove"
+        "Send to the lister and say what to remove",
+        "Whisper it to a houseplant"
       ],
       "answer": 2,
-      "explain": "Contact goes through Ajar only."
+      "explain": "Contact goes through Ajar only.",
+      "joke": 3
     },
     {
       "prompt": "A lister profile is incomplete. What do you press?",
       "options": [
         "Approve",
         "Do not approve, with a reason",
-        "Suspend account"
+        "Suspend account",
+        "Wait until the rubber duck answers"
       ],
       "answer": 1,
-      "explain": "The lister can fix it and send it again."
+      "explain": "The lister can fix it and send it again.",
+      "joke": 3
     },
     {
       "prompt": "What does Save search copy change?",
       "options": [
         "The words search shows for the listing",
         "The price",
-        "The photos"
+        "The photos",
+        "Ask the weather app"
       ],
       "answer": 0,
-      "explain": "It never changes what the lister promised."
+      "explain": "It never changes what the lister promised.",
+      "joke": 3
     },
     {
       "prompt": "Can a listing go live without review?",
       "options": [
         "Yes, always",
         "Only on weekends",
-        "No, it waits in Listings to review"
+        "No, it waits in Listings to review",
+        "Ask the coffee machine for advice"
       ],
       "answer": 2,
-      "explain": "New and changed listings are checked."
+      "explain": "New and changed listings are checked.",
+      "joke": 3
     }
   ]
 }
