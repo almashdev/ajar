@@ -111,7 +111,6 @@ alter table app.investor_library_version enable row level security;
 alter table app.investor_notice enable row level security;
 revoke all on app.investor, app.investor_link, app.investor_session, app.investor_library_kind, app.investor_library_item,
   app.investor_library_version, app.investor_notice from public, anon, authenticated;
-grant select on app.investor, app.investor_library_kind, app.investor_library_item, app.investor_library_version, app.investor_notice to service_role;
 
 -- ------------------------------------------------------------------ who is asking
 create function app.investor_assert_admin(p_staff uuid) returns void
