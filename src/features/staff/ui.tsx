@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { StaffHelp } from '@/features/guide-me/Help';
 import { Form } from '@/features/forms/Form';
 import { staffDo } from '@/server/actions/staff';
 import { Live } from './Live';
@@ -21,7 +22,7 @@ export function Shell({ staff, o, children }: { staff: Staff; o: Overview; child
     <>
       <header className="top"><div className="wrap" style={{ maxWidth: 'none' }}>
         <Link href="/staff" className="brand"><img src="/brand/ajar-mark.svg" alt="" width={34} height={34} />ajar <span className="badge">{staff.role === 'admin' ? 'Admin' : 'Staff'}</span></Link>
-        <nav className="nav" aria-label="Session"><span className="small muted">{staff.name} · {ROLE_WORDS[staff.role] ?? staff.role}{staff.grace ? ' · sign-in service unreachable' : ''}</span><Link href="/">Public site</Link><form method="post" action="/sso/logout" className="nav-form"><button type="submit">Sign out</button></form></nav>
+        <nav className="nav" aria-label="Session"><span className="small muted">{staff.name} · {ROLE_WORDS[staff.role] ?? staff.role}{staff.grace ? ' · sign-in service unreachable' : ''}</span><StaffHelp role={staff.role} /><Link href="/">Public site</Link><form method="post" action="/sso/logout" className="nav-form"><button type="submit">Sign out</button></form></nav>
       </div></header>
       <div className="portal">
         <PortalMenu>
@@ -42,6 +43,7 @@ export function Shell({ staff, o, children }: { staff: Staff; o: Overview; child
           {['admin', 'trust_safety', 'support'].includes(staff.role) && !hidden('/staff/risk') ? <Link href="/staff/risk">Risk</Link> : null}
           {['admin', 'marketing', 'finance', 'support'].includes(staff.role) && !hidden('/staff/promos') ? <Link href="/staff/promos">Promo codes</Link> : null}
           {staff.role !== 'trust_safety' && !hidden('/staff/reports') ? <Link href="/staff/reports">Reports</Link> : null}
+          <Link href="/staff/bug-reports">Bug reports</Link>
           {hidden('/staff/fees') ? null : <Link href="/staff/fees">Fees</Link>}
           {hidden('/staff/sponsored') ? null : <Link href="/staff/sponsored">Sponsored listings</Link>}
           {hidden('/staff/stores') ? null : <Link href="/staff/stores">Stores</Link>}
@@ -91,9 +93,9 @@ export function Shell({ staff, o, children }: { staff: Staff; o: Overview; child
   );
 }
 /** A staff action as a small form: hidden values, optional fields, one button. */
-export function Do({ name, values = {}, label, variant = 'sm', done, confirm, children }: { name: string; values?: Record<string, string>; label: string; variant?: string; done?: string; confirm?: string; children?: React.ReactNode }) {
+export function Do({ name, values = {}, label, variant = 'sm', done, confirm, children, guide }: { name: string; values?: Record<string, string>; label: string; variant?: string; done?: string; confirm?: string; children?: React.ReactNode; guide?: string }) {
   return (
-    <Form action={staffDo} submit={label} variant={variant} className={children ? 'form' : ''} confirm={confirm}>
+    <Form action={staffDo} submit={label} variant={variant} className={children ? 'form' : ''} confirm={confirm} guide={guide}>
       <input type="hidden" name="_do" value={name} />{done ? <input type="hidden" name="_done" value={done} /> : null}
       {Object.entries(values).map(([k, v]) => <input key={k} type="hidden" name={k} value={v} />)}
       {children}

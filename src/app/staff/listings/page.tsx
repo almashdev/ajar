@@ -21,8 +21,8 @@ export default async function Listings({ searchParams }: { searchParams: Promise
           <div className="row">{l.photos.map((p) => <img key={p.key} src={`/media/${p.key}`} alt={p.alt || l.title} width={96} height={96} style={{ width: 96, height: 96, objectFit: 'cover', borderRadius: 8 }} loading="lazy" />)}</div>
           <p style={{ whiteSpace: 'pre-line' }}>{l.description}</p>{l.rules ? <p className="small muted">Rules: {l.rules}</p> : null}
           {l.status === 'review' ? <div className="row">
-            <Do name="listing_decide" values={{ id: l.id, approve: 'true' }} label="Approve and publish" done="Published. The lister was emailed." />
-            <details className="act"><summary className="btn danger sm">Do not approve</summary><Do name="listing_decide" values={{ id: l.id, approve: 'false' }} label="Send to the lister" variant="danger sm"><label className="field"><span>Why (the lister reads this)</span><textarea name="note" required maxLength={300} /></label></Do></details>
+            <Do name="listing_decide" guide="listing-approve" values={{ id: l.id, approve: 'true' }} label="Approve and publish" done="Published. The lister was emailed." />
+            <details className="act"><summary className="btn danger sm" data-guide="listing-decline">Do not approve</summary><Do name="listing_decide" values={{ id: l.id, approve: 'false' }} label="Send to the lister" variant="danger sm"><label className="field"><span>Why (the lister reads this)</span><textarea name="note" required maxLength={300} /></label></Do></details>
           </div> : null}
           <details className="act"><summary className="small">Search copy{l.seo_manual ? ' (written by the team)' : ' (written from the listing)'}</summary>
             <p className="small muted">Title: {l.seo_title ?? 'none yet'}<br />Description: {l.seo_description ?? 'none yet'}</p>

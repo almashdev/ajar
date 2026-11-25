@@ -83,12 +83,12 @@ export function ListingEditor({ initial, categories, places, maxPhotos, verified
         {live && l.slug ? <> <a href={`/listing/${l.slug}`}>See it on Ajar</a></> : null}</p>
       {!verified ? <p className="note">Confirm your email before you publish. You can fill everything in now; it is saved as a draft.</p> : null}
       <fieldset><legend>Basics</legend><div className="stack">
-        <label className="field"><span>Title</span><input type="text" value={v.title} maxLength={90} onChange={(e) => set('title', e.target.value)} placeholder="Cordless drill with two batteries" /></label>
+        <label className="field"><span>Title</span><input type="text" data-guide="listing-title" value={v.title} maxLength={90} onChange={(e) => set('title', e.target.value)} placeholder="Cordless drill with two batteries" /></label>
         <div className="grid2">
           <label className="field"><span>Category</span><select value={v.category_id} onChange={(e) => set('category_id', e.target.value)}><option value="">Choose a category</option>{categories.map(([id, n]) => <option key={id} value={id}>{n}</option>)}</select></label>
           <label className="field"><span>Condition</span><select value={v.condition} onChange={(e) => set('condition', e.target.value)}><option value="">Choose one</option><option value="new">New</option><option value="like_new">Like new</option><option value="good">Good</option><option value="well_used">Well used</option></select></label>
         </div>
-        <label className="field"><span>Description</span><textarea value={v.description} maxLength={4000} onChange={(e) => set('description', e.target.value)} placeholder="What it is, what comes with it, what it is good for." /><small>Leave phone numbers and emails out. Renters reach you through Ajar.</small></label>
+        <label className="field"><span>Description</span><textarea data-guide="listing-description" value={v.description} maxLength={4000} onChange={(e) => set('description', e.target.value)} placeholder="What it is, what comes with it, what it is good for." /><small>Leave phone numbers and emails out. Renters reach you through Ajar.</small></label>
       </div></fieldset>
       <fieldset><legend>Photos</legend>
         <ul className="photos">
@@ -151,7 +151,7 @@ export function ListingEditor({ initial, categories, places, maxPhotos, verified
         {missing.length ? <div className="note bad" role="alert" data-testid="missing"><strong>Still needed before it can go live:</strong><ul className="missing">{missing.map((m) => <li key={m}>{m}</li>)}</ul></div> : null}
         {msg?.text ? <p className={`note ${msg.ok ? 'ok' : 'bad'}`} role={msg.ok ? 'status' : 'alert'}>{msg.text}</p> : null}
         <div className="row" style={{ marginTop: 8 }}>
-          <button type="button" className="btn amber" onClick={() => void publish()} disabled={busy || uploading > 0} data-testid="publish">{busy ? 'Checking' : live ? 'Save and check again' : 'Publish'}</button>
+          <button type="button" className="btn amber" onClick={() => void publish()} disabled={busy || uploading > 0} data-testid="publish" data-guide="listing-publish">{busy ? 'Checking' : live ? 'Save and check again' : 'Publish'}</button>
           {live ? <Form action={pauseListing} submit="Pause listing" variant="ghost" className=""><input type="hidden" name="id" value={l.id} /><input type="hidden" name="do" value="pause" /></Form> : null}
           {l.status === 'paused' ? <Form action={pauseListing} submit="Make it live again" variant="ghost" className=""><input type="hidden" name="id" value={l.id} /><input type="hidden" name="do" value="resume" /></Form> : null}
           <Form action={pauseListing} submit="Remove listing" variant="danger" className="" confirm="Remove this listing for good?"><input type="hidden" name="id" value={l.id} /><input type="hidden" name="do" value="archive" /></Form>
