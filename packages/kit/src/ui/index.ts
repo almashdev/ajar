@@ -6,3 +6,4 @@ export * from './door.tsx';
 export * from './toast.ts';
 export * from './format.ts';
 export * from './wait-words.ts';
+export * from './BugOverPopup.tsx';

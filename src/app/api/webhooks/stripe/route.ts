@@ -9,7 +9,7 @@ export const dynamic = 'force-dynamic';
 export async function POST(req: Request) {
   let setup;
   try { setup = payments(); } catch { return Response.json({ error: 'not configured' }, { status: 503 }); }
-  if (!setup.webhookSecret) return Response.json({ error: 'not configured' }, { status: 503 });
+  if (!setup.webhookSecret || (setup.provider !== 'stripe' && setup.provider !== 'fake')) return Response.json({ error: 'not configured' }, { status: 503 });
   const raw = await req.text();
   const v = readWebhook({ secretKey: '', webhookSecret: setup.webhookSecret }, raw, req.headers.get('stripe-signature'));
   if (!v.ok) return Response.json({ error: 'bad signature' }, { status: 400 });

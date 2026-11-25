@@ -16,11 +16,11 @@ export const APPROVAL: Shape = {
 };
 export const APPROVAL_KINDS = [
   'social_post', 'content', 'review', 'review_reply', 'quote', 'application', 'hire', 'listing', 'change', 'claim',
-  'id_check', 'refund', 'payout', 'commission', 'charge', 'expense', 'other'
+  'id_check', 'refund', 'payout', 'commission', 'charge', 'expense', 'reimbursement', 'booking_request', 'other'
 ] as const;
 export type ApprovalKind = (typeof APPROVAL_KINDS)[number];
 /** Kinds that always move money: listed in the hub, decided only in the business's own portal (D7). */
-export const MONEY_APPROVAL_KINDS: readonly ApprovalKind[] = ['refund', 'payout', 'commission', 'charge', 'expense'];
+export const MONEY_APPROVAL_KINDS: readonly ApprovalKind[] = ['refund', 'payout', 'commission', 'charge', 'expense', 'reimbursement'];
 export const APPROVAL_ACTIONS = ['approval.approve', 'approval.decline'] as const;
 export const MAX_REASON_CHARS = 1000;
 export const DOOR_CALLS = ['staff_read', 'staff_do', 'ops_read', 'ops_do', 'admin_read', 'admin_do'] as const;
