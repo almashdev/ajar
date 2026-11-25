@@ -16,6 +16,7 @@
     "./email": "./src/email/index.ts",
     "./comms": "./src/comms/index.ts",
     "./payments": "./src/payments/index.ts",
+    "./payments/helcim-browser": "./src/payments/helcim-browser.ts",
     "./voice": "./src/voice/index.ts",
     "./voice/client": "./src/voice/client.ts",
     "./voice/voice.css": "./src/voice/voice.css",
@@ -39,6 +40,7 @@
     "./platform": "./src/platform/index.ts",
     "./lint": "./src/lint/index.ts",
     "./ui": "./src/ui/index.ts",
+    "./ui/bug-over-popup": "./src/ui/BugOverPopup.tsx",
     "./ui/*.css": "./src/ui/*.css",
     "./sql/*": "./src/sql/*",
     "./ci/*": "./src/ci/*"

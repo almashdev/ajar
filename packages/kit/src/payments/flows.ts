@@ -161,6 +161,8 @@ interface ClaimedPayout { id: string; party_id: string; reference: string; amoun
  *  idempotency key is the payout's id, so a run that died after Stripe answered sends nothing twice. A failure is
  *  recorded on that payout and never stops the others. */
 export async function runPayouts(p: PaymentsAdapter, db: PaymentsDb, o: { limit?: number; fromCharge?: boolean } = {}): Promise<PayoutRun> {
+  // Helcim has no Connect and cards may be off: payouts stay queued (none is claimed or failed) until a Connect provider runs
+  if (p.name === 'helcim' || p.name === 'off') return { sent: 0, failed: 0, errors: [] };
   const due = (await db.rpc<ClaimedPayout[]>('payout_claim', { p_limit: o.limit ?? 20 })) ?? [];
   const out: PayoutRun = { sent: 0, failed: 0, errors: [] };
   for (const d of due) {

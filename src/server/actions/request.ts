@@ -20,7 +20,7 @@ export async function sendRequest(fd: FormData): Promise<Result> {
   const missing = hourly ? [...(start ? [] : ['Day']), ...(start_time ? [] : ['Start time']), ...(hours ? [] : ['Hours'])] : [...(start ? [] : ['First day']), ...(end ? [] : ['Last day'])];
   if (missing.length) return { ok: false, missing };
   try {
-    const r = await api<Sent & { instant: boolean; low_units: Record<string, unknown> | null }>('request_create', { slug, account_id: a.id, start, end, units: String(fd.get('units') ?? '1'), start_time, hours, message: String(fd.get('message') ?? '').slice(0, 2000),
+    const r = await api<Sent & { instant: boolean; low_units: Record<string, unknown> | null }>('request_create', { slug, account_id: a.id, start, end, units: String(fd.get('units') ?? '1'), start_time, hours, message: String(fd.get('message') ?? '').slice(0, 2000), how: fd.get('how') === 'request' ? 'request' : 'instant',
       addons: addonsOf(fd), promo: String(fd.get('promo') ?? '').trim().slice(0, 24), ...tipOf(fd), handoff: String(fd.get('handoff') ?? 'pickup'), handoff_address: String(fd.get('handoff_address') ?? '').slice(0, 300), handoff_postal: String(fd.get('handoff_postal') ?? '').slice(0, 10),
       answers: Object.fromEntries([...fd.entries()].filter(([k, v]) => k.startsWith('step_') && typeof v === 'string').map(([k, v]) => [k.slice(5), String(v).slice(0, 2000)])) });
     const host = await storeHost();

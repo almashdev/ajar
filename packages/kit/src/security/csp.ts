@@ -13,12 +13,16 @@ export function newNonce(): string {
 const STRIPE_JS = 'https://js.stripe.com https://*.js.stripe.com', STRIPE_HOOKS = 'https://hooks.stripe.com', STRIPE_API = 'https://api.stripe.com';
 const STRIPE_LINK = 'https://link.com https://*.link.com';
 const TURNSTILE = 'https://challenges.cloudflare.com';
+// HelcimPay.js (reference platform release 50): its script and card modal come from secure.helcim.app. Only when `helcim` is on.
+const HELCIM = 'https://secure.helcim.app';
 
 export interface CspOptions {
   /** Turnstile widget on public forms. */
   turnstile?: boolean;
   /** Stripe's Payment Element (its script, card frame and API). */
   stripe?: boolean;
+  /** HelcimPay.js (its script and card modal). */
+  helcim?: boolean;
   /** Extra origins images may come from (the business's storage origin). */
   imgOrigins?: string[];
   /** Extra origins the browser may call (its own Supabase API origin, an upload bucket). */
@@ -37,11 +41,11 @@ export interface CspOptions {
  *  the per-response nonce; styles may be inline. */
 export function cspHeader(nonce: string, o: CspOptions = {}): string {
   const t = o.turnstile ? ` ${TURNSTILE}` : '';
-  const stripe = o.stripe ? ` ${STRIPE_JS}` : '';
+  const stripe = (o.stripe ? ` ${STRIPE_JS}` : '') + (o.helcim ? ` ${HELCIM}` : '');
   const img = ['\'self\'', 'data:', 'blob:', ...(o.imgOrigins ?? [])].join(' ');
-  const connect = ['\'self\'', ...(o.connectOrigins ?? []), ...(o.stripe ? [STRIPE_API, STRIPE_LINK] : [])].join(' ');
+  const connect = ['\'self\'', ...(o.connectOrigins ?? []), ...(o.stripe ? [STRIPE_API, STRIPE_LINK] : []), ...(o.helcim ? [HELCIM] : [])].join(' ');
   const media = ['\'self\'', 'blob:', ...(o.mediaOrigins ?? o.connectOrigins ?? [])].join(' ');
-  const frames = [...(o.turnstile ? [TURNSTILE] : []), ...(o.stripe ? [STRIPE_JS, STRIPE_HOOKS, STRIPE_LINK] : [])].join(' ');
+  const frames = [...(o.turnstile ? [TURNSTILE] : []), ...(o.stripe ? [STRIPE_JS, STRIPE_HOOKS, STRIPE_LINK] : []), ...(o.helcim ? [HELCIM] : [])].join(' ');
   return [
     `default-src 'self'`,
     `script-src 'self' 'nonce-${nonce}'${o.wasm ? " 'wasm-unsafe-eval'" : ''}${t}${stripe}`,
@@ -67,7 +71,7 @@ export function securityHeaders(): Record<string, string> {
     'X-Content-Type-Options': 'nosniff',
     'X-Frame-Options': 'DENY',
     'Referrer-Policy': 'strict-origin-when-cross-origin',
-    'Permissions-Policy': 'camera=(self), microphone=(self), geolocation=(self), payment=(self "https://js.stripe.com" "https://*.js.stripe.com"), usb=(), interest-cohort=()',
+    'Permissions-Policy': 'camera=(self), microphone=(self), geolocation=(self), payment=(self "https://js.stripe.com" "https://*.js.stripe.com" "https://secure.helcim.app"), usb=(), interest-cohort=()',
     'Cross-Origin-Opener-Policy': 'same-origin'
   };
 }

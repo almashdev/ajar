@@ -125,5 +125,11 @@ test('csp: Stripe Payment Element subdomain frames, Link, and the wallet permiss
   for (const o of ['https://hooks.stripe.com', 'https://link.com', 'https://*.link.com']) assert.ok(p['frame-src']!.includes(o), `frame-src ${o}`);
   assert.ok(p['connect-src']!.includes('https://api.stripe.com') && p['connect-src']!.includes('https://*.link.com'));
   assert.ok(!/link\.com|stripe/.test(cspHeader('n')), 'no Stripe origin unless stripe is on');
-  assert.match(securityHeaders()['Permissions-Policy']!, /payment=\(self "https:\/\/js\.stripe\.com" "https:\/\/\*\.js\.stripe\.com"\)/);
+  assert.match(securityHeaders()['Permissions-Policy']!, /payment=\(self "https:\/\/js\.stripe\.com" "https:\/\/\*\.js\.stripe\.com" "https:\/\/secure\.helcim\.app"\)/);
+});
+
+test('csp: HelcimPay.js script, modal and API only when helcim is on', () => {
+  const p = Object.fromEntries(cspHeader('n', { helcim: true }).split('; ').map((d) => { const [k, ...v] = d.split(' '); return [k!, v]; }));
+  for (const d of ['script-src', 'frame-src', 'connect-src']) assert.ok(p[d]!.includes('https://secure.helcim.app'), d);
+  assert.ok(!/helcim/.test(cspHeader('n', { stripe: true })), 'no Helcim origin unless helcim is on');
 });

@@ -58,9 +58,9 @@ export interface TransferRequest {
 export interface Transfer { id: string; amountCents: number; amountReversedCents: number; currency: string; accountId: string; reversed: boolean; metadata: Record<string, string> }
 
 export interface PaymentsAdapter {
-  readonly name: 'stripe' | 'fake';
+  readonly name: 'stripe' | 'helcim' | 'off' | 'fake';
   /** live: real money. test: Stripe test mode. fake: nothing leaves the process. */
-  readonly mode: 'live' | 'test' | 'fake';
+  readonly mode: 'live' | 'test' | 'fake' | 'off';
   /** The person as a processor customer (found again by `partyId`, so a changed name or email makes no second one). */
   createCustomer(r: { email: string; name: string; partyId: string; idempotencyKey: string }): Promise<{ id: string }>;
   /** A card PaymentIntent the browser confirms in Stripe's frame: a charge, or a hold with capture manual. */

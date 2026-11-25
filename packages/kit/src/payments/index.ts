@@ -5,3 +5,7 @@ export * from './provider.ts';
 export * from './paylink.ts';
 export * from './steps.ts';
 export * from './flows.ts';
+export * from './helcim-api.ts';
+export * from './helcim.ts';
+export * from './etransfer.ts';
+export * from './helcim-routes.ts';

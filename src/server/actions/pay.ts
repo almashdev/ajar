@@ -27,10 +27,12 @@ export async function startPayment(fd: FormData): Promise<Result> {
   if (a.acting) return { ok: false, message: READ_ONLY };
   if (!(await withinLimit('pay', 20, '1 hour', a.id))) return { ok: false, message: 'Too many tries. Wait a while.' };
   try {
-    const { adapter } = payments(); const db = await payDb();
+    const { adapter, provider } = payments(); const db = await payDb();
     const token = newLinkToken();
     // how to pay (in full, monthly, or cash at pickup) and whether wallet credit goes first: the database checks both
     const b = await api<Begin>('pay_begin', { account_id: a.id, id: String(fd.get('id')), token_sha256: await linkTokenHash(token), plan: String(fd.get('plan') ?? 'full'), use_wallet: fd.get('use_wallet') !== 'false' && fd.get('use_wallet') !== null });
+    // cards off: the link opens with the Interac e-Transfer steps instead of a card (no intent is made)
+    if (provider === 'off') return { ok: true, go: `/pay/${token}` };
     const customerId = await ensureCustomer(adapter, db, b.party, b.customer_id);
     // cash at pickup: the card is only saved (for the deposit hold), nothing is charged
     const intent = b.kind === 'setup' ? await adapter.createCardSetup({ customerId, description: `Card on file: Ajar rental ${b.reference}`, metadata: { reference: b.reference, payment_request_id: b.payreq_id, purpose: 'link_setup' }, idempotencyKey: `payreq:${b.payreq_id}` })
