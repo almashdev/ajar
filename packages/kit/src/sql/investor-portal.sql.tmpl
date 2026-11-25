@@ -144,8 +144,8 @@ $$;
 create function app.investor_mail_put(p_to text, p_subject text, p_html text, p_text text) returns void
 language plpgsql security definer set search_path = app, public, pg_temp as $$
 begin
-  insert into app.notification_outbox (to_address, subject, html, body_text, category, template)
-  values (p_to, left(p_subject, 200), p_html, p_text, 'account', 'investor');
+  insert into app.notification_outbox (to_address, subject, html, body_text, category)
+  values (p_to, left(p_subject, 200), p_html, p_text, 'account');
 end $$;
 
 -- One audit row (actor: a staff id or 'investor:<id>'). A business with its own audit writer replaces the body.
