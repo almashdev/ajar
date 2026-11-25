@@ -29,7 +29,7 @@ export function Form({ action, children, submit, className = 'form', busyText = 
       {children}
       {res?.message ? <p className={`note ${res.ok ? 'ok' : 'bad'}`} role={res.ok ? 'status' : 'alert'}>{res.message}</p> : null}
       {res?.missing?.length ? <div className="note bad" role="alert"><strong>Still needed:</strong><ul className="missing">{res.missing.map((m) => <li key={m}>{m}</li>)}</ul></div> : null}
-      <div><button className={`btn ${variant}${res?.ok ? ' done-flash' : ''}`} data-guide={guide} disabled={busy} aria-busy={busy}>{busy ? busyText : submit}</button></div>
+      <div><button className={`btn ${variant}${res?.ok ? ' done-flash' : ''}`} data-guide={guide} disabled={busy} title={busy ? 'One moment: this is still working.' : undefined} aria-busy={busy}>{busy ? busyText : submit}</button></div>
     </form>
   );
 }
