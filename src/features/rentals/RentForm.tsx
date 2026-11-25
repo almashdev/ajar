@@ -70,6 +70,7 @@ function AddonsField({ list, by, sel, setSel, currency }: { list: Addon[]; by: '
 const hhmm = (m: number) => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
 const clock = (m: number) => { const h = Math.floor(m / 60), mm = m % 60, am = h < 12; return `${((h + 11) % 12) + 1}${mm ? `:${String(mm).padStart(2, '0')}` : ''} ${am ? 'am' : 'pm'}`; };
 export function RentForm({ slug, today, units, mode, slot, hours, instant, steps = [], handoff = null, currency = 'CAD', addons = [], tips = [10, 15, 20], promo = true }: { slug: string; today: string; units: number; mode: 'daily' | 'hourly' | 'both'; slot: number; hours: Record<string, [number, number]>; instant: boolean; steps?: Step[]; handoff?: Handoff | null; currency?: string; addons?: Addon[]; tips?: number[]; promo?: boolean }) {
+  const [how, setHow] = useState<'instant' | 'request'>('instant');
   const [by, setBy] = useState<'day' | 'hour'>(mode === 'hourly' ? 'hour' : 'day');
   const [v, setV] = useState({ start: '', end: '', units: '1', start_time: '', hours: '' });
   const [q, setQ] = useState<Quote | null>(null);
@@ -96,8 +97,13 @@ export function RentForm({ slug, today, units, mode, slot, hours, instant, steps
     return () => clearTimeout(t);
   }, [slug, by, code, v.start, v.end, v.units, v.hours, sel]);
   return (
-    <Form action={sendRequest} submit={instant ? 'Rent it' : 'Send rent request'} busyText="Sending" testId="request-form" signal="form_started">
+    <Form action={sendRequest} submit={instant && how === 'instant' ? 'Book instantly' : instant ? 'Request to book' : 'Send rent request'} busyText="Sending" testId="request-form" signal="form_started">
       <input type="hidden" name="slug" value={slug} />
+      {/* r50 (3900): the renter chooses; Book instantly still needs a confirmed email and one finished rental (else it goes as a request) */}
+      {instant ? <fieldset className="field" data-testid="book-choice"><legend>How do you want to book?</legend>
+        <label className="check"><input type="radio" name="how" value="instant" checked={how === 'instant'} onChange={() => setHow('instant')} /> <span><strong>Book instantly</strong>: accepted at once, then you pay to confirm</span></label>
+        <label className="check"><input type="radio" name="how" value="request" checked={how === 'request'} onChange={() => setHow('request')} /> <span><strong>Request to book</strong>: the lister answers first, nothing is charged</span></label>
+      </fieldset> : null}
       {mode === 'both' ? <div className="views" role="group" aria-label="Rent by"><button type="button" aria-pressed={by === 'day'} onClick={() => setBy('day')}>By the day</button><button type="button" aria-pressed={by === 'hour'} onClick={() => setBy('hour')}>By the hour</button></div> : null}
       {by === 'day' ? (
         <div className="grid2">
@@ -145,7 +151,7 @@ export function RentForm({ slug, today, units, mode, slot, hours, instant, steps
       {promo ? <label className="field"><span>Promo code (optional)</span><input name="promo" value={code} onChange={(e) => setCode(e.target.value.toUpperCase())} maxLength={24} autoComplete="off" data-testid="promo" />
         <span aria-live="polite">{off && !off.ok ? <small className="bad">{off.message}</small> : off?.ok ? <small>{off.label}: you save {money(off.cents ?? 0, currency)}.</small> : null}</span></label> : null}
       {steps.length ? <div className="stack" data-testid="checkout-steps">{steps.map((st) => <StepField key={st.id} s={st} />)}</div> : null}
-      <label className="field"><span>Message to the lister</span><textarea name="message" maxLength={2000} placeholder="What do you need it for?" /><small>Phone numbers and emails are hidden. {instant ? 'With instant book your rental is accepted at once when you have rented on Ajar before.' : 'Nothing is charged for sending a request.'}</small></label>
+      <label className="field"><span>Message to the lister</span><textarea name="message" maxLength={2000} placeholder="What do you need it for?" /><small>Phone numbers and emails are hidden. {instant && how === 'instant' ? 'Book instantly accepts your rental at once when you have rented on Ajar before; otherwise it goes to the lister as a request.' : 'Nothing is charged for sending a request.'}</small></label>
     </Form>
   );
 }

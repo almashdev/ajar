@@ -12,6 +12,7 @@ import { payWithTestCard, settlePayment, signRentalTerms } from '@/server/action
 import { prepareContent, CONSENT_TEXT, type Block } from '@almash/kit/esign/content.ts';
 import { esign } from '@/integrations/esign';
 import { StripeCard } from '@/features/pay/StripeCard';
+import { ETransferPay } from '@/features/pay/ETransferPay';
 import { PurchasePay, type PurchaseView } from '@/features/pay/PurchasePay';
 import { CartPay, type CartView } from '@/features/pay/CartPay';
 import { brandName, brandedMeta } from '@/server/store';
@@ -44,7 +45,7 @@ export default async function Pay({ params, searchParams }: { params: Promise<{ 
     }
     return <PurchasePay token={token} status={f.status} intentId={f.intent_id} pv={pv} />;
   }
-  const { adapter, mode } = payments();
+  const { adapter, mode, provider } = payments();
   const brand = await brandName();
   const total = money(v.total_cents, v.currency);
   // what this link takes today: the whole rental, the first monthly payment, or nothing (cash at pickup, card saved)
@@ -100,9 +101,12 @@ export default async function Pay({ params, searchParams }: { params: Promise<{ 
           {mode === 'fake' ? (
             <div className="card"><Form action={payWithTestCard} submit={setup ? 'Save card and book' : `Pay ${today}`} busyText="Paying" testId="pay-form"><input type="hidden" name="token" value={token} />
               <label className="field"><span>Test card</span><select name="card" defaultValue="4242424242424242"><option value="4242424242424242">Visa, approved</option><option value="4000000000000002">Declined</option><option value="4000000000009995">Not enough funds</option></select><small>Test mode: no real card is charged.</small></label></Form></div>
-          ) : env('NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY') && intent?.clientSecret ? (
+          ) : provider === 'helcim' && intent?.clientSecret ? (
+            <div className="card"><StripeCard provider="helcim" publishableKey="" clientSecret={intent.clientSecret} token={token} total={today} setup={setup} /></div>
+          ) : provider === 'stripe' && env('NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY') && intent?.clientSecret ? (
             <div className="card"><StripeCard publishableKey={env('NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY')!} clientSecret={intent.clientSecret} token={token} total={today} nonce={nonce} setup={setup} /></div>
-          ) : <p className="note bad" role="alert">Card payments are not switched on yet. Our team will send you a way to pay.</p>}
+          ) : provider === 'off' ? <ETransferPay reference={v.number} amountCents={v.today_cents} currency={v.currency} what="your rental" />
+          : <p className="note bad" role="alert">The card form could not be shown. Reload the page in a moment.</p>}
           <p className="small muted">Your card details go straight to our payment provider. {brand === 'Ajar' ? 'Ajar never sees' : 'This site never sees'} or stores the card number.</p>
         </>
       )}

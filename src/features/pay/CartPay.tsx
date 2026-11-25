@@ -10,13 +10,14 @@ import { esign } from '@/integrations/esign';
 import { Form } from '@/features/forms/Form';
 import { payWithTestCard, signRentalTerms } from '@/server/actions/pay';
 import { StripeCard } from '@/features/pay/StripeCard';
+import { ETransferPay } from '@/features/pay/ETransferPay';
 
 // One checkout for rentals from several listers (YP-37): every rental in the cart, its own terms signed one by one,
 // then one card payment for the sum. Each rental keeps its own deposit hold, cancellation and payout.
 export interface CartView { number: string; status: string; total_cents: number; currency: string; signed: boolean;
   lines: Array<{ id: string; number: string; title: string; slug: string; start_date: string; end_date: string; units: number; total_cents: number; deposit_cents: number; status: string; signed: boolean; lister_terms: string }> }
 export async function CartPay({ token, status, intentId, cv }: { token: string; status: string; intentId: string | null; cv: CartView }) {
-  const { adapter, mode } = payments();
+  const { adapter, mode, provider } = payments();
   const total = money(cv.total_cents, cv.currency);
   const intent = status === 'open' && intentId ? await adapter.retrieveIntent(intentId).catch(() => null) : null;
   const nonce = (await headers()).get('x-nonce') ?? undefined;
@@ -62,9 +63,12 @@ export async function CartPay({ token, status, intentId, cv }: { token: string; 
           {mode === 'fake' ? (
             <div className="card"><Form action={payWithTestCard} submit={`Pay ${total}`} busyText="Paying" testId="pay-form"><input type="hidden" name="token" value={token} />
               <label className="field"><span>Test card</span><select name="card" defaultValue="4242424242424242"><option value="4242424242424242">Visa, approved</option><option value="4000000000000002">Declined</option></select><small>Test mode: no real card is charged.</small></label></Form></div>
-          ) : env('NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY') && intent?.clientSecret ? (
+          ) : provider === 'helcim' && intent?.clientSecret ? (
+            <div className="card"><StripeCard provider="helcim" publishableKey="" clientSecret={intent.clientSecret} token={token} total={total} /></div>
+          ) : provider === 'stripe' && env('NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY') && intent?.clientSecret ? (
             <div className="card"><StripeCard publishableKey={env('NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY')!} clientSecret={intent.clientSecret} token={token} total={total} nonce={nonce} /></div>
-          ) : <p className="note bad" role="alert">Card payments are not switched on yet. Our team will send you a way to pay.</p>}
+          ) : provider === 'off' ? <ETransferPay reference={cv.number} amountCents={cv.total_cents} currency={cv.currency} what="your rentals" />
+          : <p className="note bad" role="alert">The card form could not be shown. Reload the page in a moment.</p>}
           <p className="small muted">Your card details go straight to our payment provider. Ajar never sees or stores the card number. The card is kept on file for the deposit holds.</p>
         </>
       )}
