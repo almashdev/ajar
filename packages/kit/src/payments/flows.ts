@@ -155,6 +155,12 @@ export function payoutSplit(grossCents: number, feeBps: number, fixedFeeCents = 
   const platformCents = Math.min(grossCents, Math.floor((grossCents * feeBps) / 10_000) + fixedFeeCents);
   return { payeeCents: grossCents - platformCents, platformCents };
 }
+/** Owner rule 2026-11-24: cards run on Helcim only and Helcim has no Connect, so a payout whose hold has passed becomes
+ *  an Admin To do (sql/manual-payout.sql.tmpl): the Admin sends the e-Transfer and marks the To do done, which records
+ *  the payout as sent by hand. Run it from the tick in place of runPayouts. Returns how many To dos were added. */
+export async function queueManualPayouts(db: PaymentsDb, o: { limit?: number } = {}): Promise<number> {
+  return Number((await db.rpc<number>('payouts_manual_todos', { p_limit: o.limit ?? 50 })) ?? 0);
+}
 export interface PayoutRun { sent: number; failed: number; errors: Array<{ id: string; error: string }> }
 interface ClaimedPayout { id: string; party_id: string; reference: string; amount_cents: number; currency: string; account_id: string; source_charge_id: string | null; idempotency_key: string }
 /** The tick: send every payout whose hold window has passed. The database claims each one once; the transfer's

@@ -18,7 +18,7 @@ test('csp: nonce on scripts, no unsafe-eval, frames none, optional Stripe and Tu
   assert.match(base, /frame-ancestors 'none'/); assert.match(base, /frame-src 'none'/); assert.match(base, /base-uri 'none'/); assert.match(base, /object-src 'none'/);
   assert.ok(!/stripe|cloudflare/.test(base));
   const full = cspHeader(n, { stripe: true, turnstile: true, connectOrigins: ['https://api.biz.example.test'], upgrade: false });
-  assert.match(full, /js\.stripe\.com/); assert.match(full, /challenges\.cloudflare\.com/); assert.match(full, /api\.biz\.example\.test/); assert.ok(!/upgrade-insecure/.test(full));
+  assert.ok(!/stripe/.test(full), 'stripe is ignored'); assert.match(full, /challenges\.cloudflare\.com/); assert.match(full, /api\.biz\.example\.test/); assert.ok(!/upgrade-insecure/.test(full));
   assert.notEqual(newNonce(), newNonce());
 });
 
@@ -118,14 +118,10 @@ test('uploads: size cap, type from bytes not names, keys built by the server', (
   assert.throws(() => storageKey('../etc', 'png')); assert.throws(() => storageKey('a//b', 'png'));
 });
 
-// reference-platform hotfix 3420: the Payment Element's frames and Link need these origins, and wallets need the Permissions-Policy grant.
-test('csp: Stripe Payment Element subdomain frames, Link, and the wallet permission', () => {
-  const p = Object.fromEntries(cspHeader('n', { stripe: true }).split('; ').map((d) => { const [k, ...v] = d.split(' '); return [k!, v]; }));
-  for (const o of ['https://js.stripe.com', 'https://*.js.stripe.com']) { assert.ok(p['script-src']!.includes(o), `script-src ${o}`); assert.ok(p['frame-src']!.includes(o), `frame-src ${o}`); }
-  for (const o of ['https://hooks.stripe.com', 'https://link.com', 'https://*.link.com']) assert.ok(p['frame-src']!.includes(o), `frame-src ${o}`);
-  assert.ok(p['connect-src']!.includes('https://api.stripe.com') && p['connect-src']!.includes('https://*.link.com'));
-  assert.ok(!/link\.com|stripe/.test(cspHeader('n')), 'no Stripe origin unless stripe is on');
-  assert.match(securityHeaders()['Permissions-Policy']!, /payment=\(self "https:\/\/js\.stripe\.com" "https:\/\/\*\.js\.stripe\.com" "https:\/\/secure\.helcim\.app"\)/);
+// owner rule 2026-11-24: cards run on Helcim only; no page loads Stripe.js, so no policy names a Stripe origin.
+test('csp: no Stripe origin, even when an old call site asks for it; the wallet permission names Helcim only', () => {
+  assert.ok(!/link\.com|stripe/.test(cspHeader('n', { stripe: true })));
+  assert.match(securityHeaders()['Permissions-Policy']!, /payment=\(self "https:\/\/secure\.helcim\.app"\)/);
 });
 
 test('csp: HelcimPay.js script, modal and API only when helcim is on', () => {

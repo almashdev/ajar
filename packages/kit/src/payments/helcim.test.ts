@@ -26,10 +26,11 @@ test('provider seam: a processor with a key missing is off, never half-configure
   assert.equal(cardProvider({ PAYMENTS_PROVIDER: 'helcim', HELCIM_API_TOKEN: 'x', HELCIM_VERIFIER_TOKEN: 'y' }), 'helcim');
   assert.equal(cardProvider({ PAYMENTS_PROVIDER: 'helcim', HELCIM_API_TOKEN: 'x' }), 'off');
   assert.equal(cardProvider({ PAYMENTS_PROVIDER: 'stripe', STRIPE_SECRET_KEY: 'sk_test_x' }), 'off');
-  assert.equal(cardProvider({ PAYMENTS_PROVIDER: 'stripe', STRIPE_SECRET_KEY: 'sk_test_x', STRIPE_WEBHOOK_SECRET: 'whs' + 'ec_' + '123' + '456' + '78' }), 'stripe');
+  assert.equal(cardProvider({ PAYMENTS_PROVIDER: 'stripe', STRIPE_SECRET_KEY: 'sk_test_x', STRIPE_WEBHOOK_SECRET: 'whs' + 'ec_' + '123' + '456' + '78' }), 'off', 'Stripe is no longer a payment option');
   assert.equal(cardProvider({ PAYMENTS_PROVIDER: 'off', HELCIM_API_TOKEN: 'x', HELCIM_VERIFIER_TOKEN: 'y' }), 'off');
   assert.equal(cardProvider({}), 'fake');
   assert.equal(cardProvider({ ALMASH_ENV: 'production' }), 'off');
+  assert.equal(cardProvider({ ALMASH_ENV: 'production', HELCIM_API_TOKEN: 'x', HELCIM_VERIFIER_TOKEN: 'y' }), 'helcim', 'production defaults to helcim');
   assert.equal(cardProvider({ PAYMENTS_PROVIDER: 'paypal' }), 'off');
   assert.equal(holdWindowDays('helcim'), 7);
   assert.equal(holdWindowDays('stripe', true), 30);
@@ -45,7 +46,9 @@ test('cardSetupFromEnv: off says why and every card call throws CardsOffError; h
   assert.equal(on.adapter.name, 'helcim');
   assert.equal(on.webhookSecret, 'y');
   assert.equal(cardSetupFromEnv({}).adapter.name, 'fake');
-  assert.throws(() => cardSetupFromEnv({ PAYMENTS_PROVIDER: 'stripe', STRIPE_SECRET_KEY: 'sk_live_' + 'abcde' + 'fgh12', STRIPE_WEBHOOK_SECRET: 'whs' + 'ec_' + '123' + '456' + '78' }), /live Stripe key is refused/);
+  const st = cardSetupFromEnv({ PAYMENTS_PROVIDER: 'stripe', STRIPE_SECRET_KEY: 'sk_live_' + 'abcde' + 'fgh12', STRIPE_WEBHOOK_SECRET: 'whs' + 'ec_' + '123' + '456' + '78' });
+  assert.equal(st.provider, 'off'); assert.match(st.reason ?? '', /no longer a payment option/);
+  assert.match(cardSetupFromEnv({ ALMASH_ENV: 'production' }).reason ?? '', /HELCIM_API_TOKEN/, 'production unset: helcim, off until its keys exist');
 });
 
 test('idempotency keys are 32 hex characters (Helcim: 25 to 36), the same for the same call', async () => {

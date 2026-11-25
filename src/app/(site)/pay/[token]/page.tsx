@@ -1,5 +1,4 @@
 import Link from 'next/link';
-import { headers } from 'next/headers';
 import { notFound } from 'next/navigation';
 import { isLinkToken, linkTokenHash } from '@almash/kit/payments/paylink.ts';
 import { payLinkFacts } from '@almash/kit/payments/flows.ts';
@@ -11,7 +10,7 @@ import { Form } from '@/features/forms/Form';
 import { payWithTestCard, settlePayment, signRentalTerms } from '@/server/actions/pay';
 import { prepareContent, CONSENT_TEXT, type Block } from '@almash/kit/esign/content.ts';
 import { esign } from '@/integrations/esign';
-import { StripeCard } from '@/features/pay/StripeCard';
+import { HelcimCard } from '@/features/pay/HelcimCard';
 import { ETransferPay } from '@/features/pay/ETransferPay';
 import { PurchasePay, type PurchaseView } from '@/features/pay/PurchasePay';
 import { CartPay, type CartView } from '@/features/pay/CartPay';
@@ -51,7 +50,6 @@ export default async function Pay({ params, searchParams }: { params: Promise<{ 
   // what this link takes today: the whole rental, the first monthly payment, or nothing (cash at pickup, card saved)
   const today = money(v.today_cents, v.currency), setup = v.plan === 'pickup' || v.plan === 'invoice', billed = v.plan === 'invoice';
   const intent = f.status === 'open' && f.intent_id ? await adapter.retrieveIntent(f.intent_id).catch(() => null) : null;
-  const nonce = (await headers()).get('x-nonce') ?? undefined;
   // the rental terms come first: the card shows only once they are signed (rental_terms_required)
   const ready = f.status === 'open' ? await api<{ signed: boolean; document_id: string | null }>('pay_ready', { token_sha256: await linkTokenHash(token) }) : { signed: true, document_id: null };
   let terms: { blocks: Block[]; sha: string; signer: string } | null = null;
@@ -102,9 +100,7 @@ export default async function Pay({ params, searchParams }: { params: Promise<{ 
             <div className="card"><Form action={payWithTestCard} submit={setup ? 'Save card and book' : `Pay ${today}`} busyText="Paying" testId="pay-form"><input type="hidden" name="token" value={token} />
               <label className="field"><span>Test card</span><select name="card" defaultValue="4242424242424242"><option value="4242424242424242">Visa, approved</option><option value="4000000000000002">Declined</option><option value="4000000000009995">Not enough funds</option></select><small>Test mode: no real card is charged.</small></label></Form></div>
           ) : provider === 'helcim' && intent?.clientSecret ? (
-            <div className="card"><StripeCard provider="helcim" publishableKey="" clientSecret={intent.clientSecret} token={token} total={today} setup={setup} /></div>
-          ) : provider === 'stripe' && env('NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY') && intent?.clientSecret ? (
-            <div className="card"><StripeCard publishableKey={env('NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY')!} clientSecret={intent.clientSecret} token={token} total={today} nonce={nonce} setup={setup} /></div>
+            <div className="card"><HelcimCard checkoutToken={intent.clientSecret} token={token} total={today} setup={setup} /></div>
           ) : provider === 'off' ? <ETransferPay reference={v.number} amountCents={v.today_cents} currency={v.currency} what="your rental" />
           : <p className="note bad" role="alert">The card form could not be shown. Reload the page in a moment.</p>}
           <p className="small muted">Your card details go straight to our payment provider. {brand === 'Ajar' ? 'Ajar never sees' : 'This site never sees'} or stores the card number.</p>

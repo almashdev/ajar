@@ -5,17 +5,16 @@ import { dbHelcimStore, helcimAdapter, type HelcimAdapter } from '@almash/kit/pa
 import { env, isProd } from '@/lib/env';
 import { repo } from '@/lib/db/repo';
 
-// Payments through the kit's card processor seam: PAYMENTS_PROVIDER is helcim, stripe, off or fake. A processor is on
-// only with every key it needs (Helcim: HELCIM_API_TOKEN and HELCIM_VERIFIER_TOKEN; Stripe: the secret key and the
-// webhook secret); with one missing cards are off and the pay pages show Interac e-Transfer instead. The fake provider
+// Payments through the kit's card processor seam (owner rule 2026-11-24: Helcim only, nothing on Stripe):
+// PAYMENTS_PROVIDER is helcim, off or fake, and production defaults to helcim. Helcim is on only with HELCIM_API_TOKEN
+// and HELCIM_VERIFIER_TOKEN; with one missing cards are off and the pay pages show Interac e-Transfer instead. The fake provider
 // is for tests and local work and is off in production. Chosen once per server process (the fake's memory must be one
 // for every route, so it lives on globalThis).
 const g = globalThis as unknown as { __ajarPayments?: CardSetup };
 export async function payDb(): Promise<PaymentsDb> { return paymentsDb(await repo()); }
 const lazyDb: PaymentsDb = { rpc: async <T>(fn: string, args?: Record<string, unknown>) => (await payDb()).rpc<T>(fn, args) };
 export function payments(): CardSetup {
-  g.__ajarPayments ??= cardSetupFromEnv({ PAYMENTS_PROVIDER: env('PAYMENTS_PROVIDER'), STRIPE_SECRET_KEY: env('STRIPE_SECRET_KEY'), STRIPE_WEBHOOK_SECRET: env('STRIPE_WEBHOOK_SECRET'),
-    HELCIM_API_TOKEN: env('HELCIM_API_TOKEN'), HELCIM_VERIFIER_TOKEN: env('HELCIM_VERIFIER_TOKEN'), HELCIM_TERMINAL_ID: env('HELCIM_TERMINAL_ID'), ALMASH_ENV: isProd() ? 'production' : env('APP_ENV') },
+  g.__ajarPayments ??= cardSetupFromEnv({ PAYMENTS_PROVIDER: env('PAYMENTS_PROVIDER'), HELCIM_API_TOKEN: env('HELCIM_API_TOKEN'), HELCIM_VERIFIER_TOKEN: env('HELCIM_VERIFIER_TOKEN'), HELCIM_TERMINAL_ID: env('HELCIM_TERMINAL_ID'), ALMASH_ENV: isProd() ? 'production' : env('APP_ENV') },
   (token, terminalId) => helcimAdapter(token, dbHelcimStore(lazyDb), { terminalId, customerPrefix: 'AJ' }));
   return g.__ajarPayments;
 }

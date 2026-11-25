@@ -1,5 +1,8 @@
 # Owner steps for Ajar
 
+> **Owner rule 2026-11-24: cards run on Helcim only; nothing runs on Stripe.** Skip every Stripe step below. Instead: in the Helcim account, make an API token (General permissions) and copy the webhook verifier token; put `PAYMENTS_PROVIDER=helcim`, `HELCIM_API_TOKEN`, `HELCIM_VERIFIER_TOKEN` (and `HELCIM_TERMINAL_ID` if there are several) in the server env file and point Helcim's webhook at `/api/webhooks/helcim`. Until then cards are off and every pay page shows the Interac e-Transfer steps. Payouts are sent by e-Transfer from Admin To dos (no payout accounts).
+
+
 Only the steps a person must click. Everything else is done in code with defaults. None of these needs a laptop left on; each takes a few minutes in a browser. The same list is in Admin, Setup, where each step can be marked done.
 
 ## Needed before the first deploy

@@ -9,7 +9,8 @@ export const dynamic = 'force-dynamic';
 export async function POST(req: Request) {
   let setup;
   try { setup = payments(); } catch { return Response.json({ error: 'not configured' }, { status: 503 }); }
-  if (!setup.webhookSecret || (setup.provider !== 'stripe' && setup.provider !== 'fake')) return Response.json({ error: 'not configured' }, { status: 503 });
+  // owner rule 2026-11-24: no card runs on Stripe; this route takes only the fake processor's test events (local work, the smoke run)
+  if (!setup.webhookSecret || setup.provider !== 'fake') return Response.json({ error: 'not configured' }, { status: 503 });
   const raw = await req.text();
   const v = readWebhook({ secretKey: '', webhookSecret: setup.webhookSecret }, raw, req.headers.get('stripe-signature'));
   if (!v.ok) return Response.json({ error: 'bad signature' }, { status: 400 });
