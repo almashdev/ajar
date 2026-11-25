@@ -126,7 +126,7 @@ export async function adminSaveInvestor(d: InvestorDeps, staff: string, form: Fo
     for (const k of ['name', 'email', 'status', 'note'] as const) { const v = form.get(k); if (v !== null) p[k] = String(v).trim().slice(0, k === 'note' ? 500 : 254); }
     if (id) { if (!UUID.test(id)) return { ok: false, message: 'Unknown investor.' }; p.id = id; }
     const r = await d.call<{ id: string; name: string; status: string }>('investor_save', p);
-    if (!id && r.status === 'active') { await sendLink(d, staff, r.id, r.name); return { ok: true, message: `${r.name} was added and sent a sign-in link.` }; }
+    if (!id && r.status === 'active') { await sendLink(d, staff, r.id, r.name); return { ok: true, message: 'The investor was added and sent a sign-in link.' }; }
     return { ok: true, message: 'Saved.' };
   } catch (e) { return { ok: false, message: said(e) }; }
 }

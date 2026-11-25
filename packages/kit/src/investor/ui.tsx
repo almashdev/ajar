@@ -32,7 +32,7 @@ export function InvestorSignIn({ business, base = '/investor', sent, error, out 
       {out ? <p role="status" className="lr-note">You are signed out.</p> : null}
       {error === 'link' ? <p role="alert" className="lr-note lr-bad">That sign-in link was used or has expired. Ask for a new one below.</p> : null}
       {error === 'email' ? <p role="alert" className="lr-note lr-bad">Enter the email address your invitation went to.</p> : null}
-      <form method="post" action={`${base}/sign-in`} className="lr-card iv-form">
+      <form method="post" action={`${base}/send-link`} className="lr-card iv-form">
         <label className="iv-field"><span>Email address</span><input type="email" name="email" required autoComplete="email" inputMode="email" maxLength={254} /></label>
         <button type="submit" className="lr-btn">Email me a sign-in link</button>
         <p className="lr-small lr-muted">No password: each sign-in is a one-time link sent to the address on your invitation.</p>
