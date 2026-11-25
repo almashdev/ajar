@@ -1,0 +1,6 @@
+{ "id": "aj-review-listing", "title": "Review a listing", "summary": "Check a listing waiting for review, then publish it or send it back to the lister.", "who": ["admin", "support", "trust_safety"], "start": "/staff/listings?status=review",
+  "steps": [
+    { "id": "open-list", "text": "Open Listings to review: the ones waiting are listed first.", "on": "/staff/listings", "href": "/staff/listings?status=review", "done": { "route": "/staff/listings" }, "skipIfDone": true },
+    { "id": "check", "text": "Read the title, photos, price and rules. Look for contact details in the text.", "on": "/staff/listings" },
+    { "id": "decide", "target": "listing-approve", "text": "Press Approve and publish, or Do not approve and say why. The lister is emailed.", "on": "/staff/listings", "done": { "any": [{ "clicked": "listing-approve" }, { "clicked": "listing-decline" }] } }
+  ] }

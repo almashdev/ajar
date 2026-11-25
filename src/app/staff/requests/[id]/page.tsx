@@ -21,7 +21,7 @@ export default async function RequestDetail({ params, searchParams }: { params: 
   return (
     <>
       <p><Link href="/staff/requests">All rent requests</Link></p>
-      <h1>Request {r.number}</h1>
+      <h1 data-guide="request-head">Request {r.number}</h1>
       {sp.booked ? <p className="note ok" role="status">Booked for the renter. They were emailed to sign the rental terms and pay.</p> : null}
       {m?.conflicts.length ? <div className="note bad" role="alert" data-testid="conflicts"><p><strong>Other rentals on the same days</strong> ({m.units} {m.units === 1 ? 'unit' : 'units'}, {m.free} free for these days):</p><ul>{m.conflicts.map((c) => <li key={c.id}><Link href={`/staff/requests/${c.id}`}>{c.number}</Link>: {STATUS_WORDS[c.status] ?? c.status}, {dayRange(c.start_date, c.end_date)}{c.units > 1 ? `, ${c.units} units` : ''}</li>)}</ul></div> : null}
       <div className="grid2">
@@ -43,8 +43,8 @@ export default async function RequestDetail({ params, searchParams }: { params: 
         {open ? <Do name="request_answer" values={{ id: r.id, action: 'accept' }} label="Accept for the lister" confirm="Accept this request for the lister?" /> : null}
         {open ? <Do name="request_answer" values={{ id: r.id, action: 'decline' }} label="Decline for the lister" variant="danger sm" confirm="Decline this request?" /> : null}
         {r.deposit_state === 'authorized' && ['returned', 'closed', 'cancelled'].includes(r.status) ? <Do name="deposit_release" values={{ id: r.id }} label="Release the deposit hold" confirm="Release the deposit hold?" /> : null}
-        {r.status === 'confirmed' ? <Do name="request_mark" values={{ id: r.id, what: 'picked_up' }} label="Mark picked up" done="Marked as picked up." /> : null}
-        {r.status === 'active' ? <Do name="request_mark" values={{ id: r.id, what: 'returned' }} label="Mark returned" done="Marked as returned." /> : null}
+        {r.status === 'confirmed' ? <Do name="request_mark" guide="request-picked-up" values={{ id: r.id, what: 'picked_up' }} label="Mark picked up" done="Marked as picked up." /> : null}
+        {r.status === 'active' ? <Do name="request_mark" guide="request-returned" values={{ id: r.id, what: 'returned' }} label="Mark returned" done="Marked as returned." /> : null}
         {money_ && m?.card_payment_id && (m.refund_left_cents ?? 0) > 0 ? <details className="act"><summary className="btn ghost sm">Refund</summary><Do name="refund_ask" values={{ id: r.id }} label="Refund to the card" variant="danger sm" confirm="Refund this amount to the renter's card?" done="Done.">
           <label className="field"><span>Amount (CAD), up to {money(m.refund_left_cents ?? 0, r.currency)}</span><input type="number" inputMode="decimal" name="amount" min="0.01" step="0.01" max={(m.refund_left_cents ?? 0) / 100} required /></label>
           <label className="field"><span>Why (the renter does not see this)</span><input type="text" name="reason" minLength={3} maxLength={500} required /></label>

@@ -1,0 +1,7 @@
+{ "id": "aj-list-item", "title": "List an item", "summary": "Put something up for rent: a title, a description, photos and a price, then publish.", "who": ["member"], "start": "/account",
+  "steps": [
+    { "id": "open", "target": "list-item", "text": "Press List an item.", "on": "/account", "href": "/account/listings/new", "done": { "route": "/account/listings/*" }, "skipIfDone": true },
+    { "id": "title", "target": "listing-title", "text": "Give it a short title renters would search for.", "on": "/account/listings/*", "done": { "filled": "listing-title" } },
+    { "id": "description", "target": "listing-description", "text": "Say what it is, its condition and what comes with it. Add clear photos below.", "on": "/account/listings/*", "done": { "filled": "listing-description" } },
+    { "id": "publish", "target": "listing-publish", "text": "Set the price per day, then press Publish. Some listings are checked by our team first.", "on": "/account/listings/*", "done": { "clicked": "listing-publish" } }
+  ] }

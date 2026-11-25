@@ -5,8 +5,8 @@ import { useRouter } from 'next/navigation';
 // One form behaviour for the whole site: send to a server action, keep what was typed, show the answer in plain
 // words beside the send button, and list what is missing.
 export type Result = { ok: boolean; message?: string; go?: string; missing?: string[] };
-export function Form({ action, children, submit, className = 'form', busyText = 'Sending', variant = '', confirm, testId, signal }: {
-  action: (fd: FormData) => Promise<Result>; children?: React.ReactNode; submit: string; className?: string; busyText?: string; variant?: string; confirm?: string; testId?: string; /** the visitor signal sent when the form is first touched */ signal?: string;
+export function Form({ action, children, submit, className = 'form', busyText = 'Sending', variant = '', confirm, testId, signal, guide }: {
+  action: (fd: FormData) => Promise<Result>; children?: React.ReactNode; submit: string; className?: string; busyText?: string; variant?: string; confirm?: string; testId?: string; /** the visitor signal sent when the form is first touched */ signal?: string; /** Guide me: the submit button's data-guide name */ guide?: string;
 }) {
   const [res, setRes] = useState<Result | null>(null);
   const [busy, setBusy] = useState(false);
@@ -29,7 +29,7 @@ export function Form({ action, children, submit, className = 'form', busyText = 
       {children}
       {res?.message ? <p className={`note ${res.ok ? 'ok' : 'bad'}`} role={res.ok ? 'status' : 'alert'}>{res.message}</p> : null}
       {res?.missing?.length ? <div className="note bad" role="alert"><strong>Still needed:</strong><ul className="missing">{res.missing.map((m) => <li key={m}>{m}</li>)}</ul></div> : null}
-      <div><button className={`btn ${variant}${res?.ok ? ' done-flash' : ''}`} disabled={busy} aria-busy={busy}>{busy ? busyText : submit}</button></div>
+      <div><button className={`btn ${variant}${res?.ok ? ' done-flash' : ''}`} data-guide={guide} disabled={busy} aria-busy={busy}>{busy ? busyText : submit}</button></div>
     </form>
   );
 }

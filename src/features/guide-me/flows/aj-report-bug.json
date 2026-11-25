@@ -1,0 +1,7 @@
+{ "id": "aj-report-bug", "title": "Report a bug", "summary": "Tell the Admins what went wrong, with a picture of the page.", "who": ["admin", "support", "trust_safety", "finance", "marketing"], "start": "/staff",
+  "steps": [
+    { "id": "open", "target": "bug-report-open", "text": "Press Report a bug at the top. A picture of the page is taken first.", "done": { "exists": "bug-report-happened" } },
+    { "id": "happened", "target": "bug-report-happened", "text": "Say what you did and what you saw, in at least 30 characters.", "done": { "filled": "bug-report-happened" } },
+    { "id": "severity", "target": "bug-report-severity", "text": "Choose how bad it is. Blocks my work makes an urgent To do for the Admins.", "done": { "checked": "bug-report-severity" } },
+    { "id": "send", "target": "bug-report-send", "text": "Press Send report. Follow it in Bug reports.", "done": { "exists": "bug-report-sent" } }
+  ] }

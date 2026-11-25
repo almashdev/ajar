@@ -1,0 +1,5 @@
+{ "id": "aj-my-request", "title": "Follow your rent request", "summary": "Open a request you sent to see its answer, the price and the next step.", "who": ["member"], "start": "/account",
+  "steps": [
+    { "id": "open", "target": "my-request-open", "text": "Press a request number under the requests you sent.", "on": "/account", "done": { "route": "/account/requests/*" } },
+    { "id": "read", "text": "The answer, the price and what to do next show here. Messages go through Ajar.", "on": "/account/requests/*" }
+  ] }
