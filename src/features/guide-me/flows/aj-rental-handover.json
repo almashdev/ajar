@@ -1,0 +1,6 @@
+{ "id": "aj-rental-handover", "title": "Follow a rental through pickup and return", "summary": "Open a rent request and mark the pickup and the return as they happen.", "who": ["admin", "support", "trust_safety"], "start": "/staff/requests",
+  "steps": [
+    { "id": "open", "target": "request-open", "text": "Press a request number to open it.", "on": "/staff/requests", "done": { "route": "/staff/requests/*" } },
+    { "id": "read", "target": "request-head", "text": "Check the dates, the deposit and what both sides said.", "on": "/staff/requests/*" },
+    { "id": "mark", "target": "request-picked-up", "text": "Press Mark picked up when the renter has the item, and Mark returned when it is back.", "on": "/staff/requests/*", "done": { "any": [{ "clicked": "request-picked-up" }, { "clicked": "request-returned" }] } }
+  ] }

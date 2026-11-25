@@ -1,0 +1,6 @@
+{ "id": "aj-triage-bug", "title": "Triage a bug report", "summary": "Open a report, set where it stands and note what was done.", "who": ["admin"], "start": "/staff/bug-reports",
+  "steps": [
+    { "id": "open", "target": "bug-report-row", "text": "Press a report number to open it. New ones are also in the Almash hub inbox.", "on": "/staff/bug-reports", "done": { "exists": "bug-report-status" } },
+    { "id": "status", "target": "bug-report-status", "text": "Choose the status: triaged, fixed or won't fix, and add a note.", "on": "/staff/bug-reports" },
+    { "id": "save", "target": "bug-report-save", "text": "Press Save.", "on": "/staff/bug-reports", "done": { "clicked": "bug-report-save" } }
+  ] }
