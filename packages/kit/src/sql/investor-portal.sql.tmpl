@@ -142,16 +142,18 @@ $$;
 
 -- An email the server rendered in the business's branding, queued for the minute tick.
 create function app.investor_mail_put(p_to text, p_subject text, p_html text, p_text text) returns void
-language sql security definer set search_path = app, public, pg_temp as $$
+language plpgsql security definer set search_path = app, public, pg_temp as $$
+begin
   insert into app.notification_outbox (to_address, subject, html, body_text, category, template)
-  values (p_to, left(p_subject, 200), p_html, p_text, 'account', 'investor')
-$$;
+  values (p_to, left(p_subject, 200), p_html, p_text, 'account', 'investor');
+end $$;
 
 -- One audit row (actor: a staff id or 'investor:<id>'). A business with its own audit writer replaces the body.
 create function app.investor_audit(p_actor text, p_action text, p_subject text, p_detail jsonb) returns void
-language sql security definer set search_path = app, public, pg_temp as $$
-  insert into app.audit_log (actor, action, subject, detail) values (p_actor, p_action, p_subject, coalesce(p_detail, '{}'::jsonb))
-$$;
+language plpgsql security definer set search_path = app, public, pg_temp as $$
+begin
+  insert into app.audit_log (actor, action, subject, detail) values (p_actor, p_action, p_subject, coalesce(p_detail, '{}'::jsonb));
+end $$;
 
 -- ------------------------------------------------------------------ the library as JSON
 create function app.investor_library_json(p_admin boolean) returns jsonb
