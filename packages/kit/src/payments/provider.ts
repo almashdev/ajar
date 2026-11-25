@@ -1,13 +1,10 @@
 import { stripeAdapter, stripeKeyMode, type PaymentsAdapter } from './adapter.ts';
 import { fakePayments } from './fake.ts';
 
-// Which payments provider a process uses, decided once from its environment, failing closed (spec 10.6). A setting
-// that is missing or wrong stops the process with a plain message; it never falls back to something that looks like
-// it works. The rules:
-//   production  PAYMENTS_PROVIDER must be `stripe` with a LIVE secret key and a webhook secret. The fake provider and
-//               test keys are refused, so a production site can never "take" a payment that moves no money.
-//   elsewhere   `fake` (the default when PAYMENTS_PROVIDER is not set) or `stripe` with a TEST key. A live key is
-//               refused, so a laptop, a CI run or a staging site can never charge a real card or pay out real money.
+// The low-level Stripe and fake setup, kept for the fake processor (tests, local work) and for reading old Stripe
+// history. Owner rule 2026-11-24: no build takes cards on Stripe any more; every build picks its card processor with
+// cardSetupFromEnv below (helcim, off or fake), which never returns Stripe. Failing closed (spec 10.6): a setting that
+// is missing or wrong stops the process with a plain message. The fake is refused in production.
 // Production is ALMASH_ENV=production; when ALMASH_ENV is not set, NODE_ENV=production counts (set ALMASH_ENV=staging
 // on a staging site, which builds with NODE_ENV=production).
 export interface PaymentsEnv { PAYMENTS_PROVIDER?: string; STRIPE_SECRET_KEY?: string; STRIPE_WEBHOOK_SECRET?: string; ALMASH_ENV?: string; NODE_ENV?: string }
@@ -39,18 +36,20 @@ export function paymentsFromEnv(env: PaymentsEnv, fetcher?: typeof fetch): Payme
 }
 
 // ---------------------------------------------------------------- the card processor seam (reference platform release 50)
-// One switch, PAYMENTS_PROVIDER: helcim, stripe, off or fake. A processor is on only with every key it needs; a
-// processor with a key missing is off, never half-configured: helcim needs HELCIM_API_TOKEN and HELCIM_VERIFIER_TOKEN (the
-// webhook check), stripe needs STRIPE_SECRET_KEY and STRIPE_WEBHOOK_SECRET. The fake is for local work and tests and is
-// off in production. With cards off every card call throws CardsOffError and the pages show Interac e-Transfer instead.
+// One switch, PAYMENTS_PROVIDER: helcim, off or fake. Owner rule 2026-11-24: every Almash build takes cards on Helcim
+// only; Stripe is no longer a payment option anywhere (PAYMENTS_PROVIDER=stripe means cards are off). A processor is on
+// only with every key it needs; one with a key missing is off, never half-configured: helcim needs HELCIM_API_TOKEN and
+// HELCIM_VERIFIER_TOKEN (the webhook check). In production an unset PAYMENTS_PROVIDER means helcim (off until its keys
+// exist). The fake is for local work and tests and is off in production. With cards off every card call throws CardsOffError and the pages show Interac e-Transfer instead.
 export type CardProvider = 'stripe' | 'helcim' | 'off' | 'fake';
 export interface CardEnv extends PaymentsEnv { HELCIM_API_TOKEN?: string; HELCIM_VERIFIER_TOKEN?: string; HELCIM_TERMINAL_ID?: string }
 
 export function cardProvider(env: CardEnv): CardProvider {
   const p = (env.PAYMENTS_PROVIDER ?? '').trim().toLowerCase();
   const has = (v?: string) => (v ?? '').trim() !== '';
-  if (p === 'helcim') return has(env.HELCIM_API_TOKEN) && has(env.HELCIM_VERIFIER_TOKEN) ? 'helcim' : 'off';
-  if (p === 'stripe') return has(env.STRIPE_SECRET_KEY) && has(env.STRIPE_WEBHOOK_SECRET) ? 'stripe' : 'off';
+  const helcim = () => (has(env.HELCIM_API_TOKEN) && has(env.HELCIM_VERIFIER_TOKEN) ? 'helcim' : 'off');
+  if (p === 'helcim') return helcim();
+  if (p === '' && isProduction(env)) return helcim();
   if (p === 'fake' || p === '') return isProduction(env) ? 'off' : 'fake';
   return 'off';
 }
@@ -79,12 +78,12 @@ export interface CardSetup extends PaymentsSetup { provider: CardProvider; reaso
  *  adapter needs the business's store (dbHelcimStore over its PaymentsDb): pass `helcim` to build it. */
 export function cardSetupFromEnv(env: CardEnv, helcim?: (token: string, terminalId: number | undefined) => PaymentsAdapter, fetcher?: typeof fetch): CardSetup {
   const p = cardProvider(env);
-  const asked = (env.PAYMENTS_PROVIDER ?? '').trim().toLowerCase() || 'fake';
+  const asked = (env.PAYMENTS_PROVIDER ?? '').trim().toLowerCase() || (isProduction(env) ? 'helcim' : 'fake');
   if (p === 'off') {
     const reason = asked === 'off' ? 'Card payments are switched off (PAYMENTS_PROVIDER=off).'
       : asked === 'helcim' ? 'Helcim needs HELCIM_API_TOKEN and HELCIM_VERIFIER_TOKEN: cards are off until both are set.'
-      : asked === 'stripe' ? 'Stripe needs STRIPE_SECRET_KEY and STRIPE_WEBHOOK_SECRET: cards are off until both are set.'
-      : asked === 'fake' ? 'The fake card processor is never used in production: cards are off.' : `PAYMENTS_PROVIDER "${asked}" is not helcim, stripe, off or fake: cards are off.`;
+      : asked === 'stripe' ? 'Stripe is no longer a payment option (cards run on Helcim only): cards are off until PAYMENTS_PROVIDER=helcim has its keys.'
+      : asked === 'fake' ? 'The fake card processor is never used in production: cards are off.' : `PAYMENTS_PROVIDER "${asked}" is not helcim, off or fake: cards are off.`;
     return { adapter: offPayments(), mode: 'off', webhookSecret: null, provider: 'off', reason };
   }
   if (p === 'helcim') {

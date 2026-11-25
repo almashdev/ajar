@@ -4,6 +4,27 @@ Each time CarmaCars ships, the fixes that belong to the shared platform are port
 
 **Ported through CarmaCars `carmacars/carmacars` origin/r50-int `f363f2ab` and origin/r51-booking `a3aa34c9` (2026-11-24): release 50 (hotfix 3650, 3700 to 3820) and release 51 booking (3900). Not yet: origin/r51-guide (`eb44daf1`, Guide me, 3950).** Before this: `ac859ff3` (hotfix 3420, 3430, release 49), then release 48 (`docs/changes/*r48*`, `docs/almash-port/progress.md`).
 
+## 2026-11-24 port, round 2 (the rest of release 50)
+
+**Round 2 ported through CarmaCars origin/main `376600b3` (`424b8e28`: the production card provider is Helcim) and origin/r50-investor-docs `609d10db` (read, not ported yet), 2026-11-24.**
+
+The kit (vendored, `packages/kit/VENDORED_FROM`) now has: Helcim as the only card processor (`cardProvider` never returns Stripe; production unset means helcim, off until its keys exist; no Stripe origin in the CSP or the payment permission), `queueManualPayouts` with `sql/manual-payout.sql.tmpl` (a payout due becomes an Admin To do; marking it done records it sent by hand), `bug-report/` with `sql/bug-report.sql.tmpl` (button, form, page capture, redacted logs, server checks, the Admin inbox, the hub inbox kind `bug_report`, the copy above every pop-up and the left-edge tab under 48rem), `guide-me/` with `sql/guide-me.sql.tmpl` (engine, coach, link, step file check, preference and run tracking for staff and every portal's people), and `photos/` with `sql/photo-render.sql.tmpl` (render chain, gate, three tries, timeouts counted, spend cap, flags; the real photo stays until a render passes).
+
+| Item | Here |
+|---|---|
+| Helcim everywhere, nothing on Stripe | done: `features/pay/HelcimCard.tsx` replaces the Stripe card (rental, cart and purchase pages), no Stripe key in `integrations/payments`, no Stripe origin in `src/proxy.ts` or the app's allowed pages; with no Helcim keys cards are off and the e-Transfer steps show. The old `/api/webhooks/stripe` takes only the fake processor's test events. |
+| Connect payouts become manual e-Transfer Admin To dos | done: listers' payouts are sent by e-Transfer from an Admin To do (`0080_manual_payouts.sql`, `server/jobs/tick.ts`, also while cards are off); My payouts says so and no longer offers a payout account. |
+| Report a bug (base feature, above pop-ups, left-edge tab) | pending: the kit module and its SQL are vendored; the button in the staff and account frames, `/api/bug-report` (kit storage), the Admin inbox page and the bridge row in `app.internal_approvals` are the next pass. |
+| Guide me (engine, button, preference, runs, step files) | pending: the kit engine is vendored; EJAR's step files (lister, renter, staff) and their `data-guide` anchors are the next pass (`docs/guide-me-coverage.md`). |
+| Photo processing pipeline (renders, gate, retries, flags) | pending: the kit pipeline is vendored; next: a migration with `sql/photo-render.sql.tmpl`, queueing on `listing_photo` insert, `app.api_media_access` serving the passed render, the tick job with the image model behind the spend cap, and the flags on the staff photo page. |
+| EJAR lister agreement | pending: needs Abbas's text. |
+| Monthly check-in visits (r50 4000) | pending: next pass, adapted where this build has the feature. |
+| Academy: one joke answer per question, a visual in every section (4201) | pending: next pass, adapted where this build has the feature. |
+| Admin connector read tools (comms, recordings, ID checks, invoices with HST, signed photo links, payer matching) | pending: next pass, adapted where this build has the feature. |
+| Investor portal: Documents library and What's new for investors (r50-investor-docs 4300, 4301) | pending: the branch was pushed during this round; it needs its own pass (an investor portal where none exists). |
+| Gallery counts renders toward the phone gate | pending: next pass, adapted where this build has the feature. |
+| Every disabled button has a hint; animations at or under 300 ms (site-wide sweep) | pending: the site-wide sweep (every page) is the next pass; the screens changed here have their hints. |
+
 ## 2026-11-24 port (release 50, release 51 booking)
 
 The kit (platform repo `almash-rebuild`, vendored here, patch note in `packages/kit/VENDORED_FROM`) carries the shared parts: `payments/provider.ts` (`cardProvider`, `cardSetupFromEnv`, `offPayments`, `CardsOffError`), `payments/helcim*.ts` (the Helcim adapter, API client, fake, confirm and webhook handlers, HelcimPay.js browser helper; unit tests in `helcim.test.ts`), `payments/etransfer.ts` (the e-Transfer steps), `sql/helcim.sql.tmpl` (the Helcim store, SQL test `08_helcim.sql`), Helcim in `security/csp.ts`, `runPayouts` leaving payouts queued when the processor has no Connect, `ui/BugOverPopup.tsx` with `ui/bug-overlay.ts`, and the approval kinds `reimbursement` (money, decided in the portal) and `booking_request` in `internal/bridge.ts`. The hub's Admin inbox and its morning and end-of-day digests take any approval kind a business sends (`hub.approval.kind`, digests group by kind), and the inbox labels the two new ones.

@@ -1,0 +1,47 @@
+/* Report a bug (reference platform release 37, 2340; r50 3900): the form, the button above pop-ups and the report pages.
+   Neutral by default; a business passes its own button classes and sets --akbr-* (or its own tokens) to match its kit. */
+.akbr-dialog { max-width: min(40rem, calc(100vw - 2rem)); width: 100%; border: 1px solid var(--akbr-line, var(--line, #d4d4d8)); border-radius: var(--akbr-radius, 12px);
+  padding: 1.25rem; background: var(--akbr-surface, var(--surface, #fff)); color: var(--akbr-ink, var(--ink, #111)); }
+.akbr-dialog::backdrop { background: rgb(0 0 0 / .45); }
+.akbr-dialog h2 { margin: 0; font-size: 1.25rem; line-height: 1.3; }
+.akbr-stack { display: grid; gap: .875rem; }
+.akbr-field { display: grid; gap: .35rem; min-width: 0; }
+.akbr-field > span:first-child, .akbr-field legend { font-weight: 600; font-size: .9rem; }
+.akbr-input { width: 100%; box-sizing: border-box; font: inherit; padding: .55rem .7rem; border: 1px solid var(--akbr-line, var(--line, #d4d4d8)); border-radius: 8px; background: inherit; color: inherit; }
+.akbr-input:focus-visible { outline: 3px solid var(--akbr-focus, #2563eb); outline-offset: 1px; }
+.akbr-muted { font-size: .85rem; color: var(--akbr-muted, var(--muted, #52525b)); margin: 0; }
+.akbr-err { color: var(--akbr-error, #b91c1c); font-weight: 600; margin: 0; }
+.akbr-btn { display: inline-flex; align-items: center; justify-content: center; gap: .4rem; min-height: 40px; padding: .4rem .9rem; font: inherit; font-size: .9rem; font-weight: 600;
+  border: 1px solid var(--akbr-line, var(--line, #d4d4d8)); border-radius: 999px; background: var(--akbr-surface, var(--surface, #fff)); color: var(--akbr-ink, var(--ink, #111)); cursor: pointer;
+  white-space: nowrap; transition: background-color 150ms ease, border-color 150ms ease, transform 150ms ease; }
+.akbr-btn:hover { border-color: currentColor; }
+.akbr-btn:active { transform: translateY(1px); }
+.akbr-btn:disabled { opacity: .6; cursor: not-allowed; }
+.akbr-btn--primary { background: var(--akbr-primary, var(--brand, #111)); border-color: var(--akbr-primary, var(--brand, #111)); color: var(--akbr-on-primary, #fff); }
+.akbr-btn svg, .akbr-float svg { width: 18px; height: 18px; flex: none; }
+.akbr-sev { border: 0; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: .75rem; }
+.akbr-sev legend { padding: 0; margin-bottom: .5rem; }
+.akbr-sev__opt { display: inline-flex; align-items: center; gap: .35rem; min-height: 40px; }
+.akbr-pics { list-style: none; padding: 0; margin: .5rem 0; display: flex; flex-wrap: wrap; gap: .5rem; }
+.akbr-pics li { display: flex; flex-direction: column; align-items: center; gap: .25rem; }
+.akbr-pics img { width: 8rem; height: 5rem; object-fit: cover; border: 1px solid var(--akbr-line, #ddd); border-radius: 4px; }
+.akbr-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; margin: 0; }
+.akbr-shots { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(16rem, 100%), 1fr)); gap: .75rem; }
+.akbr-shots img { width: 100%; height: auto; border: 1px solid var(--akbr-line, #ddd); border-radius: 4px; }
+.akbr-pre { white-space: pre-wrap; word-break: break-word; font-size: .85rem; max-height: 24rem; overflow: auto; margin: 0; }
+.akbr-logs { width: 100%; font-size: .85rem; border-collapse: collapse; }
+.akbr-logs td, .akbr-logs th { text-align: left; padding: .25rem .5rem; border-bottom: 1px solid var(--akbr-line, #eee); vertical-align: top; word-break: break-word; }
+/* r50 (3900): Report a bug while a pop-up is open: a copy of the button inside the pop-up (a native modal dialog) or above it */
+.akbr-float { position: fixed; left: max(12px, env(safe-area-inset-left, 0px)); bottom: max(12px, env(safe-area-inset-bottom, 0px)); z-index: 2147483000;
+  display: inline-flex; align-items: center; gap: .4rem; min-height: 40px; padding: .4rem .8rem; margin: 0; white-space: nowrap; font: inherit; font-size: .875rem; cursor: pointer;
+  background: var(--akbr-surface, var(--surface, #fff)); color: var(--akbr-ink, var(--ink, #111)); border: 1px solid var(--akbr-line, #ccc); border-radius: 999px; box-shadow: 0 4px 16px rgb(0 0 0 / .18);
+  transition: border-color 150ms ease; }
+.akbr-float:hover { border-color: currentColor; }
+.akbr-float:focus-visible { outline: 3px solid var(--akbr-focus, #2563eb); outline-offset: 2px; }
+/* on a phone the copy above a pop-up would sit on the pop-up's own buttons at the bottom (Save, Send): a slim tab on the
+   left edge instead, its words kept for screen readers */
+@media (max-width: 48rem) {
+  .akbr-float { left: 0; bottom: auto; top: 38%; min-height: 44px; padding: .5rem .5rem .5rem .4rem; border-left: 0; border-radius: 0 999px 999px 0; }
+  .akbr-float span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; }
+}
+@media (prefers-reduced-motion: reduce) { .akbr-btn, .akbr-float { transition: none; } }

@@ -74,6 +74,8 @@ export async function startPayoutSetup(): Promise<void> {
   if (a.acting) redirect('/account/payouts?read_only=1');
   const b = await api<{ account: { account_id: string } | null; party: { id: string; email: string; name: string } }>('balance', { account_id: a.id });
   const { adapter, mode } = payments(); const db = await payDb();
+  // owner rule 2026-11-24: no payout accounts with a processor (Helcim has none): payouts go by e-Transfer, sent by the team
+  if (mode !== 'fake') redirect('/account/payouts');
   const r = await connectOnboarding(adapter, db, { party: b.party, accountId: b.account?.account_id ?? null, country: 'CA', refreshUrl: `${appUrl()}/account/payouts`, returnUrl: `${appUrl()}/account/payouts?back=1` });
   // the fake provider has no hosted form: the account is finished at once
   if (mode === 'fake') { await (adapter as FakePayments).completeOnboarding(r.accountId); await connectRefresh(adapter, db, r.accountId, a.id); redirect('/account/payouts?back=1'); }

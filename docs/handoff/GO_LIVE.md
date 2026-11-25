@@ -1,5 +1,8 @@
 # Ajar go-live
 
+> **Owner rule 2026-11-24: cards run on Helcim only; nothing runs on Stripe.** Skip every Stripe step below. Instead: in the Helcim account, make an API token (General permissions) and copy the webhook verifier token; put `PAYMENTS_PROVIDER=helcim`, `HELCIM_API_TOKEN`, `HELCIM_VERIFIER_TOKEN` (and `HELCIM_TERMINAL_ID` if there are several) in the server env file and point Helcim's webhook at `/api/webhooks/helcim`. Until then cards are off and every pay page shows the Interac e-Transfer steps. Payouts are sent by e-Transfer from Admin To dos (no payout accounts).
+
+
 What it takes to put ajar.rent live on the Almash server, in order. Only the clicks a person must make are owner steps; everything else Claude does by API once the sign-in exists. Checked 2026-11-20 on branch `almash-rebuild` (schema 0076). Nothing has been deployed and no DNS record was changed.
 
 State today: releases R1 to R3 and the R48 port (`docs/releases`). No production key exists yet and the server env file has not been written, so every value below is missing today; the tables say what each one waits for.

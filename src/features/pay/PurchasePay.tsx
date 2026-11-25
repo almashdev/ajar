@@ -1,11 +1,10 @@
 import Link from 'next/link';
-import { headers } from 'next/headers';
 import { env } from '@/lib/env';
 import { money } from '@/lib/format';
 import { payments } from '@/integrations/payments';
 import { Form } from '@/features/forms/Form';
 import { payWithTestCard } from '@/server/actions/pay';
-import { StripeCard } from '@/features/pay/StripeCard';
+import { HelcimCard } from '@/features/pay/HelcimCard';
 import { ETransferPay } from '@/features/pay/ETransferPay';
 
 // The pay page for something a lister buys from Ajar (an ad balance top-up, a featured placement, a store or lister
@@ -16,7 +15,6 @@ export async function PurchasePay({ token, status, intentId, pv }: { token: stri
   const { adapter, mode, provider } = payments();
   const total = money(pv.amount_cents, pv.currency);
   const intent = status === 'open' && intentId ? await adapter.retrieveIntent(intentId).catch(() => null) : null;
-  const nonce = (await headers()).get('x-nonce') ?? undefined;
   const [back, backText] = BACK[pv.kind] ?? ['/account', 'Back to my account'];
   const sale = pv.kind === 'sale';
   return (
@@ -33,9 +31,7 @@ export async function PurchasePay({ token, status, intentId, pv }: { token: stri
             <div className="card"><Form action={payWithTestCard} submit={`Pay ${total}`} busyText="Paying" testId="pay-form"><input type="hidden" name="token" value={token} />
               <label className="field"><span>Test card</span><select name="card" defaultValue="4242424242424242"><option value="4242424242424242">Visa, approved</option><option value="4000000000000002">Declined</option></select><small>Test mode: no real card is charged.</small></label></Form></div>
           ) : provider === 'helcim' && intent?.clientSecret ? (
-            <div className="card"><StripeCard provider="helcim" publishableKey="" clientSecret={intent.clientSecret} token={token} total={total} /></div>
-          ) : provider === 'stripe' && env('NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY') && intent?.clientSecret ? (
-            <div className="card"><StripeCard publishableKey={env('NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY')!} clientSecret={intent.clientSecret} token={token} total={total} nonce={nonce} /></div>
+            <div className="card"><HelcimCard checkoutToken={intent.clientSecret} token={token} total={total} /></div>
           ) : provider === 'off' ? <ETransferPay reference={pv.number} amountCents={pv.amount_cents} currency={pv.currency} what="it" />
           : <p className="note bad" role="alert">The card form could not be shown. Reload the page in a moment.</p>}
           <p className="small muted">Your card details go straight to our payment provider. Ajar never sees or stores the card number.{sale ? '' : ' The card is kept on file for plans that renew each month.'}</p>

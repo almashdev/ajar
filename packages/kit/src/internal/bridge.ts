@@ -16,7 +16,7 @@ export const APPROVAL: Shape = {
 };
 export const APPROVAL_KINDS = [
   'social_post', 'content', 'review', 'review_reply', 'quote', 'application', 'hire', 'listing', 'change', 'claim',
-  'id_check', 'refund', 'payout', 'commission', 'charge', 'expense', 'reimbursement', 'booking_request', 'other'
+  'id_check', 'refund', 'payout', 'commission', 'charge', 'expense', 'reimbursement', 'booking_request', 'bug_report', 'other'
 ] as const;
 export type ApprovalKind = (typeof APPROVAL_KINDS)[number];
 /** Kinds that always move money: listed in the hub, decided only in the business's own portal (D7). */

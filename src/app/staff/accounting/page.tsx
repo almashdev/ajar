@@ -50,7 +50,7 @@ export default async function Accounting({ searchParams }: { searchParams: Promi
       <Do name="ledger_entry" label="Reverse it" done="Reversed with a new entry." confirm="Post a reversing entry?"><input type="hidden" name="action" value="reverse" />
         <label className="field"><span>Entry number</span><input name="id" inputMode="numeric" required /></label></Do>
       <h2>Close a month</h2>
-      <p className="small muted">A closed month takes no manual entries; anything the platform posts for it lands on the first open day after. Close a month once the bank and Stripe statements match.</p>
+      <p className="small muted">A closed month takes no manual entries; anything the platform posts for it lands on the first open day after. Close a month once the bank and Helcim statements match.</p>
       <Do name="ledger_period" label="Close the month" done="Closed." confirm="Close this month?"><label className="field"><span>Month (any day in it)</span><input type="date" name="month" required /></label></Do>
       <Table label="Closed months" head={['Month', 'Closed', 'By']} empty="No month is closed yet." rows={periods.map((p) => [String(p.month).slice(0, 7), day(p.closed_at), p.by ?? ''])} />
       {st.role === 'admin' && periods.length ? <Do name="ledger_period" label="Reopen" done="Reopened."><input type="hidden" name="action" value="reopen" />
