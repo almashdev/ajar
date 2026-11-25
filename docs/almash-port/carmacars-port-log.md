@@ -12,6 +12,21 @@ Each time CarmaCars ships, the fixes that belong to the shared platform are port
 | Guide me (engine, button, preference, runs, step files) | done: kit `sql/guide-me.sql.tmpl` in 0082, `/api/guide-me` (staff, or `?as=member`), the coach in the staff header and on the member's account page, six step files with their `data-guide` anchors (`Form` and `Do` take a `guide` name for their button), checked by `src/features/guide-me/flows.test.ts`; `docs/guide-me-coverage.md`. |
 | Checks | DB suite on a fresh database: 1186 assertions, 0 failed; types regenerated. |
 
+## 2026-11-25 port, round 3 (investor portal, academy, sweeps, photo renders)
+
+**Round 3 ported CarmaCars origin/r50-investor-docs `609d10db` (4300, 4301), origin/main `424b8e28` (300 ms), `243ac107` (disabled hints) and `a810549a` (4200: academy jokes), 2026-11-25.** The kit (vendored, `packages/kit/VENDORED_FROM`) now has `investor/` with `sql/investor-portal.sql.tmpl` and its SQL test, the academy joke check in `learn/content.ts`, and `disabledHint` on the `ui/Act.tsx` button.
+
+| Item | Here |
+|---|---|
+| Investor portal: Documents library and What's new for investors (4300, 4301) | done: migration `0081_investor_portal.sql` (kit `sql/investor-portal.sql.tmpl`), `/investor` (sign-in by a one-time emailed link, dashboard, **Documents**, **Updates**), Admin > **Investors** (documents and people), emails in Ajar branding (sign-in link, invitation, New document / New version once per version to every active investor), portal notices, PDFs (under 20 MB, read from their bytes) through 5-minute signed links, decks as https links, versions kept, hide and show. What's new for investors from `src/content/deck-updates.json` with the deny list (no sister business, vendor, cost or build talk). The ready documents (`investor-docs/EJAR/`) are not committed (the repo is public and there is no safe local seed path): an Admin uploads them in the Documents section after deploy. |
+| Monthly check-in visits for long rentals (4000 to 4002) | pending: needs its own pass. The reference build (4000 to 4002: a 575-line migration, four emails, the renter, staff and field screens, guides) is for month-long car rentals; here it becomes a monthly check-in visit on a rental of 28 days or more (the lister or Trust and Safety books it, the renter picks a time, condition photos and a note, reminder and follow-up emails), designed per the definition of done. |
+| Academy: one joke option per question (4200) | done: every quiz question has one funny wrong option (`joke`, its index; `learn check` refuses a question without one), content migration `0083_learn_content.sql`. |
+| Academy: a visual (See it lesson) in every section (4201) | pending: needs screenshots of the live screens (a running build); the scenes already take an image. |
+| Admin connector read tools (3870, 3871) | n/a: no Admin connector in this build. |
+| Every disabled button has a hint (site-wide) | done: every disabled button in `src` says why (one moment while it works, or what to do first); the kit `Act` button takes `disabledHint`. Left to the helper doing them: the card pages, Report a bug and Guide me. The prize games keep their own state. |
+| Every animation at or under 300 ms (site-wide) | done: every UI transition and animation at or under 300 ms, line draws included; ambient loops (spinners, skeleton shimmer, marquees) and the prize games keep their own timing. |
+| EJAR photo pipeline (renders, gate, retries) | done: `0084_photo_renders.sql` (the kit template, queued on every listing photo upload, the media route serves a passed render and the real photo until then), the tick job `photo_renders` with the Gemini image model behind the daily cap (no key: nothing claimed or spent), the gate, three tries then flagged, Staff > Listings > **Photo renders** (Make again, Use the real photo). Owner step: `GEMINI_API_KEY` in the server env. |
+
 ## 2026-11-24 port, round 2 (the rest of release 50)
 
 **Round 2 ported through CarmaCars origin/main `376600b3` (`424b8e28`: the production card provider is Helcim) and origin/r50-investor-docs `609d10db` (read, not ported yet), 2026-11-24.**
