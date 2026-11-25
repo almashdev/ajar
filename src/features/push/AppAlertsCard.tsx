@@ -59,10 +59,10 @@ export function AppAlertsCard() {
         <>
           <ul className="plain stack">{st.all.map((t) => { const w = topicLabel(st.role, t); return (
             <li key={t}><label className="check"><input type="checkbox" checked={st.topics.includes(t)} onChange={(e) => void toggle(t, e.target.checked)} /> <span><strong>{w.label}</strong><br /><span className="small muted">{w.hint}</span></span></label></li>); })}</ul>
-          <div className="row"><button type="button" className="btn ghost sm" disabled={busy} onClick={async () => { const r = await testPush(); setMsg(r.n ? 'A test alert is on its way.' : 'No phone is set up for alerts yet.'); }}>Send a test alert</button>
-            <button type="button" className="btn ghost sm" disabled={busy} onClick={() => void turnOff()}>Turn alerts off</button></div>
+          <div className="row"><button type="button" className="btn ghost sm" disabled={busy} title={busy ? 'One moment: this is still working.' : undefined} onClick={async () => { const r = await testPush(); setMsg(r.n ? 'A test alert is on its way.' : 'No phone is set up for alerts yet.'); }}>Send a test alert</button>
+            <button type="button" className="btn ghost sm" disabled={busy} title={busy ? 'One moment: this is still working.' : undefined} onClick={() => void turnOff()}>Turn alerts off</button></div>
         </>
-      ) : <><p>Get a notice the moment someone asks to rent your item, answers your request or sends a message.</p><button type="button" className="btn amber" disabled={busy} onClick={() => void turnOn()} data-testid="app-alerts-on">Turn alerts on</button></>}
+      ) : <><p>Get a notice the moment someone asks to rent your item, answers your request or sends a message.</p><button type="button" className="btn amber" disabled={busy} title={busy ? 'One moment: this is still working.' : undefined} onClick={() => void turnOn()} data-testid="app-alerts-on">Turn alerts on</button></>}
       <p className="small muted" role="status" aria-live="polite">{msg}</p>
     </section>
   );
