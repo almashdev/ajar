@@ -1241,3 +1241,32 @@ Owner request (2026-11-13): a very large number of search pages, built the way C
 Rows this brings into the first family's release (inventory section 13, if not already placed there): Search terms x places (programmatic), Places gazetteer pipeline (from `@almash/kit/places`), Region and scope switches, Place pages mechanics, Writing kit and Writing kit quality gates, Longer pages from real data, Sitemaps at scale, IndexNow + crawl speed, IndexNow and sitemap limits, Search Console API, Search growth loop settings, Index coverage tracking, Service synonyms: 'Also searched as', Programmatic page counts and sitemap limits, Search scope Full/Core and the crawler CPU guard, Edge page cache + last-good copy (as the Node + Cloudflare translation in SEO_PAGES.md section 2).
 
 Acceptance added to that release: every item of SEO_PAGES.md section 5, starting with: `/rent/camping/<a GTA municipality>` with 3 or more live camping listings in range answers 200 with the listing count, cheapest and median daily price, distances and next free dates, at least 8 page-specific facts, Breadcrumb + ItemList + FAQPage JSON-LD.
+
+
+## Owner requirements queue (Nov 28)
+
+This repo has no docs/owner/requirements.md; its backlog is this build plan, so the entry sits here. Queue it into the next release.
+
+### Port the CarmaCars Nov 28 hotfixes
+- Status: not started
+- Proof: none yet
+- Test: GAP
+- Asked: Nov 28 14:01
+- Owner: "Apply every single one of these changes to the Almash builds as well, and make sure you haven't left any changes hanging."
+- Source: carmacars/carmacars, commits on origin/r50-hotfix2 since 2026-11-28T00:00 Toronto and branch origin/hotfix-design (REQ-139 to REQ-164 in its docs/owner/requirements.md). The CarmaCars repo is read-only here. Port each item as new code in this repo's own style, with its own tests; do not copy CarmaCars text, names or car wording.
+- Checklist (each: CarmaCars commit, what, why):
+  - [ ] 411ae7e7: Clear the cached settings row after every migration that adds a settings column, and make the migration check fail without it. Why: a later app.settings() in the same migration read the old row and stopped the CarmaCars deploy (5170); the fresh test database hid it.
+  - [ ] 411ae7e7: Mask the value part of SQL errors in deploy and CI logs ('literal: ...' becomes '(value hidden)'). Why: the public Actions log must never show table data.
+  - [ ] ddfd7354: app.raise_task gives way on its dedupe key (on conflict do nothing) instead of failing on the one-open-task-per-key index. Why: two jobs in the same minute failed the scheduled watch job with a duplicate key error.
+  - [ ] ddfd7354: Live refresh pauses on a page that shows its error panel. Why: the page was re-rendered every 1.5 s, hammering a failing server.
+  - [ ] ddfd7354: Deploy step reports whether the sender uses Amazon SES: names a missing SES key or a disabled SES setting, never a value; fix any deploy line that says Cloudflare first. Why: a silent fallback to Resend went unnoticed after the SES switch.
+  - [ ] ee7f4cfc: Sitemap routes answer fast (hub queries trimmed, timeouts) and log why they fail. Why: Search Console saw slow or empty sitemaps with no reason in the logs.
+  - [ ] b7ac4b3f: Phone account menu: do not close it on blur when nothing took focus (Safari taps), and show the account items (Guide, What's new, Report a bug, Sign out) as visible buttons; dashboard tiles 3 or more per row on a phone. Why: taps on a phone fell on a hidden panel and the items were hidden behind the Account icon.
+  - [ ] 14892176: Top bar direct buttons: the most used pages of each portal as their own buttons beside Alerts and Account (one row at 320 and 375 px). Why: everything behind Account was slow to reach; the owner called the bar too empty.
+  - [ ] 2ed6b22f: One design kit guard: every portal uses the same kit components and tokens (cards, headings, form controls, buttons, alerts, spacing) and a visual check fails on page-local styles. Status: ec952b7d recorded REQ-151; 2ed6b22f is WIP on origin/hotfix-design, not yet on r50-hotfix2, so port after it merges. Why: portals looked different from each other (the academy quiz first).
+  - [ ] 7d669f9e: Usage banners, alerts, digests and emails track the services in use (SES sends and quota, own server health) and say where things run; no warning about services that no longer carry traffic (Cloudflare Worker CPU, Cloudflare Email, Resend limits); close old alerts of that kind with a reason. 088cdae2 (REQ-164) adds that nothing may depend on the paid Cloudflare Workers plan: check this repo has no Worker or Cloudflare Email wording left. Both are requirements only on CarmaCars so far (status not started), so port when they ship. Why: stale notices told the owner about limits that no longer apply.
+  - [ ] 34c6e64d: pg_temp last on the search_path of every SECURITY DEFINER function that is replaced or added (check by test). Why: a later migration dropped it, caught by the security test.
+  - [ ] 86471cf3: Academy quiz: the no-AI note once at the top, not under every question; never show 'null tries left'. Only when an academy or quiz screen exists here. Why: repeated note and a null count on the quiz.
+  - [ ] 40f1160f: Process: fixes to the live site ship as hotfixes on the live branch, deployed as soon as the full checks pass; never a new release name or number (CarmaCars REQ-160). Why: the owner does not want a release per fix.
+- Not applicable here: insurer rentals, referral credits, partner e-sign, car/field-shift items (REQ-158 Admin without field work), WhatsApp group names, ads facts, CarmaCars-only branding. Items 'cache', 'pg' and 'race' apply only where this repo has the matching function or setting; if not, strike them with the reason.
+- Done when: every box above is ticked with a Proof (file and line) and a Test, or struck out with a one-line reason, the change is on the default branch, and CarmaCars items that were still pending (kit guard, usage notices) are re-checked against CarmaCars once they ship.
