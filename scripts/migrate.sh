@@ -4,6 +4,8 @@
 set -euo pipefail
 : "${DATABASE_URL:?set DATABASE_URL}"
 cd "$(dirname "$0")/.."
+# psql's own error lines can carry table values (DETAIL, literal): the log shows them hidden (scripts/mask-sql-errors.sed).
+psql() { command psql "$@" 2> >(sed -E -f scripts/mask-sql-errors.sed >&2); }
 psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -q -f db/bootstrap/roles.sql
 at=$(psql "$DATABASE_URL" -tAc "select coalesce((select version from app.schema_marker), 0)" 2>/dev/null || echo 0)
 for f in db/migrations/*.sql; do
