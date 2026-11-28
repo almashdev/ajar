@@ -1,4 +1,5 @@
 import { test } from 'node:test';
+import { execFileSync } from 'node:child_process';
 import assert from 'node:assert/strict';
 import { annotate } from './owner-steps.mjs';
 import { covers, section, titleOf } from './release-notes.mjs';
@@ -16,4 +17,13 @@ test('release notes: a change record covers its migration numbers and is listed 
   assert.deepEqual(covers('notes.md'), []);
   assert.equal(titleOf('# 0014_kit_grants_upgrade: kit grants\n\ntext'), '0014_kit_grants_upgrade: kit grants');
   assert.equal(section([{ file: '0014_kit_grants_upgrade.md', title: '0014_kit_grants_upgrade: kit grants' }]), '## Change records\n\n- `docs/changes/0014_kit_grants_upgrade.md`: kit grants\n');
+});
+test('sql errors in deploy and CI logs: the value part is hidden, the rest is kept', () => {
+  const mask = (t) => execFileSync('sed', ['-E', '-f', 'scripts/mask-sql-errors.sed'], { input: t, encoding: 'utf8' });
+  const a = mask('ERROR:  malformed record literal: "(abc,def@x.ca)"\nDETAIL:  Key (email)=(a@b.ca) already exists.\nDETAIL:  Failing row contains (1, secret).\n');
+  assert.ok(a.includes('malformed record literal: (value hidden'));
+  assert.ok(!/a@b\.ca|secret|abc,def/.test(a));
+  assert.ok(a.includes('ERROR:  malformed record'));
+  const b = mask('psql:db/migrations/0001_platform.sql:9: DETAIL:  Key (id)=(5) already exists.\n');
+  assert.ok(!b.includes('(5)') && b.includes('psql:db/migrations/0001_platform.sql:9: DETAIL:'));
 });

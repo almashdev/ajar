@@ -126,6 +126,8 @@ fieldset { border: 1px solid var(--line); border-radius: var(--r); padding: 18px
 .side h2 { color: #CFC8B8; font: 600 .75rem var(--ff-text); letter-spacing: .08em; text-transform: uppercase; margin: 14px 10px 6px; width: 100%; }
 .main { padding: 22px 20px 60px; min-width: 0; }
 .statgrid { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); margin: 0 0 20px; padding: 0; list-style: none; }
+/* (CarmaCars b7ac4b3f) a phone shows three Today tiles a row, not one; a lone last tile takes the row */
+@media (max-width: 39.99rem) { .statgrid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; } .statgrid > li:last-child:nth-child(3n+1) { grid-column: 1 / -1; } .stat { padding: 10px 8px; font-size: .8rem; overflow-wrap: break-word; hyphens: none; } .stat b { font-size: 1.4rem; } }
 .stat { display: block; background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 14px; text-decoration: none; } .stat b { display: block; font: 700 1.7rem var(--ff-display); color: var(--ink); } .stat.hot { border-color: var(--amber); background: var(--amber-soft); }
 details.act { display: inline-block; } details.act summary { list-style: none; cursor: pointer; } details.act summary::-webkit-details-marker { display: none; } details.act[open] { display: block; margin-top: 8px; }
 
