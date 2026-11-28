@@ -1253,7 +1253,7 @@ This repo has no docs/owner/requirements.md; its backlog is this build plan, so 
 - Test: GAP
 - Asked: Nov 28 14:01
 - Owner: "Apply every single one of these changes to the Almash builds as well, and make sure you haven't left any changes hanging."
-- Source: carmacars/carmacars, commits on origin/r50-hotfix2 since 2026-11-28T00:00 Toronto and branch origin/hotfix-design (REQ-139 to REQ-164 in its docs/owner/requirements.md). The CarmaCars repo is read-only here. Port each item as new code in this repo's own style, with its own tests; do not copy CarmaCars text, names or car wording.
+- Source: carmacars/carmacars, commits on origin/r50-hotfix2 since 2026-11-28T00:00 Toronto and branch origin/hotfix-design (REQ-139 to REQ-164 in its docs/owner/requirements.md). The CarmaCars repo is read-only here. Owner, Nov 28 18:52: "For the Almash builds, just copy the relevant code. Don't build from scratch." So copy each item's CarmaCars code (and its tests) and adapt only what must differ here: names, branding, the business's words and data. No CarmaCars name or car wording stays in anything a user sees.
 - Checklist (each: CarmaCars commit, what, why):
   - [ ] 411ae7e7: Clear the cached settings row after every migration that adds a settings column, and make the migration check fail without it. Why: a later app.settings() in the same migration read the old row and stopped the CarmaCars deploy (5170); the fresh test database hid it.
   - [ ] 411ae7e7: Mask the value part of SQL errors in deploy and CI logs ('literal: ...' becomes '(value hidden)'). Why: the public Actions log must never show table data.
