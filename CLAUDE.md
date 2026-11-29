@@ -30,6 +30,7 @@ Feature parity target: YORENT_PARITY.md (features only; never copy Yo!Rent's cod
 8. If work needs the owner's laptop or browser turned on, say so at once. For accounts and setup, do everything possible (see `docs/handoff/SETUP.md`) and tell the owner only when a button must be clicked by him.
 9. Use the platform's own API or connector for site operations instead of clicking through a browser. If the API cannot do something, extend it.
 10. Fresh session per release, seeded from `docs/KNOWLEDGE_BASE.md`. Update that doc at the end of each release (what shipped, what is next, open owner steps).
+11. Fixes to the live site ship as hotfixes on the live branch, deployed as soon as the full checks pass; never under a new release name or number (owner, Nov 28: "Don't name it R52. Just do hot fixes and deploy them ASAP."). While a release has not gone live, new requests join it.
 
 ## Apps (owner rule)
 

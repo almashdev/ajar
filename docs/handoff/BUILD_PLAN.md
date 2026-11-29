@@ -1265,3 +1265,32 @@ Owner request (2026-11-13): a very large number of search pages, built the way C
 Rows this brings into the first family's release (inventory section 13, if not already placed there): Search terms x places (programmatic), Places gazetteer pipeline (from `@almash/kit/places`), Region and scope switches, Place pages mechanics, Writing kit and Writing kit quality gates, Longer pages from real data, Sitemaps at scale, IndexNow + crawl speed, IndexNow and sitemap limits, Search Console API, Search growth loop settings, Index coverage tracking, Service synonyms: 'Also searched as', Programmatic page counts and sitemap limits, Search scope Full/Core and the crawler CPU guard, Edge page cache + last-good copy (as the Node + Cloudflare translation in SEO_PAGES.md section 2).
 
 Acceptance added to that release: every item of SEO_PAGES.md section 5, starting with: `/rent/camping/<a GTA municipality>` with 3 or more live camping listings in range answers 200 with the listing count, cheapest and median daily price, distances and next free dates, at least 8 page-specific facts, Breadcrumb + ItemList + FAQPage JSON-LD.
+
+
+## Owner requirements queue (Nov 28)
+
+This repo has no docs/owner/requirements.md; its backlog is this build plan, so the entry sits here. Queue it into the next release.
+
+### Port the CarmaCars Nov 28 hotfixes
+- Status: ported Nov 28 except the design kit guard (waits for CarmaCars to merge it); struck items carry their reason
+- Proof: see the checklist lines below
+- Test: src/lib/sitemap-guard.test.ts, src/app/portal-css.test.ts, scripts/scripts.test.mjs, db/tests/02_security.sql
+- Asked: Nov 28 14:01
+- Owner: "Apply every single one of these changes to the Almash builds as well, and make sure you haven't left any changes hanging."
+- Source: carmacars/carmacars, commits on origin/r50-hotfix2 since 2026-11-28T00:00 Toronto and branch origin/hotfix-design (REQ-139 to REQ-164 in its docs/owner/requirements.md). The CarmaCars repo is read-only here. Owner, Nov 28 18:52: "For the Almash builds, just copy the relevant code. Don't build from scratch." So copy each item's CarmaCars code (and its tests) and adapt only what must differ here: names, branding, the business's words and data. No CarmaCars name or car wording stays in anything a user sees.
+- Checklist (each: CarmaCars commit, what, why):
+  - [~] 411ae7e7 settings cache: STRUCK. app.setting() reads the table directly (db/migrations/0007_settings_catalogue.sql:14), no cached settings row and no program_settings columns, so the cache clear and its migration check have no counterpart (re-checked on the rebuilt app Nov 28).
+  - [x] 411ae7e7 mask SQL values in logs. Proof: scripts/mask-sql-errors.sed, scripts/migrate.sh:8 (psql errors pass through it). Test: scripts/scripts.test.mjs 'sql errors in deploy and CI logs' (passes on the rebuilt app).
+  - [~] ddfd7354 raise_task: STRUCK. No app.raise_task or one-open-task-per-key index in db/migrations (grep, rebuilt app); the only open-row indexes are rent_offer_one_open and claim_one_open, so there is no To do race.
+  - [~] ddfd7354 live refresh on an error panel: STRUCK. The error panel (src/app/error.tsx:6, src/lib/client-error/recover.ts) reloads at most once a minute per tab, and Live refreshes every interval only while the tab is visible and nobody types (src/features/staff/Live.tsx:10-12), so nothing hammers a failing page.
+  - [~] ddfd7354 deploy SES line: STRUCK. Deploy is the Almash server's forced command (.github/workflows/ci.yml:56), whose script lives in the platform repo; no deploy line here names Cloudflare or Resend as the sender. Goes to the platform repo list.
+  - [x] ee7f4cfc sitemap fails with a reason. Proof: src/lib/sitemap-guard.ts, src/app/sitemap.xml/route.ts:4,13 (guarded: 503, Retry-After, x-ajar-reason, logged). Test: src/lib/sitemap-guard.test.ts. One sitemap route here, so no hub queries to trim.
+  - [x] b7ac4b3f phone menu and tiles. Tiles done: src/app/ajar.css:133 (Today tiles 3 a row on a phone, lone last tile full width). Account part STRUCK: Sign out is a visible button in the staff bar (src/features/staff/ui.tsx:25) and a visible button on /account (src/app/(site)/account/(skeleton)/page.tsx:29), no hidden account panel. Test: src/app/portal-css.test.ts.
+  - [~] 14892176 top bar direct buttons: STRUCK. The staff top bar (src/features/staff/ui.tsx:25) has no Alerts or Account icons hiding pages; every portal page is a link in the side menu (src/features/staff/PortalMenu.tsx, ui.tsx:28).
+  - [ ] 2ed6b22f design kit guard: OPEN, waiting. Still only on CarmaCars origin/hotfix-design (git branch -r --contains, Nov 28), not on r50-hotfix2; port it when it merges.
+  - [x] 7d669f9e and 088cdae2 usage notices and Cloudflare wording: no usage banners, alerts or digests here to change. Wording check on the rebuilt app: no Worker, Cloudflare Email or Resend-limit text in src, emails, scripts, infra or .github (only service-worker code, src/features/site/InstallApp.tsx:12, and the hosting note src/content/deck-updates.json:62, 'no Cloudflare Workers'). Test: GAP (YAGNI).
+  - [x] 34c6e64d pg_temp last. Proof: db/tests/02_security.sql:21 asserts every SECURITY DEFINER function in public and app ends its search_path with pg_temp and names failures. Test: that assertion (needs a database; not run in this session, no Postgres server here).
+  - [~] 86471cf3 academy quiz: STRUCK. The rebuilt academy (src/app/staff/academy/[slug]/page.tsx, src/features/learn) has no per-question no-AI note and no 'tries left' text (grep).
+  - [x] 40f1160f process: hotfixes, no new release number. Proof: CLAUDE.md:33 (rule 11). Test: not testable, a written rule.
+- Not applicable here: insurer rentals, referral credits, partner e-sign, car/field-shift items (REQ-158 Admin without field work), WhatsApp group names, ads facts, CarmaCars-only branding. Items 'cache', 'pg' and 'race' apply only where this repo has the matching function or setting; if not, strike them with the reason.
+- Done when: every box above is ticked with a Proof (file and line) and a Test, or struck out with a one-line reason, the change is on the default branch, and CarmaCars items that were still pending (kit guard, usage notices) are re-checked against CarmaCars once they ship.
