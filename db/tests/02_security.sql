@@ -17,7 +17,8 @@ select test.eq('the door list is pinned', (select count(*) from app.door_allow),
 select test.eq('the schema marker equals the newest migration', (select version from app.schema_marker), :MARKER);
 select test.throws('the audit log cannot be changed', $$insert into app.audit_log (actor, action) values ('t', 't'); update app.audit_log set action = 'x'$$, 'cannot be changed');
 -- kit 0.1.1 posture: the server role works through the two functions and nothing else
-select test.eq('every SECURITY DEFINER function ends its search_path with pg_temp', (select count(*) from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.prosecdef and not exists (select 1 from unnest(p.proconfig) c where c like 'search_path=%pg_temp')), 0::bigint);
+-- (CarmaCars 34c6e64d) pg_temp last in app and in public, and the failing names are listed, not only counted
+select test.eq('every SECURITY DEFINER function in public and app ends its search_path with pg_temp (names any other)', (select string_agg(p.oid::regprocedure::text, ', ' order by 1) from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname in ('app', 'public') and p.prosecdef and not exists (select 1 from unnest(coalesce(p.proconfig, '{}')) c where c ~ '^search_path=.*, pg_temp$')), null::text);
 select test.eq('every foreign key in app has an index', (select count(*) from pg_constraint c where c.contype = 'f' and c.connamespace = 'app'::regnamespace and not exists (select 1 from pg_index i where i.indrelid = c.conrelid and (i.indkey::int2[])[0:cardinality(c.conkey) - 1] @> c.conkey)), 0::bigint);
 set role service_role;
 select test.ok('the server role reads the site through the gateway', (app.api('site_boot', '{}') -> 'categories') is not null);
