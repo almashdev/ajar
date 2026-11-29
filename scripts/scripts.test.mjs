@@ -1,4 +1,5 @@
 import { test } from 'node:test';
+import { execFileSync } from 'node:child_process';
 import assert from 'node:assert/strict';
 import { annotate } from './owner-steps.mjs';
 import { covers, section, titleOf } from './release-notes.mjs';
@@ -28,4 +29,14 @@ bimiTest('the BIMI mark is SVG Tiny PS: square, titled, self-contained, small', 
   bimiAssert.match(svg, /viewBox="0 0 64 64"/);
   bimiAssert.ok(!/<script|<image|href=|<foreignObject|<animate|\sx="|\sy="/.test(svg), 'nothing a mailbox provider refuses');
   bimiAssert.ok(Buffer.byteLength(svg) < 32 * 1024);
+});
+
+test('sql errors in deploy and CI logs: the value part is hidden, the rest is kept', () => {
+  const mask = (t) => execFileSync('sed', ['-E', '-f', 'scripts/mask-sql-errors.sed'], { input: t, encoding: 'utf8' });
+  const a = mask('ERROR:  malformed record literal: "(abc,def@x.ca)"\nDETAIL:  Key (email)=(a@b.ca) already exists.\nDETAIL:  Failing row contains (1, secret).\n');
+  assert.ok(a.includes('malformed record literal: (value hidden'));
+  assert.ok(!/a@b\.ca|secret|abc,def/.test(a));
+  assert.ok(a.includes('ERROR:  malformed record'));
+  const b = mask('psql:db/migrations/0001_platform.sql:9: DETAIL:  Key (id)=(5) already exists.\n');
+  assert.ok(!b.includes('(5)') && b.includes('psql:db/migrations/0001_platform.sql:9: DETAIL:'));
 });

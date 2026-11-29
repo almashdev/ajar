@@ -1,6 +1,7 @@
 import { urlset, type SitemapUrl } from '@almash/kit/seo/sitemap.ts';
 import { SITE } from '@/lib/site-seo';
 import { api } from '@/lib/db/repo';
+import { guarded } from '@/lib/sitemap-guard';
 import { boot, collections, seoPages, media } from '@/server/site';
 import { learn } from '@/features/learn/server';
 
@@ -9,7 +10,7 @@ import { learn } from '@/features/learn/server';
 // live listing. lastmod is the newest change to the listings on the page.
 export const dynamic = 'force-dynamic';
 const STATIC = ['/', '/rent', '/list-your-items', '/how-it-works', '/about', '/trust-and-safety', '/faq', '/guide', '/blog', '/search', '/buy', '/contact', '/careers', '/terms', '/privacy'];
-export async function GET() {
+export const GET = () => guarded(async () => {
   const [b, s, cols, shops, content, guide] = await Promise.all([boot(), seoPages(), collections(), api<Array<{ handle: string; lastmod: string }>>('shop_pages').catch(() => []), api<Array<{ path: string; lastmod: string }>>('content_pages').catch(() => []), learn.publicGuide('member').catch(() => null)]);
   const cat = new Map(s.categories.map((c) => [c.id, c.lastmod]));
   const urls: SitemapUrl[] = [
@@ -25,4 +26,4 @@ export async function GET() {
     ...s.listings.map((l) => ({ path: `/listing/${l.slug}`, lastmod: l.lastmod, images: l.photo ? [{ loc: `${SITE.origin}${media(l.photo)}`, title: l.title }] : undefined }))
   ];
   return new Response(urlset(SITE.origin, urls.slice(0, 50_000)), { headers: { 'content-type': 'application/xml; charset=utf-8', 'cache-control': 'public, max-age=600' } });
-}
+}, '/sitemap.xml');
