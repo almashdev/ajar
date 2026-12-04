@@ -1,10 +1,11 @@
 // The email preview test (owner rule: every email in this business's own brand). Renders every catalogue code with the
 // sample data and fails on: a code in the catalogue without a template (or the reverse), another brand's name or
-// colour, a missing Ajar header, legal line or text part, a long dash, an unfilled value, or a missing unsubscribe on marketing.
+// colour, an owner's name, a missing Ajar header, legal line or text part, a long dash, an unfilled value, or a missing unsubscribe on marketing.
 //   node --experimental-strip-types --no-warnings emails/check.mjs [--write]   (--write saves previews to emails/preview/)
 import { readFileSync, mkdirSync, writeFileSync } from 'node:fs';
 import { TEMPLATES, renderEmail } from '../src/emails/templates.ts';
 import { BRAND, FOREIGN_MARKS } from '../src/emails/brand.ts';
+import { privateName } from '../packages/kit/src/seo/private-names.ts';
 
 const cat = JSON.parse(readFileSync(new URL('./catalogue.json', import.meta.url), 'utf8'));
 const problems = [];
@@ -15,6 +16,7 @@ for (const e of cat.emails) {
   const r = renderEmail(e.code, cat.sample, 'https://ajar.rent');
   const all = `${r.subject}\n${r.html}\n${r.text}`;
   for (const m of FOREIGN_MARKS) if (all.includes(m)) problems.push(`${e.code}: carries another brand's mark (${m})`);
+  if (privateName(all)) problems.push(`${e.code}: names an owner (REQ-181)`);
   if (!r.html.includes('ajar-wordmark.svg') || !r.html.includes(BRAND.colors.accent) || !r.html.includes(BRAND.colors.ink)) problems.push(`${e.code}: not in the Ajar theme`);
   if (!r.html.includes(BRAND.legal) || !r.text.includes(BRAND.legal)) problems.push(`${e.code}: legal line missing`);
   if (all.includes(String.fromCharCode(0x2014)) || all.includes(String.fromCharCode(0x2013))) problems.push(`${e.code}: long dash`);

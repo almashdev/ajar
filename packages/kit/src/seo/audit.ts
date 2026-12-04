@@ -1,6 +1,7 @@
 import { auditDuplicates, auditPage, auditRobots, auditSitemap, canonicalOf, internalLinks, metaContent, titleOf, type PageRules, type Problem } from './quality.ts';
 import { locsOf } from './sitemap.ts';
 import { clickDepth, orphans, tooDeep } from './links.ts';
+import { privateName } from './private-names.ts';
 
 // The SEO audit of a running build (what the CI `seo` step runs: bin/seo-audit.mjs). It reads robots.txt and the
 // sitemaps, fetches every sitemap page plus the paths you list, runs auditPage on each, and checks the sitemap, robots,
@@ -20,6 +21,8 @@ export interface AuditOptions {
   /** Fetch at most this many sitemap pages (a sample for sites with thousands). Default 400. */
   limit?: number;
   maxClickDepth?: number;
+  /** The private-name hashes to check pages against (tests pass their own). Default: the owners' names. */
+  privateNames?: ReadonlySet<string>;
 }
 export interface AuditResult { problems: Problem[]; pages: number; sitemapUrls: number }
 
@@ -44,6 +47,7 @@ export async function runAudit(o: AuditOptions): Promise<AuditResult> {
       const r = f === '/sitemap.xml' ? root : await get(f);
       if (r.status !== 200) { problems.push({ where: f, message: `sitemap file answers ${r.status}` }); continue; }
       problems.push(...auditSitemap(r.body, { origin: base }).map((p) => ({ ...p, where: f })));
+      const pn = privateName(r.body, o.privateNames); if (pn) problems.push({ where: f, message: `names an owner: "${pn}"` });
       for (const l of locsOf(r.body)) { sitemapUrls++; if (l.startsWith(base)) paths.add(l.slice(base.length) || '/'); }
     }
   }
@@ -57,6 +61,7 @@ export async function runAudit(o: AuditOptions): Promise<AuditResult> {
     if (r.status >= 300 && r.status < 400) { problems.push({ where: p, message: `listed page redirects (${r.status}) to ${header(r.headers, 'location')}: list the final address` }); continue; }
     if (r.status !== 200) { problems.push({ where: p, message: `answers ${r.status}` }); continue; }
     fetched++;
+    const pn = privateName(r.body, o.privateNames); if (pn) problems.push({ where: p, message: `names an owner: "${pn}"` });
     problems.push(...auditPage(r.body, p, { origin: base, indexable: true, siteTypes: o.siteTypes, ...o.rulesFor?.(p) }));
     meta.set(p, { title: titleOf(r.body), description: metaContent(r.body, 'description') });
     const canon = canonicalOf(r.body);
