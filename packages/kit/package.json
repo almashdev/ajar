@@ -1,6 +1,6 @@
 {
   "name": "@almash/kit",
-  "version": "0.1.7",
+  "version": "0.2.0",
   "description": "Shared Almash services: staff SSO, internal API, security, email, tracking, UI shell, guides, academy and investor deck, SQL and CI helpers. Used by every business app as a git dependency.",
   "type": "module",
   "private": true,
@@ -57,7 +57,15 @@
     "./investor/investor.css": "./src/investor/investor.css",
     "./sql/*": "./src/sql/*",
     "./ci/*": "./src/ci/*",
-    "./steps": "./src/steps/index.ts"
+    "./calendar": "./src/calendar/ics.ts",
+    "./calls": "./src/calls/index.ts",
+    "./calls/server": "./src/calls/token.ts",
+    "./calls/room": "./src/calls/CallRoom.tsx",
+    "./calls/calls.css": "./src/calls/calls.css",
+    "./learn/visuals": "./src/learn/visuals.tsx",
+    "./steps": "./src/steps/index.ts",
+    "./heal": "./src/heal/index.ts",
+    "./heal/ui": "./src/heal/ui.tsx"
   },
   "bin": {
     "almash-contract-test": "./bin/contract-test.mjs",
@@ -76,13 +84,17 @@
     "react": ">=19",
     "react-dom": ">=19",
     "postgres": ">=3.4",
-    "pdf-lib": ">=1.17"
+    "pdf-lib": ">=1.17",
+    "livekit-client": ">=2.5"
   },
   "peerDependenciesMeta": {
     "postgres": {
       "optional": true
     },
     "pdf-lib": {
+      "optional": true
+    },
+    "livekit-client": {
       "optional": true
     }
   },

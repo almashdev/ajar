@@ -1,0 +1,28 @@
+-- kit site-errors (site-errors.sql.tmpl): one crash To do per error signature, the flood cap, the 24-hour sweep.
+select test.suite('kit site errors');
+set role service_role;
+select test.eq('a crash is kept', app.site_error_log('{"kind": "crash", "path": "/jobs/123?x=1", "message": "Minified React error #418; visit https://react.dev/errors/418 for 12 details"}'), 'ok');
+select test.eq('the same error on another page', app.site_error_log('{"kind": "crash", "path": "/jobs/456", "message": "Minified React error #418; visit https://react.dev/errors/418 for 99 details"}'), 'ok');
+select test.eq('another error code', app.site_error_log('{"kind": "server", "path": "/staff", "message": "Minified React error #441"}'), 'ok');
+select test.eq('noise kinds are skipped', app.site_error_log('{"kind": "network", "path": "/", "message": "Failed to fetch"}'), 'skipped');
+reset role;
+select test.eq('one To do per signature', (select count(*)::int from app.todo where source like 'crash:%' and done_at is null), 2);
+select test.eq('the grouped To do counts pages and reports', (select title from app.todo t join app.crash_group g on g.todo_id = t.id where g.reports = 2), 'Website crash (2 times on 2 pages): Minified React error #418; visit https://react.dev/errors/418 for 99 details');
+select test.eq('the query string is never kept', (select count(*)::int from app.site_error where path like '%?%'), 0);
+select test.eq('a crash To do never asks for an email (priority 2)', (select count(*)::int from app.todo where source like 'crash:%' and priority <> 2), 0);
+select test.eq('the Admin read groups by signature', jsonb_array_length(app.site_errors_read('{}')), 2);
+update app.crash_group set last_at = now() - interval '25 hours' where reports = 2;
+select test.eq('the sweep closes the quiet one', app.crash_todos_sweep(), 1);
+select test.eq('the other stays open', (select count(*)::int from app.todo where source like 'crash:%' and done_at is null), 1);
+set role service_role;
+select app.site_error_log('{"kind": "crash", "path": "/jobs/9", "message": "Minified React error #418; visit https://react.dev/errors/418 for 1 details"}');
+reset role;
+select test.eq('a later report opens a new To do', (select count(*)::int from app.todo where source like 'crash:%' and done_at is null), 2);
+insert into app.site_error (kind, path, message, signature) select 'crash', '/x', 'flood', 'flood' from generate_series(1, 300);
+set role service_role;
+select test.eq('a flood is cut at 300 an hour', app.site_error_log('{"kind": "crash", "path": "/x", "message": "flood"}'), 'limited');
+reset role;
+set role anon;
+select test.throws('a browser role cannot write errors', $$select app.site_error_log('{"kind": "crash", "path": "/", "message": "x"}')$$, 'permission denied');
+reset role;
+delete from app.site_error;
