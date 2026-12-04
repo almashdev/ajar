@@ -1,5 +1,7 @@
 import 'server-only';
-import { tick, type Job } from '@almash/kit/platform/tick.ts';
+import { type Job } from '@almash/kit/platform/tick.ts';
+import { tickWithHeal } from '@almash/kit/heal';
+import { adminDigest, type DigestLine } from '@almash/kit/email/admin-digest.ts';
 import { runOutbox, sesSender, resendSender, type OutboxRow, type Senders } from '@almash/kit/email/outbox.ts';
 import { sesConfig } from '@almash/kit/email/ses.ts';
 import { runGscSyncNow } from '@almash/kit/seo/gsc-google.ts';
@@ -336,11 +338,30 @@ export const JOBS: Job[] = [
   { name: 'members', every: 15, run: members },
   { name: 'ledger', every: 1, run: ledger },
   { name: 'ical', every: 5, run: ical },
-  { name: 'photo_renders', every: 1, run: photoRenders }
+  { name: 'photo_renders', every: 1, run: photoRenders },
+  // ported from carmacars release 50 (0088): crash To dos with no report for 24 hours close; the Admins' daily email from 07:00
+  { name: 'crash_sweep', every: 60, run: () => api('crash_todos_sweep') },
+  { name: 'admin_digest', every: 15, run: () => sendAdminDigests() }
 ];
+
+/** The Admin's daily email (kit sql/admin-email-quiet.sql.tmpl): one per Admin with lines waiting, from 07:00 Toronto,
+ *  rendered in the Ajar theme (template admin_digest, which the gate always lets through), then the lines are marked sent. */
+export async function sendAdminDigests(): Promise<number> {
+  const due = await api<Array<{ staff_id: string; email: string; name: string; lines: DigestLine[] }>>('admin_digest_due');
+  for (const d of due) {
+    const m = adminDigest(d.lines, `${appUrl()}/admin`);
+    await sendEmail('admin_digest', d.email, { first: d.name.split(' ')[0], items: m.items, count: m.items.reduce((t, i) => t + 1 + i.more, 0) });
+    await api('admin_digest_sent', { staff_id: d.staff_id, ids: m.ids });
+  }
+  return due.length;
+}
 /** Runs the jobs that are due (all of them when asked, for tests and the first run after a deploy) and reports each outcome. */
 export async function runTick(now = new Date(), all = false) {
-  const out = await tick(all ? JOBS.map((j) => ({ ...j, every: 1 })) : JOBS, now, -300);
+  // self-healing (0088): each result is reported, a job a fix asked for runs again once, then the engine runs
+  const out = await tickWithHeal(all ? JOBS.map((j) => ({ ...j, every: 1 })) : JOBS, {
+    report: (r) => api<string[]>('heal_tick_report', { jobs: r.map((x) => ({ name: x.name, ok: x.ok, error: x.error })) }),
+    heal: () => api('job_heal')
+  }, now, -300);
   await api('job_report', { jobs: out.map((j) => ({ name: j.name, ok: j.ok, error: j.error })) }).catch(() => undefined);
   return out;
 }

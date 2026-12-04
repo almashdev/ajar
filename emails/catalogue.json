@@ -469,6 +469,11 @@
    "category": "staff"
   },
   {
+   "code": "admin_digest",
+   "to": "staff",
+   "category": "staff"
+  },
+  {
    "code": "lister_ad_topup_receipt",
    "to": "lister",
    "category": "transactional"
