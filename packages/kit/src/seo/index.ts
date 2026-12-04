@@ -11,6 +11,7 @@ export * from './llms.ts';
 export * from './lastmod.ts';
 export * from './crawlers.ts';
 export * from './copy-lint.ts';
+export * from './private-names.ts';
 export * from './coverage.ts';
 export * from './gsc-sync.ts';
 export { gscRow, isOurSitemap, planSitemaps, type GscPlan, type GscSitemap } from './gsc-plan.ts';
