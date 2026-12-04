@@ -1,5 +1,19 @@
 [
   {
+    "id": "r50",
+    "title": "R50 port: rounds 1 to 6 of the reference platform's release 50",
+    "date": null,
+    "summary": "Status: checked on the build machine with the full local check (scripts/check-all.sh). Not deployed: no server yet (docs/handoff/GO_LIVE.md). Schema 0089.",
+    "points": [
+      "Payouts by hand. A lister's payout becomes an Admin To do once its hold has passed, and is recorded as sent when done.",
+      "Monthly check-ins on long rentals, and clear next steps for a new lister.",
+      "Self-healing. Site errors become one crash To do each; known fixes run on the minute tick; Admin > Self-healing shows what was fixed and what needs a person.",
+      "Emails to you. Admins get one daily summary at 07:00 instead of a stream of staff emails, except the kinds they choose to get at once.",
+      "Investor portal, bug reports, Guide me, photo renders and the hub bridge, as ported in rounds 1 to 4.",
+      "docs/changes/0077_definer_search_path.md: 0077 Definer search_path"
+    ]
+  },
+  {
     "id": "r48",
     "title": "R48 port: the every-business list, the rental set, the ledger package, the native app and the security audit",
     "date": null,
