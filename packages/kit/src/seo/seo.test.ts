@@ -158,6 +158,27 @@ test('the full audit against a fake site: passes when right, names every leak wh
   for (const re of [/title is 2/, /noindex leak/, /must not be indexed/, /soft 404/, /private page|must be noindex/]) assert.match(bad, re);
 });
 
+test('private names: a hashed word is found on a page and in a sitemap, plain copy passes (Almash REQ-026)', async () => {
+  const { privateName, PRIVATE_NAME_HASHES } = await import('./private-names.ts');
+  const { createHash } = await import('node:crypto');
+  const fake = new Set([createHash('sha256').update('zorblax').digest('hex')]);
+  assert.equal(PRIVATE_NAME_HASHES.size, 4);
+  assert.equal(privateName('Signed by the team, Toronto'), null);
+  assert.equal(privateName('Our team wrote to you', fake), null);
+  assert.match(privateName('Written by Zorblax, Director of Sales', fake) ?? '', /Zorblax, Director/);
+  const page = '<html><head><title>About us</title></head><body><p>Founded by Zorblax in Toronto.</p></body></html>';
+  const fetcher = async (p: string) => {
+    if (p === '/robots.txt') return { status: 200, body: robotsTxt({ origin: C.origin }), headers: {} as Record<string, string> };
+    if (p === '/sitemap.xml') return { status: 200, body: urlset(C.origin, [{ path: '/' }]), headers: {} };
+    if (p === '/') return { status: 200, body: page, headers: {} };
+    return { status: 404, body: '', headers: {} };
+  };
+  const named = (await runAudit({ base: C.origin, fetcher, privateNames: fake })).problems.filter((x) => /names an owner/.test(x.message));
+  assert.deepEqual(named.map((x) => x.where), ['/']);
+  const plain = (await runAudit({ base: C.origin, fetcher })).problems.filter((x) => /names an owner/.test(x.message));
+  assert.deepEqual(plain, []);
+});
+
 test('llms.txt and llms-full.txt come from the facts', () => {
   const f = { name: 'Example Shop', url: C.origin, summary: 'Custom <b>merch</b> for teams.', phone: '+14165550142', sections: [{ title: 'Products', links: [{ name: 'Mugs', path: '/products/mugs', note: 'Printed <i>mugs</i>' }] }, { title: 'Empty', links: [] }], faq: [{ question: 'Do you ship?', answer: '<p>Yes.</p>' }] };
   const short = llmsTxt(f); assert.match(short, /^# Example Shop\n\n> Custom merch for teams\./); assert.match(short, /- \[Mugs\]\(https:\/\/shop\.example\.test\/products\/mugs\): Printed mugs/); assert.ok(!short.includes('## Empty'));

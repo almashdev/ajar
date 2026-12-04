@@ -18,7 +18,9 @@
   "deck": "src/content/deck.ts",
   "ui": [
     "src",
-    "packages/ledger/src"
+    "packages/ledger/src",
+    "packages/kit/src/heal",
+    "packages/kit/src/ui"
   ],
   "ignoreLabels": [],
   "sql": {

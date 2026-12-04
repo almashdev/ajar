@@ -15,7 +15,7 @@ Each time CarmaCars ships, the fixes that belong to the shared platform are port
 | Self-healing: engine on the tick, Admin > Self-healing, heal agent (4800, 4801; REQ-010) | done: same migration, kit `tickWithHeal` in `src/server/jobs/tick.ts`, `/admin/self-healing` (door, audited); card jobs count as money |
 | The Admin's quiet inbox, daily summary, Emails to you (5051, 5063) | done: same migration (`api_notify` keeps the code as the outbox template), `admin_digest` email in the Ajar theme, Admin > Settings |
 | REQ-180 no email, text or push to test accounts | not needed: `notification_outbox_guard` is here since kit 0.1.2 (migration 0019) |
-| REQ-181, REQ-182 owner names never public (build check) | waits for kit 0.2.1 (almash PR 22) |
+| REQ-181, REQ-182 owner names never public (build check) | done: kit 0.2.1 vendored (SEO audit fails a page or sitemap naming an owner), emails/check.mjs checks every template |
 | REQ-178 one-tap new terms at sign-in | done before: Admin > Terms notices publishes a notice each member or staff member sees once as a one-button pop-up, logged with a count |
 | REQ-166 one Not opened, one Passed to you per request | n/a: no unopened-alert escalation here |
 | REQ-148, REQ-167 sitemaps from stored rows, live pages only, failing file named | done before in part: only live listings, places and pairs that pass the inventory gate (no empty landing pages), failing file named (`src/lib/sitemap-guard.ts`). Stored rows: not needed at this size (one parallel read set, cached 10 minutes) |
