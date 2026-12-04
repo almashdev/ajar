@@ -1,5 +1,6 @@
-// Texts on the shared line: ONE thread per phone number, signed with a person's name, never a business name. Business is a
-// tag on a lead/job/note, not on the thread. STOP opts the number out of all MARKETING texts from every business;
+// Texts on the shared line: ONE thread per phone number, signed with a person's name. A text a business sends carries that
+// business's name after the person's (owner rule 2026-11-25: every message is in the sending business's own branding); a
+// text to a caller no business knows yet is signed with the name only. Business is a tag on a lead/job/note, not on the thread. STOP opts the number out of all MARKETING texts from every business;
 // transactional texts about an open job or booking still go through.
 
 export interface Thread { id: string; phone: string; lastAt: number; unread: number; marketingOptOut: boolean }
@@ -14,9 +15,9 @@ export function applyKeyword(threads: readonly Thread[], phone: string, body: st
   return threads.map((t) => (flip !== null && t.phone === phone ? { ...t, marketingOptOut: flip } : t));
 }
 
-/** The text signed with the sender's name (a staff member, or "the team" style company person name). Marketing adds the stop line. */
-export function composeText(body: string, signer: string, kind: 'transactional' | 'marketing'): string {
-  const parts = [body.trim(), `- ${signer}`];
+/** The text signed with the sender's name and, when a business sends it, that business's name. Marketing adds the stop line. */
+export function composeText(body: string, signer: string, kind: 'transactional' | 'marketing', brand?: string | null): string {
+  const parts = [body.trim(), `- ${signer}${brand?.trim() ? `, ${brand.trim()}` : ''}`];
   if (kind === 'marketing') parts.push('Reply STOP to stop marketing texts.');
   return parts.join('\n');
 }

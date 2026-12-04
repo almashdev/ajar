@@ -50,6 +50,9 @@ test('an access token is checked against the published key: signature, expiry, a
   assert.equal(await verifyAccessToken(await sign({ ...good, exp: Math.floor(Date.now() / 1000) - 1 }), url, { fetch: f }), null, 'expired');
   assert.equal(await verifyAccessToken(await sign({ ...good, aud: 'other' }), url, { fetch: f }), null, 'audience');
   assert.equal(await verifyAccessToken(await sign({ ...good, iss: 'https://evil/auth/v1' }), url, { fetch: f }), null, 'issuer');
+  const { iss: _iss, ...noIss } = good;
+  assert.equal(await verifyAccessToken(await sign(noIss), url, { fetch: f }), null, 'a token with no issuer is refused');
+  assert.equal(await verifyAccessToken(await sign({ ...good, iss: 42 }), url, { fetch: f }), null, 'an issuer that is not text is refused');
   assert.equal(await verifyAccessToken(await sign(good, 'k2'), url, { fetch: f }), null, 'unknown key');
   const t = await sign(good);
   assert.equal(await verifyAccessToken(t.slice(0, -4) + 'AAAA', url, { fetch: f }), null, 'signature');
