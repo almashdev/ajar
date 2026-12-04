@@ -1,0 +1,128 @@
+-- Site errors and crash To dos (kit 0.2.0; reference platform release 50, 4701 and 5052). After platform.sql.tmpl and
+-- alerts.sql.tmpl. The server's own request errors (Next's onRequestError, kit client-error/server.ts) and the real
+-- crashes in the browser (kit clientErrorKind 'crash') are kept here 30 days, at most 300 an hour. A crash or a server
+-- error adds to the open To do of its error signature (app.crash_group: reports, the first 10 pages, first and last
+-- seen) instead of one To do per page and day; the To do stays at priority 2, so it never emails an Admin. An open one
+-- with no new report for 24 hours closes by itself (app.crash_todos_sweep, the minute tick, hourly). Self-healing
+-- (self-heal.sql.tmpl) reads the spikes from app.site_error.
+-- The business keeps its own browser error table for noise (network, stale build, translation): this one is only for
+-- the errors a person must look at.
+
+create table app.site_error (
+  id         bigint generated always as identity primary key,
+  at         timestamptz not null default now(),
+  kind       text not null check (kind in ('crash', 'server')),
+  path       text not null check (char_length(path) between 1 and 300),
+  message    text not null check (char_length(message) between 1 and 500),
+  digest     text check (digest is null or char_length(digest) <= 100),
+  signature  text not null
+);
+create index site_error_at on app.site_error (at desc);
+
+create table app.crash_group (
+  todo_id    uuid primary key references app.todo (id) on delete cascade,
+  signature  text not null,
+  message    text not null,
+  reports    integer not null default 0 check (reports >= 0),
+  pages      text[] not null default '{}',
+  first_at   timestamptz not null default now(),
+  last_at    timestamptz not null default now()
+);
+create index crash_group_signature on app.crash_group (signature);
+create index crash_group_last on app.crash_group (last_at);
+
+do $$
+declare t text;
+begin
+  foreach t in array array['site_error', 'crash_group'] loop
+    execute format('alter table app.%I enable row level security', t);
+    execute format('revoke all on app.%I from public, anon, authenticated', t);
+    execute format('grant select on app.%I to service_role', t);
+  end loop;
+end $$;
+
+-- an error's message with addresses, page paths and numbers taken out (an error code like #441 kept): the same error on
+-- every page is one signature
+create function app.error_signature(p_message text) returns text
+language sql immutable set search_path = app, pg_temp as $$
+  select left(btrim(regexp_replace(regexp_replace(regexp_replace(regexp_replace(coalesce(p_message, ''),
+           'https?://\S+', '<url>', 'g'),
+           '(^|[\s(''"`])/[^\s)''"`]*', '\1<path>', 'g'),
+           '(?<![#\d])\d+', 'N', 'g'),
+           '\s+', ' ', 'g')), 300)
+$$;
+
+-- the To do's title from its group
+create function app.crash_todo_write(p_todo uuid) returns void
+language plpgsql security definer set search_path = app, pg_temp as $$
+declare g app.crash_group;
+begin
+  select * into g from app.crash_group where todo_id = p_todo;
+  if g.todo_id is null then return; end if;
+  update app.todo set title = left('Website crash' || case when g.reports > 1 then format(' (%s times on %s %s)', g.reports, cardinality(g.pages),
+                                    case when cardinality(g.pages) = 1 then 'page' else 'pages' end) else '' end || ': ' || g.message, 200)
+   where id = p_todo;
+end $$;
+
+-- p: kind (crash or server), path, message, digest. Answers ok, limited or skipped.
+create function app.site_error_log(p jsonb) returns text
+language plpgsql security definer set search_path = app, pg_temp as $$
+declare
+  v_kind text := case when p ->> 'kind' in ('crash', 'server') then p ->> 'kind' end;
+  v_msg  text := left(coalesce(nullif(btrim(p ->> 'message'), ''), 'Unknown error'), 500);
+  v_path text := left(coalesce(nullif(split_part(split_part(btrim(coalesce(p ->> 'path', '')), '?', 1), '#', 1), ''), '/'), 300);
+  v_sig  text := app.error_signature(v_msg);
+  v_todo uuid;
+begin
+  if v_kind is null then return 'skipped'; end if;
+  -- a flood (a loop in one browser, a bot) is cut at 300 an hour
+  if (select count(*) from app.site_error where at > now() - interval '1 hour') >= 300 then return 'limited'; end if;
+  delete from app.site_error where at < now() - interval '30 days';
+  insert into app.site_error (kind, path, message, digest, signature) values (v_kind, v_path, v_msg, left(p ->> 'digest', 100), v_sig);
+  select g.todo_id into v_todo from app.crash_group g join app.todo t on t.id = g.todo_id
+   where g.signature = v_sig and t.done_at is null order by g.first_at desc limit 1;
+  if v_todo is null then
+    insert into app.todo (title, priority, source) values (left('Website crash: ' || v_msg, 200), 2, 'crash:' || md5(v_sig)) returning id into v_todo;
+    insert into app.crash_group (todo_id, signature, message) values (v_todo, v_sig, v_msg);
+  end if;
+  update app.crash_group set reports = reports + 1, last_at = now(), message = v_msg,
+         pages = case when v_path = any (pages) or cardinality(pages) >= 10 then pages else pages || v_path end
+   where todo_id = v_todo;
+  perform app.crash_todo_write(v_todo);
+  return 'ok';
+end $$;
+
+-- an open crash To do whose error has not come back for 24 hours closes by itself; a later report opens a new one
+create function app.crash_todos_sweep(p_now timestamptz default now()) returns integer
+language plpgsql security definer set search_path = app, pg_temp as $$
+declare v_n integer;
+begin
+  update app.todo t set done_at = p_now
+    from app.crash_group g
+   where g.todo_id = t.id and t.done_at is null and g.last_at < p_now - interval '24 hours';
+  get diagnostics v_n = row_count;
+  if v_n > 0 then
+    insert into app.audit_log (actor, action, subject, detail) values ('system', 'crash_todos_sweep', null, jsonb_build_object('closed', v_n, 'note', 'No new reports for 24 hours'));
+  end if;
+  return v_n;
+end $$;
+
+-- the Admin's view: the error groups of the last days, newest first (no person, no query string)
+create function app.site_errors_read(p jsonb default '{}'::jsonb) returns jsonb
+language sql stable security definer set search_path = app, pg_temp as $$
+  select coalesce(jsonb_agg(x order by x ->> 'last_at' desc), '[]'::jsonb) from (
+    select jsonb_build_object('signature', e.signature, 'kind', min(e.kind), 'message', (array_agg(e.message order by e.at desc))[1], 'count', count(*),
+             'pages', (array_agg(distinct e.path))[1:10], 'first_at', min(e.at), 'last_at', max(e.at)) x
+      from app.site_error e
+     where e.at > now() - make_interval(hours => least(greatest(coalesce(nullif(p ->> 'hours', '')::integer, 72), 1), 720))
+     group by e.signature limit 100) q
+$$;
+
+do $$
+declare f text;
+begin
+  foreach f in array array['app.error_signature(text)', 'app.crash_todo_write(uuid)', 'app.site_error_log(jsonb)', 'app.crash_todos_sweep(timestamptz)', 'app.site_errors_read(jsonb)'] loop
+    execute format('revoke all on function %s from public, anon, authenticated', f);
+    execute format('grant execute on function %s to service_role', f);
+  end loop;
+end $$;

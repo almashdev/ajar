@@ -2,7 +2,32 @@
 
 Each time CarmaCars ships, the fixes that belong to the shared platform are ported here and this log says through which CarmaCars commit. Read it first the next time: port only what CarmaCars changed after the commit below.
 
-**Ported through CarmaCars `carmacars/carmacars` origin/r50-int `f363f2ab` and origin/r51-booking `a3aa34c9` (2026-11-24): release 50 (hotfix 3650, 3700 to 3820) and release 51 booking (3900). Not yet: origin/r51-guide (`eb44daf1`, Guide me, 3950).** Before this: `ac859ff3` (hotfix 3420, 3430, release 49), then release 48 (`docs/changes/*r48*`, `docs/almash-port/progress.md`).
+**Ported through CarmaCars origin/r50-hotfix2 `d0b957ff` (2026-12-04, rounds 5 and 6, see below).** Earlier: **Ported through CarmaCars `carmacars/carmacars` origin/r50-int `f363f2ab` and origin/r51-booking `a3aa34c9` (2026-11-24): release 50 (hotfix 3650, 3700 to 3820) and release 51 booking (3900). Not yet: origin/r51-guide (`eb44daf1`, Guide me, 3950).** Before this: `ac859ff3` (hotfix 3420, 3430, release 49), then release 48 (`docs/changes/*r48*`, `docs/almash-port/progress.md`).
+
+## 2026-12-04 port, rounds 5 and 6 (kit 0.2.0, self-healing, CarmaCars r50-hotfix2 to Dec 4)
+
+**Round 5 copied the CleanGuys port of CarmaCars release 50 (`f4df37d3`, 4701, 4800, 4801, 5051, 5052, 5063); round 6 read CarmaCars origin/r50-hotfix2 to `d0b957ff` (Nov 28 evening to Dec 4), 2026-12-04.** The kit is re-vendored whole from the almash repo main (kit 0.2.0, `packages/kit/VENDORED_FROM`), replacing 0.1.7 and its local patches. `docs-master-spec` is merged (REQ-001 to REQ-023).
+
+| Item | Here |
+|---|---|
+| Kit 0.2.0 re-vendored (REQ-003) | done: one copy of the almash repo main, no local patch left |
+| Site errors, one To do per error (4701, 5052) | done: migration `0088_r5_self_heal.sql`, `src/instrumentation.ts` (server errors). Browser crashes: no browser error endpoint here (`error.tsx` recovers in place) |
+| Self-healing: engine on the tick, Admin > Self-healing, heal agent (4800, 4801; REQ-010) | done: same migration, kit `tickWithHeal` in `src/server/jobs/tick.ts`, `/admin/self-healing` (door, audited); card jobs count as money |
+| The Admin's quiet inbox, daily summary, Emails to you (5051, 5063) | done: same migration (`api_notify` keeps the code as the outbox template), `admin_digest` email in the Ajar theme, Admin > Settings |
+| REQ-180 no email, text or push to test accounts | not needed: `notification_outbox_guard` is here since kit 0.1.2 (migration 0019) |
+| REQ-181, REQ-182 owner names never public (build check) | waits for kit 0.2.1 (almash PR 22) |
+| REQ-178 one-tap new terms at sign-in | done before: Admin > Terms notices publishes a notice each member or staff member sees once as a one-button pop-up, logged with a count |
+| REQ-166 one Not opened, one Passed to you per request | n/a: no unopened-alert escalation here |
+| REQ-148, REQ-167 sitemaps from stored rows, live pages only, failing file named | done before in part: only live listings, places and pairs that pass the inventory gate (no empty landing pages), failing file named (`src/lib/sitemap-guard.ts`). Stored rows: not needed at this size (one parallel read set, cached 10 minutes) |
+| REQ-151, REQ-152 design kit guard, one place per job in menus | kit lead (kit check first) |
+| REQ-541 deploy fails when Admin alerts cannot send; resignation emails the Admin | kit lead (kit and deploy step) |
+| REQ-542 Visitors and live map read failures kept in site errors | done by round 5: `/staff/visitors` does not catch its reads, so a failure reaches `onRequestError` and the site errors |
+| REQ-165 refused Google sign-ins in site errors | n/a: no Google sign-in (members by emailed link, staff by the hub) |
+| REQ-667, REQ-612, REQ-680 crawlers never get the Busy 503; off-market pages 410 | n/a: no Busy 503 gate (only the sitemap's own 503 on a failed read) |
+| REQ-118 signed PDFs for every completed agreement | done before: the tick makes the signed copy of the rental terms and emails both sides (`signed_copies`) |
+| REQ-186, REQ-671 drawn e-signatures with full name, place and ID check; signing can always finish | queued for its own pass: the rental terms are signed by typed name today (nothing to get stuck on a phone pad); a drawn pad, place and the ID name check against Ajar's ID checks is a new feature (CarmaCars `cf122abc`, `ab761556`, `f7ceb063`, `ba7d1b3f`, about 26 files) |
+| REQ-154 narrated academy videos; REQ-707 late Quo delivery | kit lead |
+| Checks | DB suite 1236 assertions, 0 failed; unit tests 114 pass; email check (157 templates), types, lint, text and copy checks and migration guard pass (Postgres 16, local) |
 
 ## 2026-11-25 port, round 4 (academy visuals and jokes, calendar invites, calls, townhall slides, check-ins, lister steps)
 

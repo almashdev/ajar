@@ -27,7 +27,7 @@ export function checkFlows(flows: Flow[], o: { who: readonly string[]; portals: 
     for (const s of f.steps) {
       if (!/^[a-z0-9-]{1,60}$/.test(s.id)) out.push(`${f.id}/${s.id}: the step id`);
       if (s.text.length < 8 || s.text.length > 220) out.push(`${f.id}/${s.id}: one short instruction (8 to 220 characters)`);
-      if (/[–—]/.test(s.text)) out.push(`${f.id}/${s.id}: no long dashes`);
+      if (/[\u2013\u2014]/.test(s.text)) out.push(`${f.id}/${s.id}: no long dashes`);
       for (const p of s.only ?? []) if (!o.portals.includes(p)) out.push(`${f.id}/${s.id}: only "${p}" is not a portal of this business`);
       for (const t of [s.target, s.page, ...targetsOf(s.done), ...targetsOf(s.when)].filter(Boolean) as string[]) {
         if (!/^[a-z0-9-]+$/.test(t)) out.push(`${f.id}/${s.id}: ${t} is not a data-guide name (never a CSS class)`);

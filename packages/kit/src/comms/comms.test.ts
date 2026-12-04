@@ -3,7 +3,6 @@ import assert from 'node:assert/strict';
 import { callerTitle, greetingFor, itemsView, missedCallText, notesView, recordTabs, ringList, scriptTabs, tagChoice, visibleCalls, type LiveCall } from './calls.ts';
 import { greeting, lookupAll, routeCaller, type Brand, type BusinessRecord, type OpenItem } from './brand.ts';
 import { applyKeyword, composeText, inbox, isStart, isStop, maySend, unreadTotal, type Thread } from './messages.ts';
-import { parseQuo, signQuoForTest, verifyQuo } from './quo.ts';
 import { cleanLead } from '../track/leads.ts';
 
 const brands: Brand[] = [{ id: 'zillions', name: 'Zillions Cleaning' }, { id: 'cleanguys', name: 'CleanGuys', hoursLine: 'Mon to Fri 9 to 5' }];
@@ -69,21 +68,10 @@ test('texts: one thread per number; STOP stops marketing from every business, tr
   assert.equal(isStop(' Stop '), true); assert.equal(isStop('please stop by'), false); assert.equal(isStart('yes'), false);
   assert.deepEqual(inbox(threads).map((x) => x.id), ['2', '1']); assert.equal(unreadTotal(threads), 3);
   assert.equal(composeText(' Hi ', 'Sam', 'transactional'), 'Hi\n- Sam'); assert.equal(composeText('Hi', 'Sam', 'marketing'), 'Hi\n- Sam\nReply STOP to stop marketing texts.');
+  assert.equal(composeText('Hi', 'Sam', 'transactional', 'Cleanly'), 'Hi\n- Sam, Cleanly');
   assert.deepEqual(maySend(after[0]!, 'marketing', { marketingConsent: true }), { ok: false, reason: 'opted_out' });
   assert.deepEqual(maySend(after[0]!, 'transactional', { aboutOpenItem: true }), { ok: true });
   assert.deepEqual(maySend(null, 'marketing', {}), { ok: false, reason: 'no_consent' }); assert.deepEqual(maySend(null, 'transactional', {}), { ok: false, reason: 'no_open_item' });
-});
-
-test('Quo: signature verified on the raw body; events normalised; unknown types ignored', () => {
-  const secret = Buffer.from('shared-secret').toString('base64'); const now = 1_800_000_000_000;
-  const body = JSON.stringify({ id: 'EV1', type: 'call.completed', data: { object: { id: 'AC1', direction: 'incoming', from: '+14165550142', to: ['+14165550100'], status: 'missed', createdAt: '2026-11-12T15:00:00Z' } } });
-  const hdr = signQuoForTest(secret, body, now);
-  assert.equal(verifyQuo({ secret, header: hdr, rawBody: body, now }).ok, true);
-  assert.deepEqual(verifyQuo({ secret, header: hdr, rawBody: body + ' ', now }), { ok: false, reason: 'bad_signature' }); assert.deepEqual(verifyQuo({ secret, header: hdr, rawBody: body, now: now + 1e7 }), { ok: false, reason: 'stale' });
-  assert.deepEqual(verifyQuo({ secret: undefined, header: hdr, rawBody: body }), { ok: false, reason: 'no_secret' }); assert.deepEqual(verifyQuo({ secret, header: 'x', rawBody: body, now }), { ok: false, reason: 'bad_format' });
-  const e = parseQuo(body)!; assert.equal(e.kind, 'call'); if (e.kind === 'call') { assert.equal(e.missed, true); assert.equal(e.number, '+14165550142'); assert.equal(e.line, '+14165550100'); }
-  assert.equal(parseQuo(JSON.stringify({ type: 'message.received', data: { object: { id: 'M1', direction: 'incoming', from: '+14165550142', to: ['+14165550100'], text: 'STOP', createdAt: '2026-11-12T15:00:00Z' } } }))!.kind, 'message');
-  assert.equal(parseQuo('{"type":"contact.updated","data":{"object":{"id":"x","from":"y"}}}'), null); assert.equal(parseQuo('nope'), null);
 });
 
 test('a lead carries the business as an optional tag', () => {
@@ -106,4 +94,16 @@ test('hub call intent: E.164, a hub staff id, a short about; signed POST; never 
   assert.match(seen!.get('x-almash-signature') ?? '', /^v1=/);
   const down = (async () => { throw new Error('down'); }) as unknown as typeof fetch;
   assert.equal((await requestHubCall({ base: 'http://hub:3000', keyId: 'k', secret: 's'.repeat(32) }, { to: '+14165550142', staffId: staff }, down)).ok, false);
+});
+
+test('hub history: a signed GET for this business\'s customer; never throws', async () => {
+  const { hubCommsHistory } = await import('./hub-history.ts');
+  assert.equal((await hubCommsHistory(null, { customerId: 'c1' })).ok, false);
+  const cfg = { base: 'http://hub:3000', keyId: 'k', secret: 's'.repeat(32) };
+  assert.equal((await hubCommsHistory(cfg, {})).ok, false);
+  let url = ''; let sig = '';
+  const f = (async (u: string, init: RequestInit) => { url = u; sig = new Headers(init.headers).get('x-almash-signature') ?? ''; return new Response(JSON.stringify({ data: { events: [], notes: [] } })); }) as unknown as typeof fetch;
+  assert.deepEqual(await hubCommsHistory(cfg, { customerId: 'c1', phone: '+15550100111' }, f), { ok: true, data: { events: [], notes: [] } });
+  assert.equal(url, 'http://hub:3000/internal/v1/comms/history?customer_id=c1&phone=%2B15550100111');
+  assert.match(sig, /^v1=/);
 });

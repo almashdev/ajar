@@ -40,3 +40,4 @@ var P=N.prototype,rc=P.removeChild,ib=P.insertBefore;
 P.removeChild=function(c){if(c&&c.parentNode!==this){w.__almashDomGuard.rescued++;return c;}return rc.apply(this,arguments);};
 P.insertBefore=function(n,r){if(r&&r.parentNode!==this){w.__almashDomGuard.rescued++;return ib.call(this,n,null);}return ib.apply(this,arguments);};
 }catch(e){}})(window);`;
+export * from './server.ts';
