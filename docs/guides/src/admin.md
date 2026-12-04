@@ -21,6 +21,7 @@ As an Admin you see every staff page plus the Admin section. Start at Setup: it 
 | **Rental terms** | The text every renter signs with a rental |
 | **Prize game** | The lead capture game and its prizes |
 | **Site health** | Data, email and scheduled jobs |
+| **Self-healing** | What the site fixed by itself, and what needs you |
 | **Team** | Who is on staff and their role |
 | **Audit log** | Every sensitive change, by person |
 | **Academy setup** | Pass mark, the gate, lessons and progress |
@@ -92,6 +93,17 @@ Admin and Marketing see **Search Console**: searches, pages and index coverage. 
 ## Site health {#health}
 1. Open **Site health**. Data, Email and Jobs each show their state.
 2. A job that keeps failing raises an alert. Fix the cause, then check the page again.
+
+## Self-healing {#self-healing}
+1. Open **Self-healing**. **Needs you** lists each problem no fix cleared, with what was tried.
+2. Fix the cause, then press **Resolve** with one line on what fixed it, or **Save as fix** to add the fix to the library.
+3. A fix that fails four times in a row switches itself off. Press **Switch on** once the cause is gone.
+4. Money is never fixed by itself: a payment, refund, payout or card problem always comes to you.
+
+## Emails to you {#emails-to-you}
+1. Staff emails to an Admin come in one daily email at 07:00, except the kinds set to come at once (at most 3 an hour).
+2. Open **Settings**, **Emails to you**, and choose at once, daily email or off for each kind.
+3. Security codes, legal notices, pay and receipts always come at once.
 
 ## If something goes wrong {#problems}
 > kind: reference
