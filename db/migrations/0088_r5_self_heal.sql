@@ -1148,7 +1148,7 @@ select pg_temp.patch_fn('app.api_notify(jsonb)'::regprocedure,
                 nullif(left(r ->> 'code', 80), ''),$new$);
 
 -- the card jobs are money too (escalated, never fixed automatically)
-select pg_temp.patch_fn('app.heal_is_money(text, text, text)'::regprocedure, $old$|etransfer|card)'$old$, $new$|etransfer|card|extension|instalment|^plans$)'$new$);
+select pg_temp.patch_fn('app.heal_is_money(text, text, text)'::regprocedure, $old$|etransfer|card)'$old$, $new$|etransfer|card|instalment|^extensions?$|^plans$)'$new$);
 
 -- the tick's entries (app.api): crashes, the sweep, the tick report, the engine and the Admin's daily email
 create function app.api_site_error_log(p jsonb) returns jsonb language sql security definer set search_path = app, pg_temp as $$
@@ -1205,14 +1205,20 @@ begin
 end $$;
 
 -- the staff emails an Admin gets at once (each Admin may change their own): disputes, failed payments, refunds to approve,
--- site health, and the morning summary that is already one a day
+-- site health, privacy deadlines, access changes, late returns, claims, stuck orders, and the morning summary (one a day)
 insert into app.admin_email_rule (template, mode, label) values
   ('staff_dispute_opened', 'now', 'A card dispute was opened'),
   ('staff_payment_failed', 'now', 'A card was declined'),
   ('staff_instalment_failed', 'now', 'A monthly payment failed'),
   ('staff_refund_approval', 'now', 'A refund waits for your approval'),
   ('staff_site_health', 'now', 'Site health'),
-  ('staff_digest', 'now', 'The morning summary')
+  ('staff_digest', 'now', 'The morning summary'),
+  ('staff_privacy_request', 'now', 'A privacy request'),
+  ('staff_privacy_due', 'now', 'A privacy request is due soon'),
+  ('staff_access_changed', 'now', 'Your access changed'),
+  ('staff_late_return_alert', 'now', 'A late return'),
+  ('staff_claim_opened', 'now', 'A new claim'),
+  ('staff_sale_stuck', 'now', 'An order is not handed over')
 on conflict (template) do nothing;
 
 update app.schema_marker set version = 88, applied_at = now();

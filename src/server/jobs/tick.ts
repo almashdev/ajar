@@ -17,6 +17,7 @@ import { renderProviders } from '@/integrations/renders';
 import { storage } from '@/integrations/storage';
 import { appUrl, env } from '@/lib/env';
 import { sendAll, sendEmail } from '@/server/mail';
+import { renderEmail } from '@/emails/templates';
 import { runPdfJobs, signedCopyHandler } from '@almash/kit/esign/flow.ts';
 import { documents, esign } from '@/integrations/esign';
 import { hubConfigured, hubPost } from '@/integrations/hub';
@@ -345,12 +346,14 @@ export const JOBS: Job[] = [
 ];
 
 /** The Admin's daily email (kit sql/admin-email-quiet.sql.tmpl): one per Admin with lines waiting, from 07:00 Toronto,
- *  rendered in the Ajar theme (template admin_digest, which the gate always lets through), then the lines are marked sent. */
+ *  rendered in the Ajar theme (template admin_digest, which the gate always lets through). */
 export async function sendAdminDigests(): Promise<number> {
   const due = await api<Array<{ staff_id: string; email: string; name: string; lines: DigestLine[] }>>('admin_digest_due');
   for (const d of due) {
     const m = adminDigest(d.lines, `${appUrl()}/admin`);
-    await sendEmail('admin_digest', d.email, { first: d.name.split(' ')[0], items: m.items, count: m.items.reduce((t, i) => t + 1 + i.more, 0) });
+    // queued directly (not through sendEmail, which swallows a failure): the lines are marked sent only once the email is queued
+    const r = renderEmail('admin_digest', { first: d.name.split(' ')[0], items: m.items, count: m.items.reduce((t, i) => t + 1 + i.more, 0) }, appUrl());
+    await api('notify', { rows: [{ to: d.email, subject: r.subject, html: r.html, text: r.text, category: r.category, code: 'admin_digest' }] });
     await api('admin_digest_sent', { staff_id: d.staff_id, ids: m.ids });
   }
   return due.length;
