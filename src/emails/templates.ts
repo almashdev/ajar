@@ -201,6 +201,15 @@ export const TEMPLATES: Record<string, Make> = {
     blocks: [{ kind: 'facts', rows: [['Your to dos', String(n(d, 'todos'))], ['Requests waiting for an answer', String(n(d, 'requests_waiting'))], ['Accepted, not paid', String(n(d, 'unpaid'))], ['Pickups today', String(n(d, 'pickups_today'))], ['Returns today', String(n(d, 'returns_today'))],
       ['Listings to review', String(n(d, 'listings_review'))], ['Lister profiles to review', String(n(d, 'listers_pending'))], ['Refunds waiting for approval', String(n(d, 'refunds_waiting'))], ['Deposit holds that failed', String(n(d, 'deposits_failed'))],
       ['Payouts held or failed', String(n(d, 'payouts_stuck'))], ['Open card disputes', String(n(d, 'disputes_open'))], ['New leads', String(n(d, 'leads_new'))]] }, btn('Open today', `${o}/staff`)] }),
+  // the Admin's daily email (0088, kit sql/admin-email-quiet.sql.tmpl): the staff emails held back since the last one, one
+  // line per kind with how many more like it. data: first, items [{line, more}], count
+  admin_digest: (d, o) => {
+    const items = Array.isArray(d.items) ? (d.items as Array<{ line?: unknown; more?: unknown }>) : [];
+    const c = n(d, 'count'), u = c === 1 ? 'update' : 'updates';
+    return { category: 'staff', subject: `Your Ajar daily summary: ${c} ${u}`, preheader: 'Nothing here needed you at once.', heading: 'Your daily summary',
+      blocks: [p(`${c} ${u} since the last summary. Nothing here needed you at once.`), ...items.map((i) => p(`${String(i.line ?? '')}${Number(i.more) > 0 ? ` (and ${Number(i.more)} more like it)` : ''}`)),
+        btn('Open the Admin portal', `${o}/admin`), small('Choose which emails come at once under Settings, Emails to you.')] };
+  },
   // R3: team access, privacy requests and saved listings (YP-18, YP-19, YP-22)
   staff_access_changed: (d, o) => ({ category: 'staff', subject: `Your Ajar access changed: ${AREA_WORDS[s(d, 'area')] ?? s(d, 'area')}`, preheader: LEVEL_WORDS[s(d, 'level')] ?? '', heading: 'Your access changed',
     blocks: [p(`Hi ${s(d, 'first')}, an Admin changed what you can do in ${AREA_WORDS[s(d, 'area')] ?? s(d, 'area')}: ${LEVEL_WORDS[s(d, 'level')] ?? ''}. The portal menu follows it from your next page.`), btn('Open the portal', `${o}/staff`)] }),
