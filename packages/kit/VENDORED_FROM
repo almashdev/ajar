@@ -1,2 +1,2 @@
-almash repo main @ bcce2479fed9873eacd6385fed9e14d9189289ca (kit 0.2.0), vendored 2026-12-04. Do not edit here; changes go to the almash repo (packages/kit), then re-vendor.
-This copy replaces kit 0.1.7 and its local patches of 2026-11-20 to 2026-11-25 (rounds 2 to 4): every one of them is in kit 0.2.0, with round 5 (heal/, client-error/server.ts, email/admin-digest.ts, ui/AdminEmailRules.tsx, sql/site-errors, self-heal and admin-email-quiet templates and their SQL tests).
+almash repo main @ ead64df08df0dcf938abb022bc62588137e60bd9 (kit 0.2.1), vendored 2026-12-04. Do not edit here; changes go to the almash repo (packages/kit), then re-vendor.
+Kit 0.2.1 adds seo privateName and PRIVATE_NAME_HASHES: the SEO audit fails a public page or sitemap file that names an owner (REQ-181).
