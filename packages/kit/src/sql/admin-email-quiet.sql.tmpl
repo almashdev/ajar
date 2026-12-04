@@ -1,0 +1,181 @@
+-- The Admin's inbox goes quiet (kit 0.2.0; reference platform release 50, 5051 and 5063). After platform.sql.tmpl.
+-- Every staff email to an Admin (notification_outbox, category staff, a template code) passes the gate before it is
+-- queued:
+--   now      it goes at once, at most 3 an hour per Admin; past the cap it waits in that Admin's daily email
+--   digest   (the default) it becomes one line in the Admin's daily email at 07:00 Toronto, one line per subject and day
+--   off      nothing is sent and no line is kept
+-- Locked kinds always go at once: sign-in codes and security, legal and agreements, receipts, pay and payouts, and the
+-- digest itself. The business seeds its urgent templates (a dispute, a failed payment, the site down) as `now` in
+-- app.admin_email_rule; each Admin may choose now, digest or off per template for themself (app.admin_email_pref).
+-- Mail to customers, owners, investors and other staff is never touched.
+-- A held row stays in the outbox as status suppressed with last_error 'admin digest' or 'admin off', so a caller that
+-- reads back its id still gets one and nothing sends it.
+-- Placeholders (as learn.sql.tmpl):
+--   {{STAFF_TABLE}}   the staff table, with id uuid, email text and name text
+--   {{STAFF_ACTIVE}}  a condition on alias s: the staff member may sign in
+--   {{STAFF_ADMIN}}   a condition on alias s: an administrator
+
+create table app.admin_email_rule (
+  template   text primary key check (template ~ '^[a-z0-9_.:-]{2,80}$'),
+  mode       text not null check (mode in ('now', 'digest', 'off')),
+  label      text,
+  updated_at timestamptz not null default now()
+);
+create table app.admin_email_pref (
+  staff_id   uuid not null references {{STAFF_TABLE}} (id) on delete cascade,
+  template   text not null check (template ~ '^[a-z0-9_.:-]{2,80}$'),
+  mode       text not null check (mode in ('now', 'digest', 'off')),
+  updated_at timestamptz not null default now(),
+  primary key (staff_id, template)
+);
+create table app.admin_digest_line (
+  id         bigint generated always as identity primary key,
+  staff_id   uuid not null references {{STAFF_TABLE}} (id) on delete cascade,
+  template   text not null,
+  subject    text not null,
+  times      integer not null default 1 check (times >= 1),
+  day        date not null default (now() at time zone 'America/Toronto')::date,
+  created_at timestamptz not null default now(),
+  sent_at    timestamptz,
+  unique (staff_id, day, subject)
+);
+create index admin_digest_line_due on app.admin_digest_line (staff_id) where sent_at is null;
+-- the immediate emails each Admin got, for the cap
+create table app.admin_email_sent (
+  staff_id uuid not null references {{STAFF_TABLE}} (id) on delete cascade,
+  at       timestamptz not null default now()
+);
+create index admin_email_sent_staff on app.admin_email_sent (staff_id, at desc);
+
+do $$
+declare t text;
+begin
+  foreach t in array array['admin_email_rule', 'admin_email_pref', 'admin_digest_line', 'admin_email_sent'] loop
+    execute format('alter table app.%I enable row level security', t);
+    execute format('revoke all on app.%I from public, anon, authenticated', t);
+    execute format('grant select on app.%I to service_role', t);
+  end loop;
+end $$;
+
+create function app.admin_email_locked(p_template text) returns boolean
+language sql immutable set search_path = app, pg_temp as $$
+  select p_template = 'admin_digest' or p_template ~* '(code|otp|security|sign.?in|password|2fa|totp|legal|agreement|terms|contract|receipt|payslip|pay_stub|payout|invoice|calendar|invite)'
+$$;
+
+-- the gate: what happens to one staff email (now, digest or off); a definer function the trigger calls, because a
+-- trigger function runs as whoever inserts and is never SECURITY DEFINER
+create function app.admin_email_route(p_to text, p_template text, p_subject text) returns text
+language plpgsql security definer set search_path = app, pg_temp as $$
+declare
+  v_staff uuid;
+  v_mode text;
+begin
+  if p_template is null or app.admin_email_locked(p_template) then return 'now'; end if;
+  select s.id into v_staff from {{STAFF_TABLE}} s where lower(s.email) = lower(p_to) and {{STAFF_ACTIVE}} and coalesce({{STAFF_ADMIN}}, false) limit 1;
+  if v_staff is null then return 'now'; end if;
+  v_mode := coalesce((select mode from app.admin_email_pref where staff_id = v_staff and template = p_template),
+                     (select mode from app.admin_email_rule where template = p_template), 'digest');
+  if v_mode = 'now' then
+    delete from app.admin_email_sent where at < now() - interval '1 day';
+    if (select count(*) from app.admin_email_sent where staff_id = v_staff and at > now() - interval '1 hour') < 3 then
+      insert into app.admin_email_sent (staff_id) values (v_staff);
+      return 'now';
+    end if;
+    v_mode := 'digest';
+  end if;
+  if v_mode = 'digest' then
+    insert into app.admin_digest_line (staff_id, template, subject)
+    values (v_staff, p_template, left(coalesce(nullif(btrim(p_subject), ''), initcap(replace(regexp_replace(p_template, '^staff_', ''), '_', ' '))), 200))
+    on conflict (staff_id, day, subject) do update set times = app.admin_digest_line.times + 1;
+  end if;
+  return v_mode;
+end $$;
+
+create function app.admin_email_gate() returns trigger
+language plpgsql set search_path = app, pg_temp as $$
+declare v_mode text;
+begin
+  if new.category <> 'staff' or new.template is null or new.status <> 'queued' then return new; end if;
+  -- a business that renders the subject at send time keeps a title in its vars
+  v_mode := app.admin_email_route(new.to_address, new.template, coalesce(nullif(new.subject, ''), to_jsonb(new) -> 'vars' ->> 'title'));
+  if v_mode = 'now' then return new; end if;
+  new.status := 'suppressed';
+  new.last_error := 'admin ' || v_mode;
+  return new;
+end $$;
+revoke all on function app.admin_email_gate() from public, anon, authenticated;
+create trigger notification_outbox_admin_gate before insert on app.notification_outbox for each row execute function app.admin_email_gate();
+
+-- the daily emails due now: from 07:00 Toronto, the lines held before today's 07:00 (later ones wait for tomorrow), one
+-- row per Admin; the minute tick renders each in the business's own email layout, queues it as template admin_digest
+-- and calls admin_digest_sent, so each Admin gets one a day
+create function app.admin_digest_due(p_now timestamptz default now()) returns table (staff_id uuid, email text, name text, lines jsonb)
+language sql stable security definer set search_path = app, pg_temp as $$
+  select s.id, s.email::text, s.name::text,
+         jsonb_agg(jsonb_build_object('id', l.id, 'template', l.template, 'subject', l.subject, 'times', l.times, 'day', l.day) order by l.created_at)
+    from app.admin_digest_line l join {{STAFF_TABLE}} s on s.id = l.staff_id
+   where l.sent_at is null and {{STAFF_ACTIVE}} and (p_now at time zone 'America/Toronto')::time >= time '07:00'
+     and l.created_at < ((p_now at time zone 'America/Toronto')::date + time '07:00') at time zone 'America/Toronto'
+   group by s.id, s.email, s.name
+$$;
+
+create function app.admin_digest_sent(p_staff uuid, p_ids bigint[]) returns integer
+language plpgsql security definer set search_path = app, pg_temp as $$
+declare v_n integer;
+begin
+  update app.admin_digest_line set sent_at = now() where staff_id = p_staff and id = any (p_ids) and sent_at is null;
+  get diagnostics v_n = row_count;
+  delete from app.admin_digest_line where sent_at < now() - interval '30 days';
+  return v_n;
+end $$;
+
+-- an Admin's Notifications page: each template seen in the last 30 days (and every rule), the business default and
+-- their own choice
+create function app.admin_email_rules_read(p_by uuid) returns jsonb
+language plpgsql stable security definer set search_path = app, pg_temp as $$
+begin
+  if not exists (select 1 from {{STAFF_TABLE}} s where s.id = p_by and {{STAFF_ACTIVE}} and coalesce({{STAFF_ADMIN}}, false)) then
+    raise exception 'Only an Admin sets Admin email rules' using errcode = '42501';
+  end if;
+  return coalesce((select jsonb_agg(jsonb_build_object('template', t.template, 'label', r.label, 'default', coalesce(r.mode, 'digest'),
+                     'mine', p.mode, 'locked', app.admin_email_locked(t.template)) order by t.template)
+    from (select template from app.admin_email_rule
+          union select template from app.notification_outbox where category = 'staff' and template is not null and created_at > now() - interval '30 days') t
+    left join app.admin_email_rule r on r.template = t.template
+    left join app.admin_email_pref p on p.template = t.template and p.staff_id = p_by), '[]'::jsonb);
+end $$;
+
+-- p: template, mode (now, digest, off, or null to follow the business default), scope (me, or all: the business default)
+create function app.admin_email_rule_set(p_by uuid, p jsonb) returns jsonb
+language plpgsql security definer set search_path = app, pg_temp as $$
+declare
+  v_t text := btrim(coalesce(p ->> 'template', ''));
+  v_mode text := nullif(p ->> 'mode', '');
+  v_all boolean := coalesce(p ->> 'scope', 'me') = 'all';
+begin
+  if not exists (select 1 from {{STAFF_TABLE}} s where s.id = p_by and {{STAFF_ACTIVE}} and coalesce({{STAFF_ADMIN}}, false)) then
+    raise exception 'Only an Admin sets Admin email rules' using errcode = '42501';
+  end if;
+  if v_t !~ '^[a-z0-9_.:-]{2,80}$' then raise exception 'Choose an email from the list' using errcode = '22023'; end if;
+  if app.admin_email_locked(v_t) then raise exception 'This email always goes at once (security, legal, pay or receipts)' using errcode = '22023'; end if;
+  if v_mode is not null and v_mode not in ('now', 'digest', 'off') then raise exception 'Choose now, daily email or off' using errcode = '22023'; end if;
+  if v_all then
+    if v_mode is null then delete from app.admin_email_rule where template = v_t;
+    else insert into app.admin_email_rule (template, mode) values (v_t, v_mode) on conflict (template) do update set mode = excluded.mode, updated_at = now(); end if;
+  else
+    if v_mode is null then delete from app.admin_email_pref where staff_id = p_by and template = v_t;
+    else insert into app.admin_email_pref (staff_id, template, mode) values (p_by, v_t, v_mode) on conflict (staff_id, template) do update set mode = excluded.mode, updated_at = now(); end if;
+  end if;
+  insert into app.audit_log (actor, action, subject, detail) values (p_by::text, 'admin_email_rule_set', v_t, jsonb_build_object('mode', v_mode, 'scope', case when v_all then 'all' else 'me' end));
+  return jsonb_build_object('template', v_t, 'mode', v_mode, 'scope', case when v_all then 'all' else 'me' end);
+end $$;
+
+do $$
+declare f text;
+begin
+  foreach f in array array['app.admin_email_locked(text)', 'app.admin_email_route(text, text, text)', 'app.admin_digest_due(timestamptz)', 'app.admin_digest_sent(uuid, bigint[])',
+                           'app.admin_email_rules_read(uuid)', 'app.admin_email_rule_set(uuid, jsonb)'] loop
+    execute format('revoke all on function %s from public, anon, authenticated', f);
+    execute format('grant execute on function %s to service_role', f);
+  end loop;
+end $$;

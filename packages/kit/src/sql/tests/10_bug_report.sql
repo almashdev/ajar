@@ -11,14 +11,17 @@ select test.throws('a picture outside its folder is refused', $$select app.bug_r
 select test.eq('a report gets its number', app.bug_report_create('00000000-0000-4000-8000-0000000000b2', '{"happened": "The save button does nothing at all when pressed", "severity": "blocks_work", "page_path": "/staff/orders?x=1", "portal": "staff"}') ->> 'number' ~ '^BR-\d+$', true);
 reset role;
 select test.eq('the query string is never kept', (select page_path from app.bug_report limit 1), '/staff/orders');
+select id as br_id from app.bug_report limit 1 \gset
 select test.eq('blocks work: an urgent Admin To do', (select count(*)::int from app.todo where source like 'bug:%' and priority = 1 and done_at is null), 1);
 set role service_role;
 select test.eq('the reporter reads their own', jsonb_array_length(app.bug_reports_read('00000000-0000-4000-8000-0000000000b2', '{}') -> 'reports'), 1);
 select test.eq('the hub inbox lists it', (select count(*)::int from app.bug_report_approvals()), 1);
-select test.throws('staff cannot triage', $$select app.bug_report_update('00000000-0000-4000-8000-0000000000b2', jsonb_build_object('id', (select id from app.bug_report limit 1), 'status', 'fixed'))$$, 'Only an Admin');
-select app.bug_report_decide('00000000-0000-4000-8000-0000000000b1', (select id from app.bug_report limit 1), false, 'Works as designed');
+select test.throws('staff cannot triage', format($$select app.bug_report_update('00000000-0000-4000-8000-0000000000b2', jsonb_build_object('id', %L, 'status', 'fixed'))$$, :'br_id'), 'Only an Admin');
+select app.bug_report_decide('00000000-0000-4000-8000-0000000000b1', :'br_id', false, 'Works as designed');
+reset role;
 select test.eq('declined in the hub: won''t fix, with the reason', (select status || ' ' || admin_notes from app.bug_report limit 1), 'wont_fix Works as designed');
 select test.eq('and its To do is closed', (select count(*)::int from app.todo where source like 'bug:%' and done_at is null), 0);
+set role service_role;
 select test.eq('no longer in the hub inbox', (select count(*)::int from app.bug_report_approvals()), 0);
 reset role;
 set role anon;

@@ -1,3 +1,6 @@
+import '@almash/kit/learn/learn.css';
+import { AdminEmailRules, type EmailRuleRow } from '@almash/kit/ui/AdminEmailRules.tsx';
+import { emailRuleSet } from '@/server/actions/heal';
 import { asStaff } from '@/server/staff';
 import { Do } from '@/features/staff/ui';
 
@@ -5,11 +8,12 @@ import { Do } from '@/features/staff/ui';
 interface S { key: string; value: unknown; label: string; grp: string }
 const GROUPS: Record<string, string> = { approval: 'Verification and approval', listing: 'Listings', requests: 'Rent requests', fees: 'Fees', leads: 'Leads', seo: 'Search engines', game: 'Prize game', email: 'Email', phone: 'Phone', brand: 'Brand', careers: 'Careers' };
 export default async function Settings() {
-  const rows = await asStaff<S[]>('admin_read', 'settings');
+  const [rows, emailRules] = await Promise.all([asStaff<S[]>('admin_read', 'settings'), asStaff<EmailRuleRow[]>('admin_read', 'email_rules')]);
   const groups = [...new Set(rows.map((r) => r.grp))].sort((a, b) => Object.keys(GROUPS).indexOf(a) - Object.keys(GROUPS).indexOf(b));
   return (
     <>
       <h1>Settings</h1>
+      <AdminEmailRules rows={emailRules} set={emailRuleSet} />
       {groups.map((g) => (
         <section key={g}><h2>{GROUPS[g] ?? g}</h2><div className="stack">
           {rows.filter((r) => r.grp === g).map((r) => (

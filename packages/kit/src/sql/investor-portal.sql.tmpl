@@ -26,7 +26,7 @@ create table app.investor (
   last_seen_at timestamptz
 );
 create unique index investor_email_key on app.investor (lower(email));
-create index investor_created_by_idx on app.investor (created_by) where created_by is not null;
+create index investor_created_by_idx on app.investor (created_by);
 
 create table app.investor_link (
   token_sha256 text primary key check (token_sha256 ~ '^[0-9a-f]{64}$'),
@@ -53,7 +53,7 @@ create table app.investor_library_kind (
   created_by  uuid references {{STAFF_TABLE}} (id) on delete set null,
   created_at  timestamptz not null default now()
 );
-create index investor_library_kind_created_by_idx on app.investor_library_kind (created_by) where created_by is not null;
+create index investor_library_kind_created_by_idx on app.investor_library_kind (created_by);
 insert into app.investor_library_kind (key, label, sort_order) values
   ('business_plan', 'Business plan', 10), ('financial_forecast', 'Financial forecast', 20),
   ('pitch_deck', 'Pitch deck', 30), ('feature_decks', 'Feature decks', 40);
@@ -70,7 +70,7 @@ create table app.investor_library_item (
   updated_at      timestamptz not null default now()
 );
 create index investor_library_item_kind_idx on app.investor_library_item (kind, sort_order);
-create index investor_library_item_created_by_idx on app.investor_library_item (created_by) where created_by is not null;
+create index investor_library_item_created_by_idx on app.investor_library_item (created_by);
 
 create table app.investor_library_version (
   id           uuid primary key default gen_random_uuid(),
@@ -88,7 +88,7 @@ create table app.investor_library_version (
   check ((file_kind = 'pdf' and bytes is not null and size_bytes is not null and sha256 is not null and link_url is null)
       or (file_kind = 'link' and link_url is not null and bytes is null))
 );
-create index investor_library_version_uploaded_by_idx on app.investor_library_version (uploaded_by) where uploaded_by is not null;
+create index investor_library_version_uploaded_by_idx on app.investor_library_version (uploaded_by);
 
 create table app.investor_notice (
   id          uuid primary key default gen_random_uuid(),
@@ -395,3 +395,9 @@ begin
   end loop;
 end $$;
 grant execute on function app.investor(text, jsonb) to service_role;
+
+-- The server role reads the portal's tables and runs its helpers (kit 01_security: every app table and function).
+grant select, insert, update, delete on app.investor, app.investor_link, app.investor_session, app.investor_library_kind, app.investor_library_item,
+  app.investor_library_version, app.investor_notice to service_role;
+grant execute on function app.investor_assert_admin(uuid), app.investor_by_session(text), app.investor_active_list(), app.investor_mail_put(text, text, text, text),
+  app.investor_audit(text, text, text, jsonb), app.investor_library_json(boolean), app.investor_library_save(uuid, jsonb) to service_role;
