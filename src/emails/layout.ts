@@ -36,7 +36,7 @@ export function render(d: EmailDoc, origin: string, store?: StoreBrand | null): 
 <body style="margin:0;background:${c.paper}"><div style="display:none;max-height:0;overflow:hidden">${esc(d.preheader)}</div>
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${c.paper}"><tr><td align="center" style="padding:28px 12px">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px">
-<tr><td style="padding:0 4px 16px"><a href="${esc(origin)}" style="text-decoration:none"><img src="${esc(origin)}/brand/ajar-wordmark.svg" width="105" height="40" alt="Ajar" style="display:block;border:0"></a></td></tr>
+<tr><td style="padding:0 4px 16px"><a href="${esc(origin)}" style="text-decoration:none"><img src="${esc(origin)}/brand/ajar-wordmark.svg" width="94" height="40" alt="Ajar" style="display:block;border:0"></a></td></tr>
 <tr><td style="background:${c.card};border:1px solid ${c.line};border-top:5px solid ${c.accent};border-radius:14px;padding:26px 24px">
 <h1 style="margin:0 0 6px;font:700 24px/1.25 ${BRAND.font};color:${c.ink}">${esc(d.heading)}</h1>
 ${d.blocks.map(block).join('\n')}
