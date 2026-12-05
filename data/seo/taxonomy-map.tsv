@@ -1,0 +1,23 @@
+# Google product taxonomy path prefix -> Ajar category id. The longest prefix wins; paths with no prefix are skipped.
+Hardware > Tools	tools
+Hardware > Power & Electrical Supplies > Generators	equipment-hire
+Cameras & Optics	cameras-electronics
+Electronics > Audio	cameras-electronics
+Electronics > Video	cameras-electronics
+Electronics > Computers	cameras-electronics
+Arts & Entertainment > Party & Celebration	party-events
+Arts & Entertainment > Hobbies & Creative Arts > Musical Instruments	music-gear
+Baby & Toddler	baby-kids
+Sporting Goods	sports
+Sporting Goods > Outdoor Recreation > Camping & Hiking	outdoor-camping
+Sporting Goods > Outdoor Recreation > Boating & Water Sports	boats-watercraft
+Sporting Goods > Athletics	sports
+Sporting Goods > Exercise & Fitness	fitness-wellness
+Home & Garden > Kitchen & Dining > Kitchen Appliances	kitchen-appliances
+Home & Garden > Lawn & Garden	home-garden
+Home & Garden > Decor	furniture-decor
+Furniture	furniture-decor
+Toys & Games	games-toys
+Vehicles & Parts > Vehicles	vehicles-trailers
+Apparel & Accessories > Costumes & Accessories	fashion-costumes
+Media > Books	books-media

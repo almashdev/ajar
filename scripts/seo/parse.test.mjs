@@ -24,3 +24,13 @@ test('author, rating and wikidata lines', () => {
   const m = parseWikidata({ results: { bindings: [{ item: { value: 'http://www.wikidata.org/entity/Q42' }, itemLabel: { value: 'Alpha 7' }, mfrLabel: { value: 'Sony' }, date: { value: '2013-10-16T00:00:00Z' } }, { item: { value: 'http://www.wikidata.org/entity/Q43' }, itemLabel: { value: 'Q43' } }] } }, 'cameras-electronics');
   assert.equal(m.length, 1); assert.deepEqual([m[0].slug, m[0].brand, m[0].facts.released], ['alpha-7-q42', 'Sony', 2013]);
 });
+test('taxonomy leaves map by longest prefix and class pick needs an exact label and a subclass claim', async () => {
+  const { parseTaxonomy, pickClass } = await import('./parse.mjs');
+  const text = '1 - Hardware\n2 - Hardware > Tools\n3 - Hardware > Tools > Drills\n4 - Hardware > Tools > Saws\n5 - Sporting Goods\n6 - Sporting Goods > Exercise & Fitness\n7 - Sporting Goods > Exercise & Fitness > Treadmills\n8 - Food > Candy\n9 - Hardware > Tools > Saws';
+  const out = parseTaxonomy(text, '# c\nHardware > Tools\ttools\nSporting Goods\tsports\nSporting Goods > Exercise & Fitness\tfitness-wellness');
+  assert.deepEqual(out.map((r) => [r.slug, r.category, r.facts.group]), [['drills', 'tools', 'Hardware > Tools'], ['saws', 'tools', 'Hardware > Tools'], ['treadmills', 'fitness-wellness', 'Sporting Goods > Exercise & Fitness']]);
+  const search = { search: [{ id: 'Q1', label: 'Tent Show' }, { id: 'Q2', label: 'tent' }] };
+  const ents = { entities: { Q1: { labels: { en: { value: 'Tent Show' } }, claims: { P279: [{}] } }, Q2: { labels: { en: { value: 'tent' } }, claims: { P279: [{}] } } } };
+  assert.deepEqual(pickClass('Tent', search, ents), { id: 'Q2', label: 'tent' });
+  assert.equal(pickClass('tent', search, { entities: { Q2: { labels: { en: { value: 'tent' } }, claims: { P31: [{}] } } } }), null);
+});
