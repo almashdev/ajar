@@ -54,25 +54,6 @@ api.__DOMAIN__ {
 # 	import almash_app zillions-web:3000
 # }
 
-# Ajar stores (0036): listers' own stores on <handle>.ajar.rent or their own domain. A certificate is issued on demand
-# only for the host of a live store: the server's global block has
-#   on_demand_tls { ask http://ajar-web:3000/internal/tls-allowed }
-# (the app answers 200 only for a live store host). The *.ajar.rent wildcard DNS points here without the Cloudflare
-# proxy, so Caddy can answer the certificate challenge. The app decides the store from the host name.
-https:// {
-	tls {
-		on_demand
-	}
-	@internal path /internal/*
-	respond @internal 404
-	request_body {
-		max_size 20MB
-	}
-	reverse_proxy ajar-web:3000 {
-		header_up X-Forwarded-Host {host}
-	}
-	log {
-		output stdout
-		format console
-	}
-}
+# Ajar stores (0036): the on-demand certificate block for listers' own domains is NOT here. Caddy allows one `https://`
+# catch-all and one global `ask` for the whole server, and they belong to the White label of Zillions. Store hosts need a
+# shared router (tracked in docs/handoff/SHARED_TODO.md); until then *.ajar.rent stores are not served from this file.
