@@ -1,0 +1,31 @@
+# Ajar app: publish steps
+
+The app is `apps/ajar-native` (Expo, React Native), bundle and package id `rent.ajar.app`. It signs people in to the site's mobile API (`/api/m/v1`) and receives phone alerts. CI type-checks it and runs its API client tests on every run (`native` job).
+It replaces the older Capacitor shell in `apps/ajar` and its workflow `apps.yml`: do not build those for the stores. Delete them after the first Expo build is approved (owner's yes), but keep `apps/ajar/assets`: the app's icons are read from there.
+
+## What Claude has built
+
+- The app, its API client tests, the mobile API and phone alert registration.
+- Phone alerts: each in-app notice is also a phone alert on every phone that turned alerts on, unless the person turned phones off for that topic. The words are the notice title only. Turning alerts on sends a test alert. Alerts leave the server from the minute tick through Firebase (`FCM_SERVICE_ACCOUNT`); without it the queue waits.
+- Universal links and app links: `/.well-known/apple-app-site-association` and `/.well-known/assetlinks.json` answer 404 until the two values below are set, then serve the file.
+- The manual EAS build workflow `.github/workflows/apps-native.yml`. Store listing words: `docs/apps/store-listing.md`.
+- `node scripts/check-native-app.mjs` lists any gap in all of the above (CI runs it).
+
+## What the owner does (accounts and keys)
+
+Everything here is under Almash Corp, never another brand's account. Claude never types a password, a key or a code; paste secrets yourself. The company-wide steps (1, 2 and the Expo account) are done once for all brands; the Firebase and store records are per app.
+
+1. **D-U-N-S number** for Almash Corp (free, about 5 business days). Skip if it exists.
+2. **Apple Developer Program**, organisation, 99 USD a year (once for all brands). Then App Store Connect: make the app record `Ajar`, bundle id `rent.ajar.app`. Tell Claude the 10 character Team ID.
+3. **Google Play Console**, organisation, 25 USD once (all brands). Make the app `Ajar`, package `rent.ajar.app`. After the first signed build, copy the app signing SHA-256 fingerprint (Play Console, Setup, App signing).
+4. **Expo account** (free, once): make an access token (expo.dev, Account settings, Access tokens) and add it as the GitHub secret `EXPO_TOKEN` on this repository.
+5. **Firebase** (console.firebase.google.com): make the project `ajar` with the Android app `rent.ajar.app` and the iPhone app `rent.ajar.app`. Upload the Apple push key (Apple Developer, Keys, Apple Push Notifications) to Firebase, Project settings, Cloud Messaging. Download `google-services.json`, `GoogleService-Info.plist` and the service account JSON (Project settings, Service accounts, Generate new private key).
+6. **Server env** (the Almash server's env file for ajar; paste yourself): `FCM_SERVICE_ACCOUNT` (the service account JSON on one line), `APP_APPLE_TEAM_ID` (step 2), `APP_ANDROID_CERT_SHA256` (step 3, comma separated if several). The next deploy picks them up.
+7. **GitHub secrets** for the build: the two Firebase files as `GOOGLE_SERVICES_JSON` and `GOOGLE_SERVICE_INFO_PLIST` (base64 of each file).
+
+## Build and submit (Claude, once the steps above are done)
+
+1. Replace the icon files (`apps/ajar/assets/icon-only.png`, `apps/ajar/assets/splash.png`, `apps/ajar/assets/icon-foreground.png`, `apps/ajar/assets/icon-background.png`) with the final artwork if it changed (icon 1024 pixels square, splash 2732).
+2. Run the workflow `apps-native` (Actions, Run workflow, platform `all`). It runs `eas build --profile production`.
+3. Submit: `eas submit` for each store, with the listing from `docs/apps/store-listing.md` and screenshots at 6.7 inch and 5.5 inch iPhone and a 7 inch tablet size for Android. Review notes: give the review team a test account (the owner makes it in Admin).
+4. After approval, check on a real phone: sign in, turn alerts on (the test alert arrives), tap a link from an email (it opens the app), delete the account from Settings.

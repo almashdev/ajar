@@ -24,7 +24,8 @@
       },
       "infoPlist": {
         "NSFaceIDUsageDescription": "Ajar uses Face ID to unlock your account on this phone."
-      }
+      },
+      "googleServicesFile": "./GoogleService-Info.plist"
     },
     "android": {
       "package": "rent.ajar.app",
@@ -57,9 +58,20 @@
             "DEFAULT"
           ]
         }
-      ]
+      ],
+      "googleServicesFile": "./google-services.json"
     },
     "plugins": [
+      "@react-native-firebase/app",
+      "@react-native-firebase/messaging",
+      [
+        "expo-build-properties",
+        {
+          "ios": {
+            "useFrameworks": "static"
+          }
+        }
+      ],
       "expo-secure-store",
       [
         "expo-notifications",

@@ -47,9 +47,11 @@ jobs:
       - name: Full check
         run: PGURL_BASE=postgres://postgres:postgres@localhost:5432 PORT=3000 bash scripts/check-all.sh
       # The Expo app's own types (its packages are not part of the site's install)
-      - name: Native app types
+      - name: Native app types and API client tests
         working-directory: apps/ajar-native
-        run: npm ci --ignore-scripts --no-audit --no-fund && npx tsc --noEmit
+        run: npm ci --ignore-scripts --no-audit --no-fund && npx tsc --noEmit && npm test
+      - name: Phone app contract (docs/apps/native-publish.md)
+        run: node scripts/check-native-app.mjs
       - uses: actions/upload-artifact@v4
         with: { name: standalone, path: .next, retention-days: 3, include-hidden-files: true }
 
