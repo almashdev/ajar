@@ -1,0 +1,26 @@
+name: apps-native
+# Manual store build of the native app (apps/ajar-native) with EAS. Needs the GitHub secrets EXPO_TOKEN,
+# GOOGLE_SERVICES_JSON and GOOGLE_SERVICE_INFO_PLIST (docs/apps/native-publish.md). It never runs on a push, so it costs no minutes by itself.
+on:
+  workflow_dispatch:
+    inputs:
+      platform: { description: 'ios, android or all', required: true, default: all, type: choice, options: [all, ios, android] }
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    defaults: { run: { working-directory: apps/ajar-native } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm, cache-dependency-path: apps/ajar-native/package-lock.json }
+      - run: npm ci --no-audit --no-fund
+      - name: Firebase files
+        env: { GJ: '${{ secrets.GOOGLE_SERVICES_JSON }}', GP: '${{ secrets.GOOGLE_SERVICE_INFO_PLIST }}' }
+        run: |
+          test -n "$GJ" && test -n "$GP" || { echo "Set GOOGLE_SERVICES_JSON and GOOGLE_SERVICE_INFO_PLIST first (docs/apps/native-publish.md)"; exit 1; }
+          echo "$GJ" | base64 -d > google-services.json
+          echo "$GP" | base64 -d > GoogleService-Info.plist
+      - name: Build
+        env: { EXPO_TOKEN: '${{ secrets.EXPO_TOKEN }}' }
+        run: npx eas-cli build --profile production --platform ${{ inputs.platform }} --non-interactive
