@@ -12,7 +12,7 @@ import { ROLE_WORDS } from '@/server/staff';
 export interface Overview { requests_new: number; requests_accepted: number; listings_review: number; listers_pending: number; leads_new: number; todos_open: number; alerts_unread: number; listings_live: number; accounts_7d: number; visitors_24h: number; owner_steps_open: number; perms?: Record<string, string> }
 const N = ({ n }: { n: number }) => (n > 0 ? <span className="count">{n}</span> : null);
 // each menu link's admin area (YP-18): an Admin's per-person "none" hides it; the database refuses it anyway
-const AREA: Record<string, string> = { '/staff/requests': 'rentals', '/staff/availability': 'listings', '/staff/book': 'rentals', '/staff/approvals': 'payments', '/staff/listings': 'listings', '/staff/listers': 'users',
+const AREA: Record<string, string> = { '/staff/requests': 'rentals', '/staff/unanswered': 'rentals', '/staff/inbox': 'rentals', '/staff/live': 'rentals', '/staff/deposits': 'payments', '/staff/availability': 'listings', '/staff/book': 'rentals', '/staff/approvals': 'payments', '/staff/listings': 'listings', '/staff/listers': 'users',
   '/staff/money': 'payments', '/staff/wallet': 'payments', '/staff/currencies': 'payments', '/staff/accounting': 'payments', '/staff/companies': 'payments', '/staff/id-checks': 'users', '/staff/risk': 'users', '/staff/promos': 'content', '/staff/sales': 'payments', '/staff/reports': 'payments', '/staff/fees': 'payments', '/staff/sponsored': 'listings', '/staff/stores': 'listings', '/staff/plans': 'payments', '/staff/leads': 'users', '/staff/accounts': 'users', '/staff/privacy': 'users', '/staff/claims': 'rentals', '/staff/checklists': 'settings', '/staff/catalog': 'listings', '/staff/quotes': 'rentals', '/staff/pricing': 'settings', '/staff/collections': 'content',
   '/staff/visitors': 'users', '/staff/search-console': 'content', '/staff/scripts': 'content', '/admin/settings': 'settings', '/admin/lister-fields': 'settings', '/admin/categories': 'settings', '/admin/attributes': 'settings',
   '/admin/content': 'content', '/admin/rental-terms': 'settings', '/admin/terms': 'settings', '/staff/social': 'content', '/admin/checkout-steps': 'settings', '/admin/game': 'settings', '/admin/health': 'settings', '/admin/self-healing': 'settings', '/admin/team': 'settings', '/admin/access': 'settings', '/admin/audit': 'settings' };
@@ -28,12 +28,17 @@ export function Shell({ staff, o, children }: { staff: Staff; o: Overview; child
         <PortalMenu>
           <Link href="/staff">Today</Link>
           {hidden('/staff/requests') ? null : <Link href="/staff/requests">Rent requests<N n={o.requests_new + o.requests_accepted} /></Link>}
+          {hidden('/staff/unanswered') ? null : <Link href="/staff/unanswered">Unanswered</Link>}
+          {hidden('/staff/inbox') ? null : <Link href="/staff/inbox">Messages</Link>}
+          {hidden('/staff/live') ? null : <Link href="/staff/live">Live</Link>}
+          <Link href="/staff/tasks">Tasks<N n={o.todos_open} /></Link>
           {hidden('/staff/availability') ? null : <Link href="/staff/availability">Which items are free</Link>}
           {hidden('/staff/book') ? null : <Link href="/staff/book">Book it now</Link>}
           {(staff.role === 'admin' || staff.role === 'finance') && !hidden('/staff/approvals') ? <Link href="/staff/approvals">Approvals</Link> : null}
           {hidden('/staff/listings') ? null : <Link href="/staff/listings">Listings to review<N n={o.listings_review} /></Link>}
           {hidden('/staff/listers') ? null : <Link href="/staff/listers">Lister profiles<N n={o.listers_pending} /></Link>}
           {hidden('/staff/money') ? null : <Link href="/staff/money">Money</Link>}
+          {hidden('/staff/deposits') || !['admin', 'finance', 'support', 'trust_safety'].includes(staff.role) ? null : <Link href="/staff/deposits">Deposits</Link>}
           {(staff.role === 'admin' || staff.role === 'finance') && !hidden('/staff/wallet') ? <Link href="/staff/wallet">Wallets</Link> : null}
           {['admin', 'finance', 'support'].includes(staff.role) && !hidden('/staff/sales') ? <Link href="/staff/sales">Sales</Link> : null}
           {(staff.role === 'admin' || staff.role === 'finance') && !hidden('/staff/currencies') ? <Link href="/staff/currencies">Currencies</Link> : null}
