@@ -1,0 +1,3 @@
+# 0094 Live chat
+
+REQ-068. Kit chat module (0.4.10, from CarmaCars 0060, 0370, 2814): tables `app.chat_conversation` and `app.chat_message`, the visitor and staff functions, the auto-close job. A waiting chat raises the `chat_waiting` alert for every active Admin and Support member (inserted into `app.alert`, as the other alerts here are). The web app calls the chat functions as `service_role` (`src/server/chat.ts`), so none is reachable from a browser role. The assistant is the server's own model (`LLM_URL`, `LLM_MODEL`); without them the common questions still answer from the facts and anything else goes to a person. Test: `db/tests/94_live_chat.sql`.

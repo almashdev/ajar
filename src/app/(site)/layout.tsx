@@ -1,4 +1,5 @@
 import { Header, Footer } from '@/features/site/parts';
+import { ChatWidget } from '@almash/kit/chat/Widget.tsx';
 import { Beacon } from '@/features/track/Beacon';
 import { GameGate } from '@/features/games/GameGate';
 import { boot } from '@/server/site';
@@ -26,6 +27,7 @@ export default async function SiteLayout({ children }: { children: React.ReactNo
       <Header account={account} nav={b.nav} />
       <main id="main">{children}</main>
       <Footer boot={b} />
+      <ChatWidget brand="Ajar" endpoint="/api/chat" storageKey="ajar_chat" placeholder="Write a message" />
       <Beacon />
       {cfg.on ? <GameGate cfg={cfg} /> : null}
     </>
