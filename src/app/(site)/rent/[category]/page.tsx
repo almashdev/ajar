@@ -3,6 +3,7 @@ import { notFound } from 'next/navigation';
 import { pageMeta } from '@almash/kit/seo/meta.ts';
 import { SITE } from '@/lib/site-seo';
 import { boot, search, seoPages } from '@/server/site';
+import { seoCatalogue } from '@/server/seo';
 import { Browse, Facts, readQuery } from '@/features/browse/Browse';
 import { Crumbs, JsonLd } from '@/features/site/parts';
 
@@ -18,7 +19,7 @@ export default async function CategoryPage({ params, searchParams }: P) {
   const c = b.categories.find((x) => x.id === category);
   if (!c) notFound();
   const q = readQuery(sp, { category: c.id });
-  const [r, seo] = await Promise.all([search(q), seoPages()]);
+  const [r, seo, cat] = await Promise.all([search(q), seoPages(), seoCatalogue({ category: c.id, limit: 12 }).catch(() => null)]);
   const trail = [['Home', '/'], ['Browse rentals', '/rent'], [c.name]] as const;
   const here = seo.pairs.filter((p) => p.category === c.id).sort((a, z) => z.count - a.count);
   const name = (id: string) => b.places.find((p) => p.id === id)?.name ?? id;
@@ -28,6 +29,7 @@ export default async function CategoryPage({ params, searchParams }: P) {
       <Crumbs trail={trail} />
       <h1>{c.name} rentals</h1>
       <p className="muted">{c.blurb}</p>
+      {cat?.items.length ? <nav aria-label={`${c.name} items`}><ul className="chips">{cat.items.map((x) => <li key={x.slug}><Link href={`/rent-a/${x.slug}`}>{x.name}</Link></li>)}{cat.total > cat.items.length ? <li><Link href={`/catalogue/${c.id}`}>All {cat.total} items</Link></li> : null}</ul></nav> : null}
       <Facts r={r} where={c.name} />
       <Browse base={`/rent/${c.id}`} boot={b} q={q} r={r} fixed={{ category: c.id }} empty={<p>No {c.name.toLowerCase()} listings yet. Be the first lister in this category.</p>} />
       {here.length ? <><h2>{c.name} rentals by area</h2><ul className="chips">{here.map((p) => <li key={p.place}><Link href={`/rent/${c.id}/${p.place}`}>{c.name} rentals in {name(p.place)}</Link></li>)}</ul></> : null}
