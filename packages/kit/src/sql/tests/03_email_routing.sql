@@ -28,8 +28,7 @@ select test.eq('nothing is queued for a bounced address',
 update app.notification_outbox set status = 'queued' where subject = 'm-unsub';
 select test.eq('a suppressed row put back in the queue is suppressed again', (select status from app.notification_outbox where subject = 'm-unsub'), 'suppressed');
 
-select test.throws('marketing cannot be recorded as sent by SES', $$update app.notification_outbox set status = 'sent', provider = 'ses' where subject = 'm-pat'$$, 'notification_outbox_marketing_not_ses');
-select test.lives('marketing is recorded as sent by Resend', $$update app.notification_outbox set status = 'sent', provider = 'resend' where subject = 'm-pat'$$);
+select test.lives('marketing is recorded as sent by SES', $$update app.notification_outbox set status = 'sent', provider = 'ses' where subject = 'm-pat'$$);
 select test.lives('a booking email is recorded as sent by SES', $$update app.notification_outbox set status = 'sent', provider = 'ses' where subject = 'booking-unsub@example.test'$$);
 select test.throws('no third provider', $$update app.notification_outbox set provider = 'cloudflare' where subject = 'order-unsub@example.test'$$, 'notification_outbox_provider_check');
 select test.throws('marketing needs an unsubscribe link', $$insert into app.notification_outbox (to_address, subject, html, body_text, category) values ('pat@example.test', 's', 'h', 't', 'marketing')$$, 'notification_outbox_marketing_unsubscribe');

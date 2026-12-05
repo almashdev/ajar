@@ -1,3 +1,1 @@
-almash repo main @ ead64df08df0dcf938abb022bc62588137e60bd9 (kit 0.2.1), vendored 2026-12-04. Do not edit here; changes go to the almash repo (packages/kit), then re-vendor.
-Kit 0.2.1 adds seo privateName and PRIVATE_NAME_HASHES: the SEO audit fails a public page or sitemap file that names an owner (REQ-181).
-Local patch 2026-12-05 (REQ hero/games/motion): fx/ (game sound with one mute per browser, confetti, MuteButton, motion.css). The same files are in the almash repo (the master copy), so the next re-vendor keeps it.
+almash repo main @ 175aec3 (kit 0.4.1), vendored 2026-12-05. Do not edit here; changes go to the almash repo (packages/kit), then re-vendor.
