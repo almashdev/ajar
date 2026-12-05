@@ -32,8 +32,9 @@ select test.eq('other staff are untouched', (select status from app.notification
 delete from app.site_error;
 update app.admin_digest_line set created_at = now() - interval '2 days' where subject = 'Listing to review: Tent';
 select jsonb_agg(id)::text as aj_ids from app.admin_digest_line where subject = 'Listing to review: Tent' \gset
-set role service_role;
+reset role;
 select test.eq('the daily email is due', (select count(*)::int from app.admin_digest_due(((now() at time zone 'America/Toronto')::date + time '12:00') at time zone 'America/Toronto')), 1);
+set role service_role;
 select test.eq('marked sent', app.api('admin_digest_sent', jsonb_build_object('staff_id', '00000000-0000-4000-8000-0000000005a1', 'ids', (:'aj_ids')::jsonb)), '1'::jsonb);
 select app.api('notify', '{"rows": [{"to": "heal-admin@example.test", "subject": "Your Ajar daily summary", "html": "x", "text": "x", "category": "staff", "code": "admin_digest"}]}');
 reset role;
