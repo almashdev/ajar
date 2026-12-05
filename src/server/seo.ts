@@ -10,7 +10,7 @@ export interface ItemFacts { uses?: string[]; tip?: string; season?: string[]; [
 export interface ItemData {
   item: ItemRow; category: { id: string; name: string; blurb: string }; model: (RentModel & { basis: string }) | null;
   min_facts: number; min_listings: number; km: number; commission_percent: number; live: Live;
-  place: { slug: string; name: string; region: string | null; country: string; admin1: string | null; feature: string; open: boolean } | null;
+  place: { slug: string; name: string; region: string | null; country: string; admin1: string | null; feature: string; open: boolean; indexable: boolean } | null;
   related: Array<{ slug: string; name: string; buy_cents: number | null; popular: boolean; fact_count: number }>;
 }
 export const seoItem = (slug: string, place?: string) => api<ItemData | null>('seo_item', { slug, ...(place ? { place } : {}) });
@@ -18,7 +18,7 @@ export interface CatalogueData { total: number; min_facts: number; letters: Arra
 export const seoCatalogue = (p: { category: string; letter?: string; limit?: number; offset?: number }) => api<CatalogueData>('seo_catalogue', p);
 export interface PlaceData {
   kind: 'place'; place: { slug: string; name: string; country: string; admin1: string | null; feature: string; region: string | null; lat: number | null; lng: number | null; population: number | null; source: string };
-  open: boolean; km: number; min_listings: number; live: Live | null; by_category: Array<{ id: string; name: string; live: Live }>;
+  open: boolean; indexable: boolean; km: number; min_listings: number; live: Live | null; by_category: Array<{ id: string; name: string; live: Live }>;
   nearby: Array<{ slug: string; name: string; km: number }>; region: { slug: string; name: string } | null;
 }
 export interface RegionList { kind: 'region'; region: { slug: string; name: string; country: string; admin1: string }; country: { slug: string; name: string } | null; open: boolean; total: number; letters: Array<{ letter: string; n: number }>; places: Array<{ slug: string; name: string; feature: string; population: number | null }> }

@@ -54,3 +54,9 @@ select test.ok('full scope lists the grid for a gated place only', app.api('seo_
 select test.ok('a season only pairs with an item that has that season', app.api('seo_sitemap', '{"kind": "grid"}')::text not like '%"item": "snow-blower", "term": "summer"%');
 select test.ok('the count read says how many pages the grammar can answer', (app.api('seo_sitemap', '{"kind": "count"}') ->> 'addressable')::bigint > 0);
 update app.setting set value = '"core"' where key = 'seo_scope';
+-- a neighbourhood with no census population is not indexable, even with enough listings; a city is not held back by it
+select test.ok('a populated neighbourhood is indexable', (app.api('seo_geo', '{"slug": "canada-ontario-test-annex"}') ->> 'indexable')::boolean);
+update app.geo_place set population = null where slug = 'canada-ontario-test-annex';
+select test.eq('without a population the neighbourhood leaves the gated pairs', (select count(*) from app.seo_gated_pairs() where slug = 'canada-ontario-test-annex'), 0::bigint);
+select test.ok('without a population the place payload says not indexable', not (app.api('seo_geo', '{"slug": "canada-ontario-test-annex"}') ->> 'indexable')::boolean);
+update app.geo_place set population = 1000 where slug = 'canada-ontario-test-annex';

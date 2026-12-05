@@ -21,7 +21,7 @@ async function load(p: P) {
   const [d, b] = await Promise.all([seoItem(item, place?.[0]), boot()]);
   if (!d || !d.model) return null;
   const ctx = { factCount: d.item.fact_count, minFacts: d.min_facts, popular: d.item.popular, categoryLive: b.categories.find((c) => c.id === d.item.category_id)?.count ?? 0, minListings: d.min_listings };
-  const decision = d.place ? itemInPlace({ ...ctx, placeOpen: d.place.open, placeLive: d.live.count }) : itemIndexable(ctx);
+  const decision = d.place ? itemInPlace({ ...ctx, placeOpen: d.place.open && d.place.indexable, placeLive: d.live.count }) : itemIndexable(ctx);
   return { d, decision, day: rentDayCents(d.item.buy_cents, d.model) };
 }
 export async function generateMetadata(p: P) {
