@@ -9,7 +9,7 @@
 import { createReadStream, readFileSync } from 'node:fs';
 import { createGunzip } from 'node:zlib';
 import { createInterface } from 'node:readline';
-import { parsePlaceLine, parseWorkLine, parseAuthorLine, parseRatingLine, parseWikidata } from './parse.mjs';
+import { parsePlaceLine, parseWorkLine, parseAuthorLine, parseRatingLine, parseWikidata, parseTaxonomy, pickClass } from './parse.mjs';
 import { seedRows } from './gen-seed-sql.mjs';
 
 const [cmd, ...rest] = process.argv.slice(2);
@@ -20,8 +20,9 @@ const chunks = (a, n) => Array.from({ length: Math.ceil(a.length / n) }, (_, i) 
 const { default: postgres } = await import('postgres');
 const sql = postgres(process.env.DATABASE_URL ?? (console.error('DATABASE_URL is not set'), process.exit(2)), { max: 2, onnotice: () => {} });
 
-async function upsertItems(rows) {
+async function upsertItems(all) {
   let n = 0;
+  const rows = [...new Map(all.map((r) => [r.slug, r])).values()]; // one row per slug in a batch (an item can repeat with two makers)
   for (const b of chunks(rows, 1000)) {
     const t = (f) => b.map((r) => { const v = f(r); return v === null || v === undefined ? null : String(v); });
     await sql`insert into app.seo_item (slug, category_id, kind, name, brand, buy_cents, buy_basis, facts, popular, source, source_url, license)
@@ -32,6 +33,32 @@ async function upsertItems(rows) {
     n += b.length; process.stdout.write(`\r${n} items`);
   }
   console.log(`\ndone: ${n} items`);
+}
+
+async function importClass(cls, category) {
+  const max = Number(arg('limit', 0)) || Infinity, PAGE = 5000;
+  let total = 0;
+  for (let off = 0; total < max; off += PAGE) {
+    let json;
+    if (arg('file')) json = JSON.parse(readFileSync(arg('file'), 'utf8'));
+    else {
+      const q = `SELECT ?item ?itemLabel ?mfrLabel ?date WHERE { ?item wdt:P31/wdt:P279* wd:${cls}. OPTIONAL { ?item wdt:P176 ?mfr. } OPTIONAL { ?item wdt:P577 ?date. } SERVICE wikibase:label { bd:serviceParam wikibase:language "en". } } ORDER BY ?item LIMIT ${PAGE} OFFSET ${off}`;
+      let res;
+      for (let t = 0; t < 5; t++) {
+        res = await fetch(`https://query.wikidata.org/sparql?format=json&query=${encodeURIComponent(q)}`, { headers: { 'user-agent': 'AjarCatalogueImport/1.0 (https://ajar.rent)', accept: 'application/sparql-results+json' } });
+        if (res.ok || ![429, 500, 502, 503, 504].includes(res.status)) break;
+        await new Promise((r) => setTimeout(r, 15000 * (t + 1)));
+      }
+      if (!res.ok) { console.error(`${cls}: Wikidata answered ${res.status}`); break; }
+      json = await res.json();
+    }
+    const rows = parseWikidata(json, category);
+    await upsertItems(rows.map((r) => ({ ...r, kind: 'model', source: 'Wikidata', license: 'CC0' })));
+    const got = json.results?.bindings?.length ?? 0;
+    total += rows.length;
+    if (arg('file') || got < PAGE) break;
+  }
+  console.log(`${cls} -> ${category}: ${total} rows`);
 }
 
 if (cmd === 'world') {
@@ -82,29 +109,28 @@ if (cmd === 'world') {
   const max = Number(arg('limit', 0)) || Infinity, PAGE = 5000;
   for (const [cls, category] of pairs) {
     if (!/^Q[0-9]+$/.test(cls)) { console.error('--class must look like Q12345'); process.exit(2); }
-    let total = 0;
-    for (let off = 0; total < max; off += PAGE) {
-      let json;
-      if (arg('file')) json = JSON.parse(readFileSync(arg('file'), 'utf8'));
-      else {
-        const q = `SELECT ?item ?itemLabel ?mfrLabel ?date WHERE { ?item wdt:P31/wdt:P279* wd:${cls}. OPTIONAL { ?item wdt:P176 ?mfr. } OPTIONAL { ?item wdt:P577 ?date. } SERVICE wikibase:label { bd:serviceParam wikibase:language "en". } } ORDER BY ?item LIMIT ${PAGE} OFFSET ${off}`;
-        let res;
-        for (let t = 0; t < 5; t++) {
-          res = await fetch(`https://query.wikidata.org/sparql?format=json&query=${encodeURIComponent(q)}`, { headers: { 'user-agent': 'AjarCatalogueImport/1.0 (https://ajar.rent)', accept: 'application/sparql-results+json' } });
-          if (res.ok || ![429, 500, 502, 503, 504].includes(res.status)) break;
-          await new Promise((r) => setTimeout(r, 15000 * (t + 1)));
-        }
-        if (!res.ok) { console.error(`${cls}: Wikidata answered ${res.status}`); break; }
-        json = await res.json();
-      }
-      const rows = parseWikidata(json, category);
-      await upsertItems(rows.map((r) => ({ ...r, kind: 'model', source: 'Wikidata', license: 'CC0' })));
-      const got = json.results?.bindings?.length ?? 0;
-      total += rows.length;
-      if (arg('file') || got < PAGE) break;
-    }
-    console.log(`${cls} -> ${category}: ${total} rows`);
+    await importClass(cls, category);
   }
+} else if (cmd === 'wikidata-resolve') {
+  // --labels file ("label<TAB>category<TAB>..."): ask Wikidata for the class behind each label, keep only a class whose English label
+  // matches exactly and that has a subclass-of claim, print the confirmed ids (the job log is the record), then import them like `wikidata`.
+  const ua = { 'user-agent': 'AjarCatalogueImport/1.0 (https://ajar.rent)' };
+  const get = async (q) => { for (let t = 0; t < 4; t++) { const r = await fetch(`https://www.wikidata.org/w/api.php?${q}&format=json&origin=*`, { headers: ua }); if (r.ok) return r.json(); await new Promise((x) => setTimeout(x, 5000 * (t + 1))); } return null; };
+  const labels = readFileSync(need('labels'), 'utf8').split('\n').filter((l) => l && !l.startsWith('#') && l.includes('\t')).map((l) => l.split('\t'));
+  const confirmed = [];
+  for (const [label, category] of labels) {
+    const search = await get(`action=wbsearchentities&search=${encodeURIComponent(label)}&language=en&type=item&limit=5`);
+    const ids = (search?.search ?? []).map((h) => h.id).join('|');
+    const ents = ids ? await get(`action=wbgetentities&ids=${encodeURIComponent(ids)}&props=labels|claims&languages=en`) : null;
+    const hit = pickClass(label, search, ents);
+    console.log(hit ? `CONFIRMED\t${hit.id}\t${category}\t${hit.label}` : `NOT FOUND\t-\t${category}\t${label}`);
+    if (hit) confirmed.push([hit.id, category]);
+  }
+  for (const [cls, category] of confirmed) await importClass(cls, category);
+} else if (cmd === 'taxonomy') {
+  // the Google product taxonomy (text file, CC BY): category and item names for everyday gear that Wikidata lacks
+  const rows = parseTaxonomy(readFileSync(need('file'), 'utf8'), readFileSync(need('map'), 'utf8'));
+  await upsertItems(rows.map((r) => ({ ...r, kind: 'type', source: 'Google product taxonomy', license: 'CC BY', source_url: 'https://www.google.com/basepages/producttype/taxonomy-with-ids.en-US.txt' })));
 } else if (cmd === 'csv') {
   const source = need('source'), license = need('license');
   const rows = seedRows(readFileSync(need('file'), 'utf8')).map((r) => {
