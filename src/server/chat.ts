@@ -1,0 +1,87 @@
+import 'server-only';
+import { localModel, runAgent, STEP_SCHEMA, type BrandChat, type StaffDb, type VisitorDeps } from '@almash/kit/chat';
+import { cleanLead, dedupeKey } from '@almash/kit/track/leads.ts';
+import { api, repo } from '@/lib/db/repo';
+import { env } from '@/lib/env';
+import { visitorKey } from '@/server/account';
+import { sendEmail } from '@/server/mail';
+import { boot } from '@/server/site';
+
+// Live chat on ajar.rent (kit chat, migration 0094). The assistant is the server's own model (LLM_URL, LLM_MODEL). It
+// answers from the facts below, never states a price or a fee (each listing and the checkout show them), and hands over
+// to a person for anything else. A chat that leaves contact details becomes a lead, the same way the contact form does.
+type J = Record<string, unknown>;
+const call = async <T,>(fn: string, args: Record<string, unknown>): Promise<T> => (await repo()).rpc<T>(fn, args, { schema: 'app', context: { chat: fn } });
+
+export const chatDb = {
+  open: (p: J) => call<J>('chat_open', { p }),
+  poll: (token: string, after: number) => call<J>('chat_poll', { p_token: token, p_after: after }),
+  typing: (token: string) => call<boolean>('chat_typing', { p_token: token }),
+  visitorMessage: (token: string, body: string) => call<J>('chat_visitor_message', { p_token: token, p_body: body }),
+  aiReply: (token: string, p: J) => call<J>('chat_ai_reply', { p_token: token, p }),
+  handoff: (token: string, reason: string, message?: string) => call<J>('chat_handoff', { p_token: token, p_reason: reason, p_message: message ?? null }),
+  contact: (token: string, p: J) => call<J>('chat_contact', { p_token: token, p }),
+  staffNote: (token: string, note: string) => call<J>('chat_staff_note', { p_token: token, p_note: note })
+};
+export const staffDb: StaffDb = {
+  inbox: (by, p) => call<J>('chat_inbox', { p_by: by, p }),
+  counts: (by) => call<J>('chat_counts', { p_by: by }),
+  thread: (by, p) => call<J>('chat_thread', { p_by: by, p }),
+  act: (by, action, p) => call<J>('chat_staff_do', { p_by: by, p_action: action, p })
+};
+
+async function ajarChat(): Promise<BrandChat> {
+  const b = await boot();
+  const categories = b.categories.map((c) => c.name);
+  return {
+    brand: 'Ajar',
+    about: 'the assistant in the live chat of ajar.rent, a marketplace where people rent items from each other: listers list items, renters send rent requests.',
+    facts: () => [
+      `Item categories: ${categories.join(', ') || 'listed on the Catalogue page (/catalogue)'}.`,
+      'Prices and fees: never state a price, a fee or a deposit. Each listing shows its price and deposit, and the checkout shows the total before anyone pays.',
+      'How renting works: find an item, send a rent request (free), the lister answers, then the renter signs the rental terms and pays by card, picks the item up and returns it. The steps are on /how-it-works.',
+      'Cancellations: the rules are on /cancellation-policy.',
+      'Safety: people are verified, the item is photographed at handover and a card hold covers damage. See /trust-and-safety.',
+      'Listing an item: become a lister at /become-a-lister. It takes a few minutes from a phone.',
+      'A person on the team can answer anything else: in this chat or from the Contact page (/contact).'
+    ].join('\n'),
+    allowed: () => ({ cents: [], percents: [] }),
+    neverSay: ['guarantee', 'discount', 'free delivery'],
+    tools: {},
+    faqs: [
+      { topic: 'how', test: /\bhow (does it|do you|does ajar) work\b/, reply: () => 'You find an item, send a rent request (it is free), and the lister answers. Then you sign the rental terms, pay by card, pick the item up and return it. The steps are on /how-it-works.' },
+      { topic: 'pricing', test: /\b(price|prices|pricing|cost|how much|fees?|deposit)\b/, reply: () => 'Each listing shows its price and deposit, and the checkout shows your total before you pay. Open the item you like at /catalogue to see them.' },
+      { topic: 'cancel', test: /\b(cancel|cancellation|refund)\b/, reply: () => 'The cancellation rules are on /cancellation-policy. For a rental you already booked, ask for a person and we will help.' }
+    ],
+    // the same capture the contact form uses, so the team sees the chat lead in Leads and the hub (one implementation)
+    async lead(a) {
+      const name = typeof a.name === 'string' ? a.name.trim() : '';
+      if (!a.email && !a.phone) return { ok: false, missing: 'an email address or a phone number' };
+      if (!name) return { ok: false, missing: 'a name' };
+      const c = cleanLead({ name, email: a.email, phone: a.phone, message: typeof a.note === 'string' && a.note ? a.note : 'Started in live chat.', source: 'chat', form: 'chat', brand: 'ajar' });
+      if (!c.ok) return { ok: false, missing: 'a valid email address or phone number' };
+      try {
+        const r = await api<{ id: string; new: boolean; staff: string[] }>('lead_create', { ...c.lead, origin: {}, path: '/chat', visitor: await visitorKey(), dedupe: dedupeKey({ ...c.lead, brand: 'ajar' }) });
+        if (r.new) await sendEmail('staff_lead_new', r.staff, { id: r.id, form: 'chat' });
+        return { ok: true, reference: r.id.slice(0, 8) };
+      } catch { return { ok: false, missing: 'a valid email address or phone number' }; }
+    },
+    leadThanks: (name, ref) => `Thanks${name ? `, ${name}` : ''}. Your message is with our team (reference ${ref}). They will reply by email or phone.`
+  };
+}
+
+/** The visitor route's dependencies: the assistant runs on the server's own model (LLM_URL, LLM_MODEL). */
+export async function visitorDeps(): Promise<VisitorDeps> {
+  const brand = await ajarChat();
+  const base = env('LLM_URL'), model = env('LLM_MODEL');
+  return {
+    db: chatDb,
+    greeting: () => 'Hi, this is the Ajar assistant. Ask how renting works or about an item, or ask for a person.',
+    answer: async (st, text) => {
+      // without LLM_URL and LLM_MODEL the common questions (how it works, prices, cancelling) still answer from the facts; anything else goes to a person
+      const ask = base && model ? localModel({ base, model, schema: STEP_SCHEMA })
+        : async () => ({ ok: false as const, reason: 'unavailable' as const, message: 'The local model is not set up (LLM_URL and LLM_MODEL)' });
+      return runAgent(brand, ask, { history: st.history, text: text, page: st.page, item: st.item, name: st.name, email: st.email, phone: st.phone });
+    }
+  };
+}
