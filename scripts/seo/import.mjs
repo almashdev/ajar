@@ -128,9 +128,10 @@ if (cmd === 'world') {
   }
   for (const [cls, category] of confirmed) await importClass(cls, category);
 } else if (cmd === 'taxonomy') {
-  // the Google product taxonomy (text file, CC BY): category and item names for everyday gear that Wikidata lacks
+  // the Google product taxonomy (text file): category and item names for everyday gear that Wikidata lacks. No licence statement
+  // was found for it (Dec 5), so --license is required and must quote a source; do not run it without one.
   const rows = parseTaxonomy(readFileSync(need('file'), 'utf8'), readFileSync(need('map'), 'utf8'));
-  await upsertItems(rows.map((r) => ({ ...r, kind: 'type', source: 'Google product taxonomy', license: 'CC BY', source_url: 'https://www.google.com/basepages/producttype/taxonomy-with-ids.en-US.txt' })));
+  await upsertItems(rows.map((r) => ({ ...r, kind: 'type', source: 'Google product taxonomy', license: need('license'), source_url: 'https://www.google.com/basepages/producttype/taxonomy-with-ids.en-US.txt' })));
 } else if (cmd === 'csv') {
   const source = need('source'), license = need('license');
   const rows = seedRows(readFileSync(need('file'), 'utf8')).map((r) => {
