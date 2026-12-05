@@ -76,9 +76,8 @@ create trigger audit_log_no_update before update or delete on app.audit_log for 
 create trigger audit_log_no_truncate before truncate on app.audit_log for each statement execute function app.audit_log_no_change();
 
 -- Email outbox (kit/email outbox.ts reads due rows, the minute tick sends, results are written back). Every row has a
--- category, and the category picks the provider (decision 0002): transactional mail (booking, payment, account, staff,
--- owner, order) goes through Amazon SES, marketing through Resend, so a marketing complaint never puts the SES account
--- at risk. The table itself refuses a marketing row marked as sent by SES, and one with no unsubscribe link.
+-- category, and every category goes through Amazon SES (decision 0002, changed Dec 5 2026: no Resend). The table
+-- refuses a marketing row with no unsubscribe link.
 create table app.notification_outbox (
   id              uuid primary key default gen_random_uuid(),
   to_address      text not null,
@@ -98,7 +97,6 @@ create table app.notification_outbox (
   sent_at         timestamptz,
   constraint notification_outbox_category_check check (category in ('transactional', 'booking', 'payment', 'account', 'staff', 'owner', 'order', 'marketing')),
   constraint notification_outbox_provider_check check (provider is null or provider in ('ses', 'resend')),
-  constraint notification_outbox_marketing_not_ses check (not (category = 'marketing' and provider = 'ses')),
   constraint notification_outbox_marketing_unsubscribe check (category <> 'marketing' or unsubscribe_url is not null)
 );
 create index notification_outbox_due on app.notification_outbox (send_after) where status = 'queued';
