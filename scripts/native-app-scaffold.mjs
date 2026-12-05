@@ -17,8 +17,71 @@ const domain = app.ios.associatedDomains[0].replace('applinks:', '');
 const grep = (re) => { try { return execSync(`git grep -ho "${re}" -- src .env.example`, { cwd: root, encoding: 'utf8' }).split('\n')[0]; } catch { return ''; } };
 const teamVar = grep('APP_APPLE_TEAM_ID') || 'APPLE_TEAM_ID';
 const certVar = grep('APP_ANDROID_CERT_SHA256') || 'ANDROID_CERT_SHA256';
+const norm = (f) => join('apps', dir, f).replace(/\\/g, '/');
+const iconFiles = [app.icon, app.splash?.image, app.android?.adaptiveIcon?.foregroundImage, app.android?.adaptiveIcon?.backgroundImage].filter(Boolean).map(norm);
+const sharedIcons = String(app.icon).startsWith('../');
 const legacy = existsSync(join(root, 'apps', slug, 'capacitor.config.ts'));
 const put = (p, s) => { const f = join(root, p); if (existsSync(f) && !force) { console.log(`kept ${p}`); return; } mkdirSync(dirname(f), { recursive: true }); writeFileSync(f, s); console.log(`wrote ${p}`); };
+
+// Phone alerts need the Firebase (FCM) registration token on both phones. expo-notifications' device token is the raw APNs token
+// on iPhone, which Firebase cannot send to, so the app uses @react-native-firebase/messaging (the same as CarmaCars). One standard file.
+const appPath = join(root, 'apps', dir, 'app.json'), pkgPath = join(root, 'apps', dir, 'package.json');
+const full = JSON.parse(readFileSync(appPath, 'utf8')); const e = full.expo;
+e.ios.googleServicesFile ??= './GoogleService-Info.plist'; e.android.googleServicesFile ??= './google-services.json';
+e.android.permissions = [...new Set([...(e.android.permissions ?? []), 'POST_NOTIFICATIONS'])];
+const hasPlugin = (n) => (e.plugins ??= []).some((x) => (Array.isArray(x) ? x[0] : x) === n);
+const front = ['@react-native-firebase/app', '@react-native-firebase/messaging'].filter((n) => !hasPlugin(n));
+if (!hasPlugin('expo-build-properties')) front.push(['expo-build-properties', { ios: { useFrameworks: 'static' } }]);
+if (!hasPlugin('expo-notifications')) front.push(['expo-notifications', { color: e.android?.adaptiveIcon?.backgroundColor ?? '#000000' }]);
+e.plugins = [...front, ...e.plugins];
+writeFileSync(appPath, JSON.stringify(full, null, 2) + '\n');
+const pkg = JSON.parse(readFileSync(pkgPath, 'utf8'));
+Object.assign(pkg.dependencies, { '@react-native-firebase/app': '23.4.0', '@react-native-firebase/messaging': '23.4.0', 'expo-build-properties': '1.0.9' });
+pkg.dependencies['expo-notifications'] ??= '0.32.12'; pkg.dependencies['expo-device'] ??= '8.0.9';
+pkg.dependencies = Object.fromEntries(Object.entries(pkg.dependencies).sort(([a], [b]) => a.localeCompare(b)));
+writeFileSync(pkgPath, JSON.stringify(pkg, null, 2) + '\n');
+const pushFile = join(root, 'apps', dir, 'src/push.ts');
+if (!existsSync(pushFile) || !readFileSync(pushFile, 'utf8').includes('@react-native-firebase/messaging')) {
+  writeFileSync(pushFile, `import * as Notifications from 'expo-notifications';
+import * as Device from 'expo-device';
+import messaging from '@react-native-firebase/messaging';
+import { api, platform } from './session';
+
+// Phone alerts: the site sends through Firebase Cloud Messaging on both platforms (src/lib/push/fcm.ts; iPhone through
+// APNs with the key in Firebase), so the app registers its FCM token, never the raw APNs one. The topics and quiet hours
+// are the person's notification choices on the server. Standard file from the kit (packages/kit/bin/native-app-scaffold.mjs).
+Notifications.setNotificationHandler({ handleNotification: async () => ({ shouldShowBanner: true, shouldShowList: true, shouldPlaySound: false, shouldSetBadge: true }) });
+
+async function fcmToken(): Promise<string> {
+  if (platform === 'ios') await messaging().registerDeviceForRemoteMessages();
+  return messaging().getToken();
+}
+const device = () => Device.modelName ?? 'Phone';
+
+export async function turnOnAlerts(): Promise<{ ok: boolean; message: string }> {
+  if (!Device.isDevice) return { ok: false, message: 'Alerts work on a phone, not a simulator.' };
+  const cur = await Notifications.getPermissionsAsync();
+  const p = cur.granted ? cur : await Notifications.requestPermissionsAsync();
+  if (!p.granted) return { ok: false, message: 'Alerts are off for ${name} in your phone settings. Turn them on there, then try again.' };
+  const r = await api.pushRegister(await fcmToken(), platform, device());
+  if (!r.ok) return { ok: false, message: r.error };
+  return { ok: true, message: 'Alerts are on for this phone.' };
+}
+let stopRefresh: (() => void) | null = null;
+/** Re-register on every start and whenever Firebase rotates the token, so alerts never stop silently. */
+export async function refreshAlerts(): Promise<void> {
+  const p = await Notifications.getPermissionsAsync();
+  if (p.granted && Device.isDevice) await api.pushRegister(await fcmToken(), platform, device());
+  stopRefresh?.();
+  stopRefresh = messaging().onTokenRefresh((t) => { void api.pushRegister(t, platform, device()); });
+}
+export async function turnOffAlerts(): Promise<void> {
+  const t = Device.isDevice ? await fcmToken().catch(() => null) : null;
+  await api.pushRemove(t);
+}
+`);
+  console.log('wrote src/push.ts (Firebase token)');
+}
 
 put('.github/workflows/apps-native.yml', `name: apps-native
 # Manual store build of the native app (apps/${dir}) with EAS. Needs the GitHub secrets EXPO_TOKEN,
@@ -50,7 +113,7 @@ jobs:
 
 put('docs/apps/native-publish.md', `# ${name} app: publish steps
 
-The app is \`apps/${dir}\` (Expo, React Native), bundle and package id \`${id}\`. It signs people in to the site's mobile API (\`${app.extra.apiBase.replace(/^https:\/\/[^/]+/, '')}\`) and receives phone alerts. CI type-checks it and runs its API client tests on every run (\`native\` job).${legacy ? `\nIt replaces the older Capacitor shell in \`apps/${slug}\` and its workflow \`apps.yml\`: do not build those for the stores. Delete them after the first Expo build is approved (owner's yes).` : ''}
+The app is \`apps/${dir}\` (Expo, React Native), bundle and package id \`${id}\`. It signs people in to the site's mobile API (\`${app.extra.apiBase.replace(/^https:\/\/[^/]+/, '')}\`) and receives phone alerts. CI type-checks it and runs its API client tests on every run (\`native\` job).${legacy ? `\nIt replaces the older Capacitor shell in \`apps/${slug}\` and its workflow \`apps.yml\`: do not build those for the stores. Delete them after the first Expo build is approved (owner's yes), but keep \`apps/${slug}/assets\`: the app's icons are read from there.` : ''}
 
 ## What Claude has built
 
@@ -74,7 +137,7 @@ Everything here is under Almash Corp, never another brand's account. Claude neve
 
 ## Build and submit (Claude, once the steps above are done)
 
-1. Replace \`apps/${dir}/assets/icon.png\`, \`icon-foreground.png\` and \`splash.png\` with the final 1024 pixel artwork.
+1. Replace the icon files (${iconFiles.map((f) => '\`' + f + '\`').join(', ')}) with the final artwork if it changed (icon 1024 pixels square, splash 2732).
 2. Run the workflow \`apps-native\` (Actions, Run workflow, platform \`all\`). It runs \`eas build --profile production\`.
 3. Submit: \`eas submit\` for each store, with the listing from \`docs/apps/store-listing.md\` and screenshots at 6.7 inch and 5.5 inch iPhone and a 7 inch tablet size for Android. Review notes: give the review team a test account (the owner makes it in Admin).
 4. After approval, check on a real phone: sign in, turn alerts on (the test alert arrives), tap a link from an email (it opens the app), delete the account from Settings.
