@@ -104,7 +104,7 @@ export function ChatWidget({ brand, endpoint = '/api/chat', storageKey = 'ak_cha
             <strong>{agent ? `${agent} from ${brand}` : brand}</strong>
             <button type="button" className="akch-x" aria-label="Close chat" onClick={() => setOpen(false)}>×</button>
           </header>
-          <div className="akch-log" ref={log} role="log" aria-live="polite">
+          <div className="akch-log" ref={log} role="log" aria-live="polite" aria-label="Messages" tabIndex={0}>
             {msgs.filter((m) => m.sender !== 'system').map((m) => (
               <p key={m.id} className={`akch-msg akch-msg--${m.sender === 'visitor' ? 'me' : 'them'}`}>{m.body}</p>
             ))}

@@ -28,10 +28,21 @@ test('every lower tier has an upper-tier parent, and only lower tier has one', (
   }
 });
 
-test('no invented numbers: population and coordinates are null by default', () => {
-  for (const p of all) assert.deepEqual([p.population, p.lat, p.lng], [null, null, null]);
-  assert.deepEqual(places.near(43.65, -79.38, { radiusKm: 100000 }), []);
-  assert.equal(places.hasFacts('toronto'), false);
+test('no invented numbers: the bare set has none, the default set has only the generated facts', async () => {
+  const bare = createPlaces();
+  for (const p of bare.all()) assert.deepEqual([p.population, p.lat, p.lng], [null, null, null]);
+  assert.deepEqual(bare.near(43.65, -79.38, { radiusKm: 100000 }), []);
+  assert.equal(bare.hasFacts('toronto'), false);
+  const { GEO_FACTS, FACTS_SOURCE } = await import('./facts.ts');
+  assert.match(FACTS_SOURCE.licence, /Creative Commons/);
+  for (const slug of Object.keys(GEO_FACTS)) assert.ok(places.bySlug(slug), slug);
+  assert.equal(places.hasFacts('toronto'), true);
+  assert.equal(places.bySlug('toronto')?.population, 2794356);
+  assert.ok(places.all().filter((p) => places.hasFacts(p.slug)).length >= 400, 'most municipalities have both facts');
+  for (const u of places.byTier('upper')) assert.equal(places.hasFacts(u.slug), false, `${u.slug}: upper tier has no facts`);
+  assert.equal(places.hasFacts('hamilton-township'), false, 'a name shared with a city is left empty');
+  for (const f of Object.values(GEO_FACTS)) { if (f.lat != null) { assert.ok(f.lat > 41 && f.lat < 57 && f.lng! < -74 && f.lng! > -96, 'inside Ontario'); } }
+  assert.ok(places.near(43.6532, -79.3832, { radiusKm: 40 }).length > 5);
 });
 
 test('bySlug, parent, children', () => {
