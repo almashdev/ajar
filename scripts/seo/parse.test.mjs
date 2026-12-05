@@ -34,3 +34,8 @@ test('taxonomy leaves map by longest prefix and class pick needs an exact label 
   assert.deepEqual(pickClass('Tent', search, ents), { id: 'Q2', label: 'tent' });
   assert.equal(pickClass('tent', search, { entities: { Q2: { labels: { en: { value: 'tent' } }, claims: { P31: [{}] } } } }), null);
 });
+test('wikidata labels the table would refuse or that are not English are skipped', () => {
+  const b = (id, l) => ({ item: { value: `http://www.wikidata.org/entity/${id}` }, itemLabel: { value: l } });
+  const out = parseWikidata({ results: { bindings: [b('Q1', '坏'), b('Q2', 'A'), b('Q3', 'Drill 9'), b('Q4', '电钻')] } }, 'tools');
+  assert.deepEqual(out.map((r) => r.name), ['Drill 9']);
+});

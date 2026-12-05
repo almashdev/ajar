@@ -32,6 +32,7 @@ for (const cc of ccs.split(',').filter(Boolean)) {
 // from the Geofabrik extract of that region. A GeoNames neighbourhood or city of the same name in the same region wins.
 const OSM_BASE = 9_000_000_000;   // geoname_id for an OSM row is OSM_BASE + the OSM id, so it never meets a real GeoNames id
 const have = new Set([...rows.neighbourhoods, ...rows.cities].map((r) => `${r.country}.${r.admin1}.${r.name.toLowerCase()}`));
+const seenOsm = new Set();
 const osmDir = path.join(src, 'osm');
 if (existsSync(osmDir)) {
   for (const f of readdirSync(osmDir).filter((x) => x.endsWith('.ndjson')).sort()) {
@@ -40,9 +41,12 @@ if (existsSync(osmDir)) {
       if (!line) continue;
       const o = JSON.parse(line);
       const key = `${cc}.${a1}.${o.name.toLowerCase()}`;
+      const gid = OSM_BASE + Number(o.id);
+      if (seenOsm.has(gid)) continue;   // the same object in two province extracts (border areas)
+      seenOsm.add(gid);
       if (!o.name || have.has(key) || !Number.isFinite(o.lat) || !Number.isFinite(o.lng)) continue;
       have.add(key);
-      rows.neighbourhoods.push({ feature: 'neighbourhood', country: cc, admin1: a1, name: o.name, lat: Math.round(o.lat * 1e5) / 1e5, lng: Math.round(o.lng * 1e5) / 1e5, population: null, geonameId: OSM_BASE + Number(o.id), base: baseSlug('neighbourhood', cname.get(cc) ?? '', rname.get(`${cc}.${a1}`) ?? '', o.name) });
+      rows.neighbourhoods.push({ feature: 'neighbourhood', country: cc, admin1: a1, name: o.name, lat: Math.round(o.lat * 1e5) / 1e5, lng: Math.round(o.lng * 1e5) / 1e5, population: Number.isFinite(o.population) ? o.population : null, geonameId: gid, base: baseSlug('neighbourhood', cname.get(cc) ?? '', rname.get(`${cc}.${a1}`) ?? '', o.name) });
     }
   }
 }

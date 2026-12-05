@@ -1,6 +1,6 @@
 {
   "name": "@almash/kit",
-  "version": "0.4.7",
+  "version": "0.4.8",
   "description": "Shared Almash services: staff SSO, internal API, security, email, tracking, UI shell, guides, academy and investor deck, SQL and CI helpers. Used by every business app as a git dependency.",
   "type": "module",
   "private": true,

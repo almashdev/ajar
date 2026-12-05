@@ -27,7 +27,7 @@ const load = cache(async (path: string[] | undefined, q: Record<string, string |
   if (d.kind === 'countries') return { d, noindex: false, letter, page };
   if (d.kind === 'country') return { d, noindex: !d.open, letter, page };
   if (d.kind === 'region') return { d, noindex: !d.open || !!letter || page > 1 || d.total === 0, letter, page };
-  const gate = itemInPlace({ factCount: 1, minFacts: 1, popular: true, categoryLive: 1, minListings: d.min_listings, placeOpen: d.open, placeLive: d.live?.count ?? 0 });
+  const gate = itemInPlace({ factCount: 1, minFacts: 1, popular: true, categoryLive: 1, minListings: d.min_listings, placeOpen: d.open && d.indexable, placeLive: d.live?.count ?? 0 });
   return { d, noindex: !gate.index, letter, page };
 });
 export async function generateMetadata(p: P) {
