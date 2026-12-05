@@ -2,6 +2,7 @@
  "brand": "Ajar",
  "sample": {
   "first": "Sam",
+  "at": "Sat, 05 Dec 2026 23:00:00 GMT",
   "renter_first": "Rae",
   "lister_first": "Omar",
   "name": "Sam",
@@ -195,6 +196,11 @@
   },
   {
    "code": "account_password_reset",
+   "to": "person",
+   "category": "transactional"
+  },
+  {
+   "code": "account_security_notice",
    "to": "person",
    "category": "transactional"
   },

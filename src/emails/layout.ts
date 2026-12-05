@@ -11,7 +11,7 @@ const c = BRAND.colors;
 function block(b: Block): string {
   switch (b.kind) {
     case 'h': return `<h2 style="margin:24px 0 8px;font:700 18px ${BRAND.font};color:${c.ink}">${esc(b.text)}</h2>`;
-    case 'button': return `<table role="presentation" cellpadding="0" cellspacing="0" style="margin:22px 0"><tr><td style="background:${c.ink};border-radius:10px"><a href="${esc(b.href)}" style="display:inline-block;padding:13px 22px;font:600 16px ${BRAND.bodyFont};color:${c.paper};text-decoration:none">${esc(b.text)}</a></td></tr></table>`;
+    case 'button': return `<table role="presentation" cellpadding="0" cellspacing="0" style="margin:22px 0"><tr><td style="background:${c.jade};border-radius:10px"><a href="${esc(b.href)}" style="display:inline-block;padding:13px 22px;font:600 16px ${BRAND.bodyFont};color:#FFFFFF;text-decoration:none">${esc(b.text)}</a></td></tr></table>`;
     case 'facts': return `<table role="presentation" cellpadding="0" cellspacing="0" width="100%" style="margin:16px 0;border-top:1px solid ${c.line}">${(b.rows ?? []).map(([k, v]) => `<tr><td style="padding:9px 0;border-bottom:1px solid ${c.line};font:14px ${BRAND.bodyFont};color:${c.muted};width:40%">${esc(k)}</td><td style="padding:9px 0;border-bottom:1px solid ${c.line};font:600 14px ${BRAND.bodyFont};color:${c.text}">${esc(v)}</td></tr>`).join('')}</table>`;
     case 'quote': return `<div style="margin:16px 0;padding:12px 16px;border-left:4px solid ${c.accent};background:${c.paper};font:15px/1.5 ${BRAND.bodyFont};color:${c.text}">${esc(b.text)}</div>`;
     case 'small': return `<p style="margin:12px 0;font:13px/1.5 ${BRAND.bodyFont};color:${c.muted}">${esc(b.text)}</p>`;
@@ -36,7 +36,7 @@ export function render(d: EmailDoc, origin: string, store?: StoreBrand | null): 
 <body style="margin:0;background:${c.paper}"><div style="display:none;max-height:0;overflow:hidden">${esc(d.preheader)}</div>
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${c.paper}"><tr><td align="center" style="padding:28px 12px">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px">
-<tr><td style="padding:0 4px 16px"><a href="${esc(origin)}" style="text-decoration:none"><img src="${esc(origin)}/brand/ajar-wordmark.svg" width="94" height="40" alt="Ajar" style="display:block;border:0"></a></td></tr>
+<tr><td style="padding:0 4px 16px"><a href="${esc(origin)}" style="text-decoration:none"><img src="${esc(origin)}/brand/ajar-wordmark.png" width="94" height="40" alt="Ajar" style="display:block;border:0"></a></td></tr>
 <tr><td style="background:${c.card};border:1px solid ${c.line};border-top:5px solid ${c.accent};border-radius:14px;padding:26px 24px">
 <h1 style="margin:0 0 6px;font:700 24px/1.25 ${BRAND.font};color:${c.ink}">${esc(d.heading)}</h1>
 ${d.blocks.map(block).join('\n')}
