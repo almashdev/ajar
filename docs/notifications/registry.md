@@ -14,6 +14,7 @@ Source: this repo's email catalogue plus the kit investor emails. Reference: the
 | `account_created` | person | transactional |  | yes |
 | `account_password_reset` | person | transactional |  | yes |
 | `account_sign_in_link` | person | transactional |  | yes |
+| `account_security_notice` | person | transactional | The password was changed | yes |
 | `lister_welcome` | lister | transactional |  | yes |
 | `lister_approved` | lister | transactional |  | yes |
 | `listing_published` | lister | transactional |  | yes |
@@ -174,8 +175,8 @@ Source: this repo's email catalogue plus the kit investor emails. Reference: the
 
 ## Gaps against the CarmaCars standard
 
-- Candidate: account_security_notice (password accounts exist: src/server/actions/auth.ts) 
-- Candidate: chat message notification email
+- Done Dec 5: account_security_notice (sent after a password change, src/server/actions/auth.ts updatePassword).
+- Open: chat message notification email (waits for the kit chat module).
 - Verified: Every brand vendors kit 0.2.1 (cleanguys 0.1.7). Kit 0.3.0 (almash packages/kit, SES for every category, no Resend) is not in any brand. PiggyBank still sends marketing through Resend only (piggybank/src/integrations/mail/index.ts:17). Fix: re-vendor 0.3.0 and apply sql/upgrade-email-ses-only.sql.tmpl per brand.
 - Verified: Texts leave through the hub gateway on the shared line in six brands (AdRunners, BuyBack, CleanGuys, Boook, Ajar, Zillions). TokenRocket and PiggyBank have no text queue. The shared Quo/Twilio line itself is REQ-065, not started: it needs the Quo key and a Twilio account from the owner, so texts cannot reach phones yet.
 - Verified: No brand has the CarmaCars staff alert rule table (who, tier, topic, enabled) or per-role routing; staff mail goes to a generic staff list.
