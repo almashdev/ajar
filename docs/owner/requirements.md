@@ -297,3 +297,5 @@ How to use this file:
 - Done when: no E mark remains anywhere, the scheme is on the public pages and every portal, screenshots on phone and desktop are in the project files, and the suite is green.
 - Owner (Dec 5 15:59 Toronto, follow-up): "Make it a lower case a"
 - Added Rule: the letter in the jar is a lowercase a (single storey: a round bowl and a stem), in every icon, favicon, splash, store graphic and the hero mark.
+- Owner (Dec 5 16:00 Toronto, follow-up): "That's an ugly font"
+- Added Rule: the lowercase a is a clean geometric letter (round bowl, straight stem, round ends, in the style of a modern sans such as Poppins or Futura), well balanced in the jar. Three variants were drawn; the single-storey geometric one is used (almash-visuals/ajar-logo-colour/mark-a-variants.png).
