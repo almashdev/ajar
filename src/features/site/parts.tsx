@@ -11,7 +11,7 @@ export function Header({ account, nav = [] }: { account: Account | null; nav?: N
   return (
     <header className="top">
       <div className="wrap">
-        <Link href="/" className="brand" aria-label="Ajar home"><img src="/brand/ajar-mark.svg" alt="" width={34} height={34} />ajar</Link>
+        <Link href="/" className="brand" aria-label="Ajar home"><img src="/brand/ajar-mark.svg" alt="" width={34} height={34} /><img src="/brand/ajar-type.svg" alt="" width={52} height={26} className="brand-type" /></Link>
         <nav className="nav" aria-label="Main">
           <Link href="/rent">Browse rentals</Link>
           <Link href="/list-your-items">List your items</Link>
