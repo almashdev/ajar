@@ -1,0 +1,41 @@
+# Class labels the server job resolves on Wikidata (label, Ajar category id). The job keeps a label only when an English-labelled class
+# with a subclass-of claim matches it exactly, and prints every CONFIRMED and NOT FOUND line. Add a line by PR.
+tent	outdoor-camping
+sleeping bag	outdoor-camping
+camp stove	outdoor-camping
+backpack	outdoor-camping
+kayak	boats-watercraft
+canoe	boats-watercraft
+paddleboard	boats-watercraft
+snowboard	sports
+ski	sports
+skateboard	sports
+surfboard	sports
+treadmill	fitness-wellness
+folding table	party-events
+folding chair	party-events
+marquee	party-events
+projector	cameras-electronics
+loudspeaker	cameras-electronics
+drone	cameras-electronics
+microphone	cameras-electronics
+pressure washer	home-garden
+lawn mower	home-garden
+chainsaw	tools
+drill	tools
+circular saw	tools
+generator	equipment-hire
+ladder	tools
+stroller	baby-kids
+high chair	baby-kids
+car seat	baby-kids
+trailer	vehicles-trailers
+food processor	kitchen-appliances
+blender	kitchen-appliances
+espresso machine	kitchen-appliances
+sewing machine	home-garden
+telescope	cameras-electronics
+guitar	music-gear
+piano	music-gear
+drum kit	music-gear
+board game	games-toys

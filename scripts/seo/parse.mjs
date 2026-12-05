@@ -51,3 +51,38 @@ export function parseWikidata(json, category) {
   }
   return out;
 }
+
+const slugOf = (s, d) => s.normalize('NFKD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 80) || d;
+
+// "Google product taxonomy" text: one "<id> - A > B > C" line per node. mapText lines are "<path prefix><TAB><category id>"; the
+// longest prefix wins and a path with no prefix is skipped. Only leaves become items (a node that is the parent of another is a group).
+export function parseTaxonomy(text, mapText) {
+  const map = mapText.split('\n').filter((l) => l && !l.startsWith('#') && l.includes('\t')).map((l) => l.split('\t').map((x) => x.trim())).sort((a, b) => b[0].length - a[0].length);
+  const paths = [...new Set(text.split('\n').map((l) => /^[0-9]+ - (.+)$/.exec(l.trim())?.[1]).filter(Boolean))];
+  const parents = new Set(paths.map((p) => p.split(' > ').slice(0, -1).join(' > ')));
+  const seen = new Set(), out = [];
+  for (const p of paths) {
+    if (parents.has(p)) continue;
+    const cat = map.find(([pre]) => p === pre || p.startsWith(`${pre} > `));
+    if (!cat) continue;
+    const parts = p.split(' > '), name = parts[parts.length - 1];
+    let slug = slugOf(name, 'item');
+    if (seen.has(slug)) slug = slugOf(`${name} ${parts[parts.length - 2] ?? ''}`, 'item');
+    if (seen.has(slug)) continue;
+    seen.add(slug);
+    out.push({ slug, category: cat[1], name: name.slice(0, 200), brand: null, facts: { group: parts.slice(0, -1).join(' > ') } });
+  }
+  return out;
+}
+
+// wbsearchentities + wbgetentities answers for one label: the first search hit whose English label matches and that is a class
+// (has a subclass-of P279 claim) or an instance (P31) of something. Returns { id, label } or null.
+export function pickClass(label, search, entities) {
+  for (const hit of search?.search ?? []) {
+    const e = entities?.entities?.[hit.id];
+    const l = e?.labels?.en?.value ?? hit.label;
+    if (!l || l.toLowerCase() !== label.toLowerCase()) continue;
+    if (e?.claims?.P279?.length) return { id: hit.id, label: l };
+  }
+  return null;
+}
