@@ -44,6 +44,7 @@ export function parseWikidata(json, category) {
   for (const b of json?.results?.bindings ?? []) {
     const id = /(Q[0-9]+)$/.exec(b.item?.value ?? '')?.[1], name = b.itemLabel?.value;
     if (!id || !name || /^Q[0-9]+$/.test(name)) continue;
+    if (name.trim().length < 2 || !/[A-Za-z0-9]/.test(name)) continue; // the table needs 2 to 200 characters; the pages are English, so a label with no Latin letter is skipped
     const brand = b.mfrLabel?.value && !/^Q[0-9]+$/.test(b.mfrLabel.value) ? b.mfrLabel.value : null;
     const year = /^(\d{4})/.exec(b.date?.value ?? '')?.[1];
     const slug = `${name.normalize('NFKD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 80) || 'model'}-${id.toLowerCase()}`;
