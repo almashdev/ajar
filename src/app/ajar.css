@@ -71,6 +71,8 @@ input:focus, select:focus, textarea:focus { border-color: var(--ink); }
 .hero-grid { display: grid; gap: 28px; align-items: center; grid-template-columns: 1fr; }
 @media (min-width: 880px) { .hero-grid { grid-template-columns: 1.15fr .85fr; } }
 .door { aspect-ratio: 4 / 5; max-height: 380px; margin: 0 auto; }
+.door-scene { position: relative; aspect-ratio: 4 / 5; max-height: 400px; width: 100%; max-width: 320px; margin: 0 auto; }
+.door-scene > svg:first-child { width: 100%; height: 100%; display: block; }
 .searchbar { display: grid; gap: 8px; grid-template-columns: 1fr; margin-top: 18px; max-width: 620px; }
 @media (min-width: 620px) { .searchbar { grid-template-columns: 1.4fr 1fr auto; } }
 .steps { counter-reset: s; display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); padding: 0; list-style: none; }
@@ -310,3 +312,21 @@ html[data-motion="off"] .hero-mark * { stroke-dashoffset: 0; }
 .steps-list { margin: 8px 0 0; padding-left: 1.2rem; display: grid; gap: 4px; }
 .steps-list li[data-state='current'] strong { color: var(--accent, inherit); }
 .steps-list li[data-state='not_needed'] strong { text-decoration: line-through; }
+
+/* Home hero: the door opens once, and the things to rent drift out of the light (REQ-069). Ambient motion, marked hero. */
+.ds-item { position: absolute; display: grid; place-items: center; width: 68px; height: 68px; border-radius: 18px; background: var(--card); box-shadow: var(--shadow); border: 1px solid var(--line); }
+.ds-item--tent { left: 2%; top: 14%; } .ds-item--drill { right: 0; top: 40%; } .ds-item--camera { left: 8%; bottom: 8%; }
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-motion="off"]) .ds-leaf { transform-box: fill-box; transform-origin: 100% 50%; animation: ds-open 900ms cubic-bezier(.22, 1, .36, 1) 250ms backwards; } /* lint: hero */
+  html:not([data-motion="off"]) .ds-edge, html:not([data-motion="off"]) .ds-knob { animation: ds-fade 900ms ease-out 250ms backwards; } /* lint: hero */
+  html:not([data-motion="off"]) .ds-light { animation: ds-fade 900ms ease-out 250ms backwards; } /* lint: hero */
+  html:not([data-motion="off"]) .ds-item { opacity: 0; animation: ds-out 600ms cubic-bezier(.34, 1.56, .64, 1) calc(900ms + var(--i, 0) * 180ms) forwards, ds-bob 6s ease-in-out calc(1.8s + var(--i, 0) * 1s) infinite; } /* lint: hero */
+  @keyframes ds-open { from { transform: scaleX(1.85); } }
+  @keyframes ds-fade { from { opacity: 0; } }
+  @keyframes ds-out { from { opacity: 0; transform: translate3d(60px, 20px, 0) scale(.5); } to { opacity: 1; transform: none; } }
+  @keyframes ds-bob { 50% { translate: 0 -8px; } }
+}
+@media (max-width: 879px) { .door-scene { max-width: 240px; } .ds-item { width: 56px; height: 56px; } }
+.searchbar select { min-width: 0; text-overflow: ellipsis; }
+@media (min-width: 620px) { .searchbar { grid-template-columns: 1fr 1.3fr auto; } }
+.searchbar { max-width: 680px; }
