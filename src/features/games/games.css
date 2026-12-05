@@ -170,3 +170,7 @@
 
 @media (prefers-reduced-motion: reduce) { .ajg-cup, .ajg-cup__shape, .ajg-plinko__disc, .ajg-scratch canvas, .ajg-coin, .ajg-reel__strip, .ajg-drop__handle, .ajg-drop__top, .ajg-drop__bottom, .ajg-box__lid { transition: none !important; } }
 @media (max-width: 599px) { .ajg-stage { min-height: 260px; } .ajg-wheel { width: min(240px, 100%); } }
+
+/* sound switch in the stage's corner (kit fx) */
+.fxg { position: relative; }
+.fxg__mute { position: absolute; top: 0; right: 0; z-index: 2; inline-size: 40px; block-size: 40px; color: var(--ink, #12322B); }
