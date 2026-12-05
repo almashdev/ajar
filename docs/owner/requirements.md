@@ -198,7 +198,7 @@ How to use this file:
 - Proof: CLAUDE.md "The name"
 - Test: GAP
 - Asked: Nov 2026
-- Owner: renamed the brand from EJAR to Ajar; wants the meaning of the name explained on the site / logo direction: letter "E" inside a jar shape, English letters styled toward Arabic calligraphy
+- Owner: renamed the brand from EJAR to Ajar; wants the meaning of the name explained on the site / logo direction: letter "E" (now "A", REQ-025) inside a jar shape, English letters styled toward Arabic calligraphy
 - Rule: The About page and the brand kit explain the name (Arabic root for rent, and a door left ajar). The logo follows the jar and calligraphy direction.
 - Asked (added, recorded Dec 4 from the chat audit): Nov 13
 - Owner (Dec 4 audit): "Change ejar to ajar and explain the meaning of the name somewhere"
@@ -286,3 +286,12 @@ How to use this file:
 - Owner: "The hero's on each Almash brand can be more interesting and better laid out and the games can be better built and so can the animations"
 - Rule: the home hero has this brand's own look and works on phone and desktop; games are original, smooth, with sound and a mute switch; animations use transform and opacity, never shift the layout and stop with prefers-reduced-motion and the Pause animations control (design kit and style guide). The prize is still drawn by the database.
 - Done when: the hero, games and animations are on the default branch, checked on phone and desktop, with the suite green.
+
+### REQ-025 The Ajar logo is an A in a jar, and the site has one colour scheme
+- Status: in progress
+- Proof: public/brand/*.svg (the A in the jar), src/app/ajar.css "the colour scheme (REQ-025)", apps/ajar/scripts/gen-assets.mjs
+- Test: tests/lint (design rules), the suite, and the before and after screenshots in the project thread
+- Asked: Dec 5 15:52 Toronto
+- Owner: "the logo for a jar is an E inside of a jar, when in reality it should be an A instead of a jar. And that website seems like doesn't really have a color scheme going on there."
+- Rule: the mark is the letter A inside the jar (the E came from the old name EJAR, REQ-016), in the favicon, app icons, splash, store graphics, emails and share images. The site and every portal use one scheme through tokens: ink green primary, jade for links and buttons, amber for the one main call to action and highlights, sky and clay as support, warm neutrals, and ok, warn, bad and info states. Every text pairing passes AA.
+- Done when: no E mark remains anywhere, the scheme is on the public pages and every portal, screenshots on phone and desktop are in the project files, and the suite is green.
