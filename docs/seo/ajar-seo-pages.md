@@ -1,0 +1,49 @@
+# Ajar programmatic SEO pages
+
+Owner request (Dec 5): a page for every category, every thing to rent, every Canadian neighbourhood, and every state or province elsewhere marked coming soon, with estimates, how renting works, a "list yours" calculator, and multipliers. Recorded in docs/owner/requirements.md. Migration 0091.
+
+## The grid
+
+| Page | Path | Indexed when |
+|---|---|---|
+| Catalogue and category hubs | `/catalogue`, `/catalogue/<category>` | always (hub), letter and later pages noindex |
+| Item | `/rent-a/<item>` | the item has at least `seo_item_min_facts` facts |
+| Item in a place | `/rent-a/<item>/in/<place>` | place is open and at least `seo_min_listings` live listings of the category are within `seo_geo_radius_km` |
+| Item for an occasion, audience or season | `/rent-a/<item>/for/<term>` | popular item, term fits the category (and the season fits the item), category has live listings |
+| Item x term x place (the full grid) | `/rent-a/<item>/for/<term>/in/<place>` | both of the above, near the place |
+| Item against item | `/rent-a/<item>/vs/<other>` | both popular, same category, both enough facts (canonical order is alphabetical) |
+| Rent or buy | `/rent-vs-buy/<item>` | enough facts and a purchase estimate |
+| Earn (owner calculator) | `/earn/<item>[/<place>]` | same as item, in a place same as item in place |
+| Places | `/where`, `/where/<country>`, `/where/<country>/<region>`, `/where/<place>` | open and at least `seo_min_listings` live listings in range (hubs: open) |
+
+Rental length is a price table on the item and rent-or-buy pages, not a page. Brand and model are item names and facts, not a page grid (owner, Dec 5). Audiences exist only where they fit the category (students for books, contractors for tools, and so on, see `app.seo_term`).
+
+A page below its gate still answers 200 for people with `noindex, follow` and no canonical, and is in no sitemap. A place outside the `seo_open_countries` setting (Canada only) is always "coming soon", noindex, never in a sitemap.
+
+## Addressable against indexed
+
+Addressable = items x fitting terms x every city and neighbourhood, plus items x places. The count read (`api seo_sitemap kind count`, field `addressable`) reports it from the live tables. With the full GeoNames Canada set (about 15,000 places with a population or a neighbourhood tag) and the starter catalogue it is already in the millions; with books (Open Library, millions of works) it reaches billions. Indexed pages are bounded by real listings in range, the same way CarmaCars gates its long tail. `seo_scope` is `core` (popular items, gated places and pairs) or `full` (every item with enough facts and the gated grid); change it in Admin settings without a deploy.
+
+## Estimates
+
+Rent per day = category percent of the item's typical new price, with a floor and a rounding (`src/features/seo/estimate.ts`, parameters in `app.seo_category_model`). The new price is an editorial estimate in `app.seo_item.buy_cents` for the starter items (labelled on the page with its basis) or from a licensed source when imported. Every estimate says it is an estimate. Real prices (live listings in range) are always shown beside it and never mixed in.
+
+## Loading the datasets (on the server, never in CI)
+
+All commands: `DATABASE_URL=<server database> node --experimental-strip-types --no-warnings scripts/seo/import.mjs <command>`. They are safe to run again.
+
+| Data | Source and licence | Command |
+|---|---|---|
+| Countries, every state or province | GeoNames `countryInfo.txt` and `admin1CodesASCII.txt` (CC BY 4.0, credit GeoNames) from https://download.geonames.org/export/dump/ | `geonames --countries countryInfo.txt --admin1 admin1CodesASCII.txt` |
+| Every Canadian city and neighbourhood | GeoNames `CA.zip` (unzip to `CA.txt`; populated places, PPLX are neighbourhoods) | `geonames --countries ... --admin1 ... --places CA.txt --country CA` |
+| Books | Open Library data dumps (works, authors, ratings) from https://openlibrary.org/developers/dumps; check the licence line on that page before the first run (the importer records "CC0, Open Library data dumps") | `openlibrary --works ... --authors ... --ratings ... --min-ratings 5 --limit 200000` |
+| Models | Wikidata (CC0): give a class id, for example the class of cameras, and a category | `wikidata --class Q<id> --category <category> --limit 2000` |
+| Anything licensed | A TSV in the layout of `data/seo/seed-items.tsv` (a maker's catalogue you have rights to) | `csv --file items.tsv --source "<who>" --license "<licence>"` |
+
+No scraping: only published dumps, a documented API (Wikidata SPARQL) or files you hold a licence for. Loaded models and books start without uses or tips, so they have too few facts to be indexed until enriched: that is the gate working, not a bug.
+
+Network note: the build sandbox cannot reach these hosts, so the importers are tested on fixtures (`scripts/seo/parse.test.mjs`) and a local database run; the real loads run on the Almash server.
+
+## Coordination
+
+`docs/seo-plan.md` for Ajar is owned by the thread "Build full SEO pages for every Almash brand". This work follows `docs/handoff/SEO_PAGES.md` (gate, scope, sitemap sizes) and does not change it.

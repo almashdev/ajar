@@ -1,0 +1,93 @@
+slug	category	name	buy	popular	season	uses	tip
+cordless-drill	tools	Cordless drill	150	1		Hanging shelves and curtain rods|Assembling flat-pack furniture|Building a deck or fence	Ask for two batteries so one charges while you work.
+hammer-drill	tools	Hammer drill	350	1		Drilling into brick or concrete|Mounting a TV on a masonry wall|Anchoring a fence post	Rent the bits that suit your wall; masonry bits wear out fast.
+circular-saw	tools	Circular saw	160	1		Cutting plywood and lumber|Framing a shed|Trimming a deck	Check the blade is sharp and the guard moves freely before you leave.
+miter-saw	tools	Miter saw	350	1		Trim and baseboard|Picture frames|Deck boards cut to length	A stand or two sawhorses makes long boards much easier.
+tile-saw	tools	Tile saw	300	1		Bathroom and kitchen tiling|Backsplash cuts|Patio pavers	Water-cooled saws need a bucket of clean water; ask where to fill it.
+pressure-washer	tools	Pressure washer	300	1	spring,summer	Driveways and patios|Fences and decks before staining|Siding and garage doors	Start on a hidden patch and keep the nozzle 30 cm from soft wood.
+orbital-sander	tools	Orbital sander	90	1		Smoothing furniture|Refinishing a table|Prepping a door before paint	Rent extra sanding discs in 80, 120 and 220 grit.
+reciprocating-saw	tools	Reciprocating saw	130	0		Demolition|Cutting pipe	
+jigsaw	tools	Jigsaw	100	0		Curved cuts|Countertop cut-outs	
+extension-ladder	tools	Extension ladder	200	1	spring,summer,fall	Cleaning eavestroughs|Painting the second floor|Roof checks	Set the base one metre out for every four metres of height.
+wet-dry-vacuum	tools	Wet and dry vacuum	150	1		Flooded basements|Renovation dust|Cleaning the garage	Bring your own bags or ask the lister for a spare filter.
+paint-sprayer	tools	Paint sprayer	250	1		Exterior fences|Whole-room repaints|Cabinet doors	Mask everything you do not want painted; overspray travels.
+mirrorless-camera	cameras-electronics	Mirrorless camera	1500	1		Weddings and events|Travel trips|Product shoots	Charge two batteries and bring a fast memory card.
+dslr-camera	cameras-electronics	DSLR camera	900	1		Sports and school events|Portraits|Learning manual settings	Ask for the kit lens and a spare battery.
+telephoto-lens	cameras-electronics	Telephoto lens	1200	1		Wildlife and birds|Sports from the sideline|Concerts	Check the mount fits your camera body before you book.
+drone	cameras-electronics	Camera drone	800	1	spring,summer,fall	Real estate photos|Wedding aerials|Trail and travel footage	Read Transport Canada's drone rules before your first flight.
+projector	cameras-electronics	Projector	700	1	summer	Backyard movie nights|Presentations|Game days	Ask about the screen and the cable you need for your laptop.
+action-camera	cameras-electronics	Action camera	450	1		Ski and bike trips|Surfing and paddling|Road trip footage	Bring a big memory card; 4K video fills one quickly.
+camera-tripod	cameras-electronics	Camera tripod	150	0		Long exposures|Video interviews	
+camera-gimbal	cameras-electronics	Camera gimbal	300	0		Smooth walking video|Event coverage	
+vr-headset	cameras-electronics	VR headset	500	0		Parties|Trying before buying	
+folding-table	party-events	Folding table	80	1		Buffets and drink stations|Craft fairs and market stalls|Garage sales	Measure your car or van before you book a dozen tables.
+folding-chairs	party-events	Folding chairs (set of 10)	300	1		Backyard parties|Weddings|Funerals and community meetings	Count guests, then add two spares.
+party-tent	party-events	Party tent	600	1	spring,summer	Weddings|Backyard birthdays|Market stalls	Ask for stakes and weights; a tent can lift in wind.
+string-lights	party-events	String lights	60	1		Patio dinners|Weddings|Holiday parties	Check the plug type and the length against your space.
+bouncy-castle	party-events	Bouncy castle	900	1	spring,summer	Kids' birthdays|School fairs|Block parties	It needs a power outlet close by and a flat patch of grass.
+popcorn-machine	party-events	Popcorn machine	150	0		Movie nights|Fundraisers	
+karaoke-machine	party-events	Karaoke machine	250	0		Birthdays|Office parties	
+patio-heater	party-events	Patio heater	200	0	fall,winter	Late-season dinners|Outdoor weddings	
+four-person-tent	outdoor-camping	Four-person tent	300	1	spring,summer,fall	Family camping weekends|Festival camping|Backyard sleepovers	Pitch it once at home to check every pole and peg is there.
+sleeping-bag	outdoor-camping	Sleeping bag	150	1	spring,summer,fall	Weekend camping|Sleepovers|Spare guest bedding	Match the temperature rating to the coldest night you expect.
+camp-stove	outdoor-camping	Camp stove	100	1	spring,summer,fall	Car camping|Backyard cookouts|Emergency cooking	Ask what fuel it uses and bring a full canister.
+cooler	outdoor-camping	Large cooler	250	1	summer	Camping trips|Tailgates|Fishing days	Pre-chill it with ice the night before for longer cold.
+backpacking-pack	outdoor-camping	Backpacking pack	250	1	spring,summer,fall	Multi-day hikes|Overseas travel|Scouts trips	Get the torso size right; ask the lister to help adjust it.
+roof-box	outdoor-camping	Roof box	600	1	winter,summer	Ski trips|Family road trips|Moving a few boxes	Check it fits your roof bars and your car's roof load limit.
+road-bike	sports	Road bike	1200	1	spring,summer,fall	Charity rides|Trying a new fitness hobby|Visiting tourists	Bring your own pedals and helmet if you prefer them.
+mountain-bike	sports	Mountain bike	1200	1	spring,summer,fall	Trail weekends|Bike park days|Visiting guests	Ask about suspension travel and frame size before you book.
+ski-set	sports	Ski set (skis, boots, poles)	700	1	winter	A first ski weekend|Growing kids|Visiting family	Boots matter most; try them on at pickup.
+snowboard	sports	Snowboard	500	1	winter	Weekend trips|Learning to ride|Visitors	Check the stance width and bindings suit your boots.
+golf-clubs	sports	Golf club set	900	1	spring,summer,fall	Visitors|Trying the game|Corporate days	Ask whether a bag and a few balls are included.
+acoustic-guitar	music-gear	Acoustic guitar	400	1		Learning before you buy|Campfire sessions|Recording a demo	Ask for a spare set of strings and a tuner.
+electric-guitar	music-gear	Electric guitar	700	1		Gigs|Recording sessions|Trying a new sound	Pair it with an amp; check the cable and the strap.
+digital-piano	music-gear	Digital piano	900	1		Practice for a recital|Weddings and events|Trying keys before buying	Ask if it comes with a stand, a pedal and a bench.
+dj-controller	music-gear	DJ controller	500	1		House parties|Weddings|Learning to mix	Check your laptop software is supported.
+pa-system	music-gear	PA system	800	1		Speeches and weddings|Small gigs|Community events	Ask how many speakers and microphones come with it.
+carpet-cleaner	home-garden	Carpet cleaner	350	1		Move-out cleaning|Pet accidents|Spring cleaning	Pre-treat stains and use only the cleaner the machine takes.
+lawn-mower	home-garden	Lawn mower	450	1	spring,summer,fall	Overgrown lawns|Cottage weekends|Between your own mower's repairs	Ask whether it is gas or battery and bring fuel or a spare charge.
+hedge-trimmer	home-garden	Hedge trimmer	150	1	spring,summer	Cedar hedges|Garden clean-ups|Selling a house	Wear eye protection and keep both hands on the handles.
+snow-blower	home-garden	Snow blower	900	1	winter	Long driveways|Heavy storms|Cottage clearing	Check fuel and ask how the shear pins are replaced.
+steam-cleaner	home-garden	Steam cleaner	200	0		Grout and tile|Upholstery	
+dehumidifier	home-garden	Dehumidifier	300	0		Basements|After a leak	
+stroller	baby-kids	Stroller	400	1		Visiting family|Travel trips|Trying before buying	Ask for the rain cover and the fold-down size.
+travel-crib	baby-kids	Travel crib	200	1		Holidays|Grandparent visits|Cottage weekends	Set it up once before you need it at bedtime.
+car-seat	baby-kids	Infant car seat	300	1		Visiting grandparents|Short stays|Rental cars	Check the seat's expiry date and that it has never been in a crash.
+high-chair	baby-kids	High chair	150	0		Family visits|Parties	
+baby-carrier	baby-kids	Baby carrier	200	0		Hikes|Travel	
+generator	equipment-hire	Portable generator	1000	1	winter,summer	Power cuts|Outdoor events|Job sites without power	Run it outside only, well away from windows.
+scaffolding	equipment-hire	Scaffolding set	800	1		House painting|Soffit and siding|Interior ceilings	Set it on firm, level ground and fit every guardrail.
+floor-sander	equipment-hire	Floor sander	2500	0		Refinishing hardwood	
+concrete-mixer	equipment-hire	Concrete mixer	500	0		Slabs and footings	
+mini-excavator	equipment-hire	Mini excavator	40000	0		Trenching|Foundations	
+utility-trailer	vehicles-trailers	Utility trailer	2500	1		Moving house|Hauling yard waste|Furniture pickups	Check your vehicle's towing rating and the hitch size.
+e-bike	vehicles-trailers	Electric bike	2000	1	spring,summer,fall	Commuting trials|Tourist rides|Hilly routes	Ask the battery range and bring your own lock.
+camper-trailer	vehicles-trailers	Camper trailer	15000	0	summer	Family trips|Festivals	
+canoe	boats-watercraft	Canoe	1200	1	summer	Lake days|Portage trips|Scout outings	Bring paddles and life jackets or confirm they are included.
+kayak	boats-watercraft	Kayak	800	1	summer	Calm lakes|Fishing|Day trips	Check the roof rack or trailer you need to carry it.
+paddle-board	boats-watercraft	Stand-up paddle board	900	1	summer	Lake days|Beginner lessons|Yoga on water	Wear a leash and a life jacket every time.
+life-jacket	boats-watercraft	Life jacket	150	0	summer	Boating|Paddling	
+climbing-harness	adventure-sports	Climbing harness	100	0		Gym and crag climbing	
+snowshoes	adventure-sports	Snowshoes	200	1	winter	Winter hikes|First-time trails|Visitors	Wear waterproof boots and warm socks.
+wetsuit	adventure-sports	Wetsuit	350	1	summer	Surf and paddle days|Cold-water swims|Dive trips	Try it on first; a snug fit keeps you warmer.
+trekking-poles	adventure-sports	Trekking poles	100	0		Long hikes	
+textbook	books-media	University textbook	150	1	fall,winter	One-term courses|Exam prep|Trying a subject	Check the edition number your course needs.
+hardcover-book	books-media	Hardcover book	35	0		Book club reads|Reading before buying	
+board-game	games-toys	Board game	50	1		Game nights|Family holidays|Trying before buying	Count the pieces together at pickup.
+game-console	games-toys	Game console	600	1		Parties|Holiday weekends|Trying a new system	Ask which controllers and games come with it.
+lego-set	games-toys	Large LEGO set	150	0		Rainy days|Birthday gifts	
+stand-mixer	kitchen-appliances	Stand mixer	500	1		Holiday baking|Bread weekends|Wedding cakes	Ask which attachments are included.
+espresso-machine	kitchen-appliances	Espresso machine	700	1		Parties|Weddings|Coffee bars	Bring fresh beans and a clean grinder.
+chafing-dish-set	kitchen-appliances	Chafing dish set	100	1		Buffets|Catered events|Holiday dinners	Ask how many fuel cans are included.
+food-dehydrator	kitchen-appliances	Food dehydrator	150	0		Jerky|Dried fruit	
+ice-cream-maker	kitchen-appliances	Ice cream maker	120	0		Parties	
+arch-backdrop	furniture-decor	Wedding arch backdrop	200	1	spring,summer	Weddings|Photo shoots|Proposals	Ask whether it comes with fabric and stands.
+neon-sign	furniture-decor	Neon sign	150	0		Parties|Shoots	
+dining-table	furniture-decor	Dining table	500	0		Pop-up dinners	
+tuxedo	fashion-costumes	Tuxedo	600	1		Weddings|Galas|Proms	Book a fitting a week early; alterations are rarely allowed.
+wedding-dress	fashion-costumes	Wedding dress	1500	1		Weddings|Photo shoots|Renewals	Ask about cleaning and who pays for damage.
+costume	fashion-costumes	Costume	120	0	fall	Halloween|Theme parties	
+treadmill	fitness-wellness	Treadmill	1500	1		Winter training|Trying before buying|Short moves	Ask how heavy it is and who helps carry it.
+exercise-bike	fitness-wellness	Exercise bike	900	1		Winter training|Rehab|Trying before buying	Check the seat height range fits you.
+kettlebell-set	fitness-wellness	Kettlebell set	250	0		Home workouts	
+massage-gun	fitness-wellness	Massage gun	250	0		Recovery|Trips	
