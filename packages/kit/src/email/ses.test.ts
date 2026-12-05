@@ -81,35 +81,23 @@ test('ses send: SES v2 SendEmail, raw content, signed; the id or the classified 
   assert.equal(((await sesSend(c, mail, down)) as { kind: string }).kind, 'account');
 });
 
-test('provider order: transactional mail goes through SES and is held when SES cannot send', () => {
-  const base = { sesConfigured: true, sesEnabled: true, sesLeft: 200, sesResting: false, resendLeft: 100, category: 'booking' };
+test('provider order: every known category goes through SES and is held when SES cannot send', () => {
+  const base = { sesConfigured: true, sesEnabled: true, sesLeft: 200, sesResting: false, category: 'booking' };
   assert.deepEqual(emailProviderOrder(base), ['ses']);
-  for (const category of TRANSACTIONAL_CATEGORIES) assert.deepEqual(emailProviderOrder({ ...base, category }), ['ses'], category);
-  for (const off of [{ sesConfigured: false }, { sesEnabled: false }, { sesLeft: 0 }, { sesResting: true }]) assert.deepEqual(emailProviderOrder({ ...base, ...off }), [], 'held, never moved to the marketing provider');
-  // a business may let transactional mail use Resend while SES cannot send; SES still goes first
-  assert.deepEqual(emailProviderOrder({ ...base, transactionalFallback: true }), ['ses', 'resend']);
-  assert.deepEqual(emailProviderOrder({ ...base, transactionalFallback: true, sesResting: true }), ['resend']);
-  assert.deepEqual(emailProviderOrder({ ...base, transactionalFallback: true, sesLeft: 0, resendLeft: 0 }), [], 'held, never a paid plan');
-});
-
-test('provider order: marketing goes through Resend only, never SES, in every setting', () => {
-  const base = { sesConfigured: true, sesEnabled: true, sesLeft: 200, resendLeft: 100, category: 'marketing' };
-  assert.deepEqual(emailProviderOrder(base), ['resend']);
-  assert.deepEqual(emailProviderOrder({ ...base, transactionalFallback: true }), ['resend']);
-  assert.deepEqual(emailProviderOrder({ ...base, resendLeft: 0 }), [], 'over the free plan: held, never SES');
-  assert.deepEqual(emailProviderOrder({ ...base, resendConfigured: false }), [], 'no Resend key: held, never SES');
-  assert.equal(sesMaySend('marketing'), false); assert.equal(sesMaySend('staff'), true); assert.equal(sesMaySend('digest'), false);
+  for (const category of MESSAGE_CATEGORIES) assert.deepEqual(emailProviderOrder({ ...base, category }), ['ses'], category);
+  for (const off of [{ sesConfigured: false }, { sesEnabled: false }, { sesLeft: 0 }, { sesResting: true }]) assert.deepEqual(emailProviderOrder({ ...base, ...off }), [], 'held, never moved to another provider');
+  assert.equal(sesMaySend('marketing'), true); assert.equal(sesMaySend('staff'), true); assert.equal(sesMaySend('digest'), false);
 });
 
 test('a missing or unknown category gets no provider; every template must name one', () => {
-  const base = { sesConfigured: true, sesEnabled: true, sesLeft: 200, resendLeft: 100, transactionalFallback: true };
+  const base = { sesConfigured: true, sesEnabled: true, sesLeft: 200 };
   for (const category of [undefined, null, '', 'digest', 'Marketing', 'cloudflare', 7]) assert.deepEqual(emailProviderOrder({ ...base, category }), [], String(category));
   assert.equal(streamOf('order'), 'transactional'); assert.equal(streamOf('marketing'), 'marketing'); assert.equal(streamOf('promo'), null);
-  assert.equal(providerFor('transactional'), 'ses'); assert.equal(providerFor('marketing'), 'resend');
+  assert.equal(providerFor('transactional'), 'ses'); assert.equal(providerFor('marketing'), 'ses');
   const t = defineTemplates({ booking_confirmed: { category: 'booking', subject: 'Your booking' }, spring_offer: { category: 'marketing', subject: 'Spring' } });
-  assert.deepEqual([t.booking_confirmed.provider, t.booking_confirmed.stream, t.spring_offer.provider, t.spring_offer.key], ['ses', 'transactional', 'resend', 'spring_offer']);
+  assert.deepEqual([t.booking_confirmed.provider, t.booking_confirmed.stream, t.spring_offer.provider, t.spring_offer.key], ['ses', 'transactional', 'ses', 'spring_offer']);
   assert.throws(() => defineTemplates({ x: { subject: 'No category' } as never }), /needs a category/);
   assert.throws(() => defineTemplates({ x: { category: 'newsletter' as never, subject: 's' } }), /needs a category/);
-  assert.deepEqual([...new Set(MESSAGE_CATEGORIES.map((c) => providerFor(streamOf(c)!)))].sort(), ['resend', 'ses'], 'two providers, no third');
+  assert.deepEqual([...new Set(MESSAGE_CATEGORIES.map((c) => providerFor(streamOf(c)!)))], ['ses'], 'one provider, no other');
 });
 

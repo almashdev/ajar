@@ -31,7 +31,7 @@ run "$DB_URL" -c "alter database $DB set timezone to 'UTC'" -c "revoke all on sc
               -c "grant usage on schema public to anon, authenticated, service_role"
 
 echo "== templates (each one transaction, as the owner, in the order of the README)"
-for t in platform door signals alerts telephony gsc payments helcim manual-payout booking esign learn bug-report guide-me photo-render investor-portal checkins steps site-errors self-heal admin-email-quiet; do
+for t in platform door signals alerts telephony gsc payments helcim manual-payout booking esign learn bug-report chat guide-me photo-render investor-portal checkins steps site-errors self-heal admin-email-quiet; do
   echo "   $t.sql.tmpl"
   sed -e 's/{{BUSINESS}}/kit/g' -e 's/{{SCHEMA_VERSION}}/1/g' -e 's/{{USERS_TABLE}}/app.staff/g' \
       -e 's/{{STAFF_TABLE}}/app.staff/g' -e 's/{{STAFF_ACTIVE}}/s.active/g' -e "s/{{STAFF_ADMIN}}/(s.owner or s.role = 'admin')/g" "$SQL/$t.sql.tmpl" \
@@ -43,6 +43,8 @@ run "$DB_URL" -1 -c "set role kit_owner" -c "set client_min_messages = warning" 
 
 echo "== upgrade-email-routing.sql.tmpl on top, twice (it must change nothing here and be safe to repeat)"
 for n in 1 2; do run "$DB_URL" -1 -c "set role kit_owner" -c "set client_min_messages = warning" -f "$SQL/upgrade-email-routing.sql.tmpl" >/dev/null; done
+echo "== upgrade-email-ses-only.sql.tmpl on top, twice (kit 0.3.0: marketing may go through SES)"
+for n in 1 2; do run "$DB_URL" -1 -c "set role kit_owner" -c "set client_min_messages = warning" -f "$SQL/upgrade-email-ses-only.sql.tmpl" >/dev/null; done
 
 echo "== upgrade-email-routing.sql.tmpl on an outbox as kit 0.1.1 made it (database ${DB}_old)"
 OLD_URL="${ADMIN_URL%/*}/${DB}_old"

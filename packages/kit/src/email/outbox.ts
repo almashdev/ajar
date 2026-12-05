@@ -2,10 +2,9 @@ import { emailProviderOrder, sesSend, streamOf, type MessageCategory, type Provi
 
 // The outbox: a business queues mail in its database (notification_outbox); the minute tick calls runOutbox with the due
 // rows and the day's counts. This file decides, it does not store. Rules (spec 9, decision 0002):
-//   every row has a category, and the category picks the provider: transactional mail (booking, payment, account,
-//   staff, owner, order) through Amazon SES, marketing through Resend, so the SES account is never at risk. Never
-//   Cloudflare Email. A row with no category, or one the kit does not know, is failed: it is never sent on a guess;
-//   daily caps on each provider (free tiers: Resend 100 a day, SES by the account's quota);
+//   every row has a category; every category goes through Amazon SES (owner, Dec 5 2026: no Resend, never Cloudflare
+//   Email). A row with no category, or one the kit does not know, is failed: it is never sent on a guess;
+//   a daily cap on SES (a business setting, within the account's quota);
 //   suppressed addresses (bounce, complaint) never get mail; unsubscribed addresses never get marketing;
 //   marketing waits out quiet hours and carries List-Unsubscribe (RFC 8058 one click);
 //   a failed send backs off 1, 5, 30 minutes, then 6 hours, and gives up after 6 attempts.
@@ -31,16 +30,12 @@ export interface OutboxState {
    *  into `suppressed` instead is also safe (it blocks more, never less). */
   unsubscribed?: ReadonlySet<string>;
   sesUsedToday: number; sesDailyCap: number; sesEnabled: boolean; sesResting?: boolean;
-  resendUsedToday: number; resendDailyCap: number;
-  /** Let transactional mail use Resend while SES cannot send. Off by default; marketing never moves to SES. */
-  transactionalFallback?: boolean;
   /** Local hours when marketing must not send, e.g. { from: 21, until: 8 }. */
   quiet?: { from: number; until: number; offsetMinutes: number };
   /** Rows a minute run may send. Default 50. */
   batch?: number;
 }
 
-export const RESEND_FREE_DAILY = 100;
 export const MAX_ATTEMPTS = 6;
 const BACKOFF_MIN = [1, 5, 30, 360, 360, 360];
 export const retryDelayMs = (attempts: number): number => (BACKOFF_MIN[Math.min(Math.max(attempts, 1), BACKOFF_MIN.length) - 1] ?? 360) * 60_000;
@@ -59,22 +54,8 @@ export function unsubscribeHeaders(url: string, mailto?: string): Record<string,
   return { 'List-Unsubscribe': mailto ? `<${url}>, <mailto:${mailto}>` : `<${url}>`, 'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click' };
 }
 
-export interface Senders { ses?: MailSender; resend?: MailSender }
+export interface Senders { ses?: MailSender }
 export const sesSender = (c: SesConfig, fetcher: typeof fetch = fetch): MailSender => ({ send: (m) => sesSend(c, m, fetcher) });
-
-/** Resend's HTTP API (free plan: 100 a day, 3000 a month): the marketing provider. */
-export function resendSender(apiKey: string, fetcher: typeof fetch = fetch): MailSender {
-  return {
-    async send(m) {
-      const r = await fetcher('https://api.resend.com/emails', {
-        method: 'POST', headers: { authorization: `Bearer ${apiKey}`, 'content-type': 'application/json' },
-        body: JSON.stringify({ from: m.from, to: [m.to], subject: m.subject, html: m.html, text: m.text, reply_to: m.reply_to, headers: m.headers })
-      });
-      const j = (await r.json().catch(() => ({}))) as { id?: string; message?: string };
-      return r.ok && j.id ? { id: j.id } : { error: j.message ?? `resend answered ${r.status}`, kind: r.status === 429 ? 'throttle' : r.status >= 500 ? 'account' : 'email' };
-    }
-  };
-}
 
 /** A sender for tests and local development: records mail, never touches the network. */
 export class FakeSender implements MailSender {
@@ -85,7 +66,7 @@ export class FakeSender implements MailSender {
 
 export async function runOutbox(rows: readonly OutboxRow[], from: string, senders: Senders, s: OutboxState): Promise<Outcome[]> {
   const out: Outcome[] = [];
-  let ses = s.sesUsedToday, resend = s.resendUsedToday, n = 0;
+  let ses = s.sesUsedToday, n = 0;
   for (const r of rows) {
     const stream = streamOf(r.category);
     if (!stream) { out.push({ id: r.id, status: 'failed', error: 'the message has no known category, so it was not sent' }); continue; }
@@ -95,8 +76,7 @@ export async function runOutbox(rows: readonly OutboxRow[], from: string, sender
     if (stream === 'marketing' && s.quiet && inQuiet(s.now, s.quiet)) { out.push({ id: r.id, status: 'held', reason: 'quiet_hours' }); continue; }
     if (n >= (s.batch ?? 50)) { out.push({ id: r.id, status: 'held', reason: 'not_yet' }); continue; }
     const order = emailProviderOrder({
-      sesConfigured: !!senders.ses, sesEnabled: s.sesEnabled, sesLeft: s.sesDailyCap - ses, sesResting: s.sesResting,
-      resendConfigured: !!senders.resend, resendLeft: s.resendDailyCap - resend, category: r.category, transactionalFallback: s.transactionalFallback
+      sesConfigured: !!senders.ses, sesEnabled: s.sesEnabled, sesLeft: s.sesDailyCap - ses, sesResting: s.sesResting, category: r.category
     });
     if (stream === 'marketing' && !r.unsubscribeUrl) { out.push({ id: r.id, status: 'failed', error: 'marketing mail needs an unsubscribe link' }); continue; }
     if (!order.length) { out.push({ id: r.id, status: 'held', reason: 'no_provider' }); continue; }
@@ -105,10 +85,8 @@ export async function runOutbox(rows: readonly OutboxRow[], from: string, sender
     let last = 'no provider tried';
     let done = false;
     for (const p of order) {
-      // the last check before the network: marketing never leaves through SES, whatever built the order
-      if (p === 'ses' && stream !== 'transactional') continue;
-      const res = await senders[p]!.send(mail);
-      if ('id' in res) { if (p === 'ses') ses++; else resend++; out.push({ id: r.id, status: 'sent', provider: p, messageId: res.id }); done = true; break; }
+      const res = await senders.ses!.send(mail);
+      if ('id' in res) { ses++; out.push({ id: r.id, status: 'sent', provider: p, messageId: res.id }); done = true; break; }
       last = res.error;
       if (res.kind === 'email') break;   // this address is the problem; another provider will not help
     }
