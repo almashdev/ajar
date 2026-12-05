@@ -51,6 +51,8 @@
     "./ui": "./src/ui/index.ts",
     "./ui/bug-over-popup": "./src/ui/BugOverPopup.tsx",
     "./ui/*.css": "./src/ui/*.css",
+    "./fx": "./src/fx/index.ts",
+    "./fx/*.css": "./src/fx/*.css",
     "./bug-report": "./src/bug-report/index.ts",
     "./bug-report/button": "./src/bug-report/BugReport.tsx",
     "./bug-report/bug-report.css": "./src/bug-report/bug-report.css",
