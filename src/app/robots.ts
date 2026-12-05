@@ -8,7 +8,7 @@ const PRIVATE = ['/account', '/investor', '/staff', '/admin', '/api/', '/interna
 export default function robots(): MetadataRoute.Robots {
   if (process.env.APP_ENV === 'staging') return { rules: [{ userAgent: '*', disallow: '/' }] };
   return {
-    rules: [{ userAgent: '*', allow: '/', disallow: [...PRIVATE, '/*?q=', '/*?sort=', '/*?page='] }],
+    rules: [{ userAgent: '*', allow: '/', disallow: [...PRIVATE, '/*?q=', '/*?sort=', '/*?page=', '/*?letter='] }],
     sitemap: `${SITE.origin}/sitemap.xml`, host: SITE.origin
   };
 }
