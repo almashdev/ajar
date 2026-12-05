@@ -8,7 +8,7 @@ select app.api('listing_save', jsonb_build_object('account_id', :'l', 'id', :'it
   'description', 'Bright projector, a pull-up screen and every cable. Cleaned after each rental.')));
 update app.listing set status = 'published', published_at = now() where id = :'item';
 insert into app.rent_request (number, listing_id, renter_id, lister_id, start_date, end_date, status, price_day_cents, subtotal_cents)
-  values ('AJ-R4-1', :'item', :'r', :'l', current_date - 25, current_date + 70, 'active', 2000, 190000) returning id as q \gset
+  values ('AJ-R4-1', :'item', :'r', :'l', (now() at time zone 'America/Toronto')::date - 25, (now() at time zone 'America/Toronto')::date + 70, 'active', 2000, 190000) returning id as q \gset
 
 select test.eq('the renter is emailed to pick a time', (select x ->> 'code' from jsonb_array_elements(app.api('checkins_due') -> 'notices') x where x -> 'to' ->> 0 = 'r4renter@example.test'), 'renter_checkin_due');
 select test.eq('a visit a month', (select count(*)::int from app.checkin_visit where booking_id = :'q' and status = 'due'), 3);
