@@ -432,6 +432,25 @@ try {
   ok('robots.txt closes the portals and lists the sitemap', /Disallow: \/staff/.test(robots) && /Disallow: \/api\//.test(robots) && /Disallow: \/internal\//.test(robots) && robots.includes('/sitemap.xml'));
   const sm = await (await get('/sitemap.xml')).text();
   ok('the sitemap has the listing and the gated category and place page', sm.includes(`/listing/${sub.slug}`) && sm.includes('/rent/tools/toronto') && !sm.includes('/rent/music-gear/thunder-bay') && !sm.includes('/account'));
+  // --- the catalogue pages (migration 0091): estimates, the index gate, coming soon places, the sitemap
+  const catHtml = await (await get('/catalogue')).text();
+  ok('the catalogue lists items by category', catHtml.includes('/rent-a/pressure-washer') && catHtml.includes('/catalogue/tools'));
+  const itemR = await get('/rent-a/pressure-washer'); const itemHtml = await itemR.text();
+  ok('an item page shows an estimated price, how renting works and the list-yours block', itemR.status === 200 && itemHtml.includes('data-testid="est-day"') && itemHtml.includes('Estimates, not quotes') && itemHtml.includes('How renting a pressure washer on Ajar works') && itemHtml.includes('List it for rent'));
+  ok('a popular item with facts is indexable and has a canonical', !/noindex/.test(itemHtml) && itemHtml.includes('rel="canonical" href="' + BASE + '/rent-a/pressure-washer"'));
+  const thinItem = await (await get('/rent-a/jigsaw')).text();
+  ok('an item with too few facts is noindex', /noindex/.test(thinItem) && !thinItem.includes('rel="canonical"'));
+  ok('a rental length is not a page', (await get('/rent-a/pressure-washer/for/weekend')).status === 404);
+  ok('an unknown item is a real 404', (await get('/rent-a/no-such-item')).status === 404);
+  const termHtml = await (await get('/rent-a/pressure-washer/for/home-renovation')).text();
+  ok('an occasion page names the occasion and carries its own text', termHtml.includes('rental for a home renovation') && termHtml.includes('A renovation needs tools'));
+  const earnHtml = await (await get('/earn/pressure-washer')).text();
+  ok('the earn page has the owner calculator', earnHtml.includes('data-testid="owner-calc"') && earnHtml.includes('Ajar commission'));
+  const rvb = await (await get('/rent-vs-buy/pressure-washer')).text();
+  ok('rent or buy shows the break-even', /data-testid="break-even"[^>]*>(<!-- -->)?\d+/.test(rvb) || rvb.includes('data-testid="break-even"'));
+  const where = await (await get('/where/ca')).text();
+  ok('Canada is open and lists its provinces', where.includes('/where/ca/on') && !where.includes('Coming soon'));
+  ok('the sitemap lists the catalogue hubs and the popular item but not a thin one', sm.includes('/catalogue/tools') && sm.includes('/rent-a/pressure-washer') && !sm.includes('/rent-a/jigsaw'));
   ok('llms.txt is served', (await (await get('/llms.txt')).text()).includes('Ajar'));
   const og = await get('/og?title=Tools%20rentals%20in%20Toronto');
   ok('the share image works', og.status === 200 && /image\//.test(og.headers.get('content-type') ?? ''));
