@@ -322,6 +322,7 @@ export const JOBS: Job[] = [
   { name: 'push', every: 1, run: push },
   { name: 'rentals', every: 5, run: rentals },
   { name: 'money', every: 5, run: money },
+  { name: 'chat_auto_close', every: 5, run: async () => (await repo()).rpc('job_chat_auto_close', {}, { schema: 'app', context: { job: 'chat_auto_close' } }) },
   { name: 'signals', every: 5, run: () => api('tick_signals') },
   { name: 'search_console', every: 30, run: searchConsole },
   { name: 'health', every: 5, run: health },
