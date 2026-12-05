@@ -1,5 +1,5 @@
 // The store app's icon, splash and store graphics, drawn from the brand kit (public/brand/ajar-mark.svg: the jar with
-// the amber lid and lowercase a on ink green). Rendered with sharp (already installed for the site), so no browser is needed.
+// the amber lid and clean geometric lowercase a on ink green). Rendered with sharp (already installed for the site), so no browser is needed.
 //
 //   node apps/ajar/scripts/gen-assets.mjs      (from the repository root) writes assets/ (the inputs of
 //                                              `npx capacitor-assets generate`) and the Play Store graphics
