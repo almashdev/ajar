@@ -1,0 +1,55 @@
+/* Almash motion kit. Transform and opacity only (no layout shift), every effect off with prefers-reduced-motion, and
+   nothing here runs before the page is interactive. A brand sets --fx-accent and --fx-ink; the rest is shared.
+   Use: add .fx-rise to hero parts with style="--i:0,1,2" for a staggered entrance; .fx-float for a slow drift;
+   .fx-shimmer on a headline word; .fx-marquee for a ticker; .fx-press on buttons for a tactile press. */
+
+:root {
+  --fx-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --fx-ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --fx-accent: var(--accent, #d0111b);
+  --fx-ink: var(--text, #000);
+}
+
+.fx-mute { inline-size: 44px; block-size: 44px; display: inline-grid; place-items: center; border-radius: 999px; border: 1px solid currentColor; background: transparent; color: inherit; cursor: pointer; opacity: 0.85; transition: opacity 0.2s, transform 0.2s var(--fx-ease); }
+.fx-mute:hover { opacity: 1; }
+.fx-mute:active { transform: scale(0.94); }
+.fx-mute:focus-visible { outline: 3px solid var(--focus, currentColor); outline-offset: 2px; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .fx-rise { opacity: 0; transform: translate3d(0, 18px, 0); animation: fx-rise 0.7s var(--fx-ease) forwards; animation-delay: calc(var(--i, 0) * 90ms + 80ms); }
+  @keyframes fx-rise { to { opacity: 1; transform: none; } }
+
+  .fx-float { animation: fx-float 7s ease-in-out infinite; animation-delay: calc(var(--i, 0) * -1.3s); will-change: transform; }
+  @keyframes fx-float { 50% { transform: translate3d(0, -10px, 0) rotate(1.2deg); } }
+
+  .fx-shimmer { background: linear-gradient(100deg, currentColor 40%, var(--fx-accent) 50%, currentColor 60%) 200% 0 / 250% 100% no-repeat; -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; animation: fx-shimmer 4.5s var(--fx-ease) 1.2s infinite; }
+  @keyframes fx-shimmer { to { background-position: -50% 0; } }
+
+  .fx-marquee { display: flex; overflow: hidden; }
+  .fx-marquee > * { flex: none; display: flex; gap: var(--fx-gap, 2rem); padding-inline-end: var(--fx-gap, 2rem); animation: fx-marquee var(--fx-dur, 38s) linear infinite; }
+  .fx-marquee:hover > * { animation-play-state: paused; }
+  @keyframes fx-marquee { to { transform: translate3d(-100%, 0, 0); } }
+
+  .fx-press { transition: transform 0.18s var(--fx-ease-spring), box-shadow 0.2s; }
+  .fx-press:hover { transform: translate3d(0, -2px, 0); }
+  .fx-press:active { transform: translate3d(0, 1px, 0) scale(0.98); }
+
+  .fx-pulse { animation: fx-pulse 2.4s ease-out infinite; }
+  @keyframes fx-pulse { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--fx-accent) 45%, transparent); } 70%, 100% { box-shadow: 0 0 0 14px transparent; } }
+
+  .fx-pop { animation: fx-pop 0.5s var(--fx-ease-spring) both; }
+  @keyframes fx-pop { from { transform: scale(0.6); opacity: 0; } }
+  .fx-shake { animation: fx-shake 0.4s var(--fx-ease); }
+  @keyframes fx-shake { 20% { transform: translateX(-6px); } 40% { transform: translateX(5px); } 60% { transform: translateX(-3px); } 80% { transform: translateX(2px); } }
+}
+/* the ticker with reduced motion becomes a wrapped, static list */
+@media (prefers-reduced-motion: reduce) {
+  .fx-marquee { flex-wrap: wrap; }
+  .fx-marquee > *:nth-child(n + 2) { display: none; }
+  .fx-marquee > * { flex-wrap: wrap; }
+}
+
+/* the site's Pause animations control (html[data-motion="reduced"] or "off") stops every effect above */
+html[data-motion="reduced"] :is(.fx-rise, .fx-float, .fx-shimmer, .fx-marquee > *, .fx-press, .fx-pulse, .fx-pop, .fx-shake),
+html[data-motion="off"] :is(.fx-rise, .fx-float, .fx-shimmer, .fx-marquee > *, .fx-press, .fx-pulse, .fx-pop, .fx-shake) { animation: none; }
+html[data-motion="reduced"] .fx-rise, html[data-motion="off"] .fx-rise { opacity: 1; transform: none; }

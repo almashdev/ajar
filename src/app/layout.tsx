@@ -1,6 +1,7 @@
 import { StaleBuildListener } from '@/lib/client-error/Recover';
 import type { Metadata, Viewport } from 'next';
 import '@almash/kit/ui/tokens.css';
+import '@almash/kit/fx/motion.css';
 import './ajar.css';
 import { headers } from 'next/headers';
 import { SITE } from '@/lib/site-seo';
