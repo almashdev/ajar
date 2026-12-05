@@ -1,4 +1,4 @@
-# Change record: Airwallex cards (REQ-064, 2026-12-05)
+# Airwallex cards in Ajar (REQ-064, 2026-12-05)
 
 No migration. Kit re-vendored to 0.4.10 (adds the Airwallex adapter and the CSP option `airwallex`).
 
