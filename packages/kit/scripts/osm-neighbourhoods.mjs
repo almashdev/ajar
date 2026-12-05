@@ -15,5 +15,9 @@ for await (const raw of rl) {
   const digits = raw0.replace(/\D/g, '');
   if (!digits) continue;
   const id = String(Number(digits) * 3 + { n: 0, w: 1, r: 2 }[raw0[0]] ?? 0);   // one number for node, way and relation
-  console.log(JSON.stringify({ id, name: p.name, lat: (minY + maxY) / 2, lng: (minX + maxX) / 2 }));
+  // the outer rings (polygons only), 5 decimals, so the facts step can sum the census areas inside
+  const t = g.geometry.type;
+  const polys = t === 'Polygon' ? [g.geometry.coordinates] : t === 'MultiPolygon' ? g.geometry.coordinates : [];
+  const rings = polys.map((poly) => poly[0].map(([x, y]) => [Math.round(x * 1e5) / 1e5, Math.round(y * 1e5) / 1e5]));
+  console.log(JSON.stringify({ id, name: p.name, lat: (minY + maxY) / 2, lng: (minX + maxX) / 2, ...(rings.length ? { rings } : {}) }));
 }

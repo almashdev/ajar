@@ -24,3 +24,7 @@ GeoNames data CC BY 4.0: credit "GeoNames" with a link on pages that show these 
 ## OpenStreetMap neighbourhoods
 
 Canadian neighbourhoods also come from OpenStreetMap (place=neighbourhood, suburb, quarter) through the Geofabrik province extracts, ODbL: credit "OpenStreetMap contributors" with a link on pages that show them. Their `geoname_id` is 9000000000 plus the OSM id. A GeoNames place of the same name in the same region wins.
+
+## Population
+
+An OSM neighbourhood with a polygon gets a census population: the sum of the 2021 dissemination-area populations (Statistics Canada, Open Government Licence - Canada, Geographic Attribute File) whose representative point lies inside it. A point-only neighbourhood, or one with no census area inside, has no population and stays out of the index. The step is optional in the workflow: when the census file cannot be read the data is built without populations.
