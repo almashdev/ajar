@@ -30,7 +30,7 @@ test('provider seam: a processor with a key missing is off, never half-configure
   assert.equal(cardProvider({ PAYMENTS_PROVIDER: 'off', HELCIM_API_TOKEN: 'x', HELCIM_VERIFIER_TOKEN: 'y' }), 'off');
   assert.equal(cardProvider({}), 'fake');
   assert.equal(cardProvider({ ALMASH_ENV: 'production' }), 'off');
-  assert.equal(cardProvider({ ALMASH_ENV: 'production', HELCIM_API_TOKEN: 'x', HELCIM_VERIFIER_TOKEN: 'y' }), 'helcim', 'production defaults to helcim');
+  assert.equal(cardProvider({ ALMASH_ENV: 'production', HELCIM_API_TOKEN: 'x', HELCIM_VERIFIER_TOKEN: 'y' }), 'off', 'production defaults to airwallex (REQ-064): Helcim keys alone leave cards off');
   assert.equal(cardProvider({ PAYMENTS_PROVIDER: 'paypal' }), 'off');
   assert.equal(holdWindowDays('helcim'), 7);
   assert.equal(holdWindowDays('stripe', true), 30);
@@ -48,7 +48,7 @@ test('cardSetupFromEnv: off says why and every card call throws CardsOffError; h
   assert.equal(cardSetupFromEnv({}).adapter.name, 'fake');
   const st = cardSetupFromEnv({ PAYMENTS_PROVIDER: 'stripe', STRIPE_SECRET_KEY: 'sk_live_' + 'abcde' + 'fgh12', STRIPE_WEBHOOK_SECRET: 'whs' + 'ec_' + '123' + '456' + '78' });
   assert.equal(st.provider, 'off'); assert.match(st.reason ?? '', /no longer a payment option/);
-  assert.match(cardSetupFromEnv({ ALMASH_ENV: 'production' }).reason ?? '', /HELCIM_API_TOKEN/, 'production unset: helcim, off until its keys exist');
+  assert.match(cardSetupFromEnv({ ALMASH_ENV: 'production' }).reason ?? '', /AIRWALLEX_CLIENT_ID/, 'production unset: airwallex, off until its keys exist');
 });
 
 test('idempotency keys are 32 hex characters (Helcim: 25 to 36), the same for the same call', async () => {

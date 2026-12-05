@@ -1,5 +1,7 @@
 # Owner steps for Ajar
 
+> **Cards run on Airwallex (REQ-064, owner, Dec 2026; Helcim and Stripe were dropped).** One joint Almash Airwallex account: make a scoped API key (allow the server IP), set `AIRWALLEX_CLIENT_ID`, `AIRWALLEX_API_KEY` and `AIRWALLEX_WEBHOOK_SECRET` in the server env file (production defaults `PAYMENTS_PROVIDER` to `airwallex`; `AIRWALLEX_ENV=demo` uses the sandbox), add the webhook URL `https://ajar.rent/api/webhooks/airwallex` (events: payment_intent.*), and after the first deploy upload the Apple Pay domain file from the Airwallex dashboard. Until the keys exist cards are off and every pay page shows the Interac e-Transfer steps. The Helcim note below is kept only if Helcim is ever switched on again.
+
 > **Owner rule 2026-11-24: cards run on Helcim only; nothing runs on Stripe.** Skip every Stripe step below. Instead: in the Helcim account, make an API token (General permissions) and copy the webhook verifier token; put `PAYMENTS_PROVIDER=helcim`, `HELCIM_API_TOKEN`, `HELCIM_VERIFIER_TOKEN` (and `HELCIM_TERMINAL_ID` if there are several) in the server env file and point Helcim's webhook at `/api/webhooks/helcim`. Until then cards are off and every pay page shows the Interac e-Transfer steps. Payouts are sent by e-Transfer from Admin To dos (no payout accounts).
 
 

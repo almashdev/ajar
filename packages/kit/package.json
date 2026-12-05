@@ -1,6 +1,6 @@
 {
   "name": "@almash/kit",
-  "version": "0.4.8",
+  "version": "0.4.10",
   "description": "Shared Almash services: staff SSO, internal API, security, email, tracking, UI shell, guides, academy and investor deck, SQL and CI helpers. Used by every business app as a git dependency.",
   "type": "module",
   "private": true,
@@ -19,6 +19,7 @@
     "./comms": "./src/comms/index.ts",
     "./payments": "./src/payments/index.ts",
     "./payments/helcim-browser": "./src/payments/helcim-browser.ts",
+    "./payments/airwallex-browser": "./src/payments/airwallex-browser.ts",
     "./voice": "./src/voice/index.ts",
     "./voice/client": "./src/voice/client.ts",
     "./voice/voice.css": "./src/voice/voice.css",

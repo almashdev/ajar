@@ -41,15 +41,18 @@ export function paymentsFromEnv(env: PaymentsEnv, fetcher?: typeof fetch): Payme
 // only with every key it needs; one with a key missing is off, never half-configured: helcim needs HELCIM_API_TOKEN and
 // HELCIM_VERIFIER_TOKEN (the webhook check). In production an unset PAYMENTS_PROVIDER means helcim (off until its keys
 // exist). The fake is for local work and tests and is off in production. With cards off every card call throws CardsOffError and the pages show Interac e-Transfer instead.
-export type CardProvider = 'stripe' | 'helcim' | 'off' | 'fake';
-export interface CardEnv extends PaymentsEnv { HELCIM_API_TOKEN?: string; HELCIM_VERIFIER_TOKEN?: string; HELCIM_TERMINAL_ID?: string }
+export type CardProvider = 'stripe' | 'helcim' | 'airwallex' | 'off' | 'fake';
+export interface CardEnv extends PaymentsEnv { HELCIM_API_TOKEN?: string; HELCIM_VERIFIER_TOKEN?: string; HELCIM_TERMINAL_ID?: string; AIRWALLEX_CLIENT_ID?: string; AIRWALLEX_API_KEY?: string; AIRWALLEX_WEBHOOK_SECRET?: string; AIRWALLEX_ENV?: string }
 
 export function cardProvider(env: CardEnv): CardProvider {
   const p = (env.PAYMENTS_PROVIDER ?? '').trim().toLowerCase();
   const has = (v?: string) => (v ?? '').trim() !== '';
   const helcim = () => (has(env.HELCIM_API_TOKEN) && has(env.HELCIM_VERIFIER_TOKEN) ? 'helcim' : 'off');
+  // REQ-064: Airwallex is the owner's card processor (one joint Almash account); it is on only with its client id and API key
+  const airwallex = () => (has(env.AIRWALLEX_CLIENT_ID) && has(env.AIRWALLEX_API_KEY) ? 'airwallex' : 'off');
+  if (p === 'airwallex') return airwallex();
   if (p === 'helcim') return helcim();
-  if (p === '' && isProduction(env)) return helcim();
+  if (p === '' && isProduction(env)) return airwallex();
   if (p === 'fake' || p === '') return isProduction(env) ? 'off' : 'fake';
   return 'off';
 }
@@ -57,8 +60,8 @@ export function cardProvider(env: CardEnv): CardProvider {
 export const cardsOn = (p: CardProvider): boolean => p !== 'off';
 
 /** How long each processor can hold an authorization before its capture, in days. Helcim: a preauth is captured within
- *  7 days or it expires. Stripe: 7, up to about 30 with an extended authorization. */
-export function holdWindowDays(p: CardProvider, extended = false): number { return p === 'stripe' && extended ? 30 : 7; }
+ *  7 days or it expires. Stripe and Airwallex: 7, up to about 30 with an extended authorization (Airwallex pre_auth on Visa and Mastercard). */
+export function holdWindowDays(p: CardProvider, extended = false): number { return (p === 'stripe' || p === 'airwallex') && extended ? 30 : 7; }
 
 /** The error a card call throws when cards are off: the pages say "pay by e-Transfer" instead of failing. */
 export class CardsOffError extends Error {
@@ -76,15 +79,23 @@ export interface CardSetup extends PaymentsSetup { provider: CardProvider; reaso
 /** The card processor of this process, chosen once. Never throws for a missing key (cards are off, with the reason);
  *  a Stripe key of the wrong mode still stops (a live key outside production, a test key in production). Helcim's
  *  adapter needs the business's store (dbHelcimStore over its PaymentsDb): pass `helcim` to build it. */
-export function cardSetupFromEnv(env: CardEnv, helcim?: (token: string, terminalId: number | undefined) => PaymentsAdapter, fetcher?: typeof fetch): CardSetup {
+export function cardSetupFromEnv(env: CardEnv, helcim?: (token: string, terminalId: number | undefined) => PaymentsAdapter, fetcher?: typeof fetch,
+  airwallex?: (c: { clientId: string; apiKey: string; env: 'prod' | 'demo' }) => PaymentsAdapter): CardSetup {
   const p = cardProvider(env);
-  const asked = (env.PAYMENTS_PROVIDER ?? '').trim().toLowerCase() || (isProduction(env) ? 'helcim' : 'fake');
+  const asked = (env.PAYMENTS_PROVIDER ?? '').trim().toLowerCase() || (isProduction(env) ? 'airwallex' : 'fake');
   if (p === 'off') {
     const reason = asked === 'off' ? 'Card payments are switched off (PAYMENTS_PROVIDER=off).'
+      : asked === 'airwallex' ? 'Airwallex needs AIRWALLEX_CLIENT_ID and AIRWALLEX_API_KEY: cards are off until both are set.'
       : asked === 'helcim' ? 'Helcim needs HELCIM_API_TOKEN and HELCIM_VERIFIER_TOKEN: cards are off until both are set.'
-      : asked === 'stripe' ? 'Stripe is no longer a payment option (cards run on Helcim only): cards are off until PAYMENTS_PROVIDER=helcim has its keys.'
-      : asked === 'fake' ? 'The fake card processor is never used in production: cards are off.' : `PAYMENTS_PROVIDER "${asked}" is not helcim, off or fake: cards are off.`;
+      : asked === 'stripe' ? 'Stripe is no longer a payment option (cards run on Airwallex): cards are off until PAYMENTS_PROVIDER=airwallex has its keys.'
+      : asked === 'fake' ? 'The fake card processor is never used in production: cards are off.' : `PAYMENTS_PROVIDER "${asked}" is not airwallex, helcim, off or fake: cards are off.`;
     return { adapter: offPayments(), mode: 'off', webhookSecret: null, provider: 'off', reason };
+  }
+  if (p === 'airwallex') {
+    if (!airwallex) return { adapter: offPayments(), mode: 'off', webhookSecret: null, provider: 'off', reason: 'Airwallex is not wired in this build: cards are off.' };
+    const awxEnv = (env.AIRWALLEX_ENV ?? '').trim().toLowerCase() === 'demo' || !isProduction(env) ? 'demo' : 'prod';
+    return { adapter: airwallex({ clientId: env.AIRWALLEX_CLIENT_ID!.trim(), apiKey: env.AIRWALLEX_API_KEY!.trim(), env: awxEnv }), mode: awxEnv === 'prod' ? 'live' : 'test',
+      webhookSecret: (env.AIRWALLEX_WEBHOOK_SECRET ?? '').trim() || null, provider: 'airwallex', reason: null };
   }
   if (p === 'helcim') {
     if (!helcim) return { adapter: offPayments(), mode: 'off', webhookSecret: null, provider: 'off', reason: 'Helcim is not wired in this build: cards are off.' };

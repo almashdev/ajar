@@ -32,7 +32,7 @@ export function proxy(req: NextRequest) {
   const dev = process.env.NODE_ENV === 'development';
   const reqHeaders = new Headers(req.headers);
   const out = new Headers();
-  const { nonce } = applySecurity(out, { turnstile: true, helcim: pathname.startsWith('/pay/') && (process.env.PAYMENTS_PROVIDER ?? (process.env.NODE_ENV === 'production' ? 'helcim' : '')) === 'helcim', upgrade: !dev && req.nextUrl.protocol === 'https:' });
+  const { nonce } = applySecurity(out, { turnstile: true, ...cardCsp(pathname), upgrade: !dev && req.nextUrl.protocol === 'https:' });
   if (dev) out.set('Content-Security-Policy', out.get('Content-Security-Policy')!.replace("script-src ", "script-src 'unsafe-eval' "));
   reqHeaders.set('x-nonce', nonce);
   reqHeaders.set('content-security-policy', out.get('Content-Security-Policy')!);
@@ -46,5 +46,11 @@ export function proxy(req: NextRequest) {
   if (to === '/st/missing') res.headers.set('x-robots-tag', 'noindex, nofollow');
   out.forEach((v, k) => { if (k !== 'x-nonce') res.headers.set(k, v); });
   return res;
+}
+/** The card processor's script and frames, only on pay pages and only for the processor in use (production defaults to Airwallex). */
+function cardCsp(pathname: string): { helcim?: boolean; airwallex?: boolean } {
+  if (!pathname.startsWith('/pay/')) return {};
+  const p = process.env.PAYMENTS_PROVIDER ?? (process.env.NODE_ENV === 'production' ? 'airwallex' : '');
+  return p === 'helcim' ? { helcim: true } : p === 'airwallex' ? { airwallex: true } : {};
 }
 export const config = { matcher: ['/((?!_next/static|favicon.ico|brand/|fonts/|icon.svg).*)'] };
