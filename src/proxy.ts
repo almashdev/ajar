@@ -47,4 +47,4 @@ export function proxy(req: NextRequest) {
   out.forEach((v, k) => { if (k !== 'x-nonce') res.headers.set(k, v); });
   return res;
 }
-export const config = { matcher: ['/((?!_next/static|favicon.ico|brand/|icon.svg).*)'] };
+export const config = { matcher: ['/((?!_next/static|favicon.ico|brand/|fonts/|icon.svg).*)'] };
