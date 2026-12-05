@@ -299,3 +299,5 @@ How to use this file:
 - Added Rule: the letter in the jar is a lowercase a (single storey: a round bowl and a stem), in every icon, favicon, splash, store graphic and the hero mark.
 - Owner (Dec 5 16:00 Toronto, follow-up): "That's an ugly font"
 - Added Rule: the lowercase a is a clean geometric letter (round bowl, straight stem, round ends, in the style of a modern sans such as Poppins or Futura), well balanced in the jar. Three variants were drawn; the single-storey geometric one is used (almash-visuals/ajar-logo-colour/mark-a-variants.png).
+- Owner (Dec 5 16:01 Toronto, follow-up; the "ajar" wordmark text went to the same geometric style): "That's an ugly font"
+- Added Rule: the "ajar" wordmark is drawn as shapes in the same geometric style as the mark (public/brand/ajar-type.svg and ajar-wordmark.svg), used in the site and staff header, emails and the store graphic. Headings stay in the site font.

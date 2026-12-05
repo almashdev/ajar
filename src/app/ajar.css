@@ -377,3 +377,4 @@ input:focus, select:focus, textarea:focus { border-color: var(--jade); }
 .toolbar .views button[aria-pressed=true] { background: var(--jade); color: #fff; }
 .thread li.me { background: var(--jade-soft); }
 .updates li.new { border-color: var(--jade); box-shadow: inset 3px 0 0 var(--amber); }
+.brand-type { width: 52px; height: 26px; }
