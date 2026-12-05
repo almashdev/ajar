@@ -33,12 +33,18 @@ export default async function Home() {
           </form>
           <p className="small muted" style={{ marginTop: 12 }}>Own things that sit unused? <Link href="/list-your-items">List your items and earn</Link>.</p>
         </div>
-        <svg className="door" viewBox="0 0 320 400" role="img" aria-label="A door left slightly open with warm light behind it">
-          <rect x="40" y="20" width="240" height="360" rx="10" fill="#F3ECDD" stroke="#12322B" strokeWidth="6" />
-          <polygon points="60,40 60,360 150,360 150,40" fill="#FBEBCB" /><polygon points="150,40 150,360 60,380 60,20" fill="#E8A33D" opacity=".35" />
-          <polygon points="150,40 262,58 262,378 150,360" fill="#12322B" /><circle cx="170" cy="210" r="8" fill="#E8A33D" />
-          <path d="M150 40v320" stroke="#12322B" strokeWidth="4" />
-        </svg>
+        <div className="door-scene" role="img" aria-label="A door opening onto things to rent: a tent, a drill and a camera">
+          <svg viewBox="0 0 320 400" aria-hidden="true" focusable="false">
+            <rect x="40" y="20" width="240" height="360" rx="10" fill="#F3ECDD" stroke="#12322B" strokeWidth="6" />
+            <g className="ds-light"><polygon points="60,40 60,360 150,360 150,40" fill="#FBEBCB" /><polygon points="150,40 150,360 60,380 60,20" fill="#E8A33D" opacity=".35" /></g>
+            <polygon className="ds-leaf" points="150,40 262,58 262,378 150,360" fill="#12322B" />
+            <circle className="ds-knob" cx="170" cy="210" r="8" fill="#E8A33D" />
+            <path d="M150 40v320" stroke="#12322B" strokeWidth="4" className="ds-edge" />
+          </svg>
+          <span className="ds-item ds-item--tent" style={{ ['--i' as string]: 0 }}><svg viewBox="0 0 48 48" width="44" height="44" fill="none" stroke="#12322B" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><path d="M4 40L24 8l20 32zM24 8v32M17 40l7-12 7 12" /></svg></span>
+          <span className="ds-item ds-item--drill" style={{ ['--i' as string]: 1 }}><svg viewBox="0 0 48 48" width="44" height="44" fill="none" stroke="#12322B" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><rect x="6" y="12" width="28" height="12" rx="3" /><path d="M34 16h8M20 24l-3 16h8l2-16M10 24v6" /></svg></span>
+          <span className="ds-item ds-item--camera" style={{ ['--i' as string]: 2 }}><svg viewBox="0 0 48 48" width="44" height="44" fill="none" stroke="#12322B" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><rect x="5" y="14" width="38" height="26" rx="5" /><circle cx="24" cy="27" r="8" /><path d="M16 14l3-6h10l3 6" /></svg></span>
+        </div>
       </div></section>
       <div className="wrap">
         {slides.length ? <section aria-label="Highlights" className="slides" data-testid="home-slides"><ul className="slide-row">{slides.slice(0, 6).map((x, i) => <li key={x.id} className="slide"><Link href={x.href}>
