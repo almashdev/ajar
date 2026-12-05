@@ -35,7 +35,8 @@ async function upsertItems(rows) {
 }
 
 if (cmd === 'world') {
-  // the shared world places of every Almash brand (kit world-places): countries, regions, cities, neighbourhoods
+  // the shared world places of every Almash brand (kit world-places). Cities and neighbourhoods load for Canada only;
+  // every other country gets its country and its states or provinces (owner, Dec 5; migration 0092)
   const dir = need('dir'), only = arg('only');
   for (const f of ['countries', 'regions', 'cities', 'neighbourhoods']) {
     let rows = [], n = 0;
@@ -48,7 +49,7 @@ if (cmd === 'world') {
         on conflict (slug) do update set name = excluded.name, lat = coalesce(excluded.lat, app.geo_place.lat), lng = coalesce(excluded.lng, app.geo_place.lng), population = coalesce(excluded.population, app.geo_place.population), geoname_id = excluded.geoname_id, updated_at = now()`;
       n += rows.length; rows = []; process.stdout.write(`\r${f}: ${n}`);
     };
-    for await (const l of stream(`${dir}/${f}.tsv.gz`)) { const r = parsePlaceLine(l); if (r && (!only || r.slug === only || r.slug.startsWith(`${only}-`))) { rows.push(r); if (rows.length >= 2000) await flush(); } }
+    for await (const l of stream(`${dir}/${f}.tsv.gz`)) { const r = parsePlaceLine(l); if (r && (r.country === 'CA' || r.feature === 'country' || r.feature === 'region') && (!only || r.slug === only || r.slug.startsWith(`${only}-`))) { rows.push(r); if (rows.length >= 2000) await flush(); } }
     await flush(); console.log(`\n${f}: ${n} rows`);
   }
   // a city or neighbourhood's region name, so a page can say "Toronto, Ontario"

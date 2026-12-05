@@ -18,7 +18,9 @@ insert into app.geo_place (slug, country, admin1, feature, name, region_name, la
   values ('canada-ontario-test-annex', 'CA', '08', 'neighbourhood', 'Test Annex', 'Ontario', 48.01000, -90.01000, 1000, 900000001),
          ('france', 'FR', null, 'country', 'France', null, 46.00000, 2.00000, null, 900000002),
          ('france-paris', 'FR', '75', 'region', 'Paris', 'Paris', 48.85000, 2.35000, null, 900000003),
-         ('france-paris-test-quarter', 'FR', '75', 'neighbourhood', 'Test Quarter', 'Paris', 48.86000, 2.36000, 500, 900000004);
+         ('france-paris-test-quarter', 'FR', '75', 'region', 'Test Quarter', 'Paris', 48.86000, 2.36000, 500, 900000004);
+select test.throws('a city outside Canada is refused', $$insert into app.geo_place (slug, country, admin1, feature, name, geoname_id) values ('france-paris-lyon', 'FR', '75', 'city', 'Lyon', 900000005)$$, 'geo_place_canada_only');
+select test.throws('a neighbourhood outside Canada is refused', $$insert into app.geo_place (slug, country, admin1, feature, name, geoname_id) values ('united-states-new-york-soho', 'US', 'NY', 'neighbourhood', 'Soho', 900000006)$$, 'geo_place_canada_only');
 select test.ok('a Canadian place is open', (app.api('seo_geo', '{"slug": "canada-ontario-test-annex"}') ->> 'open')::boolean);
 select test.ok('a place outside Canada is coming soon', not (app.api('seo_geo', '{"slug": "france"}') ->> 'open')::boolean and not (app.api('seo_geo', '{"slug": "france-paris-test-quarter"}') ->> 'open')::boolean);
 select test.ok('the country list puts open countries first', app.api('seo_geo', '{}') #>> '{countries,0,code}' = 'CA');

@@ -18,11 +18,11 @@ Owner request (Dec 5): a page for every category, every thing to rent, every Can
 
 Rental length is a price table on the item and rent-or-buy pages, not a page. Brand and model are item names and facts, not a page grid (owner, Dec 5). Audiences exist only where they fit the category (students for books, contractors for tools, and so on, see `app.seo_term`).
 
-A page below its gate still answers 200 for people with `noindex, follow` and no canonical, and is in no sitemap. A place outside the `seo_open_countries` setting (Canada only) is always "coming soon", noindex, never in a sitemap.
+A page below its gate still answers 200 for people with `noindex, follow` and no canonical, and is in no sitemap. Cities and neighbourhoods exist only in Canada (migration 0092: a table check and the importer both enforce it); every other country has its country page and its states or provinces only. A place outside the `seo_open_countries` setting (Canada only) is always "coming soon", noindex, never in a sitemap.
 
 ## Addressable against indexed
 
-Addressable = items x fitting terms x every city and neighbourhood, plus items x places. The count read (`api seo_sitemap kind count`, field `addressable`) reports it from the live tables. With the full GeoNames Canada set (about 15,000 places with a population or a neighbourhood tag) and the starter catalogue it is already in the millions; with books (Open Library, millions of works) it reaches billions. Indexed pages are bounded by real listings in range, the same way CarmaCars gates its long tail. `seo_scope` is `core` (popular items, gated places and pairs) or `full` (every item with enough facts and the gated grid); change it in Admin settings without a deploy.
+Addressable = items x fitting terms x every city and neighbourhood, plus items x places. The count read (`api seo_sitemap kind count`, field `addressable`) reports it from the live tables. With the full Canadian city and neighbourhood set and the starter catalogue it is already in the millions; with books (Open Library, millions of works) it reaches billions. Indexed pages are bounded by real listings in range, the same way CarmaCars gates its long tail. `seo_scope` is `core` (popular items, gated places and pairs) or `full` (every item with enough facts and the gated grid); change it in Admin settings without a deploy.
 
 ## Estimates
 
@@ -34,8 +34,7 @@ All commands: `DATABASE_URL=<server database> node --experimental-strip-types --
 
 | Data | Source and licence | Command |
 |---|---|---|
-| Countries, every state or province | GeoNames `countryInfo.txt` and `admin1CodesASCII.txt` (CC BY 4.0, credit GeoNames) from https://download.geonames.org/export/dump/ | `geonames --countries countryInfo.txt --admin1 admin1CodesASCII.txt` |
-| Every Canadian city and neighbourhood | GeoNames `CA.zip` (unzip to `CA.txt`; populated places, PPLX are neighbourhoods) | `geonames --countries ... --admin1 ... --places CA.txt --country CA` |
+| Places: countries, every state or province, and Canadian cities and neighbourhoods | The shared kit world-places data (`packages/kit/data/world-places`, kit 0.4.6 or later; GeoNames CC BY 4.0, Canadian neighbourhoods also OpenStreetMap contributors, ODbL). Credit GeoNames on pages that show places. | `world --dir packages/kit/data/world-places` (24 seconds for the whole world; cities and neighbourhoods load for Canada only) |
 | Books | Open Library data dumps (works, authors, ratings) from https://openlibrary.org/developers/dumps; check the licence line on that page before the first run (the importer records "CC0, Open Library data dumps") | `openlibrary --works ... --authors ... --ratings ... --min-ratings 5 --limit 200000` |
 | Models | Wikidata (CC0): give a class id, for example the class of cameras, and a category | `wikidata --class Q<id> --category <category> --limit 2000` |
 | Anything licensed | A TSV in the layout of `data/seo/seed-items.tsv` (a maker's catalogue you have rights to) | `csv --file items.tsv --source "<who>" --license "<licence>"` |
