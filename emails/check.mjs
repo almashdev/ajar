@@ -17,7 +17,7 @@ for (const e of cat.emails) {
   const all = `${r.subject}\n${r.html}\n${r.text}`;
   for (const m of FOREIGN_MARKS) if (all.includes(m)) problems.push(`${e.code}: carries another brand's mark (${m})`);
   if (privateName(all)) problems.push(`${e.code}: names an owner (REQ-181)`);
-  if (!r.html.includes('ajar-wordmark.svg') || !r.html.includes(BRAND.colors.accent) || !r.html.includes(BRAND.colors.ink)) problems.push(`${e.code}: not in the Ajar theme`);
+  if (!r.html.includes('ajar-wordmark.png') || !r.html.includes(BRAND.colors.accent) || !r.html.includes(BRAND.colors.ink)) problems.push(`${e.code}: not in the Ajar theme`);
   if (!r.html.includes(BRAND.legal) || !r.text.includes(BRAND.legal)) problems.push(`${e.code}: legal line missing`);
   if (all.includes(String.fromCharCode(0x2014)) || all.includes(String.fromCharCode(0x2013))) problems.push(`${e.code}: long dash`);
   if (/undefined|NaN|\[object/.test(all)) problems.push(`${e.code}: an unfilled value`);

@@ -18,7 +18,7 @@ export function investorDeps(): InvestorDeps {
   deps ??= {
     slug: SLUG, base: '/investor', secure: isProd() || appUrl().startsWith('https://'),
     fileSecret: env('FILE_LINK_SECRET') ?? required('SESSION_SECRET'),
-    brand: { name: BRAND.name, origin: appUrl(), accent: BRAND.colors.ink, accentText: '#ffffff', logoUrl: `${appUrl()}/brand/ajar-wordmark.svg`, footer: BRAND.legal, contactEmail: `investors@${BRAND.domain}` },
+    brand: { name: BRAND.name, origin: appUrl(), accent: BRAND.colors.ink, accentText: '#ffffff', logoUrl: `${appUrl()}/brand/ajar-wordmark.png`, footer: BRAND.legal, contactEmail: `investors@${BRAND.domain}` },
     call: async <T,>(name: string, p: Record<string, unknown>) => (await repo()).rpc<T>('investor', { p_name: name, p }, { schema: 'app', context: { investor: name } })
   };
   return deps;
