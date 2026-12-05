@@ -24,3 +24,12 @@ test('confetti pieces fly upward and use every colour in turn', () => {
   assert.ok(ps.every((p) => p.vy < 0));
   assert.deepEqual(ps.map((p) => p.c), ['a', 'b', 'c', 'a', 'b', 'c']);
 });
+
+test('alert sound plays only when a known count rises', async () => {
+  const { rose } = await import('./alert-sound.ts');
+  assert.equal(rose(null, 3), false);
+  assert.equal(rose(2, 3), true);
+  assert.equal(rose(3, 3), false);
+  assert.equal(rose(3, 1), false);
+  assert.equal(rose(1, Number.NaN), false);
+});

@@ -1,0 +1,36 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { parsePlaceLine, parseWorkLine, parseAuthorLine, parseRatingLine, parseWikidata } from './parse.mjs';
+
+test('a world-places line becomes a place row and a bad line is skipped', () => {
+  assert.deepEqual(parsePlaceLine('canada-ontario-toronto\tCA\t08\tcity\tToronto\t43.65333\t-79.38389\t2794356\t6167865'), { slug: 'canada-ontario-toronto', country: 'CA', admin1: '08', feature: 'city', name: 'Toronto', lat: 43.65333, lng: -79.38389, population: 2794356, geonameId: 6167865 });
+  assert.deepEqual(parsePlaceLine('canada\tCA\t\tcountry\tCanada\t\t\t41651653\t6251999'), { slug: 'canada', country: 'CA', admin1: null, feature: 'country', name: 'Canada', lat: null, lng: null, population: 41651653, geonameId: 6251999 });
+  assert.equal(parsePlaceLine('Bad Slug\tCA\t08\tcity\tX\t1\t2\t3\t4'), null);
+  assert.equal(parsePlaceLine('x-y\tCA\t08\tstreet\tX\t1\t2\t3\t4'), null);
+  assert.equal(parsePlaceLine('x-y\tCA\t08\tcity\tX\t95\t2\t3\t4'), null);
+  assert.equal(parsePlaceLine('short'), null);
+});
+const work = (o) => ['/type/work', '/works/OL262758W', '1', '2020-01-01', JSON.stringify(o)].join('\t');
+test('a work line becomes a book row with real facts only', () => {
+  const b = parseWorkLine(work({ title: 'The Hobbit', authors: [{ author: { key: '/authors/OL26320A' } }], first_publish_date: 'September 21, 1937', subjects: ['Fantasy', 'Dragons'] }), { authors: new Map([['/authors/OL26320A', 'J. R. R. Tolkien']]) });
+  assert.equal(b.slug, 'the-hobbit-ol262758w'); assert.deepEqual(b.facts, { author: 'J. R. R. Tolkien', first_published: 1937, subjects: ['Fantasy', 'Dragons'], open_library_id: 'OL262758W' });
+  assert.equal(parseWorkLine(work({ title: 'x' })), null);
+  assert.equal(parseWorkLine(work({ title: 'Quiet Book' }), { minRatings: 3, ratings: new Map([['OL262758W', 2]]) }), null);
+  assert.equal(parseWorkLine('/type/edition\t/books/OL1M\t1\t2020\t{}'), null);
+});
+test('author, rating and wikidata lines', () => {
+  assert.deepEqual(parseAuthorLine(['/type/author', '/authors/OL1A', '1', 'x', '{"name":"Ann Writer"}'].join('\t')), ['/authors/OL1A', 'Ann Writer']);
+  assert.equal(parseRatingLine('/works/OL5W\t/books/OL1M\t5\t2020-01-01'), 'OL5W');
+  const m = parseWikidata({ results: { bindings: [{ item: { value: 'http://www.wikidata.org/entity/Q42' }, itemLabel: { value: 'Alpha 7' }, mfrLabel: { value: 'Sony' }, date: { value: '2013-10-16T00:00:00Z' } }, { item: { value: 'http://www.wikidata.org/entity/Q43' }, itemLabel: { value: 'Q43' } }] } }, 'cameras-electronics');
+  assert.equal(m.length, 1); assert.deepEqual([m[0].slug, m[0].brand, m[0].facts.released], ['alpha-7-q42', 'Sony', 2013]);
+});
+test('taxonomy leaves map by longest prefix and class pick needs an exact label and a subclass claim', async () => {
+  const { parseTaxonomy, pickClass } = await import('./parse.mjs');
+  const text = '1 - Hardware\n2 - Hardware > Tools\n3 - Hardware > Tools > Drills\n4 - Hardware > Tools > Saws\n5 - Sporting Goods\n6 - Sporting Goods > Exercise & Fitness\n7 - Sporting Goods > Exercise & Fitness > Treadmills\n8 - Food > Candy\n9 - Hardware > Tools > Saws';
+  const out = parseTaxonomy(text, '# c\nHardware > Tools\ttools\nSporting Goods\tsports\nSporting Goods > Exercise & Fitness\tfitness-wellness');
+  assert.deepEqual(out.map((r) => [r.slug, r.category, r.facts.group]), [['drills', 'tools', 'Hardware > Tools'], ['saws', 'tools', 'Hardware > Tools'], ['treadmills', 'fitness-wellness', 'Sporting Goods > Exercise & Fitness']]);
+  const search = { search: [{ id: 'Q1', label: 'Tent Show' }, { id: 'Q2', label: 'tent' }] };
+  const ents = { entities: { Q1: { labels: { en: { value: 'Tent Show' } }, claims: { P279: [{}] } }, Q2: { labels: { en: { value: 'tent' } }, claims: { P279: [{}] } } } };
+  assert.deepEqual(pickClass('Tent', search, ents), { id: 'Q2', label: 'tent' });
+  assert.equal(pickClass('tent', search, { entities: { Q2: { labels: { en: { value: 'tent' } }, claims: { P31: [{}] } } } }), null);
+});

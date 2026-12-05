@@ -1,5 +1,5 @@
 // The store app's icon, splash and store graphics, drawn from the brand kit (public/brand/ajar-mark.svg: the jar with
-// the amber lid and E on ink green). Rendered with sharp (already installed for the site), so no browser is needed.
+// the amber lid and clean geometric lowercase a on ink green). Rendered with sharp (already installed for the site), so no browser is needed.
 //
 //   node apps/ajar/scripts/gen-assets.mjs      (from the repository root) writes assets/ (the inputs of
 //                                              `npx capacitor-assets generate`) and the Play Store graphics
@@ -16,6 +16,8 @@ const sharp = createRequire(new URL('package.json', ROOT))('sharp');
 const INK = '#12322B', PAPER = '#FBF6EC', AMBER = '#E8A33D';
 // the mark's drawing without its rounded square (a 64 by 64 box)
 const JAR = readFileSync(new URL('public/brand/ajar-mark.svg', ROOT), 'utf8').replace(/^<svg[^>]*>/, '').replace(/<\/svg>\s*$/, '').replace(/<rect[^>]*\/>/, '');
+// the letters of the wordmark (public/brand/ajar-type.svg) in paper colour, for the feature graphic
+const TYPE = readFileSync(new URL('public/brand/ajar-type.svg', ROOT), 'utf8').replace(/^<svg[^>]*>/, '').replace(/<\/svg>\s*$/, '').replaceAll(INK, PAPER);
 // one square: the jar inside `pad` percent of margin on each side
 const square = (size, pad, { bg = INK, mono = false } = {}) => `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 100 100">
   ${bg ? `<rect width="100" height="100" fill="${bg}"/>` : ''}
@@ -23,7 +25,7 @@ const square = (size, pad, { bg = INK, mono = false } = {}) => `<svg xmlns="http
 const feature = `<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="500" viewBox="0 0 1024 500">
   <rect width="1024" height="500" fill="${INK}"/>
   <g transform="translate(120 130) scale(3.75)">${JAR}</g>
-  <text x="400" y="250" font-family="Georgia, 'Times New Roman', serif" font-weight="700" font-size="120" fill="${PAPER}">ajar</text>
+  <g transform="translate(400 85) scale(5.2) translate(-76 -21)">${TYPE}</g>
   <text x="404" y="318" font-family="Helvetica, Arial, sans-serif" font-weight="600" font-size="34" fill="${AMBER}">Rent anything from people nearby</text></svg>`;
 
 const out = [

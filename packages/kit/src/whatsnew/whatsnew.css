@@ -1,0 +1,18 @@
+/* What's new (kit whatsnew). Brand by CSS variables from ui/tokens.css; no colour is fixed here. */
+.aknew-link{display:inline-flex;align-items:center;min-height:44px;padding:0 .75rem;border:1px solid var(--line,#ccc);border-radius:999px;background:transparent;color:inherit;font:inherit;font-size:.875rem;cursor:pointer}
+.aknew-link:hover,.aknew-link:focus-visible{border-color:var(--accent,#111)}
+.aknew-link:focus-visible,.aknew__ok:focus-visible{outline:3px solid var(--focus,#2563eb);outline-offset:2px}
+.aknew{border:0;padding:0;background:transparent;color:var(--text,#111);max-width:none;max-height:none;width:100%;margin:0;inset:auto 0 0 0}
+.aknew::backdrop{background:rgb(0 0 0/.55)}
+.aknew__card{background:var(--surface,#fff);border-radius:16px 16px 0 0;padding:1.5rem max(1rem,env(safe-area-inset-right,0px)) calc(1rem + env(safe-area-inset-bottom,0px)) max(1rem,env(safe-area-inset-left,0px));overflow-wrap:break-word;max-height:85dvh;overflow-y:auto;box-shadow:0 24px 60px rgb(0 0 0/.35)}
+.aknew__kicker{margin:0 0 .25rem;font-size:.8125rem;color:var(--text-2,#555)}
+.aknew__title{font-size:1.5rem;line-height:1.1;margin:0 0 .5rem}
+.aknew__summary{margin:0 0 .75rem;color:var(--text-2,#555);font-size:.9375rem}
+.aknew__list{margin:0 0 1rem;padding-left:1.2em;display:grid;gap:.5rem}
+.aknew__list li{line-height:1.4;overflow-wrap:break-word}
+.aknew__actions{display:flex;justify-content:flex-end}
+.aknew__ok{min-height:44px;padding:0 1.25rem;border:0;border-radius:8px;background:var(--accent,#111);color:var(--on-brand,#fff);font:inherit;font-weight:600;cursor:pointer}
+body:has(dialog.aknew[open]){overflow:hidden}
+@media (min-width:40rem){.aknew{inset:0;margin:auto;width:min(36rem,calc(100% - 2rem))}.aknew__card{border-radius:16px;padding:1.5rem;max-height:80dvh}}
+@media (prefers-reduced-motion:no-preference){.aknew[open] .aknew__card{animation:aknew-in .18s ease-out}@keyframes aknew-in{from{opacity:0;transform:translateY(.75rem)}to{opacity:1;transform:none}}}
+@media print{.aknew{display:none!important}}

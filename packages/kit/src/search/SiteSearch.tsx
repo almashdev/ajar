@@ -128,7 +128,7 @@ export function SiteSearch({ brand, groups, order, indexUrl = '/api/search/index
             <input ref={input} id={`${idp}-q`} className="aksr__input" type="search" role="combobox" aria-expanded={options.length > 0} aria-controls={list} aria-autocomplete="list"
               aria-activedescendant={options[at] ? `${idp}-o${at}` : undefined} autoComplete="off" spellCheck={false} enterKeyHint="go"
               placeholder={placeholder} value={q} onChange={(e) => { setQ(e.target.value); setAt(0); }} onKeyDown={onKey} data-testid="site-search-input" />
-            <button type="button" className="aksr__close" onClick={close} aria-label="Close the search">Esc</button>
+            <button type="button" className="aksr__close" onClick={close} aria-label="Esc, close the search">Esc</button>
           </div>
           <ul className="aksr__list" id={list} role="listbox" aria-label="Results" data-testid="site-search-results">
             {options.map((o, i) => {

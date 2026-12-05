@@ -1,8 +1,10 @@
 import { ROWS, SOURCE } from './data.ts';
+import { GEO_FACTS } from './facts.ts';
 import type { GeoFacts, Place, Tier } from './types.ts';
 
 export type { CsdType, GeoFacts, Place, Tier } from './types.ts';
 export { SOURCE } from './data.ts';
+export { FACTS_SOURCE } from './facts.ts';
 
 export type Near = { place: Place; km: number };
 export type NearOptions = { radiusKm?: number; limit?: number; tier?: Tier };
@@ -63,7 +65,9 @@ export function createPlaces(facts: Readonly<Record<string, GeoFacts>> = {}) {
 
 export type PlaceSet = ReturnType<typeof createPlaces>;
 
-/** The default set: all 444 places, population and coordinates null. */
-export const places: PlaceSet = createPlaces();
+/** The default set: all 444 places with the facts of facts.ts (2021 census population and a position, from named sources); upper tier and a few shared names stay null. */
+export const places: PlaceSet = createPlaces(GEO_FACTS);
+/** The bare set with no facts, for tests and for a business that supplies its own. */
+export const bareFacts = (): PlaceSet => createPlaces();
 export const PLACE_COUNT = ROWS.length;
 export const PLACES_SOURCE_URL = SOURCE.page;
