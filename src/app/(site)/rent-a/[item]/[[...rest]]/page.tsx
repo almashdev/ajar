@@ -32,7 +32,7 @@ const load = cache(async (item: string, rest: string[] | undefined) => {
   const ctx = { factCount: d.item.fact_count, minFacts: d.min_facts, popular: d.item.popular, categoryLive: catLive, minListings: d.min_listings };
   const seasons = d.item.facts.season ?? [];
   const decision = route.kind === 'item' ? itemIndexable(ctx)
-    : route.kind === 'place' ? itemInPlace({ ...ctx, placeOpen: !!d.place?.open, placeLive: d.live.count })
+    : route.kind === 'place' ? itemInPlace({ ...ctx, placeOpen: !!d.place?.open && !!d.place?.indexable, placeLive: d.live.count })
     : route.kind === 'term' ? itemForTerm({ ...ctx, term: term!, category: d.item.category_id, itemSeasons: seasons })
     : route.kind === 'termplace' ? (!d.place?.open ? { index: false, reason: 'coming soon' } : itemForTerm({ ...ctx, categoryLive: d.live.count, term: term!, category: d.item.category_id, itemSeasons: seasons }))
     : vsIndexable(ctx, { ...ctx, factCount: other!.item.fact_count, popular: other!.item.popular }, true);
