@@ -12,6 +12,11 @@ const TURNSTILE = 'https://challenges.cloudflare.com';
 // HelcimPay.js (reference platform release 50): its script and card modal come from secure.helcim.app. Only when `helcim` is on.
 const HELCIM = 'https://secure.helcim.app';
 
+// Airwallex (REQ-064, origins copied from CarmaCars csp.ts REQ-741): Airwallex.js loads from static.airwallex.com and runs its
+// Drop-in (card, Apple Pay, Google Pay) in frames from checkout.airwallex.com; the demo hosts serve a sandbox key. The browser
+// never calls api.airwallex.com with our key (our server does). Only when `airwallex` is on.
+const AIRWALLEX = ['https://static.airwallex.com', 'https://checkout.airwallex.com', 'https://static-demo.airwallex.com', 'https://checkout-demo.airwallex.com'];
+
 export interface CspOptions {
   /** Turnstile widget on public forms. */
   turnstile?: boolean;
@@ -20,6 +25,8 @@ export interface CspOptions {
   stripe?: boolean;
   /** HelcimPay.js (its script and card modal). */
   helcim?: boolean;
+  /** Airwallex Drop-in (its script, frames and calls). */
+  airwallex?: boolean;
   /** Extra origins images may come from (the business's storage origin). */
   imgOrigins?: string[];
   /** Extra origins the browser may call (its own Supabase API origin, an upload bucket). */
@@ -38,11 +45,11 @@ export interface CspOptions {
  *  the per-response nonce; styles may be inline. */
 export function cspHeader(nonce: string, o: CspOptions = {}): string {
   const t = o.turnstile ? ` ${TURNSTILE}` : '';
-  const stripe = o.helcim ? ` ${HELCIM}` : '';
+  const stripe = `${o.helcim ? ` ${HELCIM}` : ''}${o.airwallex ? ` ${AIRWALLEX.join(' ')}` : ''}`;
   const img = ['\'self\'', 'data:', 'blob:', ...(o.imgOrigins ?? [])].join(' ');
-  const connect = ['\'self\'', ...(o.connectOrigins ?? []), ...(o.helcim ? [HELCIM] : [])].join(' ');
+  const connect = ['\'self\'', ...(o.connectOrigins ?? []), ...(o.helcim ? [HELCIM] : []), ...(o.airwallex ? AIRWALLEX : [])].join(' ');
   const media = ['\'self\'', 'blob:', ...(o.mediaOrigins ?? o.connectOrigins ?? [])].join(' ');
-  const frames = [...(o.turnstile ? [TURNSTILE] : []), ...(o.helcim ? [HELCIM] : [])].join(' ');
+  const frames = [...(o.turnstile ? [TURNSTILE] : []), ...(o.helcim ? [HELCIM] : []), ...(o.airwallex ? AIRWALLEX : [])].join(' ');
   return [
     `default-src 'self'`,
     `script-src 'self' 'nonce-${nonce}'${o.wasm ? " 'wasm-unsafe-eval'" : ''}${t}${stripe}`,
@@ -68,7 +75,7 @@ export function securityHeaders(): Record<string, string> {
     'X-Content-Type-Options': 'nosniff',
     'X-Frame-Options': 'DENY',
     'Referrer-Policy': 'strict-origin-when-cross-origin',
-    'Permissions-Policy': 'camera=(self), microphone=(self), geolocation=(self), payment=(self "https://secure.helcim.app"), usb=(), interest-cohort=()',
+    'Permissions-Policy': 'camera=(self), microphone=(self), geolocation=(self), payment=(self "https://secure.helcim.app" "https://checkout.airwallex.com"), usb=(), interest-cohort=()',
     'Cross-Origin-Opener-Policy': 'same-origin'
   };
 }
