@@ -1,0 +1,183 @@
+# Ajar: notification registry (generated Dec 5 2026)
+
+Source: this repo's email catalogue plus the kit investor emails. Reference: the CarmaCars alert matrix. Email goes through the notification outbox (Amazon SES).
+
+- Portals: public site, renter and lister account, staff, admin, st/sp portals, investor, native app
+- Push: FCM (src/features/push, jobs/tick.ts)
+- SMS: text_outbox through the hub gateway (jobs/tick.ts; api_notify, dispute notices)
+- In-app: account notifications page; no rule table
+
+## Emails
+
+| Code | Goes to | Category | Moment | Wired in code |
+| --- | --- | --- | --- | --- |
+| `account_created` | person | transactional |  | yes |
+| `account_password_reset` | person | transactional |  | yes |
+| `account_sign_in_link` | person | transactional |  | yes |
+| `lister_welcome` | lister | transactional |  | yes |
+| `lister_approved` | lister | transactional |  | yes |
+| `listing_published` | lister | transactional |  | yes |
+| `listing_in_review` | lister | transactional |  | yes |
+| `listing_not_approved` | lister | transactional |  | yes |
+| `rent_request_received` | renter | transactional |  | yes |
+| `lister_rent_request_new` | lister | transactional |  | yes |
+| `lister_request_reply` | lister | transactional |  | yes |
+| `renter_request_needs_info` | renter | transactional |  | yes |
+| `rent_request_accepted` | renter | transactional |  | yes |
+| `rent_request_declined` | renter | transactional |  | yes |
+| `rent_request_confirmed` | renter | transactional |  | yes |
+| `game_code` | person | transactional |  | yes |
+| `staff_rent_request_new` | staff | staff |  | yes |
+| `staff_request_waiting` | staff | staff |  | yes |
+| `staff_request_accepted` | staff | staff |  | yes |
+| `staff_listing_ready_for_review` | staff | staff |  | yes |
+| `staff_lister_ready_for_review` | staff | staff |  | yes |
+| `staff_lead_new` | staff | staff |  | yes |
+| `staff_site_health` | staff | staff |  | yes |
+| `staff_site_recovered` | staff | staff |  | yes |
+| `account_deletion_received` | customer | transactional |  | yes |
+| `lister_booking_new` | lister | transactional |  | yes |
+| `lister_low_units` | lister | transactional |  | yes |
+| `renter_request_message` | renter | transactional |  | yes |
+| `rent_offer_ready` | renter | transactional |  | yes |
+| `rent_offer_accepted` | lister | transactional |  | yes |
+| `rent_offer_declined` | lister | transactional |  | yes |
+| `rent_offer_expired` | renter | transactional |  | yes |
+| `renter_review_request` | renter | transactional |  | yes |
+| `lister_review_received` | lister | transactional |  | yes |
+| `lister_rental_completed` | lister | transactional |  | yes |
+| `rental_pickup_soon` | person | transactional |  | yes |
+| `rental_return_due` | person | transactional |  | yes |
+| `renter_payment_receipt` | renter | transactional |  | yes |
+| `lister_booking_confirmed` | lister | transactional |  | yes |
+| `renter_deposit_declined` | renter | transactional |  | yes |
+| `renter_deposit_released` | renter | transactional |  | yes |
+| `lister_payout_sent` | lister | transactional |  | yes |
+| `renter_agreement_signed` | renter and lister | transactional |  | yes |
+| `renter_booked_by_team` | renter | transactional |  | yes |
+| `lister_booked_by_team` | lister | transactional |  | yes |
+| `renter_booking_cancelled` | renter | transactional |  | yes |
+| `renter_booking_cancelled_by_us` | renter | transactional |  | yes |
+| `lister_booking_cancelled` | lister | transactional |  | yes |
+| `staff_cancellation_received` | staff | staff |  | yes |
+| `staff_refund_approval` | staff | staff |  | yes |
+| `renter_refund_issued` | renter | transactional |  | yes |
+| `renter_balance_overdue` | renter | transactional |  | yes |
+| `renter_payment_failed` | renter | transactional |  | yes |
+| `staff_payment_failed` | staff | staff |  | yes |
+| `staff_dispute_opened` | staff | staff |  | yes |
+| `staff_digest` | staff | staff |  | yes |
+| `admin_digest` | staff | staff |  | yes |
+| `lister_ad_topup_receipt` | lister | transactional |  | yes |
+| `lister_featured_receipt` | lister | transactional |  | yes |
+| `lister_feature_ended` | lister | transactional |  | yes |
+| `lister_promo_stopped` | lister | transactional |  | yes |
+| `lister_plan_receipt` | lister | transactional |  | yes |
+| `lister_plan_renewed` | lister | transactional |  | yes |
+| `lister_plan_payment_failed` | lister | transactional |  | yes |
+| `lister_plan_ended` | lister | transactional |  | yes |
+| `lister_store_domain_ready` | lister | transactional |  | yes |
+| `staff_access_changed` | staff | staff |  | yes |
+| `account_privacy_received` | member | transactional |  | yes |
+| `account_privacy_export_ready` | member | transactional |  | yes |
+| `account_privacy_deleted` | member | transactional |  | yes |
+| `account_privacy_declined` | member | transactional |  | yes |
+| `staff_privacy_request` | staff | staff |  | yes |
+| `staff_privacy_due` | staff | staff |  | yes |
+| `renter_saved_price_drop` | renter | transactional |  | yes |
+| `renter_saved_back` | renter | transactional |  | yes |
+| `rental_handover_done` | renter and lister | transactional |  | yes |
+| `staff_return_findings` | staff | staff |  | yes |
+| `renter_damage_found` | renter | transactional |  | yes |
+| `staff_claim_opened` | staff | staff |  | yes |
+| `lister_claim_decided` | lister | transactional |  | yes |
+| `renter_claim_closed` | renter | transactional |  | yes |
+| `renter_extra_charge` | renter | transactional |  | yes |
+| `renter_late_return_first` | renter | transactional |  | yes |
+| `renter_late_return_final` | renter | transactional |  | yes |
+| `lister_late_return` | lister | transactional |  | yes |
+| `staff_late_return_alert` | staff | staff |  | yes |
+| `lister_review_renter` | lister | transactional |  | yes |
+| `staff_catalog_request` | staff | staff |  | yes |
+| `lister_catalog_decided` | lister | transactional |  | yes |
+| `renter_rfq_sent` | renter | transactional |  | yes |
+| `lister_rfq_new` | lister | transactional |  | yes |
+| `renter_rfq_reply` | renter | transactional |  | yes |
+| `lister_rfq_accepted` | lister | transactional |  | yes |
+| `lister_rfq_closed` | lister | transactional |  | yes |
+| `renter_rfq_expired` | renter | transactional |  | yes |
+| `lister_price_rule_team` | lister | transactional |  | yes |
+| `lister_in_collection` | lister | transactional |  | yes |
+| `renter_wallet_credit` | renter | transactional |  | yes |
+| `renter_instalment_soon` | renter | transactional |  | yes |
+| `renter_instalment_paid` | renter | transactional |  | yes |
+| `renter_instalment_failed` | renter | transactional |  | yes |
+| `staff_instalment_failed` | staff | staff |  | yes |
+| `renter_booked_pay_pickup` | renter | transactional |  | yes |
+| `lister_booked_pay_pickup` | lister | transactional |  | yes |
+| `renter_cash_receipt` | renter | transactional |  | yes |
+| `lister_cash_fee` | lister | transactional |  | yes |
+| `lister_currency_set` | lister | transactional |  | yes |
+| `staff_ledger_statement` | staff | staff |  | yes |
+| `lister_tip_received` | lister | transactional |  | yes |
+| `lister_ical_failed` | lister | transactional |  | yes |
+| `renter_rental_shipped` | renter | transactional |  | yes |
+| `staff_fx_stale` | staff | staff |  | yes |
+| `buyer_sale_paid` | renter | transactional |  | yes |
+| `lister_sale_new` | lister | transactional |  | yes |
+| `buyer_sale_handed` | renter | transactional |  | yes |
+| `lister_sale_return_asked` | lister | transactional |  | yes |
+| `buyer_sale_return_asked` | renter | transactional |  | yes |
+| `buyer_sale_returned` | renter | transactional |  | yes |
+| `buyer_sale_refunded` | renter | transactional |  | yes |
+| `buyer_sale_cancelled` | renter | transactional |  | yes |
+| `lister_sale_cancelled` | lister | transactional |  | yes |
+| `lister_sale_handover_due` | lister | transactional |  | yes |
+| `buyer_sale_may_cancel` | renter | transactional |  | yes |
+| `lister_sale_final` | lister | transactional |  | yes |
+| `lister_sale_message` | lister | transactional |  | yes |
+| `buyer_sale_message` | renter | transactional |  | yes |
+| `staff_sale_stuck` | staff | staff |  | yes |
+| `staff_sale_return_stuck` | staff | staff |  | yes |
+| `renter_cart_paid` | renter | transactional |  | yes |
+| `company_invite` | renter | transactional |  | yes |
+| `company_approved` | renter | transactional |  | yes |
+| `company_rental_booked` | renter | transactional |  | yes |
+| `lister_booked_company` | lister | transactional |  | yes |
+| `company_invoice_issued` | renter | transactional |  | yes |
+| `company_invoice_soon` | renter | transactional |  | yes |
+| `company_invoice_overdue` | renter | transactional |  | yes |
+| `company_on_hold` | renter | transactional |  | yes |
+| `company_invoice_paid` | renter | transactional |  | yes |
+| `id_check_approved` | renter | transactional |  | yes |
+| `id_check_rejected` | renter | transactional |  | yes |
+| `renter_charge_approved` | renter | transactional |  | yes |
+| `lister_charge_collected` | lister | transactional |  | yes |
+| `lister_extension_asked` | lister | transactional |  | yes |
+| `lister_extension_booked` | lister | transactional |  | yes |
+| `renter_extension_confirmed` | renter | transactional |  | yes |
+| `renter_extension_declined` | renter | transactional |  | yes |
+| `renter_extension_failed` | renter | transactional |  | yes |
+| `account_digest` | person | transactional |  | yes |
+| `account_birthday_credit` | person | transactional |  | yes |
+| `staff_social_plan_ready` | staff | transactional |  | yes |
+| `renter_checkin_due` | renter | transactional |  | yes |
+| `renter_checkin_followup` | renter | transactional |  | yes |
+| `renter_checkin_booked` | renter | transactional |  | yes |
+| `lister_checkin_booked` | lister | transactional |  | yes |
+| `lister_checkin_today` | lister | transactional |  | yes |
+| `lister_step_your_turn` | lister | transactional |  | yes |
+| `lister_step_nudge` | lister | transactional |  | yes |
+| `investor_sign_in` | investor | account | An investor asks to sign in | yes (kit investor/email.ts) |
+| `investor_invite` | investor | account | Staff invite an investor | yes (kit investor/email.ts) |
+| `investor_document_updated` | investor | transactional | An investor document is updated | yes (kit investor/email.ts) |
+
+## Gaps against the CarmaCars standard
+
+- Candidate: account_security_notice (password accounts exist: src/server/actions/auth.ts) 
+- Candidate: chat message notification email
+- Verified: Every brand vendors kit 0.2.1 (cleanguys 0.1.7). Kit 0.3.0 (almash packages/kit, SES for every category, no Resend) is not in any brand. PiggyBank still sends marketing through Resend only (piggybank/src/integrations/mail/index.ts:17). Fix: re-vendor 0.3.0 and apply sql/upgrade-email-ses-only.sql.tmpl per brand.
+- Verified: Texts leave through the hub gateway on the shared line in six brands (AdRunners, BuyBack, CleanGuys, Boook, Ajar, Zillions). TokenRocket and PiggyBank have no text queue. The shared Quo/Twilio line itself is REQ-065, not started: it needs the Quo key and a Twilio account from the owner, so texts cannot reach phones yet.
+- Verified: No brand has the CarmaCars staff alert rule table (who, tier, topic, enabled) or per-role routing; staff mail goes to a generic staff list.
+- Verified: Investor portal emails (sign_in, invite, document_updated, kit investor/email.ts) are sent in every brand but are in no brand catalogue, so no registry lists them.
+- Verified: No check fails a build when an event has no registry entry (REQ-030 not started).
