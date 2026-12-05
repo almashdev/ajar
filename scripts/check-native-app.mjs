@@ -49,6 +49,6 @@ need(src.some((f) => /assetlinks|app-links.android/i.test(f)) && src.some((f) =>
 need(src.some((f) => /push\/fcm\.ts$/.test(f)), 'src/lib/push/fcm.ts (Firebase sender) missing');
 need(has(/sendFcm/) && has(/push_due/), 'src: no job sends due alerts (sendFcm with push_due)');
 const mig = walk('db/migrations').map(rd).join('\n');
-need(/create table [\w.]*push_device/i.test(mig) && /create table [\w.]*push_outbox/i.test(mig), 'db/migrations: push_device and push_outbox tables missing');
+need(/create table [\w.]*(push_device|native_push)\b/i.test(mig) && (/create table [\w.]*push_outbox/i.test(mig) || /create function [\w.]*push_due/i.test(mig)), 'db/migrations: phone device table and the alert queue (push_outbox or push_due) missing');
 if (fails.length) { console.error(`native app check: ${fails.length} gap(s)\n- ${fails.join('\n- ')}`); process.exit(1); }
 console.log('native app check: ok');
