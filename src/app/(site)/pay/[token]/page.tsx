@@ -11,6 +11,7 @@ import { payWithTestCard, settlePayment, signRentalTerms } from '@/server/action
 import { prepareContent, CONSENT_TEXT, type Block } from '@almash/kit/esign/content.ts';
 import { esign } from '@/integrations/esign';
 import { HelcimCard } from '@/features/pay/HelcimCard';
+import { AirwallexCard } from '@/features/pay/AirwallexCard';
 import { ETransferPay } from '@/features/pay/ETransferPay';
 import { PurchasePay, type PurchaseView } from '@/features/pay/PurchasePay';
 import { CartPay, type CartView } from '@/features/pay/CartPay';
@@ -101,6 +102,8 @@ export default async function Pay({ params, searchParams }: { params: Promise<{ 
               <label className="field"><span>Test card</span><select name="card" defaultValue="4242424242424242"><option value="4242424242424242">Visa, approved</option><option value="4000000000000002">Declined</option><option value="4000000000009995">Not enough funds</option></select><small>Test mode: no real card is charged.</small></label></Form></div>
           ) : provider === 'helcim' && intent?.clientSecret ? (
             <div className="card"><HelcimCard checkoutToken={intent.clientSecret} token={token} total={today} setup={setup} /></div>
+          ) : provider === 'airwallex' && intent?.clientSecret ? (
+            <div className="card"><AirwallexCard checkoutToken={intent.clientSecret} token={token} total={today} setup={setup} /></div>
           ) : provider === 'off' ? <ETransferPay reference={v.number} amountCents={v.today_cents} currency={v.currency} what="your rental" />
           : <p className="note bad" role="alert">The card form could not be shown. Reload the page in a moment.</p>}
           <p className="small muted">Your card details go straight to our payment provider. {brand === 'Ajar' ? 'Ajar never sees' : 'This site never sees'} or stores the card number.</p>

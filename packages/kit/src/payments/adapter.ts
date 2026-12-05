@@ -58,7 +58,7 @@ export interface TransferRequest {
 export interface Transfer { id: string; amountCents: number; amountReversedCents: number; currency: string; accountId: string; reversed: boolean; metadata: Record<string, string> }
 
 export interface PaymentsAdapter {
-  readonly name: 'stripe' | 'helcim' | 'off' | 'fake';
+  readonly name: 'stripe' | 'helcim' | 'airwallex' | 'off' | 'fake';
   /** live: real money. test: Stripe test mode. fake: nothing leaves the process. */
   readonly mode: 'live' | 'test' | 'fake' | 'off';
   /** The person as a processor customer (found again by `partyId`, so a changed name or email makes no second one). */
