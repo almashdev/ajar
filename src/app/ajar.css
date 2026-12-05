@@ -1,9 +1,12 @@
 /* Ajar brand layer over the kit tokens: one file for the public site and every portal. */
+/* Headings: Outfit (SIL Open Font License, public/fonts/OFL-outfit.txt), a geometric sans that matches the logo; served from this site. */
+@font-face { font-family: "Outfit"; src: url("/fonts/outfit-latin.woff2") format("woff2"); font-weight: 100 900; font-style: normal; font-display: swap; }
 :root {
   --ink: #12322B; --ink-2: #1E4A40; --paper: #FBF6EC; --card: #FFFFFF; --amber: #E8A33D; --amber-ink: #8A5A0B; --amber-soft: #FBEBCB;
+  --jade: #1F6F57; --jade-2: #17594A; --jade-soft: #DDEEE6; --sky: #1F5F8B; --sky-soft: #E1EDF6; --clay: #B4532A; --clay-soft: #F8E4DA; --sand: #F3E6C8; --amber-hi: #F0B45C;
   --bg: var(--paper); --surface: #F3ECDD; --text: #1F2A27; --text-2: #55625E; --line: rgb(18 50 43 / 0.13); --line-strong: var(--ink);
-  --accent: var(--ink); --accent-text: var(--ink); --focus: #B36F00; --ok: #1E6B4A; --warn: #A14A00; --bad: #A3271D;
-  --ff-display: Georgia, "Iowan Old Style", "Palatino Linotype", "Times New Roman", serif;
+  --accent: var(--jade); --accent-text: var(--jade); --info: var(--sky); --focus: #B36F00; --ok: #1E6B4A; --warn: #A14A00; --bad: #A3271D;
+  --ff-display: "Outfit", "Century Gothic", Futura, "Avenir Next", "Segoe UI", Arial, sans-serif;
   --ff-text: -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   --r: 14px; --shadow: 0 1px 2px rgba(18, 50, 43, .06), 0 8px 24px rgba(18, 50, 43, .06);
 }
@@ -14,7 +17,7 @@ img { max-width: 100%; display: block; }
 a { color: var(--ink); text-underline-offset: 3px; }
 @media (hover: hover) { a:hover { color: var(--ink-2); } }
 :focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; border-radius: 4px; }
-h1, h2, h3 { font-family: var(--ff-display); color: var(--ink); line-height: 1.15; margin: 0 0 .5em; letter-spacing: -.01em; }
+h1, h2, h3 { font-family: var(--ff-display); font-weight: 700; color: var(--ink); line-height: 1.15; margin: 0 0 .5em; letter-spacing: -.015em; }
 h1 { font-size: clamp(1.9rem, 1.3rem + 2.6vw, 3.1rem); }
 h2 { font-size: clamp(1.35rem, 1.15rem + .9vw, 1.9rem); margin-top: 1.6em; }
 h3 { font-size: 1.12rem; margin-top: 1.2em; }
@@ -330,3 +333,50 @@ html[data-motion="off"] .hero-mark * { stroke-dashoffset: 0; }
 .searchbar select { min-width: 0; text-overflow: ellipsis; }
 @media (min-width: 620px) { .searchbar { grid-template-columns: 1fr 1.3fr auto; } }
 .searchbar { max-width: 680px; }
+
+/* ------------------------------------------------------------------ the colour scheme (REQ-025)
+   Primary: ink green (--ink) for headings, the header rule, the footer and portal menus. Secondary: jade (--jade) for
+   links, primary buttons and active states. Accent: amber (--amber) for the one main call to action on a page, step
+   numbers and highlights. Support: sky (--sky) for information, clay (--clay) for warm tiles. Neutrals: paper, sand,
+   surface and white cards. States: ok (green), warn (burnt orange), bad (red), info (sky). Every text pairing is AA. */
+a { color: var(--jade); }
+@media (hover: hover) { a:hover { color: var(--jade-2); } }
+.brand, .foot a, .nav a, .tile, .lcard a, .side a, .chips a, .stat { color: inherit; }
+.brand { color: var(--ink); } .nav a { color: var(--ink); } .foot a { color: var(--paper); } .side a { color: var(--paper); }
+.top { border-bottom: 1px solid var(--line); box-shadow: inset 0 3px 0 var(--amber); }
+.btn { background: var(--jade); border-color: var(--jade); color: #fff; }
+@media (hover: hover) { .btn:hover { background: var(--jade-2); border-color: var(--jade-2); color: #fff; } }
+.btn.ghost { background: transparent; border-color: var(--jade); color: var(--jade); }
+@media (hover: hover) { .btn.ghost:hover { background: var(--jade-soft); color: var(--jade-2); } }
+.btn.amber, .searchbar .btn { background: var(--amber); border-color: var(--amber); color: #2A1B00; }
+@media (hover: hover) { .btn.amber:hover, .searchbar .btn:hover { background: var(--amber-hi); border-color: var(--amber-hi); color: #2A1B00; } }
+.btn.danger { background: transparent; border-color: var(--bad); color: var(--bad); }
+input:focus, select:focus, textarea:focus { border-color: var(--jade); }
+.hero { background: linear-gradient(180deg, var(--sand) 0%, var(--paper) 100%); border-bottom: 1px solid var(--line); margin-bottom: 8px; }
+.hero h1 { color: var(--ink); }
+.tile { border-top: 4px solid var(--jade); }
+.tiles > li:nth-child(4n+2) .tile { border-top-color: var(--amber); }
+.tiles > li:nth-child(4n+3) .tile { border-top-color: var(--sky); }
+.tiles > li:nth-child(4n+4) .tile { border-top-color: var(--clay); }
+@media (hover: hover) { .tile:hover { background: var(--jade-soft); border-color: var(--jade); } }
+.steps li { border-top: 4px solid var(--amber); }
+.steps li:nth-child(even) { background: var(--jade-soft); }
+.chips a { background: var(--card); color: var(--jade); font-weight: 600; }
+@media (hover: hover) { .chips a:hover { background: var(--jade-soft); border-color: var(--jade); } }
+.foot { border-top: 4px solid var(--amber); }
+.foot h2 { color: var(--amber); }
+.price, .facts b, .stat b { color: var(--jade); }
+.stat { border-top: 4px solid var(--jade); }
+.statgrid > li:nth-child(4n+2) .stat { border-top-color: var(--amber); } .statgrid > li:nth-child(4n+3) .stat { border-top-color: var(--sky); } .statgrid > li:nth-child(4n+4) .stat { border-top-color: var(--clay); }
+.tbl th { background: var(--jade-soft); color: var(--ink); }
+.side { border-right: 4px solid var(--amber); }
+@media (hover: hover) { .side a:hover, .side a[aria-current=page] { background: rgba(251, 246, 236, .14); box-shadow: inset 3px 0 0 var(--amber); } }
+.badge.info { background: var(--sky-soft); color: #14405F; }
+.badge.ok { background: var(--jade-soft); color: #0F3F2E; }
+.note.info { background: var(--sky-soft); border-color: rgb(20 64 95 / 0.2); color: #14405F; }
+.note.ok { background: var(--jade-soft); color: #0F3F2E; }
+.toolbar .views { border-color: var(--jade); } .toolbar .views button { color: var(--jade); }
+.toolbar .views button[aria-pressed=true] { background: var(--jade); color: #fff; }
+.thread li.me { background: var(--jade-soft); }
+.updates li.new { border-color: var(--jade); box-shadow: inset 3px 0 0 var(--amber); }
+.brand-type { width: 52px; height: 26px; }
