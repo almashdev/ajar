@@ -2,7 +2,7 @@ import 'server-only';
 import { type Job } from '@almash/kit/platform/tick.ts';
 import { tickWithHeal } from '@almash/kit/heal';
 import { adminDigest, type DigestLine } from '@almash/kit/email/admin-digest.ts';
-import { runOutbox, sesSender, resendSender, type OutboxRow, type Senders } from '@almash/kit/email/outbox.ts';
+import { runOutbox, sesSender, type OutboxRow, type Senders } from '@almash/kit/email/outbox.ts';
 import { sesConfig } from '@almash/kit/email/ses.ts';
 import { runGscSyncNow } from '@almash/kit/seo/gsc-google.ts';
 import type { Begin } from '@almash/kit/seo/gsc-sync.ts';
@@ -56,17 +56,17 @@ async function outbox(): Promise<unknown> {
   const due = await api<Due>('outbox_due', { limit: 25 });
   if (!due.rows.length) return { sent: 0 };
   const ses = sesConfig(env);
-  const senders: Senders = { ...(ses ? { ses: sesSender(ses) } : {}), ...(env('RESEND_API_KEY') ? { resend: resendSender(env('RESEND_API_KEY')!) } : {}) };
+  const senders: Senders = ses ? { ses: sesSender(ses) } : {};
   // no provider configured (local runs, before the owner's email step): leave the queue as it is
-  if (!senders.ses && !senders.resend) return { held: due.rows.length };
+  if (!senders.ses) return { held: due.rows.length };
   const now = Date.now();
   // rows are sent in groups by sender name: Ajar's own, and each store's name for its renters' emails
   const groups = new Map<string, OutboxRow[]>();
   for (const r of due.rows as Array<OutboxRow & { fromName?: string | null }>) { const k = r.fromName ?? due.from_name; groups.set(k, [...(groups.get(k) ?? []), r]); }
   const outcomes = [];
   for (const [name, rows] of groups) outcomes.push(...(await runOutbox(rows, `${name.replace(/[<>"]/g, '')} <${due.from_address}>`, senders, {
-    now, suppressed: new Set(due.suppressed), sesUsedToday: due.ses_today, sesDailyCap: due.ses_cap, sesEnabled: true, transactionalFallback: true,
-    resendUsedToday: due.resend_today, resendDailyCap: due.resend_cap, quiet: { from: 21, until: 8, offsetMinutes: -300 }, batch: 25
+    now, suppressed: new Set(due.suppressed), sesUsedToday: due.ses_today, sesDailyCap: due.ses_cap, sesEnabled: true,
+    quiet: { from: 21, until: 8, offsetMinutes: -300 }, batch: 25
   })));
   await api('outbox_result', { results: outcomes.map((o) => o.status === 'sent' ? { id: o.id, status: 'sent', provider: o.provider, message_id: o.messageId }
     : o.status === 'retry' ? { id: o.id, status: 'retry', error: o.error, delay_s: Math.round((o.retryAt - now) / 1000) }

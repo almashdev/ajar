@@ -1,0 +1,3 @@
+-- Kit 0.3.0: every email goes through Amazon SES (owner, Dec 5 2026). Marketing may now be recorded as sent by SES.
+-- Apply as the next migration of a database made before 0.3.0. 'resend' stays a legal provider value for old rows.
+alter table app.notification_outbox drop constraint if exists notification_outbox_marketing_not_ses;

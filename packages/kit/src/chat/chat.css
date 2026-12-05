@@ -1,0 +1,38 @@
+/* Live chat (kit chat). Brand by CSS variables from ui/tokens.css; no colour is fixed here. */
+.akch{position:fixed;right:1rem;bottom:1rem;z-index:60;font:inherit}
+.akch-launch,.akch-form button[type=submit],.akch-actions button,.akch-contact button,.akch-tabs button{min-height:44px;padding:.5rem 1rem;border-radius:var(--radius,.5rem);border:1px solid var(--brand,#111);background:var(--brand,#111);color:var(--on-brand,#fff);cursor:pointer;font:inherit}
+.akch-launch{border-radius:999px;box-shadow:0 4px 16px #0003;position:relative}
+.akch-launch:focus-visible,.akch-panel button:focus-visible,.akch-inbox button:focus-visible{outline:3px solid var(--focus,#2563eb);outline-offset:2px}
+.akch-badge{margin-left:.4rem;background:var(--alert,#b91c1c);color:#fff;border-radius:999px;padding:0 .45rem;font-size:.8rem}
+.akch-panel{position:absolute;right:0;bottom:3.5rem;width:min(22rem,calc(100vw - 2rem));max-height:min(32rem,calc(100dvh - 6rem));display:flex;flex-direction:column;background:var(--surface,#fff);color:var(--text,#111);border:1px solid var(--line,#ddd);border-radius:var(--radius,.75rem);box-shadow:0 12px 40px #0004;overflow:hidden}
+.akch-head{display:flex;justify-content:space-between;align-items:center;padding:.75rem 1rem;background:var(--brand,#111);color:var(--on-brand,#fff)}
+.akch-x{background:none;border:0;color:inherit;font-size:1.5rem;min-width:44px;min-height:44px;cursor:pointer}
+.akch-log{flex:1;overflow:auto;padding:.75rem;display:flex;flex-direction:column;gap:.5rem;min-height:8rem}
+.akch-msg{margin:0;padding:.5rem .75rem;border-radius:var(--radius,.75rem);max-width:85%;overflow-wrap:anywhere;white-space:pre-wrap}
+.akch-msg--me{align-self:flex-end;background:var(--brand,#111);color:var(--on-brand,#fff)}
+.akch-msg--them{align-self:flex-start;background:var(--soft,#f1f1f1)}
+.akch-msg--note{background:var(--note,#fff7d6);border:1px dashed var(--line,#bbb);color:var(--text,#111)}
+.akch-note,.akch-empty,.akch-reason{color:var(--muted,#555);font-size:.9rem;margin:.25rem 0;text-align:center}
+.akch-error{color:var(--alert,#b91c1c);margin:.25rem .75rem}
+.akch-form{display:flex;flex-direction:column;gap:.5rem;padding:.75rem;border-top:1px solid var(--line,#ddd)}
+.akch-form textarea,.akch-contact input{width:100%;min-height:44px;padding:.5rem;border:1px solid var(--line,#bbb);border-radius:var(--radius,.5rem);font:inherit;resize:vertical}
+.akch-actions{display:flex;justify-content:space-between;align-items:center;gap:.5rem;flex-wrap:wrap}
+.akch-link{background:none!important;border:0!important;color:var(--brand,#111)!important;text-decoration:underline;padding:0!important}
+.akch-contact{padding:.5rem .75rem;border-top:1px solid var(--line,#ddd);font-size:.9rem}
+.akch-contact div{display:flex;gap:.5rem;margin-top:.25rem}
+.akch-typing{letter-spacing:.2em}
+.akch-inbox{display:grid;grid-template-columns:minmax(14rem,20rem) 1fr;gap:1rem;min-height:30rem}
+.akch-list ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:.25rem}
+.akch-list li button{width:100%;text-align:left;display:flex;flex-direction:column;gap:.15rem;padding:.6rem;border:1px solid var(--line,#ddd);border-radius:var(--radius,.5rem);background:var(--surface,#fff);color:var(--text,#111);min-height:44px;cursor:pointer}
+.akch-list li button.is-on{border-color:var(--brand,#111)}
+.akch-list small{color:var(--muted,#555);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.akch-tabs{display:flex;gap:.25rem;flex-wrap:wrap;margin-bottom:.5rem}
+.akch-tabs button{background:var(--surface,#fff);color:var(--text,#111)}
+.akch-tabs button[aria-selected=true]{background:var(--brand,#111);color:var(--on-brand,#fff)}
+.akch-st{font-size:.8rem;padding:.1rem .5rem;border-radius:999px;background:var(--soft,#eee)}
+.akch-st[data-status=waiting]{background:var(--alert,#b91c1c);color:#fff}
+.akch-thread{display:flex;flex-direction:column;border:1px solid var(--line,#ddd);border-radius:var(--radius,.75rem);min-width:0}
+.akch-thread header{padding:.75rem 1rem;border-bottom:1px solid var(--line,#ddd)}
+.akch-thread h2{margin:0;font-size:1.1rem}
+@media (max-width:640px){.akch-inbox{grid-template-columns:1fr}.akch{right:.5rem;bottom:.5rem}}
+@media (prefers-reduced-motion:no-preference){.akch-panel{animation:akch-in .15s ease-out}@keyframes akch-in{from{opacity:0;transform:translateY(8px)}}}
