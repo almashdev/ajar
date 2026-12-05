@@ -74,17 +74,37 @@ if (cmd === 'world') {
   const rows = kept.map((l) => parseWorkLine(l, { authors })).filter(Boolean).map((b) => ({ ...b, category: 'books-media', kind: 'book', buy_cents: 2000, buy_basis: 'Ajar estimate of a typical paperback price in Canadian dollars', source: 'Open Library', license: 'CC0, Open Library data dumps' }));
   await upsertItems(rows);
 } else if (cmd === 'wikidata') {
-  const category = need('category'), cls = need('class');
-  if (!/^Q[0-9]+$/.test(cls)) { console.error('--class must look like Q12345'); process.exit(2); }
-  let json;
-  if (arg('file')) json = JSON.parse(readFileSync(arg('file'), 'utf8'));
-  else {
-    const q = `SELECT ?item ?itemLabel ?mfrLabel ?date WHERE { ?item wdt:P31/wdt:P279* wd:${cls}. OPTIONAL { ?item wdt:P176 ?mfr. } OPTIONAL { ?item wdt:P577 ?date. } SERVICE wikibase:label { bd:serviceParam wikibase:language "en". } } LIMIT ${Math.min(Number(arg('limit', 2000)), 20000)}`;
-    const res = await fetch(`https://query.wikidata.org/sparql?format=json&query=${encodeURIComponent(q)}`, { headers: { 'user-agent': 'AjarCatalogueImport/1.0 (https://ajar.rent)', accept: 'application/sparql-results+json' } });
-    if (!res.ok) { console.error(`Wikidata answered ${res.status}`); process.exit(1); }
-    json = await res.json();
+  // one class (--class Q.. --category ..) or every line of a classes file (--all file: "Q<id><TAB>category<TAB>label"). No row cap:
+  // the query is read in pages of 5000 until a page comes back short. --limit N stops early (tests only).
+  const pairs = arg('all')
+    ? readFileSync(arg('all'), 'utf8').split('\n').filter((l) => /^Q[0-9]+\t/.test(l)).map((l) => l.split('\t'))
+    : [[need('class'), need('category')]];
+  const max = Number(arg('limit', 0)) || Infinity, PAGE = 5000;
+  for (const [cls, category] of pairs) {
+    if (!/^Q[0-9]+$/.test(cls)) { console.error('--class must look like Q12345'); process.exit(2); }
+    let total = 0;
+    for (let off = 0; total < max; off += PAGE) {
+      let json;
+      if (arg('file')) json = JSON.parse(readFileSync(arg('file'), 'utf8'));
+      else {
+        const q = `SELECT ?item ?itemLabel ?mfrLabel ?date WHERE { ?item wdt:P31/wdt:P279* wd:${cls}. OPTIONAL { ?item wdt:P176 ?mfr. } OPTIONAL { ?item wdt:P577 ?date. } SERVICE wikibase:label { bd:serviceParam wikibase:language "en". } } ORDER BY ?item LIMIT ${PAGE} OFFSET ${off}`;
+        let res;
+        for (let t = 0; t < 5; t++) {
+          res = await fetch(`https://query.wikidata.org/sparql?format=json&query=${encodeURIComponent(q)}`, { headers: { 'user-agent': 'AjarCatalogueImport/1.0 (https://ajar.rent)', accept: 'application/sparql-results+json' } });
+          if (res.ok || ![429, 500, 502, 503, 504].includes(res.status)) break;
+          await new Promise((r) => setTimeout(r, 15000 * (t + 1)));
+        }
+        if (!res.ok) { console.error(`${cls}: Wikidata answered ${res.status}`); break; }
+        json = await res.json();
+      }
+      const rows = parseWikidata(json, category);
+      await upsertItems(rows.map((r) => ({ ...r, kind: 'model', source: 'Wikidata', license: 'CC0' })));
+      const got = json.results?.bindings?.length ?? 0;
+      total += rows.length;
+      if (arg('file') || got < PAGE) break;
+    }
+    console.log(`${cls} -> ${category}: ${total} rows`);
   }
-  await upsertItems(parseWikidata(json, category).map((r) => ({ ...r, kind: 'model', source: 'Wikidata', license: 'CC0' })));
 } else if (cmd === 'csv') {
   const source = need('source'), license = need('license');
   const rows = seedRows(readFileSync(need('file'), 'utf8')).map((r) => {
