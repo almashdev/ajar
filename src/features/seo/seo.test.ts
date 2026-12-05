@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { parseItemRest, itemPath, vsPath, whereSegments, placeSlug } from './grammar.ts';
+import { parseItemRest, itemPath, vsPath, whereSlug } from './grammar.ts';
 import { tidy, rentDayCents, rentFor, ladder, breakEvenDays, earned, paybackMonths, type Term } from './estimate.ts';
 import { itemIndexable, itemInPlace, itemForTerm, vsIndexable, termApplies } from './gate.ts';
 
@@ -20,17 +20,11 @@ test('an item pair has one canonical order', () => {
   assert.equal(vsPath('tent', 'cooler'), '/rent-a/cooler/vs/tent');
   assert.equal(vsPath('cooler', 'tent'), '/rent-a/cooler/vs/tent');
 });
-test('the where grammar reads hubs and places', () => {
-  assert.deepEqual(whereSegments([]), { kind: 'countries' });
-  assert.deepEqual(whereSegments(['ca']), { kind: 'country', country: 'ca' });
-  assert.deepEqual(whereSegments(['ca', 'on']), { kind: 'region', country: 'ca', admin1: 'on' });
-  assert.deepEqual(whereSegments(['ca-on-toronto']), { kind: 'place', slug: 'ca-on-toronto' });
-  assert.equal(whereSegments(['a', 'b', 'c']), null);
-});
-test('place slugs are ascii and collide only with the id appended', () => {
-  assert.equal(placeSlug('CA', 'QC', 'Montréal-Nord'), 'ca-qc-montreal-nord');
-  assert.equal(placeSlug('CA', 'ON', 'The Annex', 1, true), 'ca-on-the-annex-1');
-  assert.equal(placeSlug('FR', null, 'Paris'), 'fr-paris');
+test('the where grammar reads a shared slug', () => {
+  assert.equal(whereSlug([]), undefined);
+  assert.equal(whereSlug(['canada-ontario-toronto']), 'canada-ontario-toronto');
+  assert.equal(whereSlug(['a', 'b']), null);
+  assert.equal(whereSlug(['Bad Slug']), null);
 });
 test('prices round to numbers a person would set', () => {
   assert.equal(tidy(1234), 1200); assert.equal(tidy(7210), 7000); assert.equal(tidy(61000), 60000); assert.equal(tidy(10), 100);

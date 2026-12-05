@@ -22,7 +22,8 @@ insert into app.setting (key, value, label, grp, is_public) values
   ('seo_open_countries', '["CA"]', 'Countries where Ajar is open; every other country shows coming soon', 'seo', false)
 on conflict (key) do nothing;
 
--- Places: the Canadian neighbourhoods and every state or province of the world (GeoNames, CC BY 4.0).
+-- Places: the shared world places of every Almash brand (kit world-places, GeoNames CC BY 4.0, Canadian neighbourhoods also
+-- OpenStreetMap contributors, ODbL). Same columns as the kit's data files.
 create table app.geo_place (
   slug        text primary key check (slug ~ '^[a-z0-9][a-z0-9-]{1,119}$'),
   country     text not null check (country ~ '^[A-Z]{2}$'),
@@ -41,21 +42,23 @@ create index geo_place_pos on app.geo_place (lat, lng) where lat is not null;
 create index geo_place_letter on app.geo_place (country, admin1, upper(left(name, 1)));
 create trigger geo_place_touch before update on app.geo_place for each row execute function app.touch_updated();
 
-insert into app.geo_place (slug, country, admin1, feature, name, region_name, lat, lng, source) values
-  ('ca', 'CA', null, 'country', 'Canada', null, 56.13000, -106.35000, 'ajar'),
-  ('ca-on', 'CA', 'ON', 'region', 'Ontario', 'Ontario', 51.25000, -85.32000, 'ajar'),
-  ('ca-qc', 'CA', 'QC', 'region', 'Quebec', 'Quebec', 52.94000, -73.55000, 'ajar'),
-  ('ca-bc', 'CA', 'BC', 'region', 'British Columbia', 'British Columbia', 53.73000, -127.65000, 'ajar'),
-  ('ca-ab', 'CA', 'AB', 'region', 'Alberta', 'Alberta', 53.93000, -116.58000, 'ajar'),
-  ('ca-mb', 'CA', 'MB', 'region', 'Manitoba', 'Manitoba', 53.76000, -98.81000, 'ajar'),
-  ('ca-sk', 'CA', 'SK', 'region', 'Saskatchewan', 'Saskatchewan', 52.94000, -106.45000, 'ajar'),
-  ('ca-ns', 'CA', 'NS', 'region', 'Nova Scotia', 'Nova Scotia', 44.68000, -63.74000, 'ajar'),
-  ('ca-nb', 'CA', 'NB', 'region', 'New Brunswick', 'New Brunswick', 46.57000, -66.46000, 'ajar'),
-  ('ca-nl', 'CA', 'NL', 'region', 'Newfoundland and Labrador', 'Newfoundland and Labrador', 53.14000, -57.66000, 'ajar'),
-  ('ca-pe', 'CA', 'PE', 'region', 'Prince Edward Island', 'Prince Edward Island', 46.51000, -63.42000, 'ajar'),
-  ('ca-yt', 'CA', 'YT', 'region', 'Yukon', 'Yukon', 64.28000, -135.00000, 'ajar'),
-  ('ca-nt', 'CA', 'NT', 'region', 'Northwest Territories', 'Northwest Territories', 64.83000, -124.85000, 'ajar'),
-  ('ca-nu', 'CA', 'NU', 'region', 'Nunavut', 'Nunavut', 70.30000, -83.11000, 'ajar');
+-- Canada and its provinces and territories, with the shared world-places slugs (kit data: country-region-name, GeoNames region codes),
+-- so the site works before the full load. The load (scripts/seo/import.mjs world) matches these rows by slug.
+insert into app.geo_place (slug, country, admin1, feature, name, region_name, geoname_id, source) values
+  ('canada', 'CA', null, 'country', 'Canada', null, 6251999, 'geonames'),
+  ('canada-alberta', 'CA', '01', 'region', 'Alberta', 'Alberta', 5883102, 'geonames'),
+  ('canada-british-columbia', 'CA', '02', 'region', 'British Columbia', 'British Columbia', 5909050, 'geonames'),
+  ('canada-manitoba', 'CA', '03', 'region', 'Manitoba', 'Manitoba', 6065171, 'geonames'),
+  ('canada-new-brunswick', 'CA', '04', 'region', 'New Brunswick', 'New Brunswick', 6087430, 'geonames'),
+  ('canada-newfoundland-and-labrador', 'CA', '05', 'region', 'Newfoundland and Labrador', 'Newfoundland and Labrador', 6354959, 'geonames'),
+  ('canada-nova-scotia', 'CA', '07', 'region', 'Nova Scotia', 'Nova Scotia', 6091530, 'geonames'),
+  ('canada-ontario', 'CA', '08', 'region', 'Ontario', 'Ontario', 6093943, 'geonames'),
+  ('canada-prince-edward-island', 'CA', '09', 'region', 'Prince Edward Island', 'Prince Edward Island', 6113358, 'geonames'),
+  ('canada-quebec', 'CA', '10', 'region', 'Quebec', 'Quebec', 6115047, 'geonames'),
+  ('canada-saskatchewan', 'CA', '11', 'region', 'Saskatchewan', 'Saskatchewan', 6141242, 'geonames'),
+  ('canada-yukon', 'CA', '12', 'region', 'Yukon', 'Yukon', 6185811, 'geonames'),
+  ('canada-northwest-territories', 'CA', '13', 'region', 'Northwest Territories', 'Northwest Territories', 6091069, 'geonames'),
+  ('canada-nunavut', 'CA', '14', 'region', 'Nunavut', 'Nunavut', 6091732, 'geonames');
 
 -- What an item costs and rents for, per category (editorial estimate parameters; an Admin may change them).
 create table app.seo_category_model (
@@ -304,38 +307,38 @@ create function app.api_seo_catalogue(p jsonb) returns jsonb language sql stable
     'items', (select coalesce(jsonb_agg(jsonb_build_object('slug', t.slug, 'name', t.name, 'kind', t.kind, 'buy_cents', t.buy_cents, 'popular', t.popular, 'fact_count', t.fc) order by t.popular desc, t.name), '[]'::jsonb)
       from (select s.*, app.seo_fact_count(s) fc from s order by s.popular desc, s.name limit least(coalesce((p ->> 'limit')::integer, 100), 200) offset greatest(coalesce((p ->> 'offset')::integer, 0), 0)) t)) $$;
 
--- Places. By slug: the place with nearby places and the live listings in range. By country and admin1: its places.
--- By country: its regions. With nothing: the countries.
+-- Places, by slug. A country gives its regions, a region its cities and neighbourhoods (by letter, paged), a city or
+-- neighbourhood its live listings in range and nearby places. With no slug: the countries.
 create function app.api_seo_geo(p jsonb) returns jsonb language plpgsql stable security definer set search_path = app, pg_temp as $$
 declare g app.geo_place; km integer := app.setting_int('seo_geo_radius_km'); lim integer := least(coalesce((p ->> 'limit')::integer, 120), 300);
 begin
-  if p ->> 'slug' is not null then
-    select * into g from app.geo_place where slug = p ->> 'slug';
-    if not found then return null; end if;
-    return jsonb_build_object('place', jsonb_build_object('slug', g.slug, 'name', g.name, 'country', g.country, 'admin1', g.admin1, 'feature', g.feature, 'region', g.region_name, 'lat', g.lat, 'lng', g.lng, 'population', g.population, 'source', g.source),
-      'open', app.geo_open(g.country), 'km', km, 'min_listings', app.setting_int('seo_min_listings'),
-      'live', case when g.lat is null then null else app.seo_live(g.lat, g.lng, null, km) end,
-      'by_category', case when g.lat is null then '[]'::jsonb else (select coalesce(jsonb_agg(jsonb_build_object('id', c.id, 'name', c.name, 'live', app.seo_live(g.lat, g.lng, c.id, km)) order by c.sort), '[]'::jsonb) from app.category c where c.active) end,
-      'nearby', case when g.lat is null then '[]'::jsonb else (select coalesce(jsonb_agg(jsonb_build_object('slug', n.slug, 'name', n.name, 'km', round(n.d, 1)) order by n.d), '[]'::jsonb)
-        from (select x.slug, x.name, app.geo_km(g.lat, g.lng, x.lat, x.lng) d from app.geo_place x where x.slug <> g.slug and x.feature in ('city', 'neighbourhood') and x.country = g.country
-          and x.lat between g.lat - 0.5 and g.lat + 0.5 and x.lng between g.lng - 0.8 and g.lng + 0.8 order by app.geo_km(g.lat, g.lng, x.lat, x.lng) limit 12) n) end,
-      'region', (select jsonb_build_object('slug', r.slug, 'name', r.name) from app.geo_place r where r.country = g.country and r.admin1 = g.admin1 and r.feature = 'region' limit 1));
-  elsif p ->> 'admin1' is not null then
-    return jsonb_build_object('region', (select jsonb_build_object('slug', r.slug, 'name', r.name, 'country', r.country, 'admin1', r.admin1) from app.geo_place r where r.country = upper(p ->> 'country') and r.admin1 = upper(p ->> 'admin1') and r.feature = 'region' limit 1),
-      'open', app.geo_open(upper(p ->> 'country')),
-      'total', (select count(*) from app.geo_place x where x.country = upper(p ->> 'country') and x.admin1 = upper(p ->> 'admin1') and x.feature in ('city', 'neighbourhood') and (p ->> 'letter' is null or upper(left(x.name, 1)) = upper(p ->> 'letter'))),
-      'letters', (select coalesce(jsonb_agg(jsonb_build_object('letter', l, 'n', n) order by l), '[]'::jsonb) from (select upper(left(name, 1)) l, count(*) n from app.geo_place x where x.country = upper(p ->> 'country') and x.admin1 = upper(p ->> 'admin1') and x.feature in ('city', 'neighbourhood') group by 1) q where l ~ '^[A-Z]$'),
-      'places', (select coalesce(jsonb_agg(jsonb_build_object('slug', t.slug, 'name', t.name, 'feature', t.feature, 'population', t.population) order by t.name), '[]'::jsonb)
-        from (select * from app.geo_place x where x.country = upper(p ->> 'country') and x.admin1 = upper(p ->> 'admin1') and x.feature in ('city', 'neighbourhood') and (p ->> 'letter' is null or upper(left(x.name, 1)) = upper(p ->> 'letter'))
-          order by x.name limit lim offset greatest(coalesce((p ->> 'offset')::integer, 0), 0)) t));
-  elsif p ->> 'country' is not null then
-    return jsonb_build_object('country', (select jsonb_build_object('slug', r.slug, 'name', r.name, 'code', r.country) from app.geo_place r where r.country = upper(p ->> 'country') and r.feature = 'country' limit 1),
-      'open', app.geo_open(upper(p ->> 'country')),
-      'regions', (select coalesce(jsonb_agg(jsonb_build_object('slug', r.slug, 'name', r.name, 'admin1', r.admin1, 'places', (select count(*) from app.geo_place x where x.country = r.country and x.admin1 = r.admin1 and x.feature in ('city', 'neighbourhood'))) order by r.name), '[]'::jsonb)
-        from app.geo_place r where r.country = upper(p ->> 'country') and r.feature = 'region'));
+  if p ->> 'slug' is null then
+    return jsonb_build_object('kind', 'countries', 'countries', (select coalesce(jsonb_agg(jsonb_build_object('slug', r.slug, 'name', r.name, 'code', r.country, 'open', app.geo_open(r.country), 'regions', (select count(*) from app.geo_place x where x.country = r.country and x.feature = 'region')) order by app.geo_open(r.country) desc, r.name), '[]'::jsonb)
+      from app.geo_place r where r.feature = 'country'));
   end if;
-  return jsonb_build_object('countries', (select coalesce(jsonb_agg(jsonb_build_object('slug', r.slug, 'name', r.name, 'code', r.country, 'open', app.geo_open(r.country), 'regions', (select count(*) from app.geo_place x where x.country = r.country and x.feature = 'region')) order by app.geo_open(r.country) desc, r.name), '[]'::jsonb)
-    from app.geo_place r where r.feature = 'country'));
+  select * into g from app.geo_place where slug = p ->> 'slug';
+  if not found then return null; end if;
+  if g.feature = 'country' then
+    return jsonb_build_object('kind', 'country', 'country', jsonb_build_object('slug', g.slug, 'name', g.name, 'code', g.country), 'open', app.geo_open(g.country),
+      'regions', (select coalesce(jsonb_agg(jsonb_build_object('slug', r.slug, 'name', r.name, 'admin1', r.admin1, 'places', (select count(*) from app.geo_place x where x.country = r.country and x.admin1 = r.admin1 and x.feature in ('city', 'neighbourhood'))) order by r.name), '[]'::jsonb)
+        from app.geo_place r where r.country = g.country and r.feature = 'region'));
+  elsif g.feature = 'region' then
+    return jsonb_build_object('kind', 'region', 'region', jsonb_build_object('slug', g.slug, 'name', g.name, 'country', g.country, 'admin1', g.admin1), 'open', app.geo_open(g.country),
+      'country', (select jsonb_build_object('slug', c.slug, 'name', c.name) from app.geo_place c where c.country = g.country and c.feature = 'country' limit 1),
+      'total', (select count(*) from app.geo_place x where x.country = g.country and x.admin1 = g.admin1 and x.feature in ('city', 'neighbourhood') and (p ->> 'letter' is null or upper(left(x.name, 1)) = upper(p ->> 'letter'))),
+      'letters', (select coalesce(jsonb_agg(jsonb_build_object('letter', l, 'n', n) order by l), '[]'::jsonb) from (select upper(left(name, 1)) l, count(*) n from app.geo_place x where x.country = g.country and x.admin1 = g.admin1 and x.feature in ('city', 'neighbourhood') group by 1) q where l ~ '^[A-Z]$'),
+      'places', (select coalesce(jsonb_agg(jsonb_build_object('slug', t.slug, 'name', t.name, 'feature', t.feature, 'population', t.population) order by t.name), '[]'::jsonb)
+        from (select * from app.geo_place x where x.country = g.country and x.admin1 = g.admin1 and x.feature in ('city', 'neighbourhood') and (p ->> 'letter' is null or upper(left(x.name, 1)) = upper(p ->> 'letter'))
+          order by x.name limit lim offset greatest(coalesce((p ->> 'offset')::integer, 0), 0)) t));
+  end if;
+  return jsonb_build_object('kind', 'place', 'place', jsonb_build_object('slug', g.slug, 'name', g.name, 'country', g.country, 'admin1', g.admin1, 'feature', g.feature, 'region', g.region_name, 'lat', g.lat, 'lng', g.lng, 'population', g.population, 'source', g.source),
+    'open', app.geo_open(g.country), 'km', km, 'min_listings', app.setting_int('seo_min_listings'),
+    'live', case when g.lat is null then null else app.seo_live(g.lat, g.lng, null, km) end,
+    'by_category', case when g.lat is null then '[]'::jsonb else (select coalesce(jsonb_agg(jsonb_build_object('id', c.id, 'name', c.name, 'live', app.seo_live(g.lat, g.lng, c.id, km)) order by c.sort), '[]'::jsonb) from app.category c where c.active) end,
+    'nearby', case when g.lat is null then '[]'::jsonb else (select coalesce(jsonb_agg(jsonb_build_object('slug', n.slug, 'name', n.name, 'km', round(n.d, 1)) order by n.d), '[]'::jsonb)
+      from (select x.slug, x.name, app.geo_km(g.lat, g.lng, x.lat, x.lng) d from app.geo_place x where x.slug <> g.slug and x.feature in ('city', 'neighbourhood') and x.country = g.country
+        and x.lat between g.lat - 0.5 and g.lat + 0.5 and x.lng between g.lng - 0.8 and g.lng + 0.8 order by app.geo_km(g.lat, g.lng, x.lat, x.lng) limit 12) n) end,
+    'region', (select jsonb_build_object('slug', r.slug, 'name', r.name) from app.geo_place r where r.country = g.country and r.admin1 = g.admin1 and r.feature = 'region' limit 1));
 end $$;
 
 create function app.api_seo_terms(p jsonb) returns jsonb language sql stable security definer set search_path = app, pg_temp as $$

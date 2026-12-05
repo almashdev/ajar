@@ -1,6 +1,6 @@
 import 'server-only';
 import type { SitemapUrl } from '@almash/kit/seo/sitemap.ts';
-import { seoSitemap, seoGeo, type CountryData } from '@/server/seo';
+import { seoSitemap, seoGeo } from '@/server/seo';
 import { itemPath } from '@/features/seo/grammar';
 
 // The programmatic pages' share of the sitemap. Every row the database returns already passed the gate (facts for an
@@ -15,8 +15,8 @@ export async function seoUrls(kind: Kind, offset = 0, limit = FILE): Promise<Sit
 }
 /** Hubs that are always indexable: the catalogue, a hub per category, the places index and each open region with places. */
 export async function seoHubs(categories: string[]): Promise<SitemapUrl[]> {
-  const ca = await seoGeo<CountryData>({ country: 'ca' }).catch(() => null);
-  return [{ path: '/catalogue', lastmod: null }, ...categories.map((c) => ({ path: `/catalogue/${c}`, lastmod: null })), { path: '/where', lastmod: null },
-    ...(ca?.open ? [{ path: '/where/ca', lastmod: null }, ...ca.regions.filter((r) => r.places > 0).map((r) => ({ path: `/where/ca/${r.admin1.toLowerCase()}`, lastmod: null }))] : [])];
+  const ca = await seoGeo({ slug: 'canada' }).catch(() => null);
+  const regions = ca?.kind === 'country' && ca.open ? ca.regions.filter((r) => r.places > 0).map((r) => ({ path: `/where/${r.slug}`, lastmod: null })) : [];
+  return [{ path: '/catalogue', lastmod: null }, ...categories.map((c) => ({ path: `/catalogue/${c}`, lastmod: null })), { path: '/where', lastmod: null }, ...(ca?.kind === 'country' && ca.open ? [{ path: '/where/canada', lastmod: null }] : []), ...regions];
 }
 export const counts = () => seoSitemap<{ scope: string; items: number; places: number; pairs: number; grid: number; addressable: number }>({ kind: 'count' });

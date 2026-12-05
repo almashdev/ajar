@@ -51,7 +51,7 @@ export async function generateMetadata({ params }: P) {
   const name = r.d.item.name, path = r.route.kind === 'vs' ? vsPath(item, r.route.other) : itemPath(item, r.route);
   const lead = r.d.place ? `Rent a ${name.toLowerCase()} in ${r.d.place!.name} from people nearby.` : `Rent a ${name.toLowerCase()} from people nearby on Ajar.`;
   const extras = [r.day ? `Estimated ${money(r.day)} a day.` : '', r.d.live.count ? `${r.d.live.count} live ${r.d.live.count === 1 ? 'listing' : 'listings'}.` : '', r.d.item.facts.uses?.[0] ? `Good for ${r.d.item.facts.uses[0].toLowerCase()}.` : ''].filter(Boolean);
-  return pageMeta(SITE, { title: fitTitle(heading(name, r)), description: fitDescription(lead, extras), path, noindex: !r.decision.index });
+  return pageMeta(SITE, { title: fitTitle(r.route.kind === 'item' ? `Rent a ${name.toLowerCase()}: prices and how it works` : heading(name, r)), description: fitDescription(lead, extras), path, noindex: !r.decision.index });
 }
 
 export default async function ItemPage({ params }: P) {

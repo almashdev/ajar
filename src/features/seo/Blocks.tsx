@@ -24,7 +24,7 @@ export function LiveFacts({ live, where, min }: { live: Live; where: string; min
 export function HowRenting({ item }: { item: string }) {
   return (
     <section aria-labelledby="how-h">
-      <h2 id="how-h">How renting a {item.toLowerCase()} on Ajar works</h2>
+      <h2 id="how-h">{`How renting a ${item.toLowerCase()} on Ajar works`}</h2>
       <ol className="steps">
         <li><b>Find one nearby</b>Browse live listings with photos, a day price and a pickup area.</li>
         <li><b>Send a rent request</b>Choose your days and add a short message. Sending a request costs nothing.</li>

@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Loads the open datasets behind the programmatic pages into the database. Runs on the server (it needs the network and
 // DATABASE_URL), never in CI. Every command is safe to run again: rows are matched by their dataset id or slug.
-//   node --experimental-strip-types --no-warnings scripts/seo/import.mjs geonames --countries countryInfo.txt --admin1 admin1CodesASCII.txt [--places CA.txt --country CA] [--min-population 0]
+//   node --experimental-strip-types --no-warnings scripts/seo/import.mjs world --dir packages/kit/data/world-places [--only canada]
 //   node ... import.mjs openlibrary --works ol_dump_works.txt.gz --authors ol_dump_authors.txt.gz --ratings ol_dump_ratings.txt.gz [--min-ratings 5] [--limit 200000]
 //   node ... import.mjs wikidata --class Q<id> --category <category id> [--limit 2000] [--file result.json]
 //   node ... import.mjs csv --file items.tsv --source "<who>" --license "<licence>" [--source-url <url>]
@@ -9,7 +9,7 @@
 import { createReadStream, readFileSync } from 'node:fs';
 import { createGunzip } from 'node:zlib';
 import { createInterface } from 'node:readline';
-import { parseCountries, parseAdmin1, parsePlaces, regionRows, parseWorkLine, parseAuthorLine, parseRatingLine, parseWikidata } from './parse.mjs';
+import { parsePlaceLine, parseWorkLine, parseAuthorLine, parseRatingLine, parseWikidata } from './parse.mjs';
 import { seedRows } from './gen-seed-sql.mjs';
 
 const [cmd, ...rest] = process.argv.slice(2);
@@ -34,27 +34,25 @@ async function upsertItems(rows) {
   console.log(`\ndone: ${n} items`);
 }
 
-if (cmd === 'geonames') {
-  const countries = parseCountries(readFileSync(need('countries'), 'utf8')), admin1 = parseAdmin1(readFileSync(need('admin1'), 'utf8'));
-  const regions = regionRows(admin1);
-  await sql`insert into app.geo_place (slug, country, feature, name, source) select lower(c), c, 'country', n, 'geonames' from unnest(${countries.map((c) => c.code)}::text[], ${countries.map((c) => c.name)}::text[]) t(c, n) on conflict (slug) do nothing`;
-  for (const b of chunks(regions, 2000)) await sql`insert into app.geo_place (slug, country, admin1, feature, name, region_name, geoname_id, source)
-    select s, c, a, 'region', n, n, g0::bigint, 'geonames' from unnest(${b.map((r) => r.slug)}::text[], ${b.map((r) => r.country)}::text[], ${b.map((r) => r.admin1)}::text[], ${b.map((r) => r.name)}::text[], ${b.map((r) => String(r.geonameId))}::text[]) t(s, c, a, n, g0)
-    on conflict (slug) do nothing`;
-  console.log(`${countries.length} countries, ${regions.length} regions (coming soon unless the country is in the seo_open_countries setting)`);
-  if (arg('places')) {
-    const country = arg('country', 'CA'), places = parsePlaces(readFileSync(arg('places'), 'utf8'), admin1, { country, minPopulation: Number(arg('min-population', 0)) });
-    let n = 0;
-    for (const b of chunks(places, 2000)) {
-      const t = (f) => b.map((r) => { const v = f(r); return v === null || v === undefined ? null : String(v); });
+if (cmd === 'world') {
+  // the shared world places of every Almash brand (kit world-places): countries, regions, cities, neighbourhoods
+  const dir = need('dir'), only = arg('only');
+  for (const f of ['countries', 'regions', 'cities', 'neighbourhoods']) {
+    let rows = [], n = 0;
+    const flush = async () => {
+      if (!rows.length) return;
+      const b = rows, t = (g) => b.map((r) => { const v = g(r); return v === null || v === undefined ? null : String(v); });
       await sql`insert into app.geo_place (slug, country, admin1, feature, name, region_name, lat, lng, population, geoname_id, source)
-        select s, c, a, f, n, rn, la::numeric, ln::numeric, po::int, g::bigint, 'geonames' from unnest(${t((r) => r.slug)}::text[], ${t((r) => r.country)}::text[], ${t((r) => r.admin1)}::text[], ${t((r) => r.feature)}::text[], ${t((r) => r.name)}::text[], ${t((r) => r.region)}::text[],
-          ${t((r) => r.lat)}::text[], ${t((r) => r.lng)}::text[], ${t((r) => r.population)}::text[], ${t((r) => r.geonameId)}::text[]) x(s, c, a, f, n, rn, la, ln, po, g)
-        on conflict (geoname_id) do update set name = excluded.name, lat = excluded.lat, lng = excluded.lng, population = excluded.population, updated_at = now()`;
-      n += b.length; process.stdout.write(`\r${n} places`);
-    }
-    console.log(`\ndone: ${n} places in ${country}`);
+        select s, c, a, f, nm, null, la::numeric, ln::numeric, po::int, g::bigint, so from unnest(${t((r) => r.slug)}::text[], ${t((r) => r.country)}::text[], ${t((r) => r.admin1)}::text[], ${t((r) => r.feature)}::text[], ${t((r) => r.name)}::text[],
+          ${t((r) => r.lat)}::text[], ${t((r) => r.lng)}::text[], ${t((r) => r.population)}::text[], ${t((r) => r.geonameId)}::text[], ${t((r) => (r.geonameId && r.geonameId >= 9000000000 ? 'openstreetmap' : 'geonames'))}::text[]) x(s, c, a, f, nm, la, ln, po, g, so)
+        on conflict (slug) do update set name = excluded.name, lat = coalesce(excluded.lat, app.geo_place.lat), lng = coalesce(excluded.lng, app.geo_place.lng), population = coalesce(excluded.population, app.geo_place.population), geoname_id = excluded.geoname_id, updated_at = now()`;
+      n += rows.length; rows = []; process.stdout.write(`\r${f}: ${n}`);
+    };
+    for await (const l of stream(`${dir}/${f}.tsv.gz`)) { const r = parsePlaceLine(l); if (r && (!only || r.slug === only || r.slug.startsWith(`${only}-`))) { rows.push(r); if (rows.length >= 2000) await flush(); } }
+    await flush(); console.log(`\n${f}: ${n} rows`);
   }
+  // a city or neighbourhood's region name, so a page can say "Toronto, Ontario"
+  await sql`update app.geo_place p set region_name = r.name from app.geo_place r where r.feature = 'region' and r.country = p.country and r.admin1 = p.admin1 and p.feature in ('city', 'neighbourhood') and p.region_name is distinct from r.name`;
 } else if (cmd === 'openlibrary') {
   const min = Number(arg('min-ratings', 5)), limit = Number(arg('limit', 200000));
   const ratings = new Map();

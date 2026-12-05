@@ -1,21 +1,14 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { parseCountries, parseAdmin1, parsePlaces, regionRows, parseWorkLine, parseAuthorLine, parseRatingLine, parseWikidata } from './parse.mjs';
+import { parsePlaceLine, parseWorkLine, parseAuthorLine, parseRatingLine, parseWikidata } from './parse.mjs';
 
-const admin1 = parseAdmin1('CA.08\tOntario\tOntario\t6093943\nCA.10\tQuebec\tQuebec\t6115047\nFR.A8\tÎle-de-France\tIle-de-France\t3012874\nbad line');
-test('admin1 and countries parse', () => {
-  assert.equal(admin1.size, 3);
-  assert.deepEqual(parseCountries('#c\nCA\tCAN\t124\tCA\tCanada\tOttawa\nFR\tFRA\t250\tFR\tFrance\tParis\nxx').map((c) => c.name), ['Canada', 'France']);
-});
-const row = (id, name, cls, code, adm, pop) => [id, name, name, '', '43.65', '-79.38', cls, code, 'CA', '', adm, '', '', '', pop].join('\t');
-test('places keep populated places only and name neighbourhoods', () => {
-  const t = [row(1, 'Toronto', 'P', 'PPLA', '08', 2731571), row(2, 'The Annex', 'P', 'PPLX', '08', 0), row(3, 'Lake Ontario', 'H', 'LK', '08', 0), row(4, 'Nowhere', 'P', 'PPL', '99', 5), row(5, 'Annex', 'P', 'PPLX', '08', 0), row(6, 'Annex', 'P', 'PPLX', '08', 0)].join('\n');
-  const p = parsePlaces(t, admin1);
-  assert.deepEqual(p.map((x) => [x.name, x.feature, x.admin1]), [['Toronto', 'city', 'ON'], ['The Annex', 'neighbourhood', 'ON'], ['Annex', 'neighbourhood', 'ON'], ['Annex', 'neighbourhood', 'ON']]);
-  assert.deepEqual(p.map((x) => x.slug), ['ca-on-toronto', 'ca-on-the-annex', 'ca-on-annex', 'ca-on-annex-6']);
-});
-test('regions: Canada gets letters, others the GeoNames code', () => {
-  assert.deepEqual(regionRows(admin1).map((r) => `${r.country}-${r.admin1}`), ['CA-ON', 'CA-QC', 'FR-A8']);
+test('a world-places line becomes a place row and a bad line is skipped', () => {
+  assert.deepEqual(parsePlaceLine('canada-ontario-toronto\tCA\t08\tcity\tToronto\t43.65333\t-79.38389\t2794356\t6167865'), { slug: 'canada-ontario-toronto', country: 'CA', admin1: '08', feature: 'city', name: 'Toronto', lat: 43.65333, lng: -79.38389, population: 2794356, geonameId: 6167865 });
+  assert.deepEqual(parsePlaceLine('canada\tCA\t\tcountry\tCanada\t\t\t41651653\t6251999'), { slug: 'canada', country: 'CA', admin1: null, feature: 'country', name: 'Canada', lat: null, lng: null, population: 41651653, geonameId: 6251999 });
+  assert.equal(parsePlaceLine('Bad Slug\tCA\t08\tcity\tX\t1\t2\t3\t4'), null);
+  assert.equal(parsePlaceLine('x-y\tCA\t08\tstreet\tX\t1\t2\t3\t4'), null);
+  assert.equal(parsePlaceLine('x-y\tCA\t08\tcity\tX\t95\t2\t3\t4'), null);
+  assert.equal(parsePlaceLine('short'), null);
 });
 const work = (o) => ['/type/work', '/works/OL262758W', '1', '2020-01-01', JSON.stringify(o)].join('\t');
 test('a work line becomes a book row with real facts only', () => {
