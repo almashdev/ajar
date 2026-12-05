@@ -1,0 +1,6 @@
+# Wikidata classes the server job loads, one per line: class id, Ajar category id, label. Add a line by PR; the job log prints rows per class.
+Q39546	tools	tool
+Q15328	cameras-electronics	camera
+Q34379	music-gear	musical instrument
+Q11442	sports	bicycle
+Q11446	boats-watercraft	ship
