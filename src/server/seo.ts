@@ -17,13 +17,13 @@ export const seoItem = (slug: string, place?: string) => api<ItemData | null>('s
 export interface CatalogueData { total: number; min_facts: number; letters: Array<{ letter: string; n: number }>; items: Array<{ slug: string; name: string; kind: string; buy_cents: number | null; popular: boolean; fact_count: number }> }
 export const seoCatalogue = (p: { category: string; letter?: string; limit?: number; offset?: number }) => api<CatalogueData>('seo_catalogue', p);
 export interface PlaceData {
-  place: { slug: string; name: string; country: string; admin1: string | null; feature: string; region: string | null; lat: number | null; lng: number | null; population: number | null; source: string };
+  kind: 'place'; place: { slug: string; name: string; country: string; admin1: string | null; feature: string; region: string | null; lat: number | null; lng: number | null; population: number | null; source: string };
   open: boolean; km: number; min_listings: number; live: Live | null; by_category: Array<{ id: string; name: string; live: Live }>;
   nearby: Array<{ slug: string; name: string; km: number }>; region: { slug: string; name: string } | null;
 }
-export interface RegionList { region: { slug: string; name: string; country: string; admin1: string } | null; open: boolean; total: number; letters: Array<{ letter: string; n: number }>; places: Array<{ slug: string; name: string; feature: string; population: number | null }> }
-export interface CountryData { country: { slug: string; name: string; code: string } | null; open: boolean; regions: Array<{ slug: string; name: string; admin1: string; places: number }> }
-export interface CountriesData { countries: Array<{ slug: string; name: string; code: string; open: boolean; regions: number }> }
-export const seoGeo = <T,>(p: Record<string, unknown>) => api<T | null>('seo_geo', p);
+export interface RegionList { kind: 'region'; region: { slug: string; name: string; country: string; admin1: string }; country: { slug: string; name: string } | null; open: boolean; total: number; letters: Array<{ letter: string; n: number }>; places: Array<{ slug: string; name: string; feature: string; population: number | null }> }
+export interface CountryData { kind: 'country'; country: { slug: string; name: string; code: string }; open: boolean; regions: Array<{ slug: string; name: string; admin1: string; places: number }> }
+export interface CountriesData { kind: 'countries'; countries: Array<{ slug: string; name: string; code: string; open: boolean; regions: number }> }
+export const seoGeo = (p: { slug?: string; letter?: string; limit?: number; offset?: number }) => api<PlaceData | RegionList | CountryData | CountriesData | null>('seo_geo', p);
 export const seoTerms = () => sharedRead<Term[]>('seo_terms', () => api<Term[]>('seo_terms'));
 export const seoSitemap = <T,>(p: { kind: 'items' | 'places' | 'pairs' | 'grid' | 'count'; offset?: number; limit?: number }) => api<T>('seo_sitemap', p);

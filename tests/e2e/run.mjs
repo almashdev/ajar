@@ -142,9 +142,10 @@ try {
   const thin = await (await get('/rent/music-gear/thunder-bay')).text();
   ok('a category and place page below the inventory gate is noindex', /<meta name="robots" content="noindex/.test(thin));
   const asc = await (await get('/rent/tools?sort=price_asc')).text();
-  ok('sort by price low to high puts the lowest first', asc.indexOf('Extension ladder') > 0 && asc.indexOf('Extension ladder') < asc.indexOf('Pressure washer'));
+  const results = (h) => h.split('data-testid="results"')[1] ?? '';
+  ok('sort by price low to high puts the lowest first', results(asc).indexOf('Extension ladder') > 0 && results(asc).indexOf('Extension ladder') < results(asc).indexOf('Pressure washer'));
   const desc = await (await get('/rent/tools?sort=price_desc')).text();
-  ok('sort by price high to low puts the highest first', desc.indexOf('Pressure washer') < desc.indexOf('Extension ladder'));
+  ok('sort by price high to low puts the highest first', results(desc).indexOf('Pressure washer') < results(desc).indexOf('Extension ladder'));
   ok('a crawler on a sorted view is sent to the clean address', (await get('/rent/tools?sort=price_asc', { 'user-agent': 'Googlebot/2.1' })).status === 301);
   const queue = await sql`select path, sent_at, outcome from app.indexnow_queue where path = ${'/listing/' + sub.slug}`;
   ok('the listing is in the IndexNow queue', queue.length === 1);
@@ -448,8 +449,8 @@ try {
   ok('the earn page has the owner calculator', earnHtml.includes('data-testid="owner-calc"') && earnHtml.includes('Ajar commission'));
   const rvb = await (await get('/rent-vs-buy/pressure-washer')).text();
   ok('rent or buy shows the break-even', /data-testid="break-even"[^>]*>(<!-- -->)?\d+/.test(rvb) || rvb.includes('data-testid="break-even"'));
-  const where = await (await get('/where/ca')).text();
-  ok('Canada is open and lists its provinces', where.includes('/where/ca/on') && !where.includes('Coming soon'));
+  const where = await (await get('/where/canada')).text();
+  ok('Canada is open and lists its provinces', where.includes('/where/canada-ontario') && !where.includes('Coming soon'));
   ok('the sitemap lists the catalogue hubs and the popular item but not a thin one', sm.includes('/catalogue/tools') && sm.includes('/rent-a/pressure-washer') && !sm.includes('/rent-a/jigsaw'));
   ok('llms.txt is served', (await (await get('/llms.txt')).text()).includes('Ajar'));
   const og = await get('/og?title=Tools%20rentals%20in%20Toronto');
