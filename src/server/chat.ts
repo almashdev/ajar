@@ -19,7 +19,7 @@ export const chatDb = {
   typing: (token: string) => call<boolean>('chat_typing', { p_token: token }),
   visitorMessage: (token: string, body: string) => call<J>('chat_visitor_message', { p_token: token, p_body: body }),
   aiReply: (token: string, p: J) => call<J>('chat_ai_reply', { p_token: token, p }),
-  handoff: (token: string, reason: string, message?: string) => call<J>('chat_handoff', { p_token: token, p_reason: reason, p_message: message }),
+  handoff: (token: string, reason: string, message?: string) => call<J>('chat_handoff', { p_token: token, p_reason: reason, p_message: message ?? null }),
   contact: (token: string, p: J) => call<J>('chat_contact', { p_token: token, p }),
   staffNote: (token: string, note: string) => call<J>('chat_staff_note', { p_token: token, p_note: note })
 };
