@@ -13,13 +13,11 @@ const dir = readdirSync(join(root, 'apps')).find((n) => n.endsWith('-native'));
 if (!dir) throw new Error('no apps/<brand>-native');
 const app = JSON.parse(readFileSync(join(root, 'apps', dir, 'app.json'), 'utf8')).expo;
 const name = app.name, id = app.ios.bundleIdentifier, slug = dir.replace(/-native$/, '');
-const domain = app.ios.associatedDomains[0].replace('applinks:', '');
 const grep = (re) => { try { return execSync(`git grep -ho "${re}" -- src .env.example`, { cwd: root, encoding: 'utf8' }).split('\n')[0]; } catch { return ''; } };
 const teamVar = grep('APP_APPLE_TEAM_ID') || 'APPLE_TEAM_ID';
 const certVar = grep('APP_ANDROID_CERT_SHA256') || 'ANDROID_CERT_SHA256';
 const norm = (f) => join('apps', dir, f).replace(/\\/g, '/');
 const iconFiles = [app.icon, app.splash?.image, app.android?.adaptiveIcon?.foregroundImage, app.android?.adaptiveIcon?.backgroundImage].filter(Boolean).map(norm);
-const sharedIcons = String(app.icon).startsWith('../');
 const legacy = existsSync(join(root, 'apps', slug, 'capacitor.config.ts'));
 const put = (p, s) => { const f = join(root, p); if (existsSync(f) && !force) { console.log(`kept ${p}`); return; } mkdirSync(dirname(f), { recursive: true }); writeFileSync(f, s); console.log(`wrote ${p}`); };
 
@@ -41,6 +39,7 @@ pkg.dependencies['expo-notifications'] ??= '0.32.12'; pkg.dependencies['expo-dev
 pkg.dependencies = Object.fromEntries(Object.entries(pkg.dependencies).sort(([a], [b]) => a.localeCompare(b)));
 writeFileSync(pkgPath, JSON.stringify(pkg, null, 2) + '\n');
 const pushFile = join(root, 'apps', dir, 'src/push.ts');
+const hasTest = /pushTest/.test(readFileSync(join(root, 'apps', dir, 'src/api.ts'), 'utf8'));
 if (!existsSync(pushFile) || !readFileSync(pushFile, 'utf8').includes('@react-native-firebase/messaging')) {
   writeFileSync(pushFile, `import * as Notifications from 'expo-notifications';
 import * as Device from 'expo-device';
@@ -65,7 +64,7 @@ export async function turnOnAlerts(): Promise<{ ok: boolean; message: string }> 
   if (!p.granted) return { ok: false, message: 'Alerts are off for ${name} in your phone settings. Turn them on there, then try again.' };
   const r = await api.pushRegister(await fcmToken(), platform, device());
   if (!r.ok) return { ok: false, message: r.error };
-  return { ok: true, message: 'Alerts are on for this phone.' };
+${hasTest ? "  await api.pushTest();   // the first alert proves the road works end to end\n" : ''}  return { ok: true, message: 'Alerts are on for this phone.${hasTest ? ' A test alert is on its way.' : ''}' };
 }
 let stopRefresh: (() => void) | null = null;
 /** Re-register on every start and whenever Firebase rotates the token, so alerts never stop silently. */
@@ -137,8 +136,15 @@ Everything here is under Almash Corp, never another brand's account. Claude neve
 
 ## Build and submit (Claude, once the steps above are done)
 
-1. Replace the icon files (${iconFiles.map((f) => '\`' + f + '\`').join(', ')}) with the final artwork if it changed (icon 1024 pixels square, splash 2732).
+1. Replace the icon files (${iconFiles.map((f) => `\`${f}\``).join(', ')}) with the final artwork if it changed (icon 1024 pixels square, splash 2732).
 2. Run the workflow \`apps-native\` (Actions, Run workflow, platform \`all\`). It runs \`eas build --profile production\`.
 3. Submit: \`eas submit\` for each store, with the listing from \`docs/apps/store-listing.md\` and screenshots at 6.7 inch and 5.5 inch iPhone and a 7 inch tablet size for Android. Review notes: give the review team a test account (the owner makes it in Admin).
 4. After approval, check on a real phone: sign in, turn alerts on (the test alert arrives), tap a link from an email (it opens the app), delete the account from Settings.
 `);
+
+// The older Capacitor shell's owner steps now point at the Expo app's steps, so nobody follows the wrong list.
+const oldDoc = join(root, 'docs/apps/publish.md');
+if (legacy && existsSync(oldDoc)) {
+  const t = readFileSync(oldDoc, 'utf8');
+  if (!t.includes('native-publish.md')) { writeFileSync(oldDoc, `> Superseded: the store app is the Expo app, \`apps/${dir}\`. Follow docs/apps/native-publish.md. This list is for the older Capacitor shell and is kept until the first Expo build is approved.\n\n${t}`); console.log('marked docs/apps/publish.md as superseded'); }
+}
