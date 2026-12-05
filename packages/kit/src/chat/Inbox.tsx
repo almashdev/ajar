@@ -79,7 +79,7 @@ export function ChatInbox({ endpoint = '/api/staff/chat' }: { endpoint?: string 
                 {thread.status !== 'closed' ? <button onClick={() => act('close')}>Close</button> : <button onClick={() => act('reopen')}>Reopen</button>}
               </div>
             </header>
-            <div className="akch-log" ref={log}>
+            <div className="akch-log" ref={log} role="log" aria-label="Conversation" tabIndex={0}>
               {thread.messages.map((m) => (
                 <p key={m.id} className={`akch-msg akch-msg--${m.sender === 'visitor' ? 'them' : 'me'}${m.staff_only ? ' akch-msg--note' : ''}`}>
                   {m.staff_only && <em>Staff only: </em>}{m.sender === 'staff' && m.staff ? <strong>{m.staff}: </strong> : null}{m.body}
