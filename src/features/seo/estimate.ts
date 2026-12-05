@@ -41,5 +41,5 @@ export function earned(e: Earn): Earned {
 }
 /** Months of renting out at that pace until the item's purchase price is earned back; null when it never is. */
 export const paybackMonths = (buyCents: number | null, netCentsPerMonth: number): number | null => (buyCents && netCentsPerMonth > 0 ? Math.ceil(buyCents / netCentsPerMonth) : null);
-/** The days a month the calculator starts at: a quarter of the month, the same slow start CarmaCars uses, never a promise. */
+/** The days a month the calculator starts at: a quarter of the month, a slow start and never a promise. */
 export const START_DAYS = 6;

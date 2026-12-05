@@ -3,7 +3,7 @@ import { useId, useState } from 'react';
 import { earned, paybackMonths, START_DAYS } from './estimate';
 import { money } from '@/lib/format';
 
-// The owner earnings calculator (the CarmaCars List your car calculator, for any item). The browser does the maths from
+// The owner earnings calculator (a calculator for any item). The browser does the maths from
 // numbers the page gives it: the day price starts at the estimate, the commission is the live setting. Not a promise.
 export function OwnerCalc({ name, dayCents, buyCents, commissionPercent, liveMedianCents }: { name: string; dayCents: number; buyCents: number | null; commissionPercent: number; liveMedianCents?: number | null }) {
   const id = useId();
