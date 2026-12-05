@@ -232,6 +232,17 @@ try {
   const gcb = await fetch(gs2.headers.get('location'), { redirect: 'manual', headers: { cookie: `${staffCookie}; ${(gs2.headers.get('set-cookie') ?? '').split(';')[0]}` } });
   ok('the callback connects it', gcb.headers.get('location').endsWith('?ok=1') && (await sql`select status from app.gsc_link`)[0].status === 'connected', gcb.headers.get('location'));
   ok('without staff the connect route does nothing', (await get('/api/google/search-console/start')).headers.get('location').endsWith('/staff'));
+  // live chat (0094): a visitor asks a price question (answered from the facts, no price stated), asks for a person, and staff see the chat
+  const chatPost = (b) => fetch(`${BASE}/api/chat`, { method: 'POST', headers: { origin: BASE, 'content-type': 'application/json', 'user-agent': 'Mozilla/5.0 e2e chat' }, body: JSON.stringify(b) }).then((r) => r.json());
+  const chatOpen = await chatPost({ action: 'open', vid: '00000000-0000-4000-8000-0000000000e9', page: '/rent' });
+  ok('a visitor can open a chat and gets the greeting', chatOpen.ok === true && typeof chatOpen.token === 'string' && chatOpen.token.length === 64, JSON.stringify(chatOpen).slice(0, 120));
+  const chatSent = await chatPost({ action: 'send', token: chatOpen.token, text: 'How much does it cost?' });
+  ok('the price question is answered from the facts and points to the listings', JSON.stringify(chatSent).includes('/catalogue') && !/\$\d/.test(JSON.stringify(chatSent)), JSON.stringify(chatSent).slice(0, 200));
+  const chatPerson = await chatPost({ action: 'person', token: chatOpen.token });
+  ok('asking for a person hands the chat over', chatPerson.ok === true, JSON.stringify(chatPerson).slice(0, 120));
+  const chatPage = await get('/staff/chat', { cookie: staffCookie });
+  ok('staff open the live chat inbox', chatPage.status === 200 && (await chatPage.text()).includes('Live chat'), String(chatPage.status));
+  ok('the staff chat route refuses a visitor', (await fetch(`${BASE}/api/staff/chat`, { method: 'POST', headers: { origin: BASE, 'content-type': 'application/json' }, body: JSON.stringify({ action: 'inbox' }) })).status === 401);
   const t2 = await (await tickAll()).json();
   ok('the next tick syncs the search figures', t2.jobs.find((j) => j.name === 'search_console')?.ok && (await sql`select last_sync_day is not null as done, clicks from app.gsc_link`)[0].done, JSON.stringify(t2.jobs));
   const scPage = await (await get('/staff/search-console', { cookie: staffCookie })).text();
