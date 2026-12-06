@@ -117,7 +117,7 @@ export async function listingChecklist(fd: FormData): Promise<Result> {
   try { await api('listing_checklist_set', { account_id: a.id, listing_id: String(fd.get('listing_id') ?? ''), checklist_id: String(fd.get('checklist_id') ?? '') }); return { ok: true, message: 'Saved.' }; } catch (e) { return { ok: false, message: said(e) }; }
 }
 
-// Monthly check-ins on long rentals (0086): the renter picks a time; the lister answers the checklist with photos.
+// Monthly check-in visits on long rentals (0086): the renter picks a time; the lister answers the checklist with photos.
 export async function checkinPick(fd: FormData): Promise<Result> {
   const a = await currentAccount();
   if (!a) return SIGN_IN;

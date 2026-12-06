@@ -36,19 +36,19 @@ const planWhat = (d: D) => (s(d, 'product') === 'store_domain' ? 'Your store can
 
 type Make = (d: D, o: string) => Omit<EmailDoc, 'category'> & { category?: EmailDoc['category'] };
 export const TEMPLATES: Record<string, Make> = {
-  // monthly check-ins on long rentals (0086)
-  renter_checkin_due: (d, o) => ({ subject: `Your monthly check-in for ${s(d, 'title')}: pick a time`, preheader: 'About 15 minutes, at no cost.', heading: 'A quick monthly check-in',
+  // monthly check-in visits on long rentals (0086)
+  renter_checkin_due: (d, o) => ({ subject: `Your monthly check-in visit for ${s(d, 'title')}: pick a time`, preheader: 'About 15 minutes, at no cost.', heading: 'A quick monthly check-in visit',
     blocks: [p(`Hi ${s(d, 'first')}, you are renting ${s(d, 'title')} for a while, so about once a month ${s(d, 'lister_first')} looks it over with you, in person or on a video call. It takes about 15 minutes, costs nothing, and catches anything that needs a fix early.`),
       p(`It is due around ${day(s(d, 'due_on'))}. Pick a time that suits you.`), btn('Pick a time', `${o}/account/requests/${s(d, 'id')}#checkin`)] }),
-  renter_checkin_followup: (d, o) => ({ subject: `A time for your check-in: ${s(d, 'title')}`, preheader: 'Pick one on your rental page.', heading: 'Your check-in is due',
-    blocks: [p(`Hi ${s(d, 'first')}, the monthly check-in for ${s(d, 'title')} is due. Pick a time on your rental page, or send ${s(d, 'lister_first')} a message to find one together.`), btn('Pick a time', `${o}/account/requests/${s(d, 'id')}#checkin`)] }),
-  renter_checkin_booked: (d, o) => ({ subject: `Check-in booked: ${s(d, 'title')}, ${when(s(d, 'slot_at'))}`, preheader: 'About 15 minutes.', heading: 'Your check-in is booked',
+  renter_checkin_followup: (d, o) => ({ subject: `A time for your check-in visit: ${s(d, 'title')}`, preheader: 'Pick one on your rental page.', heading: 'Your check-in visit is due',
+    blocks: [p(`Hi ${s(d, 'first')}, the monthly check-in visit for ${s(d, 'title')} is due. Pick a time on your rental page, or send ${s(d, 'lister_first')} a message to find one together.`), btn('Pick a time', `${o}/account/requests/${s(d, 'id')}#checkin`)] }),
+  renter_checkin_booked: (d, o) => ({ subject: `Check-in visit booked: ${s(d, 'title')}, ${when(s(d, 'slot_at'))}`, preheader: 'About 15 minutes.', heading: 'Your check-in visit is booked',
     blocks: [p(`Hi ${s(d, 'first')}, ${s(d, 'other_first')} checks ${s(d, 'title')} with you on ${when(s(d, 'slot_at'))}. Need another time? Change it on your rental page.`), btn('Open my rental', `${o}/account/requests/${s(d, 'id')}#checkin`)] }),
-  lister_checkin_booked: (d, o) => ({ subject: `Check-in booked for ${s(d, 'title')}: ${when(s(d, 'slot_at'))}`, preheader: `${s(d, 'other_first')} picked a time.`, heading: 'A check-in is booked',
-    blocks: [p(`Hi ${s(d, 'first')}, ${s(d, 'other_first')} picked ${when(s(d, 'slot_at'))} for the monthly check-in of ${s(d, 'title')} (rental ${s(d, 'number')}).`),
+  lister_checkin_booked: (d, o) => ({ subject: `Check-in visit booked for ${s(d, 'title')}: ${when(s(d, 'slot_at'))}`, preheader: `${s(d, 'other_first')} picked a time.`, heading: 'A check-in visit is booked',
+    blocks: [p(`Hi ${s(d, 'first')}, ${s(d, 'other_first')} picked ${when(s(d, 'slot_at'))} for the monthly check-in visit of ${s(d, 'title')} (rental ${s(d, 'number')}).`),
       p('Look the item over together, add at least two photos and answer the short checklist on the rental page.'), btn('Open the rental', `${o}/account/requests/${s(d, 'id')}#checkin`)] }),
-  lister_checkin_today: (d, o) => ({ subject: `Check-in today: ${s(d, 'title')}`, preheader: `With ${s(d, 'renter_first')} at ${when(s(d, 'slot_at'))}.`, heading: 'Your check-in is today',
-    blocks: [p(`Hi ${s(d, 'first')}, the monthly check-in of ${s(d, 'title')} with ${s(d, 'renter_first')} is today, ${when(s(d, 'slot_at'))}.`), btn('Open the checklist', `${o}/account/requests/${s(d, 'id')}#checkin`)] }),
+  lister_checkin_today: (d, o) => ({ subject: `Check-in visit today: ${s(d, 'title')}`, preheader: `With ${s(d, 'renter_first')} at ${when(s(d, 'slot_at'))}.`, heading: 'Your check-in visit is today',
+    blocks: [p(`Hi ${s(d, 'first')}, the monthly check-in visit of ${s(d, 'title')} with ${s(d, 'renter_first')} is today, ${when(s(d, 'slot_at'))}.`), btn('Open the checklist', `${o}/account/requests/${s(d, 'id')}#checkin`)] }),
   // the lister step pipeline (0086)
   lister_step_your_turn: (d, o) => ({ subject: `Your next step for ${s(d, 'title')}`, preheader: s(d, 'action'), heading: 'Your next step',
     blocks: [p(`Hi ${s(d, 'first')}, ${s(d, 'title')} is one step closer to going live. Next: ${s(d, 'action')}.`), btn('Open my listing', `${o}/account/listings/${s(d, 'id')}`)] }),

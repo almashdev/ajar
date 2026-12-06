@@ -30,7 +30,7 @@ export async function POST(req: Request) {
   const request = u.searchParams.get('request') ?? '';
   if (kind === 'handover' && !/^[0-9a-f-]{36}$/.test(request)) return no('That rental was not found.', 404);
   const visit = u.searchParams.get('visit') ?? '';
-  if (kind === 'checkin' && !/^[0-9a-f-]{36}$/.test(visit)) return no('That check-in was not found.', 404);
+  if (kind === 'checkin' && !/^[0-9a-f-]{36}$/.test(visit)) return no('That check-in visit was not found.', 404);
   let bytes: Uint8Array;
   try { const buf = await req.arrayBuffer(); if (buf.byteLength > rule.maxBytes) return no(tooBig, 413); bytes = new Uint8Array(buf); } catch { return no('The upload did not arrive. Try again.', 400); }
   const check = checkUpload(bytes, { kind: rule.kind, maxBytes: rule.maxBytes });
