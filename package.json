@@ -17,20 +17,12 @@
     "db:migrate": "bash scripts/migrate.sh",
     "db:types": "node scripts/gen-types.mjs",
     "emails:check": "node emails/check.mjs",
-<<<<<<< HEAD
-    "check:text": "bash node_modules/@almash/kit/bin/check-text.sh",
-    "learn:build": "node --experimental-strip-types --no-warnings node_modules/@almash/kit/bin/learn.mjs build",
-    "learn:migration": "node --experimental-strip-types --no-warnings node_modules/@almash/kit/bin/learn.mjs migration",
-    "learn:check": "node --experimental-strip-types --no-warnings node_modules/@almash/kit/bin/learn.mjs check",
-    "check:migrations": "node node_modules/@almash/kit/bin/check-migrations.mjs",
-=======
     "check:text": "bash node_modules/@almash/kit/bin/check-text.sh",
     "check:checkin-wording": "node node_modules/@almash/kit/bin/check-checkin-wording.mjs",
     "learn:build": "node --experimental-strip-types --no-warnings node_modules/@almash/kit/bin/learn.mjs build",
     "learn:migration": "node --experimental-strip-types --no-warnings node_modules/@almash/kit/bin/learn.mjs migration",
     "learn:check": "node --experimental-strip-types --no-warnings node_modules/@almash/kit/bin/learn.mjs check",
     "check:migrations": "node node_modules/@almash/kit/bin/check-migrations.mjs",
->>>>>>> origin/main
     "check:contract": "node --experimental-strip-types --no-warnings scripts/contract.mjs",
     "check:seo": "node --experimental-strip-types --no-warnings node_modules/@almash/kit/bin/seo-audit.mjs",
     "check:all": "bash scripts/check-all.sh",
