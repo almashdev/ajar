@@ -10,6 +10,9 @@ import { itemInPlace } from '@/features/seo/gate';
 import { fitTitle, fitDescription } from '@/features/seo/copy';
 import { Crumbs, JsonLd } from '@/features/site/parts';
 import { LiveFacts, Related } from '@/features/seo/Blocks';
+import { placeSections } from '@/features/seo/blocks';
+import { VizBoard } from '@almash/kit/src/seo-viz/index.ts';
+import '@almash/kit/seo-viz/viz.css';
 
 // Places: /where (countries) and /where/<slug> for a country, region, city or neighbourhood (the shared world-places
 // slugs). Canada is open; every other country, state or province is shown as coming soon, never indexed, never in a
@@ -83,6 +86,7 @@ export default async function Where(p: P) {
   const pl = d.place;
   const gated = d.by_category.filter((c) => d.open && c.live.count >= d.min_listings);
   const items = await Promise.all(gated.slice(0, 6).map((c) => seoCatalogue({ category: c.id, limit: 6 })));
+  const board = placeSections(d);
   const t = [['Home', '/'], ['Where', '/where'], ...(d.region ? [[d.region.name, `/where/${d.region.slug}`] as const] : []), [pl.name]] as const;
   return (
     <div className="wrap">
@@ -94,6 +98,7 @@ export default async function Where(p: P) {
       {gated.length ? <section><h2>What people rent near {pl.name}</h2>
         <ul className="facts">{gated.map((c) => <li key={c.id}><b>{c.live.count}</b><Link href={`/catalogue/${c.id}`}>{c.name}</Link> from {money(c.live.min_cents)} a day</li>)}</ul>
         <ul className="chips">{items.flatMap((l) => l.items.filter((x) => x.popular && x.fact_count >= l.min_facts).slice(0, 4)).map((x) => <li key={x.slug}><Link href={itemPath(x.slug, { kind: 'place', place: pl.slug })}>{x.name} rental in {pl.name}</Link></li>)}</ul></section> : null}
+      {board.sections.length ? <><VizBoard sections={board.sections} /><p className="muted small" data-testid="place-sources">Sources: {board.sources.map((x, i) => <span key={x.name}>{i ? ', ' : ''}<a href={x.url} rel="noopener">{x.name}</a></span>)}.</p></> : null}
       <p className="row"><Link className="btn btn--primary amber" href="/list-your-items">List your items{d.open ? '' : ' to be first when we open'}</Link><Link className="btn btn--ghost ghost" href="/catalogue">Browse the catalogue</Link></p>
       {d.nearby.length && d.open && r.noindex ? <Related title={`Near ${pl.name}`} links={d.nearby.map((n) => ({ href: `/where/${n.slug}`, label: `${n.name} (${n.km} km)` }))} /> : null}
     </div>
