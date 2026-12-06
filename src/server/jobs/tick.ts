@@ -111,7 +111,7 @@ async function searchConsole(): Promise<unknown> {
 async function rentals(): Promise<unknown> {
   const r = await api<Notices>('tick_rentals');
   for (const n of r.notices) await sendEmail(n.code, n.to, n.data);
-  // monthly check-ins on long rentals and the lister step pipeline (0086)
+  // monthly check-in visits on long rentals and the lister step pipeline (0086)
   const [c, l] = [await api<Notices>('checkins_due'), await api<Notices>('lister_steps_due')];
   await sendAll([...c.notices, ...l.notices]);
   return { notices: r.notices.length + c.notices.length + l.notices.length };
