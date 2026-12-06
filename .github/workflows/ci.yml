@@ -40,6 +40,8 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 22, cache: npm }
       - run: npm ci
+      - name: Browser for the SEO overflow check (REQ-081)
+        run: npx playwright install --with-deps chromium
       # The whole check in one script, the same one run locally before every push: text and copy checks, lint, types,
       # migration guard, unit tests, email preview test, database suite, generated types, build, end-to-end over HTTP
       # with the kit's fake hub (acceptance list, v1 contract test, SEO audit) and npm audit.
@@ -64,3 +66,18 @@ jobs:
     uses: almashdev/almash/.github/workflows/deploy-brand.yml@main
     with: { slug: ajar, action: "${{ inputs.action || 'deploy' }}", artifact: standalone, artifact_path: .next }
     secrets: inherit
+
+  # After the deploy: the kit's no-text-off-the-screen check against the live site (REQ-081). It must print 0 problems.
+  seo-overflow-live:
+    needs: deploy
+    if: needs.deploy.result == 'success'
+    runs-on: ${{ vars.RUNNER || 'ubuntu-24.04' }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci --no-audit --no-fund
+      - run: npx playwright install --with-deps chromium
+      - run: npx almash-seo-overflow --scope '.seo-body'
+        env: { BASE_URL: 'https://ajar.rent' }

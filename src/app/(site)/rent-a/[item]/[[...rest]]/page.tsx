@@ -100,7 +100,7 @@ export default async function ItemPage({ params }: P) {
     liveSection({ heading: `Live ${cat.name.toLowerCase()} listings ${where}`, live: d.live, where, min: d.min_listings, links: [{ href: d.place ? `/where/${d.place.slug}` : `/rent/${cat.id}`, label: d.place ? 'Browse places nearby' : `Browse ${cat.name.toLowerCase()} listings` }] })
   ];
   return (
-    <div className="wrap">
+    <div className="wrap seo-body">
       <JsonLd trail={trail} path={path} nodes={[decision.index ? faqLd(qa) : null]} />
       <Crumb trail={trail} />
       <h1>{heading(name, r)}</h1>

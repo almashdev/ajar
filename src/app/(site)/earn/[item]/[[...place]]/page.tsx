@@ -39,7 +39,7 @@ export default async function Earn(p: P) {
   const { d, day } = r, n = d.item.name;
   const trail = [['Home', '/'], ['Catalogue', '/catalogue'], [d.category.name, `/catalogue/${d.category.id}`], [n, itemPath(d.item.slug)], ['Earn']] as const;
   return (
-    <div className="wrap">
+    <div className="wrap seo-body">
       <JsonLd trail={trail} path={`/earn/${d.item.slug}${d.place ? `/${d.place.slug}` : ''}`} />
       <Trail trail={trail} />
       <h1>Earn from renting out your {n.toLowerCase()}{d.place ? ` in ${d.place.name}` : ''}</h1>

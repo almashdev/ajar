@@ -51,7 +51,7 @@ export default async function Where(p: P) {
   if (d.kind === 'countries') {
     const t = [['Home', '/'], ['Where']] as const;
     return (
-      <div className="wrap"><JsonLd trail={t} path="/where" /><Crumbs trail={t} />
+      <div className="wrap seo-body"><JsonLd trail={t} path="/where" /><Crumbs trail={t} />
         <h1>Where you can rent on Ajar</h1>
         <p className="muted">Ajar is open across Canada. Other countries are coming soon, shown here by state or province so you can see what is next.</p>
         <VizBoard sections={[
@@ -64,7 +64,7 @@ export default async function Where(p: P) {
   if (d.kind === 'country') {
     const t = [['Home', '/'], ['Where', '/where'], [d.country.name]] as const;
     return (
-      <div className="wrap"><JsonLd trail={t} path={`/where/${d.country.slug}`} /><Crumbs trail={t} />
+      <div className="wrap seo-body"><JsonLd trail={t} path={`/where/${d.country.slug}`} /><Crumbs trail={t} />
         <h1>Rent anything in {d.country.name}{d.open ? '' : ': coming soon'}</h1>
         {d.open ? <p className="muted">Pick a province or territory to find your city or neighbourhood.</p> : <Soon name={d.country.name} />}
         <VizBoard sections={[{ id: 'regions', heading: `Regions of ${d.country.name}`, icon: 'pin', paras: [], stats: [{ value: String(d.regions.length), label: d.regions.length === 1 ? 'region' : 'regions', icon: 'globe' }], links: d.regions.map((x) => ({ href: `/where/${x.slug}`, label: `${x.name}${d.open && x.places ? ` (${x.places})` : d.open ? '' : ' (coming soon)'}` })) }]} />
@@ -76,7 +76,7 @@ export default async function Where(p: P) {
     const pages = Math.max(1, Math.ceil(d.total / PER)), base = `/where/${d.region.slug}`;
     const q = (n: number, l?: string) => `${base}?${new URLSearchParams({ ...(l ? { letter: l } : {}), ...(n > 1 ? { page: String(n) } : {}) }).toString()}`.replace(/\?$/, '');
     return (
-      <div className="wrap"><JsonLd trail={t} path={base} /><Crumbs trail={t} />
+      <div className="wrap seo-body"><JsonLd trail={t} path={base} /><Crumbs trail={t} />
         <h1>Rent anything in {d.region.name}{d.open ? '' : ': coming soon'}</h1>
         {d.open ? <p className="muted">{d.total} cities and neighbourhoods. Pick yours to see what people nearby are renting out.</p> : <Soon name={d.region.name} />}
         {d.letters.length > 1 ? <nav aria-label="Places by first letter"><ul className="chips">{d.letters.map((l) => <li key={l.letter}><Link href={q(1, l.letter)}>{l.letter} ({l.n})</Link></li>)}</ul></nav> : null}
@@ -91,7 +91,7 @@ export default async function Where(p: P) {
   const board = placeSections(d);
   const t = [['Home', '/'], ['Where', '/where'], ...(d.region ? [[d.region.name, `/where/${d.region.slug}`] as const] : []), [pl.name]] as const;
   return (
-    <div className="wrap">
+    <div className="wrap seo-body">
       <JsonLd trail={t} path={`/where/${pl.slug}`} /><Crumbs trail={t} />
       <h1>Rent anything in {pl.name}{d.open ? '' : ': coming soon'}</h1>
       <p className="muted">{pl.feature === 'neighbourhood' ? 'A neighbourhood' : 'A place'} in {pl.name}{pl.region ? `, ${pl.region}` : ''}{pl.population ? `, population about ${pl.population.toLocaleString('en-CA')}` : ''}. Place data from {pl.source === 'geonames' ? <a href="https://www.geonames.org" rel="noopener">GeoNames</a> : pl.source}.</p>

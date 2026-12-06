@@ -481,6 +481,9 @@ try {
   { const pr = await get('/where/canada-ontario-toronto'); const ph = await pr.text();
     if (pr.status === 200) ok('a place page shows the cited data cards with their sources', ph.includes('Daylight through the year') && ph.includes('data-testid="place-sources"') && ph.includes('NOAA') && !ph.includes('Weather through the year'), 'daylight card, sources, no card without a dataset'); }
   ok('the sitemap lists the catalogue hubs and the popular item but not a thin one', sm.includes('/catalogue/tools') && sm.includes('/rent-a/pressure-washer') && !sm.includes('/rent-a/jigsaw'));
+  // no SEO text runs off the side of the screen (kit seo-overflow, REQ-081): the kit's check over the built site's sitemaps
+  { const o = await new Promise((res) => { let out = ''; const c = spawn('npx', ['almash-seo-overflow', '--scope', '.seo-body'], { env: { ...process.env, BASE_URL: BASE } }); c.stdout.on('data', (d) => { out += d; }); c.stderr.on('data', (d) => { out += d; }); c.on('close', (code) => res({ code, out })); });
+    ok('no SEO page text runs off the screen', o.code === 0, o.out.slice(0, 2500)); }
   ok('llms.txt is served', (await (await get('/llms.txt')).text()).includes('Ajar'));
   const og = await get('/og?title=Tools%20rentals%20in%20Toronto');
   ok('the share image works', og.status === 200 && /image\//.test(og.headers.get('content-type') ?? ''));
