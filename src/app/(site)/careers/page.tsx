@@ -1,4 +1,4 @@
-import { pageMeta } from '@almash/kit/seo/meta.ts';
+import { pageMeta } from '@almash/kit/src/seo/meta.ts';
 import { SITE } from '@/lib/site-seo';
 import { Page } from '@/features/site/Page';
 import { openRoles, CAREERS_HOME } from '@/integrations/hub';

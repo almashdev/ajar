@@ -3,9 +3,9 @@ import * as Device from 'expo-device';
 import messaging from '@react-native-firebase/messaging';
 import { api, platform } from './session';
 
-// Phone alerts: the site sends through Firebase Cloud Messaging on both platforms (src/lib/push/fcm.ts; iPhone through
+// Phone alerts: the site sends through Firebase Cloud Messaging on both platforms (@almash/kit/push; iPhone through
 // APNs with the key in Firebase), so the app registers its FCM token, never the raw APNs one. The topics and quiet hours
-// are the person's notification choices on the server. Standard file from the kit (packages/kit/bin/native-app-scaffold.mjs).
+// are the person's notification choices on the server. Standard file from the kit (node_modules/@almash/kit/bin/native-app-scaffold.mjs).
 Notifications.setNotificationHandler({ handleNotification: async () => ({ shouldShowBanner: true, shouldShowList: true, shouldPlaySound: false, shouldSetBadge: true }) });
 
 async function fcmToken(): Promise<string> {

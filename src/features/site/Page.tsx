@@ -1,5 +1,5 @@
 import { JsonLd, Crumbs } from './parts';
-import type { Node } from '@almash/kit/seo/jsonld.ts';
+import type { Node } from '@almash/kit/src/seo/jsonld.ts';
 
 // A plain content page: breadcrumbs, one h1, its JSON-LD.
 export function Page({ title, path, lead, nodes, children, wide = false }: { title: string; path: string; lead?: React.ReactNode; nodes?: Array<Node | null>; children: React.ReactNode; wide?: boolean }) {

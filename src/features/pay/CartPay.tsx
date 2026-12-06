@@ -1,6 +1,6 @@
 import Link from 'next/link';
-import { linkTokenHash } from '@almash/kit/payments/paylink.ts';
-import { prepareContent, CONSENT_TEXT, type Block } from '@almash/kit/esign/content.ts';
+import { linkTokenHash } from '@almash/kit/src/payments/paylink.ts';
+import { prepareContent, CONSENT_TEXT, type Block } from '@almash/kit/src/esign/content.ts';
 import { api } from '@/lib/db/repo';
 import { env } from '@/lib/env';
 import { dayRange, money, plural } from '@/lib/format';
@@ -8,7 +8,6 @@ import { payments } from '@/integrations/payments';
 import { esign } from '@/integrations/esign';
 import { Form } from '@/features/forms/Form';
 import { payWithTestCard, signRentalTerms } from '@/server/actions/pay';
-import { HelcimCard } from '@/features/pay/HelcimCard';
 import { AirwallexCard } from '@/features/pay/AirwallexCard';
 import { ETransferPay } from '@/features/pay/ETransferPay';
 
@@ -62,8 +61,6 @@ export async function CartPay({ token, status, intentId, cv }: { token: string; 
           {mode === 'fake' ? (
             <div className="card"><Form action={payWithTestCard} submit={`Pay ${total}`} busyText="Paying" testId="pay-form"><input type="hidden" name="token" value={token} />
               <label className="field"><span>Test card</span><select name="card" defaultValue="4242424242424242"><option value="4242424242424242">Visa, approved</option><option value="4000000000000002">Declined</option></select><small>Test mode: no real card is charged.</small></label></Form></div>
-          ) : provider === 'helcim' && intent?.clientSecret ? (
-            <div className="card"><HelcimCard checkoutToken={intent.clientSecret} token={token} total={total} /></div>
           ) : provider === 'airwallex' && intent?.clientSecret ? (
             <div className="card"><AirwallexCard checkoutToken={intent.clientSecret} token={token} total={total} /></div>
           ) : provider === 'off' ? <ETransferPay reference={cv.number} amountCents={cv.total_cents} currency={cv.currency} what="your rentals" />

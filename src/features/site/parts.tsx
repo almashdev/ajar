@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { InstallApp } from '@/features/site/InstallApp';
 import { headers } from 'next/headers';
-import { graph, jsonLdScript, organization, website, breadcrumbs, type Node, type Trail } from '@almash/kit/seo/jsonld.ts';
+import { graph, jsonLdScript, organization, website, breadcrumbs, type Node, type Trail } from '@almash/kit/src/seo/jsonld.ts';
 import { SITE, TAGLINE } from '@/lib/site-seo';
 import type { Card, Boot, NavLink } from '@/server/site';
 import type { Account } from '@/server/account';

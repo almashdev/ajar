@@ -1,5 +1,5 @@
 import 'server-only';
-import type { GscConfig } from '@almash/kit/seo/gsc-google.ts';
+import type { GscConfig } from '@almash/kit/src/seo/gsc-google.ts';
 import { appUrl, env, isProd } from '@/lib/env';
 import { seoPages } from '@/server/site';
 import { fakeGscFetch } from './fake';

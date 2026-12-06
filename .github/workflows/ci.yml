@@ -50,7 +50,7 @@ jobs:
         working-directory: apps/ajar-native
         run: npm ci --ignore-scripts --no-audit --no-fund && npx tsc --noEmit && npm test
       - name: Phone app contract (docs/apps/native-publish.md)
-        run: node scripts/check-native-app.mjs
+        run: node node_modules/@almash/kit/bin/native-app-check.mjs
       - uses: actions/upload-artifact@v4
         with: { name: standalone, path: .next, retention-days: 3, include-hidden-files: true }
 

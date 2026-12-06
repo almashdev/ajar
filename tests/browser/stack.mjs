@@ -8,7 +8,7 @@ import { mkdtempSync, existsSync, cpSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import postgres from 'postgres';
-import { FakeHub } from '../../packages/kit/src/sso/fake-hub.ts';
+import { FakeHub } from '@almash/kit/src/sso/fake-hub.ts';
 
 const PORT = Number(process.env.PORT ?? 3108), HUB_PORT = PORT + 800, BASE = `http://127.0.0.1:${PORT}`;
 const sql = postgres(process.env.DATABASE_URL, { max: 2, onnotice: () => {} });

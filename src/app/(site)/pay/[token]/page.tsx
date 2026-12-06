@@ -1,16 +1,15 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { isLinkToken, linkTokenHash } from '@almash/kit/payments/paylink.ts';
-import { payLinkFacts } from '@almash/kit/payments/flows.ts';
+import { isLinkToken, linkTokenHash } from '@almash/kit/src/payments/paylink.ts';
+import { payLinkFacts } from '@almash/kit/src/payments/flows.ts';
 import { api } from '@/lib/db/repo';
 import { env } from '@/lib/env';
 import { dayRange, money, plural, when } from '@/lib/format';
 import { payDb, payments } from '@/integrations/payments';
 import { Form } from '@/features/forms/Form';
 import { payWithTestCard, settlePayment, signRentalTerms } from '@/server/actions/pay';
-import { prepareContent, CONSENT_TEXT, type Block } from '@almash/kit/esign/content.ts';
+import { prepareContent, CONSENT_TEXT, type Block } from '@almash/kit/src/esign/content.ts';
 import { esign } from '@/integrations/esign';
-import { HelcimCard } from '@/features/pay/HelcimCard';
 import { AirwallexCard } from '@/features/pay/AirwallexCard';
 import { ETransferPay } from '@/features/pay/ETransferPay';
 import { PurchasePay, type PurchaseView } from '@/features/pay/PurchasePay';
@@ -100,8 +99,6 @@ export default async function Pay({ params, searchParams }: { params: Promise<{ 
           {mode === 'fake' ? (
             <div className="card"><Form action={payWithTestCard} submit={setup ? 'Save card and book' : `Pay ${today}`} busyText="Paying" testId="pay-form"><input type="hidden" name="token" value={token} />
               <label className="field"><span>Test card</span><select name="card" defaultValue="4242424242424242"><option value="4242424242424242">Visa, approved</option><option value="4000000000000002">Declined</option><option value="4000000000009995">Not enough funds</option></select><small>Test mode: no real card is charged.</small></label></Form></div>
-          ) : provider === 'helcim' && intent?.clientSecret ? (
-            <div className="card"><HelcimCard checkoutToken={intent.clientSecret} token={token} total={today} setup={setup} /></div>
           ) : provider === 'airwallex' && intent?.clientSecret ? (
             <div className="card"><AirwallexCard checkoutToken={intent.clientSecret} token={token} total={today} setup={setup} /></div>
           ) : provider === 'off' ? <ETransferPay reference={v.number} amountCents={v.today_cents} currency={v.currency} what="your rental" />

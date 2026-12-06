@@ -1,5 +1,5 @@
 import { foldIdentity } from '@/lib/identity';
-import { normaliseEmail } from '@almash/kit/track/leads.ts';
+import { normaliseEmail } from '@almash/kit/src/track/leads.ts';
 import { api, said } from '@/lib/db/repo';
 import { visitorKey, withinLimit } from '@/server/account';
 import { sendEmail } from '@/server/mail';

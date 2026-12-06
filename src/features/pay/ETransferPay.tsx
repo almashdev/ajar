@@ -1,4 +1,4 @@
-import { eTransferSteps } from '@almash/kit/payments/etransfer.ts';
+import { eTransferSteps } from '@almash/kit/src/payments/etransfer.ts';
 import { boot, setting } from '@/server/site';
 
 // Cards off (the card processor seam, kit payments/provider.ts): the pay page shows how to pay by Interac e-Transfer

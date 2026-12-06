@@ -1,5 +1,5 @@
 'use server';
-import { randomToken, sha256 } from '@almash/kit/auth/crypto.ts';
+import { randomToken, sha256 } from '@almash/kit/src/auth/crypto.ts';
 import { api, said } from '@/lib/db/repo';
 import { currentAccount } from '@/server/account';
 import { sendAll } from '@/server/mail';

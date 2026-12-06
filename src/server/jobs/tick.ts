@@ -1,15 +1,15 @@
 import 'server-only';
-import { type Job } from '@almash/kit/platform/tick.ts';
+import { type Job } from '@almash/kit/src/platform/tick.ts';
 import { tickWithHeal } from '@almash/kit/heal';
-import { adminDigest, type DigestLine } from '@almash/kit/email/admin-digest.ts';
-import { runOutbox, sesSender, type OutboxRow, type Senders } from '@almash/kit/email/outbox.ts';
-import { sesConfig } from '@almash/kit/email/ses.ts';
-import { runGscSyncNow } from '@almash/kit/seo/gsc-google.ts';
-import type { Begin } from '@almash/kit/seo/gsc-sync.ts';
+import { adminDigest, type DigestLine } from '@almash/kit/src/email/admin-digest.ts';
+import { runOutbox, sesSender, type OutboxRow, type Senders } from '@almash/kit/src/email/outbox.ts';
+import { sesConfig } from '@almash/kit/src/email/ses.ts';
+import { runGscSyncNow } from '@almash/kit/src/seo/gsc-google.ts';
+import type { Begin } from '@almash/kit/src/seo/gsc-sync.ts';
 import { gscConfig, gscFetch, gscMode } from '@/integrations/gsc';
 import { pushSender } from '@/integrations/push';
-import type { FcmDue } from '@/lib/push/fcm';
-import { chargeCardOnFile, holdCardOnFile, queueManualPayouts, releaseHold, runPayouts } from '@almash/kit/payments/flows.ts';
+import type { FcmDue } from '@almash/kit/push';
+import { chargeCardOnFile, holdCardOnFile, queueManualPayouts, releaseHold, runPayouts } from '@almash/kit/src/payments/flows.ts';
 import { payDb, payments, paymentsReady } from '@/integrations/payments';
 import { api, repo } from '@/lib/db/repo';
 import { runPhotoRenders } from '@almash/kit/photos';
@@ -18,7 +18,7 @@ import { storage } from '@/integrations/storage';
 import { appUrl, env } from '@/lib/env';
 import { sendAll, sendEmail } from '@/server/mail';
 import { renderEmail } from '@/emails/templates';
-import { runPdfJobs, signedCopyHandler } from '@almash/kit/esign/flow.ts';
+import { runPdfJobs, signedCopyHandler } from '@almash/kit/src/esign/flow.ts';
 import { documents, esign } from '@/integrations/esign';
 import { hubConfigured, hubPost } from '@/integrations/hub';
 import { fetchRates } from '@/integrations/fx';
@@ -156,7 +156,7 @@ async function money(): Promise<unknown> {
     await sendAll((await api<Notices>('instalment_result', x.ok ? { id: i.id, payment_id: x.paymentId } : { id: i.id, error: x.message })).notices);
   }
   for (const x of m.releases) { try { await releaseHold(adapter, db, x.intent_id); await one(await api('deposit_result', { id: x.id, released: true })); } catch { /* tried again at the next tick */ } }
-  // owner rule 2026-11-24: Helcim has no Connect, so every payout due becomes an Admin To do (send the e-Transfer, mark it
+  // owner rule 2026-11-24: no card processor runs payouts, so every payout due becomes an Admin To do (send the e-Transfer, mark it
   // done: kit sql/manual-payout.sql.tmpl); the fake processor (tests) still pays out by itself
   const run = await runPayouts(adapter, db, { limit: 20 });
   if (adapter.name !== 'fake') await queueManualPayouts(db);

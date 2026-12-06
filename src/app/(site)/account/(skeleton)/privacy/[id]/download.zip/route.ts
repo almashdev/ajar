@@ -1,5 +1,5 @@
 import { api } from '@/lib/db/repo';
-import { sha256 } from '@almash/kit/auth/crypto.ts';
+import { sha256 } from '@almash/kit/src/auth/crypto.ts';
 import { currentAccount } from '@/server/account';
 import { zip } from '@/lib/zip';
 

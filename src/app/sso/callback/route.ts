@@ -1,6 +1,6 @@
-import { readFlowCookie, exchangeCode } from '@almash/kit/sso/flow.ts';
-import { verifyAssertion } from '@almash/kit/sso/verify.ts';
-import { newSession, seal, setCookieHeader } from '@almash/kit/sso/session.ts';
+import { readFlowCookie, exchangeCode } from '@almash/kit/src/sso/flow.ts';
+import { verifyAssertion } from '@almash/kit/src/sso/verify.ts';
+import { newSession, seal, setCookieHeader } from '@almash/kit/src/sso/session.ts';
 import { api } from '@/lib/db/repo';
 import { appUrl, env, required, SLUG } from '@/lib/env';
 import { hubKeys, hubPost } from '@/integrations/hub';

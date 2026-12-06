@@ -5,7 +5,7 @@
 import { readFileSync, mkdirSync, writeFileSync } from 'node:fs';
 import { TEMPLATES, renderEmail } from '../src/emails/templates.ts';
 import { BRAND, FOREIGN_MARKS } from '../src/emails/brand.ts';
-import { privateName } from '../packages/kit/src/seo/private-names.ts';
+import { privateName } from '@almash/kit/src/seo/private-names.ts';
 
 const cat = JSON.parse(readFileSync(new URL('./catalogue.json', import.meta.url), 'utf8'));
 const problems = [];

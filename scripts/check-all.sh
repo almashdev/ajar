@@ -6,18 +6,18 @@ cd "$(dirname "$0")/.."
 BASE="${PGURL_BASE:-postgres://postgres@127.0.0.1:55408}"; PORT="${PORT:-3108}"
 LOCK="${HEAVY_LOCK:-}"; run() { if [ -n "$LOCK" ]; then flock -o "$LOCK" "$@"; else "$@"; fi; }
 step() { echo; echo "== $1"; }
-step "text check";        bash packages/kit/bin/check-text.sh
-step "check-in wording"; node packages/kit/bin/check-checkin-wording.mjs
+step "text check";        bash node_modules/@almash/kit/bin/check-text.sh
+step "check-in wording"; node node_modules/@almash/kit/bin/check-checkin-wording.mjs
 step "learn check";       npm run -s learn:check
 step "lint";              run npx eslint --max-warnings=0 .
 step "types";             run npx tsc --noEmit
-step "migration guard";   node packages/kit/bin/check-migrations.mjs
+step "migration guard";   node node_modules/@almash/kit/bin/check-migrations.mjs
 step "unit tests";        npm test --silent
 step "release notes";     node scripts/release-notes.mjs --check
 step "store app";         node apps/ajar/scripts/check-app.mjs
 step "emails";            node --experimental-strip-types --no-warnings emails/check.mjs
 step "database suite";    PGURL_BASE="$BASE" bash scripts/test-db.sh
-step "ledger package";    PGURL_BASE="$BASE" bash packages/ledger/bin/test-db.sh
+step "ledger package";    PGURL_BASE="$BASE" bash node_modules/@almash/kit/bin/ledger-test-db.sh
 step "generated types";   DB=ajar_types_$$; psql "$BASE/postgres" -q -c "create database $DB"; DATABASE_URL="$BASE/$DB" bash scripts/migrate.sh >/dev/null; DATABASE_URL="$BASE/$DB" node scripts/gen-types.mjs; psql "$BASE/postgres" -q -c "drop database $DB with (force)"; git diff --exit-code --stat src/lib/db/types.ts
 step "build";             run npx next build
 step "e2e, contract, SEO audit"; DB=ajar_e2e_$$; psql "$BASE/postgres" -q -c "create database $DB"; trap 'psql "$BASE/postgres" -q -c "drop database if exists $DB with (force)"' EXIT

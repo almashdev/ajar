@@ -1,4 +1,4 @@
-import { safeEqual, bearer } from '@almash/kit/auth/crypto.ts';
+import { safeEqual, bearer } from '@almash/kit/src/auth/crypto.ts';
 import { env } from '@/lib/env';
 import { runTick } from '@/server/jobs/tick';
 

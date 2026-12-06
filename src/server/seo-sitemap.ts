@@ -1,5 +1,5 @@
 import 'server-only';
-import type { SitemapUrl } from '@almash/kit/seo/sitemap.ts';
+import type { SitemapUrl } from '@almash/kit/src/seo/sitemap.ts';
 import { seoSitemap, seoGeo } from '@/server/seo';
 import { itemPath } from '@/features/seo/grammar';
 

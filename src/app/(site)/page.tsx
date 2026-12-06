@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { pageMeta } from '@almash/kit/seo/meta.ts';
+import { pageMeta } from '@almash/kit/src/seo/meta.ts';
 import { SITE } from '@/lib/site-seo';
 import { redirect } from 'next/navigation';
 import { boot, collections, featuredHome, homeSlides, media, search, setting, t } from '@/server/site';

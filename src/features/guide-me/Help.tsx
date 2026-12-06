@@ -1,8 +1,8 @@
 'use client';
 import '@almash/kit/bug-report/bug-report.css';
 import '@almash/kit/guide-me/guide-me.css';
-import { BugReportButton } from '@almash/kit/bug-report/BugReport.tsx';
-import { GuideMe } from '@almash/kit/guide-me/GuideMe.tsx';
+import { BugReportButton } from '@almash/kit/src/bug-report/BugReport.tsx';
+import { GuideMe } from '@almash/kit/src/guide-me/GuideMe.tsx';
 import { FLOWS } from './flows';
 
 // The staff header's help (0082, as the Almash site has it): Guide me and Report a bug (the button is also copied above any

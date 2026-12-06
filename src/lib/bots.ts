@@ -1,4 +1,4 @@
-import { isCrawler } from '@almash/kit/security/bot-shield.ts';
+import { isCrawler } from '@almash/kit/src/security/bot-shield.ts';
 
 /** A request that is not a person in a browser: a crawler, a script or a headless browser. Sponsored listings never
  *  count an impression or charge a click for one. */

@@ -1,4 +1,4 @@
-import { ChatInbox } from '@almash/kit/chat/Inbox.tsx';
+import { ChatInbox } from '@almash/kit/src/chat/Inbox.tsx';
 import { requireStaff } from '@/server/staff';
 
 export const metadata = { title: 'Live chat', robots: { index: false, follow: false } };

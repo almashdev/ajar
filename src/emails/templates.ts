@@ -365,7 +365,7 @@ export const TEMPLATES: Record<string, Make> = {
     blocks: [p(`Hi ${s(d, 'first')}, we could not verify the ID you sent: ${s(d, 'reason')}. Add a new photo and a selfie holding it; it takes a minute.`), btn('Add my ID again', `${o}/account/id`)] }),
   staff_ledger_statement: (d, o) => { const tax = Array.isArray(d.tax) ? (d.tax as Array<{ line?: string; label?: string; cents?: number }>) : []; const cur = s(d, 'currency') || 'CAD';
     return { subject: `Ajar books for ${s(d, 'month')}`, preheader: `Net income ${money(n(d, 'net_cents'), cur)}.`, heading: `The books for ${s(d, 'month')}`, category: 'staff',
-      blocks: [p(`Here is last month's statement from the Ajar ledger. Check it against the bank and Helcim statements, then close the month on the Accounting page.`),
+      blocks: [p(`Here is last month's statement from the Ajar ledger. Check it against the bank and Airwallex statements, then close the month on the Accounting page.`),
         { kind: 'facts', rows: [['Revenue', money(n(d, 'revenue_cents'), cur)], ['Expenses', money(n(d, 'expense_cents'), cur)], ['Net income', money(n(d, 'net_cents'), cur)], ['Owed to listers now', money(n(d, 'owed_cents'), cur)],
           ...tax.filter((x) => ['103', '106', '109'].includes(String(x.line))).map((x) => [`GST/HST line ${String(x.line)}`, money(Number(x.cents ?? 0), cur)] as [string, string])] },
         small('The full P&L, balance sheet, trial balance and GST/HST return download as CSV or PDF from the Accounting page.'), btn('Open Accounting', `${o}/staff/accounting?view=pl`)] }; },

@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { pageMeta } from '@almash/kit/seo/meta.ts';
+import { pageMeta } from '@almash/kit/src/seo/meta.ts';
 import { SITE } from '@/lib/site-seo';
 import { boot, search, setting } from '@/server/site';
 import { Browse, Facts, readQuery } from '@/features/browse/Browse';

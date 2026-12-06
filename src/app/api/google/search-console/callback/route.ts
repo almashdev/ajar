@@ -1,6 +1,6 @@
 import { cookies } from 'next/headers';
-import { safeEqual } from '@almash/kit/auth/crypto.ts';
-import { gscExchange } from '@almash/kit/seo/gsc-google.ts';
+import { safeEqual } from '@almash/kit/src/auth/crypto.ts';
+import { gscExchange } from '@almash/kit/src/seo/gsc-google.ts';
 import { currentStaff } from '@/server/staff';
 import { api } from '@/lib/db/repo';
 import { appUrl } from '@/lib/env';

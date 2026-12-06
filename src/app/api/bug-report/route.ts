@@ -1,4 +1,4 @@
-import { readBugReport, bugShotKey } from '@almash/kit/bug-report/server.ts';
+import { readBugReport, bugShotKey } from '@almash/kit/src/bug-report/server.ts';
 import { storage } from '@/integrations/storage';
 import { kitCall } from '@/server/bug-guide';
 import { currentStaff } from '@/server/staff';

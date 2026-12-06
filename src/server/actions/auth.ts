@@ -1,8 +1,8 @@
 'use server';
 import { redirect } from 'next/navigation';
-import { normaliseEmail } from '@almash/kit/track/leads.ts';
-import { safeNext } from '@almash/kit/security/safe-next.ts';
-import { verifyTurnstile } from '@almash/kit/security/turnstile.ts';
+import { normaliseEmail } from '@almash/kit/src/track/leads.ts';
+import { safeNext } from '@almash/kit/src/security/safe-next.ts';
+import { verifyTurnstile } from '@almash/kit/src/security/turnstile.ts';
 import { api, said } from '@/lib/db/repo';
 import { env, isProd } from '@/lib/env';
 import { hashPassword, passwordProblem, verifyPassword } from '@/lib/auth/password';

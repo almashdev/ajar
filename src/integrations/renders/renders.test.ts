@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { runPhotoRenders, type RenderDb } from '../../../packages/kit/src/photos/render.ts';
+import { runPhotoRenders, type RenderDb } from '@almash/kit/src/photos/render.ts';
 
 // The pipeline as the tick runs it (kit photos): with no provider nothing is claimed; a render the gate refuses goes
 // back for another try and the real photo stays; one that passes is stored under listing/render/.

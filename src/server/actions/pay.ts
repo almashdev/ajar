@@ -1,12 +1,12 @@
 'use server';
 import { redirect } from 'next/navigation';
 import { headers } from 'next/headers';
-import { completeSignature, createSignRequest } from '@almash/kit/esign/flow.ts';
-import { signatureCheck } from '@almash/kit/esign/content.ts';
+import { completeSignature, createSignRequest } from '@almash/kit/src/esign/flow.ts';
+import { signatureCheck } from '@almash/kit/src/esign/content.ts';
 import { esign } from '@/integrations/esign';
-import { isLinkToken, newLinkToken, linkTokenHash } from '@almash/kit/payments/paylink.ts';
-import { connectOnboarding, connectRefresh, ensureCustomer, payLinkFacts, settlePayLink } from '@almash/kit/payments/flows.ts';
-import type { FakePayments } from '@almash/kit/payments/fake.ts';
+import { isLinkToken, newLinkToken, linkTokenHash } from '@almash/kit/src/payments/paylink.ts';
+import { connectOnboarding, connectRefresh, ensureCustomer, payLinkFacts, settlePayLink } from '@almash/kit/src/payments/flows.ts';
+import type { FakePayments } from '@almash/kit/src/payments/fake.ts';
 import { api, said } from '@/lib/db/repo';
 import { appUrl } from '@/lib/env';
 import { currentAccount, withinLimit } from '@/server/account';
@@ -74,7 +74,7 @@ export async function startPayoutSetup(): Promise<void> {
   if (a.acting) redirect('/account/payouts?read_only=1');
   const b = await api<{ account: { account_id: string } | null; party: { id: string; email: string; name: string } }>('balance', { account_id: a.id });
   const { adapter, mode } = payments(); const db = await payDb();
-  // owner rule 2026-11-24: no payout accounts with a processor (Helcim has none): payouts go by e-Transfer, sent by the team
+  // owner rule 2026-11-24: no payout accounts with a card processor: payouts go by e-Transfer, sent by the team
   if (mode !== 'fake') redirect('/account/payouts');
   const r = await connectOnboarding(adapter, db, { party: b.party, accountId: b.account?.account_id ?? null, country: 'CA', refreshUrl: `${appUrl()}/account/payouts`, returnUrl: `${appUrl()}/account/payouts?back=1` });
   // the fake provider has no hosted form: the account is finished at once

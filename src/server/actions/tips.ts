@@ -1,8 +1,8 @@
 'use server';
 import { api, said } from '@/lib/db/repo';
 import { currentAccount, withinLimit } from '@/server/account';
-import { newLinkToken, linkTokenHash } from '@almash/kit/payments/paylink.ts';
-import { ensureCustomer } from '@almash/kit/payments/flows.ts';
+import { newLinkToken, linkTokenHash } from '@almash/kit/src/payments/paylink.ts';
+import { ensureCustomer } from '@almash/kit/src/payments/flows.ts';
 import { payDb, payments } from '@/integrations/payments';
 import type { Result } from '@/features/forms/Form';
 

@@ -1,4 +1,4 @@
-import { sha256 } from '@almash/kit/auth/crypto.ts';
+import { sha256 } from '@almash/kit/src/auth/crypto.ts';
 import { api } from '@/lib/db/repo';
 import { currentStaff } from '@/server/staff';
 import { storage } from '@/integrations/storage';

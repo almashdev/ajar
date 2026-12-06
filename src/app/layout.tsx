@@ -11,7 +11,7 @@ import { SHELL_MARK_SCRIPT } from '@/lib/native/shell';
 import { ButtonMotion } from '@almash/kit/ui/button-motion';
 import { AppShellMount } from '@/features/app-shell/AppShellMount';
 import { DomGuard } from '@/lib/client-error/DomGuard'
-import { searchVerification } from '@almash/kit/seo/verification.ts'
+import { searchVerification } from '@almash/kit/src/seo/verification.ts'
 import { currentStore, storeHost } from '@/server/store';
 
 const OWN: Metadata = {

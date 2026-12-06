@@ -1,5 +1,5 @@
 import { cookies } from 'next/headers';
-import { clearCookieHeader, cookieName, open } from '@almash/kit/sso/session.ts';
+import { clearCookieHeader, cookieName, open } from '@almash/kit/src/sso/session.ts';
 import { api } from '@/lib/db/repo';
 import { appUrl, required, SLUG } from '@/lib/env';
 

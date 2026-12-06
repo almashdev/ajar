@@ -1,5 +1,5 @@
 import 'server-only';
-import { esignDb as kitEsignDb, type EsignDb } from '@almash/kit/esign/flow.ts';
+import { esignDb as kitEsignDb, type EsignDb } from '@almash/kit/src/esign/flow.ts';
 import { repo } from '@/lib/db/repo';
 
 // Signatures through the kit (kit/esign): the sign request, the signature as evidence, the signed copy made by the

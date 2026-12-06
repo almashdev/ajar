@@ -9,7 +9,7 @@ It replaces the older Capacitor shell in `apps/ajar` and its workflow `apps.yml`
 - Phone alerts: each in-app notice is also a phone alert on every phone that turned alerts on, unless the person turned phones off for that topic. The words are the notice title only. Turning alerts on sends a test alert. Alerts leave the server from the minute tick through Firebase (`FCM_SERVICE_ACCOUNT`); without it the queue waits.
 - Universal links and app links: `/.well-known/apple-app-site-association` and `/.well-known/assetlinks.json` answer 404 until the two values below are set, then serve the file.
 - The manual EAS build workflow `.github/workflows/apps-native.yml`. Store listing words: `docs/apps/store-listing.md`.
-- `node scripts/check-native-app.mjs` lists any gap in all of the above (CI runs it).
+- `node node_modules/@almash/kit/bin/native-app-check.mjs` lists any gap in all of the above (CI runs it).
 
 ## What the owner does (accounts and keys)
 

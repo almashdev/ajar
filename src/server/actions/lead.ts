@@ -1,6 +1,6 @@
 'use server';
-import { cleanLead, dedupeKey } from '@almash/kit/track/leads.ts';
-import { verifyTurnstile } from '@almash/kit/security/turnstile.ts';
+import { cleanLead, dedupeKey } from '@almash/kit/src/track/leads.ts';
+import { verifyTurnstile } from '@almash/kit/src/security/turnstile.ts';
 import { headers } from 'next/headers';
 import { api, said } from '@/lib/db/repo';
 import { env, isProd } from '@/lib/env';

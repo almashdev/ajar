@@ -1,4 +1,4 @@
-import { prepareContent } from '@almash/kit/esign/content.ts';
+import { prepareContent } from '@almash/kit/src/esign/content.ts';
 import { esign } from '@/integrations/esign';
 import { requireAdmin } from '@/server/staff';
 import { when } from '@/lib/format';

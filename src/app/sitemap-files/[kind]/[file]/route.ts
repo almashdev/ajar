@@ -1,4 +1,4 @@
-import { urlset } from '@almash/kit/seo/sitemap.ts';
+import { urlset } from '@almash/kit/src/seo/sitemap.ts';
 import { SITE } from '@/lib/site-seo';
 import { guarded } from '@/lib/sitemap-guard';
 import { seoUrls, seoHubs, FILE, type Kind } from '@/server/seo-sitemap';

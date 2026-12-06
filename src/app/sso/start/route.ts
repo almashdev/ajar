@@ -1,4 +1,4 @@
-import { beginSignIn } from '@almash/kit/sso/flow.ts';
+import { beginSignIn } from '@almash/kit/src/sso/flow.ts';
 import { env, SLUG } from '@/lib/env';
 
 // Step 1 of staff sign-in: a state and nonce in a short cookie, then off to the hub.
