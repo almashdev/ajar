@@ -1,7 +1,7 @@
 import '@almash/kit/learn/learn.css';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { pageMeta } from '@almash/kit/seo/meta.ts';
+import { pageMeta } from '@almash/kit/src/seo/meta.ts';
 import { JsonLd, Crumbs } from '@/features/site/parts';
 import { learn } from '@/features/learn/server';
 import { SITE } from '@/lib/site-seo';

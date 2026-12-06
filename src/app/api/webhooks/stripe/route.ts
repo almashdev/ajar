@@ -1,6 +1,6 @@
-import { readWebhook } from '@almash/kit/payments/stripe.ts';
-import { paymentEventCalls } from '@almash/kit/payments/steps.ts';
-import { settlePayLink } from '@almash/kit/payments/flows.ts';
+import { readWebhook } from '@almash/kit/src/payments/stripe.ts';
+import { paymentEventCalls } from '@almash/kit/src/payments/steps.ts';
+import { settlePayLink } from '@almash/kit/src/payments/flows.ts';
 import { payDb, payments } from '@/integrations/payments';
 
 // The payment provider's webhook. The signature is checked on the raw body and anything else is refused (fails

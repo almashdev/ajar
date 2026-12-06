@@ -1,5 +1,5 @@
 'use server';
-import { requestHubCall } from '@almash/kit/comms/hub-call.ts';
+import { requestHubCall } from '@almash/kit/src/comms/hub-call.ts';
 import { said } from '@/lib/db/repo';
 import { env } from '@/lib/env';
 import { asStaff, requireStaff } from '@/server/staff';

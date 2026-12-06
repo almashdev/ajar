@@ -1,6 +1,6 @@
 'use server';
 import { cookies } from 'next/headers';
-import { randomToken, sha256 } from '@almash/kit/auth/crypto.ts';
+import { randomToken, sha256 } from '@almash/kit/src/auth/crypto.ts';
 import { api, said } from '@/lib/db/repo';
 import { appUrl } from '@/lib/env';
 import { ACT_AS_COOKIE } from '@/server/account';

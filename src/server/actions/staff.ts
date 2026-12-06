@@ -1,12 +1,12 @@
 'use server';
-import type { DoorCall } from '@almash/kit/db/door.ts';
-import { captureHold, chargeCardOnFile, releaseHold } from '@almash/kit/payments/flows.ts';
+import type { DoorCall } from '@almash/kit/src/db/door.ts';
+import { captureHold, chargeCardOnFile, releaseHold } from '@almash/kit/src/payments/flows.ts';
 import { api, said } from '@/lib/db/repo';
 import { payDb, payments } from '@/integrations/payments';
 import { asStaff, currentStaff } from '@/server/staff';
 import { storage } from '@/integrations/storage';
 import { sendAll, sendEmail } from '@/server/mail';
-import { randomToken, sha256 } from '@almash/kit/auth/crypto.ts';
+import { randomToken, sha256 } from '@almash/kit/src/auth/crypto.ts';
 import type { Result } from '@/features/forms/Form';
 import { afterCancel } from '@/server/actions/request';
 import { torontoLocalToIso } from '@/lib/dates';

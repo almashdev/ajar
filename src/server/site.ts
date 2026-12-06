@@ -1,5 +1,5 @@
 import 'server-only';
-import { sharedRead } from '@almash/kit/db/repo.ts';
+import { sharedRead } from '@almash/kit/src/db/repo.ts';
 import { headers } from 'next/headers';
 import { api } from '@/lib/db/repo';
 import { isBotAgent } from '@/lib/bots';

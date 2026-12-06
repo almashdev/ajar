@@ -1,6 +1,6 @@
 import 'server-only';
-import { randomToken, sha256 } from '@almash/kit/auth/crypto.ts';
-import { normaliseEmail } from '@almash/kit/track/leads.ts';
+import { randomToken, sha256 } from '@almash/kit/src/auth/crypto.ts';
+import { normaliseEmail } from '@almash/kit/src/track/leads.ts';
 import { api, said } from '@/lib/db/repo';
 import { appUrl } from '@/lib/env';
 import { verifyPassword } from '@/lib/auth/password';

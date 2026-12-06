@@ -30,9 +30,6 @@
       "@/*": [
         "./src/*"
       ],
-      "@almash/kit/*": [
-        "./packages/kit/src/*"
-      ],
       "@almash/ledger": [
         "./packages/ledger/src/index.ts"
       ],

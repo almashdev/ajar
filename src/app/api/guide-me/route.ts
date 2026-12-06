@@ -1,4 +1,4 @@
-import { guideMeBody } from '@almash/kit/guide-me/server.ts';
+import { guideMeBody } from '@almash/kit/src/guide-me/server.ts';
 import { kitCall } from '@/server/bug-guide';
 import { currentAccount } from '@/server/account';
 import { currentStaff } from '@/server/staff';

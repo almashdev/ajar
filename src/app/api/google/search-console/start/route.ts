@@ -1,6 +1,6 @@
 import { cookies } from 'next/headers';
-import { randomToken } from '@almash/kit/auth/crypto.ts';
-import { gscConsentUrl } from '@almash/kit/seo/gsc-google.ts';
+import { randomToken } from '@almash/kit/src/auth/crypto.ts';
+import { gscConsentUrl } from '@almash/kit/src/seo/gsc-google.ts';
 import { currentStaff } from '@/server/staff';
 import { appUrl } from '@/lib/env';
 import { gscConfig, gscMode } from '@/integrations/gsc';

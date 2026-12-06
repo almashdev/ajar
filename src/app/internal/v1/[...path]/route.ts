@@ -1,6 +1,6 @@
-import { createInternalHandler, healthPayload, ApiFailure, REQUIRED_ACTIONS, type Route, type RouteContext } from '@almash/kit/internal/handler.ts';
-import { decodeCursor, page } from '@almash/kit/internal/envelope.ts';
-import { APPROVAL_ACTIONS, bridgeFailure, parseApprovalAction, parseDoorCall } from '@almash/kit/internal/bridge.ts';
+import { createInternalHandler, healthPayload, ApiFailure, REQUIRED_ACTIONS, type Route, type RouteContext } from '@almash/kit/src/internal/handler.ts';
+import { decodeCursor, page } from '@almash/kit/src/internal/envelope.ts';
+import { APPROVAL_ACTIONS, bridgeFailure, parseApprovalAction, parseDoorCall } from '@almash/kit/src/internal/bridge.ts';
 import { api, Refusal } from '@/lib/db/repo';
 import { env, SLUG } from '@/lib/env';
 import { SCHEMA_MARKER } from '@/lib/schema-marker';

@@ -1,6 +1,6 @@
 import { notFound } from 'next/navigation';
 import Link from 'next/link';
-import { pageMeta } from '@almash/kit/seo/meta.ts';
+import { pageMeta } from '@almash/kit/src/seo/meta.ts';
 import { SITE } from '@/lib/site-seo';
 import { api } from '@/lib/db/repo';
 import { media, type Card } from '@/server/site';

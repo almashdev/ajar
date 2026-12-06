@@ -1,6 +1,6 @@
 import Link from 'next/link';
-import { linkTokenHash } from '@almash/kit/payments/paylink.ts';
-import { prepareContent, CONSENT_TEXT, type Block } from '@almash/kit/esign/content.ts';
+import { linkTokenHash } from '@almash/kit/src/payments/paylink.ts';
+import { prepareContent, CONSENT_TEXT, type Block } from '@almash/kit/src/esign/content.ts';
 import { api } from '@/lib/db/repo';
 import { env } from '@/lib/env';
 import { dayRange, money, plural } from '@/lib/format';

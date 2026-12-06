@@ -11,10 +11,10 @@ import { mkdtempSync, existsSync, cpSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import postgres from 'postgres';
-import { FakeHub } from '../../packages/kit/src/sso/fake-hub.ts';
-import { signRequest } from '../../packages/kit/src/internal/sign.ts';
-import { runAudit } from '../../packages/kit/src/seo/audit.ts';
-import { signTestWebhook } from '../../packages/kit/src/payments/stripe.ts';
+import { FakeHub } from '@almash/kit/src/sso/fake-hub.ts';
+import { signRequest } from '@almash/kit/src/internal/sign.ts';
+import { runAudit } from '@almash/kit/src/seo/audit.ts';
+import { signTestWebhook } from '@almash/kit/src/payments/stripe.ts';
 import { contract } from '../../scripts/contract.mjs';
 
 const PORT = Number(process.env.PORT ?? 3108), HUB_PORT = PORT + 800;

@@ -1,5 +1,5 @@
 import 'server-only';
-import type { SitemapUrl } from '@almash/kit/seo/sitemap.ts';
+import type { SitemapUrl } from '@almash/kit/src/seo/sitemap.ts';
 import { SITE } from '@/lib/site-seo';
 import { api } from '@/lib/db/repo';
 import { boot, collections, seoPages, media } from '@/server/site';

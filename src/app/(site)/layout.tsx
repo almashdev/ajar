@@ -1,5 +1,5 @@
 import { Header, Footer } from '@/features/site/parts';
-import { ChatWidget } from '@almash/kit/chat/Widget.tsx';
+import { ChatWidget } from '@almash/kit/src/chat/Widget.tsx';
 import { Beacon } from '@/features/track/Beacon';
 import { GameGate } from '@/features/games/GameGate';
 import { boot } from '@/server/site';

@@ -1,6 +1,6 @@
 import Link from 'next/link';
-import { pageMeta } from '@almash/kit/seo/meta.ts';
-import { faq as faqLd } from '@almash/kit/seo/jsonld.ts';
+import { pageMeta } from '@almash/kit/src/seo/meta.ts';
+import { faq as faqLd } from '@almash/kit/src/seo/jsonld.ts';
 import { SITE } from '@/lib/site-seo';
 import { Page } from '@/features/site/Page';
 import { boot, contentList, setting } from '@/server/site';

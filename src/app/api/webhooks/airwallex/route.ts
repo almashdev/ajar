@@ -1,6 +1,6 @@
-import { airwallexWebhook } from '@almash/kit/payments/airwallex-routes.ts';
-import { paymentEventCalls } from '@almash/kit/payments/steps.ts';
-import { settlePayLink } from '@almash/kit/payments/flows.ts';
+import { airwallexWebhook } from '@almash/kit/src/payments/airwallex-routes.ts';
+import { paymentEventCalls } from '@almash/kit/src/payments/steps.ts';
+import { settlePayLink } from '@almash/kit/src/payments/flows.ts';
 import { airwallexOnly, payDb, payments } from '@/integrations/payments';
 
 // Airwallex's webhook. The kit checks the signature on the raw body (fails closed) and reads the payment from Airwallex;

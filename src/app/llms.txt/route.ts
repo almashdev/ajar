@@ -1,4 +1,4 @@
-import { llmsTxt } from '@almash/kit/seo/llms.ts';
+import { llmsTxt } from '@almash/kit/src/seo/llms.ts';
 import { SITE, TAGLINE } from '@/lib/site-seo';
 import { boot, setting } from '@/server/site';
 

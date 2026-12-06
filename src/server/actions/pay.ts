@@ -1,12 +1,12 @@
 'use server';
 import { redirect } from 'next/navigation';
 import { headers } from 'next/headers';
-import { completeSignature, createSignRequest } from '@almash/kit/esign/flow.ts';
-import { signatureCheck } from '@almash/kit/esign/content.ts';
+import { completeSignature, createSignRequest } from '@almash/kit/src/esign/flow.ts';
+import { signatureCheck } from '@almash/kit/src/esign/content.ts';
 import { esign } from '@/integrations/esign';
-import { isLinkToken, newLinkToken, linkTokenHash } from '@almash/kit/payments/paylink.ts';
-import { connectOnboarding, connectRefresh, ensureCustomer, payLinkFacts, settlePayLink } from '@almash/kit/payments/flows.ts';
-import type { FakePayments } from '@almash/kit/payments/fake.ts';
+import { isLinkToken, newLinkToken, linkTokenHash } from '@almash/kit/src/payments/paylink.ts';
+import { connectOnboarding, connectRefresh, ensureCustomer, payLinkFacts, settlePayLink } from '@almash/kit/src/payments/flows.ts';
+import type { FakePayments } from '@almash/kit/src/payments/fake.ts';
 import { api, said } from '@/lib/db/repo';
 import { appUrl } from '@/lib/env';
 import { currentAccount, withinLimit } from '@/server/account';

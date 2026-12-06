@@ -1,14 +1,14 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { isLinkToken, linkTokenHash } from '@almash/kit/payments/paylink.ts';
-import { payLinkFacts } from '@almash/kit/payments/flows.ts';
+import { isLinkToken, linkTokenHash } from '@almash/kit/src/payments/paylink.ts';
+import { payLinkFacts } from '@almash/kit/src/payments/flows.ts';
 import { api } from '@/lib/db/repo';
 import { env } from '@/lib/env';
 import { dayRange, money, plural, when } from '@/lib/format';
 import { payDb, payments } from '@/integrations/payments';
 import { Form } from '@/features/forms/Form';
 import { payWithTestCard, settlePayment, signRentalTerms } from '@/server/actions/pay';
-import { prepareContent, CONSENT_TEXT, type Block } from '@almash/kit/esign/content.ts';
+import { prepareContent, CONSENT_TEXT, type Block } from '@almash/kit/src/esign/content.ts';
 import { esign } from '@/integrations/esign';
 import { HelcimCard } from '@/features/pay/HelcimCard';
 import { AirwallexCard } from '@/features/pay/AirwallexCard';

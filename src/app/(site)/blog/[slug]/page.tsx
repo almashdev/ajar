@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { pageMeta } from '@almash/kit/seo/meta.ts';
-import { article } from '@almash/kit/seo/jsonld.ts';
+import { pageMeta } from '@almash/kit/src/seo/meta.ts';
+import { article } from '@almash/kit/src/seo/jsonld.ts';
 import { SITE } from '@/lib/site-seo';
 import { JsonLd, Crumbs } from '@/features/site/parts';
 import { Blocks } from '@/features/site/Blocks';

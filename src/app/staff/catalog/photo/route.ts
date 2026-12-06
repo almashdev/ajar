@@ -1,4 +1,4 @@
-import { checkUpload, RULES } from '@almash/kit/security/upload.ts';
+import { checkUpload, RULES } from '@almash/kit/src/security/upload.ts';
 import { door, said } from '@/lib/db/repo';
 import { currentStaff } from '@/server/staff';
 import { storage } from '@/integrations/storage';

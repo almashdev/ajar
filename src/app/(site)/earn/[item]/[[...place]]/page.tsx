@@ -1,5 +1,5 @@
 import { notFound } from 'next/navigation';
-import { pageMeta } from '@almash/kit/seo/meta.ts';
+import { pageMeta } from '@almash/kit/src/seo/meta.ts';
 import { SITE } from '@/lib/site-seo';
 import { money } from '@/lib/format';
 import { seoItem } from '@/server/seo';

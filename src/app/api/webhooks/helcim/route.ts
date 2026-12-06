@@ -1,6 +1,6 @@
-import { helcimWebhook } from '@almash/kit/payments/helcim-routes.ts';
-import { paymentEventCalls } from '@almash/kit/payments/steps.ts';
-import { settlePayLink } from '@almash/kit/payments/flows.ts';
+import { helcimWebhook } from '@almash/kit/src/payments/helcim-routes.ts';
+import { paymentEventCalls } from '@almash/kit/src/payments/steps.ts';
+import { settlePayLink } from '@almash/kit/src/payments/flows.ts';
 import { helcimOnly, payDb, payments } from '@/integrations/payments';
 
 // Helcim's webhook (a cardTransaction event). The kit checks the signature on the raw body (fails closed), reads the

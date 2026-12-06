@@ -1,7 +1,7 @@
 import 'server-only';
 import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { dirname, join, resolve } from 'node:path';
-import { s3Store, safeKey, MemoryStore, type Store } from '@almash/kit/storage/s3.ts';
+import { s3Store, safeKey, MemoryStore, type Store } from '@almash/kit/src/storage/s3.ts';
 import { env } from '@/lib/env';
 
 // File storage (adapter rule: one interface, a real one and a fake). On the server this is the storage service next

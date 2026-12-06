@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Loads the open datasets behind the programmatic pages into the database. Runs on the server (it needs the network and
 // DATABASE_URL), never in CI. Every command is safe to run again: rows are matched by their dataset id or slug.
-//   node --experimental-strip-types --no-warnings scripts/seo/import.mjs world --dir packages/kit/data/world-places [--only canada]
+//   node --experimental-strip-types --no-warnings scripts/seo/import.mjs world --dir node_modules/@almash/kit/data/world-places [--only canada]
 //   node ... import.mjs openlibrary --works ol_dump_works.txt.gz --authors ol_dump_authors.txt.gz --ratings ol_dump_ratings.txt.gz [--min-ratings 5] [--limit 200000]
 //   node ... import.mjs wikidata --class Q<id> --category <category id> [--limit 2000] [--file result.json]
 //   node ... import.mjs csv --file items.tsv --source "<who>" --license "<licence>" [--source-url <url>]

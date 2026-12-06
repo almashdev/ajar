@@ -1,5 +1,5 @@
 -- 0088: site errors, self-healing and the Admin's quiet inbox, through the site's entries (app.api for the tick, app.door
--- for the Admin). The kit's own tests (packages/kit/src/sql/tests/16 to 18) cover each rule; this checks the wiring here.
+-- for the Admin). The kit's own tests (node_modules/@almash/kit/src/sql/tests/16 to 18) cover each rule; this checks the wiring here.
 select test.suite('r5 self heal');
 insert into app.staff (id, email, name, role, owner, active) values
   ('00000000-0000-4000-8000-0000000005a1', 'heal-admin@example.test', 'Hana Admin', 'admin', false, true),

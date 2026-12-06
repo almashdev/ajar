@@ -1,4 +1,4 @@
-import { airwallexConfirm } from '@almash/kit/payments/airwallex-routes.ts';
+import { airwallexConfirm } from '@almash/kit/src/payments/airwallex-routes.ts';
 import { airwallexOnly } from '@/integrations/payments';
 import { withinLimit } from '@/server/account';
 

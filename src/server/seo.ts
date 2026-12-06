@@ -1,5 +1,5 @@
 import 'server-only';
-import { sharedRead } from '@almash/kit/db/repo.ts';
+import { sharedRead } from '@almash/kit/src/db/repo.ts';
 import { api } from '@/lib/db/repo';
 import type { RentModel, Term } from '@/features/seo/estimate';
 

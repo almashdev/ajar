@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from 'next/server';
-import { applySecurity } from '@almash/kit/security/headers.ts';
-import { crossSiteWriteRefused, CROSS_SITE_REFUSAL, unusedFrameworkPath } from '@almash/kit/security/request-guard.ts';
-import { createShield, DEFAULT_PORTAL_SEGMENTS } from '@almash/kit/security/bot-shield.ts';
+import { applySecurity } from '@almash/kit/src/security/headers.ts';
+import { crossSiteWriteRefused, CROSS_SITE_REFUSAL, unusedFrameworkPath } from '@almash/kit/src/security/request-guard.ts';
+import { createShield, DEFAULT_PORTAL_SEGMENTS } from '@almash/kit/src/security/bot-shield.ts';
 import { isStoreHost, storeHostName, storePath } from '@/lib/hosts';
 
 // Before every page and route: the bot shield (scrapers refused, crawlers kept out of portals and off query views),

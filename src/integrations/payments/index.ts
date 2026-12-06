@@ -1,9 +1,9 @@
 import 'server-only';
-import { cardSetupFromEnv, type CardSetup } from '@almash/kit/payments/provider.ts';
-import { paymentsDb, type PaymentsDb } from '@almash/kit/payments/flows.ts';
-import { dbHelcimStore, helcimAdapter, type HelcimAdapter } from '@almash/kit/payments/helcim.ts';
-import { airwallexAdapter, type AirwallexAdapter } from '@almash/kit/payments/airwallex.ts';
-import { airwallexApi } from '@almash/kit/payments/airwallex-api.ts';
+import { cardSetupFromEnv, type CardSetup } from '@almash/kit/src/payments/provider.ts';
+import { paymentsDb, type PaymentsDb } from '@almash/kit/src/payments/flows.ts';
+import { dbHelcimStore, helcimAdapter, type HelcimAdapter } from '@almash/kit/src/payments/helcim.ts';
+import { airwallexAdapter, type AirwallexAdapter } from '@almash/kit/src/payments/airwallex.ts';
+import { airwallexApi } from '@almash/kit/src/payments/airwallex-api.ts';
 import { env, isProd } from '@/lib/env';
 import { repo } from '@/lib/db/repo';
 

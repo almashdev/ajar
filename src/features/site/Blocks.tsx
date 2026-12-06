@@ -1,4 +1,4 @@
-import { toBlocks } from '@almash/kit/esign/content.ts';
+import { toBlocks } from '@almash/kit/src/esign/content.ts';
 
 // Admin-written text (pages, posts, FAQ answers) in simple blocks: "## " a heading, "- " a list item, a blank line
 // between paragraphs. Rendered as text only, never as HTML, so nothing an editor types can run on the page.

@@ -1,4 +1,4 @@
-import type { SiteSeo } from '@almash/kit/seo/config.ts';
+import type { SiteSeo } from '@almash/kit/src/seo/config.ts';
 
 const origin = (process.env.APP_URL ?? 'https://ajar.rent').replace(/\/$/, '');
 export const SITE: SiteSeo = { origin, name: 'Ajar', titleSuffix: ' | Ajar', locale: 'en_CA', defaultImage: '/og?title=Rent%20anything%20from%20people%20nearby', logo: '/brand/ajar-mark.svg' };

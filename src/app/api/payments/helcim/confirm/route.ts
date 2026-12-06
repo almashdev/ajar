@@ -1,4 +1,4 @@
-import { helcimConfirm } from '@almash/kit/payments/helcim-routes.ts';
+import { helcimConfirm } from '@almash/kit/src/payments/helcim-routes.ts';
 import { helcimOnly } from '@/integrations/payments';
 import { withinLimit } from '@/server/account';
 

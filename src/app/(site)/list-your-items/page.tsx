@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { pageMeta } from '@almash/kit/seo/meta.ts';
+import { pageMeta } from '@almash/kit/src/seo/meta.ts';
 import { SITE } from '@/lib/site-seo';
 import { Page } from '@/features/site/Page';
 import { LeadForm } from '@/features/site/LeadForm';

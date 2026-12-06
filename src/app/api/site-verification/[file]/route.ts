@@ -1,4 +1,4 @@
-import { verificationFile } from '@almash/kit/seo/verification.ts';
+import { verificationFile } from '@almash/kit/src/seo/verification.ts';
 
 // The Search Console and Bing verification files: next.config rewrites /google<token>.html and /BingSiteAuth.xml here.
 // Set GOOGLE_VERIFICATION_FILE (the file name Google gives) or BING_SITE_AUTH on the server; any other name is a 404.

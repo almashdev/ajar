@@ -6,11 +6,11 @@ cd "$(dirname "$0")/.."
 BASE="${PGURL_BASE:-postgres://postgres@127.0.0.1:55408}"; PORT="${PORT:-3108}"
 LOCK="${HEAVY_LOCK:-}"; run() { if [ -n "$LOCK" ]; then flock -o "$LOCK" "$@"; else "$@"; fi; }
 step() { echo; echo "== $1"; }
-step "text check";        bash packages/kit/bin/check-text.sh
+step "text check";        bash node_modules/@almash/kit/bin/check-text.sh
 step "learn check";       npm run -s learn:check
 step "lint";              run npx eslint --max-warnings=0 .
 step "types";             run npx tsc --noEmit
-step "migration guard";   node packages/kit/bin/check-migrations.mjs
+step "migration guard";   node node_modules/@almash/kit/bin/check-migrations.mjs
 step "unit tests";        npm test --silent
 step "release notes";     node scripts/release-notes.mjs --check
 step "store app";         node apps/ajar/scripts/check-app.mjs

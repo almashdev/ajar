@@ -1,6 +1,6 @@
 import 'server-only';
-import { signRequest } from '@almash/kit/internal/sign.ts';
-import { HubKeys } from '@almash/kit/sso/verify.ts';
+import { signRequest } from '@almash/kit/src/internal/sign.ts';
+import { HubKeys } from '@almash/kit/src/sso/verify.ts';
 import { env } from '@/lib/env';
 
 // The Almash hub, reached only on its fixed internal address. Calls are signed with this business's key. Every call

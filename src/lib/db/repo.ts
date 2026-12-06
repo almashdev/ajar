@@ -1,7 +1,7 @@
 import 'server-only';
-import { createRepo, DbError, type Repo, type SqlClient } from '@almash/kit/db/repo.ts';
-import { createDoor, type DoorCall } from '@almash/kit/db/door.ts';
-import { jsonbSafe } from '@almash/kit/db/postgres.ts';
+import { createRepo, DbError, type Repo, type SqlClient } from '@almash/kit/src/db/repo.ts';
+import { createDoor, type DoorCall } from '@almash/kit/src/db/door.ts';
+import { jsonbSafe } from '@almash/kit/src/db/postgres.ts';
 import { required } from '@/lib/env';
 
 // The only place the database driver is used. Everything the site does is one of three calls:

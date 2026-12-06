@@ -1,8 +1,8 @@
 import Link from 'next/link';
 import { cache } from 'react';
 import { notFound, permanentRedirect } from 'next/navigation';
-import { pageMeta } from '@almash/kit/seo/meta.ts';
-import { faq as faqLd } from '@almash/kit/seo/jsonld.ts';
+import { pageMeta } from '@almash/kit/src/seo/meta.ts';
+import { faq as faqLd } from '@almash/kit/src/seo/jsonld.ts';
 import { SITE } from '@/lib/site-seo';
 import { money } from '@/lib/format';
 import { boot } from '@/server/site';
@@ -13,7 +13,7 @@ import { rentDayCents, ladder, breakEvenDays } from '@/features/seo/estimate';
 import { itemIndexable, itemInPlace, itemForTerm, vsIndexable, termApplies } from '@/features/seo/gate';
 import { fitTitle, fitDescription, itemFaq } from '@/features/seo/copy';
 import { EstimateNote, LiveFacts, HowRenting, ListYours, Related, Trail as Crumb } from '@/features/seo/Blocks';
-import type { Trail } from '@almash/kit/seo/jsonld.ts';
+import type { Trail } from '@almash/kit/src/seo/jsonld.ts';
 
 // One item to rent, and its few real variants: in a place, for an occasion, audience or season, or against another item.
 // Rental length is a price table here, never a page. Indexed only when the gate in features/seo/gate.ts passes.

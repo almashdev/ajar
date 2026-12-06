@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
-import { safeNext } from '@almash/kit/security/safe-next.ts';
+import { safeNext } from '@almash/kit/src/security/safe-next.ts';
 import { AuthShell } from '@/features/account/AuthShell';
 import { brandName, brandedMeta } from '@/server/store';
 import { Form } from '@/features/forms/Form';

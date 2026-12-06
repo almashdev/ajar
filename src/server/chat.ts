@@ -1,6 +1,6 @@
 import 'server-only';
 import { localModel, runAgent, STEP_SCHEMA, type BrandChat, type StaffDb, type VisitorDeps } from '@almash/kit/chat';
-import { cleanLead, dedupeKey } from '@almash/kit/track/leads.ts';
+import { cleanLead, dedupeKey } from '@almash/kit/src/track/leads.ts';
 import { api, repo } from '@/lib/db/repo';
 import { env } from '@/lib/env';
 import { visitorKey } from '@/server/account';
