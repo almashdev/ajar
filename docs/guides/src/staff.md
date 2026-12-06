@@ -318,9 +318,9 @@ Listers pay to put a listing first in its category (featured) or in the Sponsore
 4. Tips go to the lister in full: no fee, no commission, no tax. A tip at checkout is part of the rental's total; a tip after the rental is its own payment (AJT- numbers). The ledger holds tips in 2200 and moves them to the lister's payable (2000) when the rental closes, journal kind tip.
 5. New categories: Equipment hire, Vehicles and trailers (Admin approves listings), Boats and watercraft (Admin approves listings), Adventure and sports, each with filters.
 
-## Check-ins and lister onboarding {#checkins}
-> blurb: Monthly check-ins on long rentals, and every listing on its way to going live.
+## Check-in visits and lister onboarding {#checkins}
+> blurb: Monthly check-in visits on long rentals, and every listing on its way to going live.
 
-1. **Check-ins** lists the check-ins of long rentals that are booked, overdue and waiting for a time. Open one to see the lister's photos and checklist. After a call you can set the time with **Save the time**, record the checklist with **Record the check-in**, or **Skip this check-in** with a reason.
-2. A No or damage on a check-in gives Trust and safety a To do.
+1. **Check-in visits** lists the check-in visits of long rentals that are booked, overdue and waiting for a time. Open one to see the lister's photos and checklist. After a call you can set the time with **Save the time**, record the checklist with **Record the check-in visit**, or **Skip this check-in visit** with a reason.
+2. A No or damage on a check-in visit gives Trust and safety a To do.
 3. **Lister onboarding** shows every listing by step, how many days it has waited and the next action. On the lister's turn, open **Call script** and call, or press **Send a nudge** (once a day). An Admin can use **Mark this step** with a short note.

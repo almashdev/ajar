@@ -70,7 +70,7 @@ export function Shell({ staff, o, children }: { staff: Staff; o: Overview; child
           {hidden('/staff/activity') ? null : <Link href="/staff/activity">Activity</Link>}
           {hidden('/staff/scripts') ? null : <Link href="/staff/scripts">Call helper</Link>}
           {hidden('/staff/guide') ? null : <Link href="/staff/guide">Guide</Link>}
-          {hidden('/staff/checkins') || !['admin', 'support', 'trust_safety'].includes(staff.role) ? null : <Link href="/staff/checkins">Check-ins</Link>}
+          {hidden('/staff/checkins') || !['admin', 'support', 'trust_safety'].includes(staff.role) ? null : <Link href="/staff/checkins">Check-in visits</Link>}
           {hidden('/staff/onboarding') || !['admin', 'support', 'trust_safety'].includes(staff.role) ? null : <Link href="/staff/onboarding">Lister onboarding</Link>}
           {hidden('/staff/academy') ? null : <Link href="/staff/academy">Academy</Link>}
           {staff.role === 'admin' ? <>

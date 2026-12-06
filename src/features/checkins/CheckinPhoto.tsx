@@ -2,7 +2,7 @@
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 
-// A check-in photo from the lister's phone (0086): checked by the server from its bytes; seen only by the two sides and
+// A check-in visit photo from the lister's phone (0086): checked by the server from its bytes; seen only by the two sides and
 // the team.
 export function CheckinPhoto({ visit }: { visit: string }) {
   const router = useRouter();

@@ -25,7 +25,7 @@ const WRITES: Record<string, DoorCall> = {
   wallet_credit: 'staff_do', fx_set: 'staff_do', sale_resolve: 'staff_do', checkout_step_save: 'admin_do', checkout_step_move: 'admin_do', ledger_entry: 'staff_do', ledger_period: 'staff_do', company_decide: 'staff_do', company_paid: 'staff_do', id_decide: 'staff_do', id_view: 'staff_do',
   // R48: charges, the terms notice, the social plan, duplicate leads
   terms_ack: 'staff_do', terms_publish: 'admin_do', social_decide: 'staff_do', lead_merge: 'staff_do',
-  // R4: check-ins on long rentals, the lister step pipeline (0086)
+  // R4: check-in visits on long rentals, the lister step pipeline (0086)
   checkin: 'staff_do', checkin_settings: 'admin_do', lister_nudge: 'staff_do', lister_step_override: 'admin_do'
 };
 type Notice = { code: string; to: string[]; data: Record<string, unknown> };
