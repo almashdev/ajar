@@ -66,17 +66,17 @@ select app.seo_refresh_vs_rank();
 select test.ok('popular items lead their category pool', (select vs_rank from app.seo_item where slug = 'pressure-washer') <= 20);
 select test.ok('a book never enters the comparison pool', not exists (select 1 from app.seo_item where kind = 'book' and vs_rank is not null));
 select test.eq('the pool of a category has no gaps', (select count(*) from app.seo_item where category_id = 'tools' and vs_rank is not null), (select max(vs_rank) from app.seo_item where category_id = 'tools')::bigint);
-select test.ok('the item read carries the pool size and the item rank', app.api('seo_item', '{"slug": "pressure-washer"}') ->> 'vs_pool' = '2200' and app.api('seo_item', '{"slug": "pressure-washer"}') ->> 'lend_pool' = '500' and (app.api('seo_item', '{"slug": "pressure-washer"}') #>> '{item,vs_rank}') is not null);
+select test.ok('the item read carries the pool size and the item rank', app.api('seo_item', '{"slug": "pressure-washer"}') ->> 'vs_pool' = '150' and app.api('seo_item', '{"slug": "pressure-washer"}') ->> 'lend_pool' = '200' and (app.api('seo_item', '{"slug": "pressure-washer"}') #>> '{item,vs_rank}') is not null);
 select test.ok('a region is a place an item page can name, never indexable, with no live listings', (app.api('seo_item', '{"slug": "pressure-washer", "place": "canada-ontario"}') #>> '{place,feature}') = 'region'
   and not (app.api('seo_item', '{"slug": "pressure-washer", "place": "canada-ontario"}') #>> '{place,indexable}')::boolean
   and (app.api('seo_item', '{"slug": "pressure-washer", "place": "canada-ontario"}') #>> '{live,count}')::integer = 0);
 select test.ok('a country is still not a place for an item page', app.api('seo_item', '{"slug": "pressure-washer", "place": "canada"}') is null);
-select test.eq('the count of places includes every region', (app.seo_addressable() ->> 'places')::bigint, (select count(*) from app.geo_place where feature in ('city', 'neighbourhood', 'region')));
+select test.eq('the count of places is Canada only: cities, provinces and neighbourhoods with a census population', (app.seo_addressable() ->> 'places')::bigint, (select count(*) from app.geo_place where country = 'CA' and (feature in ('city', 'region') or (feature = 'neighbourhood' and population is not null))));
 select test.eq('the total is the sum of its families', (app.seo_addressable() ->> 'total')::numeric, (select sum(v::numeric) from jsonb_each_text(app.seo_addressable() -> 'families') f(k, v)));
 select test.ok('the count read carries the addressable total and its parts', (app.api('seo_sitemap', '{"kind": "count"}') ->> 'addressable')::bigint = (app.seo_addressable() ->> 'total')::bigint and app.api('seo_sitemap', '{"kind": "count"}') -> 'parts' -> 'families' is not null);
 update app.setting set value = '1' where key = 'seo_vs_pool';
 select test.eq('a pool of one leaves no pair to compare', (app.seo_addressable() ->> 'vs_pairs')::bigint, 0::bigint);
-update app.setting set value = '2200' where key = 'seo_vs_pool';
+update app.setting set value = '150' where key = 'seo_vs_pool';
 update app.setting set value = '"full"' where key = 'seo_scope';
 select test.ok('full scope lists a popular pair in a gated place in canonical order', app.api('seo_sitemap', '{"kind": "vsplace"}')::text like '%"item": "cordless-drill", "other": "pressure-washer", "place": "canada-ontario-test-annex"%');
 select test.ok('a coming soon place never gets a comparison in the sitemap', app.api('seo_sitemap', '{"kind": "vsplace"}')::text not like '%france-paris-test-quarter%');
@@ -93,3 +93,8 @@ update app.setting set value = '"full"' where key = 'seo_scope';
 select test.ok('full scope lists the lend pages in a gated place and never a coming soon place', app.api('seo_sitemap', '{"kind": "lend"}')::text like '%"item": "pressure-washer", "angle": "safety", "place": "canada-ontario-test-annex"%' and app.api('seo_sitemap', '{"kind": "lend"}')::text not like '%france-paris-test-quarter%');
 update app.setting set value = '"core"' where key = 'seo_scope';
 select test.ok('the count read carries the lend pages', (app.api('seo_sitemap', '{"kind": "count"}') ->> 'lend')::bigint >= 4);
+-- REQ-027: no foreign place, and no item outside the pool, has a place page
+select test.ok('a foreign state or province is not a place an item page can name', app.api('seo_item', '{"slug": "pressure-washer", "place": "france-ile-de-france"}') is null);
+update app.setting set value = '0' where key = 'seo_vs_pool';
+select test.ok('an item outside the pool has no place page, only its plain page', app.api('seo_item', '{"slug": "pressure-washer", "place": "canada-ontario-toronto"}') is null and app.api('seo_item', '{"slug": "pressure-washer"}') is not null);
+update app.setting set value = '150' where key = 'seo_vs_pool';
