@@ -335,11 +335,11 @@ How to use this file:
 - Rule: the item vs item pool is 500 items a category (was 2,200), so comparisons are at most 17 x 500 x 499 / 2 x 11,770 places, about 25 billion. Ajar stays larger than Boook (17B), as the owner asked. Items, terms, earn and supply grids are unchanged.
 - Done when: the measured count (scripts/seo/page-counts.mjs on the server) is under 50B, and it is deployed.
 
-### REQ-027 No business has more than 1 billion SEO pages (platform REQ-084)
-- Status: done in code (migration 0100), deploy follows
+### REQ-027 No business has more than 5 billion SEO pages (platform REQ-084)
+- Status: done in code (migrations 0100, 0101), deploy follows
 - Proof: db/migrations/0100_ajar_one_billion.sql, docs/changes/0100_ajar_one_billion.md
 - Test: db/tests/99_seo_catalogue.sql (Canada-only places, no foreign place, an item outside the pool has no place page)
-- Asked: Dec 6 07:48 Toronto (50 billion), 07:54 (1 billion), 07:55 (strategically)
-- Owner: "We need to reduce the SEO pages significantly. I think anything over the 50 billion range is too much. So let's cut it back." Then: "there's no point in having more than 1 billion pages per business". Then: "when you're doing these cuts, do it strategically."
-- Rule: places are Canada only (13 provinces, 2,133 cities, 1,475 neighbourhoods with a census population); foreign states and provinces drop. Item vs item and every place page exist for the 150 best-ranked items of a category; the tail keeps its plain page. At most 0.69B comparison pages plus about 0.15B others (17 categories); Ajar stays above Boook (0.57B), as the owner asked.
-- Done when: scripts/seo/page-counts.mjs on the server shows under 1B, and it is deployed.
+- Asked: Dec 6 07:48 Toronto (50 billion), 07:54 (1 billion), 07:55 (strategically), 08:14 (5 billion, supersedes 1 billion)
+- Owner: "We need to reduce the SEO pages significantly. I think anything over the 50 billion range is too much. So let's cut it back." Then: "there's no point in having more than 1 billion pages per business". Then: "when you're doing these cuts, do it strategically." Then (08:14): "I think 1 billion pages is too little. Let's keep it at 5 billion pages. And make sure that you're not just wasting all the data that we have collected by having all of these pages. Just merge data, and all of this should actually just result in more thorough SEO pages rather than deleting all of that data and having a ton of thin pages. Compiling all this stuff should result in mega thorough, mega long pages."
+- Rule (0101, 5B): the world's states and provinces return as coming soon places (no foreign cities or neighbourhoods), 7,473 places; the pool is 300 items a category (vs and lend). Ceiling 17 x 300 x 299 / 2 x 7,473 = 4.8B plus about 0.2B; Ajar stays above Boook (3.7B ceiling). Earlier rule (0100): places are Canada only (13 provinces, 2,133 cities, 1,475 neighbourhoods with a census population); foreign states and provinces drop. Item vs item and every place page exist for the 150 best-ranked items of a category; the tail keeps its plain page. At most 0.69B comparison pages plus about 0.15B others (17 categories); Ajar stays above Boook (0.57B), as the owner asked.
+- Done when: scripts/seo/page-counts.mjs on the server shows under 5B and above Boook, and it is deployed.
