@@ -47,7 +47,25 @@ export interface HealStatus {
   incidents: HealIncident[]; playbooks: HealPlaybook[];
   actions: Array<{ key: string; label: string; kind: 'db' | 'server'; description: string }>;
   server: { reported_at: string | null; web_tag: string | null; previous_tag: string | null; deployed_at: string | null; web_health: string | null; disk_pct: number | null; cert_days: number | null };
+  /** What Google and Bing met (sql/crawl-watch.sql.tmpl, REQ-785); absent until the business has applied the template. */
+  crawlers?: HealCrawlers;
   note: string;
+}
+export interface HealCrawlers {
+  last_minute: string | null;
+  day: Array<{ engine: 'google' | 'bing'; hits: number; e5xx: number; down: number; app: number; slow: number; avg_ms: number }>;
+  days: Array<{ day: string; hits: number; e5xx: number; slow: number; avg_ms: number }>;
+  failing: Array<{ path: string; status: number; count: number; last: string }>;
+}
+
+/** One line for the card: nothing seen, all well, or how many answers failed in the last 24 hours. */
+export function crawlerVerdict(c: HealCrawlers): string {
+  const hits = c.day.reduce((n, d) => n + d.hits, 0);
+  if (hits === 0) return 'No crawler visit reached the server in the last 24 hours.';
+  const bad = c.day.reduce((n, d) => n + d.e5xx, 0);
+  const slow = c.day.reduce((n, d) => n + d.slow, 0);
+  if (bad === 0 && slow === 0) return `${hits} crawler visits in the last 24 hours, no server error, none slow.`;
+  return `${hits} crawler visits in the last 24 hours: ${bad} server error${bad === 1 ? '' : 's'}, ${slow} slow answer${slow === 1 ? '' : 's'} (5 seconds or more).`;
 }
 
 /** What needs a person first, then what is being fixed, then the last week's fixes. */
