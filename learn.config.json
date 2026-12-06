@@ -18,7 +18,7 @@
   "deck": "src/content/deck.ts",
   "ui": [
     "src",
-    "packages/ledger/src",
+    "node_modules/@almash/kit/src/ledger",
     "node_modules/@almash/kit/src/heal",
     "node_modules/@almash/kit/src/ui"
   ],
