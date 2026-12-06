@@ -4,6 +4,7 @@
 //   node --experimental-strip-types --no-warnings scripts/seo/import.mjs world --dir packages/kit/data/world-places [--only canada]
 //   node ... import.mjs openlibrary --works ol_dump_works.txt.gz --authors ol_dump_authors.txt.gz --ratings ol_dump_ratings.txt.gz [--min-ratings 5] [--limit 200000]
 //   node ... import.mjs wikidata --class Q<id> --category <category id> [--limit 2000] [--file result.json]
+//   node ... import.mjs shopify --file data/seo/shopify-rentable.tsv.gz   (Shopify Product Taxonomy, MIT licence)
 //   node ... import.mjs csv --file items.tsv --source "<who>" --license "<licence>" [--source-url <url>]
 // Where to get the files, their licences and the sizes are in docs/seo/ajar-seo-pages.md.
 import { createReadStream, readFileSync } from 'node:fs';
@@ -132,6 +133,19 @@ if (cmd === 'world') {
   // was found for it (Dec 5), so --license is required and must quote a source; do not run it without one.
   const rows = parseTaxonomy(readFileSync(need('file'), 'utf8'), readFileSync(need('map'), 'utf8'));
   await upsertItems(rows.map((r) => ({ ...r, kind: 'type', source: 'Google product taxonomy', license: need('license'), source_url: 'https://www.google.com/basepages/producttype/taxonomy-with-ids.en-US.txt' })));
+} else if (cmd === 'shopify') {
+  // the Shopify Product Taxonomy (MIT licence, github.com/Shopify/product-taxonomy), already filtered to rentable things by
+  // build-shopify.mjs. Each row carries the category's own attribute lists as `options` facts and its place in the tree as `group`.
+  const rows = [];
+  for await (const l of stream(arg('file', new URL('../../data/seo/shopify-rentable.tsv.gz', import.meta.url).pathname))) {
+    const c = l.split('\t');
+    if (c[0] === 'slug' || c.length < 6) continue;
+    const options = c[5] ? c[5].split('|') : [];
+    rows.push({ slug: c[0], category: c[1], kind: 'type', name: c[2], facts: { group: c[3], ...(options.length ? { options } : {}) }, source: 'Shopify Product Taxonomy', license: 'MIT', source_url: 'https://github.com/Shopify/product-taxonomy' });
+  }
+  // a slug a hand-written seed already holds keeps the seed (its uses, tip and price are better than a taxonomy row)
+  const have = new Set((await sql`select slug from app.seo_item where source = 'ajar'`).map((r) => r.slug));
+  await upsertItems(rows.filter((r) => !have.has(r.slug)));
 } else if (cmd === 'csv') {
   const source = need('source'), license = need('license');
   const rows = seedRows(readFileSync(need('file'), 'utf8')).map((r) => {

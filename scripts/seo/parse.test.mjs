@@ -39,3 +39,14 @@ test('wikidata labels the table would refuse or that are not English are skipped
   const out = parseWikidata({ results: { bindings: [b('Q1', '坏'), b('Q2', 'A'), b('Q3', 'Drill 9'), b('Q4', '电钻')] } }, 'tools');
   assert.deepEqual(out.map((r) => r.name), ['Drill 9']);
 });
+test('the Shopify taxonomy file holds only rentable things with valid slugs, known categories and a licence line in the build script', async () => {
+  const { gunzipSync } = await import('node:zlib');
+  const { readFileSync } = await import('node:fs');
+  const rows = gunzipSync(readFileSync(new URL('../../data/seo/shopify-rentable.tsv.gz', import.meta.url))).toString().trim().split('\n').slice(1).map((l) => l.split('\t'));
+  assert.ok(rows.length > 3000, `${rows.length} rows`);
+  const cats = new Set(['tools', 'cameras-electronics', 'party-events', 'outdoor-camping', 'sports', 'music-gear', 'home-garden', 'baby-kids', 'equipment-hire', 'vehicles-trailers', 'boats-watercraft', 'adventure-sports', 'books-media', 'games-toys', 'kitchen-appliances', 'furniture-decor', 'fashion-costumes', 'fitness-wellness']);
+  assert.equal(new Set(rows.map((r) => r[0])).size, rows.length, 'slugs are unique');
+  for (const r of rows) { assert.match(r[0], /^[a-z0-9][a-z0-9-]{1,119}$/); assert.ok(cats.has(r[1]), r[1]); assert.ok(r[2].length >= 2 && r[2].length <= 200); }
+  assert.ok(!rows.some((r) => /\b(knif|replacement|filters?|refills?)\b/i.test(r[2])), 'no broken plurals, parts or consumables');
+  assert.match(readFileSync(new URL('./build-shopify.mjs', import.meta.url), 'utf8'), /MIT licence/);
+});
