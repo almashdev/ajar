@@ -6,7 +6,7 @@ import type { RentModel, Term } from '@/features/seo/estimate';
 // Reads for the programmatic pages (migration 0091). Public data only; the live numbers are real listings.
 export interface Live { count: number; listers: number; min_cents: number | null; max_cents: number | null; median_cents: number | null; lastmod: string | null }
 export interface ItemRow { slug: string; category_id: string; kind: 'type' | 'model' | 'book'; name: string; brand: string | null; buy_cents: number | null; buy_basis: string; facts: ItemFacts; popular: boolean; source: string; source_url: string | null; license: string | null; lastmod: string; fact_count: number }
-export interface ItemFacts { uses?: string[]; tip?: string; season?: string[]; [k: string]: unknown }
+export interface ItemFacts { uses?: string[]; tip?: string; season?: string[]; group?: string; options?: string[]; [k: string]: unknown }
 export interface ItemData {
   item: ItemRow; category: { id: string; name: string; blurb: string }; model: (RentModel & { basis: string }) | null;
   min_facts: number; min_listings: number; km: number; commission_percent: number; live: Live;

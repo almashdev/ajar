@@ -127,6 +127,8 @@ export default async function ItemPage({ params }: P) {
         <section aria-labelledby="facts-h"><h2 id="facts-h">About {name.toLowerCase()} rentals</h2>
           {f.uses?.length ? <><h3>{term?.kind === 'occasion' ? `Why rent one for ${term!.name}` : 'What people rent one for'}</h3><ul>{f.uses.map((u) => <li key={u}>{u}</li>)}</ul></> : null}
           {f.tip ? <p><b>Tip:</b> {f.tip}</p> : null}
+          {f.options?.length ? <><h3>What to look for in a listing</h3><p className="muted small">The choices listings in this group usually describe. A lister may offer some of them, not all.</p><ul>{f.options.map((o) => <li key={o}>{o}</li>)}</ul></> : null}
+          {f.group ? <p className="muted small">Group: {f.group}.</p> : null}
           {seasons.length ? <p><b>Busiest in:</b> {seasons.join(', ')}. This comes from our editorial notes, not from rental data.</p> : null}
           {d.item.source !== 'ajar' ? <p className="muted small">Item details from {d.item.source_url ? <a href={d.item.source_url} rel="nofollow noopener">{d.item.source}</a> : d.item.source}{d.item.license ? `, licence ${d.item.license}` : ''}.</p> : null}
         </section>
