@@ -18,7 +18,7 @@ concurrency:
   cancel-in-progress: true
 jobs:
   seo:
-    runs-on: ubuntu-latest
+    runs-on: ${{ vars.RUNNER || 'ubuntu-24.04' }}
     timeout-minutes: 20
     env:
       SEO_PORT: '3000'
