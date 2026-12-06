@@ -34,7 +34,7 @@ export default async function CategoryCatalogue(p: P) {
   const base = `/catalogue/${c.id}${L ? `/${L.toLowerCase()}` : ''}`;
   const pages = Math.max(1, Math.ceil(d.total / PER));
   return (
-    <div className="wrap">
+    <div className="wrap seo-body">
       <JsonLd trail={trail} path={`/catalogue/${c.id}`} />
       <Crumbs trail={trail} />
       <h1>{c.name} to rent{L ? `: ${L}` : ''}</h1>

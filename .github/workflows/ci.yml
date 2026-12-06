@@ -64,3 +64,18 @@ jobs:
     uses: almashdev/almash/.github/workflows/deploy-brand.yml@main
     with: { slug: ajar, action: "${{ inputs.action || 'deploy' }}", artifact: standalone, artifact_path: .next }
     secrets: inherit
+
+  # After the deploy: the kit's no-text-off-the-screen check against the live site (REQ-081). It must print 0 problems.
+  seo-overflow-live:
+    needs: deploy
+    if: needs.deploy.result == 'success'
+    runs-on: ${{ vars.RUNNER || 'ubuntu-24.04' }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci --no-audit --no-fund
+      - run: npx playwright install --with-deps chromium
+      - run: npx almash-seo-overflow --scope '.seo-body'
+        env: { BASE_URL: 'https://ajar.rent' }

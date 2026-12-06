@@ -39,7 +39,7 @@ export default async function RentVsBuy(p: P) {
   const trail = [['Home', '/'], ['Catalogue', '/catalogue'], [d.category.name, `/catalogue/${d.category.id}`], [d.item.name, itemPath(d.item.slug)], ['Rent or buy']] as const;
   const qa = [{ question: `When is buying a ${n} cheaper than renting?`, answer: `A new one costs an estimated ${money(buy)}. At an estimated ${money(day)} a day, renting costs the same as buying after about ${be} days, so buy if you will use it for more days than that over its life, and rent if not. Buying also adds storage, upkeep and repairs.` }];
   return (
-    <div className="wrap">
+    <div className="wrap seo-body">
       <JsonLd trail={trail} path={`/rent-vs-buy/${d.item.slug}`} nodes={[r.decision.index ? faqLd(qa) : null]} />
       <Trail trail={trail} />
       <h1>Rent or buy a {n}?</h1>

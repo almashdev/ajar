@@ -66,7 +66,7 @@ export default async function Lend({ params }: P) {
     { href: `/rent/${cat.id}`, label: `${cat.name} listings` }
   ];
   return (
-    <div className="wrap">
+    <div className="wrap seo-body">
       <JsonLd trail={trail} path={path} nodes={[r.decision.index ? faqLd(qa) : null]} />
       <Crumb trail={trail} />
       <h1>{a.h1(n)}{place ? ` in ${place.name}` : ''}</h1>
