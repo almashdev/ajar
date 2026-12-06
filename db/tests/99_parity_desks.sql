@@ -27,8 +27,8 @@ insert into app.lead (source, message) values ('contact form', 'Do you rent trai
 select test.ok('a new lead nobody owns is unanswered', app.door(:'sup', 'aal2', 'staff_read', 'unanswered')::text like '%contact form%');
 
 insert into app.rent_request (number, listing_id, renter_id, lister_id, start_date, end_date, status, price_day_cents, subtotal_cents, total_cents, deposit_cents)
-  values ('AJ-PD-2', :'li', :'r', :'l', current_date - 2, current_date - 1, 'active', 5000, 10000, 12000, 10000),
-         ('AJ-PD-3', :'li', :'r', :'l', current_date, current_date + 1, 'confirmed', 5000, 10000, 12000, 10000);
+  values ('AJ-PD-2', :'li', :'r', :'l', (now() at time zone 'America/Toronto')::date - 2, (now() at time zone 'America/Toronto')::date - 1, 'active', 5000, 10000, 12000, 10000),
+         ('AJ-PD-3', :'li', :'r', :'l', (now() at time zone 'America/Toronto')::date, (now() at time zone 'America/Toronto')::date + 1, 'confirmed', 5000, 10000, 12000, 10000);
 select test.ok('an active rental past its last day is late', app.door(:'sup', 'aal2', 'staff_read', 'live') -> 'late' @> '[{"number":"AJ-PD-2"}]'::jsonb);
 select test.ok('a confirmed rental starting today is a pickup', app.door(:'sup', 'aal2', 'staff_read', 'live') -> 'pickups' @> '[{"number":"AJ-PD-3"}]'::jsonb);
 
