@@ -1,4 +1,4 @@
--- Crawler watch (kit 0.4.11; ported from CarmaCars 6020_req785_crawler_errors, REQ-785): Googlebot and Bingbot never meet a
+-- Crawler watch (kit 0.4.11; ported from the reference platform 6020_req785_crawler_errors, REQ-785): Googlebot and Bingbot never meet a
 -- server error without the site knowing the same minute. Search Console's BigQuery export holds only clicks and impressions
 -- and its Crawl stats report has no API, so what a crawler met comes from the server's own edge: the heal agent
 -- (infra/lib/crawl.sh, run by `almash heal` every minute) reads Caddy's access log, keeps the lines of crawlers whose address
@@ -99,9 +99,9 @@ end $$;
 -- the fix library (verify_minutes 12: a problem stays in the 10-minute window for 10 minutes after the last failure)
 insert into app.heal_playbook (key, title, source, match_key, match_pattern, match_state, action, params, priority, max_attempts, cooldown_minutes, verify_minutes, builtin, learned_from) values
   ('server.crawler-slow', 'End idle database connections when crawlers wait too long', 'server', '^crawler_slow$', null, null, 'reset_db_connections', '{}', 10, 2, 15, 12, true,
-   'CarmaCars REQ-561 and REQ-785: slow pages came from a full database pool'),
+   'Reference platform REQ-561 and REQ-785: slow pages came from a full database pool'),
   ('server.crawler-down', 'Restart the website when crawlers find it not answering', 'server', '^crawler_down$', null, null, 'restart_web', '{}', 10, 1, 60, 12, true,
-   'CarmaCars REQ-785: a website that stops answering is restarted (as web_unhealthy)');
+   'Reference platform REQ-785: a website that stops answering is restarted (as web_unhealthy)');
 
 -- Admin > Self-healing shows the crawlers: 24 hours by engine, 14 days of Googlebot, the failing pages
 create function app.heal_crawlers() returns jsonb
