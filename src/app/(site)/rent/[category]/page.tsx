@@ -4,7 +4,9 @@ import { pageMeta } from '@almash/kit/src/seo/meta.ts';
 import { SITE } from '@/lib/site-seo';
 import { boot, search, seoPages } from '@/server/site';
 import { seoCatalogue } from '@/server/seo';
-import { Browse, Facts, readQuery } from '@/features/browse/Browse';
+import { Browse, readQuery } from '@/features/browse/Browse';
+import { VizBoard } from '@almash/kit/seo-viz';
+import { searchSection } from '@/features/seo/viz';
 import { Crumbs, JsonLd } from '@/features/site/parts';
 
 type P = { params: Promise<{ category: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> };
@@ -30,7 +32,7 @@ export default async function CategoryPage({ params, searchParams }: P) {
       <h1>{c.name} rentals</h1>
       <p className="muted">{c.blurb}</p>
       {cat?.items.length ? <nav aria-label={`${c.name} items`}><ul className="chips">{cat.items.map((x) => <li key={x.slug}><Link href={`/rent-a/${x.slug}`}>{x.name}</Link></li>)}{cat.total > cat.items.length ? <li><Link href={`/catalogue/${c.id}`}>All {cat.total} items</Link></li> : null}</ul></nav> : null}
-      <Facts r={r} where={c.name} />
+      <VizBoard sections={searchSection(r.facts, `Rental facts for ${c.name}`)} />
       <Browse base={`/rent/${c.id}`} boot={b} q={q} r={r} fixed={{ category: c.id }} empty={<p>No {c.name.toLowerCase()} listings yet. Be the first lister in this category.</p>} />
       {here.length ? <><h2>{c.name} rentals by area</h2><ul className="chips">{here.map((p) => <li key={p.place}><Link href={`/rent/${c.id}/${p.place}`}>{c.name} rentals in {name(p.place)}</Link></li>)}</ul></> : null}
       <h2>Other categories</h2>

@@ -5,8 +5,10 @@ import { faq as faqLd } from '@almash/kit/src/seo/jsonld.ts';
 import { SITE } from '@/lib/site-seo';
 import { money } from '@/lib/format';
 import { boot, search, seoPages } from '@/server/site';
-import { Browse, Facts, readQuery } from '@/features/browse/Browse';
+import { Browse, readQuery } from '@/features/browse/Browse';
 import { Crumbs, JsonLd, itemList } from '@/features/site/parts';
+import { VizBoard, VizFaq } from '@almash/kit/seo-viz';
+import { searchSection } from '@/features/seo/viz';
 
 // Category in place (SEO_PAGES family AJ2). The page is built from the live inventory. Quality gate: it is indexable
 // only with at least the setting's number of live listings (3); below that it is noindex, out of the sitemap, and
@@ -48,10 +50,10 @@ export default async function CategoryPlacePage(p: P) {
       <Crumbs trail={trail} />
       <h1>{c.name} rentals in {pl.name}</h1>
       <p className="muted">{c.blurb} Pick up in {pl.name} from a person or a small business nearby.</p>
-      <Facts r={r} where={`${c.name} in ${pl.name}`} />
+      <VizBoard sections={searchSection(f, `Rental facts for ${c.name} in ${pl.name}`)} />
       {wide ? <p className="note">No {c.name.toLowerCase()} listings in {pl.name} yet. Here are {c.name.toLowerCase()} listings from other areas.</p> : null}
       <Browse base={path} boot={b} q={q} r={wide ?? r} fixed={{ category: c.id, place: pl.id }} />
-      {qa.length ? <><h2>Questions about {c.name.toLowerCase()} rentals in {pl.name}</h2>{qa.map((x) => <div key={x.question}><h3>{x.question}</h3><p>{x.answer}</p></div>)}</> : null}
+      <VizFaq items={qa} title={`Questions about ${c.name.toLowerCase()} rentals in ${pl.name}`} />
       {nearby.length ? <><h2>{c.name} rentals in other areas</h2><ul className="chips">{nearby.map((x) => <li key={x.place}><Link href={`/rent/${c.id}/${x.place}`}>{c.name} rentals in {nameOf(x.place)}</Link></li>)}</ul></> : null}
       {others.length ? <><h2>More to rent in {pl.name}</h2><ul className="chips">{others.map((x) => <li key={x.category}><Link href={`/rent/${x.category}/${pl.id}`}>{b.categories.find((k) => k.id === x.category)?.name} rentals in {pl.name}</Link></li>)}</ul></> : null}
       <p><Link href={`/in/${pl.id}`}>Everything to rent in {pl.name}</Link></p>

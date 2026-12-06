@@ -12,7 +12,9 @@ import { parseItemRest, itemPath, vsPath, earnPath, rentVsBuyPath, SLUG } from '
 import { rentDayCents, ladder, breakEvenDays } from '@/features/seo/estimate';
 import { itemIndexable, itemInPlace, itemForTerm, vsIndexable, vsInPlace, inVsPool, termApplies } from '@/features/seo/gate';
 import { fitTitle, fitDescription, itemFaq } from '@/features/seo/copy';
-import { EstimateNote, LiveFacts, HowRenting, ListYours, Related, Trail as Crumb } from '@/features/seo/Blocks';
+import { HowRenting, ListYours, Related, Trail as Crumb } from '@/features/seo/Blocks';
+import { VizBoard, VizFaq, type VizSection } from '@almash/kit/seo-viz';
+import { priceSection, liveSection } from '@/features/seo/viz';
 import type { Trail } from '@almash/kit/src/seo/jsonld.ts';
 
 // One item to rent, and its few real variants: in a place, for an occasion, audience or season, or against another item.
@@ -83,6 +85,20 @@ export default async function ItemPage({ params }: P) {
       .map((t) => ({ href: itemPath(item, { kind: 'term', term: t.slug }), label: `${name} for ${t.name}` })),
     ...d.related.filter((x) => vsIndexable({ ...base }, { ...base, factCount: x.fact_count, popular: x.popular }, true).index).slice(0, 3).map((x) => ({ href: vsPath(item, x.slug), label: `${name} or ${x.name}` }))
   ];
+  const otherDay = other?.model && other.item.buy_cents ? rentDayCents(other.item.buy_cents, other.model) : null;
+  const sections: VizSection[] = isVs ? [{
+    id: 'compare', heading: `${name} and ${other!.item.name} side by side`, icon: 'chart', paras: [`Estimates, not quotes. ${d.model?.basis ?? 'Ajar estimate'}. Real prices are set by each lister and shown on their listing.`],
+    chart: day && otherDay ? { caption: 'Estimated price a day', bars: [{ label: name, value: day, text: money(day) }, { label: other!.item.name, value: otherDay, text: money(otherDay) }] } : undefined,
+    table: { head: ['Measure', name, other!.item.name], rows: [
+      ['Estimated price a day', day ? money(day) : 'No estimate', otherDay ? money(otherDay) : 'No estimate'],
+      ['Estimated new price', money(d.item.buy_cents) || 'No estimate', money(other!.item.buy_cents) || 'No estimate'],
+      ['Good for', (f.uses ?? []).join(', ') || 'See the item page', (other!.item.facts.uses ?? []).join(', ') || 'See the item page'],
+      ['Live listings', String(d.live.count), String(other!.live.count)]] },
+    links: [{ href: `/rent-a/${item}`, label: name }, { href: `/rent-a/${other!.item.slug}`, label: other!.item.name }]
+  }] : [
+    priceSection({ day, buy: d.item.buy_cents, be, rows, basis: `${d.model?.basis ?? 'Ajar estimate'}; the new price is ${d.item.buy_basis.toLowerCase()}`, empty: 'We have no price estimate for this item yet. Live listings below show real prices.' }),
+    liveSection({ heading: `Live ${cat.name.toLowerCase()} listings ${where}`, live: d.live, where, min: d.min_listings, links: [{ href: d.place ? `/where/${d.place.slug}` : `/rent/${cat.id}`, label: d.place ? 'Browse places nearby' : `Browse ${cat.name.toLowerCase()} listings` }] })
+  ];
   return (
     <div className="wrap">
       <JsonLd trail={trail} path={path} nodes={[decision.index ? faqLd(qa) : null]} />
@@ -91,42 +107,7 @@ export default async function ItemPage({ params }: P) {
       <p className="muted">{term ? term.blurb : cat.blurb} {d.place ? `Pick up in ${d.place!.name} from a person or a small business nearby.` : ''}</p>
       {d.place && !d.place.open ? <p className="note warn" data-testid="coming-soon"><b>Coming soon.</b> Ajar is not open in {d.place!.name} yet. You can still read how it works, and list your {name.toLowerCase()} to be ready when we open.</p> : null}
 
-      {isVs ? (
-        <section aria-labelledby="vs-h"><h2 id="vs-h">{name} and {other!.item.name} side by side</h2>
-          <div className="table-scroll" tabIndex={0} role="region" aria-labelledby="vs-h"><table className="data">
-            <thead><tr><td></td><th scope="col"><Link href={`/rent-a/${item}`}>{name}</Link></th><th scope="col"><Link href={`/rent-a/${other!.item.slug}`}>{other!.item.name}</Link></th></tr></thead>
-            <tbody>
-              <tr><th scope="row">Estimated price a day</th><td>{day ? money(day) : 'No estimate'}</td><td>{other!.model && rentDayCents(other!.item.buy_cents, other!.model) ? money(rentDayCents(other!.item.buy_cents, other!.model)) : 'No estimate'}</td></tr>
-              <tr><th scope="row">Estimated new price</th><td>{money(d.item.buy_cents) || 'No estimate'}</td><td>{money(other!.item.buy_cents) || 'No estimate'}</td></tr>
-              <tr><th scope="row">Good for</th><td>{(f.uses ?? []).join(', ') || 'See the item page'}</td><td>{(other!.item.facts.uses ?? []).join(', ') || 'See the item page'}</td></tr>
-              <tr><th scope="row">Live listings</th><td>{d.live.count}</td><td>{other!.live.count}</td></tr>
-            </tbody></table></div>
-          <EstimateNote basis={d.model?.basis ?? 'Ajar estimate'} />
-        </section>
-      ) : (
-        <>
-          <section aria-labelledby="est-h"><h2 id="est-h">Estimated rental price and purchase price</h2>
-            {day ? (
-              <ul className="facts">
-                <li><b data-testid="est-day">{money(day)}</b>estimated rental price a day</li>
-                {d.item.buy_cents ? <li><b>{money(d.item.buy_cents)}</b>estimated price to buy new</li> : null}
-                {be ? <li><b>{be} days</b>of renting cost as much as buying</li> : null}
-              </ul>
-            ) : <p className="note">We have no price estimate for this item yet. Live listings below show real prices.</p>}
-            {rows.length ? (
-              <div className="table-scroll" tabIndex={0} role="region" aria-label="Estimated cost by rental length"><table className="data">
-                <thead><tr><th scope="col">Rental length</th><th scope="col">Estimated cost</th>{d.item.buy_cents ? <th scope="col">Share of a new one</th> : null}</tr></thead>
-                <tbody>{rows.map((x) => <tr key={x.label}><th scope="row">{x.label[0]!.toUpperCase() + x.label.slice(1)}</th><td>{money(x.rentCents)}</td>{x.shareOfBuy !== null ? <td>{x.shareOfBuy}%</td> : null}</tr>)}</tbody>
-              </table></div>
-            ) : null}
-            <EstimateNote basis={`${d.model?.basis ?? 'Ajar estimate'}; the new price is ${d.item.buy_basis.toLowerCase()}`} />
-          </section>
-          <section aria-labelledby="live-h"><h2 id="live-h">Live {cat.name.toLowerCase()} listings {where}</h2>
-            <LiveFacts live={d.live} where={where} min={d.min_listings} />
-            <p><Link className="btn btn--primary" href={d.place ? `/where/${d.place.slug}` : `/rent/${cat.id}`}>{d.place ? 'Browse places nearby' : `Browse ${cat.name.toLowerCase()} listings`}</Link></p>
-          </section>
-        </>
-      )}
+      <VizBoard sections={sections} />
 
       {!isVs ? (
         <section aria-labelledby="facts-h"><h2 id="facts-h">About {name.toLowerCase()} rentals</h2>
@@ -142,7 +123,7 @@ export default async function ItemPage({ params }: P) {
 
       <HowRenting item={name} />
       <ListYours name={name} href={earnPath(item)} />
-      {qa.length ? <section><h2>Questions about renting a {name.toLowerCase()}</h2>{qa.map((x) => <div key={x.question}><h3>{x.question}</h3><p>{x.answer}</p></div>)}</section> : null}
+      <VizFaq items={qa} title={`Questions about renting a ${name.toLowerCase()}`} />
       <Related title="More from this page" links={links} />
       {d.related.length ? <Related title={`Other ${cat.name.toLowerCase()} to rent`} links={d.related.slice(0, 8).map((x) => ({ href: `/rent-a/${x.slug}`, label: x.name }))} /> : null}
     </div>

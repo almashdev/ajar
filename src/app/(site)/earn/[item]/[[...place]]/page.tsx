@@ -9,7 +9,9 @@ import { rentDayCents } from '@/features/seo/estimate';
 import { itemIndexable, itemInPlace } from '@/features/seo/gate';
 import { itemPath, SLUG } from '@/features/seo/grammar';
 import { fitTitle, fitDescription } from '@/features/seo/copy';
-import { EstimateNote, LiveFacts, ListYours, Trail } from '@/features/seo/Blocks';
+import { ListYours, Trail } from '@/features/seo/Blocks';
+import { VizBoard } from '@almash/kit/seo-viz';
+import { priceSection, liveSection } from '@/features/seo/viz';
 import { boot } from '@/server/site';
 
 // What an owner can earn listing one of these (the supply side). Indexed with the same facts gate as the item page; in
@@ -44,9 +46,10 @@ export default async function Earn(p: P) {
       <p className="muted">Things you own earn nothing while they sit in storage. List yours on Ajar, set your price, and keep the rental price less Ajar&rsquo;s {d.commission_percent}% commission.</p>
       {d.place && !d.place.open ? <p className="note warn"><b>Coming soon.</b> Ajar is not open in {d.place.name} yet. Listing now puts you first in line.</p> : null}
       {day ? <OwnerCalc name={n} dayCents={day} buyCents={d.item.buy_cents} commissionPercent={d.commission_percent} liveMedianCents={d.live.count ? d.live.median_cents : null} /> : <p className="note">We have no price estimate for this item yet.</p>}
-      <EstimateNote basis={d.model!.basis} />
-      <h2>Demand {d.place ? `near ${d.place.name}` : 'on Ajar'} today</h2>
-      <LiveFacts live={d.live} where={d.place ? `near ${d.place.name}` : 'on Ajar'} min={d.min_listings} />
+      <VizBoard sections={[
+        ...(day ? [priceSection({ day, buy: d.item.buy_cents, be: null, rows: [], basis: d.model!.basis, heading: 'Estimated rental price' })] : []),
+        liveSection({ heading: `Demand ${d.place ? `near ${d.place.name}` : 'on Ajar'} today`, live: d.live, where: d.place ? `near ${d.place.name}` : 'on Ajar', min: d.min_listings })
+      ]} />
       <ListYours name={n} href={itemPath(d.item.slug)} />
     </div>
   );

@@ -448,7 +448,7 @@ try {
   const catHtml = await (await get('/catalogue')).text();
   ok('the catalogue lists items by category', catHtml.includes('/rent-a/pressure-washer') && catHtml.includes('/catalogue/tools'));
   const itemR = await get('/rent-a/pressure-washer'); const itemHtml = await itemR.text();
-  ok('an item page shows an estimated price, how renting works and the list-yours block', itemR.status === 200 && itemHtml.includes('data-testid="est-day"') && itemHtml.includes('Estimates, not quotes') && itemHtml.includes('How renting a pressure washer on Ajar works') && itemHtml.includes('List it for rent'));
+  ok('an item page shows an estimated price, how renting works and the list-yours block', itemR.status === 200 && itemHtml.includes('data-viz-section="price"') && itemHtml.includes('estimated rental price') && itemHtml.includes('Estimates, not quotes') && itemHtml.includes('How renting a pressure washer on Ajar works') && itemHtml.includes('List it for rent'));
   ok('a popular item with facts is indexable and has a canonical', !/noindex/.test(itemHtml) && itemHtml.includes('rel="canonical" href="' + BASE + '/rent-a/pressure-washer"'));
   const thinItem = await (await get('/rent-a/jigsaw')).text();
   ok('an item with too few facts is noindex', /noindex/.test(thinItem) && !thinItem.includes('rel="canonical"'));
