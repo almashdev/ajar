@@ -40,6 +40,7 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 22, cache: npm }
       - run: npm ci
+      - run: npx playwright install --with-deps chromium   # the SEO overflow check (REQ-081) drives a real browser
       # The whole check in one script, the same one run locally before every push: text and copy checks, lint, types,
       # migration guard, unit tests, email preview test, database suite, generated types, build, end-to-end over HTTP
       # with the kit's fake hub (acceptance list, v1 contract test, SEO audit) and npm audit.
