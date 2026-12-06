@@ -113,3 +113,7 @@ The kit (platform repo `almash-rebuild`, vendored here, patch note in `packages/
 - Date fields are native inputs, so the portalled-date-picker and typed-day fixes do not apply.
 - Skipped, CarmaCars-only: offers and their hold and pay rules, deposits on cars, fleet and tolls, field jobs, gift cards (3600), the renter e-Transfer wording, RBC specifics, the Cloudflare Worker upload path (BR-3), the connector tools (`stripe_find_payments`, `etransfer_check`) and the CarmaCars notification map (`scripts/notification-map.json`).
 - Not ported yet, needs its own release (per-business design: the roles that report and decide, the payable it settles, the screens, emails and notices, the guides): the **Renter sent an e-Transfer / Check e-Transfer** report flow (3610) and the **Finance dashboard with bank import and matching** (3480). The kit's `app.manual_payment_record` (finance and admin limits) and `payment_unlinked_resolve` (linking a processor payment that no reference knows) already exist in every build that has the kit payments template.
+
+## 2026-12-06 crawler watch (CarmaCars REQ-785, kit 0.4.11)
+
+Kit 0.4.11 re-vendored; migration 0096 (`docs/changes/0096_crawl_watch.md`): per-minute counts of what verified Googlebot and Bingbot met, incidents with fixes, and the Admin card. The count is the server heal agent's (Caddy log), not in-process as in CarmaCars, because Almash apps run Next's standalone server.

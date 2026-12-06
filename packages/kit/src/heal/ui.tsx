@@ -4,7 +4,7 @@
 // app.heal_save_fix and app.heal_playbook_toggle with the signed-in Admin's id. Styled by @almash/kit/learn/learn.css
 // (lr-*) with the portal's colours, as the investor portal and the academy.
 import type { ReactNode } from 'react';
-import { healSections, type HealIncident, type HealStatus } from './index.ts';
+import { crawlerVerdict, healSections, type HealIncident, type HealStatus } from './index.ts';
 
 type Action = (f: FormData) => void | Promise<void>;
 const when = (iso: string | null) => (iso ? new Date(iso).toLocaleString('en-CA', { timeZone: 'America/Toronto', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : '');
@@ -68,6 +68,15 @@ export function SelfHealing({ status, resolve, saveFix, toggle, notice }: { stat
           </li>
         ))}</ul>
       </Section>
+      {status.crawlers ? (
+        <Section id="heal-crawlers" title="Search engine crawlers (24 hours)">
+          <p className="lr-small">{crawlerVerdict(status.crawlers)}</p>
+          {status.crawlers.day.length ? <ul className="lr-list lr-small">{status.crawlers.day.map((d) => <li key={d.engine}>{d.engine === 'google' ? 'Googlebot' : 'Bingbot'}: {d.hits} visits, {d.avg_ms} ms on average, {d.e5xx} server errors, {d.slow} slow</li>)}</ul> : null}
+          {status.crawlers.failing.length ? <ul className="lr-list lr-small">{status.crawlers.failing.map((f) => <li key={`${f.status} ${f.path}`}>{f.path}: {f.count} answers {f.status}, last {when(f.last)}</li>)}</ul> : null}
+          {status.crawlers.days.length ? <p className="lr-small lr-muted">Googlebot by day: {status.crawlers.days.map((d) => `${d.day} ${d.hits} visits, ${d.e5xx} errors`).join('; ')}</p> : null}
+          <p className="lr-small lr-muted">Counted at the server for crawlers verified by their address. Answers Cloudflare served from its cache do not reach the server.</p>
+        </Section>
+      ) : null}
       <Section id="heal-server" title="The server">
         {status.server.reported_at ? <p className="lr-small">Last report {when(status.server.reported_at)}: build {status.server.web_tag ?? 'unknown'}, {status.server.web_health ?? 'health unknown'}, disk {status.server.disk_pct ?? '?'}% used, certificate {status.server.cert_days ?? '?'} days left.</p>
           : <p className="lr-small lr-muted">The heal agent on the server has not reported yet. Server fixes wait until it does.</p>}
