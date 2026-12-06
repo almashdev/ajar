@@ -4,13 +4,15 @@
 //   node --experimental-strip-types --no-warnings scripts/seo/import.mjs world --dir node_modules/@almash/kit/data/world-places [--only canada]
 //   node ... import.mjs openlibrary --works ol_dump_works.txt.gz --authors ol_dump_authors.txt.gz --ratings ol_dump_ratings.txt.gz [--min-ratings 5] [--limit 200000]
 //   node ... import.mjs wikidata --class Q<id> --category <category id> [--limit 2000] [--file result.json]
+//   node ... import.mjs wikidata-types --roots data/seo/wikidata-roots.tsv [--min-sitelinks 3]
+//   node ... import.mjs rank
 //   node ... import.mjs shopify --file data/seo/shopify-rentable.tsv.gz   (Shopify Product Taxonomy, MIT licence)
 //   node ... import.mjs csv --file items.tsv --source "<who>" --license "<licence>" [--source-url <url>]
 // Where to get the files, their licences and the sizes are in docs/seo/ajar-seo-pages.md.
 import { createReadStream, readFileSync } from 'node:fs';
 import { createGunzip } from 'node:zlib';
 import { createInterface } from 'node:readline';
-import { parsePlaceLine, parseWorkLine, parseAuthorLine, parseRatingLine, parseWikidata, parseTaxonomy, pickClass } from './parse.mjs';
+import { parsePlaceLine, parseWorkLine, parseAuthorLine, parseRatingLine, parseWikidata, parseWikidataTypes, parseTaxonomy, pickClass } from './parse.mjs';
 import { seedRows } from './gen-seed-sql.mjs';
 
 const [cmd, ...rest] = process.argv.slice(2);
@@ -26,14 +28,57 @@ async function upsertItems(all) {
   const rows = [...new Map(all.map((r) => [r.slug, r])).values()]; // one row per slug in a batch (an item can repeat with two makers)
   for (const b of chunks(rows, 1000)) {
     const t = (f) => b.map((r) => { const v = f(r); return v === null || v === undefined ? null : String(v); });
-    await sql`insert into app.seo_item (slug, category_id, kind, name, brand, buy_cents, buy_basis, facts, popular, source, source_url, license)
-      select s, c, k, n, br, bc::int, bb, f::jsonb, p::boolean, so, su, li from unnest(${t((r) => r.slug)}::text[], ${t((r) => r.category)}::text[], ${t((r) => r.kind)}::text[], ${t((r) => r.name)}::text[], ${t((r) => r.brand)}::text[],
+    await sql`insert into app.seo_item (slug, category_id, kind, name, brand, buy_cents, buy_basis, facts, popular, source, source_url, license, rank)
+      select s, c, k, n, br, bc::int, bb, f::jsonb, p::boolean, so, su, li, coalesce(rk::int, 0) from unnest(${t((r) => r.slug)}::text[], ${t((r) => r.category)}::text[], ${t((r) => r.kind)}::text[], ${t((r) => r.name)}::text[], ${t((r) => r.brand)}::text[],
         ${t((r) => r.buy_cents)}::text[], ${t((r) => r.buy_basis ?? 'Ajar estimate of a typical new price in Canadian dollars')}::text[], ${t((r) => JSON.stringify(r.facts ?? {}))}::text[],
-        ${t((r) => !!r.popular)}::text[], ${t((r) => r.source)}::text[], ${t((r) => r.source_url)}::text[], ${t((r) => r.license)}::text[]) x(s, c, k, n, br, bc, bb, f, p, so, su, li)
-      on conflict (slug) do update set name = excluded.name, brand = excluded.brand, facts = excluded.facts, source = excluded.source, source_url = excluded.source_url, license = excluded.license, updated_at = now()`;
+        ${t((r) => !!r.popular)}::text[], ${t((r) => r.source)}::text[], ${t((r) => r.source_url)}::text[], ${t((r) => r.license)}::text[], ${t((r) => r.rank ?? 0)}::text[]) x(s, c, k, n, br, bc, bb, f, p, so, su, li, rk)
+      on conflict (slug) do update set name = excluded.name, brand = excluded.brand, facts = excluded.facts, source = excluded.source, source_url = excluded.source_url, license = excluded.license, rank = greatest(app.seo_item.rank, excluded.rank), updated_at = now()`;
     n += b.length; process.stdout.write(`\r${n} items`);
   }
+  await sql`select app.seo_refresh_vs_rank()`; // the comparison pool follows the catalogue
   console.log(`\ndone: ${n} items`);
+}
+
+// ask Wikidata for the class behind each label; keep only an exact English label that has a subclass-of claim (the job log is the record)
+async function resolveLabels(labels) {
+  const ua = { 'user-agent': 'AjarCatalogueImport/1.0 (https://ajar.rent)' };
+  const get = async (q) => { for (let t = 0; t < 4; t++) { const r = await fetch(`https://www.wikidata.org/w/api.php?${q}&format=json&origin=*`, { headers: ua }); if (r.ok) return r.json(); await new Promise((x) => setTimeout(x, 5000 * (t + 1))); } return null; };
+  const confirmed = [];
+  for (const [label, category] of labels) {
+    const search = await get(`action=wbsearchentities&search=${encodeURIComponent(label)}&language=en&type=item&limit=5`);
+    const ids = (search?.search ?? []).map((h) => h.id).join('|');
+    const ents = ids ? await get(`action=wbgetentities&ids=${encodeURIComponent(ids)}&props=labels|claims&languages=en`) : null;
+    const hit = pickClass(label, search, ents);
+    console.log(hit ? `CONFIRMED\t${hit.id}\t${category}\t${hit.label}` : `NOT FOUND\t-\t${category}\t${label}`);
+    if (hit) confirmed.push([hit.id, category]);
+  }
+  return confirmed;
+}
+const readPairs = (f) => readFileSync(f, 'utf8').split('\n').filter((l) => l && !l.startsWith('#') && l.includes('\t')).map((l) => l.split('\t'));
+
+// every notable subclass of a class (a hammer drill is a subclass of drill): the thing's own name, how many Wikipedia languages describe it
+// (its rank), its parent class and its other English names. Only things with at least --min-sitelinks (default 3) sitelinks, so a type
+// somebody once typed into Wikidata does not become a page. Existing slugs are never overwritten.
+async function importTypes(cls, category, minSl, existing) {
+  const PAGE = 2000;
+  let total = 0;
+  for (let off = 0; ; off += PAGE) {
+    const q = `SELECT ?item ?itemLabel ?sl (SAMPLE(?pl) AS ?parent) (GROUP_CONCAT(DISTINCT ?alt; separator="|") AS ?alts) WHERE { ?item wdt:P279+ wd:${cls}. ?item wikibase:sitelinks ?sl. FILTER(?sl >= ${minSl}) OPTIONAL { ?item wdt:P279 ?p. ?p rdfs:label ?pl. FILTER(LANG(?pl) = "en") } OPTIONAL { ?item skos:altLabel ?alt. FILTER(LANG(?alt) = "en") } SERVICE wikibase:label { bd:serviceParam wikibase:language "en". } } GROUP BY ?item ?itemLabel ?sl ORDER BY ?item LIMIT ${PAGE} OFFSET ${off}`;
+    let res;
+    for (let t = 0; t < 5; t++) {
+      res = await fetch(`https://query.wikidata.org/sparql?format=json&query=${encodeURIComponent(q)}`, { headers: { 'user-agent': 'AjarCatalogueImport/1.0 (https://ajar.rent)', accept: 'application/sparql-results+json' } });
+      if (res.ok || ![429, 500, 502, 503, 504].includes(res.status)) break;
+      await new Promise((r) => setTimeout(r, 15000 * (t + 1)));
+    }
+    if (!res.ok) { console.error(`${cls}: Wikidata answered ${res.status}`); break; }
+    const json = await res.json();
+    const rows = parseWikidataTypes(json, category, existing);
+    for (const r of rows) existing.add(r.slug);
+    await upsertItems(rows.map((r) => ({ ...r, kind: 'type', source: 'Wikidata', license: 'CC0' })));
+    total += rows.length;
+    if ((json.results?.bindings?.length ?? 0) < PAGE) break;
+  }
+  console.log(`${cls} -> ${category}: ${total} types`);
 }
 
 async function importClass(cls, category) {
@@ -113,21 +158,15 @@ if (cmd === 'world') {
     await importClass(cls, category);
   }
 } else if (cmd === 'wikidata-resolve') {
-  // --labels file ("label<TAB>category<TAB>..."): ask Wikidata for the class behind each label, keep only a class whose English label
-  // matches exactly and that has a subclass-of claim, print the confirmed ids (the job log is the record), then import them like `wikidata`.
-  const ua = { 'user-agent': 'AjarCatalogueImport/1.0 (https://ajar.rent)' };
-  const get = async (q) => { for (let t = 0; t < 4; t++) { const r = await fetch(`https://www.wikidata.org/w/api.php?${q}&format=json&origin=*`, { headers: ua }); if (r.ok) return r.json(); await new Promise((x) => setTimeout(x, 5000 * (t + 1))); } return null; };
-  const labels = readFileSync(need('labels'), 'utf8').split('\n').filter((l) => l && !l.startsWith('#') && l.includes('\t')).map((l) => l.split('\t'));
-  const confirmed = [];
-  for (const [label, category] of labels) {
-    const search = await get(`action=wbsearchentities&search=${encodeURIComponent(label)}&language=en&type=item&limit=5`);
-    const ids = (search?.search ?? []).map((h) => h.id).join('|');
-    const ents = ids ? await get(`action=wbgetentities&ids=${encodeURIComponent(ids)}&props=labels|claims&languages=en`) : null;
-    const hit = pickClass(label, search, ents);
-    console.log(hit ? `CONFIRMED\t${hit.id}\t${category}\t${hit.label}` : `NOT FOUND\t-\t${category}\t${label}`);
-    if (hit) confirmed.push([hit.id, category]);
-  }
-  for (const [cls, category] of confirmed) await importClass(cls, category);
+  // --labels file ("label<TAB>category<TAB>..."): confirm the class behind each label, then import its instances (models) like `wikidata`.
+  for (const [cls, category] of await resolveLabels(readPairs(need('labels')))) await importClass(cls, category);
+} else if (cmd === 'wikidata-types') {
+  // --roots file ("label<TAB>category"): confirm each root class, then import every notable subclass as a type (REQ-026).
+  const existing = new Set((await sql`select slug from app.seo_item`).map((r) => r.slug));
+  for (const [cls, category] of await resolveLabels(readPairs(need('roots')))) await importTypes(cls, category, Number(arg('min-sitelinks', 3)), existing);
+} else if (cmd === 'rank') {
+  await sql`select app.seo_refresh_vs_rank()`;
+  console.log('comparison pool ranks refreshed');
 } else if (cmd === 'taxonomy') {
   // the Google product taxonomy (text file): category and item names for everyday gear that Wikidata lacks. No licence statement
   // was found for it (Dec 5), so --license is required and must quote a source; do not run it without one.

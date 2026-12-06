@@ -5,11 +5,11 @@ import type { RentModel, Term } from '@/features/seo/estimate';
 
 // Reads for the programmatic pages (migration 0091). Public data only; the live numbers are real listings.
 export interface Live { count: number; listers: number; min_cents: number | null; max_cents: number | null; median_cents: number | null; lastmod: string | null }
-export interface ItemRow { slug: string; category_id: string; kind: 'type' | 'model' | 'book'; name: string; brand: string | null; buy_cents: number | null; buy_basis: string; facts: ItemFacts; popular: boolean; source: string; source_url: string | null; license: string | null; lastmod: string; fact_count: number }
-export interface ItemFacts { uses?: string[]; tip?: string; season?: string[]; group?: string; options?: string[]; [k: string]: unknown }
+export interface ItemRow { slug: string; category_id: string; kind: 'type' | 'model' | 'book'; name: string; brand: string | null; buy_cents: number | null; buy_basis: string; facts: ItemFacts; popular: boolean; rank: number; vs_rank: number | null; source: string; source_url: string | null; license: string | null; lastmod: string; fact_count: number }
+export interface ItemFacts { uses?: string[]; tip?: string; season?: string[]; group?: string; options?: string[]; also_called?: string[]; [k: string]: unknown }
 export interface ItemData {
   item: ItemRow; category: { id: string; name: string; blurb: string }; model: (RentModel & { basis: string }) | null;
-  min_facts: number; min_listings: number; km: number; commission_percent: number; live: Live;
+  min_facts: number; min_listings: number; vs_pool: number; lend_pool: number; km: number; commission_percent: number; live: Live;
   place: { slug: string; name: string; region: string | null; country: string; admin1: string | null; feature: string; open: boolean; indexable: boolean } | null;
   related: Array<{ slug: string; name: string; buy_cents: number | null; popular: boolean; fact_count: number }>;
 }
@@ -26,4 +26,4 @@ export interface CountryData { kind: 'country'; country: { slug: string; name: s
 export interface CountriesData { kind: 'countries'; countries: Array<{ slug: string; name: string; code: string; open: boolean; regions: number }> }
 export const seoGeo = (p: { slug?: string; letter?: string; limit?: number; offset?: number }) => api<PlaceData | RegionList | CountryData | CountriesData | null>('seo_geo', p);
 export const seoTerms = () => sharedRead<Term[]>('seo_terms', () => api<Term[]>('seo_terms'));
-export const seoSitemap = <T,>(p: { kind: 'items' | 'places' | 'pairs' | 'grid' | 'count'; offset?: number; limit?: number }) => api<T>('seo_sitemap', p);
+export const seoSitemap = <T,>(p: { kind: 'items' | 'places' | 'pairs' | 'grid' | 'vsplace' | 'lend' | 'count'; offset?: number; limit?: number }) => api<T>('seo_sitemap', p);

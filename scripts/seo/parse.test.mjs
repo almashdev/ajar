@@ -50,3 +50,11 @@ test('the Shopify taxonomy file holds only rentable things with valid slugs, kno
   assert.ok(!rows.some((r) => /\b(knif|replacement|filters?|refills?)\b/i.test(r[2])), 'no broken plurals, parts or consumables');
   assert.match(readFileSync(new URL('./build-shopify.mjs', import.meta.url), 'utf8'), /MIT licence/);
 });
+test('wikidata subclasses become type rows with rank, parent and other names, and codes, duplicates and taken slugs are handled', async () => {
+  const { parseWikidataTypes } = await import('./parse.mjs');
+  const b = (id, l, sl, parent, alts) => ({ item: { value: `http://www.wikidata.org/entity/${id}` }, itemLabel: { value: l }, sl: { value: String(sl) }, ...(parent ? { parent: { value: parent } } : {}), ...(alts ? { alts: { value: alts } } : {}) });
+  const out = parseWikidataTypes({ results: { bindings: [b('Q1', 'Hammer drill', 40, 'drill', 'rotary hammer|Hammer drill|percussion drill'), b('Q2', 'Q12345', 9), b('Q3', 'EV', 12), b('Q4', 'Cordless drill', 25, 'drill'), b('Q5', 'Cordless drill', 3), b('Q6', 'Pillar drill', 18)] } }, 'tools', new Set(['pillar-drill']));
+  assert.deepEqual(out.map((r) => r.slug), ['hammer-drill', 'cordless-drill', 'cordless-drill-q5', 'pillar-drill-q6']);
+  assert.deepEqual([out[0].rank, out[0].facts.group, out[0].facts.also_called], [40, 'drill', ['rotary hammer', 'percussion drill']]);
+  assert.equal(out[0].facts.wikidata_id, 'Q1');
+});

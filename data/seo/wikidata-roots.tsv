@@ -1,0 +1,117 @@
+# Root classes for `import.mjs wikidata-types`: label, Ajar category id. The job confirms each label on Wikidata (exact English label and a
+# subclass-of claim) and loads every notable subclass of it as a type (a hammer drill under drill). The job log prints CONFIRMED and NOT FOUND. Add a line by PR.
+tool	tools
+hand tool	tools
+power tool	tools
+cutting tool	tools
+measuring instrument	tools
+drill	tools
+saw	tools
+hammer	tools
+wrench	tools
+screwdriver	tools
+sander	tools
+ladder	tools
+welding equipment	tools
+garden tool	home-garden
+lawn mower	home-garden
+chainsaw	home-garden
+irrigation	home-garden
+swimming pool	home-garden
+grill	home-garden
+construction equipment	equipment-hire
+crane	equipment-hire
+excavator	equipment-hire
+forklift	equipment-hire
+tractor	equipment-hire
+generator	equipment-hire
+compressor	equipment-hire
+scaffold	equipment-hire
+pump	equipment-hire
+camera	cameras-electronics
+camera lens	cameras-electronics
+video camera	cameras-electronics
+microphone	cameras-electronics
+loudspeaker	cameras-electronics
+headphones	cameras-electronics
+projector	cameras-electronics
+telescope	cameras-electronics
+binoculars	cameras-electronics
+television	cameras-electronics
+computer	cameras-electronics
+printer	cameras-electronics
+mixing console	cameras-electronics
+lighting equipment	cameras-electronics
+musical instrument	music-gear
+string instrument	music-gear
+keyboard instrument	music-gear
+wind instrument	music-gear
+percussion instrument	music-gear
+guitar	music-gear
+drum	music-gear
+synthesizer	music-gear
+kitchen appliance	kitchen-appliances
+home appliance	kitchen-appliances
+cooking utensil	kitchen-appliances
+cookware	kitchen-appliances
+oven	kitchen-appliances
+blender	kitchen-appliances
+coffee maker	kitchen-appliances
+vacuum cleaner	kitchen-appliances
+washing machine	kitchen-appliances
+furniture	furniture-decor
+chair	furniture-decor
+table	furniture-decor
+sofa	furniture-decor
+bed	furniture-decor
+lamp	furniture-decor
+mirror	furniture-decor
+rug	furniture-decor
+shelf	furniture-decor
+sports equipment	sports
+ball	sports
+racket	sports
+bicycle	sports
+golf club	sports
+ski	sports
+snowboard	sports
+skateboard	sports
+fishing equipment	sports
+exercise equipment	fitness-wellness
+treadmill	fitness-wellness
+massage device	fitness-wellness
+climbing equipment	adventure-sports
+diving equipment	adventure-sports
+tent	outdoor-camping
+sleeping bag	outdoor-camping
+backpack	outdoor-camping
+camping stove	outdoor-camping
+boat	boats-watercraft
+sailboat	boats-watercraft
+canoe	boats-watercraft
+kayak	boats-watercraft
+trailer	vehicles-trailers
+motorcycle	vehicles-trailers
+truck	vehicles-trailers
+van	vehicles-trailers
+bus	vehicles-trailers
+caravan	vehicles-trailers
+all-terrain vehicle	vehicles-trailers
+snowmobile	vehicles-trailers
+toy	games-toys
+board game	games-toys
+card game	games-toys
+video game console	games-toys
+puzzle	games-toys
+doll	games-toys
+costume	fashion-costumes
+dress	fashion-costumes
+suit	fashion-costumes
+hat	fashion-costumes
+stroller	baby-kids
+car seat	baby-kids
+crib	baby-kids
+high chair	baby-kids
+party supply	party-events
+stage lighting	party-events
+inflatable	party-events

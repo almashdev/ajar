@@ -60,3 +60,36 @@ update app.geo_place set population = null where slug = 'canada-ontario-test-ann
 select test.eq('without a population the neighbourhood leaves the gated pairs', (select count(*) from app.seo_gated_pairs() where slug = 'canada-ontario-test-annex'), 0::bigint);
 select test.ok('without a population the place payload says not indexable', not (app.api('seo_geo', '{"slug": "canada-ontario-test-annex"}') ->> 'indexable')::boolean);
 update app.geo_place set population = 1000 where slug = 'canada-ontario-test-annex';
+
+-- 0098: ranked comparison pool, item vs item in a place, regions as places, one count of every page
+select app.seo_refresh_vs_rank();
+select test.ok('popular items lead their category pool', (select vs_rank from app.seo_item where slug = 'pressure-washer') <= 20);
+select test.ok('a book never enters the comparison pool', not exists (select 1 from app.seo_item where kind = 'book' and vs_rank is not null));
+select test.eq('the pool of a category has no gaps', (select count(*) from app.seo_item where category_id = 'tools' and vs_rank is not null), (select max(vs_rank) from app.seo_item where category_id = 'tools')::bigint);
+select test.ok('the item read carries the pool size and the item rank', app.api('seo_item', '{"slug": "pressure-washer"}') ->> 'vs_pool' = '2200' and app.api('seo_item', '{"slug": "pressure-washer"}') ->> 'lend_pool' = '500' and (app.api('seo_item', '{"slug": "pressure-washer"}') #>> '{item,vs_rank}') is not null);
+select test.ok('a region is a place an item page can name, never indexable, with no live listings', (app.api('seo_item', '{"slug": "pressure-washer", "place": "canada-ontario"}') #>> '{place,feature}') = 'region'
+  and not (app.api('seo_item', '{"slug": "pressure-washer", "place": "canada-ontario"}') #>> '{place,indexable}')::boolean
+  and (app.api('seo_item', '{"slug": "pressure-washer", "place": "canada-ontario"}') #>> '{live,count}')::integer = 0);
+select test.ok('a country is still not a place for an item page', app.api('seo_item', '{"slug": "pressure-washer", "place": "canada"}') is null);
+select test.eq('the count of places includes every region', (app.seo_addressable() ->> 'places')::bigint, (select count(*) from app.geo_place where feature in ('city', 'neighbourhood', 'region')));
+select test.eq('the total is the sum of its families', (app.seo_addressable() ->> 'total')::numeric, (select sum(v::numeric) from jsonb_each_text(app.seo_addressable() -> 'families') f(k, v)));
+select test.ok('the count read carries the addressable total and its parts', (app.api('seo_sitemap', '{"kind": "count"}') ->> 'addressable')::bigint = (app.seo_addressable() ->> 'total')::bigint and app.api('seo_sitemap', '{"kind": "count"}') -> 'parts' -> 'families' is not null);
+update app.setting set value = '1' where key = 'seo_vs_pool';
+select test.eq('a pool of one leaves no pair to compare', (app.seo_addressable() ->> 'vs_pairs')::bigint, 0::bigint);
+update app.setting set value = '2200' where key = 'seo_vs_pool';
+update app.setting set value = '"full"' where key = 'seo_scope';
+select test.ok('full scope lists a popular pair in a gated place in canonical order', app.api('seo_sitemap', '{"kind": "vsplace"}')::text like '%"item": "cordless-drill", "other": "pressure-washer", "place": "canada-ontario-test-annex"%');
+select test.ok('a coming soon place never gets a comparison in the sitemap', app.api('seo_sitemap', '{"kind": "vsplace"}')::text not like '%france-paris-test-quarter%');
+select test.ok('the sitemap never lists a pair twice or against itself', not exists (select 1 from jsonb_array_elements(app.api('seo_sitemap', '{"kind": "vsplace"}')) x where x ->> 'item' >= x ->> 'other'));
+update app.setting set value = '"core"' where key = 'seo_scope';
+select test.eq('core scope holds the comparison grid back', app.api('seo_sitemap', '{"kind": "vsplace"}')::text, '[]');
+select test.ok('an id, a count or a group name is not a fact a reader learns', app.seo_fact_count(row('x', 'tools', 'type', 'X', null, null, '', '{"wikidata_id": "Q1", "sitelinks": 40, "group": "drill", "also_called": ["a", "b"]}'::jsonb, false, 'x', null, null, now(), 0, null)::app.seo_item) = 3);
+
+-- /lend: the supply family for people who post items
+select test.eq('four angles a pool item', (app.seo_addressable() ->> 'lend_pages')::bigint, 4 * (select count(*) from app.seo_item where vs_rank <= 500));
+select test.ok('the lend pages sit in the families and the total', (app.seo_addressable() #>> '{families,lend_in_place}')::numeric = (app.seo_addressable() ->> 'lend_pages')::numeric * (app.seo_addressable() ->> 'places')::numeric);
+select test.ok('core scope lists the lend pages of popular items without a place', app.api('seo_sitemap', '{"kind": "lend"}')::text like '%"angle": "earnings"%' and app.api('seo_sitemap', '{"kind": "lend"}')::text not like '%canada-ontario-test-annex%');
+update app.setting set value = '"full"' where key = 'seo_scope';
+select test.ok('full scope lists the lend pages in a gated place and never a coming soon place', app.api('seo_sitemap', '{"kind": "lend"}')::text like '%"item": "pressure-washer", "angle": "safety", "place": "canada-ontario-test-annex"%' and app.api('seo_sitemap', '{"kind": "lend"}')::text not like '%france-paris-test-quarter%');
+update app.setting set value = '"core"' where key = 'seo_scope';
+select test.ok('the count read carries the lend pages', (app.api('seo_sitemap', '{"kind": "count"}') ->> 'lend')::bigint >= 4);

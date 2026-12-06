@@ -1,15 +1,17 @@
 import 'server-only';
 import type { SitemapUrl } from '@almash/kit/src/seo/sitemap.ts';
 import { seoSitemap, seoGeo } from '@/server/seo';
-import { itemPath } from '@/features/seo/grammar';
+import { itemPath, vsPath, lendPath, isLendAngle } from '@/features/seo/grammar';
 
 // The programmatic pages' share of the sitemap. Every row the database returns already passed the gate (facts for an
 // item, live listings in range for a place and an item in a place); nothing coming soon is ever listed.
 export const FILE = 25_000;
-export type Kind = 'items' | 'places' | 'pairs' | 'grid';
+export type Kind = 'items' | 'places' | 'pairs' | 'grid' | 'vsplace' | 'lend';
 export async function seoUrls(kind: Kind, offset = 0, limit = FILE): Promise<SitemapUrl[]> {
   if (kind === 'items') return (await seoSitemap<Array<{ slug: string; lastmod: string }>>({ kind, offset, limit })).map((x) => ({ path: itemPath(x.slug), lastmod: x.lastmod }));
   if (kind === 'places') return (await seoSitemap<Array<{ slug: string; lastmod: string }>>({ kind, offset, limit })).map((x) => ({ path: `/where/${x.slug}`, lastmod: x.lastmod }));
+  if (kind === 'vsplace') return (await seoSitemap<Array<{ item: string; other: string; place: string; lastmod: string }>>({ kind, offset, limit })).map((x) => ({ path: vsPath(x.item, x.other, x.place), lastmod: x.lastmod }));
+  if (kind === 'lend') return (await seoSitemap<Array<{ item: string; angle: string; place: string | null; lastmod: string }>>({ kind, offset, limit })).filter((x) => isLendAngle(x.angle)).map((x) => ({ path: lendPath(x.item, x.angle as never, x.place ?? undefined), lastmod: x.lastmod }));
   if (kind === 'grid') return (await seoSitemap<Array<{ item: string; term: string; place: string; lastmod: string }>>({ kind, offset, limit })).map((x) => ({ path: itemPath(x.item, { kind: 'termplace', term: x.term, place: x.place }), lastmod: x.lastmod }));
   return (await seoSitemap<Array<{ item: string; place: string; lastmod: string }>>({ kind, offset, limit })).map((x) => ({ path: itemPath(x.item, { kind: 'place', place: x.place }), lastmod: x.lastmod }));
 }
@@ -19,4 +21,5 @@ export async function seoHubs(categories: string[]): Promise<SitemapUrl[]> {
   const regions = ca?.kind === 'country' && ca.open ? ca.regions.filter((r) => r.places > 0).map((r) => ({ path: `/where/${r.slug}`, lastmod: null })) : [];
   return [{ path: '/catalogue', lastmod: null }, ...categories.map((c) => ({ path: `/catalogue/${c}`, lastmod: null })), { path: '/where', lastmod: null }, ...(ca?.kind === 'country' && ca.open ? [{ path: '/where/canada', lastmod: null }] : []), ...regions];
 }
-export const counts = () => seoSitemap<{ scope: string; items: number; places: number; pairs: number; grid: number; addressable: number }>({ kind: 'count' });
+export interface Counts { scope: string; items: number; places: number; pairs: number; grid: number; vsplace: number; lend: number; addressable: number; parts?: { places: number; items: number; families: Record<string, number>; total: number } }
+export const counts = () => seoSitemap<Counts>({ kind: 'count' });
