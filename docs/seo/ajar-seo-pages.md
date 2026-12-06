@@ -59,3 +59,10 @@ Network note: the build sandbox cannot reach these hosts, so the importers are t
 Ceilings: `seo_vs_pool` (2,200 items a category, ranked by popular, Wikidata sitelinks, facts) bounds the comparison grid and `seo_lend_pool` (500) the supply grid. Together with 11,770 places the grid cannot pass about 0.5 trillion by construction. `scripts/seo/page-counts.mjs` prints the measured count by family with the kit page counter; the same figures are in the count read of the sitemap (`parts`).
 
 Loads on the server: `shopify` (3,542 everyday types, MIT), `wikidata-types --roots data/seo/wikidata-roots.tsv` (notable subclasses of about 110 root classes, with their other English names as facts), then `rank` (recomputes the pools; the loaders also do it).
+
+## Place data cards (REQ-026, Dec 6)
+Place pages (/where/<place>) show cited cards from the kit place-data layer (kit-v0.12.3): daylight and nearby are computed
+from the place's coordinates; people, age, dwellings, tenure, built, income, languages, commute and climate appear only when
+their dataset file exists (data/place-data/<id>.json, ingested on the server) and hide until then. Ajar's own card
+"What is listed near X" comes from live listings. Every card carries its source, listed under the board. Code:
+src/features/seo/blocks.ts, one test in src/features/seo/seo.test.ts.

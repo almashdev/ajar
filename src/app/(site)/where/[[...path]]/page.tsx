@@ -12,6 +12,7 @@ import { Crumbs, JsonLd } from '@/features/site/parts';
 import { Related } from '@/features/seo/Blocks';
 import { VizBoard, type VizSection } from '@almash/kit/seo-viz';
 import { liveSection } from '@/features/seo/viz';
+import { placeSections } from '@/features/seo/blocks';
 
 // Places: /where (countries) and /where/<slug> for a country, region, city or neighbourhood (the shared world-places
 // slugs). Canada is open; every other country, state or province is shown as coming soon, never indexed, never in a
@@ -87,6 +88,7 @@ export default async function Where(p: P) {
   const pl = d.place;
   const gated = d.by_category.filter((c) => d.open && c.live.count >= d.min_listings);
   const items = await Promise.all(gated.slice(0, 6).map((c) => seoCatalogue({ category: c.id, limit: 6 })));
+  const board = placeSections(d);
   const t = [['Home', '/'], ['Where', '/where'], ...(d.region ? [[d.region.name, `/where/${d.region.slug}`] as const] : []), [pl.name]] as const;
   return (
     <div className="wrap">
@@ -99,8 +101,10 @@ export default async function Where(p: P) {
         ...(gated.length ? [{ id: 'rent-near', heading: `What people rent near ${pl.name}`, icon: 'box', paras: [],
           chart: { caption: 'Live listings by category', bars: gated.map((c) => ({ label: c.name, value: c.live.count, text: `${c.live.count} from ${money(c.live.min_cents)} a day` })) },
           links: [...gated.map((c) => ({ href: `/catalogue/${c.id}`, label: c.name })), ...items.flatMap((l) => l.items.filter((x) => x.popular && x.fact_count >= l.min_facts).slice(0, 4)).map((x) => ({ href: itemPath(x.slug, { kind: 'place', place: pl.slug }), label: `${x.name} rental in ${pl.name}` }))] } satisfies VizSection] : []),
+        ...board.sections,
         ...(pl.population ? [{ id: 'place', heading: `About ${pl.name}`, icon: 'building', paras: [], stats: [{ value: pl.population.toLocaleString('en-CA'), label: 'population, about', icon: 'users' }] } satisfies VizSection] : [])
       ]} />
+      {board.sections.length ? <p className="muted small" data-testid="place-sources">Sources: {board.sources.map((x, i) => <span key={x.name}>{i ? ', ' : ''}<a href={x.url} rel="noopener">{x.name}</a></span>)}.</p> : null}
       <p className="row"><Link className="btn btn--primary amber" href="/list-your-items">List your items{d.open ? '' : ' to be first when we open'}</Link><Link className="btn btn--ghost ghost" href="/catalogue">Browse the catalogue</Link></p>
       {d.nearby.length && d.open && r.noindex ? <Related title={`Near ${pl.name}`} links={d.nearby.map((n) => ({ href: `/where/${n.slug}`, label: `${n.name} (${n.km} km)` }))} /> : null}
     </div>

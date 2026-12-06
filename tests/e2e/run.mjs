@@ -478,6 +478,8 @@ try {
   ok('the sitemap lists the lend pages of a popular item', sm.includes('/lend/pressure-washer/earnings') && !sm.includes('/lend/pressure-washer/earnings/in/canada-ontario'));
   const where = await (await get('/where/canada')).text();
   ok('Canada is open and lists its provinces', where.includes('/where/canada-ontario') && !where.includes('Coming soon'));
+  { const pr = await get('/where/canada-ontario-toronto'); const ph = await pr.text();
+    if (pr.status === 200) ok('a place page shows the cited data cards with their sources', ph.includes('Daylight through the year') && ph.includes('data-testid="place-sources"') && ph.includes('NOAA') && !ph.includes('Weather through the year'), 'daylight card, sources, no card without a dataset'); }
   ok('the sitemap lists the catalogue hubs and the popular item but not a thin one', sm.includes('/catalogue/tools') && sm.includes('/rent-a/pressure-washer') && !sm.includes('/rent-a/jigsaw'));
   ok('llms.txt is served', (await (await get('/llms.txt')).text()).includes('Ajar'));
   const og = await get('/og?title=Tools%20rentals%20in%20Toronto');
