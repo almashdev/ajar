@@ -448,7 +448,7 @@ try {
   const catHtml = await (await get('/catalogue')).text();
   ok('the catalogue lists items by category', catHtml.includes('/rent-a/pressure-washer') && catHtml.includes('/catalogue/tools'));
   const itemR = await get('/rent-a/pressure-washer'); const itemHtml = await itemR.text();
-  ok('an item page shows an estimated price, how renting works and the list-yours block', itemR.status === 200 && itemHtml.includes('data-testid="est-day"') && itemHtml.includes('Estimates, not quotes') && itemHtml.includes('How renting a pressure washer on Ajar works') && itemHtml.includes('List it for rent'));
+  ok('an item page shows an estimated price, how renting works and the list-yours block', itemR.status === 200 && itemHtml.includes('data-viz-section="price"') && itemHtml.includes('estimated rental price') && itemHtml.includes('Estimates, not quotes') && itemHtml.includes('How renting a pressure washer on Ajar works') && itemHtml.includes('List it for rent'));
   ok('a popular item with facts is indexable and has a canonical', !/noindex/.test(itemHtml) && itemHtml.includes('rel="canonical" href="' + BASE + '/rent-a/pressure-washer"'));
   const thinItem = await (await get('/rent-a/jigsaw')).text();
   ok('an item with too few facts is noindex', /noindex/.test(thinItem) && !thinItem.includes('rel="canonical"'));
@@ -460,8 +460,26 @@ try {
   ok('the earn page has the owner calculator', earnHtml.includes('data-testid="owner-calc"') && earnHtml.includes('Ajar commission'));
   const rvb = await (await get('/rent-vs-buy/pressure-washer')).text();
   ok('rent or buy shows the break-even', /data-testid="break-even"[^>]*>(<!-- -->)?\d+/.test(rvb) || rvb.includes('data-testid="break-even"'));
+  // --- migration 0098: item vs item (alone and in a place), regions as places, and the /lend pages for people who post items
+  const vsR = await get('/rent-a/cordless-drill/vs/pressure-washer'); const vsHtml = await vsR.text();
+  ok('an item against an item in canonical order is indexable', vsR.status === 200 && !/noindex/.test(vsHtml) && vsHtml.includes('Cordless drill') && vsHtml.includes('Pressure washer'));
+  { const r = await get('/rent-a/pressure-washer/vs/cordless-drill'); ok('the other order redirects to the canonical pair', r.status === 308 && (r.headers.get('location') ?? '').endsWith('/rent-a/cordless-drill/vs/pressure-washer'), `${r.status} ${r.headers.get('location')}`); }
+  ok('an item against an item of another category is a real 404', (await get('/rent-a/cordless-drill/vs/party-tent')).status === 404);
+  const vsPlace = await get('/rent-a/cordless-drill/vs/pressure-washer/in/canada-ontario'); const vsPlaceHtml = await vsPlace.text();
+  ok('a comparison in a region answers 200 and stays noindex', vsPlace.status === 200 && /noindex/.test(vsPlaceHtml));
+  const regionItem = await get('/rent-a/pressure-washer/in/canada-ontario');
+  ok('an item in a province answers 200 and stays noindex', regionItem.status === 200 && /noindex/.test(await regionItem.text()));
+  const lendR = await get('/lend/pressure-washer/earnings'); const lendHtml = await lendR.text();
+  ok('a lend page has the owner calculator, links both ways and is indexable', lendR.status === 200 && lendHtml.includes('data-testid="owner-calc"') && lendHtml.includes('/rent-a/pressure-washer') && !/noindex/.test(lendHtml) && lendHtml.includes('rel="canonical" href="' + BASE + '/lend/pressure-washer/earnings"'));
+  for (const a of ['how-to-list', 'rules', 'safety']) ok(`the ${a} angle answers`, (await get(`/lend/pressure-washer/${a}`)).status === 200);
+  ok('an unknown angle and an unknown item are real 404s', (await get('/lend/pressure-washer/bogus')).status === 404 && (await get('/lend/no-such-item/earnings')).status === 404);
+  const lendRegion = await get('/lend/pressure-washer/rules/in/canada-ontario');
+  ok('a lend page in a province answers 200 and stays noindex', lendRegion.status === 200 && /noindex/.test(await lendRegion.text()));
+  ok('the sitemap lists the lend pages of a popular item', sm.includes('/lend/pressure-washer/earnings') && !sm.includes('/lend/pressure-washer/earnings/in/canada-ontario'));
   const where = await (await get('/where/canada')).text();
   ok('Canada is open and lists its provinces', where.includes('/where/canada-ontario') && !where.includes('Coming soon'));
+  { const pr = await get('/where/canada-ontario-toronto'); const ph = await pr.text();
+    if (pr.status === 200) ok('a place page shows the cited data cards with their sources', ph.includes('Daylight through the year') && ph.includes('data-testid="place-sources"') && ph.includes('NOAA') && !ph.includes('Weather through the year'), 'daylight card, sources, no card without a dataset'); }
   ok('the sitemap lists the catalogue hubs and the popular item but not a thin one', sm.includes('/catalogue/tools') && sm.includes('/rent-a/pressure-washer') && !sm.includes('/rent-a/jigsaw'));
   ok('llms.txt is served', (await (await get('/llms.txt')).text()).includes('Ajar'));
   const og = await get('/og?title=Tools%20rentals%20in%20Toronto');

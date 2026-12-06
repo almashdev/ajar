@@ -26,6 +26,14 @@ export function itemForTerm(c: ItemCtx & { term: Term; category: string; itemSea
 }
 export const vsIndexable = (a: ItemCtx, b: ItemCtx, sameCategory: boolean): Decision =>
   !sameCategory ? no('different categories') : !a.popular || !b.popular ? no('not both popular') : !itemIndexable(a).index || !itemIndexable(b).index ? no('too few facts') : yes;
+/** Item against item in a place: the pair passes, the place is open and indexable, and has enough live listings of the category in range. */
+export const vsInPlace = (base: Decision, c: { placeOpen: boolean; placeLive: number; minListings: number }): Decision =>
+  !base.index ? base : !c.placeOpen ? no('coming soon') : c.placeLive >= c.minListings ? yes : no('too few live listings in range');
+/** Is the item in its category's comparison pool (the best-ranked items only; owner ceiling, setting seo_vs_pool)? */
+export const inVsPool = (rank: number | null, pool: number): boolean => rank !== null && rank <= pool;
 /** Does a term apply to an item's category (and, for seasons, to the item)? Used to link only to pages that exist. */
 export const termApplies = (t: Term, category: string, itemSeasons: readonly string[]): boolean =>
   (!t.categories || t.categories.includes(category)) && (t.kind !== 'season' || itemSeasons.includes(t.slug));
+/** /lend pages: the item has facts, sits in its category's supply pool (setting seo_lend_pool); in a place the place must be open, indexable and show real listings in range. */
+export const lendIndexable = (c: ItemCtx & { rank: number | null; pool: number; place?: { open: boolean; live: number } }): Decision =>
+  !inVsPool(c.rank, c.pool) ? no('outside the supply pool') : !c.popular ? no('not a popular item') : c.place ? itemInPlace({ ...c, placeOpen: c.place.open, placeLive: c.place.live }) : itemIndexable(c);
