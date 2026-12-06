@@ -66,3 +66,10 @@ from the place's coordinates; people, age, dwellings, tenure, built, income, lan
 their dataset file exists (data/place-data/<id>.json, ingested on the server) and hide until then. Ajar's own card
 "What is listed near X" comes from live listings. Every card carries its source, listed under the board. Code:
 src/features/seo/blocks.ts, one test in src/features/seo/seo.test.ts.
+
+## Reaching the page target (Dec 6)
+First server count was 226B addressable (items 135k, 17.6M comparison pairs, 12,234 places). The comparison pool of a category
+fills only when the category has about 2,200 ranked types, so the levers are more Wikidata root classes
+(data/seo/wikidata-roots.tsv, now 169 lines, baby-kids widened) and a lower sitelink floor. Rerun on the server:
+`import.mjs wikidata-types --roots data/seo/wikidata-roots.tsv --min-sitelinks 1`, then `import.mjs rank` and
+`page-counts.mjs`. Indexing is still gated by facts and live listings, so a lower floor adds addressable pages only.
