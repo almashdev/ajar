@@ -1,0 +1,78 @@
+# Shopify Product Taxonomy path prefix (MIT licence) -> Ajar category id. The longest prefix wins; a path with no prefix is skipped.
+# Only things people rent: gear, tools, equipment, furniture, instruments, costumes, vehicles. Parts, consumables and accessories are dropped by scripts/seo/build-shopify.mjs.
+Hardware > Tools	tools
+Hardware > Power & Electrical Supplies > Generators	equipment-hire
+Hardware > Heating, Ventilation & Air Conditioning	equipment-hire
+Hardware > Hardware Pumps	equipment-hire
+Hardware > Fencing & Barriers	equipment-hire
+Hardware > Plumbing > Plumbing Tools	tools
+Business & Industrial > Heavy Machinery	equipment-hire
+Business & Industrial > Construction	equipment-hire
+Business & Industrial > Material Handling	equipment-hire
+Business & Industrial > Agriculture	equipment-hire
+Business & Industrial > Forestry & Logging	equipment-hire
+Business & Industrial > Mining & Quarrying	equipment-hire
+Business & Industrial > Manufacturing	equipment-hire
+Business & Industrial > Food Service	kitchen-appliances
+Business & Industrial > Film & Television	cameras-electronics
+Business & Industrial > Signage	party-events
+Business & Industrial > Retail > Display Cases	party-events
+Business & Industrial > Retail > Retail Display Equipment	party-events
+Business & Industrial > Science & Laboratory > Laboratory Equipment	equipment-hire
+Business & Industrial > Medical > Medical Equipment	fitness-wellness
+Business & Industrial > Hotel & Hospitality	party-events
+Electronics > Audio	cameras-electronics
+Electronics > Video	cameras-electronics
+Electronics > Computers	cameras-electronics
+Electronics > Communications > Telephony	cameras-electronics
+Electronics > Print, Copy, Scan & Fax	cameras-electronics
+Electronics > Arcade Equipment	games-toys
+Electronics > Video Game Consoles	games-toys
+Electronics > Marine Electronics	boats-watercraft
+Electronics > GPS Navigation Systems	cameras-electronics
+Cameras & Optics	cameras-electronics
+Arts & Entertainment > Party & Celebration	party-events
+Arts & Entertainment > Hobbies & Creative Arts > Musical Instruments	music-gear
+Arts & Entertainment > Hobbies & Creative Arts > Arts & Crafts > Art & Crafting Tools	tools
+Apparel & Accessories > Costumes & Accessories	fashion-costumes
+Apparel & Accessories > Clothing > Traditional & Ceremonial Clothing	fashion-costumes
+Apparel & Accessories > Clothing > Outerwear > Snow Pants & Suits	adventure-sports
+Religious & Ceremonial > Wedding Ceremony Supplies	party-events
+Baby & Toddler > Baby Transport	baby-kids
+Baby & Toddler > Baby Safety	baby-kids
+Baby & Toddler > Baby Toys & Activity Equipment	baby-kids
+Baby & Toddler > Baby Bathing	baby-kids
+Baby & Toddler > Nursing & Feeding > Breast Pumps	baby-kids
+Furniture > Baby & Toddler Furniture	baby-kids
+Toys & Games	games-toys
+Sporting Goods > Indoor Games	games-toys
+Sporting Goods > Athletics	sports
+Sporting Goods > Fitness & General Exercise Equipment	fitness-wellness
+Sporting Goods > Outdoor Recreation	sports
+Sporting Goods > Outdoor Recreation > Camping & Hiking	outdoor-camping
+Sporting Goods > Outdoor Recreation > Boating & Water Sports	boats-watercraft
+Sporting Goods > Outdoor Recreation > Climbing	adventure-sports
+Sporting Goods > Outdoor Recreation > Winter Sports & Activities	adventure-sports
+Sporting Goods > Outdoor Recreation > Skateboarding	adventure-sports
+Sporting Goods > Outdoor Recreation > Cycling	sports
+Home & Garden > Lawn & Garden	home-garden
+Home & Garden > Pool & Spa	home-garden
+Home & Garden > Household Appliances	kitchen-appliances
+Home & Garden > Kitchen & Dining > Kitchen Appliances	kitchen-appliances
+Home & Garden > Kitchen & Dining > Food Preparation	kitchen-appliances
+Home & Garden > Kitchen & Dining > Cookware & Bakeware	kitchen-appliances
+Home & Garden > Kitchen & Dining > Tableware	party-events
+Home & Garden > Kitchen & Dining > Barware	party-events
+Home & Garden > Decor	furniture-decor
+Home & Garden > Lighting	furniture-decor
+Home & Garden > Emergency Preparedness	home-garden
+Furniture	furniture-decor
+Vehicles & Parts > Vehicles	vehicles-trailers
+Luggage & Bags > Suitcases	outdoor-camping
+Luggage & Bags > Backpacks	outdoor-camping
+Luggage & Bags > Duffel Bags	outdoor-camping
+Luggage & Bags > Dry Bags	outdoor-camping
+Health & Beauty > Health Care > Massage & Relaxation	fitness-wellness
+Office Supplies > Presentation Supplies	party-events
+Office Supplies > Office Equipment	equipment-hire
+Media > Books	books-media

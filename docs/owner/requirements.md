@@ -311,3 +311,13 @@ How to use this file:
 - Owner (Dec 5 16:01 Toronto, follow-up; the "ajar" wordmark text went to the same geometric style): "That's an ugly font"
 - Added Rule: the "ajar" wordmark is drawn as shapes in the same geometric style as the mark (public/brand/ajar-type.svg and ajar-wordmark.svg), used in the site and staff header, emails and the store graphic. Headings stay in the site font.
 - Added Rule (Dec 5, from the same follow-up; headings): page headings use Outfit, a modern geometric sans that pairs with the logo, self-hosted at /fonts/outfit-latin.woff2 (SIL OFL, licence in public/fonts). Body text stays the system sans. Emails and share images use a geometric system stack.
+
+### REQ-026 Ajar has the biggest SEO grid because anything can be rented: a catalogue of every rentable thing, used as multipliers
+- Status: in progress (catalogue loading; new multipliers wait for the owner's approval)
+- Proof: data/seo/shopify-rentable.tsv.gz and data/seo/shopify-map.tsv (open Shopify Product Taxonomy, MIT licence), scripts/seo/build-shopify.mjs, scripts/seo/import.mjs command `shopify`
+- Test: scripts/seo/parse.test.mjs (the data file), db and unit tests of the existing grid
+- Asked: Dec 6 00:53 Toronto
+- Owner: "A jar needs to have the most amount of SEO pages out of all of the businesses because it offers the ability to rent things and literally rent anything. So we basically need a compilation of every single thing that could be rented, which is an insanely massive list. And not only just have a page for that item, it needs to have multiple. Those items are just multipliers in the whole grid."
+- Owner (Dec 6 00:57 Toronto, follow-up): "Before you build all of the SEO pages, give me a layout of the different multipliers for each of them, like each of the businesses, and I will approve or deny the multipliers so that this doesn't go out of hand, because I think going into the tens of trillions would be problematic. Trillions is kind of questionable, but billions and hundreds of billions should be fine."
+- Rule: the item catalogue is built only from open or licensed sources (never scraped). A new multiplier family is built only after the owner approves it in the multiplier layout (docs: the proposal doc in the project thread). Target is billions to hundreds of billions of addressable pages, never trillions. Indexed pages stay gated by facts and real listings in range. Places stay as REQ-024 (Canada down to neighbourhoods, other countries states and provinces only, coming soon).
+- Done when: the catalogue is loaded on the server, the owner has approved or refused each multiplier, the approved ones are on main with tests green, and the measured page count (kit page counter) is reported.
