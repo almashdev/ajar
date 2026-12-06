@@ -87,3 +87,23 @@ export function pickClass(label, search, entities) {
   }
   return null;
 }
+
+/** A Wikidata SPARQL answer for the subclasses of one class to catalogue type rows: rank = Wikipedia languages describing it,
+ *  group = its parent class, also_called = its other English names (each counts as a fact on the page). `taken` holds slugs that exist already. */
+export function parseWikidataTypes(json, category, taken = new Set()) {
+  const out = [], local = new Set();
+  for (const b of json?.results?.bindings ?? []) {
+    const id = /(Q[0-9]+)$/.exec(b.item?.value ?? '')?.[1], name = (b.itemLabel?.value ?? '').trim();
+    if (!id || /^Q[0-9]+$/.test(name) || name.length < 3 || name.length > 80 || !/^[A-Za-z]/.test(name) || !/[a-z]/.test(name)) continue; // English names only; a code or an acronym is not a thing to rent
+    const base = slugOf(name, 'thing');
+    if (taken.has(base) && taken.has(`${base}-${id.toLowerCase()}`)) continue;
+    let slug = taken.has(base) || local.has(base) ? `${base}-${id.toLowerCase()}` : base;
+    if (taken.has(slug) || local.has(slug) || !/^[a-z0-9][a-z0-9-]{1,119}$/.test(slug)) continue;
+    local.add(slug);
+    const sl = Number(b.sl?.value) || 0;
+    const parent = b.parent?.value && !/^Q[0-9]+$/.test(b.parent.value) ? b.parent.value : null;
+    const also = [...new Set((b.alts?.value ?? '').split('|').map((x) => x.trim()).filter((x) => x.length >= 3 && x.length <= 60 && x.toLowerCase() !== name.toLowerCase()))].slice(0, 6);
+    out.push({ slug, category, name: name.slice(0, 200), rank: sl, facts: { wikidata_id: id, sitelinks: sl, ...(parent ? { group: parent } : {}), ...(also.length ? { also_called: also } : {}) }, source_url: `https://www.wikidata.org/wiki/${id}` });
+  }
+  return out;
+}
