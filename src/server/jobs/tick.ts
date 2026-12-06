@@ -22,6 +22,7 @@ import { runPdfJobs, signedCopyHandler } from '@almash/kit/src/esign/flow.ts';
 import { documents, esign } from '@/integrations/esign';
 import { hubConfigured, hubPost } from '@/integrations/hub';
 import { fetchRates } from '@/integrations/fx';
+import { runNotes } from '../notes';
 import { parseFeed } from '@/lib/ical';
 
 // The minute tick (called by the server's scheduler with the shared secret): database upkeep and alerts, the email
@@ -318,6 +319,7 @@ async function photoRenders() {
 export const JOBS: Job[] = [
   { name: 'upkeep', every: 1, run: upkeep },
   { name: 'outbox', every: 1, run: outbox },
+  { name: 'notes', every: 60, run: () => runNotes() },
   { name: 'indexnow', every: 1, run: indexNow },
   { name: 'push', every: 1, run: push },
   { name: 'rentals', every: 5, run: rentals },
