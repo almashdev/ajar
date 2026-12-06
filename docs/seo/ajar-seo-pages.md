@@ -47,3 +47,15 @@ Network note: the build sandbox cannot reach these hosts, so the importers are t
 ## Coordination
 
 `docs/seo-plan.md` for Ajar is owned by the thread "Build full SEO pages for every Almash brand". This work follows `docs/handoff/SEO_PAGES.md` (gate, scope, sitemap sizes) and does not change it.
+
+## Grid restart (REQ-026, REQ-082, migrations 0098 and 0099)
+
+| Page | Path | Indexed when |
+|---|---|---|
+| Item against item in a place | `/rent-a/<item>/vs/<other>/in/<place>` | both items popular with facts and in the comparison pool, the place open and indexable with enough live listings in range |
+| Supply pages for people who post items | `/lend/<item>/<earnings, how-to-list, rules or safety>[/in/<place>]` | the item is popular with facts and in the supply pool; in a place, same gate as an item in a place |
+| Any page in a state or province | `/rent-a/<item>/in/<region>` and the same for the pages above | never (regions are noindex; outside Canada they are coming soon) |
+
+Ceilings: `seo_vs_pool` (2,200 items a category, ranked by popular, Wikidata sitelinks, facts) bounds the comparison grid and `seo_lend_pool` (500) the supply grid. Together with 11,770 places the grid cannot pass about 0.5 trillion by construction. `scripts/seo/page-counts.mjs` prints the measured count by family with the kit page counter; the same figures are in the count read of the sitemap (`parts`).
+
+Loads on the server: `shopify` (3,542 everyday types, MIT), `wikidata-types --roots data/seo/wikidata-roots.tsv` (notable subclasses of about 110 root classes, with their other English names as facts), then `rank` (recomputes the pools; the loaders also do it).

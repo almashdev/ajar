@@ -4,7 +4,7 @@
 //   node --experimental-strip-types --no-warnings scripts/seo/import.mjs world --dir node_modules/@almash/kit/data/world-places [--only canada]
 //   node ... import.mjs openlibrary --works ol_dump_works.txt.gz --authors ol_dump_authors.txt.gz --ratings ol_dump_ratings.txt.gz [--min-ratings 5] [--limit 200000]
 //   node ... import.mjs wikidata --class Q<id> --category <category id> [--limit 2000] [--file result.json]
-//   node ... import.mjs wikidata-types --roots data/seo/wikidata-roots.tsv [--min-sitelinks 5]
+//   node ... import.mjs wikidata-types --roots data/seo/wikidata-roots.tsv [--min-sitelinks 3]
 //   node ... import.mjs rank
 //   node ... import.mjs shopify --file data/seo/shopify-rentable.tsv.gz   (Shopify Product Taxonomy, MIT licence)
 //   node ... import.mjs csv --file items.tsv --source "<who>" --license "<licence>" [--source-url <url>]
@@ -57,7 +57,7 @@ async function resolveLabels(labels) {
 const readPairs = (f) => readFileSync(f, 'utf8').split('\n').filter((l) => l && !l.startsWith('#') && l.includes('\t')).map((l) => l.split('\t'));
 
 // every notable subclass of a class (a hammer drill is a subclass of drill): the thing's own name, how many Wikipedia languages describe it
-// (its rank), its parent class and its other English names. Only things with at least --min-sitelinks (default 5) sitelinks, so a type
+// (its rank), its parent class and its other English names. Only things with at least --min-sitelinks (default 3) sitelinks, so a type
 // somebody once typed into Wikidata does not become a page. Existing slugs are never overwritten.
 async function importTypes(cls, category, minSl, existing) {
   const PAGE = 2000;
@@ -163,7 +163,7 @@ if (cmd === 'world') {
 } else if (cmd === 'wikidata-types') {
   // --roots file ("label<TAB>category"): confirm each root class, then import every notable subclass as a type (REQ-026).
   const existing = new Set((await sql`select slug from app.seo_item`).map((r) => r.slug));
-  for (const [cls, category] of await resolveLabels(readPairs(need('roots')))) await importTypes(cls, category, Number(arg('min-sitelinks', 5)), existing);
+  for (const [cls, category] of await resolveLabels(readPairs(need('roots')))) await importTypes(cls, category, Number(arg('min-sitelinks', 3)), existing);
 } else if (cmd === 'rank') {
   await sql`select app.seo_refresh_vs_rank()`;
   console.log('comparison pool ranks refreshed');

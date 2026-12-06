@@ -66,7 +66,7 @@ select app.seo_refresh_vs_rank();
 select test.ok('popular items lead their category pool', (select vs_rank from app.seo_item where slug = 'pressure-washer') <= 20);
 select test.ok('a book never enters the comparison pool', not exists (select 1 from app.seo_item where kind = 'book' and vs_rank is not null));
 select test.eq('the pool of a category has no gaps', (select count(*) from app.seo_item where category_id = 'tools' and vs_rank is not null), (select max(vs_rank) from app.seo_item where category_id = 'tools')::bigint);
-select test.ok('the item read carries the pool size and the item rank', app.api('seo_item', '{"slug": "pressure-washer"}') ->> 'vs_pool' = '1200' and app.api('seo_item', '{"slug": "pressure-washer"}') ->> 'lend_pool' = '500' and (app.api('seo_item', '{"slug": "pressure-washer"}') #>> '{item,vs_rank}') is not null);
+select test.ok('the item read carries the pool size and the item rank', app.api('seo_item', '{"slug": "pressure-washer"}') ->> 'vs_pool' = '2200' and app.api('seo_item', '{"slug": "pressure-washer"}') ->> 'lend_pool' = '500' and (app.api('seo_item', '{"slug": "pressure-washer"}') #>> '{item,vs_rank}') is not null);
 select test.ok('a region is a place an item page can name, never indexable, with no live listings', (app.api('seo_item', '{"slug": "pressure-washer", "place": "canada-ontario"}') #>> '{place,feature}') = 'region'
   and not (app.api('seo_item', '{"slug": "pressure-washer", "place": "canada-ontario"}') #>> '{place,indexable}')::boolean
   and (app.api('seo_item', '{"slug": "pressure-washer", "place": "canada-ontario"}') #>> '{live,count}')::integer = 0);
@@ -76,7 +76,7 @@ select test.eq('the total is the sum of its families', (app.seo_addressable() ->
 select test.ok('the count read carries the addressable total and its parts', (app.api('seo_sitemap', '{"kind": "count"}') ->> 'addressable')::bigint = (app.seo_addressable() ->> 'total')::bigint and app.api('seo_sitemap', '{"kind": "count"}') -> 'parts' -> 'families' is not null);
 update app.setting set value = '1' where key = 'seo_vs_pool';
 select test.eq('a pool of one leaves no pair to compare', (app.seo_addressable() ->> 'vs_pairs')::bigint, 0::bigint);
-update app.setting set value = '1200' where key = 'seo_vs_pool';
+update app.setting set value = '2200' where key = 'seo_vs_pool';
 update app.setting set value = '"full"' where key = 'seo_scope';
 select test.ok('full scope lists a popular pair in a gated place in canonical order', app.api('seo_sitemap', '{"kind": "vsplace"}')::text like '%"item": "cordless-drill", "other": "pressure-washer", "place": "canada-ontario-test-annex"%');
 select test.ok('a coming soon place never gets a comparison in the sitemap', app.api('seo_sitemap', '{"kind": "vsplace"}')::text not like '%france-paris-test-quarter%');
