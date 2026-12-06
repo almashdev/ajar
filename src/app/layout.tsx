@@ -3,6 +3,7 @@ import type { Metadata, Viewport } from 'next';
 import '@almash/kit/ui/tokens.css';
 import '@almash/kit/fx/motion.css';
 import './ajar.css';
+import '@almash/kit/site-menu/site-menu.css';
 import '@almash/kit/ui/button-motion.css';
 import '@almash/kit/chat/chat.css';
 import { headers } from 'next/headers';
