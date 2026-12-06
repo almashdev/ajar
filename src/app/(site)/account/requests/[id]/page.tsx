@@ -76,9 +76,9 @@ export default async function RequestPage({ params, searchParams }: { params: Pr
         {v.role === 'lister' && r.status === 'active' ? <Form action={markRental} submit="Mark as returned" className="" testId="mark-returned"><input type="hidden" name="id" value={r.id} /><input type="hidden" name="what" value="returned" /></Form> : null}
         {sp.check ? <Notice kind="ok">{sp.check === 'findings' ? 'Check saved. Something was not fine at the return: you can open a claim within the return window.' : 'Check saved. The other side was emailed.'}</Notice> : null}
         {['confirmed', 'active', 'returned', 'closed'].includes(r.status) ? <p className="row" data-testid="checks">
-          {['confirmed', 'active'].includes(r.status) ? <Link className="btn ghost sm" href={`/account/requests/${r.id}/check?stage=pickup`}>Pickup check</Link> : null}
-          {['active', 'returned'].includes(r.status) ? <Link className="btn ghost sm" href={`/account/requests/${r.id}/check?stage=return`}>Return check</Link> : null}
-          <Link className="btn ghost sm" href={`/account/requests/${r.id}/claim`}>Claims</Link>
+          {['confirmed', 'active'].includes(r.status) ? <Link className="btn btn--ghost btn--sm ghost sm" href={`/account/requests/${r.id}/check?stage=pickup`}>Pickup check</Link> : null}
+          {['active', 'returned'].includes(r.status) ? <Link className="btn btn--ghost btn--sm ghost sm" href={`/account/requests/${r.id}/check?stage=return`}>Return check</Link> : null}
+          <Link className="btn btn--ghost btn--sm ghost sm" href={`/account/requests/${r.id}/claim`}>Claims</Link>
           {v.role === 'lister' && rs?.renter_rating?.count ? <span className="small muted">Renter rated {rs.renter_rating.average} of 5 by {plural(rs.renter_rating.count, 'lister')}</span> : null}</p> : null}
       </div>
       {r.status === 'closed' ? (
@@ -140,7 +140,7 @@ export default async function RequestPage({ params, searchParams }: { params: Pr
         <div className="card stack" style={{ marginTop: 16 }}>
           <h2 style={{ marginTop: 0 }}>Your answer</h2>
           <Form action={answerRequest} submit="Accept" testId="accept"><input type="hidden" name="id" value={r.id} /><input type="hidden" name="action" value="accept" /></Form>
-          {!r.hours ? <details className="act"><summary className="btn ghost">Offer other days or another price</summary>
+          {!r.hours ? <details className="act"><summary className="btn btn--ghost ghost">Offer other days or another price</summary>
             <Form action={offerRequest} submit="Send the offer" testId="offer-form"><input type="hidden" name="id" value={r.id} />
               <div className="grid2"><label className="field"><span>First day</span><input type="date" name="start" defaultValue={r.start_date} /></label><label className="field"><span>Last day</span><input type="date" name="end" defaultValue={r.end_date} /></label></div>
               <label className="field"><span>Price for the whole rental (CAD, optional)</span><input type="number" name="price" min="1" step="0.50" inputMode="decimal" /></label>
@@ -155,7 +155,7 @@ export default async function RequestPage({ params, searchParams }: { params: Pr
             <Form action={cancelRental} submit="Cancel the rental" variant="danger" confirm="Cancel this rental? This cannot be undone."><input type="hidden" name="id" value={r.id} /></Form></div></details>
       ) : null}
       {r.status === 'confirmed' && v.role === 'lister' ? (
-        <details className="act" style={{ marginTop: 16 }}><summary className="btn ghost">I cannot do this rental</summary>
+        <details className="act" style={{ marginTop: 16 }}><summary className="btn btn--ghost ghost">I cannot do this rental</summary>
           <div className="card stack"><p className="small">The renter gets everything back and you earn nothing for it. Our team may follow up to help the renter find another item.</p>
             <Form action={cancelRental} submit="Cancel the rental" variant="danger" confirm="Cancel this rental for the renter?"><input type="hidden" name="id" value={r.id} /><label className="field"><span>Why (the renter reads this)</span><textarea name="reason" maxLength={1000} required /></label></Form></div></details>
       ) : null}

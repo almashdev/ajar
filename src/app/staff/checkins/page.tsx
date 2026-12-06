@@ -22,7 +22,7 @@ export default async function Checkins() {
     })}
     {st.role === 'admin' ? <section className="card"><h2 style={{ marginTop: 0 }}>Settings</h2>
       <Do name="checkin_settings" label="Save the settings" done="Saved.">
-        <label className="field"><span><input type="checkbox" name="enabled" defaultChecked={q.settings.enabled} /> Check-ins are on</span></label>
+        <label className="field"><span><input type="checkbox" role="switch" className="switch" name="enabled" defaultChecked={q.settings.enabled} /> Check-ins are on</span></label>
         <label className="field"><span>Days a rental needs</span><input type="number" inputMode="numeric" name="min_nights" min={7} max={365} defaultValue={q.settings.min_nights} /></label>
         <label className="field"><span>Days between check-ins</span><input type="number" inputMode="numeric" name="interval_days" min={7} max={120} defaultValue={q.settings.interval_days} /></label>
         <label className="field"><span>Photos needed</span><input type="number" inputMode="numeric" name="photo_min" min={0} max={12} defaultValue={q.settings.photo_min} /></label>

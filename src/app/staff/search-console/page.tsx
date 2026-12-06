@@ -22,7 +22,7 @@ export default async function SearchConsole({ searchParams }: { searchParams: Pr
       {sp.ok ? <p className="note ok" role="status">Connected. The first figures arrive with the next sync, within the hour.</p> : null}
       {g.status === 'not_connected' ? (
         <div className="card"><p>Not connected yet. Once connected, the site reads search figures once a day and submits the sitemap by itself.</p>
-          {staff.role === 'admin' ? <p><a className="btn" href="/api/google/search-console/start">Connect Search Console</a>{mode === 'fake' ? <span className="small muted"> Test mode: sample figures, no Google account needed.</span> : null}</p> : <p className="muted">An Admin connects it.</p>}</div>
+          {staff.role === 'admin' ? <p><a className="btn btn--primary" href="/api/google/search-console/start">Connect Search Console</a>{mode === 'fake' ? <span className="small muted"> Test mode: sample figures, no Google account needed.</span> : null}</p> : <p className="muted">An Admin connects it.</p>}</div>
       ) : (
         <>
           <p className="muted">{g.account_email ? `Connected as ${g.account_email}. ` : ''}{g.last_sync_at ? `Last read ${when(g.last_sync_at)}, for ${g.window_start} to ${g.window_end}.` : 'Waiting for the first sync.'}{g.sitemap_at ? ` Sitemap submitted ${endSentence(when(g.sitemap_at))}` : ''}</p>

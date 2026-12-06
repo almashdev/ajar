@@ -118,7 +118,7 @@ export default async function ItemPage({ params }: P) {
           </section>
           <section aria-labelledby="live-h"><h2 id="live-h">Live {cat.name.toLowerCase()} listings {where}</h2>
             <LiveFacts live={d.live} where={where} min={d.min_listings} />
-            <p><Link className="btn" href={d.place ? `/where/${d.place.slug}` : `/rent/${cat.id}`}>{d.place ? 'Browse places nearby' : `Browse ${cat.name.toLowerCase()} listings`}</Link></p>
+            <p><Link className="btn btn--primary" href={d.place ? `/where/${d.place.slug}` : `/rent/${cat.id}`}>{d.place ? 'Browse places nearby' : `Browse ${cat.name.toLowerCase()} listings`}</Link></p>
           </section>
         </>
       )}

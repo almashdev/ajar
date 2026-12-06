@@ -26,7 +26,7 @@ export default async function Profile() {
           <label className="field"><span>Mobile number</span><input type="tel" name="phone" defaultValue={a.phone ?? ''} autoComplete="tel" /><small>Only our team sees it.</small></label>
           <label className="field"><span>My area</span><select name="place_id" defaultValue={a.place_id ?? ''}><option value="">Choose an area</option>{b.places.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select></label>
           <label className="field"><span>About me</span><textarea name="bio" defaultValue={a.bio ?? ''} maxLength={1000} /><small>Shown on your listings.</small></label>
-          <label className="check"><input type="checkbox" name="marketing_email" defaultChecked={a.marketing_email} /><span>Email me Ajar news and offers</span></label>
+          <label className="check"><input type="checkbox" role="switch" className="switch" name="marketing_email" defaultChecked={a.marketing_email} /><span>Email me Ajar news and offers</span></label>
         </Form>
       </div>
       <div className="card stack" data-testid="birthday"><h2 style={{ marginTop: 0 }}>Birthday credit</h2>
@@ -34,7 +34,7 @@ export default async function Profile() {
         <Form action={birthdaySet} submit="Save my birthday" busyText="Saving" variant="ghost sm"><div className="grid2">
           <label className="field"><span>Month</span><select name="month" required defaultValue="">{['', 'January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'].map((m, i) => <option key={m} value={i || ''}>{m || 'Choose'}</option>)}</select></label>
           <label className="field"><span>Day</span><input type="number" name="day" min={1} max={31} inputMode="numeric" required /></label></div></Form></div>
-      <p><Link className="btn ghost sm" href="/account/notifications">Notification choices</Link></p>
+      <p><Link className="btn btn--ghost btn--sm ghost sm" href="/account/notifications">Notification choices</Link></p>
       <AppAlertsCard />
       <AppUnlockCard />
       <section className="card" aria-labelledby="del-h" data-testid="delete-account">

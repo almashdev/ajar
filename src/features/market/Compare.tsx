@@ -18,7 +18,7 @@ export function CompareButton({ slug }: { slug: string }) {
   const on = tray.includes(slug);
   return (
     <span className="stack" data-testid="compare">
-      <button type="button" className="btn ghost sm" aria-pressed={on} onClick={() => {
+      <button type="button" className="btn btn--ghost btn--sm ghost sm" aria-pressed={on} onClick={() => {
         if (on) { set(tray.filter((s) => s !== slug)); setMsg(null); return; }
         if (tray.length >= COMPARE_MAX) { setMsg(`You can compare up to ${COMPARE_MAX}. Take one out first.`); return; }
         set([...tray, slug]); setMsg(null);
@@ -35,5 +35,5 @@ export function CompareRemove({ slug, rest }: { slug: string; rest: string[] }) 
 /** On /compare with no list in the address: open the list kept in this browser. */
 export function CompareOpen() {
   const [tray] = useTray();
-  return tray.length ? <p><Link className="btn" href={`/compare?ids=${tray.join(',')}`}>Compare my {tray.length} {tray.length === 1 ? 'listing' : 'listings'}</Link></p> : null;
+  return tray.length ? <p><Link className="btn btn--primary" href={`/compare?ids=${tray.join(',')}`}>Compare my {tray.length} {tray.length === 1 ? 'listing' : 'listings'}</Link></p> : null;
 }

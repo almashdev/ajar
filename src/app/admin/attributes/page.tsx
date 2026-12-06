@@ -29,9 +29,9 @@ export default async function Attributes() {
           <section key={c.id} aria-labelledby={`c-${c.id}`}>
             <h2 id={`c-${c.id}`}>{c.name}</h2>
             <Table label={c.name} head={['Detail', 'Kind', 'Listings', 'Change']} empty="No details yet." rows={rows.map((x) => [x.label, `${KIND[x.kind] ?? x.kind}${x.required ? ', required' : ''}${x.is_filter ? ', filter' : ''}`, String(x.used),
-              <span key="e" className="stack"><details className="act"><summary className="btn ghost sm">Edit</summary><Do name="attribute_set" values={{ id: x.id }} label="Save" done="Saved."><Fields a={x} /></Do></details>
+              <span key="e" className="stack"><details className="act"><summary className="btn btn--ghost btn--sm ghost sm">Edit</summary><Do name="attribute_set" values={{ id: x.id }} label="Save" done="Saved."><Fields a={x} /></Do></details>
                 <Do name="attribute_set" values={{ id: x.id, remove: 'true' }} label="Remove" variant="ghost sm" confirm="Remove this detail? Listings keep their value hidden." done="Removed." /></span>])} />
-            <details className="act"><summary className="btn ghost sm" aria-label={`Add a detail to ${c.name}`}>Add a detail</summary><Do name="attribute_set" values={{ category_id: c.id }} label="Add" done="Added."><Fields /></Do></details>
+            <details className="act"><summary className="btn btn--ghost btn--sm ghost sm" aria-label={`Add a detail to ${c.name}`}>Add a detail</summary><Do name="attribute_set" values={{ category_id: c.id }} label="Add" done="Added."><Fields /></Do></details>
           </section>
         );
       })}

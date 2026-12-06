@@ -8,7 +8,7 @@ export default function Offline() {
     <div className="wrap narrow" style={{ paddingTop: 24 }}>
       <h1>You are offline</h1>
       <p>Ajar needs a connection to show listings, prices and your rentals. Check your Wi-Fi or data, then try again.</p>
-      <p><Link className="btn amber" href="/">Try again</Link></p>
+      <p><Link className="btn btn--primary amber" href="/">Try again</Link></p>
     </div>
   );
 }

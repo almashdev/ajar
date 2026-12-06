@@ -24,8 +24,8 @@ export async function PurchasePay({ token, status, intentId, pv }: { token: stri
       <div className="card"><dl className="kv"><dt>What</dt><dd>{pv.title}</dd><dt>Reference</dt><dd>{pv.number}</dd>
         {sale && pv.subtotal_cents ? <><dt>Item</dt><dd>{money(pv.subtotal_cents, pv.currency)}</dd><dt>Service fee</dt><dd>{money(pv.fee_cents ?? 0, pv.currency)}</dd>{pv.tax_cents ? <><dt>Tax</dt><dd>{money(pv.tax_cents, pv.currency)}</dd></> : null}</> : null}
         {sale ? <><dt>Returns</dt><dd data-testid="returns">{pv.final_sale ? 'Clearance: final sale, no returns.' : `Send it back within ${pv.return_days ?? 14} days of handover for a full refund.`}</dd></> : null}<dt><strong>Total</strong></dt><dd><strong>{total}</strong></dd></dl></div>
-      {status === 'paid' ? <div className="note ok" role="status" data-testid="paid"><p><strong>Paid: {total}.</strong> A receipt is on its way by email.{sale ? ' The seller has been told and will arrange the handover with you through Ajar messages.' : ''}</p><p><Link className="btn" href={back}>{backText}</Link></p></div>
-        : status !== 'open' ? <div className="note" role="status"><p>This payment link is no longer open. Start again.</p><p><Link className="btn" href={back}>{backText}</Link></p></div>
+      {status === 'paid' ? <div className="note ok" role="status" data-testid="paid"><p><strong>Paid: {total}.</strong> A receipt is on its way by email.{sale ? ' The seller has been told and will arrange the handover with you through Ajar messages.' : ''}</p><p><Link className="btn btn--primary" href={back}>{backText}</Link></p></div>
+        : status !== 'open' ? <div className="note" role="status"><p>This payment link is no longer open. Start again.</p><p><Link className="btn btn--primary" href={back}>{backText}</Link></p></div>
         : <>
           <h2>Pay by card</h2>
           {mode === 'fake' ? (

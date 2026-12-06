@@ -28,7 +28,7 @@ export default async function How() {
       <p>Listing is free. When a rental is paid, the renter pays a service fee of {setting(b, 'renter_fee_percent', 10)} percent of the rental, and the lister keeps the rental price less a commission of {setting(b, 'lister_commission_percent', 10)} percent. These are the usual rates; some categories differ, and the quote always shows the exact amounts before anything is paid.</p>
       <h2>What stays private</h2>
       <p>Neither side sees the other's phone number or email. Messages go through the request page and anything that looks like contact details is hidden. The exact pickup address is shared only for a confirmed rental. Read more on <Link href="/trust-and-safety">trust and safety</Link>.</p>
-      <p className="row"><Link className="btn" href="/rent">Browse rentals</Link><Link className="btn ghost" href="/list-your-items">List your items</Link></p>
+      <p className="row"><Link className="btn btn--primary" href="/rent">Browse rentals</Link><Link className="btn btn--ghost ghost" href="/list-your-items">List your items</Link></p>
     </Page>
   );
 }

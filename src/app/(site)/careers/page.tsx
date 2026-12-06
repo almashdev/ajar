@@ -18,13 +18,13 @@ export default async function Careers() {
               <h2 style={{ marginTop: 0 }}>{r.title}</h2>
               <p className="muted small">{[r.location, r.type].filter(Boolean).join(' · ')}</p>
               {r.summary ? <p>{r.summary}</p> : null}
-              <a className="btn" href={r.apply_url}>Apply for {r.title}</a>
+              <a className="btn btn--primary" href={r.apply_url}>Apply for {r.title}</a>
             </li>
           ))}
         </ul>
       ) : (
         <div className="card"><p>{feed.reachable ? 'There are no open Ajar roles today.' : 'The list of open roles could not be loaded just now.'} Shared roles across the Almash brands are listed centrally.</p>
-          <p><a className="btn ghost" href={CAREERS_HOME}>See all roles at almash.ca/careers</a></p></div>
+          <p><a className="btn btn--ghost ghost" href={CAREERS_HOME}>See all roles at almash.ca/careers</a></p></div>
       )}
     </Page>
   );

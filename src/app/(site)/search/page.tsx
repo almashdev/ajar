@@ -23,7 +23,7 @@ export default async function Search({ searchParams }: { searchParams: SP }) {
         <label className="field"><span>Search</span><input type="search" name="q" defaultValue={q.q} /></label>
         <label className="field"><span>Category</span><select name="category" defaultValue={q.category}><option value="">All categories</option>{b.categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
         <label className="field"><span>Near</span><select name="near" defaultValue={q.near}><option value="">Anywhere</option>{b.places.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select></label>
-        <button className="btn">Show</button>
+        <button className="btn btn--primary">Show</button>
       </form>
       <MapSearch key={JSON.stringify(q)} initial={initial} query={q} tiles={setting(b, 'map_tiles_url', 'https://tile.openstreetmap.org/{z}/{x}/{y}.png')} />
     </Page>

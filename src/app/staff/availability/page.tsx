@@ -27,7 +27,7 @@ export default async function Availability({ searchParams }: { searchParams: Pro
         <label className="field"><span>Return</span><input type="date" name="to" defaultValue={to} required /></label>
         <label className="field"><span>Category (optional)</span><input name="category" defaultValue={sp.category ?? ''} /></label>
         <label className="field"><span>Highest price a day (optional)</span><input name="max_day" inputMode="decimal" defaultValue={sp.max_day ?? ''} /></label>
-        <button className="btn sm">Show</button>
+        <button className="btn btn--primary btn--sm sm">Show</button>
       </form>
       {problem ? <p className="note bad" role="alert">{problem}</p> : <p className="small muted" data-testid="availability-count">{free} of {rows.length} live listings are free from {day(from)} to {day(to)}.</p>}
       <Table head={['Listing', 'Price a day', 'Free', 'Why not', 'Free next']} empty="No live listings match."

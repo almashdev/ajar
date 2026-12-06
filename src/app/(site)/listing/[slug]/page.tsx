@@ -88,7 +88,7 @@ export default async function ListingPage({ params, searchParams }: P) {
         </div>
         <aside className="sticky" aria-label={sellOnly ? 'Buy this item' : 'Rent this item'}>
           {l.sale ? <BuyBox slug={l.slug} sale={l.sale} currency={cur} live={live} mine={l.mine} about={about(l.sale.price_cents)} /> : null}
-          {sellOnly ? (l.mine ? <p><Link className="btn ghost" href={`/account/listings/${l.id}`}>Edit my listing</Link></p> : null) : <div className="card stack">
+          {sellOnly ? (l.mine ? <p><Link className="btn btn--ghost ghost" href={`/account/listings/${l.id}`}>Edit my listing</Link></p> : null) : <div className="card stack">
             {l.rent_mode !== 'hourly' ? <p className="price" style={{ fontSize: '1.5rem' }}>{money(l.price_day_cents, cur)} <small>a day</small>{about(l.price_day_cents)}</p> : null}
             {l.rent_mode !== 'daily' && l.price_hour_cents ? <p className="price" style={{ fontSize: l.rent_mode === 'hourly' ? '1.5rem' : '1.1rem' }}>{money(l.price_hour_cents, cur)} <small>an hour</small>{about(l.price_hour_cents)}</p> : null}
             {l.instant_book ? <p><span className="badge ok">Instant book</span></p> : null}
@@ -100,7 +100,7 @@ export default async function ListingPage({ params, searchParams }: P) {
               {l.deposit_cents ? <><dt>Deposit hold</dt><dd>{money(l.deposit_cents, cur)}</dd></> : null}</dl>
             {l.units > 1 ? <p className="small muted">{l.units} to rent.</p> : null}
             {l.booked.length ? <p className="small muted">Fully booked: {l.booked.slice(0, 8).map((b) => day(b.from)).join(', ')}{l.booked.length > 8 ? ' and more' : ''}</p> : null}
-            {l.mine ? <Link className="btn ghost" href={`/account/listings/${l.id}`}>Edit my listing</Link> : live ? (
+            {l.mine ? <Link className="btn btn--ghost ghost" href={`/account/listings/${l.id}`}>Edit my listing</Link> : live ? (
               <RentForm slug={l.slug} today={today} units={l.units} mode={l.rent_mode} slot={l.slot_minutes} hours={l.open_hours} instant={l.instant_book} steps={l.checkout_steps} handoff={l.handoff} currency={l.currency} addons={l.addons} tips={setting(b, 'tips_on', true) ? setting<number[]>(b, 'tips_percents', [10, 15, 20]) : []} promo={setting(b, 'promo_on', true)} />
             ) : null}
             {cur !== fx.base || show !== cur ? <p className="small muted">Prices are charged in {cur}.{show !== cur ? ` Amounts in brackets are a guide at the rate of ${fx.day ? day(fx.day) : 'today'}.` : ''}</p> : null}

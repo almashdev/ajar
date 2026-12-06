@@ -49,7 +49,7 @@ export default async function RentVsBuy(p: P) {
       <h2>What buying leaves out</h2>
       <p>The purchase price does not include somewhere to store it, repairs, or what it loses in value when you sell it. Renting from a neighbour has none of these; you pay for the days you use it.</p>
       {qa.map((x) => <div key={x.question}><h3>{x.question}</h3><p>{x.answer}</p></div>)}
-      <p className="row"><Link className="btn" href={itemPath(d.item.slug)}>See {n} rental prices</Link><Link className="btn ghost" href={earnPath(d.item.slug)}>Already own one? See what it could earn</Link></p>
+      <p className="row"><Link className="btn btn--primary" href={itemPath(d.item.slug)}>See {n} rental prices</Link><Link className="btn btn--ghost ghost" href={earnPath(d.item.slug)}>Already own one? See what it could earn</Link></p>
     </div>
   );
 }

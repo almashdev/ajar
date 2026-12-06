@@ -87,7 +87,7 @@ export default async function EditListing({ params }: { params: Promise<{ id: st
           <h2 id="pay-h" style={{ marginTop: 0 }}>How renters pay</h2>
           <p className="small muted">Renters always can pay online by card. You can also let them pay you in cash at pickup: they save a card for the deposit, you tap "Cash received", and Ajar's share comes out of your next withdrawal.</p>
           <Form action={listingPayOptions} submit="Save" className="stack"><input type="hidden" name="id" value={l.id} />
-            <label className="check"><input type="checkbox" name="pay_at_pickup" defaultChecked={!!l.pay_at_pickup} /> <span>Renters may pay me in cash at pickup</span></label></Form>
+            <label className="check"><input type="checkbox" role="switch" className="switch" name="pay_at_pickup" defaultChecked={!!l.pay_at_pickup} /> <span>Renters may pay me in cash at pickup</span></label></Form>
         </section>
       ) : null}
       {l.id && l.handoff_on ? (
@@ -95,7 +95,7 @@ export default async function EditListing({ params }: { params: Promise<{ id: st
           <h2 id="handoff-h" style={{ marginTop: 0 }}>Delivery and shipping</h2>
           <p className="small muted">Pickup is always on. Add delivery within a distance of your pickup point, a shipping profile, or both; the renter chooses on the rent form and the fee is yours in full. Shipping profiles live on <Link href="/account/shipping">My shipping</Link>.</p>
           <Form action={listingHandoffSave} submit="Save" className="stack"><input type="hidden" name="id" value={l.id} />
-            <label className="check"><input type="checkbox" name="delivers" defaultChecked={l.delivery_km != null} disabled={!l.has_pickup_point} /> <span>I deliver</span></label>
+            <label className="check"><input type="checkbox" role="switch" className="switch" name="delivers" defaultChecked={l.delivery_km != null} disabled={!l.has_pickup_point} /> <span>I deliver</span></label>
             {l.has_pickup_point ? null : <p className="small muted">Add the pickup address above first; delivery distances are measured from it.</p>}
             <div className="row">
               <label className="field"><span>Within (km)</span><input name="delivery_km" type="number" inputMode="numeric" min={1} max={setting(b, 'delivery_max_km', 100)} defaultValue={l.delivery_km != null ? String(l.delivery_km) : '15'} /></label>
@@ -119,7 +119,7 @@ export default async function EditListing({ params }: { params: Promise<{ id: st
               <label className="field"><span>Sale price ({l.currency})</span><input name="sale_price" inputMode="decimal" defaultValue={l.sale_price_cents ? String(Number(l.sale_price_cents) / 100) : ''} placeholder="250" /></label>
               <label className="field"><span>How many to sell</span><input name="sale_qty" type="number" inputMode="numeric" min={0} max={10000} defaultValue={String(l.sale_qty ?? 1)} /></label>
             </div>
-            <label className="check"><input type="checkbox" name="clearance" defaultChecked={!!l.clearance} /> <span>Clearance: show the old price, final sale</span></label>
+            <label className="check"><input type="checkbox" role="switch" className="switch" name="clearance" defaultChecked={!!l.clearance} /> <span>Clearance: show the old price, final sale</span></label>
             <label className="field"><span>Old price for clearance ({l.currency}, optional)</span><input name="sale_was" inputMode="decimal" defaultValue={l.sale_was_cents ? String(Number(l.sale_was_cents) / 100) : ''} placeholder="400" /></label>
           </Form>
           <p className="small"><Link href="/account/orders">See my orders and sales</Link></p>
@@ -154,8 +154,8 @@ function AddonForm({ listingId, cur, x }: { listingId: string; cur: string; x: A
           <label className="field"><span>Per week</span><input name="week" inputMode="decimal" defaultValue={amt(x?.week_cents)} /></label>
           <label className="field"><span>Per month</span><input name="month" inputMode="decimal" defaultValue={amt(x?.month_cents)} /></label>
         </div>
-        <label className="check"><input type="checkbox" name="required" defaultChecked={!!x?.required} /> <span>Included with every rental</span></label>
-        {x ? <label className="check"><input type="hidden" name="active" value="off" /><input type="checkbox" name="active" value="on" defaultChecked={x.active} /> <span>Show it on the rent form</span></label> : null}
+        <label className="check"><input type="checkbox" role="switch" className="switch" name="required" defaultChecked={!!x?.required} /> <span>Included with every rental</span></label>
+        {x ? <label className="check"><input type="hidden" name="active" value="off" /><input type="checkbox" role="switch" className="switch" name="active" value="on" defaultChecked={x.active} /> <span>Show it on the rent form</span></label> : null}
       </Form>
       {x ? <Form action={addonSave} submit="Remove add-on" variant="ghost sm" className="" confirm="Remove this add-on?"><input type="hidden" name="id" value={listingId} /><input type="hidden" name="addon_id" value={x.id} /><input type="hidden" name="action" value="delete" /></Form> : null}
     </details>

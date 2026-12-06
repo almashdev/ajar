@@ -32,7 +32,7 @@ export default async function NotificationsPage() {
           {[['instant', 'At once', 'Each notice as it happens.'], ['daily', 'One email a day', 'A morning summary of what can wait.'], ['weekly', 'One email a week', 'A Monday summary of what can wait.']].map(([k, w, h]) => (
             <label key={k} className="check"><input type="radio" name="frequency" value={k} defaultChecked={v.frequency === k} /> <span><strong>{w}</strong>: {h}</span></label>))}</fieldset>
         <fieldset className="stack"><legend>Quiet hours</legend>
-          <label className="check"><input type="checkbox" name="quiet_on" defaultChecked={v.quiet_on} /> <span>Hold emails and phone alerts during these hours (Toronto time). Texts are not sent late.</span></label>
+          <label className="check"><input type="checkbox" role="switch" className="switch" name="quiet_on" defaultChecked={v.quiet_on} /> <span>Hold emails and phone alerts during these hours (Toronto time). Texts are not sent late.</span></label>
           <div className="grid2"><label className="field"><span>From</span><input type="time" name="quiet_from" defaultValue={v.quiet_from} /></label><label className="field"><span>Until</span><input type="time" name="quiet_until" defaultValue={v.quiet_until} /></label></div></fieldset>
       </Form>
     </div>

@@ -17,5 +17,5 @@ export function InstallApp() {
   }, []);
   if (done) return <p className="small">Ajar is on your home screen.</p>;
   if (!ask) return null;
-  return <p><button type="button" className="btn ghost sm" data-testid="install-app" onClick={() => { void ask.prompt().then(() => ask.userChoice).then((c) => { if (c.outcome === 'accepted') setDone(true); setAsk(null); }); }}>Install the Ajar app</button></p>;
+  return <p><button type="button" className="btn btn--ghost btn--sm ghost sm" data-testid="install-app" onClick={() => { void ask.prompt().then(() => ask.userChoice).then((c) => { if (c.outcome === 'accepted') setDone(true); setAsk(null); }); }}>Install the Ajar app</button></p>;
 }

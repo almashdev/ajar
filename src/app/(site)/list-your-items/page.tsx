@@ -10,7 +10,7 @@ export default async function ListYourItems() {
   const b = await boot();
   return (
     <Page title="List your items and earn" path="/list-your-items" lead="The things you use a few days a year can pay for themselves." wide>
-      <p className="row"><Link className="btn amber" href="/account/listings/new">List an item now</Link><Link className="btn ghost" href="/become-a-lister">Set up your lister profile</Link></p>
+      <p className="row"><Link className="btn btn--primary amber" href="/account/listings/new">List an item now</Link><Link className="btn btn--ghost ghost" href="/become-a-lister">Set up your lister profile</Link></p>
       <ol className="steps" style={{ marginTop: 22 }}>
         <li><b>One page, from your phone</b>Title, three photos, a price per day and a pickup area. It saves as you type.</li>
         <li><b>You stay in charge</b>You set the price and the rules, and you say yes or no to every request.</li>

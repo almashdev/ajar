@@ -50,7 +50,7 @@ export default function Cups({ prize, reduced, onReveal }: GameProps) {
         })}
       </div>
       <p className="ajg-live" aria-live="polite">{phase === 'show' ? 'The ball is under the middle cup.' : phase === 'shuffling' ? 'Shuffling...' : phase === 'pick' ? 'Pick a cup.' : <>You found <b>{prize.label}</b></>}</p>
-      {phase === 'show' && <button type="button" className="btn amber ajg-play" onClick={shuffle} data-testid="game-action">Shuffle the cups</button>}
+      {phase === 'show' && <button type="button" className="btn btn--primary amber ajg-play" onClick={shuffle} data-testid="game-action">Shuffle the cups</button>}
     </div>
   );
 }

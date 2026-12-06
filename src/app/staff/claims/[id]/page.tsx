@@ -29,7 +29,7 @@ export default async function ClaimPage({ params }: { params: Promise<{ id: stri
     <Evidence items={c.evidence} missing={c.status === 'open' ? c.missing : []} />
     {(c.status === 'open' || c.status === 'approved') && (st.role === 'admin' || st.role === 'trust_safety') && rentalsWrite ? <details><summary>Add evidence for the team</summary><div style={{ marginTop: 10 }}>
       <EvidenceUpload claim={c.id} staff kinds={[['upload', 'A photo or document'], ['return_photo', 'Stands in for the return check photo'], ['pickup_photo', 'Stands in for the pickup check photo'], ['document', 'The ticket, invoice or report']]} /></div></details> : null}
-    <p><a className="btn ghost sm" href={`/staff/claims/${c.id}/kit`}>Download the dispute kit (PDF, with payment facts)</a></p>
+    <p><a className="btn btn--ghost btn--sm ghost sm" href={`/staff/claims/${c.id}/kit`}>Download the dispute kit (PDF, with payment facts)</a></p>
     {c.extra_error ? <p className="note bad">The card on file was not charged: {c.extra_error}</p> : null}
     <h2>Pickup and return, side by side</h2>
     {c.handovers.length ? <div className="grid2">{c.handovers.map((h) => <Results key={h.id} c={h} />)}</div> : <p className="muted">Neither side finished a check on this rental.</p>}

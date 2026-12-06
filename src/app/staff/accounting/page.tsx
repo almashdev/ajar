@@ -23,15 +23,15 @@ export default async function Accounting({ searchParams }: { searchParams: Promi
   return (<>
     <h1>Accounting</h1>
     <p className="muted">Ajar keeps its own books. Every payment, refund, payout, platform fee, chargeback and wallet credit is posted as a balanced entry within a minute, once. Amounts are in {String(d?.currency ?? 'CAD')}.</p>
-    <nav className="row" aria-label="Accounting views">{Object.entries(VIEWS).map(([k, label]) => <Link key={k} className={`btn sm ${k === view ? '' : 'ghost'}`} href={`/staff/accounting?${qs(k)}`} aria-current={k === view ? 'page' : undefined}>{label}</Link>)}</nav>
+    <nav className="row" aria-label="Accounting views">{Object.entries(VIEWS).map(([k, label]) => <Link key={k} className={`btn btn--primary btn--sm sm ${k === view ? '' : 'ghost'}`} href={`/staff/accounting?${qs(k)}`} aria-current={k === view ? 'page' : undefined}>{label}</Link>)}</nav>
     <form className="row" method="get" action="/staff/accounting" style={{ alignItems: 'flex-end' }}>
       <input type="hidden" name="view" value={view} />
       {view === 'tb' || view === 'bs' ? null : <label className="field"><span>From</span><input type="date" name="from" defaultValue={String(d?.from ?? '')} /></label>}
       <label className="field"><span>{view === 'tb' || view === 'bs' ? 'As of' : 'To'}</span><input type="date" name="to" defaultValue={String(d?.to ?? '')} /></label>
       {view === 'gl' ? <label className="field"><span>Account (blank: all)</span><input name="account" inputMode="numeric" maxLength={4} defaultValue={sp.account ?? ''} placeholder="2000" /></label> : null}
-      <div><button className="btn sm">Show</button></div>
-      {d ? <><a className="btn ghost sm" href={`/staff/accounting/export?${qs(view, { format: 'csv', ...(sp.account ? { account: sp.account } : {}) })}`} data-testid="ledger-csv">Download CSV</a>
-        <a className="btn ghost sm" href={`/staff/accounting/export?${qs(view, { format: 'pdf', ...(sp.account ? { account: sp.account } : {}) })}`}>Download PDF</a></> : null}
+      <div><button className="btn btn--primary btn--sm sm">Show</button></div>
+      {d ? <><a className="btn btn--ghost btn--sm ghost sm" href={`/staff/accounting/export?${qs(view, { format: 'csv', ...(sp.account ? { account: sp.account } : {}) })}`} data-testid="ledger-csv">Download CSV</a>
+        <a className="btn btn--ghost btn--sm ghost sm" href={`/staff/accounting/export?${qs(view, { format: 'pdf', ...(sp.account ? { account: sp.account } : {}) })}`}>Download PDF</a></> : null}
     </form>
     {error ? <p className="note bad" role="alert">{error}</p> : null}
     {d && view === 'journal' && Number(d.problems) > 0 ? <p className="note bad" role="alert">{Number(d.problems)} money events could not be posted. They are on the to do list for Finance.</p> : null}

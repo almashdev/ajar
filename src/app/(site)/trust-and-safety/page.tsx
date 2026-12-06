@@ -21,7 +21,7 @@ export default function Trust() {
       <p>Our Trust and Safety team helps with questions about pickups, returns, damage and disagreements, and decides deposit claims under the <Link href="/terms">terms of use</Link>. Our Support team helps with requests, accounts, listings and payments. Call or text and a person answers.</p>
       <h2>What comes next</h2>
       <p>ID checks, handover photos, claims and two-way reviews are being built now. This page will say so when each one is live.</p>
-      <p><Link className="btn ghost" href="/contact">Report a problem to the team</Link></p>
+      <p><Link className="btn btn--ghost ghost" href="/contact">Report a problem to the team</Link></p>
     </Page>
   );
 }

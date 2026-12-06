@@ -26,7 +26,7 @@ export default async function Catalog({ searchParams }: SP) {
       <form className="searchbar" method="get" role="search" aria-label="Search the catalog">
         <input type="search" name="q" defaultValue={sp.q ?? ''} placeholder="Drill, tent, projector" aria-label="Search the catalog" />
         <select name="category" defaultValue={sp.category ?? ''} aria-label="Category"><option value="">Every category</option>{c.categories.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}</select>
-        <button className="btn">Search</button>
+        <button className="btn btn--primary">Search</button>
       </form>
       {c.items.length ? <ul className="cards list" style={{ marginTop: 14 }} data-testid="catalog">{c.items.map((i) => (
         <li className="lcard" key={i.id}><div className="ph">{i.photos[0] ? <img src={media(i.photos[0].key)} alt={`${i.name}, stock photo`} width={132} height={132} loading="lazy" /> : null}</div>

@@ -39,7 +39,7 @@ export default function Slots({ prize, prizes, reduced, onReveal }: GameProps) {
         <span className="ajg-slots__line" aria-hidden="true" />
       </div>
       <p className="ajg-live" aria-live="polite">{done ? <>Three in a row: <b>{prize.label}</b></> : stops ? 'Spinning...' : 'Pull the lever. Every spin wins.'}</p>
-      <button type="button" className="btn amber ajg-play" onClick={pull} disabled={Boolean(stops)} data-testid="game-action">Pull the lever</button>
+      <button type="button" className="btn btn--primary amber ajg-play" onClick={pull} disabled={Boolean(stops)} data-testid="game-action">Pull the lever</button>
     </div>
   );
 }

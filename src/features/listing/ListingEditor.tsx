@@ -96,7 +96,7 @@ export function ListingEditor({ initial, categories, places, maxPhotos, verified
             <li key={p.id}>
               <img src={`/media/${p.key}`} alt={p.alt || `${v.title || 'Listing'}, photo ${i + 1}`} width={140} height={140} />
               <label className="field"><span className="small">Describe photo {i + 1}</span><input type="text" defaultValue={p.alt} maxLength={160} placeholder={`${v.title || 'Item'}, photo ${i + 1}`} onBlur={(e) => { void updatePhoto(p.id, e.target.value); }} /></label>
-              <button type="button" className="btn ghost sm" onClick={() => void dropPhoto(p.id)}>Remove photo {i + 1}</button>
+              <button type="button" className="btn btn--ghost btn--sm ghost sm" onClick={() => void dropPhoto(p.id)}>Remove photo {i + 1}</button>
             </li>
           ))}
         </ul>
@@ -130,7 +130,7 @@ export function ListingEditor({ initial, categories, places, maxPhotos, verified
             <label className="field"><span>How many of this item you have</span><input type="number" inputMode="numeric" name="units" min={1} max={500} defaultValue={Number(l.units ?? 1)} required /></label>
             <label className="field"><span>Alert me when this few are free (optional)</span><input type="number" inputMode="numeric" name="low_units_alert" min={0} max={500} defaultValue={l.low_units_alert === null || l.low_units_alert === undefined ? '' : Number(l.low_units_alert)} /></label>
           </div>
-          <label className="check"><input type="checkbox" name="instant_book" defaultChecked={Boolean(l.instant_book)} /><span><strong>Instant book</strong><br /><span className="small muted">Renters with a confirmed email who have rented on Ajar before are accepted at once. Everyone else still sends a request.</span></span></label>
+          <label className="check"><input type="checkbox" role="switch" className="switch" name="instant_book" defaultChecked={Boolean(l.instant_book)} /><span><strong>Instant book</strong><br /><span className="small muted">Renters with a confirmed email who have rented on Ajar before are accepted at once. Everyone else still sends a request.</span></span></label>
           <label className="field"><span>Rent by</span><select name="rent_mode" defaultValue={String(l.rent_mode ?? 'daily')}><option value="daily">The day</option><option value="hourly">The hour</option><option value="both">The day or the hour</option></select></label>
           <div className="grid2">
             <label className="field"><span>Price per hour (CAD)</span><input type="number" name="price_hour" min="1" step="0.50" inputMode="decimal" defaultValue={typeof l.price_hour_cents === 'number' ? l.price_hour_cents / 100 : ''} /></label>
@@ -151,7 +151,7 @@ export function ListingEditor({ initial, categories, places, maxPhotos, verified
         {missing.length ? <div className="note bad" role="alert" data-testid="missing"><strong>Still needed before it can go live:</strong><ul className="missing">{missing.map((m) => <li key={m}>{m}</li>)}</ul></div> : null}
         {msg?.text ? <p className={`note ${msg.ok ? 'ok' : 'bad'}`} role={msg.ok ? 'status' : 'alert'}>{msg.text}</p> : null}
         <div className="row" style={{ marginTop: 8 }}>
-          <button type="button" className="btn amber" onClick={() => void publish()} disabled={busy || uploading > 0} title={busy ? 'One moment: this is still working.' : uploading > 0 ? 'Wait for the photos to finish uploading.' : undefined} data-testid="publish" data-guide="listing-publish">{busy ? 'Checking' : live ? 'Save and check again' : 'Publish'}</button>
+          <button type="button" className="btn btn--primary amber" onClick={() => void publish()} disabled={busy || uploading > 0} title={busy ? 'One moment: this is still working.' : uploading > 0 ? 'Wait for the photos to finish uploading.' : undefined} data-testid="publish" data-guide="listing-publish">{busy ? 'Checking' : live ? 'Save and check again' : 'Publish'}</button>
           {live ? <Form action={pauseListing} submit="Pause listing" variant="ghost" className=""><input type="hidden" name="id" value={l.id} /><input type="hidden" name="do" value="pause" /></Form> : null}
           {l.status === 'paused' ? <Form action={pauseListing} submit="Make it live again" variant="ghost" className=""><input type="hidden" name="id" value={l.id} /><input type="hidden" name="do" value="resume" /></Form> : null}
           <Form action={pauseListing} submit="Remove listing" variant="danger" className="" confirm="Remove this listing for good?"><input type="hidden" name="id" value={l.id} /><input type="hidden" name="do" value="archive" /></Form>

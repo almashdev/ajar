@@ -1,1 +1,2 @@
 almash repo main @ cf853ff (kit 0.4.11), vendored 2026-12-06. Do not edit here; changes go to the almash repo (packages/kit), then re-vendor.
+Dec 6: button-motion files and switch (REQ-075, kit 0.4.12, almash b215201) added to src/ui and the package export; the rest stays as vendored above.

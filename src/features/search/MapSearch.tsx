@@ -77,7 +77,7 @@ export function MapSearch({ initial, query, tiles }: { initial: MapResult; query
           <div className="row">
             <label className="field" style={{ margin: 0 }}><select aria-label="Sort" value={sort} data-testid="map-sort" onChange={(e) => { setSort(e.target.value); void load({ sort: e.target.value, near: query.near, ...(me ?? {}), bounds: moved ? bounds : null }); }}>
               <option value="newest">Newest first</option><option value="distance">Nearest first</option></select></label>
-            <button type="button" className="btn ghost sm" onClick={useMyLocation}>Use my location</button>
+            <button type="button" className="btn btn--ghost btn--sm ghost sm" onClick={useMyLocation}>Use my location</button>
             <div className="views" role="group" aria-label="Pins"><button type="button" aria-pressed={pins === 'items'} onClick={() => setPins('items')}>Items</button><button type="button" aria-pressed={pins === 'listers'} onClick={() => setPins('listers')} data-testid="pins-listers">Listers</button></div>
           </div>
         </div>

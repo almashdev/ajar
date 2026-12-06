@@ -41,7 +41,7 @@ export function ListYours({ name, href }: { name: string; href: string }) {
     <section className="card" aria-labelledby="list-h">
       <h2 id="list-h">Own a {name.toLowerCase()}? List it for rent</h2>
       <p>Listing is free. You set the price and the rules, answer requests and keep the rental price less Ajar&rsquo;s commission.</p>
-      <p className="row"><Link className="btn amber" href="/list-your-items">List your items</Link><Link className="btn ghost" href={href}>See what you could earn</Link></p>
+      <p className="row"><Link className="btn btn--primary amber" href="/list-your-items">List your items</Link><Link className="btn btn--ghost ghost" href={href}>See what you could earn</Link></p>
     </section>
   );
 }

@@ -100,7 +100,7 @@ export function GameGate({ cfg }: { cfg: GameCfg }) {
 
   return (
     <>
-      {saved && !open ? <div className="game-badge"><button type="button" className="btn amber sm" onClick={() => void start()}>Your prize is saved: claim it</button></div> : null}
+      {saved && !open ? <div className="game-badge"><button type="button" className="btn btn--primary btn--sm amber sm" onClick={() => void start()}>Your prize is saved: claim it</button></div> : null}
       {open && draw ? (
         <div className="game" role="dialog" aria-modal="true" aria-labelledby="game-h" onKeyDown={(e) => { if (e.key === 'Escape') close(); }}>
           <div className="box" ref={box} tabIndex={-1}>
@@ -109,7 +109,7 @@ export function GameGate({ cfg }: { cfg: GameCfg }) {
               <div className="stack center">
                 <h2 id="game-h" style={{ marginTop: 0 }}>Your code: {done.code}</h2>
                 <p>You won {done.label}. We emailed the code to you. It applies when you pay for your first rental.</p>
-                <Link className="btn" href="/rent" onClick={close}>Find something to rent</Link>
+                <Link className="btn btn--primary" href="/rent" onClick={close}>Find something to rent</Link>
               </div>
             ) : !revealed && prize ? (
               <div className="center" data-game={kind}>
@@ -120,7 +120,7 @@ export function GameGate({ cfg }: { cfg: GameCfg }) {
             ) : draw.replay ? (
               <div className="stack center">
                 <h2 id="game-h" style={{ marginTop: 0 }}>You won another go</h2>
-                <button type="button" className="btn amber" onClick={() => void start()}>Play again</button>
+                <button type="button" className="btn btn--primary amber" onClick={() => void start()}>Play again</button>
               </div>
             ) : (
               <div>
@@ -130,7 +130,7 @@ export function GameGate({ cfg }: { cfg: GameCfg }) {
                   <label className="field"><span>First name</span><input type="text" name="name" autoComplete="given-name" required maxLength={60} /></label>
                   <label className="field"><span>Email</span><input type="email" name="email" autoComplete="email" required /></label>
                   {err ? <p className="note bad" role="alert">{err}</p> : null}
-                  <button className="btn" disabled={busy}>{busy ? 'Sending' : 'Send my code'}</button>
+                  <button className="btn btn--primary" disabled={busy}>{busy ? 'Sending' : 'Send my code'}</button>
                   <p className="small muted">We email your code and Ajar news now and then. Unsubscribe with one click. See the <a href="/privacy">privacy policy</a>.</p>
                 </form>
               </div>

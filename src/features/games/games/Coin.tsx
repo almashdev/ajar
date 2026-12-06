@@ -27,8 +27,8 @@ export default function Coin({ prize, reduced, onReveal }: GameProps) {
       <p className="ajg-live" aria-live="polite">{side ? <>It landed on {side}. {side === call ? 'Good call!' : 'Not this time, but'} You win <b>{prize.label}</b></>
         : call ? `You called ${call}. Flipping...` : 'Call it: heads or tails?'}</p>
       <div className="ajg-row">
-        <button type="button" className="btn amber" onClick={() => flip('heads')} disabled={call !== null} data-testid="game-action">Heads</button>
-        <button type="button" className="btn ghost" onClick={() => flip('tails')} disabled={call !== null} data-testid="game-call-tails">Tails</button>
+        <button type="button" className="btn btn--primary amber" onClick={() => flip('heads')} disabled={call !== null} data-testid="game-action">Heads</button>
+        <button type="button" className="btn btn--ghost ghost" onClick={() => flip('tails')} disabled={call !== null} data-testid="game-call-tails">Tails</button>
       </div>
     </div>
   );

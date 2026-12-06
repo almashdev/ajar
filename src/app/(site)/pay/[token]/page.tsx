@@ -75,9 +75,9 @@ export default async function Pay({ params, searchParams }: { params: Promise<{ 
         </dl>
       </div>
       {f.status === 'paid' ? (
-        <div className="note ok" role="status" data-testid="paid"><p><strong>{setup ? 'Card saved.' : `Paid: ${today}.`}</strong> Rental {v.number} is confirmed{billed ? `; ${total} goes on your company's invoice` : setup ? `; pay ${total} in cash at pickup` : ''}. A receipt is on its way by email, and the lister has been told.</p><p><Link className="btn" href={`/account/requests/${v.request_id}`}>Open my rental</Link></p></div>
+        <div className="note ok" role="status" data-testid="paid"><p><strong>{setup ? 'Card saved.' : `Paid: ${today}.`}</strong> Rental {v.number} is confirmed{billed ? `; ${total} goes on your company's invoice` : setup ? `; pay ${total} in cash at pickup` : ''}. A receipt is on its way by email, and the lister has been told.</p><p><Link className="btn btn--primary" href={`/account/requests/${v.request_id}`}>Open my rental</Link></p></div>
       ) : f.status !== 'open' ? (
-        <div className="note" role="status"><p>This payment link is no longer open. Start again from your rental.</p><p><Link className="btn" href={`/account/requests/${v.request_id}`}>Open my rental</Link></p></div>
+        <div className="note" role="status"><p>This payment link is no longer open. Start again from your rental.</p><p><Link className="btn btn--primary" href={`/account/requests/${v.request_id}`}>Open my rental</Link></p></div>
       ) : terms ? (
         <>
           <h2>Step 1 of 2: sign the rental terms</h2>

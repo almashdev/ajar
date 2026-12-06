@@ -3,10 +3,12 @@ import type { Metadata, Viewport } from 'next';
 import '@almash/kit/ui/tokens.css';
 import '@almash/kit/fx/motion.css';
 import './ajar.css';
+import '@almash/kit/ui/button-motion.css';
 import '@almash/kit/chat/chat.css';
 import { headers } from 'next/headers';
 import { SITE } from '@/lib/site-seo';
 import { SHELL_MARK_SCRIPT } from '@/lib/native/shell';
+import { ButtonMotion } from '@almash/kit/ui/button-motion';
 import { AppShellMount } from '@/features/app-shell/AppShellMount';
 import { DomGuard } from '@/lib/client-error/DomGuard'
 import { searchVerification } from '@almash/kit/seo/verification.ts'
@@ -32,7 +34,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   if (await storeHost()) return (
     <html lang="en-CA">
       <head><DomGuard /></head>
-      <body><StaleBuildListener /><a className="skip" href="#main">Skip to the content</a>{children}</body>
+      <body><StaleBuildListener /><a className="skip" href="#main">Skip to the content</a>{children}<ButtonMotion /></body>
     </html>
   );
   return (
@@ -43,6 +45,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <StaleBuildListener />
         <a className="skip" href="#main">Skip to the content</a>
         {children}
+        <ButtonMotion />
         <AppShellMount />
       </body>
     </html>

@@ -12,7 +12,7 @@ interface Peek { number: string; title: string; start_date: string; end_date: st
 export default async function Answer({ params, searchParams }: { params: Promise<{ token: string }>; searchParams: Promise<{ do?: string }> }) {
   const [{ token }, sp] = await Promise.all([params, searchParams]);
   const r = await api<Peek | null>('request_token_peek', { token });
-  if (!r) return <AuthShell title="This link is no longer active"><p>The request was already answered, or the link has expired.</p><p><Link className="btn" href="/account">Open my account</Link></p></AuthShell>;
+  if (!r) return <AuthShell title="This link is no longer active"><p>The request was already answered, or the link has expired.</p><p><Link className="btn btn--primary" href="/account">Open my account</Link></p></AuthShell>;
   const act = sp.do === 'decline' ? 'decline' : sp.do === 'needs_info' ? 'needs_info' : 'accept';
   const words = { accept: ['Accept this request', 'Yes, accept'], decline: ['Decline this request', 'Decline'], needs_info: ['Ask the renter a question', 'Send my question'] }[act] as [string, string];
   return (

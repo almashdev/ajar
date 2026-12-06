@@ -34,7 +34,7 @@ export function DataChecks({ checks, path }: { checks: DataCheck[]; path: string
       {open.map((c) => (
         <div key={c.code} className={`note ${c.level === 'block' ? 'bad' : 'warn'} check-row`} role={c.level === 'block' ? 'alert' : 'status'}>
           <div><strong>{c.title}</strong>{c.level === 'block' ? <span className="badge bad" style={{ marginLeft: 8 }}>Needed</span> : null}<br /><span>{c.body}</span></div>
-          <Link className="btn sm" href={c.fix_url}>{c.fix_label}</Link>
+          <Link className="btn btn--primary btn--sm sm" href={c.fix_url}>{c.fix_label}</Link>
         </div>))}
     </div>
   );
