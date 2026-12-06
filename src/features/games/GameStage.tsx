@@ -1,28 +1,15 @@
 'use client';
-import { lazy, Suspense, type ComponentType } from 'react';
-import { MuteButton, buzz, confetti, play as sfx } from '@almash/kit/fx';
-import type { GameKind } from './rules';
-import type { GameProps } from './types';
+import { GameStage as KitStage, type GameStageProps } from '@almash/kit/games/GameStage';
+import type { GameThemeValue } from '@almash/kit/games/theme';
 import './games.css';
 
-// The stage of the prize card: one of the twelve games, each in its own chunk, fetched only when it is shown. This
-// file (and the games' styles) loads after a trigger, never with the page.
-const LOAD: Record<GameKind, () => Promise<{ default: ComponentType<GameProps> }>> = {
-  wheel: () => import('./games/Wheel'), doors: () => import('./games/Doors'), scratch: () => import('./games/Scratch'), blackjack: () => import('./games/Blackjack'),
-  cups: () => import('./games/Cups'), plinko: () => import('./games/Plinko'), pack: () => import('./games/Pack'), coin: () => import('./games/Coin'),
-  dice: () => import('./games/Dice'), slots: () => import('./games/Slots'), drop: () => import('./games/Drop'), mystery: () => import('./games/Mystery')
+// The prize games live in the kit (REQ-078); Ajar sets only its look and words here.
+const THEME: GameThemeValue = {
+  p: 'ajg', primary: 'btn btn--primary amber', ghost: 'btn btn--ghost ghost', mark: 'aj',
+  pack: { brand: <img src="/brand/ajar-mark.svg" width={64} height={64} alt="" />, sub: 'Prize pack', art: ['Weekend project', 'Camping trip', 'Backyard party', 'Moving day', 'Studio day', 'Garden day', 'Game night', 'Beach day'] },
+  wheel: { slices: ['#12322B', '#E8A33D', '#FBF6EC'], text: ['#FBF6EC', '#12322B', '#12322B'], ring: '#12322B', hub: '#FBF6EC' },
+  plinko: { board: '#12322B', slot: '#1E4A40', mid: '#B36F00', hitText: '#8A5A0B', disc: '#E8A33D' },
+  words: { prize: 'prize', off: 'off the service fee' }
 };
-const C = Object.fromEntries(Object.entries(LOAD).map(([k, f]) => [k, lazy(f)])) as unknown as Record<GameKind, ComponentType<GameProps>>;
 const COLOURS = ['#E8A33D', '#12322B', '#FBEBCB', '#FFFFFF', '#1E4A40'];
-// the kit's fx on every game: a tap sound on the game's buttons, a sound, a short buzz and confetti on the win (all muted by
-// the sound switch, none with reduced motion), and the sound switch itself in the stage's corner
-export default function GameStage({ kind, onReveal, ...p }: GameProps & { kind: GameKind }) {
-  const Game = C[kind];
-  const win = () => { sfx('reveal'); buzz(24); confetti({ colors: COLOURS, count: 80, y: 0.55 }); onReveal(); };
-  return (
-    <div className="fxg" onClickCapture={(e) => { if ((e.target as HTMLElement).closest('[data-testid^="game-"]')) { sfx('tap'); buzz(8); } }}>
-      <MuteButton className="fxg__mute" />
-      <Suspense fallback={<div className="ajg-stage" aria-busy="true" />}><Game {...p} onReveal={win} /></Suspense>
-    </div>
-  );
-}
+export default function GameStage(p: Omit<GameStageProps, 'theme' | 'colours'>) { return <KitStage {...p} theme={THEME} colours={COLOURS} />; }
