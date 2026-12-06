@@ -9,7 +9,9 @@ import { whereSlug, itemPath, letterOf } from '@/features/seo/grammar';
 import { itemInPlace } from '@/features/seo/gate';
 import { fitTitle, fitDescription } from '@/features/seo/copy';
 import { Crumbs, JsonLd } from '@/features/site/parts';
-import { LiveFacts, Related } from '@/features/seo/Blocks';
+import { Related } from '@/features/seo/Blocks';
+import { VizBoard, type VizSection } from '@almash/kit/seo-viz';
+import { liveSection } from '@/features/seo/viz';
 
 // Places: /where (countries) and /where/<slug> for a country, region, city or neighbourhood (the shared world-places
 // slugs). Canada is open; every other country, state or province is shown as coming soon, never indexed, never in a
@@ -51,8 +53,10 @@ export default async function Where(p: P) {
       <div className="wrap"><JsonLd trail={t} path="/where" /><Crumbs trail={t} />
         <h1>Where you can rent on Ajar</h1>
         <p className="muted">Ajar is open across Canada. Other countries are coming soon, shown here by state or province so you can see what is next.</p>
-        <h2>Open now</h2><ul className="chips">{d.countries.filter((c) => c.open).map((c) => <li key={c.code}><Link href={`/where/${c.slug}`}>{c.name}</Link></li>)}</ul>
-        {d.countries.some((c) => !c.open) ? <><h2>Coming soon</h2><ul className="chips">{d.countries.filter((c) => !c.open).map((c) => <li key={c.code}><Link href={`/where/${c.slug}`}>{c.name} (coming soon)</Link></li>)}</ul></> : null}
+        <VizBoard sections={[
+          { id: 'open', heading: 'Open now', icon: 'pin', paras: [], stats: [{ value: String(d.countries.filter((c) => c.open).length), label: d.countries.filter((c) => c.open).length === 1 ? 'country open' : 'countries open', icon: 'pin' }], links: d.countries.filter((c) => c.open).map((c) => ({ href: `/where/${c.slug}`, label: c.name })) },
+          ...(d.countries.some((c) => !c.open) ? [{ id: 'soon', heading: 'Coming soon', icon: 'globe', paras: [], stats: [{ value: String(d.countries.filter((c) => !c.open).length), label: 'countries coming soon', icon: 'globe' }], links: d.countries.filter((c) => !c.open).map((c) => ({ href: `/where/${c.slug}`, label: `${c.name} (coming soon)` })) } satisfies VizSection] : [])
+        ]} />
       </div>
     );
   }
@@ -62,7 +66,7 @@ export default async function Where(p: P) {
       <div className="wrap"><JsonLd trail={t} path={`/where/${d.country.slug}`} /><Crumbs trail={t} />
         <h1>Rent anything in {d.country.name}{d.open ? '' : ': coming soon'}</h1>
         {d.open ? <p className="muted">Pick a province or territory to find your city or neighbourhood.</p> : <Soon name={d.country.name} />}
-        <ul className="chips">{d.regions.map((x) => <li key={x.slug}><Link href={`/where/${x.slug}`}>{x.name}{d.open && x.places ? ` (${x.places})` : d.open ? '' : ' (coming soon)'}</Link></li>)}</ul>
+        <VizBoard sections={[{ id: 'regions', heading: `Regions of ${d.country.name}`, icon: 'pin', paras: [], stats: [{ value: String(d.regions.length), label: d.regions.length === 1 ? 'region' : 'regions', icon: 'globe' }], links: d.regions.map((x) => ({ href: `/where/${x.slug}`, label: `${x.name}${d.open && x.places ? ` (${x.places})` : d.open ? '' : ' (coming soon)'}` })) }]} />
       </div>
     );
   }
@@ -75,7 +79,7 @@ export default async function Where(p: P) {
         <h1>Rent anything in {d.region.name}{d.open ? '' : ': coming soon'}</h1>
         {d.open ? <p className="muted">{d.total} cities and neighbourhoods. Pick yours to see what people nearby are renting out.</p> : <Soon name={d.region.name} />}
         {d.letters.length > 1 ? <nav aria-label="Places by first letter"><ul className="chips">{d.letters.map((l) => <li key={l.letter}><Link href={q(1, l.letter)}>{l.letter} ({l.n})</Link></li>)}</ul></nav> : null}
-        <ul className="chips" data-testid="place-list">{d.places.map((pl) => <li key={pl.slug}><Link href={`/where/${pl.slug}`}>{pl.name}</Link></li>)}</ul>
+        <VizBoard sections={[{ id: 'places', heading: `Places in ${d.region.name}`, icon: 'pin', paras: [], stats: d.open ? [{ value: String(d.total), label: 'cities and neighbourhoods', icon: 'building' }] : undefined, links: d.places.map((pl) => ({ href: `/where/${pl.slug}`, label: pl.name })) }]} />
         {pages > 1 ? <nav className="pager" aria-label="Pages">{r.page > 1 ? <Link className="btn btn--ghost btn--sm ghost sm" href={q(r.page - 1, r.letter)} rel="prev">Previous page</Link> : null}{r.page < pages ? <Link className="btn btn--ghost btn--sm ghost sm" href={q(r.page + 1, r.letter)} rel="next">Next page</Link> : null}</nav> : null}
       </div>
     );
@@ -90,10 +94,13 @@ export default async function Where(p: P) {
       <h1>Rent anything in {pl.name}{d.open ? '' : ': coming soon'}</h1>
       <p className="muted">{pl.feature === 'neighbourhood' ? 'A neighbourhood' : 'A place'} in {pl.name}{pl.region ? `, ${pl.region}` : ''}{pl.population ? `, population about ${pl.population.toLocaleString('en-CA')}` : ''}. Place data from {pl.source === 'geonames' ? <a href="https://www.geonames.org" rel="noopener">GeoNames</a> : pl.source}.</p>
       {!d.open ? <Soon name={pl.name} /> : null}
-      {d.live ? <LiveFacts live={d.live} where={`within ${d.km} km of ${pl.name}`} min={d.min_listings} /> : null}
-      {gated.length ? <section><h2>What people rent near {pl.name}</h2>
-        <ul className="facts">{gated.map((c) => <li key={c.id}><b>{c.live.count}</b><Link href={`/catalogue/${c.id}`}>{c.name}</Link> from {money(c.live.min_cents)} a day</li>)}</ul>
-        <ul className="chips">{items.flatMap((l) => l.items.filter((x) => x.popular && x.fact_count >= l.min_facts).slice(0, 4)).map((x) => <li key={x.slug}><Link href={itemPath(x.slug, { kind: 'place', place: pl.slug })}>{x.name} rental in {pl.name}</Link></li>)}</ul></section> : null}
+      <VizBoard sections={[
+        ...(d.live ? [liveSection({ heading: `Live listings within ${d.km} km of ${pl.name}`, live: d.live, where: `within ${d.km} km of ${pl.name}`, min: d.min_listings })] : []),
+        ...(gated.length ? [{ id: 'rent-near', heading: `What people rent near ${pl.name}`, icon: 'box', paras: [],
+          chart: { caption: 'Live listings by category', bars: gated.map((c) => ({ label: c.name, value: c.live.count, text: `${c.live.count} from ${money(c.live.min_cents)} a day` })) },
+          links: [...gated.map((c) => ({ href: `/catalogue/${c.id}`, label: c.name })), ...items.flatMap((l) => l.items.filter((x) => x.popular && x.fact_count >= l.min_facts).slice(0, 4)).map((x) => ({ href: itemPath(x.slug, { kind: 'place', place: pl.slug }), label: `${x.name} rental in ${pl.name}` }))] } satisfies VizSection] : []),
+        ...(pl.population ? [{ id: 'place', heading: `About ${pl.name}`, icon: 'building', paras: [], stats: [{ value: pl.population.toLocaleString('en-CA'), label: 'population, about', icon: 'users' }] } satisfies VizSection] : [])
+      ]} />
       <p className="row"><Link className="btn btn--primary amber" href="/list-your-items">List your items{d.open ? '' : ' to be first when we open'}</Link><Link className="btn btn--ghost ghost" href="/catalogue">Browse the catalogue</Link></p>
       {d.nearby.length && d.open && r.noindex ? <Related title={`Near ${pl.name}`} links={d.nearby.map((n) => ({ href: `/where/${n.slug}`, label: `${n.name} (${n.km} km)` }))} /> : null}
     </div>

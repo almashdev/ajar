@@ -10,7 +10,9 @@ import { rentDayCents, ladder, breakEvenDays } from '@/features/seo/estimate';
 import { itemIndexable } from '@/features/seo/gate';
 import { itemPath, earnPath, SLUG } from '@/features/seo/grammar';
 import { fitTitle, fitDescription } from '@/features/seo/copy';
-import { EstimateNote, Trail } from '@/features/seo/Blocks';
+import { Trail } from '@/features/seo/Blocks';
+import { VizBoard, VizFaq } from '@almash/kit/seo-viz';
+import { priceSection } from '@/features/seo/viz';
 
 // Rent or buy: the estimated cost of renting for each length against a new purchase, and the break-even day count.
 // Only indexed for an item with a purchase estimate and enough facts; without a purchase price there is nothing to compare.
@@ -42,13 +44,11 @@ export default async function RentVsBuy(p: P) {
       <Trail trail={trail} />
       <h1>Rent or buy a {n}?</h1>
       <p className="muted">Renting costs an estimated {money(day)} a day. Buying new costs an estimated {money(buy)}. Break-even is about <b data-testid="break-even">{be} days</b> of renting.</p>
-      <div className="table-scroll" tabIndex={0} role="region" aria-label="Cost of renting against buying"><table className="data">
-        <thead><tr><th scope="col">If you need it for</th><th scope="col">Renting costs about</th><th scope="col">Share of a new one</th></tr></thead>
-        <tbody>{rows.map((x) => <tr key={x.label}><th scope="row">{x.label}</th><td>{money(x.rentCents)}</td><td>{x.shareOfBuy}%</td></tr>)}</tbody></table></div>
-      <EstimateNote basis={`${d.model!.basis}; the new price is ${d.item.buy_basis.toLowerCase()}`} />
-      <h2>What buying leaves out</h2>
-      <p>The purchase price does not include somewhere to store it, repairs, or what it loses in value when you sell it. Renting from a neighbour has none of these; you pay for the days you use it.</p>
-      {qa.map((x) => <div key={x.question}><h3>{x.question}</h3><p>{x.answer}</p></div>)}
+      <VizBoard sections={[
+        priceSection({ day, buy, be, rows, basis: `${d.model!.basis}; the new price is ${d.item.buy_basis.toLowerCase()}`, heading: 'Cost of renting against buying', first: 'If you need it for' }),
+        { id: 'leaves-out', heading: 'What buying leaves out', icon: 'wrench', paras: ['The purchase price does not include somewhere to store it, repairs, or what it loses in value when you sell it. Renting from a neighbour has none of these; you pay for the days you use it.'] }
+      ]} />
+      <VizFaq items={qa} />
       <p className="row"><Link className="btn btn--primary" href={itemPath(d.item.slug)}>See {n} rental prices</Link><Link className="btn btn--ghost ghost" href={earnPath(d.item.slug)}>Already own one? See what it could earn</Link></p>
     </div>
   );

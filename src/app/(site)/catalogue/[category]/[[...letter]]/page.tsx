@@ -1,3 +1,4 @@
+import { VizBoard } from '@almash/kit/seo-viz';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { pageMeta } from '@almash/kit/src/seo/meta.ts';
@@ -39,7 +40,7 @@ export default async function CategoryCatalogue(p: P) {
       <h1>{c.name} to rent{L ? `: ${L}` : ''}</h1>
       <p className="muted">{c.blurb} <Link href={`/rent/${c.id}`}>See live {c.name.toLowerCase()} listings</Link>.</p>
       {d.letters.length > 1 ? <nav aria-label="Items by first letter"><ul className="chips">{d.letters.map((x) => <li key={x.letter}><Link href={`/catalogue/${c.id}/${x.letter.toLowerCase()}`}>{x.letter} ({x.n})</Link></li>)}</ul></nav> : null}
-      <p className="muted small">{d.total} {d.total === 1 ? 'item' : 'items'}{pages > 1 ? `, page ${page} of ${pages}` : ''}</p>
+      <VizBoard sections={[{ id: 'items', heading: `${c.name} items`, icon: 'box', paras: [pages > 1 ? `Page ${page} of ${pages}.` : ''].filter(Boolean), stats: [{ value: String(d.total), label: d.total === 1 ? 'item' : 'items', icon: 'box' }, ...(d.letters.length > 1 ? [{ value: String(d.letters.length), label: 'first letters', icon: 'tag' }] : [])] }]} />
       <ul className="chips" data-testid="catalogue-items">{d.items.map((x) => <li key={x.slug}><Link href={`/rent-a/${x.slug}`}>{x.name}</Link></li>)}</ul>
       {pages > 1 ? <nav className="pager" aria-label="Pages">
         {page > 1 ? <Link className="btn btn--ghost btn--sm ghost sm" href={`${base}?page=${page - 1}`} rel="prev">Previous page</Link> : null}
