@@ -30,7 +30,7 @@
     "test:ledger": "bash node_modules/@almash/kit/bin/ledger-test-db.sh"
   },
   "dependencies": {
-    "@almash/kit": "git+https://github.com/almashdev/almash.git#kit-v0.12.3",
+    "@almash/kit": "git+https://github.com/almashdev/almash.git#kit-v0.13.3",
     "next": "16.4.6",
     "pdf-lib": "1.17.1",
     "postgres": "^3.4.9",
@@ -39,13 +39,13 @@
     "server-only": "^0.0.1"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.10.2",
+    "@playwright/test": "^1.56.0",
     "@types/node": "^22.20.5",
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
     "eslint": "^9.39.5",
     "eslint-config-next": "16.4.6",
-    "typescript": "^5.9.3",
-    "@playwright/test": "^1.56.0",
-    "@axe-core/playwright": "^4.10.2"
+    "typescript": "^5.9.3"
   }
 }

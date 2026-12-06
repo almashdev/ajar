@@ -383,3 +383,13 @@ input:focus, select:focus, textarea:focus { border-color: var(--jade); }
 
 /* Button motion (REQ-075, kit button-motion.css): the ledge, the pointer glow and the ghost glow in Ajar's colours. */
 :root { --bm-ledge: rgb(12 50 40 / 0.4); --bm-glow: rgb(255 255 255 / 0.3); --bm-glow-ghost: rgb(31 111 87 / 0.12); --bm-switch-on: var(--jade); --bm-switch-off: rgb(18 50 43 / 0.28); --bm-focus: var(--focus); }
+
+/* REQ-083: the kit's site menu in Ajar's header: a row from 56rem up, a Menu button with the list below that. */
+.nav .sm { --sm-fg: var(--ink, #111); --sm-hover: var(--ink, #111); --sm-panel-bg: var(--paper, #fff); --sm-panel-fg: var(--ink, #111); --sm-border: var(--line, rgba(0,0,0,.12)); --sm-gap: 4px; }
+.nav .sm .sm__link { padding: 8px 10px; border-radius: 9px; font-weight: 600; font-size: .95rem; }
+.nav .nav-phone { display: none; }
+.nav .nav-phone summary { padding: 8px 12px; border-radius: 9px; font-weight: 600; cursor: pointer; list-style: none; min-height: 44px; display: flex; align-items: center; }
+.nav .nav-phone summary::-webkit-details-marker { display: none; }
+.nav .nav-phone__panel { position: fixed; left: 12px; right: 12px; top: 64px; width: auto; background: var(--paper, #fff); border: 1px solid var(--line, rgba(0,0,0,.12)); border-radius: 12px; padding: 8px 14px; box-shadow: 0 12px 32px rgba(0,0,0,.18); z-index: 30; max-height: 75vh; overflow: auto; }
+.nav .nav-phone__panel a { font-weight: 600; }
+@media (max-width: 56rem) { .nav .nav-bar { display: none; } .nav .nav-phone { display: block; } }

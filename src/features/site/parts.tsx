@@ -1,4 +1,6 @@
 import Link from 'next/link';
+import { SiteMenu } from '@almash/kit/site-menu';
+import { MENU } from '@/features/site/menu';
 import { InstallApp } from '@/features/site/InstallApp';
 import { headers } from 'next/headers';
 import { graph, jsonLdScript, organization, website, breadcrumbs, type Node, type Trail } from '@almash/kit/src/seo/jsonld.ts';
@@ -13,9 +15,8 @@ export function Header({ account, nav = [] }: { account: Account | null; nav?: N
       <div className="wrap">
         <Link href="/" className="brand" aria-label="Ajar home"><img src="/brand/ajar-mark.svg" alt="" width={34} height={34} /><img src="/brand/ajar-type.svg" alt="" width={52} height={26} className="brand-type" /></Link>
         <nav className="nav" aria-label="Main">
-          <Link href="/rent">Browse rentals</Link>
-          <Link href="/list-your-items">List your items</Link>
-          <Link href="/how-it-works">How it works</Link>
+          <div className="nav-bar"><SiteMenu items={MENU} /></div>
+          <details className="nav-phone"><summary>Menu</summary><div className="nav-phone__panel"><SiteMenu items={MENU} variant="stack" /></div></details>
           {nav.filter((n) => n.area === 'header').map((n) => <Link key={n.href + n.label} href={n.href}>{n.label}</Link>)}
           {account ? <Link href="/account">My account</Link> : <Link href="/sign-in">Sign in</Link>}
         </nav>
