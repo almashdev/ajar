@@ -40,13 +40,13 @@ export default async function AccountDetail({ params }: { params: Promise<{ id: 
           <dt>Card payments</dt><dd>{risk.payments.paid} paid ({money(risk.payments.paid_cents)}), {risk.payments.failed} failed, {money(risk.payments.refunded_cents)} refunded</dd>
           <dt>Disputes and claims</dt><dd>{risk.disputes} disputes, {risk.claims} claims</dd><dt>Cancelled by them</dt><dd>{risk.cancelled}</dd><dt>Late returns</dt><dd>{risk.late}</dd>
           <dt>Rated by listers</dt><dd>{risk.rating.count ? `${risk.rating.average} of 5 from ${risk.rating.count}` : 'No ratings yet'}</dd><dt>Copied listings</dt><dd>{risk.duplicates}</dd></dl>
-        {may && !risk.fraud_at ? <details className="act"><summary className="btn danger sm">Remove as fraud</summary>
+        {may && !risk.fraud_at ? <details className="act"><summary className="btn btn--sm danger sm">Remove as fraud</summary>
           <Do name="account_fraud" values={{ id: a.id }} label="Remove this account" variant="danger sm" confirm="Remove as fraud? The person is suspended and signed out, every listing comes down and unpaid requests are cancelled." done="Removed. Paid rentals, if any, are on Finance's to do list.">
             <label className="field"><span>Why (kept in the audit log)</span><input type="text" name="reason" required minLength={3} maxLength={300} /></label></Do></details> : null}
         <h3>Timeline</h3>
         <Table label="Timeline" head={['When', 'What']} rows={risk.timeline.map((t) => [when(t.at), t.url ? <Link key="t" href={t.url}>{t.what}</Link> : t.what])} />
       </section> : null}
-      {me?.role === 'admin' && !a.suspended ? <details className="act" style={{ marginTop: 14 }} data-testid="act-as"><summary className="btn ghost sm">Open this account as the member</summary>
+      {me?.role === 'admin' && !a.suspended ? <details className="act" style={{ marginTop: 14 }} data-testid="act-as"><summary className="btn btn--ghost btn--sm ghost sm">Open this account as the member</summary>
         <div className="card" style={{ maxWidth: 560 }}><Form action={startActAs} submit="Open the account" variant="sm"><input type="hidden" name="account_id" value={a.id} />
           <label className="field"><span>Why (kept in the audit log)</span><input type="text" name="reason" required minLength={3} maxLength={300} /></label>
           <p className="small muted">For helping with onboarding. Every change you make is logged with your name. Payments, payouts and passwords stay read-only, and the member is not told you looked.</p></Form></div></details> : null}

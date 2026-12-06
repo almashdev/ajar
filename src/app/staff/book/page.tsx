@@ -28,9 +28,9 @@ export default async function Book({ searchParams }: { searchParams: Promise<{ q
       <p className="muted">For a renter who asks by phone or chat. Find the item, then set up the rental in their name. They get an email to sign the rental terms and pay; nothing is booked until they pay.</p>
       {problem ? <p className="note bad" role="alert">{problem}</p> : null}
       {sp.saved ? <p className="note ok" role="status">Draft saved. It is below whenever you come back.</p> : null}
-      <form className="toolbar" method="get" action="/staff/book" role="search"><label className="field"><span>Find a live listing</span><input type="search" name="q" defaultValue={sp.q ?? ''} /></label><button className="btn sm">Search</button></form>
+      <form className="toolbar" method="get" action="/staff/book" role="search"><label className="field"><span>Find a live listing</span><input type="search" name="q" defaultValue={sp.q ?? ''} /></label><button className="btn btn--primary btn--sm sm">Search</button></form>
       <Table label="Listings" head={['Listing', 'Lister', 'Price', '']} empty="No live listing matches." rows={found.map((f) => [<Link key="l" href={`/listing/${f.slug}`}>{f.title}</Link>, f.lister,
-        f.rent_mode === 'hourly' ? 'by the hour' : `${money(f.price_day_cents)} a day${f.units > 1 ? `, ${f.units} units` : ''}`, <Link key="c" className="btn ghost sm" href={`/staff/book?slug=${f.slug}${sp.q ? `&q=${encodeURIComponent(sp.q)}` : ''}`}>Choose</Link>])} />
+        f.rent_mode === 'hourly' ? 'by the hour' : `${money(f.price_day_cents)} a day${f.units > 1 ? `, ${f.units} units` : ''}`, <Link key="c" className="btn btn--ghost btn--sm ghost sm" href={`/staff/book?slug=${f.slug}${sp.q ? `&q=${encodeURIComponent(sp.q)}` : ''}`}>Choose</Link>])} />
       {may ? (
         <div className="card" style={{ marginTop: 16, maxWidth: 640 }}>
           <h2 style={{ marginTop: 0 }}>The rental</h2>

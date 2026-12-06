@@ -23,11 +23,11 @@ export default async function ReviewPage({ params }: { params: Promise<{ id: str
       <h1>How was {v.request.title}?</h1>
       <p className="lead">A short review helps the next renter. It takes a minute.</p>
       {done ? <div className="card stack"><p className="note ok">Thank you. Your review is in{rs?.listing_review?.status === 'waiting' ? `: it shows once the lister rates you too, or after ${rs.blind_days} days` : ''}.</p>
-        <p className="row"><Link className="btn" href={`/account/requests/${id}`}>Back to rental {v.request.number}</Link></p></div>
+        <p className="row"><Link className="btn btn--primary" href={`/account/requests/${id}`}>Back to rental {v.request.number}</Link></p></div>
         : v.request.status === 'closed' ? <div className="card stack"><Form action={reviewRental} submit="Send my review"><input type="hidden" name="id" value={id} />
           <label className="field"><span>Stars</span><select name="rating" required defaultValue=""><option value="">Choose</option>{[5, 4, 3, 2, 1].map((n) => <option key={n} value={n}>{n} of 5</option>)}</select></label>
           <label className="field"><span>How was the item and the lister?</span><textarea name="body" maxLength={2000} /></label></Form></div>
-        : <div className="card stack"><p>The review opens when the rental is finished.</p><p className="row"><Link className="btn" href={`/account/requests/${id}`}>Open the rental</Link></p></div>}
+        : <div className="card stack"><p>The review opens when the rental is finished.</p><p className="row"><Link className="btn btn--primary" href={`/account/requests/${id}`}>Open the rental</Link></p></div>}
     </div>
   );
 }

@@ -25,7 +25,7 @@ export function HelcimCard({ checkoutToken, token, total, setup = false }: { che
     <div className="stack" translate="no">
       <p className="small muted" data-testid="helcim-card">Your card details open in our card processor's secure window when you press the button.</p>
       <p className="note bad" role="alert" hidden={!msg}>{msg}</p>
-      <button type="button" className="btn amber" disabled={busy} onClick={() => void pay()}>{busy ? (setup ? 'Saving' : 'Paying') : setup ? 'Save card and book' : `Pay ${total}`}</button>
+      <button type="button" className="btn btn--primary amber" disabled={busy} onClick={() => void pay()}>{busy ? (setup ? 'Saving' : 'Paying') : setup ? 'Save card and book' : `Pay ${total}`}</button>
     </div>
   );
 }

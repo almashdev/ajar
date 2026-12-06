@@ -26,7 +26,7 @@ export default async function Fees({ searchParams }: { searchParams: Promise<Sp>
       <h2>What a rental pays</h2>
       <form method="get" className="row" data-testid="fee-preview"><label className="field"><span>Rental price</span><input name="amount" inputMode="decimal" defaultValue={sp.amount ?? '100'} /></label>
         <label className="field"><span>Category</span><select name="category" defaultValue={sp.category ?? ''}><option value="">Default</option>{r.categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
-        <label className="field"><span>Lister email (optional)</span><input name="email" type="email" defaultValue={sp.email ?? ''} /></label><button className="btn sm" type="submit">Work it out</button></form>
+        <label className="field"><span>Lister email (optional)</span><input name="email" type="email" defaultValue={sp.email ?? ''} /></label><button className="btn btn--primary btn--sm sm" type="submit">Work it out</button></form>
       {pv && 'error' in pv ? <p className="note bad">{String(pv.error)}</p> : pv ? <dl className="kv" data-testid="fee-preview-result"><dt>Renter pays</dt><dd>{money(pv.renter_pays_cents)} (rental {money(pv.subtotal_cents)}, service fee {pv.renter_fee_bps / 100}% {money(pv.renter_fee_cents)}, tax {money(pv.tax_cents)})</dd>
         <dt>Lister keeps</dt><dd>{money(pv.lister_keeps_cents)} (commission {pv.commission_bps / 100}% {money(pv.commission_cents)})</dd><dt>Ajar earns</dt><dd>{money(pv.ajar_earns_cents)} before card costs</dd></dl> : null}
       <h2>Defaults and minimums</h2>
@@ -41,7 +41,7 @@ export default async function Fees({ searchParams }: { searchParams: Promise<Sp>
       <h2>Tax</h2>
       <Table label="Tax rules" head={['Tax', 'Rate', 'On', ...(edit ? ['Change'] : [])]} rows={r.tax.map((t) => [t.label, `${t.bps / 100}%${t.active ? '' : ' (off)'}`, t.applies_to === 'fee' ? 'Service fee' : t.applies_to === 'rental' ? 'Rental' : 'Rental and fee',
         ...(edit ? [<Do key="t" name="tax_rule_set" values={{ id: t.id }} label="Save" done="Saved."><label className="field"><span>Percent</span><input type="number" inputMode="decimal" name="percent" min="0" max="30" step="0.01" defaultValue={String(t.bps / 100)} /></label>
-          <input type="hidden" name="active" value="false" /><label className="check"><input type="checkbox" name="active" defaultChecked={t.active} /> <span>Charged</span></label></Do>] : [])])} />
+          <input type="hidden" name="active" value="false" /><label className="check"><input type="checkbox" role="switch" className="switch" name="active" defaultChecked={t.active} /> <span>Charged</span></label></Do>] : [])])} />
       <h2>By category</h2>
       <Table label="Fees by category" head={['Category', 'Renter service fee', 'Lister commission', ...(edit ? ['Change the renter fee', 'Change the commission'] : [])]} rows={r.categories.map((c) => [c.name, shown(c.renter_fee_bps, r.renter_default_percent), shown(c.commission_bps, r.default_percent),
         ...(edit ? [rate('renter', { category: c.id }, c.renter_fee_bps, 'Renter fee, percent'), rate('lister', { category: c.id }, c.commission_bps, 'Commission, percent')] : [])])} />

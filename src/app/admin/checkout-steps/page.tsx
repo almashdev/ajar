@@ -16,7 +16,7 @@ function Fields({ s, cats }: { s?: S; cats: Array<{ id: string; name: string }> 
       <label className="field"><span>Order</span><input name="sort" inputMode="numeric" defaultValue={s ? String(s.sort) : ''} placeholder="Last" /></label>
     </div>
     <label className="field"><span>Answers to pick from (for Pick one), separated by commas</span><input name="choices" maxLength={600} defaultValue={s?.choices.join(', ')} /></label>
-    <div className="row"><label className="check"><input type="checkbox" name="required" defaultChecked={s?.required} /> <span>Required</span></label>
+    <div className="row"><label className="check"><input type="checkbox" role="switch" className="switch" name="required" defaultChecked={s?.required} /> <span>Required</span></label>
       {s ? <label className="field"><span>Shown</span><select name="active" defaultValue={String(s.active)}><option value="true">Yes</option><option value="false">No, hidden</option></select></label> : null}</div>
   </>);
 }
@@ -31,7 +31,7 @@ export default async function CheckoutSteps() {
         <div key={s.id} className="row">
           <Do name="checkout_step_move" values={{ id: s.id, dir: 'up' }} label="Move up" variant="ghost sm" />
           <Do name="checkout_step_move" values={{ id: s.id, dir: 'down' }} label="Move down" variant="ghost sm" />
-          <details className="act"><summary className="btn ghost sm">Edit</summary><Do name="checkout_step_save" values={{ id: s.id }} label="Save the step" done="Saved."><Fields s={s} cats={d.categories} /></Do></details>
+          <details className="act"><summary className="btn btn--ghost btn--sm ghost sm">Edit</summary><Do name="checkout_step_save" values={{ id: s.id }} label="Save the step" done="Saved."><Fields s={s} cats={d.categories} /></Do></details>
           <Do name="checkout_step_save" values={{ id: s.id, remove: 'true' }} label="Remove" variant="danger sm" confirm="Remove this step? Answers already given stay on their rentals." done="Removed." />
         </div>])} />
     <h2>Add a step</h2>

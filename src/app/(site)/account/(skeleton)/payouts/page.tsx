@@ -32,7 +32,7 @@ export default async function Payouts({ searchParams }: { searchParams: Promise<
         {manual ? <p className="note" data-testid="payout-manual">Payouts are sent by Interac e-Transfer to the email on your account, within two business days of a withdrawal or an automatic payout. Keep that email up to date in your profile.</p>
           : ready ? <p className="note ok">Your payout account is set up. Payouts go to the bank account you gave our payment provider.</p>
           : <p className="note">{b.account ? 'Your payout account still needs a few details before money can be sent.' : 'Set up your payout account to get paid. It takes a few minutes with our payment provider; Ajar never sees your bank details.'}</p>}
-        {manual ? null : <form action={startPayoutSetup} translate="no"><button className={`btn ${ready ? 'ghost' : 'amber'}`} data-testid="payout-setup">{ready ? 'Update my payout account' : b.account ? 'Continue setting up' : 'Set up my payout account'}</button></form>}
+        {manual ? null : <form action={startPayoutSetup} translate="no"><button className={`btn btn--primary ${ready ? 'ghost' : 'amber'}`} data-testid="payout-setup">{ready ? 'Update my payout account' : b.account ? 'Continue setting up' : 'Set up my payout account'}</button></form>}
       </div>
       {!b.auto || b.available_cents > 0 ? <div className="card" style={{ marginTop: 16 }}><Form action={withdraw} submit={`Withdraw ${money(b.available_cents)}`} busyText="Sending" testId="withdraw" /></div> : null}
       <h2>Rentals</h2>

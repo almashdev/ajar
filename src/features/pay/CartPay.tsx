@@ -40,9 +40,9 @@ export async function CartPay({ token, status, intentId, cv }: { token: string; 
       <div className="card"><dl className="kv"><dt>Cart</dt><dd>{cv.number}</dd><dt><strong>Total today</strong></dt><dd><strong>{total}</strong></dd>
         {deposits ? <><dt>Deposit holds</dt><dd>{money(deposits, cv.currency)} in all, each held on this card the morning of its pickup and released after its return. Holds are never charges unless a damage claim is approved.</dd></> : null}</dl></div>
       {status === 'paid' ? (
-        <div className="note ok" role="status" data-testid="paid"><p><strong>Paid: {total}.</strong> Every rental above is confirmed. A receipt for each is on its way, and each lister has been told.</p><p><Link className="btn" href="/account">Open my rentals</Link></p></div>
+        <div className="note ok" role="status" data-testid="paid"><p><strong>Paid: {total}.</strong> Every rental above is confirmed. A receipt for each is on its way, and each lister has been told.</p><p><Link className="btn btn--primary" href="/account">Open my rentals</Link></p></div>
       ) : status !== 'open' ? (
-        <div className="note" role="status"><p>This payment link is no longer open. Start again from your cart.</p><p><Link className="btn" href="/account/cart">Open my cart</Link></p></div>
+        <div className="note" role="status"><p>This payment link is no longer open. Start again from your cart.</p><p><Link className="btn btn--primary" href="/account/cart">Open my cart</Link></p></div>
       ) : terms ? (
         <>
           <h2>Step 1 of 2: sign the rental terms ({signedCount + 1} of {cv.lines.length})</h2>

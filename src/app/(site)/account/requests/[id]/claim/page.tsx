@@ -42,7 +42,7 @@ export default async function ClaimPage({ params }: { params: Promise<{ id: stri
           <Evidence items={c.evidence} missing={c.status === 'open' ? c.missing : []} />
           {c.status === 'open' ? <details><summary>Add evidence</summary><div className="stack" style={{ marginTop: 10 }}><EvidenceUpload claim={c.id} />
             <Form action={claimNote} submit="Add the note" variant="ghost sm"><input type="hidden" name="claim_id" value={c.id} /><label className="field"><span>Or add a written note</span><textarea name="label" minLength={10} maxLength={200} required /></label></Form></div></details> : null}
-          <p><a className="btn ghost sm" href={`/account/requests/${id}/claim/${c.id}/kit`} data-testid="kit-link">Download the dispute kit (PDF)</a></p>
+          <p><a className="btn btn--ghost btn--sm ghost sm" href={`/account/requests/${id}/claim/${c.id}/kit`} data-testid="kit-link">Download the dispute kit (PDF)</a></p>
           <details><summary>Pickup and return checks</summary><div className="grid2" style={{ marginTop: 10 }}>{c.handovers.length ? c.handovers.map((h) => <Results key={h.id} c={h} />) : <p className="muted">Neither side finished a check.</p>}</div></details>
         </section>))}
       {v.can_open ? <><h2>Open a charge</h2>

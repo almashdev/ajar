@@ -30,9 +30,9 @@ export function Scan() {
   }, [on]);
   return (
     <div className="stack">
-      {on ? <video ref={video} muted playsInline style={{ width: '100%', maxWidth: 420, borderRadius: 12 }} aria-label="Camera" /> : <button type="button" className="btn" onClick={start}>Scan with the camera</button>}
+      {on ? <video ref={video} muted playsInline style={{ width: '100%', maxWidth: 420, borderRadius: 12 }} aria-label="Camera" /> : <button type="button" className="btn btn--primary" onClick={start}>Scan with the camera</button>}
       {msg ? <p className="small muted" role="status">{msg}</p> : null}
-      <form action="/u" method="get" className="row"><label className="field"><span>Code on the label</span><input name="code" pattern="[A-Za-z2-9]{8}" maxLength={8} autoCapitalize="characters" required /></label><button type="submit" className="btn ghost">Open</button></form>
+      <form action="/u" method="get" className="row"><label className="field"><span>Code on the label</span><input name="code" pattern="[A-Za-z2-9]{8}" maxLength={8} autoCapitalize="characters" required /></label><button type="submit" className="btn btn--ghost ghost">Open</button></form>
     </div>
   );
 }

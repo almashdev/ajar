@@ -47,7 +47,7 @@ export default function Wheel({ prize, prizes, reduced, onReveal }: GameProps) {
         </svg>
       </div>
       <p className="ajg-live" aria-live="polite">{state === 'spinning' ? 'Spinning...' : state === 'done' ? <>It stopped on <b>{prize.label}</b></> : ''}</p>
-      <button type="button" className="btn amber ajg-play" onClick={spin} disabled={state !== 'idle'} data-testid="game-action">Spin the wheel</button>
+      <button type="button" className="btn btn--primary amber ajg-play" onClick={spin} disabled={state !== 'idle'} data-testid="game-action">Spin the wheel</button>
     </div>
   );
 }

@@ -19,7 +19,7 @@ export default async function Sales({ searchParams }: { searchParams: Promise<{ 
   return (<>
     <h1>Sales</h1>
     <p className="muted">Items members bought from listers. {d.on ? `Regular sales can come back within ${d.return_days} days of handover; clearance is final.` : 'Selling is switched off in Settings.'} Paid in the last 30 days: {d.totals.paid_30}. Waiting for handover: {d.totals.waiting_handover}. Returns open: {d.totals.open_returns}.</p>
-    <p className="row">{FILTERS.map(([k, l]) => <Link key={k} className={`btn sm ${k === status ? '' : 'ghost'}`} href={k ? `/staff/sales?status=${k}` : '/staff/sales'}>{l}</Link>)}</p>
+    <p className="row">{FILTERS.map(([k, l]) => <Link key={k} className={`btn btn--primary btn--sm sm ${k === status ? '' : 'ghost'}`} href={k ? `/staff/sales?status=${k}` : '/staff/sales'}>{l}</Link>)}</p>
     <Table label="Sales" head={['Order', 'Item', 'Status', 'Paid', 'Total', 'Seller keeps', 'Buyer', 'Seller', 'Returns', 'Refunds']} empty="No orders yet."
       rows={d.rows.map((r) => [r.number, `${r.qty > 1 ? `${r.qty} × ` : ''}${r.title}`, SALE_WORDS[r.status] ?? r.status, r.paid_at ? day(r.paid_at) : '', money(r.total_cents, r.currency), money(r.lister_earnings_cents, r.currency), r.buyer_email, r.seller_email,
         r.final_sale ? 'Final sale' : r.return_until ? `Until ${day(r.return_until)}` : '', r.refunds.map((f) => `${money(f.amount_cents, r.currency)} ${f.status}`).join(', ')])} />

@@ -79,7 +79,7 @@ export default function Pack({ prize, reduced, onReveal }: GameProps) {
         )}
       </div>
       <p className="ajg-live" aria-live="polite">{last ? <>The last card: <b>{prize.label}</b></> : now?.kind === 'art' ? `Card ${shown} of ${cards.length}: ${now.title}` : open ? 'Opening the pack...' : torn > 0 ? 'Keep tearing along the top' : 'Tear the strip along the top, or press the button'}</p>
-      <button type="button" className="btn amber ajg-play" onClick={tearOpen} disabled={open} data-testid="game-action">Tear it open</button>
+      <button type="button" className="btn btn--primary amber ajg-play" onClick={tearOpen} disabled={open} data-testid="game-action">Tear it open</button>
     </div>
   );
 }

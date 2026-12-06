@@ -43,9 +43,9 @@ export default function Blackjack({ prize, onReveal }: GameProps) {
       </div>
       <p className="ajg-live" aria-live="polite">{result ? <>{WORDS[result]} You still win <b>{prize.label}</b>.</> : `You have ${pv}. Hit for another card or stand.`}</p>
       {!result ? <div className="ajg-row">
-        <button type="button" className="btn ghost" onClick={hit} data-testid="game-hit">Hit</button>
-        <button type="button" className="btn amber" onClick={() => finish(player)} data-testid="game-action">Stand</button>
-      </div> : <button type="button" className="btn amber ajg-play" onClick={onReveal} data-testid="game-next">Claim your prize</button>}
+        <button type="button" className="btn btn--ghost ghost" onClick={hit} data-testid="game-hit">Hit</button>
+        <button type="button" className="btn btn--primary amber" onClick={() => finish(player)} data-testid="game-action">Stand</button>
+      </div> : <button type="button" className="btn btn--primary amber ajg-play" onClick={onReveal} data-testid="game-next">Claim your prize</button>}
     </div>
   );
 }

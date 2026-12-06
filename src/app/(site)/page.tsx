@@ -29,7 +29,7 @@ export default async function Home() {
           <form className="searchbar" action="/rent" method="get" role="search" aria-label="Search rentals">
             <input type="search" name="q" placeholder="What do you need?" aria-label="What do you need?" />
             <select name="place" aria-label="Pickup area" defaultValue=""><option value="">Anywhere in the GTA</option>{b.places.filter((p) => p.gta).map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select>
-            <button className="btn">Search rentals</button>
+            <button className="btn btn--primary">Search rentals</button>
           </form>
           <p className="small muted" style={{ marginTop: 12 }}>Own things that sit unused? <Link href="/list-your-items">List your items and earn</Link>.</p>
         </div>
@@ -55,7 +55,7 @@ export default async function Home() {
         <ul className="tiles">{b.categories.map((c) => <li key={c.id}><Link className="tile" href={`/rent/${c.id}`}><b>{c.name}</b><span>{c.examples}</span></Link></li>)}</ul>
         {feat.length ? <><h2>Featured rentals</h2><p className="small muted">Sponsored: listers pay to feature these.</p><ul className="cards" data-testid="featured-home">{feat.slice(0, 8).map((c) => <ListingCard key={c.id} c={c} />)}</ul></> : null}
         {cols.length ? <><h2>Collections</h2><ul className="chips">{cols.slice(0, 8).map((c) => <li key={c.slug}><Link href={`/collections/${c.slug}`}>{c.title}</Link></li>)}</ul><p><Link href="/collections">See every collection</Link></p></> : null}
-        {r.rows.length ? <><h2>New on Ajar</h2><ul className="cards">{r.rows.map((c, i) => <ListingCard key={c.id} c={c} eager={i < 4} />)}</ul><p style={{ marginTop: 16 }}><Link className="btn ghost" href="/rent">Browse all rentals</Link></p></> : null}
+        {r.rows.length ? <><h2>New on Ajar</h2><ul className="cards">{r.rows.map((c, i) => <ListingCard key={c.id} c={c} eager={i < 4} />)}</ul><p style={{ marginTop: 16 }}><Link className="btn btn--ghost ghost" href="/rent">Browse all rentals</Link></p></> : null}
         <h2>How renting works</h2>
         <ol className="steps">
           <li><b>Find it nearby</b>Search by what you need and where you are. Every listing shows the price per day and the pickup area.</li>
@@ -66,7 +66,7 @@ export default async function Home() {
         <p><Link href="/how-it-works">Read how Ajar works, step by step</Link></p>
         <h2>Earn from what you own</h2>
         <div className="card"><p>The ladder in the garage, the camera on the shelf, the folding tables in the basement. List them in a few minutes from your phone. You choose the price and say yes or no to every request.</p>
-          <p className="row"><Link className="btn amber" href="/list-your-items">List your items</Link><Link href="/trust-and-safety">How we keep both sides safe</Link></p></div>
+          <p className="row"><Link className="btn btn--primary amber" href="/list-your-items">List your items</Link><Link href="/trust-and-safety">How we keep both sides safe</Link></p></div>
         <h2>Popular areas</h2>
         <ul className="chips">{b.places.filter((p) => p.gta).slice(0, 12).map((p) => <li key={p.id}><Link href={`/in/${p.id}`}>Rentals in {p.name}</Link></li>)}</ul>
       </div>

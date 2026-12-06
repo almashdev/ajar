@@ -56,6 +56,7 @@
     "./lint": "./src/lint/index.ts",
     "./ui": "./src/ui/index.ts",
     "./ui/bug-over-popup": "./src/ui/BugOverPopup.tsx",
+    "./ui/button-motion": "./src/ui/button-motion.tsx",
     "./ui/*.css": "./src/ui/*.css",
     "./fx": "./src/fx/index.ts",
     "./fx/*.css": "./src/fx/*.css",

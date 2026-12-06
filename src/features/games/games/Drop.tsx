@@ -24,7 +24,7 @@ export default function Drop({ prize, reduced, onReveal }: GameProps) {
         <span className="ajg-drop__capsule"><span className="ajg-drop__top" /><span className="ajg-drop__prize">{phase === 'open' ? prize.short : ''}</span><span className="ajg-drop__bottom" /></span>
       </div>
       <p className="ajg-live" aria-live="polite">{phase === 'open' ? <>Your capsule holds <b>{prize.label}</b></> : phase === 'idle' ? 'Turn the handle for a prize capsule.' : 'Here it comes...'}</p>
-      <button type="button" className="btn amber ajg-play" onClick={turn} disabled={phase !== 'idle'} data-testid="game-action">Turn the handle</button>
+      <button type="button" className="btn btn--primary amber ajg-play" onClick={turn} disabled={phase !== 'idle'} data-testid="game-action">Turn the handle</button>
     </div>
   );
 }

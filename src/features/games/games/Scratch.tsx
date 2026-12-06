@@ -55,7 +55,7 @@ export default function Scratch({ prize, reduced, onReveal }: GameProps) {
           onPointerMove={scratch} onPointerUp={() => { down.current = false; }} onPointerCancel={() => { down.current = false; }} />
       </div>
       <p className="ajg-live" aria-live="polite">{gone ? <>You uncovered <b>{prize.label}</b></> : 'Scratch the silver layer to see your prize.'}</p>
-      <button type="button" className="btn ghost ajg-play" onClick={reveal} disabled={gone} data-testid="game-action">Reveal it for me</button>
+      <button type="button" className="btn btn--ghost ghost ajg-play" onClick={reveal} disabled={gone} data-testid="game-action">Reveal it for me</button>
     </div>
   );
 }

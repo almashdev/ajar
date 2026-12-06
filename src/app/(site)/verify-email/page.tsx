@@ -13,7 +13,7 @@ export default async function Verify({ searchParams }: { searchParams: Promise<{
   return (
     <AuthShell title={ok ? 'Your email is confirmed' : 'That link did not work'}>
       {ok ? <p className="note ok" role="status">Thank you. You can publish listings and send rent requests now.</p> : <p className="note bad" role="alert">{message} You can send a new link from your account.</p>}
-      <p className="row"><Link className="btn" href="/account">Open my account</Link><Link className="btn ghost" href="/rent">Browse rentals</Link></p>
+      <p className="row"><Link className="btn btn--primary" href="/account">Open my account</Link><Link className="btn btn--ghost ghost" href="/rent">Browse rentals</Link></p>
     </AuthShell>
   );
 }

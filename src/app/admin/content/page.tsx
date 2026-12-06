@@ -32,7 +32,7 @@ export default async function Content({ searchParams }: { searchParams: Promise<
   return (
     <>
       <h1>Pages, blog and FAQ</h1>
-      <p className="row"><Link className="btn sm" href="/admin/content?new=post">New blog post</Link><Link className="btn ghost sm" href="/admin/content?new=page">New page</Link><Link className="btn ghost sm" href="/admin/content?new=faq">New FAQ answer</Link></p>
+      <p className="row"><Link className="btn btn--primary btn--sm sm" href="/admin/content?new=post">New blog post</Link><Link className="btn btn--ghost btn--sm ghost sm" href="/admin/content?new=page">New page</Link><Link className="btn btn--ghost btn--sm ghost sm" href="/admin/content?new=faq">New FAQ answer</Link></p>
       {d.one ? <div className="card" style={{ maxWidth: 760 }}><h2 style={{ marginTop: 0 }}>Edit: {d.one.title}</h2><Editor c={d.one} kind={d.one.kind} />
         <Do name="content_save" values={{ id: d.one.id, remove: 'true' }} label="Delete" variant="danger sm" confirm="Delete this for good?" done="Deleted." /></div>
         : newKind ? <div className="card" style={{ maxWidth: 760 }}><h2 style={{ marginTop: 0 }}>New {KIND[newKind]!.toLowerCase()}</h2><Editor kind={newKind} /></div> : null}

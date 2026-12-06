@@ -44,7 +44,7 @@ export function ForYou() {
         <ul className="cards">{r.rows.map((c) => <ListingCard key={c.id} c={c} />)}</ul>
         {r.more ? <p className="small"><Link href={r.more}>See more</Link></p> : null}
       </div>)}
-      {rails.some((r) => r.id !== 'saved') ? <p className="small muted">Picked from what you opened on this device. Nothing leaves it except to choose these. <button type="button" className="btn ghost sm" onClick={forget}>Forget what I looked at</button></p> : null}
+      {rails.some((r) => r.id !== 'saved') ? <p className="small muted">Picked from what you opened on this device. Nothing leaves it except to choose these. <button type="button" className="btn btn--ghost btn--sm ghost sm" onClick={forget}>Forget what I looked at</button></p> : null}
     </section>
   );
 }

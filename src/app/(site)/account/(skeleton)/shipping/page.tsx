@@ -26,7 +26,7 @@ function Fields({ p }: { p?: P }) {
       {[1, 2, 3, 4, 5].map((i) => { const w = p?.weight_table[i - 1]; return <div className="row" key={i}><label className="field"><span>Up to kg</span><input name={`w${i}`} inputMode="decimal" defaultValue={w ? String(w.up_to_kg) : ''} /></label>
         <label className="field"><span>Fee</span><input name={`p${i}`} inputMode="decimal" defaultValue={w ? String(w.cents / 100) : ''} /></label></div>; })}</fieldset>
     <label className="field"><span>Ships to provinces</span><input name="regions" maxLength={60} defaultValue={p?.regions.join(', ') ?? ''} placeholder="ON, QC (blank: all of Canada)" /></label>
-    <label className="check"><input type="checkbox" name="both_ways" defaultChecked={p?.both_ways ?? true} /> <span>The fee covers the return parcel too (you send a prepaid return label)</span></label>
+    <label className="check"><input type="checkbox" role="switch" className="switch" name="both_ways" defaultChecked={p?.both_ways ?? true} /> <span>The fee covers the return parcel too (you send a prepaid return label)</span></label>
   </>);
 }
 export default async function Shipping() {

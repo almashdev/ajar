@@ -76,7 +76,7 @@ export default async function Where(p: P) {
         {d.open ? <p className="muted">{d.total} cities and neighbourhoods. Pick yours to see what people nearby are renting out.</p> : <Soon name={d.region.name} />}
         {d.letters.length > 1 ? <nav aria-label="Places by first letter"><ul className="chips">{d.letters.map((l) => <li key={l.letter}><Link href={q(1, l.letter)}>{l.letter} ({l.n})</Link></li>)}</ul></nav> : null}
         <ul className="chips" data-testid="place-list">{d.places.map((pl) => <li key={pl.slug}><Link href={`/where/${pl.slug}`}>{pl.name}</Link></li>)}</ul>
-        {pages > 1 ? <nav className="pager" aria-label="Pages">{r.page > 1 ? <Link className="btn ghost sm" href={q(r.page - 1, r.letter)} rel="prev">Previous page</Link> : null}{r.page < pages ? <Link className="btn ghost sm" href={q(r.page + 1, r.letter)} rel="next">Next page</Link> : null}</nav> : null}
+        {pages > 1 ? <nav className="pager" aria-label="Pages">{r.page > 1 ? <Link className="btn btn--ghost btn--sm ghost sm" href={q(r.page - 1, r.letter)} rel="prev">Previous page</Link> : null}{r.page < pages ? <Link className="btn btn--ghost btn--sm ghost sm" href={q(r.page + 1, r.letter)} rel="next">Next page</Link> : null}</nav> : null}
       </div>
     );
   }
@@ -94,7 +94,7 @@ export default async function Where(p: P) {
       {gated.length ? <section><h2>What people rent near {pl.name}</h2>
         <ul className="facts">{gated.map((c) => <li key={c.id}><b>{c.live.count}</b><Link href={`/catalogue/${c.id}`}>{c.name}</Link> from {money(c.live.min_cents)} a day</li>)}</ul>
         <ul className="chips">{items.flatMap((l) => l.items.filter((x) => x.popular && x.fact_count >= l.min_facts).slice(0, 4)).map((x) => <li key={x.slug}><Link href={itemPath(x.slug, { kind: 'place', place: pl.slug })}>{x.name} rental in {pl.name}</Link></li>)}</ul></section> : null}
-      <p className="row"><Link className="btn amber" href="/list-your-items">List your items{d.open ? '' : ' to be first when we open'}</Link><Link className="btn ghost" href="/catalogue">Browse the catalogue</Link></p>
+      <p className="row"><Link className="btn btn--primary amber" href="/list-your-items">List your items{d.open ? '' : ' to be first when we open'}</Link><Link className="btn btn--ghost ghost" href="/catalogue">Browse the catalogue</Link></p>
       {d.nearby.length && d.open && r.noindex ? <Related title={`Near ${pl.name}`} links={d.nearby.map((n) => ({ href: `/where/${n.slug}`, label: `${n.name} (${n.km} km)` }))} /> : null}
     </div>
   );

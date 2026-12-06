@@ -42,8 +42,8 @@ export default async function CategoryCatalogue(p: P) {
       <p className="muted small">{d.total} {d.total === 1 ? 'item' : 'items'}{pages > 1 ? `, page ${page} of ${pages}` : ''}</p>
       <ul className="chips" data-testid="catalogue-items">{d.items.map((x) => <li key={x.slug}><Link href={`/rent-a/${x.slug}`}>{x.name}</Link></li>)}</ul>
       {pages > 1 ? <nav className="pager" aria-label="Pages">
-        {page > 1 ? <Link className="btn ghost sm" href={`${base}?page=${page - 1}`} rel="prev">Previous page</Link> : null}
-        {page < pages ? <Link className="btn ghost sm" href={`${base}?page=${page + 1}`} rel="next">Next page</Link> : null}</nav> : null}
+        {page > 1 ? <Link className="btn btn--ghost btn--sm ghost sm" href={`${base}?page=${page - 1}`} rel="prev">Previous page</Link> : null}
+        {page < pages ? <Link className="btn btn--ghost btn--sm ghost sm" href={`${base}?page=${page + 1}`} rel="next">Next page</Link> : null}</nav> : null}
     </div>
   );
 }

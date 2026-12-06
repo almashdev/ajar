@@ -48,7 +48,7 @@ export default async function BugReports({ searchParams }: { searchParams: Promi
           <label className="field"><span>Status</span><select name="status" defaultValue={b.status} data-guide="bug-report-status">{Object.entries(BUG_STATUS_LABEL).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></label>
           <label className="field"><span>Notes</span><textarea name="note" defaultValue={b.admin_notes ?? ''} maxLength={8000} /></label>
           <label className="field"><span>Fixed in</span><input type="text" name="fixed_in" maxLength={40} defaultValue={b.fixed_in ?? ''} /></label>
-          <div><button type="submit" className="btn" data-guide="bug-report-save">Save</button></div>
+          <div><button type="submit" className="btn btn--primary" data-guide="bug-report-save">Save</button></div>
         </form> : null}
       </>
     );

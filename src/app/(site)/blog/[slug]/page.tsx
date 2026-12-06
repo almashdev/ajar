@@ -26,7 +26,7 @@ export default async function Post({ params }: { params: Promise<{ slug: string 
       <p className="small muted">By the Ajar team, {when(c.published_at)}</p>
       {c.image ? <img src={media(c.image)} alt="" className="shop-banner" width={1200} height={300} /> : null}
       <Blocks text={c.body} />
-      <p><Link className="btn ghost" href="/blog">More from the blog</Link> <Link className="btn" href="/rent">Browse rentals</Link></p>
+      <p><Link className="btn btn--ghost ghost" href="/blog">More from the blog</Link> <Link className="btn btn--primary" href="/rent">Browse rentals</Link></p>
     </article>
   );
 }

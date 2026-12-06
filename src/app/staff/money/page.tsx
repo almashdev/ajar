@@ -22,7 +22,7 @@ export default async function Money() {
         y.request_id ? <Link key="r" href={`/staff/requests/${y.request_id}`}>{y.reference}</Link> : y.reference, KIND[y.kind] ?? y.kind,
         <span key="a">{money(y.amount_cents)}{y.refunded_cents ? <><br /><span className="small muted">{money(y.refunded_cents)} refunded</span></> : null}</span>,
         <span key="s" className={`badge ${y.status === 'succeeded' || y.status === 'authorized' ? 'ok' : y.status === 'failed' ? 'bad' : ''}`}>{y.status}{y.disputed ? ', disputed' : ''}</span>, y.card ?? y.method, when(y.created_at),
-        can && y.kind === 'charge' && y.status === 'succeeded' && y.refunded_cents < y.captured_cents && y.request_id ? <Link key="f" className="btn ghost sm" href={`/staff/requests/${y.request_id}`}>Refund</Link> : ''])} />
+        can && y.kind === 'charge' && y.status === 'succeeded' && y.refunded_cents < y.captured_cents && y.request_id ? <Link key="f" className="btn btn--ghost btn--sm ghost sm" href={`/staff/requests/${y.request_id}`}>Refund</Link> : ''])} />
       <p className="small muted">Refunds are made from the rental. Finance refunds up to {money(m.refund_admin_above_cents)} at once; above that, another Admin approves on <Link href="/staff/approvals">Approvals</Link>.</p>
       <h2>Payouts to listers</h2>
       <Table head={['Rental', 'Lister', 'Amount', 'State', 'When', '']} empty="No payouts yet." rows={m.payouts.map((o) => [o.reference, <Link key="l" href={`/staff/accounts/${o.lister_id}`}>{o.lister}</Link>, money(o.amount_cents),

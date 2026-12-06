@@ -33,7 +33,7 @@ export default function Dice({ prize, reduced, onReveal }: GameProps) {
         <Die n={faces[0]} rolling={state === 'rolling'} /><Die n={faces[1]} rolling={state === 'rolling'} />
       </div>
       <p className="ajg-live" aria-live="polite">{state === 'done' ? <>You rolled {faces[0]} and {faces[1]}. Every roll wins <b>{prize.label}</b></> : state === 'rolling' ? 'Rolling...' : 'Roll the dice. Every roll wins.'}</p>
-      <button type="button" className="btn amber ajg-play" onClick={roll} disabled={state !== 'idle'} data-testid="game-action">Roll the dice</button>
+      <button type="button" className="btn btn--primary amber ajg-play" onClick={roll} disabled={state !== 'idle'} data-testid="game-action">Roll the dice</button>
     </div>
   );
 }

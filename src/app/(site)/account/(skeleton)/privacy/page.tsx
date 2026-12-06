@@ -30,7 +30,7 @@ export default async function MyPrivacy({ searchParams }: { searchParams: Promis
       {m.requests.length ? <ul className="thread" data-testid="privacy-requests">{m.requests.map((r) => (
         <li key={r.id}><small>{r.kind === 'export' ? 'Copy of my data' : 'Delete my account'} · asked {day(r.created_at)} · {STATE[r.status] ?? r.status}{r.status === 'open' ? `, due by ${day(r.due_at)}` : ''}</small>
           {r.status === 'declined' && r.note ? <p className="small">{r.note}</p> : null}
-          {r.kind === 'export' && r.link_live && sp.t ? <p><a className="btn sm" href={`/account/privacy/${r.id}/download.zip?t=${encodeURIComponent(sp.t)}`} download>Download my data</a> <span className="small muted">Works until {day(String(r.link_until))}.</span></p> : null}
+          {r.kind === 'export' && r.link_live && sp.t ? <p><a className="btn btn--primary btn--sm sm" href={`/account/privacy/${r.id}/download.zip?t=${encodeURIComponent(sp.t)}`} download>Download my data</a> <span className="small muted">Works until {day(String(r.link_until))}.</span></p> : null}
           {r.kind === 'export' && r.link_live && !sp.t ? <p className="small muted">Use the link in the email we sent you to download it.</p> : null}
           {r.status === 'open' ? <Form action={privacyWithdraw} submit="Withdraw" variant="ghost sm" className=""><input type="hidden" name="id" value={r.id} /></Form> : null}</li>))}</ul> : <p className="muted">No requests yet.</p>}
     </div>

@@ -24,7 +24,7 @@ export default async function Buy({ searchParams }: P) {
       <Crumbs trail={trail} />
       <h1>Buy from listers near you</h1>
       <p className="lead">Some things are worth keeping. Listers sell gear they no longer rent out, spare stock and clearance. Pay on Ajar, pick it up or have it shipped, and send regular sales back within {setting(b, 'sale_return_days', 14)} days of handover for a full refund.</p>
-      <p className="row"><Link className={`btn ${clearance ? 'ghost' : ''} sm`} href="/buy">Everything for sale</Link><Link className={`btn ${clearance ? '' : 'ghost'} sm`} href="/buy?sale=clearance">Clearance only</Link></p>
+      <p className="row"><Link className={`btn btn--primary ${clearance ? 'ghost' : ''} sm`} href="/buy">Everything for sale</Link><Link className={`btn btn--primary ${clearance ? '' : 'ghost'} sm`} href="/buy?sale=clearance">Clearance only</Link></p>
       <Facts r={r} where="items for sale" />
       <Browse base="/buy" boot={b} q={q} r={r} title={clearance ? 'Clearance' : 'For sale'} empty={<p>Nothing for sale right now. Rent instead, or check back soon.</p>} />
       <h2>Rather rent it?</h2>

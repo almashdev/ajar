@@ -22,7 +22,7 @@ export function PayChoice({ id, m }: { id: string; m: Money }) {
   // ID checks: a rental is paid only once the renter's ID is approved
   if (m.id && m.id.on && !m.id.ok) return (
     <div className="note" data-testid="id-needed"><p>{m.id.current?.status === 'pending' ? 'Your ID is being checked. You can pay as soon as it is approved; we email you.' : 'Verify your ID once before paying. It takes a minute; our team checks it within a few hours.'}</p>
-      {m.id.current?.status === 'pending' ? null : <p><Link className="btn amber" href="/account/id">Verify my ID</Link></p>}</div>);
+      {m.id.current?.status === 'pending' ? null : <p><Link className="btn btn--primary amber" href="/account/id">Verify my ID</Link></p>}</div>);
   return (
     <Form action={startPayment} submit="Sign and pay" busyText="Opening" className="stack" variant="amber" testId="pay-choice">
       <input type="hidden" name="id" value={id} />

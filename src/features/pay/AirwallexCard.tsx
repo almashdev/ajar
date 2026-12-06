@@ -23,7 +23,7 @@ export function AirwallexCard({ checkoutToken, token, total, setup = false }: { 
     <div className="stack" translate="no">
       <p className="small muted" data-testid="airwallex-card">Your card details open in our payment provider's secure window when you press the button.</p>
       <p className="note bad" role="alert" hidden={!msg}>{msg}</p>
-      <button type="button" className="btn amber" disabled={busy} onClick={() => void pay()}>{busy ? (setup ? 'Saving' : 'Paying') : setup ? 'Save card and book' : `Pay ${total}`}</button>
+      <button type="button" className="btn btn--primary amber" disabled={busy} onClick={() => void pay()}>{busy ? (setup ? 'Saving' : 'Paying') : setup ? 'Save card and book' : `Pay ${total}`}</button>
     </div>
   );
 }

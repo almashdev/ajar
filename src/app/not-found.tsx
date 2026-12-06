@@ -6,7 +6,7 @@ export default function NotFound() {
     <main id="main" className="wrap narrow center" style={{ padding: '64px 20px' }}>
       <h1>This door is closed</h1>
       <p className="muted">The page you asked for is not here. It may have been rented out, renamed or removed.</p>
-      <p className="row" style={{ justifyContent: 'center' }}><Link className="btn" href="/rent">Browse rentals</Link><Link className="btn ghost" href="/">Go to the home page</Link></p>
+      <p className="row" style={{ justifyContent: 'center' }}><Link className="btn btn--primary" href="/rent">Browse rentals</Link><Link className="btn btn--ghost ghost" href="/">Go to the home page</Link></p>
     </main>
   );
 }
