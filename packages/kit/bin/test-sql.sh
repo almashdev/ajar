@@ -31,10 +31,11 @@ run "$DB_URL" -c "alter database $DB set timezone to 'UTC'" -c "revoke all on sc
               -c "grant usage on schema public to anon, authenticated, service_role"
 
 echo "== templates (each one transaction, as the owner, in the order of the README)"
-for t in platform door signals alerts telephony gsc payments helcim manual-payout booking esign learn bug-report chat guide-me photo-render investor-portal checkins steps site-errors self-heal admin-email-quiet; do
+for t in platform door signals alerts telephony gsc payments helcim manual-payout booking esign learn bug-report chat guide-me photo-render investor-portal checkins steps site-errors self-heal crawl-watch admin-email-quiet; do
   echo "   $t.sql.tmpl"
   sed -e 's/{{BUSINESS}}/kit/g' -e 's/{{SCHEMA_VERSION}}/1/g' -e 's/{{USERS_TABLE}}/app.staff/g' \
       -e 's/{{STAFF_TABLE}}/app.staff/g' -e 's/{{STAFF_ACTIVE}}/s.active/g' -e "s/{{STAFF_ADMIN}}/(s.owner or s.role = 'admin')/g" "$SQL/$t.sql.tmpl" \
+    | { [ "$t" = crawl-watch ] && cat "$SQL/patch-fn.sql.tmpl" -; [ "$t" = crawl-watch ] || cat; } \
     | run "$DB_URL" -1 -c "set role kit_owner" -f - >/dev/null
 done
 
