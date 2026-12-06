@@ -3,4 +3,4 @@ Q39546	tools	tool
 Q15328	cameras-electronics	camera
 Q34379	music-gear	musical instrument
 Q11442	sports	bicycle
-Q11446	boats-watercraft	ship
+# Q11446 (ship) removed Dec 6: it loaded 152,187 individual named vessels, not boat types anyone rents. Boat types come from wikidata-labels.tsv.
