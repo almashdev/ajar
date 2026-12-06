@@ -22,7 +22,7 @@ env:
   NEXT_TELEMETRY_DISABLED: '1'
 jobs:
   check:
-    runs-on: ubuntu-24.04
+    runs-on: ${{ vars.RUNNER || 'ubuntu-24.04' }}
     timeout-minutes: 25
     services:
       postgres:

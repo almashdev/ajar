@@ -20,7 +20,7 @@ env:
   NEXT_TELEMETRY_DISABLED: '1'
 jobs:
   check:
-    runs-on: ubuntu-24.04
+    runs-on: ${{ vars.RUNNER || 'ubuntu-24.04' }}
     timeout-minutes: 25
     services:
       postgres:
@@ -84,7 +84,7 @@ jobs:
   deploy:
     needs: check
     if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/r')
-    runs-on: ubuntu-24.04
+    runs-on: ${{ vars.RUNNER || 'ubuntu-24.04' }}
     environment: production
     timeout-minutes: 20
     steps:

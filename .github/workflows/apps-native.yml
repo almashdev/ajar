@@ -7,7 +7,7 @@ on:
       platform: { description: 'ios, android or all', required: true, default: all, type: choice, options: [all, ios, android] }
 jobs:
   build:
-    runs-on: ubuntu-24.04
+    runs-on: ${{ vars.RUNNER || 'ubuntu-24.04' }}
     timeout-minutes: 30
     defaults: { run: { working-directory: apps/ajar-native } }
     steps:
