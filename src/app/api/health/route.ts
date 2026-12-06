@@ -4,7 +4,7 @@ import { env, SLUG } from '@/lib/env';
 import { payments } from '@/integrations/payments';
 
 // {ok, biz, version, schema, db_schema, payments}. ok is false (503) when the database is unreachable or older than this
-// build, or when the payments setting is wrong (a processor setting that is not airwallex, helcim, off or fake): the deploy
+// build, or when the payments setting is wrong (a processor setting that is not airwallex, off or fake): the deploy
 // waits for a healthy answer, so a wrong payments setting stops it instead of serving a site that cannot take money.
 export const dynamic = 'force-dynamic';
 export async function GET() {

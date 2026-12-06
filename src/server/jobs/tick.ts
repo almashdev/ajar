@@ -156,7 +156,7 @@ async function money(): Promise<unknown> {
     await sendAll((await api<Notices>('instalment_result', x.ok ? { id: i.id, payment_id: x.paymentId } : { id: i.id, error: x.message })).notices);
   }
   for (const x of m.releases) { try { await releaseHold(adapter, db, x.intent_id); await one(await api('deposit_result', { id: x.id, released: true })); } catch { /* tried again at the next tick */ } }
-  // owner rule 2026-11-24: Helcim has no Connect, so every payout due becomes an Admin To do (send the e-Transfer, mark it
+  // owner rule 2026-11-24: no card processor runs payouts, so every payout due becomes an Admin To do (send the e-Transfer, mark it
   // done: kit sql/manual-payout.sql.tmpl); the fake processor (tests) still pays out by itself
   const run = await runPayouts(adapter, db, { limit: 20 });
   if (adapter.name !== 'fake') await queueManualPayouts(db);

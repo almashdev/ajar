@@ -48,9 +48,9 @@ export function proxy(req: NextRequest) {
   return res;
 }
 /** The card processor's script and frames, only on pay pages and only for the processor in use (production defaults to Airwallex). */
-function cardCsp(pathname: string): { helcim?: boolean; airwallex?: boolean } {
+function cardCsp(pathname: string): { airwallex?: boolean } {
   if (!pathname.startsWith('/pay/')) return {};
   const p = process.env.PAYMENTS_PROVIDER ?? (process.env.NODE_ENV === 'production' ? 'airwallex' : '');
-  return p === 'helcim' ? { helcim: true } : p === 'airwallex' ? { airwallex: true } : {};
+  return p === 'airwallex' ? { airwallex: true } : {};
 }
 export const config = { matcher: ['/((?!_next/static|favicon.ico|brand/|fonts/|icon.svg).*)'] };

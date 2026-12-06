@@ -18,7 +18,7 @@ export default async function Payouts({ searchParams }: { searchParams: Promise<
   let b = await api<B>('balance', { account_id: a.id });
   if ((await searchParams).back && b.account) { await refreshPayoutAccount(b.account.account_id, a.id); b = await api<B>('balance', { account_id: a.id }); }
   const ready = b.account?.payouts_enabled === true;
-  // owner rule 2026-11-24: cards run on Helcim, which has no payout accounts; Ajar's team sends each payout by Interac e-Transfer
+  // owner rule 2026-11-24: no card processor holds payout accounts; Ajar's team sends each payout by Interac e-Transfer
   let manual = true; try { manual = payments().mode !== 'fake'; } catch { manual = true; }
   return (
     <div className="wrap narrow" style={{ paddingTop: 24 }}>
