@@ -15,7 +15,11 @@ function payoutsApi(): AirwallexPayoutsApi | null {
   }
   return awx;
 }
+// No key: the switch goes off (0106), so approved payouts get their hand To do. An Airwallex error never stops the rest of
+// the payouts step (the manual To dos run after it).
 export async function sendAirwallexPayouts(db: PaymentsDb): Promise<void> {
   const api = payoutsApi();
-  if (api) await runAirwallexPayouts(api, db, { decrypt: (stored) => decryptField(stored, fieldKeysFromEnv(process.env)) });
+  if (!api) { await db.rpc('payout_awx_no_key'); return; }
+  try { await runAirwallexPayouts(api, db, { decrypt: (stored) => decryptField(stored, fieldKeysFromEnv(process.env)) }); }
+  catch (e) { console.error('airwallex payouts', e instanceof Error ? e.message : e); }
 }
