@@ -11,6 +11,7 @@ import { pushSender } from '@/integrations/push';
 import type { FcmDue } from '@almash/kit/push';
 import { chargeCardOnFile, holdCardOnFile, queueManualPayouts, releaseHold, runPayouts } from '@almash/kit/src/payments/flows.ts';
 import { payDb, payments, paymentsReady } from '@/integrations/payments';
+import { sendAirwallexPayouts } from '@/server/payouts';
 import { api, repo } from '@/lib/db/repo';
 import { runPhotoRenders } from '@almash/kit/photos';
 import { renderProviders } from '@/integrations/renders';
@@ -142,7 +143,7 @@ async function money(): Promise<unknown> {
   for (const n of m.notices) await sendEmail(n.code, n.to, n.data);
   await sendAll((await api<Notices>('tip_notices')).notices);
   // payouts due become Admin To dos even while cards are off (they are sent by e-Transfer either way)
-  if (!paymentsReady()) { await queueManualPayouts(await payDb()); return { held: true }; }
+  if (!paymentsReady()) { const d = await payDb(); await sendAirwallexPayouts(d); await queueManualPayouts(d); return { held: true }; }
   const { adapter } = payments(); const db = await payDb();
   const one = async (r: { notice?: { code: string; to: string[]; data: Record<string, unknown> } }) => { if (r.notice) await sendEmail(r.notice.code, r.notice.to, r.notice.data); };
   for (const h of m.holds) {
@@ -159,6 +160,8 @@ async function money(): Promise<unknown> {
   for (const x of m.releases) { try { await releaseHold(adapter, db, x.intent_id); await one(await api('deposit_result', { id: x.id, released: true })); } catch { /* tried again at the next tick */ } }
   // owner rule 2026-11-24: no card processor runs payouts, so every payout due becomes an Admin To do (send the e-Transfer, mark it
   // done: kit sql/manual-payout.sql.tmpl); the fake processor (tests) still pays out by itself
+  // approved payouts to a lister's verified bank account go through Airwallex (REQ-088); the rest wait for the manual To do
+  await sendAirwallexPayouts(db);
   const run = await runPayouts(adapter, db, { limit: 20 });
   if (adapter.name !== 'fake') await queueManualPayouts(db);
   const sent = await api<{ notices: Array<{ code: string; to: string[]; data: Record<string, unknown> }> }>('payout_notices');

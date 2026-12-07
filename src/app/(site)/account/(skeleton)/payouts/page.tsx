@@ -4,7 +4,7 @@ import { api } from '@/lib/db/repo';
 import { day, money } from '@/lib/format';
 import { requireAccount } from '@/server/account';
 import { Form } from '@/features/forms/Form';
-import { refreshPayoutAccount, startPayoutSetup, withdraw } from '@/server/actions/pay';
+import { bankSave, refreshPayoutAccount, startPayoutSetup, withdraw } from '@/server/actions/pay';
 import { payments } from '@/integrations/payments';
 
 // The lister's money: what is pending (paid, the rental not closed yet), available (closed) and withdrawn, the payout
@@ -17,6 +17,7 @@ export default async function Payouts({ searchParams }: { searchParams: Promise<
   const a = await requireAccount('/account/payouts');
   let b = await api<B>('balance', { account_id: a.id });
   if ((await searchParams).back && b.account) { await refreshPayoutAccount(b.account.account_id, a.id); b = await api<B>('balance', { account_id: a.id }); }
+  const bank = await api<{ holder: string; last4: string; verified: boolean } | null>('bank', { account_id: a.id });
   const ready = b.account?.payouts_enabled === true;
   // owner rule 2026-11-24: no card processor holds payout accounts; Ajar's team sends each payout by Interac e-Transfer
   let manual = true; try { manual = payments().mode !== 'fake'; } catch { manual = true; }
@@ -32,6 +33,16 @@ export default async function Payouts({ searchParams }: { searchParams: Promise<
         {manual ? <p className="note" data-testid="payout-manual">Payouts are sent by Interac e-Transfer to the email on your account, within two business days of a withdrawal or an automatic payout. Keep that email up to date in your profile.</p>
           : ready ? <p className="note ok">Your payout account is set up. Payouts go to the bank account you gave our payment provider.</p>
           : <p className="note">{b.account ? 'Your payout account still needs a few details before money can be sent.' : 'Set up your payout account to get paid. It takes a few minutes with our payment provider; Ajar never sees your bank details.'}</p>}
+        {manual ? <>
+          <p className="note" data-testid="payout-bank">{bank ? `${bank.holder}, account ending ${bank.last4}. ${bank.verified ? 'Verified: payouts go here once our team approves them.' : 'Our team is checking it with you. Until then we pay you by e-Transfer.'}` : 'Add your Canadian bank account to be paid straight to it. Until then we pay you by e-Transfer.'}</p>
+          <Form action={bankSave} submit={bank ? 'Replace bank account' : 'Save bank account'} busyText="Saving" testId="bank-save" className="form">
+            <label>Name on the account<input name="holder" required minLength={2} maxLength={120} autoComplete="name" /></label>
+            <label>Institution number (3 digits)<input name="institution_no" required inputMode="numeric" pattern="\d{3}" /></label>
+            <label>Transit number (5 digits)<input name="transit_no" required inputMode="numeric" pattern="\d{5}" /></label>
+            <label>Account number (7 to 12 digits)<input name="account_no" required inputMode="numeric" pattern="[0-9 \-]{7,16}" autoComplete="off" /></label>
+          </Form>
+          <p className="small muted">We keep the number encrypted and show only the last four digits. A new account is checked by our team before it is used.</p>
+        </> : null}
         {manual ? null : <form action={startPayoutSetup} translate="no"><button className={`btn btn--primary ${ready ? 'ghost' : 'amber'}`} data-testid="payout-setup">{ready ? 'Update my payout account' : b.account ? 'Continue setting up' : 'Set up my payout account'}</button></form>}
       </div>
       {!b.auto || b.available_cents > 0 ? <div className="card" style={{ marginTop: 16 }}><Form action={withdraw} submit={`Withdraw ${money(b.available_cents)}`} busyText="Sending" testId="withdraw" /></div> : null}

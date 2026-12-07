@@ -11,6 +11,7 @@ import { api, said } from '@/lib/db/repo';
 import { appUrl } from '@/lib/env';
 import { currentAccount, withinLimit } from '@/server/account';
 import { payDb, payments } from '@/integrations/payments';
+import { encryptField, fieldKeysFromEnv, last4 } from '@almash/kit/src/security/field-crypto.ts';
 import { clientIp } from '@/lib/identity';
 import type { Result } from '@/features/forms/Form';
 
@@ -123,4 +124,21 @@ export async function signRentalTerms(fd: FormData): Promise<Result> {
     if (!done.ok) return { ok: false, message: done.message };
     return { ok: true, go: `/pay/${token}` };
   } catch (e) { return { ok: false, message: said(e, 'The terms could not be signed. Try again in a moment.') }; }
+}
+
+/** The lister's bank account for payouts (REQ-088). The number is encrypted here before it reaches the database; only the
+ *  last four digits are ever shown again. An Admin verifies the account before any payout uses it. */
+export async function bankSave(fd: FormData): Promise<Result> {
+  const a = await currentAccount();
+  if (!a) return { ok: false, message: 'Sign in to continue.' };
+  if (a.acting) return { ok: false, message: READ_ONLY };
+  const digits = String(fd.get('account_no') ?? '').replace(/\D/g, '');
+  let enc = '';
+  if (digits.length >= 7 && digits.length <= 12) {
+    try { enc = await encryptField(digits, fieldKeysFromEnv(process.env)); } catch { return { ok: false, message: 'Bank details cannot be saved right now. Please try again later.' }; }
+  }
+  try {
+    await api('bank_save', { account_id: a.id, account_holder: String(fd.get('holder') ?? ''), institution_no: String(fd.get('institution_no') ?? ''), transit_no: String(fd.get('transit_no') ?? ''), account_no: enc, account_last4: enc ? last4(digits) : '' });
+    return { ok: true, message: 'Saved. Our team checks it with you before payouts use it.' };
+  } catch (e) { return { ok: false, message: said(e) }; }
 }
