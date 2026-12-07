@@ -100,9 +100,9 @@ export function GameGate({ cfg }: { cfg: GameCfg }) {
 
   return (
     <>
-      {saved && !open ? <div className="game-badge" data-ak-float="br" data-ak-slot="1"><button type="button" className="btn btn--primary btn--sm amber sm" onClick={() => void start()}>Your prize is saved: claim it</button></div> : null}
+      {saved && !open ? <div className="game-badge" data-ak-float="bl" data-ak-kind="game" data-ak-slot="0"><button type="button" className="btn btn--primary btn--sm amber sm" onClick={() => void start()}>Your prize is saved: claim it</button></div> : null}
       {open && draw ? (
-        <div className="game" role="dialog" aria-modal="true" aria-labelledby="game-h" onKeyDown={(e) => { if (e.key === 'Escape') close(); }}>
+        <div className="game" data-ak-card="" data-ak-kind="game" role="dialog" aria-modal="false" aria-labelledby="game-h" onKeyDown={(e) => { if (e.key === 'Escape') close(); }}>
           <div className="box" ref={box} tabIndex={-1}>
             <button type="button" className="x" aria-label="Close the game" onClick={close}>×</button>
             {done ? (
