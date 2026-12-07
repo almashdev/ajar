@@ -141,7 +141,6 @@ fieldset { border: 1px solid var(--line); border-radius: var(--r); padding: 18px
 details.act { display: inline-block; } details.act summary { list-style: none; cursor: pointer; } details.act summary::-webkit-details-marker { display: none; } details.act[open] { display: block; margin-top: 8px; }
 
 /* prize game */
-.game-badge { position: fixed; right: 14px; bottom: 14px; z-index: 30; }
 .game { position: fixed; inset: 0; z-index: 40; display: grid; place-items: center; background: rgba(18, 50, 43, .55); padding: 16px; }
 .game .box { background: var(--paper); border-radius: 18px; padding: 22px; width: min(420px, 100%); max-height: 92vh; overflow: auto; position: relative; border-top: 6px solid var(--amber); }
 .game .x { position: absolute; top: 8px; right: 10px; border: 0; background: transparent; font-size: 1.6rem; line-height: 1; cursor: pointer; color: var(--ink); min-width: 44px; min-height: 44px; }

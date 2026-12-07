@@ -484,6 +484,8 @@ try {
   // no SEO text runs off the side of the screen (kit seo-overflow, REQ-081): the kit's check over the built site's sitemaps
   { const o = await new Promise((res) => { let out = ''; const c = spawn('npx', ['almash-seo-overflow', '--scope', '.seo-body'], { env: { ...process.env, BASE_URL: BASE } }); c.stdout.on('data', (d) => { out += d; }); c.stderr.on('data', (d) => { out += d; }); c.on('close', (code) => res({ code, out })); });
     ok('no SEO page text runs off the screen', o.code === 0, o.out.slice(0, 2500)); }
+  { const o = await new Promise((res) => { let out = ''; const c = spawn('node', ['node_modules/@almash/kit/bin/float-overlap.mjs', '--wait', '4'], { env: { ...process.env, BASE_URL: BASE } }); c.stdout.on('data', (d) => { out += d; }); c.stderr.on('data', (d) => { out += d; }); c.on('close', (code) => res({ code, out })); });
+    ok('floating parts never overlap: game popup, chat, help (almash-float-overlap, REQ-087)', o.code === 0, o.out.slice(0, 2500)); }
   ok('llms.txt is served', (await (await get('/llms.txt')).text()).includes('Ajar'));
   const og = await get('/og?title=Tools%20rentals%20in%20Toronto');
   ok('the share image works', og.status === 200 && /image\//.test(og.headers.get('content-type') ?? ''));

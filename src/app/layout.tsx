@@ -6,6 +6,7 @@ import './ajar.css';
 import '@almash/kit/site-menu/site-menu.css';
 import '@almash/kit/ui/button-motion.css';
 import '@almash/kit/chat/chat.css';
+import '@almash/kit/ui/float.css';
 import { headers } from 'next/headers';
 import { SITE } from '@/lib/site-seo';
 import { SHELL_MARK_SCRIPT } from '@/lib/native/shell';
