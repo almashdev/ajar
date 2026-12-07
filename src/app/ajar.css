@@ -394,3 +394,6 @@ input:focus, select:focus, textarea:focus { border-color: var(--jade); }
 @media (max-width: 56rem) { .nav .nav-bar { display: none; } .nav .nav-phone { display: block; } }
 /* REQ-081: a long word or web address in SEO text wraps, never runs off the screen */
 .seo-body { overflow-wrap: anywhere; }
+
+/* the phone menu and the game card never show together (REQ-087) */
+body:has(.nav-phone[open]) .game { display: none; }
