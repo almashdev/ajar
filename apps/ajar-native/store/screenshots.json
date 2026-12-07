@@ -1,0 +1,35 @@
+{
+  "devices": {
+    "iphone-6.9": [
+      1320,
+      2868
+    ],
+    "android-phone": [
+      1080,
+      1920
+    ]
+  },
+  "how": "Install the TestFlight or internal-test build, open each screen as the demo account and capture it on the device. Name files 01.png, 02.png and so on in store/screenshots/<device>/.",
+  "shots": [
+    {
+      "screen": "Explore",
+      "caption": "Rent what you need from people nearby."
+    },
+    {
+      "screen": "Listing",
+      "caption": "Pick your dates. Nothing is charged to ask."
+    },
+    {
+      "screen": "Request",
+      "caption": "Send a rent request in one step."
+    },
+    {
+      "screen": "Rentals",
+      "caption": "Follow every rental in one list."
+    },
+    {
+      "screen": "Updates",
+      "caption": "Alerts and face unlock, on your phone."
+    }
+  ]
+}

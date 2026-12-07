@@ -1,13 +1,29 @@
 {
-  "cli": { "version": ">= 16.0.0", "appVersionSource": "local" },
+  "cli": {
+    "version": ">= 16.0.0",
+    "appVersionSource": "local"
+  },
   "build": {
-    "preview": { "distribution": "internal", "channel": "preview" },
-    "production": { "channel": "production", "autoIncrement": false }
+    "preview": {
+      "distribution": "internal",
+      "channel": "preview"
+    },
+    "production": {
+      "channel": "production",
+      "autoIncrement": false
+    }
   },
   "submit": {
     "production": {
-      "ios": { "ascAppId": "SET_AFTER_APP_STORE_CONNECT_RECORD" },
-      "android": { "track": "internal" }
+      "ios": {
+        "ascAppId": "SET_AFTER_APP_STORE_CONNECT_RECORD",
+        "ascApiKeyPath": "./asc-api-key.p8"
+      },
+      "android": {
+        "serviceAccountKeyPath": "./play-service-account.json",
+        "track": "internal",
+        "releaseStatus": "draft"
+      }
     }
   }
 }

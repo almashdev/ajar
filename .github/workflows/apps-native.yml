@@ -1,10 +1,11 @@
 name: apps-native
 # Manual store build of the native app (apps/ajar-native) with EAS. Needs the GitHub secrets EXPO_TOKEN,
-# GOOGLE_SERVICES_JSON and GOOGLE_SERVICE_INFO_PLIST (docs/apps/native-publish.md). It never runs on a push, so it costs no minutes by itself.
+# GOOGLE_SERVICES_JSON and GOOGLE_SERVICE_INFO_PLIST (and, to submit, APP_STORE_CONNECT_API_KEY, ASC_KEY_ID, ASC_ISSUER_ID and PLAY_SERVICE_ACCOUNT_JSON) (docs/apps/native-publish.md). It never runs on a push, so it costs no minutes by itself.
 on:
   workflow_dispatch:
     inputs:
       platform: { description: 'ios, android or all', required: true, default: all, type: choice, options: [all, ios, android] }
+      submit: { description: 'Send the finished build to App Store Connect and Google Play (internal track)', required: false, default: false, type: boolean }
 jobs:
   build:
     runs-on: ${{ vars.RUNNER || 'ubuntu-24.04' }}
@@ -24,3 +25,16 @@ jobs:
       - name: Build
         env: { EXPO_TOKEN: '${{ secrets.EXPO_TOKEN }}' }
         run: npx eas-cli build --profile production --platform ${{ inputs.platform }} --non-interactive
+      - name: Submit to the stores
+        if: ${{ inputs.submit }}
+        env:
+          EXPO_TOKEN: '${{ secrets.EXPO_TOKEN }}'
+          ASC: '${{ secrets.APP_STORE_CONNECT_API_KEY }}'
+          PLAY: '${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}'
+          EXPO_ASC_KEY_ID: '${{ secrets.ASC_KEY_ID }}'
+          EXPO_ASC_ISSUER_ID: '${{ secrets.ASC_ISSUER_ID }}'
+        run: |
+          # Keys come from secrets and are written only on the runner (they are in .gitignore).
+          if [ "${{ inputs.platform }}" != "android" ]; then test -n "$ASC" && echo "$ASC" | base64 -d > asc-api-key.p8 || { echo "Set APP_STORE_CONNECT_API_KEY, ASC_KEY_ID and ASC_ISSUER_ID first (docs/apps/native-publish.md)"; exit 1; }; fi
+          if [ "${{ inputs.platform }}" != "ios" ]; then test -n "$PLAY" && echo "$PLAY" | base64 -d > play-service-account.json || { echo "Set PLAY_SERVICE_ACCOUNT_JSON first (docs/apps/native-publish.md)"; exit 1; }; fi
+          npx eas-cli submit --profile production --platform ${{ inputs.platform }} --latest --non-interactive
