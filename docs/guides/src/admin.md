@@ -20,6 +20,7 @@ As an Admin you see every staff page plus the Admin section. Start at Setup: it 
 | **Pages, blog and FAQ** | Pages, blog posts, FAQ answers and the header and footer links |
 | **Rental terms** | The text every renter signs with a rental |
 | **Prize game** | The lead capture game and its prizes |
+| **Payouts** | Verify lister bank accounts and approve each payout |
 | **Site health** | Data, email and scheduled jobs |
 | **Self-healing** | What the site fixed by itself, and what needs you |
 | **Team** | Who is on staff and their role |
@@ -89,6 +90,11 @@ As an Admin you see every staff page plus the Admin section. Start at Setup: it 
 
 ## Search Console {#search}
 Admin and Marketing see **Search Console**: searches, pages and index coverage. **Disconnect Search Console** removes the link.
+
+## Payouts {#payouts}
+1. Open **Payouts**. **Bank accounts to verify** lists each account a lister added. Check it with the lister, then press **Verified with the lister**.
+2. **Payouts to approve** lists each payout whose hold has passed. Press **Approve**. Ajar sends it through Airwallex within a minute. Nothing is sent without your approval.
+3. A lister with no verified account stays on the e-Transfer to do. **Sending** turns Airwallex payouts off for everyone. **Failed payouts** shows what Airwallex refused.
 
 ## Site health {#health}
 1. Open **Site health**. Data, Email and Jobs each show their state.

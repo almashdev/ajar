@@ -26,7 +26,9 @@ const WRITES: Record<string, DoorCall> = {
   // R48: charges, the terms notice, the social plan, duplicate leads
   terms_ack: 'staff_do', terms_publish: 'admin_do', social_decide: 'staff_do', lead_merge: 'staff_do',
   // R4: check-in visits on long rentals, the lister step pipeline (0086)
-  checkin: 'staff_do', checkin_settings: 'admin_do', lister_nudge: 'staff_do', lister_step_override: 'admin_do'
+  checkin: 'staff_do', checkin_settings: 'admin_do', lister_nudge: 'staff_do', lister_step_override: 'admin_do',
+  // REQ-088: lister payouts through Airwallex (0104)
+  payout_bank_verify: 'admin_do', payout_approve: 'admin_do', payout_switch: 'admin_do'
 };
 type Notice = { code: string; to: string[]; data: Record<string, unknown> };
 const BOOL = new Set(['approve', 'on', 'requires_approval', 'active', 'remove', 'hide', 'hold', 'required', 'is_filter']);

@@ -27,7 +27,7 @@ sort: 12
 1. Press **Set up my lister profile** and finish it. Our team approves it.
 2. Press **List an item**. Fill the basics, the price per day, the pickup area and the photos.
 3. The form saves as you type. Press **Publish**. If something is missing, the form lists it; fix it and press **Save and check again**.
-4. Press **Set up my payout account** so we can pay you.
+4. Open **My payouts** and add your Canadian bank account under **Payout account**. We keep the number encrypted. Our team checks the account with you; until then we pay you by e-Transfer.
 5. Your listing shows your commission rate. **My payouts** lists every paid rental with the rental price, the Ajar commission and what you keep. Press **Download my statement (spreadsheet)** for your records.
 
 ## Cancel a rental {#cancel}
