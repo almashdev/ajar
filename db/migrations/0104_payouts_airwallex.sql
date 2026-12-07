@@ -31,7 +31,7 @@ end $$;
 
 -- Use:
 --   select pg_temp.patch_fn('app.price_lines(jsonb)'::regprocedure, 'old text', 'new text');
--- Payouts through Airwallex (kit 0.15.0, REQ-793 of CarmaCars ported). After payments.sql.tmpl, alerts.sql.tmpl and
+-- Payouts through Airwallex (kit 0.15.0, REQ-088). After payments.sql.tmpl, alerts.sql.tmpl and
 -- manual-payout.sql.tmpl. A payout is sent to the payee's verified Canadian bank account only after an Admin approves it:
 --   1. app.payout_bank: the payee's bank account (account number encrypted by the app). An Admin verifies it.
 --   2. app.payout_approve: an Admin approves one payout, tied to the bank account that was current and verified then.
