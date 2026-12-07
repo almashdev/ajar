@@ -1,0 +1,5 @@
+Ajar is a peer-to-peer marketplace in Ontario, Canada for renting everyday items (tools, cameras, camping and party gear) between neighbours. People list items, others send rent requests with dates, and the lister answers. Rentals are real-world services, so in-app purchase does not apply.
+
+Native features to try: Explore (browse and open a listing), Rentals and Updates, phone alerts (Settings, Turn alerts on, Send a test alert), face or fingerprint unlock (Settings, App lock) and account deletion (Settings, Delete my account).
+
+A demo account for the review goes in the stores' sign-in fields at submission. Export compliance: the app uses only standard HTTPS (the build sets ITSAppUsesNonExemptEncryption to false).
