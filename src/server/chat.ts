@@ -1,5 +1,5 @@
 import 'server-only';
-import { localModel, runAgent, STEP_SCHEMA, type BrandChat, type StaffDb, type VisitorDeps } from '@almash/kit/chat';
+import { rulesAgent, type BrandChat, type StaffDb, type VisitorDeps } from '@almash/kit/chat';
 import { cleanLead, dedupeKey } from '@almash/kit/src/track/leads.ts';
 import { api, repo } from '@/lib/db/repo';
 import { env } from '@/lib/env';
@@ -7,7 +7,7 @@ import { visitorKey } from '@/server/account';
 import { sendEmail } from '@/server/mail';
 import { boot } from '@/server/site';
 
-// Live chat on ajar.rent (kit chat, migration 0094). The assistant is the server's own model (LLM_URL, LLM_MODEL). It
+// Live chat on ajar.rent (kit chat, migration 0094). The assistant runs in plain code (kit rulesAgent, REQ-086): no model. It
 // answers from the facts below, never states a price or a fee (each listing and the checkout show them), and hands over
 // to a person for anything else. A chat that leaves contact details becomes a lead, the same way the contact form does.
 type J = Record<string, unknown>;
@@ -70,18 +70,12 @@ async function ajarChat(): Promise<BrandChat> {
   };
 }
 
-/** The visitor route's dependencies: the assistant runs on the server's own model (LLM_URL, LLM_MODEL). */
+/** The visitor route's dependencies: the assistant answers from the facts and FAQ in plain code (no model). */
 export async function visitorDeps(): Promise<VisitorDeps> {
   const brand = await ajarChat();
-  const base = env('LLM_URL'), model = env('LLM_MODEL');
   return {
     db: chatDb,
     greeting: () => 'Hi, this is the Ajar assistant. Ask how renting works or about an item, or ask for a person.',
-    answer: async (st, text) => {
-      // without LLM_URL and LLM_MODEL the common questions (how it works, prices, cancelling) still answer from the facts; anything else goes to a person
-      const ask = base && model ? localModel({ base, model, schema: STEP_SCHEMA })
-        : async () => ({ ok: false as const, reason: 'unavailable' as const, message: 'The local model is not set up (LLM_URL and LLM_MODEL)' });
-      return runAgent(brand, ask, { history: st.history, text: text, page: st.page, item: st.item, name: st.name, email: st.email, phone: st.phone });
-    }
+    answer: async (st, text) => rulesAgent(brand, { history: st.history, text, page: st.page, item: st.item, name: st.name, email: st.email, phone: st.phone })
   };
 }
