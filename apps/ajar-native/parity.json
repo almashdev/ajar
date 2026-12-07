@@ -1,0 +1,10 @@
+{
+  "/search": "Explore",
+  "/listing/[slug]": "Listing",
+  "/account": "Rentals",
+  "/account/requests/[id]": "Request",
+  "/account/notifications": "Settings",
+  "/account/updates": "Updates",
+  "/sign-in": "SignIn",
+  "/offline": "none: shown by the app itself when there is no connection"
+}
