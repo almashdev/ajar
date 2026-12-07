@@ -4,7 +4,7 @@ import { makeCtx, placeBoard, type Source } from '@almash/kit/src/place-data/ind
 import type { VizSection } from '@almash/kit/src/seo-viz/types.ts';
 import type { PlaceData } from '@/server/seo';
 
-export const PLACE_BLOCKS = ['people', 'age', 'dwellings', 'tenure', 'built', 'income', 'languages', 'commute', 'climate', 'daylight', 'nearby'] as const;
+export const PLACE_BLOCKS = ['people', 'age', 'dwellings', 'tenure', 'built', 'income', 'languages', 'commute', 'climate', 'daylight', 'bylaws', 'observances', 'nearby'] as const;
 /** Every card for a place page, in order, with the de-duplicated sources. Nothing without a source is returned. */
 export function placeSections(d: PlaceData): { sections: VizSection[]; sources: Source[] } {
   const p = d.place;
