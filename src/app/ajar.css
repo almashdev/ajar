@@ -397,3 +397,4 @@ input:focus, select:focus, textarea:focus { border-color: var(--jade); }
 
 /* the phone menu and the game card never show together (REQ-087) */
 body:has(.nav-phone[open]) .game { display: none; }
+.nav .nav-phone:not([open]) .nav-phone__panel { display: none; }
