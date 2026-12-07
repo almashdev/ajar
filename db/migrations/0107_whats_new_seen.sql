@@ -1,4 +1,4 @@
--- 0107 REQ-055 (Almash): "What's new" pop-up for staff, once per person and release (from BuyBack 0074 and TokenRocket 0055).
+-- 0107 REQ-055 (Almash): "What's new" pop-up for staff, once per person and release.
 -- The database keeps only who has seen which release; the words live in code (src/features/whats-new/notes.ts). The kit whatsnew module draws the pop-up.
 create table app.staff_release_seen (
   staff_id uuid not null references app.staff (id) on delete cascade,
