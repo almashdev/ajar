@@ -62,6 +62,16 @@ jobs:
   # is built on the runner, sent with the migrations and site file as deploy-ajar (forced command: the server's gate),
   # then dump, drift check, migrate, blue/green switch, verify; a failed check rolls back. Settings in environment
   # production: DEPLOY_HOST, DEPLOY_KNOWN_HOSTS, PUBLIC_HOST, DEPLOY_SSH_KEY (set by server-provision), APP_SECRETS.
+  # AI review and fix of every pull request (REQ-079): one shared workflow in almashdev/almash. Skips without the
+  # CLAUDE_CODE_OAUTH_TOKEN secret; fails only on sure defects the AI could not fix.
+  ai:
+    needs: check
+    if: always() && github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+    permissions: { contents: write, actions: write, pull-requests: read }
+    uses: almashdev/almash/.github/workflows/ai-review.yml@main
+    with: { check_result: '${{ needs.check.result }}' }
+    secrets: inherit
+
   deploy:
     needs: check
     if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/r')
