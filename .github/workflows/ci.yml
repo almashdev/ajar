@@ -14,6 +14,8 @@ permissions:
   contents: read
   # gitleaks reads the pull request's commits on pull_request runs
   pull-requests: read
+  # the live-site overflow check opens an issue when pages overflow (deploy-brand.yml)
+  issues: write
 concurrency:
   group: ${{ github.event_name == 'workflow_dispatch' && 'deploy-ajar' || format('ci-{0}', github.ref) }}
   cancel-in-progress: ${{ github.event_name != 'workflow_dispatch' }}
