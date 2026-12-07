@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { StaffHelp } from '@/features/guide-me/Help';
+import { WhatsNew } from '@/features/whats-new/WhatsNew';
 import { Form } from '@/features/forms/Form';
 import { staffDo } from '@/server/actions/staff';
 import { Live } from './Live';
@@ -22,7 +23,7 @@ export function Shell({ staff, o, children }: { staff: Staff; o: Overview; child
     <>
       <header className="top"><div className="wrap" style={{ maxWidth: 'none' }}>
         <Link href="/staff" className="brand"><img src="/brand/ajar-mark.svg" alt="" width={34} height={34} /><img src="/brand/ajar-type.svg" alt="ajar" width={52} height={26} className="brand-type" /> <span className="badge">{staff.role === 'admin' ? 'Admin' : 'Staff'}</span></Link>
-        <nav className="nav" aria-label="Session"><span className="small muted">{staff.name} · {ROLE_WORDS[staff.role] ?? staff.role}{staff.grace ? ' · sign-in service unreachable' : ''}</span><StaffHelp role={staff.role} /><Link href="/">Public site</Link><form method="post" action="/sso/logout" className="nav-form"><button type="submit">Sign out</button></form></nav>
+        <nav className="nav" aria-label="Session"><span className="small muted">{staff.name} · {ROLE_WORDS[staff.role] ?? staff.role}{staff.grace ? ' · sign-in service unreachable' : ''}</span><WhatsNew /><StaffHelp role={staff.role} /><Link href="/">Public site</Link><form method="post" action="/sso/logout" className="nav-form"><button type="submit">Sign out</button></form></nav>
       </div></header>
       <div className="portal">
         <PortalMenu>
