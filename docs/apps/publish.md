@@ -8,7 +8,7 @@ Everything that can be done in code is done: the app shell (`apps/ajar`), the bu
 | Google Play Console (company account) | 25 USD once | A few days for Google to confirm the company |
 | Firebase project (alerts) | Free | Minutes |
 
-The apps publish from Almash Corp's developer accounts (OPEN_QUESTIONS 6). The stores show the company's legal name under the app.
+The apps publish from Almash Inc.'s developer accounts (OPEN_QUESTIONS 6). The stores show the company's legal name under the app.
 
 ## 1. Apple
 
