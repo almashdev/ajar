@@ -18,7 +18,7 @@ export default async function PhotoRenders() {
       <h1>Photo renders</h1>
       <p className="muted">Every listing photo gets one studio look. The real photo stays on the listing until its render passes the check. A render is tried at most three times; then it is flagged here with the reason. <Link href="/staff/listings">Back to listings</Link></p>
       <ul className="chips">{Object.entries(STATUS).map(([k, l]) => <li key={k}><span>{l}: {r.counts[k] ?? 0}</span></li>)}</ul>
-      {!r.enabled ? <p className="note">No image model is set up yet (GEMINI_API_KEY), so renders wait and nothing is spent. The real photos show meanwhile.</p> : null}
+      {!r.enabled ? <p className="note">Photo renders are done by hand with the growth team, so they wait and nothing is spent. The real photos show meanwhile.</p> : null}
       <h2>Flagged</h2>
       {r.flagged.length ? (
         <ul className="rows">{r.flagged.map((f) => (
