@@ -1,4 +1,6 @@
 import { notFound } from 'next/navigation';
+import { redirectIfRetired } from '@almash/kit/src/seo/removed-pages-next.ts';
+import { retiredSlug } from '@/lib/retired';
 import { pageMeta } from '@almash/kit/src/seo/meta.ts';
 import { SITE } from '@/lib/site-seo';
 import { money } from '@/lib/format';
@@ -34,6 +36,8 @@ export async function generateMetadata(p: P) {
     path: `/earn/${r.d.item.slug}${r.d.place ? `/${r.d.place.slug}` : ''}`, noindex: !r.decision.index });
 }
 export default async function Earn(p: P) {
+  const { item, place } = await p.params;
+  redirectIfRetired(`/earn/${item}/${(place ?? []).join('/')}`, retiredSlug);
   const r = await load(p);
   if (!r) notFound();
   const { d, day } = r, n = d.item.name;

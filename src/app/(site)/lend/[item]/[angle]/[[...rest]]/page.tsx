@@ -1,6 +1,8 @@
 import Link from 'next/link';
 import { cache } from 'react';
 import { notFound } from 'next/navigation';
+import { redirectIfRetired } from '@almash/kit/src/seo/removed-pages-next.ts';
+import { retiredSlug } from '@/lib/retired';
 import { pageMeta } from '@almash/kit/src/seo/meta.ts';
 import { faq as faqLd } from '@almash/kit/src/seo/jsonld.ts';
 import type { Trail } from '@almash/kit/src/seo/jsonld.ts';
@@ -48,6 +50,7 @@ export async function generateMetadata({ params }: P) {
 
 export default async function Lend({ params }: P) {
   const { item, angle, rest } = await params;
+  redirectIfRetired(`/lend/${item}/${angle}/${(rest ?? []).join('/')}`, retiredSlug);
   const r = await load(item, angle, rest);
   if (!r) notFound();
   const { d, day, terms } = r, a = ANGLE[r.angle as LendAngle], name = d.item.name, n = name.toLowerCase(), f = d.item.facts, cat = d.category, place = d.place;
