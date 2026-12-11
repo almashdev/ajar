@@ -6,5 +6,5 @@ import { ThemeProvider as KitTheme } from '@almash/kit/native-app/theme';
 import { theme } from './theme';
 
 export function ThemeProvider({ children }: { children: ReactNode }) {
-  return createElement(KitTheme, { theme, children });
+  return createElement(KitTheme, { theme }, children);
 }
