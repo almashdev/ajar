@@ -30,7 +30,7 @@
     "test:ledger": "bash node_modules/@almash/kit/bin/ledger-test-db.sh"
   },
   "dependencies": {
-    "@almash/kit": "github:almashdev/almash#kit-v0.18.0",
+    "@almash/kit": "github:almashdev/almash#kit-v0.32.0",
     "next": "16.4.6",
     "pdf-lib": "1.17.1",
     "postgres": "^3.4.9",

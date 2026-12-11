@@ -1,6 +1,8 @@
 import Link from 'next/link';
 import { cache } from 'react';
 import { notFound, permanentRedirect } from 'next/navigation';
+import { redirectIfRetired } from '@almash/kit/src/seo/removed-pages-next.ts';
+import { retiredSlug } from '@/lib/retired';
 import { pageMeta } from '@almash/kit/src/seo/meta.ts';
 import { faq as faqLd } from '@almash/kit/src/seo/jsonld.ts';
 import { SITE } from '@/lib/site-seo';
@@ -62,6 +64,7 @@ export async function generateMetadata({ params }: P) {
 
 export default async function ItemPage({ params }: P) {
   const { item, rest } = await params;
+  redirectIfRetired(`/rent-a/${item}/${(rest ?? []).join('/')}`, retiredSlug);
   const r = await load(item, rest);
   if (!r) notFound();
   const { d, route, terms, term, other, decision, day, seasons } = r;

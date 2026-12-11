@@ -4,8 +4,11 @@ import { SCHEMA_MARKER } from './src/lib/schema-marker';
 // One Next.js app for the site and every portal, built as a standalone Node server for the Ajar container on the
 // Almash server (behind Caddy, Cloudflare as DNS and proxy only). Every response names the schema it was built for.
 const noindex = [{ key: 'X-Robots-Tag', value: 'noindex, nofollow' }];
+// Retired places (REQ-027, kit removed-pages) are found in the shared world place files at run time, so the standalone build carries them.
+const PLACES = ['./node_modules/@almash/kit/data/world-places/*'];
 const config: NextConfig = {
   output: 'standalone',
+  outputFileTracingIncludes: Object.fromEntries(['/where/[[...path]]', '/rent-a/[item]/[[...rest]]', '/lend/[item]/[angle]/[[...rest]]', '/earn/[item]/[[...place]]'].map((r) => [r, PLACES])),
   reactStrictMode: true,
   poweredByHeader: false,
   images: { unoptimized: true },
