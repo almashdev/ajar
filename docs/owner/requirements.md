@@ -343,3 +343,12 @@ How to use this file:
 - Owner: "We need to reduce the SEO pages significantly. I think anything over the 50 billion range is too much. So let's cut it back." Then: "there's no point in having more than 1 billion pages per business". Then: "when you're doing these cuts, do it strategically." Then (08:14): "I think 1 billion pages is too little. Let's keep it at 5 billion pages. And make sure that you're not just wasting all the data that we have collected by having all of these pages. Just merge data, and all of this should actually just result in more thorough SEO pages rather than deleting all of that data and having a ton of thin pages. Compiling all this stuff should result in mega thorough, mega long pages."
 - Rule (0102, 5B): the world's states and provinces return as coming soon places (no foreign cities or neighbourhoods), 7,473 places; the pool is 300 items a category (vs and lend). Ceiling 17 x 300 x 299 / 2 x 7,473 = 4.8B plus about 0.2B; Ajar stays above Boook (3.7B ceiling). Earlier rule (0100): places are Canada only (13 provinces, 2,133 cities, 1,475 neighbourhoods with a census population); foreign states and provinces drop. Item vs item and every place page exist for the 150 best-ranked items of a category; the tail keeps its plain page. At most 0.69B comparison pages plus about 0.15B others (17 categories); Ajar stays above Boook (0.57B), as the owner asked.
 - Done when: scripts/seo/page-counts.mjs on the server shows under 5B and above Boook, and it is deployed.
+
+### REQ-028 One notification pill replaces every toast (platform REQ-095, CarmaCars REQ-842)
+- Status: done in code
+- Proof: package.json pins @almash/kit kit-v0.18.0; the root layout imports @almash/kit/ui/pill.css; the old .as-toast styles are removed. App alerts show in the pill.
+- Test: GAP (layout and motion only; the kit's pill.test.ts covers the logic, checked by screenshots at 375 and 1440)
+- Asked: Dec 7 02:55 Toronto, an Instagram reel link from the owner (a Dynamic Island style toast demo)
+- Owner: (link only, no words)
+- Rule: one pill at the top of the screen, never a stack; built once in the kit, the brand only imports its CSS.
+- Done when: confirmations and app alerts show in the pill at 375 and 1440 on the live site and in the app.
