@@ -352,3 +352,12 @@ How to use this file:
 - Owner: (link only, no words)
 - Rule: one pill at the top of the screen, never a stack; built once in the kit, the brand only imports its CSS.
 - Done when: confirmations and app alerts show in the pill at 375 and 1440 on the live site and in the app.
+
+### REQ-029 Every removed page redirects once to its closest live page (platform REQ-101, CarmaCars REQ-858)
+- Status: in progress
+- Proof: src/lib/retired.ts (served set = db 0102 app.seo_geo_places), redirect before render in /where, /rent-a, /lend and /earn; kit 0.32.0 removed-pages
+- Test: src/lib/retired.test.ts (foreign city and unpopulated Canadian neighbourhood go to their region, served places stay, no chain)
+- Asked: Dec 11 2026 (owner via the coordinator: "Make sure that's done every single time from now on")
+- Owner: "Make sure that's done every single time from now on"
+- Rule: a place the 5B cap cut (foreign cities and neighbourhoods, Canadian neighbourhoods with no census population, REQ-027) answers a permanent redirect (Next.js sends 308) to the same page on its nearest served place (region, then country); 410 only when nothing relevant exists; redirected addresses are never in a sitemap (the sitemap lists served places only); no chains. Any later cut ships with its redirect.
+- Done when: merged, deployed, and a retired place URL on live answers a permanent redirect to its region.

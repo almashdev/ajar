@@ -1,4 +1,6 @@
 import Link from 'next/link';
+import { redirectIfRetired } from '@almash/kit/src/seo/removed-pages-next.ts';
+import { retiredSlug } from '@/lib/retired';
 import { notFound } from 'next/navigation';
 import { cache } from 'react';
 import { pageMeta } from '@almash/kit/src/seo/meta.ts';
@@ -45,6 +47,7 @@ export async function generateMetadata(p: P) {
 const Soon = ({ name }: { name: string }) => <p className="note warn" data-testid="coming-soon"><b>Coming soon.</b> Ajar is not open in {name} yet. You can list your items now to be ready when we open, and we will tell you the day it does.</p>;
 
 export default async function Where(p: P) {
+  redirectIfRetired(`/where/${((await p.params).path ?? []).join('/')}`, retiredSlug);
   const r = await load((await p.params).path, await p.searchParams);
   if (!r) notFound();
   const d = r.d;
