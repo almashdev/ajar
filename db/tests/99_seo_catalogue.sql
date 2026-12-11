@@ -44,6 +44,7 @@ select test.eq('the live read gives the real median', (app.api('seo_item', '{"sl
 select test.ok('the sitemap lists the gated place', app.api('seo_sitemap', '{"kind": "places"}')::text like '%canada-ontario-test-annex%');
 select test.ok('the sitemap lists the item in the gated place', app.api('seo_sitemap', '{"kind": "pairs"}')::text like '%"place": "canada-ontario-test-annex"%');
 select test.ok('a coming soon place never enters the sitemap', app.api('seo_sitemap', '{"kind": "places"}')::text not like '%france-paris-test-quarter%');
+update app.setting set value = '"core"' where key = 'seo_scope';
 select test.ok('in core scope an item that is not popular is not in the sitemap', app.api('seo_sitemap', '{"kind": "items"}')::text not like '%"jigsaw"%' and app.api('seo_sitemap', '{"kind": "items"}')::text like '%"pressure-washer"%');
 update app.setting set value = '"full"' where key = 'seo_scope';
 select test.ok('full scope still holds back an item with too few facts', app.api('seo_sitemap', '{"kind": "items"}')::text not like '%"jigsaw"%');
