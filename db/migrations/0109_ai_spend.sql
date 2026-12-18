@@ -1,5 +1,5 @@
--- 0109 REQ-107 (CarmaCars REQ-861): AI spend guard from the kit (sql/ai-spend.sql.tmpl, kit 0.35.1): paid calls recorded with their cost, alert US$20 and stop US$40 a month.
--- AI spend guard (CarmaCars REQ-861, Almash REQ-107): every paid AI call is recorded with its cost; this month's total (Toronto
+-- 0109 REQ-107: AI spend guard from the kit (sql/ai-spend.sql.tmpl, kit 0.35.1): paid calls recorded with their cost, alert US$20 and stop US$40 a month.
+-- AI spend guard (REQ-107): every paid AI call is recorded with its cost; this month's total (Toronto
 -- calendar month) opens one To do at the alert line and a second at the stop line; at the stop line background AI work waits
 -- until next month. Apply after alerts.sql.tmpl (app.todo). The lines are a row an Admin may change, never constants in code.
 create table app.ai_served (
