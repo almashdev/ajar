@@ -9,7 +9,7 @@ import { NOTES_PATH } from '@/features/notes/config';
 
 // Static pages, every category, and the places and category-in-place pages that pass the inventory gate (at least the
 // setting's number of live listings), and every live listing. lastmod is the newest change to the listings on the page.
-const STATIC = ['/', '/rent', '/list-your-items', '/how-it-works', '/cancellation-policy', '/about', '/trust-and-safety', '/faq', '/guide', '/blog', '/search', '/buy', '/contact', '/careers', '/terms', '/privacy'];
+const STATIC = ['/', '/rent', '/cars-for-rent', '/list-your-items', '/how-it-works', '/cancellation-policy', '/about', '/trust-and-safety', '/faq', '/guide', '/blog', '/search', '/buy', '/contact', '/careers', '/terms', '/privacy'];
 export async function coreUrls(): Promise<{ urls: SitemapUrl[]; categories: string[] }> {
   const notes = await publishedNotes();
   const [b, s, cols, shops, content, guide] = await Promise.all([boot(), seoPages(), collections(), api<Array<{ handle: string; lastmod: string }>>('shop_pages').catch(() => []), api<Array<{ path: string; lastmod: string }>>('content_pages').catch(() => []), learn.publicGuide('member').catch(() => null)]);
