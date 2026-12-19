@@ -350,7 +350,7 @@ export const JOBS: Job[] = [
   { name: 'crash_sweep', every: 60, run: () => api('crash_todos_sweep') },
   { name: 'admin_digest', every: 15, run: () => sendAdminDigests() },
   // REQ-108 (0110): a message with no reply in 10 minutes opens one To do
-  { name: 'reply-watch', every: 1, run: async () => (await repo()).rpc('reply_watch', {}, { schema: 'app', context: { job: 'reply-watch' } }) }
+  { name: 'reply_watch', every: 1, run: async () => (await repo()).rpc('reply_watch', {}, { schema: 'app', context: { job: 'reply_watch' } }) }
 ];
 
 /** The Admin's daily email (kit sql/admin-email-quiet.sql.tmpl): one per Admin with lines waiting, from 07:00 Toronto,
