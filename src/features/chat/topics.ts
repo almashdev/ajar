@@ -1,4 +1,4 @@
-// Live chat topics only Ajar answers (REQ-103; kit chat instant reply, CarmaCars REQ-1145). An insurance, damage or payment
+// Live chat topics only Ajar answers (REQ-103; kit chat instant reply). An insurance, damage or payment
 // question reads a fixed answer at once, then a person replies. The lines never state a price, a promise or a contact.
 import type { Escalation } from '@almash/kit/chat';
 
