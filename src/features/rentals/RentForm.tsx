@@ -139,7 +139,7 @@ export function RentForm({ slug, today, units, mode, slot, hours, instant, steps
             {q.deposit_cents ? <><dt>Deposit hold (returned)</dt><dd>{money(q.deposit_cents, q.currency)}</dd></> : null}
           </dl>
         ) : null}
-        {q && !('error' in q) && by === 'day' && q.units === 1 && !q.price_adjust_percent && q.rental_cents && q.billable_days ? (
+        {q && !('error' in q) && q.currency === 'CAD' && by === 'day' && q.units === 1 && !q.price_adjust_percent && q.rental_cents && q.billable_days ? (
           <UpsellNudge className="note" u={upsell({ units: q.billable_days, totalCents: q.rental_cents, steps: weekCents ? [{ at: 7, priceCents: weekCents, name: 'weekly price', maxAdd: 3 }] : [] })} onAdd={(n) => set('end', addDays(v.end, n))} buttonClassName="btn ghost sm" />
         ) : null}
         {q && !('error' in q) && q.price_adjust_percent ? <p className="small muted" data-testid="price-adjust">Includes {q.price_adjust_percent > 0 ? 'busy-day pricing' : 'a discount'} for these days ({q.price_adjust_percent > 0 ? '+' : ''}{q.price_adjust_percent}%).</p> : null}
