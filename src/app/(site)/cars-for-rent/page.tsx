@@ -13,7 +13,7 @@ export default async function CarsForRent() {
   const cars = await fetchFleet('ajar');
   return (
     <Page title="Cars for rent in Toronto and the GTA" path="/cars-for-rent" lead="In the Greater Toronto Area, all car rentals are booked through CarmaCars.ca. Pick a car here and finish the booking there.">
-      {cars.length ? <FleetCars cars={cars} /> : <p>The car list is loading. Please check again in a minute.</p>}
+      {cars.length ? <FleetCars cars={cars} heading="Cars you can book now" /> : <p>The car list is loading. Please check again in a minute.</p>}
       <p>Looking for something else, like tools, cameras or party supplies? <Link href="/rent">Browse all rentals</Link>.</p>
     </Page>
   );
