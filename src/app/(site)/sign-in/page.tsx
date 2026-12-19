@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { AppleRelayNote } from '@almash/kit/forms/relay-note';
 import { redirect } from 'next/navigation';
 import { safeNext } from '@almash/kit/src/security/safe-next.ts';
 import { AuthShell, privateMeta } from '@/features/account/AuthShell';
@@ -22,7 +23,7 @@ export default async function SignIn({ searchParams }: { searchParams: Promise<{
       </Form>
       <p className="small"><Link href="/reset-password">Forgot your password?</Link></p>
       <details><summary>Email me a sign-in link instead</summary>
-        <Form action={sendLink} submit="Email me a link" variant="ghost"><input type="hidden" name="kind" value="link" /><label className="field"><span>Email</span><input type="email" name="email" autoComplete="email" required /></label></Form>
+        <Form action={sendLink} submit="Email me a link" variant="ghost"><input type="hidden" name="kind" value="link" /><label className="field"><span>Email</span><input id="si-link-email" type="email" name="email" autoComplete="email" required /></label><AppleRelayNote inputId="si-link-email" /></Form>
       </details>
       <p>New here? <Link href={`/create-account?next=${encodeURIComponent(next)}`}>Create an account</Link></p>
     </AuthShell>

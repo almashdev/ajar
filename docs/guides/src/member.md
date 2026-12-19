@@ -22,6 +22,7 @@ sort: 12
 3. When the lister accepts, press **Sign and pay**. Read the rental terms, type your full name, tick the box and press **Sign and continue to payment**. Then pay by card on the same page. A deposit hold may be placed on your card the morning of pickup and is released after the return.
 4. If the lister offers other days or another price, press **Accept the offer**, or **Cancel my request**.
 5. On the day, press **Mark as picked up**. After the rental, leave a review and press **Send my review**.
+6. When a few more days reach the lister's weekly price, the price shows a tip: press **Add days** to move the last day. An email with Apple's Hide My Email may not get our messages: use your real address.
 
 ## List an item {#list}
 1. Press **Set up my lister profile** and finish it. Our team approves it.

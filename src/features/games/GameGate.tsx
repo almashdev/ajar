@@ -1,6 +1,7 @@
 'use client';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
+import { AppleRelayNote } from '@almash/kit/forms/relay-note';
 import { usePathname } from 'next/navigation';
 import dynamic from 'next/dynamic';
 import { addSeen, countShown, mayShow, nextGame, savedPrize, type GameCfg, type GameKind, type GameMemory, type PrizeWord } from './rules';
@@ -128,7 +129,7 @@ export function GameGate({ cfg }: { cfg: GameCfg }) {
                 <p><strong>{draw.label}</strong>. Tell us where to send your code.</p>
                 <form className="form" onSubmit={claim}>
                   <label className="field"><span>First name</span><input type="text" name="name" autoComplete="given-name" required maxLength={60} /></label>
-                  <label className="field"><span>Email</span><input type="email" name="email" autoComplete="email" required /></label>
+                  <label className="field"><span>Email</span><input id="game-email" type="email" name="email" autoComplete="email" required /></label><AppleRelayNote inputId="game-email" />
                   {err ? <p className="note bad" role="alert">{err}</p> : null}
                   <button className="btn btn--primary" disabled={busy}>{busy ? 'Sending' : 'Send my code'}</button>
                   <p className="small muted">We email your code and Ajar news now and then. Unsubscribe with one click. See the <a href="/privacy">privacy policy</a>.</p>

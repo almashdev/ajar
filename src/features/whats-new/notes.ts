@@ -2,6 +2,12 @@ import type { ReleaseNote } from '@almash/kit/whatsnew';
 
 // What staff see once after a release (newest by date). Add a note when a release changes what staff do; the release name is unique.
 export const STAFF_NOTES: ReleaseNote[] = [
+  { release: 'p2026-12-19', date: '2026-12-19', summary: 'Renters see a tip for a cheaper weekly price, and the chat answers at once.',
+    items: [
+      'While a renter prices a rental, a tip says how many more days reach the weekly price, with an Add days button.',
+      'A chat question about insurance, damage or a payment gets a fixed answer at once, and a person still replies.',
+      'A form that takes an email warns when it is an Apple Hide My Email address, which may not get our messages.'
+    ] },
   { release: 'p2026-12-07', date: '2026-12-07', summary: 'The staff portal now has a What\'s new note.',
     items: [
       'What\'s new is in the menu bar: open it any time to read the latest changes.',

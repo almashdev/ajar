@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { AppleRelayNote } from '@almash/kit/forms/relay-note';
 import { privateMeta } from '@/features/account/AuthShell';
 import { api } from '@/lib/db/repo';
 import { day, dayRange, money } from '@/lib/format';
@@ -23,7 +24,7 @@ function Profile({ c }: { c?: C }) {
     <div className="row"><label className="field"><span>Company name</span><input name="name" required minLength={2} maxLength={120} defaultValue={c?.name ?? ''} /></label>
       <label className="field"><span>Legal name (on invoices)</span><input name="legal_name" maxLength={200} defaultValue={c?.legal_name ?? ''} /></label></div>
     <div className="row"><label className="field"><span>GST/HST or tax number</span><input name="tax_number" maxLength={40} defaultValue={c?.tax_number ?? ''} placeholder="123456789 RT0001" /></label>
-      <label className="field"><span>Email for invoices</span><input name="billing_email" type="email" maxLength={200} defaultValue={c?.billing_email ?? ''} /></label></div>
+      <label className="field"><span>Email for invoices</span><input id="co-billing-email" name="billing_email" type="email" maxLength={200} defaultValue={c?.billing_email ?? ''} /></label><AppleRelayNote inputId="co-billing-email" /></div>
     <label className="field"><span>Billing address</span><input name="address" maxLength={300} defaultValue={c?.address ?? ''} /></label>
   </>);
 }
