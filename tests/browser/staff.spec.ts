@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process';
 import { test, expect } from '@playwright/test';
 import { pageIsSound, signInStaff, state, tick } from './helpers';
 
@@ -12,6 +13,18 @@ test('the staff portal sends a visitor to the hub and back in as staff', async (
   await signInStaff(page, '/staff/requests');
   await expect(page.getByText('Ada Admin')).toBeVisible();
   await expect(page.getByRole('link', { name: S.request.number })).toBeVisible();
+});
+test("What's new and Report a bug fit a 360 px phone (kit portal-widgets-width)", async ({ page, context }, info) => {
+  test.skip(info.project.name !== 'desktop-1440', 'the script opens both widths itself');
+  test.setTimeout(120_000);
+  await signInStaff(page);
+  const cookie = (await context.cookies()).map((c) => `${c.name}=${c.value}`).join('; ');
+  try {
+    execFileSync('node', ['node_modules/@almash/kit/bin/portal-widgets-width.mjs', '--page', '/staff'], { env: { ...process.env, BASE_URL: S.base, PORTAL_COOKIE: cookie }, encoding: 'utf8', stdio: 'pipe' });
+  } catch (e) {
+    const x = e as { stdout?: string; stderr?: string };
+    throw new Error(`portal-widgets-width failed:\n${x.stdout ?? ''}${x.stderr ?? ''}`);
+  }
 });
 test('every staff and Admin page opens and is sound', async ({ page }) => {
   // a crawl of every page with axe on each: its time grows with the page list, so the limit does too
