@@ -1,6 +1,6 @@
 -- 0110 REQ-108: reply watch from the kit (sql/reply-watch.sql.tmpl, kit 0.37.0): a message with no reply in 10 minutes opens one To do.
 -- Channels: the live chat. Admin > Reply channels reads app.reply_channel_matrix() through the door (entry reply_channels).
--- Reply watch (Almash REQ-108, CarmaCars REQ-1173): every inbound message on a channel (text, email, chat, WhatsApp, ...) is
+-- Reply watch (Almash REQ-108): every inbound message on a channel (text, email, chat, WhatsApp, ...) is
 -- recorded; the reply (a fixed code answer, the assistant or a person) closes it. A message nobody answered within the channel's
 -- window (default 10 minutes) opens one To do. A brand adds its channels as rows of app.reply_channel and calls app.reply_in and
 -- app.reply_out from the places where messages arrive and are answered. Apply after alerts.sql.tmpl (app.todo).
