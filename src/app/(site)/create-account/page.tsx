@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { AppleRelayNote } from '@almash/kit/forms/relay-note';
 import { redirect } from 'next/navigation';
 import { safeNext } from '@almash/kit/src/security/safe-next.ts';
 import { AuthShell } from '@/features/account/AuthShell';
@@ -19,7 +20,7 @@ export default async function CreateAccount({ searchParams }: { searchParams: Pr
         <input type="hidden" name="next" value={next} />
         <div className="hp" aria-hidden="true"><label>Website<input type="text" name="website" tabIndex={-1} autoComplete="off" /></label></div>
         <label className="field"><span>Your name</span><input type="text" name="name" autoComplete="name" maxLength={80} required /><small>The other side sees your first name only.</small></label>
-        <label className="field"><span>Email</span><input type="email" name="email" autoComplete="email" required /></label>
+        <label className="field"><span>Email</span><input id="ca-email" type="email" name="email" autoComplete="email" required /></label><AppleRelayNote inputId="ca-email" />
         <label className="field"><span>Password</span><input type="password" name="password" autoComplete="new-password" minLength={10} required /><small>At least 10 characters.</small></label>
         <Turnstile />
         <p className="small muted">By creating an account you agree to the <Link href="/terms">terms of use</Link> and the <Link href="/privacy">privacy policy</Link>. {brand === 'Ajar' ? 'We email you about your account and Ajar news now and then; unsubscribe with one click.' : 'We email you about your account and your rentals.'}</p>

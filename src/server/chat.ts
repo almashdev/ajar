@@ -6,6 +6,7 @@ import { env } from '@/lib/env';
 import { visitorKey } from '@/server/account';
 import { sendEmail } from '@/server/mail';
 import { boot } from '@/server/site';
+import { ESCALATE, HOLD } from '@/features/chat/topics';
 
 // Live chat on ajar.rent (kit chat, migration 0094). The assistant runs in plain code (kit rulesAgent, REQ-086): no model. It
 // answers from the facts below, never states a price or a fee (each listing and the checkout show them), and hands over
@@ -47,6 +48,8 @@ async function ajarChat(): Promise<BrandChat> {
     ].join('\n'),
     allowed: () => ({ cents: [], percents: [] }),
     neverSay: ['guarantee', 'discount', 'free delivery'],
+    // Instant reply (REQ-103): an insurance, damage or payment question reads a fixed answer at once, then a person replies.
+    escalate: ESCALATE, hold: HOLD,
     tools: {},
     faqs: [
       { topic: 'how', test: /\bhow (does it|do you|does ajar) work\b/, reply: () => 'You find an item, send a rent request (it is free), and the lister answers. Then you sign the rental terms, pay by card, pick the item up and return it. The steps are on /how-it-works.' },

@@ -1,4 +1,5 @@
 import { Form } from '@/features/forms/Form';
+import { AppleRelayNote } from '@almash/kit/forms/relay-note';
 import { sendLead } from '@/server/actions/lead';
 import { Turnstile } from '@/features/forms/Turnstile';
 
@@ -11,7 +12,7 @@ export function LeadForm({ form, path, cta = 'Send message', ask = 'How can we h
       <div className="hp" aria-hidden="true"><label>Website<input type="text" name="website" tabIndex={-1} autoComplete="off" /></label></div>
       <div className="grid2">
         <label className="field"><span>Your name</span><input type="text" name="name" autoComplete="name" maxLength={80} required /></label>
-        <label className="field"><span>Email</span><input type="email" name="email" autoComplete="email" /></label>
+        <label className="field"><span>Email</span><input id="lead-email" type="email" name="email" autoComplete="email" /></label><AppleRelayNote inputId="lead-email" />
       </div>
       <label className="field"><span>Mobile number</span><input type="tel" name="phone" autoComplete="tel" /><small>Leave an email or a number, whichever you prefer.</small></label>
       <label className="field"><span>{ask}</span><textarea name="message" maxLength={2000} /></label>

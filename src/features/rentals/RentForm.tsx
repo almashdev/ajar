@@ -5,6 +5,8 @@ import { priceFor, sendRequest, type Quote } from '@/server/actions/request';
 import { money } from '@/lib/format';
 import { handoffQuote } from '@/server/actions/shipping';
 import { promoCheck } from '@/server/actions/promo';
+import { upsell } from '@almash/kit/upsell';
+import { UpsellNudge } from '@almash/kit/upsell/nudge';
 
 // The rent form on a listing: days (and how many, when the lister has several) or, for an item that rents by the
 // hour, a day, a start time and hours. The price is worked out by the server as the renter chooses and shown in
@@ -67,9 +69,11 @@ function AddonsField({ list, by, sel, setSel, currency }: { list: Addon[]; by: '
     </fieldset>
   );
 }
+/** The date n days after a YYYY-MM-DD day (the nudge's Add days button). */
+const addDays = (d: string, n: number) => new Date(Date.parse(`${d}T12:00:00Z`) + n * 86_400_000).toISOString().slice(0, 10);
 const hhmm = (m: number) => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
 const clock = (m: number) => { const h = Math.floor(m / 60), mm = m % 60, am = h < 12; return `${((h + 11) % 12) + 1}${mm ? `:${String(mm).padStart(2, '0')}` : ''} ${am ? 'am' : 'pm'}`; };
-export function RentForm({ slug, today, units, mode, slot, hours, instant, steps = [], handoff = null, currency = 'CAD', addons = [], tips = [10, 15, 20], promo = true }: { slug: string; today: string; units: number; mode: 'daily' | 'hourly' | 'both'; slot: number; hours: Record<string, [number, number]>; instant: boolean; steps?: Step[]; handoff?: Handoff | null; currency?: string; addons?: Addon[]; tips?: number[]; promo?: boolean }) {
+export function RentForm({ slug, today, units, mode, slot, hours, instant, steps = [], handoff = null, currency = 'CAD', addons = [], tips = [10, 15, 20], promo = true, weekCents = null }: { slug: string; today: string; units: number; mode: 'daily' | 'hourly' | 'both'; slot: number; hours: Record<string, [number, number]>; instant: boolean; steps?: Step[]; handoff?: Handoff | null; currency?: string; addons?: Addon[]; tips?: number[]; promo?: boolean; weekCents?: number | null }) {
   const [how, setHow] = useState<'instant' | 'request'>('instant');
   const [by, setBy] = useState<'day' | 'hour'>(mode === 'hourly' ? 'hour' : 'day');
   const [v, setV] = useState({ start: '', end: '', units: '1', start_time: '', hours: '' });
@@ -134,6 +138,9 @@ export function RentForm({ slug, today, units, mode, slot, hours, instant, steps
             <dt><strong>Total</strong></dt><dd><strong>{money(q.total_cents - (off?.ok ? off.cents ?? 0 : 0), q.currency)}</strong></dd>
             {q.deposit_cents ? <><dt>Deposit hold (returned)</dt><dd>{money(q.deposit_cents, q.currency)}</dd></> : null}
           </dl>
+        ) : null}
+        {q && !('error' in q) && by === 'day' && q.units === 1 && !q.price_adjust_percent && q.rental_cents && q.billable_days ? (
+          <UpsellNudge className="note" u={upsell({ units: q.billable_days, totalCents: q.rental_cents, steps: weekCents ? [{ at: 7, priceCents: weekCents, name: 'weekly price', maxAdd: 3 }] : [] })} onAdd={(n) => set('end', addDays(v.end, n))} buttonClassName="btn ghost sm" />
         ) : null}
         {q && !('error' in q) && q.price_adjust_percent ? <p className="small muted" data-testid="price-adjust">Includes {q.price_adjust_percent > 0 ? 'busy-day pricing' : 'a discount'} for these days ({q.price_adjust_percent > 0 ? '+' : ''}{q.price_adjust_percent}%).</p> : null}
         {q && !('error' in q) && q.closed.length && q.billable_days !== null && q.billable_days < q.days ? <p className="small muted">Closed days in between are not charged.</p> : null}

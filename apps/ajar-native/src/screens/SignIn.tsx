@@ -3,6 +3,7 @@ import { KeyboardAvoidingView, Linking, Platform } from 'react-native';
 import * as Device from 'expo-device';
 import { Button, Field, H1, Note, P, Screen, success } from '../ui';
 import { api, platform, setToken } from '../session';
+import { APPLE_RELAY_NOTE, isAppleRelay } from '@almash/kit/forms/apple-relay';
 
 export function SignIn({ onDone }: { onDone: () => void }) {
   const [email, setEmail] = useState(''); const [password, setPassword] = useState('');
@@ -22,6 +23,7 @@ export function SignIn({ onDone }: { onDone: () => void }) {
         <H1>Sign in to Ajar</H1>
         <P quiet>Rent what you need from people nearby, and earn from what you own.</P>
         <Field label="Email" value={email} onChangeText={setEmail} keyboardType="email-address" autoComplete="email" textContentType="emailAddress" autoCapitalize="none" inputMode="email" enterKeyHint="next" />
+        {isAppleRelay(email) ? <Note kind="warn">{APPLE_RELAY_NOTE}</Note> : null}
         <Field label="Password" value={password} onChangeText={setPassword} secureTextEntry autoComplete="current-password" textContentType="password" enterKeyHint="go" onSubmitEditing={go} />
         {err ? <Note kind="bad">{err}</Note> : null}
         <Button title="Sign in" onPress={go} busy={busy} />
