@@ -102,17 +102,17 @@ select test.ok('the books carry it as goodwill credit', (select sum(l.debit_cent
 -- the social plan
 select test.mk_staff('EbMkt', 'marketing') as mkt \gset
 select app.api('social_generate', '{"month": "2027-02-01"}') as sg \gset
-select test.ok('a month is written for each channel, spread over the month', (:'sg'::jsonb ->> 'created')::integer = 36 and (select count(distinct channel) = 3 and min(day) = '2027-02-01' and max(day) <= '2027-02-28' from app.social_post where month = '2027-02-01'));
+select test.ok('a month is written for each channel, spread over the month', (:'sg'::jsonb ->> 'created')::integer = 36 and (select count(distinct channel) = 3 and min(day) = '2027-02-01' and max(day) <= '2027-02-28' from app.social_plan_post where month = '2027-02-01'));
 select test.ok('marketing are told and get a task', :'sg'::jsonb -> 'notices' -> 0 ->> 'code' = 'staff_social_plan_ready' and exists (select 1 from app.todo where subject = 'social:2027-02-01' and done_at is null));
 select test.eq('a second run writes nothing', (app.api('social_generate', '{"month": "2027-02-01"}') ->> 'created')::integer, 0);
-select id as sp from app.social_post where month = '2027-02-01' order by day, channel limit 1 \gset
+select id as sp from app.social_plan_post where month = '2027-02-01' order by day, channel limit 1 \gset
 select test.throws('Support does not see the plan', format($$select app.door(%L, 'aal2', 'staff_read', 'social', '{"month": "2027-02-01"}')$$, :'sup'), 'role');
 select test.eq('marketing see the queue', jsonb_array_length(app.door(:'mkt', 'aal2', 'staff_read', 'social', '{"month": "2027-02-01"}') -> 'rows'), 36);
 select test.throws('nothing is marked posted unapproved', format($$select app.door(%L, 'aal2', 'staff_do', 'social_decide', '{"id": "%s", "do": "posted"}')$$, :'mkt', :'sp'), 'Approve');
-select test.throws('not even straight in the table', format($$update app.social_post set status = 'posted' where id = %L$$, :'sp'), 'Approve');
+select test.throws('not even straight in the table', format($$update app.social_plan_post set status = 'posted' where id = %L$$, :'sp'), 'Approve');
 select app.door(:'mkt', 'aal2', 'staff_do', 'social_decide', jsonb_build_object('id', :'sp', 'do', 'approve'));
 select app.door(:'mkt', 'aal2', 'staff_do', 'social_decide', jsonb_build_object('id', :'sp', 'do', 'save', 'caption', 'A new caption written after the approval.'));
-select test.eq('an edit after approval needs approval again', (select status from app.social_post where id = :'sp'), 'draft');
+select test.eq('an edit after approval needs approval again', (select status from app.social_plan_post where id = :'sp'), 'draft');
 select app.door(:'mkt', 'aal2', 'staff_do', 'social_decide', jsonb_build_object('id', :'sp', 'do', 'approve_all'));
 select test.ok('approve all closes the task; an approved post can be marked posted with its link', not exists (select 1 from app.todo where subject = 'social:2027-02-01' and done_at is null)
   and (app.door(:'mkt', 'aal2', 'staff_do', 'social_decide', jsonb_build_object('id', :'sp', 'do', 'posted', 'url', 'https://example.test/p/1')) ->> 'ok')::boolean);
