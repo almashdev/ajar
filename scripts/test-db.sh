@@ -5,6 +5,8 @@ set -euo pipefail
 BASE="${PGURL_BASE:-postgres://postgres@127.0.0.1:55408}"
 DB="ajar_test_$$"
 cd "$(dirname "$0")/.."
+# psql's own error lines can carry table values (DETAIL, literal): the CI log shows them hidden (scripts/mask-sql-errors.sed).
+psql() { command psql "$@" 2> >(sed -E -f scripts/mask-sql-errors.sed >&2); }
 psql "$BASE/postgres" -q -c "create database $DB"
 trap 'psql "$BASE/postgres" -q -c "drop database if exists $DB with (force)"' EXIT
 export DATABASE_URL="$BASE/$DB"

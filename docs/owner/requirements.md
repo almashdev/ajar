@@ -11,13 +11,28 @@ How to use this file:
 ## 1. Ajar
 
 ### REQ-001 Port the CarmaCars Nov 28 hotfixes
-- Status: in progress
-- Proof: branch port-carmacars-nov28 merged into main (Nov 28); docs/almash-port
-- Test: GAP
+- Status: done except the design kit guard (waits on the reference platform: it is not on its main branch yet)
+- Proof: the checklist below, each item with its file and line (re-checked on the code Dec 20, platform REQ-033)
+- Test: src/app/portal-css.test.ts ('Today tiles', 'live refresh waits while the error panel is shown'), src/lib/sitemap-guard.test.ts, scripts/scripts.test.mjs ('sql errors in deploy and CI logs'), db/tests/02_security.sql:21
 - Asked: Nov 28 14:01
 - Owner: "Apply every single one of these changes to the Almash builds as well, and make sure you haven't left any changes hanging."
-- Rule: Each applicable CarmaCars Nov 28 hotfix is built here by copying its code, or struck with a one-line reason (platform REQ-033).
-- Done when: the Nov 28 checklist has every item built with a Proof and Test, or struck.
+- Rule: Each applicable reference platform Nov 28 hotfix is built here by copying its code, or struck with a one-line reason (platform REQ-033).
+- Checklist (each: source commit, what, proof or reason):
+  - [~] 411ae7e7 settings cache: STRUCK. app.setting() reads the settings table directly (db/migrations/0007_settings_catalogue.sql:14); no cached settings row and no program_settings columns to clear.
+  - [x] 411ae7e7 mask SQL values in logs. Proof: scripts/mask-sql-errors.sed, scripts/migrate.sh:8 (deploy and CI migrations), scripts/test-db.sh:9 (the database suite, added Dec 20). Test: scripts/scripts.test.mjs:34 'sql errors in deploy and CI logs'.
+  - [~] ddfd7354 raise_task race: STRUCK. No shared raise function here; tick jobs run one after another (kit src/platform/tick.ts:18) and the server timer never starts a tick while one runs, so two jobs never raise the same To do at once. Crash To dos carry no subject (db/migrations/0088_r5_self_heal.sql:94), so parallel crash reports never meet todo_subject_open (db/migrations/0008_accounts.sql:7).
+  - [x] ddfd7354 live refresh on an error panel. Proof: src/features/staff/Live.tsx:13 (no refresh while [data-testid="error-panel"] is shown), src/lib/client-error/Recover.tsx:22 (the panel carries it; src/app/error.tsx:7 uses it). Test: src/app/portal-css.test.ts:12.
+  - [~] ddfd7354 deploy SES line: STRUCK here. Deploy is the platform's forced command (.github/workflows/ci.yml:61); the SES line is in the platform repo (infra/lib/deploy.sh:181).
+  - [x] ee7f4cfc sitemap fails with a reason. Proof: src/lib/sitemap-guard.ts:13 (503, Retry-After, x-ajar-reason, logged), src/app/sitemap.xml/route.ts:11, src/app/sitemap-files/[kind]/[file]/route.ts:9. Test: src/lib/sitemap-guard.test.ts:12.
+  - [x] b7ac4b3f phone tiles 3 a row. Proof: src/app/ajar.css:139 (three a row under 40rem, a lone last tile takes the row). Test: src/app/portal-css.test.ts:5. Account menu part STRUCK: Sign out is a visible button in the staff bar (src/features/staff/ui.tsx:26).
+  - [~] 14892176 top bar direct buttons: STRUCK. The staff top bar (src/features/staff/ui.tsx:26) has no Alerts or Account icons hiding pages; every page is a link in the side menu (src/features/staff/ui.tsx:29).
+  - [ ] 2ed6b22f design kit guard: OPEN, waiting. Only on the reference platform's hotfix-design branch, not on its main branch (Dec 20: the commit is not in the main history); port when it merges.
+  - [x] 7d669f9e and 088cdae2 usage notices and Cloudflare wording: no usage banners or digests name a provider here. Wording check: no Worker, Cloudflare Email or Resend-limit text in src, emails, scripts, infra or .github (only service-worker code and src/content/deck-updates.json:76 'no Cloudflare Workers'). Test: GAP (a grep, no code).
+  - [x] 34c6e64d pg_temp last. Proof: db/tests/02_security.sql:21 and db/tests/99_definer_search_path.sql:4 (every definer function in app and public, failures named). Test: those assertions in the database suite.
+  - [~] 86471cf3 academy quiz: STRUCK. src/app/staff/academy and src/features/learn have no per-question no-AI note and no 'tries left' text (grep).
+  - [x] 40f1160f process: hotfixes, no new release number. Proof: CLAUDE.md:33 (rule 11). Test: not testable, a written rule.
+- Not applicable here: insurer rentals, referral credits, partner e-sign, car or field-shift items, WhatsApp group names, ads facts, reference-only branding.
+- Done when: the Nov 28 checklist has every item built with a Proof and Test, or struck; the design kit guard is ported once it reaches the reference platform's main branch.
 
 ### REQ-002 One infrastructure like CarmaCars; OpenClaw removed
 - Status: in progress

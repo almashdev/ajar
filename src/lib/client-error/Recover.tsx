@@ -19,7 +19,7 @@ export function StaleBuildListener() {
 export function ErrorRecover({ error, reset, className }: { error: Error & { digest?: string }; reset: () => void; className?: string }) {
   useEffect(() => { recoverInBrowser(error); }, [error]);
   return (
-    <div className={className} role="alert">
+    <div className={className} role="alert" data-testid="error-panel">
       <h1>This page did not load</h1>
       <p>It may have been open across an update, or the server was busy. Reload the page to try again.</p>
       <p><button type="button" onClick={() => { reset(); window.location.reload(); }}>Reload the page</button></p>
