@@ -9,6 +9,7 @@ step() { echo; echo "== $1"; }
 step "text check";        bash node_modules/@almash/kit/bin/check-text.sh
 step "check-in wording"; node node_modules/@almash/kit/bin/check-checkin-wording.mjs
 step "learn check";       npm run -s learn:check
+step "old features";      npm run -s check:old-features
 step "lint";              run npx eslint --max-warnings=0 .
 step "types";             run npx tsc --noEmit
 step "migration guard";   node node_modules/@almash/kit/bin/check-migrations.mjs

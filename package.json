@@ -22,6 +22,7 @@
     "learn:build": "node --experimental-strip-types --no-warnings node_modules/@almash/kit/bin/learn.mjs build",
     "learn:migration": "node --experimental-strip-types --no-warnings node_modules/@almash/kit/bin/learn.mjs migration",
     "learn:check": "node --experimental-strip-types --no-warnings node_modules/@almash/kit/bin/learn.mjs check",
+    "check:old-features": "node scripts/check-old-features.mjs",
     "check:migrations": "node node_modules/@almash/kit/bin/check-migrations.mjs",
     "check:contract": "node --experimental-strip-types --no-warnings scripts/contract.mjs",
     "check:seo": "node --experimental-strip-types --no-warnings node_modules/@almash/kit/bin/seo-audit.mjs",
