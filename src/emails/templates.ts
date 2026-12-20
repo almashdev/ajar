@@ -106,7 +106,7 @@ export const TEMPLATES: Record<string, Make> = {
   renter_lead_answered: (d, o) => ({ subject: `${s(d, 'business')} answered your request`, preheader: 'They can do your days.', heading: `${s(d, 'business')} can do your days`,
     blocks: [{ kind: 'facts', rows: [['Item', s(d, 'title')], ['Days', dayRange(s(d, 'start_date'), s(d, 'end_date'))]] }, ...(d.note ? [{ kind: 'quote', text: s(d, 'note') } as Block] : []),
       btn('See my requests', `${o}/account/leads`)] }),
-  business_claim_invite: (d, o) => ({ category: 'marketing', unsubscribeUrl: `${o}/claim/${s(d, 'token')}?remove=1`, subject: `${s(d, 'business')}: your free Ajar account with free leads`,
+  business_claim_invite: (d, o) => ({ category: 'marketing', unsubscribeUrl: `${o}/api/unsubscribe/business?t=${s(d, 'token')}`, subject: `${s(d, 'business')}: your free Ajar account with free leads`,
     preheader: 'Renters nearby can already ask for your items.', heading: 'Your free account is ready',
     blocks: [p(`Hi, ${s(d, 'business')} is listed on Ajar, the rental marketplace, with ${plural(n(d, 'kinds'), 'kind')} of item from public map data for ${s(d, 'place')}.`),
       p('Renters nearby can ask for your items. The account and the leads are free: you see each request on your leads page and we email you when one comes in.'),

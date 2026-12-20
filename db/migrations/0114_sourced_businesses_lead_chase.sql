@@ -11,6 +11,7 @@ insert into app.setting (key, value, label, grp) values
   ('sourced_claim_email_on', 'false', 'Rental businesses: send the free account emails (keep off until the legal check and the sending domain are done)', 'sourcing'),
   ('sourcing_radius_km', '25', 'Rental businesses: search radius around each place, in km', 'sourcing'),
   ('sourcing_every_days', '7', 'Rental businesses: days between two imports of the same place', 'sourcing'),
+  ('chase_on', 'false', 'Unanswered requests: ask a similar item for the renter (requests sent after this is turned on)', 'sourcing'),
   ('chase_wait_minutes', '60', 'Unanswered requests: minutes to wait before asking a similar item', 'sourcing'),
   ('chase_max_hops', '10', 'Unanswered requests: most similar items asked for one request', 'sourcing'),
   ('chase_radius_km', '50', 'Unanswered requests: how far a similar item may be, in km', 'sourcing')
@@ -161,25 +162,28 @@ begin
     select * into b from app.source_business where source = v_src and source_ref = v_ref;
     v_new := b.id is null;
     if v_new then
-      -- the free account: the business's own email when it has one, else a placeholder that never gets mail
-      select a.id into v_acc from app.account a where a.email = v_email;
-      if v_acc is null then
-        insert into app.account (email, name, place_id, lister_status, lister_type, marketing_email, lister_decided_at)
-        values (coalesce(v_email, 'b-' || substr(md5(v_src || v_ref), 1, 16) || '@sourced.ajar.rent'), left(v_name, 80), pl.id, 'approved', 'business', false, now())
-        returning id into v_acc;
-      end if;
-      insert into app.source_business (source, source_ref, name, place_id, email, phone, website, address, lat, lng, account_id, claimed_at)
+      -- the free account, always a new one: open map data is editable by anyone, so an address that already belongs to a
+      -- member never ties the business to that member here (only a claim from that inbox does). The sign-in address is
+      -- the business's own email when free, else a placeholder that never gets mail.
+      insert into app.account (email, name, place_id, lister_status, lister_type, marketing_email, lister_decided_at)
+      values (case when v_email is not null and not exists (select 1 from app.account a where a.email = v_email) then v_email
+                   else 'b-' || substr(md5(v_src || v_ref), 1, 16) || '@sourced.ajar.rent' end, left(v_name, 80), pl.id, 'approved', 'business', false, now())
+      returning id into v_acc;
+      insert into app.source_business (source, source_ref, name, place_id, email, phone, website, address, lat, lng, account_id)
       values (v_src, v_ref, v_name, pl.id, v_email, left(coalesce(t ->> 'phone', t ->> 'contact:phone'), 40), left(coalesce(t ->> 'website', t ->> 'contact:website'), 300),
               nullif(left(concat_ws(' ', t ->> 'addr:housenumber', t ->> 'addr:street', t ->> 'addr:city'), 200), ''),
-              coalesce((e ->> 'lat')::numeric, (e #>> '{center,lat}')::numeric), coalesce((e ->> 'lon')::numeric, (e #>> '{center,lon}')::numeric), v_acc,
-              -- an address that already belongs to a member (not another sourced business) is that member's: nothing to claim
-              case when v_email is not null and exists (select 1 from app.account a where a.id = v_acc and a.password_hash is not null) then now() end)
+              coalesce((e ->> 'lat')::numeric, (e #>> '{center,lat}')::numeric), coalesce((e ->> 'lon')::numeric, (e #>> '{center,lon}')::numeric), v_acc)
       returning * into b;
       n_new := n_new + 1;
     else
       update app.source_business set name = v_name, email = coalesce(v_email, email), updated_at = now(),
         phone = coalesce(left(coalesce(t ->> 'phone', t ->> 'contact:phone'), 40), phone), website = coalesce(left(coalesce(t ->> 'website', t ->> 'contact:website'), 300), website)
        where id = b.id returning * into b;
+      -- a business that now shows an email signs in with it (while unclaimed, and only when no member has it)
+      if b.email is not null and b.claimed_at is null then
+        update app.account a set email = b.email where a.id = b.account_id and app.is_placeholder_email(a.email)
+          and not exists (select 1 from app.account x where x.email = b.email);
+      end if;
     end if;
     n_bus := n_bus + 1;
     foreach v_tag in array v_kinds loop
@@ -242,7 +246,7 @@ language sql stable security definer set search_path = app, pg_temp as $$
 -- what the claim page shows
 create function app.source_claim_peek(p jsonb) returns jsonb
 language sql stable security definer set search_path = app, pg_temp as $$
-  select case when b.id is null then null else jsonb_build_object('business', b.name, 'place', (select name from app.place where id = b.place_id), 'claimed', b.claimed_at is not null,
+  select case when b.id is null then null else jsonb_build_object('business', b.name, 'place', (select name from app.place where id = b.place_id),
     'items', (select coalesce(jsonb_agg(i.title order by i.title), '[]'::jsonb) from app.source_item i where i.business_id = b.id)) end
   from (select (app.source_by_token(p ->> 'token')).*) b $$;
 
@@ -250,11 +254,18 @@ language sql stable security definer set search_path = app, pg_temp as $$
 -- choose a password
 create function app.source_claim(p jsonb) returns jsonb
 language plpgsql security definer set search_path = app, pg_temp as $$
-declare b app.source_business;
+declare b app.source_business; v_member uuid;
 begin
   b := app.source_by_token(p ->> 'token');
-  if b.id is null then raise exception 'This link has expired. Write to us and we will send a new one.' using errcode = 'P0001'; end if;
-  update app.source_business set claimed_at = coalesce(claimed_at, now()) where id = b.id;
+  if b.id is null or b.claimed_at is not null then raise exception 'This link has expired. Sign in, or write to us and we will send a new one.' using errcode = 'P0001'; end if;
+  -- the link came to b.email, so whoever holds it controls that inbox: a member with that address takes the business
+  select a.id into v_member from app.account a where a.email = b.email and a.id <> b.account_id;
+  if v_member is not null then
+    update app.item_ask set lister_id = v_member where lister_id = b.account_id and item_id in (select id from app.source_item where business_id = b.id);
+    update app.source_business set account_id = v_member where id = b.id returning * into b;
+  end if;
+  -- the link works once: later visits sign in the normal way
+  update app.source_business set claimed_at = now(), claim_token_hash = null, claim_token_expires_at = null where id = b.id;
   update app.account set email_verified_at = coalesce(email_verified_at, now()) where id = b.account_id;
   insert into app.account_update (account_id, code, title, body, url) values (b.account_id, 'business_claimed', 'Your free business account is ready',
     'Requests for your items show on your leads page. We email you each time one comes in.', '/account/leads');
@@ -271,7 +282,9 @@ begin
   if b.id is null then raise exception 'This link has expired. Write to us and we will remove the business by hand.' using errcode = 'P0001'; end if;
   update app.source_business set opted_out_at = now(), claim_token_hash = null where id = b.id;
   update app.source_claim_mail set status = 'opted_out' where business_id = b.id;
-  update app.item_ask set status = 'stopped' where lister_id = b.account_id and status = 'waiting';
+  -- the renters waiting on it are passed on to a similar item at the next tick
+  update app.item_ask set status = 'declined', answered_at = now(), note = 'This business left Ajar.'
+   where item_id in (select id from app.source_item where business_id = b.id) and status in ('waiting', 'passed');
   insert into app.email_suppression (address, reason) select lower(b.email), 'unsubscribe' where b.email is not null on conflict do nothing;
   perform app.act('account', b.name || ' asked to be removed from Ajar', '/staff/sourcing', 'opted_out', 'source_business', b.id::text);
   return jsonb_build_object('ok', true, 'business', b.name);
@@ -296,6 +309,7 @@ create table app.item_ask (
   note        text check (length(note) <= 2000),
   due_at      timestamptz not null,
   answered_at timestamptz,
+  ended_at    timestamptz,
   created_at  timestamptz not null default now(),
   check (num_nonnulls(listing_id, item_id) = 1),
   check (end_date >= start_date),
@@ -384,6 +398,7 @@ language plpgsql security definer set search_path = app, pg_temp as $$
 declare c record; cand record; v jsonb; v_new app.item_ask; v_notices jsonb := '[]'::jsonb; v_wait interval; n_passed integer := 0; n_none integer := 0; v_found boolean;
   r app.account; pl app.place; v_first text;
 begin
+  if not coalesce(app.setting_bool('chase_on'), false) then return jsonb_build_object('passed', 0, 'none_left', 0, 'notices', '[]'::jsonb); end if;
   v_wait := make_interval(mins => greatest(coalesce(app.setting_int('chase_wait_minutes'), 60), 1));
   update app.item_ask a set status = case when q.status = 'declined' then 'declined' when q.status in ('cancelled', 'expired') then 'stopped' else 'answered' end,
          answered_at = coalesce(q.answered_at, p_now)
@@ -391,19 +406,20 @@ begin
   insert into app.item_ask (chain_id, hop, renter_id, lister_id, listing_id, request_id, category_id, place_id, start_date, end_date, due_at)
   select q.id, 0, q.renter_id, q.lister_id, q.listing_id, q.id, l.category_id, l.place_id, q.start_date, q.end_date, q.created_at + v_wait
     from app.rent_request q join app.listing l on l.id = q.listing_id
-   where q.status = 'new' and not q.instant and q.store_id is null and q.company_id is null and q.created_at > p_now - interval '2 days'
+   where q.status = 'new' and not q.instant and q.store_id is null and q.company_id is null
+     and q.created_at > greatest(p_now - interval '2 days', (select s.updated_at from app.setting s where s.key = 'chase_on'))
      and l.category_id is not null and l.place_id is not null and not exists (select 1 from app.item_ask a where a.request_id = q.id);
   for c in
     select a.* from app.item_ask a
      where a.hop = (select max(x.hop) from app.item_ask x where x.chain_id = a.chain_id)
-       and ((a.status = 'waiting' and a.due_at <= p_now) or a.status = 'declined')
+       and ((a.status = 'waiting' and a.due_at <= p_now) or a.status = 'declined') and a.ended_at is null
        and not exists (select 1 from app.item_ask x where x.chain_id = a.chain_id and x.status in ('answered', 'stopped'))
        and a.hop < greatest(coalesce(app.setting_int('chase_max_hops'), 10), 1)
      order by a.due_at limit 50
   loop
     if c.status = 'waiting' then update app.item_ask set status = 'passed' where id = c.id; end if;
     select * into r from app.account where id = c.renter_id;
-    if r.suspended_at is not null then continue; end if;
+    if r.suspended_at is not null then update app.item_ask set ended_at = p_now where id = c.id; continue; end if;
     select * into pl from app.place where id = c.place_id;
     select coalesce(l.title, i.title) into v_first from app.item_ask a0 left join app.listing l on l.id = a0.listing_id left join app.source_item i on i.id = a0.item_id where a0.chain_id = c.chain_id and a0.hop = 0;
     v_found := false;
@@ -448,6 +464,7 @@ begin
     end loop;
     if not v_found then
       n_none := n_none + 1;
+      update app.item_ask set ended_at = p_now where id = c.id;
       insert into app.todo (title, priority, source, kind, role, url, subject)
       values (left('No similar item left to ask for ' || coalesce(v_first, 'a request') || '. Call the renter', 200), 2, 'request', 'lead_chase', 'support', '/staff/sourcing', 'chase:' || c.chain_id)
       on conflict do nothing;

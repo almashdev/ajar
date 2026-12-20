@@ -9,5 +9,8 @@ export async function fetchRentalBusinesses(lat: number, lng: number, radiusM: n
     body: new URLSearchParams({ data: overpassQuery(lat, lng, radiusM) }) });
   if (!res.ok) throw new Error(`Overpass answered ${res.status}`);
   const text = (await res.text()).slice(0, 5_000_000);
-  return JSON.parse(text);
+  const body = JSON.parse(text) as { remark?: unknown };
+  // a query that ran out of time or memory still answers 200, with a remark and no or part of the elements
+  if (typeof body.remark === 'string' && /runtime error|timed out|out of memory/i.test(body.remark)) throw new Error(`Overpass: ${body.remark.slice(0, 200)}`);
+  return body;
 }

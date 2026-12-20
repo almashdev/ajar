@@ -40,6 +40,8 @@ select test.ok('it sees the request on its leads page', exists (select 1 from ap
 select test.ok('the message is masked', (select message from app.item_ask where id = (:'ask'::jsonb ->> 'id')::uuid) not like '%0142%');
 select test.eq('the business dashboard lists the lead', jsonb_array_length(app.api('leads_mine', jsonb_build_object('account_id', (select account_id from app.source_business where source_ref = 'node/9001'))) -> 'to_me'), 1);
 select test.throws('the same days twice are refused', format($$select app.api('item_ask_create', '{"account_id": "%s", "item_id": "%s", "start": "%s", "end": "%s"}')$$, :'rhea', :'kayak1', current_date + 7, current_date + 7), 'already asked');
+select test.eq('the chase is off by default: nothing moves', (app.item_ask_chase(now() + interval '6 hours') ->> 'passed')::integer, 0);
+update app.setting set value = 'true', updated_at = now() where key = 'chase_on';
 select app.item_ask_chase(now()) as c0 \gset
 select test.eq('before the wait nothing moves', (select count(*) from app.item_ask where chain_id = (:'ask'::jsonb ->> 'id')::uuid), 1::bigint);
 
@@ -73,6 +75,8 @@ select n #>> '{data,token}' as bikes_token from jsonb_array_elements(:'rel'::jso
 update app.setting set value = 'false' where key = 'sourced_claim_email_on';
 select test.eq('the claim page names the business', app.api('source_claim_peek', jsonb_build_object('token', :'boats_token')) ->> 'business', 'Sample Boat Rentals');
 select test.ok('claiming confirms the email', (app.api('source_claim', jsonb_build_object('token', :'boats_token')) ->> 'account_id') = (select account_id::text from app.source_business where source_ref = 'way/9003'));
+select test.throws('the claim link works once', format($$select app.api('source_claim', '{"token": "%s"}')$$, :'boats_token'), 'expired');
+select test.ok('and the claim page no longer opens', app.api('source_claim_peek', jsonb_build_object('token', :'boats_token')) is null or app.api('source_claim_peek', jsonb_build_object('token', :'boats_token')) = 'null'::jsonb);
 select test.ok('the account is claimed and verified', (select b.claimed_at is not null and a.email_verified_at is not null from app.source_business b join app.account a on a.id = b.account_id where b.source_ref = 'way/9003'));
 
 -- the claimed business answers yes: the chase stops and the renter hears
@@ -89,7 +93,29 @@ select test.eq('a claimed business gets the new request email', app.api('item_as
 
 -- a business asks to be removed: its items leave the site and its address is suppressed
 select test.eq('no claim email is left held', (app.source_claim_release() ->> 'held')::integer, 0);
+select i.id as bike_item from app.source_item i join app.source_business b on b.id = i.business_id where b.email = 'bikes@example.test' order by i.tag limit 1 \gset
+select app.api('item_ask_create', jsonb_build_object('account_id', :'ivo', 'item_id', :'bike_item', 'start', current_date + 10, 'end', current_date + 10)) as bask \gset
 select test.eq('a business can remove itself', app.api('source_opt_out', jsonb_build_object('token', :'bikes_token')) ->> 'ok', 'true');
 select test.eq('its items leave the place page', jsonb_array_length(app.api('source_items', '{"place_id": "ottawa"}')), 7);
+select test.eq('a renter waiting on it is passed on, not left waiting', (select status from app.item_ask where id = (:'bask'::jsonb ->> 'id')::uuid), 'declined');
+select app.item_ask_chase(now() + interval '7 hours') as c5 \gset
+select test.ok('the chase moves that renter on or ends the chain once', (select ended_at is not null from app.item_ask where id = (:'bask'::jsonb ->> 'id')::uuid) or exists (select 1 from app.item_ask where chain_id = (:'bask'::jsonb ->> 'id')::uuid and hop = 1));
+select test.eq('a chain the chase could not move on is ended, not picked again each minute', (app.item_ask_chase(now() + interval '7 hours') ->> 'none_left')::integer, 0);
 select test.ok('its address is suppressed', exists (select 1 from app.email_suppression where address = 'bikes@example.test'));
 select test.eq('the staff page counts the import', (app.door(test.mk_staff('Sam', 'support'), 'aal2', 'staff_read', 'sourcing') #>> '{totals,claimed}')::integer, 1);
+
+-- map data is open to anyone: an address that is already a member's never ties the business to that member at import
+select app.api('source_import', jsonb_build_object('place_id', 'ottawa', 'source', 'fixture', 'data',
+  '{"elements": [{"type": "node", "id": 9100, "lat": 45.42, "lon": -75.69, "tags": {"name": "Sample Kip Paddles", "shop": "rental", "rental": "kayak", "email": "kip@example.test"}}]}'::jsonb)) as kipimp \gset
+select test.ok('a member address gets a new unclaimed account', (select b.account_id <> :'kip'::uuid and b.claimed_at is null from app.source_business b where b.source_ref = 'node/9100'));
+update app.setting set value = 'true' where key = 'sourced_claim_email_on';
+select n #>> '{data,token}' as kip_token from jsonb_array_elements(app.api('source_claim_release') -> 'notices') n where n #>> '{to,0}' = 'kip@example.test' \gset
+update app.setting set value = 'false' where key = 'sourced_claim_email_on';
+select test.eq('a claim from that inbox joins the business to the member', app.api('source_claim', jsonb_build_object('token', :'kip_token')) ->> 'account_id', :'kip');
+
+-- a business that gains a public email on a later import signs in with it
+select app.api('source_import', jsonb_build_object('place_id', 'ottawa', 'source', 'fixture', 'data',
+  '{"elements": [{"type": "node", "id": 9101, "lat": 45.42, "lon": -75.69, "tags": {"name": "Sample Late Canoes", "shop": "rental", "rental": "canoe"}}]}'::jsonb)) as late1 \gset
+select app.api('source_import', jsonb_build_object('place_id', 'ottawa', 'source', 'fixture', 'data',
+  '{"elements": [{"type": "node", "id": 9101, "lat": 45.42, "lon": -75.69, "tags": {"name": "Sample Late Canoes", "shop": "rental", "rental": "canoe", "email": "late@example.test"}}]}'::jsonb)) as late2 \gset
+select test.eq('its account now signs in with that email', (select a.email from app.source_business b join app.account a on a.id = b.account_id where b.source_ref = 'node/9101'), 'late@example.test');

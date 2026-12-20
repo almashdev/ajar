@@ -1340,6 +1340,7 @@ export interface ItemAsk {
   note: string | null;
   due_at: string;
   answered_at: string | null;
+  ended_at: string | null;
   created_at: string;
 }
 

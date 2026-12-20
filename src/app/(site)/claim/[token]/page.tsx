@@ -7,11 +7,11 @@ import { claimBusiness, removeBusiness } from '@/server/actions/sourcing';
 // REQ-105: a rental business opens the link in its free account email. Claiming confirms the email and leads to a
 // password; removing takes the business off Ajar for good. Nothing happens until a button is pressed (mail scanners open links).
 export const metadata = privateMeta('Your free business account');
-interface Peek { business: string; place: string; claimed: boolean; items: string[] }
+interface Peek { business: string; place: string; items: string[] }
 export default async function Claim({ params, searchParams }: { params: Promise<{ token: string }>; searchParams: Promise<{ remove?: string }> }) {
   const [{ token }, sp] = await Promise.all([params, searchParams]);
   const b = await api<Peek | null>('source_claim_peek', { token });
-  if (!b) return <AuthShell title="This link is no longer active"><p>The link has expired or the business was removed. Write to us from the <Link href="/contact">contact page</Link>.</p></AuthShell>;
+  if (!b) return <AuthShell title="This link is no longer active"><p>The link was already used, has expired, or the business was removed. <Link href="/sign-in?next=/account/leads">Sign in to see your leads</Link>, or write to us from the <Link href="/contact">contact page</Link>.</p></AuthShell>;
   if (sp.remove) return (
     <AuthShell title={`Remove ${b.business}`} lead="We take the business and its items off Ajar and never email it again.">
       <Form action={removeBusiness} submit="Remove my business" variant="ghost"><input type="hidden" name="token" value={token} /></Form>
@@ -21,7 +21,7 @@ export default async function Claim({ params, searchParams }: { params: Promise<
   return (
     <AuthShell title={`${b.business} on Ajar`} lead={`Renters in ${b.place} can ask for your items. The account and the leads are free.`}>
       <p>What renters see: {b.items.join(', ')}. Add prices and photos after you sign in.</p>
-      <Form action={claimBusiness} submit={b.claimed ? 'Sign in and see my leads' : 'Claim my free account'}><input type="hidden" name="token" value={token} /></Form>
+      <Form action={claimBusiness} submit="Claim my free account"><input type="hidden" name="token" value={token} /></Form>
       <p className="small"><Link href={`/claim/${token}?remove=1`}>Remove my business from Ajar</Link></p>
     </AuthShell>
   );
