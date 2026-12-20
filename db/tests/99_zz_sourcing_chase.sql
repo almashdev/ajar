@@ -1,0 +1,95 @@
+-- REQ-105 (Almash REQ-105), end to end in one region (Ottawa): rental businesses imported from an OpenStreetMap
+-- answer (the committed fixture), free unclaimed accounts, claim emails held while sending is off, a renter's request,
+-- no answer, the chase to the closest similar item again and again, the leads dashboard and the notices. The GTA rules
+-- are checked on a Toronto fixture. This file runs last: the chase picks up every new request in the database.
+select test.suite('sourcing and the lead chase');
+\set ottawa `cat data/sourcing/ottawa-osm-fixture.json`
+\set toronto `cat data/sourcing/toronto-osm-fixture.json`
+
+-- settings default to off: no import on the tick, no email to a business
+select test.eq('the import is off by default', app.setting_bool('sourcing_on'), false);
+select test.eq('business emails are off by default', app.setting_bool('sourced_claim_email_on'), false);
+select test.ok('no place is due while the import is off', app.api('source_region_due') = 'null'::jsonb or app.api('source_region_due') is null);
+
+-- GTA rules: boats in the GTA belong to Boook.ca, cars to the cars-for-rent page; elsewhere Ajar works as usual
+select test.ok('a GTA boat request is routed', app.region_routed('boats-watercraft', 'toronto'));
+select test.ok('an Ottawa boat request stays on Ajar', not app.region_routed('boats-watercraft', 'ottawa'));
+select test.eq('the public route list names Boook.ca', app.api('region_routes') #>> '{0,site}', 'Boook.ca');
+select app.api('source_import', jsonb_build_object('place_id', 'toronto', 'source', 'fixture', 'data', :'toronto'::jsonb)) as tor \gset
+select test.eq('in the GTA the boat and car businesses are left to the other sites', (:'tor'::jsonb ->> 'routed')::integer, 2);
+select test.eq('in the GTA the tool business is imported', (:'tor'::jsonb ->> 'businesses')::integer, 1);
+
+-- import Ottawa
+select app.api('source_import', jsonb_build_object('place_id', 'ottawa', 'source', 'fixture', 'data', :'ottawa'::jsonb)) as imp \gset
+select test.eq('five named rental businesses are imported (the bike share dock and the unnamed place are skipped)', (:'imp'::jsonb ->> 'businesses')::integer, 5);
+select test.eq('their inventory is imported', (select count(*) from app.source_item i join app.source_business b on b.id = i.business_id where b.place_id = 'ottawa'), 8::bigint);
+select test.eq('running it again adds nothing', (app.api('source_import', jsonb_build_object('place_id', 'ottawa', 'source', 'fixture', 'data', :'ottawa'::jsonb)) ->> 'new')::integer, 0);
+select test.eq('each business has its free account, unclaimed', (select count(*) from app.source_business b join app.account a on a.id = b.account_id where b.place_id = 'ottawa' and b.claimed_at is null and a.lister_type = 'business' and a.password_hash is null), 5::bigint);
+select test.eq('a business with no public email gets a placeholder that never receives mail', (select count(*) from app.source_business b join app.account a on a.id = b.account_id where b.place_id = 'ottawa' and app.is_placeholder_email(a.email)), 2::bigint);
+select test.eq('the three businesses with an email have a claim email waiting', (select count(*) from app.source_claim_mail c join app.source_business b on b.id = c.business_id where b.place_id = 'ottawa' and c.status = 'held'), 3::bigint);
+select test.eq('with sending off, releasing sends nothing', jsonb_array_length(app.api('source_claim_release') -> 'notices'), 0);
+select test.eq('and nothing addressed to a business is in the outbox', (select count(*) from app.notification_outbox o where o.to_address in (select email from app.source_business where email is not null)), 0::bigint);
+select test.eq('the place shows its rental businesses', jsonb_array_length(app.api('source_items', '{"place_id": "ottawa"}')), 8);
+
+-- a renter asks the first business for a kayak; nobody answers
+select test.mk_account('Rhea') as rhea \gset
+select i.id as kayak1 from app.source_item i join app.source_business b on b.id = i.business_id where b.source_ref = 'node/9001' and i.tag = 'kayak' \gset
+select app.api('item_ask_create', jsonb_build_object('account_id', :'rhea', 'item_id', :'kayak1', 'start', current_date + 7, 'end', current_date + 8, 'message', 'Two days on the river, call 613-555-0142')) as ask \gset
+select test.eq('an unclaimed business is not emailed', jsonb_array_length(:'ask'::jsonb -> 'notices'), 0);
+select test.ok('it sees the request on its leads page', exists (select 1 from app.account_update u join app.source_business b on b.account_id = u.account_id where b.source_ref = 'node/9001' and u.code = 'lister_lead_new'));
+select test.ok('the message is masked', (select message from app.item_ask where id = (:'ask'::jsonb ->> 'id')::uuid) not like '%0142%');
+select test.eq('the business dashboard lists the lead', jsonb_array_length(app.api('leads_mine', jsonb_build_object('account_id', (select account_id from app.source_business where source_ref = 'node/9001'))) -> 'to_me'), 1);
+select test.throws('the same days twice are refused', format($$select app.api('item_ask_create', '{"account_id": "%s", "item_id": "%s", "start": "%s", "end": "%s"}')$$, :'rhea', :'kayak1', current_date + 7, current_date + 7), 'already asked');
+select app.item_ask_chase(now()) as c0 \gset
+select test.eq('before the wait nothing moves', (select count(*) from app.item_ask where chain_id = (:'ask'::jsonb ->> 'id')::uuid), 1::bigint);
+
+-- a priced Ottawa kayak listing joins the region: the chase asks it first (closest, and it can be booked)
+select test.mk_account('Kip') as kip \gset
+update app.account set lister_status = 'approved', lister_type = 'individual' where id = :'kip';
+select test.mk_listing(:'kip', 'Sit on top kayak with paddle', 3, 'boats-watercraft', 'ottawa', '40') as kl \gset
+update app.listing set status = 'published', published_at = now(), slug = 'sit-on-top-kayak-ottawa' where id = :'kl';
+select app.item_ask_chase(now() + interval '61 minutes') as c1 \gset
+select test.ok('after the wait a similar item is asked', (select count(*) from app.item_ask where chain_id = (:'ask'::jsonb ->> 'id')::uuid) = 2);
+select test.ok('it is the priced listing, as a real rent request', (select request_id is not null and listing_id = :'kl'::uuid from app.item_ask where chain_id = (:'ask'::jsonb ->> 'id')::uuid and hop = 1));
+select test.ok('its lister gets the usual new request email', exists (select 1 from jsonb_array_elements(:'c1'::jsonb -> 'notices') n where n ->> 'code' = 'lister_rent_request_new' and n #>> '{to,0}' = 'kip@example.test'));
+select test.ok('the renter is told who was asked', exists (select 1 from jsonb_array_elements(:'c1'::jsonb -> 'notices') n where n ->> 'code' = 'renter_request_passed' and n #>> '{to,0}' = 'rhea@example.test'));
+select test.eq('the first ask is marked passed', (select status from app.item_ask where id = (:'ask'::jsonb ->> 'id')::uuid), 'passed');
+
+-- nobody answers again: the next closest business, then the next
+select app.item_ask_chase(now() + interval '122 minutes') as c2 \gset
+select test.eq('step two asks the closest other business', (select b.source_ref from app.item_ask a join app.source_item i on i.id = a.item_id join app.source_business b on b.id = i.business_id where a.chain_id = (:'ask'::jsonb ->> 'id')::uuid and a.hop = 2), 'node/9002');
+select app.item_ask_chase(now() + interval '183 minutes') as c3 \gset
+select test.eq('step three asks the next one', (select b.source_ref from app.item_ask a join app.source_item i on i.id = a.item_id join app.source_business b on b.id = i.business_id where a.chain_id = (:'ask'::jsonb ->> 'id')::uuid and a.hop = 3), 'way/9003');
+select test.eq('a business is never asked twice in one chain', (select count(*) from (select lister_id from app.item_ask where chain_id = (:'ask'::jsonb ->> 'id')::uuid group by lister_id having count(*) > 1) d), 0::bigint);
+select test.eq('the renter sees every step', jsonb_array_length(app.api('leads_mine', jsonb_build_object('account_id', :'rhea')) -> 'from_me'), 4);
+
+-- the Admin turns sending on (after the legal check): the held emails go out with a claim link
+update app.setting set value = 'true' where key = 'sourced_claim_email_on';
+select app.api('source_claim_release') as rel \gset
+select test.eq('the held claim emails are released', jsonb_array_length(:'rel'::jsonb -> 'notices'), 3);
+select test.eq('as the free account email', :'rel'::jsonb #>> '{notices,0,code}', 'business_claim_invite');
+select n #>> '{data,token}' as boats_token from jsonb_array_elements(:'rel'::jsonb -> 'notices') n where n #>> '{to,0}' = 'boats@example.test' \gset
+select n #>> '{data,token}' as bikes_token from jsonb_array_elements(:'rel'::jsonb -> 'notices') n where n #>> '{to,0}' = 'bikes@example.test' \gset
+update app.setting set value = 'false' where key = 'sourced_claim_email_on';
+select test.eq('the claim page names the business', app.api('source_claim_peek', jsonb_build_object('token', :'boats_token')) ->> 'business', 'Sample Boat Rentals');
+select test.ok('claiming confirms the email', (app.api('source_claim', jsonb_build_object('token', :'boats_token')) ->> 'account_id') = (select account_id::text from app.source_business where source_ref = 'way/9003'));
+select test.ok('the account is claimed and verified', (select b.claimed_at is not null and a.email_verified_at is not null from app.source_business b join app.account a on a.id = b.account_id where b.source_ref = 'way/9003'));
+
+-- the claimed business answers yes: the chase stops and the renter hears
+select (select account_id from app.source_business where source_ref = 'way/9003') as boats_acc, (select id from app.item_ask where chain_id = (:'ask'::jsonb ->> 'id')::uuid and hop = 3) as ask3 \gset
+select app.api('item_ask_answer', jsonb_build_object('account_id', :'boats_acc'::uuid, 'id', :'ask3'::uuid, 'action', 'yes', 'note', 'Free those days, see you at the dock.')) as ans \gset
+select test.eq('the renter is told the business answered', :'ans'::jsonb #>> '{notices,0,code}', 'renter_lead_answered');
+select app.item_ask_chase(now() + interval '6 hours') as c4 \gset
+select test.eq('the chase stops once somebody answers: no fifth step', (select max(hop) from app.item_ask where chain_id = (:'ask'::jsonb ->> 'id')::uuid), 3);
+
+-- a claimed business is emailed for each new request
+select test.mk_account('Ivo') as ivo \gset
+select i.id as boat3 from app.source_item i join app.source_business b on b.id = i.business_id where b.source_ref = 'way/9003' and i.tag = 'boat' \gset
+select test.eq('a claimed business gets the new request email', app.api('item_ask_create', jsonb_build_object('account_id', :'ivo', 'item_id', :'boat3', 'start', current_date + 9, 'end', current_date + 9)) #>> '{notices,0,code}', 'lister_lead_new');
+
+-- a business asks to be removed: its items leave the site and its address is suppressed
+select test.eq('no claim email is left held', (app.source_claim_release() ->> 'held')::integer, 0);
+select test.eq('a business can remove itself', app.api('source_opt_out', jsonb_build_object('token', :'bikes_token')) ->> 'ok', 'true');
+select test.eq('its items leave the place page', jsonb_array_length(app.api('source_items', '{"place_id": "ottawa"}')), 7);
+select test.ok('its address is suppressed', exists (select 1 from app.email_suppression where address = 'bikes@example.test'));
+select test.eq('the staff page counts the import', (app.door(test.mk_staff('Sam', 'support'), 'aal2', 'staff_read', 'sourcing') #>> '{totals,claimed}')::integer, 1);

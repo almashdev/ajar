@@ -1,0 +1,12 @@
+{
+  "note": "Made-up rental businesses in the shape of an OpenStreetMap Overpass answer (out center tags). Used by db/tests/99_zz_sourcing_chase.sql. No real business, email or phone.",
+  "elements": [
+    { "type": "node", "id": 9001, "lat": 45.4230, "lon": -75.6950, "tags": { "name": "Sample Paddle Co", "shop": "rental", "rental": "canoe;kayak", "email": "paddle@example.test", "phone": "+1 555 0101" } },
+    { "type": "node", "id": 9002, "lat": 45.4100, "lon": -75.6900, "tags": { "name": "Sample Kayak Hire", "amenity": "boat_rental", "rental": "kayak" } },
+    { "type": "way", "id": 9003, "center": { "lat": 45.4500, "lon": -75.7300 }, "tags": { "name": "Sample Boat Rentals", "shop": "rental", "rental": "kayak;boat", "contact:email": "boats@example.test", "addr:housenumber": "1", "addr:street": "Sample Street", "addr:city": "Ottawa" } },
+    { "type": "node", "id": 9004, "lat": 45.4200, "lon": -75.7000, "tags": { "name": "Sample Bike Share Dock 12", "amenity": "bicycle_rental", "network": "Sample Share" } },
+    { "type": "node", "id": 9005, "lat": 45.4210, "lon": -75.7010, "tags": { "amenity": "bicycle_rental" } },
+    { "type": "node", "id": 9006, "lat": 45.4300, "lon": -75.6800, "tags": { "name": "Sample Bike Rentals", "amenity": "bicycle_rental", "email": "bikes@example.test", "website": "https://bikes.example.test" } },
+    { "type": "node", "id": 9007, "lat": 45.4000, "lon": -75.6600, "tags": { "name": "Sample Tool Hire", "shop": "tool_hire" } }
+  ]
+}

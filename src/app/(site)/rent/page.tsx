@@ -1,3 +1,4 @@
+import { RegionNotice } from '@/features/regions/RegionNotice';
 import Link from 'next/link';
 import { pageMeta } from '@almash/kit/src/seo/meta.ts';
 import { SITE } from '@/lib/site-seo';
@@ -20,6 +21,7 @@ export default async function RentPage({ searchParams }: { searchParams: SP }) {
       <Crumbs trail={trail} />
       <h1>Browse rentals near you</h1>
       <p className="muted">Everything here belongs to a person or a small business nearby. Send a rent request with your dates; the lister answers. In the GTA, <Link href="/cars-for-rent">car rentals</Link> are booked through CarmaCars.ca.</p>
+      <RegionNotice />
       <ul className="chips" aria-label="Categories">{b.categories.map((c) => <li key={c.id}><Link href={`/rent/${c.id}`}>{c.name}</Link></li>)}</ul>
       <Facts r={r} where="all listings" />
       <Browse base="/rent" boot={b} q={q} r={r} />

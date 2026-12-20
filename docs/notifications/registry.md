@@ -170,6 +170,10 @@ Source: this repo's email catalogue plus the kit investor emails. Reference: the
 | `lister_checkin_today` | lister | transactional |  | yes |
 | `lister_step_your_turn` | lister | transactional |  | yes |
 | `lister_step_nudge` | lister | transactional |  | yes |
+| `lister_lead_new` | lister | transactional | A renter asks a claimed rental business for an item, or the lead chase asks it (REQ-105) | yes |
+| `renter_request_passed` | renter | transactional | No answer within the wait, so a similar item nearby was asked (REQ-105) | yes |
+| `renter_lead_answered` | renter | transactional | A rental business said yes to the renter's request (REQ-105) | yes |
+| `business_claim_invite` | person | marketing | Free account email to a sourced business; held until an Admin turns sourced_claim_email_on on (REQ-105) | yes |
 | `investor_sign_in` | investor | account | An investor asks to sign in | yes (kit investor/email.ts) |
 | `investor_invite` | investor | account | Staff invite an investor | yes (kit investor/email.ts) |
 | `investor_document_updated` | investor | transactional | An investor document is updated | yes (kit investor/email.ts) |
