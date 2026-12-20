@@ -1,0 +1,8 @@
+{
+  "note": "Made-up GTA rental businesses: boats are booked on Boook.ca and cars on the cars-for-rent page in the GTA, so the import skips them and keeps the tools.",
+  "elements": [
+    { "type": "node", "id": 9101, "lat": 43.6400, "lon": -79.3800, "tags": { "name": "Sample Harbour Boats", "amenity": "boat_rental", "email": "harbour@example.test" } },
+    { "type": "node", "id": 9102, "lat": 43.6500, "lon": -79.4000, "tags": { "name": "Sample City Cars", "amenity": "car_rental" } },
+    { "type": "node", "id": 9103, "lat": 43.6600, "lon": -79.3900, "tags": { "name": "Sample Toronto Tools", "shop": "tool_hire" } }
+  ]
+}

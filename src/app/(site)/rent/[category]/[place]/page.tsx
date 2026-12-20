@@ -1,3 +1,4 @@
+import { RegionNotice } from '@/features/regions/RegionNotice';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { pageMeta } from '@almash/kit/src/seo/meta.ts';
@@ -50,6 +51,7 @@ export default async function CategoryPlacePage(p: P) {
       <Crumbs trail={trail} />
       <h1>{c.name} rentals in {pl.name}</h1>
       <p className="muted">{c.blurb} Pick up in {pl.name} from a person or a small business nearby.</p>
+      {b.places.find((x) => x.id === pl.id)?.gta ? <RegionNotice category={c.id} inGta /> : null}
       <VizBoard sections={searchSection(f, `Rental facts for ${c.name} in ${pl.name}`)} />
       {wide ? <p className="note">No {c.name.toLowerCase()} listings in {pl.name} yet. Here are {c.name.toLowerCase()} listings from other areas.</p> : null}
       <Browse base={path} boot={b} q={q} r={wide ?? r} fixed={{ category: c.id, place: pl.id }} />

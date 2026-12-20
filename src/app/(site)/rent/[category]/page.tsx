@@ -1,3 +1,4 @@
+import { RegionNotice } from '@/features/regions/RegionNotice';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { pageMeta } from '@almash/kit/src/seo/meta.ts';
@@ -31,6 +32,7 @@ export default async function CategoryPage({ params, searchParams }: P) {
       <Crumbs trail={trail} />
       <h1>{c.name} rentals</h1>
       <p className="muted">{c.blurb}</p>
+      <RegionNotice category={c.id} />
       {cat?.items.length ? <nav aria-label={`${c.name} items`}><ul className="chips">{cat.items.map((x) => <li key={x.slug}><Link href={`/rent-a/${x.slug}`}>{x.name}</Link></li>)}{cat.total > cat.items.length ? <li><Link href={`/catalogue/${c.id}`}>All {cat.total} items</Link></li> : null}</ul></nav> : null}
       <VizBoard sections={searchSection(r.facts, `Rental facts for ${c.name}`)} />
       <Browse base={`/rent/${c.id}`} boot={b} q={q} r={r} fixed={{ category: c.id }} empty={<p>No {c.name.toLowerCase()} listings yet. Be the first lister in this category.</p>} />

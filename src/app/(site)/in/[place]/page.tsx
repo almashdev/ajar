@@ -7,6 +7,7 @@ import { Browse, readQuery } from '@/features/browse/Browse';
 import { Crumbs, JsonLd } from '@/features/site/parts';
 import { VizBoard } from '@almash/kit/seo-viz';
 import { searchSection } from '@/features/seo/viz';
+import { api } from '@/lib/db/repo';
 
 // A place page: everything to rent in one municipality. Indexable when the place passes the inventory gate.
 type P = { params: Promise<{ place: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> };
@@ -22,7 +23,7 @@ export default async function PlacePage({ params, searchParams }: P) {
   const pl = b.places.find((x) => x.id === place);
   if (!pl) notFound();
   const q = readQuery(sp, { place: pl.id });
-  const r = await search(q);
+  const [r, biz] = await Promise.all([search(q), api<Array<{ id: string; title: string; business: string; category: string }>>('source_items', { place_id: pl.id }).catch(() => [])]);
   const trail = [['Home', '/'], ['Browse rentals', '/rent'], [pl.name]] as const;
   const cats = seo.pairs.filter((x) => x.place === pl.id);
   return (
@@ -33,6 +34,9 @@ export default async function PlacePage({ params, searchParams }: P) {
       <p className="muted">Listings with a pickup area in {pl.name}. The lister&rsquo;s exact address is shown to you once a rental is booked.</p>
       <VizBoard sections={searchSection(r.facts, `Rental facts for ${pl.name}`)} />
       {cats.length ? <ul className="chips" aria-label={`Categories in ${pl.name}`}>{cats.map((x) => <li key={x.category}><Link href={`/rent/${x.category}/${pl.id}`}>{b.categories.find((k) => k.id === x.category)?.name} rentals in {pl.name}</Link></li>)}</ul> : null}
+      {biz.length ? <section aria-labelledby="biz-h"><h2 id="biz-h">Rental businesses in {pl.name}</h2>
+        <p className="muted small">Ask a local rental business for an item. If it does not answer soon, we ask about a similar item nearby. Business names and places from OpenStreetMap (open data, &copy; OpenStreetMap contributors).</p>
+        <ul className="chips" data-testid="rental-businesses">{biz.slice(0, 60).map((x) => <li key={x.id}><Link href={`/ask/${x.id}`} rel="nofollow">Ask {x.business} for a {x.title.replace(/ rental$/, '').toLowerCase()}</Link></li>)}</ul></section> : null}
       <Browse base={`/in/${pl.id}`} boot={b} q={q} r={r} fixed={{ place: pl.id }} empty={<p>Nothing is listed in {pl.name} yet. Live in {pl.name}? List what you own.</p>} />
     </div>
   );

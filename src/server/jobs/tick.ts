@@ -25,6 +25,7 @@ import { hubConfigured, hubPost } from '@/integrations/hub';
 import { fetchRates } from '@/integrations/fx';
 import { runNotes } from '../notes';
 import { parseFeed } from '@/lib/ical';
+import { fetchRentalBusinesses } from '@/integrations/osm/overpass';
 
 // The minute tick (called by the server's scheduler with the shared secret): database upkeep and alerts, the email
 // outbox, IndexNow, phone alerts, visitor signals (the hot-visitor alert), the Search Console sync and site health. One failing job
@@ -319,6 +320,26 @@ async function photoRenders() {
     { limit: 4, minSide: 600, keyOf: (j, ext) => `listing/render/${j.id}.${ext}` });
 }
 
+/** REQ-105: a request nobody answered goes on to a similar item nearby (the database picks it and keeps the wait). */
+async function chase(): Promise<unknown> {
+  const r = await api<Notices & { passed: number; none_left: number }>('item_ask_chase');
+  await sendAll(r.notices);
+  return { passed: r.passed, none_left: r.none_left };
+}
+/** REQ-105: one place's rental businesses from OpenStreetMap when the import is on (Admin setting sourcing_on), then the
+ *  free account emails: they stay held while sourced_claim_email_on is off (owner decision Dec 18), so nothing is sent. */
+async function sourcing(): Promise<unknown> {
+  const due = await api<{ place_id: string; lat: number; lng: number; radius_m: number } | null>('source_region_due');
+  let imported: unknown = null;
+  if (due) {
+    try { imported = await api('source_import', { place_id: due.place_id, source: 'osm', data: await fetchRentalBusinesses(Number(due.lat), Number(due.lng), due.radius_m) }); }
+    catch (e) { await api('source_region_failed', { place_id: due.place_id, error: e instanceof Error ? e.message.slice(0, 200) : 'not reached' }); imported = { failed: due.place_id }; }
+  }
+  const rel = await api<Notices & { held: number }>('source_claim_release', { limit: 25 });
+  await sendAll(rel.notices);
+  return { imported, released: rel.notices.length, held: rel.held };
+}
+
 export const JOBS: Job[] = [
   { name: 'upkeep', every: 1, run: upkeep },
   { name: 'outbox', every: 1, run: outbox },
@@ -350,7 +371,9 @@ export const JOBS: Job[] = [
   { name: 'crash_sweep', every: 60, run: () => api('crash_todos_sweep') },
   { name: 'admin_digest', every: 15, run: () => sendAdminDigests() },
   // REQ-108 (0110): a message with no reply in 10 minutes opens one To do
-  { name: 'reply_watch', every: 1, run: async () => (await repo()).rpc('reply_watch', {}, { schema: 'app', context: { job: 'reply_watch' } }) }
+  { name: 'reply_watch', every: 1, run: async () => (await repo()).rpc('reply_watch', {}, { schema: 'app', context: { job: 'reply_watch' } }) },
+  { name: 'lead_chase', every: 1, run: chase },
+  { name: 'sourcing', every: 60, run: sourcing }
 ];
 
 /** The Admin's daily email (kit sql/admin-email-quiet.sql.tmpl): one per Admin with lines waiting, from 07:00 Toronto,
