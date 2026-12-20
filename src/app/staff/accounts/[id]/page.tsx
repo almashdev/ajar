@@ -7,6 +7,7 @@ import { STATUS_WORDS, when } from '@/lib/format';
 import { Form } from '@/features/forms/Form';
 import { startActAs } from '@/server/actions/act-as';
 import { money } from '@/lib/format';
+import { StaffDataChecks } from '@/features/staff/DataChecks';
 
 interface Risk { score: number; age_days: number; fraud_at: string | null; flags: Array<{ code: string; level: number; text: string }>; id: { status: string; valid_until: string | null } | null;
   payments: { paid: number; failed: number; paid_cents: number; refunded_cents: number }; disputes: number; claims: number; cancelled: number; late: number; rating: { count: number; average: number | null }; duplicates: number;
@@ -17,7 +18,7 @@ interface Acc { id: string; name: string; email: string; phone: string | null; v
   listings: Array<{ id: string; title: string; slug: string | null; status: string }>; requests: Array<{ id: string; number: string; status: string; as: string; created_at: string }> }
 export default async function AccountDetail({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const [a, me, risk] = await Promise.all([asStaff<Acc | null>('staff_read', 'account', { id }), currentStaff(), asStaff<Risk | null>('staff_read', 'account_risk', { id }).catch(() => null)]);
+  const [a, me, risk, dc] = await Promise.all([asStaff<Acc | null>('staff_read', 'account', { id }), currentStaff(), asStaff<Risk | null>('staff_read', 'account_risk', { id }).catch(() => null), asStaff<{ issues: unknown }>('staff_read', 'data_checks', { id }).catch(() => ({ issues: [] }))]);
   if (!a) notFound();
   const may = me?.role === 'admin' || me?.role === 'trust_safety';
   const log = me?.role === 'admin' ? await asStaff<Array<{ id: string; staff: string; reason: string; started_at: string; ended_at: string | null; calls: number }>>('admin_read', 'act_as_log', { account_id: a.id }).catch(() => []) : [];
@@ -25,6 +26,7 @@ export default async function AccountDetail({ params }: { params: Promise<{ id: 
     <>
       <p><Link href="/staff/accounts">All accounts</Link></p>
       <h1>{a.name}</h1>
+      <StaffDataChecks issues={dc.issues} who={a.name} id={a.id} />
       <div className="card"><dl className="kv"><dt>Email</dt><dd>{a.email} ({a.verified ? 'confirmed' : 'not confirmed'})</dd><dt>Phone</dt><dd>{a.phone ? <>{a.phone} <CallButton kind="account" id={a.id} /></> : 'None'}</dd>
         <dt>Lister</dt><dd>{a.lister_status}{a.lister_type ? `, ${a.lister_type}` : ''}</dd>{Object.entries(a.lister_answers).map(([k, v]) => <span key={k} style={{ display: 'contents' }}><dt>{k.replace(/_/g, ' ')}</dt><dd>{v}</dd></span>)}
         <dt>Joined</dt><dd>{when(a.created_at)}</dd>{a.suspended ? <><dt>Suspended</dt><dd>{a.suspended_reason}</dd></> : null}</dl></div>

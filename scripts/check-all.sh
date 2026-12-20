@@ -13,6 +13,7 @@ step "old features";      npm run -s check:old-features
 step "lint";              run npx eslint --max-warnings=0 .
 step "types";             run npx tsc --noEmit
 step "migration guard";   node node_modules/@almash/kit/bin/check-migrations.mjs
+step "notification registry (REQ-030)"; node node_modules/@almash/kit/bin/check-notification-registry.mjs
 step "unit tests";        npm test --silent
 step "release notes";     node scripts/release-notes.mjs --check
 step "store app";         node apps/ajar/scripts/check-app.mjs

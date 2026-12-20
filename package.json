@@ -24,6 +24,7 @@
     "learn:check": "node --experimental-strip-types --no-warnings node_modules/@almash/kit/bin/learn.mjs check",
     "check:old-features": "node scripts/check-old-features.mjs",
     "check:migrations": "node node_modules/@almash/kit/bin/check-migrations.mjs",
+    "check:registry": "node node_modules/@almash/kit/bin/check-notification-registry.mjs",
     "check:contract": "node --experimental-strip-types --no-warnings scripts/contract.mjs",
     "check:seo": "node --experimental-strip-types --no-warnings node_modules/@almash/kit/bin/seo-audit.mjs",
     "check:all": "bash scripts/check-all.sh",
@@ -31,7 +32,7 @@
     "test:ledger": "bash node_modules/@almash/kit/bin/ledger-test-db.sh"
   },
   "dependencies": {
-    "@almash/kit": "github:almashdev/almash#kit-v0.40.0",
+    "@almash/kit": "github:almashdev/almash#kit-v0.42.0",
     "next": "16.4.6",
     "pdf-lib": "1.17.1",
     "postgres": "^3.4.9",

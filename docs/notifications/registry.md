@@ -15,6 +15,7 @@ Source: this repo's email catalogue plus the kit investor emails. Reference: the
 | `account_password_reset` | person | transactional |  | yes |
 | `account_sign_in_link` | person | transactional |  | yes |
 | `account_security_notice` | person | transactional | The password was changed | yes |
+| `account_fix_details` | member | transactional | Staff email a member the details to fix (data checks, once a day at most) | yes |
 | `lister_welcome` | lister | transactional |  | yes |
 | `lister_approved` | lister | transactional |  | yes |
 | `listing_published` | lister | transactional |  | yes |
@@ -161,7 +162,7 @@ Source: this repo's email catalogue plus the kit investor emails. Reference: the
 | `renter_extension_failed` | renter | transactional |  | yes |
 | `account_digest` | person | transactional |  | yes |
 | `account_birthday_credit` | person | transactional |  | yes |
-| `staff_social_plan_ready` | staff | transactional |  | yes |
+| `staff_social_plan_ready` | staff | staff |  | yes |
 | `renter_checkin_due` | renter | transactional |  | yes |
 | `renter_checkin_followup` | renter | transactional |  | yes |
 | `renter_checkin_booked` | renter | transactional |  | yes |
@@ -181,4 +182,4 @@ Source: this repo's email catalogue plus the kit investor emails. Reference: the
 - Verified: Texts leave through the hub gateway on the shared line in six brands (AdRunners, BuyBack, CleanGuys, Boook, Ajar, Zillions). TokenRocket and PiggyBank have no text queue. The shared Quo/Twilio line itself is REQ-065, not started: it needs the Quo key and a Twilio account from the owner, so texts cannot reach phones yet.
 - Verified: No brand has the CarmaCars staff alert rule table (who, tier, topic, enabled) or per-role routing; staff mail goes to a generic staff list.
 - Verified: Investor portal emails (sign_in, invite, document_updated, kit investor/email.ts) are sent in every brand but are in no brand catalogue, so no registry lists them.
-- Verified: No check fails a build when an event has no registry entry (REQ-030 not started).
+- Done Dec 20: CI runs almash-check-notification-registry (REQ-030): an email in the catalogue with no row here fails the build. DB test 99_notification_matrix (REQ-035) fails when a catalogued email has no recipient or channel, a staff email is not in the staff category (staff_social_plan_ready was transactional, fixed), or the database sends a notice that is not catalogued.
