@@ -80,7 +80,7 @@
   "stage": "return",
   "findings": 1,
   "items": [
-   "Inner tent and fly, no tears"
+   "Add a phone number: without one we cannot text you about a pickup or a return."
   ],
   "approved": true,
   "final": false,
@@ -202,6 +202,11 @@
   {
    "code": "account_security_notice",
    "to": "person",
+   "category": "transactional"
+  },
+  {
+   "code": "account_fix_details",
+   "to": "member",
    "category": "transactional"
   },
   {
@@ -942,7 +947,7 @@
   {
    "code": "staff_social_plan_ready",
    "to": "staff",
-   "category": "transactional"
+   "category": "staff"
   },
   {
    "code": "renter_checkin_due",
