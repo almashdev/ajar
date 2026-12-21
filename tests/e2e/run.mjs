@@ -439,7 +439,7 @@ try {
 
   const game = await fetch(`${BASE}/api/game`, { method: 'POST', headers: { 'content-type': 'application/json', origin: BASE, 'user-agent': 'e2e' }, body: JSON.stringify({ do: 'draw' }) }); const gj = await game.json();
   ok('the game draws a prize on the server', game.status === 200 && ['won', 'saved'].includes(gj.state), JSON.stringify(gj));
-  ok('the draw carries the prize table and the twelve games', gj.prizes?.length === 4 && Object.keys(gj.kinds ?? {}).length === 12 && typeof gj.short === 'string');
+  ok('the draw carries the prize table and the thirteen games', gj.prizes?.length === 4 && Object.keys(gj.kinds ?? {}).length === 13 && typeof gj.short === 'string');
   const robots = await (await get('/robots.txt')).text();
   ok('robots.txt closes the portals and lists the sitemap', /Disallow: \/staff/.test(robots) && /Disallow: \/api\//.test(robots) && /Disallow: \/internal\//.test(robots) && robots.includes('/sitemap.xml'));
   const sm = await (await get('/sitemap.xml')).text();

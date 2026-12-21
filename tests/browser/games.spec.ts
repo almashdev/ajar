@@ -1,11 +1,11 @@
 import { test, expect, type Page } from '@playwright/test';
 import { state } from './helpers';
 
-// The twelve prize games: each opens by itself, plays to the end with a keyboard-reachable control, lands on the
+// The thirteen prize games: each opens by itself, plays to the end with a keyboard-reachable control, lands on the
 // prize the server drew and hands over a code for an email address (the claim is a lead). Each game runs as its own
 // visitor. Motion is reduced in these runs, so every game finishes within a second or two.
 const S = state();
-const GAMES = ['wheel', 'doors', 'scratch', 'blackjack', 'cups', 'plinko', 'pack', 'coin', 'dice', 'slots', 'drop', 'mystery'] as const;
+const GAMES = ['wheel', 'doors', 'scratch', 'blackjack', 'cups', 'plinko', 'pack', 'coin', 'dice', 'slots', 'drop', 'mystery', 'jar'] as const;
 
 async function play(page: Page, kind: (typeof GAMES)[number]) {
   const stage = page.locator(`[data-game="${kind}"]`);

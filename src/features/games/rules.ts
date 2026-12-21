@@ -6,9 +6,9 @@ export { type PrizeWord } from '@almash/kit/games/play';
 // the games' show helpers live in the kit (REQ-078); this file keeps the brand's triggers and memory
 export interface GameCfg { on: boolean; pages: number; seconds: number; exit: boolean; per_day?: number }
 export interface GameMemory { day?: string; shows?: number; seen?: GameKind[]; last?: GameKind; claimedAt?: number; closedAt?: number; won?: { label: string; at: number } }
-export type GameKind = 'wheel' | 'doors' | 'scratch' | 'blackjack' | 'cups' | 'plinko' | 'pack' | 'coin' | 'dice' | 'slots' | 'drop' | 'mystery';
-/** The games, in the order of the game_kinds setting: Ajar's wheel and doors, then the ten ported ones. */
-export const GAMES: GameKind[] = ['wheel', 'doors', 'scratch', 'blackjack', 'cups', 'plinko', 'pack', 'coin', 'dice', 'slots', 'drop', 'mystery'];
+export type GameKind = 'wheel' | 'doors' | 'scratch' | 'blackjack' | 'cups' | 'plinko' | 'pack' | 'coin' | 'dice' | 'slots' | 'drop' | 'mystery' | 'jar';
+/** The games, in the order of the game_kinds setting: Ajar's wheel and doors, then the eleven ported ones. */
+export const GAMES: GameKind[] = ['wheel', 'doors', 'scratch', 'blackjack', 'cups', 'plinko', 'pack', 'coin', 'dice', 'slots', 'drop', 'mystery', 'jar'];
 export const CLAIM_REST_DAYS = 30;
 export const SAVED_DAYS = 14;
 export const gameDay = (now: number) => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(now));
