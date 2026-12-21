@@ -23,7 +23,8 @@ export const TITLES: Record<GameKind, { title: string; pitch: string }> = {
   dice: { title: 'Roll to win', pitch: 'Roll the dice. Every roll wins.' },
   slots: { title: 'Pull the lever', pitch: 'Three reels. Every pull wins.' },
   drop: { title: 'Turn the handle', pitch: 'Every capsule holds a prize.' },
-  mystery: { title: 'Pick a box', pitch: 'Three boxes. Every box holds a prize.' }
+  mystery: { title: 'Pick a box', pitch: 'Three boxes. Every box holds a prize.' },
+  jar: { title: 'Guess the cookies', pitch: 'Guess how many cookies are in the jar. Every guess wins.' }
 };
 const KEY = 'ajar.game', VISIT = 'ajar.visit';
 const read = <T,>(s: Storage, k: string, d: T): T => { try { return JSON.parse(s.getItem(k) ?? '') as T; } catch { return d; } };
@@ -56,7 +57,7 @@ export function GameGate({ cfg }: { cfg: GameCfg }) {
     drawing.current = false;
     if (r.state === 'claimed') { write(localStorage, KEY, { ...m, claimedAt: Date.now() }); return; }
     if (r.state !== 'won' && r.state !== 'saved') return;
-    // a game named in this browser's storage comes next (the browser tests walk all twelve; the prize is the server's either way)
+    // a game named in this browser's storage comes next (the browser tests walk all thirteen; the prize is the server's either way)
     const want = read<GameKind | null>(localStorage, 'ajar.game.next', null);
     const k = want && TITLES[want] ? want : nextGame({ seen: m.seen, last: m.last, weights: r.kinds, r: Math.random });
     if (!k) return;

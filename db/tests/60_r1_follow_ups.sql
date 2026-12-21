@@ -16,7 +16,7 @@ select test.ok('a place without coordinates is not in the pages search engines a
 -- games
 select app.api('game_draw', '{"visitor": "visitor-r1f-0001"}') as g \gset
 select test.ok('a draw carries the prize words, the prize table and the games that are on', :'g'::jsonb ->> 'short' <> '' and jsonb_array_length(:'g'::jsonb -> 'prizes') = 4 and (:'g'::jsonb -> 'kinds' ->> 'wheel')::integer = 1 and not :'g'::jsonb ? 'slices');
-select test.eq('twelve games are on by default', (select count(*) from jsonb_each(app.setting('game_kinds')) where value::text::integer > 0), 12::bigint);
+select test.eq('thirteen games are on by default', (select count(*) from jsonb_each(app.setting('game_kinds')) where value::text::integer > 0), 13::bigint);
 select test.lives('an admin turns a game off', format($$select app.door(%L, 'aal2', 'admin_do', 'game_kind_set', '{"kind": "blackjack", "weight": "0"}')$$, :'ada'));
 select test.eq('and it is off', (app.setting('game_kinds') ->> 'blackjack')::integer, 0);
 select test.throws('an unknown game is refused', format($$select app.door(%L, 'aal2', 'admin_do', 'game_kind_set', '{"kind": "roulette", "weight": "1"}')$$, :'ada'), 'not found');

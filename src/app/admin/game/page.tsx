@@ -2,7 +2,7 @@ import Link from 'next/link';
 import { asStaff } from '@/server/staff';
 import { Do, Table } from '@/features/staff/ui';
 
-const GAME_WORDS: Record<string, string> = { wheel: 'Prize wheel', doors: 'Pick a door', scratch: 'Scratch card', blackjack: 'Beat the dealer', cups: 'Cups and ball', plinko: 'Disc drop', pack: 'Card pack', coin: 'Coin flip', dice: 'Dice roll', slots: 'Three reels', drop: 'Capsule machine', mystery: 'Mystery boxes' };
+const GAME_WORDS: Record<string, string> = { wheel: 'Prize wheel', doors: 'Pick a door', scratch: 'Scratch card', blackjack: 'Beat the dealer', cups: 'Cups and ball', plinko: 'Disc drop', pack: 'Card pack', coin: 'Coin flip', dice: 'Dice roll', slots: 'Three reels', drop: 'Capsule machine', mystery: 'Mystery boxes', jar: 'Cookie jar' };
 interface G { kinds: Record<string, number>; prizes: Array<{ id: string; label: string; kind: string; weight: number; active: boolean }>; plays_7d: number; claims_7d: number }
 export default async function Game() {
   const g = await asStaff<G>('admin_read', 'prizes');

@@ -394,3 +394,13 @@ How to use this file:
 - Owner: "Follow this everywhere". A date is the day the facts changed, never a stamp; find old pages that still win clicks, fix what changed, answer the next question, then the date moves.
 - Rule: a written page's updated_at moves only when its title, body or search snippet changes. A page with 3 or more clicks in 28 days and no content change for 180 days goes to the rewrite queue as stale.
 - Done when: merged, deployed, and the Search Console rewrite writer is switched on and lists a stale post with the reason "Still clicked, content not changed for 180 days". Open: the rewrite writer and its staff page do not exist in Ajar yet.
+
+### A cookie jar guessing game (platform REQ-111, CarmaCars REQ-1250)
+- Status: in progress
+- Proof: db/migrations/0117_cookie_jar_game.sql (game_kinds jar), src/features/games/rules.ts and GameGate.tsx; kit 0.45.1 games/Jar
+- Test: db/tests/60_r1_follow_ups.sql, tests/browser/games.spec.ts
+- Asked: Dec 16 2026 (owner, relayed Dec 21)
+- Owner: "Add in a game about guessing how many cookies are in the cookie jar, and add it to all Almash businesses as well."
+- Rule: the jar is one of the prize games; the database still draws the prize; every play wins.
+- Done when: deployed and the jar can show on the live site.
+

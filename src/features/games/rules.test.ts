@@ -30,11 +30,11 @@ test('a won prize stays saved until claimed or 14 days', () => {
 // Ported with the games: the rotation, and that every game lands on the prize the database drew.
 let seed = 7;
 const rand = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
-test('twelve games: every game once before one repeats, never the same twice in a row', () => {
-  assert.equal(GAMES.length, 12);
+test('thirteen games: every game once before one repeats, never the same twice in a row', () => {
+  assert.equal(GAMES.length, 13);
   assert.ok(GAMES.includes('wheel') && GAMES.includes('doors') && GAMES.includes('pack'));
   let seen: GameKind[] = []; let last: GameKind | undefined; const round: GameKind[] = [];
-  for (let i = 0; i < 12; i++) { const g = nextGame({ seen, last, r: rand })!; assert.ok(!round.includes(g), g); round.push(g); seen = addSeen(seen, g); last = g; }
+  for (let i = 0; i < 13; i++) { const g = nextGame({ seen, last, r: rand })!; assert.ok(!round.includes(g), g); round.push(g); seen = addSeen(seen, g); last = g; }
   assert.deepEqual(seen, [last]);
   for (let i = 0; i < 50; i++) { const g = nextGame({ seen, last, r: rand })!; assert.notEqual(g, last); seen = addSeen(seen, g); last = g; }
 });
