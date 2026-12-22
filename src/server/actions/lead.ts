@@ -1,4 +1,5 @@
 'use server';
+import { pageField } from '@almash/kit/track';
 import { cleanLead, dedupeKey } from '@almash/kit/src/track/leads.ts';
 import { verifyTurnstile } from '@almash/kit/src/security/turnstile.ts';
 import { headers } from 'next/headers';
@@ -22,11 +23,11 @@ export async function sendLead(fd: FormData): Promise<Result> {
   try {
     const ref = new URL((await headers()).get('referer') ?? '');
     for (const k of ['utm_source', 'utm_medium', 'utm_campaign', 'utm_term', 'utm_content', 'gclid', 'fbclid']) { const v = ref.searchParams.get(k); if (v) origin[k] = v.slice(0, 120); }
-    origin.landing = ref.pathname.slice(0, 120);
+    origin.landing = pageField(ref.pathname, 120)!;
   } catch { /* no referrer: the lead is still taken */ }
   const tagged = Boolean(origin.utm_source || origin.gclid || origin.fbclid);
   try {
-    const r = await api<{ id: string; new: boolean; staff: string[] }>('lead_create', { ...c.lead, ...(tagged ? { source: '' } : {}), origin, path: String(fd.get('path') ?? '').slice(0, 200), visitor: await visitorKey(), dedupe: dedupeKey({ ...c.lead, brand: 'ajar' }) });
+    const r = await api<{ id: string; new: boolean; staff: string[] }>('lead_create', { ...c.lead, ...(tagged ? { source: '' } : {}), origin, path: pageField(fd.get('path'), 200) ?? '', visitor: await visitorKey(), dedupe: dedupeKey({ ...c.lead, brand: 'ajar' }) });
     if (r.new) await sendEmail('staff_lead_new', r.staff, { id: r.id, form: c.lead.form });
     return { ok: true, message: 'Thanks. A person on our team will reply soon.' };
   } catch (e) { return { ok: false, message: said(e) }; }

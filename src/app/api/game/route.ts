@@ -1,3 +1,4 @@
+import { pageField } from '@almash/kit/track';
 import { foldIdentity } from '@/lib/identity';
 import { normaliseEmail } from '@almash/kit/src/track/leads.ts';
 import { api, said } from '@/lib/db/repo';
@@ -16,7 +17,7 @@ export async function POST(req: Request) {
     if (b.do === 'claim') {
       const email = normaliseEmail(foldIdentity(b.email));
       if (!email) return Response.json({ error: 'Enter a valid email address.' }, { status: 422 });
-      const r = await api<{ code: string; label: string; email: string; name: string; expires_at: string }>('game_claim', { visitor, name: String(b.name ?? '').slice(0, 60), email, path: String(b.path ?? '/').slice(0, 200) });
+      const r = await api<{ code: string; label: string; email: string; name: string; expires_at: string }>('game_claim', { visitor, name: String(b.name ?? '').slice(0, 60), email, path: pageField(b.path, 200) ?? '/' });
       await sendEmail('game_code', r.email, r);
       return Response.json({ code: r.code, label: r.label });
     }
