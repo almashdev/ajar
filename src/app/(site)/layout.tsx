@@ -2,6 +2,8 @@ import '@almash/kit/seo-viz/viz.css';
 import { Header, Footer } from '@/features/site/parts';
 import { ChatWidget } from '@almash/kit/src/chat/Widget.tsx';
 import { Beacon } from '@/features/track/Beacon';
+import { CookieNotice } from '@/features/site/CookieNotice';
+import { Lens } from '@/features/site/Lens';
 import { GameGate } from '@/features/games/GameGate';
 import { boot } from '@/server/site';
 import { currentAccount } from '@/server/account';
@@ -30,6 +32,8 @@ export default async function SiteLayout({ children }: { children: React.ReactNo
       <Footer boot={b} />
       <ChatWidget brand="Ajar" endpoint="/api/chat" storageKey="ajar_chat" placeholder="Write a message" />
       <Beacon />
+      <CookieNotice />
+      <Lens />
       {cfg.on ? <GameGate cfg={cfg} /> : null}
     </>
   );

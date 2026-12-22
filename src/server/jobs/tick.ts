@@ -344,6 +344,7 @@ export const JOBS: Job[] = [
   { name: 'upkeep', every: 1, run: upkeep },
   { name: 'outbox', every: 1, run: outbox },
   { name: 'notes', every: 60, run: () => runNotes() },
+  { name: 'lens', every: 60, run: async () => { await (await repo()).rpc('lens_housekeeping', {}, { schema: 'app', context: { lens: 'housekeeping' } }); } },
   { name: 'indexnow', every: 1, run: indexNow },
   { name: 'push', every: 1, run: push },
   { name: 'rentals', every: 5, run: rentals },
