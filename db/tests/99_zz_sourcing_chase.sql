@@ -7,7 +7,15 @@ select test.suite('sourcing and the lead chase');
 \set toronto `cat data/sourcing/toronto-osm-fixture.json`
 
 -- settings default to off: no import on the tick, no email to a business
-select test.eq('the import is off by default', app.setting_bool('sourcing_on'), false);
+select test.eq('the import is on (owner decision Dec 22)', app.setting_bool('sourcing_on'), true);
+select test.eq('for the Greater Toronto Area only', app.setting_bool('sourcing_gta_only'), true);
+select test.ok('the first due place is in the GTA', (select gta from app.place where id = app.api('source_region_due') ->> 'place_id'));
+update app.source_region r set next_run_at = now() + interval '7 days' from app.place pl where pl.id = r.place_id and pl.gta;
+select test.ok('with the GTA done, no other place is due', app.api('source_region_due') = 'null'::jsonb or app.api('source_region_due') is null);
+update app.setting set value = 'false' where key = 'sourcing_gta_only';
+select test.ok('with the limit off, the rest of Ontario is due', (select not gta from app.place where id = app.api('source_region_due') ->> 'place_id'));
+update app.setting set value = 'true' where key = 'sourcing_gta_only';
+update app.setting set value = 'false' where key = 'sourcing_on';
 select test.eq('business emails are off by default', app.setting_bool('sourced_claim_email_on'), false);
 select test.ok('no place is due while the import is off', app.api('source_region_due') = 'null'::jsonb or app.api('source_region_due') is null);
 
@@ -19,13 +27,20 @@ select app.api('source_import', jsonb_build_object('place_id', 'toronto', 'sourc
 select test.eq('in the GTA the boat and car businesses are left to the other sites', (:'tor'::jsonb ->> 'routed')::integer, 2);
 select test.eq('in the GTA the tool business is imported', (:'tor'::jsonb ->> 'businesses')::integer, 1);
 
+select app.api('source_import', jsonb_build_object('place_id', 'burlington', 'source', 'fixture', 'data',
+  '{"elements": [{"type": "node", "id": 9200, "lat": 43.2557, "lon": -79.8711, "tags": {"name": "Sample Hamilton Tools", "shop": "tool_hire"}}, {"type": "node", "id": 9201, "lat": 43.3255, "lon": -79.7990, "tags": {"name": "Sample Burlington Tools", "shop": "tool_hire"}}]}'::jsonb)) as burl \gset
+select test.eq('a business past the edge of the GTA is left out', (select string_agg(source_ref, ',') from app.source_business where source_ref in ('node/9200', 'node/9201')), 'node/9201');
+
 -- import Ottawa
 select app.api('source_import', jsonb_build_object('place_id', 'ottawa', 'source', 'fixture', 'data', :'ottawa'::jsonb)) as imp \gset
 select test.eq('five named rental businesses are imported (the bike share dock and the unnamed place are skipped)', (:'imp'::jsonb ->> 'businesses')::integer, 5);
 select test.eq('their inventory is imported', (select count(*) from app.source_item i join app.source_business b on b.id = i.business_id where b.place_id = 'ottawa'), 8::bigint);
 select test.eq('running it again adds nothing', (app.api('source_import', jsonb_build_object('place_id', 'ottawa', 'source', 'fixture', 'data', :'ottawa'::jsonb)) ->> 'new')::integer, 0);
 select test.eq('each business has its free account, unclaimed', (select count(*) from app.source_business b join app.account a on a.id = b.account_id where b.place_id = 'ottawa' and b.claimed_at is null and a.lister_type = 'business' and a.password_hash is null), 5::bigint);
-select test.eq('a business with no public email gets a placeholder that never receives mail', (select count(*) from app.source_business b join app.account a on a.id = b.account_id where b.place_id = 'ottawa' and app.is_placeholder_email(a.email)), 2::bigint);
+select test.eq('every unclaimed business signs in with a placeholder, never its own email', (select count(*) from app.source_business b join app.account a on a.id = b.account_id where b.place_id = 'ottawa' and app.is_placeholder_email(a.email)), 5::bigint);
+select app.api('notify', jsonb_build_object('rows', jsonb_build_array(jsonb_build_object('to', (select a.email from app.source_business b join app.account a on a.id = b.account_id where b.source_ref = 'node/9001'), 'subject', 'Test', 'html', 'x', 'text', 'x', 'code', 'lister_step_nudge')))) as nt \gset
+select test.eq('any other email to its account is never sent', (select count(*) from app.notification_outbox where app.is_placeholder_email(to_address) and status = 'queued'), 0::bigint);
+select test.ok('it is kept as suppressed', exists (select 1 from app.notification_outbox where app.is_placeholder_email(to_address) and status = 'suppressed'));
 select test.eq('the three businesses with an email have a claim email waiting', (select count(*) from app.source_claim_mail c join app.source_business b on b.id = c.business_id where b.place_id = 'ottawa' and c.status = 'held'), 3::bigint);
 select test.eq('with sending off, releasing sends nothing', jsonb_array_length(app.api('source_claim_release') -> 'notices'), 0);
 select test.eq('and nothing addressed to a business is in the outbox', (select count(*) from app.notification_outbox o where o.to_address in (select email from app.source_business where email is not null)), 0::bigint);
@@ -36,6 +51,8 @@ select test.mk_account('Rhea') as rhea \gset
 select i.id as kayak1 from app.source_item i join app.source_business b on b.id = i.business_id where b.source_ref = 'node/9001' and i.tag = 'kayak' \gset
 select app.api('item_ask_create', jsonb_build_object('account_id', :'rhea', 'item_id', :'kayak1', 'start', current_date + 7, 'end', current_date + 8, 'message', 'Two days on the river, call 613-555-0142')) as ask \gset
 select test.eq('an unclaimed business is not emailed', jsonb_array_length(:'ask'::jsonb -> 'notices'), 0);
+select test.ok('Support gets a To do, because nobody at the business sees it yet', exists (select 1 from app.todo where subject = 'ask:' || (:'ask'::jsonb ->> 'id') and role = 'support'));
+select test.ok('the ask page knows the business has not joined', not (app.api('source_items', jsonb_build_object('item_id', :'kayak1')) #>> '{0,joined}')::boolean);
 select test.ok('it sees the request on its leads page', exists (select 1 from app.account_update u join app.source_business b on b.account_id = u.account_id where b.source_ref = 'node/9001' and u.code = 'lister_lead_new'));
 select test.ok('the message is masked', (select message from app.item_ask where id = (:'ask'::jsonb ->> 'id')::uuid) not like '%0142%');
 select test.eq('the business dashboard lists the lead', jsonb_array_length(app.api('leads_mine', jsonb_build_object('account_id', (select account_id from app.source_business where source_ref = 'node/9001'))) -> 'to_me'), 1);
@@ -73,10 +90,13 @@ select test.eq('as the free account email', :'rel'::jsonb #>> '{notices,0,code}'
 select n #>> '{data,token}' as boats_token from jsonb_array_elements(:'rel'::jsonb -> 'notices') n where n #>> '{to,0}' = 'boats@example.test' \gset
 select n #>> '{data,token}' as bikes_token from jsonb_array_elements(:'rel'::jsonb -> 'notices') n where n #>> '{to,0}' = 'bikes@example.test' \gset
 update app.setting set value = 'false' where key = 'sourced_claim_email_on';
+-- the open map shows another address after the link went out: the claim still belongs to the inbox that got the link
+update app.source_business set email = 'someone-else@example.test' where source_ref = 'way/9003';
 select test.eq('the claim page names the business', app.api('source_claim_peek', jsonb_build_object('token', :'boats_token')) ->> 'business', 'Sample Boat Rentals');
 select test.ok('claiming confirms the email', (app.api('source_claim', jsonb_build_object('token', :'boats_token')) ->> 'account_id') = (select account_id::text from app.source_business where source_ref = 'way/9003'));
 select test.throws('the claim link works once', format($$select app.api('source_claim', '{"token": "%s"}')$$, :'boats_token'), 'expired');
 select test.ok('and the claim page no longer opens', app.api('source_claim_peek', jsonb_build_object('token', :'boats_token')) is null or app.api('source_claim_peek', jsonb_build_object('token', :'boats_token')) = 'null'::jsonb);
+select test.eq('from now on it signs in with its own email', (select a.email from app.source_business b join app.account a on a.id = b.account_id where b.source_ref = 'way/9003'), 'boats@example.test');
 select test.ok('the account is claimed and verified', (select b.claimed_at is not null and a.email_verified_at is not null from app.source_business b join app.account a on a.id = b.account_id where b.source_ref = 'way/9003'));
 
 -- the claimed business answers yes: the chase stops and the renter hears
@@ -113,9 +133,9 @@ select n #>> '{data,token}' as kip_token from jsonb_array_elements(app.api('sour
 update app.setting set value = 'false' where key = 'sourced_claim_email_on';
 select test.eq('a claim from that inbox joins the business to the member', app.api('source_claim', jsonb_build_object('token', :'kip_token')) ->> 'account_id', :'kip');
 
--- a business that gains a public email on a later import signs in with it
+-- a business that gains a public email on a later import has it on record, and its account stays on the placeholder until it claims
 select app.api('source_import', jsonb_build_object('place_id', 'ottawa', 'source', 'fixture', 'data',
   '{"elements": [{"type": "node", "id": 9101, "lat": 45.42, "lon": -75.69, "tags": {"name": "Sample Late Canoes", "shop": "rental", "rental": "canoe"}}]}'::jsonb)) as late1 \gset
 select app.api('source_import', jsonb_build_object('place_id', 'ottawa', 'source', 'fixture', 'data',
   '{"elements": [{"type": "node", "id": 9101, "lat": 45.42, "lon": -75.69, "tags": {"name": "Sample Late Canoes", "shop": "rental", "rental": "canoe", "email": "late@example.test"}}]}'::jsonb)) as late2 \gset
-select test.eq('its account now signs in with that email', (select a.email from app.source_business b join app.account a on a.id = b.account_id where b.source_ref = 'node/9101'), 'late@example.test');
+select test.ok('the email is on record and the account is still on the placeholder', (select b.email = 'late@example.test' and app.is_placeholder_email(a.email) from app.source_business b join app.account a on a.id = b.account_id where b.source_ref = 'node/9101'));

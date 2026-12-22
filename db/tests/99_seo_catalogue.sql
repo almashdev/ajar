@@ -99,3 +99,5 @@ select test.ok('a foreign state or province page is never indexable', not coales
 update app.setting set value = '0' where key = 'seo_vs_pool';
 select test.ok('an item outside the pool has no place page, only its plain page', app.api('seo_item', '{"slug": "pressure-washer", "place": "canada-ontario-toronto"}') is null and app.api('seo_item', '{"slug": "pressure-washer"}') is not null);
 update app.setting set value = '280' where key = 'seo_vs_pool';
+-- 0122: the sitemap index reads its counts without counting the whole grammar
+select test.ok('the files read has the same counts as the full count and no grammar size', (app.api('seo_sitemap', '{"kind": "count"}') - 'addressable' - 'parts') = (app.api('seo_sitemap', '{"kind": "files"}') - 'addressable') and app.api('seo_sitemap', '{"kind": "files"}') ->> 'addressable' = '0');
