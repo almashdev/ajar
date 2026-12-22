@@ -24,6 +24,12 @@ select pg_temp.patch_fn('app.source_import(jsonb)'::regprocedure,
     if pl.gta and coalesce(app.setting_bool('sourcing_gta_only'), true) and not (select x.gta from app.place x where x.id = v_home) then continue; end if;$n$);
 select pg_temp.patch_fn('app.source_import(jsonb)'::regprocedure, $o$left(v_name, 80), pl.id, 'approved'$o$, $n$left(v_name, 80), v_home, 'approved'$n$);
 select pg_temp.patch_fn('app.source_import(jsonb)'::regprocedure, 'values (v_src, v_ref, v_name, pl.id, v_email,', 'values (v_src, v_ref, v_name, v_home, v_email,');
+-- what the GTA books on another site follows the business's own town too, and every town's count is kept
+select pg_temp.patch_fn('app.source_import(jsonb)'::regprocedure, 'if pl.gta and (st.gta_skip or app.region_routed(st.category_id, pl.id)) then',
+  'if (select x.gta from app.place x where x.id = v_home) and (st.gta_skip or app.region_routed(st.category_id, v_home)) then');
+select pg_temp.patch_fn('app.source_import(jsonb)'::regprocedure, $o$  perform app.live_bump(array['sourcing']);$o$,
+  $n$  update app.source_region r set businesses = c.n from (select place_id, count(*)::integer as n from app.source_business group by place_id) c where c.place_id = r.place_id and r.businesses <> c.n;
+  perform app.live_bump(array['sourcing']);$n$);
 
 -- businesses imported before this rule move to their nearest place, with their unclaimed account
 update app.source_business b set place_id = app.nearest_place(b.lat, b.lng)

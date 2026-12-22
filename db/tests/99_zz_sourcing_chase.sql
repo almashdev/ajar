@@ -32,6 +32,7 @@ select app.api('source_import', jsonb_build_object('place_id', 'burlington', 'so
 select test.eq('a business past the edge of the GTA is left out', (select string_agg(source_ref, ',') from app.source_business where source_ref in ('node/9200', 'node/9201')), 'node/9201');
 select app.api('source_import', jsonb_build_object('place_id', 'toronto', 'source', 'fixture', 'data',
   '{"elements": [{"type": "node", "id": 9210, "lat": 43.5890, "lon": -79.6441, "tags": {"name": "Sample Mississauga Tools", "shop": "tool_hire"}}, {"type": "node", "id": 9211, "tags": {"name": "Sample Nowhere Tools", "shop": "tool_hire"}}]}'::jsonb));
+select test.eq('the town it is filed under counts it', (select businesses from app.source_region where place_id = 'mississauga'), 1);
 select test.eq('a business found from Toronto is filed under its nearest town', (select b.place_id || '/' || a.place_id from app.source_business b join app.account a on a.id = b.account_id where b.source_ref = 'node/9210'), 'mississauga/mississauga');
 select test.eq('one with no position stays with the place searched', (select place_id from app.source_business where source_ref = 'node/9211'), 'toronto');
 
