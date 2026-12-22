@@ -99,7 +99,7 @@ export const TEMPLATES: Record<string, Make> = {
   // REQ-105 (0114): a request for a sourced business's item, the chase to a similar item, and the free account email
   lister_lead_new: (d, o) => ({ subject: `New request for your ${s(d, 'title')}`, preheader: `${s(d, 'renter_first')} wants to rent it.`, heading: `${s(d, 'renter_first')} wants to rent your item`,
     blocks: [{ kind: 'facts', rows: [['Item', s(d, 'title')], ['Days', dayRange(s(d, 'start_date'), s(d, 'end_date'))]] }, ...(d.message ? [{ kind: 'quote', text: s(d, 'message') } as Block] : []),
-      btn('Answer on my leads page', `${o}/account/leads`), small('Answer soon: when nobody answers for a while, the renter is offered a similar item nearby.')] }),
+      btn('Answer on my leads page', `${o}/account/leads`), small('Answer soon, so the renter can plan around it.')] }),
   renter_request_passed: (d, o) => ({ subject: `We also asked about ${s(d, 'title')}`, preheader: 'No answer yet, so we asked someone else nearby.', heading: 'We asked someone else nearby',
     blocks: [p(`Hi ${s(d, 'renter_first')}, there is no answer yet about "${s(d, 'first_title')}", so we asked about a similar item for the same days. We keep going until someone answers.`),
       { kind: 'facts', rows: [['Now asked', s(d, 'title')], ['Days', dayRange(s(d, 'start_date'), s(d, 'end_date'))]] }, btn('See my request', `${o}${s(d, 'url') || '/account/leads'}`), small('Nothing is charged for a request. You choose which answer to take.')] }),

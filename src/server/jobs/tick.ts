@@ -374,7 +374,7 @@ export const JOBS: Job[] = [
   // REQ-108 (0110): a message with no reply in 10 minutes opens one To do
   { name: 'reply_watch', every: 1, run: async () => (await repo()).rpc('reply_watch', {}, { schema: 'app', context: { job: 'reply_watch' } }) },
   { name: 'lead_chase', every: 1, run: chase },
-  { name: 'sourcing', every: 60, run: sourcing }
+  { name: 'sourcing', every: 10, run: sourcing }
 ];
 
 /** The Admin's daily email (kit sql/admin-email-quiet.sql.tmpl): one per Admin with lines waiting, from 07:00 Toronto,
