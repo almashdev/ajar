@@ -28,6 +28,7 @@ for (let i = 0; i < 120; i++) { try { if ((await fetch(`${BASE}/healthz`)).ok) b
 
 // --- seed
 await sql`update app.setting set value = 'false' where key = 'require_lister_approval'`;
+await sql`update app.setting set value = 'false' where key = 'sourcing_on'`; // no test calls OpenStreetMap
 // the game shows on the first page in the tests, as often as they ask
 await sql`update app.setting set value = ${sql.json({ on: true, pages: 1, seconds: 1, exit: false, per_day: 100, claim_days: 0 })} where key = 'game_cfg'`;
 const mk = async (email, name) => {

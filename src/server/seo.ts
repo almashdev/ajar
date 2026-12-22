@@ -26,4 +26,4 @@ export interface CountryData { kind: 'country'; country: { slug: string; name: s
 export interface CountriesData { kind: 'countries'; countries: Array<{ slug: string; name: string; code: string; open: boolean; regions: number }> }
 export const seoGeo = (p: { slug?: string; letter?: string; limit?: number; offset?: number }) => api<PlaceData | RegionList | CountryData | CountriesData | null>('seo_geo', p);
 export const seoTerms = () => sharedRead<Term[]>('seo_terms', () => api<Term[]>('seo_terms'));
-export const seoSitemap = <T,>(p: { kind: 'items' | 'places' | 'pairs' | 'grid' | 'vsplace' | 'lend' | 'count'; offset?: number; limit?: number }) => api<T>('seo_sitemap', p);
+export const seoSitemap = <T,>(p: { kind: 'items' | 'places' | 'pairs' | 'grid' | 'vsplace' | 'lend' | 'count' | 'files'; offset?: number; limit?: number }) => api<T>('seo_sitemap', p);

@@ -22,4 +22,5 @@ export async function seoHubs(categories: string[]): Promise<SitemapUrl[]> {
   return [{ path: '/catalogue', lastmod: null }, ...categories.map((c) => ({ path: `/catalogue/${c}`, lastmod: null })), { path: '/where', lastmod: null }, ...(ca?.kind === 'country' && ca.open ? [{ path: '/where/canada', lastmod: null }] : []), ...regions];
 }
 export interface Counts { scope: string; items: number; places: number; pairs: number; grid: number; vsplace: number; lend: number; addressable: number; parts?: { places: number; items: number; families: Record<string, number>; total: number } }
-export const counts = () => seoSitemap<Counts>({ kind: 'count' });
+/** How many addresses each kind lists. 'files' leaves out the size of the whole grammar, which is too slow to count on a request. */
+export const counts = () => seoSitemap<Counts>({ kind: 'files' });
