@@ -36,7 +36,7 @@ export default async function PlacePage({ params, searchParams }: P) {
       {cats.length ? <ul className="chips" aria-label={`Categories in ${pl.name}`}>{cats.map((x) => <li key={x.category}><Link href={`/rent/${x.category}/${pl.id}`}>{b.categories.find((k) => k.id === x.category)?.name} rentals in {pl.name}</Link></li>)}</ul> : null}
       {biz.length ? <section aria-labelledby="biz-h"><h2 id="biz-h">Rental businesses in {pl.name}</h2>
         <p className="muted small">Ask a local rental business for an item. Most have not joined Ajar yet, so an answer is not certain. Our support team sees your request. Business names and places from OpenStreetMap (open data, &copy; OpenStreetMap contributors).</p>
-        <ul className="chips" data-testid="rental-businesses">{biz.slice(0, 60).map((x) => <li key={x.id}><Link href={`/ask/${x.id}`} rel="nofollow">Ask {x.business} for a {x.title.replace(/ rental$/, '').toLowerCase()}</Link></li>)}</ul></section> : null}
+        <ul className="chips" data-testid="rental-businesses">{biz.slice(0, 60).map((x) => <li key={x.id}><Link href={`/ask/${x.id}`} rel="nofollow">Ask {x.business} about {x.title.toLowerCase()}s</Link></li>)}</ul></section> : null}
       <Browse base={`/in/${pl.id}`} boot={b} q={q} r={r} fixed={{ place: pl.id }} empty={<p>Nothing is listed in {pl.name} yet. Live in {pl.name}? List what you own.</p>} />
     </div>
   );
