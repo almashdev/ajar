@@ -1,18 +1,26 @@
 import Link from 'next/link';
-import { asStaff } from '@/server/staff';
+import { asStaff, requireStaff } from '@/server/staff';
 import { Do, Table } from '@/features/staff/ui';
 import { when } from '@/lib/format';
+import { LeadDashboard } from '@almash/kit/lead-dashboard/view';
+import { rangeOf, type LeadDashboardData } from '@almash/kit/lead-dashboard';
+import '@almash/kit/lead-dashboard/lead-dashboard.css';
 
 interface Lead { id: string; created_at: string; status: string; source: string; form: string; name: string | null; email: string | null; phone: string | null; message: string | null; owner: string | null; owner_id: string | null }
 interface Side { id: string; name: string | null; email: string | null; phone: string | null; source: string; created_at: string }
 interface Dup { keep: Side; other: Side; same: string }
-export default async function Leads({ searchParams }: { searchParams: Promise<{ status?: string }> }) {
-  const status = (await searchParams).status ?? '';
+export default async function Leads({ searchParams }: { searchParams: Promise<{ status?: string; view?: string; range?: string }> }) {
+  const q = await searchParams, status = q.status ?? '', mayDash = (await requireStaff('/staff/leads')).role !== 'trust_safety', dash = mayDash && q.view === 'dashboard';
+  const chips = <ul className="chips">{[['', 'Open'], ['new', 'New'], ['contacted', 'Contacted'], ['won', 'Won'], ['lost', 'Lost'], ['spam', 'Spam'], ['merged', 'Merged']].map(([k, l]) => <li key={k}><Link href={k ? `/staff/leads?status=${k}` : '/staff/leads'} aria-current={!dash && k === status ? 'page' : undefined}>{l}</Link></li>)}{mayDash ? <li><Link href="/staff/leads?view=dashboard" aria-current={dash ? 'page' : undefined}>Dashboard</Link></li> : null}</ul>;
+  if (dash) {
+    const d = await asStaff<LeadDashboardData>('staff_read', 'lead_dashboard', { range: rangeOf(q.range) });
+    return <><h1>Leads</h1>{chips}<LeadDashboard d={d} base="/staff/leads?view=dashboard" words={{ request: 'Rent requests', win: 'Rentals', money: 'Rental value' }} /></>;
+  }
   const [rows, dup] = await Promise.all([asStaff<Lead[]>('staff_read', 'leads', { status }), asStaff<{ rows: Dup[] }>('staff_read', 'lead_duplicates').catch(() => ({ rows: [] as Dup[] }))]);
   return (
     <>
       <h1>Leads</h1>
-      <ul className="chips">{[['', 'Open'], ['new', 'New'], ['contacted', 'Contacted'], ['won', 'Won'], ['lost', 'Lost'], ['spam', 'Spam'], ['merged', 'Merged']].map(([k, l]) => <li key={k}><Link href={k ? `/staff/leads?status=${k}` : '/staff/leads'} aria-current={k === status ? 'page' : undefined}>{l}</Link></li>)}</ul>
+      {chips}
       <Table head={['Lead', 'From', 'Message', 'Status', 'Owner', 'Came in', '']}
         rows={rows.map((l) => [<Link key="l" href={`/staff/leads/${l.id}`}>{l.name ?? 'No name'}</Link>, `${l.form} form, ${l.source.replace(/_/g, ' ')}`, <span key="m" className="small">{(l.message ?? '').slice(0, 120)}</span>, l.status, l.owner ?? 'Unassigned', when(l.created_at),
           l.owner_id ? null : <Do key="t" name="lead_assign" values={{ id: l.id }} label="Take it" done="It is yours." />])} />

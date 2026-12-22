@@ -203,10 +203,12 @@ Listers pay to put a listing first in its category (featured) or in the Sponsore
 1. Open Leads. Press **Take it** on a new one.
 2. Reply, then write what happened and press **Add note**.
 3. Set the status and press **Save status**. An Admin can **Assign** a lead to someone.
+4. Press **Dashboard** at the top of Leads to see where leads come from and what became of them: today, 7, 30 or 90 days, or all time. Everyone but Trust and safety has it.
 
 ## Alerts and reports {#alerts}
 1. Open Alerts. Press **Mark read** on one or **Mark all as read**.
-2. **Activity** shows recent events across the site.
+2. Alerts about the same person sit on one card. A hot visitor shows a score and why.
+3. **Activity** shows recent events across the site.
 
 ## If something goes wrong {#problems}
 > kind: reference

@@ -398,3 +398,9 @@ input:focus, select:focus, textarea:focus { border-color: var(--jade); }
 /* the phone menu and the game card never show together (REQ-087) */
 body:has(.nav-phone[open]) .game { display: none; }
 .nav .nav-phone:not([open]) .nav-phone__panel { display: none; }
+
+/* The kit alerts list and leads dashboard in this brand's colours (REQ-112). */
+:root {
+  --akal-ink: var(--text); --akal-line: var(--line); --akal-muted: var(--text-2); --akal-surface: var(--card); --akal-accent: var(--jade); --akal-urgent: var(--bad); --akal-radius: var(--r);
+  --akld-ink: var(--text); --akld-line: var(--line); --akld-muted: var(--text-2); --akld-surface: var(--card); --akld-accent: var(--jade); --akld-second: var(--clay); --akld-third: var(--sky); --akld-radius: var(--r);
+}

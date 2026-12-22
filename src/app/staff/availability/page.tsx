@@ -9,7 +9,7 @@ import { day, money } from '@/lib/format';
 // return; every live listing says Free or Not free with the reason and when it is free next for the same length. The
 // rule is the rentals' own (units free, blocks, closed days). No renter is named. Every staff role and Admin get it.
 interface Row { id: string; slug: string; title: string; category: string | null; place: string | null; units: number; price_day_cents: number | null; free: boolean; free_units: number; reason: string | null; next_free: string | null }
-const WHY: Record<string, string> = { booked: 'Booked', blocked: 'Blocked by the lister', closed: 'Closed on one of those days', not_yet: 'Not available yet' };
+const WHY: Record<string, string> = { booked: 'Booked', blocked: 'Blocked by the lister', closed: 'Closed on one of those days', not_yet: 'Not available yet', still_out: 'Still out: mark that rental returned first' };
 const today = () => todayIso();
 
 export default async function Availability({ searchParams }: { searchParams: Promise<{ from?: string; to?: string; category?: string; max_day?: string }> }) {
