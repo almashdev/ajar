@@ -333,7 +333,7 @@ async function sourcing(): Promise<unknown> {
   let imported: unknown = null;
   if (due) {
     try { imported = await api('source_import', { place_id: due.place_id, source: 'osm', data: await fetchRentalBusinesses(Number(due.lat), Number(due.lng), due.radius_m) }); }
-    catch (e) { await api('source_region_failed', { place_id: due.place_id, error: e instanceof Error ? e.message.slice(0, 200) : 'not reached' }); imported = { failed: due.place_id }; }
+    catch (e) { await api('source_region_failed', { place_id: due.place_id, error: e instanceof Error ? e.message.slice(0, 300) : 'not reached' }); imported = { failed: due.place_id }; }
   }
   const rel = await api<Notices & { held: number }>('source_claim_release', { limit: 25 });
   await sendAll(rel.notices);
