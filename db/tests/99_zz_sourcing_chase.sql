@@ -36,6 +36,9 @@ select test.eq('the town it is filed under counts it', (select businesses from a
 select test.eq('a business found from Toronto is filed under its nearest town', (select b.place_id || '/' || a.place_id from app.source_business b join app.account a on a.id = b.account_id where b.source_ref = 'node/9210'), 'mississauga/mississauga');
 select test.eq('one with no position stays with the place searched', (select place_id from app.source_business where source_ref = 'node/9211'), 'toronto');
 
+select app.api('source_region_failed', jsonb_build_object('place_id', 'toronto', 'error', 'not reached'));
+select test.ok('a place the map did not answer for is due again within the hour', (select next_run_at between now() + interval '59 minutes' and now() + interval '61 minutes' from app.source_region where place_id = 'toronto'));
+
 -- import Ottawa
 select app.api('source_import', jsonb_build_object('place_id', 'ottawa', 'source', 'fixture', 'data', :'ottawa'::jsonb)) as imp \gset
 select test.eq('five named rental businesses are imported (the bike share dock and the unnamed place are skipped)', (:'imp'::jsonb ->> 'businesses')::integer, 5);

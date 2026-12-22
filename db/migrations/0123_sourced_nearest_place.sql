@@ -37,4 +37,8 @@ update app.source_business b set place_id = app.nearest_place(b.lat, b.lng)
 update app.account a set place_id = b.place_id from app.source_business b
  where b.account_id = a.id and b.claimed_at is null and a.password_hash is null and a.place_id is distinct from b.place_id;
 
+-- a map server that does not answer is asked again in an hour, not a day (the first run, Toronto, got a 502)
+select pg_temp.patch_fn('app.source_region_failed(jsonb)'::regprocedure, 'interval ''1 day''', 'interval ''1 hour''');
+update app.source_region set next_run_at = now() where last_outcome like 'Overpass%' and businesses = 0;
+
 update app.schema_marker set version = 123, applied_at = now();
