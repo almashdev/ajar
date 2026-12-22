@@ -15,6 +15,12 @@ insert into app.setting (key, value, label, grp) values
   ('sourcing_gta_only', 'true', 'Rental businesses: import the Greater Toronto Area only', 'sourcing') on conflict (key) do nothing;
 select pg_temp.patch_fn('app.source_region_due(jsonb)'::regprocedure, 'where r.next_run_at <= now() and pl.lat is not null',
   'where r.next_run_at <= now() and pl.lat is not null and (pl.gta or not coalesce(app.setting_bool(''sourcing_gta_only''), true))');
+-- The search is a circle around each place, so it reaches past the edge (Hamilton from Burlington): a business whose
+-- nearest place is outside the GTA is left out while the limit is on.
+select pg_temp.patch_fn('app.source_import(jsonb)'::regprocedure, $o$    if v_name is null or v_name = '' or t ? 'network' then continue; end if;$o$,
+  $n$    if v_name is null or v_name = '' or t ? 'network' then continue; end if;
+    if pl.gta and coalesce(app.setting_bool('sourcing_gta_only'), true) and coalesce((select not x.gta from app.place x where x.active and x.lat is not null
+        order by app.geo_km(x.lat, x.lng, coalesce((e ->> 'lat')::numeric, (e #>> '{center,lat}')::numeric), coalesce((e ->> 'lon')::numeric, (e #>> '{center,lon}')::numeric)) nulls last limit 1), false) then continue; end if;$n$);
 update app.setting set value = 'true', updated_at = now() where key = 'sourcing_on';
 
 -- ------------------------------------------------------------------ no email to a business
@@ -34,6 +40,14 @@ $o$, '');
 select pg_temp.patch_fn('app.source_claim(jsonb)'::regprocedure,
   $o$  update app.account set email_verified_at = coalesce(email_verified_at, now()) where id = b.account_id;$o$,
   $n$  update app.account set email = case when app.is_placeholder_email(email) then b.email else email end, email_verified_at = coalesce(email_verified_at, now()) where id = b.account_id;$n$);
+
+-- the claim belongs to the inbox the link was sent to, not to an address the open map shows later
+select pg_temp.patch_fn('app.source_claim(jsonb)'::regprocedure, $o$  select a.id into v_member from app.account a where a.email = b.email$o$,
+  $n$  b.email := coalesce((select m.to_email from app.source_claim_mail m where m.business_id = b.id), b.email);
+  select a.id into v_member from app.account a where a.email = b.email$n$);
+-- any account imported before this rule goes to its placeholder too
+update app.account a set email = 'b-' || substr(md5(b.source || b.source_ref), 1, 16) || '@sourced.ajar.rent' from app.source_business b
+ where b.account_id = a.id and b.claimed_at is null and a.password_hash is null and not app.is_placeholder_email(a.email);
 
 -- mail to a placeholder address is never sent (the domain has no inbox, so each one would bounce)
 create or replace function app.notification_outbox_guard() returns trigger language plpgsql set search_path = '' as $$

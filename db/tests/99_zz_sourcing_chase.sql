@@ -27,6 +27,10 @@ select app.api('source_import', jsonb_build_object('place_id', 'toronto', 'sourc
 select test.eq('in the GTA the boat and car businesses are left to the other sites', (:'tor'::jsonb ->> 'routed')::integer, 2);
 select test.eq('in the GTA the tool business is imported', (:'tor'::jsonb ->> 'businesses')::integer, 1);
 
+select app.api('source_import', jsonb_build_object('place_id', 'burlington', 'source', 'fixture', 'data',
+  '{"elements": [{"type": "node", "id": 9200, "lat": 43.2557, "lon": -79.8711, "tags": {"name": "Sample Hamilton Tools", "shop": "tool_hire"}}, {"type": "node", "id": 9201, "lat": 43.3255, "lon": -79.7990, "tags": {"name": "Sample Burlington Tools", "shop": "tool_hire"}}]}'::jsonb)) as burl \gset
+select test.eq('a business past the edge of the GTA is left out', (select string_agg(source_ref, ',') from app.source_business where source_ref in ('node/9200', 'node/9201')), 'node/9201');
+
 -- import Ottawa
 select app.api('source_import', jsonb_build_object('place_id', 'ottawa', 'source', 'fixture', 'data', :'ottawa'::jsonb)) as imp \gset
 select test.eq('five named rental businesses are imported (the bike share dock and the unnamed place are skipped)', (:'imp'::jsonb ->> 'businesses')::integer, 5);
@@ -86,6 +90,8 @@ select test.eq('as the free account email', :'rel'::jsonb #>> '{notices,0,code}'
 select n #>> '{data,token}' as boats_token from jsonb_array_elements(:'rel'::jsonb -> 'notices') n where n #>> '{to,0}' = 'boats@example.test' \gset
 select n #>> '{data,token}' as bikes_token from jsonb_array_elements(:'rel'::jsonb -> 'notices') n where n #>> '{to,0}' = 'bikes@example.test' \gset
 update app.setting set value = 'false' where key = 'sourced_claim_email_on';
+-- the open map shows another address after the link went out: the claim still belongs to the inbox that got the link
+update app.source_business set email = 'someone-else@example.test' where source_ref = 'way/9003';
 select test.eq('the claim page names the business', app.api('source_claim_peek', jsonb_build_object('token', :'boats_token')) ->> 'business', 'Sample Boat Rentals');
 select test.ok('claiming confirms the email', (app.api('source_claim', jsonb_build_object('token', :'boats_token')) ->> 'account_id') = (select account_id::text from app.source_business where source_ref = 'way/9003'));
 select test.throws('the claim link works once', format($$select app.api('source_claim', '{"token": "%s"}')$$, :'boats_token'), 'expired');
