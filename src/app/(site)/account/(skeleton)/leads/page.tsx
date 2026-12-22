@@ -21,7 +21,7 @@ export default async function Leads({ searchParams }: { searchParams: Promise<{ 
     <div className="wrap narrow" style={{ paddingTop: 24 }}>
       <p><Link href="/account">Back to my account</Link></p>
       <h1>Leads</h1>
-      {sp.sent ? <p className="notice" role="status">Sent. If nobody answers soon, we ask about a similar item nearby and tell you each time.</p> : null}
+      {sp.sent ? <p className="notice" role="status">Sent. Every answer shows on this page.</p> : null}
       {l.business ? <p className="muted">{l.business.name}: {l.business.items} kinds of item on Ajar. Requests are free and come straight to this page; we email you each time one comes in.</p> : null}
       <h2>Requests for your items</h2>
       {l.to_me.length ? <ul className="updates" data-testid="leads-to-me">{l.to_me.map((x) => (
