@@ -39,6 +39,20 @@ select test.eq('one with no position stays with the place searched', (select pla
 select app.api('source_region_failed', jsonb_build_object('place_id', 'toronto', 'error', 'not reached'));
 select test.ok('a place the map did not answer for is due again within the hour', (select next_run_at between now() + interval '59 minutes' and now() + interval '61 minutes' from app.source_region where place_id = 'toronto'));
 
+-- only real businesses: a share dock without a network tag is skipped, a bike shop that rents and a rental shop are in
+select app.api('source_import', jsonb_build_object('place_id', 'toronto', 'source', 'fixture', 'data', '{"elements": [
+  {"type": "node", "id": 9220, "lat": 43.65, "lon": -79.38, "tags": {"name": "First St / Second St", "amenity": "bicycle_rental", "capacity": "19"}},
+  {"type": "node", "id": 9221, "lat": 43.65, "lon": -79.38, "tags": {"name": "Sample Park", "amenity": "bicycle_rental", "operator": "Sample Bike Share", "website": "https://share.example.test"}},
+  {"type": "node", "id": 9222, "lat": 43.65, "lon": -79.38, "tags": {"name": "Sample Cycle Shop", "shop": "bicycle", "service:bicycle:rental": "yes"}},
+  {"type": "node", "id": 9223, "lat": 43.65, "lon": -79.38, "tags": {"name": "Sample Rent All", "shop": "rental"}},
+  {"type": "node", "id": 9224, "lat": 43.65, "lon": -79.38, "tags": {"name": "Sample Car Rentals", "shop": "rental"}}]}'::jsonb));
+select test.eq('docks and car rentals stay out, real shops come in', (select string_agg(b.source_ref || ' ' || i.title, ', ' order by b.source_ref) from app.source_business b join app.source_item i on i.business_id = b.id where b.source_ref ~ '^node/922'), 'node/9222 Bike rental, node/9223 General rental');
+select i.id as hid from app.source_item i join app.source_business b on b.id = i.business_id where b.source_ref = 'node/9223' \gset
+update app.source_business set listed = false where source_ref = 'node/9223';
+select test.eq('a hidden entry is on no page', jsonb_array_length(app.api('source_items', jsonb_build_object('item_id', :'hid'))), 0);
+select app.api('source_import', jsonb_build_object('place_id', 'toronto', 'source', 'fixture', 'data', '{"elements": [{"type": "node", "id": 9223, "lat": 43.65, "lon": -79.38, "tags": {"name": "Sample Rent All", "shop": "rental"}}]}'::jsonb));
+select test.eq('the next run lists it when it passes', jsonb_array_length(app.api('source_items', jsonb_build_object('item_id', :'hid'))), 1);
+
 -- import Ottawa
 select app.api('source_import', jsonb_build_object('place_id', 'ottawa', 'source', 'fixture', 'data', :'ottawa'::jsonb)) as imp \gset
 select test.eq('five named rental businesses are imported (the bike share dock and the unnamed place are skipped)', (:'imp'::jsonb ->> 'businesses')::integer, 5);

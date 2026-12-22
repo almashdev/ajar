@@ -6,7 +6,7 @@ export function overpassQuery(lat: number, lng: number, radiusM: number): string
   const r = Math.min(Math.max(Math.round(radiusM), 500), 50_000);
   const dLat = r / 111_320; const dLng = dLat / Math.cos((lat * Math.PI) / 180);
   const box = [lat - dLat, lng - dLng, lat + dLat, lng + dLng].map((x) => x.toFixed(4)).join(',');
-  return `[out:json][timeout:35][bbox:${box}];(nwr["shop"="rental"];nwr["amenity"~"^(bicycle_rental|boat_rental|car_rental|ski_rental)$"];nwr["shop"="tool_hire"];nwr["rental"];);out center tags 500;`;
+  return `[out:json][timeout:35][bbox:${box}];(nwr["shop"="rental"];nwr["amenity"~"^(bicycle_rental|boat_rental|car_rental|ski_rental)$"];nwr["shop"="tool_hire"];nwr["rental"];nwr["service:bicycle:rental"="yes"];);out center tags 500;`;
 }
 
 /** The message in an Overpass error page (HTML or XML, sometimes sent with status 200), for the outcome line. */
