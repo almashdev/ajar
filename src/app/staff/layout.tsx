@@ -1,6 +1,8 @@
 import { headers } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { gateAllows } from '@almash/kit/learn';
+import '@almash/kit/bug-report/bug-report.css';
+import { VoiceEnhancer } from '@almash/kit/dictation/enhancer';
 import { requireStaff, asStaff } from '@/server/staff';
 import { learn, LEARN } from '@/features/learn/server';
 import { Shell, type Overview } from '@/features/staff/ui';
@@ -19,5 +21,5 @@ export default async function StaffLayout({ children }: { children: React.ReactN
   const [o, t] = await Promise.all([settle(asStaff<Overview>('staff_read', 'overview'), EMPTY, 'menu counts'),
     // "We've updated our terms": each staff member confirms once, in one click (logged)
     settle(asStaff<{ notice: TermsNoticeData | null }>('staff_read', 'terms_pending'), { notice: null }, 'terms notice')]);
-  return <Shell staff={staff} o={o}>{children}<TermsNotice notice={t.notice} staff /></Shell>;
+  return <Shell staff={staff} o={o}>{children}<TermsNotice notice={t.notice} staff /><VoiceEnhancer buttonClass="btn ghost sm" /></Shell>;
 }
