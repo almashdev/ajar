@@ -15,33 +15,6 @@ select t.tag, t.cat, t.label, false from (values ('av', 'cameras-electronics', '
   ('formal_wear', 'fashion-costumes', 'Formal wear'), ('bin', 'equipment-hire', 'Disposal bin')) t(tag, cat, label)
  where exists (select 1 from app.category c where c.id = t.cat) on conflict (tag) do nothing;
 
--- one row per open data file set: which release was read last, and when to look for a new one
-create table app.source_feed (
-  source text primary key check (source in ('overture')),
-  last_release text check (length(last_release) <= 40),
-  last_run_at timestamptz,
-  next_run_at timestamptz not null default now(),
-  last_outcome text check (length(last_outcome) <= 300)
-);
-alter table app.source_feed enable row level security;
-revoke all on app.source_feed from public, anon, authenticated;
-grant select, insert, update, delete on app.source_feed to service_role;
-insert into app.source_feed (source) values ('overture');
-
-create function app.source_feed_due(p jsonb default '{}'::jsonb) returns jsonb
-language sql stable security definer set search_path = app, pg_temp as $$
-  select jsonb_build_object('source', f.source, 'last_release', f.last_release) from app.source_feed f
-   where coalesce(app.setting_bool('sourcing_on'), false) and f.next_run_at <= now() order by f.next_run_at limit 1 $$;
--- a week until the next look for a new release, six hours after a failure
-create function app.source_feed_done(p jsonb) returns jsonb
-language sql security definer set search_path = app, pg_temp as $$
-  update app.source_feed set last_run_at = now(), last_release = coalesce(p ->> 'release', last_release), last_outcome = left(p ->> 'outcome', 300),
-    next_run_at = now() + case when p ->> 'release' is null then interval '6 hours' else interval '7 days' end
-   where source = p ->> 'source' returning jsonb_build_object('source', source, 'next_run_at', next_run_at) $$;
-create function app.api_source_feed_due(p jsonb) returns jsonb language sql stable security definer set search_path = app, pg_temp as $$ select app.source_feed_due(p) $$;
-create function app.api_source_feed_done(p jsonb) returns jsonb language sql security definer set search_path = app, pg_temp as $$ select app.source_feed_done(p) $$;
-insert into app.api_allow (name) values ('source_feed_due'), ('source_feed_done');
-
 -- the town a business is in: the one its address names (a Toronto borough is Toronto), when that is within 40 km, else the
 -- nearest. By distance alone a Scarborough shop was filed under Markham.
 create function app.source_home(p_lat numeric, p_lng numeric, p_city text) returns text
@@ -56,7 +29,7 @@ create function app.source_name_key(p text) returns text language sql immutable 
 create function app.source_phone_key(p text) returns text language sql immutable set search_path = app, pg_temp as $$
   select case when length(regexp_replace(p, '\D', '', 'g')) >= 10 then right(regexp_replace(p, '\D', '', 'g'), 10) end $$;
 create function app.source_site_key(p text) returns text language sql immutable set search_path = app, pg_temp as $$
-  select case when h !~ '(^|\.)(facebook|instagram|linktr|google|goo|yelp|yellowpages|kijiji|etsy|business|wixsite|weebly|square|twitter|x|tiktok|youtube|linkedin)\.[a-z.]+$' then h end
+  select case when h !~ '(^|\.)(facebook|fb|bit|instagram|linktr|google|goo|yelp|yellowpages|kijiji|etsy|business|wixsite|weebly|square|twitter|x|tiktok|youtube|linkedin)\.[a-z.]+$' then h end
   from (select substring(lower(p) from '^(?:https?://)?(?:www\.)?([^/:?#]+)') as h) s $$;
 -- the entry already on the list for this shop, or one that asked to be removed: it stays removed whatever the source. For
 -- an entry that is itself stored (p_id), only an older one counts, so of two the first stays.
@@ -67,9 +40,9 @@ language sql stable security definer set search_path = app, pg_temp as $$
      and (me.id is null or b.opted_out_at is not null or b.claimed_at is not null or (b.imported_at, b.id) < (me.imported_at, me.id))
      and (app.source_name_key(b.name) = app.source_name_key(p_name) or app.source_phone_key(b.phone) = app.source_phone_key(p_phone) or app.source_site_key(b.website) = app.source_site_key(p_website))
    order by b.opted_out_at is null, b.claimed_at is null, b.imported_at, b.id limit 1 $$;
-revoke all on function app.source_feed_due(jsonb), app.source_feed_done(jsonb), app.api_source_feed_due(jsonb), app.api_source_feed_done(jsonb), app.source_name_key(text), app.source_phone_key(text), app.source_site_key(text),
+revoke all on function app.source_name_key(text), app.source_phone_key(text), app.source_site_key(text),
   app.source_home(numeric, numeric, text), app.source_twin(uuid, text, numeric, numeric, text, text, text) from public, anon, authenticated;
-grant execute on function app.source_feed_due(jsonb), app.source_feed_done(jsonb), app.api_source_feed_due(jsonb), app.api_source_feed_done(jsonb), app.source_name_key(text), app.source_phone_key(text), app.source_site_key(text),
+grant execute on function app.source_name_key(text), app.source_phone_key(text), app.source_site_key(text),
   app.source_home(numeric, numeric, text), app.source_twin(uuid, text, numeric, numeric, text, text, text) to service_role;
 
 select pg_temp.patch_fn('app.source_import(jsonb)'::regprocedure, 'v_home text;', 'v_home text; v_ok boolean; v_phone text; v_site text; v_twin uuid; n_twin integer := 0; n_hidden integer := 0;');
@@ -78,11 +51,13 @@ select pg_temp.patch_fn('app.source_import(jsonb)'::regprocedure, 'coalesce(app.
 select pg_temp.patch_fn('app.source_import(jsonb)'::regprocedure, $o$v_src not in ('osm', 'fixture')$o$, $n$v_src not in ('osm', 'overture', 'fixture')$n$);
 select pg_temp.patch_fn('app.source_import(jsonb)'::regprocedure, $o$    v_new := b.id is null;
 $o$, $n$    v_new := b.id is null;
+    -- a claimed business is its owner's: no import changes it
+    if b.claimed_at is not null then continue; end if;
     -- a doubtful entry (the reader says so) is kept but never listed; a second entry for one shop only fills the gaps of the first
     v_ok := coalesce((e ->> 'listed')::boolean, true);
     v_phone := left(coalesce(t ->> 'phone', t ->> 'contact:phone'), 40);
     v_site := left(coalesce(t ->> 'website', t ->> 'contact:website'), 300);
-    v_twin := case when b.claimed_at is null then app.source_twin(b.id, coalesce(b.place_id, v_home), coalesce((e ->> 'lat')::numeric, (e #>> '{center,lat}')::numeric), coalesce((e ->> 'lon')::numeric, (e #>> '{center,lon}')::numeric), v_name, v_phone, v_site) end;
+    v_twin := app.source_twin(b.id, coalesce(b.place_id, v_home), coalesce((e ->> 'lat')::numeric, (e #>> '{center,lat}')::numeric), coalesce((e ->> 'lon')::numeric, (e #>> '{center,lon}')::numeric), v_name, v_phone, v_site);
     if v_twin is not null then
       n_twin := n_twin + 1;
       if v_ok then
@@ -98,21 +73,24 @@ select pg_temp.patch_fn('app.source_import(jsonb)'::regprocedure, 'insert into a
   'insert into app.source_business (listed, source, source_ref, name, place_id, email, phone, website, address, lat, lng, account_id)');
 select pg_temp.patch_fn('app.source_import(jsonb)'::regprocedure, $o$values (v_src, v_ref, v_name, v_home, v_email, left(coalesce(t ->> 'phone', t ->> 'contact:phone'), 40), left(coalesce(t ->> 'website', t ->> 'contact:website'), 300),$o$,
   'values (v_ok, v_src, v_ref, v_name, v_home, v_email, v_phone, v_site,');
-select pg_temp.patch_fn('app.source_import(jsonb)'::regprocedure, 'set listed = true, name = v_name,', 'set listed = v_ok or claimed_at is not null, name = v_name,');
+select pg_temp.patch_fn('app.source_import(jsonb)'::regprocedure, 'set listed = true, name = v_name,', 'set listed = v_ok, name = v_name,');
 -- only a listed business can have a claim email waiting (held: nothing is sent)
 select pg_temp.patch_fn('app.source_import(jsonb)'::regprocedure, 'if b.email is not null and b.claimed_at is null', 'if b.listed and b.email is not null and b.claimed_at is null');
--- the town by town schedule belongs to the map; a file set has its own row in source_feed
+-- the town by town schedule belongs to the map; a file set is read as a whole
 select pg_temp.patch_fn('app.source_import(jsonb)'::regprocedure, $o$  insert into app.source_region (place_id) values (pl.id) on conflict (place_id) do nothing;$o$,
   $n$  insert into app.source_region (place_id) select pl.id where v_src <> 'overture' on conflict (place_id) do nothing;$n$);
 select pg_temp.patch_fn('app.source_import(jsonb)'::regprocedure, 'where place_id = pl.id and listed) where place_id = pl.id;', $n$where place_id = pl.id and listed) where place_id = pl.id and v_src <> 'overture';$n$);
+-- a release is the whole list: an unclaimed shop it no longer has (closed, or no longer a rental) is hidden
+select pg_temp.patch_fn('app.source_import(jsonb)'::regprocedure, $o$  insert into app.source_region (place_id) select$o$, $n$  if v_src = 'overture' and n_bus > 0 then
+    update app.source_business x set listed = false, updated_at = now() where x.source = v_src and x.listed and x.claimed_at is null
+      and x.source_ref not in (select (y ->> 'type') || '/' || (y ->> 'id') from jsonb_array_elements(p #> '{data,elements}') y where y ->> 'id' is not null);
+  end if;
+  insert into app.source_region (place_id) select$n$);
 select pg_temp.patch_fn('app.source_import(jsonb)'::regprocedure, $o$'held_mails', n_held)$o$, $n$'held_mails', n_held, 'twins', n_twin, 'hidden', n_hidden)$n$);
 
--- the staff page: how many are hidden, and the last read of the file set
+-- the staff page: how many are hidden
 select pg_temp.patch_fn('app.d_sourcing(jsonb)'::regprocedure, $o$'claimed', (select count(*) from app.source_business where claimed_at is not null),$o$,
   $n$'hidden', (select count(*) from app.source_business where not listed), 'claimed', (select count(*) from app.source_business where claimed_at is not null),$n$);
-select pg_temp.patch_fn('app.d_sourcing(jsonb)'::regprocedure, $o$    'regions', $o$,
-  $n$    'feeds', (select coalesce(jsonb_agg(jsonb_build_object('source', f.source, 'release', f.last_release, 'last_run_at', f.last_run_at, 'outcome', f.last_outcome)), '[]'::jsonb) from app.source_feed f),
-    'regions', $n$);
 
 -- shops the map already lists twice in one town: the first stays
 update app.source_business b set listed = false, updated_at = now()

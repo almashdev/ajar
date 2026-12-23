@@ -54,9 +54,6 @@ select app.api('source_import', jsonb_build_object('place_id', 'toronto', 'sourc
 select test.eq('the next run lists it when it passes', jsonb_array_length(app.api('source_items', jsonb_build_object('item_id', :'hid'))), 1);
 
 -- Overture Maps (0125): doubtful entries are kept hidden, one shop is listed once, no email leaves, the towns' schedule is untouched
-select test.ok('the Overture files are not due while the import is off', coalesce(app.api('source_feed_due'), 'null'::jsonb) = 'null'::jsonb);
-update app.setting set value = 'true' where key = 'sourcing_on';
-select test.eq('they are due when it is on', app.api('source_feed_due') ->> 'source', 'overture');
 select next_run_at as reg_next from app.source_region where place_id = 'toronto' \gset
 select app.api('source_import', '{"place_id": "toronto", "source": "overture", "data": {"elements": [
   {"type": "overture", "id": "t1", "lat": 43.70, "lon": -79.40, "listed": true, "tags": {"name": "Sample Tent Rentals Inc.", "shop": "rental", "rental": "party", "phone": "+1 555 010 0101", "email": "tents@example.test", "addr:city": "Toronto"}},
@@ -81,12 +78,16 @@ select test.eq('the map adds no second entry', (select count(*) from app.source_
 update app.source_business set opted_out_at = now() where source_ref = 'overture/t6';
 select app.api('source_import', '{"place_id": "toronto", "source": "fixture", "data": {"elements": [{"type": "node", "id": 9231, "lat": 43.80, "lon": -79.26, "tags": {"name": "Sample Scarborough Booths", "shop": "rental", "rental": "party"}}]}}'::jsonb);
 select test.eq('a removed shop does not come back from the other source', (select count(*) from app.source_business where source_ref = 'node/9231'), 0::bigint);
-select app.api('source_feed_done', '{"source": "overture", "outcome": "not reached"}');
-select test.ok('a failed read is tried again in six hours', (select next_run_at between now() + interval '5 hours' and now() + interval '7 hours' and last_release is null from app.source_feed));
-select app.api('source_feed_done', '{"source": "overture", "release": "2026-12-16.0", "outcome": "ok"}');
-select test.ok('a good one waits a week', coalesce(app.api('source_feed_due'), 'null'::jsonb) = 'null'::jsonb and (select last_release = '2026-12-16.0' from app.source_feed));
+-- the next release: a claimed shop keeps its own words, and a shop the release no longer has is hidden
+update app.source_business set claimed_at = now() where source_ref = 'overture/t1';
+select app.api('source_import', '{"place_id": "toronto", "source": "overture", "data": {"elements": [
+  {"type": "overture", "id": "t1", "lat": 43.70, "lon": -79.40, "listed": false, "tags": {"name": "Changed Name", "shop": "rental", "rental": "tools", "addr:city": "Toronto"}},
+  {"type": "overture", "id": "t9", "lat": 43.72, "lon": -79.40, "listed": true, "tags": {"name": "Sample New Lifts", "shop": "rental", "rental": "equipment", "phone": "555-010-0109", "addr:city": "Toronto"}}]}}'::jsonb);
+select test.eq('an import never changes a claimed shop', (select b.name || ' ' || b.listed || ' ' || count(i.id) from app.source_business b join app.source_item i on i.business_id = b.id where b.source_ref = 'overture/t1' group by b.id), 'Sample Tent Rentals Inc. true 1');
+select test.eq('a shop gone from the release is hidden', (select listed from app.source_business where source_ref = 'overture/t7'), false);
+select test.eq('the map lists are not touched by it', (select listed from app.source_business where source_ref = 'node/9223'), true);
+update app.source_business set claimed_at = null where source_ref = 'overture/t1';
 delete from app.source_claim_mail where to_email = 'tents@example.test';
-update app.setting set value = 'false' where key = 'sourcing_on';
 
 -- import Ottawa
 select app.api('source_import', jsonb_build_object('place_id', 'ottawa', 'source', 'fixture', 'data', :'ottawa'::jsonb)) as imp \gset
