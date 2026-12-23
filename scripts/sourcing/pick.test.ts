@@ -34,3 +34,10 @@ test('only the file parts that touch the area are read', () => {
   assert.deepEqual(rangesIn(meta, GTA_BOX), [[10, 30]]);
   assert.throws(() => rangesIn({ row_groups: [{ num_rows: 1n, columns: [] }] } as unknown as FileMetaData, GTA_BOX));
 });
+
+test('an advert, an island let or a film shop stays hidden', () => {
+  assert.equal(got('Trailers for rent', 'trailer_rental_service'), 'hidden trailer');
+  assert.equal(got('Sample Island Rentals Inc', 'sport_equipment_rental'), 'hidden general');
+  assert.equal(got('Sample Video Rental', 'video_and_video_game_rental'), 'hidden av');
+  assert.equal(got('Sample Video Equipment Rentals', 'audiovisual_equipment_rental'), 'listed av');
+});
