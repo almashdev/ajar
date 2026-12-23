@@ -3,7 +3,7 @@ import { rulesAgent, type BrandChat, type StaffDb, type VisitorDeps } from '@alm
 import { cleanLead, dedupeKey } from '@almash/kit/src/track/leads.ts';
 import { api, repo } from '@/lib/db/repo';
 import { env } from '@/lib/env';
-import { visitorKey } from '@/server/account';
+import { visitorKey, withinLimit } from '@/server/account';
 import { sendEmail } from '@/server/mail';
 import { boot } from '@/server/site';
 import { ESCALATE, HOLD } from '@/features/chat/topics';
@@ -28,7 +28,9 @@ export const staffDb: StaffDb = {
   inbox: (by, p) => call<J>('chat_inbox', { p_by: by, p }),
   counts: (by) => call<J>('chat_counts', { p_by: by }),
   thread: (by, p) => call<J>('chat_thread', { p_by: by, p }),
-  act: (by, action, p) => call<J>('chat_staff_do', { p_by: by, p_action: action, p })
+  act: (by, action, p) => call<J>('chat_staff_do', { p_by: by, p_action: action, p }),
+  // the visitor has left the page: the answer goes to the email they gave, once per ten minutes (REQ-035)
+  away: async (m) => { if (await withinLimit(m.once, 1, '1 hour', 'mail')) await sendEmail('customer_chat_reply', m.email, { name: m.name, message: m.body }); }
 };
 
 async function ajarChat(): Promise<BrandChat> {

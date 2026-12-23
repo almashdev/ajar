@@ -339,6 +339,11 @@
    "category": "transactional"
   },
   {
+   "code": "customer_chat_reply",
+   "to": "customer",
+   "category": "transactional"
+  },
+  {
    "code": "renter_request_message",
    "to": "renter",
    "category": "transactional"

@@ -5,6 +5,7 @@ import { redirect } from 'next/navigation';
 import { boot, collections, featuredHome, homeSlides, media, search, setting, t } from '@/server/site';
 import { JsonLd, ListingCard } from '@/features/site/parts';
 import { ForYou } from '@/features/home/ForYou';
+import { biggestPlaces } from '@/lib/big-places';
 
 export const generateMetadata = () => pageMeta(SITE, { title: 'Ajar: rent anything from people nearby', rawTitle: true, description: 'Rent tools, cameras, camping gear and party supplies from people near you in the Greater Toronto Area, or earn by listing what you own.', path: '/' });
 
@@ -68,7 +69,7 @@ export default async function Home() {
         <div className="card"><p>The ladder in the garage, the camera on the shelf, the folding tables in the basement. List them in a few minutes from your phone. You choose the price and say yes or no to every request.</p>
           <p className="row"><Link className="btn btn--primary amber" href="/list-your-items">List your items</Link><Link href="/trust-and-safety">How we keep both sides safe</Link></p></div>
         <h2>Popular areas</h2>
-        <ul className="chips">{b.places.filter((p) => p.gta).slice(0, 12).map((p) => <li key={p.id}><Link href={`/in/${p.id}`}>Rentals in {p.name}</Link></li>)}</ul>
+        <ul className="chips">{biggestPlaces(b.places, 12).map((p) => <li key={p.id}><Link href={`/in/${p.id}`}>Rentals in {p.name}</Link></li>)}</ul>
       </div>
     </>
   );

@@ -86,7 +86,7 @@ test('a renter sees the wallet and chooses where refunds go', async ({ page, con
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('My wallet');
   await page.getByTestId('refund-to').getByLabel(/Into my wallet/).check();
   await page.getByTestId('refund-to').getByRole('button').click();
-  await expect(page.getByTestId('refund-to')).toContainText('Saved');
+  await expect(page.getByTestId('pill')).toContainText('Saved');
   await pageIsSound(page);
 });
 test('Finance pages: reports and wallets', async ({ page }) => {
@@ -198,7 +198,7 @@ test('a lister adds an add-on and the renter sees it on the rent form', async ({
   await box.getByLabel('Name', { exact: true }).fill('Carry bag');
   await box.getByLabel('Per day', { exact: true }).fill('4');
   await box.getByRole('button', { name: 'Add it' }).click();
-  await expect(page.getByTestId('addon-options')).toContainText('Saved');
+  await expect(page.getByTestId('pill')).toContainText('Saved');
   await pageIsSound(page);
   await signInAs(context, S.renter);
   await page.goto(`/listing/${l.slug}`);
