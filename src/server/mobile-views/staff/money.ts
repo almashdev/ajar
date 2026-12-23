@@ -1,0 +1,184 @@
+import 'server-only';
+import type { Block } from '@almash/kit/native-app/view';
+import { asStaff } from '@/server/staff';
+import { said } from '@/lib/db/repo';
+import { day, money, when } from '@/lib/format';
+import { SALE_WORDS, type SaleStatus } from '@/lib/sale';
+import { VIEWS, isDay, isView, ledgerTables } from '@/features/staff/ledger';
+import { REPORTS, isReport, reportTables } from '@/features/staff/reports';
+import { rolesOf } from './menu';
+import { button, card, chips, date, dos, download, email, find, form, h2, kv, list, may, note, p, page, q, quiet, req, select, text, to, yesNo } from './kit';
+import { fileName } from './rules';
+
+// Money pages: the app shows the facts. Refunds, payouts, payments, credit and the books are done on the website
+// (rules.ts MONEY_ACTIONS); only terms, holds on a company account and rates are changed here.
+const website = (what: string): Block => note('accent', `${what} on the website.`);
+const stats = (items: Array<[string, string]>): Block => ({ t: 'stats', items: items.map(([label, value]) => ({ label, value })) });
+
+page({
+  route: '/staff/money',
+  get: async () => {
+    const m = await asStaff<{ payments: Array<{ id: string; reference: string; kind: string; method: string; status: string; amount_cents: number; refunded_cents: number; card: string | null; created_at: string; disputed: boolean; request_id: string | null }>;
+      payouts: Array<{ id: string; reference: string; lister: string; amount_cents: number; status: string; eligible_at: string; sent_at: string | null; error: string | null; hold_reason: string | null; account_ready: boolean }>;
+      totals: { charged_cents: number; holds_cents: number; paid_out_cents: number; owed_cents: number } }>('staff_read', 'money');
+    const KIND: Record<string, string> = { charge: 'Charge', hold: 'Deposit hold', refund: 'Refund', manual: 'By hand', setup: 'Card saved' };
+    return { title: 'Money', blocks: [stats([['Charged, less refunds', money(m.totals.charged_cents)], ['In deposit holds', money(m.totals.holds_cents)], ['Paid to listers', money(m.totals.paid_out_cents)], ['Owed to listers', money(m.totals.owed_cents)]]),
+      website('Refunds and payout holds are made'),
+      list(m.payments.map((y) => ({ id: y.id, title: `${y.reference}: ${KIND[y.kind] ?? y.kind} ${money(y.amount_cents)}`, detail: `${y.status}${y.disputed ? ', disputed' : ''}${y.refunded_cents ? ` · ${money(y.refunded_cents)} refunded` : ''} · ${y.card ?? y.method} · ${when(y.created_at)}`, to: y.request_id ? `/staff/requests/${y.request_id}` : undefined })), 'No payments yet.', 'Payments'),
+      list(m.payouts.map((o) => ({ id: o.id, title: `${o.lister}: ${money(o.amount_cents)}`, detail: `${o.reference} · ${o.status}${o.status === 'pending' && !o.account_ready ? ' (payout account not set up)' : ''}${o.error ? `: ${o.error}` : ''}${o.hold_reason ? `: ${o.hold_reason}` : ''} · ${when(o.sent_at ?? o.eligible_at)}` })), 'No payouts yet.', 'Payouts to listers')] };
+  }
+});
+
+page({
+  route: '/staff/approvals', roles: rolesOf('/staff/approvals'),
+  get: async () => {
+    const a = await asStaff<{ refunds: Array<{ id: string; number: string; request_id: string; amount_cents: number; reason: string; asked_by: string | null; created_at: string }>; recent: Array<{ id: string; number: string; amount_cents: number; status: string; asked_by: string; decided_by: string | null; decided_at: string | null }>; limit_cents: number }>('staff_read', 'approvals');
+    const STATE: Record<string, string> = { approved: 'Approved, sending', sending: 'Sending', done: 'Refunded', declined: 'Declined', failed: 'Failed at the provider' };
+    return { title: 'Approvals', blocks: [quiet(`Finance refunds up to ${money(a.limit_cents)} at once. Above that, another Admin approves it.`), website('A refund is approved or declined'),
+      list(a.refunds.map((r) => ({ id: r.id, title: `${r.number}: ${money(r.amount_cents)}`, detail: `${r.reason} · asked by ${r.asked_by ?? ''} · ${when(r.created_at)}`, to: `/staff/requests/${r.request_id}` })), 'Nothing waits for approval.', 'Waiting'),
+      list(a.recent.map((r) => ({ id: r.id, title: `${r.number}: ${money(r.amount_cents)}`, detail: `${STATE[r.status] ?? r.status} · asked by ${r.asked_by} · decided by ${r.decided_by ?? 'the rules'}${r.decided_at ? ` · ${when(r.decided_at)}` : ''}` })), 'No refunds yet.', 'Recent')] };
+  }
+});
+
+page({
+  route: '/staff/wallet', roles: rolesOf('/staff/wallet'),
+  get: async () => {
+    const d = await asStaff<{ total_cents: number; accounts: Array<{ id: string; name: string; email: string; balance_cents: number }>; entries: Array<{ id: string; amount_cents: number; kind: string; note: string; at: string; number: string | null; name: string; by: string | null }> }>('staff_read', 'wallet');
+    const KIND: Record<string, string> = { refund: 'Refund', gift: 'Gift', reimbursement: 'Paid back', spent: 'Spent', returned: 'Back from a cancellation', adjust: 'Correction' };
+    return { title: 'Wallets', blocks: [p(`Credit members hold on Ajar: ${money(d.total_cents)} in all.`), website('Credit is given'),
+      list(d.accounts.map((a) => ({ id: a.id, title: a.name, detail: a.email, trailing: money(a.balance_cents), to: `/staff/accounts/${a.id}` })), 'No member holds credit.', 'Balances'),
+      list(d.entries.map((e) => ({ id: e.id, title: `${e.name}: ${money(e.amount_cents)}`, detail: `${KIND[e.kind] ?? e.kind}${e.number ? ` (${e.number})` : ''}: ${e.note} · ${day(e.at)}${e.by ? ` · ${e.by}` : ''}` })), 'No movements yet.', 'Newest movements')] };
+  }
+});
+
+page({
+  route: '/staff/sales', roles: rolesOf('/staff/sales'),
+  get: async (c) => {
+    const FILTERS: Array<[string, string]> = [['', 'All'], ['paid', 'Waiting for handover'], ['return_asked', 'Returns'], ['handed_over', 'Handed over'], ['closed', 'Complete']];
+    const status = FILTERS.some(([k]) => k === q(c, 'status')) ? q(c, 'status') : '';
+    const d = await asStaff<{ on: boolean; return_days: number; rows: Array<{ id: string; number: string; title: string; qty: number; total_cents: number; lister_earnings_cents: number; currency: string; status: SaleStatus; paid_at: string | null; return_until: string | null; final_sale: boolean; buyer_email: string; seller_email: string; refunds: Array<{ amount_cents: number; status: string }> }>; totals: { paid_30: number; open_returns: number; waiting_handover: number } }>('staff_read', 'sales', { status });
+    return { title: 'Sales', blocks: [quiet(`Items members bought from listers. ${d.on ? `Regular sales can come back within ${d.return_days} days.` : 'Selling is switched off in Settings.'} Paid in 30 days: ${d.totals.paid_30}. Waiting for handover: ${d.totals.waiting_handover}. Returns open: ${d.totals.open_returns}.`),
+      chips(FILTERS.map(([k, l]) => [l, to('/staff/sales', { status: k }), k === status])), website('A stuck order is settled'),
+      ...(d.rows.length ? d.rows.map((r) => card([{ t: 'h3', text: `${r.number}: ${r.qty > 1 ? `${r.qty} × ` : ''}${r.title}` }, kv([['Status', SALE_WORDS[r.status] ?? r.status], ['Paid', r.paid_at ? day(r.paid_at) : ''], ['Total', money(r.total_cents, r.currency)], ['Seller keeps', money(r.lister_earnings_cents, r.currency)], ['Buyer', r.buyer_email], ['Seller', r.seller_email],
+        ['Returns', r.final_sale ? 'Final sale' : r.return_until ? `Until ${day(r.return_until)}` : ''], ['Refunds', r.refunds.map((f) => `${money(f.amount_cents, r.currency)} ${f.status}`).join(', ')]])])) : [quiet('No orders yet.')])] };
+  }
+});
+
+page({
+  route: '/staff/currencies', roles: rolesOf('/staff/currencies'),
+  get: async () => {
+    const d = await asStaff<{ base: string; auto: boolean; rows: Array<{ currency: string; per_base: number | null; day: string | null; source: string | null; by: string | null; listers: number }>; history: Array<{ currency: string; day: string; per_base: number; source: string }> }>('staff_read', 'currencies');
+    const SRC: Record<string, string> = { bank: 'Bank of Canada', manual: 'Typed by our team' };
+    return { title: 'Currencies', blocks: [quiet(`Ajar's base currency is ${d.base}. ${d.auto ? 'Rates are fetched once a day.' : 'Daily fetching is off in Settings.'}`),
+      list(d.rows.map((r) => ({ id: r.currency, title: r.currency, detail: `${r.day ? day(r.day) : ''} ${r.source ? `${SRC[r.source] ?? r.source}${r.by ? ` (${r.by})` : ''}` : ''} · ${r.listers} listers`, trailing: r.per_base === null ? 'No rate' : String(Number(r.per_base)) })), 'Only the base currency is on the list.'),
+      ...(d.rows.length ? [h2('Type today\'s rate'), form('rate', 'fx_set', 'Save the rate', [select('currency', 'Currency', d.rows.map((r): [string, string] => [r.currency, r.currency])), text('per_base', `How many for 1 ${d.base}`, '', req)])] : []),
+      h2('Recent rates'), { t: 'table', head: ['Date', 'Currency', `For 1 ${d.base}`, 'Source'], rows: d.history.map((h) => [day(h.day), h.currency, String(Number(h.per_base)), SRC[h.source] ?? h.source]) }] };
+  },
+  acts: dos('fx_set')
+});
+
+type R = Record<string, unknown>;
+const range = (d: R | null, from: string, till: string): Block[] => [form('range', 'find', 'Show', [date('from', 'From', d?.from ?? from), date('to', 'To', d?.to ?? till), { id: 'account', kind: 'text', label: 'Account for the general ledger (blank: all)' }])];
+
+page({
+  route: '/staff/accounting', roles: rolesOf('/staff/accounting'),
+  get: async (c) => {
+    const view = isView(q(c, 'view')) ? q(c, 'view') : 'tb';
+    const p_ = { view, ...(isDay(q(c, 'from')) ? { from: q(c, 'from') } : {}), ...(isDay(q(c, 'to')) ? { to: q(c, 'to') } : {}), ...(/^\d{4}$/.test(q(c, 'account')) ? { account: q(c, 'account') } : {}) };
+    let d: R | null = null, error = '';
+    try { d = await asStaff<R>('staff_read', 'accounting', p_); } catch (e) { error = said(e); }
+    const periods = Array.isArray(d?.periods) ? (d.periods as Array<{ month: string; closed_at: string; by: string | null }>) : [];
+    const keep = { from: String(d?.from ?? ''), to: String(d?.to ?? ''), account: q(c, 'account') };
+    return { title: 'Accounting', blocks: [quiet(`Ajar keeps its own books. Amounts are in ${String(d?.currency ?? 'CAD')}.`),
+      chips(Object.entries(VIEWS).map(([k, label]) => [label, to('/staff/accounting', { view: k, from: keep.from, to: keep.to }), k === view])), ...range(d, q(c, 'from'), q(c, 'to')),
+      ...(error ? [note('bad', error)] : []), ...(d && view === 'journal' && Number(d.problems) > 0 ? [note('bad', `${Number(d.problems)} money events could not be posted. They are on the to do list for Finance.`)] : []),
+      ...(d ? ledgerTables(d).flatMap((t): Block[] => [h2(t.title), t.rows.length ? { t: 'table', head: t.head, rows: t.rows.map((r) => r.map(String)) } : quiet('Nothing in this period.')]) : []),
+      ...(d ? [button('Download CSV', 'file', { view, format: 'csv', ...keep }, { quiet: true }), button('Download PDF', 'file', { view, format: 'pdf', ...keep }, { quiet: true })] : []),
+      ...(view === 'journal' ? [website('Manual entries, reversals and closing a month are done'), list(periods.map((x) => ({ id: x.month, title: String(x.month).slice(0, 7), detail: `${day(x.closed_at)} · ${x.by ?? ''}` })), 'No month is closed yet.', 'Closed months')] : [])] };
+  },
+  acts: {
+    find: async (c) => ({ to: to('/staff/accounting', Object.fromEntries(['view', 'from', 'to', 'account'].map((k) => [k, String(c.body[k] ?? c.query.get(k) ?? '')]))) }),
+    file: (c) => {
+      const b = c.body, view = String(b.view ?? ''), format = b.format === 'pdf' ? 'pdf' : 'csv';
+      const u = new URLSearchParams({ view, format });
+      for (const k of ['from', 'to', 'account']) if (b[k]) u.set(k, String(b[k]).slice(0, 10));
+      return download(c, `/staff/accounting/export?${u}`, fileName(`ajar-${isView(view) ? VIEWS[view] : 'ledger'}`, format), format === 'pdf' ? 'application/pdf' : 'text/csv');
+    }
+  }
+});
+
+page({
+  route: '/staff/reports', roles: rolesOf('/staff/reports'),
+  get: async (c) => {
+    const report = isReport(q(c, 'report')) ? q(c, 'report') : 'sales';
+    const p_ = { report, ...(isDay(q(c, 'from')) ? { from: q(c, 'from') } : {}), ...(isDay(q(c, 'to')) ? { to: q(c, 'to') } : {}) };
+    let d: R | null = null, error = '';
+    try { d = await asStaff<R>('staff_read', 'reports', p_); } catch (e) { error = said(e); }
+    const keep = { from: String(d?.from ?? ''), to: String(d?.to ?? '') };
+    return { title: 'Reports', blocks: [quiet('Paid rentals in the period you choose (the last 30 days unless you change it).'),
+      chips(Object.entries(REPORTS).map(([k, label]) => [label, to('/staff/reports', { report: k, ...keep }), k === report])),
+      form('range', 'find', 'Show', [date('from', 'From', keep.from), date('to', 'To', keep.to)], { report }),
+      ...(error ? [note('bad', error)] : []),
+      ...(d ? reportTables(d).flatMap((t): Block[] => [h2(t.title), t.rows.length ? { t: 'table', head: t.head, rows: t.rows.map((r) => r.map(String)) } : quiet('Nothing in this period.')]) : []),
+      ...(d ? [button('Download the spreadsheet', 'file', { report, ...keep }, { quiet: true })] : [])] };
+  },
+  acts: {
+    find: find('/staff/reports', ['report', 'from', 'to']),
+    file: (c) => {
+      const b = c.body, report = String(b.report ?? '');
+      const u = new URLSearchParams({ report });
+      for (const k of ['from', 'to']) if (b[k]) u.set(k, String(b[k]).slice(0, 10));
+      return download(c, `/staff/reports/export?${u}`, fileName(`ajar-${isReport(report) ? REPORTS[report] : 'report'}`, 'xlsx'), 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+    }
+  }
+});
+
+interface Co { id: string; name: string; legal_name: string | null; tax_number: string | null; net_days: number; credit_limit_cents: number; open_cents: number; status: string; created_at: string; members: number; owner: string | null; note: string | null; to_invoice: number }
+const CO: Record<string, string> = { pending: 'Waiting for approval', approved: 'Approved', on_hold: 'On hold', closed: 'Closed' };
+page({
+  route: '/staff/companies', roles: rolesOf('/staff/companies'),
+  get: async (c) => {
+    const d = await asStaff<{ defaults: { net_days: number; credit_cents: number }; rows: Co[]; invoices: Array<{ id: string; number: string; company: string; issued_at: string; due_on: string; total_cents: number; currency: string; status: string; paid_at: string | null; overdue: boolean }> }>('staff_read', 'companies');
+    const can = may(c, 'admin', 'finance'), one = d.rows.find((x) => x.id === q(c, 'id', 40));
+    const line = (x: Co) => `${CO[x.status] ?? x.status}${x.note ? `: ${x.note}` : ''} · net ${x.net_days}, limit ${money(x.credit_limit_cents)} · ${money(x.open_cents)} unpaid${x.to_invoice ? `, ${x.to_invoice} to invoice` : ''}`;
+    if (one) return { title: one.name, blocks: [kv([['Legal name', one.legal_name ?? ''], ['Owner', one.owner ?? ''], ['Tax number', one.tax_number ?? ''], ['Team', one.members], ['Since', day(one.created_at)]]), p(line(one)),
+      ...(can ? [form('terms', 'company_decide', 'Save', [select('action', 'Do', [['approve', 'Approve with these terms'], ['terms', 'Change terms only']]), text('net_days', 'Net days', d.defaults.net_days), text('credit', 'Credit limit', d.defaults.credit_cents / 100)], { id: one.id }),
+        form('state', 'company_decide', 'Do it', [select('action', 'Do', [['hold', 'Put on hold'], ['reopen', 'Reopen'], ['close', 'Close'], ['issue', 'Issue the invoice now']]), text('note', 'Note (shown to staff)')], { id: one.id }, 'Apply this to the company?')] : [])] };
+    return { title: 'Business accounts', blocks: [quiet('Companies rent on one monthly invoice, inside a credit limit. A company 15 days overdue is put on hold until it pays.'),
+      list(d.rows.map((x) => ({ id: x.id, title: x.name, detail: line(x), to: `/staff/companies?id=${x.id}` })), 'No business accounts yet.'),
+      ...(can ? [website('A company payment is recorded')] : []),
+      list(d.invoices.map((i) => ({ id: i.id, title: `${i.number}: ${i.company} ${money(i.total_cents, i.currency)}`, detail: `Issued ${day(i.issued_at)}, due ${day(i.due_on)} · ${i.status === 'paid' ? `Paid ${day(i.paid_at)}` : i.status === 'void' ? 'Cancelled' : i.overdue ? 'Overdue' : 'Open'}` })), 'No invoices yet.', 'Invoices')] };
+  },
+  acts: dos('company_decide')
+});
+
+// ---- fees, both ends of a rental
+interface Pv { subtotal_cents: number; renter_fee_bps: number; renter_fee_cents: number; tax_cents: number; renter_pays_cents: number; commission_bps: number; commission_cents: number; lister_keeps_cents: number; ajar_earns_cents: number }
+interface Fees { tax: Array<{ id: string; label: string; bps: number; applies_to: string; active: boolean }>; renter_fee_min_cents: number | null; history: Array<{ at: string; action: string; subject: string; detail: Record<string, unknown>; by: string }>; categories: Array<{ id: string; name: string; commission_bps: number | null; renter_fee_bps: number | null }>; default_percent: number; renter_default_percent: number; commission_min_cents: number | null; overrides: Array<{ id: string; name: string; email: string; commission_bps: number | null; renter_fee_bps: number | null }> }
+page({
+  route: '/staff/fees',
+  get: async (c) => {
+    const r = await asStaff<Fees>('staff_read', 'rental_rules');
+    const edit = may(c, 'admin', 'finance'), pct = (bps: number | null) => (bps == null ? '' : String(bps / 100));
+    const shown = (bps: number | null, d: number) => (bps == null ? `${d}% (default)` : `${bps / 100}%`);
+    const amount = q(c, 'amount', 12);
+    const pv = amount ? await asStaff<Pv>('staff_read', 'fee_preview', { amount, category: q(c, 'category', 40), email: q(c, 'email', 200) }).catch((e: unknown) => ({ error: said(e) })) : null;
+    const tax = r.tax.find((t) => t.id === q(c, 'tax', 40));
+    const cat = r.categories.find((x) => x.id === q(c, 'cat', 40)), lister = r.overrides.find((o) => o.id === q(c, 'account', 40));
+    const rates = (values: Record<string, string>, x: { commission_bps: number | null; renter_fee_bps: number | null }): Block[] => (['renter', 'lister'] as const).map((side) => form(side, 'commission_set', 'Save', [text('percent', side === 'renter' ? 'Renter fee, percent (empty: default)' : 'Commission, percent (empty: default)', pct(side === 'renter' ? x.renter_fee_bps : x.commission_bps))], { ...values, side }));
+    if (edit && tax) return { title: tax.label, blocks: [form('tax', 'tax_rule_set', 'Save', [text('percent', 'Percent', tax.bps / 100), yesNo('active', 'Charged', tax.active)], { id: tax.id })] };
+    if (edit && cat) return { title: cat.name, blocks: rates({ category: cat.id }, cat) };
+    if (edit && lister) return { title: lister.name, blocks: [quiet(lister.email), ...rates({ account: lister.id }, lister)] };
+    return { title: 'Fees', blocks: [quiet(`The renter pays a service fee on top; the lister pays a commission. A lister's own rate wins over the category's, and that over the default (${r.renter_default_percent}% renter fee, ${r.default_percent}% commission).`),
+      h2('What a rental pays'), form('preview', 'find', 'Work it out', [text('amount', 'Rental price', amount || '100', req), select('category', 'Category', [['', 'Default'], ...r.categories.map((x): [string, string] => [x.id, x.name])], q(c, 'category', 40)), email('email', 'Lister email (optional)', q(c, 'email', 200))]),
+      ...(pv && 'error' in pv ? [note('bad', pv.error)] : pv ? [kv([['Renter pays', `${money(pv.renter_pays_cents)} (rental ${money(pv.subtotal_cents)}, fee ${money(pv.renter_fee_cents)}, tax ${money(pv.tax_cents)})`], ['Lister keeps', `${money(pv.lister_keeps_cents)} (commission ${money(pv.commission_cents)})`], ['Ajar earns', `${money(pv.ajar_earns_cents)} before card costs`]])] : []),
+      h2('Defaults and minimums'), kv([['Renter service fee', `${r.renter_default_percent}%, at least ${money(r.renter_fee_min_cents ?? 0)}`], ['Lister commission', `${r.default_percent}%, at least ${money(r.commission_min_cents ?? 0)}`]]),
+      ...(edit ? [form('defaults', 'fees_default_set', 'Save the defaults', [text('renter_percent', 'Renter fee, percent', r.renter_default_percent), text('renter_min', 'Smallest renter fee', (r.renter_fee_min_cents ?? 0) / 100), text('lister_percent', 'Commission, percent', r.default_percent), text('lister_min', 'Smallest commission', (r.commission_min_cents ?? 0) / 100)], {}, 'New quotes use these fees. Save?')] : []),
+      list(r.tax.map((t) => ({ id: t.id, title: t.label, detail: `${t.bps / 100}%${t.active ? '' : ' (off)'} on ${t.applies_to === 'fee' ? 'the service fee' : t.applies_to === 'rental' ? 'the rental' : 'rental and fee'}`, to: edit ? `/staff/fees?tax=${t.id}` : undefined })), 'No tax rules.', 'Tax'),
+      list(r.categories.map((x) => ({ id: x.id, title: x.name, detail: `Renter fee ${shown(x.renter_fee_bps, r.renter_default_percent)} · commission ${shown(x.commission_bps, r.default_percent)}`, to: edit ? `/staff/fees?cat=${x.id}` : undefined })), '', 'By category'),
+      list(r.overrides.map((o) => ({ id: o.id, title: o.name, detail: `${o.email} · renter fee ${o.renter_fee_bps == null ? 'category rate' : `${o.renter_fee_bps / 100}%`} · commission ${o.commission_bps == null ? 'category rate' : `${o.commission_bps / 100}%`}`, to: edit ? `/staff/fees?account=${o.id}` : undefined })), 'No lister has a rate of their own.', 'Listers with their own rate'),
+      ...(edit ? [h2('Give a lister their own rate'), form('own', 'commission_set', 'Save the rate', [email('email', 'Lister\'s email', '', req), select('side', 'Which fee', [['lister', 'Lister commission'], ['renter', 'Renter service fee on their items']]), text('percent', 'Percent', '', req)])] : []),
+      list(r.history.map((h, i) => ({ id: String(i), title: `${h.action.replace('fees.', '')} ${h.subject === 'settings' ? 'defaults' : h.subject}`, detail: `${Object.entries(h.detail ?? {}).map(([k, v]) => `${k.replace(/_/g, ' ')} ${v === null ? 'default' : String(v)}`).join(', ')} · ${h.by} · ${when(h.at)}` })), 'No fee changes yet.', 'Changes')] };
+  },
+  acts: { ...dos('commission_set', 'fees_default_set', 'tax_rule_set'), find: find('/staff/fees', ['amount', 'category', 'email']) }
+});

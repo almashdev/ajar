@@ -1,1 +1,23 @@
-{}
+{
+  "/admin": "SiteView",
+  "/admin/academy": "SiteView",
+  "/admin/access": "SiteView",
+  "/admin/attributes": "SiteView",
+  "/admin/audit": "SiteView",
+  "/admin/categories": "SiteView",
+  "/admin/checkout-steps": "SiteView",
+  "/admin/content": "SiteView",
+  "/admin/deck": "SiteView",
+  "/admin/game": "SiteView",
+  "/admin/health": "SiteView",
+  "/admin/investors": "SiteView",
+  "/admin/lens": "SiteView",
+  "/admin/lister-fields": "SiteView",
+  "/admin/payouts": "SiteView",
+  "/admin/rental-terms": "SiteView",
+  "/admin/reply-channels": "SiteView",
+  "/admin/self-healing": "SiteView",
+  "/admin/settings": "SiteView",
+  "/admin/team": "SiteView",
+  "/admin/terms": "SiteView"
+}

@@ -1,4 +1,4 @@
-import { currentStaff } from '@/server/staff';
+import { fileStaff } from '@/server/mobile-views/staff/files';
 import { door } from '@/lib/db/repo';
 import type { StaffRequest } from '../page';
 
@@ -7,7 +7,7 @@ import type { StaffRequest } from '../page';
 export const dynamic = 'force-dynamic';
 const cell = (v: unknown) => { const t = String(v ?? ''); const safe = /^[=+\-@\t\r]/.test(t) ? `'${t}` : t; return /[",\n]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe; };
 export async function GET(req: Request) {
-  const s = await currentStaff();
+  const s = await fileStaff(req);
   if (!s) return new Response('Not found', { status: 404 });
   const u = new URL(req.url);
   const rows = await door<StaffRequest[]>(s.id, 'staff_read', 'requests', { status: (u.searchParams.get('status') ?? '').slice(0, 20), q: (u.searchParams.get('q') ?? '').slice(0, 80) });

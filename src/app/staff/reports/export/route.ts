@@ -1,5 +1,5 @@
 import { door, said } from '@/lib/db/repo';
-import { currentStaff } from '@/server/staff';
+import { fileStaff } from '@/server/mobile-views/staff/files';
 import { xlsx } from '@/lib/xlsx';
 import { REPORTS, isDay, isReport, reportTables } from '@/features/staff/reports';
 
@@ -7,7 +7,7 @@ import { REPORTS, isDay, isReport, reportTables } from '@/features/staff/reports
 // checks the role; nothing is cached.
 export const dynamic = 'force-dynamic';
 export async function GET(req: Request) {
-  const s = await currentStaff();
+  const s = await fileStaff(req);
   if (!s) return new Response('Sign in to continue.', { status: 401 });
   const u = new URL(req.url).searchParams;
   const report = u.get('report') ?? '';
