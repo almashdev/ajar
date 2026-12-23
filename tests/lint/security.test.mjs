@@ -3,7 +3,7 @@ import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { test } from 'node:test';
 
-// Security audit items held in code (docs/handoff/SECURITY_AUDIT.md): 7 ReDoS, 11 spoofed IP header, 13 token
+// Security audit items held in code (docs/security/audit-2026-11.md): 7 ReDoS, 11 spoofed IP header, 13 token
 // randomness, 15 no CBC crypto, 16 prototype pollution, 17 template injection, 18 XML parsing.
 const walk = (dir) => readdirSync(dir).flatMap((f) => { const p = join(dir, f); return statSync(p).isDirectory() ? walk(p) : /\.(ts|tsx|mjs)$/.test(f) && !/\.test\./.test(f) ? [p] : []; });
 const files = ['../../src', '../../apps/ajar-native/src'].flatMap((d) => walk(new URL(d, import.meta.url).pathname)).map((p) => ({ p, text: readFileSync(p, 'utf8') }));

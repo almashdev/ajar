@@ -1,4 +1,4 @@
--- R48 security audit (docs/handoff/SECURITY_AUDIT.md): the database half of items 6, 12 and 13.
+-- R48 security audit (docs/security/audit-2026-11.md): the database half of items 6, 12 and 13.
 select test.suite('r48_security');
 
 -- 12: no view or materialised view reads past row-level security

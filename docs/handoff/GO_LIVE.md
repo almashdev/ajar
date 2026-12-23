@@ -29,7 +29,7 @@ Passed locally on `almash-rebuild` (2026-11-20):
 | Database suite | 1102 assertions, 0 failed |
 | Ledger package suite | 42 pass (a test hook dated entries in UTC, so it failed after 7 pm Toronto; fixed, and the README now tells porters to date entries in the business time zone) |
 | Generated types | No difference from the migrations |
-| Security audit | `docs/handoff/SECURITY_AUDIT.md`, all 20 items, each with a test or a reason |
+| Security audit | `docs/security/audit-2026-11.md`, all 20 items, each with a test or a reason |
 
 Left to CI: production build, end to end, smoke, contract test, SEO audit, `npm audit`. If any fails, the fix goes into this release before `main`.
 
