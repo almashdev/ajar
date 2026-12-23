@@ -7,6 +7,7 @@ import { verifyPassword } from '@/lib/auth/password';
 import { withinLimit } from '@/server/account';
 import { bearerToken, matchRoute, MOBILE_API_VERSION, MOBILE_MIN_BUILD, readNotify, readSearch, readSignIn, type MobileAnswer, type MobileRoute } from '@/features/mobile/contract';
 import type { Account } from '@/server/account';
+import { handleViews } from '@/server/mobile-views/handle';
 
 // The native app's API (/api/m/v1, contract in src/features/mobile/contract.ts). Every answer is JSON and no-store.
 // The member always comes from the bearer token; a member id in a body or a query is never read.
@@ -86,6 +87,13 @@ const key = (r: MobileRoute) => `${r.method} ${r.path}`;
 
 export async function handleMobile(req: Request, segments: string[]): Promise<Response> {
   const url = new URL(req.url);
+  // the view documents, the session's roles and staff sign-in (REQ-094)
+  if (segments[0] === 'v' || segments[0] === 'session' || (segments[0] === 'auth' && segments[1] === 'staff')) {
+    const old = Number(req.headers.get('x-ajar-build') ?? '0');
+    if (old && old < MOBILE_MIN_BUILD) return fail('update_app', 'Update Ajar to keep going.', 426);
+    const r = await handleViews(req, url, segments);
+    return json(r.body as MobileAnswer<unknown>, r.status);
+  }
   const m = matchRoute(req.method, `/${segments.join('/')}`);
   if (!m || !Object.hasOwn(HANDLERS, key(m.route))) return fail('not_found', 'Not found.', 404);
   const build = Number(req.headers.get('x-ajar-build') ?? '0');

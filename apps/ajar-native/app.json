@@ -40,8 +40,7 @@
       ],
       "blockedPermissions": [
         "android.permission.RECORD_AUDIO",
-        "android.permission.READ_EXTERNAL_STORAGE",
-        "android.permission.CAMERA"
+        "android.permission.READ_EXTERNAL_STORAGE"
       ],
       "intentFilters": [
         {
@@ -50,7 +49,103 @@
           "data": [
             {
               "scheme": "https",
-              "host": "ajar.rent"
+              "host": "ajar.rent",
+              "path": "/"
+            },
+            {
+              "scheme": "https",
+              "host": "ajar.rent",
+              "pathPrefix": "/account"
+            },
+            {
+              "scheme": "https",
+              "host": "ajar.rent",
+              "pathPrefix": "/investor"
+            },
+            {
+              "scheme": "https",
+              "host": "ajar.rent",
+              "pathPrefix": "/u/"
+            },
+            {
+              "scheme": "https",
+              "host": "ajar.rent",
+              "pathPrefix": "/listing"
+            },
+            {
+              "scheme": "https",
+              "host": "ajar.rent",
+              "pathPrefix": "/rent"
+            },
+            {
+              "scheme": "https",
+              "host": "ajar.rent",
+              "pathPrefix": "/in"
+            },
+            {
+              "scheme": "https",
+              "host": "ajar.rent",
+              "pathPrefix": "/search"
+            },
+            {
+              "scheme": "https",
+              "host": "ajar.rent",
+              "pathPrefix": "/sign-in"
+            },
+            {
+              "scheme": "https",
+              "host": "ajar.rent",
+              "pathPrefix": "/create-account"
+            },
+            {
+              "scheme": "https",
+              "host": "ajar.rent",
+              "pathPrefix": "/reset-password"
+            },
+            {
+              "scheme": "https",
+              "host": "ajar.rent",
+              "pathPrefix": "/update-password"
+            },
+            {
+              "scheme": "https",
+              "host": "ajar.rent",
+              "pathPrefix": "/verify-email"
+            },
+            {
+              "scheme": "https",
+              "host": "ajar.rent",
+              "pathPrefix": "/answer"
+            },
+            {
+              "scheme": "https",
+              "host": "ajar.rent",
+              "pathPrefix": "/ask"
+            },
+            {
+              "scheme": "https",
+              "host": "ajar.rent",
+              "pathPrefix": "/claim"
+            },
+            {
+              "scheme": "https",
+              "host": "ajar.rent",
+              "pathPrefix": "/review"
+            },
+            {
+              "scheme": "https",
+              "host": "ajar.rent",
+              "pathPrefix": "/unsubscribe"
+            },
+            {
+              "scheme": "https",
+              "host": "ajar.rent",
+              "pathPrefix": "/contact"
+            },
+            {
+              "scheme": "https",
+              "host": "ajar.rent",
+              "pathPrefix": "/app"
             }
           ],
           "category": [
@@ -73,6 +168,14 @@
         }
       ],
       "expo-secure-store",
+      [
+        "expo-image-picker",
+        {
+          "cameraPermission": "Ajar uses the camera for listing photos, your ID and the item's condition at handover.",
+          "photosPermission": "Ajar reads the photos you choose for listings, your ID and handovers.",
+          "microphonePermission": false
+        }
+      ],
       [
         "expo-notifications",
         {

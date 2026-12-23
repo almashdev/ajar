@@ -1,0 +1,6 @@
+{
+  "/investor": "SiteView",
+  "/investor/documents": "SiteView",
+  "/investor/sign-in": "SiteView",
+  "/investor/updates": "SiteView"
+}

@@ -1,0 +1,240 @@
+import 'server-only';
+import type { Block } from '@almash/kit/native-app/view';
+import { readIssues } from '@almash/kit/data-checks';
+import { fillScript, type Board, type BoardRow } from '@almash/kit/steps';
+import { BUG_SEVERITY_LABEL, BUG_STATUS_LABEL } from '@almash/kit/src/bug-report/server.ts';
+import { asStaff } from '@/server/staff';
+import { kitCall } from '@/server/bug-guide';
+import { STATUS_WORDS, day, money, plural, when } from '@/lib/format';
+import { gone, refuse, type Ctx } from '../registry';
+import { rolesOf } from './menu';
+import { call, callAct } from './rentals';
+import { button, card, chips, dos, fileUrl, find, form, h2, idOf, image, kv, link, list, long, may, note, p, page, q, quiet, req, select, staffDoIn, text, to, UUID } from './kit';
+
+/** The open data checks of one account, each with its answers (a blocking one has to be fixed). */
+function issuesOf(raw: unknown, id: string): Block[] {
+  return readIssues(raw).map((i) => card([
+    { t: 'badges', items: [i.severity === 'blocking' ? { text: 'Must fix', tone: 'bad' } : { text: 'Check', tone: 'warn' }] }, p(`${i.label}. ${i.message}`), quiet(i.fix),
+    i.severity === 'blocking' ? quiet('It cannot be put off.') : button('Remind me later', 'data_check_answer', { id, key: i.key, answer: 'later' }, { quiet: true }),
+    i.severity === 'blocking' ? null : form(`correct-${id}-${i.key}`, 'data_check_answer', 'It is correct', [text('reason', 'Why it is correct', '', req)], { id, key: i.key, answer: 'correct' })
+  ]));
+}
+const remind = (id: string): Block => button('Email the member what to fix', 'data_check_remind', { id }, { quiet: true });
+
+// ---- accounts
+page({
+  route: '/staff/accounts',
+  get: async (c) => {
+    const rows = await asStaff<Array<{ id: string; name: string; email: string; phone: string | null; lister_status: string; verified: boolean; suspended: boolean; created_at: string }>>('staff_read', 'accounts', { q: q(c, 'q') });
+    return { title: 'Accounts', blocks: [form('find', 'find', 'Search', [text('q', 'Name, email or phone in +1 form', q(c, 'q'))]),
+      list(rows.map((a) => ({ id: a.id, title: a.name, detail: `${a.email}${a.phone ? ` · ${a.phone}` : ''} · lister ${a.lister_status} · ${a.verified ? 'confirmed' : 'not confirmed'} · ${when(a.created_at)}`, to: `/staff/accounts/${a.id}`, ...(a.suspended ? { badge: { text: 'Suspended', tone: 'bad' as const } } : {}) })))] };
+  },
+  acts: { find: find('/staff/accounts', ['q']) }
+});
+
+interface Risk { score: number; age_days: number; fraud_at: string | null; flags: Array<{ code: string; level: number; text: string }>; id: { status: string; valid_until: string | null } | null;
+  payments: { paid: number; failed: number; paid_cents: number; refunded_cents: number }; disputes: number; claims: number; cancelled: number; late: number; rating: { count: number; average: number | null }; duplicates: number; timeline: Array<{ at: string; what: string; url?: string }> }
+const LEVEL = ['', 'Watch', 'Look now', 'Act'];
+interface Acc { id: string; name: string; email: string; phone: string | null; verified: boolean; lister_status: string; lister_type: string | null; lister_answers: Record<string, string>; suspended: boolean; suspended_reason: string | null; created_at: string;
+  listings: Array<{ id: string; title: string; slug: string | null; status: string }>; requests: Array<{ id: string; number: string; status: string; as: string; created_at: string }> }
+page({
+  route: '/staff/accounts/:id',
+  get: async (c) => {
+    const id = idOf(c);
+    const [a, risk, dc] = await Promise.all([asStaff<Acc | null>('staff_read', 'account', { id }), asStaff<Risk | null>('staff_read', 'account_risk', { id }).catch(() => null), asStaff<{ issues: unknown }>('staff_read', 'data_checks', { id }).catch(() => ({ issues: [] }))]);
+    if (!a) return gone();
+    const act = may(c, 'admin', 'trust_safety'), issues = issuesOf(dc.issues, a.id);
+    const log = may(c, 'admin') ? await asStaff<Array<{ id: string; staff: string; reason: string; started_at: string; calls: number }>>('admin_read', 'act_as_log', { account_id: a.id }).catch(() => []) : [];
+    return { title: a.name, blocks: [
+      ...(issues.length ? [h2('Data checks'), ...issues, remind(a.id)] : []),
+      kv([['Email', `${a.email} (${a.verified ? 'confirmed' : 'not confirmed'})`], ['Phone', a.phone ?? 'None'], ['Lister', `${a.lister_status}${a.lister_type ? `, ${a.lister_type}` : ''}`], ...Object.entries(a.lister_answers).map(([k, v]): [string, string] => [k.replace(/_/g, ' '), v]), ['Joined', when(a.created_at)], ...(a.suspended ? [['Suspended', a.suspended_reason ?? ''] as [string, string]] : [])]),
+      ...(a.phone ? [call(c, 'account', a.id)] : []),
+      ...(act ? [a.suspended ? button('Lift the suspension', 'account_suspend', { id, on: 'false' }) : form('suspend', 'account_suspend', 'Suspend account', [text('reason', 'Reason', '', req)], { id, on: 'true' }, 'Suspend this account? It is signed out at once.')] : []),
+      ...(risk ? [h2('Risk panel'), quiet(`Score ${risk.score}: Watch 1, Look now 2, Act 3.`), ...(risk.fraud_at ? [note('bad', `Removed as fraud on ${when(risk.fraud_at)}.`)] : []),
+        risk.flags.length ? { t: 'bullets' as const, items: risk.flags.map((f) => `${LEVEL[f.level]}: ${f.text}`) } : quiet('No warning signs.'),
+        kv([['Account age', plural(risk.age_days, 'day')], ['ID', risk.id ? `${risk.id.status}${risk.id.valid_until ? `, good until ${risk.id.valid_until}` : ''}` : 'Not sent'], ['Card payments', `${risk.payments.paid} paid (${money(risk.payments.paid_cents)}), ${risk.payments.failed} failed, ${money(risk.payments.refunded_cents)} refunded`],
+          ['Disputes and claims', `${risk.disputes} disputes, ${risk.claims} claims`], ['Cancelled by them', risk.cancelled], ['Late returns', risk.late], ['Rated by listers', risk.rating.count ? `${risk.rating.average} of 5 from ${risk.rating.count}` : 'No ratings yet'], ['Copied listings', risk.duplicates]]),
+        ...(act && !risk.fraud_at ? [form('fraud', 'account_fraud', 'Remove as fraud', [text('reason', 'Why (kept in the audit log)', '', req)], { id }, 'Remove as fraud? The person is suspended and signed out, every listing comes down and unpaid requests are cancelled.')] : []),
+        list(risk.timeline.map((t, i) => ({ id: String(i), title: t.what, detail: when(t.at), to: t.url?.startsWith('/staff') ? t.url : undefined })), 'Nothing yet.', 'Timeline')] : []),
+      ...(may(c, 'admin') && !a.suspended ? [quiet('Opening this account as the member is done on the website.')] : []),
+      ...(log.length ? [list(log.map((x) => ({ id: x.id, title: `${x.staff}: ${x.reason}`, detail: `${when(x.started_at)} · ${x.calls} changes` })), '', 'Opened by an Admin')] : []),
+      list(a.listings.map((l) => ({ id: l.id, title: l.title || 'Untitled draft', detail: STATUS_WORDS[l.status] ?? l.status, to: l.slug ? `/listing/${l.slug}` : undefined })), 'No listings.', 'Listings'),
+      list(a.requests.map((r) => ({ id: r.id, title: r.number, detail: `As ${r.as} · ${STATUS_WORDS[r.status] ?? r.status} · ${when(r.created_at)}`, to: `/staff/requests/${r.id}` })), 'No requests.', 'Rent requests')
+    ] };
+  },
+  acts: { ...dos('account_suspend', 'account_fraud', 'data_check_answer', 'data_check_remind'), call: callAct }
+});
+
+// ---- leads
+interface Lead { id: string; created_at: string; status: string; source: string; form: string; name: string | null; message: string | null; owner: string | null; owner_id: string | null }
+interface Side { id: string; name: string | null; email: string | null; phone: string | null; source: string; created_at: string }
+page({
+  route: '/staff/leads',
+  get: async (c) => {
+    const status = q(c, 'status', 20), mayDash = !may(c, 'trust_safety'), dash = mayDash && q(c, 'view') === 'dashboard';
+    const tabs = chips([...[['', 'Open'], ['new', 'New'], ['contacted', 'Contacted'], ['won', 'Won'], ['lost', 'Lost'], ['spam', 'Spam'], ['merged', 'Merged']].map(([k, l]): [string, string, boolean] => [l!, to('/staff/leads', { status: k! }), !dash && k === status]), ...(mayDash ? [['Dashboard', '/staff/leads?view=dashboard', dash] as [string, string, boolean]] : [])]);
+    if (dash) {
+      const { rangeOf, RANGES, share, bucketLabel } = await import('@almash/kit/lead-dashboard');
+      const d = await asStaff<import('@almash/kit/lead-dashboard').LeadDashboardData>('staff_read', 'lead_dashboard', { range: rangeOf(q(c, 'range')) });
+      const t = d.totals;
+      return { title: 'Leads', blocks: [tabs, chips(RANGES.map(([k, l]) => [l, `/staff/leads?view=dashboard&range=${k}`, d.range === k])),
+        { t: 'stats', items: [['Seen', t.seen], ['Leads', t.captured], ['Followed up', t.followed], ['Rent requests', t.requested], ['Rentals', t.booked]].map(([label, v]) => ({ label: String(label), value: String(v) })) },
+        kv([['Rental value', money(t.revenue_cents)], ['Discounts', money(t.discount_cents)], ['Seen to lead', share(t.captured, t.seen)], ['Lead to rental', share(t.booked, t.captured)]]),
+        h2('Sources'), { t: 'table', head: ['Source', 'Leads', 'Requests', 'Rentals'], right: [1, 2, 3], rows: d.sources.map((s) => [s.label, String(s.captured), String(s.requested), String(s.booked)]) },
+        h2('Over time'), { t: 'bars', items: d.series.map((s) => ({ label: bucketLabel(s.at, d.unit), value: s.captured })) },
+        h2('Games'), kv([['Plays', d.games.plays], ['Claims', d.games.claims], ...d.games.by_game.map((g): [string, string] => [g.game ?? 'Game', `${g.plays} plays, ${g.claims} claims, ${g.booked} rentals`])])] };
+    }
+    const [rows, dup] = await Promise.all([asStaff<Lead[]>('staff_read', 'leads', { status }), asStaff<{ rows: Array<{ keep: Side; other: Side; same: string }> }>('staff_read', 'lead_duplicates').catch(() => ({ rows: [] }))]);
+    return { title: 'Leads', blocks: [tabs,
+      list(rows.map((l) => ({ id: l.id, title: l.name ?? 'No name', detail: `${l.form} form, ${l.source.replace(/_/g, ' ')} · ${(l.message ?? '').slice(0, 100)} · ${l.owner ?? 'Unassigned'} · ${when(l.created_at)}`, to: `/staff/leads/${l.id}`, badge: { text: l.status } }))),
+      ...(dup.rows.length ? [h2(`Possible duplicates (${dup.rows.length})`), ...dup.rows.map((d) => card([quiet(`Same ${d.same}: ${d.same === 'email' ? d.keep.email : d.keep.phone}`), link(`${d.keep.name ?? 'No name'}, ${day(d.keep.created_at)}`, `/staff/leads/${d.keep.id}`), link(`${d.other.name ?? 'No name'}, ${day(d.other.created_at)}`, `/staff/leads/${d.other.id}`), button('Merge into the first', 'lead_merge', { keep: d.keep.id, other: d.other.id }, { confirm: 'Merge these two leads? The later one is closed as merged.' })]))] : [])] };
+  },
+  acts: dos('lead_merge')
+});
+
+page({
+  route: '/staff/leads/:id',
+  get: async (c) => {
+    const l = await asStaff<(Lead & { path: string | null; email: string | null; phone: string | null; next_step: string | null; notes: Array<{ at: string; body: string; author: string | null }>; staff: Array<{ id: string; name: string }> }) | null>('staff_read', 'lead', { id: idOf(c) });
+    if (!l) return gone();
+    return { title: l.name ?? 'Lead', blocks: [
+      kv([['Email', l.email ?? 'None'], ['Phone', l.phone ?? 'None'], ['From', `${l.form} form${l.path ? ` on ${l.path}` : ''}`], ['Came in', when(l.created_at)], ['Status', l.status], ['Next step', l.next_step ?? 'None']]),
+      ...(l.message ? [p(l.message)] : []),
+      ...(l.email ? [link('Email', `mailto:${l.email}`)] : []), ...(l.phone ? [call(c, 'lead', l.id)] : []),
+      ...(l.owner_id ? [] : [button('Take it', 'lead_assign', { id: l.id })]),
+      form('assign', 'lead_assign', 'Assign', [select('staff_id', 'Owner', l.staff.map((s): [string, string] => [s.id, s.name]), l.owner_id ?? l.staff[0]?.id)], { id: l.id }),
+      form('status', 'lead_status', 'Save status', [select('status', 'Status', ['new', 'contacted', 'qualified', 'quoted', 'won', 'lost', 'spam'].map((s): [string, string] => [s, s]), l.status), text('next_step', 'Next step', l.next_step)], { id: l.id }),
+      list(l.notes.map((n, i) => ({ id: String(i), title: n.body, detail: `${n.author ?? 'Staff'} · ${when(n.at)}` })), 'No notes yet.', 'Notes'),
+      form('note', 'lead_note', 'Add note', [long('text', 'Note', '', req)], { id: l.id })
+    ] };
+  },
+  acts: { ...dos('lead_assign', 'lead_status', 'lead_note'), call: callAct }
+});
+
+// ---- lister profiles, data checks
+page({
+  route: '/staff/listers',
+  get: async (c) => {
+    const status = q(c, 'status') || 'pending';
+    const rows = await asStaff<Array<{ id: string; name: string; email: string; phone: string | null; lister_type: string | null; lister_status: string; answers: Record<string, string>; verified: boolean; created_at: string; listings: number }>>('staff_read', 'listers', { status });
+    return { title: 'Lister profiles', blocks: [chips([['pending', 'To review'], ['approved', 'Approved'], ['rejected', 'Not approved']].map(([k, l]) => [l!, `/staff/listers?status=${k}`, k === status])),
+      ...(rows.length ? rows.map((a) => card([{ t: 'h3', text: a.name }, quiet(`${a.email}${a.phone ? ` · ${a.phone}` : ''} · ${a.verified ? 'confirmed' : 'not confirmed'} · ${a.lister_type ?? ''} · ${plural(a.listings, 'listing')} · ${when(a.created_at)}`),
+        kv(Object.entries(a.answers).map(([k, v]): [string, string] => [k.replace(/_/g, ' '), v])), link('Account', `/staff/accounts/${a.id}`),
+        a.lister_status !== 'approved' ? button('Approve', 'lister_decide', { id: a.id, approve: 'true' }) : null,
+        a.lister_status !== 'rejected' ? button('Do not approve', 'lister_decide', { id: a.id, approve: 'false' }, { confirm: 'Decline this lister? Their live listings are paused.', danger: true }) : null])) : [quiet('Nothing here right now.')])] };
+  },
+  acts: dos('lister_decide')
+});
+
+page({
+  route: '/staff/data-checks',
+  get: async () => {
+    const d = await asStaff<{ accounts: Array<{ id: string; name: string; lister_status: string; issues: unknown; reminded_at: string | null }> }>('staff_read', 'data_checks', {});
+    return { title: 'Data checks', blocks: [quiet('Accounts of listers and renting members with something to fix.'),
+      ...(d.accounts.length ? d.accounts.flatMap((a): Block[] => [h2(a.name), quiet(`${a.lister_status !== 'none' ? `Lister ${a.lister_status}. ` : ''}${a.reminded_at ? `Emailed ${when(a.reminded_at)}.` : ''}`), link('Account', `/staff/accounts/${a.id}`), ...issuesOf(a.issues, a.id), remind(a.id)]) : [quiet('Every lister and renting member account is in order.')])] };
+  },
+  acts: dos('data_check_answer', 'data_check_remind')
+});
+
+// ---- ID checks
+interface Id { id: string; name: string; email: string; status: string; doc_kind: string | null; expires_on: string | null; submitted_at: string | null; reviewed_at: string | null; by: string | null; reason: string | null; valid_until: string | null; front: boolean; selfie: boolean; remove_on: string | null; removed_on: string | null; views: number; viewable: boolean }
+const KIND: Record<string, string> = { drivers_licence: 'Driver\'s licence', passport: 'Passport', id_card: 'ID card' };
+const STATUS: Record<string, string> = { pending: 'Waiting', approved: 'Approved', rejected: 'Turned down' };
+page({
+  route: '/staff/id-checks', roles: rolesOf('/staff/id-checks'),
+  get: async (c) => {
+    const d = await asStaff<{ retention_days: number; rows: Id[] }>('staff_read', 'id_checks');
+    const can = may(c, 'admin', 'trust_safety');
+    return { title: 'ID checks', blocks: [quiet(`Check that the photo is clear, the ID is valid and the selfie matches. Images are deleted ${d.retention_days} days after the check; each View opens one image for one minute and is logged.`),
+      ...(d.rows.length ? d.rows.map((r) => card([{ t: 'h3', text: r.name }, quiet(`${r.email} · ${KIND[r.doc_kind ?? ''] ?? ''}${r.expires_on ? `, expires ${day(r.expires_on)}` : ''} · sent ${day(r.submitted_at)}`),
+        p(`${STATUS[r.status] ?? r.status}${r.reviewed_at ? ` ${day(r.reviewed_at)}${r.by ? ` by ${r.by}` : ''}` : ''}${r.reason ? `: ${r.reason}` : ''}${r.valid_until ? `, good until ${day(r.valid_until)}` : ''}. Views: ${r.views}.`),
+        !can ? quiet('Images: Trust and Safety only.') : r.removed_on ? quiet(`Images removed on ${day(r.removed_on)}.`) : !r.viewable ? quiet('Images open only during a booked or live rental or an open claim.') : r.front ? button('View', 'id_view', { id: r.id, side: 'front' }, { quiet: true }) : null,
+        can && !r.removed_on && r.viewable && r.selfie ? button('View selfie', 'id_view', { id: r.id, side: 'selfie' }, { quiet: true }) : null,
+        can && r.status === 'pending' ? button('Approve', 'id_decide', { id: r.id, action: 'approve' }) : null,
+        can && r.status === 'pending' ? form(`reject-${r.id}`, 'id_decide', 'Turn down', [text('reason', 'Reason (the renter reads it)', '', req)], { id: r.id, action: 'reject' }) : null])) : [quiet('No ID checks yet.')])] };
+  },
+  // id_view answers with go: /staff/id/<token>, which the view below draws
+  acts: dos('id_view', 'id_decide')
+});
+page({
+  route: '/staff/id/:token', roles: ['admin', 'trust_safety'],
+  get: async (c) => {
+    const token = c.params.token ?? '';
+    if (!/^[A-Za-z0-9_-]{16,200}$/.test(token)) return gone();
+    return { title: 'ID image', blocks: [image(await fileUrl(c, `/staff/file?${new URLSearchParams({ kind: 'id', token })}`), 'ID image'), quiet('This link works for one minute.'), link('ID checks', '/staff/id-checks')] };
+  }
+});
+
+// ---- risk, privacy
+page({
+  route: '/staff/risk', roles: rolesOf('/staff/risk'),
+  get: async () => {
+    const rows = await asStaff<Array<{ id: string; name: string; suspended: boolean; score: number; flags: Array<{ code: string; level: number; text: string }> }>>('staff_read', 'risk_queue');
+    return { title: 'Risk', blocks: [quiet('People who joined or rented lately, with the most warning signs first.'),
+      list(rows.map((r) => ({ id: r.id, title: `${r.name}${r.suspended ? ' (suspended)' : ''}`, detail: r.flags.map((f) => `${LEVEL[f.level] ?? ''}: ${f.text}`).join(' · '), trailing: String(r.score), to: `/staff/accounts/${r.id}` })), 'Nobody has a warning sign right now.')] };
+  }
+});
+
+interface R { id: string; kind: 'export' | 'delete'; status: string; due_at: string; created_at: string; done_at: string | null; note: string | null; name: string; email?: string; account_id?: string; days_left?: number }
+page({
+  route: '/staff/privacy',
+  get: async (c) => {
+    const d = await asStaff<{ open: R[]; recent: R[] }>('staff_read', 'privacy');
+    const can = may(c, 'admin', 'support'), K = { export: 'Copy of their data', delete: 'Delete their account' };
+    return { title: 'Privacy requests', blocks: [quiet('Answer each one before its due date.'),
+      ...(d.open.length ? d.open.map((r) => card([{ t: 'h3', text: `${r.name}: ${K[r.kind]}` }, quiet(`${r.email ?? ''} · asked ${day(r.created_at)} · due ${day(r.due_at)} (${r.days_left} days)`), link('Account', `/staff/accounts/${r.account_id}`),
+        can ? button(r.kind === 'export' ? 'Send the download link' : 'Delete the account now', 'privacy_decide', { id: r.id, do: 'complete' }, r.kind === 'delete' ? { confirm: 'Delete this account? Personal details are removed for good.', danger: true } : {}) : null,
+        can ? form(`decline-${r.id}`, 'privacy_decide', 'Decline', [text('reason', 'Reason the member reads', '', req)], { id: r.id, do: 'decline' }) : null])) : [quiet('No open privacy requests.')]),
+      list(d.recent.map((r) => ({ id: r.id, title: `${r.name}: ${K[r.kind]}`, detail: `${r.status === 'done' ? 'Done' : r.status === 'declined' ? `Declined: ${r.note ?? ''}` : 'Withdrawn by the member'}${r.done_at ? ` · ${day(r.done_at)}` : ''}` })), 'Nothing answered yet.', 'Recently answered')] };
+  },
+  acts: dos('privacy_decide')
+});
+
+// ---- lister onboarding
+type Ob = BoardRow & { place: string; owner: string; first_name: string; owner_page: string };
+const WHO = { owner: 'the lister', ops: 'Trust and safety', sales: 'Support', admin: 'an Admin' } as const;
+page({
+  route: '/staff/onboarding', roles: rolesOf('/staff/onboarding'),
+  get: async (c) => {
+    const b = await asStaff<Omit<Board, 'rows'> & { rows: Ob[]; agent: string | null }>('staff_read', 'lister_board', {});
+    const open = b.rows.filter((r) => r.stage), stage = q(c, 'stage');
+    const s = b.stages.find((x) => x.code === stage);
+    if (s) {
+      const rows = open.filter((r) => r.stage === s.code);
+      return { title: s.label, blocks: [quiet(`Who acts: ${WHO[s.actor]}. Usually ${s.expected.toLowerCase()}.`),
+        ...(rows.length ? rows.map((r) => card([{ t: 'h3', text: r.place }, quiet(`${r.owner}, ${r.days_in_stage} days${r.stalled ? ' (waiting too long)' : ''}${r.nudges ? `, nudged ${r.nudges}, last ${when(r.last_nudge_at)}` : ''}`), p(`Next: ${r.next_action}`), p(`Call script: ${fillScript(s.call_script, { first_name: r.first_name, agent: b.agent ?? '', place: r.place })}`),
+          s.actor === 'owner' && may(c, 'admin', 'support') ? button('Send a nudge', 'lister_nudge', { listing_id: r.subject_id }, { quiet: true }) : null,
+          may(c, 'admin') ? form(`mark-${r.subject_id}`, 'lister_step_override', 'Mark this step', [select('status', 'Mark it', [['done', 'Done'], ['not_needed', 'Not needed']]), text('note', 'Why (kept with the step)', '', req)], { listing_id: r.subject_id, code: s.code }) : null])) : [quiet('Nobody at this step.')])] };
+    }
+    return { title: 'Lister onboarding', blocks: [quiet(`Every listing, step by step. A step that waits more than ${b.stall_days} days gives Support a call to make.`),
+      list(b.stages.map((x) => ({ id: x.code, title: x.label, detail: `Who acts: ${WHO[x.actor]}`, trailing: String(open.filter((r) => r.stage === x.code).length), to: `/staff/onboarding?stage=${x.code}` }))), quiet(`Live: ${plural(b.rows.length - open.length, 'listing')} with every step done.`)] };
+  },
+  acts: dos('lister_nudge', 'lister_step_override')
+});
+
+// ---- bug reports: an Admin sees every report and sets its status; staff see their own (the database decides)
+type Bug = { id: string; number: string; status: keyof typeof BUG_STATUS_LABEL; severity: keyof typeof BUG_SEVERITY_LABEL; page_path: string; happened: string; created_at: string; reporter: { name: string } | null; expected?: string | null; steps?: string | null; context?: Record<string, unknown>; client_logs?: Array<{ at: string; kind: string; msg: string; status?: number }>; screenshots?: Array<{ path: string }>; admin_notes?: string | null; fixed_in?: string | null };
+page({
+  route: '/staff/bug-reports',
+  get: async (c) => {
+    const id = q(c, 'id', 40);
+    if (id) {
+      if (!UUID.test(id)) return gone();
+      const b = await kitCall<Bug>('bug_reports_read', { p_by: c.staff!.id, p: { id } }).catch(() => null);
+      if (!b) return gone();
+      const shots = await Promise.all((b.screenshots ?? []).map(async (_, n) => image(await fileUrl(c, `/staff/file?${new URLSearchParams({ kind: 'bug', id: b.id, n: String(n) })}`), `Picture ${n + 1} of ${b.number}`)));
+      return { title: `${b.number}: ${BUG_STATUS_LABEL[b.status]}`, blocks: [quiet(`${BUG_SEVERITY_LABEL[b.severity]}, from ${b.reporter?.name ?? 'staff'}, ${when(b.created_at)}, on ${b.page_path}`), p(b.happened),
+        ...(b.expected ? [p(`Expected: ${b.expected}`)] : []), ...(b.steps ? [p(b.steps)] : []), ...shots,
+        list((b.client_logs ?? []).map((l, i) => ({ id: String(i), title: l.msg, detail: `${when(l.at)} · ${l.kind}${l.status ? ` ${l.status}` : ''}` })), 'None were recorded.', 'Last errors in the browser'),
+        h2('Browser'), { t: 'code', text: JSON.stringify(b.context ?? {}, null, 2), copy: true },
+        ...(may(c, 'admin') ? [form('status', 'save', 'Save', [select('status', 'Status', Object.entries(BUG_STATUS_LABEL), b.status), long('note', 'Notes', b.admin_notes), text('fixed_in', 'Fixed in', b.fixed_in)], { id: b.id })] : [])] };
+    }
+    const r = await kitCall<{ reports: Bug[] }>('bug_reports_read', { p_by: c.staff!.id, p: {} });
+    return { title: 'Bug reports', blocks: [list(r.reports.map((b) => ({ id: b.id, title: `${b.number}: ${b.happened.slice(0, 80)}`, detail: `${BUG_SEVERITY_LABEL[b.severity]} · ${when(b.created_at)}`, badge: { text: BUG_STATUS_LABEL[b.status] }, to: `/staff/bug-reports?id=${b.id}` })), 'No bug reports yet.')] };
+  },
+  acts: { save: async (c: Ctx) => {
+    if (!may(c, 'admin')) return refuse('refused', 'Only an Admin sets a report\'s status.', 403);
+    await kitCall('bug_report_update', { p_by: c.staff!.id, p: { id: String(c.body.id), status: String(c.body.status), note: String(c.body.note ?? ''), fixed_in: String(c.body.fixed_in ?? '') } });
+    return { message: 'Saved.', reload: true };
+  } }
+});

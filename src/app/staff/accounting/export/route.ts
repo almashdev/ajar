@@ -1,5 +1,5 @@
 import { door, said } from '@/lib/db/repo';
-import { currentStaff } from '@/server/staff';
+import { fileStaff } from '@/server/mobile-views/staff/files';
 import { ledgerPdf } from '@almash/kit/ledger/pdf';
 import { VIEWS, isDay, isView, ledgerCsv, ledgerTables } from '@/features/staff/ledger';
 
@@ -8,7 +8,7 @@ import { VIEWS, isDay, isView, ledgerCsv, ledgerTables } from '@/features/staff/
 export const dynamic = 'force-dynamic';
 
 export async function GET(req: Request) {
-  const s = await currentStaff();
+  const s = await fileStaff(req);
   if (!s) return new Response('Sign in to continue.', { status: 401 });
   const u = new URL(req.url).searchParams;
   const view = u.get('view') ?? '';

@@ -438,6 +438,194 @@ try {
   const prof = await (await get('/account/profile', { cookie: renter.cookie })).text();
   ok('the profile offers account deletion (the stores require it)', prof.includes('Delete my account'));
 
+  // --- the app's view documents (REQ-094): every public screen, sign-up, sign-in, a rent request and staff sign-in
+  {
+    const m = async (method, path, { token, body, ip = '198.51.100.20' } = {}) => {
+      const r = await fetch(`${BASE}/api/m/v1/${path}`, { method, redirect: 'manual', headers: { 'x-ajar-build': '1', 'x-forwarded-for': ip, ...(token ? { authorization: `Bearer ${token}` } : {}), ...(body ? { 'content-type': 'application/json' } : {}) }, body: body ? JSON.stringify(body) : undefined });
+      const j = await r.json().catch(() => ({}));
+      return { status: r.status, ...j };
+    };
+    const open = (path, o) => m('GET', `v${path}`, o);
+    const act = (path, name, body, o) => m('POST', `v${path}${path.includes('?') ? '&' : '?'}act=${name}`, { body, ...o });
+    for (const p of ['/about', '/blog', '/buy', '/cancellation-policy', '/careers', '/cars-for-rent', '/catalogue', '/collections', '/faq', '/guide', '/how-it-works', '/link-expired', '/list-your-items', '/notes', '/privacy', '/rent', '/rent/tools', '/rent/tools/toronto', '/in/toronto', '/terms', '/trust-and-safety', '/where/canada-ontario', '/more', '/contact', '/search', '/compare', `/compare?ids=${sub.slug}`, '/sign-in', '/create-account', '/reset-password', '/update-password', '/verify-email?token=x', '/answer/done', '/answer/nope', '/claim/nope', '/become-a-lister', '/unsubscribe', `/listing/${sub.slug}`]) {
+      const r = await open(p);
+      ok(`app view ${p} has blocks`, r.status === 200 && r.ok && (r.data?.blocks?.length ?? 0) > 0, `${r.status} ${JSON.stringify(r).slice(0, 200)}`);
+    }
+    const front = await open('');
+    ok('the app home has the search form and the site heading', front.status === 200 && front.data.blocks[0]?.id === 'find' && front.data.blocks.length > 3, `${front.status} ${JSON.stringify(front).slice(0, 200)}`);
+    for (const p of ['/listing/no-such-listing-here', '/no-such-view', '/pages/no-such-page', '/ask/not-an-id']) ok(`app view ${p} is missing`, (await open(p)).status === 404);
+    ok('the app never reads a portal page without its session', (await open('/account/orders')).status === 401 && (await open('/staff')).status === 401 && (await open('/admin/settings')).status === 401);
+    ok('an app view path cannot walk off its route', (await open('/where/..%2F..%2Fhealthz')).status === 404 && (await open('/where/%252e%252e')).status === 404);
+    ok('an unknown action is refused', (await act('/about', 'nope', {})).status === 400);
+    ok('a visitor has no roles', JSON.stringify((await m('GET', 'session')).data.roles) === '[]');
+
+    const email = `app-${tag}@example.test`, password = `Longer-pass-${tag}`;
+    const made = await act('/create-account', 'create', { name: 'Avery Appuser', email, password });
+    ok('sign-up in the app answers with a session token', made.status === 200 && typeof made.data?.session === 'string' && made.data.session.length === 43, JSON.stringify(made).slice(0, 200));
+    const inn = await act('/sign-in', 'signin', { email, password });
+    const token = inn.data?.session;
+    ok('sign-in in the app answers with a session token', inn.status === 200 && typeof token === 'string', JSON.stringify(inn).slice(0, 200));
+    ok('a wrong password is refused', (await act('/sign-in', 'signin', { email, password: 'not-the-password' })).status === 422);
+    ok('the session has the member role', (await m('GET', 'session', { token })).data.roles.includes('member'));
+
+    const day = (n) => new Date(Date.now() + n * 86_400_000).toISOString().slice(0, 10);
+    const quoted = await act(`/listing/${sub.slug}`, 'price', { start: day(40), end: day(41) });
+    ok('choosing days leads to the price', quoted.status === 200 && quoted.data.to.includes('start='), JSON.stringify(quoted));
+    const rentToken = randomBytes(32).toString('base64url'); // the app's own token shape
+    await api('session_create', { account_id: renter.id, token_hash: sha(rentToken) });
+    const priced = await open(quoted.data.to, { token: rentToken });
+    const form = priced.data?.blocks.find((b) => b.t === 'form' && b.submit.act === 'send');
+    ok('the price and the request form show', priced.status === 200 && !!form && priced.data.blocks.some((b) => b.t === 'kv' && b.rows.some((r) => r[0] === 'Total')), JSON.stringify(priced).slice(0, 300));
+    const values = Object.fromEntries((form?.fields ?? []).map((f) => [f.id, f.kind === 'switch' ? true : f.value ?? '']));
+    const sent = await act(`/listing/${sub.slug}`, 'send', { ...values, ...(form?.submit.params ?? {}), message: 'Can I pick it up in the morning?' }, { token: rentToken });
+    ok('a rent request is sent from the app', sent.status === 200 && String(sent.data?.to ?? '').startsWith('/account/requests/'), JSON.stringify(sent).slice(0, 300));
+    ok('saving a listing works', (await act(`/listing/${sub.slug}`, 'save', {}, { token })).status === 200);
+    ok('saving needs a session', (await act(`/listing/${sub.slug}`, 'save', {})).status !== 200 || String((await act(`/listing/${sub.slug}`, 'save', {})).data?.to ?? '').includes('/sign-in'));
+
+    const enquiry = await act('/contact', 'send', { name: 'Avery Appuser', email, message: 'A question from the app.' });
+    ok('a message to the team is sent from the app', enquiry.status === 200 && (await sql`select 1 from app.lead where email = ${email}`).length === 1, JSON.stringify(enquiry));
+    const found = await act('/search', 'find', { q: 'drill' });
+    ok('search opens with the words', found.data?.to === '/search?q=drill', JSON.stringify(found));
+    const out = await act('/more', 'out', {}, { token });
+    ok('sign out ends the session', out.status === 200 && out.data.session === null && !(await m('GET', 'session', { token })).data.roles.includes('member'), JSON.stringify(out));
+
+    // staff: the app starts, the browser does the hub sign-in, the app exchanges the code
+    ok('a made-up staff token has no roles', JSON.stringify((await m('GET', 'session', { token: `s.${'a'.repeat(60)}` })).data.roles) === '[]');
+    const flow = await m('POST', 'auth/staff/start', { body: {} });
+    ok('staff sign-in starts at the website', flow.status === 200 && flow.data.url.startsWith(`${BASE}/sso/start?next=`), JSON.stringify(flow).slice(0, 200));
+    const jar = new Map();
+    const hop = async (url, init = {}) => {
+      const r = await fetch(url, { redirect: 'manual', ...init, headers: { ...(init.headers ?? {}), cookie: [...jar].map(([k, v]) => `${k}=${v}`).join('; ') } });
+      for (const c of r.headers.getSetCookie()) { const [k, ...v] = c.split(';')[0].split('='); if (v.join('=')) jar.set(k, v.join('=')); else jar.delete(k); }
+      return r;
+    };
+    let at = flow.data.url, res;
+    for (let i = 0; i < 6; i++) { res = await hop(at); const next = res.headers.get('location'); if (!next) break; at = new URL(next, at).href; }
+    const page = await res.text();
+    ok('the browser lands on the confirm page', res.status === 200 && at.includes('/sso/app?f=') && page.includes('Continue to the app'), `${res.status} ${at}`);
+    const handed = await hop(at, { method: 'POST', headers: { origin: BASE, 'content-type': 'application/x-www-form-urlencoded' } });
+    const back = new URL(handed.headers.get('location') ?? '/', BASE);
+    const code = back.searchParams.get('code');
+    ok('the confirm button returns a one-time code to the app', handed.status === 303 && back.pathname === '/app/staff-callback' && !!code && back.searchParams.get('state') === flow.data.state && !jar.has('__Host-ajar_staff'), `${handed.status} ${back.pathname} ${back.searchParams.get('problem')}`);
+    ok('the return page offers to open the app', (await (await get(`${back.pathname}${back.search}`)).text()).includes('ajar://app/staff-callback'));
+    ok('a wrong verifier gets nothing', (await m('POST', 'auth/staff/exchange', { body: { code, verifier: 'x'.repeat(43) } })).status === 400);
+    const got = await m('POST', 'auth/staff/exchange', { body: { code, verifier: flow.data.verifier } });
+    const staffToken = got.data?.token;
+    ok('the code becomes a staff token', got.status === 200 && String(staffToken).startsWith('s.'), JSON.stringify(got).slice(0, 200));
+    ok('the code works once', (await m('POST', 'auth/staff/exchange', { body: { code, verifier: flow.data.verifier } })).status === 400);
+    ok('the staff token has the staff role', (await m('GET', 'session', { token: staffToken })).data.roles.includes('admin'));
+    // --- staff and Admin views: every page answers, money stays on the website, files need a signed link
+    const st = { token: staffToken };
+    const requestId = String(sent.data?.to ?? '').split('/').pop();
+    const staffPages = ['', '/menu', '/tasks', '/alerts', '/activity', '/unanswered', '/inbox', '/live', '/requests', `/requests/${requestId}`, '/availability', '/book', '/deposits', '/quotes', '/checkins', '/claims', '/checklists', '/chat',
+      '/accounts', `/accounts/${renter.id}`, '/leads', '/listers', '/data-checks', '/id-checks', '/risk', '/privacy', '/onboarding', '/bug-reports', '/listings', `/listings?id=${listing}`, '/listings/renders', '/catalog', '/pricing', '/collections', '/stores', '/sponsored', '/plans', '/promos',
+      '/money', '/approvals', '/wallet', '/sales', '/currencies', '/accounting', '/reports', '/companies', '/fees', '/sourcing', '/search-console', '/social', '/visitors', '/scripts', '/guide', '/academy'].map((x) => `/staff${x}`);
+    const adminPages = ['', '/settings', '/lister-fields', '/categories', '/attributes', '/content', '/rental-terms', '/terms', '/checkout-steps', '/game', '/payouts', '/health', '/self-healing', '/reply-channels', '/lens', '/team', '/access', '/audit', '/academy', '/deck', '/investors'].map((x) => `/admin${x}`);
+    // every page, then every screen one tap further (rows, chips and buttons that open a staff or Admin view)
+    const further = new Set();
+    const walk = (v) => { if (Array.isArray(v)) v.forEach(walk); else if (v && typeof v === 'object') { if (typeof v.to === 'string' && /^\/(staff|admin)([/?]|$)/.test(v.to)) further.add(v.to); Object.values(v).forEach(walk); } };
+    const seen = async (p) => {
+      const r = await open(p, st);
+      ok(`app view ${p} has blocks`, r.status === 200 && r.ok && (r.data?.blocks?.length ?? 0) > 0, `${r.status} ${JSON.stringify(r).slice(0, 300)}`);
+      return r.data?.blocks ?? [];
+    };
+    for (const p of [...staffPages, ...adminPages]) walk(await seen(p));
+    // one of each kind (a path and its parameter names), and a fresh minute: the app's own rate limit applies here too
+    const kind = (x) => { const u = new URL(x, BASE); return `${u.pathname.replace(/[0-9a-f-]{36}|\/\d+$/g, 'id')}?${[...u.searchParams.keys()].sort()}`; };
+    const kinds = new Map([...further].filter((x) => !staffPages.includes(x) && !adminPages.includes(x)).map((x) => [kind(x), x]));
+    await sql`delete from app.rate_limit_hits where key like '%m:%'`;
+    for (const p of kinds.values()) await seen(p);
+    await sql`delete from app.rate_limit_hits where key like '%m:%'`;
+    // a live photo is public; one that is not live goes through the signed staff route
+    await sql`update app.listing set status = 'paused' where id = ${listing}`;
+    const photo = JSON.stringify((await open(`/staff/listings?status=paused&id=${listing}`, st)).data ?? {}).match(/"src":"([^"]*\/staff\/file\?[^"]*)"/)?.[1] ?? '';
+    const signed = (x) => { const u = new URL(x, BASE); return `${u.pathname}${u.search}`; };
+    ok('a staff picture opens by its signed link only', !!photo && (await get(signed(photo))).status === 200 && (await get(signed(photo).replace(/&sig=[^&]+/, ''))).status === 401, photo);
+    await sql`update app.listing set status = 'published' where id = ${listing}`;
+    for (const [p, name, body] of [['/staff/accounting', 'file', { view: 'tb', format: 'csv' }], ['/staff/reports', 'file', { report: 'sales' }]]) {
+      const r = await act(p, name, body, st);
+      const url = r.data?.file?.url;
+      const got2 = url ? await get(signed(url)) : null;
+      ok(`${p} downloads in the app`, got2?.status === 200, `${JSON.stringify(r).slice(0, 300)} ${got2?.status}`);
+    }
+    ok('a member token opens no staff or Admin view', (await open('/staff', { token: rentToken })).status === 401 && (await open('/admin', { token: rentToken })).status === 401);
+    ok('no staff view offers a refund', (await act(`/staff/requests/${requestId}`, 'refund_ask', {}, st)).status === 400);
+    ok('a money setting cannot be changed from the app', (await act('/admin/settings', 'setting_set', { key: 'payout_auto', value_json: 'false' }, st)).status === 403);
+    const csv = await act('/staff/requests', 'csv', {}, st);
+    const fileAt = String(csv.data?.file?.url ?? '');
+    ok('a staff download is a signed link', fileAt.includes('sig='), JSON.stringify(csv).slice(0, 300));
+    if (fileAt) {
+      const u = new URL(fileAt, BASE), path = `${u.pathname}${u.search}`;
+      ok('the signed link gives the file without a cookie', (await get(path)).status === 200);
+      ok('a changed link gives nothing', (await get(path.replace(/sig=[^&]+/, 'sig=nope'))).status !== 200 && (await get(`${path}&status=paid`)).status !== 200);
+    }
+    ok('staff sign out revokes it', (await m('POST', 'auth/staff/sign-out', { token: staffToken, body: {} })).status === 200 && !(await m('GET', 'session', { token: staffToken })).data.roles.includes('staff'));
+    await sql`delete from app.revoked_sessions where sid like 'staff:%'`;
+
+    // the customer portal in the app: every account screen, ownership, messages, privacy, deletion, files and the money rule
+    const listerToken = randomBytes(32).toString('base64url');
+    await api('session_create', { account_id: lister.id, token_hash: sha(listerToken) });
+    const L = { token: listerToken, ip: '198.51.100.31' }, R = { token: rentToken, ip: '198.51.100.32' };
+    const rid = String(sent.data?.to ?? '').split('/')[3]?.split('?')[0];
+    for (const p of ['', '/updates', '/notifications', '/profile', '/privacy', '/id', '/wallet', '/discounts', '/saved', '/leads', '/scan', '/orders', '/cart', '/calendar', '/history', '/quotes', '/company', '/company/join', '/listings/new', `/listings/${listing}`, '/shop', '/store', '/plan', '/promote', '/pricing', '/shipping', '/checklists', '/catalog', '/labels', '/payouts', `/requests/${rid}`, `/requests/${rid}/check?stage=pickup`, `/requests/${rid}/claim`]) {
+      const r = await open(`/account${p}`, L);
+      ok(`app view /account${p} has blocks for its member`, r.status === 200 && (r.data?.blocks?.length ?? 0) > 0, `${r.status} ${JSON.stringify(r).slice(0, 300)}`);
+    }
+    ok('an account view needs a session', (await open('/account/payouts')).status === 401 && (await open(`/account/requests/${rid}`)).status === 401);
+    const stranger = randomBytes(32).toString('base64url');
+    const who = await api('account_register', { email: `stranger-${tag}@example.test`, name: 'Sam Stranger', password_hash: 'x' });
+    await api('session_create', { account_id: who.id, token_hash: sha(stranger) });
+    const S = { token: stranger, ip: '198.51.100.33' };
+    ok('another account cannot open the listing or the request', (await open(`/account/listings/${listing}`, S)).status === 404 && (await open(`/account/requests/${rid}`, S)).status === 404);
+    const note = `See you at ten ${tag}`;
+    const msg = await act(`/account/requests/${rid}`, 'message', { id: rid, body: note }, R);
+    ok('a message reply is sent from the app', msg.status === 200 && JSON.stringify((await open(`/account/requests/${rid}`, L)).data).includes(note), JSON.stringify(msg).slice(0, 200));
+    ok('a stranger cannot write into the request', (await act(`/account/requests/${rid}`, 'message', { id: rid, body: 'hello' }, S)).status !== 200);
+    ok('money acts are not in the app', (await act('/account/payouts', 'withdraw', {}, L)).status === 400 && (await act('/account/cart', 'pay', {}, R)).status === 400);
+    const prof2 = await act('/account/profile', 'save', { name: 'Ravi Renter', phone: '+14165550143', place_id: 'toronto', bio: `Weekend jobs ${tag}`, marketing_email: false }, R);
+    ok('the profile saves from the app', prof2.status === 200 && (await sql`select 1 from app.account where id = ${renter.id} and bio = ${`Weekend jobs ${tag}`}`).length === 1, JSON.stringify(prof2));
+    const asked = await act('/account/profile', 'delete', { reason: 'From the app' }, R);
+    const pending = (await api('account_deletion_state', { account_id: renter.id })).requested_at;
+    const kept = await act('/account/profile', 'delete', { do: 'withdraw' }, R);
+    ok('account deletion is asked and withdrawn natively', asked.status === 200 && !!pending && kept.status === 200 && !(await api('account_deletion_state', { account_id: renter.id })).requested_at, `${JSON.stringify(asked)} ${JSON.stringify(kept)}`);
+    const dlink = await act('/account/payouts', 'file', { path: '/account/payouts/statement.csv', name: 'ajar-statement.csv' }, L);
+    const fetchFile = (u) => fetch(u, { redirect: 'manual', headers: { 'user-agent': 'okhttp/4.12.0' } });
+    const got1 = dlink.data?.file ? await fetchFile(dlink.data.file.url) : null;
+    ok('the statement downloads with a short app link', got1?.status === 200 && (got1.headers.get('content-type') ?? '').includes('csv'), `${got1?.status} ${JSON.stringify(dlink).slice(0, 200)}`);
+    ok('a changed file link is refused', !!dlink.data?.file && (await fetchFile(`${dlink.data.file.url.slice(0, -4)}AAAA`)).status === 403);
+    ok('a file link reads only the listed paths', (await act('/account/payouts', 'file', { path: '/staff', name: 'x' }, L)).status === 400 && (await fetchFile((await act('/account/payouts', 'file', { path: '/media/listing/../../staff', name: 'x' }, L)).data?.file?.url ?? `${BASE}/api/m/v1/file`)).status === 403);
+    const shot = new FormData(); shot.append('file', new Blob([jpeg(3000)], { type: 'image/jpeg' }), 'photo.jpg');
+    const before = (await sql`select count(*)::int n from app.listing_photo where listing_id = ${listing}`)[0].n;
+    const added = await fetch(`${BASE}/api/m/v1/v/account/listings/${listing}?act=photo`, { method: 'POST', body: shot, headers: { authorization: `Bearer ${listerToken}`, 'x-ajar-build': '1', 'x-forwarded-for': L.ip } });
+    ok('a listing photo uploads from the app', added.status === 200 && (await sql`select count(*)::int n from app.listing_photo where listing_id = ${listing}`)[0].n === before + 1, `${added.status} ${(await added.text()).slice(0, 200)}`);
+
+    // the investor portal in the app: sign in by the emailed link, documents, a PDF link, sign out; and /sp
+    await sql`select app.investor('investor_save', ${sql.json({ staff: ADMIN.id, name: 'Ina Investor', email: `ina-${tag}@example.test` })})`;
+    await sql`select app.investor('library_save', ${sql.json({ staff: ADMIN.id, kind: 'business_plan', title: 'Business plan', file_kind: 'pdf', b64: Buffer.from('%PDF-1.4 e2e').toString('base64') })})`;
+    ok('an investor view needs an investor session', (await open('/investor')).status === 401 && (await open('/investor/documents', L)).status === 401);
+    const asks = await act('/investor/sign-in', 'send', { email: `ina-${tag}@example.test` }, { ip: '198.51.100.34' });
+    ok('the investor sign-in link is asked for in the app', asks.status === 200 && (await sql`select 1 from app.notification_outbox where to_address = ${`ina-${tag}@example.test`}`).length === 1, JSON.stringify(asks));
+    const linkToken = randomBytes(32).toString('base64url');
+    await sql`select app.investor('sign_in_request', ${sql.json({ email: `ina-${tag}@example.test`, link_sha256: sha(linkToken), subject: 's', html: 'h', text: 't' })})`;
+    const used = await act(`/investor/in/${linkToken}`, 'use', {}, { ip: '198.51.100.34' });
+    const I = { token: used.data?.session, ip: '198.51.100.35' };
+    ok('the emailed link signs the investor in', used.status === 200 && String(I.token).startsWith('i.'), JSON.stringify(used).slice(0, 200));
+    ok('the link works once', (await act(`/investor/in/${linkToken}`, 'use', {}, { ip: '198.51.100.34' })).status === 422);
+    ok('the session has the investor role', (await m('GET', 'session', I)).data.roles.includes('investor'));
+    for (const p of ['/investor', '/investor/documents', '/investor/updates']) ok(`app view ${p} has blocks`, ((await open(p, I)).data?.blocks?.length ?? 0) > 0);
+    const item = (await open('/investor/documents', I)).data.blocks.find((b) => b.t === 'button' && b.act?.act === 'open')?.act.params.item;
+    const opened = await act('/investor/documents', 'open', { item }, I);
+    const pdfGot = opened.data?.file ? await fetchFile(opened.data.file.url) : null;
+    ok('an investor PDF downloads with a short link', pdfGot?.status === 200 && (await pdfGot.text()).startsWith('%PDF'), `${pdfGot?.status} ${JSON.stringify(opened).slice(0, 200)}`);
+    ok('an investor session is not a member session', (await open('/account', I)).status === 401);
+    const gone2 = await act('/investor', 'out', {}, I);
+    ok('investor sign out ends the session', gone2.status === 200 && gone2.data.session === null && (await open('/investor', I)).status === 401, JSON.stringify(gone2));
+    const sp = await open('/sp/00000000-0000-4000-8000-000000000000');
+    ok('a promoted link with no campaign leads to browsing', sp.status === 200 && JSON.stringify(sp.data.blocks).includes('/rent'), JSON.stringify(sp).slice(0, 200));
+    await act('/account', 'out', {}, L);
+    ok('a file link dies with its session', !!dlink.data?.file && (await fetchFile(dlink.data.file.url)).status !== 200);
+  }
+
   const game = await fetch(`${BASE}/api/game`, { method: 'POST', headers: { 'content-type': 'application/json', origin: BASE, 'user-agent': 'e2e' }, body: JSON.stringify({ do: 'draw' }) }); const gj = await game.json();
   ok('the game draws a prize on the server', game.status === 200 && ['won', 'saved'].includes(gj.state), JSON.stringify(gj));
   ok('the draw carries the prize table and the thirteen games', gj.prizes?.length === 4 && Object.keys(gj.kinds ?? {}).length === 13 && typeof gj.short === 'string');

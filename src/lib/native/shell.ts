@@ -3,5 +3,5 @@
 import { nativeShell } from '@almash/kit/native/shell';
 export type { AppPlatform, AppShell } from '@almash/kit/native/shell';
 
-const shell = nativeShell({ uaName: 'AjarApp', appId: 'rent.ajar.app', hosts: ['ajar.rent', 'www.ajar.rent'], excludePaths: ['/media/*'] });
+const shell = nativeShell({ uaName: 'AjarApp', appId: 'rent.ajar.app', hosts: ['ajar.rent', 'www.ajar.rent'], excludePaths: ['/media/*', '/pay/*'] });
 export const { APP_UA, APP_ID, appShellOf, isAppShell, SHELL_MARK_SCRIPT, appPathOf, appleAppSiteAssociation, androidAssetLinks } = shell;

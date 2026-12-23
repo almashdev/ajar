@@ -7,6 +7,7 @@ import type { DoorCall } from '@almash/kit/src/db/door.ts';
 import { api, door } from '@/lib/db/repo';
 import { required, SLUG } from '@/lib/env';
 import { hubPost, hubConfigured } from '@/integrations/hub';
+import { appCall } from '@/server/app-context';
 
 // Staff sign in only through the Almash hub (single sign-on, second step done there). This reads the business
 // session on every request: signature and expiry, the revoked list, the person still active, and a hub check every
@@ -31,7 +32,8 @@ async function hubSays(s: StaffSession): Promise<boolean | undefined> {
 }
 
 export const currentStaff = cache(async (): Promise<Staff | null> => {
-  const raw = (await cookies()).get(cookieName(SLUG))?.value;
+  const app = appCall();
+  const raw = app ? app.staff : (await cookies()).get(cookieName(SLUG))?.value;
   const s = await open(raw, required('SESSION_SECRET'));
   if (!s) return null;
   const gate = await api<{ revoked: boolean; active: boolean; role: string | null; name: string | null; owner: boolean }>('staff_gate', { sid: s.sid, staff_id: s.staff_id });

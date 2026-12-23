@@ -7,13 +7,15 @@ import { api, said } from '@/lib/db/repo';
 import { env, isProd } from '@/lib/env';
 import { visitorKey, withinLimit } from '@/server/account';
 import { sendEmail } from '@/server/mail';
+import { appCall } from '@/server/app-context';
 import type { Result } from '@/features/forms/Form';
 
 // Lead forms (contact, lister interest). Honeypot, Turnstile and a rate limit; the same person on the same form the
 // same day is one lead.
 export async function sendLead(fd: FormData): Promise<Result> {
   if (String(fd.get('website') ?? '') !== '') return { ok: true, message: 'Thanks. We will reply soon.' };
-  if (!(await verifyTurnstile({ secret: env('TURNSTILE_SECRET'), token: String(fd.get('cf-turnstile-response') ?? ''), allowMissingSecret: !isProd() }))) return { ok: false, message: 'Please confirm you are not a robot and try again.' };
+  // the robot check cannot run in the store app, which has its own tighter limits (src/server/mobile-views/public/forms.ts)
+  if (!appCall() && !(await verifyTurnstile({ secret: env('TURNSTILE_SECRET'), token: String(fd.get('cf-turnstile-response') ?? ''), allowMissingSecret: !isProd() }))) return { ok: false, message: 'Please confirm you are not a robot and try again.' };
   if (!(await withinLimit('lead', 10, '1 hour'))) return { ok: false, message: 'Too many messages from here. Wait a while and try again.' };
   const c = cleanLead({ name: fd.get('name'), email: fd.get('email'), phone: fd.get('phone'), message: fd.get('message'), source: 'website', form: String(fd.get('form') ?? 'contact'), brand: 'ajar' });
   if (!c.ok) return { ok: false, message: c.message };

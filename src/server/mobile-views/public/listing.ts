@@ -1,0 +1,112 @@
+import type { Block, Field, ViewDoc } from '@almash/kit/native-app/view';
+import { api } from '@/lib/db/repo';
+import { appUrl } from '@/lib/env';
+import { CONDITIONS, STATUS_WORDS, day, money } from '@/lib/format';
+import { boot, setting } from '@/server/site';
+import { priceFor, sendRequest, type Quote } from '@/server/actions/request';
+import { toggleSaved } from '@/server/actions/trust';
+import type { Addon, Handoff, Step } from '@/features/rentals/RentForm';
+import type { Sale } from '@/features/market/BuyBox';
+import { done, formData, gone, view, type Ctx } from '../registry';
+
+// One listing: everything the website page shows, and the rent request. Choosing days first opens the same screen with
+// the price in full (the server's quote), then the request is sent with the website's own action. Buying and paying are
+// money actions and stay out of the app.
+interface Listing {
+  id: string; slug: string; title: string; status: string; currency: string; category: string; category_id: string; place: string; place_id: string; condition: string; description: string; rules: string; terms: string; store_terms: string | null;
+  price_day_cents: number; price_week_cents: number | null; price_month_cents: number | null; price_hour_cents: number | null; deposit_cents: number; min_days: number; available_from: string | null; turnaround_days: number; units: number;
+  rent_mode: 'daily' | 'hourly' | 'both'; instant_book: boolean; mine: boolean; saved: boolean; shop: string | null; sale: Sale | null; checkout_steps: Step[]; handoff: Handoff | null; addons: Addon[];
+  rating: { count: number; average: number | null }; reviews: Array<{ rating: number; body: string; reply: string | null; at: string; by: string }>;
+  photos: Array<{ key: string; alt: string }>; files: Array<{ key: string; label: string }>; attributes: Array<{ label: string; value: string }>;
+  lister: { first: string; since: string; verified: boolean; bio: string | null; business: string | null; listings: number }; booked: Array<{ from: string }>; related: Array<{ slug: string; title: string; price_day_cents: number; place: string }>;
+}
+const media = (key: string) => `${appUrl()}/media/${key}`;
+const WHEN = ['start', 'end', 'units', 'start_time', 'hours'] as const;
+
+function quoteBlocks(q: Quote | null): Block[] {
+  if (!q) return [];
+  if ('error' in q) return [{ t: 'note', tone: 'bad', text: q.error }];
+  const rows: [string, string][] = [['Rental', money(q.rental_cents ?? q.subtotal_cents, q.currency)], ...(q.addons ?? []).map((x): [string, string] => [x.name, money(x.cents, q.currency)]), ['Service fee', money(q.renter_fee_cents, q.currency)],
+    ...(q.tax_cents ? [['Tax', money(q.tax_cents, q.currency)] as [string, string]] : []), ['Total', money(q.total_cents, q.currency)], ...(q.deposit_cents ? [['Deposit hold (returned)', money(q.deposit_cents, q.currency)] as [string, string]] : [])];
+  return [{ t: 'kv', rows }];
+}
+
+async function requestBlocks(l: Listing, c: Ctx): Promise<Block[]> {
+  const v = Object.fromEntries(WHEN.map((k) => [k, c.query.get(k) ?? ''])) as Record<(typeof WHEN)[number], string>;
+  const hourly = l.rent_mode === 'hourly' || (l.rent_mode === 'both' && c.query.get('by') === 'hour');
+  const chosen = v.start && (hourly ? v.start_time && v.hours : v.end);
+  const out: Block[] = [{ t: 'h2', text: 'Choose your days', id: 'request' }];
+  if (l.rent_mode === 'both') out.push({ t: 'chips', items: [{ label: 'By the day', to: `/listing/${l.slug}`, on: !hourly }, { label: 'By the hour', to: `/listing/${l.slug}?by=hour`, on: hourly }] });
+  const dates: Field[] = hourly
+    ? [{ id: 'start', kind: 'date', label: 'Day', value: v.start, required: true }, { id: 'start_time', kind: 'text', label: 'Start time (24 hour, like 14:30)', value: v.start_time, required: true }, { id: 'hours', kind: 'number', label: 'Hours', value: v.hours, required: true }]
+    : [{ id: 'start', kind: 'date', label: 'First day', value: v.start, required: true }, { id: 'end', kind: 'date', label: 'Last day', value: v.end, required: true }];
+  if (l.units > 1) dates.push({ id: 'units', kind: 'number', label: `How many (of ${l.units})`, value: v.units || '1' });
+  out.push({ t: 'form', id: 'when', fields: dates, submit: { act: 'price', label: 'See the price', ...(hourly ? { params: { by: 'hour' } } : {}) } });
+  if (!chosen) return out;
+  const q = await priceFor({ slug: l.slug, start: v.start, end: hourly ? v.start : v.end, units: v.units || '1', hours: hourly ? v.hours : '' });
+  out.push(...quoteBlocks(q));
+  if (!q || 'error' in q) return out;
+  if (!c.member) return [...out, { t: 'button', label: 'Sign in to send your request', kind: 'primary', to: `/sign-in?next=${encodeURIComponent(`/listing/${l.slug}?${c.query}`)}` }];
+  const b = await boot();
+  const tips = setting(b, 'tips_on', true) ? setting<number[]>(b, 'tips_percents', [10, 15, 20]) : [];
+  const fields: Field[] = [];
+  if (l.instant_book) fields.push({ id: 'how', kind: 'select', label: 'How do you want to book?', value: 'instant', options: [{ value: 'instant', label: 'Book instantly' }, { value: 'request', label: 'Request to book' }] });
+  for (const a of l.addons ?? []) fields.push({ id: `addon_${a.id}`, kind: 'number', label: `${a.name}: how many${a.required ? ' (included)' : ` (0 to ${a.max_qty})`}`, value: a.required ? '1' : '0', ...(a.note ? { hint: a.note } : {}) });
+  if (l.handoff && (l.handoff.delivery || l.handoff.shipping)) {
+    fields.push({ id: 'handoff', kind: 'select', label: 'How do you want it?', value: 'pickup', options: [{ value: 'pickup', label: 'I will pick it up (free)' }, ...(l.handoff.delivery ? [{ value: 'delivery', label: 'Deliver it to me' }] : []), ...(l.handoff.shipping ? [{ value: 'shipping', label: 'Ship it to me' }] : [])] },
+      { id: 'handoff_address', kind: 'text', label: 'Street address and city (for delivery or shipping)' }, { id: 'handoff_postal', kind: 'text', label: 'Postal code (for delivery or shipping)' });
+  }
+  if (tips.length) fields.push({ id: 'tip_choice', kind: 'select', label: 'Tip for the lister (optional)', value: 'none', options: [{ value: 'none', label: 'No tip' }, ...tips.map((t) => ({ value: String(t), label: `${t}%` })), { value: 'custom', label: 'Other amount' }] }, { id: 'tip_amount', kind: 'number', label: 'Tip amount (for other)' });
+  if (setting(b, 'promo_on', true)) fields.push({ id: 'promo', kind: 'text', label: 'Promo code (optional)' });
+  for (const s of l.checkout_steps ?? []) {
+    const id = `step_${s.id}`, label = s.required ? s.label : `${s.label} (optional)`;
+    fields.push(s.kind === 'agree' ? { id, kind: 'switch', label } : s.kind === 'choice' ? { id, kind: 'select', label, required: s.required, options: s.choices.map((x) => ({ value: x, label: x })) } : { id, kind: s.kind === 'notes' ? 'long' : 'text', label, required: s.required, ...(s.help ? { hint: s.help } : {}) });
+  }
+  fields.push({ id: 'message', kind: 'long', label: 'Message to the lister', hint: 'What do you need it for? Phone numbers and emails are hidden.' });
+  out.push({ t: 'form', id: 'request', fields, submit: { act: 'send', label: l.instant_book ? 'Send' : 'Send rent request', params: { ...v, end: hourly ? '' : v.end, hours: hourly ? v.hours : '', start_time: hourly ? v.start_time : '' } } }, { t: 'quiet', text: 'Nothing is charged for sending a request.' });
+  return out;
+}
+
+view({
+  route: '/listing/:slug', auth: 'public',
+  get: async (c): Promise<ViewDoc> => {
+    const l = await api<Listing | null>('listing_get', { slug: c.params.slug, account_id: c.member?.id ?? null });
+    if (!l) return gone();
+    const live = l.status === 'published', cur = l.currency, sellOnly = l.sale?.mode === 'sell';
+    const price: [string, string][] = sellOnly ? [] : [
+      ...(l.rent_mode !== 'hourly' ? [['A day', money(l.price_day_cents, cur)] as [string, string]] : []), ...(l.rent_mode !== 'daily' && l.price_hour_cents ? [['An hour', money(l.price_hour_cents, cur)] as [string, string]] : []),
+      ...(l.price_week_cents ? [['A week', money(l.price_week_cents, cur)] as [string, string]] : []), ...(l.price_month_cents ? [['A month', money(l.price_month_cents, cur)] as [string, string]] : []),
+      ['Shortest rental', `${l.min_days} ${l.min_days === 1 ? 'day' : 'days'}`], ...(l.deposit_cents ? [['Deposit hold', money(l.deposit_cents, cur)] as [string, string]] : []),
+      ...(l.available_from && l.available_from > new Date().toISOString().slice(0, 10) ? [['Available from', day(l.available_from)] as [string, string]] : []),
+      ...(l.turnaround_days ? [['Between rentals', `${l.turnaround_days} ${l.turnaround_days === 1 ? 'day' : 'days'} after each return`] as [string, string]] : [])
+    ];
+    const prose = (title: string, s: string | null | undefined): Block[] => (s ? [{ t: 'h2', text: title }, { t: 'p', text: s }] : []);
+    const blocks: Block[] = [
+      ...(!live ? [{ t: 'note', tone: 'warn', text: `Only you can see this page. Status: ${STATUS_WORDS[l.status] ?? l.status}.` } as Block] : []),
+      ...l.photos.map((p, i): Block => ({ t: 'image', src: media(p.key), alt: p.alt || `${l.title}, photo ${i + 1}`, ratio: 1.33 })),
+      { t: 'badges', items: [{ text: l.category }, { text: CONDITIONS[l.condition] ?? '' }, { text: `Pickup in ${l.place}` }, ...(l.instant_book ? [{ text: 'Instant book', tone: 'ok' as const }] : [])] },
+      ...(price.length ? [{ t: 'kv', rows: price } as Block] : []),
+      ...(l.sale ? [{ t: 'note', tone: 'accent', text: `${money(l.sale.price_cents, cur)} to buy${l.sale.left === 0 ? ', sold out' : ''}. The app does not take payments.` } as Block] : []),
+      ...(l.booked.length ? [{ t: 'quiet', text: `Fully booked: ${l.booked.slice(0, 8).map((x) => day(x.from)).join(', ')}${l.booked.length > 8 ? ' and more' : ''}` } as Block] : []),
+      ...(live ? [{ t: 'button', label: 'Compare', kind: 'quiet', to: `/compare?add=${l.slug}` } as Block, ...(l.mine ? [] : [{ t: 'button', label: l.saved ? 'Saved' : 'Save', kind: 'quiet', act: { act: 'save', label: 'Save' } } as Block])] : []),
+      ...(l.mine ? [{ t: 'button', label: 'Edit my listing', to: `/account/listings/${l.id}` } as Block] : []),
+      ...(live && !l.mine && !sellOnly ? await requestBlocks(l, c) : []),
+      ...prose('About this item', l.description),
+      ...(l.attributes?.length ? [{ t: 'kv', rows: l.attributes.map((x): [string, string] => [x.label, x.value === 'yes' ? 'Yes' : x.value === 'no' ? 'No' : x.value]) } as Block] : []),
+      ...(l.files?.length ? [{ t: 'h2', text: 'Files from the lister' } as Block, ...l.files.map((f): Block => ({ t: 'button', label: f.label, kind: 'quiet', to: media(f.key) }))] : []),
+      ...prose('Rules from the lister', l.rules),
+      ...prose('The lister’s rental terms', [l.store_terms, l.terms].filter(Boolean).join('\n\n')),
+      { t: 'h2', text: `Reviews${l.rating.count ? ` (${l.rating.count})` : ''}` },
+      ...(l.reviews.length ? [...(l.rating.average ? [{ t: 'p', text: `${Number(l.rating.average).toFixed(1)} out of 5 from ${l.rating.count} ${l.rating.count === 1 ? 'rental' : 'rentals'}` } as Block] : []), ...l.reviews.map((r): Block => ({ t: 'card', blocks: [{ t: 'quiet', text: `${r.by}, ${day(r.at)}, ${r.rating} of 5` }, { t: 'p', text: r.body }, ...(r.reply ? [{ t: 'quiet', text: `The lister replied: ${r.reply}` } as Block] : [])] }))] : [{ t: 'quiet', text: 'No reviews yet. Reviews come only from renters after a finished rental.' } as Block]),
+      { t: 'h2', text: 'The lister' },
+      { t: 'card', blocks: [{ t: 'h3', text: l.lister.business ?? l.lister.first }, ...(l.lister.verified ? [{ t: 'badges', items: [{ text: 'Email confirmed', tone: 'ok' }] } as Block] : []), { t: 'quiet', text: `On Ajar since ${day(l.lister.since)}, ${l.lister.listings} ${l.lister.listings === 1 ? 'listing' : 'listings'}` }, ...(l.lister.bio ? [{ t: 'p', text: l.lister.bio } as Block] : []), ...(l.shop ? [{ t: 'button', label: `See every item from ${l.lister.business ?? l.lister.first}`, kind: 'quiet', to: `/shop/${l.shop}` } as Block] : []), { t: 'quiet', text: 'Phone numbers and emails stay private. Messages go through Ajar.' }] },
+      ...(l.related?.length ? [{ t: 'list', title: 'More like this', items: l.related.map((r) => ({ id: r.slug, title: r.title, detail: `${money(r.price_day_cents)} a day, ${r.place}`, to: `/listing/${r.slug}` })) } as Block] : [])
+    ];
+    return { title: l.title, path: `/listing/${l.slug}`, blocks };
+  },
+  acts: {
+    price: async (c) => ({ to: `/listing/${c.params.slug}?${new URLSearchParams([...WHEN, 'by'].flatMap((k): [string, string][] => (c.body[k] ? [[k, String(c.body[k]).slice(0, 40)]] : [])))}` }),
+    send: async (c) => done(await sendRequest(formData({ ...c.body, slug: c.params.slug }))),
+    save: async (c) => done(await toggleSaved(formData({ slug: c.params.slug })))
+  }
+});

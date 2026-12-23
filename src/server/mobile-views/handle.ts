@@ -1,0 +1,98 @@
+import 'server-only';
+// GET/POST /api/m/v1/v/<path>, GET /api/m/v1/session and staff sign-in (/api/m/v1/auth/staff/*). The bearer token says
+// who is asking: "s." a staff session, "i." an investor session, else a member session. Each is checked the same way as
+// the website's cookie (currentAccount, currentStaff, currentInvestor), inside the app's request context.
+import { said } from '@/lib/db/repo';
+import { inApp, type AppCall } from '@/server/app-context';
+import { currentAccount, withinLimit } from '@/server/account';
+import { currentStaff } from '@/server/staff';
+import { currentInvestor } from '@/server/investor';
+import { ApiRefusal, find, type Ctx } from './index';
+import { staffExchange, staffSignOut, staffStart } from './staff-signin';
+import { badSegment } from './staff/rules';
+
+const MAX_JSON = 64 * 1024, MAX_UPLOAD = 12 * 1024 * 1024;
+export type Out = { status: number; body: Record<string, unknown> };
+
+export function readToken(header: string | null): AppCall {
+  const call: AppCall = { member: null, staff: null, investor: null, issued: null, ended: false };
+  const m = /^Bearer ([\x21-\x7e]{40,4000})$/.exec(header ?? '');
+  if (!m) return call;
+  const t = m[1]!;
+  if (t.startsWith('s.')) call.staff = t.slice(2);
+  else if (t.startsWith('i.')) call.investor = t.slice(2);
+  else if (/^[A-Za-z0-9_-]{43}$/.test(t)) call.member = t;
+  return call;
+}
+
+/** The body, read with a byte limit: a chunked request names no length, so the header alone cannot cap it. */
+async function capped(req: Request, max: number): Promise<Buffer> {
+  const tooLarge = () => new ApiRefusal('bad_request', 'That is too large to send.', 413);
+  if (Number(req.headers.get('content-length') ?? '0') > max) throw tooLarge();
+  const parts: Uint8Array[] = [];
+  let size = 0;
+  for (const reader = req.body?.getReader(); reader;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    size += value.byteLength;
+    if (size > max) { await reader.cancel(); throw tooLarge(); }
+    parts.push(value);
+  }
+  return Buffer.concat(parts);
+}
+
+async function body(req: Request): Promise<Record<string, unknown>> {
+  if (req.method !== 'POST') return {};
+  const type = req.headers.get('content-type') ?? '';
+  if (/^multipart\/form-data/i.test(type)) return Object.fromEntries((await new Response(new Uint8Array(await capped(req, MAX_UPLOAD)), { headers: { 'content-type': type } }).formData()).entries());
+  const text = (await capped(req, MAX_JSON)).toString('utf8');
+  let v: unknown = {};
+  try { v = text ? JSON.parse(text) : {}; } catch { throw new ApiRefusal('bad_request', 'That request could not be read.', 400); }
+  return v && typeof v === 'object' && !Array.isArray(v) ? (v as Record<string, unknown>) : {};
+}
+
+const signIn = () => new ApiRefusal('auth', 'Sign in to continue.', 401);
+
+async function answer(req: Request, url: URL, segments: string[], call: AppCall): Promise<unknown> {
+  const route = `${req.method} ${segments.join('/')}`;
+  const [member, staff, investor] = await Promise.all([call.member ? currentAccount() : null, call.staff ? currentStaff() : null, call.investor ? currentInvestor() : null]);
+  if (!(await withinLimit(`m:${req.method === 'GET' ? 'view' : 'act'}`, req.method === 'GET' ? 240 : 40, '1 minute', member?.id ?? staff?.id))) throw new ApiRefusal('rate', 'Too many requests. Wait a moment.', 429);
+  if (route === 'GET session') return { roles: [...(member ? ['member'] : []), ...(staff ? ['staff', staff.role] : []), ...(investor ? ['investor'] : [])] };
+  if (route === 'POST auth/staff/start') return staffStart();
+  if (route === 'POST auth/staff/exchange') return staffExchange(await body(req));
+  if (route === 'POST auth/staff/sign-out') return staffSignOut(call.staff);
+  if (segments[0] !== 'v') throw new ApiRefusal('not_found', 'Not found.', 404);
+  if (segments.slice(1).some(badSegment)) throw new ApiRefusal('not_found', 'That page does not exist.', 404);
+  const path = `/${segments.slice(1).join('/')}`;
+  const hit = find(path);
+  if (!hit) throw new ApiRefusal('not_found', 'That page does not exist.', 404);
+  const { auth } = hit.def;
+  if ((auth === 'member' && !member) || (auth === 'investor' && !investor) || ((auth === 'staff' || auth === 'admin') && !staff)) throw signIn();
+  if (auth === 'admin' && staff!.role !== 'admin') throw new ApiRefusal('refused', 'Only an Admin can open this.', 403);
+  const query = new URLSearchParams(url.search);
+  const act = query.get('act');
+  query.delete('act');
+  const ctx: Ctx = { params: hit.params, query, body: await body(req), path, req, member, staff, investor };
+  if (req.method === 'GET') return hit.def.get(ctx);
+  const fn = act && hit.def.acts && Object.hasOwn(hit.def.acts, act) ? hit.def.acts[act] : null;
+  if (!fn) throw new ApiRefusal('bad_request', 'Unknown action.', 400);
+  return fn(ctx);
+}
+
+export async function handleViews(req: Request, url: URL, segments: string[]): Promise<Out> {
+  const call = readToken(req.headers.get('authorization'));
+  // the app keeps a new token, or forgets the old one, from `session` on the answer
+  const ok = (data: unknown): Out => ({ status: 200, body: { ok: true, data: call.issued || call.ended ? { ...(data as object), session: call.issued } : data } });
+  return inApp(call, async () => {
+    try { return ok(await answer(req, url, segments, call)); }
+    catch (e) {
+      const digest = String((e as { digest?: unknown })?.digest ?? '');
+      // an action that redirects or refuses the page the Next.js way
+      if (digest.startsWith('NEXT_REDIRECT')) return ok({ to: digest.split(';')[2] });
+      if (digest.startsWith('NEXT_HTTP_ERROR_FALLBACK;404')) return { status: 404, body: { ok: false, code: 'not_found', error: 'That page does not exist.' } };
+      if (e instanceof ApiRefusal) return { status: e.status, body: { ok: false, code: e.code, error: e.message } };
+      console.error(e);
+      return { status: 422, body: { ok: false, code: 'refused', error: said(e) } };
+    }
+  });
+}

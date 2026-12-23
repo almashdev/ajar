@@ -8,6 +8,7 @@ import { api, setActAsResolver } from '@/lib/db/repo';
 import { currentStaff } from '@/server/staff';
 import { appUrl, env } from '@/lib/env';
 import { clientIp } from '@/lib/identity';
+import { appCall } from '@/server/app-context';
 
 // Customer sessions (listers and renters): an opaque token in an HttpOnly cookie, only its hash in the database.
 export interface Account {
@@ -23,6 +24,7 @@ const DAYS = 30;
 export const ACT_AS_COOKIE = () => (secure() ? '__Host-ajar_act_as' : 'ajar_act_as');
 /** An Admin acting as a member: the act-as cookie, checked against the Admin's own live staff session and the window. */
 const actingAs = cache(async (): Promise<{ account: Account; staff_id: string } | null> => {
+  if (appCall()) return null; // acting as a member is a website feature only
   const t = (await cookies()).get(ACT_AS_COOKIE())?.value;
   if (!t || t.length < 20) return null;
   const s = await currentStaff();
@@ -35,7 +37,8 @@ setActAsResolver(async () => { const x = await actingAs(); return x ? { account_
 export const currentAccount = cache(async (): Promise<Account | null> => {
   const acting = await actingAs().catch(() => null);
   if (acting) return acting.account;
-  const t = (await cookies()).get(SESSION_COOKIE())?.value;
+  const app = appCall();
+  const t = app ? app.member : (await cookies()).get(SESSION_COOKIE())?.value;
   if (!t || t.length < 20) return null;
   return (await api<Account | null>('session_get', { token_hash: sha256(t) })) ?? null;
 });
@@ -47,13 +50,16 @@ export async function requireAccount(next: string): Promise<Account> {
 export async function startSession(accountId: string): Promise<void> {
   const t = randomToken(32);
   await api('session_create', { account_id: accountId, token_hash: sha256(t), days: DAYS });
+  const app = appCall();
+  if (app) { app.member = app.issued = t; return; } // the app keeps the token itself, no cookie
   (await cookies()).set(SESSION_COOKIE(), t, { httpOnly: true, secure: secure(), sameSite: 'lax', path: '/', maxAge: DAYS * 86400 });
 }
 export async function endSession(): Promise<void> {
-  const jar = await cookies();
-  const t = jar.get(SESSION_COOKIE())?.value;
+  const app = appCall();
+  const jar = app ? null : await cookies();
+  const t = app ? app.member : jar!.get(SESSION_COOKIE())?.value;
   if (t) await api('session_delete', { token_hash: sha256(t) });
-  jar.delete(SESSION_COOKIE());
+  if (app) { app.member = null; app.ended = true; } else jar!.delete(SESSION_COOKIE());
 }
 /** A one-time link token: the raw token goes in the email, its hash in the database. */
 export async function mintToken(accountId: string, kind: 'verify' | 'reset' | 'link', minutes: number): Promise<string> {

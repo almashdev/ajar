@@ -1,0 +1,121 @@
+import type { Block } from '@almash/kit/native-app/view';
+import { api } from '@/lib/db/repo';
+import { day, dayRange, money, when } from '@/lib/format';
+import { POST as uploadRoute } from '@/app/api/upload/route';
+import { open as openLabel } from '@/app/u/[code]/route';
+import { idSubmit } from '@/server/actions/id';
+import { walletPref } from '@/server/actions/money';
+import { redeemPoints } from '@/server/actions/promo';
+import { savedAlerts, toggleSaved } from '@/server/actions/trust';
+import { answerLead } from '@/server/actions/sourcing';
+import { button, date, form, me, photo, run, select, text, upload, view } from './common';
+
+view({
+  route: '/account/id', auth: 'member',
+  get: async (c) => {
+    const s = await api<{ ok: boolean; selfie: boolean; retention_days: number; current: { status: string; front: boolean; selfie: boolean; submitted_at: string | null; reason: string | null; valid_until: string | null } | null }>('id_mine', { account_id: me(c).id });
+    const x = s.current;
+    const open = !x || x.status === 'draft' || x.status === 'rejected' || (x.status === 'approved' && !s.ok);
+    const draft = x?.status === 'draft';
+    return { title: 'My ID', path: '/account/id', blocks: [
+      { t: 'p', text: `Renters verify their ID once before paying a rental, so listers know who has their things. Our team checks it; the lister never sees it. We keep the images ${s.retention_days} days after the check, then delete them for good.` },
+      ...(x?.status === 'approved' && s.ok ? [{ t: 'note', tone: 'ok', text: `Your ID is verified until ${day(x.valid_until)}.` } as Block] : []),
+      ...(x?.status === 'pending' ? [{ t: 'note', tone: 'accent', text: `Your ID is being checked, sent ${day(x.submitted_at)}. We email you when it is done.` } as Block] : []),
+      ...(x?.status === 'rejected' ? [{ t: 'note', tone: 'bad', text: `Your last ID was turned down: ${x.reason}. Add a new one below.` } as Block] : []),
+      ...(open ? [{ t: 'h2', text: 'Add your ID' } as Block,
+        photo(`Photo of your ID${draft && x.front ? ' (added, take again to replace)' : ''}`, 'front'),
+        ...(s.selfie ? [photo(`A selfie holding the same ID${draft && x.selfie ? ' (added)' : ''}`, 'selfie', {}, { front: true })] : []),
+        form('id', 'Send for checking', 'send', [select('doc_kind', 'Kind of ID', [['drivers_licence', "Driver's licence"], ['passport', 'Passport'], ['id_card', 'ID card']], 'drivers_licence'), date('expires_on', 'Expiry date (as on the ID)')]),
+        { t: 'quiet', text: 'Use a clear photo with all four corners. The selfie shows your face and the same ID.' } as Block] : [])
+    ] };
+  },
+  acts: { front: upload(uploadRoute, () => ({ kind: 'id', side: 'front' }), 'Added.'), selfie: upload(uploadRoute, () => ({ kind: 'id', side: 'selfie' }), 'Added.'), send: run(idSubmit) }
+});
+
+const KIND: Record<string, string> = { refund: 'Refund', gift: 'Credit from our team', reimbursement: 'Paid back', spent: 'Spent on a rental', returned: 'Back from a cancelled rental', adjust: 'Correction' };
+view({
+  route: '/account/wallet', auth: 'member',
+  get: async (c) => {
+    const w = await api<{ on: boolean; balance_cents: number; refund_to: string; entries: Array<{ id: string; amount_cents: number; kind: string; note: string; at: string; request_id: string | null; number: string | null }> }>('wallet', { account_id: me(c).id });
+    return { title: 'My wallet', path: '/account/wallet', blocks: [
+      { t: 'stats', items: [{ label: 'Credit', value: money(w.balance_cents) }] },
+      { t: 'quiet', text: w.on ? 'Credit is used first when you pay for a rental, and it does not expire.' : 'Wallet credit is paused on Ajar for now. Your balance is kept.' },
+      { t: 'h2', text: 'Where refunds go' }, form('refund', 'Save', 'pref', [select('refund_to', 'Refunds go', [['card', 'Back to my card (a few business days)'], ['wallet', 'Into my wallet (at once)']], w.refund_to)]),
+      { t: 'list', title: 'Every movement', empty: 'No credit yet.', items: w.entries.map((e) => ({ id: e.id, title: `${KIND[e.kind] ?? e.kind}${e.number ? `: ${e.number}` : ''}`, detail: `${day(e.at)}. ${e.note}`, trailing: `${e.amount_cents > 0 ? '+' : ''}${money(e.amount_cents)}`, ...(e.request_id ? { to: `/account/requests/${e.request_id}` } : {}) })) }
+    ] };
+  },
+  acts: { pref: run(walletPref) }
+});
+
+view({
+  route: '/account/discounts', auth: 'member',
+  get: async (c) => {
+    const m = await api<{ rewards_on: boolean; saved_cents: number; points: { balance: number; per_dollar: number; redeem_points: number; redeem_cents: number }; codes: Array<{ code: string; label: string; expires_at: string | null; used: boolean; live: boolean }> }>('my_discounts', { account_id: me(c).id });
+    const p = m.points;
+    return { title: 'My discounts', path: '/account/discounts', blocks: [
+      { t: 'quiet', text: `Enter a code on the rent form, under Promo code. Codes have saved you ${money(m.saved_cents)} so far.` },
+      { t: 'list', title: 'My codes', empty: 'No codes yet. Codes come from games on the site and from Ajar’s emails.', items: m.codes.map((x) => ({ id: x.code, title: x.code, detail: `${x.label}${x.used ? ' (used)' : !x.live ? ' (expired)' : x.expires_at ? `, until ${day(x.expires_at)}` : ''}` })) },
+      ...(m.rewards_on ? [{ t: 'h2', text: 'Reward points' } as Block, { t: 'p', text: `You have ${p.balance} points. You earn ${p.per_dollar} for each dollar of every finished rental. ${p.redeem_points} points become ${money(p.redeem_cents)} of wallet credit.` } as Block,
+        p.balance >= p.redeem_points ? button(`Turn ${p.redeem_points} points into ${money(p.redeem_cents)}`, 'redeem', {}, { kind: 'primary' }) : { t: 'quiet', text: `${p.redeem_points - p.balance} more points to your next credit.` } as Block] : [])
+    ] };
+  },
+  acts: { redeem: run(redeemPoints) }
+});
+
+view({
+  route: '/account/saved', auth: 'member',
+  get: async (c) => {
+    const m = await api<{ alerts: boolean; listings: Array<{ id: string; slug: string; title: string; status: string; price_day_cents: number | null; price_hour_cents: number | null }> }>('saved_mine', { account_id: me(c).id });
+    return { title: 'Saved listings', path: '/account/saved', blocks: [
+      { t: 'p', text: m.alerts ? 'We email you when a saved listing drops its price or is back to rent.' : 'Want an email when a saved listing drops its price or is back to rent?' },
+      button(m.alerts ? 'Turn emails off' : 'Turn emails on', 'alerts', { on: String(!m.alerts) }),
+      ...(m.listings.length ? m.listings.map((l): Block => ({ t: 'card', blocks: [
+        { t: 'h3', text: l.title }, { t: 'p', text: l.status !== 'published' ? 'Not available right now' : l.price_day_cents ? `${money(l.price_day_cents)} a day` : `${money(l.price_hour_cents ?? 0)} an hour` },
+        { t: 'button', label: 'Open', to: `/listing/${l.slug}`, kind: 'quiet' }, button('Remove', 'remove', { slug: l.slug })
+      ] })) : [{ t: 'quiet', text: 'Nothing saved yet. Press Save on any listing to keep it here.' } as Block, { t: 'button', label: 'Browse rentals', to: '/rent' } as Block])
+    ] };
+  },
+  acts: { alerts: run(savedAlerts), remove: run(toggleSaved) }
+});
+
+interface Lead { id: string; status: string; hop?: number; title: string; start_date: string; end_date: string; renter_first?: string; message?: string | null; note?: string | null; created_at: string; request_id: string | null; can_answer?: boolean }
+const WORD: Record<string, string> = { open: 'Waiting', answered: 'Answered', declined: 'Not available', moved: 'Passed on', closed: 'Closed', expired: 'Expired' };
+view({
+  route: '/account/leads', auth: 'member',
+  get: async (c) => {
+    const l = await api<{ business: { name: string; items: number } | null; to_me: Lead[]; from_me: Lead[] }>('leads_mine', { account_id: me(c).id });
+    return { title: 'Leads', path: '/account/leads', blocks: [
+      ...(c.query.get('sent') ? [{ t: 'note', tone: 'ok', text: 'Sent. Every answer shows on this page.' } as Block] : []),
+      ...(l.business ? [{ t: 'quiet', text: `${l.business.name}: ${l.business.items} kinds of item on Ajar.` } as Block] : []),
+      { t: 'h2', text: 'Requests for your items' },
+      ...(l.to_me.length ? l.to_me.map((x): Block => ({ t: 'card', blocks: [
+        { t: 'h3', text: x.title }, { t: 'quiet', text: `${when(x.created_at)}, ${WORD[x.status] ?? x.status}` }, { t: 'p', text: `${x.renter_first}, ${dayRange(x.start_date, x.end_date)}${x.message ? `: ${x.message}` : ''}` },
+        ...(x.request_id ? [{ t: 'button', label: 'Open the rental', kind: 'quiet', to: `/account/requests/${x.request_id}` } as Block] : []),
+        ...(x.can_answer ? [form(`lead-${x.id}`, 'Yes, I can', 'answer', [text('note', 'Note to the renter (optional)', '', false, 'Phone numbers and emails are hidden.')], { id: x.id, action: 'yes' }), button('Not available', 'answer', { id: x.id, action: 'no' })] : [])
+      ] })) : [{ t: 'quiet', text: 'No requests yet. They appear here as soon as a renter asks.' } as Block]),
+      { t: 'list', title: 'What you asked for', empty: 'Nothing yet.', items: l.from_me.map((x) => ({ id: x.id, title: x.title, detail: `${x.hop ? `Step ${x.hop + 1}` : 'First ask'}, ${WORD[x.status] ?? x.status}, ${dayRange(x.start_date, x.end_date)}${x.note ? `: ${x.note}` : ''}`, ...(x.request_id ? { to: `/account/requests/${x.request_id}` } : {}) })) }
+    ] };
+  },
+  acts: { answer: run(answerLead) }
+});
+
+view({
+  route: '/account/scan', auth: 'member',
+  get: async (c) => ({ title: 'Scan a label', path: '/account/scan', blocks: [
+    { t: 'p', text: 'Point your phone’s camera at the code on the item: it opens the check-in or the check-out in the app. Or type the code here.' },
+    ...(c.query.get('e') ? [{ t: 'note', tone: 'bad', text: c.query.get('e')!.slice(0, 200) } as Block] : []),
+    form('code', 'Open', 'open', [text('code', 'Code on the label', '', true)])
+  ] }),
+  acts: { open: async (c) => ({ to: `/u/${encodeURIComponent(String(c.body.code ?? '').trim().toUpperCase().slice(0, 8))}` }) }
+});
+// A label's address (/u/<code>): the website's route decides which check it opens; the app shows the way there.
+view({
+  route: '/u/:code', auth: 'member',
+  get: async (c) => {
+    const res = await openLabel(c.req, c.params.code ?? '');
+    const at = new URL(res.headers.get('location') ?? '/account/scan', 'http://app.invalid');
+    const problem = at.searchParams.get('e');
+    return { title: 'Item label', blocks: problem ? [{ t: 'note', tone: 'bad', text: problem }, { t: 'button', label: 'Scan another', to: '/account/scan' }]
+      : [{ t: 'button', label: 'Open the check', kind: 'primary', to: `${at.pathname}${at.search}` }] };
+  }
+});
