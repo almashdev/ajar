@@ -26,6 +26,7 @@ import { fetchRates } from '@/integrations/fx';
 import { runNotes } from '../notes';
 import { parseFeed } from '@/lib/ical';
 import { fetchRentalBusinesses } from '@/integrations/osm/overpass';
+import { fetchOvertureRentals, latestRelease } from '@/integrations/overture/places';
 
 // The minute tick (called by the server's scheduler with the shared secret): database upkeep and alerts, the email
 // outbox, IndexNow, phone alerts, visitor signals (the hot-visitor alert), the Search Console sync and site health. One failing job
@@ -340,6 +341,22 @@ async function sourcing(): Promise<unknown> {
   return { imported, released: rel.notices.length, held: rel.held };
 }
 
+/** REQ-105: the Toronto area's rental businesses from Overture Maps, read once for each new monthly release (same Admin setting). */
+async function sourcingOverture(): Promise<unknown> {
+  const due = await api<{ source: string; last_release: string | null } | null>('source_feed_due');
+  if (!due) return { due: false };
+  try {
+    const release = await latestRelease();
+    if (release === due.last_release) return await api('source_feed_done', { source: due.source, release, outcome: `${release}: no new release` });
+    const { places, elements } = await fetchOvertureRentals(release);
+    if (!elements.length) throw new Error(`${release}: no rental business among ${places} places`);
+    const r = await api<{ businesses: number; new: number; twins: number; hidden: number }>('source_import', { place_id: 'toronto', source: 'overture', data: { elements } });
+    return await api('source_feed_done', { source: due.source, release, outcome: `${release}: ${places} places read, ${r.businesses} rental businesses (${r.new} new, ${r.hidden} hidden), ${r.twins} already on the list` });
+  } catch (e) {
+    return api('source_feed_done', { source: due.source, outcome: e instanceof Error ? e.message.slice(0, 300) : 'not reached' });
+  }
+}
+
 export const JOBS: Job[] = [
   { name: 'upkeep', every: 1, run: upkeep },
   { name: 'outbox', every: 1, run: outbox },
@@ -374,7 +391,8 @@ export const JOBS: Job[] = [
   // REQ-108 (0110): a message with no reply in 10 minutes opens one To do
   { name: 'reply_watch', every: 1, run: async () => (await repo()).rpc('reply_watch', {}, { schema: 'app', context: { job: 'reply_watch' } }) },
   { name: 'lead_chase', every: 1, run: chase },
-  { name: 'sourcing', every: 10, run: sourcing }
+  { name: 'sourcing', every: 10, run: sourcing },
+  { name: 'sourcing_overture', every: 10, run: sourcingOverture }
 ];
 
 /** The Admin's daily email (kit sql/admin-email-quiet.sql.tmpl): one per Admin with lines waiting, from 07:00 Toronto,
