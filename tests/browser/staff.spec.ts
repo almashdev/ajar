@@ -76,7 +76,7 @@ test('Marketing copy for a listing: a short title is refused in plain words, a g
   await expect(card.getByText(/20 to 53 characters/).last()).toBeVisible();
   await card.getByLabel('Title (20 to 53 characters)').fill('Rent a cordless drill kit in Toronto');
   await card.getByRole('button', { name: 'Save search copy' }).click();
-  await expect(card.getByText('Saved.')).toBeVisible();
+  await expect(page.getByTestId('pill').getByText('Saved.')).toBeVisible();
   await page.goto(`/listing/${S.listings[0]!.slug}`);
   await expect(page).toHaveTitle(/Rent a cordless drill kit in Toronto/);
   // back to the copy written from the listing, so the next run starts from the same place
@@ -86,7 +86,7 @@ test('Marketing copy for a listing: a short title is refused in plain words, a g
   await again.getByLabel('Title (20 to 53 characters)').fill('');
   await again.getByLabel('Description (70 to 160 characters)').fill('');
   await again.getByRole('button', { name: 'Save search copy' }).click();
-  await expect(again.getByText('Saved.')).toBeVisible();
+  await expect(page.getByTestId('pill').getByText('Saved.')).toBeVisible();
 });
 // Signing out ends this session: the cookie goes and the session id is revoked, so a copied cookie is dead. (Opening
 // /staff again goes back through the hub, which signs a person with a live hub session straight back in: that is single

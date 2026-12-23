@@ -491,7 +491,7 @@ try {
     ok('no page scrolls sideways at 375 or 1440 (almash-page-width, REQ-089)', o.code === 0, o.out.slice(0, 2500)); }
   ok('llms.txt is served', (await (await get('/llms.txt')).text()).includes('Ajar'));
   const og = await get('/og?title=Tools%20rentals%20in%20Toronto');
-  ok('the share image works', og.status === 200 && /image\//.test(og.headers.get('content-type') ?? ''));
+  ok('the share image is a PNG (REQ-090)', og.status === 200 && og.headers.get('content-type') === 'image/png');
 
   // no soft 404s and no meta-refresh redirects (docs/almash-port/design-rules-reels.md, HTTP status): a missing public
   // page is a real 404 and a redirect is a real 307 with a Location header, never a streamed 200. Run last: a place

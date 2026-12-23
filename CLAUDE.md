@@ -45,7 +45,7 @@ Owner decision 2026-11-13: every business ships real iOS and Android apps. Ajar'
 
 - Next.js (App Router, TypeScript, `output: 'standalone'`) in one Docker container on the Almash server (slug `ajar`, database code `ajar`, network 172.30.6.0/24), behind Caddy, with Cloudflare's free proxy in front.
 - Postgres with a slim Supabase set: auth, rest, storage. No Kong, no Studio, no Edge Functions runtime: anything CarmaCars runs as an Edge Function runs here in the minute tick (`/api/tick`).
-- Email: Amazon SES, Resend as the transactional fallback. Texts and calls: the shared Quo line through the hub gateway. Payments: Stripe, one account for this business, restricted keys.
+- Email: Amazon SES only. Texts and calls: the shared Quo line through the hub gateway. Payments: Stripe, one account for this business, restricted keys.
 - Files: Supabase Storage on disk, served through the app after a permission check.
 - Node 22. No package without a size check. Heavy libraries by dynamic `import()`.
 
