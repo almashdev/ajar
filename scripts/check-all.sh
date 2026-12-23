@@ -17,6 +17,7 @@ step "notification registry (REQ-030)"; node node_modules/@almash/kit/bin/check-
 step "unit tests";        npm test --silent
 step "release notes";     node scripts/release-notes.mjs --check
 step "store app";         node apps/ajar/scripts/check-app.mjs
+step "app parity file";   (cd apps/ajar-native && node scripts/merge-parity.mjs --check)
 step "emails";            node --experimental-strip-types --no-warnings emails/check.mjs
 step "database suite";    PGURL_BASE="$BASE" bash scripts/test-db.sh
 step "ledger package";    PGURL_BASE="$BASE" bash node_modules/@almash/kit/bin/ledger-test-db.sh

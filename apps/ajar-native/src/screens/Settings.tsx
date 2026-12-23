@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Linking, ScrollView, Switch, Text, View } from 'react-native';
-import * as WebBrowser from 'expo-web-browser';
+import { go } from '../nav';
 import { api, biometricOn, setBiometric, setToken } from '../session';
 import { turnOffAlerts, turnOnAlerts } from '../push';
 import { Button, Card, H1, Note, P, Screen, Skeleton, success, useTheme } from '../ui';
@@ -56,7 +56,7 @@ export function Settings({ signedOut }: { signedOut: () => void }) {
         </Card>
         {msg ? <Note kind={msg.kind}>{msg.text}</Note> : null}
         <Card>
-          <Button kind="quiet" title="Team members: open the staff portal" onPress={() => WebBrowser.openBrowserAsync('https://ajar.rent/sso/start?next=/staff')} />
+          <Button kind="quiet" title="Team members: open the staff portal" onPress={() => go('/staff-sign-in')} />
           <Button kind="quiet" title="Delete my account" onPress={() => Linking.openURL('https://ajar.rent/account/privacy')} />
           <Button kind="quiet" title="Sign out" onPress={async () => { await api.signOut(); await setToken(null); signedOut(); }} />
         </Card>

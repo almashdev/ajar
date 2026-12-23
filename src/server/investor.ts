@@ -8,6 +8,7 @@ import { repo } from '@/lib/db/repo';
 import { appUrl, env, isProd, required, SLUG } from '@/lib/env';
 import { BRAND, FOREIGN_MARKS } from '@/emails/brand';
 import { requireAdmin } from '@/server/staff';
+import { appCall } from '@/server/app-context';
 import updates from '@/content/deck-updates.json';
 
 // The investor portal (kit investor; reference platform release 50, 4300 and 4301; migration 0081): Ajar's own
@@ -24,7 +25,8 @@ export function investorDeps(): InvestorDeps {
   return deps;
 }
 export const currentInvestor = cache(async (): Promise<{ me: InvestorMe; cookie: string } | null> => {
-  const cookie = (await cookies()).get(investorCookie(investorDeps()))?.value ?? null;
+  const app = appCall();
+  const cookie = app ? app.investor : (await cookies()).get(investorCookie(investorDeps()))?.value ?? null;
   const me = await investorMe(investorDeps(), cookie);
   return me && cookie ? { me, cookie } : null;
 });

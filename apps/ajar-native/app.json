@@ -50,7 +50,93 @@
           "data": [
             {
               "scheme": "https",
-              "host": "ajar.rent"
+              "host": "ajar.rent",
+              "path": "/"
+            },
+            {
+              "scheme": "https",
+              "host": "ajar.rent",
+              "pathPrefix": "/account"
+            },
+            {
+              "scheme": "https",
+              "host": "ajar.rent",
+              "pathPrefix": "/listing"
+            },
+            {
+              "scheme": "https",
+              "host": "ajar.rent",
+              "pathPrefix": "/rent"
+            },
+            {
+              "scheme": "https",
+              "host": "ajar.rent",
+              "pathPrefix": "/in"
+            },
+            {
+              "scheme": "https",
+              "host": "ajar.rent",
+              "pathPrefix": "/search"
+            },
+            {
+              "scheme": "https",
+              "host": "ajar.rent",
+              "pathPrefix": "/sign-in"
+            },
+            {
+              "scheme": "https",
+              "host": "ajar.rent",
+              "pathPrefix": "/create-account"
+            },
+            {
+              "scheme": "https",
+              "host": "ajar.rent",
+              "pathPrefix": "/reset-password"
+            },
+            {
+              "scheme": "https",
+              "host": "ajar.rent",
+              "pathPrefix": "/update-password"
+            },
+            {
+              "scheme": "https",
+              "host": "ajar.rent",
+              "pathPrefix": "/verify-email"
+            },
+            {
+              "scheme": "https",
+              "host": "ajar.rent",
+              "pathPrefix": "/answer"
+            },
+            {
+              "scheme": "https",
+              "host": "ajar.rent",
+              "pathPrefix": "/ask"
+            },
+            {
+              "scheme": "https",
+              "host": "ajar.rent",
+              "pathPrefix": "/claim"
+            },
+            {
+              "scheme": "https",
+              "host": "ajar.rent",
+              "pathPrefix": "/review"
+            },
+            {
+              "scheme": "https",
+              "host": "ajar.rent",
+              "pathPrefix": "/unsubscribe"
+            },
+            {
+              "scheme": "https",
+              "host": "ajar.rent",
+              "pathPrefix": "/contact"
+            },
+            {
+              "scheme": "https",
+              "host": "ajar.rent",
+              "pathPrefix": "/app"
             }
           ],
           "category": [

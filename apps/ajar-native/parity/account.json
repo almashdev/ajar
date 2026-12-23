@@ -1,0 +1,6 @@
+{
+  "/account": "Rentals",
+  "/account/notifications": "Settings",
+  "/account/requests/[id]": "Request",
+  "/account/updates": "Updates"
+}
