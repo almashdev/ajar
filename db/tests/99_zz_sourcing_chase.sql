@@ -53,6 +53,9 @@ select test.eq('a hidden entry is on no page', jsonb_array_length(app.api('sourc
 select app.api('source_import', jsonb_build_object('place_id', 'toronto', 'source', 'fixture', 'data', '{"elements": [{"type": "node", "id": 9223, "lat": 43.65, "lon": -79.38, "tags": {"name": "Sample Rent All", "shop": "rental"}}]}'::jsonb));
 select test.eq('the next run lists it when it passes', jsonb_array_length(app.api('source_items', jsonb_build_object('item_id', :'hid'))), 1);
 
+select test.ok('Centre, Services and Svc are one shop, another word is another shop (0126)', app.source_name_key('Sample''s Rental Centre') = app.source_name_key('SAMPLES RENTAL SVC') and app.source_name_key('Samples Rental Services') = app.source_name_key('Samples Rental') and app.source_name_key('Samples Rental') <> app.source_name_key('Samples Tent Rental'));
+select test.ok('an advertising firm is not a rental shop (0126)', not app.source_is_business('{"name": "Sample Street Ads", "shop": "rental"}') and app.source_is_business('{"name": "Sample Adventures", "shop": "rental"}'));
+
 -- Overture Maps (0125): doubtful entries are kept hidden, one shop is listed once, no email leaves, the towns' schedule is untouched
 select next_run_at as reg_next from app.source_region where place_id = 'toronto' \gset
 select app.api('source_import', '{"place_id": "toronto", "source": "overture", "data": {"elements": [

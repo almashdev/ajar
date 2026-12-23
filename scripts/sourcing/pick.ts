@@ -38,6 +38,8 @@ const BY_KIND: Record<string, string> = {
 const RENTAL_KIND = new Set(Object.keys(BY_KIND).filter((k) => /rental/.test(k)));
 // shops of goods, where "X Rentals" with no item in the name is still a rental shop (at a mover or an adviser it is not)
 const GOODS_KIND = /^(party_supply_store|furniture_store|electronics_store|appliance_store|building_supply_store|hardware_store|industrial_equipment_manufacturer|camera_and_photography_store|sporting_goods_store|outdoor_store|medical_supply_store|b2b_hospital_equipment_and_supplies|b2b_surgical_appliances_and_supplies|b2b_audio_visual_production)$/;
+// says it rents, but reads as an advert, a home on an island or a film shop: kept hidden
+const DOUBT = /\b(for rent|to rent|ads?|island rentals?|video rentals?)\b/i;
 /** Below this the map itself is unsure that the place exists. */
 const SURE = 0.7;
 
@@ -52,7 +54,7 @@ export function pickRental(p: OverturePlace): SourceElement | null {
   // listed only when the name says it rents and what (or it is a shop of goods), or its category is one item kind and the name agrees
   const agrees = !!tag && !/\bsales\b/i.test(name) && RENTAL_KIND.has(kind) && kind !== 'rental_service' && (tag === BY_KIND[kind] || (tag === 'tools' && BY_KIND[kind] === 'equipment'));
   if (!says && kind === 'rental_service' && !tag) return null;
-  const listed = ((says && (!!tag || RENTAL_KIND.has(kind) || GOODS_KIND.test(kind))) || agrees) && (p.confidence ?? 0) >= SURE && !!(phone || website);
+  const listed = ((says && (!!tag || RENTAL_KIND.has(kind) || GOODS_KIND.test(kind))) || agrees) && !DOUBT.test(name) && (p.confidence ?? 0) >= SURE && !!(phone || website);
   const tags: Record<string, string> = { name: name.slice(0, 120), shop: 'rental', rental: tag ?? (says ? 'general' : BY_KIND[kind] ?? 'general') };
   if (phone) tags.phone = phone; if (website) tags.website = website; if (email) tags.email = email;
   if (a?.freeform) tags['addr:street'] = a.freeform; if (a?.locality) tags['addr:city'] = a.locality;
