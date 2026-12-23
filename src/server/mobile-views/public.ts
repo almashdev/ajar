@@ -1,2 +1,5 @@
-// The public pages and sign-in flows of the store app (REQ-094). How to add views: docs/apps/native-parity.md.
-export {};
+// The public area of the store app (REQ-094): every public page and every sign-in and sign-up flow.
+import './public/pages';
+import './public/auth';
+import './public/forms';
+import './public/listing';

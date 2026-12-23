@@ -12,7 +12,7 @@ export function OwnerCalc({ name, dayCents, buyCents, commissionPercent, liveMed
   const e = earned({ daysPerMonth: days, dayCents: Math.max(1, price) * 100, commissionPercent });
   const back = paybackMonths(buyCents, e.netCents);
   return (
-    <section className="card" aria-labelledby={`${id}-h`} data-testid="owner-calc">
+    <section className="card" aria-labelledby={`${id}-h`} data-testid="owner-calc" data-calc={`${dayCents},${commissionPercent},${buyCents ?? ''}`}>
       <h2 id={`${id}-h`}>What could you earn renting out your {name.toLowerCase()}?</h2>
       <div className="toolbar">
         <label className="field"><span>Price a day (CAD)</span><input type="number" inputMode="numeric" min={1} max={100000} value={price} onChange={(ev) => setPrice(Math.min(100000, Math.max(0, Number(ev.target.value) || 0)))} data-testid="calc-price" /></label>

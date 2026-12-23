@@ -11,10 +11,12 @@ import { foldIdentity, signupEmailProblem } from '@/lib/identity';
 import { currentAccount, endSession, mintToken, startSession, tokenHash, withinLimit } from '@/server/account';
 import { storeMailBrand } from '@/server/store';
 import { sendEmail } from '@/server/mail';
+import { appCall } from '@/server/app-context';
 import type { Result } from '@/features/forms/Form';
 
 // Account actions: create, sign in, sign out, links, password, profile, become a lister.
-const human = async (fd: FormData) => (String(fd.get('website') ?? '') === '') && (await verifyTurnstile({ secret: env('TURNSTILE_SECRET'), token: String(fd.get('cf-turnstile-response') ?? ''), allowMissingSecret: !isProd() }));
+// The robot check cannot run in the store app: its own, tighter limits are in src/server/mobile-views/public/auth.ts.
+const human = async (fd: FormData) => (String(fd.get('website') ?? '') === '') && (appCall() !== null || await verifyTurnstile({ secret: env('TURNSTILE_SECRET'), token: String(fd.get('cf-turnstile-response') ?? ''), allowMissingSecret: !isProd() }));
 const str = (fd: FormData, k: string, max = 200) => String(fd.get(k) ?? '').trim().slice(0, max);
 
 export async function createAccount(fd: FormData): Promise<Result> {
