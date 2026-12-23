@@ -3,6 +3,7 @@ import * as LocalAuthentication from 'expo-local-authentication';
 import Constants from 'expo-constants';
 import { Platform } from 'react-native';
 import { createClient } from '@almash/kit/native-app/api-core';
+import { createUpload } from '@almash/kit/native-app/files';
 import { createApi } from './api';
 import { sessionChanged } from './changes';
 
@@ -28,6 +29,8 @@ export const views: typeof client = {
     return r;
   }
 };
+/** A form with a picked file or photo, as multipart with the same token. */
+export const upload = createUpload({ base: extra.apiBase ?? 'https://ajar.rent/api/m/v1', getToken, headers: () => ({ 'x-ajar-build': String(extra.build ?? 1) }) });
 export const platform: 'ios' | 'android' = Platform.OS === 'android' ? 'android' : 'ios';
 
 /** Face ID or fingerprint unlock, when the member turned it on in Settings. */

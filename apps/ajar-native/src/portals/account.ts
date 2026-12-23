@@ -1,7 +1,9 @@
 import { createElement } from 'react';
 import type { Portal } from '@almash/kit/native-app/PortalShell';
+import { ViewScreen } from '../ViewScreen';
 import { accountRoutes } from '../routes-account';
 
-// The member's portal: rentals, updates and settings.
-const tab = (id: string, label: string, path: string) => ({ id, label, render: () => createElement(accountRoutes.find(([r]) => r === path)![1], { key: path, path }) });
-export const accountPortal: Portal[] = [{ id: 'account', label: 'My account', role: 'member', tabs: [tab('rentals', 'Rentals', '/account'), tab('updates', 'Updates', '/account/updates'), tab('settings', 'Settings', '/account/notifications')] }];
+// The member's portal: the account page, updates and this phone's settings.
+const view = (id: string, label: string, path: string) => ({ id, label, render: () => createElement(ViewScreen, { key: path, path }) });
+const device = () => createElement(accountRoutes.find(([r]) => r === '/device')![1], { key: '/device', path: '/device' });
+export const accountPortal: Portal[] = [{ id: 'account', label: 'My account', role: 'member', tabs: [view('rentals', 'My account', '/account'), view('updates', 'Updates', '/account/updates'), { id: 'settings', label: 'Settings', render: device }] }];

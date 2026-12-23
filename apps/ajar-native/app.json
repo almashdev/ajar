@@ -40,8 +40,7 @@
       ],
       "blockedPermissions": [
         "android.permission.RECORD_AUDIO",
-        "android.permission.READ_EXTERNAL_STORAGE",
-        "android.permission.CAMERA"
+        "android.permission.READ_EXTERNAL_STORAGE"
       ],
       "intentFilters": [
         {
@@ -57,6 +56,16 @@
               "scheme": "https",
               "host": "ajar.rent",
               "pathPrefix": "/account"
+            },
+            {
+              "scheme": "https",
+              "host": "ajar.rent",
+              "pathPrefix": "/investor"
+            },
+            {
+              "scheme": "https",
+              "host": "ajar.rent",
+              "pathPrefix": "/u/"
             },
             {
               "scheme": "https",
@@ -159,6 +168,14 @@
         }
       ],
       "expo-secure-store",
+      [
+        "expo-image-picker",
+        {
+          "cameraPermission": "Ajar uses the camera for listing photos, your ID and the item's condition at handover.",
+          "photosPermission": "Ajar reads the photos you choose for listings, your ID and handovers.",
+          "microphonePermission": false
+        }
+      ],
       [
         "expo-notifications",
         {
