@@ -9,6 +9,7 @@ import { currentStaff } from '@/server/staff';
 import { currentInvestor } from '@/server/investor';
 import { ApiRefusal, find, type Ctx } from './index';
 import { staffExchange, staffSignOut, staffStart } from './staff-signin';
+import { badSegment } from './staff/rules';
 
 const MAX_JSON = 64 * 1024, MAX_UPLOAD = 12 * 1024 * 1024;
 export type Out = { status: number; body: Record<string, unknown> };
@@ -24,14 +25,27 @@ export function readToken(header: string | null): AppCall {
   return call;
 }
 
+/** The body, read with a byte limit: a chunked request names no length, so the header alone cannot cap it. */
+async function capped(req: Request, max: number): Promise<Buffer> {
+  const tooLarge = () => new ApiRefusal('bad_request', 'That is too large to send.', 413);
+  if (Number(req.headers.get('content-length') ?? '0') > max) throw tooLarge();
+  const parts: Uint8Array[] = [];
+  let size = 0;
+  for (const reader = req.body?.getReader(); reader;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    size += value.byteLength;
+    if (size > max) { await reader.cancel(); throw tooLarge(); }
+    parts.push(value);
+  }
+  return Buffer.concat(parts);
+}
+
 async function body(req: Request): Promise<Record<string, unknown>> {
   if (req.method !== 'POST') return {};
-  const multipart = /^multipart\/form-data/i.test(req.headers.get('content-type') ?? '');
-  const length = Number(req.headers.get('content-length') ?? '0');
-  if (length > (multipart ? MAX_UPLOAD : MAX_JSON)) return Promise.reject(new ApiRefusal('bad_request', 'That is too large to send.', 413));
-  if (multipart) return Object.fromEntries((await req.formData()).entries());
-  const text = await req.text();
-  if (text.length > MAX_JSON) throw new ApiRefusal('bad_request', 'That is too large to send.', 413);
+  const type = req.headers.get('content-type') ?? '';
+  if (/^multipart\/form-data/i.test(type)) return Object.fromEntries((await new Response(new Uint8Array(await capped(req, MAX_UPLOAD)), { headers: { 'content-type': type } }).formData()).entries());
+  const text = (await capped(req, MAX_JSON)).toString('utf8');
   let v: unknown = {};
   try { v = text ? JSON.parse(text) : {}; } catch { throw new ApiRefusal('bad_request', 'That request could not be read.', 400); }
   return v && typeof v === 'object' && !Array.isArray(v) ? (v as Record<string, unknown>) : {};
@@ -48,6 +62,7 @@ async function answer(req: Request, url: URL, segments: string[], call: AppCall)
   if (route === 'POST auth/staff/exchange') return staffExchange(await body(req));
   if (route === 'POST auth/staff/sign-out') return staffSignOut(call.staff);
   if (segments[0] !== 'v') throw new ApiRefusal('not_found', 'Not found.', 404);
+  if (segments.slice(1).some(badSegment)) throw new ApiRefusal('not_found', 'That page does not exist.', 404);
   const path = `/${segments.slice(1).join('/')}`;
   const hit = find(path);
   if (!hit) throw new ApiRefusal('not_found', 'That page does not exist.', 404);

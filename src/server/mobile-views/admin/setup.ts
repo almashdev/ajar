@@ -7,7 +7,7 @@ import { asStaff } from '@/server/staff';
 import { emailRuleSet } from '@/server/actions/heal';
 import { when } from '@/lib/format';
 import { formData, gone, refuse } from '../registry';
-import { moneySetting } from '../staff/rules';
+import { websiteOnlySetting } from '../staff/rules';
 import { button, card, dos, form, h2, link, list, long, note, p, page, q, quiet, req, select, staffDoIn, text, to, toggle, yesNo } from '../staff/kit';
 
 // The Admin's configuration pages. auth "admin": the handler refuses every other role, and the door checks again.
@@ -18,7 +18,7 @@ page({
   get: async (c) => {
     const [rows, rules] = await Promise.all([asStaff<Array<{ key: string; value: unknown; label: string; grp: string }>>('admin_read', 'settings'), asStaff<EmailRuleRow[]>('admin_read', 'email_rules')]);
     const r = rows.find((x) => x.key === q(c, 'key'));
-    if (r && moneySetting(r.key)) return { title: r.label, blocks: [p(typeof r.value === 'boolean' ? (r.value ? 'On' : 'Off') : String(r.value)), note('accent', 'This setting moves money, so it is changed on the website.')] };
+    if (r && websiteOnlySetting(r.key)) return { title: r.label, blocks: [p(typeof r.value === 'boolean' ? (r.value ? 'On' : 'Off') : String(r.value)), note('accent', 'This setting is changed on the website.')] };
     if (r) {
       const f: Field = typeof r.value === 'boolean' ? select('value_json', r.label, [['true', 'On'], ['false', 'Off']], String(r.value)) : typeof r.value === 'number' ? text('value_json', r.label, r.value, req)
         : typeof r.value === 'string' ? text('value', r.label, r.value) : long('value_json', r.label, JSON.stringify(r.value), { required: true, hint: 'Keep the same shape.' });
@@ -31,7 +31,7 @@ page({
     return { title: 'Settings', blocks: [...groups.map((g) => list(rows.filter((x) => x.grp === g).map((x) => ({ id: x.key, title: x.label, detail: typeof x.value === 'boolean' ? (x.value ? 'On' : 'Off') : typeof x.value === 'object' ? JSON.stringify(x.value).slice(0, 80) : String(x.value), to: `/admin/settings?key=${x.key}` })), '', GROUPS[g] ?? g)),
       list(rules.map((x) => ({ id: x.template, title: name(x), detail: x.locked ? 'Always at once' : x.mine ? MODE[x.mine] : `Default (${MODE[x.default]})`, to: x.locked ? undefined : `/admin/settings?rule=${x.template}` })), 'No staff emails yet.', 'Emails to you')] };
   },
-  acts: { setting_set: async (c) => (moneySetting(String(c.body.key ?? '')) ? refuse('refused', 'That is changed on the website.', 403) : staffDoIn('setting_set', c.body)), rule: async (c) => { await emailRuleSet(formData({ template: c.body.template, mode: c.body.mode })); return { message: 'Saved.', reload: true }; } }
+  acts: { setting_set: async (c) => (websiteOnlySetting(String(c.body.key ?? '')) ? refuse('refused', 'That is changed on the website.', 403) : staffDoIn('setting_set', c.body)), rule: async (c) => { await emailRuleSet(formData({ template: c.body.template, mode: c.body.mode })); return { message: 'Saved.', reload: true }; } }
 });
 
 interface F { key: string; label: string; help: string | null; kind: string; lister_type: string; state: string; sort: number }

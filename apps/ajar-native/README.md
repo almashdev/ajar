@@ -16,8 +16,8 @@ shell in `apps/ajar` for the stores; that shell stays only until the first Expo 
 | Token in the Keychain or Keystore only, this device only | `src/session.ts` |
 | Design kit: Ajar tokens, press squash, busy and success states, skeletons, staggered rows, reduced motion respected, 44 pt targets, inputs at 16 | `src/theme.ts`, `src/ui.tsx` |
 
-Staff use the same app and sign in through the hub in the system browser. The staff, Admin and investor portals have
-no screens yet; `parity.json` and the kit's `native-parity-check.mjs` list what is missing.
+Staff use the same app and sign in through the hub in the system browser. The customer, investor, staff and Admin portals
+are native views too. `parity.json` lists every page and CI fails when a site page has no screen.
 
 Not in version 1: taking listing and handover photos in the app (the camera permission is left out until it is), paying in
 the app (payments open on the site).
