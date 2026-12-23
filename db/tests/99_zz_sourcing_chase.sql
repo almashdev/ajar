@@ -53,6 +53,42 @@ select test.eq('a hidden entry is on no page', jsonb_array_length(app.api('sourc
 select app.api('source_import', jsonb_build_object('place_id', 'toronto', 'source', 'fixture', 'data', '{"elements": [{"type": "node", "id": 9223, "lat": 43.65, "lon": -79.38, "tags": {"name": "Sample Rent All", "shop": "rental"}}]}'::jsonb));
 select test.eq('the next run lists it when it passes', jsonb_array_length(app.api('source_items', jsonb_build_object('item_id', :'hid'))), 1);
 
+-- Overture Maps (0125): doubtful entries are kept hidden, one shop is listed once, no email leaves, the towns' schedule is untouched
+select next_run_at as reg_next from app.source_region where place_id = 'toronto' \gset
+select app.api('source_import', '{"place_id": "toronto", "source": "overture", "data": {"elements": [
+  {"type": "overture", "id": "t1", "lat": 43.70, "lon": -79.40, "listed": true, "tags": {"name": "Sample Tent Rentals Inc.", "shop": "rental", "rental": "party", "phone": "+1 555 010 0101", "email": "tents@example.test", "addr:city": "Toronto"}},
+  {"type": "overture", "id": "t2", "lat": 43.77, "lon": -79.25, "listed": true, "tags": {"name": "Sample Tent Rentals", "shop": "rental", "rental": "party", "website": "https://www.tents.example.test/scarborough", "addr:city": "Scarborough"}},
+  {"type": "overture", "id": "t3", "lat": 43.70, "lon": -79.41, "listed": true, "tags": {"name": "Another Name", "shop": "rental", "rental": "party", "phone": "(555) 010-0101", "addr:city": "Toronto"}},
+  {"type": "overture", "id": "t4", "lat": 43.70, "lon": -79.42, "listed": false, "tags": {"name": "Sample Doubtful Holdings", "shop": "rental", "rental": "general", "email": "doubt@example.test"}},
+  {"type": "overture", "id": "t5", "lat": 43.6501, "lon": -79.3801, "listed": true, "tags": {"name": "SAMPLE RENT ALL LTD", "shop": "rental", "rental": "tools", "phone": "555-010-0105"}},
+  {"type": "overture", "id": "t6", "lat": 43.80, "lon": -79.26, "listed": true, "tags": {"name": "Sample Scarborough Booths", "shop": "rental", "rental": "photo_booth", "website": "https://facebook.com/a", "addr:city": "Scarborough"}},
+  {"type": "overture", "id": "t7", "lat": 43.81, "lon": -79.27, "listed": true, "tags": {"name": "Sample Other Booths", "shop": "rental", "rental": "photo_booth", "website": "https://facebook.com/b", "addr:city": "Scarborough"}},
+  {"type": "overture", "id": "t8", "lat": 43.2557, "lon": -79.8711, "listed": true, "tags": {"name": "Sample Hamilton Tents", "shop": "rental", "rental": "party", "addr:city": "Hamilton"}}]}}'::jsonb) as ov \gset
+select test.eq('new shops, second entries and hidden ones are counted', (:'ov'::jsonb ->> 'new') || '/' || (:'ov'::jsonb ->> 'twins') || '/' || (:'ov'::jsonb ->> 'hidden'), '4/3/1');
+select test.eq('each shop is listed once, in the town its address names', (select string_agg(source_ref || ' ' || place_id, ', ' order by source_ref) from app.source_business where source = 'overture' and listed), 'overture/t1 toronto, overture/t6 toronto, overture/t7 toronto');
+select test.eq('a second entry fills the gaps of the first', (select website from app.source_business where source_ref = 'overture/t1'), 'https://www.tents.example.test/scarborough');
+select test.eq('a shop the map already lists keeps its one entry and gains the phone', (select phone from app.source_business where source_ref = 'node/9223'), '555-010-0105');
+select test.eq('only a listed business has a claim email, and it is held', (select string_agg(c.to_email || ' ' || c.status, ',') from app.source_claim_mail c join app.source_business b on b.id = c.business_id where b.source = 'overture'), 'tents@example.test held');
+select test.eq('every new account is on a placeholder address', (select count(*) from app.source_business b join app.account a on a.id = b.account_id where b.source = 'overture' and not app.is_placeholder_email(a.email)), 0::bigint);
+select test.eq('the doubtful one is on no page', (select count(*) from jsonb_array_elements(app.api('source_items', '{"place_id": "toronto"}')) x where x ->> 'business' = 'Sample Doubtful Holdings'), 0::bigint);
+select test.eq('the map schedule of the town is untouched', (select next_run_at from app.source_region where place_id = 'toronto'), :'reg_next'::timestamptz);
+-- the map brings in a shop Overture already listed: no second entry; and a removed shop stays removed whatever the source
+select app.api('source_import', '{"place_id": "toronto", "source": "fixture", "data": {"elements": [{"type": "node", "id": 9230, "lat": 43.70, "lon": -79.40, "tags": {"name": "Sample Tent Rentals", "shop": "rental", "rental": "party"}}]}}'::jsonb);
+select test.eq('the map adds no second entry', (select count(*) from app.source_business where source_ref = 'node/9230'), 0::bigint);
+update app.source_business set opted_out_at = now() where source_ref = 'overture/t6';
+select app.api('source_import', '{"place_id": "toronto", "source": "fixture", "data": {"elements": [{"type": "node", "id": 9231, "lat": 43.80, "lon": -79.26, "tags": {"name": "Sample Scarborough Booths", "shop": "rental", "rental": "party"}}]}}'::jsonb);
+select test.eq('a removed shop does not come back from the other source', (select count(*) from app.source_business where source_ref = 'node/9231'), 0::bigint);
+-- the next release: a claimed shop keeps its own words, and a shop the release no longer has is hidden
+update app.source_business set claimed_at = now() where source_ref = 'overture/t1';
+select app.api('source_import', '{"place_id": "toronto", "source": "overture", "data": {"elements": [
+  {"type": "overture", "id": "t1", "lat": 43.70, "lon": -79.40, "listed": false, "tags": {"name": "Changed Name", "shop": "rental", "rental": "tools", "addr:city": "Toronto"}},
+  {"type": "overture", "id": "t9", "lat": 43.72, "lon": -79.40, "listed": true, "tags": {"name": "Sample New Lifts", "shop": "rental", "rental": "equipment", "phone": "555-010-0109", "addr:city": "Toronto"}}]}}'::jsonb);
+select test.eq('an import never changes a claimed shop', (select b.name || ' ' || b.listed || ' ' || count(i.id) from app.source_business b join app.source_item i on i.business_id = b.id where b.source_ref = 'overture/t1' group by b.id), 'Sample Tent Rentals Inc. true 1');
+select test.eq('a shop gone from the release is hidden', (select listed from app.source_business where source_ref = 'overture/t7'), false);
+select test.eq('the map lists are not touched by it', (select listed from app.source_business where source_ref = 'node/9223'), true);
+update app.source_business set claimed_at = null where source_ref = 'overture/t1';
+delete from app.source_claim_mail where to_email = 'tents@example.test';
+
 -- import Ottawa
 select app.api('source_import', jsonb_build_object('place_id', 'ottawa', 'source', 'fixture', 'data', :'ottawa'::jsonb)) as imp \gset
 select test.eq('five named rental businesses are imported (the bike share dock and the unnamed place are skipped)', (:'imp'::jsonb ->> 'businesses')::integer, 5);

@@ -8,7 +8,7 @@ import { when } from '@/lib/format';
 // similar item. Every staff role reads it; the settings stay Admin only.
 interface S {
   settings: Record<string, unknown>;
-  totals: { businesses: number; claimed: number; items: number; held: number; queued: number; opted_out: number; chasing: number };
+  totals: { businesses: number; hidden: number; claimed: number; items: number; held: number; queued: number; opted_out: number; chasing: number };
   regions: Array<{ place: string; last_run_at: string; outcome: string | null; businesses: number }>;
   businesses: Array<{ id: string; name: string; place: string; source: string; items: string | null; has_email: boolean; mail: string | null; claimed_at: string | null; opted_out_at: string | null; imported_at: string }>;
   chase: Array<{ chain_id: string; hop: number; status: string; title: string; created_at: string; due_at: string; request_id: string | null }>;
@@ -20,8 +20,8 @@ export default async function Sourcing() {
   return (
     <>
       <h1>Rental businesses</h1>
-      <p className="muted">Import from OpenStreetMap: {on(d.settings.sourcing_on) ? 'on' : 'off'}. Free account emails: {on(d.settings.sourced_claim_email_on) ? 'sending' : 'held, nothing is sent'}. Change both in <Link href="/admin/settings">Admin settings</Link>.</p>
-      <dl className="kv" data-testid="sourcing-totals"><dt>Businesses</dt><dd>{t.businesses} ({t.claimed} claimed, {t.opted_out} removed)</dd><dt>Kinds of item</dt><dd>{t.items}</dd><dt>Emails held</dt><dd>{t.held}</dd><dt>Emails sent</dt><dd>{t.queued}</dd><dt>Requests being passed on</dt><dd>{t.chasing}</dd></dl>
+      <p className="muted">Import from OpenStreetMap and Overture Maps: {on(d.settings.sourcing_on) ? 'on' : 'off'}. Free account emails: {on(d.settings.sourced_claim_email_on) ? 'sending' : 'held, nothing is sent'}. Change both in <Link href="/admin/settings">Admin settings</Link>.</p>
+      <dl className="kv" data-testid="sourcing-totals"><dt>Businesses</dt><dd>{t.businesses} ({t.claimed} claimed, {t.opted_out} removed)</dd><dt>Hidden (doubtful or a second entry)</dt><dd>{t.hidden}</dd><dt>Kinds of item</dt><dd>{t.items}</dd><dt>Emails held</dt><dd>{t.held}</dd><dt>Emails sent</dt><dd>{t.queued}</dd><dt>Requests being passed on</dt><dd>{t.chasing}</dd></dl>
       <h2>Lead chase</h2>
       <Table head={['Asked', 'Item', 'Step', 'Status', 'Next step after']} empty="No request is waiting." label="Lead chase"
         rows={d.chase.map((c) => [when(c.created_at), c.request_id ? <Link key="r" href={`/staff/requests/${c.request_id}`}>{c.title}</Link> : c.title, String(c.hop + 1), c.status, c.status === 'waiting' ? when(c.due_at) : ''])} />
