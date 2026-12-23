@@ -102,7 +102,7 @@ view({
 view({
   route: '/account/scan', auth: 'member',
   get: async (c) => ({ title: 'Scan a label', path: '/account/scan', blocks: [
-    { t: 'p', text: 'Point your phone’s camera at the code on the item: it opens the pickup or return check in the app. Or type the code here.' },
+    { t: 'p', text: 'Point your phone’s camera at the code on the item: it opens the check-in or the check-out in the app. Or type the code here.' },
     ...(c.query.get('e') ? [{ t: 'note', tone: 'bad', text: c.query.get('e')!.slice(0, 200) } as Block] : []),
     form('code', 'Open', 'open', [text('code', 'Code on the label', '', true)])
   ] }),
