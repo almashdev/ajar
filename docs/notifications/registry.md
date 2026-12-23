@@ -174,6 +174,7 @@ Source: this repo's email catalogue plus the kit investor emails. Reference: the
 | `renter_request_passed` | renter | transactional | No answer within the wait, so a similar item nearby was asked (REQ-105) | yes |
 | `renter_lead_answered` | renter | transactional | A rental business said yes to the renter's request (REQ-105) | yes |
 | `business_claim_invite` | person | marketing | Free account email to a sourced business; held until an Admin turns sourced_claim_email_on on (REQ-105) | yes |
+| `customer_chat_reply` | customer | transactional | Staff answer a live chat after the visitor left the page and left an email (once per ten minutes) | yes |
 | `investor_sign_in` | investor | account | An investor asks to sign in | yes (kit investor/email.ts) |
 | `investor_invite` | investor | account | Staff invite an investor | yes (kit investor/email.ts) |
 | `investor_document_updated` | investor | transactional | An investor document is updated | yes (kit investor/email.ts) |
@@ -181,7 +182,7 @@ Source: this repo's email catalogue plus the kit investor emails. Reference: the
 ## Gaps against the CarmaCars standard
 
 - Done Dec 5: account_security_notice (sent after a password change, src/server/actions/auth.ts updatePassword).
-- Open: chat message notification email (waits for the kit chat module).
+- Done Dec 23: messages on a request email the other side (lister_request_reply, renter_request_message), and a staff answer in the live chat is emailed to a visitor who has left (customer_chat_reply, kit 0.49.0).
 - Verified: Every brand vendors kit 0.2.1 (cleanguys 0.1.7). Kit 0.3.0 (almash packages/kit, SES for every category, no Resend) is not in any brand. PiggyBank still sends marketing through Resend only (piggybank/src/integrations/mail/index.ts:17). Fix: re-vendor 0.3.0 and apply sql/upgrade-email-ses-only.sql.tmpl per brand.
 - Verified: Texts leave through the hub gateway on the shared line in six brands (AdRunners, BuyBack, CleanGuys, Boook, Ajar, Zillions). TokenRocket and PiggyBank have no text queue. The shared Quo/Twilio line itself is REQ-065, not started: it needs the Quo key and a Twilio account from the owner, so texts cannot reach phones yet.
 - Verified: No brand has the CarmaCars staff alert rule table (who, tier, topic, enabled) or per-role routing; staff mail goes to a generic staff list.

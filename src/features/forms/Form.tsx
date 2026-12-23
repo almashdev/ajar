@@ -1,6 +1,7 @@
 'use client';
 import { useRef, useState } from 'react';
-import { useRouter } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
+import { Said } from '@almash/kit/ui/said';
 
 // One form behaviour for the whole site: send to a server action, keep what was typed, show the answer in plain
 // words beside the send button, and list what is missing.
@@ -11,6 +12,7 @@ export function Form({ action, children, submit, className = 'form', busyText = 
   const [res, setRes] = useState<Result | null>(null);
   const [busy, setBusy] = useState(false);
   const router = useRouter();
+  const portal = /^\/(staff|admin|account)(\/|$)/.test(usePathname() ?? ''); // a public form keeps its answer on the page
   const ref = useRef<HTMLFormElement>(null);
   async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -27,7 +29,7 @@ export function Form({ action, children, submit, className = 'form', busyText = 
   return (
     <form ref={ref} className={className} onSubmit={onSubmit} data-testid={testId} data-signal={signal} noValidate={false}>
       {children}
-      {res?.message ? <p className={`note ${res.ok ? 'ok' : 'bad'}`} role={res.ok ? 'status' : 'alert'}>{res.message}</p> : null}
+      {res?.message && res.ok && portal ? <Said text={res.message} at={res} className="note ok" /> : res?.message ? <p className={`note ${res.ok ? 'ok' : 'bad'}`} role={res.ok ? 'status' : 'alert'}>{res.message}</p> : null}
       {res?.missing?.length ? <div className="note bad" role="alert"><strong>Still needed:</strong><ul className="missing">{res.missing.map((m) => <li key={m}>{m}</li>)}</ul></div> : null}
       <div><button className={`btn btn--primary ${variant}${res?.ok ? ' done-flash' : ''}`} data-guide={guide} disabled={busy} title={busy ? 'One moment: this is still working.' : undefined} aria-busy={busy}>{busy ? busyText : submit}</button></div>
     </form>

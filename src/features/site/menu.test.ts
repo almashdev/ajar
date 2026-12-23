@@ -9,5 +9,5 @@ const flat = (l: MenuItem[]): MenuItem[] => l.flatMap((i) => [i, ...flat(i.child
 
 test('the menu passes the kit rules', () => assert.deepEqual(validateMenu(MENU), []));
 test('every menu link has a page', () => {
-  for (const i of flat(MENU)) assert.ok(existsSync(new URL(`../../app/(site)${i.href}/page.tsx`, import.meta.url)), `${i.href} has no page`);
+  for (const i of flat(MENU)) assert.ok(['page.tsx', '[[...path]]/page.tsx'].some((f) => existsSync(new URL(`../../app/(site)${i.href}/${f}`, import.meta.url))), `${i.href} has no page`);
 });
