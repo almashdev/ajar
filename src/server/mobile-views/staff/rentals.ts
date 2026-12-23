@@ -1,0 +1,318 @@
+import 'server-only';
+import type { ActResult, Block, Field } from '@almash/kit/native-app/view';
+import { asStaff, mayChange } from '@/server/staff';
+import { staffDb } from '@/server/chat';
+import { staffAction } from '@almash/kit/chat';
+import { bookNow, saveDraft } from '@/server/actions/staff';
+import { callOnSharedLine } from '@/server/actions/call';
+import { POST as addEvidence } from '@/app/api/evidence/route';
+import { appUrl } from '@/lib/env';
+import { said } from '@/lib/db/repo';
+import { settle } from '@/lib/settle';
+import { CLAIM_KIND, CLAIM_STATE } from '@/features/handover/words';
+import { EV_KIND, EV_NEED, EV_SOURCE, type Ev } from '@/features/handover/Evidence';
+import { STAGE, type Check } from '@/features/handover/Results';
+import { STATUS_WORDS, day, dayRange, money, plural, when } from '@/lib/format';
+import { todayIso } from '@/lib/dates';
+import type { StaffRequest } from '@/app/staff/requests/page';
+import { done, formData, gone, refuse, type Ctx } from '../registry';
+import { rolesOf } from './menu';
+import { button, card, chips, date, dos, download, email, find, form, h2, idOf, image, kv, link, list, long, may, mediaUrl, note, p, page, q, quiet, req, select, staffDoIn, text, to, toggle, UUID } from './kit';
+import { fileName } from './rules';
+
+export const call = (c: Ctx, kind: string, id: string, side = '', label = 'Call'): Block => button(label, 'call', { kind, id, side }, { quiet: true });
+export const callAct = async (c: Ctx): Promise<ActResult> => done(await callOnSharedLine(formData({ kind: c.body.kind, id: c.body.id, side: c.body.side })));
+
+// ---- rent requests
+const TABS: Array<[string, string]> = [['', 'Open'], ['new', 'Waiting'], ['accepted', 'Accepted'], ['confirmed', 'Confirmed'], ['declined', 'Declined'], ['cancelled', 'Cancelled'], ['expired', 'Expired']];
+page({
+  route: '/staff/requests',
+  get: async (c) => {
+    const status = q(c, 'status', 20), find_ = q(c, 'q');
+    const rows = await asStaff<StaffRequest[]>('staff_read', 'requests', { status, q: find_ });
+    return { title: 'Rent requests', blocks: [
+      chips(TABS.map(([k, l]) => [l, to('/staff/requests', { status: k }), k === status])),
+      form('find', 'find', 'Search', [text('q', 'Find a rental', find_, { hint: 'Number, item, name or email' })], { status }),
+      list(rows.map((r) => ({ id: r.id, title: `${r.number}: ${r.title}`, detail: `${r.renter.name} from ${r.lister.name} · ${dayRange(r.start_date, r.end_date)} · ${money(r.subtotal_cents, r.currency)} · ${when(r.created_at)}`, to: `/staff/requests/${r.id}`, badge: { text: STATUS_WORDS[r.status] ?? r.status } }))),
+      button('Download as a spreadsheet', 'csv', { status, q: find_ }, { quiet: true })
+    ] };
+  },
+  acts: { find: find('/staff/requests', ['status', 'q']), csv: (c) => download(c, `/staff/requests/export.csv?${new URLSearchParams({ status: String(c.body.status ?? ''), q: String(c.body.q ?? '') })}`, 'ajar-rentals.csv', 'text/csv') }
+});
+
+interface More { answers?: Array<{ label: string; value: string }>; conflicts: Array<{ id: string; number: string; status: string; start_date: string; end_date: string; units: number }>; units: number; free: number; signed_at: string | null; booked_by: string | null; book_now_reason: string | null;
+  cancelled_at: string | null; cancelled_by: string | null; cancel_reason: string | null; refunds: Array<{ id: string; amount_cents: number; reason: string; status: string; asked_by: string; decided_by: string | null; error: string | null }> }
+const REFUND: Record<string, string> = { waiting: 'Waiting for an Admin', approved: 'Approved, sending', sending: 'Sending', done: 'Refunded', declined: 'Declined', failed: 'Failed at the provider' };
+page({
+  route: '/staff/requests/:id',
+  get: async (c) => {
+    const id = idOf(c);
+    const [r, m] = await Promise.all([asStaff<StaffRequest | null>('staff_read', 'request', { id }), settle(asStaff<More | null>('staff_read', 'request_more', { id }), null, 'request more')]);
+    if (!r) return gone();
+    const cur = r.currency, open = r.status === 'new' || r.status === 'needs_info';
+    const pay = r.paid_at ? `Paid by card ${when(r.paid_at)}` : r.payment_mode === 'manual' ? 'Confirmed by hand' : r.payment_mode === 'pickup' ? 'Cash at pickup' : r.status === 'accepted' ? 'Waiting for the renter to pay' : 'Not yet';
+    const person = (who: string, x: StaffRequest['renter'], side: string): Block => card([{ t: 'h3', text: who }, p(x.name), quiet([x.email, x.phone].filter(Boolean).join(' · ')), link('Account', `/staff/accounts/${x.id}`), x.phone ? call(c, 'request', r.id, side, `Call the ${side}`) : null]);
+    return { title: `Request ${r.number}`, live: 60, blocks: [
+      ...(c.query.get('booked') ? [note('ok', 'Booked for the renter. They were emailed to sign the rental terms and pay.')] : []),
+      ...(m?.conflicts.length ? [note('bad', `Other rentals on the same days (${plural(m.units, 'unit')}, ${m.free} free): ${m.conflicts.map((x) => `${x.number} ${STATUS_WORDS[x.status] ?? x.status}`).join(', ')}`), list(m.conflicts.map((x) => ({ id: x.id, title: x.number, detail: dayRange(x.start_date, x.end_date), to: `/staff/requests/${x.id}` })))] : []),
+      kv([['Status', STATUS_WORDS[r.status] ?? r.status], ['Item', r.title], ['Days', `${dayRange(r.start_date, r.end_date)} (${plural(r.days, 'day')})`], ['Rental', money(r.subtotal_cents, cur)], ['Renter pays', money(r.total_cents ?? r.subtotal_cents, cur)],
+        ['Lister keeps', money(r.lister_earnings_cents ?? r.subtotal_cents, cur)], ...(r.deposit_cents ? [['Deposit hold', money(r.deposit_cents, cur)] as [string, string]] : []), ['Payment', `${pay}${r.deposit_state ? ` · deposit ${r.deposit_state}` : r.deposit_error ? ` · deposit failed: ${r.deposit_error}` : ''}${r.payout_state ? ` · payout ${r.payout_state}` : ''}`], ['Sent', when(r.created_at)]]),
+      link('See the listing', `/listing/${r.slug}`),
+      person('Renter', r.renter, 'renter'), person('Lister', r.lister, 'lister'),
+      quiet('Never read one side\'s phone or email to the other. Pass messages on.'),
+      ...(m ? [kv([['Rental terms', m.signed_at ? `Signed ${when(m.signed_at)}` : 'Not signed'], ...(m.answers ?? []).map((x): [string, string] => [x.label, x.value]), ...(m.booked_by ? [['Booked by', `${m.booked_by}: ${m.book_now_reason}`] as [string, string]] : []),
+        ...(m.cancelled_at ? [['Cancelled', `${when(m.cancelled_at)} by ${m.cancelled_by}${m.cancel_reason ? `: ${m.cancel_reason}` : ''}`] as [string, string]] : []), ...m.refunds.map((x): [string, string] => [`Refund ${money(x.amount_cents, cur)}`, `${REFUND[x.status] ?? x.status}: ${x.reason}`])])] : []),
+      h2('Actions'),
+      ...(open ? [button('Accept for the lister', 'request_answer', { id, action: 'accept' }, { confirm: 'Accept this request for the lister?' }), button('Decline for the lister', 'request_answer', { id, action: 'decline' }, { confirm: 'Decline this request?', danger: true })] : []),
+      ...(r.status === 'confirmed' ? [button('Mark picked up', 'request_mark', { id, what: 'picked_up' })] : []),
+      ...(r.status === 'active' ? [button('Mark returned', 'request_mark', { id, what: 'returned' })] : []),
+      note('accent', 'Refunds, cancellations with a refund, deposit releases and payments taken another way are done on the website.'),
+      h2('Messages and notes'),
+      list((r.messages ?? []).map((x, i) => ({ id: String(i), title: x.body, detail: `${x.staff_only ? 'Staff note' : x.from} · ${when(x.at)}` })), 'No messages yet.'),
+      form('note', 'order_note', 'Add note', [long('text', 'Staff note (never shown to customers)', '', req)], { id })
+    ] };
+  },
+  acts: { ...dos('request_answer', 'request_mark', 'order_note'), call: callAct }
+});
+
+// ---- which items are free
+page({
+  route: '/staff/availability',
+  get: async (c) => {
+    const d = /^\d{4}-\d{2}-\d{2}$/;
+    const from = d.test(q(c, 'from')) ? q(c, 'from') : todayIso(), till = d.test(q(c, 'to')) ? q(c, 'to') : from;
+    type Row = { id: string; slug: string; title: string; units: number; price_day_cents: number | null; free: boolean; free_units: number; reason: string | null; next_free: string | null };
+    const WHY: Record<string, string> = { booked: 'Booked', blocked: 'Blocked by the lister', closed: 'Closed on one of those days', not_yet: 'Not available yet', still_out: 'Still out: mark that rental returned first' };
+    let rows: Row[] = [], problem = '';
+    try { rows = await asStaff<Row[]>('staff_read', 'availability', { from, to: till, category: q(c, 'category'), max_day: q(c, 'max_day') }); } catch (e) { problem = said(e); }
+    return { title: 'Which items are free', blocks: [
+      form('dates', 'find', 'Show', [date('from', 'Pickup', from, req), date('to', 'Return', till, req), text('category', 'Category (optional)', q(c, 'category')), text('max_day', 'Highest price a day (optional)', q(c, 'max_day'))]),
+      problem ? note('bad', problem) : quiet(`${rows.filter((r) => r.free).length} of ${rows.length} live listings are free from ${day(from)} to ${day(till)}.`),
+      list(rows.map((r) => ({ id: r.id, title: r.title, detail: `${money(r.price_day_cents)} a day · ${r.free ? `Free (${r.free_units} of ${r.units})` : `${WHY[r.reason ?? ''] ?? r.reason ?? 'Not free'}, free next ${r.next_free ? day(r.next_free) : 'not in 90 days'}`}`, to: `/listing/${r.slug}`, badge: r.free ? { text: 'Free', tone: 'ok' as const } : { text: 'Not free', tone: 'warn' as const } })), 'No live listings match.')
+    ] };
+  },
+  acts: { find: find('/staff/availability', ['from', 'to', 'category', 'max_day']) }
+});
+
+// ---- book it now
+page({
+  route: '/staff/book',
+  get: async (c) => {
+    const [found, drafts, holds] = await Promise.all([asStaff<Array<{ slug: string; title: string; lister: string; price_day_cents: number; rent_mode: string; units: number }>>('staff_read', 'book_search', { q: q(c, 'q') }),
+      asStaff<Array<{ id: string; title: string; data: Record<string, string>; updated_at: string }>>('staff_read', 'drafts', { kind: 'book_now' }),
+      asStaff<Array<{ id: string; title: string; start_date: string; end_date: string; expires_at: string; by: string | null }>>('staff_read', 'holds')]);
+    const draft = q(c, 'draft'), d = drafts.find((x) => x.id === draft)?.data ?? {};
+    const v = (k: string) => d[k] ?? (k === 'slug' ? q(c, 'slug') : '');
+    const rental: Field[] = [text('slug', 'Listing address (the part after /listing/)', v('slug'), req), email('renter_email', 'Renter email (their Ajar account)', v('renter_email'), req), date('start', 'First day', v('start'), req), date('end', 'Last day', v('end')),
+      text('units', 'Units', v('units') || '1'), text('price', 'Price for the whole rental (CAD, optional)', v('price')), text('start_time', 'Start time, for an hourly rental (14:00)', v('start_time')), text('hours', 'Hours, for an hourly rental', v('hours')),
+      text('reason', 'Why you are booking for them', v('reason'), req), long('message', 'Message to the lister (optional)', v('message'))];
+    return { title: 'Book it now', blocks: [
+      quiet('For a renter who asks by phone or chat. They get an email to sign the rental terms and pay; nothing is booked until they pay.'),
+      ...(c.query.get('saved') ? [note('ok', 'Draft saved. It is below whenever you come back.')] : []),
+      form('find', 'find', 'Search', [text('q', 'Find a live listing', q(c, 'q'))]),
+      list(found.map((f) => ({ id: f.slug, title: f.title, detail: `${f.lister} · ${f.rent_mode === 'hourly' ? 'by the hour' : `${money(f.price_day_cents)} a day`}`, to: to('/staff/book', { slug: f.slug, q: q(c, 'q') }) })), 'No live listing matches.'),
+      ...(may(c, 'admin', 'support') ? [h2('The rental'), form('book', 'book', 'Book it for the renter', rental, { draft_id: draft }, 'Set up this rental and email the renter to sign and pay?'),
+        form('draft', 'draft', 'Save as a draft', [text('slug', 'Listing address', v('slug')), email('renter_email', 'Renter email', v('renter_email')), date('start', 'First day', v('start')), date('end', 'Last day', v('end')), text('reason', 'Why', v('reason'))], { draft_id: draft })]
+        : [note('accent', 'Admin and Support book for renters. You can hold days below while a renter decides.')]),
+      h2('My drafts'), ...(drafts.length ? drafts.flatMap((x) => [list([{ id: x.id, title: x.title || 'Draft', detail: when(x.updated_at), to: `/staff/book?draft=${x.id}` }]), button('Close the draft', 'draft_close', { id: x.id }, { quiet: true })]) : [quiet('No drafts.')]),
+      h2('Hold days while a renter decides'),
+      form('hold', 'hold_set', 'Hold the days', [text('slug', 'Listing address', v('slug'), req), date('start', 'First day', '', req), date('end', 'Last day'), text('note', 'Note')]),
+      ...(holds.length ? holds.flatMap((h) => [list([{ id: h.id, title: h.title, detail: `${dayRange(h.start_date, h.end_date)} · until ${when(h.expires_at)}${h.by ? ` · ${h.by}` : ''}` }]), button('Let go', 'hold_set', { id: h.id, remove: 'true' }, { quiet: true })]) : [quiet('No days are held.')])
+    ] };
+  },
+  acts: { ...dos('draft_close', 'hold_set'), find: find('/staff/book', ['q']),
+    book: async (c) => (may(c, 'admin', 'support') ? done(await bookNow(formData(c.body))) : refuse('refused', 'Admin and Support book for renters.', 403)),
+    draft: async (c) => done(await saveDraft(formData(c.body))) }
+});
+
+// ---- deposits, quotes
+page({
+  route: '/staff/deposits', roles: rolesOf('/staff/deposits'),
+  get: async () => {
+    const rows = await asStaff<Array<{ id: string; number: string; status: string; end_date: string; listing: string; deposit_cents: number; deposit_error: string | null; ready: boolean; open_claims: number }>>('staff_read', 'deposits');
+    return { title: 'Deposits', blocks: [quiet('A hold is not money received. A ready one is released from the request on the website.'),
+      list(rows.map((d) => ({ id: d.id, title: `${d.number}: ${d.listing}`, detail: `Last day ${d.end_date} · hold ${money(d.deposit_cents)}${d.open_claims ? ` · ${d.open_claims} claims open` : ''}`, to: `/staff/requests/${d.id}`,
+        badge: d.deposit_error ? { text: 'Hold failed', tone: 'bad' as const } : d.ready && !d.open_claims ? { text: 'Ready to release', tone: 'ok' as const } : { text: d.status === 'active' ? 'Still out' : 'Waiting' } })), 'No deposit holds are open.')] };
+  }
+});
+
+page({
+  route: '/staff/quotes',
+  get: async () => {
+    const rows = await asStaff<Array<{ id: string; number: string; title: string; status: string; quantity: number; start_date: string; end_date: string; category: string; created_at: string; invited: number; replies: number; low_cents: number | null; request_id: string | null }>>('staff_read', 'quotes');
+    const STATUS: Record<string, string> = { open: 'Open', accepted: 'Accepted', closed: 'Closed by the renter', expired: 'Closed after 7 days' };
+    return { title: 'Quote requests', blocks: [quiet('Renters ask listers in a category for a price on a bigger or unusual need.'),
+      list(rows.map((x) => ({ id: x.id, title: `${x.number}: ${x.title}`, detail: `${x.category} · ${dayRange(x.start_date, x.end_date)} · ${x.quantity} wanted · ${x.invited} listers, ${x.replies} replies${x.low_cents ? `, lowest ${money(x.low_cents)}` : ''} · ${day(x.created_at)}`, badge: { text: STATUS[x.status] ?? x.status }, to: x.request_id ? `/staff/requests/${x.request_id}` : undefined })), 'No quote requests yet.')] };
+  }
+});
+
+// ---- check-in visits
+type Visit = { id: string; seq: number; due_on: string; status: string; bucket: string; slot_at: string | null; done_at: string | null; damage_found: boolean | null; number: string; title: string };
+page({
+  route: '/staff/checkins', roles: rolesOf('/staff/checkins'),
+  get: async (c) => {
+    const d = await asStaff<{ settings: { enabled: boolean; min_nights: number; interval_days: number; photo_min: number; checklist: string[] }; visits: Visit[] }>('staff_read', 'checkin_queue', {});
+    const part = ([b, title]: [string, string]): Block[] => { const rows = d.visits.filter((v) => v.bucket === b); return rows.length ? [h2(`${title} (${rows.length})`), list(rows.map((v) => ({ id: v.id, title: v.title, to: `/staff/checkins/${v.id}`, detail: `Rental ${v.number}, visit ${v.seq}, ${b === 'booked' ? when(v.slot_at) : b === 'done' ? when(v.done_at) : `due ${day(v.due_on)}`}${v.damage_found ? ', damage noted' : ''}` })))] : []; };
+    return { title: 'Check-in visits', blocks: [quiet(`Long rentals get a short check about every ${d.settings.interval_days} days.${d.settings.enabled ? '' : ' Check-in visits are switched off.'}`),
+      ...(d.visits.length ? ([['booked', 'Booked'], ['overdue', 'Overdue'], ['due', 'Waiting for a time'], ['done', 'Done in the last 30 days']] as Array<[string, string]>).flatMap(part) : [quiet('No check-in visit in the next week.')]),
+      ...(may(c, 'admin') ? [h2('Settings'), form('settings', 'checkin_settings', 'Save the settings', [toggle('enabled', 'Check-in visits are on', d.settings.enabled), text('min_nights', 'Days a rental needs', d.settings.min_nights), text('interval_days', 'Days between visits', d.settings.interval_days), text('photo_min', 'Photos needed', d.settings.photo_min), long('checklist', 'Checklist, one line each', d.settings.checklist.join('\n'))])] : [])] };
+  },
+  acts: dos('checkin_settings')
+});
+
+type V = { id: string; seq: number; due_on: string; status: string; slot_at: string | null; picked_by: string | null; checklist: Record<string, boolean> | null; notes: string | null; done_at: string | null; closed_reason: string | null; request_id: string; number: string; title: string; renter_first: string; lister_first: string; settings: { checklist: string[]; photo_min: number }; slots: string[]; photos: Array<{ id: string; key: string }> };
+const visit = async (c: Ctx) => { const v = await asStaff<V | null>('staff_read', 'checkin_visit', { id: idOf(c) }); return v?.id ? v : gone(); };
+page({
+  route: '/staff/checkins/:id',
+  get: async (c) => {
+    const v = await visit(c), open = v.status === 'due' || v.status === 'booked';
+    return { title: `Check-in visit ${v.seq}: ${v.title}`, blocks: [
+      link(`Rental ${v.number}`, `/staff/requests/${v.request_id}`),
+      p(`${v.renter_first} (renter) and ${v.lister_first} (lister). Due ${day(v.due_on)}. ${v.slot_at ? `Booked for ${when(v.slot_at)}.` : 'No time yet.'}`),
+      ...(open && v.slots.length ? [form('time', 'book', 'Save the time', [select('at', 'Set the time after a call', v.slots.map((s): [string, string] => [s, when(s)]), v.slot_at ?? v.slots[0])])] : []),
+      h2(`Photos (${v.photos.length})`),
+      ...(v.photos.length ? await Promise.all(v.photos.map(async (ph) => image(await mediaUrl(c, ph.key), 'Check-in visit photo'))) : [quiet('The lister adds them on the rental page.')]),
+      ...(open ? [h2('Checklist'), ...(v.photos.length < v.settings.photo_min ? [note('warn', `It needs ${v.settings.photo_min} photos from the lister first.`)] : []),
+        form('record', 'complete', 'Record the check-in visit', [...v.settings.checklist.map((item, i) => select(`ok${i}`, item, [['', 'Choose'], ['yes', 'Yes'], ['no', 'No']], '', req)), toggle('damage', 'Damage was found', false), long('notes', 'What was found')]),
+        form('skip', 'skip', 'Skip this check-in visit', [text('reason', 'Why (kept with the rental)', '', req)])] : []),
+      ...(v.status === 'done' ? [h2(`Done ${when(v.done_at)}`), ...Object.entries(v.checklist ?? {}).map(([k, ok]) => p(`${ok ? 'Yes' : 'No'}: ${k}`)), ...(v.notes ? [p(v.notes)] : [])] : []),
+      ...(v.status === 'skipped' || v.status === 'cancelled' ? [note('accent', `${v.status === 'skipped' ? 'Skipped' : 'Cancelled'}: ${v.closed_reason}`)] : [])
+    ] };
+  },
+  acts: {
+    book: (c) => staffDoIn('checkin', { op: 'book', id: idOf(c), at: c.body.at }),
+    skip: (c) => staffDoIn('checkin', { op: 'skip', id: idOf(c), reason: c.body.reason }),
+    complete: async (c) => {
+      const v = await visit(c);
+      return staffDoIn('checkin', { op: 'complete', id: v.id, notes: c.body.notes }, (fd) => {
+        v.settings.checklist.forEach((item, i) => { fd.append('item', item); fd.set(`ok:${item}`, String(c.body[`ok${i}`] ?? '')); });
+        if (c.body.damage === true) fd.set('damage', 'on');
+      });
+    }
+  }
+});
+
+// ---- claims
+interface Row { id: string; number: string; title?: string; kind: string; status: string; amount_cents: number; approved_cents?: number | null; created_at?: string; decided_at?: string | null }
+page({
+  route: '/staff/claims',
+  get: async () => {
+    const d = await asStaff<{ open: Row[]; recent: Row[] }>('staff_read', 'claims');
+    const rows = (l: Row[]) => l.map((x) => ({ id: x.id, title: `${x.number}${x.title ? `: ${x.title}` : ''}`, detail: `${CLAIM_KIND[x.kind] ?? x.kind} · ${money(x.approved_cents ?? x.amount_cents)}${x.created_at ? ` · ${day(x.created_at)}` : x.decided_at ? ` · ${day(x.decided_at)}` : ''}`, to: `/staff/claims/${x.id}`, badge: { text: CLAIM_STATE[x.status] ?? x.status } }));
+    return { title: 'Claims', blocks: [quiet('A lister opens a claim while the item is out or within the return window.'), list(rows(d.open), 'No open claims.', 'Open'), list(rows(d.recent), 'Nothing answered yet.', 'Recently answered')] };
+  }
+});
+
+interface Claim { id: string; number: string; request_id: string; title: string; kind: string; status: string; amount_cents: number; approved_cents: number | null; description: string; renter_note: string | null; decision_note: string | null; deposit_cents: number | null; currency: string; hold: string | null; kind_label: string | null; extra_error: string | null; evidence: Ev[]; missing: string[]; finance_limit_cents: number; handovers: Check[] }
+page({
+  route: '/staff/claims/:id',
+  get: async (c) => {
+    const id = idOf(c);
+    const [d, rentalsWrite] = await Promise.all([asStaff<Claim | null>('staff_read', 'claim', { id }), mayChange('rentals')]);
+    if (!d?.id) return gone();
+    const team = may(c, 'admin', 'trust_safety') && rentalsWrite, decide = d.status === 'open' && team;
+    const evidence: Block[] = [];
+    for (const e of d.evidence) {
+      evidence.push(quiet(`${EV_KIND[e.kind] ?? e.kind} · ${EV_SOURCE[e.source] ?? e.source} · ${when(e.at)}`));
+      if (e.kind === 'timeline') evidence.push(kv(Object.entries(e.detail).filter(([, v]) => v !== null && v !== undefined).map(([k, v]): [string, string] => [k.replace(/_/g, ' '), /_at$|due_back/.test(k) ? when(String(v)) : String(v)])));
+      else if (e.key && e.content_type !== 'application/pdf') evidence.push(image(await mediaUrl(c, e.key), e.label));
+      else if (e.key) evidence.push(button(`Open ${e.label || 'the document'} (PDF)`, 'pdf', { key: e.key }, { quiet: true }));
+      else evidence.push(p(e.label));
+    }
+    const handovers: Block[] = [];
+    for (const h of d.handovers) {
+      const inside: Block[] = [{ t: 'h3', text: `${STAGE[h.stage]} check by the ${h.by_role}` }];
+      for (const [i, it] of h.items.entries()) {
+        inside.push(p(`${it.label}: ${h.results[i]?.ok === false ? 'Not fine' : 'Fine'}${h.results[i]?.note ? `, ${h.results[i]!.note}` : ''}`));
+        for (const ph of h.photos.filter((x) => x.item === i)) inside.push(image(await mediaUrl(c, ph.key), `${it.label}, ${STAGE[h.stage]} photo`));
+      }
+      handovers.push(card(inside));
+    }
+    return { title: `Charge on ${d.number}: ${d.kind_label ?? CLAIM_KIND[d.kind] ?? d.kind}`, blocks: [
+      link(`Rental ${d.number}`, `/staff/requests/${d.request_id}`),
+      { t: 'stats', items: [{ label: 'Asked', value: money(d.amount_cents, d.currency) }, { label: `Deposit hold (${d.hold === 'authorized' ? 'in place' : 'none'})`, value: money(d.deposit_cents ?? 0, d.currency) }, { label: 'State', value: CLAIM_STATE[d.status] ?? d.status }] },
+      h2('The lister says'), p(d.description), h2('The renter says'), p(d.renter_note ?? 'No answer yet.'),
+      ...(d.decision_note ? [h2('Decision'), p(`${d.decision_note}${d.approved_cents ? ` (${money(d.approved_cents, d.currency)})` : ''}`)] : []),
+      h2(`Evidence (${d.evidence.length})`), ...(d.status === 'open' && d.missing.length ? [note('bad', `Still needed before this charge can be approved: ${d.missing.map((x) => EV_NEED[x] ?? x).join('; ')}.`)] : []), ...evidence,
+      ...((d.status === 'open' || d.status === 'approved') && team ? [form('evidence', 'evidence', 'Add the evidence', [select('kind', 'What it shows', [['upload', 'A photo or document'], ['return_photo', 'Stands in for the return check photo'], ['pickup_photo', 'Stands in for the pickup check photo'], ['document', 'The ticket, invoice or report']]), text('label', 'What is in the file (a few words)'), { id: 'file', kind: 'file', label: 'A photo or a PDF', accept: '*/*', maxBytes: 10 * 1024 * 1024, required: true }])] : []),
+      button('Download the dispute kit (PDF)', 'kit', {}, { quiet: true }),
+      ...(d.extra_error ? [note('bad', `The card on file was not charged: ${d.extra_error}`)] : []),
+      h2('Pickup and return'), ...(handovers.length ? handovers : [quiet('Neither side finished a check on this rental.')]),
+      ...(decide ? [h2('Decide'), form('approve', 'approve', 'Approve', [text('amount', `Amount to approve (${d.currency.toUpperCase()})`, (d.amount_cents / 100).toFixed(2), req), text('note', 'Reason both sides read', '', req)]),
+        form('decline', 'decline', 'Decline', [text('note', 'Reason both sides read', '', req)])] : []),
+      ...(d.status === 'approved' ? [note('accent', `Approved. Collecting the charge is done on the website${(d.approved_cents ?? 0) > d.finance_limit_cents ? ' (above the Finance limit: an Admin collects it)' : ''}.`)] : [])
+    ] };
+  },
+  acts: {
+    approve: (c) => staffDoIn('claim_decide', { id: idOf(c), approve: 'true', amount: c.body.amount, note: c.body.note }),
+    decline: (c) => staffDoIn('claim_decide', { id: idOf(c), approve: 'false', note: c.body.note }),
+    kit: (c) => download(c, `/staff/claims/${idOf(c)}/kit`, fileName(`dispute-kit-${idOf(c).slice(0, 8)}`, 'pdf'), 'application/pdf'),
+    pdf: async (c) => {
+      const d = await asStaff<Claim | null>('staff_read', 'claim', { id: idOf(c) });
+      const e = d?.evidence.find((x) => x.key === c.body.key);
+      if (!e?.key) return gone();
+      return download(c, `/staff/file?${new URLSearchParams({ kind: 'media', key: e.key })}`, fileName(e.label || 'evidence', 'pdf'), 'application/pdf');
+    },
+    // the website's own upload route, with the picked file's bytes: same size cap, type check and database permission
+    evidence: async (c) => {
+      const f = c.body.file;
+      if (!(f instanceof Blob)) return refuse('bad_request', 'Choose a file.');
+      const u = new URL('/api/evidence', appUrl());
+      u.search = String(new URLSearchParams({ claim: idOf(c), as: 'staff', label: String(c.body.label ?? ''), kind: String(c.body.kind ?? '') }));
+      const r = (await (await addEvidence(new Request(u, { method: 'POST', body: await f.arrayBuffer() }))).json()) as { ok?: boolean; message?: string };
+      return r.ok ? { message: 'Added to the evidence.', reload: true } : refuse('refused', r.message ?? 'That file did not upload.', 422);
+    }
+  }
+});
+
+// ---- checklists
+interface CL { id: string; name: string; category_id: string | null; items: Array<{ label: string; photo: boolean }> }
+page({
+  route: '/staff/checklists',
+  get: async (c) => {
+    const d = await asStaff<{ team: CL[]; listers: number; categories: Array<{ id: string; name: string }> }>('staff_read', 'checklists');
+    const edit = may(c, 'admin', 'trust_safety'), one = d.team.find((x) => x.id === q(c, 'edit'));
+    const cat = (id: string | null) => d.categories.find((x) => x.id === id)?.name ?? 'Every category (general)';
+    const fieldsOf = (x?: CL) => [text('name', 'Name', x?.name, req), long('items', 'Items, one per line; end a line with (photo) to ask for a photo', x?.items.map((i) => `${i.label}${i.photo ? ' (photo)' : ''}`).join('\n'), req)];
+    if (one && edit) return { title: one.name, blocks: [quiet(cat(one.category_id)), form(`edit-${one.id}`, 'checklist_save', 'Save', fieldsOf(one), { id: one.id }),
+      ...(one.category_id ? [button('Remove', 'checklist_save', { id: one.id, remove: 'true' }, { confirm: 'Remove this checklist?', danger: true })] : []), link('All checklists', '/staff/checklists')] };
+    return { title: 'Checklists', blocks: [quiet(`Used at every pickup and return. Listers have made ${d.listers} of their own.`),
+      ...d.team.map((x) => card([{ t: 'h3', text: x.name }, quiet(cat(x.category_id)), { t: 'bullets', items: x.items.map((i) => `${i.label}${i.photo ? ' (photo)' : ''}`) }, edit ? link('Edit', `/staff/checklists?edit=${x.id}`) : null])),
+      ...(edit ? [h2('Add a checklist'), form('add', 'checklist_save', 'Add', [select('category_id', 'Category', [['', 'Every category'], ...d.categories.map((x): [string, string] => [x.id, x.name])]), ...fieldsOf()])] : [])] };
+  },
+  acts: dos('checklist_save')
+});
+
+// ---- live chat: the website inbox's own actions (kit chat), the database decides what the person may do
+const WORDS: Record<string, string> = { ai: 'Assistant', waiting: 'Waiting for a person', human: 'With a person', closed: 'Closed' };
+const chat = async (c: Ctx, action: string, extra: Record<string, unknown>) => {
+  const r = (await staffAction(staffDb, c.staff!.id, { action, ...extra })) as Record<string, unknown>;
+  return r.ok === false ? refuse('refused', String(r.error ?? 'That did not work.'), 422) : r;
+};
+page({
+  route: '/staff/chat',
+  get: async (c) => {
+    const id = q(c, 'id', 40);
+    if (UUID.test(id)) {
+      const t = (await chat(c, 'thread', { id })) as unknown as { number: string; status: string; name: string | null; email: string | null; phone: string | null; page: string | null; reason: string | null; visitor_online: boolean; messages: Array<{ id: number; sender: string; body: string; staff: string | null; staff_only: boolean }> };
+      return { title: t.name ?? t.number, live: 8, blocks: [
+        quiet(`${WORDS[t.status] ?? t.status} · ${[t.email, t.phone, t.page].filter(Boolean).join(' · ') || 'No contact yet'}${t.visitor_online ? ' · on the site now' : ''}`),
+        ...(t.reason ? [note('warn', `Handed over: ${t.reason}`)] : []),
+        list(t.messages.map((m) => ({ id: String(m.id), title: m.body, detail: m.staff_only ? `Staff note${m.staff ? `, ${m.staff}` : ''}` : m.staff ?? (m.sender === 'visitor' ? 'Visitor' : 'Assistant') })), 'No messages yet.'),
+        ...(t.status !== 'closed' ? [form('reply', 'reply', 'Send', [long('body', 'Your reply', '', req), toggle('note', 'Staff-only note', false)], { id })] : []),
+        ...(t.status !== 'human' && t.status !== 'closed' ? [button('Take this chat', 'take', { id })] : []),
+        ...(t.status === 'human' ? [button('Hand back', 'release', { id }, { quiet: true })] : []),
+        t.status !== 'closed' ? button('Close', 'close', { id }, { quiet: true }) : button('Reopen', 'reopen', { id }, { quiet: true })
+      ] };
+    }
+    const status = ['open', 'waiting', 'mine', 'closed'].includes(q(c, 'status')) ? q(c, 'status') : 'open';
+    const r = (await chat(c, 'inbox', { status })) as unknown as { chats?: Array<{ id: string; number: string; status: string; name: string | null; last_body: string | null; unread: number }> };
+    return { title: 'Live chat', live: 8, blocks: [quiet('Visitors from ajar.rent. The assistant answers first and hands over when a person is needed.'),
+      chips([['open', 'Open'], ['waiting', 'Waiting'], ['mine', 'Mine'], ['closed', 'Closed']].map(([k, l]) => [l!, to('/staff/chat', { status: k! }), k === status])),
+      list((r.chats ?? []).map((x) => ({ id: x.id, title: x.name ?? x.number, detail: x.last_body ?? '', to: `/staff/chat?id=${x.id}`, badge: { text: x.unread ? `${x.unread} new` : WORDS[x.status] ?? x.status, tone: x.status === 'waiting' ? 'warn' as const : 'accent' as const } })), 'No chats here.')] };
+  },
+  acts: Object.fromEntries(['take', 'release', 'close', 'reopen', 'reply'].map((a) => [a, async (c: Ctx): Promise<ActResult> => {
+    await chat(c, a === 'reply' && c.body.note === true ? 'note' : a, { id: c.body.id, body: String(c.body.body ?? '').slice(0, 4000) });
+    return { reload: true };
+  }]))
+});

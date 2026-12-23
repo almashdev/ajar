@@ -454,7 +454,7 @@ try {
     const front = await open('');
     ok('the app home has the search form and the site heading', front.status === 200 && front.data.blocks[0]?.id === 'find' && front.data.blocks.length > 3, `${front.status} ${JSON.stringify(front).slice(0, 200)}`);
     for (const p of ['/listing/no-such-listing-here', '/no-such-view', '/pages/no-such-page', '/ask/not-an-id']) ok(`app view ${p} is missing`, (await open(p)).status === 404);
-    ok('the app never reads a portal page without its session', (await open('/account/orders')).status === 401 && (await open('/staff')).status === 404);
+    ok('the app never reads a portal page without its session', (await open('/account/orders')).status === 401 && (await open('/staff')).status === 401 && (await open('/admin/settings')).status === 401);
     ok('an unknown action is refused', (await act('/about', 'nope', {})).status === 400);
     ok('a visitor has no roles', JSON.stringify((await m('GET', 'session')).data.roles) === '[]');
 
@@ -513,6 +513,51 @@ try {
     ok('the code becomes a staff token', got.status === 200 && String(staffToken).startsWith('s.'), JSON.stringify(got).slice(0, 200));
     ok('the code works once', (await m('POST', 'auth/staff/exchange', { body: { code, verifier: flow.data.verifier } })).status === 400);
     ok('the staff token has the staff role', (await m('GET', 'session', { token: staffToken })).data.roles.includes('admin'));
+    // --- staff and Admin views: every page answers, money stays on the website, files need a signed link
+    const st = { token: staffToken };
+    const requestId = String(sent.data?.to ?? '').split('/').pop();
+    const staffPages = ['', '/menu', '/tasks', '/alerts', '/activity', '/unanswered', '/inbox', '/live', '/requests', `/requests/${requestId}`, '/availability', '/book', '/deposits', '/quotes', '/checkins', '/claims', '/checklists', '/chat',
+      '/accounts', `/accounts/${renter.id}`, '/leads', '/listers', '/data-checks', '/id-checks', '/risk', '/privacy', '/onboarding', '/bug-reports', '/listings', `/listings?id=${listing}`, '/listings/renders', '/catalog', '/pricing', '/collections', '/stores', '/sponsored', '/plans', '/promos',
+      '/money', '/approvals', '/wallet', '/sales', '/currencies', '/accounting', '/reports', '/companies', '/fees', '/sourcing', '/search-console', '/social', '/visitors', '/scripts', '/guide', '/academy'].map((x) => `/staff${x}`);
+    const adminPages = ['', '/settings', '/lister-fields', '/categories', '/attributes', '/content', '/rental-terms', '/terms', '/checkout-steps', '/game', '/payouts', '/health', '/self-healing', '/reply-channels', '/lens', '/team', '/access', '/audit', '/academy', '/deck', '/investors'].map((x) => `/admin${x}`);
+    // every page, then every screen one tap further (rows, chips and buttons that open a staff or Admin view)
+    const further = new Set();
+    const walk = (v) => { if (Array.isArray(v)) v.forEach(walk); else if (v && typeof v === 'object') { if (typeof v.to === 'string' && /^\/(staff|admin)([/?]|$)/.test(v.to)) further.add(v.to); Object.values(v).forEach(walk); } };
+    const seen = async (p) => {
+      const r = await open(p, st);
+      ok(`app view ${p} has blocks`, r.status === 200 && r.ok && (r.data?.blocks?.length ?? 0) > 0, `${r.status} ${JSON.stringify(r).slice(0, 300)}`);
+      return r.data?.blocks ?? [];
+    };
+    for (const p of [...staffPages, ...adminPages]) walk(await seen(p));
+    // one of each kind (a path and its parameter names), and a fresh minute: the app's own rate limit applies here too
+    const kind = (x) => { const u = new URL(x, BASE); return `${u.pathname.replace(/[0-9a-f-]{36}|\/\d+$/g, 'id')}?${[...u.searchParams.keys()].sort()}`; };
+    const kinds = new Map([...further].filter((x) => !staffPages.includes(x) && !adminPages.includes(x)).map((x) => [kind(x), x]));
+    await sql`delete from app.rate_limit_hits where key like '%m:%'`;
+    for (const p of kinds.values()) await seen(p);
+    await sql`delete from app.rate_limit_hits where key like '%m:%'`;
+    // a live photo is public; one that is not live goes through the signed staff route
+    await sql`update app.listing set status = 'paused' where id = ${listing}`;
+    const photo = JSON.stringify((await open(`/staff/listings?status=paused&id=${listing}`, st)).data ?? {}).match(/"src":"([^"]*\/staff\/file\?[^"]*)"/)?.[1] ?? '';
+    const signed = (x) => { const u = new URL(x, BASE); return `${u.pathname}${u.search}`; };
+    ok('a staff picture opens by its signed link only', !!photo && (await get(signed(photo))).status === 200 && (await get(signed(photo).replace(/&sig=[^&]+/, ''))).status === 401, photo);
+    await sql`update app.listing set status = 'published' where id = ${listing}`;
+    for (const [p, name, body] of [['/staff/accounting', 'file', { view: 'tb', format: 'csv' }], ['/staff/reports', 'file', { report: 'sales' }]]) {
+      const r = await act(p, name, body, st);
+      const url = r.data?.file?.url;
+      const got2 = url ? await get(signed(url)) : null;
+      ok(`${p} downloads in the app`, got2?.status === 200, `${JSON.stringify(r).slice(0, 300)} ${got2?.status}`);
+    }
+    ok('a member token opens no staff or Admin view', (await open('/staff', { token: rentToken })).status === 401 && (await open('/admin', { token: rentToken })).status === 401);
+    ok('no staff view offers a refund', (await act(`/staff/requests/${requestId}`, 'refund_ask', {}, st)).status === 400);
+    ok('a money setting cannot be changed from the app', (await act('/admin/settings', 'setting_set', { key: 'payout_auto', value_json: 'false' }, st)).status === 403);
+    const csv = await act('/staff/requests', 'csv', {}, st);
+    const fileAt = String(csv.data?.file?.url ?? '');
+    ok('a staff download is a signed link', fileAt.includes('sig='), JSON.stringify(csv).slice(0, 300));
+    if (fileAt) {
+      const u = new URL(fileAt, BASE), path = `${u.pathname}${u.search}`;
+      ok('the signed link gives the file without a cookie', (await get(path)).status === 200);
+      ok('a changed link gives nothing', (await get(path.replace(/sig=[^&]+/, 'sig=nope'))).status !== 200 && (await get(`${path}&status=paid`)).status !== 200);
+    }
     ok('staff sign out revokes it', (await m('POST', 'auth/staff/sign-out', { token: staffToken, body: {} })).status === 200 && !(await m('GET', 'session', { token: staffToken })).data.roles.includes('staff'));
     await sql`delete from app.revoked_sessions where sid like 'staff:%'`;
 
