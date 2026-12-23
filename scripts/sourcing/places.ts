@@ -29,6 +29,8 @@ export async function latestRelease(): Promise<string> {
   if (!last) throw new Error('Overture lists no release');
   return last;
 }
+/** A release that lost over a quarter of the shops now live, or has under 100, is broken: it is not imported. */
+export const looksWhole = (found: number, live: number): boolean => found >= Math.max(100, live * 0.75);
 /** The row ranges whose box touches the area. */
 export function rangesIn(meta: FileMetaData, box: Box): Array<[number, number]> {
   const out: Array<[number, number]> = []; let at = 0;

@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { pickRental, type OverturePlace } from './pick.ts';
-import { GTA_BOX, rangesIn } from './places.ts';
+import { GTA_BOX, rangesIn, looksWhole } from './places.ts';
 import type { FileMetaData } from 'hyparquet';
 
 const place = (name: string, kind: string, more: Partial<OverturePlace> = {}): OverturePlace => ({ id: 'x', confidence: 0.9, names: { primary: name }, taxonomy: { primary: kind }, phones: ['+1 555 010 0100'], lat: 43.7, lng: -79.4, ...more });
@@ -40,4 +40,8 @@ test('an advert, an island let or a film shop stays hidden', () => {
   assert.equal(got('Sample Island Rentals Inc', 'sport_equipment_rental'), 'hidden general');
   assert.equal(got('Sample Video Rental', 'video_and_video_game_rental'), 'hidden av');
   assert.equal(got('Sample Video Equipment Rentals', 'audiovisual_equipment_rental'), 'listed av');
+});
+
+test('a broken release is not imported', () => {
+  assert.deepEqual([looksWhole(340, 330), looksWhole(250, 330), looksWhole(240, 330), looksWhole(99, 0), looksWhole(100, 0)], [true, true, false, false, true]);
 });
