@@ -421,7 +421,7 @@ try {
 
   // --- unsubscribe, the game, robots, sitemap, llms, og
   // --- the hot-visitor alert: interest from the first-party beacon
-  for (const kind of ['contact_click', 'contact_click', 'contact_click', 'form_started', 'browse', 'search']) await fetch(`${BASE}/api/track`, { method: 'POST', headers: { 'content-type': 'application/json', origin: BASE, 'user-agent': 'e2e hot visitor', 'x-forwarded-for': '203.0.113.77' }, body: JSON.stringify({ kind, path: `/listing/${sub.slug}` }) });
+  for (const kind of ['contact_click', 'contact_click', 'contact_click', 'form_started', 'browse', 'search']) await fetch(`${BASE}/api/track`, { method: 'POST', headers: { 'content-type': 'application/json', origin: BASE, 'user-agent': 'e2e hot visitor', 'cf-connecting-ip': '203.0.113.77' }, body: JSON.stringify({ kind, path: `/listing/${sub.slug}` }) });
   await tickAll();
   ok('a visitor who turns hot raises one alert for staff', (await sql`select count(*)::int n from app.alert where code = 'hot_visitor' and staff_id = ${ADMIN.id}`)[0].n === 1);
   const visR = await get('/staff/visitors', { cookie: staffCookie }); const visHtml = await visR.text();
@@ -441,7 +441,7 @@ try {
   // --- the app's view documents (REQ-094): every public screen, sign-up, sign-in, a rent request and staff sign-in
   {
     const m = async (method, path, { token, body, ip = '198.51.100.20' } = {}) => {
-      const r = await fetch(`${BASE}/api/m/v1/${path}`, { method, redirect: 'manual', headers: { 'x-ajar-build': '1', 'x-forwarded-for': ip, ...(token ? { authorization: `Bearer ${token}` } : {}), ...(body ? { 'content-type': 'application/json' } : {}) }, body: body ? JSON.stringify(body) : undefined });
+      const r = await fetch(`${BASE}/api/m/v1/${path}`, { method, redirect: 'manual', headers: { 'x-ajar-build': '1', 'cf-connecting-ip': ip, ...(token ? { authorization: `Bearer ${token}` } : {}), ...(body ? { 'content-type': 'application/json' } : {}) }, body: body ? JSON.stringify(body) : undefined });
       const j = await r.json().catch(() => ({}));
       return { status: r.status, ...j };
     };
@@ -596,7 +596,7 @@ try {
     ok('a file link reads only the listed paths', (await act('/account/payouts', 'file', { path: '/staff', name: 'x' }, L)).status === 400 && (await fetchFile((await act('/account/payouts', 'file', { path: '/media/listing/../../staff', name: 'x' }, L)).data?.file?.url ?? `${BASE}/api/m/v1/file`)).status === 403);
     const shot = new FormData(); shot.append('file', new Blob([jpeg(3000)], { type: 'image/jpeg' }), 'photo.jpg');
     const before = (await sql`select count(*)::int n from app.listing_photo where listing_id = ${listing}`)[0].n;
-    const added = await fetch(`${BASE}/api/m/v1/v/account/listings/${listing}?act=photo`, { method: 'POST', body: shot, headers: { authorization: `Bearer ${listerToken}`, 'x-ajar-build': '1', 'x-forwarded-for': L.ip } });
+    const added = await fetch(`${BASE}/api/m/v1/v/account/listings/${listing}?act=photo`, { method: 'POST', body: shot, headers: { authorization: `Bearer ${listerToken}`, 'x-ajar-build': '1', 'cf-connecting-ip': L.ip } });
     ok('a listing photo uploads from the app', added.status === 200 && (await sql`select count(*)::int n from app.listing_photo where listing_id = ${listing}`)[0].n === before + 1, `${added.status} ${(await added.text()).slice(0, 200)}`);
 
     // the investor portal in the app: sign in by the emailed link, documents, a PDF link, sign out; and /sp
