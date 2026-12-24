@@ -2,7 +2,7 @@
   {
     "id": "r50",
     "title": "R50 port: rounds 1 to 6 of the reference platform's release 50",
-    "date": null,
+    "date": "2026-12-22",
     "summary": "Status: checked on the build machine with the full local check (scripts/check-all.sh). Not deployed: no server yet (docs/handoff/GO_LIVE.md). Schema 0089.",
     "points": [
       "Payouts by hand. A lister's payout becomes an Admin To do once its hold has passed, and is recorded as sent when done.",
@@ -10,7 +10,7 @@
       "Self-healing. Site errors become one crash To do each; known fixes run on the minute tick; Admin > Self-healing shows what was fixed and what needs a person.",
       "Emails to you. Admins get one daily summary at 07:00 instead of a stream of staff emails, except the kinds they choose to get at once.",
       "Investor portal, bug reports, Guide me, photo renders and the hub bridge, as ported in rounds 1 to 4.",
-      "docs/changes/0129_shops_wanted.md: 0129: Rental shops on every page, a page per shop, and \"Tell us what you need\""
+      "docs/changes/0001_0006_platform.md: 0001 to 0006: platform base"
     ]
   },
   {

@@ -31,10 +31,10 @@ select test.ok('an added row is a draft and never goes live by itself', (select 
 select test.eq('bad rows leave nothing behind', (select count(*) from app.listing where account_id = :'l' and title in ('Chair', 'Pop-up tent', 'Cooler', '')), 0::bigint);
 select test.throws('there is a limit', format($$select app.api('listings_import', jsonb_build_object('account_id', '%s', 'rows', (select jsonb_agg('{"title": "abc"}'::jsonb) from generate_series(1, 101))))$$, :'l'), 'up to 100');
 
--- price suggestion: tools rent at 6 percent of new, never under $15
+-- price suggestion: the category's percent of new, never under its floor
 select app.api('price_suggest', jsonb_build_object('account_id', :'l', 'id', :'lid', 'value', '600')) as ps \gset
-select test.ok('day, week and month come from the model', (:'ps'::jsonb ->> 'day_cents')::integer = 3600 and (:'ps'::jsonb ->> 'week_cents')::integer = 18000 and (:'ps'::jsonb ->> 'month_cents')::integer = 55000, :'ps');
-select test.eq('a cheap item stays at the category floor', (app.api('price_suggest', jsonb_build_object('account_id', :'l', 'id', :'lid', 'value', '20')) ->> 'day_cents')::integer, 1500);
+select test.ok('day, week and month come from the model', (select (:'ps'::jsonb ->> 'day_cents')::integer = greatest(min_day_cents, app.tidy_cents(60000 * rent_day_pct / 100.0)) from app.seo_category_model where category_id = 'tools') and (:'ps'::jsonb ->> 'week_cents')::integer = app.tidy_cents((:'ps'::jsonb ->> 'day_cents')::numeric * 5) and (:'ps'::jsonb ->> 'month_cents')::integer = app.tidy_cents((:'ps'::jsonb ->> 'day_cents')::numeric * 15), :'ps');
+select test.eq('a cheap item stays at the category floor', (app.api('price_suggest', jsonb_build_object('account_id', :'l', 'id', :'lid', 'value', '20')) ->> 'day_cents')::integer, (select min_day_cents from app.seo_category_model where category_id = 'tools'));
 select test.throws('only for my own listing', format($$select app.api('price_suggest', '{"account_id": "%s", "id": "%s", "value": "600"}')$$, :'r', :'lid'), 'not found');
 
 -- instant book: a new renter waits, a renter with a checked ID does not, an expired check does not count
