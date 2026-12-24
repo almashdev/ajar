@@ -2,7 +2,7 @@
 import type { DoorCall } from '@almash/kit/src/db/door.ts';
 import { captureHold, chargeCardOnFile, releaseHold } from '@almash/kit/src/payments/flows.ts';
 import { api, said } from '@/lib/db/repo';
-import { payDb, payments } from '@/integrations/payments';
+import { payDb, cardIn, payments } from '@/integrations/payments';
 import { asStaff, currentStaff } from '@/server/staff';
 import { storage } from '@/integrations/storage';
 import { sendAll, sendEmail } from '@/server/mail';
@@ -70,12 +70,12 @@ export async function staffDo(fd: FormData): Promise<Result> {
     // an approved claim: the amount comes from the deposit hold (the rest is let go), then the ledger and the renter's email
     if (name === 'claim_capture') {
       const hold = Number(r.amount_cents ?? 0); const extra = Number(r.extra_cents ?? 0);
-      if (hold > 0) await captureHold(payments().adapter, await payDb(), String(r.intent_id), hold);
+      if (hold > 0 && r.intent_id) await captureHold(payments().adapter, await payDb(), String(r.intent_id), hold);
       // the part the hold does not cover is charged to the card on file under the charge's own number
       let extraId: string | null = null; let extraError: string | null = null;
       if (extra > 0) {
-        const x = await chargeCardOnFile(payments().adapter, await payDb(), { reference: String(r.number), partyId: String(r.party_id), card: { customerId: String(r.customer_id), paymentMethodId: String(r.method_id) },
-          parts: [{ part: 'charge', openCents: extra }], description: `Ajar charge ${String(r.number)}`, chargeKey: `claim:${String(r.claim_id)}` });
+        const x = await chargeCardOnFile(cardIn(String(r.currency)), await payDb(), { reference: String(r.number), partyId: String(r.party_id), card: { customerId: String(r.customer_id), paymentMethodId: String(r.method_id) },
+          parts: [{ part: 'charge', openCents: extra }], description: `Ajar charge ${String(r.number)}`, chargeKey: `claim:${String(r.claim_id)}:${String(r.try)}` });
         if (x.ok) extraId = x.paymentId; else extraError = x.message;
       }
       const done = await api<{ notices: Notice[]; collected_cents: number }>('claim_captured', { claim_id: r.claim_id, hold_cents: hold, extra_payment_id: extraId, extra_error: extraError });

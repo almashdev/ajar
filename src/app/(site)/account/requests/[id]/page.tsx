@@ -151,7 +151,7 @@ export default async function RequestPage({ params, searchParams }: { params: Pr
       ) : null}
       {r.status === 'confirmed' && v.role === 'renter' && v.cancel ? (
         <details className="act" style={{ marginTop: 16 }} data-testid="cancel-rental"><summary className="btn danger">Cancel this rental</summary>
-          <div className="card stack"><p>{v.cancel.full ? `You cancel ${v.cancel.hours} hours or more before the pickup day, so all of it comes back: ${money(v.cancel.refund_cents, r.currency)}.` : `The pickup is less than ${v.cancel.hours} hours away, so ${v.cancel.percent} percent of the rental price comes back: ${money(v.cancel.refund_cents, r.currency)}. The service fee is kept.`}</p>
+          <div className="card stack"><p>{v.cancel.full ? `You cancel ${v.cancel.hours} hours or more before the pickup day, so all of it comes back: ${money(v.cancel.refund_cents, r.currency)}.` : `The pickup is less than ${v.cancel.hours} hours away, so ${v.cancel.percent} percent of the rental price comes back, with any tip and delivery price: ${money(v.cancel.refund_cents, r.currency)}. The service fee is kept.`}</p>
             <Form action={cancelRental} submit="Cancel the rental" variant="danger" confirm="Cancel this rental? This cannot be undone."><input type="hidden" name="id" value={r.id} /></Form></div></details>
       ) : null}
       {r.status === 'confirmed' && v.role === 'lister' ? (

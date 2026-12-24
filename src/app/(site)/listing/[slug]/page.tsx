@@ -22,6 +22,7 @@ import { cookies } from 'next/headers';
 import { convertCents } from '@/lib/fx';
 import type { Addon, Handoff, Step } from '@/features/rentals/RentForm';
 import { BuyBox, type Sale } from '@/features/market/BuyBox';
+import { todayIso } from '@/lib/dates';
 
 // One page per listing, with Product markup and an offer (the price per day). The lister is shown by first name
 // only; the pickup area is a municipality, never an address.
@@ -49,7 +50,7 @@ export default async function ListingPage({ params, searchParams }: P) {
   const about = (cents: number | null | undefined) => { if (!cents || show === cur) return null; const x = convertCents(cents, cur, show, fx.base, fx.rates); return x === null ? null : <small className="muted" data-testid="about-price"> (about {money(x, show)})</small>; };
   const shown = [fx.base, ...Object.keys(fx.rates)];
   const trail = [['Home', '/'], ['Browse rentals', '/rent'], [l.category, `/rent/${l.category_id}`], [l.place, `/rent/${l.category_id}/${l.place_id}`], [l.title]] as const;
-  const today = new Date().toISOString().slice(0, 10);
+  const today = todayIso();
   return (
     <div className="wrap">
       {live && !l.mine ? <RememberView id={l.id} place={l.place_id ?? null} /> : null}

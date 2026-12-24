@@ -36,7 +36,7 @@ sort: 12
 
 1. Open the rental from **My account**.
 2. Before it is confirmed, press **Cancel my request**. Nothing was charged.
-3. Once it is confirmed, press **Cancel this rental**. The page shows what comes back to your card before you confirm: all of it when you cancel 48 hours or more before the pickup day, half of the rental price after that (the service fee is kept). Press **Cancel the rental**.
+3. Once it is confirmed, press **Cancel this rental**. The page shows what comes back to your card before you confirm: all of it when you cancel 48 hours or more before the pickup day, half of the rental price after that, with any tip or delivery price (the service fee is kept). Credit you used goes back to your wallet. Press **Cancel the rental**.
 4. A lister who cannot do a confirmed rental presses **I cannot do this rental**, writes why and presses **Cancel the rental**. The renter gets everything back.
 
 > Good to know: the hours and the share that comes back are Ajar's settings and are always shown on the page before you confirm.

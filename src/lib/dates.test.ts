@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { dayMonth, longDate, longWhen, shortDate, shortWhen, todayIso } from './dates.ts';
+import { dayMonth, longDate, longWhen, shortDate, shortWhen, todayIso, torontoOffsetMinutes } from './dates.ts';
 
 test('dates are written in Toronto time with our own words', () => {
   assert.equal(longDate('2026-11-14'), 'November 14, 2026');
@@ -19,4 +19,11 @@ test('a Toronto time picked in a form becomes the right instant in winter and in
   assert.equal(torontoLocalToIso('2026-01-15T10:00'), '2026-01-15T15:00:00.000Z');
   assert.equal(torontoLocalToIso('2026-07-15T10:00'), '2026-07-15T14:00:00.000Z');
   assert.equal(torontoLocalToIso('tomorrow'), null);
+});
+
+test('the distance to UTC follows summer time', () => {
+  assert.equal(torontoOffsetMinutes(new Date('2026-07-01T12:00:00Z')), -240);
+  assert.equal(torontoOffsetMinutes(new Date('2026-12-24T12:00:00Z')), -300);
+  assert.equal(torontoOffsetMinutes(new Date('2026-03-08T06:59:00Z')), -300);
+  assert.equal(torontoOffsetMinutes(new Date('2026-03-08T07:01:00Z')), -240);
 });

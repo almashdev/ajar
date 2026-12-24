@@ -15,7 +15,8 @@ export default async function Cancellation() {
       <h2>If you cancel a confirmed rental</h2>
       <ul>
         <li>{full} hours or more before the pickup day: a full refund.</li>
-        <li>Later than that: {late} percent of the rental price comes back and the service fee is kept.</li>
+        <li>Later than that: {late} percent of the rental price comes back, a tip or a delivery price comes back in full, and the service fee is kept.</li>
+        <li>Wallet credit you used goes back to your wallet once the card has its part.</li>
       </ul>
       <h2>If the lister cancels</h2>
       <p>You get a full refund, including the service fee.</p>

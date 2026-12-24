@@ -1,6 +1,7 @@
 import { llmsTxt } from '@almash/kit/src/seo/llms.ts';
 import { SITE, TAGLINE } from '@/lib/site-seo';
 import { boot, setting } from '@/server/site';
+import { todayIso } from '@/lib/dates';
 
 export const dynamic = 'force-dynamic';
 export async function GET() {
@@ -8,7 +9,7 @@ export async function GET() {
   const body = llmsTxt({
     name: 'Ajar', url: SITE.origin, tagline: TAGLINE,
     summary: 'Ajar is a peer-to-peer marketplace to rent anything from people nearby, starting in the Greater Toronto Area. Listers list items they own; renters send rent requests with dates; the lister answers, and the renter signs the rental terms and pays by card on one page to book. Ajar is the marketplace only: owners rent their own items, and Ajar does not own, manage, store, deliver or insure them.',
-    serviceArea: 'Greater Toronto Area and Ontario, Canada', updated: new Date().toISOString().slice(0, 10),
+    serviceArea: 'Greater Toronto Area and Ontario, Canada', updated: todayIso(),
     sections: [
       { title: 'Rent', links: [{ name: 'Browse rentals', path: '/rent' }, { name: 'Search on a map', path: '/search' }, ...b.categories.map((c) => ({ name: `${c.name} rentals`, path: `/rent/${c.id}`, note: c.examples }))] },
       { title: 'List', links: [{ name: 'List your items', path: '/list-your-items' }, { name: 'How Ajar works', path: '/how-it-works' }] },
