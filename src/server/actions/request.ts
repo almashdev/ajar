@@ -3,6 +3,7 @@ import { api, said } from '@/lib/db/repo';
 import { currentAccount, withinLimit } from '@/server/account';
 import { storeHost } from '@/server/store';
 import { sendEmail } from '@/server/mail';
+import { afterCancel, type Cancelled } from '@/server/cancel-mail';
 import type { Result } from '@/features/forms/Form';
 
 // Rent requests: send, answer (signed in or by the email link), reply, cancel. Each step emails the other side;
@@ -110,15 +111,6 @@ export async function cancelRequest(fd: FormData): Promise<Result> {
   const a = await currentAccount();
   if (!a) return { ok: false, message: 'Sign in to continue.' };
   try { await api('request_cancel', { account_id: a.id, id: String(fd.get('id')) }); return { ok: true, message: 'Your request is cancelled.' }; } catch (e) { return { ok: false, message: said(e) }; }
-}
-type Cancelled = { id: string; number: string; title: string; by: 'renter' | 'lister' | 'staff'; renter_email: string; lister_email: string; staff: string[] } & Record<string, unknown>;
-/** The emails after a confirmed rental is cancelled, whoever cancelled it. Used by members here and by staff. */
-export async function afterCancel(r: Cancelled): Promise<void> {
-  await Promise.all([
-    sendEmail(r.by === 'renter' ? 'renter_booking_cancelled' : 'renter_booking_cancelled_by_us', r.renter_email, r),
-    sendEmail('lister_booking_cancelled', r.lister_email, r),
-    r.by === 'staff' ? Promise.resolve() : sendEmail('staff_cancellation_received', r.staff, r)
-  ]);
 }
 /** Cancel a confirmed rental: the renter by the refund tiers, the lister with a reason (the renter gets everything back). */
 export async function cancelRental(fd: FormData): Promise<Result> {

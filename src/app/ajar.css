@@ -172,7 +172,10 @@ details.act { display: inline-block; } details.act summary { list-style: none; c
 html, body { overflow-x: clip; }
 .btn { white-space: normal; overflow-wrap: anywhere; text-align: center; max-width: 100%; }
 .top .wrap { flex-wrap: wrap; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+.top .wrap { padding-block: 8px; } /* the row wraps on a phone: the logo stays clear of the top edge */
 .top .wrap > * { min-width: 0; }
+.nav .btn svg { width: 18px; height: 18px; flex: none; }
+.nav .btn { white-space: nowrap; }
 .nav a, .nav span, .nav button { overflow-wrap: anywhere; }
 [role="dialog"], dialog { max-width: calc(100vw - 16px - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px)); overflow-wrap: anywhere; }
 @media (max-width: 899px) {

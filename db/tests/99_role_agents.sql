@@ -70,6 +70,8 @@ create function pg_temp.said(p jsonb) returns text language sql as $$ select cas
 -- Support: a live chat
 select pg_temp.take('support', 'chat:' || test.id('ra:chat')) as i \gset
 select test.ok('a message without reading the chat is refused', pg_temp.said(pg_temp.call('support', :'i', 'chat_reply', jsonb_build_object('id', test.id('ra:chat'), 'text', 'Press Become a lister.'))) ~ 'read chat');
+select pg_temp.call('support', :'i', 'chat', jsonb_build_object('id', test.id('ra:none')));
+select test.ok('a chat that does not exist is no record', pg_temp.said(pg_temp.call('support', :'i', 'chat_reply', jsonb_build_object('id', test.id('ra:chat'), 'text', 'Press Become a lister.'))) ~ 'read chat');
 select test.ok('Support opens the chat', pg_temp.call('support', :'i', 'chat', jsonb_build_object('id', test.id('ra:chat'))) #>> '{result,messages,0,body}' = 'How do I list my drill?');
 select test.ok('a price without the facts is refused', pg_temp.said(pg_temp.call('support', :'i', 'chat_reply', jsonb_build_object('id', test.id('ra:chat'), 'text', 'It costs $5.'))) ~ 'read record');
 select test.ok('the facts hold the numbers an Admin can change', (pg_temp.call('support', :'i', 'facts', '{}') #>> '{result,numbers,lister_answers_within_hours}')::int = app.setting_int('request_expiry_hours'));
@@ -104,6 +106,7 @@ select pg_temp.take('trust_safety', 'rental:' || test.id('ra:live')) as i \gset
 select pg_temp.call('trust_safety', :'i', 'rental', jsonb_build_object('id', test.id('ra:live')));
 select test.ok('a day in a message needs the facts of the rental', pg_temp.said(pg_temp.call('trust_safety', :'i', 'rental_message', jsonb_build_object('id', test.id('ra:live'), 'to', 'lister', 'text', 'Please answer today.'))) ~ 'rental_facts');
 select pg_temp.call('trust_safety', :'i', 'rental_facts', jsonb_build_object('id', test.id('ra:live')));
+select test.ok('a rental that nobody read gets no message, though another was read', pg_temp.said(pg_temp.call('trust_safety', :'i', 'rental_message', jsonb_build_object('id', test.id('ra:quiet'), 'to', 'renter', 'text', 'Hello.'))) ~ 'You have not read');
 select test.ok('a phone number is refused', pg_temp.said(pg_temp.call('trust_safety', :'i', 'rental_message', jsonb_build_object('id', test.id('ra:live'), 'to', 'lister', 'text', 'Text +1 555 010 0199.'))) ~ 'phone number');
 select test.ok('a long dash is refused', pg_temp.said(pg_temp.call('trust_safety', :'i', 'rental_message', jsonb_build_object('id', test.id('ra:live'), 'to', 'lister', 'text', 'Please answer ' || chr(8212) || ' thank you.'))) ~ 'No long dashes');
 select test.ok('a promise Ajar never makes is refused', pg_temp.said(pg_temp.call('trust_safety', :'i', 'rental_message', jsonb_build_object('id', test.id('ra:live'), 'to', 'lister', 'text', 'We guarantee it.'))) ~ 'never says that');
@@ -160,6 +163,15 @@ select test.ok('and closes when the refund is done', (select done_at is not null
 select test.eq('an agent asks a person once about a record', (select x ->> 'ok' from app._agent_own((select staff_id from app.agent_role where role = 'finance'), 'ask_person', jsonb_build_object('role', 'trust_safety', 'title', 'Check the hold', 'detail', 'The hold failed on this rental.', 'about', 'rental', 'record', test.id('ra:live'))) x), 'true');
 select test.throws('and not twice', $$select app._agent_own((select staff_id from app.agent_role where role = 'finance'), 'ask_person', jsonb_build_object('role', 'trust_safety', 'title', 'Check the hold', 'detail', 'The hold failed on this rental.', 'about', 'rental', 'record', test.id('ra:live')))$$, 'already has');
 select test.throws('a person cannot use the agents'' own calls', $$select app._agent_own(test.id('ra:sup'), 'chats', '{}')$$, 'access');
+
+-- a payout To do, by the engine's own rule: refused even when the kind would be an agent's
+insert into app.todo (id, title, kind, role, subject, source) values (test.id('ra:sent'), 'Send a payout by hand', 'cancelled', 'support', 'cancelled:' || test.id('ra:talk'), 'payout:ra');
+select app.agent_desk_do(test.id('ra:admin'), 'ask', '{"role": "support", "title": "Close the payout To do"}') ->> 'number' as n \gset
+select pg_temp.take('support', :'n') as i \gset
+select test.ok('an agent cannot close a payout To do', pg_temp.said(pg_temp.call('support', :'i', 'todo_close', jsonb_build_object('id', test.id('ra:sent')))) ~ 'about money');
+select pg_temp.op('support', 'finish', jsonb_build_object('id', :'i', 'result', 'hand_back', 'summary', 'A person sends the payout.'));
+select test.ok('Support staff see what their agent handed back, though an Admin asked', app.agent_overview(test.id('ra:sup')) -> 'items' @> jsonb_build_array(jsonb_build_object('number', :'n', 'status', 'handed_back')));
+update app.todo set done_at = now() where id = test.id('ra:sent') or source = 'agent_handback:support:' || :'n';
 
 -- ---- the daily check: in the morning only, and only with something in it
 update app.rent_request set status = 'confirmed', start_date = current_date + 30, signed_at = null, deposit_error = null where id = test.id('ra:live');

@@ -70,6 +70,7 @@ export async function sendLink(fd: FormData): Promise<Result> {
 export async function updatePassword(fd: FormData): Promise<Result> {
   const pw = passwordProblem(String(fd.get('password') ?? ''));
   if (pw) return { ok: false, message: pw };
+  if (!(await withinLimit('password', 10, '15 minutes'))) return { ok: false, message: 'Too many tries. Wait a few minutes.' };
   try {
     const { account_id } = await api<{ account_id: string }>('token_use', { token_hash: tokenHash(str(fd, 'token', 200)), kind: 'reset' });
     await api('password_set', { account_id, password_hash: await hashPassword(String(fd.get('password'))) });

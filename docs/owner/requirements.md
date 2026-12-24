@@ -406,9 +406,18 @@ How to use this file:
 
 ### REQ-050 One agent for every staff role (platform REQ-050; builds on REQ-021)
 - Status: in progress
-- Proof: db/migrations/0129_role_agents.sql; docs/agents (rules, briefs and tools for admin, support, trust_safety, finance, marketing); src/app/api/agent/route.ts; src/features/agents/AgentsPage.tsx at /admin/agents and /staff/agents; kit 0.50.0
+- Proof: db/migrations/0129_role_agents.sql; docs/agents (rules, briefs and tools for admin, support, trust_safety, finance, marketing); src/app/api/agent/route.ts; src/features/agents/AgentsPage.tsx at /admin/agents and /staff/agents; kit 0.53.0
 - Test: db/tests/99_role_agents.sql (the kit check, each wait for one role, one item end to end for each role); src/lib/agent-notices.test.ts; tests/e2e/run.mjs
 - Asked: Dec 24 2026 (owner, relayed by the coordinator)
 - Owner: "Make sure you build the agents for every single type of staff, for every single build"
 - Rule: an agent does the ordinary work of its role through the staff door, previews every change, never moves money, access or settings, and hands the rest to a person with the facts. The Admin agent only prepares. Every agent starts off and is switched on by an Admin after it passed its academy.
 - Done when: merged and deployed, the keys are made on the server, each agent passed its academy, and an Admin switched it on.
+
+### REQ-031 Test the whole build, brainstorm what makes it better, and build all of it (platform-wide ask, Dec 24)
+- Status: in progress
+- Proof: docs/owner/improvements-2026-12-24.md (the test findings and the ideas, each with its state)
+- Test: named per line in that file
+- Asked: Dec 24 2026 15:13 and 15:14 Toronto
+- Owner: "Forget every single rule I've told you about conserving usage. Spawn as many agents as you want and get every single task done that I've ever told you to get done. Finish it all ASAP. I want everything completed and urgently." / "Brainstorm as many things that would make any of the builds better, and do very thorough testing on every single build, and then implement it. And do all of the ideas that I've previously noted, implement them all right now." / "make sure that the apps and websites are all built for every single business."
+- Rule: every page, portal and app screen of Ajar is tested as each kind of person on phone and desktop; every fault found is fixed at its cause with a check; every open Ajar request and noted idea is built; improvements are written down, then built. The standing limits stay: no email to imported businesses, no deletion, purchase or money out without the owner's yes.
+- Done when: every line of the improvements file is live and checked, or names the owner step it waits for.

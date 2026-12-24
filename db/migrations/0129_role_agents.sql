@@ -1,5 +1,5 @@
 -- 0129 One agent for every staff role (REQ-050): Admin, Support, Trust and Safety, Finance and Marketing. The kit's role agents
--- (kit 0.50.0), then what is Ajar's own: what waits for each role, the tools the door lacks, and an agent is not a person (no mail, no
+-- (kit 0.53.0), then what is Ajar's own: what waits for each role, the tools the door lacks, and an agent is not a person (no mail, no
 -- alert, no lead, no To do, no place in a staff count). Every agent starts off. Briefs and tools: docs/agents.
 create function pg_temp.patch_fn(p_sig regprocedure, p_old text, p_new text) returns void language plpgsql as $$
 declare d text := pg_get_functiondef(p_sig);
@@ -635,11 +635,11 @@ begin
       return app.chat_inbox(p_staff, jsonb_build_object('status', 'open', 'limit', 15));
     when 'chat' then
       if v_role not in ('admin', 'support') then raise exception 'Your role cannot do this.' using errcode = '42501'; end if;
-      if not exists (select 1 from app.chat_conversation x where x.id::text = p ->> 'id' or 'LC-' || x.number = upper(btrim(p ->> 'id'))) then return jsonb_build_object('found', false); end if;
+      if not exists (select 1 from app.chat_conversation x where x.id::text = p ->> 'id' or 'LC-' || x.number = upper(btrim(p ->> 'id'))) then return null; end if; -- null: a read that found nothing is no record
       return app.chat_thread(p_staff, jsonb_build_object('id', p ->> 'id'));
     when 'listing' then
       select * into l from app.listing x where x.id = v_id or x.slug = lower(btrim(p ->> 'id'));
-      if l.id is null then return jsonb_build_object('found', false); end if;
+      if l.id is null then return null; end if;
       v := app.listing_card(l) || jsonb_build_object('description', l.description, 'rules', l.rules, 'min_days', l.min_days, 'units', l.units, 'rent_mode', l.rent_mode, 'instant_book', l.instant_book, 'pay_at_pickup', l.pay_at_pickup,
         'delivery_km', l.delivery_km, 'seo_title', l.seo_title, 'seo_description', l.seo_description, 'seo_manual', l.seo_manual);
       if coalesce(p ->> 'from', '') <> '' then

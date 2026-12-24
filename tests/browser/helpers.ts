@@ -56,6 +56,8 @@ export async function panelFits(page: Page, panel: ReturnType<Page['locator']>):
 /** Release 46 port: each label in the row stays inside its own button or link (it wraps). */
 export async function labelsInButtons(page: Page, row: string): Promise<void> {
   const out = await page.evaluate((sel) => [...document.querySelectorAll(`${sel} a, ${sel} button`)].filter((b) => (b as HTMLElement).offsetParent).map((b) => {
+    // a label only a screen reader gets (the kit's Guide me on a phone) is clipped to 1 px: there is no visible text to measure
+    if ([...b.querySelectorAll('span')].some((x) => getComputedStyle(x).clipPath === 'inset(50%)' && x.textContent?.trim() === b.textContent?.trim())) return null;
     const r = b.getBoundingClientRect(); const range = document.createRange(); range.selectNodeContents(b); const t = range.getBoundingClientRect();
     return t.width > 1 && (t.left < r.left - 0.5 || t.right > r.right + 0.5 || r.right > window.innerWidth + 0.5) ? `"${(b.textContent ?? '').trim()}"` : null;
   }).filter(Boolean), row);
