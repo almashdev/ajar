@@ -72,7 +72,7 @@ function AddonsField({ list, by, sel, setSel, currency }: { list: Addon[]; by: '
 }
 const hhmm = (m: number) => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
 const clock = (m: number) => { const h = Math.floor(m / 60), mm = m % 60, am = h < 12; return `${((h + 11) % 12) + 1}${mm ? `:${String(mm).padStart(2, '0')}` : ''} ${am ? 'am' : 'pm'}`; };
-export function RentForm({ slug, today, units, mode, slot, hours, instant, steps = [], handoff = null, currency = 'CAD', addons = [], tips = [10, 15, 20], promo = true, weekCents = null, minDays = 1, from = null, booked = [], feePercent }: { slug: string; today: string; units: number; mode: 'daily' | 'hourly' | 'both'; slot: number; hours: Record<string, [number, number]>; instant: boolean; steps?: Step[]; handoff?: Handoff | null; currency?: string; addons?: Addon[]; tips?: number[]; promo?: boolean; weekCents?: number | null; minDays?: number; from?: string | null; booked?: Array<{ from: string; to: string }>; feePercent?: number }) {
+export function RentForm({ slug, today, units, mode, slot, hours, instant, steps = [], handoff = null, currency = 'CAD', addons = [], tips = [10, 15, 20], promo = true, weekCents = null, minDays = 1, from = null, booked = [], feePercent, nights = false, passOn = false }: { slug: string; today: string; units: number; mode: 'daily' | 'hourly' | 'both'; slot: number; hours: Record<string, [number, number]>; instant: boolean; steps?: Step[]; handoff?: Handoff | null; currency?: string; addons?: Addon[]; tips?: number[]; promo?: boolean; weekCents?: number | null; minDays?: number; from?: string | null; booked?: Array<{ from: string; to: string }>; feePercent?: number; /** a small stay counts nights */ nights?: boolean; /** say that an unanswered request is passed on */ passOn?: boolean }) {
   const [how, setHow] = useState<'instant' | 'request'>('instant');
   const [by, setBy] = useState<'day' | 'hour'>(mode === 'hourly' ? 'hour' : 'day');
   const [v, setV] = useState({ start: '', end: '', units: '1', start_time: '', hours: '' });
@@ -117,8 +117,8 @@ export function RentForm({ slug, today, units, mode, slot, hours, instant, steps
       {by === 'day' ? (
         <><div className="quick" role="group" aria-label="Quick choice of days">{quickDays({ today, minDays, from, booked }).map((d) => <button key={d.label} type="button" aria-pressed={v.start === d.start && v.end === d.end} onClick={() => setV((o) => ({ ...o, start: d.start, end: d.end }))}>{d.label}</button>)}</div>
         <div className="grid2" ref={box}>
-          <label className="field"><span>First day</span><input type="date" name="start" min={from && from > today ? from : today} required value={v.start} onChange={(e) => { const s = e.target.value; setV((o) => ({ ...o, start: s, end: s && (!o.end || o.end < s) ? addDays(s, minDays - 1) : o.end })); }} /></label>
-          <label className="field"><span>Last day</span><input type="date" name="end" min={v.start || today} required value={v.end} onChange={(e) => set('end', e.target.value)} /></label>
+          <label className="field"><span>{nights ? 'First night' : 'First day'}</span><input type="date" name="start" min={from && from > today ? from : today} required value={v.start} onChange={(e) => { const s = e.target.value; setV((o) => ({ ...o, start: s, end: s && (!o.end || o.end < s) ? addDays(s, minDays - 1) : o.end })); }} /></label>
+          <label className="field"><span>{nights ? 'Last night' : 'Last day'}</span><input type="date" name="end" min={v.start || today} required value={v.end} onChange={(e) => set('end', e.target.value)} /></label>
         </div></>
       ) : (
         <>
@@ -166,6 +166,7 @@ export function RentForm({ slug, today, units, mode, slot, hours, instant, steps
         <span aria-live="polite">{off && !off.ok ? <small className="bad">{off.message}</small> : off?.ok ? <small>{off.label}: you save {money(off.cents ?? 0, currency)}.</small> : null}</span></label> : null}
       {steps.length ? <div className="stack" data-testid="checkout-steps">{steps.map((st) => <StepField key={st.id} s={st} />)}</div> : null}
       <label className="field"><span>Message to the lister</span><textarea name="message" maxLength={2000} placeholder="What do you need it for?" /><small>Phone numbers and emails are hidden. {instant && how === 'instant' ? 'Book instantly accepts your rental at once when your ID is checked or you have rented on Ajar before; otherwise it goes to the lister as a request.' : 'Nothing is charged for sending a request.'}</small></label>
+      {passOn && !(instant && how === 'instant') ? <p className="small muted" data-testid="pass-on">If nobody answers within the hour (we skip the night), we ask the next nearest similar item and tell you. The first yes wins. We ask you before a dearer one, and you can stop it on your leads page.</p> : null}
     </Form>
   );
 }

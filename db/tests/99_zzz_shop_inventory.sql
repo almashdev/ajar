@@ -106,7 +106,7 @@ alter table app.source_business enable trigger source_business_page;
 insert into app.source_item (business_id, tag, title, category_id, ref, price_day_cents, seq) select b.id, t.tag, t.label || ' ' || g || case when g % 7 = 0 then ' folding table' else '' end, t.category_id, md5(b.id::text || g), 1000 + g, g
   from app.source_business b cross join generate_series(1, 100) g join lateral (select * from app.source_tag where not gta_skip and category_id <> 'boats-watercraft' order by md5(tag || g) limit 1) t on true where b.source_ref like 'speed/%';
 insert into app.source_item (business_id, tag, title, category_id) select id, 'tent', 'Tent', 'party-events' from app.source_business where source_ref like 'speed/%';
-vacuum analyze app.source_item; vacuum analyze app.source_business;
+vacuum analyze app.source_item; vacuum analyze app.source_business; analyze app.account;
 create function pg_temp.ms(p jsonb) returns numeric language plpgsql as $$ declare t timestamptz := clock_timestamp(); begin perform app.api('stock', p); perform app.api('stock', p); return extract(epoch from clock_timestamp() - t) * 500; end $$;
 select pg_temp.ms('{}') as t1, pg_temp.ms('{"category": "party-events", "offset": 480}') as t2, pg_temp.ms('{"q": "folding table"}') as t3, pg_temp.ms('{"lat": 43.65, "lng": -79.38, "km": 40}') as t4, pg_temp.ms('{"lat": 43.65, "lng": -79.38, "km": 40, "q": "folding table"}') as t5, pg_temp.ms('{"place": "toronto", "category": "party-events"}') as t6 \gset
 select test.ok('every read answers in time with 100,000 items', greatest(:t1, :t2, :t3, :t4, :t5, :t6) < 900, format('everywhere %s, category %s, search %s, near %s, near and search %s, town %s ms', round(:t1), round(:t2), round(:t3), round(:t4), round(:t5), round(:t6)));

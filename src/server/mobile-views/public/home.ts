@@ -4,6 +4,8 @@ import { appUrl } from '@/lib/env';
 import { STATUS_WORDS, dayRange, money } from '@/lib/format';
 import { homeForYou } from '@/server/actions/home';
 import { boot, collections, featuredHome, search, type Card } from '@/server/site';
+import { carsFor } from '@/features/cars/CarCards';
+import { carFacts, CARS_PATH } from '@/features/cars/pick';
 import { view } from '../registry';
 
 // The app's home screen (REQ-094). Not the website's home page: a phone opens on what the person does next. What waits
@@ -42,6 +44,8 @@ view({
     const seen = new Set(near?.rows.map((x) => x.id));
     for (const r of rails.slice(0, 3)) rail(r.title, r.rows.filter((x) => !seen.has(x.id)), r.more ?? '/rent');
     rail('Featured', feat.slice(0, 8), '/rent');
+    const cars = await carsFor({});
+    if (cars.length) blocks.push(own('cards', { title: 'Cars for rent', rail: true, more: { label: `See all ${cars.length}`, to: CARS_PATH }, cards: cars.slice(0, 10).map((x) => ({ to: x.book_url, title: x.name, ...(x.photo ? { image: x.photo, alt: x.photo_alt ?? x.name } : {}), lines: [`$${x.daily_cad.toLocaleString('en-CA')} a day`, carFacts(x), 'Booked through CarmaCars.ca'] })) }));
     rail('New on Ajar', fresh.rows.filter((x) => !seen.has(x.id)), '/rent');
     if (cols.length) blocks.push({ t: 'list', title: 'Collections', items: cols.slice(0, 5).map((x) => ({ id: x.slug, title: x.title, to: `/collections/${x.slug}` })) });
     if (!lister) blocks.push({ t: 'panel', title: 'Earn from what you own', blocks: [{ t: 'p', text: 'You choose the price and say yes or no to every request.' }, { t: 'button', label: 'List an item', kind: 'primary', to: a ? '/account/listings/new' : '/list-your-items' }] });

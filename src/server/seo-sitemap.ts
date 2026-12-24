@@ -1,6 +1,6 @@
 import 'server-only';
 import type { SitemapUrl } from '@almash/kit/src/seo/sitemap.ts';
-import { seoSitemap, seoGeo } from '@/server/seo';
+import { seoSitemap, seoGeo, seoCatalogue } from '@/server/seo';
 import { itemPath, vsPath, lendPath, isLendAngle } from '@/features/seo/grammar';
 
 // The programmatic pages' share of the sitemap. Every row the database returns already passed the gate (facts for an
@@ -15,11 +15,11 @@ export async function seoUrls(kind: Kind, offset = 0, limit = FILE): Promise<Sit
   if (kind === 'grid') return (await seoSitemap<Array<{ item: string; term: string; place: string; lastmod: string }>>({ kind, offset, limit })).map((x) => ({ path: itemPath(x.item, { kind: 'termplace', term: x.term, place: x.place }), lastmod: x.lastmod }));
   return (await seoSitemap<Array<{ item: string; place: string; lastmod: string }>>({ kind, offset, limit })).map((x) => ({ path: itemPath(x.item, { kind: 'place', place: x.place }), lastmod: x.lastmod }));
 }
-/** Hubs that are always indexable: the catalogue, a hub per category, the places index and each open region with places. */
+/** Hubs that are always indexable: the catalogue, a hub per category that has items, the places index and each open region with places. */
 export async function seoHubs(categories: string[]): Promise<SitemapUrl[]> {
-  const ca = await seoGeo({ slug: 'canada' }).catch(() => null);
+  const [ca, filled] = await Promise.all([seoGeo({ slug: 'canada' }).catch(() => null), Promise.all(categories.map(async (c) => (await seoCatalogue({ category: c, limit: 1 })).total > 0))]);
   const regions = ca?.kind === 'country' && ca.open ? ca.regions.filter((r) => r.places > 0).map((r) => ({ path: `/where/${r.slug}`, lastmod: null })) : [];
-  return [{ path: '/catalogue', lastmod: null }, ...categories.map((c) => ({ path: `/catalogue/${c}`, lastmod: null })), { path: '/where', lastmod: null }, ...(ca?.kind === 'country' && ca.open ? [{ path: '/where/canada', lastmod: null }] : []), ...regions];
+  return [{ path: '/catalogue', lastmod: null }, ...categories.filter((_, i) => filled[i]).map((c) => ({ path: `/catalogue/${c}`, lastmod: null })), { path: '/where', lastmod: null }, ...(ca?.kind === 'country' && ca.open ? [{ path: '/where/canada', lastmod: null }] : []), ...regions];
 }
 export interface Counts { scope: string; items: number; places: number; pairs: number; grid: number; vsplace: number; lend: number; addressable: number; parts?: { places: number; items: number; families: Record<string, number>; total: number } }
 /** How many addresses each kind lists. 'files' leaves out the size of the whole grammar, which is too slow to count on a request. */

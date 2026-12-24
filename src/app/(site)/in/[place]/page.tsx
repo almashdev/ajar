@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { CarRow, carsFor } from '@/features/cars/CarCards';
 import { notFound } from 'next/navigation';
 import { pageMeta } from '@almash/kit/src/seo/meta.ts';
 import { SITE } from '@/lib/site-seo';
@@ -35,6 +36,7 @@ export default async function PlacePage({ params, searchParams }: P) {
   const q = readQuery(sp, { place: pl.id });
   const ip = itemsPage(sp.items), [r, stock] = await Promise.all([search(q), readStock({ place: pl.id, category: q.category, q: q.q, page: ip })]);
   const { here: shops, around } = townAndNear(sr, { ...q, place: pl.id });
+  const cars = await carsFor({ q: q.q, category: q.category, gta: pl.gta });
   const trail = [['Home', '/'], ['Browse rentals', '/rent'], [pl.name]] as const;
   const cats = b.categories.filter((c) => seo.pairs.some((x) => x.place === pl.id && x.category === c.id) || countIn(sr, pl.id, c.id));
   const groups = groupShops(shops, b.categories);
@@ -49,8 +51,8 @@ export default async function PlacePage({ params, searchParams }: P) {
       <p className="muted">{pl.shopsOnly ? `Members do not list items in ${pl.name} yet. Ask a rental shop, or tell us what you need.` : <>Listings with a pickup area in {pl.name}. The lister&rsquo;s exact address is shown to you once a rental is booked.</>}</p>
       <VizBoard sections={searchSection(r.facts, `Rental facts for ${pl.name}`)} />
       {cats.length ? <ul className="chips" aria-label={`Categories in ${pl.name}`}>{cats.map((x) => <li key={x.id}><Link href={`/rent/${x.id}/${pl.id}`}>{x.name} rentals in {pl.name}</Link></li>)}</ul> : null}
-      <Browse base={`/in/${pl.id}`} boot={b} q={q} r={r} fixed={{ place: pl.id }} empty={<p>Nothing is listed in {pl.name} yet. Tell us what you need, or list what you own.</p>} shopCount={shops.length} stockCount={stock.total}
-        shops={<><StockSection s={stock} title={`Items from rental shops in ${pl.name}`} page={ip} href={(n) => withItems(href(`/in/${pl.id}`, q, {}, { place: pl.id }), n)} />
+      <Browse base={`/in/${pl.id}`} boot={b} q={q} r={r} fixed={{ place: pl.id }} empty={<p>Nothing is listed in {pl.name} yet. Tell us what you need, or list what you own.</p>} shopCount={shops.length} carCount={cars.length} stockCount={stock.total}
+        shops={<><CarRow cars={cars} q={q.q} title={`Cars for rent near ${pl.name}`} max={4} /><StockSection s={stock} title={`Items from rental shops in ${pl.name}`} page={ip} href={(n) => withItems(href(`/in/${pl.id}`, q, {}, { place: pl.id }), n)} />
           <ShopSection r={sr} title={`Rental shops in ${pl.name}`} shops={groups.length > 1 ? [] : shops} all={`/shops?place=${pl.id}`}>
           {groups.length > 1 ? groups.map((g) => <div key={g.id ?? 'rest'}><h3>{g.name} ({g.shops.length})</h3><ShopCards r={sr} shops={g.shops} first={g.id ? 3 : 6} all={`/shops?place=${pl.id}${g.id ? `&category=${g.id}` : ''}`} testId={`shops-${g.id ?? 'rest'}`} /></div>) : null}
           {around.length ? <><h3>Nearest shops outside {pl.name}</h3><ShopCards r={sr} shops={around} first={3} testId="shops-around" /></> : null}</ShopSection></>} />

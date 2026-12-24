@@ -24,6 +24,7 @@ import { documents, esign } from '@/integrations/esign';
 import { hubConfigured, hubPost } from '@/integrations/hub';
 import { fetchRates } from '@/integrations/fx';
 import { runNotes } from '../notes';
+import { readBoook } from '@/server/supply';
 import { parseFeed } from '@/lib/ical';
 import { readPublicText } from '@/server/public-fetch';
 import { todayIso, torontoOffsetMinutes } from '@/lib/dates';
@@ -385,6 +386,7 @@ export const JOBS: Job[] = [
   // REQ-108 (0110): a message with no reply in 10 minutes opens one To do
   { name: 'reply_watch', every: 1, run: async () => (await repo()).rpc('reply_watch', {}, { schema: 'app', context: { job: 'reply_watch' } }) },
   { name: 'lead_chase', every: 1, run: chase },
+  { name: 'boook_feed', every: 30, run: () => readBoook() },
   { name: 'sourcing', every: 10, run: sourcing }
 ];
 

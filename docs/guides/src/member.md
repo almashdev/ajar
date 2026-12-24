@@ -52,6 +52,22 @@ sort: 12
 1. Press **Updates** on **My account**. Every email we send you about rentals, listings and payments is listed there too, newest first.
 2. Urgent ones, like a cancelled rental or a declined card, also come by text to the phone on your profile.
 
+## When nobody answers {#pass-on}
+> blurb: We ask the next nearest one for you.
+
+1. No answer within the hour? We ask the next nearest similar item for the same days, and email you each time. The night does not count.
+2. Open **Leads** in My account to see who was asked and what they said. The first yes wins, and the others are told it is taken.
+3. Is the next one dearer than your first choice? We ask you first. Press **Yes, ask it** or **No, stop here**.
+4. Press **Stop asking others** to wait for the ones already asked, or **Cancel my request** to close it with everyone.
+
+## Your leads {#leads}
+> blurb: Every request for your items, with one tap to answer.
+
+1. **Leads** shows each request, what it could earn you and your usual answer time.
+2. Press **Yes** or **Not available**, or open **Suggest a price or other days**.
+3. **Items to finish** lists what still needs a price or photos. Renters can book a finished item right away.
+4. New requests come by email and as a phone alert. Answer soon: the first yes wins.
+
 ## Answer a rent request {#answer}
 1. Open the request under Requests for my items.
 2. Press **Accept** or **Decline**, or offer other days or another price and press **Send the offer**.

@@ -52,7 +52,7 @@ export function Facts({ r, where }: { r: SearchResult; where: string }) {
   );
 }
 
-export async function Browse({ base, boot, q, r, fixed = {}, empty, title, shopCount = 0, stockCount = 0, shops, wanted }: { base: string; boot: Boot; q: BrowseQuery; r: SearchResult; fixed?: { category?: string; place?: string }; empty?: React.ReactNode; title?: string; /** rental shops that fit, for the count line */ shopCount?: number; /** real items of those shops that fit */ stockCount?: number; /** the shops themselves, under the listings */ shops?: React.ReactNode; /** show "Tell us what you need" (by default on every empty result) */ wanted?: boolean }) {
+export async function Browse({ base, boot, q, r, fixed = {}, empty, title, shopCount = 0, carCount = 0, stockCount = 0, shops, wanted }: { base: string; boot: Boot; q: BrowseQuery; r: SearchResult; fixed?: { category?: string; place?: string }; empty?: React.ReactNode; title?: string; /** rental shops that fit, for the count line */ shopCount?: number; /** CarmaCars.ca cars that fit */ carCount?: number; /** real items of those shops that fit */ stockCount?: number; /** the shops themselves, under the listings */ shops?: React.ReactNode; /** show "Tell us what you need" (by default on every empty result) */ wanted?: boolean }) {
   const pages = Math.max(1, Math.ceil(r.facts.count / r.per));
   const promo = r.page === 1 ? await promoted({ category: q.category, place: q.place, q: q.q }, []) : [];
   return (
@@ -70,7 +70,7 @@ export async function Browse({ base, boot, q, r, fixed = {}, empty, title, shopC
         <button className="btn btn--primary">Show</button>
         <ViewToggle target="results" />
       </form>
-      <p className="muted small" aria-live="polite">{countLine(r.facts.count, shopCount)}{pages > 1 ? `, page ${r.page} of ${pages}` : ''}</p>
+      <p className="muted small" aria-live="polite">{countLine(r.facts.count, shopCount, carCount, stockCount)}{pages > 1 ? `, page ${r.page} of ${pages}` : ''}</p>
       {promo.length ? <section aria-label="Sponsored listings" data-testid="promoted"><p className="small muted">Sponsored: listers pay to show these here.</p><ul className="cards">{promo.map((c) => <ListingCard key={c.id} c={c} />)}</ul></section> : null}
       {r.rows.length ? <ul className="cards" id="results" data-testid="results">{r.rows.map((c, i) => <ListingCard key={c.id} c={c} eager={i < 4} />)}</ul>
         : stockCount ? <div className="card center"><p>No member has listed this yet. Rental shops have it: see their items below.</p><p className="small">Own one? <Link href="/list-your-items">List it and earn</Link>.</p></div>

@@ -175,6 +175,7 @@
   "/staff/unanswered": "SiteView",
   "/staff/visitors": "SiteView",
   "/staff/wallet": "SiteView",
+  "/stays-boats-chauffeurs": "SiteView",
   "/terms": "SiteView",
   "/trust-and-safety": "SiteView",
   "/unsubscribe": "SiteView",

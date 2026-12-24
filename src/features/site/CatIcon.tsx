@@ -14,6 +14,8 @@ const DRAW: Record<string, React.ReactNode> = {
   'books-media': <><path d="M24 13c-4-4-11-4-17-3v26c6-1 13-1 17 3 4-4 11-4 17-3V10c-6-1-13-1-17 3z" /><path d="M24 13v26" /><path d="M31 9.6v12l3-2.4 3 2.4V9.8" fill={A} /></>,
   'vehicles-trailers': <><path d="M4 12h26v20H4z" fill={A} /><path d="M30 18h7l7 8v6H30M36 18v8h8" /><circle cx="13" cy="34" r="4.4" fill="var(--card)" /><circle cx="35" cy="34" r="4.4" fill="var(--card)" /></>,
   'games-toys': <><rect x="7" y="7" width="22" height="22" rx="4" /><path d="M13 13h.1M23 13h.1M18 18h.1M13 23h.1M23 23h.1" strokeWidth="3.6" /><path d="M29 41h14v-3l-4-4c2-1 3-3 3-5a6 6 0 0 0-12 0c0 2 1 4 3 5l-4 4z" fill={A} /></>,
+  'stays': <><path d="M8 22 24 8l16 14v18H8z" fill={A} /><path d="M4 25 24 7l20 18M20 40V28h8v12" /></>,
+  'chauffeur': <><path d="M5 26h38v9H5z" fill={A} /><path d="M9 26l5-11h20l5 11M24 15v11" /><circle cx="14" cy="35" r="4.4" fill="var(--card)" /><circle cx="34" cy="35" r="4.4" fill="var(--card)" /></>,
   'boats-watercraft': <><path d="M5 28h38c-2 6-6 9-10 9H15c-4 0-8-3-10-9z" fill={A} /><path d="M22 28V7M22 9c8 2 13 8 14 14H22M5 42c4-3 7 0 10 0s6-3 9 0 6 0 9 0 6-3 10 0" /></>,
   'kitchen-appliances': <><path d="M10 7h26a4 4 0 0 1 0 12h-3l-2 5h-6l-2-5H16v18" /><path d="M17 27h22c0 6-4 10-8 10h-6c-4 0-8-4-8-10z" fill={A} /><path d="M9 41h30M10 7v34" /></>,
   'furniture-decor': <><path d="M11 23v-9a5 5 0 0 1 5-5h16a5 5 0 0 1 5 5v9" /><path d="M5 25a4 4 0 0 1 8 0v4h22v-4a4 4 0 0 1 8 0v11H5z" fill={A} /><path d="M10 36v4M38 36v4M24 9v14" /></>,

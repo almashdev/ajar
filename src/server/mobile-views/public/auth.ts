@@ -122,7 +122,7 @@ view({
     if (c.query.get('sent')) {
       const more = shop ? alternatives(r, shop, x.id, 6, x.category_id) : [];
       return { title: 'Your request is in', blocks: [
-        { t: 'note', tone: 'ok', text: `You asked ${x.business} about ${what}. ${x.joined ? 'The shop has your request and answers on Ajar.' : 'The shop has not joined Ajar yet, so our support team has your request and looks into it.'} We email you as soon as there is news.` },
+        { t: 'note', tone: 'ok', text: `You asked ${x.business} about ${what}. ${x.joined ? 'The shop has your request and answers on Ajar.' : 'The shop has not joined Ajar yet, so our support team phones it for you.'} We email you as soon as there is news.` },
         { t: 'button', label: 'See my requests', kind: 'primary', to: '/account/leads' },
         ...(more.length ? [{ t: 'h2', text: 'Ask another shop too' } as Block, { t: 'quiet', text: 'Asking two or three gives you a better chance. It is free.' } as Block, ...shopCards(r, more)] : [])
       ] };
@@ -130,7 +130,7 @@ view({
     const days = comingWeekend(todayIso());
     return { title: `Ask about ${what}`, blocks: [
       { t: 'button', label: x.business, kind: 'quiet', to: `/shops/${x.slug}` },
-      { t: 'p', text: `${shop ? whereOf(shop) : x.place}. ${x.joined ? 'This shop is on Ajar and answers here.' : 'This shop has not joined Ajar yet, so an answer is not certain. Our support team sees your request.'}${x.chase ? ' If nobody has answered within the hour, we ask about a similar item nearby and tell you.' : ''}` },
+      { t: 'p', text: `${shop ? whereOf(shop) : x.place}. ${x.joined ? 'This shop is on Ajar and answers here.' : 'This shop has not joined Ajar yet, so an answer is not certain. Our support team sees your request.'}${x.chase ? (x.joined ? ' If nobody has answered within the hour (we skip the night), we ask the next nearest similar item. The first yes wins, and you can stop it.' : ' In the day we also ask people on Ajar nearby with a similar item. The first yes wins, and you can stop it.') : ''}` },
       ...(x.real && priceText(x) ? [{ t: 'p', text: `${priceLine(x)}. This is the shop\u2019s own price. The shop confirms it with your dates.` } as Block] : []),
       ...(c.member
         ? [{ t: 'form', id: 'ask', submit: { act: 'ask', label: 'Send my request', params: { item_id: x.id } }, fields: [{ id: 'start', kind: 'date', label: 'First day', required: true, value: days[0] }, { id: 'end', kind: 'date', label: 'Last day', required: true, value: days[1] }, { id: 'message', kind: 'long', label: 'What do you need? (optional)', hint: 'Phone numbers and emails are hidden.' }] } as Block, { t: 'quiet', text: 'We put in the coming weekend. Change it to your days. Sending is free and books nothing.' } as Block]
@@ -145,7 +145,7 @@ view({
   route: '/claim/:token', auth: 'public',
   get: async (c) => {
     const token = c.params.token ?? '';
-    const b = await api<{ business: string; place: string; items: string[]; stock: number } | null>('source_claim_peek', { token });
+    const b = await api<{ business: string; place: string; items: string[]; stock: number; can_claim: boolean } | null>('source_claim_peek', { token });
     if (!b) return { title: 'This link is no longer active', blocks: [{ t: 'p', text: 'The link was already used, has expired, or the business was removed.' }, { t: 'button', label: 'Sign in to see your leads', to: withNext('/sign-in', '/account/leads') }, { t: 'button', label: 'Contact the team', kind: 'quiet', to: '/contact' }] };
     const remove = { act: 'remove', label: 'Remove my business from Ajar', kind: 'danger' as const, confirm: `We take ${b.business} and its items off Ajar and never email it again.`, params: { token } };
     return { title: `${b.business} on Ajar`, blocks: [

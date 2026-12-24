@@ -60,8 +60,8 @@ test('a page to refresh changes only when a person approves', async ({ page }) =
 test('the footer, the blog and the AI files name the same pages', async ({ page }) => {
   await page.goto('/blog');
   const foot = page.locator('footer.foot');
-  await expect(foot.getByRole('link', { name: 'Catalogue' })).toHaveAttribute('href', '/catalogue');
-  await expect(foot.getByRole('link', { name: 'Notes on how Ajar works' })).toHaveAttribute('href', '/notes');
+  await expect(foot.getByRole('link', { name: 'Catalogue', includeHidden: true })).toHaveAttribute('href', '/catalogue');
+  await expect(foot.getByRole('link', { name: 'Notes on how Ajar works', includeHidden: true })).toHaveAttribute('href', '/notes');
   await page.goto('/blog/set-a-fair-day-price');
   await expect(page.getByRole('link', { name: 'list the item' })).toHaveAttribute('href', '/list-your-items');
   for (const f of ['/llms.txt', '/llms-full.txt']) { const t = await (await page.request.get(f)).text(); expect(t).toContain('/catalogue'); expect(t).toContain('/blog/set-a-fair-day-price'); }

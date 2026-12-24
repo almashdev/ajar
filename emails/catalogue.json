@@ -1042,6 +1042,31 @@
    "code": "business_claim_invite",
    "to": "person",
    "category": "marketing"
+  },
+  {
+   "code": "renter_lead_offer",
+   "to": "renter",
+   "category": "transactional"
+  },
+  {
+   "code": "renter_price_question",
+   "to": "renter",
+   "category": "transactional"
+  },
+  {
+   "code": "renter_none_left",
+   "to": "renter",
+   "category": "transactional"
+  },
+  {
+   "code": "lister_request_taken",
+   "to": "lister",
+   "category": "transactional"
+  },
+  {
+   "code": "lister_offer_decided",
+   "to": "lister",
+   "category": "transactional"
   }
  ]
 }

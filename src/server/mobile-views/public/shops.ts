@@ -14,13 +14,14 @@ const s = (v: unknown) => (typeof v === 'string' ? v : '');
 const limited = async () => { if (!(await withinLimit('app-lead', 5, '1 hour')) || !(await withinLimit('app-lead-all', 100, '1 hour', 'all'))) refuse('rate', 'Too many messages just now. Wait a while and try again.', 429); };
 
 export async function wantedBlocks(start: Record<string, unknown>, member: boolean): Promise<Block[]> {
+  if (!member) return [{ t: 'h2', text: 'Tell us what you need' }, { t: 'quiet', text: 'Sign in, and we email you when a match is listed near you.' }, { t: 'button', label: 'Sign in or create an account', kind: 'primary', to: '/sign-in' }];
   const b = await boot();
   return [{ t: 'h2', text: 'Tell us what you need' }, { t: 'quiet', text: 'We email you when a match is listed near you, and show your request to people who may have one. They never see your name or email.' },
     { t: 'form', id: 'wanted', submit: { act: 'wanted', label: 'Tell me when one is listed', params: { ...(s(start.category) ? { category_id: s(start.category) } : {}), ...(s(start.item) ? { item_slug: s(start.item) } : {}) } }, fields: [
       { id: 'title', kind: 'text', label: 'What do you need?', value: s(start.title), required: true },
       { id: 'place_id', kind: 'select', label: 'Where?', value: s(start.place), options: [{ value: '', label: 'Anywhere' }, ...b.places.map((p) => ({ value: p.id, label: p.name }))] },
       { id: 'start', kind: 'date', label: 'First day', required: true }, { id: 'end', kind: 'date', label: 'Last day' },
-      { id: 'budget', kind: 'text', label: 'Most you want to pay a day (optional)' }, ...(member ? [] : [{ id: 'email', kind: 'email' as const, label: 'Your email', required: true, hint: 'For this request only. Every email has a link that stops it.' }])] }];
+      { id: 'budget', kind: 'text', label: 'Most you want to pay a day (optional)' } ] }];
 }
 export const sendWanted = async (c: Ctx) => { await limited(); return { ...done(await wantedCreate(formData(c.body))), reload: false }; };
 

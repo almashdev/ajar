@@ -1,5 +1,6 @@
 import { RegionNotice } from '@/features/regions/RegionNotice';
 import Link from 'next/link';
+import { CarRow, carsFor } from '@/features/cars/CarCards';
 import { notFound } from 'next/navigation';
 import { pageMeta } from '@almash/kit/src/seo/meta.ts';
 import { faq as faqLd } from '@almash/kit/src/seo/jsonld.ts';
@@ -47,6 +48,7 @@ export default async function CategoryPlacePage(p: P) {
   const ip = itemsPage(d.sp.items), [r, stock] = await Promise.all([search(q), readStock({ place: pl.id, category: c.id, q: q.q, page: ip })]);
   const { here: shops, around } = townAndNear(sr, { category: c.id, place: pl.id, q: q.q });
   const wide = r.facts.count === 0 ? await search({ category: c.id, sort: q.sort, per: 12 }) : null;
+  const cars = await carsFor({ q: q.q, category: c.id, gta: pl.gta });
   const trail = [['Home', '/'], ['Browse rentals', '/rent'], [c.name, `/rent/${c.id}`], [pl.name]] as const;
   const f = r.facts;
   const qa = f.count ? [
@@ -64,11 +66,11 @@ export default async function CategoryPlacePage(p: P) {
       <Crumbs trail={trail} />
       <h1>{c.name} rentals in {pl.name}</h1>
       <p className="muted">{c.blurb} Pick up in {pl.name} from {pl.shopsOnly ? 'a rental shop' : 'a person or a small business'} nearby.</p>
-      {pl.gta ? <RegionNotice category={c.id} inGta /> : null}
+      <RegionNotice category={c.id} />
       <VizBoard sections={searchSection(f, `Rental facts for ${c.name} in ${pl.name}`)} />
       {wide?.rows.length ? <p className="note">No {c.name.toLowerCase()} listings in {pl.name} yet. Here are {c.name.toLowerCase()} listings from other areas.</p> : null}
-      <Browse base={path} boot={b} q={q} r={wide ?? r} fixed={{ category: c.id, place: pl.id }} shopCount={shops.length} stockCount={stock.total} wanted={f.count === 0}
-        shops={<><StockSection s={stock} title={`${c.name} from rental shops in ${pl.name}`} page={ip} href={(n) => withItems(href(path, q, {}, { category: c.id, place: pl.id }), n)} />
+      <Browse base={path} boot={b} q={q} r={wide ?? r} fixed={{ category: c.id, place: pl.id }} shopCount={shops.length} carCount={cars.length} stockCount={stock.total} wanted={f.count === 0}
+        shops={<><CarRow cars={cars} q={q.q} title={`Cars near ${pl.name}`} max={4} /><StockSection s={stock} title={`${c.name} from rental shops in ${pl.name}`} page={ip} href={(n) => withItems(href(path, q, {}, { category: c.id, place: pl.id }), n)} />
           <ShopSection r={sr} title={`${c.name}: rental shops in ${pl.name}`} shops={shops} all={`/shops?category=${c.id}&place=${pl.id}`}>
           {around.length ? <><h3>Nearest shops outside {pl.name}</h3><ShopCards r={sr} shops={around} first={3} testId="shops-around" /></> : null}</ShopSection></>} />
       <VizFaq items={qa} title={`Questions about ${c.name.toLowerCase()} rentals in ${pl.name}`} />

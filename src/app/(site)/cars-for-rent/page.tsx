@@ -1,20 +1,38 @@
 import Link from 'next/link';
-import { fetchFleet, FleetCars } from '@almash/kit/fleet-source';
-import '@almash/kit/fleet-source/fleet-source.css';
 import { pageMeta } from '@almash/kit/src/seo/meta.ts';
 import { SITE } from '@/lib/site-seo';
 import { Page } from '@/features/site/Page';
+import { plural } from '@/lib/format';
+import { CarCard } from '@/features/cars/CarCards';
+import { CARS_PATH, CLASSES, pickCars, type CarSort } from '@/features/cars/pick';
+import { readCars } from '@/server/cars';
 
-// REQ-104 and REQ-105: in the GTA, car rentals are booked through CarmaCars.ca.
-export const generateMetadata = () => pageMeta(SITE, { title: 'Cars for rent in Toronto and the GTA', description: 'Rent a car in Toronto and the GTA. Every car is booked through CarmaCars.ca, with the price and photos shown before you ask.', path: '/cars-for-rent' });
-export const revalidate = 300;
-
-export default async function CarsForRent() {
-  const cars = await fetchFleet('ajar');
+// REQ-030 and REQ-032: every car on Ajar is a CarmaCars.ca car, and is booked there.
+type SP = Promise<Record<string, string | string[] | undefined>>;
+const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v) ?? '';
+export async function generateMetadata({ searchParams }: { searchParams: SP }) {
+  return pageMeta(SITE, { title: 'Cars for rent in Toronto and the GTA', description: 'Rent a car in Toronto and the GTA. Every car is booked through CarmaCars.ca, with the price and photos shown before you ask.', path: CARS_PATH, noindex: Object.keys(await searchParams).length > 0 });
+}
+export default async function CarsForRent({ searchParams }: { searchParams: SP }) {
+  const sp = await searchParams, all = await readCars();
+  const q = one(sp.q).slice(0, 80), cls = CLASSES.some(([k]) => k === one(sp.class)) ? one(sp.class) : '', max = /^[0-9]{1,5}$/.test(one(sp.max)) ? one(sp.max) : '', sort: CarSort = one(sp.sort) === 'low' ? 'low' : one(sp.sort) === 'high' ? 'high' : 'mixed';
+  const cars = pickCars(all, { q, cls, max: max ? Number(max) : null, sort });
+  const href = (k: string) => { const p = new URLSearchParams(Object.entries({ q, class: k, max, sort: sort === 'mixed' ? '' : sort }).filter(([, v]) => v)); return p.size ? `${CARS_PATH}?${p}` : CARS_PATH; };
   return (
-    <Page title="Cars for rent in Toronto and the GTA" path="/cars-for-rent" lead="In the Greater Toronto Area, all car rentals are booked through CarmaCars.ca. Pick a car here and finish the booking there.">
-      {cars.length ? <FleetCars cars={cars} heading="Cars you can book now" /> : <p>The car list is loading. Please check again in a minute.</p>}
-      <p>Looking for something else, like tools, cameras or party supplies? <Link href="/rent">Browse all rentals</Link>.</p>
+    <Page title="Cars for rent in Toronto and the GTA" path={CARS_PATH} wide lead="Every car here is real and is booked through CarmaCars.ca. Pick one and finish the booking there.">
+      {all.length ? <>
+        <ul className="chips" aria-label="Kind of car"><li><Link href={href('')} aria-current={cls ? undefined : 'page'}>All cars</Link></li>{CLASSES.filter(([k]) => all.some((c) => c.class === k)).map(([k, name]) => <li key={k}><Link href={href(k)} aria-current={cls === k ? 'page' : undefined}>{name}</Link></li>)}</ul>
+        <form className="toolbar" action={CARS_PATH} method="get" role="search">
+          {cls ? <input type="hidden" name="class" value={cls} /> : null}
+          <label className="field"><span>Make or model</span><input type="search" name="q" defaultValue={q} maxLength={80} /></label>
+          <label className="field"><span>Highest price a day ($)</span><input name="max" inputMode="numeric" pattern="[0-9]*" defaultValue={max} /></label>
+          <label className="field"><span>Order</span><select name="sort" defaultValue={sort}><option value="mixed">A mix</option><option value="low">Lowest price first</option><option value="high">Highest price first</option></select></label>
+          <button className="btn btn--primary">Show</button>
+        </form>
+        <h2 id="cars-h">{cars.length === all.length ? `${cars.length} cars you can book` : `${plural(cars.length, 'car')} of ${all.length}`}</h2>
+        {cars.length ? <ul className="cards" data-testid="cars">{cars.map((c, i) => <CarCard key={c.id} c={c} eager={i < 4} />)}</ul> : <p>No car fits all of that. <Link href={CARS_PATH}>See every car</Link>.</p>}
+      </> : <p>The car list did not load. Try again in a minute, or see every car on CarmaCars.ca.</p>}
+      <p>Own a car you want to rent out? <a href="https://carmacars.ca/list-your-car" rel="noopener">CarmaCars.ca takes it from there</a>. For tools, party gear and everything else, <Link href="/rent">browse all rentals</Link>.</p>
     </Page>
   );
 }

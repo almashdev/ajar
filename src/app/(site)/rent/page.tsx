@@ -4,11 +4,15 @@ import { pageMeta } from '@almash/kit/src/seo/meta.ts';
 import { SITE } from '@/lib/site-seo';
 import { boot, search } from '@/server/site';
 import { Browse, Facts, href, readQuery } from '@/features/browse/Browse';
+import { CarRow, carsFor } from '@/features/cars/CarCards';
 import { ShopSection } from '@/features/shops/ShopCards';
 import { pickShops } from '@/features/shops/match';
 import { withItems } from '@/features/shops/stock';
 import { StockSection } from '@/features/shops/StockList';
 import { itemsPage, readShops, readStock } from '@/server/shops';
+import { PATH } from '@/features/supply/items';
+import { SupplySection } from '@/features/supply/SupplyCards';
+import { supplyItems } from '@/server/supply';
 import { Crumbs, JsonLd } from '@/features/site/parts';
 
 type SP = Promise<Record<string, string | string[] | undefined>>;
@@ -18,8 +22,8 @@ export async function generateMetadata({ searchParams }: { searchParams: SP }) {
 }
 export default async function RentPage({ searchParams }: { searchParams: SP }) {
   const sp = await searchParams, q = readQuery(sp), ip = itemsPage(sp.items);
-  const [b, r, sr, stock] = await Promise.all([boot(), search(q), readShops(), readStock({ place: q.place, category: q.category, q: q.q, page: ip })]);
-  const shops = pickShops(sr, q);
+  const [b, r, sr, stock, stays] = await Promise.all([boot(), search(q), readShops(), readStock({ place: q.place, category: q.category, q: q.q, page: ip }), supplyItems({ per: 8, home: 'boook', ...(q.q ? { q: q.q } : {}), ...(q.place ? { place_id: q.place } : {}) })]);
+  const shops = pickShops(sr, q), cars = await carsFor({ q: q.q, category: q.category, gta: !q.place || !!b.places.find((p) => p.id === q.place)?.gta });
   const trail = [['Home', '/'], ['Browse rentals']] as const;
   return (
     <div className="wrap">
@@ -30,8 +34,8 @@ export default async function RentPage({ searchParams }: { searchParams: SP }) {
       <RegionNotice />
       <ul className="chips" aria-label="Categories">{b.categories.map((c) => <li key={c.id}><Link href={`/rent/${c.id}`}>{c.name}</Link></li>)}</ul>
       <Facts r={r} where="all listings" />
-      <Browse base="/rent" boot={b} q={q} r={r} shopCount={shops.length} stockCount={stock.total}
-        shops={<><StockSection s={stock} title={q.q ? `“${q.q}” from rental shops` : 'Items from rental shops'} page={ip} href={(n) => withItems(href('/rent', q, {}, {}), n)} />
+      <Browse base="/rent" boot={b} q={q} r={r} shopCount={shops.length} carCount={cars.length} stockCount={stock.total}
+        shops={<><CarRow cars={cars} q={q.q} /><SupplySection r={stays} title="Stays, boats, jet skis and chauffeurs on Boook.ca" more={q.q ? `${PATH}?q=${encodeURIComponent(q.q)}` : PATH} /><StockSection s={stock} title={q.q ? `“${q.q}” from rental shops` : 'Items from rental shops'} page={ip} href={(n) => withItems(href('/rent', q, {}, {}), n)} />
           <ShopSection r={sr} title={q.q ? `Rental shops for “${q.q}”` : 'Rental shops you can ask'} shops={shops} all="/shops" /></>} />
     </div>
   );
