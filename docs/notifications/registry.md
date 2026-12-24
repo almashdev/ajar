@@ -108,6 +108,8 @@ Source: this repo's email catalogue plus the kit investor emails. Reference: the
 | `lister_rfq_accepted` | lister | transactional |  | yes |
 | `lister_rfq_closed` | lister | transactional |  | yes |
 | `renter_rfq_expired` | renter | transactional |  | yes |
+| `renter_wanted_saved` | renter | transactional |  | yes |
+| `renter_wanted_match` | renter | transactional |  | yes |
 | `lister_price_rule_team` | lister | transactional |  | yes |
 | `lister_in_collection` | lister | transactional |  | yes |
 | `renter_wallet_credit` | renter | transactional |  | yes |

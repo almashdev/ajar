@@ -3,7 +3,7 @@ import type { MenuItem } from '@almash/kit/site-menu';
 
 export const MENU: MenuItem[] = [
   { label: 'Rent', href: '/rent', allLabel: 'Browse rentals', hint: 'Everything you can rent near you', children: [
-    { label: 'Browse rentals', href: '/rent' }, { label: 'Catalogue', href: '/catalogue' }, { label: 'Collections', href: '/collections' }, { label: 'Places', href: '/where' }, { label: 'Buy instead', href: '/buy' },
+    { label: 'Browse rentals', href: '/rent' }, { label: 'Rental shops', href: '/shops' }, { label: 'Catalogue', href: '/catalogue' }, { label: 'Collections', href: '/collections' }, { label: 'Places', href: '/where' }, { label: 'Buy instead', href: '/buy' },
   ] },
   { label: 'List your items', href: '/list-your-items', allLabel: 'How listing works', hint: 'Earn from what you own', children: [
     { label: 'Start listing', href: '/list-your-items' }, { label: 'Become a lister', href: '/become-a-lister' },

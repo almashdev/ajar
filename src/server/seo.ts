@@ -10,7 +10,7 @@ export interface ItemFacts { uses?: string[]; tip?: string; season?: string[]; g
 export interface ItemData {
   item: ItemRow; category: { id: string; name: string; blurb: string }; model: (RentModel & { basis: string }) | null;
   min_facts: number; min_listings: number; vs_pool: number; lend_pool: number; km: number; commission_percent: number; live: Live;
-  place: { slug: string; name: string; region: string | null; country: string; admin1: string | null; feature: string; open: boolean; indexable: boolean } | null;
+  place: { slug: string; name: string; lat: number | null; lng: number | null; region: string | null; country: string; admin1: string | null; feature: string; open: boolean; indexable: boolean } | null;
   related: Array<{ slug: string; name: string; buy_cents: number | null; popular: boolean; fact_count: number }>;
 }
 export const seoItem = (slug: string, place?: string) => api<ItemData | null>('seo_item', { slug, ...(place ? { place } : {}) });

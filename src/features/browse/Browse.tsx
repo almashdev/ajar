@@ -1,7 +1,9 @@
 import Link from 'next/link';
 import { ListingCard } from '@/features/site/parts';
 import { ViewToggle } from './ViewToggle';
-import { money, plural } from '@/lib/format';
+import { money } from '@/lib/format';
+import { countLine } from '@/features/shops/ShopCards';
+import { WantedForm } from '@/features/wanted/WantedForm';
 import { promoted, type Boot, type SearchResult } from '@/server/site';
 
 // The listing browser shared by /rent, category, place and category-in-place pages: filters, sort (newest, price low
@@ -49,7 +51,7 @@ export function Facts({ r, where }: { r: SearchResult; where: string }) {
   );
 }
 
-export async function Browse({ base, boot, q, r, fixed = {}, empty, title }: { base: string; boot: Boot; q: BrowseQuery; r: SearchResult; fixed?: { category?: string; place?: string }; empty?: React.ReactNode; title?: string }) {
+export async function Browse({ base, boot, q, r, fixed = {}, empty, title, shopCount = 0, shops, wanted }: { base: string; boot: Boot; q: BrowseQuery; r: SearchResult; fixed?: { category?: string; place?: string }; empty?: React.ReactNode; title?: string; /** rental shops that fit, for the count line */ shopCount?: number; /** the shops themselves, under the listings */ shops?: React.ReactNode; /** show "Tell us what you need" (by default on every empty result) */ wanted?: boolean }) {
   const pages = Math.max(1, Math.ceil(r.facts.count / r.per));
   const promo = r.page === 1 ? await promoted({ category: q.category, place: q.place, q: q.q }, []) : [];
   return (
@@ -67,16 +69,18 @@ export async function Browse({ base, boot, q, r, fixed = {}, empty, title }: { b
         <button className="btn btn--primary">Show</button>
         <ViewToggle target="results" />
       </form>
-      <p className="muted small" aria-live="polite">{plural(r.facts.count, 'listing')}{pages > 1 ? `, page ${r.page} of ${pages}` : ''}</p>
+      <p className="muted small" aria-live="polite">{countLine(r.facts.count, shopCount)}{pages > 1 ? `, page ${r.page} of ${pages}` : ''}</p>
       {promo.length ? <section aria-label="Sponsored listings" data-testid="promoted"><p className="small muted">Sponsored: listers pay to show these here.</p><ul className="cards">{promo.map((c) => <ListingCard key={c.id} c={c} />)}</ul></section> : null}
       {r.rows.length ? <ul className="cards" id="results" data-testid="results">{r.rows.map((c, i) => <ListingCard key={c.id} c={c} eager={i < 4} />)}</ul>
-        : <div className="card center">{empty ?? <p>Nothing matches yet. Try another category or area.</p>}<p><Link className="btn btn--primary amber" href="/list-your-items">List the first one</Link></p></div>}
+        : <div className="card center">{shopCount ? <p>No member has listed this yet. {shopCount === 1 ? 'A rental shop' : `${shopCount} rental shops`} below may have it.</p> : empty ?? <p>Nothing matches yet. Try another category or area, or tell us what you need.</p>}<p className="small">Own one? <Link href="/list-your-items">List it and earn</Link>.</p></div>}
       {pages > 1 ? (
         <nav className="pager" aria-label="Pages">
           {r.page > 1 ? <Link className="btn btn--ghost btn--sm ghost sm" href={href(base, q, { page: r.page - 1 }, fixed)} rel="prev">Previous page</Link> : null}
           {r.page < pages ? <Link className="btn btn--ghost btn--sm ghost sm" href={href(base, q, { page: r.page + 1 }, fixed)} rel="next">Next page</Link> : null}
         </nav>
       ) : null}
+      {shops}
+      {wanted ?? (!r.rows.length && !q.sale) ? <WantedForm boot={boot} start={{ title: q.q, category: q.category, place: q.place }} /> : null}
     </section>
   );
 }

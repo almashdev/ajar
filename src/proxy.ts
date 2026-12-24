@@ -26,7 +26,7 @@ export function proxy(req: NextRequest) {
     return NextResponse.redirect(u, 307);
   }
   const seenUrl = `${req.nextUrl.protocol}//${host}${pathname}`;
-  if (crossSiteWriteRefused(req.method, seenUrl, req.headers.get('origin'), req.headers.get('sec-fetch-site'), ['/internal/', '/api/tick', '/api/webhooks/', '/api/unsubscribe'])) {
+  if (crossSiteWriteRefused(req.method, seenUrl, req.headers.get('origin'), req.headers.get('sec-fetch-site'), ['/internal/', '/api/tick', '/api/webhooks/', '/api/unsubscribe', '/api/wanted/stop'])) {
     return new NextResponse(CROSS_SITE_REFUSAL, { status: 403 });
   }
   const dev = process.env.NODE_ENV === 'development';

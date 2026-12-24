@@ -10,7 +10,7 @@ export async function GET() {
     summary: 'Ajar is a peer-to-peer marketplace to rent anything from people nearby, starting in the Greater Toronto Area. Listers list items they own; renters send rent requests with dates; the lister answers, and the renter signs the rental terms and pays by card on one page to book. Ajar is the marketplace only: owners rent their own items, and Ajar does not own, manage, store, deliver or insure them.',
     serviceArea: 'Greater Toronto Area and Ontario, Canada', updated: new Date().toISOString().slice(0, 10),
     sections: [
-      { title: 'Rent', links: [{ name: 'Browse rentals', path: '/rent' }, { name: 'Search on a map', path: '/search' }, ...b.categories.map((c) => ({ name: `${c.name} rentals`, path: `/rent/${c.id}`, note: c.examples }))] },
+      { title: 'Rent', links: [{ name: 'Browse rentals', path: '/rent' }, { name: 'Rental shops', path: '/shops', note: 'Rental shops in the Greater Toronto Area by town and kind, from open data' }, { name: 'Search on a map', path: '/search' }, ...b.categories.map((c) => ({ name: `${c.name} rentals`, path: `/rent/${c.id}`, note: c.examples }))] },
       { title: 'List', links: [{ name: 'List your items', path: '/list-your-items' }, { name: 'How Ajar works', path: '/how-it-works' }] },
       { title: 'About', links: [{ name: 'Cars for rent in the GTA (booked through CarmaCars.ca)', path: '/cars-for-rent' }, { name: 'About Ajar', path: '/about' }, { name: 'Trust and safety', path: '/trust-and-safety' }, { name: 'Questions and answers', path: '/faq' }, { name: 'Member guide', path: '/guide' }, { name: 'The Ajar blog', path: '/blog' }, { name: 'Contact', path: '/contact' }, { name: 'Terms', path: '/terms' }, { name: 'Privacy', path: '/privacy' }] }
     ],

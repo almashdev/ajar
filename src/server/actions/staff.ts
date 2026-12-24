@@ -8,6 +8,7 @@ import { storage } from '@/integrations/storage';
 import { sendAll, sendEmail } from '@/server/mail';
 import { randomToken, sha256 } from '@almash/kit/src/auth/crypto.ts';
 import type { Result } from '@/features/forms/Form';
+import { SITE } from '@/lib/site-seo';
 import { afterCancel } from '@/server/actions/request';
 import { torontoLocalToIso } from '@/lib/dates';
 
@@ -29,6 +30,8 @@ const WRITES: Record<string, DoorCall> = {
   checkin: 'staff_do', checkin_settings: 'admin_do', lister_nudge: 'staff_do', lister_step_override: 'admin_do',
   // REQ-088: lister payouts through Airwallex (0104)
   payout_bank_verify: 'admin_do', payout_approve: 'admin_do', payout_switch: 'admin_do',
+  // REQ-031: notes about a rental shop, wanted requests (0128)
+  shop_note_do: 'staff_do', wanted_close: 'staff_do',
   // REQ-029: data checks (0113)
   data_check_answer: 'staff_do', data_check_remind: 'staff_do'
 };
@@ -60,6 +63,8 @@ export async function staffDo(fd: FormData): Promise<Result> {
     if (name === 'category_set' && p.deposit !== undefined) { p.deposit_cents = Math.round(Number(p.deposit) * 100); delete p.deposit; }
     const r = await asStaff<Record<string, unknown>>(call, name, p);
     if (name === 'id_view') return { ok: true, message: 'Opening the image (the link works for one minute).', go: `/staff/id/${token}` };
+    // the claim link is shown once to the staff member, who sends it by hand; no email leaves by itself
+    if (name === 'shop_note_do') return { ok: true, message: r.token ? `Send this link to ${String(r.email)} yourself. It works for 14 days and is shown only now: ${SITE.origin}/claim/${String(r.token)}` : p.do === 'remove' ? 'The shop is off Ajar.' : 'Closed.' };
     if (name === 'catalog_photo_remove' && typeof r.key === 'string') await storage().delete(r.key).catch(() => null);
     // money actions: the database decides who may and how much, then the payment provider is asked, then the ledger records its answer
     // refunds: the database approves within the Finance limit at once (the tick sends it) or asks another Admin

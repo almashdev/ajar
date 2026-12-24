@@ -46,7 +46,7 @@ select app.api('source_import', jsonb_build_object('place_id', 'toronto', 'sourc
   {"type": "node", "id": 9222, "lat": 43.65, "lon": -79.38, "tags": {"name": "Sample Cycle Shop", "shop": "bicycle", "service:bicycle:rental": "yes"}},
   {"type": "node", "id": 9223, "lat": 43.65, "lon": -79.38, "tags": {"name": "Sample Rent All", "shop": "rental"}},
   {"type": "node", "id": 9224, "lat": 43.65, "lon": -79.38, "tags": {"name": "Sample Car Rentals", "shop": "rental"}}]}'::jsonb));
-select test.eq('docks and car rentals stay out, real shops come in', (select string_agg(b.source_ref || ' ' || i.title, ', ' order by b.source_ref) from app.source_business b join app.source_item i on i.business_id = b.id where b.source_ref ~ '^node/922'), 'node/9222 Bike rental, node/9223 General rental');
+select test.eq('docks and car rentals stay out, real shops come in', (select string_agg(b.source_ref || ' ' || i.title, ', ' order by b.source_ref) from app.source_business b join app.source_item i on i.business_id = b.id where b.source_ref ~ '^node/922'), 'node/9222 Bike rental, node/9223 General equipment rental');
 select i.id as hid from app.source_item i join app.source_business b on b.id = i.business_id where b.source_ref = 'node/9223' \gset
 update app.source_business set listed = false where source_ref = 'node/9223';
 select test.eq('a hidden entry is on no page', jsonb_array_length(app.api('source_items', jsonb_build_object('item_id', :'hid'))), 0);

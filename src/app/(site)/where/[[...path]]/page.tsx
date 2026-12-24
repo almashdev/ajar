@@ -9,6 +9,9 @@ import { money } from '@/lib/format';
 import { seoGeo, seoCatalogue, type PlaceData, type RegionList, type CountryData, type CountriesData } from '@/server/seo';
 import { whereSlug, itemPath, letterOf } from '@/features/seo/grammar';
 import { itemInPlace } from '@/features/seo/gate';
+import { ShopSection } from '@/features/shops/ShopCards';
+import { shopsAround } from '@/features/shops/match';
+import { readShops } from '@/server/shops';
 import { fitTitle, fitDescription } from '@/features/seo/copy';
 import { Crumbs, JsonLd } from '@/features/site/parts';
 import { Related } from '@/features/seo/Blocks';
@@ -91,6 +94,8 @@ export default async function Where(p: P) {
   const pl = d.place;
   const gated = d.by_category.filter((c) => d.open && c.live.count >= d.min_listings);
   const items = await Promise.all(gated.slice(0, 6).map((c) => seoCatalogue({ category: c.id, limit: 6 })));
+  const sr = await readShops();
+  const shops = d.open && pl.lat !== null && pl.lng !== null ? shopsAround(sr, { lat: Number(pl.lat), lng: Number(pl.lng) }, d.km) : [];
   const board = placeSections(d);
   const t = [['Home', '/'], ['Where', '/where'], ...(d.region ? [[d.region.name, `/where/${d.region.slug}`] as const] : []), [pl.name]] as const;
   return (
@@ -107,6 +112,7 @@ export default async function Where(p: P) {
         ...board.sections,
         ...(pl.population ? [{ id: 'place', heading: `About ${pl.name}`, icon: 'building', paras: [], stats: [{ value: pl.population.toLocaleString('en-CA'), label: 'population, about', icon: 'users' }] } satisfies VizSection] : [])
       ]} />
+      <ShopSection r={sr} title={`Rental shops within ${d.km} km of ${pl.name}`} shops={shops} all="/shops" />
       {board.sections.length ? <p className="muted small" data-testid="place-sources">Sources: {board.sources.map((x, i) => <span key={x.name}>{i ? ', ' : ''}<a href={x.url} rel="noopener">{x.name}</a></span>)}.</p> : null}
       <p className="row"><Link className="btn btn--primary amber" href="/list-your-items">List your items{d.open ? '' : ' to be first when we open'}</Link><Link className="btn btn--ghost ghost" href="/catalogue">Browse the catalogue</Link></p>
       {d.nearby.length && d.open && r.noindex ? <Related title={`Near ${pl.name}`} links={d.nearby.map((n) => ({ href: `/where/${n.slug}`, label: `${n.name} (${n.km} km)` }))} /> : null}
