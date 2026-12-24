@@ -41,7 +41,7 @@ export function HowRenting({ w }: { w: Words }) {
 export function ListYours({ w, href }: { w: Words; href: string }) {
   return (
     <section className="card" aria-labelledby="list-h">
-      <h2 id="list-h">Own {w.a}? List {w.it} for rent</h2>
+      <h2 id="list-h">{`Own ${w.a}? List ${w.it} for rent`}</h2>
       <p>Listing is free. You set the price and the rules, answer requests and keep the rental price less Ajar&rsquo;s commission.</p>
       <p className="row"><Link className="btn btn--primary amber" href="/list-your-items">List your items</Link><Link className="btn btn--ghost ghost" href={href}>See what you could earn</Link></p>
     </section>
