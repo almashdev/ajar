@@ -1,5 +1,6 @@
 import Link from 'next/link';
-import { asStaff } from '@/server/staff';
+import { plainWords } from '@/features/staff/words';
+import { asStaff, requireStaff } from '@/server/staff';
 import { Table } from '@/features/staff/ui';
 import { when } from '@/lib/format';
 
@@ -15,16 +16,16 @@ interface S {
 }
 const on = (v: unknown) => v === true || v === 'true';
 export default async function Sourcing() {
-  const d = await asStaff<S>('staff_read', 'sourcing');
+  const st = await requireStaff('/staff/sourcing'), d = await asStaff<S>('staff_read', 'sourcing');
   const t = d.totals;
   return (
     <>
       <h1>Rental businesses</h1>
-      <p className="muted">Import from OpenStreetMap and Overture Maps: {on(d.settings.sourcing_on) ? 'on' : 'off'}. Free account emails: {on(d.settings.sourced_claim_email_on) ? 'sending' : 'held, nothing is sent'}. Change both in <Link href="/admin/settings">Admin settings</Link>.</p>
+      <p className="muted">Import from OpenStreetMap and Overture Maps: {on(d.settings.sourcing_on) ? 'on' : 'off'}. Free account emails: {on(d.settings.sourced_claim_email_on) ? 'sending' : 'held, nothing is sent'}.{st.role === 'admin' ? <> Change both in <Link href="/admin/settings">Settings</Link>.</> : ' An Admin changes both.'}</p>
       <dl className="kv" data-testid="sourcing-totals"><dt>Businesses</dt><dd>{t.businesses} ({t.claimed} claimed, {t.opted_out} removed)</dd><dt>Hidden (doubtful or a second entry)</dt><dd>{t.hidden}</dd><dt>Kinds of item</dt><dd>{t.items}</dd><dt>Emails held</dt><dd>{t.held}</dd><dt>Emails sent</dt><dd>{t.queued}</dd><dt>Requests being passed on</dt><dd>{t.chasing}</dd></dl>
       <h2>Lead chase</h2>
       <Table head={['Asked', 'Item', 'Step', 'Status', 'Next step after']} empty="No request is waiting." label="Lead chase"
-        rows={d.chase.map((c) => [when(c.created_at), c.request_id ? <Link key="r" href={`/staff/requests/${c.request_id}`}>{c.title}</Link> : c.title, String(c.hop + 1), c.status, c.status === 'waiting' ? when(c.due_at) : ''])} />
+        rows={d.chase.map((c) => [when(c.created_at), c.request_id ? <Link key="r" href={`/staff/requests/${c.request_id}`}>{c.title}</Link> : c.title, String(c.hop + 1), plainWords(c.status), c.status === 'waiting' ? when(c.due_at) : ''])} />
       <h2>Imported areas</h2>
       <Table head={['Place', 'Last run', 'Outcome', 'Businesses']} empty="No area imported yet." label="Imported areas" rows={d.regions.map((r) => [r.place, when(r.last_run_at), r.outcome ?? '', String(r.businesses)])} />
       <h2>Businesses</h2>

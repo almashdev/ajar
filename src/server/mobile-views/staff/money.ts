@@ -1,4 +1,5 @@
 import 'server-only';
+import { PAY_STATE, payoutLine, sayState } from '@/features/staff/words';
 import type { Block } from '@almash/kit/native-app/view';
 import { asStaff } from '@/server/staff';
 import { said } from '@/lib/db/repo';
@@ -6,7 +7,6 @@ import { day, money, when } from '@/lib/format';
 import { SALE_WORDS, type SaleStatus } from '@/lib/sale';
 import { VIEWS, isDay, isView, ledgerTables } from '@/features/staff/ledger';
 import { REPORTS, isReport, reportTables } from '@/features/staff/reports';
-import { rolesOf } from './menu';
 import { button, card, chips, date, dos, download, email, find, form, h2, kv, list, may, note, p, page, q, quiet, req, select, text, to, yesNo } from './kit';
 import { fileName } from './rules';
 
@@ -20,28 +20,30 @@ page({
   get: async () => {
     const m = await asStaff<{ payments: Array<{ id: string; reference: string; kind: string; method: string; status: string; amount_cents: number; refunded_cents: number; card: string | null; created_at: string; disputed: boolean; request_id: string | null }>;
       payouts: Array<{ id: string; reference: string; lister: string; amount_cents: number; status: string; eligible_at: string; sent_at: string | null; error: string | null; hold_reason: string | null; account_ready: boolean }>;
+      disputes: Array<{ id: string; reference: string | null; request_id: string | null; amount_cents: number; reason: string | null; due_at: string | null }>;
       totals: { charged_cents: number; holds_cents: number; paid_out_cents: number; owed_cents: number } }>('staff_read', 'money');
     const KIND: Record<string, string> = { charge: 'Charge', hold: 'Deposit hold', refund: 'Refund', manual: 'By hand', setup: 'Card saved' };
     return { title: 'Money', blocks: [stats([['Charged, less refunds', money(m.totals.charged_cents)], ['In deposit holds', money(m.totals.holds_cents)], ['Paid to listers', money(m.totals.paid_out_cents)], ['Owed to listers', money(m.totals.owed_cents)]]),
       website('Refunds and payout holds are made'),
-      list(m.payments.map((y) => ({ id: y.id, title: `${y.reference}: ${KIND[y.kind] ?? y.kind} ${money(y.amount_cents)}`, detail: `${y.status}${y.disputed ? ', disputed' : ''}${y.refunded_cents ? ` · ${money(y.refunded_cents)} refunded` : ''} · ${y.card ?? y.method} · ${when(y.created_at)}`, to: y.request_id ? `/staff/requests/${y.request_id}` : undefined })), 'No payments yet.', 'Payments'),
-      list(m.payouts.map((o) => ({ id: o.id, title: `${o.lister}: ${money(o.amount_cents)}`, detail: `${o.reference} · ${o.status}${o.status === 'pending' && !o.account_ready ? ' (payout account not set up)' : ''}${o.error ? `: ${o.error}` : ''}${o.hold_reason ? `: ${o.hold_reason}` : ''} · ${when(o.sent_at ?? o.eligible_at)}` })), 'No payouts yet.', 'Payouts to listers')] };
+      ...(m.disputes.length ? [list(m.disputes.map((d) => ({ id: d.id, title: `${d.reference ?? 'No rental found'}: ${money(d.amount_cents)}`, detail: `${d.reason ?? 'No reason given'}${d.due_at ? ` · answer before ${day(d.due_at)}` : ''}`, to: d.request_id ? `/staff/requests/${d.request_id}` : undefined, badge: { text: 'Dispute', tone: 'bad' as const } })), '', 'Card disputes to answer')] : []),
+      list(m.payments.map((y) => ({ id: y.id, title: `${y.reference}: ${KIND[y.kind] ?? y.kind} ${money(y.amount_cents)}`, detail: `${sayState(PAY_STATE, y.status)}${y.disputed ? ', disputed' : ''}${y.refunded_cents ? ` · ${money(y.refunded_cents)} refunded` : ''} · ${y.card ?? y.method} · ${when(y.created_at)}`, to: y.request_id ? `/staff/requests/${y.request_id}` : undefined })), 'No payments yet.', 'Payments'),
+      list(m.payouts.map((o) => ({ id: o.id, title: `${o.lister}: ${money(o.amount_cents)}`, detail: `${o.reference} · ${payoutLine(o)} · ${when(o.sent_at ?? o.eligible_at)}` })), 'No payouts yet.', 'Payouts to listers')] };
   }
 });
 
 page({
-  route: '/staff/approvals', roles: rolesOf('/staff/approvals'),
+  route: '/staff/approvals',
   get: async () => {
     const a = await asStaff<{ refunds: Array<{ id: string; number: string; request_id: string; amount_cents: number; reason: string; asked_by: string | null; created_at: string }>; recent: Array<{ id: string; number: string; amount_cents: number; status: string; asked_by: string; decided_by: string | null; decided_at: string | null }>; limit_cents: number }>('staff_read', 'approvals');
     const STATE: Record<string, string> = { approved: 'Approved, sending', sending: 'Sending', done: 'Refunded', declined: 'Declined', failed: 'Failed at the provider' };
-    return { title: 'Approvals', blocks: [quiet(`Finance refunds up to ${money(a.limit_cents)} at once. Above that, another Admin approves it.`), website('A refund is approved or declined'),
+    return { title: 'Refund approvals', blocks: [quiet(`Finance refunds up to ${money(a.limit_cents)} at once. Above that, another Admin approves it.`), website('A refund is approved or declined'),
       list(a.refunds.map((r) => ({ id: r.id, title: `${r.number}: ${money(r.amount_cents)}`, detail: `${r.reason} · asked by ${r.asked_by ?? ''} · ${when(r.created_at)}`, to: `/staff/requests/${r.request_id}` })), 'Nothing waits for approval.', 'Waiting'),
       list(a.recent.map((r) => ({ id: r.id, title: `${r.number}: ${money(r.amount_cents)}`, detail: `${STATE[r.status] ?? r.status} · asked by ${r.asked_by} · decided by ${r.decided_by ?? 'the rules'}${r.decided_at ? ` · ${when(r.decided_at)}` : ''}` })), 'No refunds yet.', 'Recent')] };
   }
 });
 
 page({
-  route: '/staff/wallet', roles: rolesOf('/staff/wallet'),
+  route: '/staff/wallet',
   get: async () => {
     const d = await asStaff<{ total_cents: number; accounts: Array<{ id: string; name: string; email: string; balance_cents: number }>; entries: Array<{ id: string; amount_cents: number; kind: string; note: string; at: string; number: string | null; name: string; by: string | null }> }>('staff_read', 'wallet');
     const KIND: Record<string, string> = { refund: 'Refund', gift: 'Gift', reimbursement: 'Paid back', spent: 'Spent', returned: 'Back from a cancellation', adjust: 'Correction' };
@@ -52,7 +54,7 @@ page({
 });
 
 page({
-  route: '/staff/sales', roles: rolesOf('/staff/sales'),
+  route: '/staff/sales',
   get: async (c) => {
     const FILTERS: Array<[string, string]> = [['', 'All'], ['paid', 'Waiting for handover'], ['return_asked', 'Returns'], ['handed_over', 'Handed over'], ['closed', 'Complete']];
     const status = FILTERS.some(([k]) => k === q(c, 'status')) ? q(c, 'status') : '';
@@ -65,7 +67,7 @@ page({
 });
 
 page({
-  route: '/staff/currencies', roles: rolesOf('/staff/currencies'),
+  route: '/staff/currencies',
   get: async () => {
     const d = await asStaff<{ base: string; auto: boolean; rows: Array<{ currency: string; per_base: number | null; day: string | null; source: string | null; by: string | null; listers: number }>; history: Array<{ currency: string; day: string; per_base: number; source: string }> }>('staff_read', 'currencies');
     const SRC: Record<string, string> = { bank: 'Bank of Canada', manual: 'Typed by our team' };
@@ -81,7 +83,7 @@ type R = Record<string, unknown>;
 const range = (d: R | null, from: string, till: string): Block[] => [form('range', 'find', 'Show', [date('from', 'From', d?.from ?? from), date('to', 'To', d?.to ?? till), { id: 'account', kind: 'text', label: 'Account for the general ledger (blank: all)' }])];
 
 page({
-  route: '/staff/accounting', roles: rolesOf('/staff/accounting'),
+  route: '/staff/accounting',
   get: async (c) => {
     const view = isView(q(c, 'view')) ? q(c, 'view') : 'tb';
     const p_ = { view, ...(isDay(q(c, 'from')) ? { from: q(c, 'from') } : {}), ...(isDay(q(c, 'to')) ? { to: q(c, 'to') } : {}), ...(/^\d{4}$/.test(q(c, 'account')) ? { account: q(c, 'account') } : {}) };
@@ -108,7 +110,7 @@ page({
 });
 
 page({
-  route: '/staff/reports', roles: rolesOf('/staff/reports'),
+  route: '/staff/reports',
   get: async (c) => {
     const report = isReport(q(c, 'report')) ? q(c, 'report') : 'sales';
     const p_ = { report, ...(isDay(q(c, 'from')) ? { from: q(c, 'from') } : {}), ...(isDay(q(c, 'to')) ? { to: q(c, 'to') } : {}) };
@@ -136,7 +138,7 @@ page({
 interface Co { id: string; name: string; legal_name: string | null; tax_number: string | null; net_days: number; credit_limit_cents: number; open_cents: number; status: string; created_at: string; members: number; owner: string | null; note: string | null; to_invoice: number }
 const CO: Record<string, string> = { pending: 'Waiting for approval', approved: 'Approved', on_hold: 'On hold', closed: 'Closed' };
 page({
-  route: '/staff/companies', roles: rolesOf('/staff/companies'),
+  route: '/staff/companies',
   get: async (c) => {
     const d = await asStaff<{ defaults: { net_days: number; credit_cents: number }; rows: Co[]; invoices: Array<{ id: string; number: string; company: string; issued_at: string; due_on: string; total_cents: number; currency: string; status: string; paid_at: string | null; overdue: boolean }> }>('staff_read', 'companies');
     const can = may(c, 'admin', 'finance'), one = d.rows.find((x) => x.id === q(c, 'id', 40));

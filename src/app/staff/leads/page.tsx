@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { LEAD_STATE, plainWords, sayState } from '@/features/staff/words';
 import { asStaff, requireStaff } from '@/server/staff';
 import { Do, Table } from '@/features/staff/ui';
 import { when } from '@/lib/format';
@@ -21,8 +22,8 @@ export default async function Leads({ searchParams }: { searchParams: Promise<{ 
     <>
       <h1>Leads</h1>
       {chips}
-      <Table head={['Lead', 'From', 'Message', 'Status', 'Owner', 'Came in', '']}
-        rows={rows.map((l) => [<Link key="l" href={`/staff/leads/${l.id}`}>{l.name ?? 'No name'}</Link>, `${l.form} form, ${l.source.replace(/_/g, ' ')}`, <span key="m" className="small">{(l.message ?? '').slice(0, 120)}</span>, l.status, l.owner ?? 'Unassigned', when(l.created_at),
+      <Table empty="No leads here." head={['Lead', 'From', 'Message', 'Status', 'Owner', 'Came in', '']}
+        rows={rows.map((l) => [<Link key="l" href={`/staff/leads/${l.id}`}>{l.name ?? 'No name'}</Link>, `${plainWords(l.form)} form, ${l.source.replace(/_/g, ' ')}`, <span key="m" className="small">{(l.message ?? '').slice(0, 120)}</span>, sayState(LEAD_STATE, l.status), l.owner ?? 'Unassigned', when(l.created_at),
           l.owner_id ? null : <Do key="t" name="lead_assign" values={{ id: l.id }} label="Take it" done="It is yours." />])} />
       {dup.rows.length ? <section className="card stack" style={{ marginTop: 16 }} data-testid="lead-duplicates"><h2 style={{ marginTop: 0 }}>Possible duplicates ({dup.rows.length})</h2>
         <p className="small muted">The same email or phone number came in more than once. Merging keeps the first lead with the notes, details and sources of both.</p>

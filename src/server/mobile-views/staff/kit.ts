@@ -2,6 +2,7 @@ import 'server-only';
 import type { Act, ActResult, Block, Field, Item, Tone, ViewDoc } from '@almash/kit/native-app/view';
 import { gateAllows } from '@almash/kit/learn';
 import { AREA } from '@/features/staff/areas';
+import { roleOpens, shutWords } from '@/features/staff/menu';
 import { learn, LEARN } from '@/features/learn/server';
 import { appUrl } from '@/lib/env';
 import { staffDo } from '@/server/actions/staff';
@@ -15,13 +16,13 @@ export type Acts = Record<string, (c: Ctx) => Promise<ActResult>>;
 export const may = (c: Ctx, ...roles: string[]) => roles.includes(c.staff!.role);
 
 /** One staff or Admin page. The website's rules, applied to the read and to every write: the roles whose menu shows the
- *  page, the Admin's per-person "no access", and the academy gate. The database checks the role again on each call. */
+ *  page (features/staff/menu.ts; `roles` narrows it further), the Admin's per-person "no access", and the academy gate. The database checks the role again on each call. */
 export function page(o: { route: string; admin?: boolean; roles?: string[]; get: Get; acts?: Acts }) {
   const menu = o.route.replace(/\/:.*$/, '');
   const stop = async (c: Ctx): Promise<'gate' | null> => {
-    if (o.roles && !may(c, ...o.roles)) return refuse('refused', 'Your role does not open this page.', 403);
+    if ((o.roles && !may(c, ...o.roles)) || !roleOpens(c.staff!.role, menu)) return refuse('refused', shutWords(menu, c.staff!.role), 403);
     const area = AREA[menu];
-    if (area && (await staffPerms())[area] === 'none') return refuse('refused', 'Your access does not include this page.', 403);
+    if (area && (await staffPerms())[area] === 'none') return refuse('refused', shutWords(menu, c.staff!.role), 403);
     if (!o.admin && !gateAllows(o.route, LEARN) && (await learn.gate(c.staff!.id).catch(() => null))?.blocked) return 'gate';
     return null;
   };

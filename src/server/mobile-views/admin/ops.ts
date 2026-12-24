@@ -1,4 +1,5 @@
 import 'server-only';
+import { auditWords, type AuditRow } from '@/features/staff/audit';
 import type { ActResult, Block } from '@almash/kit/native-app/view';
 import { healSections, type HealStatus } from '@almash/kit/heal';
 import { ago, HEALTH_WORDS, replyHealth, type ReplyChannelRow } from '@almash/kit/reply-watch';
@@ -97,8 +98,8 @@ page({
 page({
   route: '/admin/audit', admin: true,
   get: async () => {
-    const rows = await asStaff<Array<{ id: number; at: string; actor: string; action: string; subject: string | null }>>('admin_read', 'audit');
-    return { title: 'Audit log', blocks: [quiet('Every sensitive change and sign-in. It cannot be edited.'), list(rows.map((a) => ({ id: String(a.id), title: `${a.actor}: ${a.action.replace(/_/g, ' ')}`, detail: `${when(a.at)}${a.subject ? ` · ${a.subject}` : ''}` })))] };
+    const rows = await asStaff<AuditRow[]>('admin_read', 'audit');
+    return { title: 'Audit log', blocks: [quiet('Every sensitive change and sign-in. It cannot be edited.'), list(rows.map((a) => { const w = auditWords(a); return { id: String(a.id), title: `${w.who}: ${w.what}`, detail: [when(a.at), w.about].filter(Boolean).join(' · '), ...(w.href ? { to: w.href } : {}) }; }))] };
   }
 });
 
