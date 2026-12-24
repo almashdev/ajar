@@ -131,6 +131,12 @@ select test.ok('the money page reads for staff with the totals', (app.door(:'fin
 select pg_temp.rental(:'lister', :'renter', 'Microphone stand pair', '10', 9) as r4 \gset
 select app.door(:'sup', 'aal2', 'ops_do', 'request_confirm', jsonb_build_object('id', :'r4'));
 select test.ok('a rental confirmed by hand is marked manual and stays out of card payouts', (select payment_mode = 'manual' and payment_id is null from app.rent_request where id = :'r4') and not (app.api('balance', jsonb_build_object('account_id', :'lister')) -> 'rows')::text like '%Microphone%');
+-- the older link of the first rental closed when the renter pressed Pay again; the card form of it was still open
+select id as oldlink from app.payment_request where token_sha256 = repeat('b', 64) \gset
+select test.eq('a card only authorized on a closed link books nothing', app.payreq_settle(:'oldlink', '{"id": "pi_old_r1", "status": "requires_capture", "amount": 11130}') ->> 'ok', 'false');
+select test.eq('money taken on a closed link is recorded', app.payreq_settle(:'oldlink', '{"id": "pi_old_r1", "status": "succeeded", "amount": 11130, "amount_received": 11130, "currency": "cad", "charge_id": "ch_old_r1"}') ->> 'ok', 'true');
+select test.ok('the rental keeps its first payment and Finance gets one to-do to check it', (select payment_id = :'pay1' from app.rent_request where id = :'r1')
+  and (select count(*) from app.todo where subject = 'closed-link:' || :'oldlink' and role = 'finance' and done_at is null) = 1);
 set role service_role;
 select test.eq('the server role reads the ledger and cannot write it', test.visible('select 1 from app.payment') >= 0, true);
 select test.throws('no direct write', $$update app.payment set status = 'succeeded'$$, 'permission denied');
