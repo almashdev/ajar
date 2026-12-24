@@ -3,8 +3,10 @@ import { cardSetupFromEnv, type CardSetup } from '@almash/kit/src/payments/provi
 import { paymentsDb, type PaymentsDb } from '@almash/kit/src/payments/flows.ts';
 import { airwallexAdapter, type AirwallexAdapter } from '@almash/kit/src/payments/airwallex.ts';
 import { airwallexApi } from '@almash/kit/src/payments/airwallex-api.ts';
+import { cardRefusedAlert } from '@almash/kit/src/payments/refusal.ts';
 import { env, isProd } from '@/lib/env';
 import { repo } from '@/lib/db/repo';
+import { sendEmail } from '@/server/mail';
 
 // Payments through the kit's card processor seam (nothing on Stripe): PAYMENTS_PROVIDER is airwallex, off or fake,
 // and production defaults to airwallex (REQ-064, one joint Almash account). Airwallex is on only with AIRWALLEX_CLIENT_ID
@@ -16,7 +18,8 @@ const g = globalThis as unknown as { __ajarPayments?: CardSetup };
 export async function payDb(): Promise<PaymentsDb> { return paymentsDb(await repo()); }
 export function payments(): CardSetup {
   g.__ajarPayments ??= cardSetupFromEnv({ PAYMENTS_PROVIDER: env('PAYMENTS_PROVIDER'), AIRWALLEX_CLIENT_ID: env('AIRWALLEX_CLIENT_ID'), AIRWALLEX_API_KEY: env('AIRWALLEX_API_KEY'), AIRWALLEX_WEBHOOK_SECRET: env('AIRWALLEX_WEBHOOK_SECRET'), AIRWALLEX_ENV: env('AIRWALLEX_ENV'), ALMASH_ENV: isProd() ? 'production' : env('APP_ENV') },
-  (c) => airwallexAdapter(airwallexApi(c), { env: c.env, descriptor: 'AJAR', brand: 'Ajar', customerPrefix: 'AJ' }));
+  (c) => airwallexAdapter(airwallexApi(c), { env: c.env, descriptor: 'AJAR', brand: 'Ajar', customerPrefix: 'AJ',
+    onRefused: cardRefusedAlert(payDb, { email: (n) => sendEmail('card_payment_refused', n.to, { title: n.title, detail: n.detail, url: n.url }) }) }));
   return g.__ajarPayments;
 }
 /** Cards can be taken now (a real or test processor, not off). */

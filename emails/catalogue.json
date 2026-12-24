@@ -190,6 +190,7 @@
   "business": "Sample Boat Rentals",
   "first_title": "Kayak rental",
   "url": "/account/leads",
+  "detail": "The card processor refused to open the payment. Nothing was charged.",
   "kinds": 2
  },
  "emails": [
@@ -475,6 +476,11 @@
   },
   {
    "code": "staff_payment_failed",
+   "to": "staff",
+   "category": "staff"
+  },
+  {
+   "code": "card_payment_refused",
    "to": "staff",
    "category": "staff"
   },

@@ -1,5 +1,5 @@
 import 'server-only';
-import { rulesAgent, type BrandChat, type StaffDb, type VisitorDeps } from '@almash/kit/chat';
+import { knownAnswer, rulesAgent, type BrandChat, type StaffDb, type VisitorDeps } from '@almash/kit/chat';
 import { cleanLead, dedupeKey } from '@almash/kit/src/track/leads.ts';
 import { api, repo } from '@/lib/db/repo';
 import { env } from '@/lib/env';
@@ -81,6 +81,8 @@ export async function visitorDeps(): Promise<VisitorDeps> {
   return {
     db: chatDb,
     greeting: () => 'Hi, this is the Ajar assistant. Ask how renting works or about an item, or ask for a person.',
-    answer: async (st, text) => rulesAgent(brand, { history: st.history, text, page: st.page, item: st.item, name: st.name, email: st.email, phone: st.phone })
+    answer: async (st, text) => rulesAgent(brand, { history: st.history, text, page: st.page, item: st.item, name: st.name, email: st.email, phone: st.phone }),
+    // while the chat waits for a person: a question the FAQ answers is answered at once
+    known: (st, text) => knownAnswer(brand, { history: st.history, text })
   };
 }

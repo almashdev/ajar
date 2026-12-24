@@ -7,7 +7,7 @@ import { Turnstile } from '@/features/forms/Turnstile';
 // its site key is set.
 export function LeadForm({ form, path, cta = 'Send message', ask = 'How can we help?' }: { form: string; path: string; cta?: string; ask?: string }) {
   return (
-    <Form action={sendLead} submit={cta} testId={`lead-${form}`}>
+    <Form action={sendLead} submit={cta} testId={`lead-${form}`} keep={`lead-${form}`}>
       <input type="hidden" name="form" value={form} /><input type="hidden" name="path" value={path} />
       <div className="hp" aria-hidden="true"><label>Website<input type="text" name="website" tabIndex={-1} autoComplete="off" /></label></div>
       <div className="grid2">
