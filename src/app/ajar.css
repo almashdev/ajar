@@ -70,6 +70,7 @@ input:focus, select:focus, textarea:focus { border-color: var(--ink); }
 
 /* hero */
 .hero { padding: 44px 0 28px; }
+.seo-body > .lead, .wrap > .lead { font-size: 1.1rem; max-width: 62ch; }
 .hero .lead { font-size: 1.15rem; max-width: 46ch; color: var(--text-2); }
 .hero-grid { display: grid; gap: 28px; align-items: center; grid-template-columns: 1fr; }
 @media (min-width: 880px) { .hero-grid { grid-template-columns: 1.15fr .85fr; } }
@@ -455,3 +456,7 @@ input[type=file] { max-width: 100%; min-width: 0; } .main :is(form, label, field
 details.card > summary { cursor: pointer; } details.card > summary h2 { display: inline; margin: 0; font-size: 1.15rem; } details.card[open] > summary { margin-bottom: 12px; }
 .wanted, .shop-claim { margin: 24px 0; } .wanted h2 { margin-top: 0; }
 .ask-steps { margin: 0; padding-left: 20px; display: grid; gap: 6px; }
+.linkrows { list-style: none; padding: 0; margin: 0 0 16px; display: grid; gap: 8px; }
+.linkrows a { display: grid; gap: 2px; min-height: 44px; padding: 10px 14px; background: var(--card); border: 1px solid var(--line); border-radius: var(--r); color: var(--ink); text-decoration: none; overflow-wrap: anywhere; }
+.linkrows a:focus-visible { border-color: var(--ink); }
+@media (hover: hover) { .linkrows a:hover { border-color: var(--ink); } }

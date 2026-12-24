@@ -16,7 +16,7 @@ export function priceSection(o: { day: number | null; buy: number | null; be: nu
   const share = o.rows.some((x) => x.shareOfBuy !== null);
   return {
     id: 'price', heading: o.heading ?? 'Estimated rental price and purchase price', icon: 'dollar',
-    paras: [o.day ? `Estimates, not quotes. ${o.basis}. Real prices are set by each lister and shown on their listing.` : (o.empty ?? 'We have no price estimate for this item yet.')],
+    paras: [o.day ? `Estimates, not quotes. ${o.basis} Real prices are set by each lister and shown on their listing.` : (o.empty ?? 'We have no price estimate for this item yet.')],
     stats: stats.length ? stats : undefined,
     chart: o.rows.length ? { caption: 'Estimated cost by rental length', bars: o.rows.map((x) => ({ label: up(x.label), value: x.rentCents, text: money(x.rentCents) })) } : undefined,
     table: o.rows.length ? { head: [o.first ?? 'Rental length', 'Estimated cost', ...(share ? ['Share of a new one'] : [])], rows: o.rows.map((x) => [up(x.label), money(x.rentCents), ...(share ? [x.shareOfBuy !== null ? `${x.shareOfBuy}%` : ''] : [])]) } : undefined

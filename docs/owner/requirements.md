@@ -370,7 +370,7 @@ How to use this file:
 
 ### REQ-029 Every removed page redirects once to its closest live page (platform REQ-101, CarmaCars REQ-858)
 - Status: in progress
-- Proof: src/lib/retired.ts (served set = db 0102 app.seo_geo_places), redirect before render in /where, /rent-a, /lend and /earn; kit 0.32.0 removed-pages
+- Proof: src/lib/retired.ts (served set = db 0102 app.seo_geo_places), redirect before render in /where, /rent-a, /lend and /earn; kit 0.32.0 removed-pages; hidden catalogue items answer one permanent redirect to their category (db/migrations/0130_catalogue_rentable.sql, redirectIfHidden in src/server/seo.ts, tests/browser/catalogue.spec.ts)
 - Test: src/lib/retired.test.ts (foreign city and unpopulated Canadian neighbourhood go to their region, served places stay, no chain)
 - Asked: Dec 11 2026 (owner via the coordinator: "Make sure that's done every single time from now on")
 - Owner: "Make sure that's done every single time from now on"
@@ -393,7 +393,7 @@ How to use this file:
 - Asked: Dec 21 2026 (owner, via the coordinator: "Follow this everywhere", on a post about Google's January 2027 freshness update)
 - Owner: "Follow this everywhere". A date is the day the facts changed, never a stamp; find old pages that still win clicks, fix what changed, answer the next question, then the date moves.
 - Rule: a written page's updated_at moves only when its title, body or search snippet changes. A page with 3 or more clicks in 28 days and no content change for 180 days goes to the rewrite queue as stale.
-- Done when: merged, deployed, and the Search Console rewrite writer is switched on and lists a stale post with the reason "Still clicked, content not changed for 180 days". Open: the rewrite writer and its staff page do not exist in Ajar yet.
+- Done when: merged, deployed, and the Search Console rewrite writer is switched on and lists a stale post with the reason "Still clicked, content not changed for 180 days". The staff page and the writer exist since 0130: /staff/page-refresh lists the page with its reason, the AI writer drafts only when a key is set, a person approves (db/tests/99_seo_rentable.sql, src/features/seo/words.test.ts). Open: deploy, and connect Search Console so the list fills by itself.
 
 ### A cookie jar guessing game (platform REQ-111, CarmaCars REQ-1250)
 - Status: done

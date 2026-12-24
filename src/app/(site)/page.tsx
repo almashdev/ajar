@@ -11,7 +11,7 @@ import { ForYou } from '@/features/home/ForYou';
 import { day, money } from '@/lib/format';
 import { biggestPlaces } from '@/lib/big-places';
 
-export const generateMetadata = () => pageMeta(SITE, { title: 'Ajar: rent anything from people nearby', rawTitle: true, description: 'Rent tools, cameras, camping gear and party supplies from people near you in the Greater Toronto Area, or earn by listing what you own.', path: '/' });
+export const generateMetadata = () => pageMeta(SITE, { title: 'Ajar: rent anything from people nearby', rawTitle: true, description: 'Rent tools, cameras, camping gear and party supplies from people near you in the Greater Toronto Area and Ontario, or earn by listing what you own.', path: '/' });
 
 export default async function Home() {
   const [b, r, feat, slides, cols, promo, sr] = await Promise.all([boot(), search({ per: 8 }), featuredHome(), homeSlides(), collections(), promoLive(), readShops()]);
@@ -34,7 +34,7 @@ export default async function Home() {
           <p className="lead">{t(b, 'home.lead', 'A drill for Saturday, a tent for the long weekend, a projector for movie night. Borrow it from a neighbour for a fair price, then hand it back.')}</p>
           <form className="searchbar" action="/rent" method="get" role="search" aria-label="Search rentals">
             <input type="search" name="q" placeholder="What do you need?" aria-label="What do you need?" />
-            <select name="place" aria-label="Pickup area" defaultValue=""><option value="">Anywhere in the GTA</option>{b.places.filter((p) => p.gta).map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select>
+            <select name="place" aria-label="Pickup area" defaultValue=""><option value="">Anywhere</option>{b.places.filter((p) => p.gta).map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select>
             <button className="btn btn--primary">Search rentals</button>
           </form>
           <p className="small muted" style={{ marginTop: 12 }}>Own things that sit unused? <Link href="/list-your-items">List your items and earn</Link>.</p>
@@ -60,6 +60,7 @@ export default async function Home() {
         <ForYou />
         <h2>Browse by category</h2>
         <ul className="tiles">{b.categories.map((c) => <li key={c.id}><Link className="tile" href={`/rent/${c.id}`}><b>{c.name}</b><span>{c.examples}</span></Link></li>)}</ul>
+        <p style={{ marginTop: 12 }}>Not sure it can be rented? <Link href="/catalogue">Look it up in the catalogue</Link>.</p>
         {feat.length ? <><h2>Featured rentals</h2><p className="small muted">Sponsored: listers pay to feature these.</p><ul className="cards" data-testid="featured-home">{feat.slice(0, 8).map((c) => <ListingCard key={c.id} c={c} />)}</ul></> : null}
         {cols.length ? <><h2>Collections</h2><ul className="chips">{cols.slice(0, 8).map((c) => <li key={c.slug}><Link href={`/collections/${c.slug}`}>{c.title}</Link></li>)}</ul><p><Link href="/collections">See every collection</Link></p></> : null}
         {r.rows.length ? <><h2>New on Ajar</h2><ul className="cards">{r.rows.map((c, i) => <ListingCard key={c.id} c={c} eager={i < 4} />)}</ul><p style={{ marginTop: 16 }}><Link className="btn btn--ghost ghost" href="/rent">Browse all rentals</Link></p></> : null}

@@ -1,4 +1,5 @@
 import '@almash/kit/blog/blog.css';
+import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { BlogIndex } from '@almash/kit/blog/pages';
 import { pageMeta } from '@almash/kit/src/seo/meta.ts';
@@ -14,5 +15,5 @@ export const generateMetadata = () => pageMeta(SITE, { title: 'Notes from Ajar: 
 const trail = [['Home', '/'], ['Notes']] as const;
 export default async function Notes() {
   if (await storeHost()) notFound();
-  return <><JsonLd trail={trail} path={NOTES.basePath} /><BlogIndex cfg={NOTES} posts={await publishedNotes()} /></>;
+  return <><JsonLd trail={trail} path={NOTES.basePath} /><BlogIndex cfg={NOTES} posts={await publishedNotes()} /><div className="wrap"><p className="small">Notes say how Ajar works. For tips on renting and listing, read <Link href="/blog">the Ajar blog</Link>; for each step with pictures, <Link href="/guide">the member guide</Link>.</p></div></>;
 }

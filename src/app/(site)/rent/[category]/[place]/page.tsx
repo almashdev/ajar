@@ -14,6 +14,7 @@ import { readShops } from '@/server/shops';
 import { Crumbs, JsonLd, itemList } from '@/features/site/parts';
 import { VizBoard, VizFaq } from '@almash/kit/seo-viz';
 import { searchSection } from '@/features/seo/viz';
+import { fitDescription, fitTitle } from '@/features/seo/copy';
 
 // Category in place (SEO_PAGES family AJ2). The page is built from the live inventory. Quality gate: it is indexable
 // only with at least the setting's number of live listings (3) or of rental shops (3); below that it is noindex, out of the sitemap, and
@@ -33,7 +34,7 @@ const describe = ({ c, pl, sr }: NonNullable<Awaited<ReturnType<typeof load>>>) 
 export async function generateMetadata(p: P) {
   const d = await load(p);
   if (!d) return {};
-  return pageMeta(SITE, { title: `${d.c.name} rentals in ${d.pl.name}`, description: describe(d), path: `/rent/${d.c.id}/${d.pl.id}`, noindex: !d.gate || !!readQuery(d.sp).q });
+  return pageMeta(SITE, { title: fitTitle(`${d.c.name} rentals in ${d.pl.name}`), description: fitDescription(describe(d), []), path: `/rent/${d.c.id}/${d.pl.id}`, noindex: !d.gate || !!readQuery(d.sp).q });
 }
 export default async function CategoryPlacePage(p: P) {
   const d = await load(p);

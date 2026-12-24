@@ -8,9 +8,15 @@ import { learnQuiz, learnSeen } from '@/features/learn/actions';
 import { pageToDoc } from '@/features/mobile/page-reader';
 import { gscMode } from '@/integrations/gsc';
 import { appUrl } from '@/lib/env';
-import { when } from '@/lib/format';
-import { formData, gone, type Ctx } from '../registry';
-import { button, card, chips, dos, form, h2, image, kv, link, list, long, may, note, p, page, q, quiet, req, select, text, to, viaRedirect } from './kit';
+import { money, when } from '@/lib/format';
+import { aiAvailable } from '@almash/kit/ai';
+import { env } from '@/lib/env';
+import { draftWithAi } from '@/server/actions/page-refresh';
+import { reasonText } from '@/features/seo/refresh';
+import { itemPagesQuery, stateLine, PER, REASON, STATES, type ItemPages } from '@/features/seo/item-pages';
+import type { Refresh } from '@/app/staff/page-refresh/page';
+import { done, formData, gone, type Ctx } from '../registry';
+import { button, card, chips, dos, find, form, h2, image, kv, link, list, long, may, note, p, page, q, quiet, req, select, text, to, viaRedirect, yesNo } from './kit';
 
 // ---- Search Console. Connecting goes through Google's own consent screen, on the website.
 interface G { status: string; account_email: string | null; last_sync_at: string | null; last_error: string | null; window_start: string | null; window_end: string | null; clicks: number; impressions: number; ctr: number | null; position: number | null; sitemap_at: string | null; pages: Array<{ path: string; clicks: number; impressions: number; ctr: number | null; position: number | null }>; queries: Array<{ query: string; clicks: number; impressions: number }>; coverage: Record<string, number> }
@@ -29,6 +35,53 @@ page({
       ...(may(c, 'admin') ? [button('Disconnect Search Console', 'gsc_disconnect', {}, { confirm: 'Disconnect Search Console?', danger: true })] : [])] };
   },
   acts: dos('gsc_disconnect')
+});
+
+// ---- the item catalogue (0130): search, hide or show, new price, popular order, the category's percent
+page({
+  route: '/staff/item-pages', roles: ['admin', 'marketing'],
+  get: async (c) => {
+    const f = itemPagesQuery((k) => q(c, k, 120) || undefined);
+    const d = await asStaff<ItemPages>('staff_read', 'item_pages', f);
+    const name = (id: string) => d.categories.find((x) => x.id === id)?.name ?? id, o = d.one, here = (x: Record<string, string>) => to('/staff/item-pages', { q: f.q, category: f.category, state: f.state, reason: f.reason, ...x });
+    if (o) return { title: o.name, blocks: [quiet(`${stateLine(o)} · ${name(o.category_id)}`),
+      p(o.hidden_reason ? 'Visitors do not see it. Its old address sends them to the category.' : 'Visitors can open its page.'),
+      ...(o.hidden_reason === 'weapon' ? [note('warn', 'Weapons and ammunition are never shown.')] : [o.hidden_reason ? button('Show it', 'item_page_set', { id: o.slug, do: 'show' }) : button('Hide it', 'item_page_set', { id: o.slug, do: 'hide' }, { quiet: true })]),
+      ...(o.staff_choice ? [button('Let the rule decide', 'item_page_set', { id: o.slug, do: 'rule' }, { quiet: true })] : []),
+      ...(o.hidden_reason ? [] : [link('Open its page', `/rent-a/${o.slug}`)]),
+      h2('Estimated new price'), form('price', 'item_page_set', 'Save the price', [text('price', 'New price in dollars (empty for none)', o.buy_cents ? o.buy_cents / 100 : '')], { id: o.slug, do: 'price' }),
+      h2('Popular'), form('popular', 'item_page_set', 'Save', [yesNo('popular', `Popular in ${name(o.category_id)}`, o.popular), text('sort', 'Order (1 comes first)', o.popular_sort ?? '')], { id: o.slug, do: 'popular' })] };
+    const cat = d.categories.find((x) => x.id === f.category);
+    return { title: 'Item catalogue', blocks: [quiet('The kinds of things people can look up on the site. Nothing is ever deleted.'),
+      form('find', 'find', 'Find', [text('q', 'Name', f.q), select('category', 'Category', [['', 'All'], ...d.categories.map((x): [string, string] => [x.id, x.name])], f.category), select('state', 'Show', STATES.map(([k, l]): [string, string] => [k, l]), f.state)]),
+      ...(f.state === 'hidden' ? [chips([['Every reason', here({ reason: '' }), !f.reason], ...Object.entries(d.reasons).map(([k, n]): [string, string, boolean] => [`${REASON[k] ?? k} (${n})`, here({ reason: k }), f.reason === k])])] : []),
+      list(d.rows.map((r) => ({ id: r.slug, title: r.name, detail: `${name(r.category_id)}${r.buy_cents ? ` · ${money(r.buy_cents)} new` : ''} · ${stateLine(r)}`, to: here({ slug: r.slug }) })), 'Nothing matches. Try another word.', `${d.total.toLocaleString('en-CA')} items`),
+      ...(d.page * PER < d.total ? [link('Next page', here({ page: String(d.page + 1) }))] : []), ...(d.page > 1 ? [link('Previous page', here({ page: String(d.page - 1) }))] : []),
+      h2('What a day costs'), ...(cat && cat.rent_day_pct !== null ? [p(`${cat.name}: ${cat.shown} shown, ${cat.hidden} hidden.`), form('model', 'item_model_set', 'Save', [text('pct', 'Percent of the new price a day', Number(cat.rent_day_pct), req), text('min_day', 'Lowest day price in dollars', (cat.min_day_cents ?? 0) / 100, req)], { id: cat.id })]
+        : [list(d.categories.filter((x) => x.rent_day_pct !== null).map((x) => ({ id: x.id, title: x.name, detail: `${x.shown} shown, ${x.hidden} hidden`, trailing: `${Number(x.rent_day_pct)}%`, to: to('/staff/item-pages', { category: x.id }) })))])] };
+  },
+  acts: { ...dos('item_page_set', 'item_model_set'), find: find('/staff/item-pages', ['q', 'category', 'state']) }
+});
+
+// ---- pages to refresh (platform REQ-110)
+page({
+  route: '/staff/page-refresh', roles: ['admin', 'marketing'],
+  get: async (c) => {
+    const d = await asStaff<Refresh>('staff_read', 'page_refresh', { id: q(c, 'id', 40) }), o = d.one;
+    if (o) {
+      const t = o.draft ?? o.now, fields = [text('title', 'Title', t.title, req), long('body', 'Text', t.body, req), text('meta_title', 'Search title (20 to 60 characters)', t.meta_title, req), long('meta_description', 'Search description (70 to 160 characters)', t.meta_description, req)];
+      return { title: o.now.title, blocks: [quiet(`${reasonText(o.reason)} · changed ${when(o.changed_at)}`), link('Open the page', o.path), h2('What is true today'), kv(Object.entries(o.facts)),
+        ...(aiAvailable(env) ? [button(o.draft ? 'Write a new draft' : 'Write a draft', 'ai', { id: o.id }, { quiet: true })] : [note('accent', 'No AI writer is set up on this server. Correct the text yourself.')]),
+        h2(o.draft ? `Draft by ${o.draft_by === 'ai' ? 'the AI writer, not checked yet' : 'a person'}` : 'The text now'),
+        form('text', 'page_refresh_do', 'Continue', [...fields, select('do', 'What to do', [['draft', 'Keep it as a draft'], ['approve', 'Approve and publish it now']], 'draft')], { id: o.id }),
+        button('Take it off the list', 'page_refresh_do', { id: o.id, do: 'drop' }, { quiet: true })] };
+    }
+    return { title: 'Pages to refresh', blocks: [quiet('Posts and pages that slip in Google or have gone stale. Only an approval changes the site.'),
+      ...(d.connected ? [] : [note('accent', 'Search Console is not connected, so nothing is added by itself yet.')]),
+      list(d.queue.map((x) => ({ id: x.id, title: x.title, detail: `${x.status === 'drafted' ? 'Draft waiting for approval · ' : ''}${reasonText(x.reason)} · ${x.clicks} clicks`, to: to('/staff/page-refresh', { id: x.id }) })), 'Nothing needs a refresh right now.', 'To do'),
+      h2('Every written page'), ...d.pages.map((x) => card([p(x.title), quiet(`Changed ${when(x.changed_at)}`), x.open ? quiet('Already on the list.') : button('Add to the list', 'page_refresh_do', { id: x.id, do: 'add' }, { quiet: true })]))] };
+  },
+  acts: { ...dos('page_refresh_do'), ai: async (c) => done(await draftWithAi(formData({ id: String(c.body.id ?? '') }))) }
 });
 
 // ---- social plan

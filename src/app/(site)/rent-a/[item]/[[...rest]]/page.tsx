@@ -8,7 +8,7 @@ import { faq as faqLd } from '@almash/kit/src/seo/jsonld.ts';
 import { SITE } from '@/lib/site-seo';
 import { money } from '@/lib/format';
 import { boot } from '@/server/site';
-import { seoItem, seoTerms } from '@/server/seo';
+import { seoItem, seoTerms, redirectIfHidden, hiddenCategory } from '@/server/seo';
 import { JsonLd } from '@/features/site/parts';
 import { parseItemRest, itemPath, vsPath, earnPath, rentVsBuyPath, SLUG } from '@/features/seo/grammar';
 import { rentDayCents, ladder, breakEvenDays } from '@/features/seo/estimate';
@@ -17,8 +17,10 @@ import { ShopSection } from '@/features/shops/ShopCards';
 import { pickShops } from '@/features/shops/match';
 import { WantedForm } from '@/features/wanted/WantedForm';
 import { readShops } from '@/server/shops';
-import { fitTitle, fitDescription, itemFaq } from '@/features/seo/copy';
-import { HowRenting, ListYours, Related, Trail as Crumb } from '@/features/seo/Blocks';
+import { fitTitle, pickTitle, fitDescription, itemFaq, itemAnswer, basisText } from '@/features/seo/copy';
+import { words } from '@/features/seo/words';
+import { placeCards } from '@/features/seo/place-cards';
+import { HowRenting, ListYours, PlaceSources, Related, Trail as Crumb } from '@/features/seo/Blocks';
 import { VizBoard, VizFaq, type VizSection } from '@almash/kit/seo-viz';
 import { priceSection, liveSection } from '@/features/seo/viz';
 import type { Trail } from '@almash/kit/src/seo/jsonld.ts';
@@ -63,33 +65,39 @@ export async function generateMetadata({ params }: P) {
   const { item, rest } = await params;
   const r = await load(item, rest);
   if (!r) return {};
-  const name = r.d.item.name, path = r.route.kind === 'vs' || r.route.kind === 'vsplace' ? vsPath(item, r.route.other, r.route.kind === 'vsplace' ? r.route.place : undefined) : itemPath(item, r.route);
-  const lead = r.d.place ? `Rent a ${name.toLowerCase()} in ${r.d.place!.name} from people nearby.` : `Rent a ${name.toLowerCase()} from people nearby on Ajar.`;
+  const name = r.d.item.name, w = words(name, r.d.item.kind), path = r.route.kind === 'vs' || r.route.kind === 'vsplace' ? vsPath(item, r.route.other, r.route.kind === 'vsplace' ? r.route.place : undefined) : itemPath(item, r.route);
+  const lead = r.d.place ? `Rent ${w.a} in ${r.d.place!.name} from people nearby.` : `Rent ${w.a} from people nearby on Ajar.`;
   const extras = [r.day ? `Estimated ${money(r.day)} a day.` : '', r.d.live.count ? `${r.d.live.count} live ${r.d.live.count === 1 ? 'listing' : 'listings'}.` : '', r.d.item.facts.uses?.[0] ? `Good for ${r.d.item.facts.uses[0].toLowerCase()}.` : ''].filter(Boolean);
-  return pageMeta(SITE, { title: fitTitle(r.route.kind === 'item' ? `Rent a ${name.toLowerCase()}: prices and how it works` : heading(name, r)), description: fitDescription(lead, extras), path, noindex: !r.decision.index });
+  return pageMeta(SITE, { title: fitTitle(r.route.kind === 'item' ? (`Rent ${w.a}: prices and how it works`.length <= 52 ? `Rent ${w.a}: prices and how it works` : `Rent ${w.a}`) : pickTitle([heading(name, r), ...(r.term && r.d.place ? [`${name} for ${r.term.name}, ${r.d.place.name}`, `${name}, ${r.term.name}, ${r.d.place.name}`] : []), ...(r.other && r.d.place ? [`${name} or ${words(r.other.item.name, r.other.item.kind).n}, ${r.d.place.name}`] : [])])), description: fitDescription(lead, extras), path, noindex: !r.decision.index });
 }
 
 export default async function ItemPage({ params }: P) {
   const { item, rest } = await params;
+  await redirectIfHidden(item);
   redirectIfRetired(`/rent-a/${item}/${(rest ?? []).join('/')}`, retiredSlug);
   const r = await load(item, rest);
-  if (!r) notFound();
+  if (!r) {
+    // a comparison with an item that is no longer shown goes back to the item itself
+    const shape = parseItemRest(rest);
+    if ((shape?.kind === 'vs' || shape?.kind === 'vsplace') && await hiddenCategory(shape.other) && await seoItem(item)) permanentRedirect(itemPath(item));
+    notFound();
+  }
   const { b, sr, shops, d, route, terms, term, other, decision, day, seasons } = r;
   const isVs = route.kind === 'vs' || route.kind === 'vsplace';
   if (isVs && item > route.other) permanentRedirect(vsPath(item, route.other, route.kind === 'vsplace' ? route.place : undefined));
-  const name = d.item.name, cat = d.category;
+  const name = d.item.name, cat = d.category, w = words(name, d.item.kind);
   const last = route.kind === 'place' ? d.place!.name : route.kind === 'term' || route.kind === 'termplace' ? `${term?.name ?? ''}${route.kind === 'termplace' ? ` in ${d.place!.name}` : ''}` : isVs ? `or ${other!.item.name}${route.kind === 'vsplace' ? ` in ${d.place!.name}` : ''}` : '';
   const trail: Trail = [['Home', '/'], ['Catalogue', '/catalogue'], [cat.name, `/catalogue/${cat.id}`], ...(route.kind === 'item' ? [[name] as const] : [[name, `/rent-a/${item}`] as const, [last] as const])];
   const path = isVs ? vsPath(item, route.other, route.kind === 'vsplace' ? route.place : undefined) : itemPath(item, route);
   const where = d.place ? `near ${d.place!.name}` : 'on Ajar';
   const be = d.item.buy_cents && day ? breakEvenDays(d.item.buy_cents, day) : null;
-  const qa = itemFaq({ name, dayCents: day, buyCents: d.item.buy_cents, breakEven: be, count: d.live.count, medianCents: d.live.median_cents, where });
+  const qa = itemFaq({ w, dayCents: day, buyCents: d.item.buy_cents, breakEven: be, count: d.live.count, medianCents: d.live.median_cents, where: `${where} in ${cat.name.toLowerCase()}` });
   const rows = day ? ladder(day, d.item.buy_cents, terms) : [];
   const f = d.item.facts;
   const base = { factCount: d.item.fact_count, minFacts: d.min_facts, popular: d.item.popular, categoryLive: r.catLive, minListings: d.min_listings };
   const links = [
-    { href: rentVsBuyPath(item), label: `Rent or buy a ${name.toLowerCase()}?` },
-    { href: earnPath(item), label: `Earn from your ${name.toLowerCase()}` },
+    ...(be ? [{ href: rentVsBuyPath(item), label: `Rent or buy ${w.a}?` }] : []),
+    { href: earnPath(item), label: `Earn from your ${w.n}` },
     { href: `/rent/${cat.id}`, label: `${cat.name} listings` },
     ...terms.filter((t) => t.kind !== 'duration' && termApplies(t, cat.id, seasons) && itemForTerm({ ...base, term: t, category: cat.id, itemSeasons: seasons }).index)
       .map((t) => ({ href: itemPath(item, { kind: 'term', term: t.slug }), label: `${name} for ${t.name}` })),
@@ -97,7 +105,7 @@ export default async function ItemPage({ params }: P) {
   ];
   const otherDay = other?.model && other.item.buy_cents ? rentDayCents(other.item.buy_cents, other.model) : null;
   const sections: VizSection[] = isVs ? [{
-    id: 'compare', heading: `${name} and ${other!.item.name} side by side`, icon: 'chart', paras: [`Estimates, not quotes. ${d.model?.basis ?? 'Ajar estimate'}. Real prices are set by each lister and shown on their listing.`],
+    id: 'compare', heading: `${name} and ${other!.item.name} side by side`, icon: 'chart', paras: [`Estimates, not quotes. ${basisText(d.model?.basis, d.item.buy_basis)} Real prices are set by each lister and shown on their listing.`],
     chart: day && otherDay ? { caption: 'Estimated price a day', bars: [{ label: name, value: day, text: money(day) }, { label: other!.item.name, value: otherDay, text: money(otherDay) }] } : undefined,
     table: { head: ['Measure', name, other!.item.name], rows: [
       ['Estimated price a day', day ? money(day) : 'No estimate', otherDay ? money(otherDay) : 'No estimate'],
@@ -106,25 +114,29 @@ export default async function ItemPage({ params }: P) {
       ['Live listings', String(d.live.count), String(other!.live.count)]] },
     links: [{ href: `/rent-a/${item}`, label: name }, { href: `/rent-a/${other!.item.slug}`, label: other!.item.name }]
   }] : [
-    priceSection({ day, buy: d.item.buy_cents, be, rows, basis: `${d.model?.basis ?? 'Ajar estimate'}; the new price is ${d.item.buy_basis.toLowerCase()}`, empty: 'We have no price estimate for this item yet. Live listings below show real prices.' }),
+    priceSection({ day, buy: d.item.buy_cents, be, rows, basis: basisText(d.model?.basis, d.item.buy_cents ? d.item.buy_basis : null), empty: 'We have no price estimate for this item yet. Live listings below show real prices.' }),
     liveSection({ heading: `Live ${cat.name.toLowerCase()} listings ${where}`, live: d.live, where, min: d.min_listings, links: [{ href: d.place ? `/where/${d.place.slug}` : `/rent/${cat.id}`, label: d.place ? 'Browse places nearby' : `Browse ${cat.name.toLowerCase()} listings` }] })
   ];
+  // what the place itself changes about the plan (long weekends, noise rules, the season), for the item's page in an open place only
+  const cards = d.place?.open && !isVs ? placeCards({ slug: d.place.slug, name: d.place.name, kind: d.place.feature }, { side: 'rent', category: cat.id, seasons }) : { sections: [], sources: [] };
   return (
     <div className="wrap seo-body">
       <JsonLd trail={trail} path={path} nodes={[decision.index ? faqLd(qa) : null]} />
       <Crumb trail={trail} />
       <h1>{heading(name, r)}</h1>
+      <p className="lead" data-testid="answer">{isVs ? `${day && otherDay && day !== otherDay ? `${day < otherDay ? name : other!.item.name} is the cheaper one to rent, at an estimated ${money(Math.min(day, otherDay))} a day against ${money(Math.max(day, otherDay))}.` : `${name} and ${words(other!.item.name, other!.item.kind).n}: compare what each is good for, the price and what is listed.`}` : itemAnswer({ w, dayCents: day, buyCents: d.item.buy_cents, breakEven: be, count: d.live.count, minCents: d.live.min_cents, where, category: cat.name.toLowerCase() })}</p>
       <p className="muted">{term ? term.blurb : cat.blurb} {d.place ? `Pick up in ${d.place!.name} from a person or a small business nearby.` : ''}</p>
-      {d.place && !d.place.open ? <p className="note warn" data-testid="coming-soon"><b>Coming soon.</b> Ajar is not open in {d.place!.name} yet. You can still read how it works, and list your {name.toLowerCase()} to be ready when we open.</p> : null}
+      {d.place && !d.place.open ? <p className="note warn" data-testid="coming-soon"><b>Coming soon.</b> Ajar is not open in {d.place!.name} yet. You can still read how it works, and list your {w.n} to be ready when we open.</p> : null}
 
-      <VizBoard sections={sections} />
+      <VizBoard sections={[...sections, ...cards.sections]} />
+      <PlaceSources sources={cards.sources} />
 
       <ShopSection r={sr} title={`${name}: rental shops to ask${d.place ? ` near ${d.place.name}` : ''}`} shops={shops} want={name} all={`/shops?category=${cat.id}`} />
       {isVs ? null : <WantedForm boot={b} open={!d.live.count} start={{ title: name, item, category: cat.id, place: b.places.find((x) => x.id === d.place?.slug || x.name === d.place?.name)?.id }} />}
 
       {!isVs ? (
-        <section aria-labelledby="facts-h"><h2 id="facts-h">About {name.toLowerCase()} rentals</h2>
-          {f.uses?.length ? <><h3>{term?.kind === 'occasion' ? `Why rent one for ${term!.name}` : 'What people rent one for'}</h3><ul>{f.uses.map((u) => <li key={u}>{u}</li>)}</ul></> : null}
+        <section aria-labelledby="facts-h"><h2 id="facts-h">About renting {w.a}</h2>
+          {f.uses?.length ? <><h3>{term?.kind === 'occasion' ? `Why rent one for ${term!.name}` : 'What people use it for'}</h3><ul>{f.uses.map((u) => <li key={u}>{u}</li>)}</ul></> : null}
           {f.tip ? <p><b>Tip:</b> {f.tip}</p> : null}
           {f.options?.length ? <><h3>What to look for in a listing</h3><p className="muted small">The choices listings in this group usually describe. A lister may offer some of them, not all.</p><ul>{f.options.map((o) => <li key={o}>{o}</li>)}</ul></> : null}
           {f.also_called?.length ? <p><b>Also called:</b> {f.also_called.join(', ')}.</p> : null}
@@ -134,9 +146,9 @@ export default async function ItemPage({ params }: P) {
         </section>
       ) : null}
 
-      <HowRenting item={name} />
-      <ListYours name={name} href={earnPath(item)} />
-      <VizFaq items={qa} title={`Questions about renting a ${name.toLowerCase()}`} />
+      <HowRenting w={w} />
+      <ListYours w={w} href={earnPath(item)} />
+      <VizFaq items={qa} title={`Questions about renting ${w.a}`} />
       <Related title="More from this page" links={links} />
       {d.related.length ? <Related title={`Other ${cat.name.toLowerCase()} to rent`} links={d.related.slice(0, 8).map((x) => ({ href: `/rent-a/${x.slug}`, label: x.name }))} /> : null}
     </div>

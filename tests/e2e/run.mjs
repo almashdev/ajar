@@ -519,7 +519,7 @@ try {
     const requestId = String(sent.data?.to ?? '').split('/').pop();
     const staffPages = ['', '/menu', '/tasks', '/alerts', '/activity', '/unanswered', '/inbox', '/live', '/requests', `/requests/${requestId}`, '/availability', '/book', '/deposits', '/quotes', '/checkins', '/claims', '/checklists', '/chat',
       '/accounts', `/accounts/${renter.id}`, '/leads', '/listers', '/data-checks', '/id-checks', '/risk', '/privacy', '/onboarding', '/bug-reports', '/listings', `/listings?id=${listing}`, '/listings/renders', '/catalog', '/pricing', '/collections', '/stores', '/sponsored', '/plans', '/promos',
-      '/money', '/approvals', '/wallet', '/sales', '/currencies', '/accounting', '/reports', '/companies', '/fees', '/sourcing', '/search-console', '/social', '/visitors', '/scripts', '/guide', '/academy'].map((x) => `/staff${x}`);
+      '/money', '/approvals', '/wallet', '/sales', '/currencies', '/accounting', '/reports', '/companies', '/fees', '/sourcing', '/search-console', '/item-pages', '/item-pages?slug=pressure-washer', '/page-refresh', '/social', '/visitors', '/scripts', '/guide', '/academy'].map((x) => `/staff${x}`);
     const adminPages = ['', '/settings', '/lister-fields', '/categories', '/attributes', '/content', '/rental-terms', '/terms', '/checkout-steps', '/game', '/payouts', '/health', '/self-healing', '/reply-channels', '/lens', '/team', '/access', '/audit', '/academy', '/deck', '/investors'].map((x) => `/admin${x}`);
     // every page, then every screen one tap further (rows, chips and buttons that open a staff or Admin view)
     const further = new Set();

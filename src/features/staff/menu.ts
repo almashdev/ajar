@@ -29,6 +29,7 @@ export const MENU: Group[] = [
   ] },
   { title: 'Growth', desks: [
     { href: '/staff/leads', label: 'Leads', roles: [S, M], words: 'contact form enquiry' }, { href: '/staff/visitors', label: 'Visitors', roles: [S, M], words: 'traffic hot lens' }, { href: '/staff/promos', label: 'Promo codes', roles: [S, F, M], words: 'discount' }, { href: '/staff/sponsored', label: 'Sponsored listings', roles: [T, F, M], words: 'featured ads credit' },
+    { href: '/staff/item-pages', label: 'Item catalogue', roles: [M], words: 'hide price popular items seo' }, { href: '/staff/page-refresh', label: 'Pages to refresh', roles: [M], words: 'stale rewrite content' },
     { href: '/staff/collections', label: 'Collections', roles: [M], words: 'home slides' }, { href: '/staff/pricing', label: 'Price rules', roles: [M], words: 'weekend season' }, { href: '/staff/social', label: 'Social plan', roles: [M], words: 'instagram posts' }, { href: '/staff/search-console', label: 'Search Console', roles: [M], words: 'google SEO' }
   ] },
   { title: 'Help', desks: [
