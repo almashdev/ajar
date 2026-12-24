@@ -15,6 +15,7 @@ step "types";             run npx tsc --noEmit
 step "migration guard";   node node_modules/@almash/kit/bin/check-migrations.mjs
 step "notification registry (REQ-030)"; node node_modules/@almash/kit/bin/check-notification-registry.mjs
 step "unit tests";        npm test --silent
+step "agents (REQ-050)";   node node_modules/@almash/kit/bin/agents-sql.mjs --check
 step "release notes";     node scripts/release-notes.mjs --check
 step "store app";         node apps/ajar/scripts/check-app.mjs
 step "app parity file";   (cd apps/ajar-native && node scripts/merge-parity.mjs --check)

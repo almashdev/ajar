@@ -25,7 +25,7 @@ test('the staff portal top row and menu fit a phone at 375 and 320', async ({ pa
   await signInStaff(page);
   for (const width of [375, 320]) {
     await page.setViewportSize({ width, height: 740 });
-    for (const path of ['/staff', '/staff/requests', '/staff/money', '/admin/settings']) {
+    for (const path of ['/staff', '/staff/requests', '/staff/money', '/admin/settings', '/admin/agents', '/staff/agents']) {
       await page.goto(path, { waitUntil: 'networkidle' });
       await noOverflow(page);
       await labelsInButtons(page, '.top');

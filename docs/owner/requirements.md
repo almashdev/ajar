@@ -404,3 +404,11 @@ How to use this file:
 - Rule: the jar is one of the prize games; the database still draws the prize; every play wins.
 - Done when: deployed and the jar can show on the live site.
 
+### REQ-050 One agent for every staff role (platform REQ-050; builds on REQ-021)
+- Status: in progress
+- Proof: db/migrations/0128_role_agents.sql; docs/agents (rules, briefs and tools for admin, support, trust_safety, finance, marketing); src/app/api/agent/route.ts; src/features/agents/AgentsPage.tsx at /admin/agents and /staff/agents; kit 0.50.0
+- Test: db/tests/99_role_agents.sql (the kit check, each wait for one role, one item end to end for each role); src/lib/agent-notices.test.ts; tests/e2e/run.mjs
+- Asked: Dec 24 2026 (owner, relayed by the coordinator)
+- Owner: "Make sure you build the agents for every single type of staff, for every single build"
+- Rule: an agent does the ordinary work of its role through the staff door, previews every change, never moves money, access or settings, and hands the rest to a person with the facts. The Admin agent only prepares. Every agent starts off and is switched on by an Admin after it passed its academy.
+- Done when: merged and deployed, the keys are made on the server, each agent passed its academy, and an Admin switched it on.

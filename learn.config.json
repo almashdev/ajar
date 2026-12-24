@@ -23,7 +23,8 @@
     "node_modules/@almash/kit/src/heal",
     "node_modules/@almash/kit/src/ui",
     "node_modules/@almash/kit/src/push",
-    "node_modules/@almash/kit/src/games"
+    "node_modules/@almash/kit/src/games",
+    "node_modules/@almash/kit/src/agents"
   ],
   "ignoreLabels": [],
   "sql": {

@@ -9,7 +9,7 @@ const STAFF: Line[] = [
   ['/staff/availability', 'Which items are free'], ['/staff/book', 'Book it now'], ['/staff/approvals', 'Approvals', FIN], ['/staff/listings', 'Listings to review'], ['/staff/listers', 'Lister profiles'], ['/staff/money', 'Money'],
   ['/staff/deposits', 'Deposits', [...TS, 'finance']], ['/staff/wallet', 'Wallets', FIN], ['/staff/sales', 'Sales', [...FIN, 'support']], ['/staff/currencies', 'Currencies', FIN], ['/staff/accounting', 'Accounting', FIN],
   ['/staff/companies', 'Business accounts', [...FIN, 'support']], ['/staff/id-checks', 'ID checks', TS], ['/staff/risk', 'Risk', TS], ['/staff/promos', 'Promo codes', ['admin', 'marketing', 'finance', 'support']],
-  ['/staff/reports', 'Reports', ['admin', 'support', 'finance', 'marketing']], ['/staff/bug-reports', 'Bug reports'], ['/staff/fees', 'Fees'], ['/staff/sponsored', 'Sponsored listings'], ['/staff/stores', 'Stores'], ['/staff/plans', 'Plans'],
+  ['/staff/reports', 'Reports', ['admin', 'support', 'finance', 'marketing']], ['/staff/bug-reports', 'Bug reports'], ['/staff/agents', 'Agents', ['support', 'trust_safety', 'finance', 'marketing']], ['/staff/fees', 'Fees'], ['/staff/sponsored', 'Sponsored listings'], ['/staff/stores', 'Stores'], ['/staff/plans', 'Plans'],
   ['/staff/leads', 'Leads'], ['/staff/sourcing', 'Rental businesses'], ['/staff/social', 'Social plan', ['admin', 'marketing']], ['/staff/alerts', 'Alerts'], ['/staff/accounts', 'Accounts'], ['/staff/data-checks', 'Data checks'],
   ['/staff/privacy', 'Privacy requests'], ['/staff/claims', 'Claims'], ['/staff/checklists', 'Checklists'], ['/staff/catalog', 'Catalog'], ['/staff/quotes', 'Quote requests'], ['/staff/pricing', 'Price rules'], ['/staff/collections', 'Collections'],
   ['/staff/visitors', 'Visitors'], ['/staff/search-console', 'Search Console', ['admin', 'marketing']], ['/staff/activity', 'Activity'], ['/staff/scripts', 'Call helper'], ['/staff/guide', 'Guide'],
@@ -18,7 +18,7 @@ const STAFF: Line[] = [
 const ADMIN: Line[] = [
   ['/admin', 'Setup'], ['/admin/settings', 'Settings'], ['/admin/lister-fields', 'Lister form'], ['/admin/categories', 'Categories'], ['/admin/attributes', 'Category details'], ['/admin/content', 'Pages, blog and FAQ'],
   ['/admin/rental-terms', 'Rental terms'], ['/admin/terms', 'Terms notices'], ['/admin/checkout-steps', 'Checkout steps'], ['/admin/game', 'Prize game'], ['/admin/payouts', 'Payouts'], ['/admin/health', 'Site health'],
-  ['/admin/self-healing', 'Self-healing'], ['/admin/reply-channels', 'Reply channels'], ['/admin/lens', 'Lens'], ['/admin/team', 'Team'], ['/admin/access', 'Team access'], ['/admin/audit', 'Audit log'],
+  ['/admin/self-healing', 'Self-healing'], ['/admin/reply-channels', 'Reply channels'], ['/admin/agents', 'Agents'], ['/admin/lens', 'Lens'], ['/admin/team', 'Team'], ['/admin/access', 'Team access'], ['/admin/audit', 'Audit log'],
   ['/admin/academy', 'Academy setup'], ['/admin/deck', 'Investor deck'], ['/admin/investors', 'Investors']
 ];
 export const menuFor = (role: string, admin: boolean): Line[] => (admin ? (role === 'admin' ? ADMIN : []) : STAFF.filter(([, , roles]) => !roles || roles.includes(role)));

@@ -30,12 +30,13 @@ Next.js standalone in the `ajar` container on the Almash server behind Caddy. No
 | Notices | `src/server/mail.ts` `sendEmail` goes through `app.api_notify`: the email, an account update, a text on the shared line for the codes in `texts_urgent_codes` |
 | Signatures | kit esign via `src/integrations/esign`; the rental terms are agreement kind `rental_terms`; signed copies under `documents/signed/` |
 | Acting as a member | `src/server/account.ts` (act-as cookie checked against the Admin's staff session), `setActAsResolver` in `src/lib/db/repo.ts` adds `_act_as`; the database guard `app.act_as_guard` audits and refuses money calls |
+| Agents (REQ-050) | One for each staff role: `docs/agents` (rules, briefs, tools), `app.agent_*` tables, what waits in `app._agent_work`, Ajar's own tools in `app._agent_own` (0128), `POST /api/agent`, the Agents page. A change to `docs/agents` needs a migration with the output of `node node_modules/@almash/kit/bin/agents-sql.mjs` |
 | Tick jobs | `src/server/jobs/tick.ts`: upkeep, outbox, IndexNow, push, rentals, money, signals, Search Console, health, refunds, texts, signed copies, R2 upkeep (disputes, holds, content, digest) |
 | Kit | Vendored at `packages/kit` (commit in `packages/kit/VENDORED_FROM`), imported by path alias `@almash/kit/*`. Never edited here. |
 
 ## Tables (schema `app`, no old prefix)
 
-Platform: `schema_marker`, `staff`, `revoked_sessions`, `sso_jti`, `local_admin`, `audit_log`, `notification_outbox`, `email_suppression`, `rate_limit_hits`, `live_topic`, `visitor_signal`, `lead`, `lead_note`, `alert`, `alert_prefs`, `alert_rule`, `todo`, `activity`, `brand`, `call_script`, `phone_thread`, `phone_call`, `phone_message`, `phone_note`, `contact_consent`, `gsc_*`, `idempotency`.
+Platform: `schema_marker`, `staff`, `revoked_sessions`, `sso_jti`, `local_admin`, `audit_log`, `notification_outbox`, `email_suppression`, `rate_limit_hits`, `live_topic`, `visitor_signal`, `lead`, `lead_note`, `alert`, `alert_prefs`, `alert_rule`, `todo`, `agent_setting`, `agent_role`, `agent_tool`, `agent_item`, `agent_call`, `activity`, `brand`, `call_script`, `phone_thread`, `phone_call`, `phone_message`, `phone_note`, `contact_consent`, `gsc_*`, `idempotency`.
 Ajar: `setting`, `category`, `place`, `copy`, `owner_step`, `account`, `account_session`, `account_token`, `lister_field`, `listing`, `listing_photo`, `indexnow_queue`, `rent_request`, `rent_request_message`, `game_prize`, `game_play`, `promo_code`; R2: offers, blocks, closed days, reviews, payments and payouts (kit), `agreement_version`, `sign_request`, `signature`, `document`, `pdf_job`, `staff_draft`, `refund_ask`, `account_update`, `text_outbox`, `shop`, `listing_attachment`, `category_attribute`, `listing_attribute`, `map_load`, `act_as`, `content`, `nav_link`. Views: `v_request_for_lister`, `v_request_for_renter`.
 
 ## Roles

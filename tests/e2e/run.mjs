@@ -255,9 +255,39 @@ try {
   ok('acting as a member shows the banner and the member\'s account', actPage.includes('data-testid="acting"') && /Hi (<!-- -->)?Lena/.test(actPage), actPage.slice(0, 200));
   ok('every call made while acting is audited with the Admin as actor', (await sql`select count(*)::int n from app.audit_log where actor = ${ADMIN.id} and subject = ${lister.id} and action like 'act_as.%'`)[0].n >= 2);
   ok('the act-as cookie alone, without the Admin\'s staff session, opens nothing', (await get('/account', { cookie: `ajar_act_as=${actTok}` })).status === 307);
-  for (const p of ['/staff/id-checks', '/staff/companies', '/staff/accounting', '/staff/accounting?view=pl', '/staff/accounting?view=bs', '/staff/accounting?view=gl', '/staff/accounting?view=tax', '/staff/accounting?view=payouts', '/staff/accounting?view=journal', '/staff/sales', '/staff/sales?status=paid', '/staff/currencies', '/admin/checkout-steps', '/staff/reports', '/staff/reports?report=listings', '/staff/reports?report=inventory', '/staff/reports?report=listers', '/staff/reports?report=users', '/staff/wallet', '/staff/catalog', '/staff/quotes', '/staff/pricing', '/staff/collections', '/staff/sponsored', '/staff/stores', '/staff/plans', '/staff/fees', '/staff/book', '/staff/approvals', '/admin/attributes', '/admin/content', '/admin/rental-terms', '/staff/search-console', '/admin/health', '/staff', '/staff/listings', '/staff/listers', '/staff/leads', '/staff/alerts', '/staff/accounts', '/staff/visitors', '/staff/activity', '/staff/scripts', '/staff/guide', '/staff/academy', '/admin/academy', '/admin/deck', `/staff/requests/${req.id}`, `/staff/accounts/${renter.id}`, '/admin', '/admin/settings', '/admin/lister-fields', '/admin/categories', '/admin/game', '/admin/team', '/admin/audit', '/staff/privacy', '/admin/access', '/staff/claims', '/staff/checklists']) {
+  for (const p of ['/staff/id-checks', '/staff/companies', '/staff/accounting', '/staff/accounting?view=pl', '/staff/accounting?view=bs', '/staff/accounting?view=gl', '/staff/accounting?view=tax', '/staff/accounting?view=payouts', '/staff/accounting?view=journal', '/staff/sales', '/staff/sales?status=paid', '/staff/currencies', '/admin/checkout-steps', '/staff/reports', '/staff/reports?report=listings', '/staff/reports?report=inventory', '/staff/reports?report=listers', '/staff/reports?report=users', '/staff/wallet', '/staff/catalog', '/staff/quotes', '/staff/pricing', '/staff/collections', '/staff/sponsored', '/staff/stores', '/staff/plans', '/staff/fees', '/staff/book', '/staff/approvals', '/admin/attributes', '/admin/content', '/admin/rental-terms', '/staff/search-console', '/admin/health', '/staff', '/staff/listings', '/staff/listers', '/staff/leads', '/staff/alerts', '/staff/accounts', '/staff/visitors', '/staff/activity', '/staff/scripts', '/staff/guide', '/staff/academy', '/admin/academy', '/admin/deck', `/staff/requests/${req.id}`, `/staff/accounts/${renter.id}`, '/admin', '/admin/settings', '/admin/lister-fields', '/admin/categories', '/admin/game', '/admin/team', '/admin/agents', '/staff/agents', '/admin/audit', '/staff/privacy', '/admin/access', '/staff/claims', '/staff/checklists']) {
     const r = await get(p, { cookie: staffCookie }); ok(`staff page ${p} opens`, r.status === 200, String(r.status));
   }
+  // --- the agents (REQ-050, 0128): the page for an Admin and for a staff role, and the runner's address
+  const agentsAdmin = await (await get('/admin/agents', { cookie: staffCookie })).text();
+  ok('an Admin sees an agent for every staff role, all off', ['admin', 'support', 'trust_safety', 'finance', 'marketing'].every((r) => agentsAdmin.includes(`data-testid="agent-${r}"`)) && agentsAdmin.includes('No agent is switched on'), agentsAdmin.slice(0, 200));
+  await sql`update app.staff set role = 'support', owner = false where id = ${ADMIN.id}`;
+  const agentsStaff = await get('/staff/agents', { cookie: staffCookie }); const agentsStaffHtml = await agentsStaff.text();
+  ok('Support opens the Agents page and sees its own agent only', agentsStaff.status === 200 && agentsStaffHtml.includes('data-testid="agent-support"') && !agentsStaffHtml.includes('data-testid="agent-finance"'), String(agentsStaff.status));
+  ok('the menu of a staff role has Agents, and the Admin page sends it back', agentsStaffHtml.includes('href="/staff/agents"') && (await get('/admin/agents', { cookie: staffCookie })).status === 307);
+  await sql`update app.staff set role = 'admin' where id = ${ADMIN.id}`;
+  const agentKey = `agk_${randomBytes(32).toString('hex')}`;
+  const agent = async (op, args = {}, key = agentKey) => { const r = await fetch(`${BASE}/api/agent`, { method: 'POST', headers: { authorization: `Bearer ${key}`, 'content-type': 'application/json' }, body: JSON.stringify({ op, args }) }); return { status: r.status, ...(await r.json()) }; };
+  ok('the runner address refuses a call with no key or an unknown key', (await fetch(`${BASE}/api/agent`, { method: 'POST', body: '{}' })).status === 401 && (await agent('alive')).status === 401);
+  await sql`select app._agent_setup_make(${sql.json({ support: sha(agentKey) })})`;
+  ok('an agent that is off gets no work', (await agent('alive')).role === 'support' && (await agent('next')).status === 403);
+  await sql`insert into app.academy_attempt (staff_id, section_id, correct, total, score_bps, passed, answers) select r.staff_id, ps.section_id, 1, 1, 10000, true, '[]'::jsonb from app.agent_role r join app.academy_path_section ps on ps.path_code = 'support' where r.role = 'support'`;
+  await sql`select app._agent_switch('support', true)`;
+  const [agentLead] = await sql`insert into app.lead (form, source, name, email, message, created_at) values ('contact', 'website', 'Quin Question', 'quin@example.test', 'Do you have trailers?', now() - interval '1 hour') returning id`;
+  await agent('sweep');
+  await sql`delete from app.agent_item where source_ref not like ${`lead:${agentLead.id}@%`}`;
+  const work = await agent('next'); const leadCall = (tool, args, confirm = false) => agent('call', { id: work.item?.id, tool, args, confirm });
+  ok('the agent gets the question that waits, with its brief', String(work.item?.detail).includes(agentLead.id) && String(work.brief).includes('Support agent') && String(work.rules).includes('Ajar'), JSON.stringify(work).slice(0, 200));
+  const answer = { id: agentLead.id, text: 'Yes, listers rent trailers on Ajar. Search for trailer.' };
+  await leadCall('lead', { id: agentLead.id });
+  const mails = async () => (await sql`select count(*)::int n from app.notification_outbox where template = 'customer_lead_reply'`)[0].n;
+  const dry = await leadCall('lead_reply', answer);
+  ok('a preview shows which email would go and sends nothing', dry.preview === true && JSON.stringify(dry.would_answer?.emails) === '["customer_lead_reply"]' && !JSON.stringify(dry).includes('quin@') && (await mails()) === 0, JSON.stringify(dry).slice(0, 300));
+  const sentLead = await leadCall('lead_reply', answer, true);
+  ok('a confirmed answer goes out by email', sentLead.result?.ok === true && (await mails()) === 1 && (await sql`select status from app.lead where id = ${agentLead.id}`)[0].status === 'contacted', JSON.stringify(sentLead).slice(0, 300));
+  ok('the agent finishes', (await agent('finish', { id: work.item?.id, result: 'done', summary: 'Answered by email.' })).ok === true && (await (await get('/admin/agents', { cookie: staffCookie })).text()).includes('Answered by email.'));
+  await sql`select app._agent_switch('support', false)`;
+  await sql`delete from app.lead where id = ${agentLead.id}`;
   const stmt = await get('/account/payouts/statement.csv', { cookie: lister.cookie }); const stmtText = await stmt.text();
   ok('the lister statement lists the rental price, the commission and what they keep', stmt.status === 200 && stmtText.startsWith('Rental,Item,Pickup,Return,Rental price,Ajar commission,You keep'), stmtText.slice(0, 80));
   ok('a visitor gets no statement', (await get('/account/payouts/statement.csv')).status === 404);
@@ -518,9 +548,9 @@ try {
     const st = { token: staffToken };
     const requestId = String(sent.data?.to ?? '').split('/').pop();
     const staffPages = ['', '/menu', '/tasks', '/alerts', '/activity', '/unanswered', '/inbox', '/live', '/requests', `/requests/${requestId}`, '/availability', '/book', '/deposits', '/quotes', '/checkins', '/claims', '/checklists', '/chat',
-      '/accounts', `/accounts/${renter.id}`, '/leads', '/listers', '/data-checks', '/id-checks', '/risk', '/privacy', '/onboarding', '/bug-reports', '/listings', `/listings?id=${listing}`, '/listings/renders', '/catalog', '/pricing', '/collections', '/stores', '/sponsored', '/plans', '/promos',
+      '/accounts', `/accounts/${renter.id}`, '/leads', '/listers', '/data-checks', '/id-checks', '/risk', '/privacy', '/onboarding', '/bug-reports', '/agents', '/listings', `/listings?id=${listing}`, '/listings/renders', '/catalog', '/pricing', '/collections', '/stores', '/sponsored', '/plans', '/promos',
       '/money', '/approvals', '/wallet', '/sales', '/currencies', '/accounting', '/reports', '/companies', '/fees', '/sourcing', '/search-console', '/social', '/visitors', '/scripts', '/guide', '/academy'].map((x) => `/staff${x}`);
-    const adminPages = ['', '/settings', '/lister-fields', '/categories', '/attributes', '/content', '/rental-terms', '/terms', '/checkout-steps', '/game', '/payouts', '/health', '/self-healing', '/reply-channels', '/lens', '/team', '/access', '/audit', '/academy', '/deck', '/investors'].map((x) => `/admin${x}`);
+    const adminPages = ['', '/settings', '/lister-fields', '/categories', '/attributes', '/content', '/rental-terms', '/terms', '/checkout-steps', '/game', '/payouts', '/health', '/self-healing', '/reply-channels', '/agents', '/lens', '/team', '/access', '/audit', '/academy', '/deck', '/investors'].map((x) => `/admin${x}`);
     // every page, then every screen one tap further (rows, chips and buttons that open a staff or Admin view)
     const further = new Set();
     const walk = (v) => { if (Array.isArray(v)) v.forEach(walk); else if (v && typeof v === 'object') { if (typeof v.to === 'string' && /^\/(staff|admin)([/?]|$)/.test(v.to)) further.add(v.to); Object.values(v).forEach(walk); } };

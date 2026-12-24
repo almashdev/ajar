@@ -23,6 +23,7 @@ As an Admin you see every staff page plus the Admin section. Start at Setup: it 
 | **Payouts** | Verify lister bank accounts and approve each payout |
 | **Site health** | Data, email and scheduled jobs |
 | **Self-healing** | What the site fixed by itself, and what needs you |
+| **Agents** | An agent for every staff role: what it did, extra instructions, on or off |
 | **Team** | Who is on staff and their role |
 | **Audit log** | Every sensitive change, by person |
 | **Academy setup** | Pass mark, the gate, lessons and progress |
@@ -110,6 +111,18 @@ Admin and Marketing see **Search Console**: searches, pages and index coverage. 
 > blurb: Each way customers write to us, and who waits too long.
 
 **Reply channels** lists each way customers write to us (now the live chat). For each one it shows when the last message came in, when the last reply went out, who answered this week (code, the assistant or a person) and how many messages waited past the window. A message with no reply in 10 minutes also opens a To do for Admins. Answer the guest, and the row is good again.
+
+## Agents {#agents}
+> blurb: One agent for every staff role. You switch each one on or off.
+
+An agent does the ordinary work of one staff role. It reads our records, previews every change before it makes it, and gives a person anything about money, access or an upset customer. No agent can move money. The Admin agent only prepares: a person makes the change.
+
+1. Open **Agents**. Each card says what an agent still needs: a key, or the academy sections of its role.
+2. Press **Switch on** when a card says it is ready. Press **Switch off** at any time: it takes no new work.
+3. Open **Extra instructions** to tell an agent something for the time being, such as a pickup place that is closed this week.
+4. To give an agent one task, choose it under **Ask an agent**, say what it should do and press **Ask**.
+5. **What the agents did** lists each piece of work and its steps. **Needs a person** means that you decide: the To do has the facts.
+6. Press **Run again** if a piece of work stopped for a reason that is gone.
 
 ## Emails to you {#emails-to-you}
 1. Staff emails to an Admin come in one daily email at 07:00, except the kinds set to come at once (at most 3 an hour).

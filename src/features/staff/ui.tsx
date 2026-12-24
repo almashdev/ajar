@@ -47,6 +47,7 @@ export function Shell({ staff, o, children }: { staff: Staff; o: Overview; child
           {['admin', 'marketing', 'finance', 'support'].includes(staff.role) && !hidden('/staff/promos') ? <Link href="/staff/promos">Promo codes</Link> : null}
           {staff.role !== 'trust_safety' && !hidden('/staff/reports') ? <Link href="/staff/reports">Reports</Link> : null}
           <Link href="/staff/bug-reports">Bug reports</Link>
+          {staff.role === 'admin' ? null : <Link href="/staff/agents">Agents</Link>}
           {hidden('/staff/fees') ? null : <Link href="/staff/fees">Fees</Link>}
           {hidden('/staff/sponsored') ? null : <Link href="/staff/sponsored">Sponsored listings</Link>}
           {hidden('/staff/stores') ? null : <Link href="/staff/stores">Stores</Link>}
@@ -88,6 +89,7 @@ export function Shell({ staff, o, children }: { staff: Staff; o: Overview; child
             {hidden('/admin/health') ? null : <Link href="/admin/health">Site health</Link>}
             {hidden('/admin/self-healing') ? null : <Link href="/admin/self-healing">Self-healing</Link>}
             {hidden('/admin/reply-channels') ? null : <Link href="/admin/reply-channels">Reply channels</Link>}
+            {hidden('/admin/agents') ? null : <Link href="/admin/agents">Agents</Link>}
             {hidden('/admin/lens') ? null : <Link href="/admin/lens">Lens</Link>}
             {hidden('/admin/team') ? null : <Link href="/admin/team">Team</Link>}
             {hidden('/admin/access') ? null : <Link href="/admin/access">Team access</Link>}

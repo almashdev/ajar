@@ -8,9 +8,9 @@
       "Payouts by hand. A lister's payout becomes an Admin To do once its hold has passed, and is recorded as sent when done.",
       "Monthly check-ins on long rentals, and clear next steps for a new lister.",
       "Self-healing. Site errors become one crash To do each; known fixes run on the minute tick; Admin > Self-healing shows what was fixed and what needs a person.",
+      "Agents. Every staff role has an agent that answers people who wait, works ordinary to-dos and checks a short list every morning. It never moves money. All are off until an Admin switches one on in...",
       "Emails to you. Admins get one daily summary at 07:00 instead of a stream of staff emails, except the kinds they choose to get at once.",
-      "Investor portal, bug reports, Guide me, photo renders and the hub bridge, as ported in rounds 1 to 4.",
-      "docs/changes/0001_0006_platform.md: 0001 to 0006: platform base"
+      "Investor portal, bug reports, Guide me, photo renders and the hub bridge, as ported in rounds 1 to 4."
     ]
   },
   {
