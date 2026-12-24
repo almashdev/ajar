@@ -88,7 +88,7 @@ export function MapSearch({ initial, query, tiles, shops = 0 }: { /** rental sho
             <div className="ph">{c.photo ? <img src={`/media/${c.photo.key}`} alt={c.photo.alt || c.title} width={132} height={132} loading="lazy" /> : null}</div>
             <div className="body"><h3>{c.title}</h3><span className="price">{money(c.price_day_cents)} <small>a day</small></span><span className="muted small">{c.area.name}{c.km !== null ? ` · about ${c.km} km away` : ''}</span></div>
           </Link></li>))}</ul>
-        {!rows.length ? <p className="muted">{shops ? `No member has listed this here yet. ${shops === 1 ? 'A rental shop' : `${shops} rental shops`} below may have it.` : 'Nothing here yet. Move the map, zoom out, or tell us what you need below.'}</p> : null}
+        {!rows.length ? <p className="muted" style={{ marginTop: 12 }}>{shops ? `No member has listed this here yet. ${shops === 1 ? 'A rental shop' : `${shops} rental shops`} below may have it.` : 'Nothing here yet. Move the map, zoom out, or tell us what you need below.'}</p> : null}
         {listers.length ? <><h2 className="small">Listers on this map</h2><ul className="row" data-testid="map-listers">{listers.map((x) => <li key={x.handle}><Link href={`/shop/${x.handle}`}>{x.name}</Link> <span className="muted small">({x.count} {x.count === 1 ? 'item' : 'items'}, {x.area.name})</span></li>)}</ul></> : null}
       </section>
       {mapOn === false ? <p className="note small">The map is resting for today. The list shows every match.</p> : mapOn ? (

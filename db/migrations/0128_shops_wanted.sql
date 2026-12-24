@@ -311,10 +311,11 @@ end $$;
 
 -- what people near a lister want. Never who asked: no name, no email, and the text is masked when it is saved
 create function app.api_wanted_near(p jsonb) returns jsonb language sql stable security definer set search_path = app, pg_temp as $$
-  with me as (select a.id, a.place_id, pl.lat, pl.lng, pl.name from app.account a left join app.place pl on pl.id = a.place_id where a.id = app.uuid_of(p, 'account_id'))
+  with me as (select a.id, a.place_id, pl.lat, pl.lng, pl.name from app.account a
+      left join app.place pl on pl.id = coalesce(a.place_id, (select l.place_id from app.listing l where l.account_id = a.id and l.place_id is not null order by l.created_at desc limit 1)) where a.id = app.uuid_of(p, 'account_id'))
   select jsonb_build_object('place', (select name from me), 'km', app.setting_int('wanted_radius_km'), 'rows', (select coalesce(jsonb_agg(x.j order by x.d nulls last, x.created_at desc), '[]'::jsonb) from (
-    select q.created_at, round(app.geo_km(me.lat, me.lng, pl.lat, pl.lng)) as d, jsonb_build_object('id', q.id, 'title', q.title, 'details', q.details, 'quantity', q.quantity, 'start_date', q.start_date, 'end_date', q.end_date, 'budget_cents', q.budget_cents,
-        'category_id', q.category_id, 'category', c.name, 'place', pl.name, 'km', round(app.geo_km(me.lat, me.lng, pl.lat, pl.lng)), 'created_at', q.created_at,
+    select q.created_at, case when me.lat is not null and pl.lat is not null then round(app.geo_km(me.lat, me.lng, pl.lat, pl.lng)) end as d, jsonb_build_object('id', q.id, 'title', q.title, 'details', q.details, 'quantity', q.quantity, 'start_date', q.start_date, 'end_date', q.end_date, 'budget_cents', q.budget_cents,
+        'category_id', q.category_id, 'category', c.name, 'place', pl.name, 'km', case when me.lat is not null and pl.lat is not null then round(app.geo_km(me.lat, me.lng, pl.lat, pl.lng)) end, 'created_at', q.created_at,
         'invited', exists (select 1 from app.quote_invite i where i.quote_request_id = q.id and i.lister_id = me.id)) as j
       from me join app.quote_request q on q.kind = 'wanted' and q.status = 'open' and q.expires_at > now() and q.renter_id is distinct from me.id
       left join app.place pl on pl.id = q.place_id left join app.category c on c.id = q.category_id

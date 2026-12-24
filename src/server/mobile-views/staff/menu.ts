@@ -11,7 +11,7 @@ const STAFF: Line[] = [
   ['/staff/companies', 'Business accounts', [...FIN, 'support']], ['/staff/id-checks', 'ID checks', TS], ['/staff/risk', 'Risk', TS], ['/staff/promos', 'Promo codes', ['admin', 'marketing', 'finance', 'support']],
   ['/staff/reports', 'Reports', ['admin', 'support', 'finance', 'marketing']], ['/staff/bug-reports', 'Bug reports'], ['/staff/fees', 'Fees'], ['/staff/sponsored', 'Sponsored listings'], ['/staff/stores', 'Stores'], ['/staff/plans', 'Plans'],
   ['/staff/leads', 'Leads'], ['/staff/sourcing', 'Rental businesses'], ['/staff/social', 'Social plan', ['admin', 'marketing']], ['/staff/alerts', 'Alerts'], ['/staff/accounts', 'Accounts'], ['/staff/data-checks', 'Data checks'],
-  ['/staff/privacy', 'Privacy requests'], ['/staff/claims', 'Claims'], ['/staff/checklists', 'Checklists'], ['/staff/catalog', 'Catalog'], ['/staff/quotes', 'Quote requests'], ['/staff/pricing', 'Price rules'], ['/staff/collections', 'Collections'],
+  ['/staff/privacy', 'Privacy requests'], ['/staff/claims', 'Claims'], ['/staff/checklists', 'Checklists'], ['/staff/catalog', 'Catalog'], ['/staff/quotes', 'Requests and quotes'], ['/staff/pricing', 'Price rules'], ['/staff/collections', 'Collections'],
   ['/staff/visitors', 'Visitors'], ['/staff/search-console', 'Search Console', ['admin', 'marketing']], ['/staff/activity', 'Activity'], ['/staff/scripts', 'Call helper'], ['/staff/guide', 'Guide'],
   ['/staff/checkins', 'Check-in visits', TS], ['/staff/onboarding', 'Lister onboarding', TS], ['/staff/academy', 'Academy']
 ];

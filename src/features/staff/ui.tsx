@@ -61,7 +61,7 @@ export function Shell({ staff, o, children }: { staff: Staff; o: Overview; child
           {hidden('/staff/claims') ? null : <Link href="/staff/claims">Claims</Link>}
           {hidden('/staff/checklists') ? null : <Link href="/staff/checklists">Checklists</Link>}
           {hidden('/staff/catalog') ? null : <Link href="/staff/catalog">Catalog</Link>}
-          {hidden('/staff/quotes') ? null : <Link href="/staff/quotes">Quote requests</Link>}
+          {hidden('/staff/quotes') ? null : <Link href="/staff/quotes">Requests and quotes</Link>}
           {hidden('/staff/pricing') ? null : <Link href="/staff/pricing">Price rules</Link>}
           {hidden('/staff/collections') ? null : <Link href="/staff/collections">Collections</Link>}
           {hidden('/staff/visitors') ? null : <Link href="/staff/visitors">Visitors</Link>}

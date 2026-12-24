@@ -86,6 +86,10 @@ select test.mk_listing(:'sl', 'Garden trampoline ten feet', 3, 'sports', 'ajax',
 select app.listing_submit(:'tl', :'sl');
 select app.api('tick_trust', '{}') as t0 \gset
 select test.ok('the first ten minutes are the lister''s', :'t0' !~ 'renter_wanted_match');
+update app.account set place_id = null where id = :'sl';
+select app.api('wanted_near', jsonb_build_object('account_id', :'sl')) as wn2 \gset
+select test.ok('a lister with no town: the town of the newest listing counts, and no made-up distance', :'wn2'::jsonb ->> 'place' = 'Ajax' and not exists (select 1 from jsonb_array_elements(:'wn2'::jsonb -> 'rows') x where (x ->> 'km')::numeric > 1000));
+update app.account set place_id = 'ajax' where id = :'sl';
 update app.listing set published_at = now() + interval '1 second' - interval '11 minutes' where id = :'tl';
 update app.quote_request set created_at = now() - interval '1 hour' where kind = 'wanted';
 select app.api('tick_trust', '{}') as t1 \gset

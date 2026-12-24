@@ -165,11 +165,21 @@ Listers pay to put a listing first in its category (featured) or in the Sponsore
 2. Under **Items**, open one to change its details and price band, add or remove stock photos, or take it out of the catalog. Listings made from it keep everything.
 3. Admin and Marketing change the catalog; other roles see it.
 
-## Quote requests {#quotes}
-> blurb: What renters asked listers to price.
+## Requests and quotes {#quotes}
+> blurb: What people could not find, and what renters asked listers to price.
 
-1. Open **Quote requests** to see each request, how many listers got it, the replies and the lowest price.
-2. An accepted one links to its rental. Requests with no replies point to a category that needs more listers.
+1. Open **Requests and quotes**. **Wanted** lists what people could not find: what, where, which days and how many matches we found. We email them by ourselves when a match is listed.
+2. Help by hand: ask a rental shop, or find a lister. Several wants for one thing in one town show where Ajar needs listers. Press **Stop** for spam, or when the person asks.
+3. **Quote requests** shows each request, how many listers got it, the replies and the lowest price. An accepted one links to its rental. Requests with no replies point to a category that needs more listers.
+
+## Notes about rental shops {#shop-notes}
+> blurb: A shop owner wants to claim, fix or remove a shop page.
+
+1. Open **Rental businesses**. **Notes about shops** is on top; each new note is also in **Tasks**.
+2. Check who is asking before you act: call the shop on the phone number of its own website. Nothing on this page emails the shop.
+3. A real owner wants the shop: press **Make a claim link** and send the link to them yourself. It works for 14 days and is shown once.
+4. The owner wants to be left out: press **Take the shop off**. The page is gone at once, and the imports do not bring it back.
+5. Something is wrong: pass the correction on, then press **Close the note**.
 
 ## Price rules and collections {#pricing}
 > blurb: Ajar price rules, collections, home slides and suggestions.

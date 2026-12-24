@@ -16,6 +16,7 @@ test('a thing finds the shops that rent it, by its head word', () => {
   assert.equal(kindScore(R.kinds.party!, 'Party tent'), 3);
   assert.deepEqual([...kindsFor(R, ['table saw'])], ['tools']);
   assert.deepEqual(names(pickShops(R, { q: 'party tent' })), ['joes-party']);
+  assert.equal(pickShops(R, { q: 'party tent' })[0]!.ask.tag, 'tent', 'the button asks about the tent, not all party supplies');
   assert.deepEqual(names(pickShops(R, { q: 'tents for a wedding' })), ['joes-party']);
   assert.deepEqual(names(pickShops(R, { q: 'mountain bike rental' })), ['bikes']);
   assert.deepEqual(pickShops(R, { q: 'submarine' }), []);

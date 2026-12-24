@@ -130,7 +130,7 @@ view({
     const w = await api<WantedNear>('wanted_near', { account_id: me(c).id });
     return { title: 'Wanted near you', path: '/account/wanted', blocks: [
       { t: 'quiet', text: `${w.place ? `What people within ${w.km} km of ${w.place} want to rent.` : 'What people want to rent. Add your town on your profile to see the ones near you.'} List yours and we tell them the same day.` },
-      ...w.rows.map((q): Block => ({ t: 'card', blocks: [{ t: 'h3', text: `${q.title}${q.quantity > 1 ? ` (${q.quantity})` : ''}` }, { t: 'quiet', text: `${q.place ?? 'Anywhere'}${q.km !== null ? `, about ${q.km} km away` : ''}` }, { t: 'p', text: `${dayRange(q.start_date, q.end_date)}${q.budget_cents ? `, up to ${money(q.budget_cents)} a day` : ''}` }, ...(q.details ? [{ t: 'quiet', text: q.details } as Block] : []),
+      ...w.rows.map((q): Block => ({ t: 'card', blocks: [{ t: 'h3', text: `${q.title}${q.quantity > 1 ? ` (${q.quantity})` : ''}` }, { t: 'quiet', text: `${q.place ?? 'Anywhere'}${q.km ? `, about ${q.km} km away` : ''}` }, { t: 'p', text: `${dayRange(q.start_date, q.end_date)}${q.budget_cents ? `, up to ${money(q.budget_cents)} a day` : ''}` }, ...(q.details ? [{ t: 'quiet', text: q.details } as Block] : []),
         ...(q.invited ? [{ t: 'button', label: 'Send a price', kind: 'quiet', to: '/account/quotes' } as Block] : []), { t: 'button', label: 'List yours', kind: 'primary', to: listYours(q) }] })),
       ...(w.rows.length ? [] : [{ t: 'quiet', text: 'Nobody near you is looking for something right now.' } as Block, { t: 'button', label: 'List an item anyway', to: '/account/listings/new' } as Block])
     ] };

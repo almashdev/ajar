@@ -57,7 +57,8 @@ export function pickShops(r: ShopsRead, p: Pick): Picked[] {
     if (kinds) {
       const named = q.length >= 3 && norm(clean(s.name)).split(' ').some((_, i, w) => w.slice(i).join(' ').startsWith(q));
       const hit = items.filter((i) => kinds.has(i.tag));
-      if (hit.length) items = hit;
+      // the one thing itself before a broad kind that may include it: a tent before party supplies
+      if (hit.length) items = hit.sort((a, b) => Number(r.kinds[b.tag]!.narrow) - Number(r.kinds[a.tag]!.narrow));
       else if (p.item) { items = items.filter((i) => i.category_id === p.item!.category && !r.kinds[i.tag]?.narrow); sure = false; }
       else if (!named) items = [];
     }

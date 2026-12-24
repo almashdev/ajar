@@ -172,6 +172,14 @@ Each listing page shows **Your steps to go live**: every step, whose turn it is 
 3. A request stays open 7 days. Press **Close this request** if you no longer need it.
 4. Listers: requests sent to you are under **Requests sent to me**. Choose the listing, write your price for the whole rental and press **Send my quote**. You can change it until the renter decides.
 
+## Rental shops and what you need {#wanted}
+> blurb: Ask a rental shop, or let us tell you when an item is listed.
+
+1. **Rental shops** in the menu lists shops near you. Open one to see what it rents and how to reach it. **Ask** sends your days and your words; it is free and books nothing. Most shops have not joined Ajar yet, so an answer is not certain, and our team sees every request.
+2. Found nothing? Fill in **Tell us what you need** under the results. We email you when a match is listed near you. Every email has a link that stops it, and **Quotes** in your account shows what you are looking for.
+3. Listers: **Wanted near you** in your account shows what people nearby want, never who asked. Press **List yours** and the name and category are filled in.
+4. A shop on Ajar is yours? Open its page and press **Is this your business?** to claim it, correct it or have it removed.
+
 ## Your pricing {#pricing}
 > blurb: Busy-day prices, discounts and early-booking deals.
 

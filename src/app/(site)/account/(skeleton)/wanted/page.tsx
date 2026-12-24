@@ -20,7 +20,7 @@ export default async function Wanted() {
       {w.rows.length ? <ul className="shop-cards" data-testid="wanted-near">{w.rows.map((q) => (
         <li key={q.id} className="shop-card">
           <h2>{q.title}{q.quantity > 1 ? ` (${q.quantity})` : ''}</h2>
-          <p className="small muted">{q.place ?? 'Anywhere'}{q.km !== null ? `, about ${q.km} km away` : ''}</p>
+          <p className="small muted">{q.place ?? 'Anywhere'}{q.km ? `, about ${q.km} km away` : ''}</p>
           <p className="small">{dayRange(q.start_date, q.end_date)}{q.budget_cents ? `, up to ${money(q.budget_cents)} a day` : ''}</p>
           {q.details ? <p className="small muted">{q.details}</p> : null}
           <p className="shop-ask row">{q.invited ? <Link className="btn btn--primary btn--sm sm" href="/account/quotes">Send a price</Link> : null}<Link className={`btn btn--sm sm ${q.invited ? 'btn--ghost ghost' : 'btn--primary'}`} href={listYours(q)} aria-label={`List yours: ${q.title}`}>List yours</Link></p>
