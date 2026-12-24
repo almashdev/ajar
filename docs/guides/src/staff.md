@@ -188,6 +188,28 @@ Listers pay to put a listing first in its category (featured) or in the Sponsore
 4. The owner wants to be left out: press **Take the shop off**. The page is gone at once, and the imports do not bring it back.
 5. Something is wrong: pass the correction on, then press **Close the note**.
 
+## Requests nobody answered {#pass-on}
+> blurb: Ajar asks the next nearest item, and tells you when to phone a shop.
+
+1. A request with no answer goes to the next nearest similar item of a member or a shop that joined, and on again, until someone says yes. The night does not count. The first yes wins, and the others are told it is taken.
+2. A shop that has not joined gets no message of any kind. Open **Rental businesses**: **Shops to phone for a renter** lists the renter's days and the nearest shops with their phone numbers.
+3. Phone the shop, then press **It said yes** or **It said no**. After a yes the renter is emailed at once.
+4. An Admin changes the wait, the waking hours, the distance and the number of steps in **Settings**, group sourcing.
+
+## Shop invitations {#invitations}
+> blurb: What is ready, what is held and what is still missing.
+
+1. **Rental businesses** shows how many shops are ready, held, sent, claimed and removed. An Admin can open **See the email** to read exactly what a shop gets.
+2. A shop is ready only when its own public page shows the address and has no note against commercial email.
+3. Nothing is sent while the switch is off. Before an Admin turns it on: write our mailing address in **Settings** and check the number of emails a day.
+
+## Stays, boats, jet skis and chauffeurs {#stays-boats}
+> blurb: Two sites, one page.
+
+1. Members can post them on Ajar like any item. An Admin or Support approves them first.
+2. The page **Stays, boats and chauffeurs** also shows the ones on Boook.ca. Those open and are booked on Boook.ca, so there is nothing to manage here.
+3. A car is not an Ajar listing. The lister is sent to CarmaCars.ca, and the draft stays with them.
+
 ## Price rules and collections {#pricing}
 > blurb: Ajar price rules, collections, home slides and suggestions.
 
@@ -344,7 +366,7 @@ Listers pay to put a listing first in its category (featured) or in the Sponsore
 2. Ajar pays every discount. The ledger books it to Promotions and goodwill credit (5020) with the rental's payment; the lister's share never changes.
 3. Reward points (Settings): 1 point for each dollar of a finished rental, 500 points become $5 of wallet credit.
 4. Tips go to the lister in full: no fee, no commission, no tax. A tip at checkout is part of the rental's total; a tip after the rental is its own payment (AJT- numbers). The ledger holds tips in 2200 and moves them to the lister's payable (2000) when the rental closes, journal kind tip.
-5. New categories: Equipment hire, Vehicles and trailers (Admin approves listings), Boats and watercraft (Admin approves listings), Adventure and sports, each with filters.
+5. New categories: Equipment hire, Vehicles and trailers (Admin approves listings), Boats and watercraft (Admin approves listings), Small stays and Chauffeurs (Admin approves listings), Adventure and sports, each with filters.
 
 ## Check-in visits and lister onboarding {#checkins}
 > blurb: Monthly check-in visits on long rentals, and every listing on its way to going live.

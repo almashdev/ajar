@@ -56,6 +56,22 @@
       "html": "<div class=\"gd-stepblock\"><ol class=\"gd-ol\"><li><span class=\"gd-n\" aria-hidden=\"true\">1</span><div class=\"gd-t\">Press <b class=\"gd-ui\">Updates</b> on <b class=\"gd-ui\">My account</b>. Every email we send you about rentals, listings and payments is listed there too, newest first.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">2</span><div class=\"gd-t\">Urgent ones, like a cancelled rental or a declined card, also come by text to the phone on your profile.</div></li></ol></div>"
     },
     {
+      "slug": "pass-on",
+      "kind": "chapter",
+      "title": "When nobody answers",
+      "blurb": "We ask the next nearest one for you.",
+      "body_md": "1. No answer within the hour? We ask the next nearest similar item for the same days, and email you each time. The night does not count.\n2. Open **Leads** in My account to see who was asked and what they said. The first yes wins, and the others are told it is taken.\n3. Is the next one dearer than your first choice? We ask you first. Press **Yes, ask it** or **No, stop here**.\n4. Press **Stop asking others** to wait for the ones already asked, or **Cancel my request** to close it with everyone.",
+      "html": "<div class=\"gd-stepblock\"><ol class=\"gd-ol\"><li><span class=\"gd-n\" aria-hidden=\"true\">1</span><div class=\"gd-t\">No answer within the hour? We ask the next nearest similar item for the same days, and email you each time. The night does not count.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">2</span><div class=\"gd-t\">Open <b class=\"gd-ui\">Leads</b> in My account to see who was asked and what they said. The first yes wins, and the others are told it is taken.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">3</span><div class=\"gd-t\">Is the next one dearer than your first choice? We ask you first. Press <b class=\"gd-ui\">Yes, ask it</b> or <b class=\"gd-ui\">No, stop here</b>.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">4</span><div class=\"gd-t\">Press <b class=\"gd-ui\">Stop asking others</b> to wait for the ones already asked, or <b class=\"gd-ui\">Cancel my request</b> to close it with everyone.</div></li></ol></div>"
+    },
+    {
+      "slug": "leads",
+      "kind": "chapter",
+      "title": "Your leads",
+      "blurb": "Every request for your items, with one tap to answer.",
+      "body_md": "1. **Leads** shows each request, what it could earn you and your usual answer time.\n2. Press **Yes** or **Not available**, or open **Suggest a price or other days**.\n3. **Items to finish** lists what still needs a price or photos. A finished item can be booked without asking first.\n4. New requests come by email and as a phone alert. Answer soon: the first yes wins.",
+      "html": "<div class=\"gd-stepblock\"><ol class=\"gd-ol\"><li><span class=\"gd-n\" aria-hidden=\"true\">1</span><div class=\"gd-t\"><b class=\"gd-ui\">Leads</b> shows each request, what it could earn you and your usual answer time.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">2</span><div class=\"gd-t\">Press <b class=\"gd-ui\">Yes</b> or <b class=\"gd-ui\">Not available</b>, or open <b class=\"gd-ui\">Suggest a price or other days</b>.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">3</span><div class=\"gd-t\"><b class=\"gd-ui\">Items to finish</b> lists what still needs a price or photos. A finished item can be booked without asking first.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">4</span><div class=\"gd-t\">New requests come by email and as a phone alert. Answer soon: the first yes wins.</div></li></ol></div>"
+    },
+    {
       "slug": "answer",
       "kind": "chapter",
       "title": "Answer a rent request",

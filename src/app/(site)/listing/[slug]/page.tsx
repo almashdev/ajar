@@ -1,6 +1,5 @@
 import { answerWords } from '@/features/listing/answers';
 import { Protection } from '@/features/listing/Protection';
-import { RegionNotice } from '@/features/regions/RegionNotice';
 import Link from 'next/link';
 import { Suspense } from 'react';
 import { notFound } from 'next/navigation';
@@ -74,7 +73,6 @@ export default async function ListingPage({ params, searchParams }: P) {
           {live ? <div className="row"><ShareButton title={l.title} path={`/listing/${l.slug}`} /><CompareButton slug={l.slug} />{l.mine ? null : <Form action={toggleSaved} submit={l.saved ? 'Saved' : 'Save'} variant="ghost sm" className="" busyText="Saving" testId="save-listing"><input type="hidden" name="slug" value={l.slug} /></Form>}
             {l.team_list === false ? <Form action={companyList} submit="Add to my team's list" variant="ghost sm" className="" busyText="Adding" testId="team-list"><input type="hidden" name="listing_id" value={l.id} /></Form> : null}
             {l.team_list ? <Form action={companyList} submit="On my team's list" variant="ghost sm" className="" busyText="Saving"><input type="hidden" name="listing_id" value={l.id} /><input type="hidden" name="on" value="false" /></Form> : null}</div> : null}
-          {live && b.places.find((x) => x.id === l.place_id)?.gta ? <RegionNotice category={l.category_id} inGta /> : null}
           <p className="row"><span className="badge">{l.category}</span><span className="badge">{CONDITIONS[l.condition] ?? ''}</span><span className="badge">Pickup in {l.place}</span></p>
         </div>
         <aside className="sticky" id="rent" aria-label={sellOnly ? 'Buy this item' : 'Rent this item'}>
@@ -93,7 +91,7 @@ export default async function ListingPage({ params, searchParams }: P) {
             {l.units > 1 ? <p className="small muted">{l.units} to rent.</p> : null}
             {l.booked.length ? <p className="small muted">Fully booked: {l.booked.slice(0, 8).map((b) => dayRange(b.from, b.to)).join(', ')}{l.booked.length > 8 ? ' and more' : ''}</p> : null}
             {l.mine ? <Link className="btn btn--ghost ghost" href={`/account/listings/${l.id}`}>Edit my listing</Link> : live ? (
-              <RentForm slug={l.slug} today={today} units={l.units} mode={l.rent_mode} slot={l.slot_minutes} hours={l.open_hours} instant={l.instant_book} steps={l.checkout_steps} handoff={l.handoff} currency={l.currency} addons={l.addons} tips={setting(b, 'tips_on', true) ? setting<number[]>(b, 'tips_percents', [10, 15, 20]) : []} promo={setting(b, 'promo_on', true)} weekCents={l.price_week_cents} minDays={l.min_days} from={l.available_from} booked={l.booked} feePercent={setting<number | undefined>(b, 'renter_fee_percent', undefined)} />
+              <RentForm slug={l.slug} today={today} units={l.units} mode={l.rent_mode} slot={l.slot_minutes} hours={l.open_hours} instant={l.instant_book} steps={l.checkout_steps} handoff={l.handoff} currency={l.currency} addons={l.addons} tips={setting(b, 'tips_on', true) ? setting<number[]>(b, 'tips_percents', [10, 15, 20]) : []} promo={setting(b, 'promo_on', true)} weekCents={l.price_week_cents} minDays={l.min_days} from={l.available_from} booked={l.booked} feePercent={setting<number | undefined>(b, 'renter_fee_percent', undefined)} nights={l.category_id === 'stays'} passOn={l.rent_mode !== 'hourly'} />
             ) : null}
             {cur !== fx.base || show !== cur ? <p className="small muted">Prices are charged in {cur}.{show !== cur ? ` Amounts in brackets are a guide at the rate of ${fx.day ? day(fx.day) : 'today'}.` : ''}</p> : null}
             {shown.length > 1 ? <Form action={showCurrency} submit="Show" variant="sm" className="row"><input type="hidden" name="back" value={`/listing/${l.slug}`} />

@@ -1,0 +1,22 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { minutesWord, nextLine, offerWord, STATE, STEP, stepWord, TO_ME, type Chain } from './leads.ts';
+import { inviteBlock } from './staff.ts';
+
+const STATUSES = ['waiting', 'talking', 'answered', 'passed', 'declined', 'taken', 'stopped'];
+test('every status of an ask has words on both sides', () => { for (const s of STATUSES) { assert.ok(STEP[s], s); assert.ok(TO_ME[s], s); } });
+test('a shop that has not joined never reads as if it had the request', () => {
+  assert.match(stepWord({ status: 'waiting', joined: false }), /our team phones it/);
+  assert.equal(stepWord({ status: 'answered', joined: false }), STEP.answered);
+});
+test('answer time, offers and the next line', () => {
+  assert.equal(minutesWord(null), 'No answers yet'); assert.equal(minutesWord(1), '1 minute'); assert.equal(minutesWord(180), '3 hours'); assert.equal(minutesWord(4320), '3 days');
+  assert.match(offerWord({ offer_cents: 7000, offer_start: null, offer_end: null, currency: 'CAD' }), /70.*for all the days/);
+  const c = { state: 'asking', passing: true, stopped: false } as Chain;
+  assert.match(nextLine(c)!, /first yes wins/); assert.equal(nextLine({ ...c, passing: false }), null); assert.ok(STATE.price);
+});
+test('the invitations say what is still missing', () => {
+  assert.match(inviteBlock({ address: '', ready: 5, sent: 0 })!, /mailing address/);
+  assert.match(inviteBlock({ address: '100 Sample Street, Toronto', ready: 0, sent: 0 })!, /no shop is ready/);
+  assert.equal(inviteBlock({ address: '100 Sample Street, Toronto', ready: 1, sent: 0 }), null);
+});

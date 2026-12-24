@@ -30,7 +30,9 @@ for (let i = 0; i < 120; i++) { try { if ((await fetch(`${BASE}/healthz`)).ok) b
 
 // --- seed
 await sql`update app.setting set value = 'false' where key = 'require_lister_approval'`;
-await sql`update app.setting set value = 'false' where key = 'sourcing_on'`; // no test calls OpenStreetMap
+await sql`update app.setting set value = 'false' where key in ('sourcing_on', 'boook_feed_on')`; // no test calls OpenStreetMap or Boook.ca
+// requests are passed on at any hour in the tests
+await sql`update app.setting set value = case key when 'chase_from_hour' then '0'::jsonb else '24'::jsonb end where key in ('chase_from_hour', 'chase_to_hour')`;
 // the game shows on the first page in the tests, as often as they ask
 await sql`update app.setting set value = ${sql.json({ on: true, pages: 1, seconds: 1, exit: false, per_day: 100, claim_days: 0 })} where key = 'game_cfg'`;
 const mk = async (email, name) => {

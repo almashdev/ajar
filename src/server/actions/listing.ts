@@ -24,6 +24,7 @@ export async function publishListing(id: string): Promise<Result & { status?: st
   try {
     const r = await api<{ status: string; missing: string[]; reason?: string; slug?: string; staff: string[]; title: string }>('listing_submit', { account_id: a.id, id });
     if (r.missing.length) return { ok: false, missing: r.missing, status: r.status };
+    if (r.reason === 'car') return { ok: false, status: 'car', message: REVIEW_WORDS.car };
     if (r.status === 'published') { await sendEmail('listing_published', a.email, { title: r.title, slug: r.slug }); return { ok: true, go: `/listing/${r.slug}?new=1`, status: r.status }; }
     await sendEmail('listing_in_review', a.email, { title: r.title, id, reason_words: REVIEW_WORDS[r.reason ?? ''] });
     await sendEmail('staff_listing_ready_for_review', r.staff, { title: r.title, reason: (r.reason ?? 'review').replace(/_/g, ' ') });

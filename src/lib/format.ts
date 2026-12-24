@@ -18,6 +18,7 @@ export const REVIEW_WORDS: Record<string, string> = {
   lister_approval: 'Our team is reviewing your lister profile. Your listing goes live when it is approved.',
   listing_approval: 'Our team reviews listings in this category before they go live.',
   contact_details: 'The text has a phone number or email in it. Remove it and publish again; renters reach you through Ajar.',
+  car: 'This is a car. Cars are listed on CarmaCars.ca: add it there as an owner, and it goes live after their team approves it. Your draft stays here.',
   price_check: 'The price is higher than usual, so our team is taking a look.'
 };
 export const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;

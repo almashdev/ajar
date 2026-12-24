@@ -7,6 +7,9 @@ import { Browse, Facts, readQuery } from '@/features/browse/Browse';
 import { ShopSection } from '@/features/shops/ShopCards';
 import { pickShops } from '@/features/shops/match';
 import { readShops } from '@/server/shops';
+import { PATH } from '@/features/supply/items';
+import { SupplySection } from '@/features/supply/SupplyCards';
+import { supplyItems } from '@/server/supply';
 import { Crumbs, JsonLd } from '@/features/site/parts';
 
 type SP = Promise<Record<string, string | string[] | undefined>>;
@@ -16,7 +19,7 @@ export async function generateMetadata({ searchParams }: { searchParams: SP }) {
 }
 export default async function RentPage({ searchParams }: { searchParams: SP }) {
   const q = readQuery(await searchParams);
-  const [b, r, sr] = await Promise.all([boot(), search(q), readShops()]);
+  const [b, r, sr, stays] = await Promise.all([boot(), search(q), readShops(), supplyItems({ per: 8, home: 'boook', ...(q.q ? { q: q.q } : {}), ...(q.place ? { place_id: q.place } : {}) })]);
   const shops = pickShops(sr, q);
   const trail = [['Home', '/'], ['Browse rentals']] as const;
   return (
@@ -29,7 +32,7 @@ export default async function RentPage({ searchParams }: { searchParams: SP }) {
       <ul className="chips" aria-label="Categories">{b.categories.map((c) => <li key={c.id}><Link href={`/rent/${c.id}`}>{c.name}</Link></li>)}</ul>
       <Facts r={r} where="all listings" />
       <Browse base="/rent" boot={b} q={q} r={r} shopCount={shops.length}
-        shops={<ShopSection r={sr} title={q.q ? `Rental shops for “${q.q}”` : 'Rental shops you can ask'} shops={shops} all="/shops" />} />
+        shops={<><SupplySection r={stays} title="Stays, boats, jet skis and chauffeurs on Boook.ca" more={q.q ? `${PATH}?q=${encodeURIComponent(q.q)}` : PATH} /><ShopSection r={sr} title={q.q ? `Rental shops for “${q.q}”` : 'Rental shops you can ask'} shops={shops} all="/shops" /></>} />
     </div>
   );
 }

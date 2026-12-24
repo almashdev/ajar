@@ -7,6 +7,8 @@ import { JsonLd, ListingCard } from '@/features/site/parts';
 import { ShopSection } from '@/features/shops/ShopCards';
 import { pickShops } from '@/features/shops/match';
 import { readShops } from '@/server/shops';
+import { SupplySection } from '@/features/supply/SupplyCards';
+import { supplyItems } from '@/server/supply';
 import { ForYou } from '@/features/home/ForYou';
 import { day, money } from '@/lib/format';
 import { Hero } from '@/features/home/Hero';
@@ -19,7 +21,7 @@ import { biggestPlaces } from '@/lib/big-places';
 export const generateMetadata = () => pageMeta(SITE, { title: 'Ajar: rent anything from people nearby', rawTitle: true, description: 'Rent tools, cameras, camping gear and party supplies from people near you in the Greater Toronto Area and Ontario, or earn by listing what you own.', path: '/' });
 
 export default async function Home() {
-  const [b, r, feat, slides, cols, promo, sr, earn] = await Promise.all([boot(), search({ per: 8 }), featuredHome(), homeSlides(), collections(), promoLive(), readShops(), earnItems()]);
+  const [b, r, feat, slides, cols, promo, sr, earn, stays] = await Promise.all([boot(), search({ per: 8 }), featuredHome(), homeSlides(), collections(), promoLive(), readShops(), earnItems(), supplyItems({ per: 8 })]);
   const shops = pickShops(sr, {});
   // single-vendor store mode (YP-05, off unless an Admin names a shop): the home page opens that shop
   const only = setting(b, 'single_vendor_handle', '');
@@ -40,6 +42,7 @@ export default async function Home() {
         {feat.length ? <><h2>Featured rentals</h2><p className="small muted">Sponsored: listers pay to feature these.</p><ul className="cards" data-testid="featured-home">{feat.slice(0, 8).map((c) => <ListingCard key={c.id} c={c} />)}</ul></> : null}
         {cols.length ? <><h2>Collections</h2><ul className="chips">{cols.slice(0, 8).map((c) => <li key={c.slug}><Link href={`/collections/${c.slug}`}>{c.title}</Link></li>)}</ul><p><Link href="/collections">See every collection</Link></p></> : null}
         {r.rows.length ? <><h2>New on Ajar</h2><ul className="cards">{r.rows.map((c, i) => <ListingCard key={c.id} c={c} eager={i < 4} />)}</ul><p style={{ marginTop: 16 }}><Link className="btn btn--ghost ghost" href="/rent">Browse all rentals</Link></p></> : null}
+        <SupplySection r={stays} title="Stays, boats, jet skis and chauffeurs" />
         <ShopSection r={sr} title="Rental shops you can ask today" lead={<>{shops.length} rental shops in {new Set(shops.map((s) => s.place_id)).size} towns rent tools, party gear, bikes, sports gear and more.</>} shops={shops} max={6} all="/shops" />
         <h2>How renting works</h2>
         <HowSteps />

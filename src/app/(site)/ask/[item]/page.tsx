@@ -34,7 +34,7 @@ export default async function Ask({ params, searchParams }: { params: Promise<{ 
       <div className="wrap" style={{ paddingTop: 28 }} data-testid="ask-sent">
         <DropDraft id={`ask-${x.id}`} />
         <h1>Your request is in</h1>
-        <p className="note ok" role="status">You asked {x.business} about {what}. {x.joined ? 'The shop has your request and answers on Ajar.' : 'The shop has not joined Ajar yet, so our support team has your request and looks into it.'} We email you as soon as there is news.</p>
+        <p className="note ok" role="status">You asked {x.business} about {what}. {x.joined ? 'The shop has your request and answers on Ajar.' : 'The shop has not joined Ajar yet, so our support team phones it for you.'} We email you as soon as there is news.</p>
         <p className="row"><Link className="btn btn--primary" href="/account/leads">See my requests</Link><Link href={`/shops/${x.slug}`}>Back to the shop</Link></p>
         {more.length ? <section aria-labelledby="alt-h"><h2 id="alt-h">Ask another shop too</h2><p className="muted">Asking two or three gives you a better chance. It is free.</p><ShopCards r={r} shops={more} first={6} testId="ask-alternatives" /></section> : null}
         {listed.length ? <section aria-labelledby="alt-l"><h2 id="alt-l">Listed by people nearby, with a price</h2><ul className="cards">{listed.map((c) => <ListingCard key={c.id} c={c} />)}</ul></section> : null}
@@ -56,7 +56,7 @@ export default async function Ask({ params, searchParams }: { params: Promise<{ 
       <h2 style={{ fontSize: '1.1rem' }}>What happens next</h2>
       <ol className="ask-steps">
         <li>{me ? 'You send the request. It is free and books nothing.' : 'You sign in or make a free account. We keep what you typed.'}</li>
-        <li>{x.joined ? 'The shop answers on Ajar.' : 'Our support team sees it and tries to help.'}{x.chase ? ' If nobody has answered within the hour, we ask about a similar item nearby and tell you.' : ''}</li>
+        <li>{x.joined ? 'The shop answers on Ajar.' : 'Our support team phones the shop for you.'}{x.chase ? (x.joined ? ' If nobody has answered within the hour (we skip the night), we ask the next nearest similar item. The first yes wins, and you can stop it.' : ' In the day we also ask people on Ajar nearby with a similar item. The first yes wins, and you can stop it.') : ''}</li>
         <li>We email you as soon as there is news.</li>
       </ol>
       <p className="small"><Link href={`/in/${x.place_id}`}>More to rent in {x.place}</Link></p>

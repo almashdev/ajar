@@ -76,7 +76,7 @@ try {
     return { id, cookie: `ajar_session=${token}` };
   };
   await sql`update app.setting set value = 'false' where key = 'require_lister_approval'`;
-  await sql`update app.setting set value = 'false' where key = 'sourcing_on'`; // no test calls OpenStreetMap
+  await sql`update app.setting set value = 'false' where key in ('sourcing_on', 'boook_feed_on')`; // no test calls OpenStreetMap or Boook.ca
   const tag = randomBytes(3).toString('hex');
   const lister = await mk(`lister-${tag}@example.test`, 'Lena Lister'), renter = await mk(`renter-${tag}@example.test`, 'Ravi Renter');
   await sql`update app.account set phone = '+14165550142' where id = ${lister.id}`;

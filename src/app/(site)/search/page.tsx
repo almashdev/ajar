@@ -5,6 +5,9 @@ import { boot, setting } from '@/server/site';
 import { ShopSection } from '@/features/shops/ShopCards';
 import { pickShops, pointOf } from '@/features/shops/match';
 import { WantedForm } from '@/features/wanted/WantedForm';
+import { SupplySection } from '@/features/supply/SupplyCards';
+import { kindsOfCategory, PATH } from '@/features/supply/items';
+import { supplyItems } from '@/server/supply';
 import { readShops } from '@/server/shops';
 import { mapSearch, type MapResult } from '@/server/actions/search';
 import { MapSearch } from '@/features/search/MapSearch';
@@ -20,6 +23,7 @@ export default async function Search({ searchParams }: { searchParams: SP }) {
   const [sp, b, sr] = await Promise.all([searchParams, boot(), readShops()]);
   const q = { category: one(sp.category).slice(0, 40), q: one(sp.q).slice(0, 80), near: one(sp.near).slice(0, 60), sort: one(sp.sort) === 'distance' || one(sp.near) ? 'distance' : 'newest' };
   const r = await mapSearch(q).catch(() => ({ error: 'The search did not answer. Try again in a moment.' }));
+  const stays = await supplyItems({ per: 8, home: 'boook', ...(q.q ? { q: q.q } : {}), ...(q.near ? { place_id: q.near } : {}), ...(q.category === 'stays' ? { kind: 'stay' } : q.category === 'chauffeur' ? { kind: 'chauffeur' } : q.category === 'boats-watercraft' ? { kind: 'boat,jet_ski' } : {}) });
   const initial: MapResult = 'error' in r ? { rows: [], near: null } : r;
   const near = pointOf(sr, q.near || undefined);
   const shops = pickShops(sr, { category: q.category || undefined, q: q.q || undefined, near }).filter((s) => !near || (s.km !== null && s.km <= 40));
@@ -32,6 +36,7 @@ export default async function Search({ searchParams }: { searchParams: SP }) {
         <button className="btn btn--primary">Show</button>
       </form>
       <MapSearch shops={shops.length} problem={'error' in r ? r.error : null} key={JSON.stringify(q)} initial={initial} query={q} tiles={setting(b, 'map_tiles_url', 'https://tile.openstreetmap.org/{z}/{x}/{y}.png')} />
+      {!q.category || kindsOfCategory(q.category) ? <SupplySection r={stays} title="Stays, boats, jet skis and chauffeurs on Boook.ca" more={q.q ? `${PATH}?q=${encodeURIComponent(q.q)}` : PATH} /> : null}
       <ShopSection r={sr} title={q.q ? `Rental shops for “${q.q}”` : 'Rental shops you can ask'} shops={shops} all="/shops" />
       {initial.rows.length ? null : <WantedForm boot={b} start={{ title: q.q || undefined, category: q.category || undefined, place: q.near || undefined }} />}
     </Page>

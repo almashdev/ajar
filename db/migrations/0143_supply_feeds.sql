@@ -7,6 +7,8 @@ begin
   execute replace(d, p_old, p_new);
 end $$;
 
+insert into app.setting (key, value, label, grp, is_public) values ('boook_feed_on', 'true', 'Stays, boats, jet skis and chauffeurs: read the ones on Boook.ca every 30 minutes', 'sourcing', true);
+
 insert into app.category (id, name, blurb, examples, requires_approval, sort, traits) values
   ('stays', 'Small stays', 'Cottages, cabins, guest rooms and small inns for a night, a weekend or a week, from the people who run them.', 'cottage, cabin, guest room, small inn', true, 104, '{}'),
   ('chauffeur', 'Chauffeurs', 'A driver with a car for the airport, a wedding or a day of meetings, from local drivers and companies.', 'airport transfer, wedding driver, day driver', true, 106, '{}')
@@ -98,12 +100,12 @@ end $$;
 
 -- one list of both: ours first, then the ones on Boook.ca; by kind, town, price and words
 create function app.api_supply_items(p jsonb) returns jsonb language sql stable security definer set search_path = app, pg_temp as $$
-  with q as (select nullif(p ->> 'kind', '') as kind, nullif(p ->> 'town', '') as town, nullif(p ->> 'place_id', '') as place, case when p ->> 'max' ~ '^[0-9]{1,6}$' then (p ->> 'max')::bigint * 100 end as max_cents,
+  with q as (select string_to_array(nullif(p ->> 'kind', ''), ',') as kind, nullif(p ->> 'town', '') as town, nullif(p ->> 'place_id', '') as place, case when p ->> 'max' ~ '^[0-9]{1,6}$' then (p ->> 'max')::bigint * 100 end as max_cents,
       regexp_split_to_array(lower(btrim(coalesce(p ->> 'q', ''))), '\s+') as words, least(greatest(coalesce((p ->> 'per')::integer, 24), 1), 60) as per, greatest(coalesce((p ->> 'page')::integer, 1), 1) as page),
   every as (select 0 as rank, s.id::text as id, s.kind, s.title, s.business, s.town, s.place_id, s.region, s.price_cents, s.price_unit, s.photos ->> 0 as photo, '/listing/' || s.slug as url, 'ajar' as home, s.updated_at from app.supply_own(null, 5000) s where coalesce(p ->> 'home', '') <> 'boook'
     union all select 1, f.id, f.kind, f.title, f.business, coalesce(f.town, pl.name), f.place_id, f.region, f.price_cents, f.price_unit, f.photos ->> 0, f.url, f.home, f.updated_at from app.feed_item f left join app.place pl on pl.id = f.place_id where f.hidden_at is null),
   near as (select e.* from every e, q where (q.place is null or e.place_id = q.place) and (q.words = '{""}' or not exists (select 1 from unnest(q.words) w where position(regexp_replace(w, 's$', '') in lower(e.title || ' ' || e.business || ' ' || coalesce(e.town, '') || ' ' || replace(e.kind, '_', ' '))) = 0))),
-  hit as (select n.* from near n, q where (q.kind is null or n.kind = q.kind) and (q.town is null or n.town = q.town) and (q.max_cents is null or n.price_cents <= q.max_cents))
+  hit as (select n.* from near n, q where (q.kind is null or n.kind = any (q.kind)) and (q.town is null or n.town = q.town) and (q.max_cents is null or n.price_cents <= q.max_cents))
   select jsonb_build_object('total', (select count(*) from hit), 'kinds', (select coalesce(jsonb_object_agg(kind, n), '{}'::jsonb) from (select kind, count(*) n from near group by kind) k),
     'towns', (select coalesce(jsonb_agg(town order by town), '[]'::jsonb) from (select distinct town from every where town is not null) t),
     'rows', (select coalesce(jsonb_agg(to_jsonb(r) - 'rank' order by r.rank, r.updated_at desc, r.id), '[]'::jsonb) from (select h.* from hit h order by h.rank, h.updated_at desc, h.id limit (select per from q) offset (select (page - 1) * per from q)) r)) $$;

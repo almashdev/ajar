@@ -23,6 +23,7 @@ export function ListingEditor({ initial, categories, places, maxPhotos, verified
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [missing, setMissing] = useState<string[]>(initial.status === 'draft' ? [] : initial.missing);
   const [busy, setBusy] = useState(false);
+  const [car, setCar] = useState(false);
   const [uploading, setUploading] = useState(0);
   const dirty = useRef<Record<string, string>>({});
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -67,12 +68,13 @@ export function ListingEditor({ initial, categories, places, maxPhotos, verified
     setL((o) => ({ ...o, photos: o.photos.filter((p) => p.id !== id) }));
   }
   async function publish() {
-    setBusy(true); setMsg(null); setMissing([]);
+    setBusy(true); setCar(false); setMsg(null); setMissing([]);
     if (!(await flush())) { setBusy(false); return; }
     const r = await publishListing(l.id);
     setBusy(false);
     if (r.missing?.length) { setMissing(r.missing); return; }
     if (r.ok && r.go) { router.push(r.go); return; }
+    if (r.status === 'car') { setCar(true); setL((o) => ({ ...o, status: 'draft' })); return; }
     if (r.status) setL((o) => ({ ...o, status: r.status! }));
     setMsg({ ok: r.ok, text: r.message ?? '' });
     router.refresh();
@@ -154,6 +156,7 @@ export function ListingEditor({ initial, categories, places, maxPhotos, verified
       </fieldset>
       <div className="publishbar">
         {missing.length ? <div className="note bad" role="alert" data-testid="missing"><strong>Still needed before it can go live:</strong><ul className="missing">{missing.map((m) => <li key={m}>{m}</li>)}</ul></div> : null}
+        {car ? <div className="note" role="alert" data-testid="car-note"><p>{REVIEW_WORDS.car}</p><p><a className="btn btn--primary" href="https://carmacars.ca/list-your-car" rel="noopener">List my car on CarmaCars.ca</a></p></div> : null}
         {msg?.text ? <p className={`note ${msg.ok ? 'ok' : 'bad'}`} role={msg.ok ? 'status' : 'alert'}>{msg.text}</p> : null}
         {toGo.length && !missing.length ? <p className="togo" data-testid="to-go"><b>Still to add:</b> {toGo.slice(0, 2).map((m) => m.replace(/ \(.*\)$/, '')).join(', ')}{toGo.length > 2 ? ` and ${toGo.length - 2} more` : ''}</p> : null}
         <div className="row">
