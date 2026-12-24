@@ -414,7 +414,7 @@ body:has(.nav-phone[open]) .game { display: none; }
 .main .akch-list, .main .akch-thread { min-width: 0; } .main .akch-list li button { white-space: normal; overflow-wrap: break-word; } .main .akch-list li :is(.akch-st, .akch-badge) { align-self: flex-start; margin: 0; } .main .akch-list small { white-space: normal; }
 @media (max-width: 899.98px) { .main .akch-inbox { grid-template-columns: minmax(0, 1fr); min-height: 0; } }
 .main .lr { overflow-wrap: break-word; } .main .lr-row > :first-child { min-width: 0; } .main .lr-row > :is(.lr-badge, form) { flex: none; }
-.toolbar .field select { width: auto; max-width: 100%; }
+.toolbar .field { grid-template-columns: minmax(0, 1fr); } .toolbar .field select { width: auto; max-width: 100%; }
 .main :is(form, label, fieldset) { min-width: 0; }
 .chips a[aria-current=page] { background: var(--jade); border-color: var(--jade); color: #fff; }
 @media (min-width: 900px) { .main table[data-cards] td:first-child > a:only-child { overflow-wrap: normal; } .main td a[href^="/staff/requests/"] { white-space: nowrap; } }
