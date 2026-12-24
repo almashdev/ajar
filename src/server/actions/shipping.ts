@@ -1,6 +1,6 @@
 'use server';
 import { api, said } from '@/lib/db/repo';
-import { currentAccount } from '@/server/account';
+import { currentAccount, withinLimit } from '@/server/account';
 import { sendAll } from '@/server/mail';
 import type { Result } from '@/features/forms/Form';
 
@@ -31,8 +31,9 @@ export async function listingHandoffSave(fd: FormData): Promise<Result> {
 }
 
 export async function handoffQuote(slug: string, method: string, postal: string, units: number): Promise<{ ok: boolean; cents?: number; km?: number; currency?: string; message?: string }> {
+  if (!(await withinLimit('handoff_quote', 240, '1 hour'))) return { ok: false, message: 'Too many tries. Wait a while.' };
   try {
-    const r = await api<{ cents: number; km?: number; currency: string }>('handoff_quote', { slug, method, postal: postal.slice(0, 10), units });
+    const r = await api<{ cents: number; km?: number; currency: string }>('handoff_quote', { slug, method, postal: String(postal).slice(0, 10), units });
     return { ok: true, cents: r.cents, km: r.km, currency: r.currency };
   } catch (e) { return { ok: false, message: said(e) }; }
 }

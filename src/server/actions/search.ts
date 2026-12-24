@@ -18,5 +18,7 @@ export async function mapSearch(p: { category?: string; q?: string; near?: strin
 }
 /** One map load counted against the daily cap; false means the page shows the list only. */
 export async function mapLoad(): Promise<boolean> {
+  // one address cannot use up the day's maps for everyone
+  if (!(await withinLimit('map_load', 120, '1 hour'))) return false;
   try { return (await api<{ ok: boolean }>('map_load')).ok; } catch { return false; }
 }
