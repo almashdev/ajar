@@ -424,6 +424,10 @@ body:has(.nav-phone[open]) .game { display: none; }
 @media (hover: hover) { .shop-card:hover { border-color: var(--ink); } }
 .shop-card h2, .shop-card h3 { margin: 0; font-size: 1.05rem; overflow-wrap: anywhere; } .shop-card p { margin: 0; } .shop-kinds { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; } .shop-card .shop-ask { margin-top: auto; padding-top: 6px; }
 .more-shops > summary { display: inline-flex; align-items: center; min-height: 44px; padding: 0 4px; cursor: pointer; font-weight: 600; color: var(--ink); text-decoration: underline; text-underline-offset: 3px; } .more-shops[open] > summary { display: none; }
+/* what a shop rents, from its own website: a short row on a phone, a card from 600 up */
+.stock-price { font-weight: 600; } .stock-card h3 a { color: inherit; }
+@media (max-width: 599px) { .stock-card { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 12px; align-items: center; padding: 12px 14px; } .stock-card > * { grid-column: 1; } .stock-card > .shop-ask { grid-column: 2; grid-row: 1 / span 3; padding: 0; margin: 0; } }
+.town-group > summary { min-height: 44px; display: flex; align-items: center; font-weight: 600; cursor: pointer; }
 .shop-asks { list-style: none; margin: 12px 0; padding: 0; display: grid; gap: 10px; }
 .shop-asks li { display: flex; gap: 12px; align-items: center; justify-content: space-between; background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; } .shop-asks li > span { display: grid; min-width: 0; }
 details.card > summary h2 { display: inline; margin: 0; font-size: 1.15rem; }

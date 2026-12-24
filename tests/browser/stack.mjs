@@ -65,6 +65,16 @@ await api('source_import', { place_id: 'toronto', source: 'fixture', data: { ele
   shop(7006, 43.65, -79.45, 'Sample Formal Hire', 'formal_wear;costume'), shop(7007, 43.72, -79.4, 'Sample Sound and Light', 'av'), shop(7008, 43.63, -79.39, 'Sample Sofa Loan', 'furniture'),
   shop(7009, 43.71, -79.3, 'Sample Corner Tools', 'tool_hire'), shop(7010, 43.589, -79.644, 'Sample Mississauga Events', 'party'), shop(7011, 43.59, -79.65, 'Sample Port Credit Tools', 'tools'),
   shop(7012, 43.5, -79.6, 'Sample Lake Boats', 'boat') ] } });
+// a town with shops only, in another province, and what three shops show on their own websites (0140)
+const fn = async (name, p) => (await sql`select ${sql('app.' + name)}(${sql.json(p)}::jsonb) as v`)[0].v;
+await fn('source_towns', { region: 'BC', towns: [{ name: 'Sampleville', lat: 49.28, lng: -123.12, shops: 3 }] });
+await api('source_import', { place_id: 'toronto', region: 'BC', source: 'fixture', data: { elements: [
+  shop(7101, 49.281, -123.121, 'Sample Coast Party', 'party', { website: 'https://coast.example.test/' }), shop(7102, 49.282, -123.13, 'Sample Coast Tools', 'tools'), shop(7103, 49.283, -123.11, 'Sample Coast Bikes', 'bicycle')] } });
+const save = async (ref, items) => { const [b] = await sql`select id from app.source_business where source_ref like ${'%' + ref}`; await fn('source_site_save', { ids: [b.id], state: 'ok', rents: true, items }); };
+const thing = (n, title, tag, price = {}) => ({ ref: `sampleitem${String(n).padStart(4, '0')}`, title, tag, url: `https://party.example.test/${n}`, ...price });
+await save('7001', [thing(1, 'Sample frame tent 20x40', 'party', { day: 45000, week: 90000 }), thing(2, 'Sample bouncy castle with a slide, a ball pit and a rather long name for a card', 'bouncy', { weekend: 25000 }), thing(3, 'Sample folding chair', 'party', { flat: 250 }), thing(4, 'Sample popcorn machine', 'kitchen'),
+  ...Array.from({ length: 50 }, (_, i) => thing(10 + i, `Sample table linen ${i + 1}`, 'linen', { flat: 1500 + i * 10 }))]);
+await save('7101', [thing(1, 'Sample coast marquee', 'party', { day: 30000 })]);
 await sql`select app.live_bump(array['listings'])`;
 // one person of every other role. The fake hub signs in one person whoever asks (the Admin), so each of these gets the
 // session cookie the callback would have written, sealed with the same secret, after the same database sign-in.

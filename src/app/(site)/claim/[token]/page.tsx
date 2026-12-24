@@ -7,7 +7,7 @@ import { claimBusiness, removeBusiness } from '@/server/actions/sourcing';
 // REQ-105: a rental business opens the link in its free account email. Claiming confirms the email and leads to a
 // password; removing takes the business off Ajar for good. Nothing happens until a button is pressed (mail scanners open links).
 export const metadata = privateMeta('Your free business account');
-interface Peek { business: string; place: string; items: string[] }
+interface Peek { business: string; place: string; items: string[]; stock: number }
 export default async function Claim({ params, searchParams }: { params: Promise<{ token: string }>; searchParams: Promise<{ remove?: string }> }) {
   const [{ token }, sp] = await Promise.all([params, searchParams]);
   const b = await api<Peek | null>('source_claim_peek', { token });
@@ -20,7 +20,7 @@ export default async function Claim({ params, searchParams }: { params: Promise<
   );
   return (
     <AuthShell title={`${b.business} on Ajar`} lead={`Renters in ${b.place} can ask for your items. The account and the leads are free.`}>
-      <p>What renters see: {b.items.join(', ')}. Add prices and photos after you sign in.</p>
+      <p>What renters see: {b.items.join(', ')}. {b.stock ? `We make a draft listing from each of the ${b.stock} items on your website. Only you see the drafts: check them, add photos and publish the ones you want.` : 'Add prices and photos after you sign in.'}</p>
       <Form action={claimBusiness} submit="Claim my free account"><input type="hidden" name="token" value={token} /></Form>
       <p className="small"><Link href={`/claim/${token}?remove=1`}>Remove my business from Ajar</Link></p>
     </AuthShell>

@@ -22,7 +22,7 @@ export function readQuery(sp: Record<string, string | string[] | undefined>, fix
   const sale = ['buy', 'clearance'].includes(one('sale') ?? '') ? one('sale') : undefined;
   return { ...(price('price_min') ? { price_min: price('price_min') } : {}), ...(price('price_max') ? { price_max: price('price_max') } : {}), ...(sale ? { sale } : {}), category: fixed.category ?? (one('category') || undefined), place: fixed.place ?? (one('place') || undefined), q: one('q')?.slice(0, 80) || undefined, sort, page: Math.min(Math.max(Number(one('page')) || 1, 1), 500), ...(Object.keys(attrs).length ? { attrs } : {}) };
 }
-function href(base: string, q: BrowseQuery, over: Partial<BrowseQuery>, fixed: { category?: string; place?: string }) {
+export function href(base: string, q: BrowseQuery, over: Partial<BrowseQuery>, fixed: { category?: string; place?: string }) {
   const n = { ...q, ...over };
   const p = new URLSearchParams();
   if (n.q) p.set('q', n.q);
@@ -52,7 +52,7 @@ export function Facts({ r, where }: { r: SearchResult; where: string }) {
   );
 }
 
-export async function Browse({ base, boot, q, r, fixed = {}, empty, title, shopCount = 0, shops, wanted }: { base: string; boot: Boot; q: BrowseQuery; r: SearchResult; fixed?: { category?: string; place?: string }; empty?: React.ReactNode; title?: string; /** rental shops that fit, for the count line */ shopCount?: number; /** the shops themselves, under the listings */ shops?: React.ReactNode; /** show "Tell us what you need" (by default on every empty result) */ wanted?: boolean }) {
+export async function Browse({ base, boot, q, r, fixed = {}, empty, title, shopCount = 0, stockCount = 0, shops, wanted }: { base: string; boot: Boot; q: BrowseQuery; r: SearchResult; fixed?: { category?: string; place?: string }; empty?: React.ReactNode; title?: string; /** rental shops that fit, for the count line */ shopCount?: number; /** real items of those shops that fit */ stockCount?: number; /** the shops themselves, under the listings */ shops?: React.ReactNode; /** show "Tell us what you need" (by default on every empty result) */ wanted?: boolean }) {
   const pages = Math.max(1, Math.ceil(r.facts.count / r.per));
   const promo = r.page === 1 ? await promoted({ category: q.category, place: q.place, q: q.q }, []) : [];
   return (
@@ -73,6 +73,7 @@ export async function Browse({ base, boot, q, r, fixed = {}, empty, title, shopC
       <p className="muted small" aria-live="polite">{countLine(r.facts.count, shopCount)}{pages > 1 ? `, page ${r.page} of ${pages}` : ''}</p>
       {promo.length ? <section aria-label="Sponsored listings" data-testid="promoted"><p className="small muted">Sponsored: listers pay to show these here.</p><ul className="cards">{promo.map((c) => <ListingCard key={c.id} c={c} />)}</ul></section> : null}
       {r.rows.length ? <ul className="cards" id="results" data-testid="results">{r.rows.map((c, i) => <ListingCard key={c.id} c={c} eager={i < 4} />)}</ul>
+        : stockCount ? <div className="card center"><p>No member has listed this yet. Rental shops have it: see their items below.</p><p className="small">Own one? <Link href="/list-your-items">List it and earn</Link>.</p></div>
         : shopCount ? <div className="card center"><p>No member has listed this yet. {shopCount === 1 ? 'A rental shop' : `${shopCount} rental shops`} below may have it.</p><p className="small">Own one? <Link href="/list-your-items">List it and earn</Link>.</p></div>
         : <Empty title={q.q ? `Nothing matches "${q.q}" yet` : 'Nothing here yet'} action={<><Link className="btn btn--primary amber" href="/list-your-items">List the first one</Link>{q.q || q.category || q.place ? <Link className="btn btn--ghost ghost" href="/rent">See every rental</Link> : null}</>}>{empty ?? <p>Try another word, category or area. Listers add new things all the time.</p>}</Empty>}
       {pages > 1 ? (

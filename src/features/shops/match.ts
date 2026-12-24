@@ -1,9 +1,9 @@
 // The real rental shops from open data (REQ-030), chosen for a page. The database hands over every open shop once a
 // minute (server/shops.ts); everything here is plain filtering, so a page needs no query of its own.
 export interface ShopItem { id: string; tag: string; category_id: string }
-export interface Shop { slug: string; name: string; place_id: string; place: string; area: string | null; lat: number | null; lng: number | null; phone: string | null; website: string | null; joined: boolean; source: string; lastmod: string; items: ShopItem[] }
+export interface Shop { slug: string; name: string; place_id: string; place: string; area: string | null; lat: number | null; lng: number | null; phone: string | null; website: string | null; joined: boolean; source: string; lastmod: string; items: ShopItem[]; /** how many real items its own website shows */ stock?: number }
 export interface Kind { label: string; words: string; narrow: boolean; category_id: string }
-export interface ShopsRead { min_shops: number; min_facts: number; kinds: Record<string, Kind>; places: Record<string, [number, number]>; shops: Shop[] }
+export interface ShopsRead { min_shops: number; min_facts: number; kinds: Record<string, Kind>; places: Record<string, [number, number]>; /** towns that have shops and no members' listings: name and province */ towns?: Record<string, [string, string]>; shops: Shop[] }
 export const NO_SHOPS: ShopsRead = { min_shops: 3, min_facts: 4, kinds: {}, places: {}, shops: [] };
 
 /** A shop on a page: how far it is when the page has a place, and the kind of item its Ask button is about. */
@@ -88,8 +88,40 @@ export function townAndNear(r: ShopsRead, p: Pick & { place: string }, few = 3, 
 /** Shops around any point (a neighbourhood or a small town that has no page of its own under /in). */
 export const shopsAround = (r: ShopsRead, at: Point, km: number, p: Omit<Pick, 'near' | 'place'> = {}): Picked[] => pickShops(r, { ...p, near: at }).filter((s) => s.km !== null && s.km <= km);
 
+// counts and twins are asked for by every town and shop page and thousands of times by the sitemap: worked out once for a read
+interface Tally { n: Map<string, number>; first: Map<string, string> }
+const tallies = new WeakMap<ShopsRead, Tally>();
+const lineOf = (s: Shop) => `${s.name.toLowerCase()}|${whereOf(s)}`;
+function tally(r: ShopsRead): Tally {
+  let t = tallies.get(r);
+  if (!t) {
+    t = { n: new Map(), first: new Map() };
+    for (const s of r.shops) {
+      for (const k of [s.place_id, ...new Set(s.items.map((i) => `${s.place_id}|${i.category_id}`))]) t.n.set(k, (t.n.get(k) ?? 0) + 1);
+      const l = lineOf(s), f = t.first.get(l); if (f === undefined || s.slug < f) t.first.set(l, s.slug);
+    }
+    tallies.set(r, t);
+  }
+  return t;
+}
 /** Live shops in a town, and in a category of it. */
-export const countIn = (r: ShopsRead, place: string, category?: string): number => r.shops.filter((s) => s.place_id === place && (!category || s.items.some((i) => i.category_id === category))).length;
+export const countIn = (r: ShopsRead, place: string, category?: string): number => tally(r).n.get(category ? `${place}|${category}` : place) ?? 0;
+
+export const PROVINCES: Record<string, string> = { ON: 'Ontario', QC: 'Quebec', BC: 'British Columbia', AB: 'Alberta', MB: 'Manitoba', SK: 'Saskatchewan', NS: 'Nova Scotia', NB: 'New Brunswick', NL: 'Newfoundland and Labrador', PE: 'Prince Edward Island', YT: 'Yukon', NT: 'Northwest Territories', NU: 'Nunavut' };
+export interface Town { id: string; name: string; gta: boolean; /** the province in words */ region: string; /** the page slug of the shared place facts */ slug: string; /** only rental shops are here, no members yet */ shopsOnly: boolean }
+const asTown = (id: string, name: string, gta: boolean, code: string, shopsOnly: boolean): Town => { const region = PROVINCES[code] ?? 'Canada'; return { id, name, gta, region, shopsOnly, slug: `canada-${region.toLowerCase().replace(/ /g, '-')}-${shopsOnly ? id.replace(/-[a-z]{2}$/, '') : id}` }; };
+/** Every town a page may be about: the places where members list, and the towns that have rental shops only. */
+export const allTowns = (r: ShopsRead, places: Array<{ id: string; name: string; gta: boolean }>): Town[] => [...places.map((p) => asTown(p.id, p.name, p.gta, 'ON', false)), ...Object.entries(r.towns ?? {}).map(([id, [name, code]]) => asTown(id, name, false, code, true))];
+export const townOf = (r: ShopsRead, places: Array<{ id: string; name: string; gta: boolean }>, id: string | undefined): Town | undefined => {
+  const p = places.find((x) => x.id === id), t = id ? r.towns?.[id] : undefined;
+  return p ? asTown(p.id, p.name, p.gta, 'ON', false) : t && id ? asTown(id, t[0], false, t[1], true) : undefined;
+};
+/** The towns with shops for a select, by province, Ontario first, each list by name. */
+export function townGroups(towns: Town[]): Array<{ region: string; towns: Town[] }> {
+  const g = new Map<string, Town[]>();
+  for (const t of towns) g.set(t.region, [...(g.get(t.region) ?? []), t]);
+  return Object.values(PROVINCES).filter((x) => g.has(x)).map((region) => ({ region, towns: g.get(region)!.sort((a, b) => a.name.localeCompare(b.name)) }));
+}
 
 /** Shops grouped by kind of shop (category), the biggest group first; a shop stands in one group only. */
 export function groupShops(list: Picked[], order: Array<{ id: string; name: string }>): Array<{ id: string | null; name: string; shops: Picked[] }> {
@@ -117,13 +149,14 @@ export const kmText = (km: number): string => (km < 1 ? 'less than 1 km away' : 
 /** The facts a visitor cannot get from a sibling page: town, area, website, phone and each kind it rents. */
 export const shopFacts = (r: ShopsRead, s: Shop): number => 1 + (s.area ? 1 : 0) + (s.website ? 1 : 0) + (s.phone ? 1 : 0) + kindsOf(r, s).length;
 /** A shop page may stand in search: enough facts, and not a second branch with the same name and place line. */
-export const shopIndexable = (r: ShopsRead, s: Shop): boolean => shopFacts(r, s) >= r.min_facts && !r.shops.some((o) => o.slug < s.slug && o.name.toLowerCase() === s.name.toLowerCase() && whereOf(o) === whereOf(s));
+export const shopIndexable = (r: ShopsRead, s: Shop): boolean => shopFacts(r, s) >= r.min_facts && tally(r).first.get(lineOf(s)) === s.slug;
 /** A town, or a category in a town, has real content when it has enough listings or enough shops. */
 export const placeOpen = (r: ShopsRead, listings: number, min: number, place: string, category?: string): boolean => listings >= min || countIn(r, place, category) >= r.min_shops;
 
 /** Other shops with the same kind of item, the nearest first, for the page after a request was sent. */
-export function alternatives(r: ShopsRead, shop: Shop, item: string, n = 6): Picked[] {
-  const tag = shop.items.find((i) => i.id === item)?.tag, cat = shop.items.find((i) => i.id === item)?.category_id;
+export function alternatives(r: ShopsRead, shop: Shop, item: string, n = 6, category?: string): Picked[] {
+  // a thing from the shop's website is not one of its kinds: its category is the match
+  const kind = shop.items.find((i) => i.id === item) ?? shop.items.find((i) => i.category_id === category), tag = kind?.tag, cat = kind?.category_id ?? category;
   const near = shop.lat !== null && shop.lng !== null ? { lat: Number(shop.lat), lng: Number(shop.lng) } : pointOf(r, shop.place_id);
   const list = pickShops(r, { near }).filter((s) => s.slug !== shop.slug);
   const same = list.filter((s) => s.items.some((i) => i.tag === tag)).map((s) => ({ ...s, ask: s.items.find((i) => i.tag === tag)! }));

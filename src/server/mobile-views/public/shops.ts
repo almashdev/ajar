@@ -4,7 +4,8 @@ import { boot } from '@/server/site';
 import { readShops } from '@/server/shops';
 import { withinLimit } from '@/server/account';
 import { shopNote, wantedCreate, wantedStop } from '@/server/actions/wanted';
-import { kindLabel, kindsOf, kmText, whereOf, type Picked, type ShopsRead } from '@/features/shops/match';
+import { allTowns, countIn, kindLabel, kindsOf, kmText, townGroups, whereOf, type Picked, type ShopsRead } from '@/features/shops/match';
+import { fromLine, placeLine, priceLine, STOCK_NOTE, type Stock } from '@/features/shops/stock';
 import { done, formData, gone, refuse, run, view, type Ctx } from '../registry';
 
 // Rental shops and wanted requests in the app: the same reads and actions as the website. The app has no robot check, so
@@ -29,16 +30,21 @@ export const noteBlocks = (start: Record<string, unknown>): Block[] => [{ t: 'h2
     { id: 'name', kind: 'text', label: 'Your name', required: true }, { id: 'email', kind: 'email', label: 'Your email', required: true, hint: 'We answer you here and use it for nothing else.' }, { id: 'message', kind: 'long', label: 'Anything we should know (optional)' }] }];
 export const sendShopNote = async (c: Ctx) => { await limited(); return { ...done(await shopNote(formData(c.body))), reload: false }; };
 
+/** The towns for a select: Ontario first, then each province by name. */
+export const townOptions = (r: ShopsRead, places: Array<{ id: string; name: string; gta: boolean }>) => townGroups(allTowns(r, places)).flatMap((g) => g.towns.map((p) => ({ value: p.id, label: p.shopsOnly ? `${p.name}, ${p.region}` : p.name })));
 export async function shopSearchForm(c: Ctx): Promise<Block> {
   const [b, r] = await Promise.all([boot(), readShops()]);
-  const towns = new Set(r.shops.map((x) => x.place_id)), cats = new Set(r.shops.flatMap((x) => x.items.map((i) => i.category_id)));
+  const cats = new Set(r.shops.flatMap((x) => x.items.map((i) => i.category_id)));
   return { t: 'form', id: 'shops', submit: { act: 'shops', label: 'Show' }, fields: [{ id: 'q', kind: 'text', label: 'Item or shop name', value: c.query.get('q') ?? '' },
-    { id: 'place', kind: 'select', label: 'Town', value: c.query.get('place') ?? '', options: [{ value: '', label: 'Every town' }, ...b.places.filter((p) => towns.has(p.id)).map((p) => ({ value: p.id, label: p.name }))] },
+    { id: 'place', kind: 'select', label: 'Town', value: c.query.get('place') ?? '', options: [{ value: '', label: 'Every town' }, ...townOptions(r, b.places.filter((p) => countIn(r, p.id)))] },
     { id: 'category', kind: 'select', label: 'What it rents', value: c.query.get('category') ?? '', options: [{ value: '', label: 'Everything' }, ...b.categories.filter((x) => cats.has(x.id)).map((x) => ({ value: x.id, label: x.name }))] }] };
 }
 /** Shops as cards, for the screens the app builds itself (search, after a request). */
 export const shopCards = (r: ShopsRead, list: Picked[]): Block[] => list.map((x) => ({ t: 'card', to: `/shops/${x.slug}`, blocks: [{ t: 'h3', text: x.name }, { t: 'quiet', text: `${whereOf(x)}${x.km !== null ? `, ${kmText(x.km)}` : ''}` }, { t: 'badges', items: kindsOf(r, x).slice(0, 4).map((k) => ({ text: k })) },
   { t: 'button', label: `Ask about ${kindLabel(r, x.ask.tag).toLowerCase()}`, to: `/ask/${x.ask.id}`, kind: 'quiet' }] }));
+/** Real items of rental shops, for the same screens. */
+export const stockCards = (s: Stock): Block[] => s.rows.map((x) => ({ t: 'card', to: `/ask/${x.id}`, blocks: [{ t: 'h3', text: x.title }, { t: 'p', text: priceLine(x) }, { t: 'quiet', text: `${fromLine(x)}. ${placeLine(x)}` }, { t: 'button', label: 'Ask', to: `/ask/${x.id}`, kind: 'quiet' }] }));
+export const STOCK_HEAD: Block[] = [{ t: 'h2', text: 'Items from rental shops' }, { t: 'quiet', text: STOCK_NOTE }];
 export const SHOPS_CREDIT: Block = { t: 'quiet', text: 'Real shops, from open data (OpenStreetMap contributors; Overture Maps Foundation; Foursquare Labs, Inc.). Most have not joined Ajar yet, so an answer is not certain.' };
 
 view({

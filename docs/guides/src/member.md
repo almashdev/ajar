@@ -178,9 +178,10 @@ Each listing page shows **Your steps to go live**: every step, whose turn it is 
 > blurb: Ask a rental shop, or let us tell you when an item is listed.
 
 1. **Rental shops** in the menu lists shops near you. Open one to see what it rents and how to reach it. **Ask** sends your days and your words; it is free and books nothing. Most shops have not joined Ajar yet, so an answer is not certain, and our team sees every request.
-2. Found nothing? Fill in **Tell us what you need** under the results. We email you when a match is listed near you. Every email has a link that stops it, and **Quotes** in your account shows what you are looking for.
-3. Listers: **Wanted near you** in your account shows what people nearby want, never who asked. Press **List yours** and the name and category are filled in.
-4. A shop on Ajar is yours? Open its page and press **Is this your business?** to claim it, correct it or have it removed.
+2. **Items from rental shops** in search and on the category and town pages come from the shops' own websites, with the price the shop states and the day we read it. The shop confirms the price and your dates. Press **Ask** on the item you want.
+3. Found nothing? Fill in **Tell us what you need** under the results. We email you when a match is listed near you. Every email has a link that stops it, and **Quotes** in your account shows what you are looking for.
+4. Listers: **Wanted near you** in your account shows what people nearby want, never who asked. Press **List yours** and the name and category are filled in.
+5. A shop on Ajar is yours? Open its page and press **Is this your business?** to claim it, correct it or have it removed. After a claim, each item of your website waits as a draft listing: check it, add photos and publish it.
 
 ## Your pricing {#pricing}
 > blurb: Busy-day prices, discounts and early-booking deals.

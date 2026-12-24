@@ -185,8 +185,9 @@ Listers pay to put a listing first in its category (featured) or in the Sponsore
 1. Open **Rental businesses**. **Notes about shops** is on top; each new note is also in **Tasks**.
 2. Check who is asking before you act: call the shop on the phone number of its own website. Nothing on this page emails the shop.
 3. A real owner wants the shop: press **Make a claim link** and send the link to them yourself. It works for 14 days and is shown once.
-4. The owner wants to be left out: press **Take the shop off**. The page is gone at once, and the imports do not bring it back.
-5. Something is wrong: pass the correction on, then press **Close the note**.
+4. The owner wants to be left out: press **Take the shop off**. The page and its items are gone at once, and the imports do not bring them back.
+5. **Real items from their websites** counts what the shops show on their own sites. A price there is the shop's, so never quote it as an Ajar price.
+6. Something is wrong: pass the correction on, then press **Close the note**.
 
 ## Price rules and collections {#pricing}
 > blurb: Ajar price rules, collections, home slides and suggestions.
