@@ -1,10 +1,10 @@
 import { readWebhook } from '@almash/kit/src/payments/stripe.ts';
 import { paymentEventCalls } from '@almash/kit/src/payments/steps.ts';
-import { settlePayLink } from '@almash/kit/src/payments/flows.ts';
+import { applyEventOnce, settlePayLink } from '@almash/kit/src/payments/flows.ts';
 import { payDb, payments } from '@/integrations/payments';
 
 // The payment provider's webhook. The signature is checked on the raw body and anything else is refused (fails
-// closed); an event is applied once. A paid link books its rental here too, so a renter who closed the tab is booked.
+// closed); an event is applied once, and one that failed is answered 500 and sent again. A paid link books its rental here too, so a renter who closed the tab is booked.
 export const dynamic = 'force-dynamic';
 export async function POST(req: Request) {
   let setup;
@@ -16,12 +16,14 @@ export async function POST(req: Request) {
   if (!v.ok) return Response.json({ error: 'bad signature' }, { status: 400 });
   const db = await payDb();
   const e = v.event;
-  if (!(await db.rpc<boolean>('payment_event_once', { p_id: e.id, p_type: e.type }))) return Response.json({ ok: true, repeat: true });
-  for (const c of paymentEventCalls(e as never)) await db.rpc(c.fn, c.args);
-  const o = e.data.object as { object?: string; id?: string; metadata?: Record<string, string> };
-  const link = o.object === 'payment_intent' ? o.metadata?.payment_request_id : undefined;
-  if (link && /^[0-9a-f-]{36}$/.test(link) && typeof o.id === 'string' && ['payment_intent.amount_capturable_updated', 'payment_intent.succeeded'].includes(e.type)) {
-    await settlePayLink(setup.adapter, db, { id: link, kind: 'charge', intent_id: o.id }).catch(() => undefined);
-  }
-  return Response.json({ ok: true });
+  const { adapter } = setup;
+  const r = await applyEventOnce(db, { id: e.id, type: e.type }, async () => {
+    for (const c of paymentEventCalls(e as never)) await db.rpc(c.fn, c.args);
+    const o = e.data.object as { object?: string; id?: string; metadata?: Record<string, string> };
+    const link = o.object === 'payment_intent' ? o.metadata?.payment_request_id : undefined;
+    if (link && /^[0-9a-f-]{36}$/.test(link) && typeof o.id === 'string' && ['payment_intent.amount_capturable_updated', 'payment_intent.succeeded'].includes(e.type)) {
+      await settlePayLink(adapter, db, { id: link, kind: 'charge', intent_id: o.id });
+    }
+  });
+  return Response.json(r.body, { status: r.status });
 }

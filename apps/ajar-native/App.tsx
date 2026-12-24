@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { AppState } from 'react-native';
 import { NavigationContainer, DefaultTheme, DarkTheme, type LinkingOptions } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
+import { ScreenGuard } from '@almash/kit/native-app/problem';
 import { PortalShell, type Portal } from '@almash/kit/native-app/PortalShell';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
@@ -36,7 +37,7 @@ function Main({ roles }: { roles: string[] }) {
   const base = c.bg === '#0F1A17' ? DarkTheme : DefaultTheme;
   return (
     <NavigationContainer ref={navRef} linking={linking} theme={{ ...base, colors: { ...base.colors, primary: c.ink, background: c.bg, card: c.card, text: c.text, border: c.line } }}>
-      <S.Navigator>
+      <S.Navigator screenLayout={({ children }) => <ScreenGuard>{children}</ScreenGuard>}>
         <S.Screen name="Portals" options={{ headerShown: false }}>{() => <SafeAreaView style={{ flex: 1, backgroundColor: c.bg }} edges={['top', 'bottom']}><PortalShell key={roles.join()} portals={PORTALS} roles={['public', ...roles]} /></SafeAreaView>}</S.Screen>
         <S.Screen name="View" options={{ title: '' }}>{({ route }) => { const C = screenFor(route.params.path); return C ? <C path={route.params.path} /> : <ViewScreen path={route.params.path} />; }}</S.Screen>
       </S.Navigator>
@@ -78,5 +79,5 @@ function Root() {
 }
 
 export default function App() {
-  return <SafeAreaProvider><ThemeProvider><StatusBar style="auto" /><Root /></ThemeProvider></SafeAreaProvider>;
+  return <SafeAreaProvider><ThemeProvider><StatusBar style="auto" /><ScreenGuard><Root /></ScreenGuard></ThemeProvider></SafeAreaProvider>;
 }

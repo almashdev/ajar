@@ -53,6 +53,8 @@ jobs:
       - name: Native app types and API client tests
         working-directory: apps/ajar-native
         run: npm ci --ignore-scripts --no-audit --no-fund && npx tsc --noEmit && npm test
+      - name: Every word in the phone app is inside a Text (words outside one close the app)
+        run: node node_modules/@almash/kit/bin/native-words-check.mjs ajar
       - name: Phone app contract (docs/apps/native-publish.md)
         run: node node_modules/@almash/kit/bin/native-app-check.mjs
       - name: "Native parity (REQ-094), every site page has a native screen and no web view"
