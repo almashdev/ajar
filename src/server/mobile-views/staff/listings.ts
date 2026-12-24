@@ -1,4 +1,5 @@
 import 'server-only';
+import { amount, only } from '../account/common';
 import type { Block, Field } from '@almash/kit/native-app/view';
 import { asStaff } from '@/server/staff';
 import { boot } from '@/server/site';
@@ -93,8 +94,8 @@ page({
     const edit = may(c, 'admin', 'marketing');
     return { title: 'Price rules', blocks: [quiet(`On any day a price moves at most between ${d.floor}% and +${d.cap}%. Listers have ${d.listers} rules of their own, which come before these.`),
       ...(d.team.length ? d.team.map((r) => card([p(`${r.name} (${KIND_WORDS[r.kind]}): ${ruleSays(r)}`), edit ? button('Remove', 'price_rule_save', { id: r.id, remove: 'true' }, { confirm: 'Remove this rule?', danger: true }) : null])) : [quiet('No team rules.')]),
-      ...(edit ? [h2('Add a rule'), form('add', 'save', 'Save the rule', [text('name', 'Name', '', req), select('kind', 'Kind', Object.entries(KIND_WORDS)), text('percent', 'Change in percent (a minus is a discount)', '', req), select('category_id', 'Category', [['', 'Every category'], ...d.categories.map((x): [string, string] => [x.id, x.name])]),
-        date('start_date', 'For Dates: first day'), date('end_date', 'For Dates: last day'), ...DAYS.map((w, i) => toggle(`day${i}`, `For Days of the week: ${w}`, false)), text('lead_min_days', 'For Booking lead time: days from'), text('lead_max_days', 'For Booking lead time: days to')])] : [])] };
+      ...(edit ? [h2('Add a rule'), form('add', 'save', 'Save the rule', [text('name', 'Name', '', req), select('kind', 'Kind', Object.entries(KIND_WORDS), 'season'), text('percent', 'Change in percent (a minus is a discount)', '', req), select('category_id', 'Category', [['', 'Every category'], ...d.categories.map((x): [string, string] => [x.id, x.name])]),
+        ...only('kind', ['season'], [date('start_date', 'First day'), date('end_date', 'Last day')]), ...only('kind', ['weekday'], DAYS.map((w, i) => toggle(`day${i}`, w, false))), ...only('kind', ['lead'], [amount('lead_min_days', 'From this many days ahead'), amount('lead_max_days', 'To this many days ahead')])])] : [])] };
   },
   acts: { ...dos('price_rule_save'), save: (c) => staffDoIn('price_rule_save', Object.fromEntries(Object.entries(c.body).filter(([k]) => !/^day\d$/.test(k))), (fd) => DAYS.forEach((_, i) => { if (c.body[`day${i}`] === true) fd.append('weekdays', String(i)); })) }
 });

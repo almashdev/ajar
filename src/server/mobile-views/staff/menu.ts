@@ -28,3 +28,18 @@ export function badgeOf(href: string, o: Overview) {
   const n = ({ '/staff/requests': o.requests_new + o.requests_accepted, '/staff/tasks': o.todos_open, '/staff/listings': o.listings_review, '/staff/listers': o.listers_pending, '/staff/leads': o.leads_new, '/staff/alerts': o.alerts_unread, '/admin': o.owner_steps_open } as Record<string, number>)[href] ?? 0;
   return n > 0 ? { trailing: String(n) } : {};
 }
+
+/** The long staff menu under short headings, in the order of a working day. A page without a heading lands in "More", so a new line is never lost. */
+const GROUPS: Array<[string, string[]]> = [
+  ['Rentals', ['', 'requests', 'unanswered', 'live', 'tasks', 'alerts', 'availability', 'book', 'checkins', 'quotes']],
+  ['People', ['chat', 'inbox', 'leads', 'accounts', 'listers', 'onboarding', 'companies', 'data-checks', 'privacy', 'sourcing', 'scripts']],
+  ['Listings', ['listings', 'catalog', 'collections', 'checklists', 'pricing', 'stores']],
+  ['Money', ['money', 'approvals', 'deposits', 'wallet', 'sales', 'accounting', 'currencies', 'fees', 'plans', 'sponsored', 'promos']],
+  ['Safety', ['claims', 'id-checks', 'risk']],
+  ['Growth', ['reports', 'visitors', 'search-console', 'social']]
+];
+export function inGroups<T extends { id: string }>(items: T[]): Array<{ t: 'list'; title: string; items: T[] }> {
+  const key = (x: T) => x.id.replace(/^\/staff\/?/, ''), known = new Set(GROUPS.flatMap(([, k]) => k));
+  return [...GROUPS.map(([title, keys]) => ({ t: 'list' as const, title, items: keys.flatMap((k) => items.filter((x) => key(x) === k)) })),
+    { t: 'list' as const, title: 'More', items: items.filter((x) => !known.has(key(x))) }].filter((g) => g.items.length);
+}

@@ -4,7 +4,7 @@ import { asStaff, ROLE_WORDS } from '@/server/staff';
 import type { Overview } from '@/features/staff/ui';
 import { AREA } from '@/features/staff/areas';
 import { dayRange, when } from '@/lib/format';
-import { badgeOf, menuFor } from './menu';
+import { badgeOf, inGroups, menuFor } from './menu';
 import { button, chips, dos, h2, link, list, may, page, q, quiet } from './kit';
 
 interface Todo { id: string; title: string; kind: string; priority: number; url: string | null; role: string | null; created_at: string; assignee: string | null }
@@ -38,7 +38,7 @@ page({
   get: async (c) => {
     const o = await asStaff<Overview>('staff_read', 'overview');
     const items = (admin: boolean) => menuFor(c.staff!.role, admin).filter(([href]) => o.perms?.[AREA[href] ?? ''] !== 'none').map(([href, label]) => ({ id: href, title: label, to: href, ...badgeOf(href, o) }));
-    return { title: 'Staff portal', blocks: [list(items(false)), ...(may(c, 'admin') ? [h2('Admin'), list(items(true))] : [])] };
+    return { title: 'Staff portal', blocks: [...inGroups(items(false)), ...(may(c, 'admin') ? [{ t: 'list' as const, title: 'Admin', items: items(true) }] : [])] };
   }
 });
 

@@ -12,7 +12,7 @@ import { savePromo } from '@/server/actions/sponsored';
 import { catalogRequest, catalogUse, priceRuleSave } from '@/server/actions/market';
 import { shipProfileSave } from '@/server/actions/shipping';
 import { checklistSave, listingChecklist } from '@/server/actions/trust';
-import { button, date, dollars, download, file, form, long, me, onWebsite, photo, pictures, run, select, text, toggle, upload, view } from './common';
+import { amount, button, date, dollars, download, file, form, long, me, onWebsite, photo, pictures, run, select, text, toggle, upload, view, only } from './common';
 
 view({
   route: '/account/payouts', auth: 'member',
@@ -101,7 +101,7 @@ view({
     const STATUS: Record<string, string> = { active: 'Showing', paused: 'Paused', out_of_budget: 'Stopped: out of money', ended: 'Ended', waiting: 'Starts soon', cancelled: 'Stopped by Ajar' };
     const KIND: Record<string, string> = { topup: 'Top-up', featured: 'Featured placement', grant: 'Credit from Ajar', refund: 'Correction', click: 'Clicks' };
     const free = m.listings.filter((l) => !m.campaigns.some((x) => x.listing_id === l.id));
-    const fields = (x?: Camp): Field[] => [text('bid', `Bid per click (CAD, ${money(m.min_cpc_cents)} to ${money(m.max_cpc_cents)})`, x ? dollars(x.bid_cents) : dollars(Math.max(m.min_cpc_cents, 50)), true), text('daily_cap', 'Daily cap (CAD)', x ? dollars(x.daily_cap_cents) : dollars(Math.max(500, m.min_daily_cents)), true), text('budget', 'Total budget (CAD, optional)', x?.budget_cents ? dollars(x.budget_cents) : '')];
+    const fields = (x?: Camp): Field[] => [amount('bid', `Bid per click (CAD, ${money(m.min_cpc_cents)} to ${money(m.max_cpc_cents)})`, x ? dollars(x.bid_cents) : dollars(Math.max(m.min_cpc_cents, 50)), true), amount('daily_cap', 'Daily cap (CAD)', x ? dollars(x.daily_cap_cents) : dollars(Math.max(500, m.min_daily_cents)), true), amount('budget', 'Total budget (CAD, optional)', x?.budget_cents ? dollars(x.budget_cents) : '')];
     const b: Block[] = [{ t: 'quiet', text: 'Paid places are always marked Sponsored to renters, and you only pay for what you choose.' }, ...(m.on ? [] : [{ t: 'note', tone: 'warn', text: 'Sponsored listings are switched off right now.' } as Block]),
       { t: 'stats', items: [{ label: 'ad balance to spend', value: money(m.balance_cents) }] }, onWebsite('Topping up the balance or buying a featured place', '/account/promote'),
       { t: 'list', title: 'Featured placements', empty: 'None yet.', items: m.features.map((f) => ({ id: f.id, title: f.title, detail: `${f.placement === 'home' ? 'Home page and category' : 'Top of its category'}, ${day(f.starts_at)} to ${day(f.ends_at)}, ${STATUS[f.status] ?? f.status}` })) },
@@ -129,8 +129,8 @@ view({
       { t: 'h2', text: 'My rules' }, ...(m.mine.length ? m.mine.flatMap((r): Block[] => [{ t: 'p', text: `${r.name} (${KIND_WORDS[r.kind]}): ${ruleSays(r)}` }, button(`Remove ${r.name}`, 'rule', { id: r.id, remove: 'true' }, { confirm: 'Remove this rule?' })]) : [{ t: 'quiet', text: 'No rules yet.' } as Block]),
       { t: 'h3', text: 'Add a rule' }, form('rule', 'Save the rule', 'rule', [text('name', 'Name', '', true), select('kind', 'Kind', Object.entries(KIND_WORDS), 'season', true), text('percent', 'Change in percent (a minus is a discount)', '', true),
         select('listing_id', 'Listing', [['', 'All my listings (or a category below)'], ...m.listings.map((l): [string, string] => [l.id, l.title])]), select('category_id', 'Category', [['', 'Every category'], ...m.categories.map((x): [string, string] => [x.id, x.name])]),
-        date('start_date', 'For dates: first day'), date('end_date', 'For dates: last day'), ...['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'].map((d, i) => toggle(`wd_${i}`, `For days of the week: ${d}`, false)),
-        text('lead_min_days', 'For lead time: from this many days ahead'), text('lead_max_days', 'To this many days ahead')]),
+        ...only('kind', ['season'], [date('start_date', 'First day'), date('end_date', 'Last day')]), ...only('kind', ['weekday'], ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'].map((d, i) => toggle(`wd_${i}`, d, false))),
+        ...only('kind', ['lead'], [amount('lead_min_days', 'From this many days ahead'), amount('lead_max_days', 'To this many days ahead')])]),
       ...(m.team.length ? [{ t: 'h2', text: 'Ajar rules for your categories' } as Block, { t: 'bullets', items: m.team.map((r) => `${r.name}: ${ruleSays(r)}`) } as Block] : [])
     ] };
   },
@@ -139,9 +139,9 @@ view({
 });
 
 interface P { id: string; name: string; kind: 'flat' | 'weight' | 'carrier'; flat_cents: number | null; weight_table: Array<{ up_to_kg: number; cents: number }>; carrier: string | null; base_cents: number | null; per_kg_cents: number | null; lead_days: number; regions: string[]; both_ways: boolean; listings: number }
-const shipFields = (p?: P): Field[] => [text('name', 'Name', p?.name, true), select('kind', 'Priced', [['flat', 'One flat fee'], ['weight', 'By weight (table)'], ['carrier', 'Carrier rate (base plus per kilo)']], p?.kind ?? 'flat'), text('lead_days', 'Days to arrive', p?.lead_days ?? 2),
-  text('flat', 'Flat fee', dollars(p?.flat_cents)), text('carrier', 'Carrier name', p?.carrier), text('base', 'Carrier base fee', dollars(p?.base_cents)), text('per_kg', 'Per kilo', dollars(p?.per_kg_cents)),
-  ...[1, 2, 3, 4, 5].flatMap((i) => { const w = p?.weight_table[i - 1]; return [text(`w${i}`, `Weight row ${i}: up to kg`, w?.up_to_kg), text(`p${i}`, `Weight row ${i}: fee`, dollars(w?.cents))]; }),
+const shipFields = (p?: P): Field[] => [text('name', 'Name', p?.name, true), select('kind', 'Priced', [['flat', 'One flat fee'], ['weight', 'By weight (table)'], ['carrier', 'Carrier rate (base plus per kilo)']], p?.kind ?? 'flat'), amount('lead_days', 'Days to arrive', p?.lead_days ?? 2),
+  ...only('kind', ['flat'], [amount('flat', 'Flat fee', dollars(p?.flat_cents))]), ...only('kind', ['carrier'], [text('carrier', 'Carrier name', p?.carrier), amount('base', 'Carrier base fee', dollars(p?.base_cents)), amount('per_kg', 'Per kilo', dollars(p?.per_kg_cents))]),
+  ...only('kind', ['weight'], [1, 2, 3, 4, 5].flatMap((i) => { const w = p?.weight_table[i - 1]; return [amount(`w${i}`, `Weight row ${i}: up to kg`, w?.up_to_kg), amount(`p${i}`, `Weight row ${i}: fee`, dollars(w?.cents))]; })),
   text('regions', 'Ships to provinces (blank: all of Canada)', p?.regions.join(', ')), toggle('both_ways', 'The fee covers the return parcel too', p?.both_ways ?? true)];
 view({
   route: '/account/shipping', auth: 'member',

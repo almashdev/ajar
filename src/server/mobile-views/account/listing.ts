@@ -10,7 +10,7 @@ import { listingSale } from '@/server/actions/sale';
 import { listingHandoffSave } from '@/server/actions/shipping';
 import { addonSave } from '@/server/actions/addons';
 import { icalImportSave, icalLink } from '@/server/actions/ical';
-import { type Ctx, button, date, dollars, done, form, gone, id, long, me, photo, pictures, refuse, run, select, text, toggle, upload, view } from './common';
+import { amount, type Ctx, button, date, dollars, done, form, gone, id, long, me, photo, pictures, refuse, run, select, text, toggle, upload, view } from './common';
 
 view({
   route: '/account/listings/new', auth: 'member',
@@ -53,15 +53,15 @@ view({
       ...(l.photos.length < maxPhotos ? [photo('Add a photo', 'photo')] : []), { t: 'quiet', text: `Three or more clear photos work best. Up to ${maxPhotos}.` });
     const basics: Field[] = [text('title', 'Title', v.title), select('category_id', 'Category', [['', 'Choose a category'], ...b.categories.map((x): [string, string] => [x.id, x.name])], v.category_id),
       select('condition', 'Condition', [['', 'Choose one'], ['new', 'New'], ['like_new', 'Like new'], ['good', 'Good'], ['well_used', 'Well used']], v.condition), long('description', 'Description', v.description, false, 'Leave phone numbers and emails out.'),
-      text('price_day', `Price per day (${l.currency ?? 'CAD'})`, dollars(v.price_day_cents)), text('price_week', 'Price per week (optional)', dollars(v.price_week_cents)), text('price_month', 'Price per month (optional)', dollars(v.price_month_cents)),
+      amount('price_day', `Price per day (${l.currency ?? 'CAD'})`, dollars(v.price_day_cents)), amount('price_week', 'Price per week (optional)', dollars(v.price_week_cents)), amount('price_month', 'Price per month (optional)', dollars(v.price_month_cents)),
       date('available_from', 'Available from (optional)', v.available_from), text('min_days', 'Shortest rental, in days', s('min_days') || '1'), long('rules', 'Rules for renters (optional)', v.rules),
       select('place_id', 'Area shown on the listing', [['', 'Choose an area'], ...b.places.filter((p) => p.gta || p.id === v.place_id).map((p): [string, string] => [p.id, p.name])], v.place_id),
       text('pickup_address', 'Pickup address (private)', v.pickup_address), text('pickup_postal', 'Postal code (private)', v.pickup_postal)];
     out.push({ t: 'h2', text: 'Your item' }, form('basics', 'Save', 'save', basics), { t: 'quiet', text: 'Only the area is public. Your renter sees the address once a rental is booked.' });
     const hours = (v.open_hours ?? {}) as Record<string, [number, number]>;
-    out.push({ t: 'h2', text: 'Renting options' }, form('rental', 'Save renting options', 'rental', [text('units', 'How many of this item you have', s('units') || '1', true), text('low_units_alert', 'Alert me when this few are free (optional)', v.low_units_alert),
+    out.push({ t: 'h2', text: 'Renting options' }, form('rental', 'Save renting options', 'rental', [amount('units', 'How many of this item you have', s('units') || '1', true), text('low_units_alert', 'Alert me when this few are free (optional)', v.low_units_alert),
       toggle('instant_book', 'Instant book: renters who have rented before are accepted at once', v.instant_book), select('rent_mode', 'Rent by', [['daily', 'The day'], ['hourly', 'The hour'], ['both', 'The day or the hour']], s('rent_mode') || 'daily'),
-      text('price_hour', 'Price per hour (CAD)', dollars(v.price_hour_cents)), select('slot_minutes', 'Hourly rentals come in blocks of', [['30', '30 minutes'], ['60', '1 hour'], ['120', '2 hours'], ['180', '3 hours'], ['240', '4 hours']], s('slot_minutes') || '60'),
+      amount('price_hour', 'Price per hour (CAD)', dollars(v.price_hour_cents)), select('slot_minutes', 'Hourly rentals come in blocks of', [['30', '30 minutes'], ['60', '1 hour'], ['120', '2 hours'], ['180', '3 hours'], ['240', '4 hours']], s('slot_minutes') || '60'),
       ...DAYS.flatMap((d, i): Field[] => { const h = hours[String(i)]; return [toggle(`day_${i}`, `${d}: pickups and returns (hourly)`, h), text(`open_${i}`, `${d} opens`, h ? hhmm(h[0]) : '09:00'), text(`close_${i}`, `${d} closes`, h ? hhmm(h[1]) : '18:00')]; }),
       select('turnaround_days', 'Days held after each return', [0, 1, 2, 3, 4, 5, 6, 7].map((d): [string, string] => [String(d), d === 0 ? 'None' : d === 1 ? '1 day' : `${d} days`]), s('turnaround_days') || '0'),
       long('terms', 'My rental terms (optional)', v.terms)]), { t: 'quiet', text: `Ajar's commission on this listing is ${(Number(v.commission_bps ?? 0) / 100).toFixed(Number(v.commission_bps ?? 0) % 100 ? 1 : 0)} percent of the rental.` },
@@ -76,7 +76,7 @@ view({
     if (addons?.on) {
       const addonForm = (x: Addon | null): Block[] => [{ t: 'h3', text: x ? `${x.name}${x.active ? '' : ' (hidden)'}${x.required ? ' (included)' : ''}` : 'Add an add-on' },
         form(`addon-${x?.id ?? addons.rows.length}`, x ? 'Save add-on' : 'Add it', 'addon', [text('name', 'Name', x?.name, true), text('max_qty', 'Most a renter can add', x?.max_qty ?? 1), text('note', 'Note for renters (optional)', x?.note),
-          text('rental', `Per rental (${addons.currency})`, dollars(x?.rental_cents)), text('hour', 'Per hour', dollars(x?.hour_cents)), text('day', 'Per day', dollars(x?.day_cents)), text('week', 'Per week', dollars(x?.week_cents)), text('month', 'Per month', dollars(x?.month_cents)),
+          amount('rental', `Per rental (${addons.currency})`, dollars(x?.rental_cents)), amount('hour', 'Per hour', dollars(x?.hour_cents)), amount('day', 'Per day', dollars(x?.day_cents)), amount('week', 'Per week', dollars(x?.week_cents)), amount('month', 'Per month', dollars(x?.month_cents)),
           toggle('required', 'Included with every rental', x?.required), ...(x ? [toggle('active', 'Show it on the rent form', x.active)] : [])], x ? { addon_id: x.id } : {}),
         ...(x ? [button(`Remove ${x.name}`, 'addon', { addon_id: x.id, action: 'delete' }, { confirm: 'Remove this add-on?' })] : [])];
       out.push({ t: 'h2', text: 'Add-ons' }, { t: 'quiet', text: `Extras renters can add on the rent form. They join the rental price. Up to ${addons.max}.` }, ...addons.rows.flatMap(addonForm), ...(addons.rows.length < addons.max ? addonForm(null) : []));

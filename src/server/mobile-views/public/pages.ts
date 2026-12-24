@@ -38,6 +38,8 @@ async function read(c: Ctx, path = c.path, hops = 0): Promise<ViewDoc> {
 async function get(route: string, c: Ctx): Promise<ViewDoc> {
   const d = await read(c);
   if (route === '/list-your-items') return { ...d, blocks: [...d.blocks, leadForm('Ask about listing', 'What would you like to list?')] };
+  // the guide is one long page on the website; in the app it is its topics, each its own screen
+  if (route === '/guide') { const topics = d.blocks.filter((b) => b.t === 'list' && b.items.some((x) => x.to?.startsWith('/guide/'))); return topics.length ? { ...d, blocks: [{ t: 'quiet', text: 'List an item, rent one and manage your rentals. Open a topic.' }, ...topics] } : d; }
   return d;
 }
 const acts = {

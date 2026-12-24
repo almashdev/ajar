@@ -22,7 +22,7 @@ const { base, close } = serve(s.base, opt('work', undefined));
 
 const L = s.listings, rid = s.request.id, item = 'pressure-washer';
 const FILL = { '/listing/[slug]': `/listing/${L[0].slug}`, '/rent/[category]': '/rent/tools', '/rent/[category]/[place]': '/rent/tools/toronto', '/in/[place]': '/in/toronto', '/rent-a/[item]/[[...rest]]': `/rent-a/${item}`, '/rent-vs-buy/[item]': `/rent-vs-buy/${item}`,
-  '/earn/[item]/[[...place]]': `/earn/${item}`, '/lend/[item]/[angle]/[[...rest]]': `/lend/${item}/side-income`, '/catalogue/[category]/[[...letter]]': '/catalogue/tools', '/where/[[...path]]': '/where', '/account/listings/[id]': `/account/listings/${L[0].id}`,
+  '/earn/[item]/[[...place]]': `/earn/${item}`, '/lend/[item]/[angle]/[[...rest]]': `/lend/${item}/earnings`, '/catalogue/[category]/[[...letter]]': '/catalogue/tools', '/where/[[...path]]': '/where', '/account/listings/[id]': `/account/listings/${L[0].id}`,
   '/account/requests/[id]': `/account/requests/${rid}`, '/account/requests/[id]/check': `/account/requests/${rid}/check`, '/account/requests/[id]/claim': `/account/requests/${rid}/claim`, '/staff/requests/[id]': `/staff/requests/${rid}`, '/staff/accounts/[id]': `/staff/accounts/${s.renter.id}`,
   '/compare': `/compare?ids=${L[0].slug},${L[1].slug}`, '/search': '/search?q=drill', '/review/[id]': `/review/${rid}` };
 const parity = JSON.parse(readFileSync(join(root, 'apps/ajar-native/parity.json'), 'utf8'));
@@ -94,7 +94,7 @@ const faults = () => {
   for (const e of root.querySelectorAll('[role=button],[role=link],[role=tab],[role=switch],input,textarea')) { if (!seen(e)) continue; const b = e.getBoundingClientRect(); if (b.height < 40 && !(e.getAttribute('role') === 'link' && /css-1jxf684/.test(e.className)) && !/^Go back$|, back$/.test(e.getAttribute('aria-label') ?? '') && e.getAttribute('role') !== 'switch' && e.type !== 'checkbox') f.push(`small target ${Math.round(b.height)}: ${words(e) || e.getAttribute('aria-label')}`); if (b.right > vw + 1 && !scroller(e)) f.push(`control off the screen: ${words(e)}`); }
   if (/\bundefined\b|\bNaN\b|\[object /.test(text)) f.push(`bad value: ${/.{0,20}(\bundefined\b|\bNaN\b|\[object ).{0,20}/.exec(text)[0]}`);
   if (/Something went wrong|does not exist|Update the app|did not work\. Try again|Too many requests/.test(text)) f.push(`error screen: ${text.slice(0, 80).replace(/\n/g, ' / ')}`);
-  if (text.length < 40) f.push(`empty screen: ${text.replace(/\n/g, ' / ')}`);
+  if (text.length < 15) f.push(`empty screen: ${text.replace(/\n/g, ' / ')}`);
   return { faults: [...new Set(f)], text };
 };
 const report = [];

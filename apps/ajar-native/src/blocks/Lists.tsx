@@ -112,12 +112,14 @@ export function Records({ head, rows, right }: { head: string[]; rows: string[][
       {[head, ...rows].map((r, y) => <View key={y} style={{ flexDirection: 'row', backgroundColor: y ? c.card : c.surface, borderTopWidth: y ? 1 : 0, ...line }}>{r.map((x, i) => <Text key={i} style={{ flex: 1, padding: space.m, fontSize: type.small, color: y ? c.text : c.text2, fontWeight: y ? '400' : '700', textAlign: right.includes(i) ? 'right' : 'left' }}>{x}</Text>)}</View>)}
     </View>);
   if (!rows.length) return <Quiet>Nothing here yet.</Quiet>;
+  // a row that starts with a code (an account number) is known by the code and the name after it
+  const code = rows.every((r) => /^\d{1,8}$/.test(r[0] ?? '') && r.length > 2), at = code ? 2 : 1;
   return (
     <View style={{ borderRadius: radius.outer, borderWidth: 1, ...line, backgroundColor: c.card }}>
       {rows.map((r, y) => (
         <View key={y} style={{ padding: space.l, gap: space.xs, borderTopWidth: y ? 1 : 0, ...line }}>
-          <Text style={{ color: c.text, fontSize: type.body, fontWeight: '600' }}>{r[0]}</Text>
-          {r.slice(1).map((x, i) => (x ? <View key={i} style={{ flexDirection: 'row', justifyContent: 'space-between', gap: space.m }}><Text style={{ color: c.text2, fontSize: type.small, flexShrink: 1 }}>{head[i + 1]}</Text><Text style={{ color: c.text, fontSize: type.small, flexShrink: 2, textAlign: 'right' }}>{x}</Text></View> : null))}
+          <Text style={{ color: c.text, fontSize: type.body, fontWeight: '600' }}>{r.slice(0, at).join(' ')}</Text>
+          {r.slice(at).map((x, i) => (x ? <View key={i} style={{ flexDirection: 'row', justifyContent: 'space-between', gap: space.m }}><Text style={{ color: c.text2, fontSize: type.small, flexShrink: 1 }}>{head[i + at]}</Text><Text style={{ color: c.text, fontSize: type.small, flexShrink: 2, textAlign: 'right' }}>{x}</Text></View> : null))}
         </View>))}
     </View>
   );

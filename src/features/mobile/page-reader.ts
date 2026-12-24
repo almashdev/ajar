@@ -43,7 +43,7 @@ export function parse(html: string): Node {
 
 const cls = (n: Node) => (n.a.class ?? '').split(/\s+/);
 const has = (n: Node, c: string) => cls(n).includes(c);
-const skipped = (n: Node) => SKIP.has(n.tag) || ('hidden' in n.a && !(n.a.id ?? '').startsWith('S:')) || n.a['aria-hidden'] === 'true' || has(n, 'crumbs') || has(n, 'hp') || has(n, 'sr-only') || has(n, 'visually-hidden');
+const skipped = (n: Node) => SKIP.has(n.tag) || ('hidden' in n.a && !(n.a.id ?? '').startsWith('S:')) || n.a['aria-hidden'] === 'true' || has(n, 'crumbs') || has(n, 'hp') || has(n, 'field') || has(n, 'lr-toc') || has(n, 'sr-only') || has(n, 'visually-hidden');
 const elements = (n: Node) => n.kids.filter((k): k is Node => typeof k !== 'string' && !skipped(k));
 function find(n: Node, tag: string): Node | null {
   for (const k of n.kids) if (typeof k !== 'string') { if (k.tag === tag) return k; const f = find(k, tag); if (f) return f; }
@@ -107,6 +107,9 @@ const image = (n: Node, origin: string): Block[] => {
 function list(n: Node, origin: string): Block[] {
   const items = elements(n).filter((x) => x.tag === 'li');
   if (!items.length) return [];
+  // links on their own: the page's contents (places on the same page, nothing to open) are left out, others become rows
+  const links = items.map((li) => { const k = elements(li); return k.length === 1 && k[0]!.tag === 'a' && !hasBlock(li) && squash(text(li)) === squash(text(k[0]!)) ? k[0]! : null; });
+  if (links.every((a) => a?.a.href?.startsWith('#'))) return [];
   if (has(n, 'chips')) {
     const chips = items.flatMap((li) => { const a = find(li, 'a'); const to = a && appHref(a.a.href, origin); return to ? [{ label: squash(text(li)), to }] : []; });
     if (chips.length === items.length) return [{ t: 'chips', items: chips }];
@@ -116,9 +119,16 @@ function list(n: Node, origin: string): Block[] {
   // the site's tiles: each item is one link with a bold name and a line about it
   const tiles = items.map((li) => { const k = elements(li), a = k.length === 1 && k[0]!.tag === 'a' ? k[0]! : null, b = a && elements(a).find((x) => x.tag === 'b' || x.tag === 'strong'), to = a && appHref(a.a.href, origin); return a && b && to && !hasBlock(a) ? { id: to, to, title: squash(text(b)), detail: squash(a.kids.filter((x) => x !== b).map(text).join(' ')) } : null; });
   if (tiles.every((x) => x !== null)) return [{ t: 'list', items: tiles.map((x) => (x.detail ? x : { id: x.id, to: x.to, title: x.title })) }];
+  if (links.every((a) => a && appHref(a.a.href, origin))) return [{ t: 'list', items: links.map((a) => ({ id: a!.a.href!, to: appHref(a!.a.href, origin)!, title: squash(text(a!)) })) }];
+  // the site's figures (the kit's stat tiles)
+  const part = (li: Node, c: string) => elements(li).find((k) => has(k, c));
+  if (items.every((li) => has(li, 'vz-stat') && part(li, 'vz-stat__v') && part(li, 'vz-stat__l'))) return [{ t: 'stats', items: items.map((li) => ({ value: squash(text(part(li, 'vz-stat__v')!)), label: squash(text(part(li, 'vz-stat__l')!)) })) }];
   // facts without the class: a short bold figure, then what it is
   const facts = items.map((li) => { const b = elements(li)[0]; return b && li.kids[0] === b && b.tag === 'b' && !hasBlock(li) && !find(li, 'a') ? { value: squash(text(b)), label: squash(li.kids.slice(1).map(text).reduce(join, '')) } : null; });
   if (facts.length > 1 && facts.every((x) => x && x.label && x.value.length <= 14 && /\d/.test(x.value))) return [{ t: 'stats', items: facts as { value: string; label: string }[] }];
+  // "A week $90": what, then an amount (the numbers of a chart)
+  const sums = items.map((li) => /^(\D{1,40}?) (\$[\d,.]+)$/.exec(squash(text(li))));
+  if (sums.length > 1 && sums.every((x) => x)) return [{ t: 'kv', rows: sums.map((x): [string, string] => [x![1]!, x![2]!]) }];
   if (items.every((li) => !hasBlock(li) && !find(li, 'a'))) return [{ t: 'bullets', items: items.map((li) => squash(text(li))).filter(Boolean) }];
   return items.flatMap((li) => blocks(li.kids, origin));
 }

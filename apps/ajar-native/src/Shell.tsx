@@ -30,7 +30,7 @@ export function Shell({ roles, unread, people }: { roles: string[]; unread: numb
     const p = to && (portals.find((x) => x.id === pid && x.tabs.some((t) => t.path === to)) ?? portals.find((x) => x.tabs.some((t) => t.path === to)));
     if (p) { setPid(p.id); setOpen((o) => ({ ...o, [p.id]: to! })); }
   }, [portals, pid]);
-  useEffect(() => { setTabs(portals.flatMap((p) => p.tabs.map((t) => t.path))); jump(); return onTab(jump); }, [portals, jump]);
+  useEffect(() => { setTabs(portals.flatMap((p) => p.tabs.map((t) => t.path))); queueMicrotask(jump); return onTab(jump); }, [portals, jump]);
 
   const tabs = portal.tabs.map((t) => {
     const on = here.endsWith(`:${t.path}`), n = t.path === '/account/updates' ? unread : 0;

@@ -15,26 +15,38 @@ const KEYS: Partial<Record<F['kind'], TextInputProps>> = {
   code: { keyboardType: 'number-pad', autoComplete: 'one-time-code', textContentType: 'oneTimeCode' },
   number: { keyboardType: 'decimal-pad' }
 };
+/** A field that belongs to one choice (`only` in src/server/mobile-views/account/common.ts). */
+type When = { when?: { on: string; values: string[] } };
+/** "Messages: email", "Messages: text": switches that share a first part get it once, as a heading. */
+const part = (f: F) => { const i = f.kind === 'switch' ? f.label.indexOf(': ') : -1; return i > 0 ? f.label.slice(0, i) : null; };
 /** A form of the site as a phone form: long choices open a list with search, dates open a calendar. */
 export function Form({ b, run, busy }: { b: FormBlock; run: Run; busy: boolean }) {
   const { c } = useTheme();
   const [v, setV] = useState<Record<string, string | boolean>>(() => Object.fromEntries(b.fields.map((f) => [f.id, first(f)])));
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const set = (id: string) => (x: string | boolean) => setV((cur) => ({ ...cur, [id]: x }));
-  const missing = b.fields.filter((f) => 'required' in f && f.required && !String(v[f.id] ?? '').trim()).map((f) => f.label);
+  const shown = b.fields.filter((f) => { const w = (f as When).when; return !w || w.values.includes(String(v[w.on] ?? '')); });
+  const missing = shown.filter((f) => 'required' in f && f.required && !String(v[f.id] ?? '').trim()).map((f) => f.label);
   const send = async () => {
     const r = await run(b.submit, v);
     // a message or a password that went out is not sent twice; everything else typed stays
     if (r.ok) setV((cur) => ({ ...cur, ...Object.fromEntries(b.fields.filter((f) => ['long', 'password', 'code'].includes(f.kind) && !first(f)).map((f) => [f.id, ''])) }));
     setMsg(r.message ? { ok: r.ok, text: r.message } : null);
   };
-  const one = (f: F) => {
+  const one = (f: F, i: number, all: F[]) => {
     const value = String(v[f.id] ?? '');
-    if (f.kind === 'switch') return (
-      <View key={f.id} style={{ minHeight: HIT, flexDirection: 'row', alignItems: 'center', gap: space.m }}>
-        <Text style={{ flex: 1, color: c.text, fontSize: type.body }}>{f.label}</Text>
-        <Switch value={!!v[f.id]} onValueChange={set(f.id)} accessibilityLabel={f.label} trackColor={{ true: c.ink, false: c.surface }} thumbColor="#FFFFFF" {...({ activeThumbColor: '#FFFFFF' } as object)} />
-      </View>);
+    if (f.kind === 'switch') {
+      const head = part(f), grouped = !!head && [all[i - 1], all[i + 1]].some((x) => x && part(x) === head);
+      const say = grouped ? f.label.slice(head.length + 2) : f.label;
+      return (
+        <View key={f.id}>
+          {grouped && !(all[i - 1] && part(all[i - 1]!) === head) ? <Text accessibilityRole="header" style={{ color: c.text, fontSize: type.body, fontWeight: '700', marginTop: space.s }}>{head}</Text> : null}
+          <View style={{ minHeight: HIT, flexDirection: 'row', alignItems: 'center', gap: space.m }}>
+            <Text style={{ flex: 1, color: grouped ? c.text2 : c.text, fontSize: type.body }}>{grouped ? say.charAt(0).toUpperCase() + say.slice(1) : say}</Text>
+            <Switch value={!!v[f.id]} onValueChange={set(f.id)} accessibilityLabel={f.label} trackColor={{ true: c.ink, false: c.surface }} thumbColor="#FFFFFF" {...({ activeThumbColor: '#FFFFFF' } as object)} />
+          </View>
+        </View>);
+    }
     if (f.kind === 'date') return <DateField key={f.id} label={f.label} value={value} required={f.required} onChange={set(f.id)} />;
     if (f.kind === 'select') return f.options.length > 4 ? <ChoiceField key={f.id} label={f.label} value={value} options={f.options} onChange={set(f.id)} /> : (
       <View key={f.id} style={{ gap: space.xs }}>
@@ -51,7 +63,7 @@ export function Form({ b, run, busy }: { b: FormBlock; run: Run; busy: boolean }
   };
   return (
     <View style={{ gap: space.m }}>
-      {b.fields.map(one)}
+      {shown.map(one)}
       {missing.length ? <Text style={{ color: c.text2, fontSize: type.small }}>Still needed: {missing.join(', ')}</Text> : null}
       <Button title={b.submit.label} onPress={send} busy={busy} disabled={missing.length > 0} />
       {msg ? <Note kind={msg.ok ? 'ok' : 'bad'}>{msg.text}</Note> : null}
