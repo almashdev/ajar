@@ -5,6 +5,7 @@ import { api, Refusal } from '@/lib/db/repo';
 import { env, SLUG } from '@/lib/env';
 import { SCHEMA_MARKER } from '@/lib/schema-marker';
 import { hubKeys } from '@/integrations/hub';
+import { liveMap } from '@/server/live-map';
 import { ROLES, ROLE_WORDS } from '@/server/staff';
 
 // The hub contract, v1 (orders kind `rental`). The kit checks the signature, the actor, the rate limit and the
@@ -98,6 +99,8 @@ const routes: Record<string, Route> = {
     if (!row) throw new ApiFailure(404, 'not_found', 'No customer here has that.');
     return { data: row };
   } },
+  // the hub's own Live map: every business on one map, for its Admins (REQ-112)
+  'GET /live-map': { actor: true, roles: ['admin'], async handle() { return { data: await liveMap.hub() }; } },
   'GET /staff': { async handle(c) { return { data: (await api<Row[]>('int_staff', { limit: c.limit })).slice(0, c.limit), next_cursor: null }; } },
   'POST /staff/sync': { async handle(c) { try { return { data: await api<Row>('int_staff_sync', (c.body ?? {}) as Row) }; } catch (e) { return refusal(e); } } },
   'POST /staff/revoke': { async handle(c) { return { data: await api<Row>('int_revoke', (c.body ?? {}) as Row) }; } },

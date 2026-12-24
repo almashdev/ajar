@@ -32,7 +32,7 @@ const WRITES: Record<string, DoorCall> = {
   // R4: check-in visits on long rentals, the lister step pipeline (0086)
   checkin: 'staff_do', checkin_settings: 'admin_do', lister_nudge: 'staff_do', lister_step_override: 'admin_do',
   // REQ-088: lister payouts through Airwallex (0104)
-  payout_bank_verify: 'admin_do', payout_approve: 'admin_do', payout_switch: 'admin_do',
+  payout_bank_verify: 'admin_do', payout_approve: 'admin_do', payout_switch: 'admin_do', payout_release: 'admin_do', payout_cancel: 'admin_do',
   // an e-Transfer that arrived while cards are off (0133)
   etransfer_record: 'staff_do',
   // REQ-031: notes about a rental shop, wanted requests (0129)
@@ -43,7 +43,7 @@ const WRITES: Record<string, DoorCall> = {
   item_page_set: 'staff_do', item_model_set: 'staff_do', page_refresh_do: 'staff_do'
 };
 type Notice = { code: string; to: string[]; data: Record<string, unknown> };
-const BOOL = new Set(['approve', 'on', 'requires_approval', 'active', 'remove', 'hide', 'hold', 'required', 'is_filter']);
+const BOOL = new Set(['approve', 'on', 'requires_approval', 'active', 'remove', 'hide', 'hold', 'required', 'is_filter', 'checked']);
 export async function staffDo(fd: FormData): Promise<Result> {
   const s = await currentStaff();
   if (!s) return { ok: false, message: 'Your session ended. Sign in again from the hub.' };

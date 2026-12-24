@@ -355,6 +355,8 @@ export const JOBS: Job[] = [
   { name: 'outbox', every: 1, run: outbox },
   { name: 'notes', every: 60, run: () => runNotes() },
   { name: 'lens', every: 60, run: async () => { await (await repo()).rpc('lens_housekeeping', {}, { schema: 'app', context: { lens: 'housekeeping' } }); } },
+  // the Live map keeps a visit 8 days (0141)
+  { name: 'live_map', every: 60, run: async () => (await repo()).rpc('visit_live_purge', {}, { schema: 'app', context: { job: 'live_map' } }) },
   { name: 'indexnow', every: 1, run: indexNow },
   { name: 'push', every: 1, run: push },
   { name: 'rentals', every: 5, run: rentals },

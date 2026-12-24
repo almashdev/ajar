@@ -247,7 +247,8 @@
         {
           "faceIDPermission": "Ajar uses Face ID to unlock your account on this phone."
         }
-      ]
+      ],
+      "@maplibre/maplibre-react-native"
     ],
     "extra": {
       "apiBase": "https://ajar.rent/api/m/v1",
