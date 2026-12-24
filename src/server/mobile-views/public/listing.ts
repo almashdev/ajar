@@ -7,6 +7,7 @@ import { priceFor, sendRequest, type Quote } from '@/server/actions/request';
 import { toggleSaved } from '@/server/actions/trust';
 import type { Addon, Handoff, Step } from '@/features/rentals/RentForm';
 import type { Sale } from '@/features/market/BuyBox';
+import { only } from '../account/common';
 import { done, formData, gone, view, type Ctx } from '../registry';
 
 // One listing: everything the website page shows, and the rent request. Choosing days first opens the same screen with
@@ -54,9 +55,9 @@ async function requestBlocks(l: Listing, c: Ctx): Promise<Block[]> {
   for (const a of l.addons ?? []) fields.push({ id: `addon_${a.id}`, kind: 'number', label: `${a.name}: how many${a.required ? ' (included)' : ` (0 to ${a.max_qty})`}`, value: a.required ? '1' : '0', ...(a.note ? { hint: a.note } : {}) });
   if (l.handoff && (l.handoff.delivery || l.handoff.shipping)) {
     fields.push({ id: 'handoff', kind: 'select', label: 'How do you want it?', value: 'pickup', options: [{ value: 'pickup', label: 'I will pick it up (free)' }, ...(l.handoff.delivery ? [{ value: 'delivery', label: 'Deliver it to me' }] : []), ...(l.handoff.shipping ? [{ value: 'shipping', label: 'Ship it to me' }] : [])] },
-      { id: 'handoff_address', kind: 'text', label: 'Street address and city (for delivery or shipping)' }, { id: 'handoff_postal', kind: 'text', label: 'Postal code (for delivery or shipping)' });
+      ...only('handoff', ['delivery', 'shipping'], [{ id: 'handoff_address', kind: 'text', label: 'Street address and city' }, { id: 'handoff_postal', kind: 'text', label: 'Postal code' }]));
   }
-  if (tips.length) fields.push({ id: 'tip_choice', kind: 'select', label: 'Tip for the lister (optional)', value: 'none', options: [{ value: 'none', label: 'No tip' }, ...tips.map((t) => ({ value: String(t), label: `${t}%` })), { value: 'custom', label: 'Other amount' }] }, { id: 'tip_amount', kind: 'number', label: 'Tip amount (for other)' });
+  if (tips.length) fields.push({ id: 'tip_choice', kind: 'select', label: 'Tip for the lister (optional)', value: 'none', options: [{ value: 'none', label: 'No tip' }, ...tips.map((t) => ({ value: String(t), label: `${t}%` })), { value: 'custom', label: 'Other amount' }] }, ...only('tip_choice', ['custom'], [{ id: 'tip_amount', kind: 'number', label: 'Tip amount' }]));
   if (setting(b, 'promo_on', true)) fields.push({ id: 'promo', kind: 'text', label: 'Promo code (optional)' });
   for (const s of l.checkout_steps ?? []) {
     const id = `step_${s.id}`, label = s.required ? s.label : `${s.label} (optional)`;
@@ -88,7 +89,7 @@ view({
       ...(price.length ? [{ t: 'kv', rows: price } as Block] : []),
       ...(l.sale ? [{ t: 'note', tone: 'accent', text: `${money(l.sale.price_cents, cur)} to buy${l.sale.left === 0 ? ', sold out' : ''}. The app does not take payments.` } as Block] : []),
       ...(l.booked.length ? [{ t: 'quiet', text: `Fully booked: ${l.booked.slice(0, 8).map((x) => day(x.from)).join(', ')}${l.booked.length > 8 ? ' and more' : ''}` } as Block] : []),
-      ...(live ? [{ t: 'button', label: 'Compare', kind: 'quiet', to: `/compare?add=${l.slug}` } as Block, ...(l.mine ? [] : [{ t: 'button', label: l.saved ? 'Saved' : 'Save', kind: 'quiet', act: { act: 'save', label: 'Save' } } as Block])] : []),
+      ...(live ? [{ t: 'custom', key: 'actions', props: { items: [...(l.mine ? [] : [{ label: l.saved ? 'Saved' : 'Save', icon: 'heart', on: l.saved, act: { act: 'save', label: 'Save' } }]), { label: 'Compare', icon: 'compare', to: `/compare?add=${l.slug}` }, { label: 'Share', icon: 'share', share: `${appUrl()}/listing/${l.slug}` }] } } as Block] : []),
       ...(l.mine ? [{ t: 'button', label: 'Edit my listing', to: `/account/listings/${l.id}` } as Block] : []),
       ...(live && !l.mine && !sellOnly ? await requestBlocks(l, c) : []),
       ...prose('About this item', l.description),

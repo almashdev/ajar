@@ -4,31 +4,39 @@
       1320,
       2868
     ],
+    "ipad-13": [
+      2064,
+      2752
+    ],
     "android-phone": [
       1080,
       1920
     ]
   },
-  "how": "Install the TestFlight or internal-test build, open each screen as the demo account and capture it on the device. Name files 01.png, 02.png and so on in store/screenshots/<device>/.",
+  "how": "Made from the real app by apps/ajar-native/scripts/walk/shots.mjs (build.mjs first, on a fresh test stack) with made-up people and drawn sample items. Files are store/screenshots/<device>/01.png and so on, in this order.",
   "shots": [
     {
-      "screen": "Explore",
+      "screen": "Home",
       "caption": "Rent what you need from people nearby."
     },
     {
       "screen": "Listing",
+      "caption": "See the price, the condition and the pickup area."
+    },
+    {
+      "screen": "Choose your days",
       "caption": "Pick your dates. Nothing is charged to ask."
     },
     {
       "screen": "Request",
-      "caption": "Send a rent request in one step."
+      "caption": "Answer requests with one tap."
     },
     {
-      "screen": "Rentals",
-      "caption": "Follow every rental in one list."
+      "screen": "My Ajar",
+      "caption": "Your listings and rentals in one place."
     },
     {
-      "screen": "Updates",
+      "screen": "Settings on this phone",
       "caption": "Alerts and face unlock, on your phone."
     }
   ]

@@ -1,5 +1,7 @@
 import { useState } from 'react';
-import { Text, TextInput, View } from 'react-native';
+import { Platform, Share, Text, TextInput, View } from 'react-native';
+import type { Run } from '@almash/kit/native-app/Blocks';
+import type { Act } from '@almash/kit/native-app/view';
 import { Pressy, useTheme } from '../ui';
 import { HIT, radius, space, type } from '../theme';
 import { Icon } from '../icons';
@@ -16,6 +18,26 @@ export function SearchBox({ place, go }: { place?: { id: string; name: string };
         <Pressy onPress={send} label="Search rentals"><View style={{ width: HIT, height: HIT, borderRadius: HIT / 2, backgroundColor: c.ink, alignItems: 'center', justifyContent: 'center' }}><Icon name="search" color={c.onInk} size={22} /></View></Pressy>
       </View>
       <Pressy role="link" label={place ? `Near ${place.name}. Change my area` : 'Choose an area'} onPress={() => go(place ? '/account/profile' : '/search')}><Text style={{ color: c.text2, fontSize: type.small }}>{place ? `Near ${place.name}. ` : 'Anywhere in the Greater Toronto Area. '}<Text style={{ color: c.ink, fontWeight: '600' }}>Change</Text></Text></Pressy>
+    </View>
+  );
+}
+
+export type Action = { label: string; icon: string; on?: boolean; to?: string; act?: Act; share?: string };
+/** Short actions on one line, each an icon over its word: save, compare, share. `share` opens the phone's share sheet. */
+export function Actions({ items, go, run }: { items: Action[]; go: (to: string) => void; run: Run }) {
+  const { c } = useTheme();
+  const [say, setSay] = useState('');
+  const press = async (a: Action) => {
+    if (a.share) return void Share.share(Platform.OS === 'ios' ? { url: a.share } : { message: a.share }).catch(() => {});
+    if (a.to) return go(a.to);
+    if (a.act) setSay((await run(a.act)).message ?? '');
+  };
+  return (
+    <View style={{ gap: space.s }}>
+      <View style={{ flexDirection: 'row', gap: space.s }}>
+        {items.map((a) => <Pressy key={a.icon} label={a.label} onPress={() => press(a)} style={{ flex: 1 }}><View style={{ minHeight: 56, borderRadius: radius.inner, borderWidth: 1, borderColor: c.line, backgroundColor: a.on ? c.surface : c.card, alignItems: 'center', justifyContent: 'center', gap: 2, padding: space.xs }}><Icon name={a.icon} color={c.ink} size={20} /><Text maxFontSizeMultiplier={1.4} style={{ color: c.text, fontSize: type.small, fontWeight: '600' }}>{a.label}</Text></View></Pressy>)}
+      </View>
+      {say ? <Text accessibilityLiveRegion="polite" style={{ color: c.text2, fontSize: type.small }}>{say}</Text> : null}
     </View>
   );
 }

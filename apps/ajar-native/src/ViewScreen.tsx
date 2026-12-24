@@ -12,6 +12,8 @@ import { blocks } from './blocks';
 /** False inside a tab that is not the one on the screen. */
 export const TabShown = createContext(true);
 const AWAY_MS = 30_000;
+/** Named one by one: in a browser an edge left out of a list would count as wanted. */
+const SIDES = { top: 'off', bottom: 'off', left: 'additive', right: 'additive' } as const;
 const isDoc = (x: unknown): x is ViewDoc => !!x && typeof x === 'object' && Array.isArray((x as ViewDoc).blocks);
 /** The server's pages, with the parts a phone draws better changed on the way in (src/adapt.ts). */
 const pages: typeof views = {
@@ -40,7 +42,7 @@ export function ViewScreen({ path }: { path: string }) {
   const [top, setTop] = useState(0);
   const measure = useCallback(() => box.current?.measureInWindow((_x, y) => setTop(y || 0)), []);
   return (
-    <SafeAreaView edges={['left', 'right']} style={{ flex: 1 }}>
+    <SafeAreaView edges={SIDES} style={{ flex: 1 }}>
       <View ref={box} onLayout={measure} style={{ flex: 1 }}>
         <KeyboardAvoidingView behavior="padding" keyboardVerticalOffset={top} style={{ flex: 1 }}>
           <KitViewScreen path={path} extra={again} views={pages} go={go} upload={upload} custom={blocks} />

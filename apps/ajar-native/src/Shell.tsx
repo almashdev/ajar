@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Text, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useLayout } from '@almash/kit/native-app/Layout';
 import { Boundary } from './Boundary';
 import { Icon } from './icons';
@@ -45,9 +45,10 @@ export function Shell({ roles, unread, people }: { roles: string[]; unread: numb
         </View>
       </Pressy>);
   });
-  const bar = <View accessibilityRole="tablist" style={side ? { width: 92, paddingTop: space.l, borderRightWidth: 1, borderColor: c.line, backgroundColor: c.card } : { flexDirection: 'row', borderTopWidth: 1, borderColor: c.line, backgroundColor: c.card }}>{tabs}</View>;
+  const inset = useSafeAreaInsets();
+  const bar = <View accessibilityRole="tablist" style={side ? { width: 92, paddingTop: space.l, borderRightWidth: 1, borderColor: c.line, backgroundColor: c.card } : { flexDirection: 'row', borderTopWidth: 1, borderColor: c.line, backgroundColor: c.card, paddingBottom: inset.bottom }}>{tabs}</View>;
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: c.card }} edges={side ? ['top', 'left'] : ['top', 'bottom']}>
+    <SafeAreaView style={{ flex: 1, backgroundColor: portals.length > 1 || side ? c.card : c.bg }} edges={{ top: 'additive', left: side ? 'additive' : 'off', right: 'off', bottom: 'off' }}>
       {portals.length > 1 ? (
         <View style={{ flexDirection: 'row', gap: space.xs, padding: space.s, backgroundColor: c.card }}>
           {portals.map((p) => {

@@ -57,6 +57,8 @@ jobs:
         run: node node_modules/@almash/kit/bin/native-app-check.mjs
       - name: "Native parity (REQ-094), every site page has a native screen and no web view"
         run: node node_modules/@almash/kit/bin/native-parity-check.mjs ajar
+      - name: Phone app store pack (docs/apps/store-listing.md)
+        run: node node_modules/@almash/kit/bin/native-store-check.mjs ajar
       - uses: actions/upload-artifact@v4
         with: { name: standalone, path: .next, retention-days: 3, include-hidden-files: true }
 

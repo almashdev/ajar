@@ -8,7 +8,7 @@ import { answerOffer, answerRequest, cancelRequest, markRental, offerRequest, re
 import { requestShip } from '@/server/actions/shipping';
 import { tipSet } from '@/server/actions/tips';
 import { checkinComplete, checkinPick, claimAnswer, claimNote, claimOpen, claimWithdraw, extensionAnswer, handoverSave, rateRenter } from '@/server/actions/trust';
-import { button, date, download, file, form, gone, id, long, me, onWebsite, photo, pictures, refuse, run, select, text, toggle, upload, view } from './common';
+import { button, date, download, file, form, gone, id, long, me, onWebsite, photo, pictures, refuse, run, select, text, toggle, upload, view, amount, only } from './common';
 
 interface R { id: string; number: string; status: string; start_date: string; end_date: string; days: number; billable_days: number | null; units: number; hours: string | null; start_at: string | null; subtotal_cents: number; currency: string; title: string; slug: string;
   other_first: string; other_verified: boolean; pickup_area?: string; instant: boolean; renter_fee_cents?: number; tax_cents?: number; total_cents?: number; deposit_cents?: number; commission_cents?: number; commission_bps?: number; lister_earnings_cents?: number }
@@ -84,9 +84,9 @@ view({
     }
     // what waits for the lister comes first, above the details
     if (!renter && open) {
-      b.push({ t: 'h2', text: 'Your answer' }, button('Accept', 'answer', { id: r.id, action: 'accept' }, { kind: 'primary' }));
-      if (!r.hours) b.push(form('offer', 'Send the offer', 'offer', [date('start', 'First day', r.start_date), date('end', 'Last day', r.end_date), text('price', 'Price for the whole rental (CAD, optional)'), long('note', 'Note to the renter (optional)')], rid_));
-      b.push(form('ask', 'Ask the renter', 'answer', [long('note', 'A question for the renter', '', true)], { id: r.id, action: 'needs_info' }), button('Decline', 'answer', { id: r.id, action: 'decline' }, { confirm: 'Decline this request?' }));
+      b.push({ t: 'h2', text: 'Your answer' }, button('Accept', 'answer', { id: r.id, action: 'accept' }, { kind: 'primary' }), button('Decline', 'answer', { id: r.id, action: 'decline' }, { confirm: 'Decline this request?' }));
+      if (!r.hours) b.push({ t: 'h3', text: 'Or offer other days or another price' }, form('offer', 'Send the offer', 'offer', [date('start', 'First day', r.start_date), date('end', 'Last day', r.end_date), amount('price', 'Price for the whole rental (CAD, optional)'), long('note', 'Note to the renter (optional)')], rid_));
+      b.push({ t: 'h3', text: 'Or ask a question first' }, form('ask', 'Ask the renter', 'answer', [long('note', 'A question for the renter', '', true)], { id: r.id, action: 'needs_info' }));
     }
     if (ci) b.push(...checkinBlocks(ci, await pictures(ci.photos.map((p) => p.key))));
     if (ext && (ext.can_ask || ext.extensions.length)) {
@@ -108,7 +108,7 @@ view({
     if (v.discount || tip?.checkout_cents || tip?.after.length || (renter && tip?.can_add)) {
       b.push({ t: 'h2', text: 'Tip and discount' }, { t: 'kv', rows: [...(v.discount ? [[`Code ${v.discount.code}`, `-${$(v.discount.cents)} (paid by Ajar)`] as [string, string]] : []), ...(tip?.checkout_cents ? [[`Tip in the total${tip.percent ? ` (${tip.percent}%)` : ''}`, $(tip.checkout_cents)] as [string, string]] : []), ...(tip?.after ?? []).map((t): [string, string] => [`Tip ${t.number}`, `${$(t.cents)}, ${when(t.paid_at)}`])] });
       if (renter && tip?.on && tip.can_add) b.push(r.status === 'returned' || r.status === 'closed' ? onWebsite('Tipping by card after the rental', `/account/requests/${r.id}`)
-        : form('tip', 'Save the tip', 'tip', [select('tip_choice', 'Tip', [['none', 'No tip'], ...tip.percents.map((p): [string, string] => [String(p), `${p}%`]), ['custom', 'Other amount']], tip.percent ? String(tip.percent) : 'none'), text('tip_amount', 'Other amount (optional)')], rid_));
+        : form('tip', 'Save the tip', 'tip', [select('tip_choice', 'Tip', [['none', 'No tip'], ...tip.percents.map((p): [string, string] => [String(p), `${p}%`]), ['custom', 'Other amount']], tip.percent ? String(tip.percent) : 'none'), ...only('tip_choice', ['custom'], [amount('tip_amount', 'Other amount')])], rid_));
     }
     if (v.addons?.length) b.push({ t: 'h2', text: 'Add-ons' }, { t: 'kv', rows: v.addons.map((x): [string, string] => [`${x.name}${x.qty > 1 ? ` x ${x.qty}` : ''}`, $(x.cents)]) });
     if (v.answers?.length) b.push({ t: 'h2', text: 'Answers at checkout' }, { t: 'kv', rows: v.answers.map((x): [string, string] => [x.label, x.value]) });

@@ -23,6 +23,8 @@ const P: Record<string, string> = {
   close: 'M6 6l12 12M18 6 6 18',
   calendar: 'M5 6h14v14H5V6ZM5 10h14M9 3.5V7M15 3.5V7',
   plus: 'M12 5v14M5 12h14',
+  flag: 'M6 21V4h11l-2 4 2 4H6',
+  compare: 'M8 4v16M16 4v16M4 8l4-4 4 4M12 16l4 4 4-4',
   share: 'M12 15V4M8 7.5 12 3.5l4 4M6 12v8h12v-8',
   // the categories of the marketplace, by their id
   tools: 'M14.5 6.5a4 4 0 0 1 5-1l-2.6 2.6 1 1.9 2-.2.1-.1a4 4 0 0 1-5.5 3.8L8 20l-4-4 6.5-6.5a4 4 0 0 1 4-3Z',

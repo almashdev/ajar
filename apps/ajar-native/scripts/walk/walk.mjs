@@ -15,6 +15,8 @@ const opt = (k, d) => { const i = args.indexOf(`--${k}`); return i < 0 ? d : arg
 const { chromium } = createRequire(join(root, 'package.json'))('@playwright/test');
 const s = JSON.parse(readFileSync(join(root, 'tests/browser/.state.json'), 'utf8'));
 const SIZES = { phone: [390, 844], small: [320, 640], ipad: [1024, 1366], landscape: [844, 390], split: [507, 1366], fold: [673, 841], 'iphone-6.9': [440, 956, 3], 'ipad-13': [1032, 1376, 2], 'android-phone': [360, 640, 3] };
+// the room a phone keeps for its own bars
+const ROOM = { phone: { top: 47, bottom: 34 }, landscape: { left: 47, right: 47, bottom: 21 }, ipad: { top: 24, bottom: 20 } };
 const size = opt('size', 'phone'), [W, H, D = 1] = SIZES[size];
 mkdirSync(out, { recursive: true });
 
@@ -102,6 +104,7 @@ async function one([role, path]) {
   await sql`delete from app.rate_limit_hits`; // the walk opens more pages in a minute than a person may
   if (!ctx[role]) return report.push({ role, path, faults: ['no session for this role in the test stack'] });
   const p = await ctx[role].newPage(), errs = [];
+  if (ROOM[size]) await (await ctx[role].newCDPSession(p)).send('Emulation.setSafeAreaInsetsOverride', { insets: ROOM[size] }); // the notch and the home bar
   p.on('pageerror', (e) => errs.push(`script error: ${String(e).slice(0, 200)}`));
   p.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource|ERR_/.test(m.text())) errs.push(`console: ${m.text().slice(0, 200)}`); });
   p.on('response', (r) => { if (r.status() >= 500) errs.push(`${r.status()} ${r.url().slice(0, 100)}`); });

@@ -28,7 +28,7 @@
   "/lend/[item]/[angle]/[[...rest]]": "SiteView",
   "/link-expired": "SiteView",
   "/list-your-items": "SiteView",
-  "/listing/[slug]": "Listing",
+  "/listing/[slug]": "SiteView",
   "/notes": "SiteView",
   "/notes/[slug]": "SiteView",
   "/offline": "none: the app shows its own message when there is no connection",
