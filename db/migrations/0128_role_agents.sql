@@ -231,7 +231,7 @@ begin
       if v_body ~* '[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}' or v_body ~ '(^|\D)(\+?1[\s.-]{0,3})?\(?\d{3}\)?[\s.-]{0,3}\d{3}[\s.-]{0,3}\d{4}(\D|$)' or v_body ~ '\+\d[\d\s().-]{7,}' then
         v_err := coalesce(v_err, 'A message never carries an email address or a phone number. Take it out.');
       end if;
-      if v_body ~ '[–—]' then v_err := coalesce(v_err, 'No long dashes: use a comma or two sentences.'); end if;
+      if v_body ~ '[\u2013\u2014]' then v_err := coalesce(v_err, 'No long dashes: use a comma or two sentences.'); end if;
       if (select s.banned is not null and v_body ~* s.banned from app.agent_setting s) then v_err := coalesce(v_err, 'This business never says that to a customer. Read the rules, then rewrite it.'); end if;
       if exists (select 1 from app.agent_call c join app.agent_tool m on m.role = r.role and m.tool = c.tool and m.body_key is not null
                   where c.item_id = e.id and c.state = 'done' and c.target is not distinct from v_target) then
