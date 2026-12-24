@@ -5,16 +5,16 @@ import { SITE } from '@/lib/site-seo';
 import { api } from '@/lib/db/repo';
 import { day } from '@/lib/format';
 import { media, type Card } from '@/server/site';
+import { answerWords } from '@/features/listing/answers';
 import { Crumbs, JsonLd, ListingCard } from '@/features/site/parts';
 
 // A lister's shop page (YP-05): name, logo, banner, introduction, area, response time, every live listing and the
 // reviews. Never a phone, an email or an address: the area is the centre of the lister's municipality.
-interface Shop { handle: string; name: string; bio: string; logo: string | null; banner: string | null; updated_at: string; since: string; verified: boolean; first: string; response_minutes: number | null;
+interface Shop { handle: string; name: string; bio: string; logo: string | null; banner: string | null; updated_at: string; since: string; verified: boolean; first: string; response_minutes: number | null; accept_percent: number | null;
   rating: { count: number; average: number | null; markup: boolean }; area: { id: string; name: string; lat: number; lng: number } | null; listings: Card[];
   reviews: Array<{ id: string; rating: number; body: string; reply: string | null; at: string; by: string }> }
 type P = { params: Promise<{ handle: string }> };
 const get = async (handle: string) => (/^[a-z0-9][a-z0-9-]{2,39}$/.test(handle) ? api<Shop | null>('shop_get', { handle }) : null);
-const response = (m: number | null) => (m === null ? null : m < 60 ? 'within an hour' : m < 24 * 60 ? `within ${Math.round(m / 60)} ${Math.round(m / 60) === 1 ? 'hour' : 'hours'}` : 'within a few days');
 export const revalidate = 300;
 export async function generateMetadata({ params }: P) {
   const s = await get((await params).handle);
@@ -37,7 +37,8 @@ export default async function ShopPage({ params }: P) {
       {s.banner ? <img className="shop-banner" src={media(s.banner)} alt="" width={1200} height={300} /> : null}
       <div className="shop-head">{s.logo ? <img src={media(s.logo)} alt={`${s.name} logo`} width={84} height={84} /> : null}
         <div><h1 style={{ margin: 0 }}>{s.name}</h1>
-          <p className="muted small">{s.area ? `Rents from ${s.area.name}` : 'Rents on Ajar'} · on Ajar since {day(s.since)}{s.verified ? ' · email confirmed' : ''}{response(s.response_minutes) ? ` · usually answers ${response(s.response_minutes)}` : ''}</p>
+          <p className="muted small">{s.area ? `Rents from ${s.area.name}` : 'Rents on Ajar'} · on Ajar since {day(s.since)}{s.verified ? ' · email confirmed' : ''}</p>
+          {answerWords(s).length ? <p className="row" data-testid="answers">{answerWords(s).map((w) => <span key={w} className="badge">{w}</span>)}</p> : null}
           {s.rating.count ? <p className="small"><strong>{Number(s.rating.average).toFixed(1)} out of 5</strong> from {s.rating.count} {s.rating.count === 1 ? 'rental' : 'rentals'}</p> : null}</div></div>
       {s.bio ? <p style={{ whiteSpace: 'pre-line', maxWidth: 720 }}>{s.bio}</p> : null}
       <h2>Items to rent from {s.name}</h2>

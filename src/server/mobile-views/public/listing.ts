@@ -1,3 +1,5 @@
+import { answerWords } from '@/features/listing/answers';
+import { protectionLines } from '@/features/listing/protection-words';
 import type { Block, Field, ViewDoc } from '@almash/kit/native-app/view';
 import { api } from '@/lib/db/repo';
 import { appUrl } from '@/lib/env';
@@ -18,7 +20,7 @@ interface Listing {
   rent_mode: 'daily' | 'hourly' | 'both'; instant_book: boolean; mine: boolean; saved: boolean; shop: string | null; sale: Sale | null; checkout_steps: Step[]; handoff: Handoff | null; addons: Addon[];
   rating: { count: number; average: number | null }; reviews: Array<{ rating: number; body: string; reply: string | null; at: string; by: string }>;
   photos: Array<{ key: string; alt: string }>; files: Array<{ key: string; label: string }>; attributes: Array<{ label: string; value: string }>;
-  lister: { first: string; since: string; verified: boolean; bio: string | null; business: string | null; listings: number }; booked: Array<{ from: string }>; related: Array<{ slug: string; title: string; price_day_cents: number; place: string }>;
+  lister: { first: string; since: string; verified: boolean; bio: string | null; business: string | null; listings: number; response_minutes?: number | null; accept_percent?: number | null }; booked: Array<{ from: string }>; related: Array<{ slug: string; title: string; price_day_cents: number; place: string }>;
 }
 const media = (key: string) => `${appUrl()}/media/${key}`;
 const WHEN = ['start', 'end', 'units', 'start_time', 'hours'] as const;
@@ -94,12 +96,13 @@ view({
       ...prose('About this item', l.description),
       ...(l.attributes?.length ? [{ t: 'kv', rows: l.attributes.map((x): [string, string] => [x.label, x.value === 'yes' ? 'Yes' : x.value === 'no' ? 'No' : x.value]) } as Block] : []),
       ...(l.files?.length ? [{ t: 'h2', text: 'Files from the lister' } as Block, ...l.files.map((f): Block => ({ t: 'button', label: f.label, kind: 'quiet', to: media(f.key) }))] : []),
+      ...(live && !sellOnly ? [{ t: 'h2', text: 'If something gets damaged' } as Block, { t: 'bullets', items: protectionLines({ deposit: l.deposit_cents ? money(l.deposit_cents, cur) : null, returnHours: setting(b, 'return_window_hours', 48), answerDays: setting(b, 'claim_answer_days', 3), holdDays: setting(b, 'deposit_hold_days', 30) }) } as Block] : []),
       ...prose('Rules from the lister', l.rules),
       ...prose('The lister’s rental terms', [l.store_terms, l.terms].filter(Boolean).join('\n\n')),
       { t: 'h2', text: `Reviews${l.rating.count ? ` (${l.rating.count})` : ''}` },
       ...(l.reviews.length ? [...(l.rating.average ? [{ t: 'p', text: `${Number(l.rating.average).toFixed(1)} out of 5 from ${l.rating.count} ${l.rating.count === 1 ? 'rental' : 'rentals'}` } as Block] : []), ...l.reviews.map((r): Block => ({ t: 'card', blocks: [{ t: 'quiet', text: `${r.by}, ${day(r.at)}, ${r.rating} of 5` }, { t: 'p', text: r.body }, ...(r.reply ? [{ t: 'quiet', text: `The lister replied: ${r.reply}` } as Block] : [])] }))] : [{ t: 'quiet', text: 'No reviews yet. Reviews come only from renters after a finished rental.' } as Block]),
       { t: 'h2', text: 'The lister' },
-      { t: 'card', blocks: [{ t: 'h3', text: l.lister.business ?? l.lister.first }, ...(l.lister.verified ? [{ t: 'badges', items: [{ text: 'Email confirmed', tone: 'ok' }] } as Block] : []), { t: 'quiet', text: `On Ajar since ${day(l.lister.since)}, ${l.lister.listings} ${l.lister.listings === 1 ? 'listing' : 'listings'}` }, ...(l.lister.bio ? [{ t: 'p', text: l.lister.bio } as Block] : []), ...(l.shop ? [{ t: 'button', label: `See every item from ${l.lister.business ?? l.lister.first}`, kind: 'quiet', to: `/shop/${l.shop}` } as Block] : []), { t: 'quiet', text: 'Phone numbers and emails stay private. Messages go through Ajar.' }] },
+      { t: 'card', blocks: [{ t: 'h3', text: l.lister.business ?? l.lister.first }, ...(l.lister.verified ? [{ t: 'badges', items: [{ text: 'Email confirmed', tone: 'ok' }] } as Block] : []), { t: 'quiet', text: `On Ajar since ${day(l.lister.since)}, ${l.lister.listings} ${l.lister.listings === 1 ? 'listing' : 'listings'}` }, ...(answerWords(l.lister).length ? [{ t: 'badges', items: answerWords(l.lister).map((x) => ({ text: x })) } as Block] : []), ...(l.lister.bio ? [{ t: 'p', text: l.lister.bio } as Block] : []), ...(l.shop ? [{ t: 'button', label: `See every item from ${l.lister.business ?? l.lister.first}`, kind: 'quiet', to: `/shop/${l.shop}` } as Block] : []), { t: 'quiet', text: 'Phone numbers and emails stay private. Messages go through Ajar.' }] },
       ...(l.related?.length ? [{ t: 'list', title: 'More like this', items: l.related.map((r) => ({ id: r.slug, title: r.title, detail: `${money(r.price_day_cents)} a day, ${r.place}`, to: `/listing/${r.slug}` })) } as Block] : [])
     ];
     return { title: l.title, path: `/listing/${l.slug}`, blocks };

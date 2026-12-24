@@ -8,15 +8,29 @@ import { money, when } from '@/lib/format';
 interface M { payments: Array<{ id: string; reference: string; kind: string; method: string; status: string; amount_cents: number; captured_cents: number; refunded_cents: number; card: string | null; created_at: string; disputed: boolean; request_id: string | null }>;
   payouts: Array<{ id: string; reference: string; lister: string; lister_id: string; amount_cents: number; status: string; eligible_at: string; sent_at: string | null; error: string | null; hold_reason: string | null; account_ready: boolean }>;
   totals: { charged_cents: number; holds_cents: number; paid_out_cents: number; owed_cents: number }; refund_admin_above_cents: number }
+interface Waiting { reference: string; what: string | null; payer: string | null; amount_cents: number; sent_at: string | null; created_at: string; plan: string }
 const KIND: Record<string, string> = { charge: 'Charge', hold: 'Deposit hold', refund: 'Refund', manual: 'By hand', setup: 'Card saved' };
 export default async function Money() {
   const staff = await requireStaff('/staff/money');
   const m = await asStaff<M>('staff_read', 'money');
   const can = staff.role === 'admin' || staff.role === 'finance';
+  const waiting = can ? (await asStaff<{ rows: Waiting[] }>('staff_read', 'etransfers')).rows : [];
   return (
     <>
       <h1>Money</h1>
       <ul className="stats"><li><strong>{money(m.totals.charged_cents)}</strong> charged, less refunds</li><li><strong>{money(m.totals.holds_cents)}</strong> in deposit holds</li><li><strong>{money(m.totals.paid_out_cents)}</strong> paid to listers</li><li><strong>{money(m.totals.owed_cents)}</strong> owed to listers</li></ul>
+      {can ? <details className="card" open={waiting.some((w) => w.sent_at) || undefined} data-testid="etransfers"><summary><strong>Record an e-Transfer</strong>{waiting.length ? ` (${waiting.length} waiting)` : ''}</summary>
+        <Do name="etransfer_record" label="Record it" confirm="Record this e-Transfer? It books the rental or order and cannot be undone here." done="Recorded and booked. The payer gets a receipt by email.">
+          <p className="small muted">Check your bank first. Only the exact amount can be recorded, once.</p>
+          <div className="grid2">
+            <label className="field"><span>Reference in the message</span><input name="reference" required maxLength={20} placeholder="AJ-1001" list="et-refs" autoComplete="off" /></label>
+            <label className="field"><span>Amount that arrived (CAD)</span><input name="amount" required inputMode="decimal" /></label>
+            <label className="field"><span>The bank's reference number</span><input name="bank_ref" required minLength={4} maxLength={40} autoComplete="off" /></label>
+          </div>
+          <datalist id="et-refs">{waiting.map((w) => <option key={w.reference} value={w.reference}>{money(w.amount_cents)}</option>)}</datalist>
+        </Do>
+        <Table label="Waiting for an e-Transfer" head={['Reference', 'From', 'Amount', 'Said sent']} empty="Nothing is waiting." rows={waiting.map((w) => [<span key="r">{w.reference}<br /><span className="small muted">{w.what}</span></span>, w.payer ?? '', money(w.amount_cents), w.sent_at ? when(w.sent_at) : 'Not yet'])} />
+      </details> : null}
       <h2>Payments</h2>
       <Table head={['Rental', 'What', 'Amount', 'State', 'Card', 'When', '']} empty="No payments yet." rows={m.payments.map((y) => [
         y.request_id ? <Link key="r" href={`/staff/requests/${y.request_id}`}>{y.reference}</Link> : y.reference, KIND[y.kind] ?? y.kind,

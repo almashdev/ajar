@@ -1,10 +1,10 @@
 import type { Block, Field } from '@almash/kit/native-app/view';
 import { actionWords, progressWords, STATE_WORDS, waitsOn, type Track } from '@almash/kit/steps';
 import { api } from '@/lib/db/repo';
-import { REVIEW_WORDS, STATUS_WORDS, when } from '@/lib/format';
+import { money, REVIEW_WORDS, STATUS_WORDS, when } from '@/lib/format';
 import { boot, setting } from '@/server/site';
 import { POST as uploadRoute } from '@/app/api/upload/route';
-import { pauseListing, publishListing, removeFile, removePhoto, saveAttributes, saveListing, saveRentalSettings, updatePhoto, type Mine } from '@/server/actions/listing';
+import { pauseListing, publishListing, removeFile, duplicateListing, importListings, removePhoto, saveAttributes, saveListing, saveRentalSettings, suggestPrice, updatePhoto, type Mine } from '@/server/actions/listing';
 import { listerCurrency, listingPayOptions } from '@/server/actions/money';
 import { listingSale } from '@/server/actions/sale';
 import { listingHandoffSave } from '@/server/actions/shipping';
@@ -16,6 +16,19 @@ view({
   route: '/account/listings/new', auth: 'member',
   get: async () => ({ title: 'List an item', blocks: [{ t: 'p', text: 'Your listing is saved as a draft while you fill it in.' }, button('Start a listing', 'start', {}, { kind: 'primary' })] }),
   acts: { start: async (c) => ({ to: `/account/listings/${(await api<{ id: string }>('listing_start', { account_id: me(c).id })).id}` }) }
+});
+
+// many drafts at once: the app pastes the cells (the website also takes a file and a set of photos)
+view({
+  route: '/account/listings/import', auth: 'member',
+  get: async () => ({ title: 'Add many items', path: '/account/listings/import', blocks: [{ t: 'p', text: 'Copy the cells from your spreadsheet and paste them here. The first line names the columns: title, category, condition, area, price_day, price_week, units, description.' },
+    form('rows', 'Add these items', 'rows', [long('text', 'Your items', '', true)]), { t: 'quiet', text: 'Each item is saved as a draft. Nothing goes live until you open it and press Publish.' }] }),
+  acts: { rows: async (c) => {
+    const r = await importListings(String(c.body.text ?? ''));
+    if (!r.ok) return refuse('refused', r.message ?? 'That did not work. Try again.', 422);
+    const bad = (r.rows ?? []).filter((x) => !x.ok).map((x) => `Line ${x.row}: ${x.error}`);
+    return { message: `${r.added} ${r.added === 1 ? 'draft' : 'drafts'} added.${bad.length ? ` ${bad.slice(0, 5).join(' ')}` : ''}`, ...(r.added ? { to: '/account' } : {}) };
+  } }
 });
 
 type Attr = { key: string; label: string; kind: string; choices: string[]; required: boolean; value: string | null };
@@ -57,10 +70,10 @@ view({
       date('available_from', 'Available from (optional)', v.available_from), text('min_days', 'Shortest rental, in days', s('min_days') || '1'), long('rules', 'Rules for renters (optional)', v.rules),
       select('place_id', 'Area shown on the listing', [['', 'Choose an area'], ...b.places.filter((p) => p.gta || p.id === v.place_id).map((p): [string, string] => [p.id, p.name])], v.place_id),
       text('pickup_address', 'Pickup address (private)', v.pickup_address), text('pickup_postal', 'Postal code (private)', v.pickup_postal)];
-    out.push({ t: 'h2', text: 'Your item' }, form('basics', 'Save', 'save', basics), { t: 'quiet', text: 'Only the area is public. Your renter sees the address once a rental is booked.' });
+    out.push({ t: 'h2', text: 'Your item' }, form('basics', 'Save', 'save', basics), ...(v.category_id ? [form('suggest', 'Show a price', 'suggest', [text('value', 'Suggest a price: what it costs new (CAD)')])] : []), { t: 'quiet', text: 'Only the area is public. Your renter sees the address once a rental is booked.' });
     const hours = (v.open_hours ?? {}) as Record<string, [number, number]>;
     out.push({ t: 'h2', text: 'Renting options' }, form('rental', 'Save renting options', 'rental', [text('units', 'How many of this item you have', s('units') || '1', true), text('low_units_alert', 'Alert me when this few are free (optional)', v.low_units_alert),
-      toggle('instant_book', 'Instant book: renters who have rented before are accepted at once', v.instant_book), select('rent_mode', 'Rent by', [['daily', 'The day'], ['hourly', 'The hour'], ['both', 'The day or the hour']], s('rent_mode') || 'daily'),
+      toggle('instant_book', 'Instant book: renters with a checked ID or an earlier rental are accepted at once', v.instant_book), select('rent_mode', 'Rent by', [['daily', 'The day'], ['hourly', 'The hour'], ['both', 'The day or the hour']], s('rent_mode') || 'daily'),
       text('price_hour', 'Price per hour (CAD)', dollars(v.price_hour_cents)), select('slot_minutes', 'Hourly rentals come in blocks of', [['30', '30 minutes'], ['60', '1 hour'], ['120', '2 hours'], ['180', '3 hours'], ['240', '4 hours']], s('slot_minutes') || '60'),
       ...DAYS.flatMap((d, i): Field[] => { const h = hours[String(i)]; return [toggle(`day_${i}`, `${d}: pickups and returns (hourly)`, h), text(`open_${i}`, `${d} opens`, h ? hhmm(h[0]) : '09:00'), text(`close_${i}`, `${d} closes`, h ? hhmm(h[1]) : '18:00')]; }),
       select('turnaround_days', 'Days held after each return', [0, 1, 2, 3, 4, 5, 6, 7].map((d): [string, string] => [String(d), d === 0 ? 'None' : d === 1 ? '1 day' : `${d} days`]), s('turnaround_days') || '0'),
@@ -98,6 +111,7 @@ view({
     out.push({ t: 'h2', text: live ? 'Check again' : 'Publish' }, ...(l.status !== 'draft' && l.missing?.length ? [{ t: 'note', tone: 'bad', text: `Still needed: ${l.missing.join(', ')}.` } as Block] : []),
       button(live ? 'Save and check again' : 'Publish', 'publish', {}, { kind: 'primary' }),
       ...(live ? [button('Pause listing', 'pause', { do: 'pause' })] : []), ...(l.status === 'paused' ? [button('Make it live again', 'pause', { do: 'resume' })] : []),
+      button('Copy this listing', 'copy'),
       button('Remove listing', 'pause', { do: 'archive' }, { confirm: 'Remove this listing for good?' }));
     return { title: l.status === 'draft' ? 'List an item' : 'My listing', path: `/account/listings/${lid}`, blocks: out };
   },
@@ -105,6 +119,12 @@ view({
     save: async (c) => {
       const r = await saveListing(id(c), Object.fromEntries(Object.entries(c.body).filter(([k]) => FIELDS.includes(k)).map(([k, v]) => [k, String(v)])));
       return r.ok ? { message: 'Saved.', reload: true } : refuse('refused', r.message ?? 'That did not save. Try again.', 422);
+    },
+    copy: run(duplicateListing, (fd, c) => fd.set('id', id(c))),
+    suggest: async (c) => {
+      const r = await suggestPrice(id(c), String(c.body.value ?? '')), s = r.price;
+      if (!r.ok || !s) return refuse('refused', r.message ?? 'That did not work. Try again.', 422);
+      return { message: `${s.day_cents ? `${money(s.day_cents)} a day, ${money(s.week_cents!)} a week, ${money(s.month_cents!)} a month. An estimate for this category; you decide.` : 'There is no estimate for this category yet.'}${s.near ? ` The middle price of ${s.near.count} live listings is ${money(s.near.day_cents)} a day.` : ''}` };
     },
     publish: async (c) => done(await publishListing(id(c))),
     pause: run(pauseListing, (fd, c) => fd.set('id', id(c))),

@@ -29,6 +29,8 @@ export async function startPayment(fd: FormData): Promise<Result> {
   if (!(await withinLimit('pay', 20, '1 hour', a.id))) return { ok: false, message: 'Too many tries. Wait a while.' };
   try {
     const { adapter, provider } = payments(); const db = await payDb();
+    // monthly payments, cash at pickup and a company invoice all keep a card on file, so they wait until cards are back
+    if (provider === 'off' && String(fd.get('plan') ?? 'full') !== 'full') return { ok: false, message: 'Card payments are paused, so this rental is paid in full by e-Transfer for now. Choose "Pay in full".' };
     const token = newLinkToken();
     // how to pay (in full, monthly, or cash at pickup) and whether wallet credit goes first: the database checks both
     const b = await api<Begin>('pay_begin', { account_id: a.id, id: String(fd.get('id')), token_sha256: await linkTokenHash(token), plan: String(fd.get('plan') ?? 'full'), use_wallet: fd.get('use_wallet') !== 'false' && fd.get('use_wallet') !== null });
@@ -56,6 +58,16 @@ export async function settlePayment(token: string): Promise<Result> {
     const r = await settlePayLink(payments().adapter, db, f);
     return r.ok ? { ok: true, go: `/pay/${token}` } : { ok: false, message: r.message };
   } catch (e) { return { ok: false, message: said(e, 'The payment could not be confirmed. Nothing was charged twice; try again.') }; }
+}
+/** The payer sent the e-Transfer: Finance gets one to-do to look for it. Nothing is booked until Finance records it. */
+export async function etransferSent(fd: FormData): Promise<Result> {
+  const token = String(fd.get('token') ?? '');
+  if (!isLinkToken(token)) return { ok: false, message: 'This payment link is not valid.' };
+  if (!(await withinLimit('etransfer-sent', 10, '1 hour'))) return { ok: false, message: 'Too many tries. Wait a while.' };
+  try {
+    const r = await api<{ paid: boolean }>('etransfer_sent', { token_sha256: await linkTokenHash(token) });
+    return { ok: true, message: r.paid ? 'This is already paid. Thank you.' : 'Thank you. Our team looks for it and emails you when it arrives.' };
+  } catch (e) { return { ok: false, message: said(e) }; }
 }
 /** Tests and local work only: the fake provider plays the provider's card frame. Refused when the provider is real. */
 export async function payWithTestCard(fd: FormData): Promise<Result> {

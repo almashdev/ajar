@@ -1,3 +1,5 @@
+import { answerWords } from '@/features/listing/answers';
+import { Protection } from '@/features/listing/Protection';
 import { RegionNotice } from '@/features/regions/RegionNotice';
 import Link from 'next/link';
 import { Suspense } from 'react';
@@ -28,7 +30,7 @@ import { BuyBox, type Sale } from '@/features/market/BuyBox';
 interface Listing extends Card { currency: string; checkout_steps: Step[]; handoff: Handoff | null; sale: Sale | null; description: string; rules: string; min_days: number; available_from: string | null; updated_at: string; mine: boolean; deposit_cents: number;
   units: number; rent_mode: 'daily' | 'hourly' | 'both'; price_hour_cents: number | null; slot_minutes: number; open_hours: Record<string, [number, number]>; instant_book: boolean; terms: string; store_terms: string | null; addons: Addon[]; turnaround_days: number; price_month_cents: number | null;
   saved: boolean; team_list?: boolean | null; rating: { count: number; average: number | null; markup: boolean }; reviews: Array<{ id: string; rating: number; body: string; reply: string | null; at: string; by: string }>;
-  photos: Array<{ key: string; alt: string }>; files: Array<{ id: string; key: string; label: string; type: string; bytes: number }>; shop: string | null; attributes: Array<{ label: string; value: string }>; lister: { first: string; since: string; verified: boolean; bio: string | null; business: string | null; listings: number }; booked: Array<{ from: string; to: string }>; related: Card[] }
+  photos: Array<{ key: string; alt: string }>; files: Array<{ id: string; key: string; label: string; type: string; bytes: number }>; shop: string | null; attributes: Array<{ label: string; value: string }>; lister: { first: string; since: string; verified: boolean; bio: string | null; business: string | null; listings: number; response_minutes?: number | null; accept_percent?: number | null }; booked: Array<{ from: string; to: string }>; related: Card[] }
 type P = { params: Promise<{ slug: string }>; searchParams: Promise<{ new?: string }> };
 const get = async (slug: string) => api<Listing | null>('listing_get', { slug, account_id: (await currentAccount())?.id ?? null });
 
@@ -83,6 +85,7 @@ export default async function ListingPage({ params, searchParams }: P) {
           <div className="card">
             <p><strong>{l.lister.business ?? l.lister.first}</strong> {l.lister.verified ? <span className="badge ok">Email confirmed</span> : null}</p>
             <p className="muted small">On Ajar since {day(l.lister.since)} · {l.lister.listings} {l.lister.listings === 1 ? 'listing' : 'listings'}</p>
+            {answerWords(l.lister).length ? <p className="row" data-testid="answers">{answerWords(l.lister).map((w) => <span key={w} className="badge">{w}</span>)}</p> : null}
             {l.lister.bio ? <p>{l.lister.bio}</p> : null}
             {l.shop ? <p><Link href={`/shop/${l.shop}`}>See every item from {l.lister.business ?? l.lister.first}</Link></p> : null}
             <p className="small muted">Phone numbers and emails stay private. Messages go through Ajar.</p>
@@ -100,6 +103,7 @@ export default async function ListingPage({ params, searchParams }: P) {
               {l.available_from && l.available_from > today ? <><dt>Available from</dt><dd>{day(l.available_from)}</dd></> : null}
               {l.turnaround_days ? <><dt>Between rentals</dt><dd>{l.turnaround_days} {l.turnaround_days === 1 ? 'day' : 'days'} after each return</dd></> : null}
               {l.deposit_cents ? <><dt>Deposit hold</dt><dd>{money(l.deposit_cents, cur)}</dd></> : null}</dl>
+            <Protection cents={l.deposit_cents} currency={cur} />
             {l.units > 1 ? <p className="small muted">{l.units} to rent.</p> : null}
             {l.booked.length ? <p className="small muted">Fully booked: {l.booked.slice(0, 8).map((b) => day(b.from)).join(', ')}{l.booked.length > 8 ? ' and more' : ''}</p> : null}
             {l.mine ? <Link className="btn btn--ghost ghost" href={`/account/listings/${l.id}`}>Edit my listing</Link> : live ? (

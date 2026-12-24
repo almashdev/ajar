@@ -103,7 +103,7 @@ export function RentForm({ slug, today, units, mode, slot, hours, instant, steps
   return (
     <Form action={sendRequest} submit={instant && how === 'instant' ? 'Book instantly' : instant ? 'Request to book' : 'Send rent request'} busyText="Sending" testId="request-form" signal="form_started">
       <input type="hidden" name="slug" value={slug} />
-      {/* r50 (3900): the renter chooses; Book instantly still needs a confirmed email and one finished rental (else it goes as a request) */}
+      {/* r50 (3900): the renter chooses; Book instantly still needs a confirmed email, and a checked ID or an earlier rental (else it goes as a request) */}
       {instant ? <fieldset className="field" data-testid="book-choice"><legend>How do you want to book?</legend>
         <label className="check"><input type="radio" name="how" value="instant" checked={how === 'instant'} onChange={() => setHow('instant')} /> <span><strong>Book instantly</strong>: accepted at once, then you pay to confirm</span></label>
         <label className="check"><input type="radio" name="how" value="request" checked={how === 'request'} onChange={() => setHow('request')} /> <span><strong>Request to book</strong>: the lister answers first, nothing is charged</span></label>
@@ -158,7 +158,7 @@ export function RentForm({ slug, today, units, mode, slot, hours, instant, steps
       {promo ? <label className="field"><span>Promo code (optional)</span><input name="promo" value={code} onChange={(e) => setCode(e.target.value.toUpperCase())} maxLength={24} autoComplete="off" data-testid="promo" />
         <span aria-live="polite">{off && !off.ok ? <small className="bad">{off.message}</small> : off?.ok ? <small>{off.label}: you save {money(off.cents ?? 0, currency)}.</small> : null}</span></label> : null}
       {steps.length ? <div className="stack" data-testid="checkout-steps">{steps.map((st) => <StepField key={st.id} s={st} />)}</div> : null}
-      <label className="field"><span>Message to the lister</span><textarea name="message" maxLength={2000} placeholder="What do you need it for?" /><small>Phone numbers and emails are hidden. {instant && how === 'instant' ? 'Book instantly accepts your rental at once when you have rented on Ajar before; otherwise it goes to the lister as a request.' : 'Nothing is charged for sending a request.'}</small></label>
+      <label className="field"><span>Message to the lister</span><textarea name="message" maxLength={2000} placeholder="What do you need it for?" /><small>Phone numbers and emails are hidden. {instant && how === 'instant' ? 'Book instantly accepts your rental at once when your ID is checked or you have rented on Ajar before; otherwise it goes to the lister as a request.' : 'Nothing is charged for sending a request.'}</small></label>
     </Form>
   );
 }

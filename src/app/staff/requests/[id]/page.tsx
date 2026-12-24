@@ -52,7 +52,7 @@ export default async function RequestDetail({ params, searchParams }: { params: 
         {me?.role !== 'marketing' && (r.status === 'confirmed' || r.status === 'active') ? <details className="act"><summary className="btn btn--sm danger sm">Cancel the rental</summary><Do name="rental_cancel" values={{ id: r.id }} label="Cancel and refund" variant="danger sm" confirm="Cancel this rental? The renter and the lister are emailed.">
           <label className="field"><span>Why (the renter and the lister read this)</span><textarea name="reason" maxLength={1000} required /></label>
           <label className="field"><span>Refund (CAD), empty for everything paid{m ? `: ${money(m.refund_left_cents ?? m.paid_cents, r.currency)}` : ''}</span><input type="number" inputMode="decimal" name="refund" min="0" step="0.01" /></label></Do></details> : null}
-        {r.status === 'accepted' ? <Do name="request_confirm" values={{ id: r.id }} label="Confirm by hand (paid another way)" confirm="Confirm that the renter paid another way (cash or e-transfer)?" done="Confirmed. The renter was emailed." /> : null}
+        {r.status === 'accepted' ? <Do name="request_confirm" values={{ id: r.id }} label="Confirm without a payment" confirm="Book it with no payment on Ajar? The lister gets nothing from Ajar for it. An e-Transfer is recorded on Money instead." done="Confirmed. The renter was emailed." /> : null}
       </div>
       <h2>Messages and notes</h2>
       <ul className="thread">{(r.messages ?? []).map((m, i) => <li key={i} className={m.staff_only ? 'me' : ''}><small>{m.staff_only ? 'Staff note' : m.from} · {when(m.at)}</small>{m.body}</li>)}</ul>
