@@ -130,7 +130,7 @@ page({
   route: '/staff/data-checks',
   get: async () => {
     const d = await asStaff<{ accounts: Array<{ id: string; name: string; lister_status: string; issues: unknown; reminded_at: string | null }> }>('staff_read', 'data_checks', {});
-    return { title: 'Data checks', blocks: [quiet('Accounts of listers and renting members with something to fix.'),
+    return { title: 'Data checks', blocks: [quiet('Accounts of listers and renting members with something to fix, the 50 newest first.'),
       ...(d.accounts.length ? d.accounts.flatMap((a): Block[] => [h2(a.name), quiet(`${a.lister_status !== 'none' ? `Lister ${a.lister_status}. ` : ''}${a.reminded_at ? `Emailed ${when(a.reminded_at)}.` : ''}`), link('Account', `/staff/accounts/${a.id}`), ...issuesOf(a.issues, a.id), remind(a.id)]) : [quiet('Every lister and renting member account is in order.')])] };
   },
   acts: dos('data_check_answer', 'data_check_remind')

@@ -7,6 +7,7 @@ import { mapLoad, mapSearch, type MapLister, type MapResult, type MapRow } from 
 // area's centre, the list following the map. Drag to move, the buttons or the wheel to zoom. When the day's map cap
 // is reached the page shows the list only.
 const TILE = 256;
+const MOST = 100; // as many as app.api_map_search answers with
 const lon2x = (lng: number, z: number) => ((lng + 180) / 360) * TILE * 2 ** z;
 const lat2y = (lat: number, z: number) => { const r = (lat * Math.PI) / 180; return ((1 - Math.log(Math.tan(r) + 1 / Math.cos(r)) / Math.PI) / 2) * TILE * 2 ** z; };
 const x2lon = (x: number, z: number) => (x / (TILE * 2 ** z)) * 360 - 180;
@@ -73,7 +74,7 @@ export function MapSearch({ initial, query, tiles }: { initial: MapResult; query
     <div className="mapsearch">
       <section aria-labelledby="list-h">
         <div className="row" style={{ justifyContent: 'space-between' }}>
-          <h2 id="list-h" style={{ margin: 0 }}>{rows.length} {rows.length === 1 ? 'listing' : 'listings'}{mapOn && moved ? ' in this part of the map' : ''}</h2>
+          <h2 id="list-h" style={{ margin: 0 }}>{rows.length >= MOST ? `The ${sort === 'distance' ? 'nearest' : 'newest'} ${MOST} listings` : `${rows.length} ${rows.length === 1 ? 'listing' : 'listings'}`}{mapOn && moved ? ' in this part of the map' : ''}</h2>
           <div className="row">
             <label className="field" style={{ margin: 0 }}><select aria-label="Sort" value={sort} data-testid="map-sort" onChange={(e) => { setSort(e.target.value); void load({ sort: e.target.value, near: query.near, ...(me ?? {}), bounds: moved ? bounds : null }); }}>
               <option value="newest">Newest first</option><option value="distance">Nearest first</option></select></label>

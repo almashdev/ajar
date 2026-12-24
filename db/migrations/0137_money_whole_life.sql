@@ -355,4 +355,92 @@ do $$ declare f record; begin
     execute regexp_replace(pg_get_functiondef(f.oid), '\mcurrent_date\M', '((now() at time zone ''America/Toronto'')::date)', 'gi');
   end loop;
 end $$;
+
+-- ---- search reads the few columns it sorts and counts, not every whole listing: 3.4 s to under 0.1 s with 20,000 listings
+select pg_temp.patch_fn('app.api_listing_search(jsonb)'::regprocedure,
+  $o$  with m as (
+    select l, app.to_base(case when v_buy then l.sale_price_cents else l.price_day_cents end, app.listing_currency(l)) as base_cents from app.listing l
+    where l.status = 'published' and (v_cat is null or l.category_id = v_cat) and (v_place is null or l.place_id = v_place)
+      and (case when v_buy then l.sale_mode <> 'rent' and l.sale_qty > 0 and (not v_clear or l.clearance) else l.sale_mode <> 'sell' or l.sale_qty > 0 end)
+      and (v_q is null or (length(app.norm_key(v_q)) >= 3 and app.norm_key(l.title) like '%' || app.norm_key(v_q) || '%') or l.title ilike '%' || replace(replace(v_q, '%', ''), '_', '') || '%' or l.description ilike '%' || replace(replace(v_q, '%', ''), '_', '') || '%')
+      and (v_attrs is null or not exists (select 1 from jsonb_each_text(v_attrs) f where not exists (select 1 from app.listing_attribute la join app.category_attribute ca on ca.id = la.attribute_id
+        where la.listing_id = l.id and ca.key = f.key and ca.category_id = l.category_id and la.value = f.value)))
+  ), f as (
+    select * from m where (v_min is null or m.base_cents >= v_min) and (v_max is null or m.base_cents <= v_max)
+  ), o as (
+    select f.l, row_number() over (order by case when v_sort = 'newest' and app.featured_at((f.l).id, 'category') then 0 else 1 end, case when v_sort = 'price_asc' then f.base_cents end asc nulls last, case when v_sort = 'price_desc' then f.base_cents end desc nulls last, (f.l).published_at desc, (f.l).id) rn from f
+  )
+  select (select coalesce(jsonb_agg(app.listing_card(o.l) order by o.rn), '[]'::jsonb) from o where o.rn > (v_page - 1) * v_per and o.rn <= v_page * v_per),
+         (select jsonb_build_object('count', count(*), 'min_cents', min(f.base_cents), 'max_cents', max(f.base_cents),
+            'median_cents', (percentile_cont(0.5) within group (order by f.base_cents))::integer, 'newest_at', max((f.l).published_at), 'weekly_count', count(*) filter (where (f.l).price_week_cents is not null),
+            'listers', count(distinct (f.l).account_id), 'lastmod', max((f.l).updated_at), 'currency', app.base_currency(), 'for_sale', v_buy) from f)
+$o$,
+  $n$  with cur as materialized (
+    select c.code, coalesce(app.fx(c.code), 1) as rate from (select distinct coalesce(a.currency, v_base) as code from app.account a) c
+  ), feat as materialized (
+    select distinct lf.listing_id from app.listing_feature lf where v_sort = 'newest' and app.featured_at(lf.listing_id, 'category')
+  ), m as (
+    select l.id, l.account_id, l.published_at, l.updated_at, l.price_week_cents, round((case when v_buy then l.sale_price_cents else l.price_day_cents end) / cur.rate)::bigint as base_cents
+    from app.listing l join app.account a on a.id = l.account_id join cur on cur.code = coalesce(a.currency, v_base)
+    where l.status = 'published' and (v_cat is null or l.category_id = v_cat) and (v_place is null or l.place_id = v_place)
+      and (case when v_buy then l.sale_mode <> 'rent' and l.sale_qty > 0 and (not v_clear or l.clearance) else l.sale_mode <> 'sell' or l.sale_qty > 0 end)
+      and (v_q is null or (length(app.norm_key(v_q)) >= 3 and app.norm_key(l.title) like '%' || app.norm_key(v_q) || '%') or l.title ilike '%' || replace(replace(v_q, '%', ''), '_', '') || '%' or l.description ilike '%' || replace(replace(v_q, '%', ''), '_', '') || '%')
+      and (v_attrs is null or not exists (select 1 from jsonb_each_text(v_attrs) f where not exists (select 1 from app.listing_attribute la join app.category_attribute ca on ca.id = la.attribute_id
+        where la.listing_id = l.id and ca.key = f.key and ca.category_id = l.category_id and la.value = f.value)))
+  ), f as (
+    select * from m where (v_min is null or m.base_cents >= v_min) and (v_max is null or m.base_cents <= v_max)
+  ), o as (
+    select f.id, row_number() over (order by case when feat.listing_id is not null then 0 else 1 end, case when v_sort = 'price_asc' then f.base_cents end asc nulls last, case when v_sort = 'price_desc' then f.base_cents end desc nulls last, f.published_at desc, f.id) rn from f left join feat on feat.listing_id = f.id
+  )
+  select (select coalesce(jsonb_agg(app.listing_card(l) order by o.rn), '[]'::jsonb) from o join app.listing l on l.id = o.id where o.rn > (v_page - 1) * v_per and o.rn <= v_page * v_per),
+         (select jsonb_build_object('count', count(*), 'min_cents', min(f.base_cents), 'max_cents', max(f.base_cents),
+            'median_cents', (percentile_cont(0.5) within group (order by f.base_cents))::integer, 'newest_at', max(f.published_at), 'weekly_count', count(*) filter (where f.price_week_cents is not null),
+            'listers', count(distinct f.account_id), 'lastmod', max(f.updated_at), 'currency', app.base_currency(), 'for_sale', v_buy) from f)
+$n$,
+  $o$  v_buy boolean := $o$, $n$  v_base text := app.base_currency(); v_buy boolean := $n$);
+
+
+-- ---- the minute sweep of lister steps looks at what changed, what is stalled and one sixtieth of the rest, not at every
+-- listing each minute (5 minutes of work with 20,000 listings); a listing that is live is done until its status changes
+select pg_temp.patch_fn('app.step_subjects(text)'::regprocedure,
+  $o$ from app.listing l join app.account a on a.id = l.account_id
+$o$, $n$ from app.listing l join app.account a on a.id = l.account_id left join app.step_pipeline p on p.flow = p_flow and p.subject_id = l.id
+$n$, $o$ and a.lister_status <> 'rejected'$o$, $n$ and a.lister_status <> 'rejected'
+     and (p.flow is null or not (l.status = 'published' and p.told_stage = '__listed'))
+     and (p.flow is null or greatest(l.updated_at, a.updated_at) > now() - interval '1 hour' or (p.stage is not null and p.told_stage is distinct from p.stage)
+       or exists (select 1 from app.listing_photo ph where ph.listing_id = l.id and ph.created_at > now() - interval '1 hour')
+       or exists (select 1 from app.step_override o where o.flow = p_flow and o.subject_id = l.id and o.at > now() - interval '1 hour')
+       or (p.stage is not null and p.stalled_stage is distinct from p.stage and p.since < now() - make_interval(days => (select f.stall_days from app.step_flow f where f.flow = p_flow)))
+       or abs(hashtext(l.id::text)::bigint) % 60 = extract(minute from now())::integer)
+   order by (p.flow is null) desc, l.updated_at desc limit 1000$n$);
+
+
+-- ---- staff pages that read every account: the risk queue took 144 s and the data checks 128 s with 25,000 accounts
+create index listing_same_text on app.listing (lower(btrim(title)), price_day_cents) where status in ('published', 'paused', 'pending');
+select pg_temp.patch_fn('app.d_risk_queue(jsonb)'::regprocedure,
+  $o$    from app.account a, lateral (select app.account_risk(a.id) as k) z
+    where a.fraud_at is null and (a.created_at > now() - make_interval(days => app.setting_int('risk_queue_days'))
+      or exists (select 1 from app.rent_request q where a.id in (q.renter_id, q.lister_id) and q.updated_at > now() - make_interval(days => app.setting_int('risk_queue_days'))))
+      and (k ->> 'score')::integer > 0$o$,
+  $n$    from (select x.* from app.account x cross join lateral (select greatest(x.created_at, (select max(q.updated_at) from app.rent_request q where q.renter_id = x.id), (select max(q.updated_at) from app.rent_request q where q.lister_id = x.id)) as at) s
+      where x.fraud_at is null and s.at > now() - make_interval(days => app.setting_int('risk_queue_days'))
+        and not exists (select 1 from app.source_business b where b.account_id = x.id and b.claimed_at is null)   -- an imported business nobody claimed is not a member yet
+      order by s.at desc limit 1000) a, lateral (select app.account_risk(a.id) as k) z
+    where (k ->> 'score')::integer > 0$n$);
+select pg_temp.patch_fn('app.d_data_checks(jsonb)'::regprocedure,
+  $o$    from app.account a cross join lateral$o$, $n$    from (select c.* from (select a.* from app.account a$n$,
+  $o$ (select app.data_issues_of('account', a.id) i) x
+   where a.suspended_at$o$, $n$
+   where a.suspended_at$n$,
+  $o$
+     and jsonb_array_length(x.i) > 0));$o$, $n$
+     order by a.created_at desc offset 0) c where jsonb_array_length(app.api_data_checks(jsonb_build_object('account_id', c.id)) -> 'checks') > 0 limit 50) a cross join lateral (select app.data_issues_of('account', a.id) i) x
+   where jsonb_array_length(x.i) > 0));$n$);
+
+
+-- ---- the map: the nearest or newest 100, chosen before the cut (it took any 200 and sorted those), and only what is for rent
+select pg_temp.patch_fn('app.api_map_search(jsonb)'::regprocedure,
+  $o$     limit 200) x));$o$, $n$       and l.sale_mode <> 'sell'
+     order by case when p ->> 'sort' = 'distance' and v_lat is not null then app.km_between(v_lat, v_lng, pl.lat, pl.lng) end nulls last, l.published_at desc, l.id limit 100) x));$n$);
+
 update app.schema_marker set version = 137, applied_at = now();
