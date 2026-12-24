@@ -33,8 +33,7 @@ export default async function Company() {
   const d = await api<D>('company_get', { account_id: a.id });
   const c = d.company;
   return (
-    <div className="wrap narrow" style={{ paddingTop: 24 }}>
-      <p><Link href="/account">Back to my account</Link></p>
+    <div className="wrap narrow acct-page">
       <h1>My business account</h1>
       {!c ? <>
         <p>Rent for your company on one monthly invoice: everything your team books in a month comes on one invoice on the 1st, with your tax number, due in {d.net_days ?? 30} days. Add your team, give each person a role and keep a shared list of what you rent often.</p>

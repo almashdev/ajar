@@ -23,8 +23,7 @@ export default async function Promote() {
   const m = await api<M>('sponsored_mine', { account_id: a.id });
   const free = m.listings.filter((l) => !m.campaigns.some((c) => c.listing_id === l.id));
   return (
-    <div className="wrap narrow" style={{ paddingTop: 24 }}>
-      <p><Link href="/account">Back to my account</Link></p>
+    <div className="wrap narrow acct-page">
       <h1>Promote my listings</h1>
       <p className="muted">Put your items in front of more renters. Paid places are always marked <strong>Sponsored</strong> to renters, and you only pay for what you choose.</p>
       {!m.on ? <p className="note">Sponsored listings are switched off right now.</p> : null}

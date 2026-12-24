@@ -12,8 +12,7 @@ export default async function Updates() {
   const a = await requireAccount('/account/updates');
   const u = await api<U>('updates', { account_id: a.id, limit: 50, mark_read: !a.acting });
   return (
-    <div className="wrap narrow" style={{ paddingTop: 24 }}>
-      <p><Link href="/account">Back to my account</Link></p>
+    <div className="wrap narrow acct-page">
       <h1>Updates</h1>
       <p className="muted">Everything we emailed you about your rentals, listings and payments. Urgent ones, like a cancelled rental, also come by text.</p>
       {u.rows.length ? <ul className="updates" data-testid="updates">{u.rows.map((x) => (

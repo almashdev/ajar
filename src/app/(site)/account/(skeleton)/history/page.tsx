@@ -21,8 +21,7 @@ export default async function History({ searchParams }: { searchParams: Promise<
   const h = await api<H>('rental_history', { account_id: a.id, ...(listing ? { listing_id: listing } : {}), order, page });
   const q = (o: Record<string, string>) => `/account/history?${new URLSearchParams({ ...(listing ? { listing } : {}), order, ...o })}`;
   return (
-    <div className="wrap narrow" style={{ paddingTop: 24 }}>
-      <p><Link href="/account">Back to my account</Link></p>
+    <div className="wrap narrow acct-page">
       <h1>Rental history</h1>
       <ul className="stats" data-testid="history-totals"><li><strong>{h.count}</strong> rentals</li><li><strong>{h.days}</strong> rental days</li><li><strong>{money(h.earnings_cents)}</strong> you earn</li></ul>
       <form className="form row" method="get" aria-label="Filter">

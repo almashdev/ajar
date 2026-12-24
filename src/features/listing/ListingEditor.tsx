@@ -77,6 +77,8 @@ export function ListingEditor({ initial, categories, places, maxPhotos, verified
     router.refresh();
   }
   const live = l.status === 'published';
+  // what a draft still needs, kept current by every save; photos are counted here because they upload on their own
+  const toGo = l.status === 'draft' ? l.missing.filter((m) => !(/photo/i.test(m) && l.photos.length > 0)) : [];
   return (
     <div data-testid="listing-editor">
       <p><span className={`badge ${live ? 'ok' : 'warn'}`}>{STATUS_WORDS[l.status] ?? l.status}</span> {l.status === 'review' && l.review_reason ? <span className="small muted">{REVIEW_WORDS[l.review_reason] ?? ''}</span> : null}
@@ -100,7 +102,9 @@ export function ListingEditor({ initial, categories, places, maxPhotos, verified
             </li>
           ))}
         </ul>
-        <label className="field" style={{ marginTop: 12 }}><span>Add photos{uploading ? ` (uploading ${uploading})` : ''}</span><input type="file" accept="image/jpeg,image/png,image/*" multiple onChange={(e) => { void addPhotos(e.target.files); e.target.value = ''; }} data-testid="photo-input" /><small>JPEG or PNG. Three or more clear photos work best. Up to {maxPhotos}.</small></label>
+        <label className="addphoto" data-busy={uploading > 0 || undefined}><svg viewBox="0 0 48 48" width="40" height="40" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M16 14l3-5h10l3 5h6a4 4 0 0 1 4 4v17a4 4 0 0 1-4 4H10a4 4 0 0 1-4-4V18a4 4 0 0 1 4-4z" /><path d="M24 20v12M18 26h12" /></svg>
+          <span><b aria-live="polite">{uploading ? `Uploading ${uploading === 1 ? '1 photo' : `${uploading} photos`}` : l.photos.length ? 'Add more photos' : 'Take or choose photos'}</b><small>Three or more clear photos work best, up to {maxPhotos}. The first one is the cover.</small></span>
+          <input type="file" aria-label="Add photos" accept="image/jpeg,image/png,image/*" multiple onChange={(e) => { void addPhotos(e.target.files); e.target.value = ''; }} data-testid="photo-input" /></label>
       </fieldset>
       <fieldset><legend>Price</legend><div className="grid2">
         <label className="field"><span>Price per day (CAD)</span><input type="number" inputMode="decimal" min="1" step="0.50" value={v.price_day} onChange={(e) => set('price_day', e.target.value)} /></label>
@@ -147,16 +151,17 @@ export function ListingEditor({ initial, categories, places, maxPhotos, verified
         <p className="small"><a href="/account/calendar">Block days or set closed days in my calendar</a></p>
       </fieldset>
       <div className="publishbar">
-        <p className="saved" aria-live="polite">{saved}</p>
         {missing.length ? <div className="note bad" role="alert" data-testid="missing"><strong>Still needed before it can go live:</strong><ul className="missing">{missing.map((m) => <li key={m}>{m}</li>)}</ul></div> : null}
         {msg?.text ? <p className={`note ${msg.ok ? 'ok' : 'bad'}`} role={msg.ok ? 'status' : 'alert'}>{msg.text}</p> : null}
-        <div className="row" style={{ marginTop: 8 }}>
+        {toGo.length && !missing.length ? <p className="togo" data-testid="to-go"><b>Still to add:</b> {toGo.join(', ')}</p> : null}
+        <div className="row">
           <button type="button" className="btn btn--primary amber" onClick={() => void publish()} disabled={busy || uploading > 0} title={busy ? 'One moment: this is still working.' : uploading > 0 ? 'Wait for the photos to finish uploading.' : undefined} data-testid="publish" data-guide="listing-publish">{busy ? 'Checking' : live ? 'Save and check again' : 'Publish'}</button>
           {live ? <Form action={pauseListing} submit="Pause listing" variant="ghost" className=""><input type="hidden" name="id" value={l.id} /><input type="hidden" name="do" value="pause" /></Form> : null}
           {l.status === 'paused' ? <Form action={pauseListing} submit="Make it live again" variant="ghost" className=""><input type="hidden" name="id" value={l.id} /><input type="hidden" name="do" value="resume" /></Form> : null}
-          <Form action={pauseListing} submit="Remove listing" variant="danger" className="" confirm="Remove this listing for good?"><input type="hidden" name="id" value={l.id} /><input type="hidden" name="do" value="archive" /></Form>
+          <span className="saved" aria-live="polite">{saved || (l.status === 'draft' ? 'Saves as you type' : '')}</span>
         </div>
       </div>
+      <Form action={pauseListing} submit="Remove listing" variant="danger sm" className="remove" confirm="Remove this listing for good?"><input type="hidden" name="id" value={l.id} /><input type="hidden" name="do" value="archive" /></Form>
     </div>
   );
 }

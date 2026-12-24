@@ -18,8 +18,7 @@ export default async function Leads({ searchParams }: { searchParams: Promise<{ 
   const [a, sp] = await Promise.all([requireAccount('/account/leads'), searchParams]);
   const l = await api<L>('leads_mine', { account_id: a.id });
   return (
-    <div className="wrap narrow" style={{ paddingTop: 24 }}>
-      <p><Link href="/account">Back to my account</Link></p>
+    <div className="wrap narrow acct-page">
       <h1>Leads</h1>
       {sp.sent ? <p className="notice" role="status">Sent. Every answer shows on this page.</p> : null}
       {l.business ? <p className="muted">{l.business.name}: {l.business.items} kinds of item on Ajar. Requests are free and come straight to this page; we email you each time one comes in.</p> : null}

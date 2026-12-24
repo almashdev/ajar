@@ -14,8 +14,7 @@ export default async function NotificationsPage() {
   const a = await requireAccount('/account/notifications');
   const v = await api<V>('notify_prefs', { account_id: a.id });
   return (
-    <div className="wrap narrow" style={{ paddingTop: 24 }}>
-      <p><Link href="/account">Back to my account</Link></p>
+    <div className="wrap narrow acct-page">
       <h1>Notifications</h1>
       <p className="muted">Choose how we reach you. Every notice also shows under <Link href="/account/updates">Updates</Link>, whatever you choose here.</p>
       <Form action={notifySave} submit="Save my choices" busyText="Saving" testId="notify-form">

@@ -2,6 +2,8 @@ import '@almash/kit/blog/blog.css';
 import { notFound } from 'next/navigation';
 import { BlogIndex } from '@almash/kit/blog/pages';
 import { pageMeta } from '@almash/kit/src/seo/meta.ts';
+import Link from 'next/link';
+import { Empty } from '@/features/site/Empty';
 import { JsonLd } from '@/features/site/parts';
 import { NOTES } from '@/features/notes/config';
 import { SITE } from '@/lib/site-seo';
@@ -14,5 +16,7 @@ export const generateMetadata = () => pageMeta(SITE, { title: 'Notes from Ajar: 
 const trail = [['Home', '/'], ['Notes']] as const;
 export default async function Notes() {
   if (await storeHost()) notFound();
-  return <><JsonLd trail={trail} path={NOTES.basePath} /><BlogIndex cfg={NOTES} posts={await publishedNotes()} /></>;
+  const posts = await publishedNotes();
+  return <><JsonLd trail={trail} path={NOTES.basePath} /><BlogIndex cfg={NOTES} posts={posts} />
+    {posts.length ? null : <div className="wrap narrow"><Empty title="The first note is on its way" action={<Link className="btn btn--primary" href="/guide">Read the member guide</Link>}><p>Short pieces on how renting and listing work.</p></Empty></div>}</>;
 }

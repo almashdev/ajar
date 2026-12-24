@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { ListingCard } from '@/features/site/parts';
+import { Empty } from '@/features/site/Empty';
 import { ViewToggle } from './ViewToggle';
 import { money, plural } from '@/lib/format';
 import { promoted, type Boot, type SearchResult } from '@/server/site';
@@ -61,7 +62,7 @@ export async function Browse({ base, boot, q, r, fixed = {}, empty, title }: { b
         {!fixed.place ? <label className="field"><span>Pickup area</span><select name="place" defaultValue={q.place ?? ''}><option value="">Anywhere</option>{boot.places.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select></label> : null}
         {(r.filters ?? []).map((f) => <label key={f.key} className="field"><span>{f.label}</span><select name={`a_${f.key}`} defaultValue={q.attrs?.[f.key] ?? ''} data-testid={`filter-${f.key}`}><option value="">Any</option>{f.values.map((v) => <option key={v.value} value={v.value}>{v.value === 'yes' ? 'Yes' : v.value === 'no' ? 'No' : v.value} ({v.count})</option>)}</select></label>)}
         <label className="field"><span>{q.sale ? 'Price from' : 'Day price from'} ({r.facts.currency ?? 'CAD'})</span><input name="price_min" inputMode="numeric" pattern="[0-9]*" defaultValue={q.price_min ?? ''} size={5} data-testid="price-min" /></label>
-        <label className="field"><span>to</span><input name="price_max" inputMode="numeric" pattern="[0-9]*" defaultValue={q.price_max ?? ''} size={5} /></label>
+        <label className="field"><span>{q.sale ? 'Price to' : 'Day price to'}</span><input name="price_max" inputMode="numeric" pattern="[0-9]*" defaultValue={q.price_max ?? ''} size={5} /></label>
         {q.sale ? <input type="hidden" name="sale" value={q.sale} /> : null}
         <label className="field"><span>Sort</span><select name="sort" defaultValue={q.sort}>{SORTS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></label>
         <button className="btn btn--primary">Show</button>
@@ -70,7 +71,7 @@ export async function Browse({ base, boot, q, r, fixed = {}, empty, title }: { b
       <p className="muted small" aria-live="polite">{plural(r.facts.count, 'listing')}{pages > 1 ? `, page ${r.page} of ${pages}` : ''}</p>
       {promo.length ? <section aria-label="Sponsored listings" data-testid="promoted"><p className="small muted">Sponsored: listers pay to show these here.</p><ul className="cards">{promo.map((c) => <ListingCard key={c.id} c={c} />)}</ul></section> : null}
       {r.rows.length ? <ul className="cards" id="results" data-testid="results">{r.rows.map((c, i) => <ListingCard key={c.id} c={c} eager={i < 4} />)}</ul>
-        : <div className="card center">{empty ?? <p>Nothing matches yet. Try another category or area.</p>}<p><Link className="btn btn--primary amber" href="/list-your-items">List the first one</Link></p></div>}
+        : <Empty title={q.q ? `Nothing matches "${q.q}" yet` : 'Nothing here yet'} action={<><Link className="btn btn--primary amber" href="/list-your-items">List the first one</Link>{q.q || q.category || q.place ? <Link className="btn btn--ghost ghost" href="/rent">See every rental</Link> : null}</>}>{empty ?? <p>Try another word, category or area. Listers add new things all the time.</p>}</Empty>}
       {pages > 1 ? (
         <nav className="pager" aria-label="Pages">
           {r.page > 1 ? <Link className="btn btn--ghost btn--sm ghost sm" href={href(base, q, { page: r.page - 1 }, fixed)} rel="prev">Previous page</Link> : null}

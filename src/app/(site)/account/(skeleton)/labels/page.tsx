@@ -10,8 +10,7 @@ export default async function Labels() {
   const a = await requireAccount('/account/labels');
   const units = await api<U[]>('units_mine', { account_id: a.id });
   return (
-    <div className="wrap" style={{ paddingTop: 24 }}>
-      <p><Link href="/account">Back to my account</Link></p>
+    <div className="wrap acct-page">
       <h1>Item labels</h1>
       <p>Each unit of each item has its own code. Stick the label on the item: at pickup and return, scan it to open that rental&rsquo;s check. <a className="btn btn--primary btn--sm sm" href="/account/labels/labels.pdf" data-testid="labels-pdf">Print all labels (PDF)</a> <Link className="btn btn--ghost btn--sm ghost sm" href="/account/scan">Scan a label</Link></p>
       {units.length ? <div className="scroll" tabIndex={0} role="region" aria-label="Item codes"><table className="tbl"><thead><tr><th scope="col">Item</th><th scope="col">Unit</th><th scope="col">Code</th><th scope="col">Label</th></tr></thead>

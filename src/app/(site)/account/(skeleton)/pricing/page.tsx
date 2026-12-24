@@ -1,4 +1,3 @@
-import Link from 'next/link';
 import { privateMeta } from '@/features/account/AuthShell';
 import { api } from '@/lib/db/repo';
 import { requireAccount } from '@/server/account';
@@ -13,8 +12,7 @@ export default async function Pricing() {
   const a = await requireAccount('/account/pricing');
   const m = await api<{ mine: Rule[]; team: Rule[]; listings: Array<{ id: string; title: string }>; categories: Array<{ id: string; name: string }>; cap: number; floor: number }>('price_rules_mine', { account_id: a.id });
   return (
-    <div className="wrap narrow" style={{ paddingTop: 24 }}>
-      <p><Link href="/account">Back to my account</Link></p>
+    <div className="wrap narrow acct-page">
       <h1>My pricing</h1>
       <p>Charge more on busy dates and weekends, or less for early bookings and quiet weeks. Renters see the final price for their days before they send a request. On any day the change stays between {m.floor}% and +{m.cap}%.</p>
       <p className="small muted">When rules overlap, the most specific one counts: a listing&rsquo;s rule, then yours for a category, then yours for all, then ours. A lead-time rule adds to a date or weekday rule. Agreed prices (offers and quotes) never move.</p>

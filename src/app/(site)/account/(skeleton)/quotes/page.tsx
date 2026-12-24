@@ -20,8 +20,7 @@ export default async function Quotes() {
     api<{ quotes: Inbox[]; listings: Array<{ id: string; title: string; units: number }> }>('rfq_inbox', { account_id: a.id })]);
   const today = new Date().toISOString().slice(0, 10);
   return (
-    <div className="wrap" style={{ paddingTop: 24 }}>
-      <p><Link href="/account">Back to my account</Link></p>
+    <div className="wrap acct-page">
       <h1>Quotes</h1>
       <p>Need several items, long days or something unusual? Ask once and listers with that kind of item send you a price for the whole rental. Compare them here and accept one: it becomes a rental at that price, and you sign and pay as usual.</p>
       <details className="card" open={!m.quotes.length}><summary>Ask for quotes</summary>

@@ -17,8 +17,7 @@ export default async function Profile() {
   const [a, b] = await Promise.all([requireAccount('/account/profile'), boot()]);
   const del = await api<{ requested_at: string | null; open_rentals: number }>('account_deletion_state', { account_id: a.id });
   return (
-    <div className="wrap narrow" style={{ paddingTop: 24 }}>
-      <p><Link href="/account">Back to my account</Link></p>
+    <div className="wrap narrow acct-page">
       <h1>My profile</h1>
       <div className="card">
         <Form action={saveProfile} submit="Save" busyText="Saving" testId="profile">
