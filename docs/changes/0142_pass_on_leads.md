@@ -9,3 +9,6 @@
 - Boats in the Greater Toronto Area can be asked for in a wanted request again.
 
 Tests: `db/tests/99_zz_sourcing_chase.sql`, `src/features/leads/leads.test.ts`, `tests/browser/flow.spec.ts`. Rollback: set `chase_on` to false; every step already sent stays answerable.
+
+## Together with 0140 (what each shop rents)
+0142 replaces functions that 0140 also changes, so its last block puts 0140's parts back when 0140 is in: kinds only (`ref is null`) in the chain, the counts and the leads page, `stock` on the claim page, and `no_solicit`, `site_email_url` and `site_state` in the invitation rule. Checked with 0140 applied before it: both database suites pass together.

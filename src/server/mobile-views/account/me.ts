@@ -1,7 +1,7 @@
 import type { Block } from '@almash/kit/native-app/view';
 import { api } from '@/lib/db/repo';
 import { appUrl } from '@/lib/env';
-import { day, dayRange, money, when } from '@/lib/format';
+import { day, dayRange, money, plural, when } from '@/lib/format';
 import { POST as uploadRoute } from '@/app/api/upload/route';
 import { open as openLabel } from '@/app/u/[code]/route';
 import { idSubmit } from '@/server/actions/id';
@@ -119,8 +119,8 @@ view({
   get: async (c) => {
     const l = await api<LeadsRead>('leads_mine', { account_id: me(c).id }), s = l.summary, lister = l.to_me.length > 0 || l.finish.length > 0 || !!l.business;
     return { title: 'Leads', path: '/account/leads', blocks: [
-      ...(l.business ? [{ t: 'quiet', text: `${l.business.name}: ${l.business.items} kinds of item on Ajar.` } as Block] : []),
-      ...(lister ? [{ t: 'stats', items: [{ label: 'Waiting for you', value: String(s.waiting) }, { label: 'They could earn you', value: s.waiting ? earnWord(s.could_earn_cents, s.about, s.currency)! : '0' }, { label: 'You said yes to', value: String(s.answered) }, { label: 'Your usual answer time', value: minutesWord(s.minutes) }] } as Block,
+      ...(l.business ? [{ t: 'quiet', text: `${l.business.name}: ${plural(l.business.items, 'kind')} of item on Ajar.` } as Block] : []),
+      ...(lister ? [{ t: 'stats', items: [{ label: 'Waiting for you', value: String(s.waiting) }, { label: 'They could earn you', value: s.waiting && s.could_earn_cents ? earnWord(s.could_earn_cents, s.about, s.currency)! : 'Nothing yet' }, { label: 'You said yes to', value: String(s.answered) }, { label: 'Your usual answer time', value: minutesWord(s.minutes) }] } as Block,
         { t: 'button', label: 'Choose your alerts', kind: 'quiet', to: '/account/notifications' } as Block] : []),
       { t: 'h2', text: 'Requests for your items' },
       ...(l.to_me.length ? l.to_me.map((x): Block => { const e = earnWord(x.earn_cents, x.about, s.currency), ask = x.kind === 'ask'; return { t: 'card', blocks: [
@@ -129,7 +129,7 @@ view({
         ...(x.can_answer ? [button('Yes', ask ? 'answer' : 'request', { id: x.id, action: ask ? 'yes' : 'accept' }), button('Not available', ask ? 'answer' : 'request', { id: x.id, action: ask ? 'no' : 'decline' }),
           form(`lead-${x.id}`, 'Send my offer', ask ? 'answer' : 'offer', [text('price', 'Your price for all the days ($)'), date('start', 'First day', x.start_date), date('end', 'Last day', x.end_date), text('note', 'Note to the renter (optional)', '', false, 'Phone numbers and emails are hidden.')], { id: x.id, ...(ask ? { action: 'offer' } : {}) })] : [])
       ] }; }) : [{ t: 'quiet', text: 'No requests yet. They appear here as soon as a renter asks.' } as Block]),
-      ...(l.finish.length ? [{ t: 'h2', text: 'Items to finish' } as Block, { t: 'quiet', text: 'With a price and photos, renters book an item without asking first.' } as Block, ...l.finish.slice(0, 20).map((f): Block => ({ t: 'card', blocks: [
+      ...(l.finish.length ? [{ t: 'h2', text: 'Items to finish' } as Block, { t: 'quiet', text: 'With a price and photos, renters can book an item right away.' } as Block, ...l.finish.slice(0, 20).map((f): Block => ({ t: 'card', blocks: [
         { t: 'h3', text: f.title }, ...(f.needs.length ? [{ t: 'quiet', text: `Still needs: ${f.needs.map((n) => n.replace(/ \(.*\)$/, '').toLowerCase()).join(', ')}` } as Block] : []),
         f.listing_id ? { t: 'button', label: 'Finish it', kind: 'quiet', to: `/account/listings/${f.listing_id}` } : button('Add price and photos', 'finish', { item_id: f.item_id ?? '' })] }))] : []),
       { t: 'h2', text: 'What you asked for' },

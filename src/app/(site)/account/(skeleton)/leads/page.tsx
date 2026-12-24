@@ -2,7 +2,7 @@ import Link from 'next/link';
 import { privateMeta } from '@/features/account/AuthShell';
 import { Form } from '@/features/forms/Form';
 import { api } from '@/lib/db/repo';
-import { dayRange, money, when } from '@/lib/format';
+import { dayRange, money, plural, when } from '@/lib/format';
 import { requireAccount } from '@/server/account';
 import { answerLead, chainDo, decideOffer, finishItem } from '@/server/actions/sourcing';
 import { answerRequest, offerRequest } from '@/server/actions/request';
@@ -58,18 +58,18 @@ export default async function Leads() {
   return (
     <div className="wrap narrow acct-page">
       <h1>Leads</h1>
-      {l.business ? <p className="muted">{l.business.name}: {l.business.items} kinds of item on Ajar. Requests are free and come straight to this page.</p> : null}
+      {l.business ? <p className="muted">{l.business.name}: {plural(l.business.items, 'kind')} of item on Ajar. Requests are free and come straight to this page.</p> : null}
       {lister ? <>
-        <dl className="kv" data-testid="leads-summary"><dt>Waiting for you</dt><dd>{s.waiting}</dd><dt>They could earn you</dt><dd>{s.waiting ? earnWord(s.could_earn_cents, s.about, s.currency) : 'Nothing is waiting'}</dd><dt>You said yes to</dt><dd>{s.answered}</dd><dt>Your usual answer time</dt><dd>{minutesWord(s.minutes)}</dd></dl>
+        <dl className="kv" data-testid="leads-summary"><dt>Waiting for you</dt><dd>{s.waiting}</dd><dt>They could earn you</dt><dd>{!s.waiting ? 'Nothing is waiting' : s.could_earn_cents ? earnWord(s.could_earn_cents, s.about, s.currency) : 'Your price decides'}</dd><dt>You said yes to</dt><dd>{s.answered}</dd><dt>Your usual answer time</dt><dd>{minutesWord(s.minutes)}</dd></dl>
         <p className="small muted">New requests come by email and as a phone alert in the app. <Link href="/account/notifications">Choose your alerts</Link>. The first yes wins, so answer soon.</p></> : null}
-      <h2>Requests for your items</h2>
+      {lister || !l.from_me.length ? <><h2>Requests for your items</h2>
       {l.to_me.length ? <ul className="updates" data-testid="leads-to-me">{l.to_me.map((x) => { const e = earnWord(x.earn_cents, x.about, s.currency); return (
         <li key={x.id}><small>{when(x.created_at)} · {TO_ME[x.status] ?? x.status}</small>
           <strong>{x.request_id ? <Link href={`/account/requests/${x.request_id}`}>{x.title}</Link> : x.title}</strong>
           <span className="small muted">{x.renter_first}, {dayRange(x.start_date, x.end_date)}{e ? `, ${x.about ? 'similar items earn ' : 'you earn '}${e}` : ''}{x.message ? `: ${x.message}` : ''}</span>
           {x.can_answer ? <Answers x={x} /> : null}
-        </li>); })}</ul> : <p className="muted">No requests yet. They appear here as soon as a renter asks.</p>}
-      {l.finish.length ? <><h2>Items to finish</h2><p className="small muted">With a price and photos, renters book an item without asking first.</p>
+        </li>); })}</ul> : <p className="muted">No requests yet. They appear here as soon as a renter asks.</p>}</> : null}
+      {l.finish.length ? <><h2>Items to finish</h2><p className="small muted">With a price and photos, renters can book an item right away.</p>
         <ul className="updates" data-testid="leads-finish">{l.finish.slice(0, 20).map((f) => <li key={f.item_id ?? f.listing_id}><strong>{f.title}</strong>{f.needs.length ? <span className="small muted">Still needs: {f.needs.map((n) => n.replace(/ \(.*\)$/, '').toLowerCase()).join(', ')}</span> : null}
           {f.listing_id ? <span className="row"><Link className="btn btn--ghost btn--sm ghost sm" href={`/account/listings/${f.listing_id}`}>Finish it</Link></span> : <Form action={finishItem} submit="Add price and photos" variant="ghost sm" className="" testId="finish-item"><H v={{ item_id: f.item_id ?? '' }} /></Form>}</li>)}</ul></> : null}
       <h2>What you asked for</h2>

@@ -65,7 +65,7 @@ sort: 12
 
 1. **Leads** shows each request, what it could earn you and your usual answer time.
 2. Press **Yes** or **Not available**, or open **Suggest a price or other days**.
-3. **Items to finish** lists what still needs a price or photos. A finished item can be booked without asking first.
+3. **Items to finish** lists what still needs a price or photos. Renters can book a finished item right away.
 4. New requests come by email and as a phone alert. Answer soon: the first yes wins.
 
 ## Answer a rent request {#answer}

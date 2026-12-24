@@ -16,14 +16,14 @@ export default async function Catalogue() {
       <JsonLd trail={trail} path="/catalogue" />
       <Crumbs trail={trail} />
       <h1>Everything you can rent on Ajar</h1>
-      <p className="lead" data-testid="answer">{all.toLocaleString('en-CA')} kinds of things in {b.categories.length} categories. Pick one to see what a day costs, how renting it works and who lists it nearby.</p>
+      <p className="lead" data-testid="answer">{all.toLocaleString('en-CA')} kinds of things in {lists.filter((l) => l.total > 0).length} categories. Pick one to see what a day costs, how renting it works and who lists it nearby.</p>
       <p className="muted">The catalogue says what can be rented. For what is listed right now, <Link href="/rent">browse rentals</Link>.</p>
       {b.categories.map((c, i) => (
         <section key={c.id} aria-labelledby={`c-${c.id}`}>
-          <h2 id={`c-${c.id}`}><Link href={`/catalogue/${c.id}`}>{c.name}</Link></h2>
+          <h2 id={`c-${c.id}`}><Link href={`/${lists[i]!.total ? 'catalogue' : 'rent'}/${c.id}`}>{c.name}</Link></h2>
           <p className="muted">{c.blurb}</p>
-          <ul className="chips">{lists[i]!.items.slice(0, 8).map((x) => <li key={x.slug}><Link href={`/rent-a/${x.slug}`}>{x.name}</Link></li>)}
-            {lists[i]!.total > 8 ? <li><Link href={`/catalogue/${c.id}`}>All {lists[i]!.total.toLocaleString('en-CA')} in {c.name.toLowerCase()}</Link></li> : null}</ul>
+          {lists[i]!.total ? <ul className="chips">{lists[i]!.items.slice(0, 8).map((x) => <li key={x.slug}><Link href={`/rent-a/${x.slug}`}>{x.name}</Link></li>)}
+            {lists[i]!.total > 8 ? <li><Link href={`/catalogue/${c.id}`}>All {lists[i]!.total.toLocaleString('en-CA')} in {c.name.toLowerCase()}</Link></li> : null}</ul> : null}
         </section>
       ))}
     </div>

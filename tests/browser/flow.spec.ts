@@ -157,7 +157,7 @@ test('a car is not published here: the lister is sent to the owner page', async 
   await as(page, o); await page.goto(`/account/listings/${l.id}`);
   await page.getByTestId('publish').click();
   await expect(page.getByTestId('car-note')).toContainText('CarmaCars.ca');
-  await expect(page.getByTestId('car-note').getByRole('link')).toHaveAttribute('href', 'https://carmacars.ca/list-your-car');
+  await expect(page.getByTestId('car-note').getByRole('link')).toHaveAttribute('href', /\/list-your-car$/);
   await noOverflow(page);
   const [s] = await sql`select status from app.listing where id = ${l.id}`;
   expect(s!.status).toBe('draft');

@@ -321,8 +321,8 @@ begin
 end $$;
 
 -- ===== the leads page =====
-alter table app.source_item add column listing_id uuid references app.listing(id) on delete set null;
-create index source_item_listing on app.source_item (listing_id);
+alter table app.source_item add column if not exists listing_id uuid references app.listing(id) on delete set null;
+create index if not exists source_item_listing on app.source_item (listing_id);
 create function app.lead_minutes(p_lister uuid) returns integer language sql stable security definer set search_path = app, pg_temp as $$
   select (percentile_cont(0.5) within group (order by m))::integer from (
     select extract(epoch from answered_at - created_at) / 60.0 as m from app.rent_request where lister_id = p_lister and answered_at is not null and answered_by = 'lister' and created_at > now() - interval '90 days'
@@ -472,6 +472,23 @@ select pg_temp.patch_fn('app.source_claim(jsonb)'::regprocedure, $a$  insert int
 -- a person in the GTA may ask for a boat too
 select pg_temp.patch_fn('app.api_wanted_create(jsonb)'::regprocedure, $a$  if v_cat is not null and v_place is not null and app.region_routed(v_cat, v_place) then raise exception '% in the Greater Toronto Area is on %, not on Ajar.', (select name from app.category where id = v_cat), (select site from app.region_route where category_id = v_cat and region = 'gta') using errcode = 'P0001'; end if;
 $a$, '');
+
+-- 0140 (the shops' own websites) adds what each site says: the page with the address, a note against email, and single items
+-- (source_item.ref) beside the kinds. Where it is in, the functions above use it; both migrations stand on their own.
+do $do$ begin
+  if not exists (select 1 from information_schema.columns where table_schema = 'app' and table_name = 'source_business' and column_name = 'site_email_url') then return; end if;
+  perform pg_temp.patch_fn('app.invite_block(app.source_claim_mail)'::regprocedure, 'when m.found_url is null', 'when b.no_solicit then ''the page asks for no commercial email'' when coalesce(m.found_url, b.site_email_url) is null');
+  perform pg_temp.patch_fn('app.invite_block(app.source_claim_mail)'::regprocedure, 'when m.no_solicit is null', 'when m.no_solicit is null and b.site_state is distinct from ''ok''');
+  perform pg_temp.patch_fn('app.invite_counts()'::regprocedure, '''found_url'', x.found_url', '''found_url'', coalesce(x.found_url, b.site_email_url)');
+  perform pg_temp.patch_fn('app.invite_counts()'::regprocedure, 'where i.business_id = b.id)', 'where i.business_id = b.id and i.ref is null)');
+  perform pg_temp.patch_fn('app.source_claim_release(jsonb)'::regprocedure, 'x.found_url,', 'coalesce(x.found_url, b.site_email_url) as found_url,');
+  perform pg_temp.patch_fn('app.source_claim_release(jsonb)'::regprocedure, 'where i.business_id = b.id) as items', 'where i.business_id = b.id and i.ref is null) as items');
+  perform pg_temp.patch_fn('app.source_claim_peek(jsonb)'::regprocedure, 'where i.business_id = b.id)) end', 'where i.business_id = b.id and i.ref is null), ''stock'', (select stock_n from app.source_business where id = b.id)) end');
+  perform pg_temp.patch_fn('app.item_ask_chase(timestamptz)'::regprocedure, 'where i.category_id = c.category_id and b.listed', 'where i.category_id = c.category_id and i.ref is null and b.listed');
+  perform pg_temp.patch_fn('app.chase_counts()'::regprocedure, 'where si.category_id = a.category_id and sb.listed', 'where si.category_id = a.category_id and (si.ref is null or si.id = a.item_id) and sb.listed');
+  perform pg_temp.patch_fn('app.leads_mine(jsonb)'::regprocedure, 'where i.business_id = b.id)) from shop b)', 'where i.business_id = b.id and i.ref is null)) from shop b)');
+  perform pg_temp.patch_fn('app.leads_mine(jsonb)'::regprocedure, 'where l.id is null or l.status in (''draft'', ''photos_needed'')', 'where i.ref is null and (l.id is null or l.status in (''draft'', ''photos_needed''))');
+end $do$;
 
 insert into app.api_allow (name) values ('ask_chain_do'), ('item_ask_decide'), ('lead_item_start');
 insert into app.door_allow (call, name) values ('staff_do', 'lead_call');
