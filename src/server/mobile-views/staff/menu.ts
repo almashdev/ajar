@@ -6,7 +6,7 @@ const TS = ['admin', 'trust_safety', 'support'];
 const FIN = ['admin', 'finance'];
 const STAFF: Line[] = [
   ['/staff', 'Today'], ['/staff/requests', 'Rent requests'], ['/staff/unanswered', 'Unanswered'], ['/staff/chat', 'Live chat'], ['/staff/inbox', 'Messages'], ['/staff/live', 'Live'], ['/staff/tasks', 'Tasks'],
-  ['/staff/availability', 'Which items are free'], ['/staff/book', 'Book it now'], ['/staff/approvals', 'Approvals', FIN], ['/staff/listings', 'Listings to review'], ['/staff/listers', 'Lister profiles'], ['/staff/money', 'Money'],
+  ['/staff/availability', 'Which items are free'], ['/staff/book', 'Book it now'], ['/staff/approvals', 'Approvals', FIN], ['/staff/listings', 'Listings to review'], ['/staff/listers', 'Lister profiles'], ['/staff/money', 'Money', [...TS, 'finance']],
   ['/staff/deposits', 'Deposits', [...TS, 'finance']], ['/staff/wallet', 'Wallets', FIN], ['/staff/sales', 'Sales', [...FIN, 'support']], ['/staff/currencies', 'Currencies', FIN], ['/staff/accounting', 'Accounting', FIN],
   ['/staff/companies', 'Business accounts', [...FIN, 'support']], ['/staff/id-checks', 'ID checks', TS], ['/staff/risk', 'Risk', TS], ['/staff/promos', 'Promo codes', ['admin', 'marketing', 'finance', 'support']],
   ['/staff/reports', 'Reports', ['admin', 'support', 'finance', 'marketing']], ['/staff/bug-reports', 'Bug reports'], ['/staff/fees', 'Fees'], ['/staff/sponsored', 'Sponsored listings'], ['/staff/stores', 'Stores'], ['/staff/plans', 'Plans'],

@@ -38,3 +38,15 @@ test('forms, scripts, hidden parts and unsafe links are left out; streamed parts
   assert.equal(appHref('//evil.test/x', O), undefined);
   assert.equal(appHref('https://other.test/', O), 'https://other.test/');
 });
+
+test('words the page keeps apart with style stay apart, and facts, tiles and folded tables keep their shape', () => {
+  const d = pageToDoc(page(`<ul class="x"><li><b>$18 <small>a day</small></b>estimated price</li><li><b>3</b><span>listings</span></li></ul><ul class="tiles"><li><a href="/rent/tools"><b>Tools</b><span>drill, ladder</span></a></li></ul>
+    <p><b>Tip:</b>start early, <a href="/faq">ask</a>.</p><details><summary>See the full table</summary><table><tr><th>Length</th></tr><tr><td>A day</td></tr></table></details>`), O, '/x');
+  assert.deepEqual(d.blocks, [
+    { t: 'stats', items: [{ value: '$18 a day', label: 'estimated price' }, { value: '3', label: 'listings' }] },
+    { t: 'list', items: [{ id: '/rent/tools', to: '/rent/tools', title: 'Tools', detail: 'drill, ladder' }] },
+    { t: 'rich', parts: [{ text: 'Tip:', bold: true }, { text: 'start early, ' }, { text: 'ask', to: '/faq' }, { text: '.' }] },
+    { t: 'h3', text: 'See the full table' }, { t: 'table', head: ['Length'], rows: [['A day']] }
+  ]);
+  assert.deepEqual(pageToDoc(page(''), O, '/x').blocks, [{ t: 'quiet', text: 'Nothing here yet. Check back soon.' }]);
+});

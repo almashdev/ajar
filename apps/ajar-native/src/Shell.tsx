@@ -49,7 +49,7 @@ export function Shell({ roles, unread, people }: { roles: string[]; unread: numb
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: c.card }} edges={side ? ['top', 'left'] : ['top', 'bottom']}>
       {portals.length > 1 ? (
-        <View style={{ flexDirection: 'row', gap: space.xs, paddingHorizontal: space.s, paddingBottom: space.s, backgroundColor: c.card }}>
+        <View style={{ flexDirection: 'row', gap: space.xs, padding: space.s, backgroundColor: c.card }}>
           {portals.map((p) => {
             const on = p.id === portal.id;
             return <Pressy key={p.id} role="tab" label={p.label} onPress={() => setPid(p.id)} style={side ? {} : { flex: 1 }}><View style={{ minHeight: HIT, paddingHorizontal: space.l, borderRadius: HIT / 2, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? c.ink : 'transparent' }}><Text maxFontSizeMultiplier={1.3} style={{ color: on ? c.onInk : c.text2, fontSize: type.small, fontWeight: '700' }}>{p.label}</Text></View></Pressy>;

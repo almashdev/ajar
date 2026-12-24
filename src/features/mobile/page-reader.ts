@@ -50,10 +50,13 @@ function find(n: Node, tag: string): Node | null {
   return null;
 }
 const hasBlock = (n: Node): boolean => elements(n).some((k) => BLOCK.has(k.tag) || hasBlock(k));
+/** Two pieces of text side by side: the site's styles keep "$18" and "a day" apart, so words that would touch get a space. */
+const touching = (a: string, b: string) => /[\p{L}\p{N}%)]$/u.test(a) && /^[\p{L}\p{N}$(]/u.test(b);
+const join = (a: string, b: string) => (touching(a, b) ? `${a} ${b}` : a + b);
 function text(n: Node | string): string {
   if (typeof n === 'string') return n;
   if (skipped(n)) return '';
-  const s = n.kids.map(text).join('');
+  const s = n.kids.map(text).reduce(join, '');
   return BLOCK.has(n.tag) || n.tag === 'br' ? ` ${s} ` : s;
 }
 const squash = (s: string) => s.replace(/\s+/g, ' ').trim();
@@ -73,7 +76,7 @@ function inline(kids: Array<Node | string>, origin: string, out: Part[] = [], to
     if (typeof k === 'string') {
       const s = k.replace(/\s+/g, ' ');
       const last = out[out.length - 1];
-      if (last && last.to === to && !!last.bold === !!bold) last.text += s; else if (s) out.push({ text: s, ...(to ? { to } : {}), ...(bold ? { bold: true } : {}) });
+      if (last && last.to === to && !!last.bold === !!bold) last.text = join(last.text, s); else if (s) out.push({ text: last && touching(last.text, s) ? ` ${s}` : s, ...(to ? { to } : {}), ...(bold ? { bold: true } : {}) });
     } else if (!skipped(k)) {
       if (k.tag === 'br') inline([' '], origin, out, to, bold);
       else inline(k.kids, origin, out, k.tag === 'a' ? appHref(k.a.href, origin) ?? to : to, bold || k.tag === 'strong' || k.tag === 'b');
@@ -108,11 +111,14 @@ function list(n: Node, origin: string): Block[] {
     const chips = items.flatMap((li) => { const a = find(li, 'a'); const to = a && appHref(a.a.href, origin); return to ? [{ label: squash(text(li)), to }] : []; });
     if (chips.length === items.length) return [{ t: 'chips', items: chips }];
   }
-  if (has(n, 'facts')) return [{ t: 'stats', items: items.map((li) => { const b = elements(li).find((k) => k.tag === 'b'); return { value: squash(b ? text(b) : ''), label: squash(li.kids.filter((k) => k !== b).map(text).join('')) }; }) }];
-  if (has(n, 'steps')) return [{ t: 'steps', items: items.map((li) => { const b = elements(li).find((k) => k.tag === 'b' || k.tag === 'strong'); return b ? { title: squash(text(b)), text: squash(li.kids.filter((k) => k !== b).map(text).join('')) } : { title: squash(text(li)) }; }) }];
+  if (has(n, 'facts')) return [{ t: 'stats', items: items.map((li) => { const b = elements(li).find((k) => k.tag === 'b'); return { value: squash(b ? text(b) : ''), label: squash(li.kids.filter((k) => k !== b).map(text).reduce(join, '')) }; }) }];
+  if (has(n, 'steps')) return [{ t: 'steps', items: items.map((li) => { const b = elements(li).find((k) => k.tag === 'b' || k.tag === 'strong'); return b ? { title: squash(text(b)), text: squash(li.kids.filter((k) => k !== b).map(text).reduce(join, '')) } : { title: squash(text(li)) }; }) }];
   // the site's tiles: each item is one link with a bold name and a line about it
   const tiles = items.map((li) => { const k = elements(li), a = k.length === 1 && k[0]!.tag === 'a' ? k[0]! : null, b = a && elements(a).find((x) => x.tag === 'b' || x.tag === 'strong'), to = a && appHref(a.a.href, origin); return a && b && to && !hasBlock(a) ? { id: to, to, title: squash(text(b)), detail: squash(a.kids.filter((x) => x !== b).map(text).join(' ')) } : null; });
   if (tiles.every((x) => x !== null)) return [{ t: 'list', items: tiles.map((x) => (x.detail ? x : { id: x.id, to: x.to, title: x.title })) }];
+  // facts without the class: a short bold figure, then what it is
+  const facts = items.map((li) => { const b = elements(li)[0]; return b && li.kids[0] === b && b.tag === 'b' && !hasBlock(li) && !find(li, 'a') ? { value: squash(text(b)), label: squash(li.kids.slice(1).map(text).reduce(join, '')) } : null; });
+  if (facts.length > 1 && facts.every((x) => x && x.label && x.value.length <= 14 && /\d/.test(x.value))) return [{ t: 'stats', items: facts as { value: string; label: string }[] }];
   if (items.every((li) => !hasBlock(li) && !find(li, 'a'))) return [{ t: 'bullets', items: items.map((li) => squash(text(li))).filter(Boolean) }];
   return items.flatMap((li) => blocks(li.kids, origin));
 }
@@ -144,7 +150,9 @@ function element(n: Node, origin: string): Block[] {
     }
     case 'details': {
       const sum = elements(n).find((k) => k.tag === 'summary');
-      return [{ t: 'faq', items: [{ q: squash(sum ? text(sum) : ''), a: squash(n.kids.filter((k) => k !== sum).map(text).join('')) }] }];
+      const inside = blocks(n.kids.filter((k) => k !== sum), origin);
+      if (inside.some((b) => b.t === 'table' || b.t === 'chips' || b.t === 'list')) return [{ t: 'h3', text: squash(sum ? text(sum) : '') }, ...inside];
+      return [{ t: 'faq', items: [{ q: squash(sum ? text(sum) : ''), a: squash(n.kids.filter((k) => k !== sum).map(text).reduce(join, '')) }] }];
     }
     case 'a': {
       if (has(n, 'btn')) return button(n, origin);

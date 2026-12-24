@@ -17,7 +17,7 @@ const RENTER: Record<string, string> = { needs_info: 'asked you a question', off
 const FIRST = ['new', 'offered', 'accepted', 'needs_info', 'returned', 'active', 'confirmed'];
 function waiting(rows: Req[], words: Record<string, string>): Array<Item & { order: number }> {
   return rows.filter((r) => words[r.status]).map((r) => ({ id: r.id, title: r.title, detail: `${r.other_first} ${words[r.status]}. ${dayRange(r.start_date, r.end_date)}`, to: `/account/requests/${r.id}`,
-    badge: { text: STATUS_WORDS[r.status] ?? r.status, tone: ['new', 'offered', 'accepted', 'needs_info'].includes(r.status) ? 'warn' as const : 'ok' as const }, order: FIRST.indexOf(r.status) }));
+    badge: ['new', 'offered', 'accepted', 'needs_info'].includes(r.status) ? { text: 'Your turn', tone: 'warn' as const } : { text: STATUS_WORDS[r.status] ?? r.status, tone: 'ok' as const }, order: FIRST.indexOf(r.status) }));
 }
 const cards = (rows: Card[]) => rows.map((c) => ({ to: c.promoted ? `/sp/${c.promoted}` : `/listing/${c.slug}`, title: c.title, ...(c.photo ? { image: `${appUrl()}/media/${c.photo.key}`, alt: c.photo.alt || c.title } : {}),
   lines: [c.sale_mode === 'sell' && c.sale_price_cents ? `${money(c.sale_price_cents, c.currency ?? 'CAD')} to buy` : `${money(c.price_day_cents, c.currency ?? 'CAD')} a day`, c.place, ...(c.promoted || c.featured ? ['Sponsored'] : [])] }));

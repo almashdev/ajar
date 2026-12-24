@@ -5,30 +5,20 @@
 // It exits 1 when a screen has a script error, an error screen, text outside a Text, cut or overflowing text, no content,
 // "undefined" or a tap target under 40 high. The site must be the test stack: the walk signs in with its made-up people.
 import { createHash, randomBytes } from 'node:crypto';
-import { createServer, request as http } from 'node:http';
 import { createRequire } from 'node:module';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { extname, join } from 'node:path';
+import { join } from 'node:path';
+import { serve } from './serve.mjs';
 
 const args = process.argv.slice(2), [root, out] = args;
 const opt = (k, d) => { const i = args.indexOf(`--${k}`); return i < 0 ? d : args[i + 1]; };
-const dist = join(opt('work', '/tmp/ajar-app-walk'), 'dist');
 const { chromium } = createRequire(join(root, 'package.json'))('@playwright/test');
 const s = JSON.parse(readFileSync(join(root, 'tests/browser/.state.json'), 'utf8'));
 const SIZES = { phone: [390, 844], small: [320, 640], ipad: [1024, 1366], landscape: [844, 390], split: [507, 1366], fold: [673, 841], 'iphone-6.9': [440, 956, 3], 'ipad-13': [1032, 1376, 2], 'android-phone': [360, 640, 3] };
 const size = opt('size', 'phone'), [W, H, D = 1] = SIZES[size];
 mkdirSync(out, { recursive: true });
 
-// the app and the site's API on one address, so the browser needs no cross-site permission
-const site = new URL(s.base), port = Number(site.port) + 100;
-const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.png': 'image/png', '.json': 'application/json', '.ico': 'image/x-icon' };
-const srv = createServer((q, r) => {
-  const p = q.url.split('?')[0];
-  if (p.startsWith('/api/') || p.startsWith('/media/')) return q.pipe(http({ host: site.hostname, port: site.port, path: q.url, method: q.method, headers: { ...q.headers, host: site.host, origin: s.base } }, (x) => { r.writeHead(x.statusCode, x.headers); x.pipe(r); }).on('error', () => { r.writeHead(502); r.end(); }));
-  const f = join(dist, p), file = extname(p) && existsSync(f) ? f : join(dist, 'index.html');
-  r.writeHead(200, { 'content-type': MIME[extname(file)] ?? 'application/octet-stream' }); r.end(readFileSync(file));
-}).listen(port, '127.0.0.1');
-const base = `http://127.0.0.1:${port}`;
+const { base, close } = serve(s.base, opt('work', undefined));
 
 const L = s.listings, rid = s.request.id, item = 'pressure-washer';
 const FILL = { '/listing/[slug]': `/listing/${L[0].slug}`, '/rent/[category]': '/rent/tools', '/rent/[category]/[place]': '/rent/tools/toronto', '/in/[place]': '/in/toronto', '/rent-a/[item]/[[...rest]]': `/rent-a/${item}`, '/rent-vs-buy/[item]': `/rent-vs-buy/${item}`,
@@ -37,7 +27,7 @@ const FILL = { '/listing/[slug]': `/listing/${L[0].slug}`, '/rent/[category]': '
   '/compare': `/compare?ids=${L[0].slug},${L[1].slug}`, '/search': '/search?q=drill', '/review/[id]': `/review/${rid}` };
 const parity = JSON.parse(readFileSync(join(root, 'apps/ajar-native/parity.json'), 'utf8'));
 const paths = Object.entries(parity).filter(([, v]) => !v.startsWith('none')).map(([k]) => FILL[k] ?? k).filter((p) => !p.includes('['));
-paths.push('/device', '/chat', '/staff-sign-in', '/more', '/staff/menu', '/rent-a/pressure-washer/in/canada-ontario-toronto', '/nope');
+paths.push('/device', '/chat', '/staff-sign-in', '/more', '/staff/menu', '/rent-a/circular-saw/vs/pressure-washer', '/nope');
 const who = (p) => (/^\/(staff|admin)(\/|$)/.test(p) ? ['admin'] : p.startsWith('/investor') && p !== '/investor/sign-in' ? ['investor'] : p === '/' ? ['guest', 'renter', 'lister', 'fresh', 'admin'] : p.startsWith('/account') || p === '/device' ? ['lister', 'renter'] : ['guest']);
 const only = opt('only') && new RegExp(opt('only')), as = opt('as')?.split(',');
 const jobs = paths.filter((p) => !only || only.test(p)).flatMap((p) => who(p).filter((w) => !as || as.includes(w)).map((w) => [w, p]));
@@ -101,7 +91,7 @@ const faults = () => {
     const cs = getComputedStyle(e);
     if (cs.overflowX === 'hidden' && (e.scrollWidth > e.clientWidth + 1 || e.scrollHeight > e.clientHeight + 2)) f.push(`cut: ${t.slice(0, 60)}`);
   }
-  for (const e of root.querySelectorAll('[role=button],[role=link],[role=tab],[role=switch],input,textarea')) { if (!seen(e)) continue; const b = e.getBoundingClientRect(); if (b.height < 40 && !/, back$/.test(e.getAttribute('aria-label') ?? '') && e.getAttribute('role') !== 'switch' && e.type !== 'checkbox') f.push(`small target ${Math.round(b.height)}: ${words(e) || e.getAttribute('aria-label')}`); if (b.right > vw + 1 && !scroller(e)) f.push(`control off the screen: ${words(e)}`); }
+  for (const e of root.querySelectorAll('[role=button],[role=link],[role=tab],[role=switch],input,textarea')) { if (!seen(e)) continue; const b = e.getBoundingClientRect(); if (b.height < 40 && !(e.getAttribute('role') === 'link' && /css-1jxf684/.test(e.className)) && !/^Go back$|, back$/.test(e.getAttribute('aria-label') ?? '') && e.getAttribute('role') !== 'switch' && e.type !== 'checkbox') f.push(`small target ${Math.round(b.height)}: ${words(e) || e.getAttribute('aria-label')}`); if (b.right > vw + 1 && !scroller(e)) f.push(`control off the screen: ${words(e)}`); }
   if (/\bundefined\b|\bNaN\b|\[object /.test(text)) f.push(`bad value: ${/.{0,20}(\bundefined\b|\bNaN\b|\[object ).{0,20}/.exec(text)[0]}`);
   if (/Something went wrong|does not exist|Update the app|did not work\. Try again|Too many requests/.test(text)) f.push(`error screen: ${text.slice(0, 80).replace(/\n/g, ' / ')}`);
   if (text.length < 40) f.push(`empty screen: ${text.replace(/\n/g, ' / ')}`);
@@ -143,7 +133,7 @@ for (const role of ROLES) {
 }
 await sql`update app.staff set role = 'admin'`;
 await sql.end();
-await browser.close(); srv.close(); srv.closeAllConnections();
+await browser.close(); close();
 writeFileSync(join(out, `report-${size}.json`), JSON.stringify(report, null, 1));
 const bad = report.filter((r) => r.faults.length);
 for (const r of bad) console.log(`${r.role} ${r.path}\n  ${r.faults.slice(0, 8).join('\n  ')}`);

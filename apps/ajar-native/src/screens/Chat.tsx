@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ScrollView, View } from 'react-native';
+import { KeyboardAvoidingView, ScrollView, Text, TextInput, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import * as SecureStore from 'expo-secure-store';
 import { randomUUID } from 'expo-crypto';
 import Constants from 'expo-constants';
-import { Button, Card, Field, Note, P, Screen } from '../ui';
-import { space } from '../theme';
+import { Button, Card, Field, H1, Note, P, useTheme } from '../ui';
+import { HIT, radius, space, type } from '../theme';
 
 // The website's live chat as a screen: the same /api/chat requests; the conversation's secret is kept on this phone.
 type Msg = { id: number; sender: 'visitor' | 'ai' | 'staff' | 'system'; body: string; staff?: string | null };
@@ -30,6 +31,8 @@ export function Chat(_: { path?: string }) {
   const [hasContact, setHasContact] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const { c } = useTheme();
+  const box = useRef<View>(null), [top, setTop] = useState(0);
   const last = useRef(0);
   const list = useRef<ScrollView>(null);
 
@@ -68,21 +71,35 @@ export function Chat(_: { path?: string }) {
   };
 
   return (
-    <Screen>
-      <ScrollView ref={list} style={{ flex: 1 }} contentContainerStyle={{ gap: space.s }} onContentSizeChange={() => list.current?.scrollToEnd({ animated: true })}>
-        {msgs.length === 0 ? <P quiet>Ask how renting works or about an item, or ask for a person.</P> : null}
-        {msgs.map((m) => <Card key={m.id}><P quiet>{m.sender === 'visitor' ? 'You' : m.staff ?? 'Ajar'}</P><P>{m.body}</P></Card>)}
-      </ScrollView>
-      {error ? <Note kind="bad">{error}</Note> : null}
-      <View style={{ gap: space.s }}>
-        <Field label="Write a message" value={text} onChangeText={setText} maxLength={2000} />
-        <Button title="Send" busy={busy} disabled={!text.trim()} onPress={() => act({ action: 'send', text: text.trim() }, () => setText(''))} />
-        <Button kind="quiet" title="Talk to a person" onPress={() => act({ action: 'person' })} />
-        {token && !hasContact ? <>
-          <Field label="Email or mobile number, so we can reach you" value={contact} onChangeText={setContact} autoCapitalize="none" />
-          <Button kind="quiet" title="Save contact" disabled={!contact.trim()} onPress={() => act({ action: 'contact', [contact.includes('@') ? 'email' : 'phone']: contact.trim() }, () => { setContact(''); setHasContact(true); })} />
-        </> : null}
+    <SafeAreaView edges={['left', 'right', 'bottom']} style={{ flex: 1, backgroundColor: c.bg }}>
+      <View ref={box} onLayout={() => box.current?.measureInWindow((_x, y) => setTop(y || 0))} style={{ flex: 1 }}>
+        <KeyboardAvoidingView behavior="padding" keyboardVerticalOffset={top} style={{ flex: 1, width: '100%', maxWidth: 720, alignSelf: 'center' }}>
+          <ScrollView ref={list} style={{ flex: 1 }} keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: space.l, gap: space.m }} onContentSizeChange={() => list.current?.scrollToEnd({ animated: true })}>
+            <H1>Chat with us</H1>
+            {msgs.length === 0 ? <P quiet>Ask how renting works or about an item, or ask for a person.</P> : null}
+            {msgs.map((m) => {
+              const mine = m.sender === 'visitor';
+              return (
+                <View key={m.id} accessible style={{ maxWidth: '84%', alignSelf: mine ? 'flex-end' : 'flex-start', gap: 2 }}>
+                  {mine ? null : <Text style={{ color: c.text2, fontSize: type.small }}>{m.staff ?? 'Ajar'}</Text>}
+                  <View style={{ paddingHorizontal: space.l, paddingVertical: space.m, borderRadius: radius.outer, backgroundColor: mine ? c.ink : c.card, borderWidth: mine ? 0 : 1, borderColor: c.line }}><Text style={{ color: mine ? c.onInk : c.text, fontSize: type.body, lineHeight: 22 }}>{m.body}</Text></View>
+                </View>);
+            })}
+            {token && !hasContact ? <Card>
+              <Field label="Email or mobile number, so we can reach you" value={contact} onChangeText={setContact} autoCapitalize="none" autoCorrect={false} />
+              <Button kind="quiet" title="Save contact" disabled={!contact.trim()} onPress={() => act({ action: 'contact', [contact.includes('@') ? 'email' : 'phone']: contact.trim() }, () => { setContact(''); setHasContact(true); })} />
+            </Card> : null}
+          </ScrollView>
+          <View style={{ padding: space.m, gap: space.s, borderTopWidth: 1, borderColor: c.line, backgroundColor: c.card }}>
+            {error ? <Note kind="bad">{error}</Note> : null}
+            <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: space.s }}>
+              <TextInput value={text} onChangeText={setText} maxLength={2000} multiline placeholder="Write a message" placeholderTextColor={c.text2} accessibilityLabel="Write a message" style={{ flex: 1, minWidth: 0, minHeight: HIT, maxHeight: 120, fontSize: type.input, paddingHorizontal: space.l, paddingVertical: space.m, borderRadius: HIT / 2, borderWidth: 1, borderColor: c.line, backgroundColor: c.bg, color: c.text }} />
+              <Button title="Send" busy={busy} disabled={!text.trim()} onPress={() => act({ action: 'send', text: text.trim() }, () => setText(''))} />
+            </View>
+            <Button kind="quiet" title="Talk to a person" onPress={() => act({ action: 'person' })} />
+          </View>
+        </KeyboardAvoidingView>
       </View>
-    </Screen>
+    </SafeAreaView>
   );
 }

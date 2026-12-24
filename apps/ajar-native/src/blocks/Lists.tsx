@@ -86,6 +86,23 @@ export function Gallery({ photos, ratio }: { photos: Array<{ src: string; alt: s
 export function Chips({ items, go }: { items: Array<{ label: string; to: string; on?: boolean }>; go: Go }) {
   return <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -space.l }} contentContainerStyle={{ paddingHorizontal: space.l, gap: space.s }}>{items.map((x) => <Button key={x.to} kind={x.on ? 'primary' : 'quiet'} title={x.label} onPress={() => go(x.to)} />)}</ScrollView>;
 }
+export type Stat = { label: string; value: string; unit?: string; tone?: 'ok' | 'warn' | 'bad' | 'accent' };
+/** Figures in an even grid, two across on a phone. */
+export function Stats({ items }: { items: Stat[] }) {
+  const { c } = useTheme(), { cls } = useLayout();
+  const across = Math.min(items.length, cls === 'compact' ? 2 : 4);
+  return (
+    <View style={{ flexDirection: 'row', flexWrap: 'wrap', margin: -space.xs }}>
+      {items.map((x, i) => (
+        <View key={i} style={{ width: `${100 / across}%`, padding: space.xs }}>
+          <View style={{ flex: 1, padding: space.m, gap: 2, borderRadius: radius.outer, borderWidth: 1, borderColor: c.line, backgroundColor: c.card }}>
+            <Text style={{ fontSize: type.h2, fontWeight: '700', color: x.tone && x.tone !== 'accent' ? c[x.tone] : c.text }}>{x.value}{x.unit ? <Text style={{ fontSize: type.small, fontWeight: '500', color: c.text2 }}> {x.unit}</Text> : null}</Text>
+            <Text style={{ fontSize: type.small, color: c.text2 }}>{x.label}</Text>
+          </View>
+        </View>))}
+    </View>
+  );
+}
 /** A wide table: a card a row on a phone, the table on a tablet. */
 export function Records({ head, rows, right }: { head: string[]; rows: string[][]; right: number[] }) {
   const { c } = useTheme(), { cls } = useLayout();

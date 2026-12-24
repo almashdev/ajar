@@ -20,6 +20,11 @@ export function cardOf(b: Block): Card | null {
   }
   return c.title ? c : null;
 }
+/** A paragraph that is only a link is a button on a phone: a line of text is too small to tap. */
+function lone(b: Extract<Block, { t: 'rich' }>): { label: string; to: string } | null {
+  const words = b.parts.filter((p) => /[\p{L}\p{N}]/u.test(p.text));
+  return words.length === 1 && words[0]!.to ? { label: words[0]!.text.trim(), to: words[0]!.to } : null;
+}
 /** A table that fits a phone stays a table; a wider one becomes one card a row on a phone. */
 const COLUMNS = 3;
 
@@ -41,6 +46,8 @@ export function adaptBlocks(blocks: Block[]): Block[] {
       else out.push(b);
     } else if (b.t === 'form' && !b.fields.some((f) => f.kind === 'file')) out.push(own('form', { form: b }, b.id));
     else if (b.t === 'list') out.push(own('rows', { title: b.title, items: b.items.map((x: Item) => ({ ...x })), empty: b.empty }, b.id));
+    else if (b.t === 'stats') out.push(own('stats', { items: b.items }, b.id));
+    else if (b.t === 'rich' && lone(b)) out.push({ t: 'button', kind: 'quiet', ...lone(b)!, ...(b.id ? { id: b.id } : {}) });
     else if (b.t === 'chips' && b.items.length > 4) out.push(own('chips', { items: b.items }, b.id));
     else if (b.t === 'table' && b.head.length > COLUMNS) out.push(own('records', { head: b.head, rows: b.rows, right: b.right ?? [] }, b.id));
     else if (b.t === 'card' || b.t === 'panel') out.push({ ...b, blocks: adaptBlocks(b.blocks) });

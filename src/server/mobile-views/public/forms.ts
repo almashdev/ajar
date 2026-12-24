@@ -42,7 +42,7 @@ view({
   acts: { send: sendAppLead('contact', '/contact') }
 });
 
-// Search with a map: the same query as the website, the pins drawn by the app's places block.
+// Search: the same query as the website's map search. Its pins stay on the website: a map in the app needs a Google Maps key.
 view({
   route: '/search', auth: 'public',
   get: async (c) => {
@@ -51,10 +51,8 @@ view({
     const r = await mapSearch({ ...q, sort: q.near ? 'distance' : 'newest' });
     if ('error' in r) return refuse('rate', r.error, 429);
     const select = (id: string, label: string, value: string, all: string, options: Array<{ id: string; name: string }>): Field => ({ id, kind: 'select', label, value, options: [{ value: '', label: all }, ...options.map((o) => ({ value: o.id, label: o.name }))] });
-    const first = r.near ?? r.rows[0]?.area;
     return { title: 'Search rentals', path: '/search', blocks: [
       { t: 'form', id: 'search', submit: { act: 'find', label: 'Show' }, fields: [{ id: 'q', kind: 'text', label: 'Search', value: q.q }, select('category', 'Category', q.category, 'All categories', b.categories), select('near', 'Near', q.near, 'Anywhere', b.places.filter((p) => p.gta))] },
-      ...(first ? [{ t: 'places', center: { lat: first.lat, lng: first.lng }, zoomKm: 30, markers: r.rows.slice(0, 50).map((x) => ({ lat: x.area.lat, lng: x.area.lng, title: x.title, detail: `${money(x.price_day_cents)} a day, ${x.place}`, to: `/listing/${x.slug}` })) } as Block] : []),
       ...r.rows.map((x): Block => ({ t: 'card', to: `/listing/${x.slug}`, blocks: [...(x.photo ? [{ t: 'image', src: media(x.photo.key), alt: x.photo.alt || x.title, ratio: 1.33 } as Block] : []), { t: 'h3', text: x.title }, { t: 'p', text: `${money(x.price_day_cents)} a day` }, { t: 'quiet', text: x.km === null ? x.place : `${x.place}, ${x.km} km` }] })),
       ...(r.rows.length ? [] : [{ t: 'quiet', text: 'Nothing here yet. Try fewer words or another area.' } as Block])
     ] };
