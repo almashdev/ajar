@@ -23,7 +23,7 @@ export function CarRow({ cars, q, title = 'Cars for rent', max = 8 }: { cars: Ca
   return (
     <section aria-labelledby="cars-h" data-testid="car-row">
       <h2 id="cars-h">{title}</h2>
-      <ul className="cards">{cars.slice(0, max).map((c) => <CarCard key={c.id} c={c} />)}</ul>
+      <ul className="cards two">{cars.slice(0, max).map((c) => <CarCard key={c.id} c={c} />)}</ul>
       {cars.length > max ? <p style={{ marginTop: 16 }}><Link className="btn btn--ghost ghost" href={q ? `${CARS_PATH}?q=${encodeURIComponent(q)}` : CARS_PATH}>See all {cars.length} cars</Link></p> : null}
     </section>
   );

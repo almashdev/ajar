@@ -9,6 +9,12 @@ export const CLASSES: Array<[string, string]> = [['economy', 'Economy'], ['stand
 export const className = (c: string): string => CLASSES.find(([k]) => k === c)?.[1] ?? c.charAt(0).toUpperCase() + c.slice(1);
 export type CarSort = 'mixed' | 'low' | 'high';
 
+/** The feed gives some pictures as a path on its own site (a drawing until the car has photos): the full address here, and
+ *  the cars with their own photos first. */
+export function tidyCars(cars: Car[], base: string): Car[] {
+  const drawn = (c: Car) => !c.photo || c.photo.startsWith('/');
+  return [...cars.filter((c) => !drawn(c)), ...cars.filter(drawn).map((c) => ({ ...c, photo: c.photo ? base + c.photo : null }))];
+}
 const clean = (s: string) => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
 // words that mean "a car" and say nothing about which one
 const ANY = new Set(['car', 'cars', 'vehicle', 'vehicles', 'auto', 'automobile', 'rent', 'rental', 'rentals', 'hire', 'a', 'an', 'the', 'for', 'to', 'in', 'near', 'me', 'toronto', 'gta']);
