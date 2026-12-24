@@ -177,5 +177,14 @@ select pg_temp.refunds();
 -- the delivery tax is in the tax once, on the ledger and on a company's invoice
 select test.ok('the ledger split adds up to the total with a delivery', (select sum((e ->> 'cents')::bigint) = 11900 and max((e ->> 'cents')::bigint) filter (where e ->> 'a' = '2100') = 260
   from jsonb_array_elements(app.ledger_rental_parts(jsonb_populate_record(null::app.rent_request, jsonb_build_object('lister_id', :'l', 'renter_fee_cents', 1000, 'commission_cents', 1000, 'tax_cents', 260, 'handoff_tax_cents', 130, 'handoff_cents', 640, 'subtotal_cents', 10000, 'total_cents', 11900, 'tip_cents', 0, 'discount_cents', 0)))) e));
+-- a company's credit limit holds while two of its rentals are being booked at the same moment
+select app.api('company_save', jsonb_build_object('account_id', :'r', 'name', 'Sample Events', 'legal_name', 'Sample Events Ltd.', 'billing_email', 'mlbill@example.test')) ->> 'id' as co \gset
+select pg_temp.rental(:'l', :'r', 'Company tent one', 30) as i1 \gset
+select pg_temp.rental(:'l', :'r', 'Company tent two', 34) as i2 \gset
+update app.company set status = 'approved', net_days = 30, credit_limit_cents = (pg_temp.q(:'i1')).total_cents + 100 where id = :'co';
+select pg_temp.link(:'i1', :'r', 'mli1', '{"plan": "invoice"}') as ki1 \gset
+select test.throws('the second link would go over the limit', format($$select pg_temp.link('%s', '%s', 'mli2', '{"plan": "invoice"}')$$, :'i2', :'r'), 'credit limit');
+select test.ok('the first can be started again', pg_temp.link(:'i1', :'r', 'mli3', '{"plan": "invoice"}') ->> 'plan' = 'invoice');
+
 select test.eq('every journal balances', (select count(*) from (select journal_id from app.journal_line group by 1 having sum(debit_cents) <> sum(credit_cents)) x), 0::bigint);
 select test.eq('no function uses the UTC day', (select count(*) from pg_proc where pronamespace = 'app'::regnamespace and prosrc ~* '\mcurrent_date\M'), 0::bigint);

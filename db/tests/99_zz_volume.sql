@@ -31,3 +31,9 @@ select test.ok('an imported business nobody claimed is not', not :'rq'::jsonb @>
 select app.door(:'adm', 'aal2', 'staff_read', 'data_checks', '{}') -> 'accounts' as dc \gset
 select test.eq('the data checks page lists the 50 newest accounts with something to fix', jsonb_array_length(:'dc'::jsonb), 50);
 update app.source_business set listed = false where source_ref = 'vol-1';
+
+-- one tick at a time sweeps the lister steps and the ledger
+begin;
+select app.api('lister_steps_due', '{}'); select app.api('ledger_sweep', '{}');
+select test.eq('each sweep holds its own lock', (select count(*) from pg_locks where locktype = 'advisory' and pid = pg_backend_pid() and (objid::bigint) in (hashtext('lister_steps_due')::bigint & 4294967295, hashtext('ledger_sweep')::bigint & 4294967295)), 2::bigint);
+commit;

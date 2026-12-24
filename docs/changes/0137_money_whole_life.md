@@ -15,6 +15,8 @@ Found by playing every way a rental is paid, changed and cancelled against the r
 - `rental_cancel` also says how much goes to the card and how much to the wallet, for the email.
 - Speed with 20,000 listings, 25,000 accounts, 300,000 catalogue items and 50,000 requests: search on the home and rent pages 3.4 s to 0.1 s; the minute sweep of lister steps 5 minutes to under 2 seconds; the staff risk queue 144 s to 2 s (new index `listing_same_text`); the data checks 128 s to 1 s (the 50 newest accounts).
 - The map shows the nearest or newest 100 listings for rent. It took any 200 and sorted those, so the nearest could be missing.
+- A company's credit limit also counts the rentals its people are booking at that moment; before, three links opened together passed a limit meant for one.
+- One tick at a time sweeps the ledger and the lister steps; two at once left a false "could not post" to-do for Finance.
 - The risk queue leaves out imported businesses nobody has claimed.
 
 Code: charges and holds on the card on file name the currency of the rental (`cardIn`), their keys follow the try the database counted, quiet hours follow summer time, and calendar links are read only from public addresses (`src/server/public-fetch.ts`).

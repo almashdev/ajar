@@ -160,6 +160,16 @@ create trigger rent_request_links after update of status, total_cents, currency 
   when (old.status = 'accepted' and (new.status is distinct from old.status or new.total_cents is distinct from old.total_cents or new.currency is distinct from old.currency))
   execute function app.rental_links_closed();
 select pg_temp.patch_fn('app.api_pay_begin(jsonb)'::regprocedure,
+  $o$  if v_plan = 'monthly' and not (app.setting_bool('instalments_on')$o$,
+  $n$  -- the limit also holds for the rentals the company's people are booking at this moment (their links are open)
+  if v_plan = 'invoice' then
+    perform 1 from app.company c where c.id = (app.company_of(v.renter_id)).company_id for no key update;
+    if app.company_terms_block(v.renter_id, v.total_cents + coalesce((select sum(q.total_cents) from app.payment_request f join app.rent_request q on q.number = f.reference and q.status = 'accepted' and q.id <> v.id
+         join app.company_member m on m.account_id = f.party_id and m.company_id = (app.company_of(v.renter_id)).company_id where f.status = 'open' and f.plan = 'invoice' and f.expires_at > now()), 0)) is not null then
+      raise exception 'Other rentals your company is booking right now would take it over its credit limit. Finish or cancel those first, or pay by card.' using errcode = 'P0001';
+    end if;
+  end if;
+  if v_plan = 'monthly' and not (app.setting_bool('instalments_on')$n$,
   $o$  update app.payment_request set status = 'canceled' where reference = v.number and status = 'open';
   select * into r from app.account where id = v.renter_id;$o$,
   $n$  if v.end_date < (now() at time zone 'America/Toronto')::date then raise exception 'The days of this rental have passed. Send a new request for other days.' using errcode = 'P0001'; end if;
@@ -442,5 +452,18 @@ select pg_temp.patch_fn('app.d_data_checks(jsonb)'::regprocedure,
 select pg_temp.patch_fn('app.api_map_search(jsonb)'::regprocedure,
   $o$     limit 200) x));$o$, $n$       and l.sale_mode <> 'sell'
      order by case when p ->> 'sort' = 'distance' and v_lat is not null then app.km_between(v_lat, v_lng, pl.lat, pl.lng) end nulls last, l.published_at desc, l.id limit 100) x));$n$);
+
+
+-- two ticks at once: one sweeps the lister steps, the other leaves them (both tried to write the same row and one failed)
+select pg_temp.patch_fn('app.api_lister_steps_due(jsonb)'::regprocedure, $o$begin
+  for n in$o$, $n$begin
+  if not pg_try_advisory_xact_lock(hashtext('lister_steps_due')) then return jsonb_build_object('notices', v_out); end if;
+  for n in$n$);
+
+-- the same for the ledger: a payment another tick was posting left a false "could not post" to-do for Finance
+select pg_temp.patch_fn('app.api_ledger_sweep(jsonb)'::regprocedure, $o$'failed', 0, 'notices', v_notices); end if;
+$o$, $n$'failed', 0, 'notices', v_notices); end if;
+  if not pg_try_advisory_xact_lock(hashtext('ledger_sweep')) then return jsonb_build_object('posted', 0, 'failed', 0, 'notices', v_notices); end if;
+$n$);
 
 update app.schema_marker set version = 137, applied_at = now();
