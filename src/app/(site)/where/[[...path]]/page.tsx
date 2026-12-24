@@ -11,7 +11,8 @@ import { whereSlug, itemPath, letterOf } from '@/features/seo/grammar';
 import { itemInPlace } from '@/features/seo/gate';
 import { fitTitle, fitDescription } from '@/features/seo/copy';
 import { Crumbs, JsonLd } from '@/features/site/parts';
-import { Related } from '@/features/seo/Blocks';
+import { PlaceSources, Related } from '@/features/seo/Blocks';
+import { placeCards } from '@/features/seo/place-cards';
 import { VizBoard, type VizSection } from '@almash/kit/seo-viz';
 import { liveSection } from '@/features/seo/viz';
 import { placeSections } from '@/features/seo/blocks';
@@ -39,7 +40,7 @@ export async function generateMetadata(p: P) {
   const r = await load((await p.params).path, await p.searchParams);
   if (!r) return {};
   const d = r.d;
-  if (d.kind === 'countries') return pageMeta(SITE, { title: 'Where you can rent on Ajar', description: 'Ajar is open across Canada. See every province, city and neighbourhood, and the countries and states where Ajar is coming soon.', path: '/where' });
+  if (d.kind === 'countries') return pageMeta(SITE, { title: 'Where you can rent on Ajar', description: 'Ajar started in the Greater Toronto Area. Find your city or neighbourhood in Canada, and see the countries where Ajar is coming soon.', path: '/where' });
   if (d.kind === 'country') return pageMeta(SITE, { title: fitTitle(`Rent anything in ${d.country.name}${d.open ? '' : ': coming soon'}`), description: fitDescription(d.open ? `Rent tools, cameras, camping gear and more from people nearby in ${d.country.name}.` : `Ajar is coming soon to ${d.country.name}. See where it is open now.`, ['Browse every region.']), path: `/where/${d.country.slug}`, noindex: r.noindex });
   if (d.kind === 'region') return pageMeta(SITE, { title: fitTitle(`Rent anything in ${d.region.name}${d.open ? '' : ': coming soon'}`), description: fitDescription(d.open ? `Cities and neighbourhoods in ${d.region.name} where you can rent from people nearby.` : `Ajar is coming soon to ${d.region.name}.`, ['Find your neighbourhood.']), path: `/where/${d.region.slug}`, noindex: r.noindex });
   return pageMeta(SITE, { title: fitTitle(`Rent anything in ${d.place.name}${d.open ? '' : ': coming soon'}`), description: fitDescription(d.open ? `Rent tools, cameras, camping gear and more in ${d.place.name}${d.place.region ? `, ${d.place.region}` : ''} from people nearby.` : `Ajar is coming soon to ${d.place.name}${d.place.region ? `, ${d.place.region}` : ''}.`, [d.live?.count ? `${d.live.count} live listings nearby.` : '']), path: `/where/${d.place.slug}`, noindex: r.noindex });
@@ -56,7 +57,7 @@ export default async function Where(p: P) {
     return (
       <div className="wrap seo-body"><JsonLd trail={t} path="/where" /><Crumbs trail={t} />
         <h1>Where you can rent on Ajar</h1>
-        <p className="muted">Ajar is open across Canada. Other countries are coming soon, shown here by state or province so you can see what is next.</p>
+        <p className="muted">Ajar started in the Greater Toronto Area and is open in Canada. Today a listing can have its pickup area anywhere in Ontario. Other countries are coming soon, shown here by state or province.</p>
         <VizBoard sections={[
           { id: 'open', heading: 'Open now', icon: 'pin', paras: [], stats: [{ value: String(d.countries.filter((c) => c.open).length), label: d.countries.filter((c) => c.open).length === 1 ? 'country open' : 'countries open', icon: 'pin' }], links: d.countries.filter((c) => c.open).map((c) => ({ href: `/where/${c.slug}`, label: c.name })) },
           ...(d.countries.some((c) => !c.open) ? [{ id: 'soon', heading: 'Coming soon', icon: 'globe', paras: [], stats: [{ value: String(d.countries.filter((c) => !c.open).length), label: 'countries coming soon', icon: 'globe' }], links: d.countries.filter((c) => !c.open).map((c) => ({ href: `/where/${c.slug}`, label: `${c.name} (coming soon)` })) } satisfies VizSection] : [])
@@ -91,23 +92,29 @@ export default async function Where(p: P) {
   const pl = d.place;
   const gated = d.by_category.filter((c) => d.open && c.live.count >= d.min_listings);
   const items = await Promise.all(gated.slice(0, 6).map((c) => seoCatalogue({ category: c.id, limit: 6 })));
-  const board = placeSections(d);
+  const cards = d.open ? placeCards({ slug: pl.slug, name: pl.name, kind: pl.feature }, { side: 'rent' }) : { sections: [], sources: [] };
+  const made = new Set(cards.sections.map((s) => s.id)), full = placeSections(d);
+  // the decision card takes the place of the plain one that says the same thing
+  const board = { ...full, sections: full.sections.filter((s) => !(s.id === 'holidays' && made.has('long-weekends')) && !(s.id === 'bylaws' && made.has('noise'))) };
+  const sources = [...cards.sources, ...board.sources.filter((s) => !cards.sources.some((x) => x.name === s.name))];
   const t = [['Home', '/'], ['Where', '/where'], ...(d.region ? [[d.region.name, `/where/${d.region.slug}`] as const] : []), [pl.name]] as const;
   return (
     <div className="wrap seo-body">
       <JsonLd trail={t} path={`/where/${pl.slug}`} /><Crumbs trail={t} />
       <h1>Rent anything in {pl.name}{d.open ? '' : ': coming soon'}</h1>
-      <p className="muted">{pl.feature === 'neighbourhood' ? 'A neighbourhood' : 'A place'} in {pl.name}{pl.region ? `, ${pl.region}` : ''}{pl.population ? `, population about ${pl.population.toLocaleString('en-CA')}` : ''}. Place data from {pl.source === 'geonames' ? <a href="https://www.geonames.org" rel="noopener">GeoNames</a> : pl.source}.</p>
+      {d.open ? <p className="lead" data-testid="answer">{d.live?.count ? `${d.live.count} ${d.live.count === 1 ? 'listing is' : 'listings are'} live within ${d.km} km of ${pl.name}, from ${money(d.live.min_cents)} a day.` : `Nobody has listed anything within ${d.km} km of ${pl.name} yet. You could be the first.`}</p> : null}
+      <p className="muted">{pl.name} is a {pl.feature === 'neighbourhood' ? 'neighbourhood' : pl.feature === 'city' ? 'city or town' : 'place'}{pl.region ? ` in ${pl.region}` : ''}{pl.population ? `, population about ${pl.population.toLocaleString('en-CA')}` : ''}. Place data from {pl.source === 'geonames' ? <a href="https://www.geonames.org" rel="noopener">GeoNames</a> : pl.source}.</p>
       {!d.open ? <Soon name={pl.name} /> : null}
       <VizBoard sections={[
         ...(d.live ? [liveSection({ heading: `Live listings within ${d.km} km of ${pl.name}`, live: d.live, where: `within ${d.km} km of ${pl.name}`, min: d.min_listings })] : []),
         ...(gated.length ? [{ id: 'rent-near', heading: `What people rent near ${pl.name}`, icon: 'box', paras: [],
           chart: { caption: 'Live listings by category', bars: gated.map((c) => ({ label: c.name, value: c.live.count, text: `${c.live.count} from ${money(c.live.min_cents)} a day` })) },
           links: [...gated.map((c) => ({ href: `/catalogue/${c.id}`, label: c.name })), ...items.flatMap((l) => l.items.filter((x) => x.popular && x.fact_count >= l.min_facts).slice(0, 4)).map((x) => ({ href: itemPath(x.slug, { kind: 'place', place: pl.slug }), label: `${x.name} rental in ${pl.name}` }))] } satisfies VizSection] : []),
+        ...cards.sections,
         ...board.sections,
         ...(pl.population ? [{ id: 'place', heading: `About ${pl.name}`, icon: 'building', paras: [], stats: [{ value: pl.population.toLocaleString('en-CA'), label: 'population, about', icon: 'users' }] } satisfies VizSection] : [])
       ]} />
-      {board.sections.length ? <p className="muted small" data-testid="place-sources">Sources: {board.sources.map((x, i) => <span key={x.name}>{i ? ', ' : ''}<a href={x.url} rel="noopener">{x.name}</a></span>)}.</p> : null}
+      <PlaceSources sources={cards.sections.length || board.sections.length ? sources : []} />
       <p className="row"><Link className="btn btn--primary amber" href="/list-your-items">List your items{d.open ? '' : ' to be first when we open'}</Link><Link className="btn btn--ghost ghost" href="/catalogue">Browse the catalogue</Link></p>
       {d.nearby.length && d.open && r.noindex ? <Related title={`Near ${pl.name}`} links={d.nearby.map((n) => ({ href: `/where/${n.slug}`, label: `${n.name} (${n.km} km)` }))} /> : null}
     </div>

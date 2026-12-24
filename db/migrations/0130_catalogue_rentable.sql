@@ -35,8 +35,8 @@ language sql immutable set search_path = app, pg_temp as $$
          '|crossbows?|longbows?|war bows?|nunchucks?|nunchaku|shurikens?|knuckledusters?|brass knuckles|switchblades?|tasers?|stun guns?|pepper spray|flamethrowers?|catapults?|trebuchets?|ballistas?|siege engines?|maces?|flails?|halberds?|polearms?|spears?|lances?|glaives?'
          '|war ?hammers?|battle ?ax(es|e)?|tomahawks?|harpoons?|blowguns?|slingshots?|airsoft|paintballs?|silencers?|body armou?r|tear gas|chemical agent|torture device)\M') $$;
 
--- Why an item is not something people rent, or null when it is. Books, hand-written items and the taxonomies pass unless they name
--- a weapon. A Wikidata row passes only when it is a type of thing (never one named object) whose own noun, or its parent's, is on the
+-- Why an item is not something people rent, or null when it is. Books and hand-written items pass; the taxonomies pass unless
+-- they name a weapon or something that is used up. A Wikidata row passes only when it is a type of thing (never one named object) whose own noun, or its parent's, is on the
 -- list of things people rent: when in doubt it stays hidden, and a person can switch it back.
 create function app.seo_hide_reason(p_source text, p_kind text, p_name text, p_facts jsonb) returns text
 language plpgsql immutable set search_path = app, pg_temp as $$
@@ -60,6 +60,10 @@ declare
 begin
   if p_kind = 'book' then return null; end if;
   if p_source <> 'ajar' and app.seo_is_weapon(p_name, g) then return 'weapon'; end if;
+  -- things that are used up, worn against the body or alive: nobody hands them back
+  if p_source <> 'ajar' and lower(btrim(p_name)) ~ ('^(bleach|toner|herbicides?|supplements?|compost|incense|potpourri|candles?|garlands?|vermiculite|perlite|rockwool|peat moss|coconut coir|test strips?|dried flowers?|scented sachets?|wax tarts?|award certificates?|postage stamps?|orchids?|clay pebbles?|hypo clearing agents?|wetting agents?|nutrient solutions?|bubble blowing solutions?'
+    '|condom .*|athletic (cup|supporter)|fishing (groundbait.*|pellet)|live .*|fly tying (adhesive|chenille|dubbing|eyes|feather|flash|foam|fur|thread|tinsel|wire).*|grip spray.*|table shuffleboard powder|horse (shampoo|vitamin|feed|fly & insect).*|fishing bait additives.*|fishing (bead|yarn|boilie)s?|.*(boilie stop|earplug|mouthguard|toothpick|urinal bottle|grip resin|climbing chalk|marking chalk|fishing hook|sinker|soft plastic worm)s?|.*(hockey stick|snowboard base|surfboard|skateboard|snowboard glide|snowboard grip|snowboard base prep) wax)$')
+    then return 'not_rentable'; end if;
   if p_source !~* '^wikidata' then return null; end if;
   if p_kind <> 'type' then return 'single'; end if;
 

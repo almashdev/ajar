@@ -16,6 +16,9 @@
       "scenes": [
         {
           "caption": "Search Console shows searches, pages and index coverage. Search pages need live listings in range to enter the sitemap."
+        },
+        {
+          "caption": "Item catalogue: hide what nobody can rent, set a new price, choose the popular order. Pages to refresh: correct the text, then approve it."
         }
       ]
     },

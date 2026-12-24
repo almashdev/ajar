@@ -22,6 +22,8 @@ select test.eq('the rule reads each name as expected (' || (select count(*) from
   (select coalesce(string_agg(name || ' = ' || got, '; '), 'all as expected') from (select name, expected, coalesce(app.seo_hide_reason('Wikidata', kind, name, jsonb_build_object('group', grp)), 'ok') got from names) x where got <> expected), 'all as expected');
 select test.ok('every seed item stays shown', not exists (select 1 from app.seo_item where source = 'ajar_seed' and hidden_reason is not null) and exists (select 1 from app.seo_item where slug = 'pressure-washer' and hidden_reason is null));
 
+select test.eq('taxonomy names: tools stay, used-up things go', (select string_agg(n || '=' || coalesce(app.seo_hide_reason('Shopify Product Taxonomy', 'type', n, '{"group": "Hardware > Tools"}'), 'shown'), ', ' order by o) from unnest(array['Tile Saw', 'Flameless Candle', 'Wine Rack', 'Candle', 'Live Worm', 'Bleach', 'Fly Fishing Reel', 'Fly Tying Feather', 'Airsoft Rifle']) with ordinality x(n, o)),
+  'Tile Saw=shown, Flameless Candle=shown, Wine Rack=shown, Candle=not_rentable, Live Worm=not_rentable, Bleach=not_rentable, Fly Fishing Reel=shown, Fly Tying Feather=not_rentable, Airsoft Rifle=weapon');
 -- a new import follows the same rule, on insert and when a name changes
 insert into app.seo_item (slug, category_id, kind, name, source, facts) values
   ('t-360-bore', 'tools', 'model', '.360 bore', 'Wikidata', '{"group": "ammunition"}'), ('t-hms-victory', 'tools', 'model', 'HMS Victory', 'Wikidata', '{"group": "ship of the line"}'),

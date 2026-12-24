@@ -91,6 +91,22 @@ As an Admin you see every staff page plus the Admin section. Start at Setup: it 
 ## Search Console {#search}
 Admin and Marketing see **Search Console**: searches, pages and index coverage. **Disconnect Search Console** removes the link.
 
+## The item catalogue {#item-pages}
+> blurb: What people can look up on the site, for Admin and Marketing.
+
+1. Open **Item catalogue** and find an item by name, category or state.
+2. Press **Hide it** or **Show it**. Nothing is ever deleted, and a hidden item's address sends visitors to its category. Weapons and ammunition can never be shown.
+3. **Let the rule decide** gives the item back to the rule that checks every import.
+4. Set the new price, and tick popular with an order number to lead the category.
+5. Under **What a day costs, by category**, set the percent of the new price and the lowest day price.
+
+## Pages to refresh {#page-refresh}
+> blurb: Posts and pages that slip in Google or have gone stale.
+
+1. Open **Pages to refresh**. Each line says why the page is there. You can also add a page yourself.
+2. Read what is true today, then correct the text. If an AI writer is set up, **Write a draft** makes a first version from the page and the live settings.
+3. Choose **Approve and publish it now**, then press **Continue**. Until then nothing changes on the site.
+
 ## Payouts {#payouts}
 1. Open **Payouts**. **Bank accounts to verify** lists each account a lister added. Check it with the lister, then press **Verified with the lister**.
 2. **Payouts to approve** lists each payout whose hold has passed. Press **Approve**. Ajar sends it through Airwallex within a minute. Nothing is sent without your approval.

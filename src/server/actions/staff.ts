@@ -30,7 +30,9 @@ const WRITES: Record<string, DoorCall> = {
   // REQ-088: lister payouts through Airwallex (0104)
   payout_bank_verify: 'admin_do', payout_approve: 'admin_do', payout_switch: 'admin_do',
   // REQ-029: data checks (0113)
-  data_check_answer: 'staff_do', data_check_remind: 'staff_do'
+  data_check_answer: 'staff_do', data_check_remind: 'staff_do',
+  // the item catalogue and the pages to refresh (0130)
+  item_page_set: 'staff_do', item_model_set: 'staff_do', page_refresh_do: 'staff_do'
 };
 type Notice = { code: string; to: string[]; data: Record<string, unknown> };
 const BOOL = new Set(['approve', 'on', 'requires_approval', 'active', 'remove', 'hide', 'hold', 'required', 'is_filter']);

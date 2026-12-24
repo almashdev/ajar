@@ -12,7 +12,7 @@ const STAFF: Line[] = [
   ['/staff/reports', 'Reports', ['admin', 'support', 'finance', 'marketing']], ['/staff/bug-reports', 'Bug reports'], ['/staff/fees', 'Fees'], ['/staff/sponsored', 'Sponsored listings'], ['/staff/stores', 'Stores'], ['/staff/plans', 'Plans'],
   ['/staff/leads', 'Leads'], ['/staff/sourcing', 'Rental businesses'], ['/staff/social', 'Social plan', ['admin', 'marketing']], ['/staff/alerts', 'Alerts'], ['/staff/accounts', 'Accounts'], ['/staff/data-checks', 'Data checks'],
   ['/staff/privacy', 'Privacy requests'], ['/staff/claims', 'Claims'], ['/staff/checklists', 'Checklists'], ['/staff/catalog', 'Catalog'], ['/staff/quotes', 'Quote requests'], ['/staff/pricing', 'Price rules'], ['/staff/collections', 'Collections'],
-  ['/staff/visitors', 'Visitors'], ['/staff/search-console', 'Search Console', ['admin', 'marketing']], ['/staff/activity', 'Activity'], ['/staff/scripts', 'Call helper'], ['/staff/guide', 'Guide'],
+  ['/staff/visitors', 'Visitors'], ['/staff/item-pages', 'Item catalogue', ['admin', 'marketing']], ['/staff/search-console', 'Search Console', ['admin', 'marketing']], ['/staff/page-refresh', 'Pages to refresh', ['admin', 'marketing']], ['/staff/activity', 'Activity'], ['/staff/scripts', 'Call helper'], ['/staff/guide', 'Guide'],
   ['/staff/checkins', 'Check-in visits', TS], ['/staff/onboarding', 'Lister onboarding', TS], ['/staff/academy', 'Academy']
 ];
 const ADMIN: Line[] = [

@@ -65,7 +65,9 @@ export function Shell({ staff, o, children }: { staff: Staff; o: Overview; child
           {hidden('/staff/pricing') ? null : <Link href="/staff/pricing">Price rules</Link>}
           {hidden('/staff/collections') ? null : <Link href="/staff/collections">Collections</Link>}
           {hidden('/staff/visitors') ? null : <Link href="/staff/visitors">Visitors</Link>}
+          {(staff.role === 'admin' || staff.role === 'marketing') && !hidden('/staff/item-pages') ? <Link href="/staff/item-pages">Item catalogue</Link> : null}
           {(staff.role === 'admin' || staff.role === 'marketing') && !hidden('/staff/search-console') ? <Link href="/staff/search-console">Search Console</Link> : null}
+          {(staff.role === 'admin' || staff.role === 'marketing') && !hidden('/staff/page-refresh') ? <Link href="/staff/page-refresh">Pages to refresh</Link> : null}
           {hidden('/staff/activity') ? null : <Link href="/staff/activity">Activity</Link>}
           {hidden('/staff/scripts') ? null : <Link href="/staff/scripts">Call helper</Link>}
           {hidden('/staff/guide') ? null : <Link href="/staff/guide">Guide</Link>}

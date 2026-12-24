@@ -9,7 +9,7 @@ import { Crumbs, JsonLd } from '@/features/site/parts';
 type SP = Promise<Record<string, string | string[] | undefined>>;
 export async function generateMetadata({ searchParams }: { searchParams: SP }) {
   const q = readQuery(await searchParams);
-  return pageMeta(SITE, { title: 'Browse rentals near you in the GTA', description: 'Browse tools, cameras, camping gear, party supplies and more to rent from people nearby. Real prices per day, no membership.', path: '/rent', noindex: !!q.q });
+  return pageMeta(SITE, { title: 'Browse rentals near you', description: 'Browse tools, cameras, camping gear, party supplies and more to rent from people nearby. See the price of a day and the pickup area before you ask.', path: '/rent', noindex: !!q.q });
 }
 export default async function RentPage({ searchParams }: { searchParams: SP }) {
   const q = readQuery(await searchParams);

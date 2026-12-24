@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { asStaff, requireStaff } from '@/server/staff';
 import { Do, Table } from '@/features/staff/ui';
@@ -30,6 +31,7 @@ export default async function SearchConsole({ searchParams }: { searchParams: Pr
           <ul className="stats"><li><strong>{g.clicks}</strong> clicks</li><li><strong>{g.impressions}</strong> times shown</li><li><strong>{pct(g.ctr)}</strong> click rate</li><li><strong>{g.position === null ? '' : Number(g.position).toFixed(1)}</strong> average position</li></ul>
           <h2>Pages</h2>
           <Table head={['Page', 'Clicks', 'Shown', 'Click rate', 'Position']} empty="No pages with figures yet." rows={g.pages.map((p) => [p.path, p.clicks, p.impressions, pct(p.ctr), p.position === null ? '' : Number(p.position).toFixed(1)])} />
+          <p className="small"><Link href="/staff/page-refresh">Pages to refresh</Link> lists the written ones that slip.</p>
           <h2>Searches</h2>
           <Table head={['Search', 'Clicks', 'Shown']} empty="No searches with figures yet." rows={g.queries.map((q) => [q.query, q.clicks, q.impressions])} />
           <h2>Index coverage (pages inspected)</h2>

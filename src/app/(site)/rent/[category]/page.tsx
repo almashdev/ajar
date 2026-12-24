@@ -8,6 +8,7 @@ import { seoCatalogue } from '@/server/seo';
 import { Browse, readQuery } from '@/features/browse/Browse';
 import { VizBoard } from '@almash/kit/seo-viz';
 import { searchSection } from '@/features/seo/viz';
+import { fitDescription } from '@/features/seo/copy';
 import { Crumbs, JsonLd } from '@/features/site/parts';
 
 type P = { params: Promise<{ category: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> };
@@ -15,7 +16,7 @@ export async function generateMetadata({ params, searchParams }: P) {
   const [{ category }, sp, b] = await Promise.all([params, searchParams, boot()]);
   const c = b.categories.find((x) => x.id === category);
   if (!c) return {};
-  return pageMeta(SITE, { title: `${c.name} rentals near you`, description: `Rent ${c.examples} and more from people nearby on Ajar. ${c.blurb}`.slice(0, 158), path: `/rent/${c.id}`, noindex: !!readQuery(sp).q || !!readQuery(sp).attrs });
+  return pageMeta(SITE, { title: `${c.name} rentals near you`, description: fitDescription(`Rent ${c.examples} and more from people nearby on Ajar.`, [c.blurb, 'Sending a request is free.']), path: `/rent/${c.id}`, noindex: !!readQuery(sp).q || !!readQuery(sp).attrs });
 }
 export default async function CategoryPage({ params, searchParams }: P) {
   const [{ category }, sp, b] = await Promise.all([params, searchParams, boot()]);
@@ -33,7 +34,7 @@ export default async function CategoryPage({ params, searchParams }: P) {
       <h1>{c.name} rentals</h1>
       <p className="muted">{c.blurb}</p>
       <RegionNotice category={c.id} />
-      {cat?.items.length ? <nav aria-label={`${c.name} items`}><ul className="chips">{cat.items.map((x) => <li key={x.slug}><Link href={`/rent-a/${x.slug}`}>{x.name}</Link></li>)}{cat.total > cat.items.length ? <li><Link href={`/catalogue/${c.id}`}>All {cat.total} items</Link></li> : null}</ul></nav> : null}
+      {cat?.items.length ? <nav aria-label={`${c.name} items`}><ul className="chips">{cat.items.map((x) => <li key={x.slug}><Link href={`/rent-a/${x.slug}`}>{x.name}</Link></li>)}{cat.total > cat.items.length ? <li><Link href={`/catalogue/${c.id}`}>All {cat.total.toLocaleString('en-CA')} items to rent</Link></li> : null}</ul></nav> : null}
       <VizBoard sections={searchSection(r.facts, `Rental facts for ${c.name}`)} />
       <Browse base={`/rent/${c.id}`} boot={b} q={q} r={r} fixed={{ category: c.id }} empty={<p>No {c.name.toLowerCase()} listings yet. Be the first lister in this category.</p>} />
       {here.length ? <><h2>{c.name} rentals by area</h2><ul className="chips">{here.map((p) => <li key={p.place}><Link href={`/rent/${c.id}/${p.place}`}>{c.name} rentals in {name(p.place)}</Link></li>)}</ul></> : null}

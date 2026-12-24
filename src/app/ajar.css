@@ -56,7 +56,7 @@ p { margin: 0 0 1em; }
 form.form { display: grid; gap: 14px; }
 .field { display: grid; gap: 5px; } .field > span, label.lbl { font-weight: 600; font-size: .95rem; }
 .field small, .hint { color: var(--text-2); font-size: .85rem; }
-input[type=text], input[type=email], input[type=password], input[type=tel], input[type=number], input[type=date], input[type=search], select, textarea {
+input:not([type]), input[type=text], input[type=email], input[type=password], input[type=tel], input[type=number], input[type=date], input[type=search], select, textarea {
   width: 100%; min-height: 46px; padding: 10px 12px; border: 1.5px solid rgb(18 50 43 / 0.24); border-radius: 10px; background: var(--card); color: var(--text); font: inherit; }
 textarea { min-height: 110px; resize: vertical; }
 input:focus, select:focus, textarea:focus { border-color: var(--ink); }
@@ -70,6 +70,7 @@ input:focus, select:focus, textarea:focus { border-color: var(--ink); }
 
 /* hero */
 .hero { padding: 44px 0 28px; }
+.seo-body > .lead, .wrap > .lead { font-size: 1.1rem; max-width: 62ch; }
 .hero .lead { font-size: 1.15rem; max-width: 46ch; color: var(--text-2); }
 .hero-grid { display: grid; gap: 28px; align-items: center; grid-template-columns: 1fr; }
 @media (min-width: 880px) { .hero-grid { grid-template-columns: 1.15fr .85fr; } }
@@ -404,3 +405,7 @@ body:has(.nav-phone[open]) .game { display: none; }
   --akal-ink: var(--text); --akal-line: var(--line); --akal-muted: var(--text-2); --akal-surface: var(--card); --akal-accent: var(--jade); --akal-urgent: var(--bad); --akal-radius: var(--r);
   --akld-ink: var(--text); --akld-line: var(--line); --akld-muted: var(--text-2); --akld-surface: var(--card); --akld-accent: var(--jade); --akld-second: var(--clay); --akld-third: var(--sky); --akld-radius: var(--r);
 }
+.linkrows { list-style: none; padding: 0; margin: 0 0 16px; display: grid; gap: 8px; }
+.linkrows a { display: grid; gap: 2px; min-height: 44px; padding: 10px 14px; background: var(--card); border: 1px solid var(--line); border-radius: var(--r); color: var(--ink); text-decoration: none; overflow-wrap: anywhere; }
+.linkrows a:focus-visible { border-color: var(--ink); }
+@media (hover: hover) { .linkrows a:hover { border-color: var(--ink); } }

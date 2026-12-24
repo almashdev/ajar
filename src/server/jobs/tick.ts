@@ -5,7 +5,7 @@ import { adminDigest, type DigestLine } from '@almash/kit/src/email/admin-digest
 import { runOutbox, sesSender, type OutboxRow, type Senders } from '@almash/kit/src/email/outbox.ts';
 import { sesConfig } from '@almash/kit/src/email/ses.ts';
 import { runGscSyncNow } from '@almash/kit/src/seo/gsc-google.ts';
-import type { Begin } from '@almash/kit/src/seo/gsc-sync.ts';
+import { setWrittenPattern, type Begin } from '@almash/kit/src/seo/gsc-sync.ts';
 import { gscConfig, gscFetch, gscMode } from '@/integrations/gsc';
 import { pushSender } from '@/integrations/push';
 import type { FcmDue } from '@almash/kit/push';
@@ -102,6 +102,8 @@ async function indexNow(): Promise<unknown> {
 }
 
 type Notices = { notices: Array<{ code: string; to: string[]; data: Record<string, unknown> }> };
+// the pages a person writes in Admin: the only ones the sync may put on the refresh list (0130)
+setWrittenPattern(/^\/(blog|pages)\/[a-z0-9][a-z0-9-]*$/);
 /** The day's Search Console sync, when the database says it is due (connected, not done today). */
 async function searchConsole(): Promise<unknown> {
   const mode = gscMode();

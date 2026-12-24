@@ -16,7 +16,7 @@ export default async function Faq() {
     { question: 'Can I see the lister\'s phone number?', answer: 'Phone numbers and emails stay private on both sides. Messages go through the request page, and our team passes on anything urgent.' },
     { question: 'Where do I pick the item up?', answer: 'Each listing shows a pickup area, such as a city. The exact address and time are shared for a confirmed rental.' },
     { question: 'Who can list?', answer: 'Anyone with a confirmed email can become a lister, as a person or as a business. New lister profiles get a quick review by our team.' },
-    { question: 'What can I list?', answer: 'Things you own and can hand over safely: tools, cameras and electronics, party and event gear, outdoor and camping gear, sports gear, music gear, home and garden equipment, and baby and kids gear.' },
+    { question: 'What can I list?', answer: `Things you own and can hand over safely, in ${b.categories.length} categories: ${b.categories.map((c) => c.name.toLowerCase()).join('; ')}.` },
     { question: 'How do I change or cancel a request?', answer: `Open the request from your account. Before it is confirmed nothing is charged and you can cancel at any time. A confirmed rental cancelled ${setting(b, 'cancel_full_refund_hours', 48)} hours or more before the pickup day gets a full refund; later than that, ${setting(b, 'cancel_late_refund_percent', 50)} percent of the rental price comes back and the service fee is kept.` }
   ];
   // the answers the team adds in Admin follow the fixed ones; only published answers are listed (and marked up)

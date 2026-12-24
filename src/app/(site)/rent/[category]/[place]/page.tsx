@@ -10,6 +10,7 @@ import { Browse, readQuery } from '@/features/browse/Browse';
 import { Crumbs, JsonLd, itemList } from '@/features/site/parts';
 import { VizBoard, VizFaq } from '@almash/kit/seo-viz';
 import { searchSection } from '@/features/seo/viz';
+import { fitDescription, fitTitle } from '@/features/seo/copy';
 
 // Category in place (SEO_PAGES family AJ2). The page is built from the live inventory. Quality gate: it is indexable
 // only with at least the setting's number of live listings (3); below that it is noindex, out of the sitemap, and
@@ -25,7 +26,7 @@ async function load(p: P) {
 export async function generateMetadata(p: P) {
   const d = await load(p);
   if (!d) return {};
-  return pageMeta(SITE, { title: `${d.c.name} rentals in ${d.pl.name}`, description: `Rent ${d.c.examples} in ${d.pl.name} from people nearby. See live listings, real prices per day and pickup areas on Ajar.`.slice(0, 158), path: `/rent/${d.c.id}/${d.pl.id}`, noindex: !d.gate || !!readQuery(d.sp).q });
+  return pageMeta(SITE, { title: fitTitle(`${d.c.name} rentals in ${d.pl.name}`), description: fitDescription(`Rent ${d.c.examples} in ${d.pl.name} from people nearby.`, ['See live listings, day prices and pickup areas on Ajar.']), path: `/rent/${d.c.id}/${d.pl.id}`, noindex: !d.gate || !!readQuery(d.sp).q });
 }
 export default async function CategoryPlacePage(p: P) {
   const d = await load(p);
