@@ -47,15 +47,26 @@ select test.eq('and only once', (select count(*) from jsonb_array_elements(app.a
 select test.ok('each rental still gets its own receipt and lister notice', app.api('tick_money') -> 'notices' @> '[{"code": "renter_payment_receipt"}, {"code": "lister_booking_confirmed"}]');
 select test.eq('the cart is empty now', jsonb_array_length(app.api('cart', jsonb_build_object('account_id', :'cr')) -> 'ready'), 0);
 
--- a rental cancelled while the cart link was open is refunded its share when the cart is paid
+-- a rental cancelled while the cart link was open: the link closes, so its price is never charged; the rest is paid with a new link
+create function pg_temp.settle(b jsonb, p_intent text) returns jsonb language sql as $$
+  select app.payreq_settle((b ->> 'payreq_id')::uuid, jsonb_build_object('id', p_intent, 'status', 'succeeded', 'amount', (b ->> 'amount_cents')::bigint, 'amount_received', (b ->> 'amount_cents')::bigint, 'currency', 'cad', 'charge_id', 'ch_' || p_intent,
+    'customer_id', 'cus_yc', 'method_id', 'pm_yc', 'card', '{"brand": "visa", "last4": "4242", "exp_month": 12, "exp_year": 2030, "funding": "credit"}'::jsonb)) $$;
 select pg_temp.rental(:'l1', :'cr', 'Hedge trimmer, cordless', '25') as q4 \gset
 select pg_temp.rental(:'l2', :'cr', 'Wet and dry vacuum', '30') as q5 \gset
 select app.api('cart_begin', jsonb_build_object('account_id', :'cr', 'token_sha256', encode(sha256('yc-2'::bytea), 'hex'))) as b2 \gset
-update app.rent_request set status = 'cancelled' where id = :'q5';
 select app.payreq_attach((:'b2'::jsonb ->> 'payreq_id')::uuid, 'pi_yc2');
-select app.payreq_settle((:'b2'::jsonb ->> 'payreq_id')::uuid, jsonb_build_object('id', 'pi_yc2', 'status', 'succeeded', 'amount', (:'b2'::jsonb ->> 'amount_cents')::bigint, 'amount_received', (:'b2'::jsonb ->> 'amount_cents')::bigint, 'currency', 'cad', 'charge_id', 'ch_yc2',
-  'customer_id', 'cus_yc', 'method_id', 'pm_yc', 'card', '{"brand": "visa", "last4": "4242", "exp_month": 12, "exp_year": 2030, "funding": "credit"}'::jsonb));
+update app.rent_request set status = 'cancelled' where id = :'q5';
+select test.eq('a cancelled rental closes the cart link', pg_temp.settle(:'b2'::jsonb, 'pi_yc2') ->> 'reason', 'canceled');
+select app.api('cart_begin', jsonb_build_object('account_id', :'cr', 'token_sha256', encode(sha256('yc-3'::bytea), 'hex'))) as b3 \gset
+select test.eq('the new cart holds the rental that is left', (:'b3'::jsonb ->> 'count')::integer, 1);
+select app.payreq_attach((:'b3'::jsonb ->> 'payreq_id')::uuid, 'pi_yc3'); select pg_temp.settle(:'b3'::jsonb, 'pi_yc3');
 select test.eq('the open rental is booked', (select status from app.rent_request where id = :'q4'), 'confirmed');
-select test.eq('the cancelled one is refunded its share', (select amount_cents::bigint from app.refund_ask where request_id = :'q5'), (select total_cents::bigint from app.rent_request where id = :'q5'));
+-- the same moment: the link was being paid while the rental was cancelled, so the share goes back
+select pg_temp.rental(:'l2', :'cr', 'Carpet cleaner, upright', '30') as q6 \gset
+select app.api('cart_begin', jsonb_build_object('account_id', :'cr', 'token_sha256', encode(sha256('yc-4'::bytea), 'hex'))) as b4 \gset
+select app.payreq_attach((:'b4'::jsonb ->> 'payreq_id')::uuid, 'pi_yc4');
+update app.rent_request set status = 'cancelled' where id = :'q6';
+update app.payment_request set status = 'open' where id = (:'b4'::jsonb ->> 'payreq_id')::uuid; select pg_temp.settle(:'b4'::jsonb, 'pi_yc4');
+select test.eq('a share paid for a cancelled rental is refunded', (select amount_cents::bigint from app.refund_ask where request_id = :'q6'), (select total_cents::bigint from app.rent_request where id = :'q6'));
 select test.ok('the staff rental page names the cart', app.door(test.mk_staff('YcaSup', 'support'), 'aal2', 'staff_read', 'request_more', jsonb_build_object('id', :'q4')) ->> 'cart' like 'AJC-%');
 select test.throws('a listing with an open rental cannot turn sale-only', format($$select app.api('listing_sale_set', '{"account_id": "%s", "id": "%s", "sale_mode": "sell", "sale_price": "300"}')$$, :'l2', (select listing_id from app.rent_request where id = :'q3')), 'rentals open');

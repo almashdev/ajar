@@ -17,7 +17,7 @@ async function play(page: Page, kind: (typeof GAMES)[number]) {
 }
 GAMES.forEach((kind, i) => {
   test(`${kind}: plays, wins the server's prize and gives a code`, async ({ browser, viewport }) => {
-    const ctx = await browser.newContext({ viewport, reducedMotion: 'reduce', extraHTTPHeaders: { 'x-forwarded-for': `198.51.100.${10 + i}` } });
+    const ctx = await browser.newContext({ viewport, reducedMotion: 'reduce', extraHTTPHeaders: { 'cf-connecting-ip': `198.51.100.${(viewport!.width > 700 ? 30 : 10) + i}` } });
     await ctx.addInitScript((k) => { try { localStorage.setItem('ajar.game.next', JSON.stringify(k)); } catch { /* no storage */ } }, kind);
     const page = await ctx.newPage();
     const drawn = page.waitForResponse((r) => r.url().endsWith('/api/game') && r.request().postData()?.includes('draw') === true);
@@ -40,7 +40,7 @@ GAMES.forEach((kind, i) => {
   });
 });
 test('the game closes with Escape and does not come straight back', async ({ browser, viewport }) => {
-  const ctx = await browser.newContext({ viewport, reducedMotion: 'reduce', extraHTTPHeaders: { 'x-forwarded-for': '198.51.100.90' } });
+  const ctx = await browser.newContext({ viewport, reducedMotion: 'reduce', extraHTTPHeaders: { 'cf-connecting-ip': `198.51.100.${viewport!.width > 700 ? 92 : 90}` } });
   const page = await ctx.newPage();
   await page.goto(`${S.base}/rent`);
   const dialog = page.getByRole('dialog');
@@ -53,7 +53,7 @@ test('the game closes with Escape and does not come straight back', async ({ bro
   await ctx.close();
 });
 test('no game on the account pages', async ({ browser, viewport }) => {
-  const ctx = await browser.newContext({ viewport, extraHTTPHeaders: { 'x-forwarded-for': '198.51.100.91' } });
+  const ctx = await browser.newContext({ viewport, extraHTTPHeaders: { 'cf-connecting-ip': '198.51.100.91' } });
   const page = await ctx.newPage();
   await page.goto(`${S.base}/sign-in`);
   await page.waitForTimeout(2500);

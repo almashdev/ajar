@@ -4,6 +4,7 @@ import { CONDITIONS, day, money } from '@/lib/format';
 import { currentAccount } from '@/server/account';
 import { requireStore, storeHost } from '@/server/store';
 import { RentForm } from '@/features/rentals/RentForm';
+import { todayIso } from '@/lib/dates';
 
 // One item of a store, booked on the store: the same rent request, terms and payment as everywhere, in the store's
 // own frame. Only the store owner's own live items open here.
@@ -25,7 +26,7 @@ export default async function StoreListing({ params }: P) {
   const { slug } = await params;
   const [s, l] = await Promise.all([requireStore(), get(slug)]);
   if (!l || l.status !== 'published') notFound();
-  const today = new Date().toISOString().slice(0, 10);
+  const today = todayIso();
   const ld = { '@context': 'https://schema.org', '@type': 'Product', name: l.title, description: l.description.slice(0, 500), image: l.photos.map((p) => `${s.origin}/media/${p.key}`), brand: { '@type': 'Brand', name: s.name },
     offers: { '@type': 'Offer', price: (l.price_day_cents / 100).toFixed(2), priceCurrency: 'CAD', availability: 'https://schema.org/InStock', url: `${s.origin}/listing/${l.slug}` },
     ...(l.rating.markup && l.rating.average ? { aggregateRating: { '@type': 'AggregateRating', ratingValue: Number(l.rating.average).toFixed(1), reviewCount: l.rating.count } } : {}) };

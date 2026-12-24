@@ -5,7 +5,7 @@ import { captureHold, chargeCardOnFile, releaseHold } from '@almash/kit/src/paym
 import { api, Refusal, said } from '@/lib/db/repo';
 import { sendLeadEmail, type LeadEmailResult } from '@almash/kit/email';
 import { investorDeps } from '@/server/investor';
-import { payDb, payments } from '@/integrations/payments';
+import { cardIn, payDb, payments } from '@/integrations/payments';
 import { asStaff, currentStaff } from '@/server/staff';
 import { storage } from '@/integrations/storage';
 import { sendAll, sendEmail } from '@/server/mail';
@@ -74,12 +74,12 @@ export async function staffDo(fd: FormData): Promise<Result> {
     // an approved claim: the amount comes from the deposit hold (the rest is let go), then the ledger and the renter's email
     if (name === 'claim_capture') {
       const hold = Number(r.amount_cents ?? 0); const extra = Number(r.extra_cents ?? 0);
-      if (hold > 0) await captureHold(payments().adapter, await payDb(), String(r.intent_id), hold);
+      if (hold > 0 && r.intent_id) await captureHold(payments().adapter, await payDb(), String(r.intent_id), hold);
       // the part the hold does not cover is charged to the card on file under the charge's own number
       let extraId: string | null = null; let extraError: string | null = null;
       if (extra > 0) {
-        const x = await chargeCardOnFile(payments().adapter, await payDb(), { reference: String(r.number), partyId: String(r.party_id), card: { customerId: String(r.customer_id), paymentMethodId: String(r.method_id) },
-          parts: [{ part: 'charge', openCents: extra }], description: `Ajar charge ${String(r.number)}`, chargeKey: `claim:${String(r.claim_id)}` });
+        const x = await chargeCardOnFile(cardIn(String(r.currency)), await payDb(), { reference: String(r.number), partyId: String(r.party_id), card: { customerId: String(r.customer_id), paymentMethodId: String(r.method_id) },
+          parts: [{ part: 'charge', openCents: extra }], description: `Ajar charge ${String(r.number)}`, chargeKey: `claim:${String(r.claim_id)}:${String(r.try)}` });
         if (x.ok) extraId = x.paymentId; else extraError = x.message;
       }
       const done = await api<{ notices: Notice[]; collected_cents: number }>('claim_captured', { claim_id: r.claim_id, hold_cents: hold, extra_payment_id: extraId, extra_error: extraError });
@@ -88,7 +88,7 @@ export async function staffDo(fd: FormData): Promise<Result> {
       return { ok: true, message: extraError ? 'The deposit hold was collected. The card on file was declined for the rest: Finance has a task to send a pay link.' : 'Collected. The renter and the lister were emailed.' };
     }
     if (name === 'refund_decide') return { ok: true, message: r.status === 'approved' ? 'Approved. The refund goes to the card within a minute.' : 'Declined. The person who asked can see it on the rental.' };
-    if (name === 'rental_cancel') { await afterCancel(r as Parameters<typeof afterCancel>[0]); return { ok: true, message: 'Cancelled. The renter and the lister were emailed, and the refund is on its way.' }; }
+    if (name === 'rental_cancel') { await afterCancel(r as Parameters<typeof afterCancel>[0]); return { ok: true, message: r.refund_waiting ? 'Cancelled. The renter and the lister were emailed. The refund is above the Finance limit: another Admin approves it.' : 'Cancelled. The renter and the lister were emailed, and the refund is on its way.' }; }
     if (name === 'deposit_release') {
       await releaseHold(payments().adapter, await payDb(), String(r.intent_id));
       const d = await api<{ notice?: { code: string; to: string[]; data: Record<string, unknown> } }>('deposit_result', { id: r.id, released: true });

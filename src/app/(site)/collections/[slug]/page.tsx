@@ -2,6 +2,7 @@ import { notFound } from 'next/navigation';
 import Link from 'next/link';
 import { pageMeta } from '@almash/kit/src/seo/meta.ts';
 import { SITE } from '@/lib/site-seo';
+import { lastGood } from '@/lib/last-good';
 import { api } from '@/lib/db/repo';
 import { media, type Card } from '@/server/site';
 import { Crumbs, JsonLd, ListingCard } from '@/features/site/parts';
@@ -10,7 +11,7 @@ import { Crumbs, JsonLd, ListingCard } from '@/features/site/parts';
 // wording built from the title, within the lengths the SEO audit asks for.
 interface Col { slug: string; title: string; blurb: string; seo_title: string | null; seo_description: string | null; updated_at: string; listings: Card[] }
 type P = { params: Promise<{ slug: string }> };
-const get = async (slug: string) => (/^[a-z0-9-]{3,80}$/.test(slug) ? api<Col | null>('collection_get', { slug }) : null);
+const get = async (slug: string) => (/^[a-z0-9-]{3,80}$/.test(slug) ? lastGood(`collection_get:${slug}`, () => api<Col | null>('collection_get', { slug })) : null);
 const title = (c: Col) => c.seo_title ?? (c.title.length >= 14 ? c.title.slice(0, 52) : `${c.title}: rentals near you`);
 const desc = (c: Col) => {
   if (c.seo_description) return c.seo_description;

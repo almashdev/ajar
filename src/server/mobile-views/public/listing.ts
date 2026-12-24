@@ -8,6 +8,7 @@ import { toggleSaved } from '@/server/actions/trust';
 import type { Addon, Handoff, Step } from '@/features/rentals/RentForm';
 import type { Sale } from '@/features/market/BuyBox';
 import { done, formData, gone, view, type Ctx } from '../registry';
+import { todayIso } from '@/lib/dates';
 
 // One listing: everything the website page shows, and the rent request. Choosing days first opens the same screen with
 // the price in full (the server's quote), then the request is sent with the website's own action. Buying and paying are
@@ -77,7 +78,7 @@ view({
       ...(l.rent_mode !== 'hourly' ? [['A day', money(l.price_day_cents, cur)] as [string, string]] : []), ...(l.rent_mode !== 'daily' && l.price_hour_cents ? [['An hour', money(l.price_hour_cents, cur)] as [string, string]] : []),
       ...(l.price_week_cents ? [['A week', money(l.price_week_cents, cur)] as [string, string]] : []), ...(l.price_month_cents ? [['A month', money(l.price_month_cents, cur)] as [string, string]] : []),
       ['Shortest rental', `${l.min_days} ${l.min_days === 1 ? 'day' : 'days'}`], ...(l.deposit_cents ? [['Deposit hold', money(l.deposit_cents, cur)] as [string, string]] : []),
-      ...(l.available_from && l.available_from > new Date().toISOString().slice(0, 10) ? [['Available from', day(l.available_from)] as [string, string]] : []),
+      ...(l.available_from && l.available_from > todayIso() ? [['Available from', day(l.available_from)] as [string, string]] : []),
       ...(l.turnaround_days ? [['Between rentals', `${l.turnaround_days} ${l.turnaround_days === 1 ? 'day' : 'days'} after each return`] as [string, string]] : [])
     ];
     const prose = (title: string, s: string | null | undefined): Block[] => (s ? [{ t: 'h2', text: title }, { t: 'p', text: s }] : []);

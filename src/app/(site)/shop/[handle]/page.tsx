@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { pageMeta } from '@almash/kit/src/seo/meta.ts';
 import { SITE } from '@/lib/site-seo';
+import { lastGood } from '@/lib/last-good';
 import { api } from '@/lib/db/repo';
 import { day } from '@/lib/format';
 import { media, type Card } from '@/server/site';
@@ -13,7 +14,7 @@ interface Shop { handle: string; name: string; bio: string; logo: string | null;
   rating: { count: number; average: number | null; markup: boolean }; area: { id: string; name: string; lat: number; lng: number } | null; listings: Card[];
   reviews: Array<{ id: string; rating: number; body: string; reply: string | null; at: string; by: string }> }
 type P = { params: Promise<{ handle: string }> };
-const get = async (handle: string) => (/^[a-z0-9][a-z0-9-]{2,39}$/.test(handle) ? api<Shop | null>('shop_get', { handle }) : null);
+const get = async (handle: string) => (/^[a-z0-9][a-z0-9-]{2,39}$/.test(handle) ? lastGood(`shop_get:${handle}`, () => api<Shop | null>('shop_get', { handle })) : null);
 const response = (m: number | null) => (m === null ? null : m < 60 ? 'within an hour' : m < 24 * 60 ? `within ${Math.round(m / 60)} ${Math.round(m / 60) === 1 ? 'hour' : 'hours'}` : 'within a few days');
 export const revalidate = 300;
 export async function generateMetadata({ params }: P) {

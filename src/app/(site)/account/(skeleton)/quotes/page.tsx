@@ -6,6 +6,7 @@ import { requireAccount } from '@/server/account';
 import { Form } from '@/features/forms/Form';
 import type { Card } from '@/server/site';
 import { rfqAccept, rfqClose, rfqCreate, rfqReply } from '@/server/actions/market';
+import { todayIso } from '@/lib/dates';
 
 // Quote requests (YP-25): a renter asks listers for a price on a bigger or unusual need and compares the replies; a
 // lister answers the requests sent to them. An accepted quote becomes a rental at that price.
@@ -18,7 +19,7 @@ export default async function Quotes() {
   const a = await requireAccount('/account/quotes');
   const [m, ib] = await Promise.all([api<{ quotes: Mine[]; categories: Array<{ id: string; name: string }>; places: Array<{ id: string; name: string }> }>('rfq_mine', { account_id: a.id }),
     api<{ quotes: Inbox[]; listings: Array<{ id: string; title: string; units: number }> }>('rfq_inbox', { account_id: a.id })]);
-  const today = new Date().toISOString().slice(0, 10);
+  const today = todayIso();
   return (
     <div className="wrap" style={{ paddingTop: 24 }}>
       <p><Link href="/account">Back to my account</Link></p>
