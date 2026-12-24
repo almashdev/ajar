@@ -14,7 +14,7 @@ select test.eq('an Admin switches a trained agent on', (select count(*) from app
 update app.agent_role set max_per_day = 500, max_per_hour = 120;
 
 -- ---- an agent is not a person
-select id as ra_agent from app.staff where email = 'agent-support@agents.invalid' \gset
+select id as ra_agent from app.staff where email like 'agent-support%agents.invalid' \gset
 select test.eq('no staff email goes to an agent', app.staff_emails('admin', 'support', 'trust_safety', 'finance', 'marketing')::text ~ 'agents\.invalid', false);
 insert into app.alert (staff_id, code, tier, title) values (:'ra_agent', 'lead_new', 'urgent', 'A new lead'), (test.id('ra:sup'), 'lead_new', 'urgent', 'A new lead');
 select test.eq('no alert reaches an agent, a person gets theirs', (select string_agg(s.email, ',') from app.alert a join app.staff s on s.id = a.staff_id where s.id in (:'ra_agent', test.id('ra:sup'))), 'ra-support@example.test');

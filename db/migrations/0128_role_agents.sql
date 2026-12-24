@@ -8,7 +8,7 @@ begin
   execute replace(d, p_old, p_new);
 end $$;
 
--- Role agents (Almash REQ-050; design and guardrails from CarmaCars REQ-781, 1217, 1276 and 1277): one agent for every staff role of
+-- Role agents (Almash REQ-050): one agent for every staff role of
 -- a business. An agent is a staff account of its role. It works only through this business's own door, so it can never do more than
 -- a person in that role, and only the tools listed for it in app.agent_tool. Apply after platform, door, alerts and learn.
 --   app.agent_role     one row per staff role: its brief, its account, its key (hash only), on or off. Every role starts OFF.
@@ -162,7 +162,7 @@ language sql stable security definer set search_path = pg_catalog, pg_temp as $$
   select jsonb_build_object('sections', count(*), 'passed', count(*) filter (where passed), 'trained', count(*) > 0 and bool_and(passed)) from mine $$;
 create function app._agent_trained(p_role text) returns boolean
 language sql stable security definer set search_path = pg_catalog, pg_temp as $$ select coalesce((app._agent_ready(p_role) ->> 'trained')::boolean, false) $$;
--- does a message state a date, a time, a price or a payment (CarmaCars REQ-1277)
+-- does a message state a date, a time, a price or a payment
 create function app._agent_states_facts(p text) returns boolean
 language sql immutable set search_path = pg_catalog, pg_temp as $$
   select p ~* '(\$\s?\d|\d\s?\$|\m\d+(\.\d+)?\s?(dollars|cad|usd|usdt|bucks|%)|\m\d{1,2}(:\d{2})?\s?(a\.?m\M|p\.?m\M)|\m\d{1,2}:\d{2}\M|\m\d{1,2}(st|nd|rd|th)\M|\m(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?\s+\d{1,2}|\m\d{1,2}\s+(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)|\d{4}-\d{2}-\d{2}|\m\d{1,2}/\d{1,2}\M|\m(cad|usd|usdt)\s?\d|\d\s+(a|per|an)\s+(day|night|week|month|hour|piece)\M|\m(next|this)\s+(week|month|weekend)\M|\m(noon|midnight|today|tomorrow|tonight|monday|tuesday|wednesday|thursday|friday|saturday|sunday)\M|\m(paid|payment|refund|deposit|e-?transfer|invoice)\M)' $$;
@@ -445,7 +445,7 @@ end $$;
 -- ------------------------------------------------------------------------------------------------ Ajar's hooks (REQ-050)
 create function app._agent_is(p_staff uuid) returns boolean
 language sql stable security definer set search_path = pg_catalog, pg_temp as $$
-  select exists (select 1 from app.staff where id = p_staff and email like '%@agents.invalid') $$;
+  select exists (select 1 from app.staff where id = p_staff and email like '%agents.invalid') $$;
 
 -- A person must act: one open To do per conversation or check, with what the agent wrote and a link to the record.
 create or replace function app._agent_handback(p_item app.agent_item) returns void
@@ -717,22 +717,22 @@ create function app._agent_no_alert() returns trigger
 language plpgsql security definer set search_path = pg_catalog, pg_temp as $$ begin if app._agent_is(new.staff_id) then return null; end if; return new; end $$;
 create trigger alert_not_agent before insert on app.alert for each row execute function app._agent_no_alert();
 -- mail to staff, the daily digest, the Admins asked for a refund
-select pg_temp.patch_fn('app.staff_emails(text[])', 'where active and role = any (p_roles)', 'where active and role = any (p_roles) and email not like ''%@agents.invalid''');
-select pg_temp.patch_fn('app.api_digest_due(jsonb)', 'where t.active and', 'where t.active and t.email not like ''%@agents.invalid'' and');
-select pg_temp.patch_fn('app.d_refund_ask(jsonb)', 'and id <> app.me()', 'and id <> app.me() and email not like ''%@agents.invalid''');
+select pg_temp.patch_fn('app.staff_emails(text[])', 'where active and role = any (p_roles)', 'where active and role = any (p_roles) and email not like ''%agents.invalid''');
+select pg_temp.patch_fn('app.api_digest_due(jsonb)', 'where t.active and', 'where t.active and t.email not like ''%agents.invalid'' and');
+select pg_temp.patch_fn('app.d_refund_ask(jsonb)', 'and id <> app.me()', 'and id <> app.me() and email not like ''%agents.invalid''');
 -- the hub's staff count and "on shift", the Team and Team access pages, the academy progress
-select pg_temp.patch_fn('app.api_int_staff(jsonb)', '(select * from app.staff where active and', '(select * from app.staff where active and email not like ''%@agents.invalid'' and');
-select pg_temp.patch_fn('app.d_staff(jsonb)', 'from app.staff', 'from app.staff where email not like ''%@agents.invalid''');
-select pg_temp.patch_fn('app.d_permissions(jsonb)', 'where s.active', 'where s.active and s.email not like ''%@agents.invalid''');
-select pg_temp.patch_fn('app.learn_admin(uuid)', 'from app.staff s where s.active) x', 'from app.staff s where s.active and s.email not like ''%@agents.invalid'') x');
+select pg_temp.patch_fn('app.api_int_staff(jsonb)', '(select * from app.staff where active and', '(select * from app.staff where active and email not like ''%agents.invalid'' and');
+select pg_temp.patch_fn('app.d_staff(jsonb)', 'from app.staff', 'from app.staff where email not like ''%agents.invalid''');
+select pg_temp.patch_fn('app.d_permissions(jsonb)', 'where s.active', 'where s.active and s.email not like ''%agents.invalid''');
+select pg_temp.patch_fn('app.learn_admin(uuid)', 'from app.staff s where s.active) x', 'from app.staff s where s.active and s.email not like ''%agents.invalid'') x');
 -- work is given to people only: a lead, a To do, and the Admin that self-healing reports as
-select pg_temp.patch_fn('app.d_lead(jsonb)', 'from app.staff where active)', 'from app.staff where active and email not like ''%@agents.invalid'')');
-select pg_temp.patch_fn('app.d_lead_assign(jsonb)', 'where id = v and active)', 'where id = v and active and email not like ''%@agents.invalid'')');
-select pg_temp.patch_fn('app.d_todo_assign(jsonb)', 'app.uuid_of(p, ''staff_id'') and active)', 'app.uuid_of(p, ''staff_id'') and active and email not like ''%@agents.invalid'')');
-select pg_temp.patch_fn('app.heal_reporter()', 'where s.active and', 'where s.active and s.email not like ''%@agents.invalid'' and');
+select pg_temp.patch_fn('app.d_lead(jsonb)', 'from app.staff where active)', 'from app.staff where active and email not like ''%agents.invalid'')');
+select pg_temp.patch_fn('app.d_lead_assign(jsonb)', 'where id = v and active)', 'where id = v and active and email not like ''%agents.invalid'')');
+select pg_temp.patch_fn('app.d_todo_assign(jsonb)', 'app.uuid_of(p, ''staff_id'') and active)', 'app.uuid_of(p, ''staff_id'') and active and email not like ''%agents.invalid'')');
+select pg_temp.patch_fn('app.heal_reporter()', 'where s.active and', 'where s.active and s.email not like ''%agents.invalid'' and');
 -- live chat: a visitor reads "Ajar team", not an agent's account name, and a person takes a chat over from an agent in one press
-select pg_temp.patch_fn('app.chat_messages_json(uuid,bigint,boolean)', 'select split_part(s.name, '' '', 1) from app.staff s where s.id = m.staff_id', 'select case when s.email like ''%@agents.invalid'' then case when p_staff then s.name else ''Ajar team'' end else split_part(s.name, '' '', 1) end from app.staff s where s.id = m.staff_id');
-select pg_temp.patch_fn('app.chat_poll(text,bigint)', 'select split_part(s.name, '' '', 1) from app.staff s where s.id = c.assigned_to', 'select case when s.email like ''%@agents.invalid'' then ''Ajar team'' else split_part(s.name, '' '', 1) end from app.staff s where s.id = c.assigned_to');
+select pg_temp.patch_fn('app.chat_messages_json(uuid,bigint,boolean)', 'select split_part(s.name, '' '', 1) from app.staff s where s.id = m.staff_id', 'select case when s.email like ''%agents.invalid'' then case when p_staff then s.name else ''Ajar team'' end else split_part(s.name, '' '', 1) end from app.staff s where s.id = m.staff_id');
+select pg_temp.patch_fn('app.chat_poll(text,bigint)', 'select split_part(s.name, '' '', 1) from app.staff s where s.id = c.assigned_to', 'select case when s.email like ''%agents.invalid'' then ''Ajar team'' else split_part(s.name, '' '', 1) end from app.staff s where s.id = c.assigned_to');
 select pg_temp.patch_fn('app.chat_staff_do(uuid,text,jsonb)', 'if c.status = ''human'' and c.assigned_to is distinct from p_by then', 'if c.status = ''human'' and c.assigned_to is distinct from p_by and not app._agent_is(c.assigned_to) then');
 
 -- the server role reaches the three functions the website calls and nothing else (db/tests/02_security.sql)
