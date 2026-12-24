@@ -76,6 +76,8 @@ $n$,
 $o$,
   $n$  v_kept_sub := (v_m ->> 'kept_sub_cents')::bigint;
 $n$,
+  $o$'refund_cents', v_refund, 'refund_waiting'$o$,
+  $n$'refund_cents', v_refund, 'card_cents', v_m -> 'card_cents', 'wallet_cents', v_m -> 'wallet_cents', 'refund_waiting'$n$,
   $o$closed_at = case when v_kept_sub - v_com > 0 then now() end where id$o$,
   $n$closed_at = case when v_kept_sub - v_com > 0 then now() end, wallet_back_cents = (v_m ->> 'wallet_cents')::bigint where id$n$,
   $o$  if v_refund > 0 and q.payment_mode = 'card' then

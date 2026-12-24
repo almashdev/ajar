@@ -5,6 +5,7 @@ import type { Result } from '@/features/forms/Form';
 
 // Promo codes on the rent form and My discounts (row 100): the database checks every rule and works out the amount.
 export async function promoCheck(p: { slug: string; start: string; end: string; units: string; hours: string; code: string; addons?: Record<string, number> }): Promise<{ ok: boolean; cents?: number; label?: string; message?: string }> {
+  if (typeof p?.code !== 'string' || typeof p.slug !== 'string') return { ok: false, message: 'That code could not be checked.' };
   if (!/^[A-Za-z0-9-]{4,24}$/.test(p.code.trim())) return { ok: false, message: 'Codes are 4 to 24 letters and numbers.' };
   if (!(await withinLimit('promo_check', 60, '1 hour'))) return { ok: false, message: 'Too many tries. Wait a while.' };
   const a = await currentAccount();

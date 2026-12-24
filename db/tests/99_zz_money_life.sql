@@ -66,6 +66,7 @@ select test.eq('the quote counts the credit as paid', (:'cq'::jsonb ->> 'paid_ce
 select app.api('rental_cancel', jsonb_build_object('account_id', :'r', 'id', :'b1')) as c1 \gset
 select test.eq('the cancellation gives back what the quote said', :'c1'::jsonb ->> 'refund_cents', :'cq'::jsonb ->> 'refund_cents');
 select test.eq('half the price comes back, card and wallet together', coalesce((select sum(amount_cents) from app.refund_ask where request_id = :'b1'), 0) + (pg_temp.q(:'b1')).wallet_back_cents, (:sub / 2)::bigint);
+select test.eq('the cancellation says how much goes to the card and to the wallet', (:'c1'::jsonb ->> 'card_cents')::bigint + (:'c1'::jsonb ->> 'wallet_cents')::bigint, (:'c1'::jsonb ->> 'refund_cents')::bigint);
 select test.eq('the lister earns the other half less the commission', (pg_temp.q(:'b1')).lister_earnings_cents, (:sub / 2 - round(:sub / 2 * (pg_temp.q(:'b1')).commission_bps / 10000.0))::integer);
 select pg_temp.refunds();
 

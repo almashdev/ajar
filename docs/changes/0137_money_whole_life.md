@@ -11,6 +11,8 @@ Found by playing every way a rental is paid, changed and cancelled against the r
 - Company invoices leave out extensions the card paid; the delivery tax counts once on invoices and in the ledger; a cancelled rental leaves the lister's account at what the lister earns.
 - The last use of a promo code goes to one rental. A rental whose days have passed cannot be paid.
 - Each day is a Toronto day in every function (the database runs in UTC, where 7 p.m. is already tomorrow).
+- Contact details in messages, listings and profiles are hidden in every form people write them: spelled out numbers, spaced or bracketed emails, bare links (`app.mask_contact`). Tracking numbers keep their own field (`app.tracking_text`).
+- `rental_cancel` also says how much goes to the card and how much to the wallet, for the email.
 
 Code: charges and holds on the card on file name the currency of the rental (`cardIn`), their keys follow the try the database counted, quiet hours follow summer time, and calendar links are read only from public addresses (`src/server/public-fetch.ts`).
 

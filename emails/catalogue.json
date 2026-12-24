@@ -2,7 +2,7 @@
  "brand": "Ajar",
  "sample": {
   "first": "Sam",
-  "at": "Sat, 05 Dec 2026 23:00:00 GMT",
+  "at": "2026-12-05T23:00:00.000Z",
   "renter_first": "Rae",
   "lister_first": "Omar",
   "name": "Sam",
@@ -100,6 +100,8 @@
   "tries": 3,
   "fee_cents": 975,
   "wallet_cents": 1500,
+  "card_cents": 3000,
+  "hold_cents": 5000,
   "plan": "monthly",
   "months": 2,
   "from": "CAD",

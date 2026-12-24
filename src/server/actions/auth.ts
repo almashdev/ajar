@@ -76,7 +76,7 @@ export async function updatePassword(fd: FormData): Promise<Result> {
     await api('password_set', { account_id, password_hash: await hashPassword(String(fd.get('password'))) });
     await startSession(account_id);
     const who = await currentAccount();
-    if (who) await sendEmail('account_security_notice', who.email, { ...(await storeMailBrand()), first: who.first, at: new Date().toUTCString() });
+    if (who) await sendEmail('account_security_notice', who.email, { ...(await storeMailBrand()), first: who.first, at: new Date().toISOString() });
     return { ok: true, go: '/account' };
   } catch (e) { return { ok: false, message: said(e) }; }
 }

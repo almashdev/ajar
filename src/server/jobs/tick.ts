@@ -26,7 +26,7 @@ import { fetchRates } from '@/integrations/fx';
 import { runNotes } from '../notes';
 import { parseFeed } from '@/lib/ical';
 import { readPublicText } from '@/server/public-fetch';
-import { torontoOffsetMinutes } from '@/lib/dates';
+import { todayIso, torontoOffsetMinutes } from '@/lib/dates';
 import { fetchRentalBusinesses } from '@/integrations/osm/overpass';
 
 // The minute tick (called by the server's scheduler with the shared secret): database upkeep and alerts, the email
@@ -39,7 +39,7 @@ interface Due { rows: OutboxRow[]; suppressed: string[]; ses_today: number; rese
 async function readFeed(url: string) {
   const text = await readPublicText(url, 'text/calendar');
   if (!text.includes('BEGIN:VCALENDAR')) throw new Error('That link is not a calendar (.ics) feed.');
-  return parseFeed(text);
+  return parseFeed(text, todayIso());
 }
 async function ical(): Promise<unknown> {
   const due = await api<Array<{ id: string; url: string }>>('ical_due', { limit: 10 });
