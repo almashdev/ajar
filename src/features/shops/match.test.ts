@@ -38,7 +38,7 @@ test('a town shows its own shops, and the nearest outside when it has few', () =
 });
 test('groups hold each shop once', () => {
   const g = groupShops(pickShops(R, { place: 'toronto' }), [{ id: 'tools', name: 'Tools' }, { id: 'party-events', name: 'Party' }, { id: 'outdoor-camping', name: 'Camping' }, { id: 'sports', name: 'Sports' }, { id: 'equipment-hire', name: 'Equipment' }]);
-  assert.equal(g.flatMap((x) => x.shops).length, 4);
+  assert.equal(g.flatMap((x) => x.shops).length, 4); assert.deepEqual(g.map((x) => x.name), ['Other rental shops'], 'small kinds stand together');
 });
 test('search engines get shops with facts and towns with enough shops', () => {
   assert.equal(shopIndexable(R, R.shops[1]!), true); assert.equal(shopIndexable(R, R.shops[3]!), false);

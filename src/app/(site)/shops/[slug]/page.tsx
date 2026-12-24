@@ -56,7 +56,7 @@ export default async function ShopPage({ params }: P) {
         </div>
         <aside className="card" aria-labelledby="reach-h">
           <h2 id="reach-h" style={{ marginTop: 0 }}>Reach the shop</h2>
-          <dl className="kv">
+          <dl className="kv links">
             <dt>Town</dt><dd><Link href={`/in/${s.place_id}`}>{s.place}</Link></dd>
             {s.area ? <><dt>Area</dt><dd>{s.area}</dd></> : null}
             {s.phone ? <><dt>Phone</dt><dd>{tel ? <a href={`tel:${tel}`}>{s.phone}</a> : s.phone}</dd></> : null}
@@ -67,7 +67,7 @@ export default async function ShopPage({ params }: P) {
       </div>
       {near.length ? <section aria-labelledby="near-h"><h2 id="near-h">Similar shops nearby</h2><ShopCards r={r} shops={near} first={6} testId="shops-near" /></section> : null}
       {cat ? <p className="row"><Link href={`/rent/${cat.id}/${s.place_id}`}>{cat.name} rentals in {s.place}</Link><Link href={`/shops?place=${s.place_id}`}>Every rental shop in {s.place}</Link></p> : null}
-      <details className="card shop-claim"><summary><h2>Is this your business? Claim it, fix it or have it removed</h2></summary>
+      <details className="card shop-claim" data-form="shop-note" data-start={JSON.stringify({ slug: s.slug, joined: s.joined })}><summary><h2>Is this your business? Claim it, fix it or have it removed</h2></summary>
         <p>Claiming is free. You then get requests and answer them on Ajar. If you do not want to be here, we take the shop off.</p>
         <Form action={shopNote} submit="Send to our team" testId="shop-note">
           <input type="hidden" name="slug" value={s.slug} />

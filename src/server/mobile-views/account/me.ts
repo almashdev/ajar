@@ -78,14 +78,13 @@ view({
   acts: { alerts: run(savedAlerts), remove: run(toggleSaved) }
 });
 
-interface Lead { id: string; status: string; hop?: number; title: string; start_date: string; end_date: string; renter_first?: string; message?: string | null; note?: string | null; created_at: string; request_id: string | null; can_answer?: boolean }
+interface Lead { id: string; status: string; hop?: number; title: string; start_date: string; end_date: string; renter_first?: string; message?: string | null; note?: string | null; created_at: string; request_id: string | null; item_id?: string | null; can_answer?: boolean }
 const WORD: Record<string, string> = { open: 'Waiting', answered: 'Answered', declined: 'Not available', moved: 'Passed on', closed: 'Closed', expired: 'Expired' };
 view({
   route: '/account/leads', auth: 'member',
   get: async (c) => {
     const l = await api<{ business: { name: string; items: number } | null; to_me: Lead[]; from_me: Lead[] }>('leads_mine', { account_id: me(c).id });
     return { title: 'Leads', path: '/account/leads', blocks: [
-      ...(c.query.get('sent') ? [{ t: 'note', tone: 'ok', text: 'Sent. Every answer shows on this page.' } as Block] : []),
       ...(l.business ? [{ t: 'quiet', text: `${l.business.name}: ${l.business.items} kinds of item on Ajar.` } as Block] : []),
       { t: 'h2', text: 'Requests for your items' },
       ...(l.to_me.length ? l.to_me.map((x): Block => ({ t: 'card', blocks: [
@@ -93,7 +92,7 @@ view({
         ...(x.request_id ? [{ t: 'button', label: 'Open the rental', kind: 'quiet', to: `/account/requests/${x.request_id}` } as Block] : []),
         ...(x.can_answer ? [form(`lead-${x.id}`, 'Yes, I can', 'answer', [text('note', 'Note to the renter (optional)', '', false, 'Phone numbers and emails are hidden.')], { id: x.id, action: 'yes' }), button('Not available', 'answer', { id: x.id, action: 'no' })] : [])
       ] })) : [{ t: 'quiet', text: 'No requests yet. They appear here as soon as a renter asks.' } as Block]),
-      { t: 'list', title: 'What you asked for', empty: 'Nothing yet.', items: l.from_me.map((x) => ({ id: x.id, title: x.title, detail: `${x.hop ? `Step ${x.hop + 1}` : 'First ask'}, ${WORD[x.status] ?? x.status}, ${dayRange(x.start_date, x.end_date)}${x.note ? `: ${x.note}` : ''}`, ...(x.request_id ? { to: `/account/requests/${x.request_id}` } : {}) })) }
+      { t: 'list', title: 'What you asked for', empty: 'Nothing yet.', items: l.from_me.map((x) => ({ id: x.id, title: x.title, detail: `${x.hop ? `Step ${x.hop + 1}` : 'First ask'}, ${WORD[x.status] ?? x.status}, ${dayRange(x.start_date, x.end_date)}${x.note ? `: ${x.note}` : ''}`, ...(x.request_id ? { to: `/account/requests/${x.request_id}` } : x.item_id ? { to: `/ask/${x.item_id}?sent=1` } : {}) })) }
     ] };
   },
   acts: { answer: run(answerLead) }

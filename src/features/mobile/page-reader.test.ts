@@ -38,3 +38,17 @@ test('forms, scripts, hidden parts and unsafe links are left out; streamed parts
   assert.equal(appHref('//evil.test/x', O), undefined);
   assert.equal(appHref('https://other.test/', O), 'https://other.test/');
 });
+
+test('rental shops become cards that open the shop; a long list ends in "See all"; a form spot carries its start values', () => {
+  const d = pageToDoc(page(`<ul class="shop-cards"><li><h3><a href="/shops/sample-tents-toronto">Sample Tents</a></h3><p>Party tents</p><a class="btn" href="/ask/11111111-1111-4111-8111-111111111111">Ask</a></li></ul>
+    <details class="more-shops" data-all="/shops?place=toronto"><summary>Show 9 more</summary><ul class="shop-cards"><li><h3><a href="/shops/x">X</a></h3></li></ul></details>
+    <dl class="kv links"><dt>Town</dt><dd><a href="/in/toronto">Toronto</a></dd><dt>Website</dt><dd><a href="https://shop.example.test/">shop.example.test</a></dd></dl>
+    <section data-form="wanted" data-start="{&quot;title&quot;:&quot;Party tent&quot;}"><h2>Tell us</h2><form><input name="title"></form></section>`), O, '/x');
+  const [card, all, kv, site, spot] = d.blocks;
+  assert.equal(card?.t === 'card' && card.to, '/shops/sample-tents-toronto');
+  assert.ok(card?.t === 'card' && card.blocks.some((b) => b.t === 'button' && b.to === '/ask/11111111-1111-4111-8111-111111111111'));
+  assert.deepEqual(all, { t: 'button', label: 'See all rental shops', to: '/shops?place=toronto', kind: 'quiet' });
+  assert.equal(kv?.t, 'kv');
+  assert.deepEqual(site, { t: 'button', label: 'Open the website', to: 'https://shop.example.test/', kind: 'quiet' });
+  assert.deepEqual(spot, { t: 'custom', key: 'site-form', props: { title: 'Party tent', form: 'wanted' } });
+});

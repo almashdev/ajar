@@ -32,5 +32,6 @@
   "/account/shop": "SiteView",
   "/account/store": "SiteView",
   "/account/updates": "SiteView",
-  "/account/wallet": "SiteView"
+  "/account/wallet": "SiteView",
+  "/account/wanted": "SiteView"
 }

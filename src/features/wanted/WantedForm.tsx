@@ -35,6 +35,8 @@ export async function WantedForm({ boot, start = {}, open = true }: { boot: Boot
       </Form>
     </>
   );
-  return open ? <section className="card wanted" aria-labelledby="wanted-h"><h2 id="wanted-h">Tell us what you need</h2>{body}</section>
-    : <details className="card wanted"><summary><h2 id="wanted-h">Not here? Tell us what you need</h2></summary>{body}</details>;
+  // the phone app reads this page and draws the form itself, from these values
+  const spot = { 'data-form': 'wanted', 'data-start': JSON.stringify(start) };
+  return open ? <section {...spot} className="card wanted" aria-labelledby="wanted-h"><h2 id="wanted-h">Tell us what you need</h2>{body}</section>
+    : <details {...spot} className="card wanted"><summary><h2 id="wanted-h">Not here? Tell us what you need</h2></summary>{body}</details>;
 }

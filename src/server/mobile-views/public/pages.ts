@@ -4,12 +4,13 @@ import { money } from '@/lib/format';
 import { boot, setting } from '@/server/site';
 import { MENU } from '@/features/site/menu';
 import { earned, paybackMonths } from '@/features/seo/estimate';
-import { pageToDoc } from '@/features/mobile/page-reader';
+import { FORM_SPOT, pageToDoc } from '@/features/mobile/page-reader';
 import { appCall } from '@/server/app-context';
 import { endSession } from '@/server/account';
 import { staffSignOut } from '../staff-signin';
 import { gone, refuse, view, type Ctx } from '../registry';
 import { leadForm, sendAppLead } from './forms';
+import { noteBlocks, sendShopNote, sendWanted, shopSearchForm, wantedBlocks } from './shops';
 import { READER_ROUTES } from './routes';
 
 // The site fetches its own page (no cookie, so it is the signed-out page a visitor sees) and turns it into blocks.
@@ -35,9 +36,14 @@ async function read(c: Ctx, path = c.path, hops = 0): Promise<ViewDoc> {
 }
 
 const searchForm: Block = { t: 'form', id: 'find', fields: [{ id: 'q', kind: 'text', label: 'What do you need?' }], submit: { act: 'find', label: 'Search rentals' } };
+const spots = async (list: Block[], member: boolean): Promise<Block[]> => (await Promise.all(list.map(async (x): Promise<Block[]> => (x.t === 'card' ? [{ ...x, blocks: await spots(x.blocks, member) }]
+  : x.t !== 'custom' || x.key !== FORM_SPOT ? [x] : x.props?.form === 'wanted' ? wantedBlocks(x.props, member) : noteBlocks(x.props ?? {}))))).flat();
 /** What a page's forms become: the home search, the listing enquiry and the earnings calculator. */
 async function get(route: string, c: Ctx): Promise<ViewDoc> {
   const d = await read(c);
+  // a form of the site is drawn by the app where the page has it
+  d.blocks = await spots(d.blocks, !!c.member);
+  if (route === '/shops') return { ...d, blocks: [await shopSearchForm(c), ...d.blocks] };
   if (route === '/') return { ...d, blocks: [searchForm, ...d.blocks] };
   if (route === '/list-your-items') return { ...d, blocks: [...d.blocks, leadForm('Ask about listing', 'What would you like to list?')] };
   return d;
@@ -45,6 +51,8 @@ async function get(route: string, c: Ctx): Promise<ViewDoc> {
 const acts = {
   find: async (c: Ctx) => ({ to: `/search?q=${encodeURIComponent(String(c.body.q ?? '').slice(0, 80))}` }),
   send: sendAppLead('lister', '/list-your-items'),
+  wanted: sendWanted, note: sendShopNote,
+  shops: async (c: Ctx) => ({ to: `/shops?${new URLSearchParams(Object.entries(c.body).flatMap(([k, v]): [string, string][] => (['q', 'place', 'category'].includes(k) && v ? [[k, String(v).slice(0, 80)]] : [])))}` }),
   earn: async (c: Ctx) => {
     const n = (k: string) => Math.max(0, Number(c.body[k]) || 0);
     const e = earned({ daysPerMonth: n('days'), dayCents: Math.min(100_000, n('price')) * 100, commissionPercent: Math.min(100, n('commission')) });
@@ -69,7 +77,7 @@ view({
         ...(menu.length ? [{ t: 'h2', text: 'Browse' } as Block, rows(menu)] : []),
         { t: 'h2', text: 'Rent' }, rows(b.categories.map((x): [string, string] => [`${x.name} rentals`, `/rent/${x.id}`])),
         { t: 'h2', text: 'Places' }, rows(b.places.filter((p) => p.gta).slice(0, 8).map((p): [string, string] => [`Rentals in ${p.name}`, `/in/${p.id}`])),
-        { t: 'h2', text: 'Ajar' }, rows([['About Ajar', '/about'], ['How Ajar works', '/how-it-works'], ['Cancellations', '/cancellation-policy'], ['Earn by listing your items', '/list-your-items'], ['Trust and safety', '/trust-and-safety'], ['Questions and answers', '/faq'], ['Member guide', '/guide'], ['The Ajar blog', '/blog'], ['Everything to rent', '/catalogue'], ['Where Ajar is open', '/where'], ['Search on a map', '/search'], ['Compare rentals', '/compare'], ['Buy from listers', '/buy'], ['Careers at Ajar', '/careers'], ['Contact the team', '/contact']]),
+        { t: 'h2', text: 'Ajar' }, rows([['About Ajar', '/about'], ['How Ajar works', '/how-it-works'], ['Cancellations', '/cancellation-policy'], ['Earn by listing your items', '/list-your-items'], ['Trust and safety', '/trust-and-safety'], ['Questions and answers', '/faq'], ['Member guide', '/guide'], ['The Ajar blog', '/blog'], ['Everything to rent', '/catalogue'], ['Rental shops', '/shops'], ['Where Ajar is open', '/where'], ['Search on a map', '/search'], ['Compare rentals', '/compare'], ['Buy from listers', '/buy'], ['Careers at Ajar', '/careers'], ['Contact the team', '/contact']]),
         { t: 'h2', text: 'Legal' }, rows([['Terms of use', '/terms'], ['Privacy policy', '/privacy'], ['Notes', '/notes'], ...(b.nav ?? []).filter((n) => n.area === 'footer').map((n): [string, string] => [n.label, n.href])]),
         ...(line ? [{ t: 'button', label: 'Call us', kind: 'quiet', to: `tel:${line}` } as Block, { t: 'button', label: 'Text us', kind: 'quiet', to: `sms:${line}` } as Block] : []),
         { t: 'button', label: 'Team sign-in', kind: 'quiet', to: '/staff-sign-in' }

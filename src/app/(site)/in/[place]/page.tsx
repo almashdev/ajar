@@ -42,7 +42,7 @@ export default async function PlacePage({ params, searchParams }: P) {
       {cats.length ? <ul className="chips" aria-label={`Categories in ${pl.name}`}>{cats.map((x) => <li key={x.id}><Link href={`/rent/${x.id}/${pl.id}`}>{x.name} rentals in {pl.name}</Link></li>)}</ul> : null}
       <Browse base={`/in/${pl.id}`} boot={b} q={q} r={r} fixed={{ place: pl.id }} empty={<p>Nothing is listed in {pl.name} yet. Tell us what you need, or list what you own.</p>} shopCount={shops.length}
         shops={<ShopSection r={sr} title={`Rental shops in ${pl.name}`} shops={groups.length > 1 ? [] : shops} all={`/shops?place=${pl.id}`}>
-          {groups.length > 1 ? groups.map((g) => <div key={g.id}><h3>{g.name} ({g.shops.length})</h3><ShopCards r={sr} shops={g.shops} first={3} all={`/shops?place=${pl.id}&category=${g.id}`} testId={`shops-${g.id}`} /></div>) : null}
+          {groups.length > 1 ? groups.map((g) => <div key={g.id ?? 'rest'}><h3>{g.name} ({g.shops.length})</h3><ShopCards r={sr} shops={g.shops} first={g.id ? 3 : 6} all={`/shops?place=${pl.id}${g.id ? `&category=${g.id}` : ''}`} testId={`shops-${g.id ?? 'rest'}`} /></div>) : null}
           {around.length ? <><h3>Nearest shops outside {pl.name}</h3><ShopCards r={sr} shops={around} first={3} testId="shops-around" /></> : null}</ShopSection>} />
     </div>
   );

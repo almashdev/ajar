@@ -90,8 +90,8 @@ export const shopsAround = (r: ShopsRead, at: Point, km: number, p: Omit<Pick, '
 /** Live shops in a town, and in a category of it. */
 export const countIn = (r: ShopsRead, place: string, category?: string): number => r.shops.filter((s) => s.place_id === place && (!category || s.items.some((i) => i.category_id === category))).length;
 
-/** Shops grouped by kind of shop (category), the biggest group first; a shop stands in its first matching group only. */
-export function groupShops(list: Picked[], order: Array<{ id: string; name: string }>): Array<{ id: string; name: string; shops: Picked[] }> {
+/** Shops grouped by kind of shop (category), the biggest group first; a shop stands in one group only. */
+export function groupShops(list: Picked[], order: Array<{ id: string; name: string }>): Array<{ id: string | null; name: string; shops: Picked[] }> {
   const count = (id: string) => list.filter((s) => s.items.some((i) => i.category_id === id)).length;
   const groups = order.map((c) => ({ ...c, n: count(c.id), shops: [] as Picked[] })).filter((c) => c.n).sort((a, b) => b.n - a.n);
   for (const s of list) {
@@ -99,10 +99,14 @@ export function groupShops(list: Picked[], order: Array<{ id: string; name: stri
     const g = [...groups].reverse().find((x) => s.items.some((i) => i.category_id === x.id));
     g?.shops.push({ ...s, ask: s.items.find((i) => i.category_id === g.id)! });
   }
-  return groups.filter((g) => g.shops.length).map(({ id, name, shops }) => ({ id, name, shops })).sort((a, b) => b.shops.length - a.shops.length);
+  // a heading over one or two shops is noise: the small kinds stand together at the end
+  const big = groups.filter((g) => g.shops.length > 2).map(({ id, name, shops }) => ({ id: id as string | null, name, shops })).sort((a, b) => b.shops.length - a.shops.length);
+  const rest = groups.filter((g) => g.shops.length && g.shops.length < 3).flatMap((g) => g.shops);
+  return rest.length ? [...big, { id: null, name: 'Other rental shops', shops: rest }] : big;
 }
 
-export const kindLabel = (r: ShopsRead, tag: string): string => r.kinds[tag]?.label ?? 'Items';
+/** What a kind is called on a page: "Tents", "Tools", "Formal wear". */
+export const kindLabel = (r: ShopsRead, tag: string): string => { const l = r.kinds[tag]?.label ?? 'Items'; return /(s|gear|wear|equipment|furniture)$/i.test(l) ? l : `${l}s`; };
 /** What the shop rents, each word once ("Tools" is two kinds in the source). */
 export const kindsOf = (r: ShopsRead, s: Shop): string[] => [...new Set(s.items.map((i) => kindLabel(r, i.tag)))];
 export const listWords = (w: string[]): string => (w.length < 2 ? (w[0] ?? '') : `${w.slice(0, -1).join(', ')} and ${w.at(-1)}`);

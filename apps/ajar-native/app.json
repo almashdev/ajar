@@ -130,6 +130,11 @@
             {
               "scheme": "https",
               "host": "ajar.rent",
+              "pathPrefix": "/shops"
+            },
+            {
+              "scheme": "https",
+              "host": "ajar.rent",
               "pathPrefix": "/review"
             },
             {

@@ -104,6 +104,8 @@ const image = (n: Node, origin: string): Block[] => {
 function list(n: Node, origin: string): Block[] {
   const items = elements(n).filter((x) => x.tag === 'li');
   if (!items.length) return [];
+  // a rental shop: a card that opens the shop, with its Ask button inside
+  if (has(n, 'shop-cards') || has(n, 'shop-asks')) return items.map((li) => { const h = find(li, 'h3'), a = h && find(h, 'a'), to = a && appHref(a.a.href, origin); return { t: 'card', blocks: blocks(li.kids, origin), ...(to ? { to } : {}) }; });
   if (has(n, 'chips')) {
     const chips = items.flatMap((li) => { const a = find(li, 'a'); const to = a && appHref(a.a.href, origin); return to ? [{ label: squash(text(li)), to }] : []; });
     if (chips.length === items.length) return [{ t: 'chips', items: chips }];
@@ -113,6 +115,10 @@ function list(n: Node, origin: string): Block[] {
   if (items.every((li) => !hasBlock(li) && !find(li, 'a'))) return [{ t: 'bullets', items: items.map((li) => squash(text(li))).filter(Boolean) }];
   return items.flatMap((li) => blocks(li.kids, origin));
 }
+
+/** A form of the site that the app draws itself: the page says which one and what it starts with (mobile-views/public/pages.ts). */
+export const FORM_SPOT = 'site-form';
+const formSpot = (n: Node): Block => { let props: Record<string, unknown> = {}; try { props = JSON.parse(n.a['data-start'] ?? '{}') as Record<string, unknown>; } catch { /* starts empty */ } return { t: 'custom', key: FORM_SPOT, props: { ...props, form: n.a['data-form']! } }; };
 
 function element(n: Node, origin: string): Block[] {
   const quiet = has(n, 'muted') || has(n, 'small');
@@ -130,7 +136,10 @@ function element(n: Node, origin: string): Block[] {
       walk(n);
       const rows: [string, string][] = [];
       for (const k of all) { if (k.tag === 'dt') rows.push([squash(text(k)), '']); else if (rows.length) rows[rows.length - 1]![1] = squash(`${rows[rows.length - 1]![1]} ${text(k)}`); }
-      return rows.length ? [{ t: 'kv', rows }] : [];
+      if (!rows.length) return [];
+      // a list of ways to reach someone keeps its links as buttons, since a row of facts cannot be pressed
+      const links = has(n, 'links') ? all.flatMap((k, i) => { const a = k.tag === 'dd' ? find(k, 'a') : undefined, to = a && appHref(a.a.href, origin); return to && !to.startsWith('/') ? [{ t: 'button' as const, label: to.startsWith('tel:') ? `Call ${squash(text(a))}` : `Open the ${squash(text(all[i - 1]!)).toLowerCase()}`, to, kind: 'quiet' as const }] : []; }) : [];
+      return [{ t: 'kv', rows }, ...links];
     }
     case 'table': {
       const rows: Node[] = [];
@@ -141,6 +150,8 @@ function element(n: Node, origin: string): Block[] {
     }
     case 'details': {
       const sum = elements(n).find((k) => k.tag === 'summary');
+      if (has(n, 'more-shops')) return n.a['data-all'] ? [{ t: 'button', label: 'See all rental shops', to: n.a['data-all'], kind: 'quiet' }] : blocks(n.kids.filter((k) => k !== sum), origin);
+      if (n.a['data-form']) return [formSpot(n)];
       return [{ t: 'faq', items: [{ q: squash(sum ? text(sum) : ''), a: squash(n.kids.filter((k) => k !== sum).map(text).join('')) }] }];
     }
     case 'a': {
@@ -150,6 +161,7 @@ function element(n: Node, origin: string): Block[] {
       return to && inner.length ? [{ t: 'card', blocks: inner, to }] : inner;
     }
     default: {
+      if (n.a['data-form']) return [formSpot(n)];
       // the earnings calculator: its inputs are dropped, so a form asks for them and the server does the same sum
       const calc = /^(\d+),(\d+(?:\.\d+)?),(\d*)$/.exec(n.a['data-calc'] ?? '');
       if (calc) return [{ t: 'card', blocks: [...blocks(n.kids, origin), { t: 'form', id: 'earn', fields: [{ id: 'price', kind: 'number', label: 'Price a day (CAD)', value: String(Math.round(Number(calc[1]) / 100)), required: true }, { id: 'days', kind: 'number', label: 'Days rented in a month', value: '8', required: true }], submit: { act: 'earn', label: 'Work it out', params: { commission: Number(calc[2]), buy: Number(calc[3] || 0) } } }] }];

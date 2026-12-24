@@ -139,11 +139,15 @@ page({
 page({
   route: '/staff/quotes',
   get: async () => {
-    const rows = await asStaff<Array<{ id: string; number: string; title: string; status: string; quantity: number; start_date: string; end_date: string; category: string; created_at: string; invited: number; replies: number; low_cents: number | null; request_id: string | null }>>('staff_read', 'quotes');
+    const all = await asStaff<Array<{ id: string; kind: 'quote' | 'wanted'; place: string | null; budget_cents: number | null; matches: number; guest: boolean; number: string; title: string; status: string; quantity: number; start_date: string; end_date: string; category: string | null; created_at: string; invited: number; replies: number; low_cents: number | null; request_id: string | null }>>('staff_read', 'quotes');
     const STATUS: Record<string, string> = { open: 'Open', accepted: 'Accepted', closed: 'Closed by the renter', expired: 'Closed after 7 days' };
-    return { title: 'Quote requests', blocks: [quiet('Renters ask listers in a category for a price on a bigger or unusual need.'),
-      list(rows.map((x) => ({ id: x.id, title: `${x.number}: ${x.title}`, detail: `${x.category} · ${dayRange(x.start_date, x.end_date)} · ${x.quantity} wanted · ${x.invited} listers, ${x.replies} replies${x.low_cents ? `, lowest ${money(x.low_cents)}` : ''} · ${day(x.created_at)}`, badge: { text: STATUS[x.status] ?? x.status }, to: x.request_id ? `/staff/requests/${x.request_id}` : undefined })), 'No quote requests yet.')] };
-  }
+    const rows = all.filter((x) => x.kind === 'quote'), wanted = all.filter((x) => x.kind === 'wanted');
+    return { title: 'Requests and quotes', blocks: [h2('Wanted'), quiet('What people could not find. We email them when a match is listed. Help them by hand: ask a rental shop, or find a lister.'),
+      ...(wanted.length ? wanted.map((x) => card([p(`${x.number}: ${x.title}`), quiet(`${x.place ?? 'Anywhere'} · ${dayRange(x.start_date, x.end_date)}${x.budget_cents ? ` · up to ${money(x.budget_cents)} a day` : ''} · ${x.matches} ${x.matches === 1 ? 'match' : 'matches'} · ${x.status === 'open' ? 'watching' : x.status === 'expired' ? 'days passed' : 'stopped'}${x.guest ? ' · guest' : ''}`), x.status === 'open' ? button('Stop', 'wanted_close', { id: x.id }, { quiet: true, confirm: 'Stop this request? The person gets no more email about it.' }) : null])) : [quiet('Nobody has asked yet.')]),
+      h2('Quote requests'), quiet('Renters ask listers in a category for a price on a bigger or unusual need.'),
+      list(rows.map((x) => ({ id: x.id, title: `${x.number}: ${x.title}`, detail: `${x.category ?? 'No category'} · ${dayRange(x.start_date, x.end_date)} · ${x.quantity} wanted · ${x.invited} listers, ${x.replies} replies${x.low_cents ? `, lowest ${money(x.low_cents)}` : ''} · ${day(x.created_at)}`, badge: { text: STATUS[x.status] ?? x.status }, to: x.request_id ? `/staff/requests/${x.request_id}` : undefined })), 'No quote requests yet.')] };
+  },
+  acts: dos('wanted_close')
 });
 
 // ---- check-in visits

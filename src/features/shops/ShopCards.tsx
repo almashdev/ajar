@@ -6,8 +6,10 @@ import { kindLabel, kindsOf, kmText, whereOf, type Picked, type ShopsRead } from
 // The one way a rental shop from open data is shown: on the home page, every browse, place and item page, in search and
 // on the shop pages. Name, what it rents, the town, how far, and one Ask button.
 const lower = (s: string) => (/^[A-Z][a-z-]/.test(s) ? s.charAt(0).toLowerCase() + s.slice(1) : s);
+/** "a party tent", "an excavator", "folding chairs" */
+const aWord = (w: string) => { const n = w.replace(/\s*\(.*?\)/g, '').toLowerCase(); return /[^s]s$/.test(n) ? n : `${/^[aeiou]/.test(n) ? 'an' : 'a'} ${n}`; };
 export function ShopCard({ r, s, want }: { r: ShopsRead; s: Picked; /** the thing this page is about; without it the button names the kind */ want?: string }) {
-  const kinds = kindsOf(r, s), about = want ? `Ask about a ${want.toLowerCase()}` : `Ask about ${lower(kindLabel(r, s.ask.tag))}`;
+  const kinds = kindsOf(r, s), about = want ? `Ask about ${aWord(want)}` : `Ask about ${lower(kindLabel(r, s.ask.tag))}`;
   return (
     <li className="shop-card">
       <h3><Link href={`/shops/${s.slug}`}>{s.name}</Link></h3>

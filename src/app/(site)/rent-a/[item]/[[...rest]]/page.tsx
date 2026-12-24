@@ -119,7 +119,7 @@ export default async function ItemPage({ params }: P) {
 
       <VizBoard sections={sections} />
 
-      <ShopSection r={sr} title={`Rental shops to ask for a ${name.toLowerCase()}${d.place ? ` near ${d.place.name}` : ''}`} shops={shops} want={name} all={`/shops?category=${cat.id}`} />
+      <ShopSection r={sr} title={`${name}: rental shops to ask${d.place ? ` near ${d.place.name}` : ''}`} shops={shops} want={name} all={`/shops?category=${cat.id}`} />
       {isVs ? null : <WantedForm boot={b} open={!d.live.count} start={{ title: name, item, category: cat.id, place: b.places.find((x) => x.id === d.place?.slug || x.name === d.place?.name)?.id }} />}
 
       {!isVs ? (

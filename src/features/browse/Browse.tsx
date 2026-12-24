@@ -62,8 +62,8 @@ export async function Browse({ base, boot, q, r, fixed = {}, empty, title, shopC
         {!fixed.category ? <label className="field"><span>Category</span><select name="category" defaultValue={q.category ?? ''}><option value="">All categories</option>{boot.categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select></label> : null}
         {!fixed.place ? <label className="field"><span>Pickup area</span><select name="place" defaultValue={q.place ?? ''}><option value="">Anywhere</option>{boot.places.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select></label> : null}
         {(r.filters ?? []).map((f) => <label key={f.key} className="field"><span>{f.label}</span><select name={`a_${f.key}`} defaultValue={q.attrs?.[f.key] ?? ''} data-testid={`filter-${f.key}`}><option value="">Any</option>{f.values.map((v) => <option key={v.value} value={v.value}>{v.value === 'yes' ? 'Yes' : v.value === 'no' ? 'No' : v.value} ({v.count})</option>)}</select></label>)}
-        <label className="field"><span>{q.sale ? 'Price from' : 'Day price from'} ({r.facts.currency ?? 'CAD'})</span><input name="price_min" inputMode="numeric" pattern="[0-9]*" defaultValue={q.price_min ?? ''} size={5} data-testid="price-min" /></label>
-        <label className="field"><span>to</span><input name="price_max" inputMode="numeric" pattern="[0-9]*" defaultValue={q.price_max ?? ''} size={5} /></label>
+        <label className="field"><span>{q.sale ? 'Price from' : 'Day price from'} ({r.facts.currency ?? 'CAD'})</span><input type="text" name="price_min" inputMode="numeric" pattern="[0-9]*" defaultValue={q.price_min ?? ''} size={5} data-testid="price-min" /></label>
+        <label className="field"><span>to</span><input type="text" name="price_max" inputMode="numeric" pattern="[0-9]*" defaultValue={q.price_max ?? ''} size={5} /></label>
         {q.sale ? <input type="hidden" name="sale" value={q.sale} /> : null}
         <label className="field"><span>Sort</span><select name="sort" defaultValue={q.sort}>{SORTS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></label>
         <button className="btn btn--primary">Show</button>
