@@ -220,11 +220,8 @@
         "expo-build-properties",
         {
           "ios": {
-            "useFrameworks": "static",
-            "forceStaticLinking": [
-              "RNFBApp",
-              "RNFBMessaging"
-            ]
+            "useFrameworks": "dynamic",
+            "deploymentTarget": "16.4"
           }
         }
       ],

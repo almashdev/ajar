@@ -1,0 +1,18 @@
+name: app-shots
+# The app on the iPhone Duo, iPhone and iPad Simulator, a picture of every public screen in every shape (REQ-120). The shared
+# workflow in almashdev/almash does the work. Pictures: branch app-shots, folder <run id>. Run by hand, or by a push to a
+# working branch that changes this file.
+on:
+  workflow_dispatch:
+  push:
+    branches: ['claude/**']
+    paths: ['.github/workflows/app-shots.yml']
+permissions: { contents: write }
+jobs:
+  shots:
+    uses: almashdev/almash/.github/workflows/native-shots.yml@claude/project-thread-hsauzp
+    with:
+      app_dir: apps/ajar-native
+      scheme: ajar
+      tools_ref: claude/project-thread-hsauzp
+      screens: '[{"name":"home","path":""},{"name":"browse","path":"browse"},{"name":"how","path":"how-it-works"},{"name":"list","path":"list-your-item"},{"name":"faq","path":"faq"},{"name":"contact","path":"contact"}]'
