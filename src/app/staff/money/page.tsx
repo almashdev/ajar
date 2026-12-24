@@ -28,7 +28,7 @@ export default async function Money() {
       <Table head={['Rental', 'Lister', 'Amount', 'State', 'When', '']} empty="No payouts yet." rows={m.payouts.map((o) => [o.reference, <Link key="l" href={`/staff/accounts/${o.lister_id}`}>{o.lister}</Link>, money(o.amount_cents),
         <span key="s">{o.status}{o.status === 'pending' && !o.account_ready ? ' (payout account not set up)' : ''}{o.error ? `: ${o.error}` : ''}{o.hold_reason ? `: ${o.hold_reason}` : ''}</span>, when(o.sent_at ?? o.eligible_at),
         can && o.status === 'pending' ? <Do key="h" name="payout_hold" values={{ id: o.id, hold: 'true' }} label="Hold" variant="ghost sm"><label className="field"><span>Why</span><input type="text" name="reason" maxLength={200} required /></label></Do>
-          : can && o.status === 'held' ? <Do key="h" name="payout_hold" values={{ id: o.id, hold: 'false' }} label="Lift the hold" variant="ghost sm" /> : ''])} />
+          : can && (o.status === 'held' || o.status === 'failed') ? <Do key="h" name="payout_hold" values={{ id: o.id, hold: 'false' }} label={o.status === 'failed' ? 'Release to send again' : 'Lift the hold'} variant="ghost sm" /> : ''])} />
     </>
   );
 }
