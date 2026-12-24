@@ -9,7 +9,7 @@ select test.eq('running it again adds none', (app.source_towns('{"region": "BC",
 select test.eq('in Ontario a community stays with its municipality', (app.source_towns('{"region": "ON", "towns": [{"name": "Samplehamlet", "lat": 43.80, "lng": -79.50, "shops": 9}]}') ->> 'new')::integer, 0);
 
 select app.api('source_import', '{"place_id": "toronto", "region": "BC", "source": "overture", "data": {"elements": [
-  {"type": "overture", "id": "bc1", "lat": 49.281, "lon": -123.121, "listed": true, "tags": {"name": "Sample Coast Party Rentals", "shop": "rental", "rental": "party;bouncy", "website": "https://coast-party.test/", "email": "hidden-inbox@coast-party.test", "phone": "+1 555 010 0201", "addr:city": "Sampleville"}},
+  {"type": "overture", "id": "bc1", "lat": 49.281, "lon": -123.121, "listed": true, "tags": {"name": "Sample Coast Party Rentals", "shop": "rental", "rental": "party;bouncy", "website": "https://coast-party.test/", "email": "hidden-inbox@example.test", "phone": "+1 555 010 0201", "addr:city": "Sampleville"}},
   {"type": "overture", "id": "bc2", "lat": 49.301, "lon": -123.101, "listed": true, "tags": {"name": "Sample Peak Tool Rentals", "shop": "rental", "rental": "tools", "website": "https://peak-tools.test/", "addr:city": "Smallsample"}},
   {"type": "overture", "id": "bc3", "lat": 49.290, "lon": -123.110, "listed": false, "tags": {"name": "Sample Mobility Centre", "shop": "rental", "rental": "medical", "website": "https://mobility.test/", "addr:city": "Sampleville"}},
   {"type": "overture", "id": "bc4", "lat": 54.5, "lon": -128.6, "listed": true, "tags": {"name": "Sample Coast Party Rentals North", "shop": "rental", "rental": "party", "website": "https://www.coast-party.test/north", "addr:city": "Far Sample"}}]}}'::jsonb) as im \gset
@@ -29,7 +29,7 @@ select id as b4 from app.source_business where source_ref = 'overture/bc4' \gset
 select test.eq('a chain is read once', (select string_agg((x ->> 'site') || ' ' || jsonb_array_length(x -> 'ids'), ', ' order by x ->> 'site') from jsonb_array_elements(app.source_sites_due('{"region": "BC"}') -> 'sites') x), 'coast-party.test 2, mobility.test 1, peak-tools.test 1');
 
 -- what a site says is saved for every branch; junk that slipped past the reader is refused here too
-select app.source_site_save(jsonb_build_object('ids', jsonb_build_array(:'b1', :'b4'), 'state', 'ok', 'email', 'Owner@coast-party.test', 'email_url', 'https://coast-party.test/contact', 'no_solicit', true, 'rents', true, 'items', '[
+select app.source_site_save(jsonb_build_object('ids', jsonb_build_array(:'b1', :'b4'), 'state', 'ok', 'email', 'Owner@example.test', 'email_url', 'https://coast-party.test/contact', 'no_solicit', true, 'rents', true, 'items', '[
   {"ref": "aaaaaaaa01", "title": "Frame tent 20x40", "tag": "party", "day": 45000, "week": 90000, "url": "https://coast-party.test/tent"},
   {"ref": "aaaaaaaa02", "title": "Bouncy castle", "tag": "bouncy", "weekend": 25000, "url": "https://coast-party.test/castle"},
   {"ref": "aaaaaaaa03", "title": "Folding chair", "tag": "party", "flat": 250, "url": "javascript:alert(1)"},
@@ -53,6 +53,7 @@ select test.eq('by shop, grouped by category', (select string_agg((x ->> 'id') |
 select test.eq('everywhere, a chain shows an item once', app.api('stock', '{"q": "bouncy castle"}') ->> 'total', '1');
 select test.eq('near a point, the nearest first', (select string_agg(x ->> 'title', ', ') from jsonb_array_elements(app.api('stock', '{"q": "tent", "lat": 49.301, "lng": -123.101, "km": 30}') -> 'rows') x), 'Party tent 10x10, Frame tent 20x40');
 select test.eq('in a town and a category', app.api('stock', '{"place": "sampleville-bc", "category": "tools"}') #>> '{rows,0,title}', 'Hammer drill');
+select test.eq('a town gives no distance, a point does', (app.api('stock', '{"place": "sampleville-bc"}') #>> '{rows,0,km}') is null and (app.api('stock', '{"q": "tent", "lat": 49.301, "lng": -123.101}') #>> '{rows,1,km}')::numeric between 1 and 5, true);
 select test.eq('paging', jsonb_array_length(app.api('stock', '{"place": "sampleville-bc", "limit": 2, "offset": 2}') -> 'rows'), 2);
 select test.eq('an odd search is not an error', app.api('stock', '{"q": "the & | !!! ''"}') ->> 'total', '0');
 select test.eq('the price is the one the shop states', app.api('stock', '{"q": "frame tent"}') #>> '{rows,0,day}', '45000');
@@ -60,9 +61,9 @@ select test.eq('the price is the one the shop states', app.api('stock', '{"q": "
 -- privacy: an address of a business that has not joined is in no public answer
 select test.ok('no email in any public read', not (app.api('stock', '{}')::text || app.api('stock', '{"place": "sampleville-bc"}')::text || app.api('stock', jsonb_build_object('shop', (select slug from app.source_business where id = :'b1')))::text || app.api('shops', '{}')::text || app.api('source_items', '{"place_id": "sampleville-bc"}')::text) ~* '(inbox|owner)@|no_solicit|site_email');
 select test.eq('the shop list carries a count, not the items', (select (x ->> 'stock') || '/' || jsonb_array_length(x -> 'items') from jsonb_array_elements(app.api('shops', '{}') -> 'shops') x where x ->> 'name' = 'Sample Coast Party Rentals'), '3/2');
-select test.eq('the claim email stays held', (select status || ' ' || to_email from app.source_claim_mail where business_id = :'b1'), 'held owner@coast-party.test');
+select test.eq('the claim email stays held', (select status || ' ' || to_email from app.source_claim_mail where business_id = :'b1'), 'held owner@example.test');
 update app.setting set value = 'true' where key = 'sourced_claim_email_on';
-select test.ok('a site that asks for no mail gets none even with sending on', not (app.source_claim_release('{"limit": 100}') -> 'notices')::text like '%coast-party.test%');
+select test.ok('a site that asks for no mail gets none even with sending on', not (app.source_claim_release('{"limit": 100}') -> 'notices')::text like '%owner@example.test%');
 update app.setting set value = 'false' where key = 'sourced_claim_email_on';
 
 -- a renter asks for one real item
@@ -105,7 +106,7 @@ alter table app.source_business enable trigger source_business_page;
 insert into app.source_item (business_id, tag, title, category_id, ref, price_day_cents, seq) select b.id, t.tag, t.label || ' ' || g || case when g % 7 = 0 then ' folding table' else '' end, t.category_id, md5(b.id::text || g), 1000 + g, g
   from app.source_business b cross join generate_series(1, 100) g join lateral (select * from app.source_tag where not gta_skip and category_id <> 'boats-watercraft' order by md5(tag || g) limit 1) t on true where b.source_ref like 'speed/%';
 insert into app.source_item (business_id, tag, title, category_id) select id, 'tent', 'Tent', 'party-events' from app.source_business where source_ref like 'speed/%';
-analyze app.source_item; analyze app.source_business;
+vacuum analyze app.source_item; vacuum analyze app.source_business;
 create function pg_temp.ms(p jsonb) returns numeric language plpgsql as $$ declare t timestamptz := clock_timestamp(); begin perform app.api('stock', p); perform app.api('stock', p); return extract(epoch from clock_timestamp() - t) * 500; end $$;
 select pg_temp.ms('{}') as t1, pg_temp.ms('{"category": "party-events", "offset": 480}') as t2, pg_temp.ms('{"q": "folding table"}') as t3, pg_temp.ms('{"lat": 43.65, "lng": -79.38, "km": 40}') as t4, pg_temp.ms('{"lat": 43.65, "lng": -79.38, "km": 40, "q": "folding table"}') as t5, pg_temp.ms('{"place": "toronto", "category": "party-events"}') as t6 \gset
 select test.ok('every read answers in time with 100,000 items', greatest(:t1, :t2, :t3, :t4, :t5, :t6) < 900, format('everywhere %s, category %s, search %s, near %s, near and search %s, town %s ms', round(:t1), round(:t2), round(:t3), round(:t4), round(:t5), round(:t6)));

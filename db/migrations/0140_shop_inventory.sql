@@ -261,7 +261,7 @@ select pg_temp.patch_fn('app.d_sourcing(jsonb)'::regprocedure, $o$on b.id = i.bu
 
 -- The real items of the shops: by shop, near a point, or everywhere, by category and by name. No email and no street
 -- address leave. An item whose listing the shop has published here is shown as that listing instead.
-create function app.api_stock(p jsonb) returns jsonb language plpgsql stable security definer set search_path = app, pg_temp as $$
+create function app.api_stock(p jsonb) returns jsonb language plpgsql stable security definer set search_path = app, pg_temp set jit = off as $$
 declare v_shop app.source_business; v_q tsquery; v_cat text := nullif(p ->> 'category', ''); v_place text := nullif(p ->> 'place', ''); v_lat numeric := (p ->> 'lat')::numeric; v_lng numeric := (p ->> 'lng')::numeric;
   v_km numeric := least(coalesce((p ->> 'km')::numeric, 40), 200); v_lim integer := least(greatest(coalesce((p ->> 'limit')::integer, 24), 1), 100); v_off integer := least(greatest(coalesce((p ->> 'offset')::integer, 0), 0), 2000); v jsonb;
 begin
@@ -284,7 +284,7 @@ begin
   if v_place is not null or (v_lat is not null and v_lng is not null) then
     -- a town or a point: the shops first (some hundreds at most), then what they rent; a chain shows its nearest branch
     with b as materialized (
-        select b.id, b.slug, b.name, b.place_id, b.claimed_at, coalesce(b.site_key, b.id::text) as chain, app.geo_km(b.lat, b.lng, v_lat, v_lng) as km
+        select b.id, b.slug, b.name, b.place_id, b.claimed_at, coalesce(b.site_key, b.id::text) as chain, case when v_lat is not null and v_lng is not null and b.lat is not null then app.geo_km(b.lat, b.lng, v_lat, v_lng) end as km
           from app.source_business b join app.account a on a.id = b.account_id
          where b.listed and b.opted_out_at is null and b.stock_n > 0 and a.suspended_at is null and a.deleted_at is null
            and case when v_lat is null or v_lng is null then b.place_id = v_place
