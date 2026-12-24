@@ -1,0 +1,109 @@
+{
+ "kind": "iphone",
+ "pictures": [
+  {
+   "name": "tall-home",
+   "size": "1206x2622",
+   "alive": false
+  },
+  {
+   "name": "tall-rent",
+   "size": "1206x2622",
+   "alive": false
+  },
+  {
+   "name": "tall-search",
+   "size": "1206x2622",
+   "alive": false
+  },
+  {
+   "name": "tall-sign-in",
+   "size": "1206x2622",
+   "alive": false
+  },
+  {
+   "name": "tall-how-it-works",
+   "size": "1206x2622",
+   "alive": false
+  },
+  {
+   "name": "tall-list-your-items",
+   "size": "1206x2622",
+   "alive": false
+  },
+  {
+   "name": "tall-compare",
+   "size": "1206x2622",
+   "alive": false
+  },
+  {
+   "name": "tall-faq",
+   "size": "1206x2622",
+   "alive": false
+  },
+  {
+   "name": "tall-contact",
+   "size": "1206x2622",
+   "alive": false
+  },
+  {
+   "name": "tall-dark-home",
+   "size": "1206x2622",
+   "alive": false
+  },
+  {
+   "name": "tall-dark-rent",
+   "size": "1206x2622",
+   "alive": false
+  },
+  {
+   "name": "tall-dark-search",
+   "size": "1206x2622",
+   "alive": false
+  },
+  {
+   "name": "tall-dark-sign-in",
+   "size": "1206x2622",
+   "alive": false
+  },
+  {
+   "name": "tall-large-text-home",
+   "size": "1206x2622",
+   "alive": false
+  },
+  {
+   "name": "tall-large-text-rent",
+   "size": "1206x2622",
+   "alive": false
+  },
+  {
+   "name": "tall-large-text-search",
+   "size": "1206x2622",
+   "alive": false
+  },
+  {
+   "name": "tall-large-text-sign-in",
+   "size": "1206x2622",
+   "alive": false
+  }
+ ],
+ "faults": [
+  "the app was not running at tall-home",
+  "the app was not running at tall-rent",
+  "the app was not running at tall-search",
+  "the app was not running at tall-sign-in",
+  "the app was not running at tall-how-it-works",
+  "the app was not running at tall-list-your-items",
+  "the app was not running at tall-compare",
+  "the app was not running at tall-faq",
+  "the app was not running at tall-contact",
+  "the app was not running at tall-dark-home",
+  "the app was not running at tall-dark-rent",
+  "the app was not running at tall-dark-search",
+  "the app was not running at tall-dark-sign-in",
+  "the app was not running at tall-large-text-home",
+  "the app was not running at tall-large-text-rent",
+  "the app was not running at tall-large-text-search",
+  "the app was not running at tall-large-text-sign-in"
+ ]
+}
