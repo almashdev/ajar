@@ -17,7 +17,7 @@ jobs:
       runner: macos-26
       devices: '["iphone","ipad"]'
       tools_ref: claude/project-thread-hsauzp
-      screens: '[{"name":"home","path":""},{"name":"browse","path":"browse"},{"name":"how","path":"how-it-works"},{"name":"list","path":"list-your-item"},{"name":"faq","path":"faq"},{"name":"contact","path":"contact"}]'
+      screens: '[{"name":"home","path":""},{"name":"rent","path":"rent"},{"name":"search","path":"search"},{"name":"sign-in","path":"sign-in"},{"name":"how-it-works","path":"how-it-works"},{"name":"list-your-items","path":"list-your-items"},{"name":"compare","path":"compare"},{"name":"faq","path":"faq"},{"name":"contact","path":"contact"}]'
   # only Xcode 27.1 has the iPhone Duo
   duo:
     uses: almashdev/almash/.github/workflows/native-shots.yml@claude/project-thread-hsauzp
@@ -27,4 +27,4 @@ jobs:
       runner: xcode-27
       devices: '["duo"]'
       tools_ref: claude/project-thread-hsauzp
-      screens: '[{"name":"home","path":""},{"name":"browse","path":"browse"},{"name":"how","path":"how-it-works"},{"name":"list","path":"list-your-item"},{"name":"faq","path":"faq"},{"name":"contact","path":"contact"}]'
+      screens: '[{"name":"home","path":""},{"name":"rent","path":"rent"},{"name":"search","path":"search"},{"name":"sign-in","path":"sign-in"},{"name":"how-it-works","path":"how-it-works"},{"name":"list-your-items","path":"list-your-items"},{"name":"compare","path":"compare"},{"name":"faq","path":"faq"},{"name":"contact","path":"contact"}]'
