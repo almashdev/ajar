@@ -104,9 +104,9 @@ How to use this file:
 - Added Done when (Dec 4 audit): each site is live and its full test suite passes.
 
 ### REQ-007 Own branding everywhere; the owner's name never public
-- Status: in progress
+- Status: done in code
 - Proof: email theme in emails/ (if present); public repo hygiene in CLAUDE.md
-- Test: GAP
+- Test: tests/lint/owner-rules.test.mjs (source), tests/e2e/run.mjs (the SEO audit over the running pages), emails/check.mjs (every email)
 - Asked: Nov 20, Nov 29 04:11
 - Owner: "It shouldn't be anywhere public at all. That's unacceptable." (owner name, Nov 29) / every email for a business is written in that business's own branding
 - Rule: Every page and every email (transactional, marketing, staff, partner, hiring) is in Ajar's own branding, logo shown cleanly on every device (BIMI, Apple Branded Mail). The owner's name appears on no public page, structured data, sitemap, PDF or public repo.
@@ -122,9 +122,9 @@ How to use this file:
 - Done when: each tool works in this build for a test person in every staff role it applies to.
 
 ### REQ-009 Growth: Growth operator role, backlinks, ChatGPT profile, social content calendar, holiday promos
-- Status: not started
-- Proof: none yet
-- Test: GAP
+- Status: in progress: holiday codes planned ahead are built (0136); the backlink tracker and the Growth role are in the hub; social accounts and the ChatGPT profile wait for the owner
+- Proof: src/lib/holidays-ahead.ts, /staff/promos
+- Test: db/tests/99_z136_risk_referrals.sql, src/lib/holidays-ahead.test.ts
 - Asked: Nov 18, Nov 20, Nov 29, Nov 30, Dec 2
 - Owner: "This will have to get done across all businesses." (backlinks, Nov 30) / Growth operator: "Roll it out to every Almash business" (Nov 30) / "an auto-generated CONTENT CALENDAR per business, approved by staff before anything goes live" (Nov 20)
 - Rule: Ajar gets a Growth operator portal (marketing, ads, SEO, backlinks, promos, campaigns, reviews), a repeatable backlink and listings tracker, a claimed ChatGPT business profile checked weekly, a monthly social content calendar per channel that staff approve before anything posts, and promos scheduled ahead of every holiday and event.
@@ -222,9 +222,9 @@ How to use this file:
 - Added Done when (Dec 4 audit): the site says Ajar and explains the name.
 
 ### REQ-017 Trust and safety first
-- Status: not started
-- Proof: none yet
-- Test: GAP
+- Status: done in code (Sardine is an owner decision)
+- Proof: db/migrations/0066_risk_panel_rates.sql, db/migrations/0136_risk_referrals_holidays.sql
+- Test: db/tests/99_z136_risk_referrals.sql ("and its payout is blocked")
 - Asked: earlier 2026
 - Owner: fraud prevention is a roadmap priority; Sardine flagged as the most suitable early-stage trust and safety tool
 - Rule: Fraud checks (ID, risk panel, card holds, claims) come before growth features; evaluate Sardine for risk scoring.
@@ -249,9 +249,9 @@ How to use this file:
 - Done when: an e2e test at 360 px shows both with no overflow on each build.
 
 ### REQ-020 Accounting on the sites, no Xero
-- Status: not started
-- Proof: not started
-- Test: to be added with the work
+- Status: done in this build
+- Proof: /staff/accounting, db/migrations/0058_ledger.sql
+- Test: tests/lint/owner-rules.test.mjs, db/tests ledger suites
 - Asked: Nov 16 (recorded Dec 4 from the chat audit)
 - Owner: "Fuck xero, do the accounting locally on the sites."
 - Rule: No Xero or QuickBooks link; each site keeps its own books.

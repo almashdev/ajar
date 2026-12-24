@@ -48,7 +48,7 @@ export default async function Payouts({ searchParams }: { searchParams: Promise<
       </div>
       {!b.auto || b.available_cents > 0 ? <div className="card" style={{ marginTop: 16 }}><Form action={withdraw} submit={`Withdraw ${money(b.available_cents)}`} busyText="Sending" testId="withdraw" /></div> : null}
       <h2>Rentals</h2>
-      <p className="small"><a href="/account/payouts/statement.csv" download>Download my statement (spreadsheet)</a></p>
+      <p className="small"><a href="/account/payouts/statement.csv" download>Download my statement (spreadsheet)</a> · <Link href="/account/earnings">My earnings by month</Link></p>
       {b.rows.length ? <div className="scroll" tabIndex={0} role="region" aria-label="Rentals and payouts"><table className="tbl"><thead><tr><th scope="col">Rental</th><th scope="col">Item</th><th scope="col">Ended</th><th scope="col">Rental price</th><th scope="col">Ajar commission</th><th scope="col">You keep</th><th scope="col">State</th></tr></thead><tbody>
         {b.rows.map((r) => <tr key={r.number}><td><Link href={`/account/requests/${r.id}`}>{r.number}</Link></td><td>{r.title}</td><td>{day(r.end_date)}</td><td>{money(r.rental_cents)}</td><td>{money(r.commission_cents)}</td><td>{money(r.earnings_cents)}</td><td>{STATE[r.state] ?? r.state}</td></tr>)}</tbody></table></div>
         : <p className="muted">No paid rentals yet.</p>}

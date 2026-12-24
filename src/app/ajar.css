@@ -56,7 +56,7 @@ p { margin: 0 0 1em; }
 form.form { display: grid; gap: 14px; }
 .field { display: grid; gap: 5px; } .field > span, label.lbl { font-weight: 600; font-size: .95rem; }
 .field small, .hint { color: var(--text-2); font-size: .85rem; }
-input[type=text], input[type=email], input[type=password], input[type=tel], input[type=number], input[type=date], input[type=search], select, textarea {
+input:not([type]), input[type=text], input[type=time], input[type=month], input[type=url], input[type=email], input[type=password], input[type=tel], input[type=number], input[type=date], input[type=search], select, textarea {
   width: 100%; min-height: 46px; padding: 10px 12px; border: 1.5px solid rgb(18 50 43 / 0.24); border-radius: 10px; background: var(--card); color: var(--text); font: inherit; }
 textarea { min-height: 110px; resize: vertical; }
 input:focus, select:focus, textarea:focus { border-color: var(--ink); }
@@ -404,3 +404,10 @@ body:has(.nav-phone[open]) .game { display: none; }
   --akal-ink: var(--text); --akal-line: var(--line); --akal-muted: var(--text-2); --akal-surface: var(--card); --akal-accent: var(--jade); --akal-urgent: var(--bad); --akal-radius: var(--r);
   --akld-ink: var(--text); --akld-line: var(--line); --akld-muted: var(--text-2); --akld-surface: var(--card); --akld-accent: var(--jade); --akld-second: var(--clay); --akld-third: var(--sky); --akld-radius: var(--r);
 }
+
+/* My earnings: twelve months, one colour; the table under it carries the numbers */
+.earnbars { display: grid; grid-template-columns: repeat(12, 1fr); gap: 6px; height: 150px; margin: 14px 0; } .earnbars > div { display: flex; flex-direction: column; justify-content: flex-end; align-items: center; height: 100%; min-width: 0; }
+.earnbars .bar { width: 100%; max-width: 34px; min-height: 2px; background: var(--jade); border-radius: 4px 4px 0 0; } .earnbars .m { font-size: .75rem; color: var(--text-2); margin-top: 4px; }
+/* the header's Report a bug button: one line, an icon the size of its words */
+[data-testid=bug-report-open] { white-space: nowrap; word-break: normal; overflow-wrap: normal; } [data-testid=bug-report-open] svg { width: 18px; height: 18px; flex: none; }
+.lr-badge { white-space: nowrap; }

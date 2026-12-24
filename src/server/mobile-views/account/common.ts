@@ -31,7 +31,7 @@ export const file = async (c: Ctx): Promise<ActResult> => {
 };
 const U = '[0-9a-f-]{36}';
 /** Every path a file link may read. */
-export const FILE_PATHS = [new RegExp(`^/account/documents/${U}$`), new RegExp(`^/account/labels/labels\\.pdf(\\?listing=${U})?$`), /^\/account\/payouts\/statement\.csv$/,
+export const FILE_PATHS = [new RegExp(`^/account/documents/${U}$`), new RegExp(`^/account/labels/labels\\.pdf(\\?listing=${U})?$`), /^\/account\/payouts\/statement\.csv$/, /^\/account\/earnings\/earnings\.csv\?year=20\d\d$/,
   new RegExp(`^/account/privacy/${U}/download\\.zip\\?t=[A-Za-z0-9_%.-]{1,200}$`), new RegExp(`^/account/requests/${U}/calendar\\.ics$`), new RegExp(`^/account/requests/${U}/claim/${U}/kit$`),
   /^\/media\/(listing|attach|shop|handover|checkin|catalog|evidence)\/[a-z0-9/_.-]+$/];
 

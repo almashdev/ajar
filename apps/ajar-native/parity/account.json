@@ -8,11 +8,13 @@
   "/account/company/invoices/[id]": "SiteView",
   "/account/company/join": "SiteView",
   "/account/discounts": "SiteView",
+  "/account/earnings": "SiteView",
   "/account/history": "SiteView",
   "/account/id": "SiteView",
   "/account/labels": "SiteView",
   "/account/leads": "SiteView",
   "/account/listings/[id]": "SiteView",
+  "/account/listings/import": "SiteView",
   "/account/listings/new": "SiteView",
   "/account/notifications": "SiteView",
   "/account/orders": "SiteView",
@@ -32,5 +34,6 @@
   "/account/shop": "SiteView",
   "/account/store": "SiteView",
   "/account/updates": "SiteView",
+  "/account/gift-cards": "SiteView",
   "/account/wallet": "SiteView"
 }

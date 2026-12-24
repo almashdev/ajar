@@ -20,7 +20,9 @@ export async function tipSet(fd: FormData): Promise<Result> {
     const r = await api<After>('tip_set', { account_id: a.id, id: String(fd.get('id') ?? ''), percent: /^\d{1,3}$/.test(choice) ? choice : '', amount: choice === 'custom' ? String(fd.get('tip_amount') ?? '').slice(0, 12) : choice === 'none' ? '0' : '',
       note: String(fd.get('note') ?? '').slice(0, 300), token_sha256: await linkTokenHash(token) });
     if (r.when === 'checkout') return { ok: true, message: r.cents ? 'Tip added to your total. Thank you: all of it goes to the lister.' : 'No tip. Your total is updated.' };
-    const { adapter } = payments(); const db = await payDb();
+    const { adapter, provider } = payments(); const db = await payDb();
+    // cards off: the link opens with the e-Transfer steps instead of a card
+    if (provider === 'off') return { ok: true, go: `/pay/${token}` };
     const customerId = await ensureCustomer(adapter, db, r.party, r.customer_id);
     const intent = await adapter.createIntent({ amountCents: r.amount_cents, currency: r.currency, customerId, capture: 'manual', saveCard: true, description: `Ajar ${r.title}`.slice(0, 200),
       metadata: { reference: r.reference, payment_request_id: r.payreq_id, purpose: 'link_charge' }, idempotencyKey: `payreq:${r.payreq_id}` });

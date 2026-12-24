@@ -1,9 +1,10 @@
 'use client';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { publishListing, removePhoto, saveListing, saveRentalSettings, updatePhoto, pauseListing, type Mine } from '@/server/actions/listing';
+import { publishListing, removePhoto, saveListing, saveRentalSettings, updatePhoto, pauseListing, duplicateListing, type Mine } from '@/server/actions/listing';
 import { Form } from '@/features/forms/Form';
 import { resizePhoto } from './resize';
+import { PriceSuggest } from './PriceSuggest';
 import { AddressField } from '@/features/addresses/AddressField';
 import { STATUS_WORDS, REVIEW_WORDS } from '@/lib/format';
 
@@ -106,7 +107,8 @@ export function ListingEditor({ initial, categories, places, maxPhotos, verified
         <label className="field"><span>Price per day (CAD)</span><input type="number" inputMode="decimal" min="1" step="0.50" value={v.price_day} onChange={(e) => set('price_day', e.target.value)} /></label>
         <label className="field"><span>Price per week (optional)</span><input type="number" inputMode="decimal" min="1" step="0.50" value={v.price_week} onChange={(e) => set('price_week', e.target.value)} /></label>
         <label className="field"><span>Price per month (optional)</span><input type="number" inputMode="decimal" min="1" step="0.50" value={v.price_month} onChange={(e) => set('price_month', e.target.value)} /><small>Longer rentals are priced in months of 30 days, then weeks, then days, and never cost more than the next period up.</small></label>
-      </div></fieldset>
+      </div>
+        {v.category_id ? <PriceSuggest id={l.id} onUse={(p) => { set('price_day', p.day); set('price_week', p.week); set('price_month', p.month); }} /> : <p className="small muted">Choose a category to see a suggested price.</p>}</fieldset>
       <fieldset><legend>Availability</legend><div className="grid2">
         <label className="field"><span>Available from (optional)</span><input type="date" value={v.available_from} onChange={(e) => set('available_from', e.target.value)} /></label>
         <label className="field"><span>Shortest rental, in days</span><input type="number" inputMode="numeric" min="1" max="30" value={v.min_days} onChange={(e) => set('min_days', e.target.value)} /></label>
@@ -130,7 +132,7 @@ export function ListingEditor({ initial, categories, places, maxPhotos, verified
             <label className="field"><span>How many of this item you have</span><input type="number" inputMode="numeric" name="units" min={1} max={500} defaultValue={Number(l.units ?? 1)} required /></label>
             <label className="field"><span>Alert me when this few are free (optional)</span><input type="number" inputMode="numeric" name="low_units_alert" min={0} max={500} defaultValue={l.low_units_alert === null || l.low_units_alert === undefined ? '' : Number(l.low_units_alert)} /></label>
           </div>
-          <label className="check"><input type="checkbox" role="switch" className="switch" name="instant_book" defaultChecked={Boolean(l.instant_book)} /><span><strong>Instant book</strong><br /><span className="small muted">Renters with a confirmed email who have rented on Ajar before are accepted at once. Everyone else still sends a request.</span></span></label>
+          <label className="check"><input type="checkbox" role="switch" className="switch" name="instant_book" defaultChecked={Boolean(l.instant_book)} /><span><strong>Instant book</strong><br /><span className="small muted">Renters with a confirmed email and a checked ID, or an earlier rental on Ajar, are accepted at once when the days are free. Everyone else still sends a request.</span></span></label>
           <label className="field"><span>Rent by</span><select name="rent_mode" defaultValue={String(l.rent_mode ?? 'daily')}><option value="daily">The day</option><option value="hourly">The hour</option><option value="both">The day or the hour</option></select></label>
           <div className="grid2">
             <label className="field"><span>Price per hour (CAD)</span><input type="number" name="price_hour" min="1" step="0.50" inputMode="decimal" defaultValue={typeof l.price_hour_cents === 'number' ? l.price_hour_cents / 100 : ''} /></label>
@@ -154,6 +156,7 @@ export function ListingEditor({ initial, categories, places, maxPhotos, verified
           <button type="button" className="btn btn--primary amber" onClick={() => void publish()} disabled={busy || uploading > 0} title={busy ? 'One moment: this is still working.' : uploading > 0 ? 'Wait for the photos to finish uploading.' : undefined} data-testid="publish" data-guide="listing-publish">{busy ? 'Checking' : live ? 'Save and check again' : 'Publish'}</button>
           {live ? <Form action={pauseListing} submit="Pause listing" variant="ghost" className=""><input type="hidden" name="id" value={l.id} /><input type="hidden" name="do" value="pause" /></Form> : null}
           {l.status === 'paused' ? <Form action={pauseListing} submit="Make it live again" variant="ghost" className=""><input type="hidden" name="id" value={l.id} /><input type="hidden" name="do" value="resume" /></Form> : null}
+          {l.status !== 'draft' || v.title ? <Form action={duplicateListing} submit="Copy this listing" variant="ghost" className="" testId="duplicate"><input type="hidden" name="id" value={l.id} /></Form> : null}
           <Form action={pauseListing} submit="Remove listing" variant="danger" className="" confirm="Remove this listing for good?"><input type="hidden" name="id" value={l.id} /><input type="hidden" name="do" value="archive" /></Form>
         </div>
       </div>

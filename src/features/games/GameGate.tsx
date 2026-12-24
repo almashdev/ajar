@@ -31,6 +31,8 @@ const read = <T,>(s: Storage, k: string, d: T): T => { try { return JSON.parse(s
 const write = (s: Storage, k: string, v: unknown) => { try { s.setItem(k, JSON.stringify(v)); } catch { /* private mode */ } };
 interface Draw { state: 'won' | 'saved' | 'claimed' | 'later' | 'off'; prize?: string; label?: string; short?: string; rare?: boolean; replay?: boolean; prizes?: PrizeWord[]; kinds?: Partial<Record<GameKind, number>> }
 
+/** Never over an account, a payment or a page someone opened from an email to do one thing. */
+const QUIET = /^\/(account|sign-in|create-account|pay|become-a-lister|reset-password|update-password|verify-email|review|claim|link-expired|unsubscribe)(\/|$)/;
 export function GameGate({ cfg }: { cfg: GameCfg }) {
   const path = usePathname();
   const [open, setOpen] = useState(false);
@@ -72,7 +74,7 @@ export function GameGate({ cfg }: { cfg: GameCfg }) {
     v.pages += 1; write(sessionStorage, VISIT, v);
     const m = read<GameMemory>(localStorage, KEY, {});
     const t0 = setTimeout(() => setSaved(savedPrize(m, now)?.label ?? null), 0);
-    if (/^\/(account|sign-in|create-account)/.test(path)) return () => clearTimeout(t0);
+    if (QUIET.test(path)) return () => clearTimeout(t0);
     const check = () => { if (!shown.current && mayShow(cfg, read<GameMemory>(localStorage, KEY, {}), { ...v, exit: exit.current }, Date.now())) void start(); };
     const t = setTimeout(check, 1200);
     const timer = setTimeout(check, Math.max(0, cfg.seconds * 1000 - (now - v.startedAt)) + 300);
@@ -102,8 +104,8 @@ export function GameGate({ cfg }: { cfg: GameCfg }) {
 
   return (
     <>
-      {saved && !open ? <div className="game-badge" data-ak-float="bl" data-ak-kind="game" data-ak-slot="0"><button type="button" className="btn btn--primary btn--sm amber sm" onClick={() => void start()}>Your prize is saved: claim it</button></div> : null}
-      {open && draw ? (
+      {saved && !open && !QUIET.test(path) ? <div className="game-badge" data-ak-float="bl" data-ak-kind="game" data-ak-slot="0"><button type="button" className="btn btn--primary btn--sm amber sm" onClick={() => void start()}>Your prize is saved: claim it</button></div> : null}
+      {open && draw && !QUIET.test(path) ? (
         <div className="game" data-ak-card="" data-ak-kind="game" role="dialog" aria-modal="false" aria-labelledby="game-h" onKeyDown={(e) => { if (e.key === 'Escape') close(); }}>
           <div className="box" ref={box} tabIndex={-1}>
             <button type="button" className="x" aria-label="Close the game" onClick={close}>×</button>

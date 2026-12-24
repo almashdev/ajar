@@ -1,5 +1,6 @@
 import type { Block } from '@almash/kit/native-app/view';
 import { api } from '@/lib/db/repo';
+import { appUrl } from '@/lib/env';
 import { day, dayRange, money, when } from '@/lib/format';
 import { POST as uploadRoute } from '@/app/api/upload/route';
 import { open as openLabel } from '@/app/u/[code]/route';
@@ -7,8 +8,10 @@ import { idSubmit } from '@/server/actions/id';
 import { walletPref } from '@/server/actions/money';
 import { redeemPoints } from '@/server/actions/promo';
 import { savedAlerts, toggleSaved } from '@/server/actions/trust';
+import { useGiftCard } from '@/server/actions/sponsored';
+import { giftState, type GiftCards } from '@/features/listing/gift-cards';
 import { answerLead } from '@/server/actions/sourcing';
-import { button, date, form, me, photo, run, select, text, upload, view } from './common';
+import { button, date, form, me, onWebsite, photo, run, select, text, upload, view } from './common';
 
 view({
   route: '/account/id', auth: 'member',
@@ -32,7 +35,7 @@ view({
   acts: { front: upload(uploadRoute, () => ({ kind: 'id', side: 'front' }), 'Added.'), selfie: upload(uploadRoute, () => ({ kind: 'id', side: 'selfie' }), 'Added.'), send: run(idSubmit) }
 });
 
-const KIND: Record<string, string> = { refund: 'Refund', gift: 'Credit from our team', reimbursement: 'Paid back', spent: 'Spent on a rental', returned: 'Back from a cancelled rental', adjust: 'Correction' };
+const KIND: Record<string, string> = { refund: 'Refund', gift: 'Credit from our team', reimbursement: 'Paid back', spent: 'Spent on a rental', returned: 'Back from a cancelled rental', adjust: 'Correction', gift_card: 'Gift card' };
 view({
   route: '/account/wallet', auth: 'member',
   get: async (c) => {
@@ -40,6 +43,7 @@ view({
     return { title: 'My wallet', path: '/account/wallet', blocks: [
       { t: 'stats', items: [{ label: 'Credit', value: money(w.balance_cents) }] },
       { t: 'quiet', text: w.on ? 'Credit is used first when you pay for a rental, and it does not expire.' : 'Wallet credit is paused on Ajar for now. Your balance is kept.' },
+      { t: 'button', label: 'Gift cards', kind: 'quiet', to: '/account/gift-cards' },
       { t: 'h2', text: 'Where refunds go' }, form('refund', 'Save', 'pref', [select('refund_to', 'Refunds go', [['card', 'Back to my card (a few business days)'], ['wallet', 'Into my wallet (at once)']], w.refund_to)]),
       { t: 'list', title: 'Every movement', empty: 'No credit yet.', items: w.entries.map((e) => ({ id: e.id, title: `${KIND[e.kind] ?? e.kind}${e.number ? `: ${e.number}` : ''}`, detail: `${day(e.at)}. ${e.note}`, trailing: `${e.amount_cents > 0 ? '+' : ''}${money(e.amount_cents)}`, ...(e.request_id ? { to: `/account/requests/${e.request_id}` } : {}) })) }
     ] };
@@ -48,15 +52,31 @@ view({
 });
 
 view({
+  route: '/account/gift-cards', auth: 'member',
+  get: async (c) => {
+    const g = await api<GiftCards>('gift_cards', { account_id: me(c).id });
+    return { title: 'Gift cards', path: '/account/gift-cards', blocks: [
+      { t: 'h2', text: 'Add a code' }, { t: 'quiet', text: `Its whole value goes into your wallet. Your wallet holds ${money(g.balance_cents)}.` },
+      form('use', 'Add it to my wallet', 'use', [text('code', 'Gift card code', (c.query.get('code') ?? '').slice(0, 24), true)]),
+      ...(g.on ? [onWebsite('Buying a gift card')] : []),
+      { t: 'list', title: 'Cards I bought', empty: 'None yet.', items: g.bought.map((x) => ({ id: x.id, title: `${money(x.amount_cents)} for ${x.for}`, detail: `${giftState(x)}. Code ${x.code}` })) }
+    ] };
+  },
+  acts: { use: run(useGiftCard) }
+});
+
+view({
   route: '/account/discounts', auth: 'member',
   get: async (c) => {
-    const m = await api<{ rewards_on: boolean; saved_cents: number; points: { balance: number; per_dollar: number; redeem_points: number; redeem_cents: number }; codes: Array<{ code: string; label: string; expires_at: string | null; used: boolean; live: boolean }> }>('my_discounts', { account_id: me(c).id });
+    const m = await api<{ referral?: { code: string; friend_cents: number; member_cents: number; min_cents: number; joined: number; credited: number } | null; rewards_on: boolean; saved_cents: number; points: { balance: number; per_dollar: number; redeem_points: number; redeem_cents: number }; codes: Array<{ code: string; label: string; expires_at: string | null; used: boolean; live: boolean }> }>('my_discounts', { account_id: me(c).id });
     const p = m.points;
     return { title: 'My discounts', path: '/account/discounts', blocks: [
       { t: 'quiet', text: `Enter a code on the rent form, under Promo code. Codes have saved you ${money(m.saved_cents)} so far.` },
       { t: 'list', title: 'My codes', empty: 'No codes yet. Codes come from games on the site and from Ajar’s emails.', items: m.codes.map((x) => ({ id: x.code, title: x.code, detail: `${x.label}${x.used ? ' (used)' : !x.live ? ' (expired)' : x.expires_at ? `, until ${day(x.expires_at)}` : ''}` })) },
       ...(m.rewards_on ? [{ t: 'h2', text: 'Reward points' } as Block, { t: 'p', text: `You have ${p.balance} points. You earn ${p.per_dollar} for each dollar of every finished rental. ${p.redeem_points} points become ${money(p.redeem_cents)} of wallet credit.` } as Block,
-        p.balance >= p.redeem_points ? button(`Turn ${p.redeem_points} points into ${money(p.redeem_cents)}`, 'redeem', {}, { kind: 'primary' }) : { t: 'quiet', text: `${p.redeem_points - p.balance} more points to your next credit.` } as Block] : [])
+        p.balance >= p.redeem_points ? button(`Turn ${p.redeem_points} points into ${money(p.redeem_cents)}`, 'redeem', {}, { kind: 'primary' }) : { t: 'quiet', text: `${p.redeem_points - p.balance} more points to your next credit.` } as Block] : []),
+      ...(m.referral ? [{ t: 'h2', text: 'Bring a friend' } as Block, { t: 'p', text: `Your friend gets ${money(m.referral.friend_cents)} off a first rental of ${money(m.referral.min_cents)} or more. When that rental is finished, you get ${money(m.referral.member_cents)} in your wallet.` } as Block,
+        { t: 'p', text: `Your link: ${appUrl()}/create-account?ref=${m.referral.code}` } as Block, { t: 'quiet', text: `${m.referral.joined} joined with your link, ${m.referral.credited} finished a first rental.` } as Block] : [])
     ] };
   },
   acts: { redeem: run(redeemPoints) }

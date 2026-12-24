@@ -17,13 +17,15 @@ const stats = (items: Array<[string, string]>): Block => ({ t: 'stats', items: i
 
 page({
   route: '/staff/money',
-  get: async () => {
+  get: async (c) => {
+    const waiting = may(c, 'admin', 'finance') ? (await asStaff<{ rows: Array<{ reference: string; what: string | null; payer: string | null; amount_cents: number; sent_at: string | null }> }>('staff_read', 'etransfers')).rows : [];
     const m = await asStaff<{ payments: Array<{ id: string; reference: string; kind: string; method: string; status: string; amount_cents: number; refunded_cents: number; card: string | null; created_at: string; disputed: boolean; request_id: string | null }>;
       payouts: Array<{ id: string; reference: string; lister: string; amount_cents: number; status: string; eligible_at: string; sent_at: string | null; error: string | null; hold_reason: string | null; account_ready: boolean }>;
       totals: { charged_cents: number; holds_cents: number; paid_out_cents: number; owed_cents: number } }>('staff_read', 'money');
     const KIND: Record<string, string> = { charge: 'Charge', hold: 'Deposit hold', refund: 'Refund', manual: 'By hand', setup: 'Card saved' };
     return { title: 'Money', blocks: [stats([['Charged, less refunds', money(m.totals.charged_cents)], ['In deposit holds', money(m.totals.holds_cents)], ['Paid to listers', money(m.totals.paid_out_cents)], ['Owed to listers', money(m.totals.owed_cents)]]),
-      website('Refunds and payout holds are made'),
+      website('Refunds, payout holds and e-Transfers are recorded'),
+      ...(waiting.length ? [list(waiting.map((w) => ({ id: w.reference, title: `${w.reference}: ${money(w.amount_cents)}`, detail: [w.what, w.payer, w.sent_at ? `said sent ${when(w.sent_at)}` : 'not sent yet'].filter(Boolean).join(' · ') })), 'Nothing is waiting.', 'Waiting for an e-Transfer')] : []),
       list(m.payments.map((y) => ({ id: y.id, title: `${y.reference}: ${KIND[y.kind] ?? y.kind} ${money(y.amount_cents)}`, detail: `${y.status}${y.disputed ? ', disputed' : ''}${y.refunded_cents ? ` · ${money(y.refunded_cents)} refunded` : ''} · ${y.card ?? y.method} · ${when(y.created_at)}`, to: y.request_id ? `/staff/requests/${y.request_id}` : undefined })), 'No payments yet.', 'Payments'),
       list(m.payouts.map((o) => ({ id: o.id, title: `${o.lister}: ${money(o.amount_cents)}`, detail: `${o.reference} · ${o.status}${o.status === 'pending' && !o.account_ready ? ' (payout account not set up)' : ''}${o.error ? `: ${o.error}` : ''}${o.hold_reason ? `: ${o.hold_reason}` : ''} · ${when(o.sent_at ?? o.eligible_at)}` })), 'No payouts yet.', 'Payouts to listers')] };
   }
@@ -43,10 +45,13 @@ page({
 page({
   route: '/staff/wallet', roles: rolesOf('/staff/wallet'),
   get: async () => {
-    const d = await asStaff<{ total_cents: number; accounts: Array<{ id: string; name: string; email: string; balance_cents: number }>; entries: Array<{ id: string; amount_cents: number; kind: string; note: string; at: string; number: string | null; name: string; by: string | null }> }>('staff_read', 'wallet');
-    const KIND: Record<string, string> = { refund: 'Refund', gift: 'Gift', reimbursement: 'Paid back', spent: 'Spent', returned: 'Back from a cancellation', adjust: 'Correction' };
+    const [d, g] = await Promise.all([asStaff<{ total_cents: number; accounts: Array<{ id: string; name: string; email: string; balance_cents: number }>; entries: Array<{ id: string; amount_cents: number; kind: string; note: string; at: string; number: string | null; name: string; by: string | null }> }>('staff_read', 'wallet'),
+      asStaff<{ outstanding_cents: number; rows: Array<{ id: string; last4: string; number: string; buyer: string; for: string; amount_cents: number; status: string }> }>('staff_read', 'gift_cards')]);
+    const KIND: Record<string, string> = { refund: 'Refund', gift: 'Gift', reimbursement: 'Paid back', spent: 'Spent', returned: 'Back from a cancellation', adjust: 'Correction', gift_card: 'Gift card' };
+    const GIFT: Record<string, string> = { active: 'not used yet', used: 'used', voided: 'cancelled' };
     return { title: 'Wallets', blocks: [p(`Credit members hold on Ajar: ${money(d.total_cents)} in all.`), website('Credit is given'),
       list(d.accounts.map((a) => ({ id: a.id, title: a.name, detail: a.email, trailing: money(a.balance_cents), to: `/staff/accounts/${a.id}` })), 'No member holds credit.', 'Balances'),
+      list(g.rows.map((x) => ({ id: x.id, title: `${x.number}: ${money(x.amount_cents)}`, detail: `${x.buyer} for ${x.for}, ending ${x.last4}, ${GIFT[x.status] ?? x.status}` })), 'No gift card sold yet.', `Gift cards (${money(g.outstanding_cents)} not used)`),
       list(d.entries.map((e) => ({ id: e.id, title: `${e.name}: ${money(e.amount_cents)}`, detail: `${KIND[e.kind] ?? e.kind}${e.number ? ` (${e.number})` : ''}: ${e.note} · ${day(e.at)}${e.by ? ` · ${e.by}` : ''}` })), 'No movements yet.', 'Newest movements')] };
   }
 });

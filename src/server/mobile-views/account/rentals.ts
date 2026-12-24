@@ -21,7 +21,7 @@ interface View { role: 'lister' | 'renter'; request: R; offer: { start_date: str
 interface Money { role: string; status: string; plan: string; wallet_cents: number; cash_received_at: string | null; total_cents: number | null; currency: string; fee_cents: number | null;
   company: { name: string; invoice?: string | null; due_on?: string | null; invoice_status?: string | null } | null; instalments: Array<{ seq: number; due_on: string; amount_cents: number; status: string }> }
 interface RS { listing_review: { status: string } | null; renter_review: { status: string; rating: number | null } | null; renter_rating: { count: number; average: number | null } | null; blind_days: number }
-interface Ext { role: 'lister' | 'renter'; end_date: string; can_ask: boolean; extensions: Array<{ id: string; number: string; new_end: string; days: number; total_cents: number; lister_earnings_cents: number; currency: string; status: string; error: string | null }> }
+interface Ext { role: 'lister' | 'renter'; end_date: string; can_ask: boolean; late?: Array<{ end: string; total_cents: number; currency: string }> | null; extensions: Array<{ id: string; number: string; new_end: string; days: number; total_cents: number; lister_earnings_cents: number; currency: string; status: string; error: string | null }> }
 interface Checkin { role: 'lister' | 'renter'; settings: { interval_days: number; checklist: string[]; photo_min: number; place_text: string }; visits: Array<{ status: string; done_at: string | null; damage_found: boolean | null }>;
   next: { id: string; due_on: string; slot_at: string | null; slots: string[] } | null; photos: Array<{ id: string; visit_id: string; key: string }> }
 const WHO: Record<string, string> = { renter: 'the renter', lister: 'the lister', staff: 'the support team' };
@@ -91,6 +91,7 @@ view({
         if (x.status === 'asked' && ext.role === 'lister') b.push(onWebsite('Agreeing to an extension (the card is charged)'), button('Decline', 'extension', { extension_id: x.id, accept: 'false' }));
         if (x.status === 'asked' && ext.role === 'renter') b.push(button('Withdraw my ask', 'extension', { extension_id: x.id, accept: 'false' }));
       }
+      if (ext.late?.length) b.push({ t: 'note', tone: 'warn', text: `It was due back ${dayRange(ext.end_date, ext.end_date)}. You can keep it until ${ext.late.map((x) => `${dayRange(x.end, x.end)} for ${money(x.total_cents, x.currency)}`).join(', or ')}, if the lister agrees.` });
       if (ext.can_ask) b.push(onWebsite('Asking to keep it longer (your card on file is charged once agreed)'));
     }
     if (v.handoff && v.handoff.method !== 'pickup') {

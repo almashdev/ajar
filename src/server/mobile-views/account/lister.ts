@@ -2,6 +2,7 @@ import type { Block, Field } from '@almash/kit/native-app/view';
 import { api } from '@/lib/db/repo';
 import { day, money, plural, when } from '@/lib/format';
 import { boot } from '@/server/site';
+import { MONTHS, total, type Earnings } from '@/features/listing/earnings';
 import { KIND_WORDS, ruleSays, type Rule } from '@/features/market/RuleFields';
 import { POST as uploadRoute } from '@/app/api/upload/route';
 import { saveShop } from '@/server/actions/listing';
@@ -26,8 +27,24 @@ view({
       { t: 'p', text: bank ? `${bank.holder}, account ending ${bank.last4}. ${bank.verified ? 'Verified.' : 'Our team is checking it.'}` : 'No bank account added. Payouts go by Interac e-Transfer to the email on your account.' },
       onWebsite('Withdrawing money or changing your bank account'),
       download('Download my statement (spreadsheet)', '/account/payouts/statement.csv', 'ajar-statement.csv'),
+      { t: 'button', label: 'My earnings by month', kind: 'quiet', to: '/account/earnings' },
       { t: 'list', title: 'Rentals', empty: 'No paid rentals yet.', items: b.rows.map((r) => ({ id: r.number, title: r.title, detail: `${r.number}, ended ${day(r.end_date)}, rental ${money(r.rental_cents)}, commission ${money(r.commission_cents)}, ${STATE[r.state] ?? r.state}`, trailing: money(r.earnings_cents), to: `/account/requests/${r.id}` })) }
     ] };
+  },
+  acts: { file }
+});
+
+view({
+  route: '/account/earnings', auth: 'member',
+  get: async (c) => {
+    const y = c.query.get('year') ?? '';
+    const e = await api<Earnings>('earnings', { account_id: me(c).id, year: /^20\d\d$/.test(y) ? y : '' });
+    const cur = [e.currency, ...new Set(e.months.map((m) => m.currency).filter((x) => x !== e.currency))];
+    return { title: `My earnings in ${e.year}`, path: '/account/earnings', blocks: [
+      ...(e.years.length > 1 ? e.years.filter((x) => x !== e.year).map((x): Block => ({ t: 'button', label: `See ${x}`, kind: 'quiet', to: `/account/earnings?year=${x}` })) : []),
+      ...cur.flatMap((k): Block[] => [{ t: 'stats', items: [{ label: `you kept (${k})`, value: money(total(e, k, 'net_cents'), k) }, { label: 'Ajar commission', value: money(total(e, k, 'commission_cents'), k) }, { label: 'of it tips', value: money(total(e, k, 'tips_cents'), k) }] },
+        { t: 'list', empty: `Nothing earned in ${e.year} yet. A rental counts in the month it closes.`, items: e.months.filter((m) => m.currency === k).map((m) => ({ id: `${k}-${m.month}`, title: MONTHS[m.month - 1]!, detail: `${plural(m.items, 'item')}, ${money(m.gross_cents, k)} less ${money(m.commission_cents, k)} commission`, trailing: money(m.net_cents, k) })) }]),
+      ...(e.rows.length ? [download(`Download ${e.year} for my taxes`, `/account/earnings/earnings.csv?year=${e.year}`, `ajar-earnings-${e.year}.csv`)] : []) ] };
   },
   acts: { file }
 });
