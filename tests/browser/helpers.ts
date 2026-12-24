@@ -27,6 +27,7 @@ export async function signInInvestor(context: BrowserContext): Promise<void> {
 /** One h1, no sideways scroll at this width, nothing serious for a screen reader or a keyboard. */
 export async function pageIsSound(page: Page, opts: { axe?: boolean } = {}): Promise<void> {
   await expect(page.locator('h1')).toHaveCount(1);
+  await expect(page).toHaveTitle(/\S/); // the title of a streamed page can arrive just after its heading
   const wide = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   expect(wide, 'the page does not scroll sideways').toBeLessThanOrEqual(1);
   if (opts.axe !== false) {

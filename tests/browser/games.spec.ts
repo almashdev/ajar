@@ -19,7 +19,8 @@ GAMES.forEach((kind, i) => {
   test(`${kind}: plays, wins the server's prize and gives a code`, async ({ browser, viewport }) => {
     const ctx = await browser.newContext({ viewport, reducedMotion: 'reduce', extraHTTPHeaders: { 'cf-connecting-ip': `198.51.100.${(viewport!.width > 700 ? 30 : 10) + i}` } });
     await ctx.addInitScript((k) => { try { localStorage.setItem('ajar.game.next', JSON.stringify(k)); } catch { /* no storage */ } }, kind);
-    const page = await ctx.newPage();
+    await ctx.addInitScript(() => { try { localStorage.setItem('ajar-cookie-choice', 'essential'); } catch { /* no storage */ } });
+  const page = await ctx.newPage();
     const drawn = page.waitForResponse((r) => r.url().endsWith('/api/game') && r.request().postData()?.includes('draw') === true);
     await page.goto(`${S.base}/rent`);
     const draw = (await (await drawn).json()) as { state: string; label: string; replay: boolean };
@@ -41,6 +42,7 @@ GAMES.forEach((kind, i) => {
 });
 test('the game closes with Escape and does not come straight back', async ({ browser, viewport }) => {
   const ctx = await browser.newContext({ viewport, reducedMotion: 'reduce', extraHTTPHeaders: { 'cf-connecting-ip': `198.51.100.${viewport!.width > 700 ? 92 : 90}` } });
+  await ctx.addInitScript(() => { try { localStorage.setItem('ajar-cookie-choice', 'essential'); } catch { /* no storage */ } });
   const page = await ctx.newPage();
   await page.goto(`${S.base}/rent`);
   const dialog = page.getByRole('dialog');
@@ -52,8 +54,30 @@ test('the game closes with Escape and does not come straight back', async ({ bro
   await expect(dialog).toBeHidden();
   await ctx.close();
 });
+test('the game waits for the cookie notice, and never opens over the price bar of a listing on a phone', async ({ browser, viewport }) => {
+  const ctx = await browser.newContext({ viewport, reducedMotion: 'reduce', extraHTTPHeaders: { 'cf-connecting-ip': '198.51.100.92' } });
+  const page = await ctx.newPage(); const dialog = page.locator('.game');
+  await page.goto(`${S.base}/rent`);
+  await expect(page.locator('.ckbar')).toBeVisible();
+  await page.waitForTimeout(2500);
+  await expect(dialog).toBeHidden();
+  if (viewport!.width < 900) {
+    await page.goto(`${S.base}/listing/${S.listings[0]!.slug}`);
+    await page.locator('.ckbar').getByRole('button', { name: 'OK' }).click();
+    await page.getByRole('heading', { name: 'The lister' }).scrollIntoViewIfNeeded();
+    await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+    await expect(page.getByTestId('rent-bar')).toBeVisible();
+    await page.waitForTimeout(2500);
+    await expect(dialog).toBeHidden();
+  } else {
+    await page.locator('.ckbar').getByRole('button', { name: 'OK' }).click();
+    await expect(dialog).toBeVisible({ timeout: 15_000 });
+  }
+  await ctx.close();
+});
 test('no game on the account pages', async ({ browser, viewport }) => {
   const ctx = await browser.newContext({ viewport, extraHTTPHeaders: { 'cf-connecting-ip': '198.51.100.91' } });
+  await ctx.addInitScript(() => { try { localStorage.setItem('ajar-cookie-choice', 'essential'); } catch { /* no storage */ } });
   const page = await ctx.newPage();
   await page.goto(`${S.base}/sign-in`);
   await page.waitForTimeout(2500);

@@ -32,8 +32,7 @@ export default async function Quotes() {
   const quotes = m.quotes.filter((q) => q.kind === 'quote'), wanted = m.quotes.filter((q) => q.kind === 'wanted');
   const today = todayIso();
   return (
-    <div className="wrap" style={{ paddingTop: 24 }}>
-      <p><Link href="/account">Back to my account</Link></p>
+    <div className="wrap acct-page">
       <h1>Quotes</h1>
       <p>Need several items, long days or something unusual? Ask once and listers with that kind of item send you a price for the whole rental. Compare them here and accept one: it becomes a rental at that price, and you sign and pay as usual.</p>
       <details className="card" open={!m.quotes.length}><summary>Ask for quotes</summary>

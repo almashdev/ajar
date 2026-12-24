@@ -9,11 +9,14 @@ import { product } from '@almash/kit/src/seo/jsonld.ts';
 import { SITE } from '@/lib/site-seo';
 import { lastGood } from '@/lib/last-good';
 import { api } from '@/lib/db/repo';
-import { CONDITIONS, STATUS_WORDS, day, money } from '@/lib/format';
+import { CONDITIONS, STATUS_WORDS, day, dayRange, money } from '@/lib/format';
 import { boot, listingRecos, media, setting, type Card } from '@/server/site';
 import { CompareButton } from '@/features/market/Compare';
 import { currentAccount } from '@/server/account';
 import { Crumbs, JsonLd, ListingCard, Notice } from '@/features/site/parts';
+import { todayToronto } from '@/features/games/rules';
+import { RentBar } from '@/features/rentals/RentBar';
+import { Doorway } from '@/features/site/CatIcon';
 import { RentForm } from '@/features/rentals/RentForm';
 import { RememberView } from '@/features/home/ForYou';
 import { ShareButton } from '@/features/app-shell/ShareButton';
@@ -62,17 +65,42 @@ export default async function ListingPage({ params, searchParams }: P) {
       {live && !l.mine ? <RememberView id={l.id} place={l.place_id ?? null} /> : null}
       <JsonLd trail={trail} path={`/listing/${l.slug}`} nodes={[live ? product(SITE, { name: l.title, path: `/listing/${l.slug}`, description: l.description.slice(0, 500), images: l.photos.map((p) => media(p.key)), sku: l.id.slice(0, 8), priceCents: (sellOnly ? l.sale?.price_cents : l.price_day_cents ?? l.price_hour_cents) ?? undefined, currency: cur, inStock: sellOnly ? (l.sale?.left ?? 0) > 0 : true, rating: l.rating.markup && l.rating.average ? { average: Number(l.rating.average), count: l.rating.count } : undefined }) : null]} />
       <Crumbs trail={trail} />
-      {sp.new ? <Notice kind="ok">Your listing is live. Share the link, and watch your email for rent requests.</Notice> : null}
+      {sp.new ? <Notice kind="ok">Your listing is live. Watch your email for rent requests. <Link href="/account/listings/new">List another item</Link> or <Link href="/account">go to my account</Link>.</Notice> : null}
       {!live ? <Notice>Only you can see this page. Status: {STATUS_WORDS[l.status] ?? l.status}.</Notice> : null}
       <div className="lp">
-        <div>
-          <div className="gallery">{l.photos.map((p, i) => <img key={p.key} src={media(p.key)} alt={p.alt || `${l.title}, photo ${i + 1}`} width={i ? 300 : 900} height={i ? 300 : 675} loading={i ? 'lazy' : 'eager'} />)}</div>
+        <div className="lp-top">
+          <div className="gallery">{l.photos.length ? null : <span className="no-photo"><Doorway id={l.category_id} size={96} /></span>}{l.photos.map((p, i) => <img key={p.key} src={media(p.key)} alt={p.alt || `${l.title}, photo ${i + 1}`} width={i ? 300 : 900} height={i ? 300 : 675} loading={i ? 'lazy' : 'eager'} />)}</div>
           <h1 style={{ marginTop: 18 }}>{l.title}</h1>
           {live ? <div className="row"><ShareButton title={l.title} path={`/listing/${l.slug}`} /><CompareButton slug={l.slug} />{l.mine ? null : <Form action={toggleSaved} submit={l.saved ? 'Saved' : 'Save'} variant="ghost sm" className="" busyText="Saving" testId="save-listing"><input type="hidden" name="slug" value={l.slug} /></Form>}
             {l.team_list === false ? <Form action={companyList} submit="Add to my team's list" variant="ghost sm" className="" busyText="Adding" testId="team-list"><input type="hidden" name="listing_id" value={l.id} /></Form> : null}
             {l.team_list ? <Form action={companyList} submit="On my team's list" variant="ghost sm" className="" busyText="Saving"><input type="hidden" name="listing_id" value={l.id} /><input type="hidden" name="on" value="false" /></Form> : null}</div> : null}
           {live && b.places.find((x) => x.id === l.place_id)?.gta ? <RegionNotice category={l.category_id} inGta /> : null}
           <p className="row"><span className="badge">{l.category}</span><span className="badge">{CONDITIONS[l.condition] ?? ''}</span><span className="badge">Pickup in {l.place}</span></p>
+        </div>
+        <aside className="sticky" id="rent" aria-label={sellOnly ? 'Buy this item' : 'Rent this item'}>
+          {l.sale ? <BuyBox slug={l.slug} sale={l.sale} currency={cur} live={live} mine={l.mine} about={about(l.sale.price_cents)} /> : null}
+          {sellOnly ? (l.mine ? <p><Link className="btn btn--ghost ghost" href={`/account/listings/${l.id}`}>Edit my listing</Link></p> : null) : <div className="card stack">
+            {l.rent_mode !== 'hourly' ? <p className="price" style={{ fontSize: '1.5rem' }}>{money(l.price_day_cents, cur)} <small>a day</small>{about(l.price_day_cents)}</p> : null}
+            {l.rent_mode !== 'daily' && l.price_hour_cents ? <p className="price" style={{ fontSize: l.rent_mode === 'hourly' ? '1.5rem' : '1.1rem' }}>{money(l.price_hour_cents, cur)} <small>an hour</small>{about(l.price_hour_cents)}</p> : null}
+            {l.instant_book ? <p><span className="badge ok">Instant book</span></p> : null}
+            {l.price_week_cents ? <p className="muted">{money(l.price_week_cents, cur)} a week</p> : null}
+            {l.price_month_cents ? <p className="muted">{money(l.price_month_cents, cur)} a month</p> : null}
+            <dl className="kv"><dt>Shortest rental</dt><dd>{l.min_days} {l.min_days === 1 ? 'day' : 'days'}</dd>
+              {l.available_from && l.available_from > today ? <><dt>Available from</dt><dd>{day(l.available_from)}</dd></> : null}
+              {l.turnaround_days ? <><dt>Between rentals</dt><dd>{l.turnaround_days} {l.turnaround_days === 1 ? 'day' : 'days'} after each return</dd></> : null}
+              {l.deposit_cents ? <><dt>Deposit hold</dt><dd>{money(l.deposit_cents, cur)}</dd></> : null}</dl>
+            <Protection cents={l.deposit_cents} currency={cur} />
+            {l.units > 1 ? <p className="small muted">{l.units} to rent.</p> : null}
+            {l.booked.length ? <p className="small muted">Fully booked: {l.booked.slice(0, 8).map((b) => dayRange(b.from, b.to)).join(', ')}{l.booked.length > 8 ? ' and more' : ''}</p> : null}
+            {l.mine ? <Link className="btn btn--ghost ghost" href={`/account/listings/${l.id}`}>Edit my listing</Link> : live ? (
+              <RentForm slug={l.slug} today={today} units={l.units} mode={l.rent_mode} slot={l.slot_minutes} hours={l.open_hours} instant={l.instant_book} steps={l.checkout_steps} handoff={l.handoff} currency={l.currency} addons={l.addons} tips={setting(b, 'tips_on', true) ? setting<number[]>(b, 'tips_percents', [10, 15, 20]) : []} promo={setting(b, 'promo_on', true)} weekCents={l.price_week_cents} minDays={l.min_days} from={l.available_from} booked={l.booked} feePercent={setting<number | undefined>(b, 'renter_fee_percent', undefined)} />
+            ) : null}
+            {cur !== fx.base || show !== cur ? <p className="small muted">Prices are charged in {cur}.{show !== cur ? ` Amounts in brackets are a guide at the rate of ${fx.day ? day(fx.day) : 'today'}.` : ''}</p> : null}
+            {shown.length > 1 ? <Form action={showCurrency} submit="Show" variant="sm" className="row"><input type="hidden" name="back" value={`/listing/${l.slug}`} />
+              <label className="field"><span>Show prices in</span><select name="currency" defaultValue={show}>{shown.map((c) => <option key={c} value={c}>{c}</option>)}</select></label></Form> : null}
+          </div>}
+        </aside>
+        <div className="lp-more">
           <h2>About this item</h2>
           <p style={{ whiteSpace: 'pre-line' }}>{l.description}</p>
           {l.attributes?.length ? <dl className="kv" data-testid="attributes">{l.attributes.map((x) => <span key={x.label} style={{ display: 'contents' }}><dt>{x.label}</dt><dd>{x.value === 'yes' ? 'Yes' : x.value === 'no' ? 'No' : x.value}</dd></span>)}</dl> : null}
@@ -96,30 +124,8 @@ export default async function ListingPage({ params, searchParams }: P) {
             <p className="small muted">Phone numbers and emails stay private. Messages go through Ajar.</p>
           </div>
         </div>
-        <aside className="sticky" aria-label={sellOnly ? 'Buy this item' : 'Rent this item'}>
-          {l.sale ? <BuyBox slug={l.slug} sale={l.sale} currency={cur} live={live} mine={l.mine} about={about(l.sale.price_cents)} /> : null}
-          {sellOnly ? (l.mine ? <p><Link className="btn btn--ghost ghost" href={`/account/listings/${l.id}`}>Edit my listing</Link></p> : null) : <div className="card stack">
-            {l.rent_mode !== 'hourly' ? <p className="price" style={{ fontSize: '1.5rem' }}>{money(l.price_day_cents, cur)} <small>a day</small>{about(l.price_day_cents)}</p> : null}
-            {l.rent_mode !== 'daily' && l.price_hour_cents ? <p className="price" style={{ fontSize: l.rent_mode === 'hourly' ? '1.5rem' : '1.1rem' }}>{money(l.price_hour_cents, cur)} <small>an hour</small>{about(l.price_hour_cents)}</p> : null}
-            {l.instant_book ? <p><span className="badge ok">Instant book</span></p> : null}
-            {l.price_week_cents ? <p className="muted">{money(l.price_week_cents, cur)} a week</p> : null}
-            {l.price_month_cents ? <p className="muted">{money(l.price_month_cents, cur)} a month</p> : null}
-            <dl className="kv"><dt>Shortest rental</dt><dd>{l.min_days} {l.min_days === 1 ? 'day' : 'days'}</dd>
-              {l.available_from && l.available_from > today ? <><dt>Available from</dt><dd>{day(l.available_from)}</dd></> : null}
-              {l.turnaround_days ? <><dt>Between rentals</dt><dd>{l.turnaround_days} {l.turnaround_days === 1 ? 'day' : 'days'} after each return</dd></> : null}
-              {l.deposit_cents ? <><dt>Deposit hold</dt><dd>{money(l.deposit_cents, cur)}</dd></> : null}</dl>
-            <Protection cents={l.deposit_cents} currency={cur} />
-            {l.units > 1 ? <p className="small muted">{l.units} to rent.</p> : null}
-            {l.booked.length ? <p className="small muted">Fully booked: {l.booked.slice(0, 8).map((b) => day(b.from)).join(', ')}{l.booked.length > 8 ? ' and more' : ''}</p> : null}
-            {l.mine ? <Link className="btn btn--ghost ghost" href={`/account/listings/${l.id}`}>Edit my listing</Link> : live ? (
-              <RentForm slug={l.slug} today={today} units={l.units} mode={l.rent_mode} slot={l.slot_minutes} hours={l.open_hours} instant={l.instant_book} steps={l.checkout_steps} handoff={l.handoff} currency={l.currency} addons={l.addons} tips={setting(b, 'tips_on', true) ? setting<number[]>(b, 'tips_percents', [10, 15, 20]) : []} promo={setting(b, 'promo_on', true)} weekCents={l.price_week_cents} />
-            ) : null}
-            {cur !== fx.base || show !== cur ? <p className="small muted">Prices are charged in {cur}.{show !== cur ? ` Amounts in brackets are a guide at the rate of ${fx.day ? day(fx.day) : 'today'}.` : ''}</p> : null}
-            {shown.length > 1 ? <Form action={showCurrency} submit="Show" variant="sm" className="row"><input type="hidden" name="back" value={`/listing/${l.slug}`} />
-              <label className="field"><span>Show prices in</span><select name="currency" defaultValue={show}>{shown.map((c) => <option key={c} value={c}>{c}</option>)}</select></label></Form> : null}
-          </div>}
-        </aside>
       </div>
+      {live && !l.mine ? <RentBar target="rent" {...(sellOnly ? { price: money(l.sale?.price_cents, cur), per: 'to buy', label: 'Buy it' } : l.rent_mode === 'hourly' ? { price: money(l.price_hour_cents, cur), per: 'an hour', label: 'Choose a time' } : { price: money(l.price_day_cents, cur), per: 'a day', label: 'Choose days' })} /> : null}
       <Suspense fallback={null}><Recos slug={l.slug} /></Suspense>
       {l.related.length ? <><h2>More {l.category.toLowerCase()} to rent</h2><ul className="cards">{l.related.map((c) => <ListingCard key={c.id} c={c} />)}</ul></> : null}
     </div>

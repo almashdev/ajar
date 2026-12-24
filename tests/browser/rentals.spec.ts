@@ -42,7 +42,7 @@ test('counter-offer, accept, sign the rental terms and pay on one page with a te
 
   const L = await as(browser, viewport, S.lister);
   await L.p.goto(url);
-  await L.p.getByText('Offer other days or another price').click();
+  await L.p.getByText('Offer other days or another price', { exact: true }).click();
   const offer = L.p.getByTestId('offer-form');
   await offer.getByLabel(/price for the whole rental/i).fill('60');
   await offer.getByLabel(/note to the renter/i).fill('Three days for 60, batteries charged.');

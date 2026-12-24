@@ -14,8 +14,7 @@ export default async function Saved() {
   const a = await requireAccount('/account/saved');
   const m = await api<S>('saved_mine', { account_id: a.id });
   return (
-    <div className="wrap" style={{ paddingTop: 24 }}>
-      <p><Link href="/account">Back to my account</Link></p>
+    <div className="wrap acct-page">
       <h1>Saved listings</h1>
       <div className="card row" style={{ justifyContent: 'space-between' }}><p style={{ margin: 0 }}>{m.alerts ? 'We email you when a saved listing drops its price or is back to rent.' : 'Want an email when a saved listing drops its price or is back to rent?'}</p>
         <Form action={savedAlerts} submit={m.alerts ? 'Turn emails off' : 'Turn emails on'} variant="ghost sm" className="" testId="saved-alerts"><input type="hidden" name="on" value={String(!m.alerts)} /></Form></div>

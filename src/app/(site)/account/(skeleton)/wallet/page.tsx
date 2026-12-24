@@ -16,8 +16,7 @@ export default async function Wallet() {
   const a = await requireAccount('/account/wallet');
   const w = await api<W>('wallet', { account_id: a.id });
   return (
-    <div className="wrap narrow" style={{ paddingTop: 24 }}>
-      <p><Link href="/account">Back to my account</Link></p>
+    <div className="wrap narrow acct-page">
       <h1>My wallet</h1>
       <div className="card stack" data-testid="wallet">
         <p className="big"><strong>{money(w.balance_cents)}</strong> credit</p>

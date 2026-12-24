@@ -13,8 +13,7 @@ export default async function Wanted() {
   const a = await requireAccount('/account/wanted');
   const w = await api<WantedNear>('wanted_near', { account_id: a.id });
   return (
-    <div className="wrap" style={{ paddingTop: 24 }}>
-      <p><Link href="/account">Back to my account</Link></p>
+    <div className="wrap acct-page">
       <h1>Wanted near you</h1>
       <p className="muted">{w.place ? `What people within ${w.km} km of ${w.place} want to rent.` : <>What people want to rent. <Link href="/account/profile">Add your town</Link> to see the ones near you.</>} List yours and we tell them the same day.</p>
       {w.rows.length ? <ul className="shop-cards" data-testid="wanted-near">{w.rows.map((q) => (

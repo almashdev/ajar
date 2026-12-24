@@ -4,7 +4,7 @@ import { useRouter } from 'next/navigation';
 
 // A photo for one checklist item at the pickup or the return, straight from the phone's camera. Checked by the server
 // from its bytes; seen only by the two sides of the rental and the team.
-export function CheckPhoto({ request, stage, item, label }: { request: string; stage: string; item: number; label: string }) {
+export function CheckPhoto({ request, stage, item, label, needed = false, have = 0 }: { request: string; stage: string; item: number; label: string; needed?: boolean; have?: number }) {
   const router = useRouter();
   const [msg, setMsg] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -19,7 +19,7 @@ export function CheckPhoto({ request, stage, item, label }: { request: string; s
     setBusy(false);
   }
   return (
-    <label className="field"><span>{busy ? 'Uploading' : `Add a photo: ${label}`}</span>
+    <label className="shot" data-have={have > 0 || undefined}><span><b>{label}</b><small>{busy ? 'Uploading' : have ? `${have === 1 ? '1 photo' : `${have} photos`} saved. Add another` : needed ? 'Photo needed' : 'Add a photo (optional)'}</small></span>
       <input type="file" accept="image/jpeg,image/png" capture="environment" disabled={busy} onChange={(e) => { void send(e.target.files?.[0]); e.target.value = ''; }} />
       {msg ? <span className="note bad" role="alert">{msg}</span> : null}</label>
   );

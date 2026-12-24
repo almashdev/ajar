@@ -16,7 +16,7 @@ export default async function Today({ searchParams }: { searchParams: Promise<{ 
       <h1>Today</h1>
       {closed ? <p className="note" role="status" data-testid="desk-closed">{shutWords(closed.slice(0, 120), staff.role)}</p> : null}
       <h2>Needs you now</h2>
-      {now.length ? <ul className="now" data-testid="now">{now.map((l) => <li key={l.id}><Link href={l.href} className={l.urgent ? 'urgent' : undefined} data-testid={`now-${l.id}`}><b>{l.n}</b><span>{l.label}<small>{l.hint}</small></span></Link></li>)}</ul>
+      {now.length ? <ul className="desk-now" data-testid="now">{now.map((l) => <li key={l.id}><Link href={l.href} className={l.urgent ? 'urgent' : undefined} data-testid={`now-${l.id}`}><b>{l.n}</b><span>{l.label}<small>{l.hint}</small></span></Link></li>)}</ul>
         : <p className="muted">Nothing waits for you. Good work.</p>}
       <h2>Your to-dos{mine.length ? ` (${mine.length})` : ''}</h2>
       <TodoTable rows={mine} empty="No open to-dos." label="Your to-dos" me={staff.id} />

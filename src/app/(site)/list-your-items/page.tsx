@@ -3,13 +3,17 @@ import { pageMeta } from '@almash/kit/src/seo/meta.ts';
 import { SITE } from '@/lib/site-seo';
 import { Page } from '@/features/site/Page';
 import { LeadForm } from '@/features/site/LeadForm';
+import { CategoryTiles } from '@/features/site/CategoryTiles';
+import { EarnCalc } from '@/features/home/EarnCalc';
+import { earnItems } from '@/server/earn';
 import { boot, setting } from '@/server/site';
 
 export const generateMetadata = () => pageMeta(SITE, { title: 'List your items and earn on Ajar', description: 'Earn from the tools, cameras and gear you already own. List in minutes from your phone, set your price and approve every rental.', path: '/list-your-items' });
 export default async function ListYourItems() {
-  const b = await boot();
+  const [b, earn] = await Promise.all([boot(), earnItems()]);
   return (
     <Page title="List your items and earn" path="/list-your-items" lead="The things you use a few days a year can pay for themselves." wide>
+      {earn.length ? <section className="band" aria-labelledby="earn-h"><h2 id="earn-h">What could yours earn?</h2><EarnCalc items={earn} full /></section> : null}
       <p className="row"><Link className="btn btn--primary amber" href="/account/listings/new">List an item now</Link><Link className="btn btn--ghost ghost" href="/become-a-lister">Set up your lister profile</Link></p>
       <ol className="steps" style={{ marginTop: 22 }}>
         <li><b>One page, from your phone</b>Title, three photos, a price per day and a pickup area. It saves as you type.</li>
@@ -18,7 +22,7 @@ export default async function ListYourItems() {
         <li><b>Free to list</b>Ajar keeps a commission, usually {setting(b, 'lister_commission_percent', 10)} percent of the rental, only when you earn. Your listing shows your exact rate.</li>
       </ol>
       <h2>What people list</h2>
-      <ul className="tiles">{b.categories.map((c) => <li key={c.id}><Link className="tile" href={`/rent/${c.id}`}><b>{c.name}</b><span>{c.examples}</span></Link></li>)}</ul>
+      <CategoryTiles categories={b.categories} />
       <h2>Have questions first?</h2>
       <div className="card narrow"><LeadForm form="lister" path="/list-your-items" cta="Ask about listing" ask="What would you like to list?" /></div>
     </Page>

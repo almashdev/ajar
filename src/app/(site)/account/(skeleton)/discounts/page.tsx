@@ -1,4 +1,3 @@
-import Link from 'next/link';
 import { privateMeta } from '@/features/account/AuthShell';
 import { api } from '@/lib/db/repo';
 import { day, money } from '@/lib/format';
@@ -17,8 +16,7 @@ export default async function MyDiscounts() {
   const m = await api<M>('my_discounts', { account_id: a.id });
   const p = m.points, r = m.referral;
   return (
-    <div className="wrap narrow" style={{ paddingTop: 24 }}>
-      <p><Link href="/account">Back to my account</Link></p>
+    <div className="wrap narrow acct-page">
       <h1>My discounts</h1>
       <p className="muted">Enter a code on the rent form, under Promo code. Codes have saved you {money(m.saved_cents)} so far. Ajar pays every discount: the lister gets their full share.</p>
       <h2>My codes</h2>

@@ -6,6 +6,7 @@ import { money } from '@/lib/format';
 import { handoffQuote } from '@/server/actions/shipping';
 import { promoCheck } from '@/server/actions/promo';
 import { upsell } from '@almash/kit/upsell';
+import { addDays, quickDays } from './quick';
 import { UpsellNudge } from '@almash/kit/upsell/nudge';
 
 // The rent form on a listing: days (and how many, when the lister has several) or, for an item that rents by the
@@ -69,11 +70,9 @@ function AddonsField({ list, by, sel, setSel, currency }: { list: Addon[]; by: '
     </fieldset>
   );
 }
-/** The date n days after a YYYY-MM-DD day (the nudge's Add days button). */
-const addDays = (d: string, n: number) => new Date(Date.parse(`${d}T12:00:00Z`) + n * 86_400_000).toISOString().slice(0, 10);
 const hhmm = (m: number) => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
 const clock = (m: number) => { const h = Math.floor(m / 60), mm = m % 60, am = h < 12; return `${((h + 11) % 12) + 1}${mm ? `:${String(mm).padStart(2, '0')}` : ''} ${am ? 'am' : 'pm'}`; };
-export function RentForm({ slug, today, units, mode, slot, hours, instant, steps = [], handoff = null, currency = 'CAD', addons = [], tips = [10, 15, 20], promo = true, weekCents = null }: { slug: string; today: string; units: number; mode: 'daily' | 'hourly' | 'both'; slot: number; hours: Record<string, [number, number]>; instant: boolean; steps?: Step[]; handoff?: Handoff | null; currency?: string; addons?: Addon[]; tips?: number[]; promo?: boolean; weekCents?: number | null }) {
+export function RentForm({ slug, today, units, mode, slot, hours, instant, steps = [], handoff = null, currency = 'CAD', addons = [], tips = [10, 15, 20], promo = true, weekCents = null, minDays = 1, from = null, booked = [], feePercent }: { slug: string; today: string; units: number; mode: 'daily' | 'hourly' | 'both'; slot: number; hours: Record<string, [number, number]>; instant: boolean; steps?: Step[]; handoff?: Handoff | null; currency?: string; addons?: Addon[]; tips?: number[]; promo?: boolean; weekCents?: number | null; minDays?: number; from?: string | null; booked?: Array<{ from: string; to: string }>; feePercent?: number }) {
   const [how, setHow] = useState<'instant' | 'request'>('instant');
   const [by, setBy] = useState<'day' | 'hour'>(mode === 'hourly' ? 'hour' : 'day');
   const [v, setV] = useState({ start: '', end: '', units: '1', start_time: '', hours: '' });
@@ -82,7 +81,13 @@ export function RentForm({ slug, today, units, mode, slot, hours, instant, steps
   const [tip, setTip] = useState({ choice: 'none', amount: '' });
   const [code, setCode] = useState('');
   const [off, setOff] = useState<{ ok: boolean; cents?: number; label?: string; message?: string } | null>(null);
-  const seq = useRef(0);
+  const seq = useRef(0), box = useRef<HTMLDivElement>(null);
+  // days typed before the page was ready to listen (a slow phone, a browser that refills the form) are kept
+  useEffect(() => {
+    const el = (n: string) => box.current?.querySelector<HTMLInputElement>(`[name=${n}]`)?.value ?? '';
+    const start = el('start'), end = el('end'); if (!start && !end) return;
+    const t = setTimeout(() => setV((o) => ({ ...o, start: o.start || start, end: o.end || end })), 0); return () => clearTimeout(t);
+  }, []);
   const set = (k: string, val: string) => setV((o) => ({ ...o, [k]: val }));
   const open = v.start ? hours[String(new Date(`${v.start}T12:00:00`).getDay())] : undefined;
   const starts = open ? Array.from({ length: Math.max(0, Math.floor((open[1] - open[0]) / slot)) }, (_, i) => open[0] + i * slot) : [];
@@ -110,10 +115,11 @@ export function RentForm({ slug, today, units, mode, slot, hours, instant, steps
       </fieldset> : null}
       {mode === 'both' ? <div className="views" role="group" aria-label="Rent by"><button type="button" aria-pressed={by === 'day'} onClick={() => setBy('day')}>By the day</button><button type="button" aria-pressed={by === 'hour'} onClick={() => setBy('hour')}>By the hour</button></div> : null}
       {by === 'day' ? (
-        <div className="grid2">
-          <label className="field"><span>First day</span><input type="date" name="start" min={today} required value={v.start} onChange={(e) => set('start', e.target.value)} /></label>
+        <><div className="quick" role="group" aria-label="Quick choice of days">{quickDays({ today, minDays, from, booked }).map((d) => <button key={d.label} type="button" aria-pressed={v.start === d.start && v.end === d.end} onClick={() => setV((o) => ({ ...o, start: d.start, end: d.end }))}>{d.label}</button>)}</div>
+        <div className="grid2" ref={box}>
+          <label className="field"><span>First day</span><input type="date" name="start" min={from && from > today ? from : today} required value={v.start} onChange={(e) => { const s = e.target.value; setV((o) => ({ ...o, start: s, end: s && (!o.end || o.end < s) ? addDays(s, minDays - 1) : o.end })); }} /></label>
           <label className="field"><span>Last day</span><input type="date" name="end" min={v.start || today} required value={v.end} onChange={(e) => set('end', e.target.value)} /></label>
-        </div>
+        </div></>
       ) : (
         <>
           <label className="field"><span>Day</span><input type="date" name="start" min={today} required value={v.start} onChange={(e) => setV((o) => ({ ...o, start: e.target.value, start_time: '', hours: '' }))} /></label>
@@ -126,6 +132,7 @@ export function RentForm({ slug, today, units, mode, slot, hours, instant, steps
       )}
       {units > 1 ? <label className="field"><span>How many (of {units})</span><input type="number" inputMode="numeric" name="units" min={1} max={units} value={v.units} onChange={(e) => set('units', e.target.value)} required /></label> : null}
       <div aria-live="polite" data-testid="quote">
+        {!q ? <p className="small muted">Choose your days to see the full price{feePercent ? `, with the ${feePercent}% service fee and any deposit hold` : ''}, before you send anything.</p> : null}
         {q && 'error' in q ? <p className="note bad">{q.error}</p> : null}
         {q && !('error' in q) ? (
           <dl className="kv quote">

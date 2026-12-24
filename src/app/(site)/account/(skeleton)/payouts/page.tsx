@@ -23,8 +23,7 @@ export default async function Payouts({ searchParams }: { searchParams: Promise<
   // owner rule 2026-11-24: no card processor holds payout accounts; Ajar's team sends each payout by Interac e-Transfer
   let manual = true; try { manual = payments().mode !== 'fake'; } catch { manual = true; }
   return (
-    <div className="wrap narrow" style={{ paddingTop: 24 }}>
-      <p><Link href="/account">Back to my account</Link></p>
+    <div className="wrap narrow acct-page">
       <h1>My payouts</h1>
       <ul className="stats" data-testid="balance"><li><strong>{money(b.pending_cents)}</strong> pending</li><li><strong>{money(b.available_cents)}</strong> available</li><li><strong>{money(b.withdrawn_cents)}</strong> withdrawn</li>{b.tips_cents ? <li data-testid="tips"><strong>{money(b.tips_cents)}</strong> in tips, all yours</li> : null}{b.fees_owed_cents ? <li data-testid="fees-owed"><strong>{money(b.fees_owed_cents)}</strong> owed from cash rentals, taken from your next withdrawal</li> : null}</ul>
       <p className="small muted">Pending is money from paid rentals that are not finished yet. It becomes available when a rental closes, after the return window.{b.auto ? ' Available money is paid out by itself.' : ''}

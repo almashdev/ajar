@@ -18,8 +18,7 @@ export default async function GiftCardsPage({ searchParams }: { searchParams: Pr
   const min = setting(b, 'gift_card_min_cents', 2500), max = setting(b, 'gift_card_max_cents', 50000), presets = setting<number[]>(b, 'gift_card_presets_cents', [5000, 10000, 20000]);
   const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto' }).format(new Date());
   return (
-    <div className="wrap narrow" style={{ paddingTop: 24 }}>
-      <p><Link href="/account">Back to my account</Link></p>
+    <div className="wrap narrow acct-page">
       <h1>Gift cards</h1>
       <section className="card stack" aria-labelledby="use-h">
         <h2 id="use-h" style={{ marginTop: 0 }}>Add a code</h2>

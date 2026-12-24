@@ -1,6 +1,7 @@
 'use client';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
+import { Doorway } from '@/features/site/CatIcon';
 import { mapLoad, mapSearch, type MapLister, type MapResult, type MapRow } from '@/server/actions/search';
 
 // The map beside the list: map tiles drawn as images (no script from a map provider), one pin per listing at its
@@ -29,6 +30,7 @@ export function MapSearch({ initial, query, tiles, problem = null, shops = 0 }: 
   const drag = useRef<{ x: number; y: number; cx: number; cy: number } | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [moved, setMoved] = useState(false);
+  const [tilesDown, setTilesDown] = useState(false);
 
   useEffect(() => { void mapLoad().then(setMapOn); }, []);
   useEffect(() => {
@@ -67,7 +69,7 @@ export function MapSearch({ initial, query, tiles, problem = null, shops = 0 }: 
     for (let tx = Math.floor(left / TILE); tx <= Math.floor((left + size.w) / TILE); tx++)
       for (let ty = Math.max(0, Math.floor(top / TILE)); ty <= Math.min(n - 1, Math.floor((top + size.h) / TILE)); ty++) {
         const wx = ((tx % n) + n) % n;
-        tilesShown.push(<img key={`${view.z}/${tx}/${ty}`} alt="" src={tiles.replace('{z}', String(view.z)).replace('{x}', String(wx)).replace('{y}', String(ty))} style={{ left: tx * TILE - left, top: ty * TILE - top }} draggable={false} loading="lazy" />);
+        tilesShown.push(<img key={`${view.z}/${tx}/${ty}`} alt="" src={tiles.replace('{z}', String(view.z)).replace('{x}', String(wx)).replace('{y}', String(ty))} style={{ left: tx * TILE - left, top: ty * TILE - top }} draggable={false} onError={(e) => { e.currentTarget.style.visibility = 'hidden'; setTilesDown(true); }} onLoad={() => setTilesDown(false)} />);
       }
   }
   return (
@@ -86,7 +88,7 @@ export function MapSearch({ initial, query, tiles, problem = null, shops = 0 }: 
         {sort === 'distance' && !me && !query.near ? <p className="small muted">Choose a place above or use your location to sort by distance.</p> : null}
         <ul className="cards list" data-testid="map-results" aria-live="polite">{rows.map((c) => (
           <li className="lcard" key={c.id}><Link href={`/listing/${c.slug}`}>
-            <div className="ph">{c.photo ? <img src={`/media/${c.photo.key}`} alt={c.photo.alt || c.title} width={132} height={132} loading="lazy" /> : null}</div>
+            <div className="ph">{c.photo ? <img src={`/media/${c.photo.key}`} alt={c.photo.alt || c.title} width={132} height={132} loading="lazy" /> : <Doorway id={null} size={44} />}</div>
             <div className="body"><h3>{c.title}</h3><span className="price">{money(c.price_day_cents)} <small>a day</small></span><span className="muted small">{c.area.name}{c.km !== null ? ` · about ${c.km} km away` : ''}</span></div>
           </Link></li>))}</ul>
         {!rows.length && !msg ? <p className="muted" style={{ marginTop: 12 }}>{shops ? `No member has listed this here yet. ${shops === 1 ? 'A rental shop' : `${shops} rental shops`} below may have it.` : 'Nothing here yet. Move the map, zoom out, or tell us what you need below.'}</p> : null}
@@ -103,7 +105,8 @@ export function MapSearch({ initial, query, tiles, problem = null, shops = 0 }: 
           {pins === 'listers' ? listers.map((x) => <Link key={x.handle} className="pin" href={`/shop/${x.handle}`} style={{ left: lon2x(x.area.lng, view.z) - left, top: lat2y(x.area.lat, view.z) - top }} title={`${x.name}, ${x.count} items`}>{x.name.slice(0, 14)}</Link>) : null}
           {pins === 'items' && rows.map((c) => <Link key={c.id} className="pin" href={`/listing/${c.slug}`} style={{ left: lon2x(c.area.lng, view.z) - left, top: lat2y(c.area.lat, view.z) - top }} title={`${c.title}, ${c.area.name}`}>{money(c.price_day_cents)}</Link>)}
           <div className="zoom"><button type="button" aria-label="Zoom in" onClick={() => zoom(1)}>+</button><button type="button" aria-label="Zoom out" onClick={() => zoom(-1)}>-</button></div>
-          <span className="attr">Map data from OpenStreetMap contributors. Pins show the area, never an address.</span>
+          {tilesDown ? <p className="map-down" role="status">The map pictures are not loading. The pins and the list still work.</p> : null}
+          <span className="attr">&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>. Pins show the area, never an address.</span>
         </div>
       ) : <div className="map" aria-hidden="true" />}
     </div>

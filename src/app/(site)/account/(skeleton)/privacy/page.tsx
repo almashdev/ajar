@@ -15,8 +15,7 @@ export default async function MyPrivacy({ searchParams }: { searchParams: Promis
   const m = await api<{ requests: R[]; open_rentals: number }>('privacy_mine', { account_id: a.id });
   const open = (k: string) => m.requests.some((r) => r.kind === k && r.status === 'open');
   return (
-    <div className="wrap narrow" style={{ paddingTop: 24 }}>
-      <p><Link href="/account">Back to my account</Link></p>
+    <div className="wrap narrow acct-page">
       <h1>My privacy</h1>
       <p>You can ask for a copy of everything Ajar holds about you, or for your account to be deleted. We answer within 30 days, and we email you at each step. Read how we handle data in our <Link href="/privacy">privacy policy</Link>.</p>
       <div className="grid2">

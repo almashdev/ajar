@@ -1,4 +1,4 @@
-import type { Track } from '@almash/kit/steps';
+import { progressWords, type Track } from '@almash/kit/steps';
 import { ListerSteps } from '@/features/steps/ListerSteps';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
@@ -36,11 +36,10 @@ export default async function EditListing({ params, searchParams }: { params: Pr
   if (!l) notFound();
   const attrs = (l.attributes ?? []) as Attr[], files = (l.files ?? []) as LFile[];
   return (
-    <div className="wrap narrow" style={{ paddingTop: 24 }}>
-      <p><Link href="/account">Back to my account</Link></p>
+    <div className="wrap narrow acct-page">
       <h1>{l.status === 'draft' ? 'List an item' : 'My listing'}</h1>
       {sp.photos === 'missing' ? <p className="note">This is a copy. Some photos could not be copied: add them again below.</p> : null}
-      {steps && steps.stage ? <section className="card" aria-label="Your steps to go live"><h2 style={{ marginTop: 0 }}>Your steps to go live</h2><ListerSteps t={steps} viewer="owner" /></section> : null}
+      {steps && steps.stage ? <details className="card golive"><summary>Your steps to go live<small>{progressWords(steps)}</small></summary><ListerSteps t={steps} viewer="owner" /></details> : null}
       <ListingEditor initial={l} categories={b.categories.map((c) => [c.id, c.name])} places={b.places.map((p) => [p.id, p.name])} maxPhotos={setting(b, 'listing_max_photos', 12)} verified={a.verified} />
       {attrs.length ? (
         <section className="card stack" style={{ marginTop: 16 }} aria-labelledby="attr-h" data-testid="attr-form">

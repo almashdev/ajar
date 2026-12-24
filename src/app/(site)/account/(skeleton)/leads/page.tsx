@@ -18,8 +18,7 @@ export default async function Leads() {
   const a = await requireAccount('/account/leads');
   const l = await api<L>('leads_mine', { account_id: a.id });
   return (
-    <div className="wrap narrow" style={{ paddingTop: 24 }}>
-      <p><Link href="/account">Back to my account</Link></p>
+    <div className="wrap narrow acct-page">
       <h1>Leads</h1>
       {l.business ? <p className="muted">{l.business.name}: {l.business.items} kinds of item on Ajar. Requests are free and come straight to this page; we email you each time one comes in.</p> : null}
       <h2>Requests for your items</h2>
