@@ -8,7 +8,7 @@ begin
   execute replace(d, p_old, p_new);
 end $$;
 
--- Role agents (Almash REQ-050): one agent for every staff role of
+-- Role agents (REQ-050): one agent for every staff role of
 -- a business. An agent is a staff account of its role. It works only through this business's own door, so it can never do more than
 -- a person in that role, and only the tools listed for it in app.agent_tool. Apply after platform, door, alerts and learn.
 --   app.agent_role     one row per staff role: its brief, its account, its key (hash only), on or off. Every role starts OFF.
@@ -21,8 +21,9 @@ end $$;
 --   2. Money never moves: a write whose name moves money, access or settings cannot be listed (constraint agent_tool_no_money), unless
 --      it only asks a person for it (prepares = true).
 --   3. A role with preview_only (administrators) can never confirm a write.
---   4. needs: the records a run must have read before a write; a message that states a date, a price or a payment needs them too.
+--   4. needs: the records a run must have read before a write (a read that finds nothing is no record); a message that states a date, a price or a payment needs them too.
 --   5. A message needs the conversation read first, carries no email address and no phone number, none of the business's banned words, and one goes to a person per item.
+--      It goes only to somebody the item or a read of this run names.
 --   6. Training: an agent is switched on, and gets work, only while it has passed every academy section of its role.
 -- A business whose database keeps the server role out of its helpers revokes app._agent_* from it after this file.
 -- The business fills: the rows (app._agent_seed), app._agent_work (what waits for a role) and, when it has its own tools, app._agent_own.
@@ -102,7 +103,7 @@ create table app.agent_call (
   hash    text not null,
   target  text,
   state   text not null check (state in ('read', 'preview', 'done', 'refused')),
-  answer  text check (length(answer) <= 2000),
+  answer  text check (length(answer) <= 12000),
   at      timestamptz not null default now()
 );
 create index agent_call_item on app.agent_call (item_id, id);
@@ -231,11 +232,16 @@ begin
       if v_body ~* '[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}' or v_body ~ '(^|\D)(\+?1[\s.-]{0,3})?\(?\d{3}\)?[\s.-]{0,3}\d{3}[\s.-]{0,3}\d{4}(\D|$)' or v_body ~ '\+\d[\d\s().-]{7,}' then
         v_err := coalesce(v_err, 'A message never carries an email address or a phone number. Take it out.');
       end if;
-      if v_body ~ '[\u2013\u2014]' then v_err := coalesce(v_err, 'No long dashes: use a comma or two sentences.'); end if;
+      if v_body ~ ('[' || chr(8211) || chr(8212) || ']') then v_err := coalesce(v_err, 'No long dashes: use a comma or two sentences.'); end if;
       if (select s.banned is not null and v_body ~* s.banned from app.agent_setting s) then v_err := coalesce(v_err, 'This business never says that to a customer. Read the rules, then rewrite it.'); end if;
       if exists (select 1 from app.agent_call c join app.agent_tool m on m.role = r.role and m.tool = c.tool and m.body_key is not null
                   where c.item_id = e.id and c.state = 'done' and c.target is not distinct from v_target) then
         v_err := coalesce(v_err, 'You already answered this person in this run. One answer per wait: finish now.');
+      end if;
+      -- only to somebody this item is about: the item names them, or a read of this run asked for them or showed them
+      if strpos(lower(concat_ws(' ', e.source_ref, e.title, e.detail)), v_target) = 0
+         and not exists (select 1 from app.agent_call c where c.item_id = e.id and c.state = 'read' and strpos(lower(concat_ws(' ', c.args::text, c.answer)), v_target) > 0) then
+        v_err := coalesce(v_err, format('You have not read "%s" in this run. Open that conversation first.', v_target));
       end if;
     end if;
     -- a message always needs the first record it names (the conversation); one that states a fact, and any other write, needs them all
@@ -246,6 +252,10 @@ begin
     end if;
     if p_confirm and not exists (select 1 from app.agent_call c where c.item_id = e.id and c.hash = v_hash and c.state = 'preview') then
       v_err := coalesce(v_err, 'Preview it first: send the same call without confirm, read the answer, then confirm it.');
+    end if;
+    -- closing a payout To do marks the money as sent, so only a person closes one
+    if t.name like 'todo\_%' and exists (select 1 from app.todo x where x.source ~ '^(payout|refund|deposit)' and x.id::text in (select z.value from jsonb_each_text(a) z)) then
+      v_err := coalesce(v_err, 'This To do is about money: closing it would record the money as sent. A person does that. Hand back.');
     end if;
     if p_confirm and exists (select 1 from app.agent_call c where c.item_id = e.id and c.hash = v_hash and c.state = 'done') then v_err := coalesce(v_err, 'That is already done.'); end if;
   end if;
@@ -259,7 +269,7 @@ begin
     end;
   end if;
   v_state := case when v_err is not null then 'refused' when not v_write then 'read' when p_confirm then 'done' else 'preview' end;
-  insert into app.agent_call (item_id, tool, tag, args, hash, target, state, answer) values (e.id, t.tool, t.tag, a, v_hash, v_target, v_state, left(coalesce(v_err, v::text), 2000));
+  insert into app.agent_call (item_id, tool, tag, args, hash, target, state, answer) values (e.id, t.tool, case when v is not null and v not in ('null', '[]', '{}', '""') then t.tag end, a, v_hash, v_target, v_state, left(coalesce(v_err, v::text), 12000));
   if v_err is not null then return jsonb_build_object('refused', true, 'message', v_err); end if;
   return case v_state when 'preview' then jsonb_build_object('preview', true, 'message', 'Nothing changed yet. This is what it would answer. To do it, send the same call with confirm true.', 'would_answer', v)
                       else jsonb_build_object('result', v) end;
@@ -350,7 +360,7 @@ begin
     'items', (select coalesce(jsonb_agg(q.x), '[]'::jsonb) from (select jsonb_build_object('id', i.id, 'number', i.number, 'role', i.role, 'source', i.source, 'title', i.title, 'status', i.status, 'outcome', i.outcome,
         'created_at', i.created_at, 'finished_at', i.finished_at, 'asked_by', (select s.name from app.staff s where s.id = i.asked_by),
         'calls', case when v_admin then (select coalesce(jsonb_agg(jsonb_build_object('tool', c.tool, 'state', c.state) order by c.id), '[]'::jsonb) from app.agent_call c where c.item_id = i.id) end) as x
-      from app.agent_item i where v_admin or i.asked_by = p_staff order by i.created_at desc limit 80) q));
+      from app.agent_item i where v_admin or i.asked_by = p_staff or (i.role = app.learn_role(p_staff) and i.status in ('handed_back', 'failed')) order by i.created_at desc limit 80) q));
 end $$;
 
 -- ask {role, title, detail}; cancel {id}; retry {id} (Admin); switch {role, on} (Admin); note {role, note} (Admin)
