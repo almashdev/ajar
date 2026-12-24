@@ -46,6 +46,8 @@ export function Do({ name, values = {}, label, variant = 'sm', done, confirm, ch
     </Form>
   );
 }
+/** Too long for half a phone card: the cell takes a line of its own (an email address, a sentence). */
+const longCell = (w: string) => w.length > 24 || /\S{16,}/.test(w);
 /** The words inside a cell, or null when a part of it is a component whose words are not known here. */
 function wordsOf(n: React.ReactNode): string | null {
   if (n === null || n === undefined || typeof n === 'boolean') return '';
@@ -61,7 +63,7 @@ export function Table({ head, rows, empty = 'Nothing here right now.', label = '
   if (!rows.length) return <p className="muted">{empty}</p>;
   return <div className="scroll" tabIndex={0} role="region" aria-label={label}><table className="tbl" data-cards><thead><tr>{head.map((h, i) => <th key={i} scope="col">{h}</th>)}</tr></thead><tbody>{rows.map((r, i) => <tr key={i}>{r.map((c, j) => {
     const w = wordsOf(c);
-    return <td key={j} data-label={head[j] ?? ''} data-wide={j === 0 || w === null || w.length > 24 ? '' : undefined} data-none={w === '' ? '' : undefined}>{c}</td>;
+    return <td key={j} data-label={head[j] ?? ''} data-wide={j === 0 || w === null || longCell(w) ? '' : undefined} data-none={w === '' ? '' : undefined}>{c}</td>;
   })}</tr>)}</tbody></table></div>;
 }
 export const Contact = ({ p }: { p: { name: string; email: string; phone: string | null }; line?: string }) => (

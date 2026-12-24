@@ -46,8 +46,10 @@ select pg_temp.patch_fn('app.door(uuid,text,text,text,jsonb)'::regprocedure, $o$
 -- one line for one act: the door's own line is left out when the action wrote its own, fuller one in the same moment
 create or replace function app.d_audit(p jsonb) returns jsonb language sql stable security definer set search_path = app, pg_temp as $$
   select coalesce(jsonb_agg(jsonb_build_object('id', id, 'at', at, 'actor', coalesce((select name from app.staff s where s.id::text = a.actor), (select name from app.account c where c.id::text = regexp_replace(a.actor, '^(account|member):', '')), a.actor),
-      'member', a.actor ~ '^(account|member):', 'action', action, 'subject', subject, 'target', detail ->> 'target', 'via', detail ->> 'via',
-      'facts', (select coalesce(jsonb_object_agg(k, left(detail ->> k, 160)), '{}'::jsonb) from unnest(array['number', 'name', 'title', 'label', 'amount_cents', 'reason', 'from', 'to', 'role', 'area', 'level', 'on']) k where detail ->> k is not null)) order by at desc, id desc), '[]'::jsonb)
+      'member', a.actor ~ '^(account|member):', 'action', action, 'subject', subject, 'target', coalesce(detail ->> 'target', (select f.request_id::text from app.refund_ask f where a.action like 'refund.%' and f.id::text = a.subject)), 'via', detail ->> 'via',
+      'facts', (select coalesce(jsonb_object_agg(k, left(detail ->> k, 160)), '{}'::jsonb) from unnest(array['number', 'name', 'title', 'label', 'amount_cents', 'reason', 'from', 'to', 'role', 'area', 'level', 'on']) k where detail ->> k is not null)
+        || case when a.action like 'refund.%' then (select coalesce(jsonb_object_agg('number', q.number), '{}'::jsonb) from app.refund_ask f join app.rent_request q on q.id = f.request_id where f.id::text = a.subject)
+             when a.action like 'claim.%' then (select coalesce(jsonb_object_agg('number', q.number), '{}'::jsonb) from app.claim c join app.rent_request q on q.id = c.request_id where c.id::text = a.subject) else '{}'::jsonb end) order by at desc, id desc), '[]'::jsonb)
   from (select a.* from app.audit_log a
          where not (a.action like '%\_do' and (app.audit_skips(replace(coalesce(a.subject, ''), '.', '_'))
              or exists (select 1 from app.audit_log b where b.at = a.at and b.actor = a.actor and b.id <> a.id and b.action not like '%\_do')))

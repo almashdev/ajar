@@ -1,7 +1,7 @@
 // What waits for this person now, most urgent first: one list for the Today page on the website and in the phone app. Each line
 // belongs to the roles that do the work (Admin sees all), and opens the desk already on the ones that wait. The numbers come
 // from the overview read (app.d_overview, 0132), which counts by the same rules as the desks.
-import { roleOpens } from './menu';
+import { roleOpens } from './menu.ts';
 
 export interface Waiting { late: number; pickups: number; returns_today: number; claims_open: number; claims_collect: number; ids_waiting: number; chats_waiting: number; messages_waiting: number; privacy_open: number; companies_waiting: number; refunds_waiting: number; deposits_ready: number; disputes_open: number; payouts_waiting: number;
   requests_new: number; requests_accepted: number; listings_review: number; listers_pending: number; leads_new: number; alerts_unread: number }

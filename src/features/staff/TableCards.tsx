@@ -14,7 +14,7 @@ export function TableCards() {
       for (const b of t.tBodies) for (const r of b.rows) [...r.cells].forEach((c, i) => {
         const words = (c.textContent ?? '').trim(), live = !!c.querySelector('button, input, select, textarea, a, img');
         c.dataset.label = head[i] ?? '';
-        c.toggleAttribute('data-wide', i === 0 || c.colSpan > 1 || live || words.length > 24);
+        c.toggleAttribute('data-wide', i === 0 || c.colSpan > 1 || live || words.length > 24 || /\S{16,}/.test(words));
         c.toggleAttribute('data-none', !words && !live && !c.childElementCount);
       });
     });

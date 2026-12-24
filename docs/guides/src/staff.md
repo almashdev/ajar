@@ -308,7 +308,7 @@ Listers pay to put a listing first in its category (featured) or in the Sponsore
 > blurb: Listing calendars shared by iCal, and the map's daily cap.
 
 1. Listers share a private calendar link per listing and read up to five outside calendars (Settings). Busy days read from outside show on the listing as blocks named after the calendar; they are never sent back out.
-2. Admin's **Site health** page shows the map loads today against the daily cap (Settings, maps_daily_cap). Above the cap the search page shows the list only.
+2. Admin's **Site health** page shows the map loads today against the daily cap (change it in Settings, maps group). Above the cap the search page shows the list only.
 3. The map on **Search on a map** shows items or listers; each lister links to their shop.
 
 ## Promo codes, rewards and tips {#promos}

@@ -18,7 +18,7 @@ export default async function Health() {
       <h2>Email</h2>
       <p>{h.outbox.queued} waiting, {h.outbox.sent_24h} sent and {h.outbox.failed_24h} failed in the last day.</p>
       <h2>Data</h2>
-      <p>Database schema {String(h.schema).padStart(4, '0')}. Address database: {h.addresses > 0 ? `${h.addresses} addresses loaded` : 'not loaded yet (listers type the pickup address by hand)'}. Map loads today: {h.maps.today} of {h.maps.cap} (Settings, maps_daily_cap); above the cap the search page shows the list only.</p>
+      <p>Database schema {String(h.schema).padStart(4, '0')}. Address database: {h.addresses > 0 ? `${h.addresses} addresses loaded` : 'not loaded yet (listers type the pickup address by hand)'}. Map loads today: {h.maps.today} of {h.maps.cap}; above the cap the search page shows the list only.</p>
     </>
   );
 }

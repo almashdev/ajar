@@ -33,7 +33,7 @@ export async function seedDesks(sql, api) {
     if (o.deposit) { const [{ id: hold }] = await sql`insert into app.payment (reference, party_id, kind, status, amount_cents, intent_id, card_brand, card_last4) values (${number}, ${noor}, 'hold', 'authorized', ${o.deposit}, ${`int_hold_${n}`}, 'visa', '4242') returning id`; await sql`update app.rent_request set deposit_payment_id = ${hold} where id = ${id}`; }
     return { id, number, pay: o.pay };
   };
-  const waiting = await rental('new', 6, 7), accepted = await rental('accepted', 9, 10), pickup = await rental('confirmed', 0, 1, { paid: true, listing: cam }), late = await rental('active', -4, -2, { paid: true, deposit: 20000 }), out = await rental('active', -1, 0, { paid: true, listing: cam });
+  const waiting = await rental('new', 6, 7, { listing: cam }), accepted = await rental('accepted', 9, 10), pickup = await rental('confirmed', 0, 1, { paid: true, listing: cam }), late = await rental('active', -4, -2, { paid: true, deposit: 20000 }), out = await rental('active', -1, 0, { paid: true, listing: cam });
   const back = await rental('returned', -9, -8, { paid: true, deposit: 15000 }), damaged = await rental('returned', -12, -10, { paid: true, deposit: 25000 }), collect = await rental('returned', -16, -14, { paid: true, deposit: 25000 }), big = await rental('closed', -30, -24, { paid: true, listing: cam, price: 7500 });
   await rental('declined', 20, 21); await rental('cancelled', 14, 15); const disputed = await rental('closed', -40, -38, { paid: true });
   await sql`update app.rent_request set picked_up_at = now() - interval '4 days' where id = ${late.id}`;

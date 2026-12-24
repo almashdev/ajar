@@ -34,11 +34,11 @@ const ACTOR: Record<string, string> = { system: 'The site', rules: 'The site', t
 const UUID = /^[0-9a-f]{8}-[0-9a-f-]{27}$/;
 const door = (a: AuditRow) => (/_do$/.test(a.action) ? (a.subject ?? '').replace(/\./g, '_') : null);
 export function auditWords(a: AuditRow): { who: string; what: string; about: string; href: string | null } {
-  const name = door(a), f = a.facts ?? {}, record = name === null ? a.subject : a.target;
+  const name = door(a), f = a.facts ?? {}, record = name === null && !a.action.startsWith('refund.') ? a.subject : a.target;
   const what = name !== null ? DOOR[name] ?? plain(name) : a.action.startsWith('act_as.') && !(a.action in ACTIONS) ? `Changed something for the member: ${plain(a.action.slice(7)).toLowerCase()}` : a.action.startsWith('social.') ? 'Updated the social plan' : a.action.startsWith('sale.') ? `Sale: ${plain(a.action.slice(5)).toLowerCase()}` : ACTIONS[a.action] ?? plain(a.action);
   const cents = Number(f.amount_cents);
   const about = [f.number, f.title ?? f.name ?? f.label, f.amount_cents && Number.isFinite(cents) ? `$${(cents / 100).toFixed(2)}` : null, a.action === 'setting_set' || name === 'setting_set' ? plain(a.subject === 'setting_set' ? '' : a.subject ?? '') : null, f.from !== undefined || f.to !== undefined ? `${f.from || 'empty'} to ${f.to || 'empty'}` : null, f.area ? `${plain(f.area)}: ${f.level ?? ''}` : null, f.reason].filter(Boolean).join(' · ');
   const key = name ?? a.action, id = record && UUID.test(record) ? record : null;
-  const to = !id ? null : /^(rental|request_|order_note|deposit_release|refund_ask)/.test(key) ? `/staff/requests/${id}` : /^claim/.test(key) ? `/staff/claims/${id}` : /^lead/.test(key) ? `/staff/leads/${id}` : /^(account|act_as|privacy\.|wallet|lister_decide|lister\.)/.test(key) ? `/staff/accounts/${id}` : null;
+  const to = !id ? null : /^(rental|request_|order_note|deposit_release|refund)/.test(key) ? `/staff/requests/${id}` : /^claim/.test(key) ? `/staff/claims/${id}` : /^lead/.test(key) ? `/staff/leads/${id}` : /^(account|act_as|privacy\.|wallet|lister_decide|lister\.)/.test(key) ? `/staff/accounts/${id}` : null;
   return { who: ACTOR[a.actor] ?? (UUID.test(a.actor) || /^(account|member):/.test(a.actor) ? 'A member' : a.actor), what, about, href: to };
 }
