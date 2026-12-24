@@ -4,6 +4,9 @@ import { notFound } from 'next/navigation';
 import { asStaff } from '@/server/staff';
 import { Do } from '@/features/staff/ui';
 import { when } from '@/lib/format';
+import { LeadEmailBox } from '@almash/kit/ui/lead-email-box';
+import '@almash/kit/ui/lead-email.css';
+import { emailLead } from '@/server/actions/staff';
 
 interface Lead { id: string; created_at: string; status: string; source: string; form: string; path: string | null; name: string | null; email: string | null; phone: string | null; message: string | null; owner_id: string | null; next_step: string | null;
   notes: Array<{ at: string; body: string; author: string | null }>; staff: Array<{ id: string; name: string }> }
@@ -16,7 +19,7 @@ export default async function LeadDetail({ params }: { params: Promise<{ id: str
       <p><Link href="/staff/leads">All leads</Link></p>
       <h1>{l.name ?? 'Lead'}</h1>
       <div className="grid2">
-        <div className="card"><dl className="kv"><dt>Email</dt><dd>{l.email ? <a href={`mailto:${l.email}`}>{l.email}</a> : 'None'}</dd><dt>Phone</dt><dd>{l.phone ? <>{l.phone} <CallButton kind="lead" id={l.id} /></> : 'None'}</dd>
+        <div className="card"><dl className="kv"><dt>Email</dt><dd>{l.email ? <LeadEmailBox to={l.email} send={emailLead.bind(null, l.id)} /> : 'None'}</dd><dt>Phone</dt><dd>{l.phone ? <>{l.phone} <CallButton kind="lead" id={l.id} /></> : 'None'}</dd>
           <dt>From</dt><dd>{l.form} form{l.path ? ` on ${l.path}` : ''}</dd><dt>Came in</dt><dd>{when(l.created_at)}</dd><dt>Status</dt><dd>{l.status}</dd><dt>Next step</dt><dd>{l.next_step ?? 'None'}</dd></dl>
           {l.message ? <p style={{ whiteSpace: 'pre-line', marginTop: 12 }}>{l.message}</p> : null}</div>
         <div className="card stack">

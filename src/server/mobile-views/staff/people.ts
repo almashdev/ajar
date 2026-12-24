@@ -100,7 +100,7 @@ page({
     return { title: l.name ?? 'Lead', blocks: [
       kv([['Email', l.email ?? 'None'], ['Phone', l.phone ?? 'None'], ['From', `${l.form} form${l.path ? ` on ${l.path}` : ''}`], ['Came in', when(l.created_at)], ['Status', l.status], ['Next step', l.next_step ?? 'None']]),
       ...(l.message ? [p(l.message)] : []),
-      ...(l.email ? [link('Email', `mailto:${l.email}`)] : []), ...(l.phone ? [call(c, 'lead', l.id)] : []),
+      ...(l.email ? [link('Email from the site', `/staff/leads/${l.id}`)] : []), ...(l.phone ? [call(c, 'lead', l.id)] : []),
       ...(l.owner_id ? [] : [button('Take it', 'lead_assign', { id: l.id })]),
       form('assign', 'lead_assign', 'Assign', [select('staff_id', 'Owner', l.staff.map((s): [string, string] => [s.id, s.name]), l.owner_id ?? l.staff[0]?.id)], { id: l.id }),
       form('status', 'lead_status', 'Save status', [select('status', 'Status', ['new', 'contacted', 'qualified', 'quoted', 'won', 'lost', 'spam'].map((s): [string, string] => [s, s]), l.status), text('next_step', 'Next step', l.next_step)], { id: l.id }),

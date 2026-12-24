@@ -1,7 +1,10 @@
 'use server';
+import { revalidatePath } from 'next/cache';
 import type { DoorCall } from '@almash/kit/src/db/door.ts';
 import { captureHold, chargeCardOnFile, releaseHold } from '@almash/kit/src/payments/flows.ts';
-import { api, said } from '@/lib/db/repo';
+import { api, Refusal, said } from '@/lib/db/repo';
+import { sendLeadEmail, type LeadEmailResult } from '@almash/kit/email';
+import { investorDeps } from '@/server/investor';
 import { payDb, payments } from '@/integrations/payments';
 import { asStaff, currentStaff } from '@/server/staff';
 import { storage } from '@/integrations/storage';
@@ -59,6 +62,7 @@ export async function staffDo(fd: FormData): Promise<Result> {
     if (name === 'content_save') p.publish_at = torontoLocalToIso(String(p.publish_at ?? '')) ?? '';
     if (name === 'category_set' && p.deposit !== undefined) { p.deposit_cents = Math.round(Number(p.deposit) * 100); delete p.deposit; }
     const r = await asStaff<Record<string, unknown>>(call, name, p);
+    revalidatePath('/', 'layout');   // the public pages kept for five minutes show the save at once
     if (name === 'id_view') return { ok: true, message: 'Opening the image (the link works for one minute).', go: `/staff/id/${token}` };
     if (name === 'catalog_photo_remove' && typeof r.key === 'string') await storage().delete(r.key).catch(() => null);
     // money actions: the database decides who may and how much, then the payment provider is asked, then the ledger records its answer
@@ -126,4 +130,11 @@ export async function saveDraft(fd: FormData): Promise<Result> {
     await asStaff('staff_do', 'draft_save', { id: String(fd.get('draft_id') ?? '') || null, kind: 'book_now', title: `${data.renter_email || 'Renter'}: ${data.slug || 'listing'}`.slice(0, 120), data });
     return { ok: true, go: '/staff/book?saved=1' };
   } catch (e) { return { ok: false, message: said(e) }; }
+}
+
+/** Email a lead from the site (kit lead-email): the email is made here, never in the browser. */
+export async function emailLead(id: string, v: { subject: string; body: string }): Promise<LeadEmailResult> {
+  const s = await currentStaff();
+  if (!s) return { ok: false, message: 'Your session ended. Sign in again from the hub.' };
+  return sendLeadEmail({ brand: investorDeps().brand, id, subject: v.subject, body: v.body, from: s.name, send: (p) => asStaff('staff_do', 'lead_email', p), refusal: (e) => (e instanceof Refusal ? e.message : null) });
 }

@@ -1,4 +1,4 @@
--- 0128 (REQ-050): one agent for every staff role. The kit's own check first (every tool works in its role, none can move money),
+-- 0129 (REQ-050): one agent for every staff role. The kit's own check first (every tool works in its role, none can move money),
 -- then Ajar: each wait is listed for one role and gone once answered, each role finishes one item through app.agent_op, and an
 -- agent's account is never treated as a person.
 select test.suite('role agents');
@@ -15,7 +15,9 @@ update app.agent_role set max_per_day = 500, max_per_hour = 120;
 
 -- ---- an agent is not a person
 select id as ra_agent from app.staff where email like 'agent-support%agents.invalid' \gset
-select test.eq('no staff email goes to an agent', app.staff_emails('admin', 'support', 'trust_safety', 'finance', 'marketing')::text ~ 'agents\.invalid', false);
+select app.api('notify', jsonb_build_object('rows', (select jsonb_agg(jsonb_build_object('to', email, 'subject', 'Listing to review: Agents', 'html', 'x', 'text', 'x', 'category', 'staff', 'code', 'staff_listing_ready_for_review')) from app.staff where email like '%agents.invalid' or email = 'ra-support@example.test')));
+select test.eq('a staff email goes to the people only', (select string_agg(to_address, ',') from app.notification_outbox where subject = 'Listing to review: Agents'), 'ra-support@example.test');
+select test.eq('and an agent has no line in the daily email', (select count(*) from app.admin_digest_line d join app.agent_role r on r.staff_id = d.staff_id), 0::bigint);
 insert into app.alert (staff_id, code, tier, title) values (:'ra_agent', 'lead_new', 'urgent', 'A new lead'), (test.id('ra:sup'), 'lead_new', 'urgent', 'A new lead');
 select test.eq('no alert reaches an agent, a person gets theirs', (select string_agg(s.email, ',') from app.alert a join app.staff s on s.id = a.staff_id where s.id in (:'ra_agent', test.id('ra:sup'))), 'ra-support@example.test');
 select test.ok('no agent on the Team page or in the academy progress', app.door(test.id('ra:admin'), 'aal2', 'admin_read', 'staff', '{}')::text !~ 'agents\.invalid|Agent: ' and app.learn_admin(test.id('ra:admin'))::text !~ 'Agent: ');
@@ -46,6 +48,10 @@ select test.eq('a thank you needs no answer', pg_temp.waits('rental:' || test.id
 update app.rent_request_message set body = 'Where do I sign the terms?', at = now() - interval '15 days' where request_id = test.id('ra:talk');
 select test.eq('nor does a wait of over 14 days', pg_temp.waits('rental:' || test.id('ra:talk')), 'nobody');
 update app.rent_request_message set at = now() - interval '3 hours' where request_id = test.id('ra:talk');
+
+insert into app.chat_conversation (id, status) values (test.id('ra:bye'), 'waiting');
+insert into app.chat_message (conversation_id, sender, body, at) values (test.id('ra:bye'), 'visitor', 'Ok, thanks!', now() - interval '20 minutes');
+select test.eq('a chat that ends with thanks needs no answer', pg_temp.waits('chat:' || test.id('ra:bye')), 'nobody');
 
 -- ---- the steps of the runner, by the agent's own key
 create function pg_temp.op(p_role text, p_op text, p_args jsonb default '{}') returns jsonb language sql as $$ select app.agent_op(md5(p_role) || md5(p_role), p_op, p_args) $$;

@@ -2,12 +2,13 @@
 import { useRef, useState } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
 import { Said } from '@almash/kit/ui/said';
+import { KeepForm, forgetKept } from '@almash/kit/forms/keep';
 
 // One form behaviour for the whole site: send to a server action, keep what was typed, show the answer in plain
 // words beside the send button, and list what is missing.
 export type Result = { ok: boolean; message?: string; go?: string; missing?: string[] };
-export function Form({ action, children, submit, className = 'form', busyText = 'Sending', variant = '', confirm, testId, signal, guide }: {
-  action: (fd: FormData) => Promise<Result>; children?: React.ReactNode; submit: string; className?: string; busyText?: string; variant?: string; confirm?: string; testId?: string; /** the visitor signal sent when the form is first touched */ signal?: string; /** Guide me: the submit button's data-guide name */ guide?: string;
+export function Form({ action, children, submit, className = 'form', busyText = 'Sending', variant = '', confirm, testId, signal, guide, keep }: {
+  action: (fd: FormData) => Promise<Result>; children?: React.ReactNode; submit: string; className?: string; busyText?: string; variant?: string; confirm?: string; testId?: string; /** the visitor signal sent when the form is first touched */ signal?: string; /** Guide me: the submit button's data-guide name */ guide?: string; /** a public form's name: what was typed stays in the visitor's browser for a day */ keep?: string;
 }) {
   const [res, setRes] = useState<Result | null>(null);
   const [busy, setBusy] = useState(false);
@@ -21,6 +22,7 @@ export function Form({ action, children, submit, className = 'form', busyText = 
     let r: Result;
     try { r = await action(new FormData(e.currentTarget)); } catch { r = { ok: false, message: 'That did not work. Check your connection and try again.' }; }
     setBusy(false);
+    if (r.ok && keep) forgetKept(keep);
     if (r.ok && r.go && /^https:\/\//.test(r.go)) { window.location.assign(r.go); return; }
     if (r.ok && r.go) { router.push(r.go); router.refresh(); return; }
     setRes(r);
@@ -28,6 +30,7 @@ export function Form({ action, children, submit, className = 'form', busyText = 
   }
   return (
     <form ref={ref} className={className} onSubmit={onSubmit} data-testid={testId} data-signal={signal} noValidate={false}>
+      {keep ? <KeepForm name={keep} /> : null}
       {children}
       {res?.message && res.ok && portal ? <Said text={res.message} at={res} className="note ok" /> : res?.message ? <p className={`note ${res.ok ? 'ok' : 'bad'}`} role={res.ok ? 'status' : 'alert'}>{res.message}</p> : null}
       {res?.missing?.length ? <div className="note bad" role="alert"><strong>Still needed:</strong><ul className="missing">{res.missing.map((m) => <li key={m}>{m}</li>)}</ul></div> : null}

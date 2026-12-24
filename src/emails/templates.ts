@@ -127,7 +127,7 @@ export const TEMPLATES: Record<string, Make> = {
     blocks: [p(`Hi ${s(d, 'first')}, ${n(d, 'free')} of your ${n(d, 'units')} are free on at least one of the coming days for "${s(d, 'title')}". Add more, or block days you cannot serve.`), btn('Open my calendar', `${o}/account/calendar`)] }),
   customer_chat_reply: (d, o) => ({ subject: 'A reply to your chat with Ajar', preheader: 'We answered the message you left in the chat.', heading: 'We replied to your chat',
     blocks: [p(`${s(d, 'name') ? `Hi ${s(d, 'name')}, you` : 'You'} left the chat before we could answer. Here is our reply:`), { kind: 'quote', text: s(d, 'message') }, btn('Open the chat', o), small('Reply to this email, or open Ajar in the same browser to keep talking in the chat.')] }),
-  // REQ-050 (0128): the Ajar team (an agent) writes on a rental, or answers a question from a form
+  // REQ-050 (0129): the Ajar team (an agent) writes on a rental, or answers a question from a form
   rental_team_message: (d, o) => ({ subject: `A message from Ajar about ${s(d, 'title')}`, preheader: 'The Ajar team wrote to you.', heading: 'A message about your rental',
     blocks: [p(`Hi ${s(d, 'first')}, the Ajar team wrote about ${s(d, 'title')} (${s(d, 'number')}):`), { kind: 'quote', text: s(d, 'message') }, btn('Read and answer', `${o}/account/requests/${s(d, 'id')}`)] }),
   customer_lead_reply: (d, o) => ({ subject: 'Our answer to your question', preheader: 'The Ajar team answered.', heading: 'We answered your question',
@@ -221,6 +221,8 @@ export const TEMPLATES: Record<string, Make> = {
     blocks: [p(`Hi ${s(d, 'first')}, your bank declined the payment of ${money(n(d, 'total_cents'), s(d, 'currency') || 'CAD')} for rental ${s(d, 'number')}. Nothing was charged. Try again with the same card or another one.`), btn('Try again', `${o}/account/requests/${s(d, 'id')}`)] }),
   staff_payment_failed: (d, o) => ({ category: 'staff', subject: `A card was declined: ${s(d, 'number')}`, preheader: s(d, 'title'), heading: `A payment failed on ${s(d, 'number')}`,
     blocks: [{ kind: 'facts', rows: [['Item', s(d, 'title')], ['Amount', money(n(d, 'total_cents'), s(d, 'currency') || 'CAD')], ['Bank said', s(d, 'error')]] }, p('The renter was emailed to try again. Call them if the pickup is close.'), btn('Open the rental', `${o}/staff/requests/${s(d, 'id')}`)] }),
+  card_payment_refused: (d, o) => ({ category: 'staff', subject: s(d, 'title').slice(0, 90), preheader: 'The card processor refused to open the payment.', heading: 'A customer cannot pay by card',
+    blocks: [p(s(d, 'title')), p(s(d, 'detail')), btn('Open the staff portal', `${o}${s(d, 'url').startsWith('/') ? s(d, 'url') : '/staff'}`)] }),
   staff_dispute_opened: (d, o) => ({ category: 'staff', subject: `A card dispute was opened: ${s(d, 'number')}`, preheader: 'Answer it before the due date.', heading: 'A renter disputed a payment',
     blocks: [{ kind: 'facts', rows: [['Rental', s(d, 'number')], ['Amount', money(n(d, 'amount_cents'))], ['Reason', s(d, 'reason')], ['Answer by', s(d, 'evidence_due_at') ? dayRange(s(d, 'evidence_due_at').slice(0, 10), s(d, 'evidence_due_at').slice(0, 10)) : 'See the payment provider']] },
       p('The lister\'s payout for this rental is on hold until the dispute ends. Gather the signed rental terms, the messages and any photos.'), btn(d.id ? 'Open the rental' : 'Open money', d.id ? `${o}/staff/requests/${s(d, 'id')}` : `${o}/staff/money`)] }),

@@ -67,6 +67,7 @@ Source: this repo's email catalogue plus the kit investor emails. Reference: the
 | `renter_balance_overdue` | renter | transactional |  | yes |
 | `renter_payment_failed` | renter | transactional |  | yes |
 | `staff_payment_failed` | staff | staff |  | yes |
+| `card_payment_refused` | staff | staff |  | yes |
 | `staff_dispute_opened` | staff | staff |  | yes |
 | `staff_digest` | staff | staff |  | yes |
 | `admin_digest` | staff | staff |  | yes |
