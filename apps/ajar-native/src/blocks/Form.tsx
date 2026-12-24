@@ -51,7 +51,7 @@ export function Form({ b, run, busy }: { b: FormBlock; run: Run; busy: boolean }
     if (f.kind === 'select') return f.options.length > 4 ? <ChoiceField key={f.id} label={f.label} value={value} options={f.options} onChange={set(f.id)} /> : (
       <View key={f.id} style={{ gap: space.xs }}>
         <Text style={{ color: c.text2, fontSize: type.small, fontWeight: '600' }}>{f.label}</Text>
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.s }}>{f.options.map((o) => <Button key={o.value} kind={value === o.value ? 'primary' : 'quiet'} title={o.label || 'No name yet'} onPress={() => set(f.id)(o.value)} />)}</View>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.s }}>{f.options.map((o) => <View key={o.value} style={{ maxWidth: '100%' }}><Button kind={value === o.value ? 'primary' : 'quiet'} title={o.label || 'No name yet'} onPress={() => set(f.id)(o.value)} /></View>)}</View>
       </View>);
     if (f.kind === 'file') return null; // a form with a file is drawn by the kit (src/adapt.ts)
     const long = f.kind === 'long';

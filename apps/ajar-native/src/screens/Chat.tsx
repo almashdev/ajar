@@ -71,7 +71,7 @@ export function Chat(_: { path?: string }) {
   };
 
   return (
-    <SafeAreaView edges={['left', 'right', 'bottom']} style={{ flex: 1, backgroundColor: c.bg }}>
+    <SafeAreaView edges={{ top: 'off', left: 'additive', right: 'additive', bottom: 'additive' }} style={{ flex: 1, backgroundColor: c.bg }}>
       <View ref={box} onLayout={() => box.current?.measureInWindow((_x, y) => setTop(y || 0))} style={{ flex: 1 }}>
         <KeyboardAvoidingView behavior="padding" keyboardVerticalOffset={top} style={{ flex: 1, width: '100%', maxWidth: 720, alignSelf: 'center' }}>
           <ScrollView ref={list} style={{ flex: 1 }} keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: space.l, gap: space.m }} onContentSizeChange={() => list.current?.scrollToEnd({ animated: true })}>

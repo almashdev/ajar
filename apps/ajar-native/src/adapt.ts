@@ -48,7 +48,7 @@ export function adaptBlocks(blocks: Block[]): Block[] {
     else if (b.t === 'list') out.push(own('rows', { title: b.title, items: b.items.map((x: Item) => ({ ...x })), empty: b.empty }, b.id));
     else if (b.t === 'stats') out.push(own('stats', { items: b.items }, b.id));
     else if (b.t === 'rich' && lone(b)) out.push({ t: 'button', kind: 'quiet', ...lone(b)!, ...(b.id ? { id: b.id } : {}) });
-    else if (b.t === 'chips' && b.items.length > 4) out.push(own('chips', { items: b.items }, b.id));
+    else if (b.t === 'chips') out.push(own('chips', { items: b.items }, b.id));
     else if (b.t === 'table' && b.head.length > COLUMNS) out.push(own('records', { head: b.head, rows: b.rows, right: b.right ?? [] }, b.id));
     else if (b.t === 'card' || b.t === 'panel') out.push({ ...b, blocks: adaptBlocks(b.blocks) });
     else out.push(b);

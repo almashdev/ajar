@@ -84,6 +84,8 @@ export function Gallery({ photos, ratio }: { photos: Array<{ src: string; alt: s
 }
 /** Filters in one row that slides; the chosen one is filled. */
 export function Chips({ items, go }: { items: Array<{ label: string; to: string; on?: boolean }>; go: Go }) {
+  // a few stay in view, a label longer than the phone wraps inside its button; many slide sideways
+  if (items.length <= 4) return <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.s }}>{items.map((x) => <View key={x.to} style={{ maxWidth: '100%' }}><Button kind={x.on ? 'primary' : 'quiet'} title={x.label} onPress={() => go(x.to)} /></View>)}</View>;
   return <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -space.l }} contentContainerStyle={{ paddingHorizontal: space.l, gap: space.s }}>{items.map((x) => <Button key={x.to} kind={x.on ? 'primary' : 'quiet'} title={x.label} onPress={() => go(x.to)} />)}</ScrollView>;
 }
 export type Stat = { label: string; value: string; unit?: string; tone?: 'ok' | 'warn' | 'bad' | 'accent' };
