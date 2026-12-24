@@ -14,7 +14,7 @@
 .doors button:disabled { cursor: default; opacity: 1; }
 .doors button::before { content: counter(door); position: absolute; inset: 0; display: grid; place-items: center; padding-bottom: 14%; border-radius: inherit; transform-origin: left; color: #FBF6EC; font-size: 1.7rem;
   background: radial-gradient(circle at 84% 60%, #E8A33D 0 4px, transparent 5px), linear-gradient(#12322B, #12322B) 22% 86% / 24% 24% no-repeat, linear-gradient(#12322B, #12322B) 68% 86% / 24% 24% no-repeat, linear-gradient(100deg, #1E6F5C, #17594A); }
-.doors button.open { color: #12322B; z-index: 1; }
+.doors button.open { color: #12322B; z-index: 1; padding-left: 28%; }
 .doors button.open::before { transform: rotateY(74deg); }
 .doors button:disabled:not(.open)::before { opacity: 0.55; }
 @media (prefers-reduced-motion: no-preference) { .doors button::before { transition: transform 700ms cubic-bezier(.3,.7,.2,1), opacity 300ms ease-out; } }

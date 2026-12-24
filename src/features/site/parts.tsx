@@ -16,7 +16,7 @@ export function Header({ account, nav = [] }: { account: Account | null; nav?: N
     <header className="top">
       <div className="wrap">
         <Link href="/" className="brand" aria-label="Ajar home"><img src="/brand/ajar-mark.svg" alt="" width={34} height={34} /><img src="/brand/ajar-type.svg" alt="" width={52} height={26} className="brand-type" /></Link>
-        <nav className="nav" aria-label="Main">
+        <nav className="nav" aria-label="Site">
           <div className="nav-bar"><SiteMenu items={MENU} /></div>
           <details className="nav-phone"><summary>Menu</summary><div className="nav-phone__panel"><SiteMenu items={MENU} variant="stack" /></div></details>
           {nav.filter((n) => n.area === 'header').map((n) => <Link key={n.href + n.label} href={n.href}>{n.label}</Link>)}

@@ -184,6 +184,7 @@ test('the home page remembers a listing the visitor opened', async ({ page }) =>
   const l = S.listings[S.listings.length - 1];
   await page.goto(`/listing/${l.slug}`);
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+  await page.waitForFunction(() => !!localStorage.getItem('ajar.recent')); // noted once the page is live, not when it is first drawn
   await page.goto('/');
   await expect(page.getByTestId('for-you')).toContainText('Pick up where you left off');
   await page.getByRole('button', { name: 'Forget what I looked at' }).click();
