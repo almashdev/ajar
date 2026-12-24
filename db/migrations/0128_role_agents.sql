@@ -484,6 +484,7 @@ begin
   v_rec := case when split_part(t.subject, ':', 2) ~ '^[0-9a-f-]{36}$' then split_part(t.subject, ':', 2)::uuid end;
   if t.kind = 'late_return' and exists (select 1 from app.rent_request where id = v_rec and status = 'active') then raise exception 'The item is not back on our records. Leave the to-do open.' using errcode = 'P0001'; end if;
   if t.kind = 'terms_unsigned' and exists (select 1 from app.rent_request where id = v_rec and signed_at is null and status in ('accepted', 'confirmed', 'active')) then raise exception 'The terms are not signed yet. Leave the to-do open.' using errcode = 'P0001'; end if;
+  if t.kind = 'cancelled' and exists (select 1 from app.refund_ask where request_id = v_rec and status not in ('done', 'declined')) then raise exception 'A refund on this rental is not finished. Leave the to-do open.' using errcode = 'P0001'; end if;
   if t.kind = 'claim_evidence' and exists (select 1 from app.claim where id = v_rec and status = 'open') and cardinality(app.claim_evidence_missing(v_rec)) > 0 then raise exception 'Evidence is still missing. Leave the to-do open.' using errcode = 'P0001'; end if;
   if t.kind = 'lister_step_stalled' and exists (select 1 from app.step_pipeline where flow = 'lister' and subject_id = v_rec and stage = split_part(t.subject, ':', 3)) then raise exception 'The lister is still at that step. Leave the to-do open.' using errcode = 'P0001'; end if;
 end $$;

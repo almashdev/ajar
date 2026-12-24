@@ -143,6 +143,13 @@ insert into app.todo (id, title, kind, role, subject, source) values (test.id('r
 update app.rent_request set status = 'active' where id = test.id('ra:live');
 select test.throws('a To do of a person stays open', $$select app._agent_door((select staff_id from app.agent_role where role = 'admin'), 'staff_do', 'todo_close', jsonb_build_object('id', test.id('ra:pay')))$$, 'A person does this');
 select test.throws('a late item that is not back stays open', $$select app._agent_door((select staff_id from app.agent_role where role = 'trust_safety'), 'staff_do', 'todo_close', jsonb_build_object('id', test.id('ra:late')))$$, 'not back');
+insert into app.todo (id, title, kind, role, subject, source) values (test.id('ra:gone'), 'Cancelled', 'cancelled', 'support', 'cancelled:' || test.id('ra:talk'), 'ra');
+insert into app.payment (reference, kind, method, status, amount_cents, captured_cents, recorded_by) values ('RA-PAID', 'manual', 'etransfer', 'succeeded', 100, 100, test.id('ra:admin'));
+insert into app.refund_ask (request_id, payment_id, amount_cents, reason, status) select test.id('ra:talk'), id, 100, 'Cancelled early', 'waiting' from app.payment where reference = 'RA-PAID';
+select test.throws('a cancelled rental with a refund that waits stays open', $$select app._agent_door((select staff_id from app.agent_role where role = 'support'), 'staff_do', 'todo_close', jsonb_build_object('id', test.id('ra:gone')))$$, 'not finished');
+update app.refund_ask set status = 'done' where request_id = test.id('ra:talk');
+select app._agent_door((select staff_id from app.agent_role where role = 'support'), 'staff_do', 'todo_close', jsonb_build_object('id', test.id('ra:gone')));
+select test.ok('and closes when the refund is done', (select done_at is not null from app.todo where id = test.id('ra:gone')));
 select test.eq('an agent asks a person once about a record', (select x ->> 'ok' from app._agent_own((select staff_id from app.agent_role where role = 'finance'), 'ask_person', jsonb_build_object('role', 'trust_safety', 'title', 'Check the hold', 'detail', 'The hold failed on this rental.', 'about', 'rental', 'record', test.id('ra:live'))) x), 'true');
 select test.throws('and not twice', $$select app._agent_own((select staff_id from app.agent_role where role = 'finance'), 'ask_person', jsonb_build_object('role', 'trust_safety', 'title', 'Check the hold', 'detail', 'The hold failed on this rental.', 'about', 'rental', 'record', test.id('ra:live')))$$, 'already has');
 select test.throws('a person cannot use the agents'' own calls', $$select app._agent_own(test.id('ra:sup'), 'chats', '{}')$$, 'access');
