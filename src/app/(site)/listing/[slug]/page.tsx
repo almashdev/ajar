@@ -5,6 +5,7 @@ import { notFound } from 'next/navigation';
 import { pageMeta } from '@almash/kit/src/seo/meta.ts';
 import { product } from '@almash/kit/src/seo/jsonld.ts';
 import { SITE } from '@/lib/site-seo';
+import { lastGood } from '@/lib/last-good';
 import { api } from '@/lib/db/repo';
 import { CONDITIONS, STATUS_WORDS, day, money } from '@/lib/format';
 import { boot, listingRecos, media, setting, type Card } from '@/server/site';
@@ -31,7 +32,10 @@ interface Listing extends Card { currency: string; checkout_steps: Step[]; hando
   saved: boolean; team_list?: boolean | null; rating: { count: number; average: number | null; markup: boolean }; reviews: Array<{ id: string; rating: number; body: string; reply: string | null; at: string; by: string }>;
   photos: Array<{ key: string; alt: string }>; files: Array<{ id: string; key: string; label: string; type: string; bytes: number }>; shop: string | null; attributes: Array<{ label: string; value: string }>; lister: { first: string; since: string; verified: boolean; bio: string | null; business: string | null; listings: number }; booked: Array<{ from: string; to: string }>; related: Card[] }
 type P = { params: Promise<{ slug: string }>; searchParams: Promise<{ new?: string }> };
-const get = async (slug: string) => api<Listing | null>('listing_get', { slug, account_id: (await currentAccount())?.id ?? null });
+const get = async (slug: string) => {
+  const account_id = (await currentAccount().catch(() => null))?.id ?? null, load = () => api<Listing | null>('listing_get', { slug, account_id });
+  return account_id ? load() : lastGood(`listing:${slug}`, load);
+};
 
 export async function generateMetadata({ params }: P) {
   const l = await get((await params).slug);

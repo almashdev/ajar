@@ -14,12 +14,12 @@ const x2lon = (x: number, z: number) => (x / (TILE * 2 ** z)) * 360 - 180;
 const y2lat = (y: number, z: number) => { const n = Math.PI - (2 * Math.PI * y) / (TILE * 2 ** z); return (180 / Math.PI) * Math.atan(0.5 * (Math.exp(n) - Math.exp(-n))); };
 const money = (c: number) => `$${(c / 100).toFixed(c % 100 ? 2 : 0)}`;
 
-export function MapSearch({ initial, query, tiles }: { initial: MapResult; query: { category?: string; q?: string; near?: string; sort?: string }; tiles: string }) {
+export function MapSearch({ initial, query, tiles, problem = null }: { initial: MapResult; problem?: string | null; query: { category?: string; q?: string; near?: string; sort?: string }; tiles: string }) {
   const [rows, setRows] = useState<MapRow[]>(initial.rows);
   const [listers, setListers] = useState<MapLister[]>(initial.listers ?? []);
   const [pins, setPins] = useState<'items' | 'listers'>('items');
   const [mapOn, setMapOn] = useState<boolean | null>(null);
-  const [msg, setMsg] = useState<string | null>(null);
+  const [msg, setMsg] = useState<string | null>(problem);
   const [sort, setSort] = useState(query.sort === 'distance' ? 'distance' : 'newest');
   const [me, setMe] = useState<{ lat: number; lng: number } | null>(null);
   const box = useRef<HTMLDivElement>(null);
@@ -89,7 +89,7 @@ export function MapSearch({ initial, query, tiles }: { initial: MapResult; query
             <div className="ph">{c.photo ? <img src={`/media/${c.photo.key}`} alt={c.photo.alt || c.title} width={132} height={132} loading="lazy" /> : null}</div>
             <div className="body"><h3>{c.title}</h3><span className="price">{money(c.price_day_cents)} <small>a day</small></span><span className="muted small">{c.area.name}{c.km !== null ? ` · about ${c.km} km away` : ''}</span></div>
           </Link></li>))}</ul>
-        {!rows.length ? <p className="muted">Nothing here yet. Move the map or zoom out to see more.</p> : null}
+        {!rows.length && !msg ? <p className="muted">Nothing here yet. Move the map or zoom out to see more.</p> : null}
         {listers.length ? <><h2 className="small">Listers on this map</h2><ul className="row" data-testid="map-listers">{listers.map((x) => <li key={x.handle}><Link href={`/shop/${x.handle}`}>{x.name}</Link> <span className="muted small">({x.count} {x.count === 1 ? 'item' : 'items'}, {x.area.name})</span></li>)}</ul></> : null}
       </section>
       {mapOn === false ? <p className="note small">The map is resting for today. The list shows every match.</p> : mapOn ? (

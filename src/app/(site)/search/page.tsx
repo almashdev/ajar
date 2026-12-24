@@ -15,7 +15,7 @@ export async function generateMetadata({ searchParams }: { searchParams: SP }) {
 export default async function Search({ searchParams }: { searchParams: SP }) {
   const [sp, b] = await Promise.all([searchParams, boot()]);
   const q = { category: one(sp.category).slice(0, 40), q: one(sp.q).slice(0, 80), near: one(sp.near).slice(0, 60), sort: one(sp.sort) === 'distance' || one(sp.near) ? 'distance' : 'newest' };
-  const r = await mapSearch(q);
+  const r = await mapSearch(q).catch(() => ({ error: 'The search did not answer. Try again in a moment.' }));
   const initial: MapResult = 'error' in r ? { rows: [], near: null } : r;
   return (
     <Page title="Search on a map" path="/search" wide lead="Every pin is the area an item is picked up from. The exact place is shared once a rental is confirmed.">
@@ -25,7 +25,7 @@ export default async function Search({ searchParams }: { searchParams: SP }) {
         <label className="field"><span>Near</span><select name="near" defaultValue={q.near}><option value="">Anywhere</option>{b.places.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select></label>
         <button className="btn btn--primary">Show</button>
       </form>
-      <MapSearch key={JSON.stringify(q)} initial={initial} query={q} tiles={setting(b, 'map_tiles_url', 'https://tile.openstreetmap.org/{z}/{x}/{y}.png')} />
+      <MapSearch problem={'error' in r ? r.error : null} key={JSON.stringify(q)} initial={initial} query={q} tiles={setting(b, 'map_tiles_url', 'https://tile.openstreetmap.org/{z}/{x}/{y}.png')} />
     </Page>
   );
 }

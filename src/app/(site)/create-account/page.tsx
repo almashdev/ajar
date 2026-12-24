@@ -12,7 +12,7 @@ import { Turnstile } from '@/features/forms/Turnstile';
 export const generateMetadata = brandedMeta('Create an account');
 export default async function CreateAccount({ searchParams }: { searchParams: Promise<{ next?: string }> }) {
   const next = safeNext((await searchParams).next, '');
-  if (await currentAccount()) redirect(next || '/account');
+  if (await currentAccount().catch(() => null)) redirect(next || '/account');
   const brand = await brandName();
   return (
     <AuthShell title="Create an account" lead={brand === 'Ajar' ? 'Free. Rent from people nearby, list what you own, or both.' : `Free. Book and manage your rentals with ${brand}.`}>

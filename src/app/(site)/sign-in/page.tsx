@@ -12,7 +12,7 @@ export const generateMetadata = brandedMeta('Sign in');
 export default async function SignIn({ searchParams }: { searchParams: Promise<{ next?: string; e?: string }> }) {
   const sp = await searchParams;
   const next = safeNext(sp.next, '/account');
-  if (await currentAccount()) redirect(next);
+  if (await currentAccount().catch(() => null)) redirect(next);
   return (
     <AuthShell title="Sign in" lead="For renters and listers. One account does both.">
       {sp.e === 'link' ? <p className="note bad" role="alert">That sign-in link has expired or was already used. Ask for a new one below.</p> : null}

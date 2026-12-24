@@ -12,7 +12,8 @@ let repoP: Promise<Repo> | null = null;
 export function repo(): Promise<Repo> {
   repoP ??= (async () => {
     const { default: postgres } = await import('postgres');
-    const pg = postgres(required('DATABASE_URL'), { max: 8, idle_timeout: 20, connect_timeout: 10, prepare: false, onnotice: () => {} });
+    const pg = postgres(required('DATABASE_URL'), { max: 8, idle_timeout: 20, connect_timeout: 10, prepare: false, onnotice: () => {},
+      connection: { statement_timeout: 60_000, lock_timeout: 5_000 } }); // a stuck query or lock ends in an error the page can answer, never a page that hangs
     const sql: SqlClient = { query: async <T,>(text: string, params: readonly unknown[] = []) => { const q = jsonbSafe(text, params); return (await pg.unsafe(q.text, q.params as never[])) as unknown as T[]; } };
     return createRepo(sql, { schema: 'app' });
   })();

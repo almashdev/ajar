@@ -22,7 +22,7 @@ export function ErrorRecover({ error, reset, className }: { error: Error & { dig
     <div className={className} role="alert" data-testid="error-panel">
       <h1>This page did not load</h1>
       <p>It may have been open across an update, or the server was busy. Reload the page to try again.</p>
-      <p><button type="button" onClick={() => { reset(); window.location.reload(); }}>Reload the page</button></p>
+      <p><button type="button" className="btn btn--primary" onClick={() => { reset(); window.location.reload(); }}>Reload the page</button></p>
     </div>
   );
 }
