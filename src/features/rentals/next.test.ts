@@ -10,6 +10,12 @@ test('every open status says whose turn it is, and only one side has it', () => 
   for (const s of ['declined', 'cancelled', 'expired', 'disputed']) { assert.equal(nextStep('renter', s, x), null); assert.equal(trackAt(s), null); }
   assert.equal(nextStep('renter', 'closed', { ...x, reviewed: true }), null);
 });
+test('a renter whose ID is not checked is sent there first, before the payment', () => {
+  assert.equal(nextStep('renter', 'accepted', { ...x, id: 'do' })!.to, '/account/id');
+  assert.equal(nextStep('renter', 'accepted', { ...x, id: 'wait' })!.mine, false);
+  assert.equal(nextStep('renter', 'accepted', x)!.to, '#pay');
+  assert.equal(nextStep('renter', 'new', { ...x, id: 'do' })!.to, '/account/id');
+});
 test('quick days: weekends, the shortest rental, booked days and the first free day', () => {
   const wed = '2027-01-06', q = (o: Partial<Parameters<typeof quickDays>[0]> = {}) => quickDays({ today: wed, minDays: 1, from: null, booked: [], ...o });
   assert.deepEqual(q().map((d) => [d.label, d.start, d.end]), [['Tomorrow', '2027-01-07', '2027-01-07'], ['This weekend', '2027-01-09', '2027-01-10'], ['Next weekend', '2027-01-16', '2027-01-17'], ['A week', '2027-01-07', '2027-01-13']]);

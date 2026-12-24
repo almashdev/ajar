@@ -58,7 +58,7 @@ export default async function ListingPage({ params, searchParams }: P) {
       {live && !l.mine ? <RememberView id={l.id} place={l.place_id ?? null} /> : null}
       <JsonLd trail={trail} path={`/listing/${l.slug}`} nodes={[live ? product(SITE, { name: l.title, path: `/listing/${l.slug}`, description: l.description.slice(0, 500), images: l.photos.map((p) => media(p.key)), sku: l.id.slice(0, 8), priceCents: (sellOnly ? l.sale?.price_cents : l.price_day_cents ?? l.price_hour_cents) ?? undefined, currency: cur, inStock: sellOnly ? (l.sale?.left ?? 0) > 0 : true, rating: l.rating.markup && l.rating.average ? { average: Number(l.rating.average), count: l.rating.count } : undefined }) : null]} />
       <Crumbs trail={trail} />
-      {sp.new ? <Notice kind="ok">Your listing is live. Share the link, and watch your email for rent requests.</Notice> : null}
+      {sp.new ? <Notice kind="ok">Your listing is live. Watch your email for rent requests. <Link href="/account/listings/new">List another item</Link> or <Link href="/account">go to my account</Link>.</Notice> : null}
       {!live ? <Notice>Only you can see this page. Status: {STATUS_WORDS[l.status] ?? l.status}.</Notice> : null}
       <div className="lp">
         <div className="lp-top">

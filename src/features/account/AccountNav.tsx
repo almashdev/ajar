@@ -14,7 +14,7 @@ export function AccountNav({ status, unread }: { status: ListerStatus; unread: n
   useEffect(() => { box.current?.removeAttribute('open'); }, [path]);
   const list = (
     <>
-      {groups.map((g) => <div key={g.title} className="an-g"><p className="an-h">{g.title}</p><ul>{g.items.map((x) => <li key={x.href}><Link href={x.href} prefetch={false} aria-current={cur?.href === x.href ? 'page' : undefined}>{x.label}{x.href === '/account/updates' && unread ? <span className="count">{unread}</span> : null}</Link></li>)}</ul></div>)}
+      {groups.map((g) => <details key={g.title + path} className="an-g" open={cur ? g.items.includes(cur) : g.title === 'Renting' || g.title === 'Lending'}><summary className="an-h">{g.title}</summary><ul>{g.items.map((x) => <li key={x.href}><Link href={x.href} prefetch={false} aria-current={cur?.href === x.href ? 'page' : undefined}>{x.label}{x.href === '/account/updates' && unread ? <span className="count">{unread}</span> : null}</Link></li>)}</ul></details>)}
       <Form action={signOut} submit="Sign out" variant="ghost sm" className="an-out" />
     </>);
   return (
@@ -22,7 +22,7 @@ export function AccountNav({ status, unread }: { status: ListerStatus; unread: n
       <nav className="an-side" aria-label="Account"><Link className="an-home" href="/account" aria-current={path === '/account' ? 'page' : undefined}>My account</Link>{list}</nav>
       {path === '/account' ? null : <div className="an-bar">
         <Link href="/account" className="an-back"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M10 3L5 8l5 5" /></svg>My account</Link>
-        <details ref={box} onKeyDown={(e) => { if (e.key === 'Escape') { box.current?.removeAttribute('open'); box.current?.querySelector('summary')?.focus(); } }}><summary data-testid="account-menu">{cur?.label ?? 'All pages'}</summary><nav className="an-panel" aria-label="Account pages">{list}</nav></details>
+        <details className="an-all" ref={box} onKeyDown={(e) => { if (e.key === 'Escape') { box.current?.removeAttribute('open'); box.current?.querySelector('summary')?.focus(); } }}><summary data-testid="account-menu">{cur?.label ?? 'All pages'}</summary><nav className="an-panel" aria-label="Account pages">{list}</nav></details>
       </div>}
     </>
   );

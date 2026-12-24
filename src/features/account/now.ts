@@ -25,8 +25,16 @@ export function needsNow(received: Req[], sent: Req[], today: string): Now[] {
 }
 
 export interface DataCheck { code: string; level: 'block' | 'warn'; title: string; body: string; fix_url: string; fix_label: string }
-/** Two checks can ask for the same phone number (the account's own and the lister form's): the lister form's one stays, because it blocks. */
-export function mergeChecks(checks: DataCheck[]): DataCheck[] {
+/** Two checks can ask for the same phone number (the account's own and the lister form's): the lister form's one stays, because it
+ *  blocks. When the account has a phone (its own check is silent), the lister form's answer is that phone and is not asked for again. */
+export function mergeChecks(all: DataCheck[]): DataCheck[] {
+  const known = !all.some((c) => c.code === 'phone');
+  const checks = all.flatMap((c) => {
+    if (c.code !== 'lister_fields' || !known) return [c];
+    const m = /^Still needed: ([^.]*)\./.exec(c.body); if (!m) return [c];
+    const left = m[1]!.split(', ').filter((f) => !/\b(mobile|phone)\b/i.test(f));
+    return left.length ? [{ ...c, body: c.body.replace(m[1]!, left.join(', ')) }] : [];
+  });
   const lister = checks.some((c) => c.code === 'lister_fields' && /\b(mobile|phone)\b/i.test(c.body));
   return checks.filter((c) => !(lister && c.code === 'phone')).sort((a, b) => Number(b.level === 'block') - Number(a.level === 'block'));
 }

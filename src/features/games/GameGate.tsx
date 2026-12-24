@@ -73,12 +73,19 @@ export function GameGate({ cfg }: { cfg: GameCfg }) {
     const m = read<GameMemory>(localStorage, KEY, {});
     const t0 = setTimeout(() => setSaved(savedPrize(m, now)?.label ?? null), 0);
     if (/^\/(account|sign-in|create-account)/.test(path)) return () => clearTimeout(t0);
-    const check = () => { if (!shown.current && mayShow(cfg, read<GameMemory>(localStorage, KEY, {}), { ...v, exit: exit.current }, Date.now())) void start(); };
+    // the game waits for the cookie notice, and never opens over the rent form of a listing on a phone (one thing at the bottom at a time)
+    let wait: ReturnType<typeof setTimeout> | undefined;
+    const check = () => {
+      clearTimeout(wait);
+      if (document.querySelector('.ckbar')) { wait = setTimeout(check, 1000); return; }
+      if (window.innerWidth < 900 && document.getElementById('rent')) return;
+      if (!shown.current && mayShow(cfg, read<GameMemory>(localStorage, KEY, {}), { ...v, exit: exit.current }, Date.now())) void start();
+    };
     const t = setTimeout(check, 1200);
     const timer = setTimeout(check, Math.max(0, cfg.seconds * 1000 - (now - v.startedAt)) + 300);
     const leave = (e: MouseEvent) => { if (e.clientY <= 0) { exit.current = true; check(); } };
     document.addEventListener('mouseout', leave);
-    return () => { clearTimeout(t0); clearTimeout(t); clearTimeout(timer); document.removeEventListener('mouseout', leave); };
+    return () => { clearTimeout(t0); clearTimeout(t); clearTimeout(timer); clearTimeout(wait); document.removeEventListener('mouseout', leave); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [path]);
 

@@ -1,11 +1,25 @@
 /* The prize games: the stage and each game. Loaded with the game card only, after a trigger. Colours are the Ajar
    palette (ink, amber, paper). The card itself is .game .box in ajar.css. */
 .ajg-play { width: 100%; min-height: 50px; font-weight: 700; }
-.ajg-row { display: flex; gap: 8px; flex-wrap: wrap; }
-.ajg-row > * { flex: 1 1 140px; }
+.ajg-row { display: flex; gap: 8px; flex-wrap: wrap; width: 100%; }
+.ajg-row > * { flex: 1 1 110px; }
 .ajg-stage { min-height: 300px; display: grid; gap: 12px; justify-items: center; align-content: start; }
 .ajg-live { margin: 0; min-height: 1.4em; text-align: center; font-weight: 700; font-size: 1rem; }
 .ajg-live b { color: var(--amber-ink); }
+/* the doors: three arched doors; the picked leaf swings open and warm light falls on the prize behind it. The number is
+   on the leaf (a counter), the button's own text is what stands behind the door. */
+.doors { counter-reset: door; display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; width: min(320px, 100%); margin: 14px 0 10px; }
+.doors button { counter-increment: door; position: relative; aspect-ratio: 3 / 5; padding: 6px; border: 5px solid #E8A33D; border-bottom-width: 0; border-radius: 999px 999px 0 0; cursor: pointer; perspective: 500px;
+  background: radial-gradient(circle at 50% 70%, #FFF6DF, #F6CE85); color: transparent; font: 800 1.15rem/1.15 var(--ff-display); box-shadow: 0 8px 0 -2px #12322B; }
+.doors button:disabled { cursor: default; opacity: 1; }
+.doors button::before { content: counter(door); position: absolute; inset: 0; display: grid; place-items: center; padding-bottom: 14%; border-radius: inherit; transform-origin: left; color: #FBF6EC; font-size: 1.7rem;
+  background: radial-gradient(circle at 84% 60%, #E8A33D 0 4px, transparent 5px), linear-gradient(#12322B, #12322B) 22% 86% / 24% 24% no-repeat, linear-gradient(#12322B, #12322B) 68% 86% / 24% 24% no-repeat, linear-gradient(100deg, #1E6F5C, #17594A); }
+.doors button.open { color: #12322B; z-index: 1; }
+.doors button.open::before { transform: rotateY(74deg); }
+.doors button:disabled:not(.open)::before { opacity: 0.55; }
+@media (prefers-reduced-motion: no-preference) { .doors button::before { transition: transform 700ms cubic-bezier(.3,.7,.2,1), opacity 300ms ease-out; } }
+@media (hover: hover) { .doors button:not(:disabled):hover::before { transform: rotateY(18deg); } }
+
 /* the wheel */
 .ajg-wheel { position: relative; width: min(280px, 100%); aspect-ratio: 1; }
 .ajg-wheel svg { width: 100%; height: 100%; display: block; }
@@ -22,7 +36,7 @@
 .ajg-scratch canvas.is-gone { opacity: 0; pointer-events: none; }
 
 /* blackjack */
-.ajg-table { width: 100%; background: #0f5132; color: #FBF6EC; border-radius: 14px; padding: 12px; display: grid; gap: 10px; }
+.ajg-table { width: 100%; background: #17594A; color: #FBF6EC; border-radius: 14px; padding: 12px; display: grid; gap: 10px; }
 .ajg-hand { display: grid; gap: 6px; }
 .ajg-hand__label { font-size: .8125rem; font-weight: 700; letter-spacing: 0.04em; }
 .ajg-cards { display: flex; gap: 6px; min-height: 64px; flex-wrap: wrap; }
@@ -34,7 +48,7 @@
 @keyframes ajg-deal { from { transform: translateY(-14px) rotate(-6deg); opacity: 0; } to { transform: none; opacity: 1; } }
 
 /* the cups */
-.ajg-cups { position: relative; width: 100%; max-width: 300px; height: 150px; }
+.ajg-cups { position: relative; width: 100%; max-width: 300px; height: 150px; margin-top: 44px; }
 .ajg-cup { position: absolute; bottom: 10px; width: 30%; height: 110px; border: 0; padding: 0; background: none; cursor: pointer; transition: transform 380ms cubic-bezier(.5,0,.3,1); }
 .ajg-cup:disabled { cursor: default; }
 .ajg-cup__shape { position: absolute; inset: 0; background: linear-gradient(180deg, #E8A33D, #B36F00); clip-path: polygon(18% 0, 82% 0, 100% 100%, 0 100%); border-radius: 6px;
@@ -74,8 +88,8 @@
 .ajg-pcard__front { transform: rotateY(180deg); background: #FBF6EC; color: #12322B; border: 3px solid #12322B; align-content: center; gap: 6px; padding: 8px; }
 .ajg-pcard.is-up .ajg-pcard__back { transform: rotateY(-180deg); }
 .ajg-pcard.is-up .ajg-pcard__front { transform: rotateY(0deg); }
-.ajg-pcard__art { width: 70px; height: 54px; border-radius: 6px; background: linear-gradient(160deg, hsl(var(--h) 70% 55%), hsl(calc(var(--h) + 40) 70% 30%)); position: relative; }
-.ajg-pcard__art::after { content: ''; position: absolute; left: 10px; right: 10px; bottom: 9px; height: 14px; border-radius: 7px 7px 3px 3px; background: #12322B; }
+.ajg-pcard__art { width: 70px; height: 54px; border-radius: 6px; background: linear-gradient(160deg, hsl(calc(28 + var(--h) * 0.36) 55% 58%), hsl(calc(50 + var(--h) * 0.32) 50% 28%)); position: relative; }
+.ajg-pcard__art::after { content: ''; position: absolute; left: 50%; bottom: 0; width: 22px; height: 34px; margin-left: -11px; border-radius: 11px 11px 0 0; background: #FBEBCB; box-shadow: inset 7px 0 0 #12322B; }
 .ajg-pcard__title { font-size: 0.72rem; font-weight: 700; line-height: 1.2; }
 .ajg-pcard__win { font-family: var(--ff-display); font-weight: 800; font-size: 1.7rem; color: var(--amber-ink); line-height: 1; }
 .ajg-pcard.is-prize .ajg-pcard__front { border-color: #E8A33D; }
@@ -136,8 +150,10 @@
 .ajg-drop { position: relative; width: 170px; height: 250px; margin-top: 4px; }
 .ajg-drop__globe { position: absolute; left: 10px; top: 0; width: 150px; height: 120px; border-radius: 50% 50% 12px 12px; background: rgb(230 240 255 / 0.6);
   border: 4px solid #12322B; overflow: hidden; }
-.ajg-drop__globe i { position: absolute; width: 32px; height: 32px; border-radius: 50%; left: calc(8px + var(--k) * 17px); bottom: calc(4px + (var(--k) * 23px) % 40px);
+.ajg-drop__globe i { position: absolute; width: 32px; height: 32px; border-radius: 50%; left: calc(8px + var(--k) * 17px); bottom: 3px;
   background: linear-gradient(180deg, #E8A33D 50%, #FBF6EC 50%); border: 2px solid #12322B; }
+.ajg-drop__globe i:nth-child(3n + 2) { bottom: 27px; transform: rotate(40deg); }
+.ajg-drop__globe i:nth-child(3n) { bottom: 51px; transform: rotate(-30deg); }
 .ajg-drop__body { position: absolute; left: 22px; top: 112px; width: 126px; height: 110px; background: #E8A33D; border: 4px solid #12322B; border-radius: 6px 6px 14px 14px; }
 .ajg-drop__handle { position: absolute; left: 14px; top: 18px; width: 38px; height: 38px; border-radius: 50%; background: #FBF6EC; border: 4px solid #12322B; transition: transform 800ms ease-in-out; }
 .ajg-drop__handle::after { content: ''; position: absolute; left: 50%; top: 2px; bottom: 2px; width: 7px; margin-left: -3.5px; background: #12322B; border-radius: 3px; }
@@ -158,19 +174,24 @@
 .ajg-boxes { display: flex; gap: 12px; margin-top: 48px; }
 .ajg-box { position: relative; width: 88px; height: 96px; border: 0; padding: 0; background: none; cursor: pointer; }
 .ajg-box:disabled { cursor: default; }
-.ajg-box__base { position: absolute; left: 4px; right: 4px; bottom: 0; height: 66px; display: grid; place-items: center; background: #E8A33D; color: #2A1B00; border: 3px solid #12322B;
+.ajg-box__base { position: absolute; left: 4px; right: 4px; bottom: 0; height: 66px; display: grid; place-items: center; background: #E8A33D; color: #FBF6EC; border: 3px solid #12322B;
   border-radius: 4px 4px 8px 8px; font-family: var(--ff-display); font-weight: 800; font-size: 1.6rem;
   background-image: linear-gradient(90deg, transparent 42%, #12322B 42%, #12322B 58%, transparent 58%); }
 .ajg-box__lid { position: absolute; left: 0; right: 0; top: 18px; height: 20px; background: #12322B; border-radius: 4px; transition: transform 450ms cubic-bezier(.2,.8,.2,1); }
 .ajg-box.is-open .ajg-box__lid { transform: translateY(-26px) rotate(-14deg); }
 .ajg-box.is-open .ajg-box__base { background: #FBF6EC; color: var(--amber-ink); font-size: 1.15rem; }
-.ajg-box:not(:disabled):hover .ajg-box__lid { transform: translateY(-4px); }
+@media (hover: hover) { .ajg-box:not(:disabled):hover .ajg-box__lid { transform: translateY(-4px); } }
 @media (prefers-reduced-motion: no-preference) { .ajg-box.is-shaking { animation: ajg-shake 180ms linear infinite; } }
 @keyframes ajg-shake { 0%, 100% { transform: rotate(0); } 25% { transform: rotate(-5deg); } 75% { transform: rotate(5deg); } }
 
 @media (prefers-reduced-motion: reduce) { .ajg-cup, .ajg-cup__shape, .ajg-plinko__disc, .ajg-scratch canvas, .ajg-coin, .ajg-reel__strip, .ajg-drop__handle, .ajg-drop__top, .ajg-drop__bottom, .ajg-box__lid { transition: none !important; } }
 @media (max-width: 599px) { .ajg-stage { min-height: 260px; } .ajg-wheel { width: min(240px, 100%); } }
 
-/* sound switch in the stage's corner (kit fx) */
-.fxg { position: relative; }
-.fxg__mute { position: absolute; top: 0; right: 0; z-index: 2; inline-size: 40px; block-size: 40px; color: var(--ink, #12322B); }
+/* the sound switch (kit fx) sits in the card's top left corner, across from the close button, so it never covers a game */
+.fxg__mute { position: absolute; top: 8px; left: 10px; z-index: 2; inline-size: 44px; block-size: 44px; color: var(--ink, #12322B); }
+
+/* the kit draws the cookie jar with inline black; Ajar's jar is ink and amber like the mark */
+[data-game='jar'] .ajg-stage > div:first-child > span:first-child { background: #E8A33D !important; }
+[data-game='jar'] .ajg-stage > div:first-child > span:nth-child(2) { border-color: #12322B !important; background: #FBF6EC !important; }
+[data-game='jar'] [data-testid='jar-count'] { background: #12322B !important; }
+[data-game='jar'] .ajg-stage > div:first-child { margin-top: 24px !important; }

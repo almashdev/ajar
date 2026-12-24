@@ -81,7 +81,13 @@ export function RentForm({ slug, today, units, mode, slot, hours, instant, steps
   const [tip, setTip] = useState({ choice: 'none', amount: '' });
   const [code, setCode] = useState('');
   const [off, setOff] = useState<{ ok: boolean; cents?: number; label?: string; message?: string } | null>(null);
-  const seq = useRef(0);
+  const seq = useRef(0), box = useRef<HTMLDivElement>(null);
+  // days typed before the page was ready to listen (a slow phone, a browser that refills the form) are kept
+  useEffect(() => {
+    const el = (n: string) => box.current?.querySelector<HTMLInputElement>(`[name=${n}]`)?.value ?? '';
+    const start = el('start'), end = el('end'); if (!start && !end) return;
+    const t = setTimeout(() => setV((o) => ({ ...o, start: o.start || start, end: o.end || end })), 0); return () => clearTimeout(t);
+  }, []);
   const set = (k: string, val: string) => setV((o) => ({ ...o, [k]: val }));
   const open = v.start ? hours[String(new Date(`${v.start}T12:00:00`).getDay())] : undefined;
   const starts = open ? Array.from({ length: Math.max(0, Math.floor((open[1] - open[0]) / slot)) }, (_, i) => open[0] + i * slot) : [];
@@ -110,7 +116,7 @@ export function RentForm({ slug, today, units, mode, slot, hours, instant, steps
       {mode === 'both' ? <div className="views" role="group" aria-label="Rent by"><button type="button" aria-pressed={by === 'day'} onClick={() => setBy('day')}>By the day</button><button type="button" aria-pressed={by === 'hour'} onClick={() => setBy('hour')}>By the hour</button></div> : null}
       {by === 'day' ? (
         <><div className="quick" role="group" aria-label="Quick choice of days">{quickDays({ today, minDays, from, booked }).map((d) => <button key={d.label} type="button" aria-pressed={v.start === d.start && v.end === d.end} onClick={() => setV((o) => ({ ...o, start: d.start, end: d.end }))}>{d.label}</button>)}</div>
-        <div className="grid2">
+        <div className="grid2" ref={box}>
           <label className="field"><span>First day</span><input type="date" name="start" min={from && from > today ? from : today} required value={v.start} onChange={(e) => { const s = e.target.value; setV((o) => ({ ...o, start: s, end: s && (!o.end || o.end < s) ? addDays(s, minDays - 1) : o.end })); }} /></label>
           <label className="field"><span>Last day</span><input type="date" name="end" min={v.start || today} required value={v.end} onChange={(e) => set('end', e.target.value)} /></label>
         </div></>

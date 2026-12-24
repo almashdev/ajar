@@ -20,6 +20,11 @@ test('the phone number is asked for once, and what blocks comes first', () => {
   assert.deepEqual(mergeChecks([c('phone', 'warn', 'x'), c('address_region', 'warn', 'y'), c('lister_fields', 'block', 'Still needed: Mobile number.')]).map((x) => x.code), ['lister_fields', 'address_region']);
   assert.deepEqual(mergeChecks([c('phone', 'warn', 'x'), c('lister_fields', 'block', 'Still needed: Pickup days.')]).map((x) => x.code), ['lister_fields', 'phone']);
 });
+test('a phone number that is on the account is not asked for again by the lister form check', () => {
+  const c = (body: string) => ({ code: 'lister_fields', level: 'block' as const, title: 't', body, fix_url: '/', fix_label: 'Fix' });
+  assert.deepEqual(mergeChecks([c('Still needed: Mobile number. Your rental agreements use these details.')]), []);
+  assert.equal(mergeChecks([c('Still needed: Mobile number, Business name. Your rental agreements use these details.')])[0]!.body, 'Still needed: Business name. Your rental agreements use these details.');
+});
 test('a renter sees no lister tools, and a page finds its menu entry', () => {
   const lend = (s: 'none' | 'approved') => accountNav(s).find((g) => g.title === 'Lending')!.items.map((x) => x.href);
   assert.deepEqual(lend('none'), ['/become-a-lister']);

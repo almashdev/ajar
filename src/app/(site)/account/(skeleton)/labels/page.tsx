@@ -12,9 +12,10 @@ export default async function Labels() {
   return (
     <div className="wrap acct-page">
       <h1>Item labels</h1>
-      <p>Each unit of each item has its own code. Stick the label on the item: at pickup and return, scan it to open that rental&rsquo;s check. <a className="btn btn--primary btn--sm sm" href="/account/labels/labels.pdf" data-testid="labels-pdf">Print all labels (PDF)</a> <Link className="btn btn--ghost btn--sm ghost sm" href="/account/scan">Scan a label</Link></p>
+      <p>Each unit of each item has its own code. Stick the label on the item: at pickup and return, scan it to open that rental&rsquo;s check.</p>
+      <p className="row"><a className="btn btn--primary btn--sm sm" href="/account/labels/labels.pdf" data-testid="labels-pdf">Print all labels (PDF)</a> <Link className="btn btn--ghost btn--sm ghost sm" href="/account/scan">Scan a label</Link></p>
       {units.length ? <div className="scroll" tabIndex={0} role="region" aria-label="Item codes"><table className="tbl"><thead><tr><th scope="col">Item</th><th scope="col">Unit</th><th scope="col">Code</th><th scope="col">Label</th></tr></thead>
-        <tbody>{units.map((u) => <tr key={u.code}><td>{u.title || 'Untitled draft'}</td><td>{u.n} of {u.units}</td><td><code>{u.code}</code></td><td><a href={`/account/labels/labels.pdf?listing=${u.listing_id}`}>Print this item&rsquo;s labels</a></td></tr>)}</tbody></table></div>
+        <tbody>{units.map((u) => <tr key={u.code}><td>{u.title || 'Untitled draft'}</td><td>{u.n} of {u.units}</td><td><code>{u.code}</code></td><td><a href={`/account/labels/labels.pdf?listing=${u.listing_id}`} aria-label={`Print the labels of ${u.title || 'this draft'}`}>Print</a></td></tr>)}</tbody></table></div>
         : <p className="muted">List an item first; its code appears here.</p>}
     </div>
   );

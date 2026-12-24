@@ -25,6 +25,8 @@ interface View { role: 'lister' | 'renter'; request: R; offer: { start_date: str
   messages: Array<{ from: string; body: string; at: string }>; answers?: Array<{ label: string; value: string }>; addons?: Array<{ id: string; name: string; qty: number; cents: number }>; addons_cents?: number; discount?: { code: string; cents: number } | null;
   tip?: { on: boolean; percents: number[]; checkout_cents: number; percent: number | null; after: Array<{ number: string; cents: number; paid_at: string }>; can_add: boolean };
   handoff?: { method: 'pickup' | 'delivery' | 'shipping'; address: string | null; postal: string | null; km: number | null; cents: number; lead_days: number | null; tracking: string | null; shipped_at: string | null } | null;
+  /** the exact address, for the renter of a booked rental only (the database decides) */
+  pickup?: { address: string | null; postal: string | null } | null;
   terms: { signed_at: string | null; document_id: string | null; cancelled_by: string | null; cancel_reason: string | null; cancelled_at: string | null; booked_by_team: boolean } | null;
   cancel: { paid_cents: number; refund_cents: number; full: boolean; hours: number; percent: number } | null; refunds: Array<{ amount_cents: number; status: string; at: string }> }
 const WHO: Record<string, string> = { renter: 'the renter', lister: 'the lister', staff: 'the support team' };
@@ -40,12 +42,13 @@ export default async function RequestPage({ params, searchParams }: { params: Pr
   const [v, rs, money_, ext, ci] = await Promise.all([api<View | null>('request_view', { account_id: a.id, id }), api<RS | null>('review_state', { account_id: a.id, id }), rentalMoney(a.id, id), api<Ext | null>('extension_view', { account_id: a.id, id }).catch(() => null), api<CheckinView | null>('checkin_view', { account_id: a.id, id }).catch(() => null)]);
   if (!v) notFound();
   const r = v.request, open = r.status === 'new' || r.status === 'needs_info';
-  const next = nextStep(v.role, r.status, { other: r.other_first, ends: dayRange(r.end_date, r.end_date), total: money(r.total_cents ?? r.subtotal_cents, r.currency), reviewed: v.role === 'renter' ? !!v.review || rs?.listing_review?.status === 'waiting' : !!rs?.renter_review });
+  const next = nextStep(v.role, r.status, { other: r.other_first, ends: dayRange(r.end_date, r.end_date), total: money(r.total_cents ?? r.subtotal_cents, r.currency), reviewed: v.role === 'renter' ? !!v.review || rs?.listing_review?.status === 'waiting' : !!rs?.renter_review,
+    id: money_?.id?.on && !money_.id.ok ? (money_.id.current?.status === 'pending' ? 'wait' : 'do') : null });
   return (
     <div className="wrap narrow acct-page">
       <h1>{r.title}</h1>
       <p className="row rq-head"><span className="badge">{STATUS_WORDS[r.status] ?? r.status}</span><span className="small muted">{r.number}</span></p>
-      {sp.sent ? <Notice kind="ok">Sent. The lister has been asked, and you will get an email with the answer.</Notice> : null}
+      {sp.sent && r.status === 'new' ? <Notice kind="ok">Sent. The lister has been asked, and you will get an email with the answer.</Notice> : null}
       <RentalNext status={r.status} next={next} />
       <div className="card stack">
         <dl className="kv">
@@ -56,10 +59,10 @@ export default async function RequestPage({ params, searchParams }: { params: Pr
           {v.role === 'renter' ? <><dt>Service fee</dt><dd>{money(r.renter_fee_cents ?? 0, r.currency)}</dd>{r.tax_cents ? <><dt>Tax</dt><dd>{money(r.tax_cents, r.currency)}</dd></> : null}
             <dt><strong>Total</strong></dt><dd><strong>{money(r.total_cents ?? r.subtotal_cents, r.currency)}</strong></dd>{r.deposit_cents ? <><dt>Deposit hold (returned)</dt><dd>{money(r.deposit_cents, r.currency)}</dd></> : null}</>
             : <><dt>Ajar commission ({((r.commission_bps ?? 0) / 100).toFixed(r.commission_bps && r.commission_bps % 100 ? 1 : 0)}%)</dt><dd>{money(r.commission_cents ?? 0, r.currency)}</dd><dt><strong>You keep</strong></dt><dd><strong>{money(r.lister_earnings_cents ?? r.subtotal_cents, r.currency)}</strong></dd></>}
-          {r.pickup_area ? <><dt>Pickup area</dt><dd>{r.pickup_area}</dd></> : null}
+          {v.pickup?.address ? <><dt>Pickup address</dt><dd>{v.pickup.address}{v.pickup.postal ? `, ${v.pickup.postal}` : ''}</dd></> : r.pickup_area ? <><dt>Pickup area</dt><dd>{r.pickup_area}</dd></> : null}
         </dl>
         {r.status === 'accepted' && v.role === 'renter' ? <div className="note" id="pay" data-testid="pay-now"><p><strong>{v.terms?.booked_by_team ? 'Our support team set this up for you.' : r.instant ? 'Booked.' : 'The lister said yes.'}</strong> Sign the rental terms and pay {money(r.total_cents ?? r.subtotal_cents, r.currency)} on one page to confirm your rental.</p>{money_ ? <PayChoice id={r.id} m={money_} /> : null}</div> : null}
-        {v.terms?.signed_at ? <p className="small" data-testid="signed-terms">Rental terms signed {when(v.terms.signed_at)}. {v.terms.document_id ? <a href={`/account/documents/${v.terms.document_id}`}>Download the signed copy</a> : 'The signed copy is being made and will be here in a minute.'}</p> : null}
+        {v.terms?.signed_at ? <p className="small" data-testid="signed-terms">Rental terms signed {endSentence(when(v.terms.signed_at))} {v.terms.document_id ? <a href={`/account/documents/${v.terms.document_id}`}>Download the signed copy</a> : 'The signed copy is being made and will be here in a minute.'}</p> : null}
         {r.status === 'cancelled' && v.terms?.cancelled_by ? <p className="note">Cancelled by {WHO[v.terms.cancelled_by] ?? v.terms.cancelled_by}{v.terms.cancelled_at ? ` ${when(v.terms.cancelled_at)}` : ''}.{v.terms.cancel_reason ? ` "${v.terms.cancel_reason}"` : ''}</p> : null}
         {v.refunds?.length ? <p className="small">{v.refunds.map((x, i) => <span key={i}>Refund of {money(x.amount_cents, r.currency)}: {x.status === 'done' ? 'sent to your card' : x.status === 'failed' ? 'our team is looking into it' : 'on its way'}. </span>)}</p> : null}
         {money_ ? <MoneyFacts id={r.id} m={money_} /> : null}
