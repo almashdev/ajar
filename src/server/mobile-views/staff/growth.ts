@@ -94,15 +94,19 @@ page({
 page({
   route: '/staff/sourcing',
   get: async () => {
-    const d = await asStaff<{ settings: Record<string, unknown>; totals: { businesses: number; hidden: number; claimed: number; items: number; held: number; queued: number; opted_out: number; chasing: number }; regions: Array<{ place: string; last_run_at: string; outcome: string | null; businesses: number }>;
+    const d = await asStaff<{ notes: Array<{ id: string; kind: string; name: string; email: string; message: string; status: string; created_at: string; business: string; place: string; phone: string | null; claimed: boolean }>; settings: Record<string, unknown>; totals: { businesses: number; hidden: number; claimed: number; items: number; held: number; queued: number; opted_out: number; chasing: number }; regions: Array<{ place: string; last_run_at: string; outcome: string | null; businesses: number }>;
       businesses: Array<{ id: string; name: string; place: string; items: string | null; has_email: boolean; mail: string | null; claimed_at: string | null; opted_out_at: string | null; imported_at: string }>; chase: Array<{ chain_id: string; hop: number; status: string; title: string; created_at: string; due_at: string; request_id: string | null }> }>('staff_read', 'sourcing');
     const t = d.totals, on = (v: unknown) => v === true || v === 'true';
     return { title: 'Rental businesses', blocks: [quiet(`Import from open maps: ${on(d.settings.sourcing_on) ? 'on' : 'off'}. Free account emails: ${on(d.settings.sourced_claim_email_on) ? 'sending' : 'held, nothing is sent'}. An Admin changes both in Settings.`),
       kv([['Businesses', `${t.businesses} (${t.claimed} claimed, ${t.opted_out} removed)`], ['Hidden', t.hidden], ['Kinds of item', t.items], ['Emails held', t.held], ['Emails sent', t.queued], ['Requests being passed on', t.chasing]]),
+      h2('Notes about shops'), quiet(d.notes.length ? 'Check who is asking before you act: call the shop on the phone number of its own website. Nothing here emails the shop.' : 'No note yet. "Is this your business?" on a shop page sends one here.'),
+      ...d.notes.map((n) => card([p(`${n.business}: ${n.kind === 'claim' ? 'says it is their business' : n.kind === 'remove' ? 'asks us to remove it' : 'says something is wrong'}`), quiet(`${n.name}, ${n.email} · ${n.place}${n.phone ? ` · shop phone ${n.phone}` : ''} · ${when(n.created_at)} · ${n.status}`), n.message ? quiet(n.message) : null,
+        ...(n.status === 'open' || (n.status === 'linked' && !n.claimed) ? [n.kind === 'claim' && !n.claimed ? button(n.status === 'linked' ? 'Make a new claim link' : 'Make a claim link', 'shop_note_do', { id: n.id, do: 'link' }) : null, button('Take the shop off', 'shop_note_do', { id: n.id, do: 'remove' }, { danger: true, confirm: `Take ${n.business} off Ajar? The imports will not bring it back.` }), button('Close the note', 'shop_note_do', { id: n.id, do: 'done' }, { quiet: true })] : [])])),
       list(d.chase.map((x) => ({ id: `${x.chain_id}-${x.hop}`, title: x.title, detail: `Asked ${when(x.created_at)} · step ${x.hop + 1} · ${x.status}${x.status === 'waiting' ? ` · next ${when(x.due_at)}` : ''}`, to: x.request_id ? `/staff/requests/${x.request_id}` : undefined })), 'No request is waiting.', 'Lead chase'),
       list(d.regions.map((r) => ({ id: r.place, title: r.place, detail: `${when(r.last_run_at)} · ${r.outcome ?? ''}`, trailing: String(r.businesses) })), 'No area imported yet.', 'Imported areas'),
       list(d.businesses.map((b) => ({ id: b.id, title: b.name, detail: `${b.place} · ${b.items ?? ''} · email ${b.has_email ? b.mail ?? 'held' : 'none'} · ${b.opted_out_at ? 'Removed' : b.claimed_at ? 'Claimed' : 'Unclaimed'} · ${when(b.imported_at)}` })), 'No business yet.', 'Businesses')] };
-  }
+  },
+  acts: dos('shop_note_do')
 });
 
 // ---- guide and academy (kit learn, every staff member for themselves)

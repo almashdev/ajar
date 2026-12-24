@@ -13,6 +13,10 @@ import { JsonLd } from '@/features/site/parts';
 import { parseItemRest, itemPath, vsPath, earnPath, rentVsBuyPath, SLUG } from '@/features/seo/grammar';
 import { rentDayCents, ladder, breakEvenDays } from '@/features/seo/estimate';
 import { itemIndexable, itemInPlace, itemForTerm, vsIndexable, vsInPlace, inVsPool, termApplies } from '@/features/seo/gate';
+import { ShopSection } from '@/features/shops/ShopCards';
+import { pickShops } from '@/features/shops/match';
+import { WantedForm } from '@/features/wanted/WantedForm';
+import { readShops } from '@/server/shops';
 import { fitTitle, fitDescription, itemFaq } from '@/features/seo/copy';
 import { HowRenting, ListYours, Related, Trail as Crumb } from '@/features/seo/Blocks';
 import { VizBoard, VizFaq, type VizSection } from '@almash/kit/seo-viz';
@@ -33,7 +37,7 @@ const load = cache(async (item: string, rest: string[] | undefined) => {
   const other = isVs ? await seoItem(route.other, route.kind === 'vsplace' ? route.place : undefined) : null;
   // a comparison exists only inside its category's pool of best-ranked items (setting seo_vs_pool); anything else is a 404
   if (isVs && (!other || other.item.category_id !== d.item.category_id || other.item.slug === d.item.slug || other.item.kind === 'book' || d.item.kind === 'book' || !inVsPool(d.item.vs_rank, d.vs_pool) || !inVsPool(other.item.vs_rank, d.vs_pool))) return null;
-  const b = await boot();
+  const [b, sr] = await Promise.all([boot(), readShops()]);
   const catLive = b.categories.find((c) => c.id === d.item.category_id)?.count ?? 0;
   const ctx = { factCount: d.item.fact_count, minFacts: d.min_facts, popular: d.item.popular, categoryLive: catLive, minListings: d.min_listings };
   const seasons = d.item.facts.season ?? [];
@@ -44,7 +48,10 @@ const load = cache(async (item: string, rest: string[] | undefined) => {
     : route.kind === 'vsplace' ? vsInPlace(vsIndexable(ctx, { ...ctx, factCount: other!.item.fact_count, popular: other!.item.popular }, true), { placeOpen: !!d.place?.open && !!d.place?.indexable, placeLive: d.live.count, minListings: d.min_listings })
     : vsIndexable(ctx, { ...ctx, factCount: other!.item.fact_count, popular: other!.item.popular }, true);
   const day = d.model ? rentDayCents(d.item.buy_cents, d.model) : null;
-  return { d, route, terms, term, other, decision, day, seasons, catLive };
+  // the rental shops that have this item, or whose kind of shop may have it; in a place, those within reach of it
+  const at = d.place?.lat && d.place.lng ? { lat: Number(d.place.lat), lng: Number(d.place.lng) } : null;
+  const shops = isVs || (d.place && !at) ? [] : pickShops(sr, { item: { names: [d.item.name, ...(d.item.facts.also_called ?? [])], category: d.item.category_id }, near: at }).filter((s) => !at || (s.km !== null && s.km <= 40));
+  return { b, sr, shops, d, route, terms, term, other, decision, day, seasons, catLive };
 });
 const heading = (name: string, r: NonNullable<Awaited<ReturnType<typeof load>>>) =>
   r.route.kind === 'place' ? `${name} rental in ${r.d.place!.name}`
@@ -67,7 +74,7 @@ export default async function ItemPage({ params }: P) {
   redirectIfRetired(`/rent-a/${item}/${(rest ?? []).join('/')}`, retiredSlug);
   const r = await load(item, rest);
   if (!r) notFound();
-  const { d, route, terms, term, other, decision, day, seasons } = r;
+  const { b, sr, shops, d, route, terms, term, other, decision, day, seasons } = r;
   const isVs = route.kind === 'vs' || route.kind === 'vsplace';
   if (isVs && item > route.other) permanentRedirect(vsPath(item, route.other, route.kind === 'vsplace' ? route.place : undefined));
   const name = d.item.name, cat = d.category;
@@ -111,6 +118,9 @@ export default async function ItemPage({ params }: P) {
       {d.place && !d.place.open ? <p className="note warn" data-testid="coming-soon"><b>Coming soon.</b> Ajar is not open in {d.place!.name} yet. You can still read how it works, and list your {name.toLowerCase()} to be ready when we open.</p> : null}
 
       <VizBoard sections={sections} />
+
+      <ShopSection r={sr} title={`${name}: rental shops to ask${d.place ? ` near ${d.place.name}` : ''}`} shops={shops} want={name} all={`/shops?category=${cat.id}`} />
+      {isVs ? null : <WantedForm boot={b} open={!d.live.count} start={{ title: name, item, category: cat.id, place: b.places.find((x) => x.id === d.place?.slug || x.name === d.place?.name)?.id }} />}
 
       {!isVs ? (
         <section aria-labelledby="facts-h"><h2 id="facts-h">About {name.toLowerCase()} rentals</h2>

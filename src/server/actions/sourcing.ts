@@ -20,7 +20,7 @@ export async function askItem(fd: FormData): Promise<Result> {
   try {
     const r = await api<{ id: string; notices: Notices }>('item_ask_create', { account_id: a.id, item_id: item, start, end, message: str(fd, 'message', 2000) });
     await sendAll(r.notices);
-    return { ok: true, go: '/account/leads?sent=1' };
+    return { ok: true, go: `/ask/${item}?sent=1` };
   } catch (e) { return { ok: false, message: said(e) }; }
 }
 

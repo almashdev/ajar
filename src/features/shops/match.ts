@@ -1,0 +1,138 @@
+// The real rental shops from open data (REQ-030), chosen for a page. The database hands over every open shop once a
+// minute (server/shops.ts); everything here is plain filtering, so a page needs no query of its own.
+export interface ShopItem { id: string; tag: string; category_id: string }
+export interface Shop { slug: string; name: string; place_id: string; place: string; area: string | null; lat: number | null; lng: number | null; phone: string | null; website: string | null; joined: boolean; source: string; lastmod: string; items: ShopItem[] }
+export interface Kind { label: string; words: string; narrow: boolean; category_id: string }
+export interface ShopsRead { min_shops: number; min_facts: number; kinds: Record<string, Kind>; places: Record<string, [number, number]>; shops: Shop[] }
+export const NO_SHOPS: ShopsRead = { min_shops: 3, min_facts: 4, kinds: {}, places: {}, shops: [] };
+
+/** A shop on a page: how far it is when the page has a place, and the kind of item its Ask button is about. */
+export interface Picked extends Shop { km: number | null; ask: ShopItem; sure: boolean }
+export interface Point { lat: number; lng: number }
+
+const rad = (x: number) => (x * Math.PI) / 180;
+export function kmBetween(a: Point, b: Point): number {
+  const s = Math.sin(rad(b.lat - a.lat) / 2) ** 2 + Math.cos(rad(a.lat)) * Math.cos(rad(b.lat)) * Math.sin(rad(b.lng - a.lng) / 2) ** 2;
+  return 6371 * 2 * Math.asin(Math.min(1, Math.sqrt(s)));
+}
+export const pointOf = (r: ShopsRead, place: string | undefined): Point | null => { const p = place ? r.places[place] : undefined; return p ? { lat: Number(p[0]), lng: Number(p[1]) } : null; };
+
+const clean = (s: string) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f'’]/g, '').replace(/\(.*?\)/g, ' ').replace(/[^a-z0-9-]+/g, ' ').trim();
+// "party tent for a wedding" is about a party tent
+const head = (s: string) => clean(s).replace(/\s(for|with|to|near|in|from)\s.*$/, '').replace(/\s*\b(rentals?|rent|hire)\b\s*/g, ' ').trim();
+const one = (w: string) => (w.length > 3 && !w.endsWith('ss') ? w.replace(/s$/, '') : w);
+const norm = (s: string) => s.split(' ').filter(Boolean).map(one).join(' ');
+const phrasesOf = (k: Kind) => [...k.words.split(','), k.label].map((w) => norm(clean(w))).filter(Boolean);
+
+/** How well a kind answers what somebody typed: 3 the thing itself, 2 a longer or shorter name of it, 1 mentioned, 0 no. */
+export function kindScore(k: Kind, text: string): number {
+  const t = norm(head(text));
+  if (t.length < 2) return 0;
+  let best = 0;
+  for (const p of phrasesOf(k)) {
+    if (p === t || t.endsWith(` ${p}`)) return 3;
+    if (` ${p} `.includes(` ${t} `)) best = Math.max(best, 2);
+    else if (` ${t} `.includes(` ${p} `)) best = Math.max(best, 1);
+  }
+  return best;
+}
+/** The kinds that answer a text, best answers only: "table saw" is a tool, not a party table. */
+export function kindsFor(r: ShopsRead, texts: string[]): Set<string> {
+  const scores = Object.entries(r.kinds).map(([tag, k]) => [tag, Math.max(0, ...texts.map((t) => kindScore(k, t)))] as const);
+  const top = Math.max(0, ...scores.map(([, s]) => s));
+  return new Set(top ? scores.filter(([, s]) => s === top).map(([tag]) => tag) : []);
+}
+
+export interface Pick { category?: string; place?: string; /** what a person typed: a thing or a shop name */ q?: string; /** an item of the catalogue: its names, and its category for a "may have it" match */ item?: { names: string[]; category: string }; near?: Point | null }
+/** The shops that fit, the sure ones first, then the nearest, then by name. Without a place the order moves through the towns. */
+export function pickShops(r: ShopsRead, p: Pick): Picked[] {
+  const near = p.near ?? pointOf(r, p.place);
+  const q = p.q?.trim() ? norm(clean(p.q)) : '';
+  const kinds = q ? kindsFor(r, [p.q!]) : p.item ? kindsFor(r, p.item.names) : null;
+  const out: Picked[] = [];
+  for (const s of r.shops) {
+    if (p.place && !p.near && s.place_id !== p.place) continue;
+    let items = p.category ? s.items.filter((i) => i.category_id === p.category) : s.items;
+    let sure = true;
+    if (kinds) {
+      const named = q.length >= 3 && norm(clean(s.name)).split(' ').some((_, i, w) => w.slice(i).join(' ').startsWith(q));
+      const hit = items.filter((i) => kinds.has(i.tag));
+      // the one thing itself before a broad kind that may include it: a tent before party supplies
+      if (hit.length) items = hit.sort((a, b) => Number(r.kinds[b.tag]!.narrow) - Number(r.kinds[a.tag]!.narrow));
+      else if (p.item) { items = items.filter((i) => i.category_id === p.item!.category && !r.kinds[i.tag]?.narrow); sure = false; }
+      else if (!named) items = [];
+    }
+    if (!items.length) continue;
+    const at = near && s.lat !== null && s.lng !== null ? kmBetween(near, { lat: Number(s.lat), lng: Number(s.lng) }) : null;
+    out.push({ ...s, ask: items[0]!, sure, km: at });
+  }
+  out.sort((a, b) => Number(b.sure) - Number(a.sure) || (near ? (a.km ?? 9999) - (b.km ?? 9999) : 0) || a.name.localeCompare(b.name));
+  return near ? out : spread(out);
+}
+/** One shop of each town in turn, so a page for everywhere does not open with one town's shops. */
+function spread(list: Picked[]): Picked[] {
+  const towns = new Map<string, Picked[]>();
+  for (const s of list) { const k = `${s.sure ? 0 : 1}${s.place_id}`; towns.set(k, [...(towns.get(k) ?? []), s]); }
+  const big = [...towns.entries()].sort((a, b) => a[0].charCodeAt(0) - b[0].charCodeAt(0) || b[1].length - a[1].length).map(([, v]) => v);
+  const sure = big.filter((v) => v[0]!.sure), rest = big.filter((v) => !v[0]!.sure);
+  const deal = (rows: Picked[][]) => { const o: Picked[] = []; for (let i = 0; o.length < rows.reduce((n, x) => n + x.length, 0); i++) for (const x of rows) if (x[i]) o.push(x[i]!); return o; };
+  return [...deal(sure), ...deal(rest)];
+}
+
+/** Shops in the town, and when there are few of them the nearest ones outside it (within `km`). */
+export function townAndNear(r: ShopsRead, p: Pick & { place: string }, few = 3, km = 40): { here: Picked[]; around: Picked[] } {
+  const here = pickShops(r, p), at = pointOf(r, p.place);
+  if (here.length >= few || !at) return { here, around: [] };
+  return { here, around: pickShops(r, { ...p, place: undefined, near: at }).filter((s) => s.place_id !== p.place && s.km !== null && s.km <= km).slice(0, 12) };
+}
+/** Shops around any point (a neighbourhood or a small town that has no page of its own under /in). */
+export const shopsAround = (r: ShopsRead, at: Point, km: number, p: Omit<Pick, 'near' | 'place'> = {}): Picked[] => pickShops(r, { ...p, near: at }).filter((s) => s.km !== null && s.km <= km);
+
+/** Live shops in a town, and in a category of it. */
+export const countIn = (r: ShopsRead, place: string, category?: string): number => r.shops.filter((s) => s.place_id === place && (!category || s.items.some((i) => i.category_id === category))).length;
+
+/** Shops grouped by kind of shop (category), the biggest group first; a shop stands in one group only. */
+export function groupShops(list: Picked[], order: Array<{ id: string; name: string }>): Array<{ id: string | null; name: string; shops: Picked[] }> {
+  const count = (id: string) => list.filter((s) => s.items.some((i) => i.category_id === id)).length;
+  const groups = order.map((c) => ({ ...c, n: count(c.id), shops: [] as Picked[] })).filter((c) => c.n).sort((a, b) => b.n - a.n);
+  for (const s of list) {
+    // the rarest kind says most about a shop, so a tent shop does not hide under tools
+    const g = [...groups].reverse().find((x) => s.items.some((i) => i.category_id === x.id));
+    g?.shops.push({ ...s, ask: s.items.find((i) => i.category_id === g.id)! });
+  }
+  // a heading over one or two shops is noise: the small kinds stand together at the end
+  const big = groups.filter((g) => g.shops.length > 2).map(({ id, name, shops }) => ({ id: id as string | null, name, shops })).sort((a, b) => b.shops.length - a.shops.length);
+  const rest = groups.filter((g) => g.shops.length && g.shops.length < 3).flatMap((g) => g.shops);
+  return rest.length ? [...big, { id: null, name: 'Other rental shops', shops: rest }] : big;
+}
+
+/** What a kind is called on a page: "Tents", "Tools", "Formal wear". */
+export const kindLabel = (r: ShopsRead, tag: string): string => { const l = r.kinds[tag]?.label ?? 'Items'; return /(s|gear|wear|equipment|furniture)$/i.test(l) ? l : `${l}s`; };
+/** What the shop rents, each word once ("Tools" is two kinds in the source). */
+export const kindsOf = (r: ShopsRead, s: Shop): string[] => [...new Set(s.items.map((i) => kindLabel(r, i.tag)))];
+export const listWords = (w: string[]): string => (w.length < 2 ? (w[0] ?? '') : `${w.slice(0, -1).join(', ')} and ${w.at(-1)}`);
+export const whereOf = (s: Shop): string => (s.area && s.area !== s.place ? `${s.area}, ${s.place}` : s.place);
+export const kmText = (km: number): string => (km < 1 ? 'less than 1 km away' : `${Math.round(km)} km away`);
+
+/** The facts a visitor cannot get from a sibling page: town, area, website, phone and each kind it rents. */
+export const shopFacts = (r: ShopsRead, s: Shop): number => 1 + (s.area ? 1 : 0) + (s.website ? 1 : 0) + (s.phone ? 1 : 0) + kindsOf(r, s).length;
+/** A shop page may stand in search: enough facts, and not a second branch with the same name and place line. */
+export const shopIndexable = (r: ShopsRead, s: Shop): boolean => shopFacts(r, s) >= r.min_facts && !r.shops.some((o) => o.slug < s.slug && o.name.toLowerCase() === s.name.toLowerCase() && whereOf(o) === whereOf(s));
+/** A town, or a category in a town, has real content when it has enough listings or enough shops. */
+export const placeOpen = (r: ShopsRead, listings: number, min: number, place: string, category?: string): boolean => listings >= min || countIn(r, place, category) >= r.min_shops;
+
+/** Other shops with the same kind of item, the nearest first, for the page after a request was sent. */
+export function alternatives(r: ShopsRead, shop: Shop, item: string, n = 6): Picked[] {
+  const tag = shop.items.find((i) => i.id === item)?.tag, cat = shop.items.find((i) => i.id === item)?.category_id;
+  const near = shop.lat !== null && shop.lng !== null ? { lat: Number(shop.lat), lng: Number(shop.lng) } : pointOf(r, shop.place_id);
+  const list = pickShops(r, { near }).filter((s) => s.slug !== shop.slug);
+  const same = list.filter((s) => s.items.some((i) => i.tag === tag)).map((s) => ({ ...s, ask: s.items.find((i) => i.tag === tag)! }));
+  const alike = list.filter((s) => !same.some((x) => x.slug === s.slug) && s.items.some((i) => i.category_id === cat)).map((s) => ({ ...s, ask: s.items.find((i) => i.category_id === cat)! }));
+  return [...same, ...alike].slice(0, n);
+}
+/** The coming Saturday and Sunday (today and tomorrow on a Saturday, today alone on a Sunday), from "2026-12-24". */
+export function comingWeekend(today: string): [string, string] {
+  const d = new Date(`${today}T12:00:00Z`), wd = d.getUTCDay();
+  const add = (n: number) => new Date(d.getTime() + n * 86_400_000).toISOString().slice(0, 10);
+  return wd === 0 ? [today, today] : [add(6 - wd), add(7 - wd)];
+}

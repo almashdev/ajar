@@ -40,7 +40,7 @@ view({
       { t: 'list', title: 'Renting out', items: links([['My calendar', '/account/calendar'], ['My payouts', '/account/payouts'], ['My earnings', '/account/earnings'], ['Add many items', '/account/listings/import'], ['Rental history', '/account/history'],
         ...(lister ? [['Promote my listings', '/account/promote'], ['My store', '/account/store'], ['My plan', '/account/plan'], ['My shop page', '/account/shop'], ['My checklists', '/account/checklists'], ['List from the catalog', '/account/catalog'], ['My pricing', '/account/pricing'], ['My shipping', '/account/shipping'], ['Item labels', '/account/labels'], ['Scan a label', '/account/scan']] as Array<[string, string]> : []),
         [a.lister_status === 'none' ? 'Set up my lister profile' : 'My lister profile', '/become-a-lister']]) },
-      { t: 'list', title: 'My account', items: links([['My profile', '/account/profile'], ['My ID', '/account/id'], ['Wallet', '/account/wallet'], ['Gift cards', '/account/gift-cards'], ['My discounts', '/account/discounts'], ['Quotes', '/account/quotes'], ['Business account', '/account/company'], ['Notifications', '/account/notifications'], ['My privacy and deleting my account', '/account/privacy']]) },
+      { t: 'list', title: 'My account', items: links([['My profile', '/account/profile'], ['My ID', '/account/id'], ['Wallet', '/account/wallet'], ['Gift cards', '/account/gift-cards'], ['My discounts', '/account/discounts'], ['Quotes', '/account/quotes'], ['Wanted near you', '/account/wanted'], ['Business account', '/account/company'], ['Notifications', '/account/notifications'], ['My privacy and deleting my account', '/account/privacy']]) },
       button('Sign out', 'out'));
     return { title: `Hi ${a.first}`, path: '/account', blocks };
   },

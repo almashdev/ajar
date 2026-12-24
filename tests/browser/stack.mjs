@@ -56,6 +56,15 @@ const { id: draft } = await api('listing_start', { account_id: lister.id });
 await sql`insert into app.ca_address (province, num, street, city, postal, lat, lng) values ('ON', '65', 'Front Street West', 'Toronto', 'M5J 1E6', 43.6453, -79.3806)`;
 const day = (n) => new Date(Date.now() + n * 86400000).toISOString().slice(0, 10);
 const request = await api('request_create', { slug: listings[1].slug, account_id: renter.id, start: day(12), end: day(13), message: 'For cleaning the eavestroughs. Call me on 416 555 0143' });
+// rental shops as the open data import brings them in: made-up names, nothing of a real shop
+const shop = (id, lat, lon, name, rental, extra = {}) => ({ type: 'node', id, lat, lon, tags: { name, shop: 'rental', rental, ...extra } });
+await api('source_import', { place_id: 'toronto', source: 'fixture', data: { elements: [
+  shop(7001, 43.655, -79.38, 'Sample Party Supply', 'party;tent', { phone: '+1 555 010 7001', website: 'https://party.example.test/', email: 'shop-party@example.test' }),
+  shop(7002, 43.67, -79.4, 'Sample Tent and Table', 'party;tent;furniture'), shop(7003, 43.64, -79.42, 'Sample Tool Library', 'tools', { phone: '+1 555 010 7003' }),
+  shop(7004, 43.7, -79.35, 'Sample Equipment Yard with a Rather Long Trading Name of Etobicoke and North York', 'equipment;tools'), shop(7005, 43.66, -79.34, 'Sample Bike Co-op', 'bicycle'),
+  shop(7006, 43.65, -79.45, 'Sample Formal Hire', 'formal_wear;costume'), shop(7007, 43.72, -79.4, 'Sample Sound and Light', 'av'), shop(7008, 43.63, -79.39, 'Sample Sofa Loan', 'furniture'),
+  shop(7009, 43.71, -79.3, 'Sample Corner Tools', 'tool_hire'), shop(7010, 43.589, -79.644, 'Sample Mississauga Events', 'party'), shop(7011, 43.59, -79.65, 'Sample Port Credit Tools', 'tools'),
+  shop(7012, 43.5, -79.6, 'Sample Lake Boats', 'boat') ] } });
 await sql`select app.live_bump(array['listings'])`;
 // one person of every other role. The fake hub signs in one person whoever asks (the Admin), so each of these gets the
 // session cookie the callback would have written, sealed with the same secret, after the same database sign-in.

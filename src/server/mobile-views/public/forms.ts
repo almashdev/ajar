@@ -8,6 +8,9 @@ import { validUnsub } from '@/server/unsub';
 import { withinLimit } from '@/server/account';
 import { sendLead } from '@/server/actions/lead';
 import { mapSearch } from '@/server/actions/search';
+import { pickShops, pointOf } from '@/features/shops/match';
+import { readShops } from '@/server/shops';
+import { sendWanted, SHOPS_CREDIT, shopCards, wantedBlocks } from './shops';
 import { done, formData, gone, refuse, view, type Ctx } from '../registry';
 
 const media = (key: string) => `${appUrl()}/media/${key}`;
@@ -51,15 +54,19 @@ view({
     const r = await mapSearch({ ...q, sort: q.near ? 'distance' : 'newest' });
     if ('error' in r) return refuse('rate', r.error, 429);
     const select = (id: string, label: string, value: string, all: string, options: Array<{ id: string; name: string }>): Field => ({ id, kind: 'select', label, value, options: [{ value: '', label: all }, ...options.map((o) => ({ value: o.id, label: o.name }))] });
+    const sr = await readShops(), near = pointOf(sr, q.near || undefined);
+    const shops = pickShops(sr, { q: q.q || undefined, category: q.category || undefined, near }).filter((x) => !near || (x.km !== null && x.km <= 40));
     const first = r.near ?? r.rows[0]?.area;
     return { title: 'Search rentals', path: '/search', blocks: [
       { t: 'form', id: 'search', submit: { act: 'find', label: 'Show' }, fields: [{ id: 'q', kind: 'text', label: 'Search', value: q.q }, select('category', 'Category', q.category, 'All categories', b.categories), select('near', 'Near', q.near, 'Anywhere', b.places.filter((p) => p.gta))] },
       ...(first ? [{ t: 'places', center: { lat: first.lat, lng: first.lng }, zoomKm: 30, markers: r.rows.slice(0, 50).map((x) => ({ lat: x.area.lat, lng: x.area.lng, title: x.title, detail: `${money(x.price_day_cents)} a day, ${x.place}`, to: `/listing/${x.slug}` })) } as Block] : []),
       ...r.rows.map((x): Block => ({ t: 'card', to: `/listing/${x.slug}`, blocks: [...(x.photo ? [{ t: 'image', src: media(x.photo.key), alt: x.photo.alt || x.title, ratio: 1.33 } as Block] : []), { t: 'h3', text: x.title }, { t: 'p', text: `${money(x.price_day_cents)} a day` }, { t: 'quiet', text: x.km === null ? x.place : `${x.place}, ${x.km} km` }] })),
-      ...(r.rows.length ? [] : [{ t: 'quiet', text: 'Nothing here yet. Try fewer words or another area.' } as Block])
+      ...(r.rows.length ? [] : [{ t: 'quiet', text: shops.length ? 'No member has listed this yet. These rental shops may have it.' : 'Nothing here yet. Try fewer words, or tell us what you need.' } as Block]),
+      ...(shops.length ? [{ t: 'h2', text: `Rental shops (${shops.length})` } as Block, ...shopCards(sr, shops.slice(0, 12)), ...(shops.length > 12 ? [{ t: 'button', label: 'See all rental shops', kind: 'quiet', to: '/shops' } as Block] : []), SHOPS_CREDIT] : []),
+      ...(r.rows.length ? [] : await wantedBlocks({ title: q.q, category: q.category, place: q.near }, !!c.member))
     ] };
   },
-  acts: { find: async (c) => ({ to: `/search?${new URLSearchParams(Object.entries(c.body).flatMap(([k, v]): [string, string][] => (['q', 'category', 'near'].includes(k) && v ? [[k, String(v).slice(0, 80)]] : [])))}` }) }
+  acts: { wanted: sendWanted, find: async (c) => ({ to: `/search?${new URLSearchParams(Object.entries(c.body).flatMap(([k, v]): [string, string][] => (['q', 'category', 'near'].includes(k) && v ? [[k, String(v).slice(0, 80)]] : [])))}` }) }
 });
 
 interface Compared { slug: string; title: string; price_day_cents: number; price_week_cents: number | null; price_hour_cents: number | null; deposit_cents: number; min_days: number; condition: string; place: string; instant_book: boolean; rating: { count: number; average: number | null }; attributes: Record<string, string> }

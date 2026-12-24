@@ -14,8 +14,8 @@ import { type Ctx, button, date, dollars, done, form, gone, id, long, me, photo,
 
 view({
   route: '/account/listings/new', auth: 'member',
-  get: async () => ({ title: 'List an item', blocks: [{ t: 'p', text: 'Your listing is saved as a draft while you fill it in.' }, button('Start a listing', 'start', {}, { kind: 'primary' })] }),
-  acts: { start: async (c) => ({ to: `/account/listings/${(await api<{ id: string }>('listing_start', { account_id: me(c).id })).id}` }) }
+  get: async (c) => { const title = (c.query.get('title') ?? '').slice(0, 90), category_id = (c.query.get('category') ?? '').slice(0, 60); return { title: 'List an item', blocks: [{ t: 'p', text: title ? `Your draft starts with "${title}". It is saved while you fill it in.` : 'Your listing is saved as a draft while you fill it in.' }, button('Start a listing', 'start', { title, category_id }, { kind: 'primary' })] }; },
+  acts: { start: async (c) => ({ to: `/account/listings/${(await api<{ id: string }>('listing_start', { account_id: me(c).id, title: String(c.body.title ?? ''), category_id: String(c.body.category_id ?? '') })).id}` }) }
 });
 
 // many drafts at once: the app pastes the cells (the website also takes a file and a set of photos)

@@ -4,6 +4,9 @@ import { pageMeta } from '@almash/kit/src/seo/meta.ts';
 import { SITE } from '@/lib/site-seo';
 import { boot, search } from '@/server/site';
 import { Browse, Facts, readQuery } from '@/features/browse/Browse';
+import { ShopSection } from '@/features/shops/ShopCards';
+import { pickShops } from '@/features/shops/match';
+import { readShops } from '@/server/shops';
 import { Crumbs, JsonLd } from '@/features/site/parts';
 
 type SP = Promise<Record<string, string | string[] | undefined>>;
@@ -13,7 +16,8 @@ export async function generateMetadata({ searchParams }: { searchParams: SP }) {
 }
 export default async function RentPage({ searchParams }: { searchParams: SP }) {
   const q = readQuery(await searchParams);
-  const [b, r] = await Promise.all([boot(), search(q)]);
+  const [b, r, sr] = await Promise.all([boot(), search(q), readShops()]);
+  const shops = pickShops(sr, q);
   const trail = [['Home', '/'], ['Browse rentals']] as const;
   return (
     <div className="wrap">
@@ -24,7 +28,8 @@ export default async function RentPage({ searchParams }: { searchParams: SP }) {
       <RegionNotice />
       <ul className="chips" aria-label="Categories">{b.categories.map((c) => <li key={c.id}><Link href={`/rent/${c.id}`}>{c.name}</Link></li>)}</ul>
       <Facts r={r} where="all listings" />
-      <Browse base="/rent" boot={b} q={q} r={r} />
+      <Browse base="/rent" boot={b} q={q} r={r} shopCount={shops.length}
+        shops={<ShopSection r={sr} title={q.q ? `Rental shops for “${q.q}”` : 'Rental shops you can ask'} shops={shops} all="/shops" />} />
     </div>
   );
 }

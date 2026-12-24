@@ -12,7 +12,7 @@ export const MENU: Group[] = [
   ] },
   { title: 'Rentals', desks: [
     { href: '/staff/requests', label: 'Rent requests', roles: [S, T, F], words: 'bookings rentals AJ number' }, { href: '/staff/live', label: 'Pickups and returns', roles: [S, T], words: 'live late out now today' }, { href: '/staff/availability', label: 'Which items are free', roles: [S, T, M], words: 'availability calendar' },
-    { href: '/staff/book', label: 'Book it now', roles: [S, M], words: 'hold days phone booking draft' }, { href: '/staff/quotes', label: 'Quote requests', roles: [S, M] }, { href: '/staff/checkins', label: 'Check-in visits', roles: [S, T] }
+    { href: '/staff/book', label: 'Book it now', roles: [S, M], words: 'hold days phone booking draft' }, { href: '/staff/quotes', label: 'Requests and quotes', roles: [S, M] }, { href: '/staff/checkins', label: 'Check-in visits', roles: [S, T] }
   ] },
   { title: 'Trust and Safety', desks: [
     { href: '/staff/claims', label: 'Claims', roles: [S, T, F], words: 'damage dispute charge' }, { href: '/staff/id-checks', label: 'ID checks', roles: [S, T], words: 'identity passport licence' }, { href: '/staff/risk', label: 'Risk', roles: [S, T], words: 'fraud flagged' },

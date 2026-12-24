@@ -15,6 +15,8 @@ Owner request (Dec 5): a page for every category, every thing to rent, every Can
 | Rent or buy | `/rent-vs-buy/<item>` | enough facts and a purchase estimate |
 | Earn (owner calculator) | `/earn/<item>[/<place>]` | same as item, in a place same as item in place |
 | Places | `/where`, `/where/<country>`, `/where/<country>/<region>`, `/where/<place>` | open and at least `seo_min_listings` live listings in range (hubs: open) |
+| Rental shops | `/shops`, `/shops/<slug>` | the list: always while there is a shop, filtered views noindex; a shop: at least `seo_shop_min_facts` facts (items, area, phone, website, position) |
+| Browse pages | `/in/<place>`, `/rent/<category>/<place>` | enough live listings, or at least `seo_min_shops` rental shops there (REQ-031): the page then has real content |
 
 Rental length is a price table on the item and rent-or-buy pages, not a page. Brand and model are item names and facts, not a page grid (owner, Dec 5). Audiences exist only where they fit the category (students for books, contractors for tools, and so on, see `app.seo_term`).
 

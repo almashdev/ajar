@@ -8,6 +8,9 @@ import { seoCatalogue } from '@/server/seo';
 import { Browse, readQuery } from '@/features/browse/Browse';
 import { VizBoard } from '@almash/kit/seo-viz';
 import { searchSection } from '@/features/seo/viz';
+import { ShopSection } from '@/features/shops/ShopCards';
+import { countIn, pickShops } from '@/features/shops/match';
+import { readShops } from '@/server/shops';
 import { Crumbs, JsonLd } from '@/features/site/parts';
 
 type P = { params: Promise<{ category: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> };
@@ -22,9 +25,11 @@ export default async function CategoryPage({ params, searchParams }: P) {
   const c = b.categories.find((x) => x.id === category);
   if (!c) notFound();
   const q = readQuery(sp, { category: c.id });
-  const [r, seo, cat] = await Promise.all([search(q), seoPages(), seoCatalogue({ category: c.id, limit: 12 }).catch(() => null)]);
+  const [r, sr, seo, cat] = await Promise.all([search(q), readShops(), seoPages(), seoCatalogue({ category: c.id, limit: 12 }).catch(() => null)]);
   const trail = [['Home', '/'], ['Browse rentals', '/rent'], [c.name]] as const;
-  const here = seo.pairs.filter((p) => p.category === c.id).sort((a, z) => z.count - a.count);
+  const shops = pickShops(sr, q), pairs = seo.pairs.filter((p) => p.category === c.id);
+  // the towns worth a visit: live listings first, then rental shops
+  const here = b.places.map((p) => ({ place: p.id, count: pairs.find((x) => x.place === p.id)?.count ?? 0, shops: countIn(sr, p.id, c.id) })).filter((x) => x.count || x.shops).sort((a, z) => z.count - a.count || z.shops - a.shops).slice(0, 24);
   const name = (id: string) => b.places.find((p) => p.id === id)?.name ?? id;
   return (
     <div className="wrap">
@@ -35,7 +40,8 @@ export default async function CategoryPage({ params, searchParams }: P) {
       <RegionNotice category={c.id} />
       {cat?.items.length ? <nav aria-label={`${c.name} items`}><ul className="chips">{cat.items.map((x) => <li key={x.slug}><Link href={`/rent-a/${x.slug}`}>{x.name}</Link></li>)}{cat.total > cat.items.length ? <li><Link href={`/catalogue/${c.id}`}>All {cat.total} items</Link></li> : null}</ul></nav> : null}
       <VizBoard sections={searchSection(r.facts, `Rental facts for ${c.name}`)} />
-      <Browse base={`/rent/${c.id}`} boot={b} q={q} r={r} fixed={{ category: c.id }} empty={<p>No {c.name.toLowerCase()} listings yet. Be the first lister in this category.</p>} />
+      <Browse base={`/rent/${c.id}`} boot={b} q={q} r={r} fixed={{ category: c.id }} empty={<p>No {c.name.toLowerCase()} listings yet. Tell us what you need, or be the first to list.</p>} shopCount={shops.length}
+        shops={<ShopSection r={sr} title={`${c.name}: rental shops`} shops={shops} all={`/shops?category=${c.id}`} />} />
       {here.length ? <><h2>{c.name} rentals by area</h2><ul className="chips">{here.map((p) => <li key={p.place}><Link href={`/rent/${c.id}/${p.place}`}>{c.name} rentals in {name(p.place)}</Link></li>)}</ul></> : null}
       <h2>Other categories</h2>
       <ul className="chips">{b.categories.filter((x) => x.id !== c.id).map((x) => <li key={x.id}><Link href={`/rent/${x.id}`}>{x.name} rentals</Link></li>)}</ul>

@@ -12,6 +12,7 @@ import { sendAll, sendEmail } from '@/server/mail';
 import { randomToken, sha256 } from '@almash/kit/src/auth/crypto.ts';
 import type { Result } from '@/features/forms/Form';
 import { afterCancel } from '@/server/cancel-mail';
+import { SITE } from '@/lib/site-seo';
 import { torontoLocalToIso } from '@/lib/dates';
 
 // Staff and Admin actions. Each one is a name on the door's allow-list; the database checks the role again.
@@ -34,6 +35,8 @@ const WRITES: Record<string, DoorCall> = {
   payout_bank_verify: 'admin_do', payout_approve: 'admin_do', payout_switch: 'admin_do',
   // an e-Transfer that arrived while cards are off (0133)
   etransfer_record: 'staff_do',
+  // REQ-031: notes about a rental shop, wanted requests (0129)
+  shop_note_do: 'staff_do', wanted_close: 'staff_do',
   // REQ-029: data checks (0113)
   data_check_answer: 'staff_do', data_check_remind: 'staff_do'
 };
@@ -66,6 +69,8 @@ export async function staffDo(fd: FormData): Promise<Result> {
     const r = await asStaff<Record<string, unknown>>(call, name, p);
     revalidatePath('/', 'layout');   // the public pages kept for five minutes show the save at once
     if (name === 'id_view') return { ok: true, message: 'Opening the image (the link works for one minute).', go: `/staff/id/${token}` };
+    // the claim link is shown once to the staff member, who sends it by hand; no email leaves by itself
+    if (name === 'shop_note_do') return { ok: true, message: r.token ? `Send this link to ${String(r.email)} yourself. It works for 14 days and is shown only now: ${SITE.origin}/claim/${String(r.token)}` : p.do === 'remove' ? 'The shop is off Ajar.' : 'Closed.' };
     if (name === 'catalog_photo_remove' && typeof r.key === 'string') await storage().delete(r.key).catch(() => null);
     // money actions: the database decides who may and how much, then the payment provider is asked, then the ledger records its answer
     // refunds: the database approves within the Finance limit at once (the tick sends it) or asks another Admin
