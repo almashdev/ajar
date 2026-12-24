@@ -404,3 +404,11 @@ How to use this file:
 - Rule: the jar is one of the prize games; the database still draws the prize; every play wins.
 - Done when: deployed and the jar can show on the live site.
 
+### REQ-031 Test the whole build, brainstorm what makes it better, and build all of it (platform-wide ask, Dec 24)
+- Status: in progress
+- Proof: docs/owner/improvements-2026-12-24.md (the test findings and the ideas, each with its state)
+- Test: named per line in that file
+- Asked: Dec 24 2026 15:13 and 15:14 Toronto
+- Owner: "Forget every single rule I've told you about conserving usage. Spawn as many agents as you want and get every single task done that I've ever told you to get done. Finish it all ASAP. I want everything completed and urgently." / "Brainstorm as many things that would make any of the builds better, and do very thorough testing on every single build, and then implement it. And do all of the ideas that I've previously noted, implement them all right now." / "make sure that the apps and websites are all built for every single business."
+- Rule: every page, portal and app screen of Ajar is tested as each kind of person on phone and desktop; every fault found is fixed at its cause with a check; every open Ajar request and noted idea is built; improvements are written down, then built. The standing limits stay: no email to imported businesses, no deletion, purchase or money out without the owner's yes.
+- Done when: every line of the improvements file is live and checked, or names the owner step it waits for.

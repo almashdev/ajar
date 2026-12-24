@@ -11,7 +11,7 @@ import { storage } from '@/integrations/storage';
 import { sendAll, sendEmail } from '@/server/mail';
 import { randomToken, sha256 } from '@almash/kit/src/auth/crypto.ts';
 import type { Result } from '@/features/forms/Form';
-import { afterCancel } from '@/server/actions/request';
+import { afterCancel } from '@/server/cancel-mail';
 import { torontoLocalToIso } from '@/lib/dates';
 
 // Staff and Admin actions. Each one is a name on the door's allow-list; the database checks the role again.

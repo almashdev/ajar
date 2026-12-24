@@ -4,7 +4,8 @@ import { api } from '@/lib/db/repo';
 import { day, money } from '@/lib/format';
 import { requireAccount } from '@/server/account';
 import { Form } from '@/features/forms/Form';
-import { bankSave, refreshPayoutAccount, startPayoutSetup, withdraw } from '@/server/actions/pay';
+import { bankSave, startPayoutSetup, withdraw } from '@/server/actions/pay';
+import { refreshPayoutAccount } from '@/server/payouts';
 import { payments } from '@/integrations/payments';
 
 // The lister's money: what is pending (paid, the rental not closed yet), available (closed) and withdrawn, the payout
