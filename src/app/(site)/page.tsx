@@ -2,15 +2,16 @@ import Link from 'next/link';
 import { pageMeta } from '@almash/kit/src/seo/meta.ts';
 import { SITE } from '@/lib/site-seo';
 import { redirect } from 'next/navigation';
-import { boot, collections, featuredHome, homeSlides, media, search, setting, t } from '@/server/site';
+import { boot, collections, featuredHome, homeSlides, media, promoLive, search, setting, t } from '@/server/site';
 import { JsonLd, ListingCard } from '@/features/site/parts';
 import { ForYou } from '@/features/home/ForYou';
+import { day, money } from '@/lib/format';
 import { biggestPlaces } from '@/lib/big-places';
 
 export const generateMetadata = () => pageMeta(SITE, { title: 'Ajar: rent anything from people nearby', rawTitle: true, description: 'Rent tools, cameras, camping gear and party supplies from people near you in the Greater Toronto Area, or earn by listing what you own.', path: '/' });
 
 export default async function Home() {
-  const [b, r, feat, slides, cols] = await Promise.all([boot(), search({ per: 8 }), featuredHome(), homeSlides(), collections()]);
+  const [b, r, feat, slides, cols, promo] = await Promise.all([boot(), search({ per: 8 }), featuredHome(), homeSlides(), collections(), promoLive()]);
   // single-vendor store mode (YP-05, off unless an Admin names a shop): the home page opens that shop
   const only = setting(b, 'single_vendor_handle', '');
   if (/^[a-z0-9][a-z0-9-]{2,39}$/.test(only)) redirect(`/shop/${only}`);
@@ -48,6 +49,7 @@ export default async function Home() {
         </div>
       </div></section>
       <div className="wrap">
+        {promo ? <p className="note ok" data-testid="promo-live"><strong>{promo.label ?? 'Money off your rental'}: {promo.kind === 'flat' ? money(promo.value) : `${promo.value}%`} off{promo.kind === 'fee_percent' ? ' the service fee' : ''}</strong> with the code <strong>{promo.code}</strong>, until {day(promo.expires_at)}. Enter it on the rent form.</p> : null}
         {slides.length ? <section aria-label="Highlights" className="slides" data-testid="home-slides"><ul className="slide-row">{slides.slice(0, 6).map((x, i) => <li key={x.id} className="slide"><Link href={x.href}>
           {x.photo ? <img src={media(x.photo.key)} alt={x.photo.alt || x.title} width={640} height={360} loading={i ? 'lazy' : 'eager'} decoding="async" /> : null}
           <span className="slide-text"><b>{x.title}</b>{x.body ? <span>{x.body}</span> : null}</span></Link></li>)}</ul></section> : null}

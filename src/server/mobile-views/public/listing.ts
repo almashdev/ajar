@@ -74,6 +74,7 @@ view({
   get: async (c): Promise<ViewDoc> => {
     const l = await api<Listing | null>('listing_get', { slug: c.params.slug, account_id: c.member?.id ?? null });
     if (!l) return gone();
+    const b = await boot();
     const live = l.status === 'published', cur = l.currency, sellOnly = l.sale?.mode === 'sell';
     const price: [string, string][] = sellOnly ? [] : [
       ...(l.rent_mode !== 'hourly' ? [['A day', money(l.price_day_cents, cur)] as [string, string]] : []), ...(l.rent_mode !== 'daily' && l.price_hour_cents ? [['An hour', money(l.price_hour_cents, cur)] as [string, string]] : []),

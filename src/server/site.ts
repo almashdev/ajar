@@ -48,4 +48,6 @@ export interface CollectionRow { slug: string; title: string; blurb: string; cou
 export interface Slide { id: string; title: string; body: string; href: string; photo: { key: string; alt: string } | null }
 export const collections = () => api<CollectionRow[]>('collections').catch(() => [] as CollectionRow[]);
 export const homeSlides = () => api<Slide[]>('home_slides').catch(() => [] as Slide[]);
+/** The promo code running now that Marketing chose to show (0136), or none. */
+export const promoLive = () => api<{ code: string; label: string | null; kind: 'percent' | 'flat' | 'fee_percent'; value: number; expires_at: string } | null>('promo_live').catch(() => null);
 export const listingRecos = (slug: string) => api<Card[]>('listing_recos', { slug }).catch(() => [] as Card[]);

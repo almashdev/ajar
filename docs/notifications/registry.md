@@ -71,6 +71,8 @@ Source: this repo's email catalogue plus the kit investor emails. Reference: the
 | `staff_digest` | staff | staff |  | yes |
 | `admin_digest` | staff | staff |  | yes |
 | `lister_ad_topup_receipt` | lister | transactional |  | yes |
+| `gift_card_receipt` | renter | transactional |  | yes |
+| `gift_card_received` | person | transactional |  | yes |
 | `lister_featured_receipt` | lister | transactional |  | yes |
 | `lister_feature_ended` | lister | transactional |  | yes |
 | `lister_promo_stopped` | lister | transactional |  | yes |

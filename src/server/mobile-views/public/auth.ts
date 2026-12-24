@@ -40,7 +40,7 @@ view({
     if (c.member) return { title: 'You are signed in', blocks: [{ t: 'button', label: 'Continue', kind: 'primary', to: next || '/account' }] };
     return { title: 'Create an account', path: '/create-account', blocks: [
       { t: 'quiet', text: 'Free. Rent from people nearby, list what you own, or both.' },
-      { t: 'form', id: 'create', submit: { act: 'create', label: 'Create my account', params: { next } }, fields: [
+      { t: 'form', id: 'create', submit: { act: 'create', label: 'Create my account', params: { next, ref: /^[A-Za-z0-9]{8}$/.test(c.query.get('ref') ?? '') ? c.query.get('ref')! : '' } }, fields: [
         { id: 'name', kind: 'text', label: 'Your name', required: true, hint: 'The other side sees your first name only.' }, email,
         { id: 'password', kind: 'password', label: 'Password (at least 10 characters)', required: true }] },
       { t: 'rich', quiet: true, parts: [{ text: 'By creating an account you agree to the ' }, { text: 'terms of use', to: '/terms' }, { text: ' and the ' }, { text: 'privacy policy', to: '/privacy' }, { text: '. We email you about your account and Ajar news now and then; unsubscribe with one click.' }] },

@@ -34,5 +34,6 @@
   "/account/shop": "SiteView",
   "/account/store": "SiteView",
   "/account/updates": "SiteView",
+  "/account/gift-cards": "SiteView",
   "/account/wallet": "SiteView"
 }

@@ -87,7 +87,7 @@ select pg_temp.patch_fn('app.payout_hold(uuid,uuid,boolean,text)'::regprocedure,
     if (select app.payout_block_reason(party_id, true) from app.payout where id = p_id) is not null then
       raise exception '%. Lift the suspension first.', (select app.payout_block_reason(party_id, true) from app.payout where id = p_id) using errcode = 'P0001'; end if;
     if exists (select 1 from app.payout where id = p_id and status = 'held' and held_by is null) and not exists (select 1 from app.staff where id = p_staff and (owner or role = 'admin')) then
-      raise exception 'The risk check put this on hold. An Admin lifts it.' using errcode = 'P0001'; end if;
+      raise exception 'An automatic check put this on hold. An Admin lifts it.' using errcode = 'P0001'; end if;
     update app.payout set risk_cleared_at = now(), risk_cleared_by = p_staff where id = p_id and status = 'held';
     update app.todo set done_at = now() where subject = 'payout-risk:' || p_id and done_at is null;
     update app.payout set status = 'pending',$n$);

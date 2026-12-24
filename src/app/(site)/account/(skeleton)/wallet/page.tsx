@@ -11,7 +11,7 @@ import { walletPref } from '@/server/actions/money';
 export const metadata = privateMeta('My wallet');
 export const dynamic = 'force-dynamic';
 interface W { on: boolean; balance_cents: number; refund_to: 'card' | 'wallet'; entries: Array<{ id: string; amount_cents: number; kind: string; note: string; at: string; request_id: string | null; number: string | null }> }
-const KIND: Record<string, string> = { refund: 'Refund', gift: 'Credit from our team', reimbursement: 'Paid back', spent: 'Spent on a rental', returned: 'Back from a cancelled rental', adjust: 'Correction' };
+const KIND: Record<string, string> = { refund: 'Refund', gift: 'Credit from our team', reimbursement: 'Paid back', spent: 'Spent on a rental', returned: 'Back from a cancelled rental', adjust: 'Correction', gift_card: 'Gift card' };
 export default async function Wallet() {
   const a = await requireAccount('/account/wallet');
   const w = await api<W>('wallet', { account_id: a.id });
@@ -22,6 +22,7 @@ export default async function Wallet() {
       <div className="card stack" data-testid="wallet">
         <p className="big"><strong>{money(w.balance_cents)}</strong> credit</p>
         <p className="small muted">{w.on ? 'Credit is used first when you pay for a rental, and it does not expire. The card still pays at least a dollar, so it is saved for the deposit hold.' : 'Wallet credit is paused on Ajar for now. Your balance is kept.'}</p>
+        <p className="row"><Link className="btn btn--ghost btn--sm ghost sm" href="/account/gift-cards">Gift cards: add a code or buy one</Link></p>
       </div>
       <section className="card stack" style={{ marginTop: 16 }} aria-labelledby="refund-h">
         <h2 id="refund-h" style={{ marginTop: 0 }}>Where refunds go</h2>

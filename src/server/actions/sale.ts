@@ -24,7 +24,8 @@ export async function buyItem(fd: FormData): Promise<Result> {
   try {
     const token = newLinkToken();
     const b = await api<Begin>('sale_begin', { account_id: a.id, slug, qty: f(fd, 'qty') || '1', token_sha256: await linkTokenHash(token) });
-    const { adapter } = payments(); const db = await payDb();
+    const { adapter, provider } = payments(); const db = await payDb();
+    if (provider === 'off') return { ok: true, go: `/pay/${token}` }; // cards off: the link opens with the e-Transfer steps
     const customerId = await ensureCustomer(adapter, db, b.party, b.customer_id);
     const intent = await adapter.createIntent({ amountCents: b.amount_cents, currency: b.currency, customerId, capture: 'manual', saveCard: false, description: `Ajar ${b.title}`.slice(0, 200),
       metadata: { reference: b.reference, payment_request_id: b.payreq_id, purpose: 'link_charge' }, idempotencyKey: `payreq:${b.payreq_id}` });

@@ -10,14 +10,15 @@ import { currentAccount } from '@/server/account';
 import { Turnstile } from '@/features/forms/Turnstile';
 
 export const generateMetadata = brandedMeta('Create an account');
-export default async function CreateAccount({ searchParams }: { searchParams: Promise<{ next?: string }> }) {
-  const next = safeNext((await searchParams).next, '');
+export default async function CreateAccount({ searchParams }: { searchParams: Promise<{ next?: string; ref?: string }> }) {
+  const sp = await searchParams, next = safeNext(sp.next, '');
+  const ref = /^[A-Za-z0-9]{8}$/.test(sp.ref ?? '') ? sp.ref! : ''; // a friend's link (My discounts)
   if (await currentAccount()) redirect(next || '/account');
   const brand = await brandName();
   return (
     <AuthShell title="Create an account" lead={brand === 'Ajar' ? 'Free. Rent from people nearby, list what you own, or both.' : `Free. Book and manage your rentals with ${brand}.`}>
       <Form action={createAccount} submit="Create my account" busyText="Creating" testId="create-account">
-        <input type="hidden" name="next" value={next} />
+        <input type="hidden" name="next" value={next} />{ref ? <input type="hidden" name="ref" value={ref} /> : null}
         <div className="hp" aria-hidden="true"><label>Website<input type="text" name="website" tabIndex={-1} autoComplete="off" /></label></div>
         <label className="field"><span>Your name</span><input type="text" name="name" autoComplete="name" maxLength={80} required /><small>The other side sees your first name only.</small></label>
         <label className="field"><span>Email</span><input id="ca-email" type="email" name="email" autoComplete="email" required /></label><AppleRelayNote inputId="ca-email" />

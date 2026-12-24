@@ -1,3 +1,4 @@
+import { holidaysAhead } from '@/lib/holidays-ahead';
 import 'server-only';
 import type { Block, Field } from '@almash/kit/native-app/view';
 import { asStaff } from '@/server/staff';
@@ -180,18 +181,20 @@ page({
   acts: dos('lister_package_set', 'plan_grant')
 });
 
-type Promo = { code: string; kind: 'percent' | 'flat' | 'fee_percent'; value: number; active: boolean; expires_at: string | null; starts_at: string | null; min_days: number | null; min_units: number | null; min_subtotal_cents: number | null; category_id: string | null; max_uses: number | null; uses: number; first_rental: boolean; discount_cents: number };
+type Promo = { code: string; kind: 'percent' | 'flat' | 'fee_percent'; value: number; active: boolean; expires_at: string | null; starts_at: string | null; min_days: number | null; min_units: number | null; min_subtotal_cents: number | null; category_id: string | null; max_uses: number | null; uses: number; announce: boolean; first_rental: boolean; discount_cents: number };
 page({
   route: '/staff/promos', roles: rolesOf('/staff/promos'),
   get: async (c) => {
     const [r, b] = await Promise.all([asStaff<{ rows: Promo[]; game: { issued: number; used: number } }>('staff_read', 'promos'), boot()]);
     const edit = may(c, 'admin', 'marketing');
     const what = (x: Promo) => (x.kind === 'flat' ? `${money(x.value)} off` : x.kind === 'percent' ? `${x.value}% off` : `${x.value}% off the service fee`);
-    const rules = (x: Promo) => [x.min_days ? `${x.min_days}+ days` : '', x.min_units ? `${x.min_units}+ items` : '', x.min_subtotal_cents ? `${money(x.min_subtotal_cents)}+` : '', x.category_id ?? '', x.first_rental ? 'first rental' : '', x.starts_at ? `from ${day(x.starts_at)}` : '', x.expires_at ? `until ${day(x.expires_at)}` : ''].filter(Boolean).join(', ') || 'No rules';
+    const rules = (x: Promo) => [x.min_days ? `${x.min_days}+ days` : '', x.min_units ? `${x.min_units}+ items` : '', x.min_subtotal_cents ? `${money(x.min_subtotal_cents)}+` : '', x.category_id ?? '', x.first_rental ? 'first rental' : '', x.starts_at ? `from ${day(x.starts_at)}` : '', x.expires_at ? `until ${day(x.expires_at)}` : '', x.announce ? 'on the home page' : ''].filter(Boolean).join(', ') || 'No rules';
     return { title: 'Promo codes', blocks: [quiet(`Ajar pays the discount; listers always get their full share. Game prizes: ${r.game.issued} sent, ${r.game.used} used.`),
       ...(r.rows.length ? r.rows.map((x) => card([{ t: 'h3', text: `${x.code}${x.active ? '' : ' (stopped)'}` }, p(what(x)), quiet(`${rules(x)} · used ${x.uses}${x.max_uses ? ` of ${x.max_uses}` : ''} · ${money(x.discount_cents)} given away`), edit && x.active ? button('Stop', 'promo_save', { code: x.code, action: 'stop' }, { confirm: `Stop ${x.code}?`, danger: true }) : null])) : [quiet('No codes yet.')]),
       ...(edit ? [h2('Make a code'), form('make', 'promo_save', 'Make the code', [text('code', 'Code', '', { required: true, hint: 'SPRING15' }), select('kind', 'Gives', [['percent', 'Percent off the rental'], ['flat', 'Amount off'], ['fee_percent', 'Percent off the service fee']]), text('value', 'Percent or amount', '', req), text('label', 'Label renters see (optional)'),
-        date('starts', 'Starts (optional)'), date('expires', 'Ends (optional)'), text('min_days', 'Rentals of at least (days)'), text('min_units', 'At least this many items'), text('min_subtotal', 'Rental price of at least'), select('category', 'Category (optional)', [['', 'Any'], ...b.categories.map((x): [string, string] => [x.id, x.name])]), text('max_uses', 'Uses in all (optional)'), toggle('first_rental', 'First rental only', false)])] : [])] };
+        date('starts', 'Starts (optional)'), date('expires', 'Ends (optional)'), text('min_days', 'Rentals of at least (days)'), text('min_units', 'At least this many items'), text('min_subtotal', 'Rental price of at least'), select('category', 'Category (optional)', [['', 'Any'], ...b.categories.map((x): [string, string] => [x.id, x.name])]), text('max_uses', 'Uses in all (optional)'), toggle('first_rental', 'First rental only', false), toggle('announce', 'Show it on the home page while it runs (needs a last day)', false)]),
+        h2('Holidays ahead'), quiet('Plan a code now: it starts and stops by itself.'),
+        ...holidaysAhead(new Date()).filter((h) => !r.rows.some((x) => x.code === h.code)).map((h) => form(`holiday-${h.code}`, 'promo_save', `Plan ${h.code}`, [text('value', `${h.name}, ${day(h.date)}: percent off`, '10', req), date('starts', 'First day', h.from), date('expires', 'Last day', h.to)], { code: h.code, kind: 'percent', label: `${h.name} rentals`, max_uses: '100', announce: true }))] : [])] };
   },
   acts: dos('promo_save')
 });

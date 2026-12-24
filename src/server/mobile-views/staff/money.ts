@@ -45,10 +45,13 @@ page({
 page({
   route: '/staff/wallet', roles: rolesOf('/staff/wallet'),
   get: async () => {
-    const d = await asStaff<{ total_cents: number; accounts: Array<{ id: string; name: string; email: string; balance_cents: number }>; entries: Array<{ id: string; amount_cents: number; kind: string; note: string; at: string; number: string | null; name: string; by: string | null }> }>('staff_read', 'wallet');
-    const KIND: Record<string, string> = { refund: 'Refund', gift: 'Gift', reimbursement: 'Paid back', spent: 'Spent', returned: 'Back from a cancellation', adjust: 'Correction' };
+    const [d, g] = await Promise.all([asStaff<{ total_cents: number; accounts: Array<{ id: string; name: string; email: string; balance_cents: number }>; entries: Array<{ id: string; amount_cents: number; kind: string; note: string; at: string; number: string | null; name: string; by: string | null }> }>('staff_read', 'wallet'),
+      asStaff<{ outstanding_cents: number; rows: Array<{ id: string; last4: string; number: string; buyer: string; for: string; amount_cents: number; status: string }> }>('staff_read', 'gift_cards')]);
+    const KIND: Record<string, string> = { refund: 'Refund', gift: 'Gift', reimbursement: 'Paid back', spent: 'Spent', returned: 'Back from a cancellation', adjust: 'Correction', gift_card: 'Gift card' };
+    const GIFT: Record<string, string> = { active: 'not used yet', used: 'used', voided: 'cancelled' };
     return { title: 'Wallets', blocks: [p(`Credit members hold on Ajar: ${money(d.total_cents)} in all.`), website('Credit is given'),
       list(d.accounts.map((a) => ({ id: a.id, title: a.name, detail: a.email, trailing: money(a.balance_cents), to: `/staff/accounts/${a.id}` })), 'No member holds credit.', 'Balances'),
+      list(g.rows.map((x) => ({ id: x.id, title: `${x.number}: ${money(x.amount_cents)}`, detail: `${x.buyer} for ${x.for}, ending ${x.last4}, ${GIFT[x.status] ?? x.status}` })), 'No gift card sold yet.', `Gift cards (${money(g.outstanding_cents)} not used)`),
       list(d.entries.map((e) => ({ id: e.id, title: `${e.name}: ${money(e.amount_cents)}`, detail: `${KIND[e.kind] ?? e.kind}${e.number ? ` (${e.number})` : ''}: ${e.note} · ${day(e.at)}${e.by ? ` · ${e.by}` : ''}` })), 'No movements yet.', 'Newest movements')] };
   }
 });

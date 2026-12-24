@@ -143,6 +143,8 @@ async function money(): Promise<unknown> {
     instalments: Array<{ id: string; number: string; seq: number; party_id: string; amount_cents: number; customer_id: string; method_id: string }> }>('tick_money');
   for (const n of m.notices) await sendEmail(n.code, n.to, n.data);
   await sendAll((await api<Notices>('tip_notices')).notices);
+  await sendAll((await api<Notices>('gift_cards_due')).notices);
+  await api('referrals_due');
   // payouts due become Admin To dos even while cards are off (they are sent by e-Transfer either way)
   if (!paymentsReady()) { const d = await payDb(); await sendAirwallexPayouts(d); await queueManualPayouts(d); return { held: true }; }
   const { adapter } = payments(); const db = await payDb();
