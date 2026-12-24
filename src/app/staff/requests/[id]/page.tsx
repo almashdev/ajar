@@ -1,4 +1,5 @@
 import { CallButton } from '@/features/staff/CallButton';
+import { PAY_STATE, PAYOUT_STATE, plainWords, sayState } from '@/features/staff/words';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { asStaff, currentStaff, mayChange } from '@/server/staff';
@@ -14,10 +15,11 @@ const REFUND: Record<string, string> = { waiting: 'Waiting for an Admin', approv
 export default async function RequestDetail({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ booked?: string }> }) {
   const [{ id }, sp] = await Promise.all([params, searchParams]);
   if (!/^[0-9a-f-]{36}$/.test(id)) notFound();
-  const [r, m, me, payWrite] = await Promise.all([asStaff<StaffRequest | null>('staff_read', 'request', { id }), settle(asStaff<More | null>('staff_read', 'request_more', { id }), null, 'request more'), currentStaff(), mayChange('payments')]);
+  const [r, m, me, payWrite, rentWrite] = await Promise.all([asStaff<StaffRequest | null>('staff_read', 'request', { id }), settle(asStaff<More | null>('staff_read', 'request_more', { id }), null, 'request more'), currentStaff(), mayChange('payments'), mayChange('rentals')]);
   if (!r) notFound();
   const money_ = (me?.role === 'admin' || me?.role === 'finance') && payWrite;
-  const open = r.status === 'new' || r.status === 'needs_info';
+  const ops = ['admin', 'support', 'trust_safety'].includes(me?.role ?? '') && rentWrite, release = money_ && r.deposit_state === 'authorized' && ['returned', 'closed', 'cancelled'].includes(r.status);
+  const open = ops && (r.status === 'new' || r.status === 'needs_info');
   return (
     <>
       <p><Link href="/staff/requests">All rent requests</Link></p>
@@ -27,7 +29,7 @@ export default async function RequestDetail({ params, searchParams }: { params: 
       <div className="grid2">
         <div className="card"><dl className="kv"><dt>Status</dt><dd>{STATUS_WORDS[r.status] ?? r.status}{r.answered_by ? ` (answered by ${r.answered_by})` : ''}</dd><dt>Item</dt><dd><Link href={`/listing/${r.slug}`}>{r.title}</Link></dd>
           <dt>Days</dt><dd>{dayRange(r.start_date, r.end_date)} ({plural(r.days, 'day')})</dd><dt>Rental</dt><dd>{money(r.subtotal_cents, r.currency)}{r.units > 1 ? ` (${r.units} items)` : ''}{r.instant ? ' · instant book' : ''}{r.book_choice_note ? <><br /><span className="badge" data-testid="asked-instant">Asked to book instantly</span> <small>{r.book_choice_note}</small></> : r.book_choice === 'request' ? <><br /><small>The renter chose Request to book.</small></> : null}</dd><dt>Renter pays</dt><dd>{money(r.total_cents ?? r.subtotal_cents, r.currency)} (fee {money(r.renter_fee_cents ?? 0, r.currency)}, tax {money(r.tax_cents ?? 0, r.currency)})</dd>
-          <dt>Lister keeps</dt><dd>{money(r.lister_earnings_cents ?? r.subtotal_cents, r.currency)} (commission {money(r.commission_cents ?? 0, r.currency)})</dd>{r.deposit_cents ? <><dt>Deposit hold</dt><dd>{money(r.deposit_cents, r.currency)}</dd></> : null}<dt>Payment</dt><dd>{r.paid_at ? `Paid by card ${when(r.paid_at)}` : r.payment_mode === 'manual' ? 'Confirmed by hand' : r.payment_mode === 'pickup' ? 'Cash at pickup (card saved for the deposit)' : r.status === 'accepted' ? 'Waiting for the renter to pay' : 'Not yet'}{r.deposit_state ? ` · deposit hold ${r.deposit_state}` : r.deposit_error ? ` · deposit hold failed: ${r.deposit_error}` : ''}{r.payout_state ? ` · payout ${r.payout_state}` : ''}</dd><dt>Sent</dt><dd>{when(r.created_at)}</dd></dl></div>
+          <dt>Lister keeps</dt><dd>{money(r.lister_earnings_cents ?? r.subtotal_cents, r.currency)} (commission {money(r.commission_cents ?? 0, r.currency)})</dd>{r.deposit_cents ? <><dt>Deposit hold</dt><dd>{money(r.deposit_cents, r.currency)}</dd></> : null}<dt>Payment</dt><dd>{r.paid_at ? `Paid by card ${when(r.paid_at)}` : r.payment_mode === 'manual' ? 'Confirmed by hand' : r.payment_mode === 'pickup' ? 'Cash at pickup (card saved for the deposit)' : r.status === 'accepted' ? 'Waiting for the renter to pay' : 'Not yet'}{r.deposit_state ? ` · deposit: ${sayState(PAY_STATE, r.deposit_state).toLowerCase()}` : r.deposit_error ? ` · deposit hold failed: ${r.deposit_error}` : ''}{r.payout_state ? ` · payout: ${sayState(PAYOUT_STATE, r.payout_state).toLowerCase()}` : ''}</dd><dt>Sent</dt><dd>{when(r.created_at)}</dd></dl></div>
         <div className="card stack"><p><strong>Renter</strong><br /><Contact p={r.renter} line="1" /> · <Link href={`/staff/accounts/${r.renter.id}`}>Account</Link>{r.renter.phone ? <> <CallButton kind="request" id={r.id} side="renter" label="Call the renter" /></> : null}</p><p><strong>Lister</strong><br /><Contact p={r.lister} line="1" /> · <Link href={`/staff/accounts/${r.lister.id}`}>Account</Link>{r.lister.phone ? <> <CallButton kind="request" id={r.id} side="lister" label="Call the lister" /></> : null}</p>
           <p className="small muted">Never read one side's phone or email to the other. Pass messages on.</p></div>
       </div>
@@ -42,20 +44,21 @@ export default async function RequestDetail({ params, searchParams }: { params: 
       <div className="row">
         {open ? <Do name="request_answer" values={{ id: r.id, action: 'accept' }} label="Accept for the lister" confirm="Accept this request for the lister?" /> : null}
         {open ? <Do name="request_answer" values={{ id: r.id, action: 'decline' }} label="Decline for the lister" variant="danger sm" confirm="Decline this request?" /> : null}
-        {r.deposit_state === 'authorized' && ['returned', 'closed', 'cancelled'].includes(r.status) ? <Do name="deposit_release" values={{ id: r.id }} label="Release the deposit hold" confirm="Release the deposit hold?" /> : null}
-        {r.status === 'confirmed' ? <Do name="request_mark" guide="request-picked-up" values={{ id: r.id, what: 'picked_up' }} label="Mark picked up" done="Marked as picked up." /> : null}
-        {r.status === 'active' ? <Do name="request_mark" guide="request-returned" values={{ id: r.id, what: 'returned' }} label="Mark returned" done="Marked as returned." /> : null}
+        {release ? <Do name="deposit_release" values={{ id: r.id }} label="Release the deposit hold" confirm="Release the deposit hold?" /> : null}
+        {ops && r.status === 'confirmed' ? <Do name="request_mark" guide="request-picked-up" values={{ id: r.id, what: 'picked_up' }} label="Mark picked up" done="Marked as picked up." /> : null}
+        {ops && r.status === 'active' ? <Do name="request_mark" guide="request-returned" values={{ id: r.id, what: 'returned' }} label="Mark returned" done="Marked as returned." /> : null}
         {money_ && m?.card_payment_id && (m.refund_left_cents ?? 0) > 0 ? <details className="act"><summary className="btn btn--ghost btn--sm ghost sm">Refund</summary><Do name="refund_ask" values={{ id: r.id }} label="Refund to the card" variant="danger sm" confirm="Refund this amount to the renter's card?" done="Done.">
           <label className="field"><span>Amount (CAD), up to {money(m.refund_left_cents ?? 0, r.currency)}</span><input type="number" inputMode="decimal" name="amount" min="0.01" step="0.01" max={(m.refund_left_cents ?? 0) / 100} required /></label>
           <label className="field"><span>Why (the renter does not see this)</span><input type="text" name="reason" minLength={3} maxLength={500} required /></label>
-          <p className="small muted">Above the Finance limit, another Admin approves it on Approvals.</p></Do></details> : null}
+          <p className="small muted">Above the Finance limit, another Admin approves it on Refund approvals.</p></Do></details> : null}
         {me?.role !== 'marketing' && (r.status === 'confirmed' || r.status === 'active') ? <details className="act"><summary className="btn btn--sm danger sm">Cancel the rental</summary><Do name="rental_cancel" values={{ id: r.id }} label="Cancel and refund" variant="danger sm" confirm="Cancel this rental? The renter and the lister are emailed.">
           <label className="field"><span>Why (the renter and the lister read this)</span><textarea name="reason" maxLength={1000} required /></label>
           <label className="field"><span>Refund (CAD), empty for everything paid{m ? `: ${money(m.refund_left_cents ?? m.paid_cents, r.currency)}` : ''}</span><input type="number" inputMode="decimal" name="refund" min="0" step="0.01" /></label></Do></details> : null}
-        {r.status === 'accepted' ? <Do name="request_confirm" values={{ id: r.id }} label="Confirm without a payment" confirm="Book it with no payment on Ajar? The lister gets nothing from Ajar for it. An e-Transfer is recorded on Money instead." done="Confirmed. The renter was emailed." /> : null}
+        {ops && r.status === 'accepted' ? <Do name="request_confirm" values={{ id: r.id }} label="Confirm without a payment" confirm="Book it with no payment on Ajar? The lister gets nothing from Ajar for it. An e-Transfer is recorded on Money instead." done="Confirmed. The renter was emailed." /> : null}
       </div>
       <h2>Messages and notes</h2>
-      <ul className="thread">{(r.messages ?? []).map((m, i) => <li key={i} className={m.staff_only ? 'me' : ''}><small>{m.staff_only ? 'Staff note' : m.from} · {when(m.at)}</small>{m.body}</li>)}</ul>
+      {r.messages?.length ? null : <p className="muted">No messages yet.</p>}
+      <ul className="thread">{(r.messages ?? []).map((m, i) => <li key={i} className={m.staff_only ? 'me' : ''}><small>{m.staff_only ? 'Staff note' : plainWords(m.from)} · {when(m.at)}</small>{m.body}</li>)}</ul>
       <div className="card" style={{ marginTop: 14, maxWidth: 560 }}><Do name="order_note" values={{ id: r.id }} label="Add note" done="Note added."><label className="field"><span>Staff note (never shown to customers)</span><textarea name="text" maxLength={2000} required /></label></Do></div>
     </>
   );

@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { LISTER_STATE, sayState } from '@/features/staff/words';
 import { asStaff } from '@/server/staff';
 import { Table } from '@/features/staff/ui';
 import { when } from '@/lib/format';
@@ -11,8 +12,8 @@ export default async function Accounts({ searchParams }: { searchParams: Promise
     <>
       <h1>Accounts</h1>
       <form className="toolbar" action="/staff/accounts" method="get" role="search"><label className="field"><span>Name, email or phone in +1 form</span><input type="search" name="q" defaultValue={q} /></label><button className="btn btn--primary">Search</button></form>
-      <Table head={['Name', 'Email', 'Phone', 'Lister', 'Email confirmed', 'Joined']}
-        rows={rows.map((a) => [<Link key="a" href={`/staff/accounts/${a.id}`}>{a.name}{a.suspended ? ' (suspended)' : ''}</Link>, a.email, a.phone ?? '', a.lister_status, a.verified ? 'Yes' : 'No', when(a.created_at)])} />
+      <Table empty="Nobody matches. Try part of the name or the whole email." head={['Name', 'Email', 'Phone', 'Lister', 'Email confirmed', 'Joined']}
+        rows={rows.map((a) => [<Link key="a" href={`/staff/accounts/${a.id}`}>{a.name}{a.suspended ? ' (suspended)' : ''}</Link>, a.email, a.phone ?? '', sayState(LISTER_STATE, a.lister_status), a.verified ? 'Yes' : 'No', when(a.created_at)])} />
     </>
   );
 }

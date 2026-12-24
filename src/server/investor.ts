@@ -3,13 +3,12 @@ import { cache } from 'react';
 import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { investorCookie, investorFeed, investorLibrary, investorMe, investorNoticesRead, type FeedItem, type InvestorDeps, type InvestorMe, type Library } from '@almash/kit/investor';
-import type { DeckUpdate } from '@almash/kit/learn';
 import { repo } from '@/lib/db/repo';
 import { appUrl, env, isProd, required, SLUG } from '@/lib/env';
 import { BRAND, FOREIGN_MARKS } from '@/emails/brand';
 import { requireAdmin } from '@/server/staff';
 import { appCall } from '@/server/app-context';
-import updates from '@/content/deck-updates.json';
+import { investorNews } from '@/content/investor-news';
 
 // The investor portal (kit investor; reference platform release 50, 4300 and 4301; migration 0081): Ajar's own
 // documents and release notes only. The database decides everything through app.investor(p_name, p).
@@ -37,5 +36,5 @@ export async function requireInvestor(): Promise<{ me: InvestorMe; cookie: strin
 }
 export const readLibrary = (cookie: string): Promise<Library> => investorLibrary(investorDeps(), cookie);
 export const markNoticesRead = (cookie: string): Promise<void> => investorNoticesRead(investorDeps(), cookie);
-export const investorFeedItems = (): FeedItem[] => investorFeed(updates as DeckUpdate[], { brands: FOREIGN_MARKS.filter((m) => !m.startsWith('#')) });
+export const investorFeedItems = (): FeedItem[] => investorFeed(investorNews, { brands: FOREIGN_MARKS.filter((m) => !m.startsWith('#')) });
 export async function requireInvestorAdmin(): Promise<string> { return (await requireAdmin('/admin/investors')).id; }

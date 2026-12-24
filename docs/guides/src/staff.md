@@ -11,14 +11,17 @@ sort: 1
 You sign in through the Almash hub with your own account. Every staff role uses the same portal; an Admin also sees the Admin section.
 
 1. Sign in at the hub when the portal asks. You land on **Today**.
-2. **Today** lists your to-dos. Press **Done** when one is finished or **Snooze a day** to move it.
-3. A number beside a menu item means work is waiting there.
-4. On a phone, open the menu from the top. It closes when you pick a page.
-5. Read this guide, then pass your path in the **Academy**.
+2. **Today** starts with **Needs you now**: what is waiting on your desks, the most urgent first. Press a line to open that desk.
+3. Your to-dos are below it. Press **Take it** to put your name on one, **Done** when it is finished or **Snooze a day** to move it.
+4. A number beside a menu item means work is waiting there. The menu is grouped by job and shows only the pages your role uses.
+5. To find a page fast, type its name in **Find a page** at the top of the menu, or press the / key.
+6. On a phone, open the menu from the top. It closes when you pick a page.
+7. At the foot of the menu, turn the sound for new alerts on or off, and press **Turn on desktop alerts** to hear from the portal while you work in another window.
+8. Read this guide, then pass your path in the **Academy**.
 
 | Menu item | What it is for |
 | --- | --- |
-| **Today** | Your to-dos |
+| **Today** | What waits for you now, then your to-dos |
 | Rent requests | Every request between a renter and a lister |
 | **Which items are free** | Items free on the dates you choose |
 | Listings to review | New and changed listings waiting for a check |
@@ -34,7 +37,9 @@ You sign in through the Almash hub with your own account. Every staff role uses 
 | **Visitors** | Who is on the site, last 24 hours |
 | **Call helper** | Situations and quick answers for the shared line |
 | **Book it now** | Set up a rental for a renter who asked by phone or chat; drafts and held days |
-| **Approvals** | Refunds above the Finance limit, for Admin and Finance |
+| **Refund approvals** | Refunds above the Finance limit, for Admin and Finance |
+| **Pickups and returns** | Late items first, then today's and tomorrow's pickups and returns |
+| **Reviews** | What renters wrote; hide one that breaks the rules |
 
 > Good to know: the shared phone line rings everyone. Answer with your own name.
 
@@ -90,7 +95,7 @@ Returned | The item is back; the hold is released.
 1. Open **Money**. Payments, deposit holds and payouts to listers each have a table.
 2. To stop a payout while something is checked, press **Hold**. Press **Lift the hold** when it is clear.
 3. To give money back to a renter, open the rental, press **Refund**, enter the amount and why, and press **Refund to the card**.
-4. Up to the Finance limit the refund goes out within a minute. Above it, it waits on **Approvals** for an Admin other than the person who asked; that Admin presses **Approve** or **Decline**.
+4. Up to the Finance limit the refund goes out within a minute. Above it, it waits on **Refund approvals** for an Admin other than the person who asked; that Admin presses **Approve** or **Decline**.
 5. A cancelled rental's refund follows the cancellation rules by itself.
 6. A card dispute comes as an urgent alert and a to do with its due date; the lister's payout for that rental is held until it ends.
 7. An e-Transfer arrived: open **Record an e-Transfer**, enter the reference, the exact amount and the bank's reference, and press **Record it**. The rental is booked and the lister's share is worked out the same way as for a card. Each bank reference works once.
@@ -165,7 +170,7 @@ Listers pay to put a listing first in its category (featured) or in the Sponsore
 
 1. Open **Catalog**. Requests from listers are on top: change the name if needed and press **Approve into the catalog**, or write a reason and press **Decline**. The lister is emailed either way.
 2. Under **Items**, open one to change its details and price band, add or remove stock photos, or take it out of the catalog. Listings made from it keep everything.
-3. Admin and Marketing change the catalog; other roles see it.
+3. Admin and Marketing change the catalog; Support reads it.
 
 ## Quote requests {#quotes}
 > blurb: What renters asked listers to price.
@@ -217,7 +222,7 @@ Listers pay to put a listing first in its category (featured) or in the Sponsore
 
 | Problem | What to do |
 | --- | --- |
-| A refund says it waits for an Admin | It is above the Finance limit. Another Admin approves it on **Approvals**. |
+| A refund says it waits for an Admin | It is above the Finance limit. Another Admin approves it on **Refund approvals**. |
 | A renter paid but the terms are not signed | Ask them to open the rental and sign; a to do reminds you. |
 | A renter says the item was not there | Open the request, press **Call the lister**, note what was said, and keep the deposit hold until it is clear. |
 | A lister says the item came back damaged | Keep the deposit hold, add a note with what both sides said, and tell an Admin. |
@@ -276,6 +281,14 @@ Listers pay to put a listing first in its category (featured) or in the Sponsore
 3. When a company pays, **Record the payment**. Every rental on the invoice becomes paid, the company is emailed, and each lister is paid when the rental closes.
 4. Reminders go a few days before the due date, and once when it is overdue, with a to do for Finance. After 15 days overdue the company is put on hold until it pays; paying opens it again by itself. **Put on hold**, **Reopen** and **Close** are there for other reasons.
 
+## Reviews {#reviews}
+> blurb: What renters wrote, and hiding a review that breaks the rules.
+
+1. Open **Reviews**. The newest is first, with the listing, the renter and the lister.
+2. Trust and Safety or Admin: press **Hide** only when a review shows personal details, threatens someone or is not about the rental. **Show again** brings it back.
+
+> Good to know: a low rating is not a reason to hide a review.
+
 ## ID checks {#id-checks}
 > blurb: Checking renters' IDs, viewing images safely, and the 90-day removal.
 
@@ -311,7 +324,7 @@ Listers pay to put a listing first in its category (featured) or in the Sponsore
 > blurb: Listing calendars shared by iCal, and the map's daily cap.
 
 1. Listers share a private calendar link per listing and read up to five outside calendars (Settings). Busy days read from outside show on the listing as blocks named after the calendar; they are never sent back out.
-2. Admin's **Site health** page shows the map loads today against the daily cap (Settings, maps_daily_cap). Above the cap the search page shows the list only.
+2. Admin's **Site health** page shows the map loads today against the daily cap (change it in Settings, maps group). Above the cap the search page shows the list only.
 3. The map on **Search on a map** shows items or listers; each lister links to their shop.
 
 ## Promo codes, rewards and tips {#promos}

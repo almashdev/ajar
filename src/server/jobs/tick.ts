@@ -342,6 +342,12 @@ async function sourcing(): Promise<unknown> {
   return { imported, released: rel.notices.length, held: rel.held };
 }
 
+/** Admin, Setup: the steps this server's own keys already prove are ticked, and open again if a key goes away. */
+async function ownerSteps() {
+  const has = (...k: string[]) => k.every((x) => !!env(x));
+  return api('owner_steps_seen', { state: { airwallex: has('AIRWALLEX_CLIENT_ID', 'AIRWALLEX_API_KEY', 'AIRWALLEX_WEBHOOK_SECRET'), turnstile: has('TURNSTILE_SECRET', 'NEXT_PUBLIC_TURNSTILE_SITE_KEY'), indexnow: has('INDEXNOW_KEY'), firebase: has('FCM_SERVICE_ACCOUNT') } });
+}
+
 export const JOBS: Job[] = [
   { name: 'upkeep', every: 1, run: upkeep },
   { name: 'outbox', every: 1, run: outbox },
@@ -355,6 +361,7 @@ export const JOBS: Job[] = [
   { name: 'signals', every: 5, run: () => api('tick_signals') },
   { name: 'search_console', every: 30, run: searchConsole },
   { name: 'health', every: 5, run: health },
+  { name: 'owner_steps', every: 15, run: ownerSteps },
   { name: 'refunds', every: 1, run: refunds },
   { name: 'texts', every: 1, run: texts },
   { name: 'signed_copies', every: 1, run: signedCopies },

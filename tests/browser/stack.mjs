@@ -3,12 +3,14 @@
 // address to suggest). Writes tests/browser/.state.json for the specs and keeps running until it is stopped.
 //   DATABASE_URL=... PORT=3108 node --experimental-strip-types --no-warnings tests/browser/stack.mjs
 import { spawn } from 'node:child_process';
-import { createHash, randomBytes } from 'node:crypto';
+import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import { mkdtempSync, existsSync, cpSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import postgres from 'postgres';
 import { FakeHub } from '@almash/kit/src/sso/fake-hub.ts';
+import { cookieName, newSession, seal } from '@almash/kit/src/sso/session.ts';
+import { seedDesks, STAFF } from './desks.mjs';
 
 const PORT = Number(process.env.PORT ?? 3108), HUB_PORT = PORT + 800, BASE = `http://127.0.0.1:${PORT}`;
 const sql = postgres(process.env.DATABASE_URL, { max: 2, onnotice: () => {} });
@@ -18,9 +20,9 @@ const ADMIN = { id: '00000000-0000-4000-8000-0000000000a1', email: 'ada@example.
 const hub = await FakeHub.create('hub-test-1');
 const hubSrv = await hub.listen({ staff: ADMIN, redirects: { ajar: `${BASE}/sso/callback` }, port: HUB_PORT });
 if (existsSync('.next/static') && existsSync('.next/standalone')) { cpSync('.next/static', '.next/standalone/.next/static', { recursive: true }); cpSync('public', '.next/standalone/public', { recursive: true }); }
-const TICK = randomBytes(16).toString('hex');
+const TICK = randomBytes(16).toString('hex'), SESSION_SECRET = randomBytes(32).toString('hex');
 const app = spawn('node', ['.next/standalone/server.js'], { stdio: 'inherit', env: { ...process.env, DATABASE_URL: process.env.APP_DATABASE_URL ?? process.env.DATABASE_URL, PORT: String(PORT), HOSTNAME: '127.0.0.1', NODE_ENV: 'production', APP_ENV: 'test', APP_URL: BASE,
-  SESSION_SECRET: randomBytes(32).toString('hex'), TICK_SECRET: TICK, VISITOR_SALT: 'browser', STORAGE_DIR: mkdtempSync(join(tmpdir(), 'ajar-browser-')), HUB_INTERNAL_URL: hubSrv.url, HUB_PUBLIC_URL: hubSrv.url, HUB_ISSUER: hub.issuer,
+  SESSION_SECRET, TICK_SECRET: TICK, VISITOR_SALT: 'browser', STORAGE_DIR: mkdtempSync(join(tmpdir(), 'ajar-browser-')), HUB_INTERNAL_URL: hubSrv.url, HUB_PUBLIC_URL: hubSrv.url, HUB_ISSUER: hub.issuer,
   INTERNAL_KEY_ID: 'hub-to-ajar-test', INTERNAL_KEY_SECRET: randomBytes(24).toString('hex') } });
 const stop = async () => { app.kill('SIGTERM'); await hubSrv.close().catch(() => {}); await sql.end().catch(() => {}); process.exit(0); };
 process.on('SIGTERM', stop); process.on('SIGINT', stop);
@@ -55,5 +57,14 @@ await sql`insert into app.ca_address (province, num, street, city, postal, lat, 
 const day = (n) => new Date(Date.now() + n * 86400000).toISOString().slice(0, 10);
 const request = await api('request_create', { slug: listings[1].slug, account_id: renter.id, start: day(12), end: day(13), message: 'For cleaning the eavestroughs. Call me on 416 555 0143' });
 await sql`select app.live_bump(array['listings'])`;
-writeFileSync(new URL('./.state.json', import.meta.url), JSON.stringify({ base: BASE, hub: hubSrv.url, lister, renter, fresh, listings, draft, request: { id: request.id, number: request.number }, tick: TICK }, null, 1));
+// one person of every other role. The fake hub signs in one person whoever asks (the Admin), so each of these gets the
+// session cookie the callback would have written, sealed with the same secret, after the same database sign-in.
+const staff = {};
+for (const [role, [id, name]] of Object.entries(STAFF)) {
+  const sid = randomUUID();
+  await api('staff_signin', { sub: id, email: `${role.replace('_', '.')}@example.test`, name, role, owner: false, functions: [], mv: 1, sid });
+  staff[role] = { id, name, cookie: { name: cookieName('ajar'), value: await seal(newSession({ sid, sub: id, role, functions: [], aal: 'aal2', sfa: Math.floor(Date.now() / 1000), mv: 1 }), SESSION_SECRET) } };
+}
+const desks = await seedDesks(sql, api);
+writeFileSync(new URL('./.state.json', import.meta.url), JSON.stringify({ base: BASE, hub: hubSrv.url, lister, renter, fresh, listings, draft, request: { id: request.id, number: request.number }, tick: TICK, staff, desks }, null, 1));
 console.log('browser stack ready');

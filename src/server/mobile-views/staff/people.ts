@@ -1,4 +1,5 @@
 import 'server-only';
+import type { Review } from '@/app/staff/reviews/page';
 import type { Block } from '@almash/kit/native-app/view';
 import { readIssues } from '@almash/kit/data-checks';
 import { fillScript, type Board, type BoardRow } from '@almash/kit/steps';
@@ -7,7 +8,6 @@ import { asStaff } from '@/server/staff';
 import { kitCall } from '@/server/bug-guide';
 import { STATUS_WORDS, day, money, plural, when } from '@/lib/format';
 import { gone, refuse, type Ctx } from '../registry';
-import { rolesOf } from './menu';
 import { call, callAct } from './rentals';
 import { button, card, chips, dos, fileUrl, find, form, h2, idOf, image, kv, link, list, long, may, note, p, page, q, quiet, req, select, staffDoIn, text, to, UUID } from './kit';
 
@@ -141,7 +141,7 @@ interface Id { id: string; name: string; email: string; status: string; doc_kind
 const KIND: Record<string, string> = { drivers_licence: 'Driver\'s licence', passport: 'Passport', id_card: 'ID card' };
 const STATUS: Record<string, string> = { pending: 'Waiting', approved: 'Approved', rejected: 'Turned down' };
 page({
-  route: '/staff/id-checks', roles: rolesOf('/staff/id-checks'),
+  route: '/staff/id-checks',
   get: async (c) => {
     const d = await asStaff<{ retention_days: number; rows: Id[] }>('staff_read', 'id_checks');
     const can = may(c, 'admin', 'trust_safety');
@@ -167,12 +167,23 @@ page({
 
 // ---- risk, privacy
 page({
-  route: '/staff/risk', roles: rolesOf('/staff/risk'),
+  route: '/staff/risk',
   get: async () => {
     const rows = await asStaff<Array<{ id: string; name: string; suspended: boolean; score: number; flags: Array<{ code: string; level: number; text: string }> }>>('staff_read', 'risk_queue');
     return { title: 'Risk', blocks: [quiet('People who joined or rented lately, with the most warning signs first.'),
       list(rows.map((r) => ({ id: r.id, title: `${r.name}${r.suspended ? ' (suspended)' : ''}`, detail: r.flags.map((f) => `${LEVEL[f.level] ?? ''}: ${f.text}`).join(' · '), trailing: String(r.score), to: `/staff/accounts/${r.id}` })), 'Nobody has a warning sign right now.')] };
   }
+});
+
+page({
+  route: '/staff/reviews',
+  get: async (c) => {
+    const rows = await asStaff<Review[]>('staff_read', 'reviews'), can = may(c, 'admin', 'trust_safety');
+    return { title: 'Reviews', blocks: [quiet('What renters wrote about a rental, newest first. Hide one only when it breaks the rules; a low rating is not a reason.'),
+      ...(rows.length ? rows.map((r) => card([{ t: 'h3', text: `${r.rating} of 5: ${r.title}` }, quiet(`${r.renter} about ${r.lister} · ${when(r.at)}${r.status === 'published' ? '' : ` · ${r.status === 'hidden' ? 'hidden' : 'waiting'}`}`), p(r.body || 'No words, stars only.'), r.reply ? quiet(`${r.lister} answered: ${r.reply}`) : null,
+        can && r.status !== 'waiting' ? button(r.status === 'hidden' ? 'Show again' : 'Hide', 'review_hide', { id: r.id, hide: r.status === 'hidden' ? 'false' : 'true' }, { quiet: true, confirm: r.status === 'hidden' ? 'Show this review again?' : 'Hide this review from everyone?' }) : null])) : [quiet('No reviews yet.')])] };
+  },
+  acts: dos('review_hide')
 });
 
 interface R { id: string; kind: 'export' | 'delete'; status: string; due_at: string; created_at: string; done_at: string | null; note: string | null; name: string; email?: string; account_id?: string; days_left?: number }
@@ -194,7 +205,7 @@ page({
 type Ob = BoardRow & { place: string; owner: string; first_name: string; owner_page: string };
 const WHO = { owner: 'the lister', ops: 'Trust and safety', sales: 'Support', admin: 'an Admin' } as const;
 page({
-  route: '/staff/onboarding', roles: rolesOf('/staff/onboarding'),
+  route: '/staff/onboarding',
   get: async (c) => {
     const b = await asStaff<Omit<Board, 'rows'> & { rows: Ob[]; agent: string | null }>('staff_read', 'lister_board', {});
     const open = b.rows.filter((r) => r.stage), stage = q(c, 'stage');

@@ -1,21 +1,28 @@
 import Link from 'next/link';
-import { asStaff } from '@/server/staff';
-import { Do, Table, type Overview } from '@/features/staff/ui';
-import { when } from '@/lib/format';
+import { asStaff, requireStaff } from '@/server/staff';
+import { closedFor, type Overview } from '@/features/staff/ui';
+import { TodoTable, type Todo } from '@/features/staff/Todos';
+import { roleOpens, shutWords } from '@/features/staff/menu';
+import { isMine, nowLines } from '@/features/staff/today';
 
-interface Todo { id: string; title: string; kind: string; priority: number; url: string | null; created_at: string; assignee: string | null }
-export default async function Today() {
+// Today leads with what waits for this person (by role, most urgent first), then their own to-dos, then the figures.
+export default async function Today({ searchParams }: { searchParams: Promise<{ closed?: string }> }) {
+  const staff = await requireStaff('/staff'), { closed } = await searchParams;
   const [o, todos] = await Promise.all([asStaff<Overview>('staff_read', 'overview'), asStaff<Todo[]>('staff_read', 'todos')]);
-  const tiles: Array<[string, number, string, boolean?]> = [['Requests waiting', o.requests_new, '/staff/requests', true], ['Accepted, to confirm', o.requests_accepted, '/staff/requests?status=accepted', true], ['Listings to review', o.listings_review, '/staff/listings', true],
-    ['Lister profiles', o.listers_pending, '/staff/listers', true], ['New leads', o.leads_new, '/staff/leads', true], ['Unread alerts', o.alerts_unread, '/staff/alerts', true], ['Live listings', o.listings_live, '/rent'], ['New accounts, 7 days', o.accounts_7d, '/staff/accounts'], ['Visitors, 24 hours', o.visitors_24h, '/staff/visitors']];
+  const shut = closedFor(o), now = nowLines(staff.role, o, shut), mine = todos.filter((t) => isMine(t, staff)), others = todos.length - mine.length;
+  const tiles = ([['Live listings', o.listings_live, '/rent'], ['New accounts, 7 days', o.accounts_7d, '/staff/accounts'], ['Visitors, 24 hours', o.visitors_24h, '/staff/visitors']] as Array<[string, number, string]>).filter(([, , href]) => roleOpens(staff.role, href) && !shut(href));
   return (
     <>
       <h1>Today</h1>
-      <ul className="statgrid">{tiles.map(([k, v, href, hot]) => <li key={k}><Link className={`stat ${hot && v > 0 ? 'hot' : ''}`} href={href}><b>{v}</b>{k}</Link></li>)}</ul>
-      <h2>To-dos</h2>
-      <Table head={['To-do', 'Opened', 'Owner', '']} empty="No open to-dos."
-        rows={todos.map((t) => [t.url ? <Link key="t" href={t.url}>{t.title}</Link> : t.title, when(t.created_at), t.assignee ?? 'Unassigned',
-          t.kind === 'task' ? <Do key="d" name="todo_close" values={{ id: t.id }} label="Done" /> : <Do key="s" name="todo_snooze" values={{ id: t.id, days: '1' }} label="Snooze a day" variant="ghost sm" />])} />
+      {closed ? <p className="note" role="status" data-testid="desk-closed">{shutWords(closed.slice(0, 120), staff.role)}</p> : null}
+      <h2>Needs you now</h2>
+      {now.length ? <ul className="now" data-testid="now">{now.map((l) => <li key={l.id}><Link href={l.href} className={l.urgent ? 'urgent' : undefined} data-testid={`now-${l.id}`}><b>{l.n}</b><span>{l.label}<small>{l.hint}</small></span></Link></li>)}</ul>
+        : <p className="muted">Nothing waits for you. Good work.</p>}
+      <h2>Your to-dos{mine.length ? ` (${mine.length})` : ''}</h2>
+      <TodoTable rows={mine} empty="No open to-dos." label="Your to-dos" me={staff.id} />
+      {others > 0 ? <p className="small"><Link href="/staff/tasks?role=all">{others === 1 ? '1 more to-do is' : `${others} more to-dos are`} with the rest of the team</Link></p> : null}
+      <h2>The business</h2>
+      <ul className="statgrid">{tiles.map(([k, v, href]) => <li key={k}><Link className="stat" href={href}><b>{v}</b>{k}</Link></li>)}</ul>
     </>
   );
 }

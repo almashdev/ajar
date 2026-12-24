@@ -10,7 +10,6 @@ import { gscMode } from '@/integrations/gsc';
 import { appUrl } from '@/lib/env';
 import { when } from '@/lib/format';
 import { formData, gone, type Ctx } from '../registry';
-import { rolesOf } from './menu';
 import { button, card, chips, dos, form, h2, image, kv, link, list, long, may, note, p, page, q, quiet, req, select, text, to, viaRedirect } from './kit';
 
 // ---- Search Console. Connecting goes through Google's own consent screen, on the website.

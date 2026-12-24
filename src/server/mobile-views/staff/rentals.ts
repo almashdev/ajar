@@ -16,7 +16,6 @@ import { STATUS_WORDS, day, dayRange, money, plural, when } from '@/lib/format';
 import { todayIso } from '@/lib/dates';
 import type { StaffRequest } from '@/app/staff/requests/page';
 import { done, formData, gone, refuse, type Ctx } from '../registry';
-import { rolesOf } from './menu';
 import { button, card, chips, date, dos, download, email, find, form, h2, idOf, image, kv, link, list, long, may, mediaUrl, note, p, page, q, quiet, req, select, staffDoIn, text, to, toggle, UUID } from './kit';
 import { fileName } from './rules';
 
@@ -127,7 +126,7 @@ page({
 
 // ---- deposits, quotes
 page({
-  route: '/staff/deposits', roles: rolesOf('/staff/deposits'),
+  route: '/staff/deposits',
   get: async () => {
     const rows = await asStaff<Array<{ id: string; number: string; status: string; end_date: string; listing: string; deposit_cents: number; deposit_error: string | null; ready: boolean; open_claims: number }>>('staff_read', 'deposits');
     return { title: 'Deposits', blocks: [quiet('A hold is not money received. A ready one is released from the request on the website.'),
@@ -149,7 +148,7 @@ page({
 // ---- check-in visits
 type Visit = { id: string; seq: number; due_on: string; status: string; bucket: string; slot_at: string | null; done_at: string | null; damage_found: boolean | null; number: string; title: string };
 page({
-  route: '/staff/checkins', roles: rolesOf('/staff/checkins'),
+  route: '/staff/checkins',
   get: async (c) => {
     const d = await asStaff<{ settings: { enabled: boolean; min_nights: number; interval_days: number; photo_min: number; checklist: string[] }; visits: Visit[] }>('staff_read', 'checkin_queue', {});
     const part = ([b, title]: [string, string]): Block[] => { const rows = d.visits.filter((v) => v.bucket === b); return rows.length ? [h2(`${title} (${rows.length})`), list(rows.map((v) => ({ id: v.id, title: v.title, to: `/staff/checkins/${v.id}`, detail: `Rental ${v.number}, visit ${v.seq}, ${b === 'booked' ? when(v.slot_at) : b === 'done' ? when(v.done_at) : `due ${day(v.due_on)}`}${v.damage_found ? ', damage noted' : ''}` })))] : []; };

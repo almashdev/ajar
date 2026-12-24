@@ -16,6 +16,8 @@ One row per divergence found by walking each CarmaCars flow next to the Ajar flo
 | Guides index | `/guide` and `/guide/[slug]` | none | n/a (exists) |
 | Referral partners (matrix count 0) | promo codes only | refer-a-friend credit built in 0136, off until the owner sets `referral_on`; a partner desk needs the owner's terms | done, partner desk open |
 | Review a rental page (`/review`) | review form on the request page | `/review/[id]` (noindex), the review email links to it | done |
-| On-site search, AI live chat, visitor map, gift cards, wallet card, what's new, sounds | search, live chat, visitor map, wallet, what's new and gift cards (0135) exist; sounds do not | kit module for sounds | done, sounds kit |
+| On-site search, AI live chat, what's new, sounds, desktop alerts, find a page in the portal | done: search page, live chat (0094), What's new, `src/features/staff/DeskAlerts.tsx` (kit AlertSound), `PortalMenu.tsx` | none | done |
+| Visitor map | not built | the kit has it for the phone app only, and it needs each visitor's place, which Ajar does not keep (Visitors says a code, never an address) | owner decision |
+| Gift cards, wallet card | gift cards built in 0135, wallet credit in the ledger | none | done |
 | Two-step page | staff sign in at the hub | none | n/a (no passwords here) |
 | Hiring desk | careers synced from the hub | none | n/a (central by rule) |

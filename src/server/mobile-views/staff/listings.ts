@@ -1,5 +1,6 @@
 import { holidaysAhead } from '@/lib/holidays-ahead';
 import 'server-only';
+import { LISTER_STATE, sayState } from '@/features/staff/words';
 import type { Block, Field } from '@almash/kit/native-app/view';
 import { asStaff } from '@/server/staff';
 import { boot } from '@/server/site';
@@ -9,7 +10,6 @@ import { POST as addPhoto } from '@/app/staff/catalog/photo/route';
 import { KIND_WORDS, ruleSays, type Rule } from '@/features/market/RuleFields';
 import { CONDITIONS, day, money, when } from '@/lib/format';
 import { formData, refuse, type Ctx } from '../registry';
-import { rolesOf } from './menu';
 import { button, card, chips, date, dos, email, form, h2, image, kv, link, list, long, may, mediaUrl, note, p, page, q, quiet, req, select, staffDoIn, text, toggle, yesNo } from './kit';
 
 export const media = (key: string) => `${appUrl()}/media/${key}`;
@@ -23,13 +23,13 @@ page({
     const status = q(c, 'status', 20) || 'review';
     const rows = await asStaff<Row[]>('staff_read', 'listings', { status });
     const one = rows.find((r) => r.id === q(c, 'id', 40));
-    const line = (l: Row) => `${l.category} · ${l.place} · ${CONDITIONS[l.condition] ?? ''} · ${money(l.price_day_cents)} a day · by ${l.lister} (${l.lister_status}) · ${when(l.updated_at)}`;
+    const line = (l: Row) => `${l.category} · ${l.place} · ${CONDITIONS[l.condition] ?? ''} · ${money(l.price_day_cents)} a day · by ${l.lister} (${sayState(LISTER_STATE, l.lister_status).toLowerCase()}) · ${when(l.updated_at)}`;
     if (one) return { title: one.title, blocks: [quiet(line(one)), ...(one.review_reason ? [note('warn', WHY[one.review_reason] ?? one.review_reason)] : []),
       ...(await Promise.all(one.photos.map(async (ph) => image(one.status === 'published' ? media(ph.key) : await mediaUrl(c, ph.key), ph.alt || one.title)))),
       p(one.description), ...(one.rules ? [quiet(`Rules: ${one.rules}`)] : []), link('Lister account', `/staff/accounts/${one.lister_id}`), ...(one.slug && one.status === 'published' ? [link('See the listing', `/listing/${one.slug}`)] : []),
-      ...(one.status === 'review' ? [button('Approve and publish', 'listing_decide', { id: one.id, approve: 'true' }), form('decline', 'listing_decide', 'Do not approve', [long('note', 'Why (the lister reads this)', '', req)], { id: one.id, approve: 'false' })] : []),
+      ...(may(c, 'admin', 'support', 'trust_safety') && one.status === 'review' ? [button('Approve and publish', 'listing_decide', { id: one.id, approve: 'true' }), form('decline', 'listing_decide', 'Do not approve', [long('note', 'Why (the lister reads this)', '', req)], { id: one.id, approve: 'false' })] : []),
       h2(`Search copy${one.seo_manual ? ' (written by the team)' : ' (written from the listing)'}`), kv([['Title', one.seo_title ?? 'none yet'], ['Description', one.seo_description ?? 'none yet']]),
-      form('seo', 'listing_seo_set', 'Save search copy', [text('title', 'Title (20 to 53 characters)', one.seo_manual ? one.seo_title : ''), long('description', 'Description (70 to 160 characters)', one.seo_manual ? one.seo_description : '', { hint: 'Marketing and Admin. Leave both empty to go back to the written copy.' })], { id: one.id })] };
+      ...(!may(c, 'admin', 'marketing') ? [] : [form('seo', 'listing_seo_set', 'Save search copy', [text('title', 'Title (20 to 53 characters)', one.seo_manual ? one.seo_title : ''), long('description', 'Description (70 to 160 characters)', one.seo_manual ? one.seo_description : '', { hint: 'Leave both empty to go back to the written copy.' })], { id: one.id })])] };
     return { title: 'Listings', blocks: [link('Photo renders: waiting, passed and flagged', '/staff/listings/renders'),
       chips([['review', 'To review'], ['published', 'Live'], ['photos_needed', 'Photos needed'], ['paused', 'Paused'], ['rejected', 'Not approved']].map(([k, l]) => [l!, `/staff/listings?status=${k}`, k === status])),
       list(rows.map((l) => ({ id: l.id, title: l.title, detail: line(l), to: `/staff/listings?status=${status}&id=${l.id}` })))] };
@@ -183,7 +183,7 @@ page({
 
 type Promo = { code: string; kind: 'percent' | 'flat' | 'fee_percent'; value: number; active: boolean; expires_at: string | null; starts_at: string | null; min_days: number | null; min_units: number | null; min_subtotal_cents: number | null; category_id: string | null; max_uses: number | null; uses: number; announce: boolean; first_rental: boolean; discount_cents: number };
 page({
-  route: '/staff/promos', roles: rolesOf('/staff/promos'),
+  route: '/staff/promos',
   get: async (c) => {
     const [r, b] = await Promise.all([asStaff<{ rows: Promo[]; game: { issued: number; used: number } }>('staff_read', 'promos'), boot()]);
     const edit = may(c, 'admin', 'marketing');
