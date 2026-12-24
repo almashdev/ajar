@@ -320,6 +320,33 @@ $o$,
     perform app.promo_discount(v_promo ->> 'code', r.id, l, q, v.id);
 $n$);
 
+-- ---- contact details: spelled out numbers, "name at site dot com", links, other alphabets and invisible characters are hidden too;
+-- links to Ajar stay. A parcel's tracking number is long, so it is not taken for a phone number.
+create or replace function app.mask_contact(p text) returns text language plpgsql immutable set search_path to 'app', 'pg_temp' as $$
+declare t text := translate(regexp_replace(coalesce(p, ''), '[\u00AD\u200B-\u200F\u2060\uFEFF]', '', 'g'), '０１２３４５６７８９＠．٠١٢٣٤٥٦٧٨٩', '0123456789@.0123456789');
+  d constant text := '(\d|zero|one|two|three|four|five|six|seven|eight|nine|oh)';
+begin
+  t := regexp_replace(t, '[a-z0-9._%+-]+\s*(@|[(\[]\s*at\s*[)\]])\s*[a-z0-9-]+(\s*(\.|[(\[]\s*dot\s*[)\]]|\s+dot\s+)\s*[a-z0-9-]+)*(\s*(\.|[(\[]\s*dot\s*[)\]]|\s+dot\s+)\s*[a-z]{2,})', '[hidden]', 'gi');
+  t := regexp_replace(t, '[a-z0-9._%+-]+\s+at\s+[a-z0-9-]+(\s+dot\s+[a-z0-9-]+)+', '[hidden]', 'gi');
+  t := regexp_replace(t, '(https?://|\mwww\.)(?!(www\.)?ajar\.rent\M)[^\s<>"]+', '[hidden]', 'gi');
+  t := regexp_replace(t, '\m[a-z0-9-]+(\.[a-z0-9-]+)*\.(com|ca|net|org|io|me|biz|info|app|shop|store|link|xyz)\M(/[^\s<>"]*)?', '[hidden]', 'gi');
+  t := regexp_replace(t, '(^|[\s:(])@[a-z0-9_.]{3,}', '\1[hidden]', 'gi');
+  return regexp_replace(t, '(\+?' || d || '[\s().-]{0,2}){9,}' || d, '[hidden]', 'gi');
+end $$;
+create function app.tracking_text(p text) returns text language sql immutable set search_path to 'app', 'pg_temp' as $$
+  select case when btrim(p) ~ '^([0-9][ -]?){12,40}$' or btrim(p) ~ '^[A-Za-z0-9]{10,40}$' and p ~ '[A-Za-z]' then btrim(p) else app.mask_contact(btrim(p)) end $$;
+revoke all on function app.tracking_text(text) from public, anon, authenticated;
+-- the team's own pages may link to other sites; only a phone number or an email is kept out
+create function app.has_phone_email(p text) returns boolean language sql immutable set search_path to 'app', 'pg_temp' as $$
+  select coalesce(p, '') ~* '[a-z0-9._%+-]+\s*(@|\(at\)|\[at\])\s*[a-z0-9.-]+\.[a-z]{2,}|(\+?\d[\s().-]{0,2}){9,}\d' $$;
+revoke all on function app.has_phone_email(text) from public, anon, authenticated;
+select pg_temp.patch_fn('app.d_content_save(jsonb)'::regprocedure,
+  $o$app.has_contact($o$,
+  $n$app.has_phone_email($n$);
+select pg_temp.patch_fn('app.api_sale_act(jsonb)'::regprocedure,
+  $o$nullif(left(app.mask_contact(v_text), 200), '') where id$o$,
+  $n$nullif(left(app.tracking_text(v_text), 200), '') where id$n$);
+
 -- ---- a day is a Toronto day everywhere: the database runs in UTC, where the evening is already tomorrow
 do $$ declare f record; begin
   for f in select p.oid from pg_proc p where p.pronamespace = 'app'::regnamespace and p.prokind = 'f' and p.prosrc ~* '\mcurrent_date\M' loop
