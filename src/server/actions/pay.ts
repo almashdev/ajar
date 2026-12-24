@@ -82,10 +82,6 @@ export async function startPayoutSetup(): Promise<void> {
   if (mode === 'fake') { await (adapter as FakePayments).completeOnboarding(r.accountId); await connectRefresh(adapter, db, r.accountId, a.id); redirect('/account/payouts?back=1'); }
   redirect(r.url);
 }
-/** Back from the provider's form: read the account from the provider (never trust the return address itself). */
-export async function refreshPayoutAccount(accountId: string, partyId: string): Promise<void> {
-  try { await connectRefresh(payments().adapter, await payDb(), accountId, partyId); } catch { /* shown as not ready; the webhook also brings it */ }
-}
 export async function withdraw(): Promise<Result> {
   const a = await currentAccount();
   if (!a) return { ok: false, message: 'Sign in to continue.' };
