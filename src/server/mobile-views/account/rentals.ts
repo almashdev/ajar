@@ -47,14 +47,14 @@ view({
     else rows.push([`Ajar commission (${((r.commission_bps ?? 0) / 100).toFixed((r.commission_bps ?? 0) % 100 ? 1 : 0)}%)`, $(r.commission_cents ?? 0)], ['You keep', $(r.lister_earnings_cents ?? r.subtotal_cents)]);
     if (r.pickup_area) rows.push(['Pickup area', r.pickup_area]);
     b.push({ t: 'kv', rows }, { t: 'button', label: 'See the listing', kind: 'quiet', to: `/listing/${r.slug}` });
-    if (r.status === 'accepted') b.push(renter ? onWebsite('Signing the rental terms and paying') : { t: 'note', tone: 'accent', text: 'Accepted. The rental is confirmed as soon as the renter pays.' });
+    if (r.status === 'accepted') b.push(renter ? onWebsite('Signing the rental terms and paying', `/account/requests/${r.id}`) : { t: 'note', tone: 'accent', text: 'Accepted. The rental is confirmed as soon as the renter pays.' });
     if (v.terms?.signed_at) b.push({ t: 'quiet', text: `Rental terms signed ${when(v.terms.signed_at)}.${v.terms.document_id ? '' : ' The signed copy is being made.'}` }, ...(v.terms.document_id ? [download('Download the signed copy', `/account/documents/${v.terms.document_id}`, 'ajar-rental-terms.pdf')] : []));
     if (r.status === 'cancelled' && v.terms?.cancelled_by) b.push({ t: 'note', tone: 'warn', text: `Cancelled by ${WHO[v.terms.cancelled_by] ?? v.terms.cancelled_by}${v.terms.cancelled_at ? ` ${when(v.terms.cancelled_at)}` : ''}.${v.terms.cancel_reason ? ` "${v.terms.cancel_reason}"` : ''}` });
     for (const x of v.refunds ?? []) b.push({ t: 'quiet', text: `Refund of ${$(x.amount_cents)}: ${x.status === 'done' ? 'sent to your card' : x.status === 'failed' ? 'our team is looking into it' : 'on its way'}.` });
     if (m && ['confirmed', 'active', 'returned', 'closed', 'cancelled'].includes(m.status)) {
       if (m.wallet_cents) b.push({ t: 'quiet', text: `${money(m.wallet_cents, m.currency)} was paid from ${m.role === 'renter' ? 'your' : "the renter's"} wallet credit.` });
       if (m.plan === 'pickup') b.push({ t: 'quiet', text: m.cash_received_at ? `Paid in cash at pickup, confirmed ${day(m.cash_received_at)}.` : `Paid in cash at pickup: ${money(m.total_cents ?? 0, m.currency)}.` });
-      if (m.plan === 'pickup' && m.role === 'lister' && !m.cash_received_at && m.status !== 'cancelled') b.push(onWebsite('Marking cash as received'));
+      if (m.plan === 'pickup' && m.role === 'lister' && !m.cash_received_at && m.status !== 'cancelled') b.push(onWebsite('Marking cash as received', `/account/requests/${r.id}`));
       if (m.plan === 'invoice' && m.company) b.push({ t: 'quiet', text: `Billed to ${m.company.name} ${m.company.invoice ? `on invoice ${m.company.invoice}${m.company.invoice_status === 'paid' ? ', paid' : `, due ${day(m.company.due_on ?? null)}`}` : 'on its next monthly invoice'}.` });
       if (m.instalments.length) b.push({ t: 'table', head: ['Payment', 'Date', 'Amount', 'State'], rows: m.instalments.map((i) => [String(i.seq), day(i.due_on), money(i.amount_cents, m.currency), INST[i.status] ?? i.status]) });
     }
@@ -88,10 +88,10 @@ view({
       for (const x of ext.extensions) {
         b.push({ t: 'p', text: `${x.number}, ${EXT[x.status] ?? x.status}: until ${dayRange(x.new_end, x.new_end)} (${plural(x.days, 'more day')}), ${ext.role === 'renter' ? money(x.total_cents, x.currency) : `you keep ${money(x.lister_earnings_cents, x.currency)}`}${x.status === 'failed' && x.error ? `. ${x.error}` : ''}` });
         // agreeing charges the renter's card at once, so it stays on the website
-        if (x.status === 'asked' && ext.role === 'lister') b.push(onWebsite('Agreeing to an extension (the card is charged)'), button('Decline', 'extension', { extension_id: x.id, accept: 'false' }));
+        if (x.status === 'asked' && ext.role === 'lister') b.push(onWebsite('Agreeing to an extension (the card is charged)', `/account/requests/${r.id}`), button('Decline', 'extension', { extension_id: x.id, accept: 'false' }));
         if (x.status === 'asked' && ext.role === 'renter') b.push(button('Withdraw my ask', 'extension', { extension_id: x.id, accept: 'false' }));
       }
-      if (ext.can_ask) b.push(onWebsite('Asking to keep it longer (your card on file is charged once agreed)'));
+      if (ext.can_ask) b.push(onWebsite('Asking to keep it longer (your card on file is charged once agreed)', `/account/requests/${r.id}`));
     }
     if (v.handoff && v.handoff.method !== 'pickup') {
       const h = v.handoff, ship = h.method === 'shipping';
@@ -101,7 +101,7 @@ view({
     const tip = v.tip;
     if (v.discount || tip?.checkout_cents || tip?.after.length || (renter && tip?.can_add)) {
       b.push({ t: 'h2', text: 'Tip and discount' }, { t: 'kv', rows: [...(v.discount ? [[`Code ${v.discount.code}`, `-${$(v.discount.cents)} (paid by Ajar)`] as [string, string]] : []), ...(tip?.checkout_cents ? [[`Tip in the total${tip.percent ? ` (${tip.percent}%)` : ''}`, $(tip.checkout_cents)] as [string, string]] : []), ...(tip?.after ?? []).map((t): [string, string] => [`Tip ${t.number}`, `${$(t.cents)}, ${when(t.paid_at)}`])] });
-      if (renter && tip?.on && tip.can_add) b.push(r.status === 'returned' || r.status === 'closed' ? onWebsite('Tipping by card after the rental')
+      if (renter && tip?.on && tip.can_add) b.push(r.status === 'returned' || r.status === 'closed' ? onWebsite('Tipping by card after the rental', `/account/requests/${r.id}`)
         : form('tip', 'Save the tip', 'tip', [select('tip_choice', 'Tip', [['none', 'No tip'], ...tip.percents.map((p): [string, string] => [String(p), `${p}%`]), ['custom', 'Other amount']], tip.percent ? String(tip.percent) : 'none'), text('tip_amount', 'Other amount (optional)')], rid_));
     }
     if (v.addons?.length) b.push({ t: 'h2', text: 'Add-ons' }, { t: 'kv', rows: v.addons.map((x): [string, string] => [`${x.name}${x.qty > 1 ? ` x ${x.qty}` : ''}`, $(x.cents)]) });
@@ -114,7 +114,7 @@ view({
       if (!r.hours) b.push(form('offer', 'Send the offer', 'offer', [date('start', 'First day', r.start_date), date('end', 'Last day', r.end_date), text('price', 'Price for the whole rental (CAD, optional)'), long('note', 'Note to the renter (optional)')], rid_));
       b.push(form('ask', 'Ask the renter', 'answer', [long('note', 'A question for the renter', '', true)], { id: r.id, action: 'needs_info' }), button('Decline', 'answer', { id: r.id, action: 'decline' }, { confirm: 'Decline this request?' }));
     }
-    if (r.status === 'confirmed') b.push(onWebsite(renter ? 'Cancelling a paid rental (it refunds you)' : 'Cancelling a paid rental (it refunds the renter)'));
+    if (r.status === 'confirmed') b.push(onWebsite(renter ? 'Cancelling a paid rental (it refunds you)' : 'Cancelling a paid rental (it refunds the renter)', `/account/requests/${r.id}`));
     if (renter && (open || r.status === 'accepted' || r.status === 'offered')) b.push(button('Cancel my request', 'cancel', rid_, { confirm: 'Cancel this request?' }));
     return { title: `Request ${r.number}`, path: `/account/requests/${r.id}`, blocks: b };
   },

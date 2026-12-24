@@ -1,9 +1,51 @@
+import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
+import { AppState, KeyboardAvoidingView, View } from 'react-native';
+import { useIsFocused } from '@react-navigation/native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { ViewScreen as KitViewScreen } from '@almash/kit/native-app/ViewScreen';
+import type { ViewDoc } from '@almash/kit/native-app/view';
 import { upload, views } from './session';
 import { go } from './nav';
-import { photoBlocks } from './screens/Photo';
+import { adapt } from './adapt';
+import { blocks } from './blocks';
+
+/** False inside a tab that is not the one on the screen. */
+export const TabShown = createContext(true);
+const AWAY_MS = 30_000;
+const isDoc = (x: unknown): x is ViewDoc => !!x && typeof x === 'object' && Array.isArray((x as ViewDoc).blocks);
+/** The server's pages, with the parts a phone draws better changed on the way in (src/adapt.ts). */
+const pages: typeof views = {
+  post: views.post,
+  get: async <T,>(path: string) => {
+    const r = await views.get<T>(path);
+    if (r.ok) return isDoc(r.data) ? { ...r, data: adapt(r.data) as T } : r;
+    return isDoc(r.doc) ? { ...r, doc: adapt(r.doc) } : r;
+  }
+};
 
 // The one screen every website page and portal screen renders through (REQ-094): the kit's ViewScreen, wired to Ajar.
+// It keeps clear of the notch when the phone is on its side and of the keyboard, and reads the page again when the person
+// comes back to it (from another screen, another tab or another app), so an answered request never shows as waiting.
 export function ViewScreen({ path }: { path: string }) {
-  return <KitViewScreen path={path} views={views} go={go} upload={upload} custom={photoBlocks} />;
+  const focused = useIsFocused(), tab = useContext(TabShown), shown = focused && tab;
+  const [again, setAgain] = useState<Record<string, string> | undefined>(undefined);
+  const was = useRef(shown);
+  useEffect(() => { if (shown && !was.current) setAgain({}); was.current = shown; }, [shown]);
+  useEffect(() => {
+    let left = 0;
+    const s = AppState.addEventListener('change', (a) => { if (a === 'background') left = Date.now(); else if (a === 'active' && left && Date.now() - left > AWAY_MS) { left = 0; if (was.current) setAgain({}); } });
+    return () => s.remove();
+  }, []);
+  const box = useRef<View>(null);
+  const [top, setTop] = useState(0);
+  const measure = useCallback(() => box.current?.measureInWindow((_x, y) => setTop(y || 0)), []);
+  return (
+    <SafeAreaView edges={['left', 'right']} style={{ flex: 1 }}>
+      <View ref={box} onLayout={measure} style={{ flex: 1 }}>
+        <KeyboardAvoidingView behavior="padding" keyboardVerticalOffset={top} style={{ flex: 1 }}>
+          <KitViewScreen path={path} extra={again} views={pages} go={go} upload={upload} custom={blocks} />
+        </KeyboardAvoidingView>
+      </View>
+    </SafeAreaView>
+  );
 }

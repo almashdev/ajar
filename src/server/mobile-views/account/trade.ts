@@ -16,7 +16,7 @@ function order(o: O, side: 'buyer' | 'seller', days: number): Block[] {
   return [{ t: 'h3', text: `${o.qty > 1 ? `${o.qty} × ` : ''}${o.title}` }, { t: 'badges', items: [{ text: SALE_WORDS[o.status] }] }, { t: 'kv', rows }, { t: 'button', label: 'See the listing', kind: 'quiet', to: `/listing/${o.slug}` },
     ...(acts.includes('handed') ? [form(`handed-${o.id}`, 'Mark handed over', 'sale', [text('text', 'Note for the buyer (optional)')], p('handed'))] : []),
     ...(acts.includes('return') ? [form(`return-${o.id}`, 'Ask to return it', 'sale', [text('text', 'Why are you sending it back?', '', true)], p('return'))] : []),
-    ...(acts.includes('received') || acts.includes('cancel') ? [onWebsite('Refunding or cancelling a paid order')] : []),
+    ...(acts.includes('received') || acts.includes('cancel') ? [onWebsite('Refunding or cancelling a paid order', '/account/orders')] : []),
     ...o.messages.map((m): Block => ({ t: 'card', blocks: [{ t: 'quiet', text: `${m.by === side ? 'You' : m.by === 'buyer' ? o.buyer : o.lister}, ${when(m.at)}` }, { t: 'p', text: m.body }] })),
     ...(acts.includes('message') ? [form(`message-${o.id}-${o.messages.length}`, 'Send', 'sale', [long('text', `Message the ${side === 'buyer' ? 'seller' : 'buyer'}`, '', true, 'Phone numbers and emails are hidden.')], p('message'))] : []), { t: 'divider' }];
 }
@@ -41,7 +41,7 @@ view({
     return { title: 'My cart', path: '/account/cart', blocks: [
       { t: 'quiet', text: 'Rentals join your cart when the lister accepts your request.' },
       { t: 'list', title: 'Ready to pay', empty: 'Nothing to pay right now.', items: x.ready.map((l) => ({ id: l.id, title: l.title, detail: `From ${l.lister}, ${dayRange(l.start_date, l.end_date)}`, trailing: money(l.total_cents, l.currency), to: `/account/requests/${l.id}` })) },
-      ...(x.ready.length ? [onWebsite('Paying')] : []),
+      ...(x.ready.length ? [onWebsite('Paying', '/account/cart')] : []),
       ...(x.waiting.length ? [{ t: 'list', title: 'Waiting for the lister', items: x.waiting.map((w) => ({ id: w.id, title: w.title, detail: dayRange(w.start_date, w.end_date), to: `/account/requests/${w.id}` })) } as Block] : [])
     ] };
   }

@@ -4,7 +4,7 @@
     "slug": "ajar",
     "scheme": "ajar",
     "version": "1.0.0",
-    "orientation": "portrait",
+    "orientation": "default",
     "icon": "../ajar/assets/icon-only.png",
     "userInterfaceStyle": "automatic",
     "splash": {
@@ -146,6 +146,56 @@
               "scheme": "https",
               "host": "ajar.rent",
               "pathPrefix": "/app"
+            },
+            {
+              "scheme": "https",
+              "host": "ajar.rent",
+              "pathPrefix": "/shop"
+            },
+            {
+              "scheme": "https",
+              "host": "ajar.rent",
+              "pathPrefix": "/compare"
+            },
+            {
+              "scheme": "https",
+              "host": "ajar.rent",
+              "pathPrefix": "/become-a-lister"
+            },
+            {
+              "scheme": "https",
+              "host": "ajar.rent",
+              "pathPrefix": "/link-expired"
+            },
+            {
+              "scheme": "https",
+              "host": "ajar.rent",
+              "pathPrefix": "/buy"
+            },
+            {
+              "scheme": "https",
+              "host": "ajar.rent",
+              "pathPrefix": "/staff"
+            },
+            {
+              "scheme": "https",
+              "host": "ajar.rent",
+              "pathPrefix": "/blog"
+            },
+            {
+              "scheme": "https",
+              "host": "ajar.rent",
+              "pathPrefix": "/guide"
+            },
+            {
+              "scheme": "https",
+              "host": "ajar.rent",
+              "pathPrefix": "/how-it-works"
+            },
+            {
+              "scheme": "https",
+              "host": "ajar.rent",
+              "pathPrefix": "/collections"
             }
           ],
           "category": [
@@ -164,11 +214,15 @@
         {
           "ios": {
             "useFrameworks": "static",
-            "forceStaticLinking": ["RNFBApp", "RNFBMessaging"]
+            "forceStaticLinking": [
+              "RNFBApp",
+              "RNFBMessaging"
+            ]
           }
         }
       ],
       "expo-secure-store",
+      "expo-web-browser",
       [
         "expo-image-picker",
         {
@@ -180,7 +234,8 @@
       [
         "expo-notifications",
         {
-          "color": "#12322B"
+          "color": "#12322B",
+          "defaultChannel": "alerts"
         }
       ],
       [

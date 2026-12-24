@@ -110,6 +110,9 @@ function list(n: Node, origin: string): Block[] {
   }
   if (has(n, 'facts')) return [{ t: 'stats', items: items.map((li) => { const b = elements(li).find((k) => k.tag === 'b'); return { value: squash(b ? text(b) : ''), label: squash(li.kids.filter((k) => k !== b).map(text).join('')) }; }) }];
   if (has(n, 'steps')) return [{ t: 'steps', items: items.map((li) => { const b = elements(li).find((k) => k.tag === 'b' || k.tag === 'strong'); return b ? { title: squash(text(b)), text: squash(li.kids.filter((k) => k !== b).map(text).join('')) } : { title: squash(text(li)) }; }) }];
+  // the site's tiles: each item is one link with a bold name and a line about it
+  const tiles = items.map((li) => { const k = elements(li), a = k.length === 1 && k[0]!.tag === 'a' ? k[0]! : null, b = a && elements(a).find((x) => x.tag === 'b' || x.tag === 'strong'), to = a && appHref(a.a.href, origin); return a && b && to && !hasBlock(a) ? { id: to, to, title: squash(text(b)), detail: squash(a.kids.filter((x) => x !== b).map(text).join(' ')) } : null; });
+  if (tiles.every((x) => x !== null)) return [{ t: 'list', items: tiles.map((x) => (x.detail ? x : { id: x.id, to: x.to, title: x.title })) }];
   if (items.every((li) => !hasBlock(li) && !find(li, 'a'))) return [{ t: 'bullets', items: items.map((li) => squash(text(li))).filter(Boolean) }];
   return items.flatMap((li) => blocks(li.kids, origin));
 }
@@ -192,5 +195,6 @@ export function pageToDoc(html: string, origin: string, path: string): ViewDoc {
   const at = all.findIndex((b) => b.t === 'h1');
   const h1 = at >= 0 ? (all[at] as { text: string }).text : null;
   const title = h1 ?? squash(text(find(tree, 'title') ?? '')).replace(/\s*\|\s*Ajar$/, '');
-  return { title, path, blocks: at >= 0 ? all.filter((_, i) => i !== at) : all };
+  const rest = at >= 0 ? all.filter((_, i) => i !== at) : all;
+  return { title, path, blocks: rest.length ? rest : [{ t: 'quiet', text: 'Nothing here yet. Check back soon.' }] };
 }

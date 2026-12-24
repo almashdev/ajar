@@ -24,7 +24,7 @@ view({
       { t: 'stats', items: [{ label: 'pending', value: money(b.pending_cents) }, { label: 'available', value: money(b.available_cents) }, { label: 'withdrawn', value: money(b.withdrawn_cents) }, ...(b.tips_cents ? [{ label: 'in tips, all yours', value: money(b.tips_cents) }] : []), ...(b.fees_owed_cents ? [{ label: 'owed from cash rentals', value: money(b.fees_owed_cents) }] : [])] },
       { t: 'quiet', text: `Pending is money from paid rentals that are not finished yet. It becomes available when a rental closes, after the return window.${b.auto ? ' Available money is paid out by itself.' : ''}${b.min_cents ? ` The smallest withdrawal is ${money(b.min_cents)}.` : ''}${b.min_days ? ` One withdrawal every ${b.min_days} days.` : ''}` },
       { t: 'p', text: bank ? `${bank.holder}, account ending ${bank.last4}. ${bank.verified ? 'Verified.' : 'Our team is checking it.'}` : 'No bank account added. Payouts go by Interac e-Transfer to the email on your account.' },
-      onWebsite('Withdrawing money or changing your bank account'),
+      onWebsite('Withdrawing money or changing your bank account', '/account/payouts'),
       download('Download my statement (spreadsheet)', '/account/payouts/statement.csv', 'ajar-statement.csv'),
       { t: 'list', title: 'Rentals', empty: 'No paid rentals yet.', items: b.rows.map((r) => ({ id: r.number, title: r.title, detail: `${r.number}, ended ${day(r.end_date)}, rental ${money(r.rental_cents)}, commission ${money(r.commission_cents)}, ${STATE[r.state] ?? r.state}`, trailing: money(r.earnings_cents), to: `/account/requests/${r.id}` })) }
     ] };
@@ -66,7 +66,7 @@ view({
       if (s.custom_domain) b.push({ t: 'h3', text: `Connect ${s.custom_domain}` }, { t: 'p', text: `Status: ${s.domain_status}. Add these two DNS records where you bought the domain.` }, { t: 'code', text: `CNAME ${s.custom_domain} ${m.cname_target}`, copy: true }, { t: 'code', text: `TXT _ajar-verify.${s.custom_domain} ${s.domain_token}`, copy: true });
       b.push({ t: 'h2', text: 'Own-domain plan' });
       if (m.plan) b.push({ t: 'p', text: `${m.plan.status === 'past_due' ? 'Payment failed' : m.plan.cancel_at_period_end ? 'Cancelled' : 'On'}: ${money(m.plan.price_cents)} a month, ${m.plan.cancel_at_period_end ? 'ends' : 'renews'} ${day(m.plan.period_end)}` },
-        ...(m.plan.status === 'past_due' ? [onWebsite('Paying a failed renewal')] : []), button(m.plan.cancel_at_period_end ? 'Keep my plan' : 'Cancel my plan', 'plan', { product: 'store_domain', undo: String(m.plan.cancel_at_period_end) }, m.plan.cancel_at_period_end ? {} : { confirm: 'Cancel? Your store goes back to its free address at the end of the paid month.' }));
+        ...(m.plan.status === 'past_due' ? [onWebsite('Paying a failed renewal', '/account/plan')] : []), button(m.plan.cancel_at_period_end ? 'Keep my plan' : 'Cancel my plan', 'plan', { product: 'store_domain', undo: String(m.plan.cancel_at_period_end) }, m.plan.cancel_at_period_end ? {} : { confirm: 'Cancel? Your store goes back to its free address at the end of the paid month.' }));
       else b.push({ t: 'quiet', text: 'You do not have the own-domain plan.' });
     }
     return { title: 'My store', path: '/account/store', blocks: b };
@@ -86,7 +86,7 @@ view({
         ...(p.granted ? [] : [button(p.cancel_at_period_end ? 'Keep my plan' : 'Cancel my plan', 'plan', { product: p.product, undo: String(p.cancel_at_period_end) }, p.cancel_at_period_end ? {} : { confirm: 'Cancel? You move to Free at the end of the paid month. Your listings all stay live.' })])] : []),
       { t: 'h2', text: 'Plans' }, ...m.packages.map((k): Block => ({ t: 'card', blocks: [{ t: 'h3', text: `${k.name}${m.current.id === k.id ? ' (your plan)' : ''}` }, { t: 'p', text: k.price_cents ? `${money(k.price_cents)} a month` : 'Free' }, { t: 'quiet', text: k.blurb },
         { t: 'bullets', items: [k.listing_limit ? `Up to ${k.listing_limit} listings` : 'No listing limit', k.commission_off_bps ? `${k.commission_off_bps / 100} points off your commission` : 'The usual commission', k.featured_days ? `${k.featured_days} featured days a month` : 'Featuring paid per package'] }] })),
-      onWebsite('Buying a plan'),
+      onWebsite('Buying a plan', '/account/plan'),
       ...(m.featured_left > 0 && m.live_listings.length ? [{ t: 'h2', text: 'Use your featured days' } as Block, form('feature', 'Feature it', 'feature', [select('listing_id', 'Listing', m.live_listings.map((l): [string, string] => [l.id, l.title]), '', true), text('days', 'Days', String(Math.min(7, m.featured_left)), true)])] : [])
     ] };
   },
@@ -103,7 +103,7 @@ view({
     const free = m.listings.filter((l) => !m.campaigns.some((x) => x.listing_id === l.id));
     const fields = (x?: Camp): Field[] => [text('bid', `Bid per click (CAD, ${money(m.min_cpc_cents)} to ${money(m.max_cpc_cents)})`, x ? dollars(x.bid_cents) : dollars(Math.max(m.min_cpc_cents, 50)), true), text('daily_cap', 'Daily cap (CAD)', x ? dollars(x.daily_cap_cents) : dollars(Math.max(500, m.min_daily_cents)), true), text('budget', 'Total budget (CAD, optional)', x?.budget_cents ? dollars(x.budget_cents) : '')];
     const b: Block[] = [{ t: 'quiet', text: 'Paid places are always marked Sponsored to renters, and you only pay for what you choose.' }, ...(m.on ? [] : [{ t: 'note', tone: 'warn', text: 'Sponsored listings are switched off right now.' } as Block]),
-      { t: 'stats', items: [{ label: 'ad balance to spend', value: money(m.balance_cents) }] }, onWebsite('Topping up the balance or buying a featured place'),
+      { t: 'stats', items: [{ label: 'ad balance to spend', value: money(m.balance_cents) }] }, onWebsite('Topping up the balance or buying a featured place', '/account/promote'),
       { t: 'list', title: 'Featured placements', empty: 'None yet.', items: m.features.map((f) => ({ id: f.id, title: f.title, detail: `${f.placement === 'home' ? 'Home page and category' : 'Top of its category'}, ${day(f.starts_at)} to ${day(f.ends_at)}, ${STATUS[f.status] ?? f.status}` })) },
       { t: 'h2', text: 'Promoted listings, pay per click' }];
     for (const x of m.campaigns) {

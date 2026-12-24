@@ -34,16 +34,13 @@ async function read(c: Ctx, path = c.path, hops = 0): Promise<ViewDoc> {
   return pageToDoc(await r.text(), site, path);
 }
 
-const searchForm: Block = { t: 'form', id: 'find', fields: [{ id: 'q', kind: 'text', label: 'What do you need?' }], submit: { act: 'find', label: 'Search rentals' } };
-/** What a page's forms become: the home search, the listing enquiry and the earnings calculator. */
+/** What a page's forms become: the listing enquiry and the earnings calculator. The home screen is home.ts. */
 async function get(route: string, c: Ctx): Promise<ViewDoc> {
   const d = await read(c);
-  if (route === '/') return { ...d, blocks: [searchForm, ...d.blocks] };
   if (route === '/list-your-items') return { ...d, blocks: [...d.blocks, leadForm('Ask about listing', 'What would you like to list?')] };
   return d;
 }
 const acts = {
-  find: async (c: Ctx) => ({ to: `/search?q=${encodeURIComponent(String(c.body.q ?? '').slice(0, 80))}` }),
   send: sendAppLead('lister', '/list-your-items'),
   earn: async (c: Ctx) => {
     const n = (k: string) => Math.max(0, Number(c.body[k]) || 0);
@@ -52,7 +49,7 @@ const acts = {
     return { message: `You keep ${money(e.netCents)} a month and ${money(e.yearCents)} over a year (income ${money(e.grossCents)}, Ajar commission ${money(e.feeCents)}).${back ? ` About ${back} ${back === 1 ? 'month' : 'months'} to earn back a typical new price.` : ''} An estimate, not a promise.`, reload: false };
   }
 };
-for (const route of READER_ROUTES) view({ route, auth: 'public', get: (c) => get(route, c), acts });
+for (const route of READER_ROUTES) if (route !== '/') view({ route, auth: 'public', get: (c) => get(route, c), acts });
 
 // The website's header and footer as one screen: the app's "More" tab (not a website page).
 view({
@@ -66,6 +63,7 @@ view({
       title: 'More', path: '/', blocks: [
         c.member || c.staff ? { t: 'button', label: 'Sign out', kind: 'quiet', act: { act: 'out', label: 'Sign out' } } : { t: 'button', label: 'Sign in or create an account', kind: 'primary', to: '/sign-in' },
         { t: 'button', label: 'Chat with us', kind: 'quiet', to: '/chat' },
+        { t: 'button', label: 'Settings on this phone', kind: 'quiet', to: '/device' },
         ...(menu.length ? [{ t: 'h2', text: 'Browse' } as Block, rows(menu)] : []),
         { t: 'h2', text: 'Rent' }, rows(b.categories.map((x): [string, string] => [`${x.name} rentals`, `/rent/${x.id}`])),
         { t: 'h2', text: 'Places' }, rows(b.places.filter((p) => p.gta).slice(0, 8).map((p): [string, string] => [`Rentals in ${p.name}`, `/in/${p.id}`])),
