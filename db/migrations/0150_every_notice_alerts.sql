@@ -1,4 +1,4 @@
--- 0140 (almash REQ-120): every notice to a member has a decided phone alert. Until now ten events reached the phone and the other
+-- 0150 (almash REQ-120): every notice to a member has a decided phone alert. Until now ten events reached the phone and the other
 -- emails did not. Each notice code now names its alert topic, or the reason it has none. The alert is raised where the update on the
 -- account page is written (app.api_notify), so the phone, the page and the email say the same thing and a tap opens the same page.
 -- db/tests/99_zzzzz_alert_map.sql fails when an email is added without a line here.
@@ -184,4 +184,4 @@ select pg_temp.patch_fn('app.push_on_request()'::regprocedure, $o$if tg_op = 'IN
   elsif tg_op = 'INSERT' then$n$);
 create trigger account_update_push after insert on app.account_update for each row execute function app.push_on_update();
 revoke all on function app.push_on_update() from public, anon, authenticated, service_role;
-update app.schema_marker set version = 140, applied_at = now();
+update app.schema_marker set version = 150, applied_at = now();

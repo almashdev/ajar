@@ -1,4 +1,4 @@
--- almash REQ-120 (0140): every notice to a member has a decided phone alert, and a tap opens the page the notice names.
+-- almash REQ-120 (0150): every notice to a member has a decided phone alert, and a tap opens the page the notice names.
 \set cat `cat emails/catalogue.json`
 select test.suite('phone alert map');
 create temp table am as select e ->> 'code' code from jsonb_array_elements((:'cat'::jsonb) -> 'emails') e where e ->> 'category' = 'transactional';
