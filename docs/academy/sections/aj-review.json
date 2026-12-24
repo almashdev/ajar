@@ -90,6 +90,31 @@
               }
             ]
           }
+        },
+        {
+          "caption": "The live screen.",
+          "visual": {
+            "kind": "pic",
+            "heading": "Listings",
+            "alt": "The listings page with its filters and items",
+            "src": "/academy/aj-review.webp",
+            "w": 1100,
+            "h": 760,
+            "pins": [
+              {
+                "n": 1,
+                "x": 20.5,
+                "y": 28.9,
+                "label": "Start here: what waits for you"
+              },
+              {
+                "n": 2,
+                "x": 35.4,
+                "y": 28.9,
+                "label": "Sent back for better photos"
+              }
+            ]
+          }
         }
       ]
     }

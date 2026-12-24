@@ -29,7 +29,9 @@ sort: 12
 2. Press **List an item**. Fill the basics, the price per day, the pickup area and the photos.
 3. The form saves as you type. Press **Publish**. If something is missing, the form lists it; fix it and press **Save and check again**.
 4. Open **My payouts** and add your Canadian bank account under **Payout account**. We keep the number encrypted. Our team checks the account with you; until then we pay you by e-Transfer.
-5. Your listing shows your commission rate. **My payouts** lists every paid rental with the rental price, the Ajar commission and what you keep. Press **Download my statement (spreadsheet)** for your records.
+5. Not sure what to ask? Open **Suggest a price**, write what the item costs new and press **Show a price**. You get a price for a day, a week and a month to start from; you decide.
+6. To list a similar item, open a listing and press **Copy this listing**. To add many at once, open **Add many items** and choose a spreadsheet or your photos: each one becomes a draft you check and publish.
+7. Your listing shows your commission rate. **My payouts** lists every paid rental with the rental price, the Ajar commission and what you keep. Press **Download my statement (spreadsheet)** for your records. **My earnings** shows each month and has a year summary to download for your taxes.
 
 ## Cancel a rental {#cancel}
 > blurb: What comes back and when.
@@ -196,6 +198,8 @@ Each listing page shows **Your steps to go live**: every step, whose turn it is 
 2. A rental of a month or more can be paid **Monthly by card**: the first payment today, then one every 30 days from the same card. We email you a few days before each one.
 3. If the lister allows it, choose **Cash at pickup**. You sign the terms and save a card (nothing is charged; it covers the deposit hold), then pay the lister in cash. You get a receipt by email when they confirm it.
 4. Your **Wallet** holds credit from refunds and from our team. It is used first when you pay by card, and it never expires. On the wallet page you choose whether refunds go back to your card or into the wallet.
+5. When card payments are paused, the pay page shows the e-Transfer steps. Send the exact amount with the reference in the message, then press **I sent it**. Your rental is booked when our team records it.
+6. **Gift cards**: add a code to put its whole value in your wallet, or buy a card for someone. They get the code by email on the day you choose, and it does not expire.
 
 ## Cash at pickup for listers {#cash}
 > blurb: Let renters pay you in cash, and how Ajar's share is settled.

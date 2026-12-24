@@ -47,7 +47,7 @@ You sign in through the Almash hub with your own account. Every staff role uses 
 2. Read the messages and notes. Add your own with **Add note**.
 3. To speak to someone, press **Call the renter** or **Call the lister**.
 4. If the lister asked you to, press **Accept for the lister** or **Decline for the lister**.
-5. A renter who paid another way: press **Confirm by hand (paid another way)**.
+5. A renter who paid another way: Finance records an e-Transfer on **Money**. Press **Confirm without a payment** only when no money goes through Ajar at all.
 6. On the day, press **Mark picked up**, and when it comes back, **Mark returned**.
 7. When the item is back in good order, press **Release the deposit hold**.
 8. A red box at the top lists other rentals on the same item and days. Check there are enough units before you accept.
@@ -93,6 +93,8 @@ Returned | The item is back; the hold is released.
 4. Up to the Finance limit the refund goes out within a minute. Above it, it waits on **Approvals** for an Admin other than the person who asked; that Admin presses **Approve** or **Decline**.
 5. A cancelled rental's refund follows the cancellation rules by itself.
 6. A card dispute comes as an urgent alert and a to do with its due date; the lister's payout for that rental is held until it ends.
+7. An e-Transfer arrived: open **Record an e-Transfer**, enter the reference, the exact amount and the bank's reference, and press **Record it**. The rental is booked and the lister's share is worked out the same way as for a card. Each bank reference works once.
+8. A payout held by the risk check says why. Only an Admin lifts it, after looking at the account; while an account is suspended nobody can.
 
 > Important: a refund cannot be taken back. Check the request and its messages first.
 
@@ -184,7 +186,7 @@ Listers pay to put a listing first in its category (featured) or in the Sponsore
 
 1. Open **Reports**. Pick **Sales**, **Listing performance**, **Inventory**, **Listers** or **Members**, choose the dates and press **Show**.
 2. **Download the spreadsheet** gives the same tables in a file for accounting or a meeting.
-3. Finance and Admin open **Wallets** to see who holds credit and to give credit (a gift, money paid back, or a correction). Write the reason the member reads; large amounts are given by an Admin.
+3. Finance and Admin open **Wallets** to see who holds credit and to give credit (a gift, money paid back, or a correction). Write the reason the member reads; large amounts are given by an Admin. **Gift cards** on the same page lists the cards sold; **Cancel the card** stops one nobody has used, and Finance gets a to do to give the money back.
 4. Monthly payments on long rentals are taken from the renter's card by themselves. After three declines, Finance gets a to do and an alert: call the renter and agree how they pay.
 5. A rental paid in cash at pickup shows **Cash at pickup**. If the lister has not pressed **Cash received** by the return, Support gets a to do to ask them.
 
@@ -296,6 +298,7 @@ Listers pay to put a listing first in its category (featured) or in the Sponsore
 2. The **Risk panel** on an account shows the score, each sign (Watch, Look now, Act), the ID check, card payments, disputes, claims, cancellations, late returns, ratings and copied listings, then a timeline of everything they did.
 3. Trust and Safety and Admin use **Remove as fraud** with a reason. The person is suspended and signed out, every listing comes down and requests not yet paid are cancelled. Paid rentals go to Finance as a to do: tell the other side and decide refunds.
 4. Suspending and lifting a suspension now show on the timeline too.
+5. Payouts to an account with a strong sign, a suspension or a fraud mark are held by themselves, and Trust and Safety gets a to do. The score that holds them is in Settings.
 
 ## Rates and fees admin {#rates}
 > blurb: Defaults, minimums, tax and what a rental pays.
@@ -314,7 +317,7 @@ Listers pay to put a listing first in its category (featured) or in the Sponsore
 ## Promo codes, rewards and tips {#promos}
 > blurb: Codes with rules, points, and tips that go to listers.
 
-1. **Promo codes** lists every code with its rules, uses and the amount given away. Marketing and Admin make codes (percent off, amount off, or percent off the service fee) with a start, an end, a smallest number of days or items or amount, a category, a use limit and first rental only, and **Stop** them.
+1. **Promo codes** lists every code with its rules, uses and the amount given away. Marketing and Admin make codes (percent off, amount off, or percent off the service fee) with a start, an end, a smallest number of days or items or amount, a category, a use limit and first rental only, and **Stop** them. **Holidays ahead** plans a code for a public holiday: it starts and stops by itself and shows on the home page while it runs.
 2. Ajar pays every discount. The ledger books it to Promotions and goodwill credit (5020) with the rental's payment; the lister's share never changes.
 3. Reward points (Settings): 1 point for each dollar of a finished rental, 500 points become $5 of wallet credit.
 4. Tips go to the lister in full: no fee, no commission, no tax. A tip at checkout is part of the rental's total; a tip after the rental is its own payment (AJT- numbers). The ledger holds tips in 2200 and moves them to the lister's payable (2000) when the rental closes, journal kind tip.
