@@ -1,6 +1,5 @@
 import { createNavigationContainerRef, StackActions } from '@react-navigation/native';
 import { Linking } from 'react-native';
-import * as WebBrowser from 'expo-web-browser';
 import Constants from 'expo-constants';
 import { sessionChanging } from './changes';
 import { split } from './path';
@@ -28,9 +27,9 @@ let waiting: string | null = null;
 /** A link that arrived before the app was ready (a tapped alert that opened it) opens as soon as it is. */
 export const navReady = () => { const w = waiting; waiting = null; if (w) go(w); };
 /** The one place that opens a route. Phone, text and mail links and other sites leave the app; a page that must be done on
- *  the website (paying) opens in the phone's own browser over the app; site files open for download. */
+ *  the website (paying) opens in the phone's browser, through an address Android does not hand back to the app (src/lib/native/open.ts); site files open for download. */
 export function go(to: string): void {
-  if (/^https?:/.test(to) && new URL(to).origin === site) { WebBrowser.openBrowserAsync(to).catch(() => {}); return; }
+  if (/^https?:/.test(to) && new URL(to).origin === site) { const u = new URL(to); Linking.openURL(`${site}/api/app-links/open?to=${encodeURIComponent(u.pathname + u.search)}`).catch(() => {}); return; }
   if (/^(https?:|mailto:|tel:|sms:)/.test(to)) { Linking.openURL(to).catch(() => {}); return; }
   if (to.startsWith('/media/')) { Linking.openURL(new URL(to, site).toString()).catch(() => {}); return; }
   if (!navRef.isReady()) { waiting = to; return; }

@@ -82,6 +82,12 @@ view({
       if (!renter) b.push(rs?.renter_review ? { t: 'quiet', text: `You rated the renter ${rs.renter_review.rating} of 5${rs.renter_review.status === 'waiting' ? '. It shows to other listers once the renter has reviewed too.' : '.'}` }
         : form('rate', 'Rate the renter', 'rate', [select('rating', 'Stars for the renter', STARS, '', true), long('body', 'How was the renter? Other listers read this.')], rid_));
     }
+    // what waits for the lister comes first, above the details
+    if (!renter && open) {
+      b.push({ t: 'h2', text: 'Your answer' }, button('Accept', 'answer', { id: r.id, action: 'accept' }, { kind: 'primary' }));
+      if (!r.hours) b.push(form('offer', 'Send the offer', 'offer', [date('start', 'First day', r.start_date), date('end', 'Last day', r.end_date), text('price', 'Price for the whole rental (CAD, optional)'), long('note', 'Note to the renter (optional)')], rid_));
+      b.push(form('ask', 'Ask the renter', 'answer', [long('note', 'A question for the renter', '', true)], { id: r.id, action: 'needs_info' }), button('Decline', 'answer', { id: r.id, action: 'decline' }, { confirm: 'Decline this request?' }));
+    }
     if (ci) b.push(...checkinBlocks(ci, await pictures(ci.photos.map((p) => p.key))));
     if (ext && (ext.can_ask || ext.extensions.length)) {
       b.push({ t: 'h2', text: 'Keep it longer' });
@@ -109,13 +115,9 @@ view({
     b.push({ t: 'h2', text: 'Messages' }, ...(v.messages.length ? v.messages.map((x): Block => ({ t: 'card', blocks: [{ t: 'quiet', text: `${x.from === v.role ? 'You' : x.from === 'staff' ? 'Support team' : x.from === 'lister' ? 'Lister' : 'Renter'}, ${when(x.at)}` }, { t: 'p', text: x.body }] })) : [{ t: 'quiet', text: 'No messages yet.' } as Block]),
       { t: 'quiet', text: 'Phone numbers and emails are hidden in messages. That keeps both sides protected.' });
     if (TALK.includes(r.status)) b.push(form(`message-${v.messages.length}`, 'Send message', 'message', [long('body', `Message to the ${renter ? 'lister' : 'renter'}`, '', true)], rid_));
-    if (!renter && open) {
-      b.push({ t: 'h2', text: 'Your answer' }, button('Accept', 'answer', { id: r.id, action: 'accept' }, { kind: 'primary' }));
-      if (!r.hours) b.push(form('offer', 'Send the offer', 'offer', [date('start', 'First day', r.start_date), date('end', 'Last day', r.end_date), text('price', 'Price for the whole rental (CAD, optional)'), long('note', 'Note to the renter (optional)')], rid_));
-      b.push(form('ask', 'Ask the renter', 'answer', [long('note', 'A question for the renter', '', true)], { id: r.id, action: 'needs_info' }), button('Decline', 'answer', { id: r.id, action: 'decline' }, { confirm: 'Decline this request?' }));
-    }
     if (r.status === 'confirmed') b.push(onWebsite(renter ? 'Cancelling a paid rental (it refunds you)' : 'Cancelling a paid rental (it refunds the renter)', `/account/requests/${r.id}`));
     if (renter && (open || r.status === 'accepted' || r.status === 'offered')) b.push(button('Cancel my request', 'cancel', rid_, { confirm: 'Cancel this request?' }));
+    b.push({ t: 'button', label: `Report the ${renter ? 'lister' : 'renter'} or a message`, kind: 'quiet', to: `/report?about=${encodeURIComponent(`/account/requests/${r.id}`)}` });
     return { title: `Request ${r.number}`, path: `/account/requests/${r.id}`, blocks: b };
   },
   acts: {

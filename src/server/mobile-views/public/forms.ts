@@ -42,6 +42,34 @@ view({
   acts: { send: sendAppLead('contact', '/contact') }
 });
 
+// Report a listing, a person or a message (both stores ask for it in an app where people write to each other). It reaches the
+// team the way the contact form does, with the page it is about, so nothing new has to be watched.
+const ABOUT = /^\/(listing\/[a-z0-9-]{1,120}|account\/requests\/[0-9a-f-]{36})$/;
+const REASONS = ['It looks like a scam', 'It is not allowed or not safe', 'Rude or unwanted messages', 'It is not theirs to rent', 'Something else'];
+view({
+  route: '/report', auth: 'public',
+  get: async (c) => {
+    const about = c.query.get('about') ?? '';
+    if (!ABOUT.test(about)) return gone();
+    return { title: 'Report a problem', path: '/report', blocks: [
+      { t: 'quiet', text: 'Our team reads every report and can hide a listing or suspend an account. The other person is not told who reported it.' },
+      { t: 'form', id: 'report', submit: { act: 'send', label: 'Send the report', params: { about } }, fields: [
+        { id: 'reason', kind: 'select', label: 'What is wrong?', required: true, options: REASONS.map((x) => ({ value: x, label: x })) }, { id: 'message', kind: 'long', label: 'What happened? (optional)' },
+        ...(c.member ? [] : [{ id: 'name', kind: 'text', label: 'Your name', required: true } as Field, { id: 'email', kind: 'email', label: 'Email', required: true } as Field])] },
+      { t: 'quiet', text: 'In danger, or something was stolen? Call the police first, then tell us.' }
+    ] };
+  },
+  acts: {
+    send: async (c) => {
+      const about = String(c.body.about ?? ''), reason = String(c.body.reason ?? '');
+      if (!ABOUT.test(about) || !REASONS.includes(reason)) return refuse('bad_request', 'Choose what is wrong first.');
+      const m = c.member, message = `Report about ${appUrl()}${about}: ${reason}. ${String(c.body.message ?? '').slice(0, 1500)}`.trim();
+      const r = await sendAppLead('contact', about)({ ...c, body: { name: m?.name ?? c.body.name, email: m?.email ?? c.body.email, phone: '', message } });
+      return 'message' in r ? { ...r, message: 'Thank you. Our team looks at it and writes to you if we need more.' } : r;
+    }
+  }
+});
+
 // Search: the same query as the website's map search. Its pins stay on the website: a map in the app needs a Google Maps key.
 view({
   route: '/search', auth: 'public',
