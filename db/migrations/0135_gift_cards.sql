@@ -157,5 +157,12 @@ select pg_temp.patch_fn('app.ledger_wallet(app.wallet_entry)'::regprocedure, $o$
 insert into app.api_allow (name) values ('gift_card_begin'), ('gift_card_use'), ('gift_cards'), ('gift_cards_due');
 insert into app.door_allow (call, name) values ('staff_read', 'gift_cards'), ('staff_do', 'gift_card_void');
 insert into app.door_area (name, area) values ('gift_cards', 'payments'), ('gift_card_void', 'payments');
-select app.posture(array['gift_card']);
+alter table app.gift_card enable row level security;
+revoke all on app.gift_card from public, anon, authenticated, service_role;
+-- new functions are reached only through app.api and app.door
+do $$ declare r record; begin
+  for r in select p.oid::regprocedure f from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and (p.proacl is null or has_function_privilege('anon', p.oid, 'execute')) loop
+    execute format('revoke all on function %s from public, anon, authenticated, service_role', r.f);
+  end loop;
+end $$;
 update app.schema_marker set version = 135, applied_at = now();

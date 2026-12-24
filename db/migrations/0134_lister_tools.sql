@@ -140,4 +140,10 @@ select pg_temp.patch_fn('app.api_tick_trust(jsonb)'::regprocedure, $o$'renter_la
 
 insert into app.api_allow (name) values ('listing_duplicate'), ('listings_import'), ('price_suggest'), ('earnings');
 revoke all on function app.api_listing_duplicate(jsonb), app.api_listings_import(jsonb), app.api_price_suggest(jsonb), app.api_earnings(jsonb), app.response_minutes(uuid), app.accept_percent(uuid), app.instant_ok(uuid), app.tidy_cents(numeric) from public, anon, authenticated;
+-- new functions are reached only through app.api and app.door
+do $$ declare r record; begin
+  for r in select p.oid::regprocedure f from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and (p.proacl is null or has_function_privilege('anon', p.oid, 'execute')) loop
+    execute format('revoke all on function %s from public, anon, authenticated, service_role', r.f);
+  end loop;
+end $$;
 update app.schema_marker set version = 134, applied_at = now();

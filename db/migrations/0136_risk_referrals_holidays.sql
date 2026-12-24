@@ -170,7 +170,7 @@ select pg_temp.patch_fn('app.api_my_discounts(jsonb)'::regprocedure, $o$  return
 alter table app.promo_code add column announce boolean not null default false;
 select pg_temp.patch_fn('app.d_promo_save(jsonb)'::regprocedure, $o$first_rental, created_by)$o$, $n$first_rental, created_by, announce)$n$);
 select pg_temp.patch_fn('app.d_promo_save(jsonb)'::regprocedure, $o$coalesce((p ->> 'first_rental')::boolean, false), app.me());$o$, $n$coalesce((p ->> 'first_rental')::boolean, false), app.me(), coalesce((p ->> 'announce')::boolean, false));$n$);
-select pg_temp.patch_fn('app.d_promo_save(jsonb)'::regprocedure, $o$  v_val := case$o$, $n$  if nullif(p ->> 'expires', '')::date < coalesce(nullif(p ->> 'starts', '')::date, current_date) then raise exception 'The last day is before the first day.' using errcode = 'P0001'; end if;
+select pg_temp.patch_fn('app.d_promo_save(jsonb)'::regprocedure, $o$  v_val := case$o$, $n$  if nullif(p ->> 'expires', '')::date < nullif(p ->> 'starts', '')::date then raise exception 'The last day is before the first day.' using errcode = 'P0001'; end if;
   if coalesce((p ->> 'announce')::boolean, false) and nullif(p ->> 'expires', '') is null then raise exception 'A code shown on the home page needs a last day.' using errcode = 'P0001'; end if;
   v_val := case$n$);
 select pg_temp.patch_fn('app.d_promos(jsonb)'::regprocedure, $o$'personal', c.email is not null,$o$, $n$'personal', c.email is not null, 'announce', c.announce,$n$);
@@ -180,5 +180,12 @@ create function app.api_promo_live(p jsonb) returns jsonb language sql stable se
    where c.announce and c.active and c.email is null and app.setting_bool('promo_on') and coalesce(c.starts_at, now()) <= now() and c.expires_at > now() and (c.max_uses is null or c.uses < c.max_uses) order by c.expires_at limit 1 $$;
 
 insert into app.api_allow (name) values ('referrals_due'), ('promo_live');
-select app.posture(array['referral']);
+alter table app.referral enable row level security;
+revoke all on app.referral from public, anon, authenticated, service_role;
+-- new functions are reached only through app.api and app.door
+do $$ declare r record; begin
+  for r in select p.oid::regprocedure f from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and (p.proacl is null or has_function_privilege('anon', p.oid, 'execute')) loop
+    execute format('revoke all on function %s from public, anon, authenticated, service_role', r.f);
+  end loop;
+end $$;
 update app.schema_marker set version = 136, applied_at = now();

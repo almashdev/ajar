@@ -122,4 +122,10 @@ insert into app.api_allow (name) values ('etransfer_sent');
 insert into app.door_allow (call, name) values ('staff_read', 'etransfers'), ('staff_do', 'etransfer_record');
 insert into app.door_area (name, area) values ('etransfers', 'payments'), ('etransfer_record', 'payments');
 revoke all on function app.api_etransfer_sent(jsonb), app.d_etransfers(jsonb), app.d_etransfer_record(jsonb), app.kept_cents(app.rent_request) from public, anon, authenticated;
+-- new functions are reached only through app.api and app.door
+do $$ declare r record; begin
+  for r in select p.oid::regprocedure f from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and (p.proacl is null or has_function_privilege('anon', p.oid, 'execute')) loop
+    execute format('revoke all on function %s from public, anon, authenticated, service_role', r.f);
+  end loop;
+end $$;
 update app.schema_marker set version = 133, applied_at = now();
