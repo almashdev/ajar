@@ -51,3 +51,5 @@ select app.api('owner_steps_seen', '{"state": {"airwallex": true, "indexnow": fa
 select test.ok('a key on the server ticks its step', (select done_at is not null from app.owner_step where code = 'airwallex') and (select done_at is null from app.owner_step where code = 'indexnow'));
 select app.api('owner_steps_seen', '{"state": {"airwallex": false}}');
 select test.ok('and the step opens again when the key is gone', (select done_at is null from app.owner_step where code = 'airwallex'));
+-- live chat: Support and Admin only
+select test.ok('Support and Admin read live chat, Finance does not', app.chat_staff_ok(:'adm') and not app.chat_staff_ok(:'fin'));

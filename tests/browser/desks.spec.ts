@@ -1,6 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
 import { MENU, menuFor, roleOpens, shutWords } from '../../src/features/staff/menu';
-import { noOverflow, signInRole, signInStaff, state } from './helpers';
+import { noOverflow, pageIsSound, signInInvestor, signInRole, signInStaff, state } from './helpers';
 
 // The staff portal by role (0132): each role's menu, every desk opened or refused in plain words, the numbers on Today against
 // the desks, the main action of each desk, and every staff and Admin page on a phone with nothing cut or broken mid-word.
@@ -136,6 +136,36 @@ test('Setup lists only what is open, with where to press', async ({ page }) => {
   await expect(page.getByTestId('step-airwallex')).toContainText('Webhooks');
 });
 
+/** What a person on a phone would call broken: words past the edge or cut, a word split in two, a sideways table, a squeezed button. */
+async function phoneFaults(page: Page, path: string): Promise<string[]> {
+  const faults: string[] = [];
+  await page.goto(path, { waitUntil: 'load' });
+  await expect(page.locator('h1'), path).toHaveCount(1);
+  await noOverflow(page);
+  // a phone zooms out instead of scrolling when something is too wide: the window itself then grows
+  if ((await page.evaluate(() => document.documentElement.scrollWidth)) > 376) faults.push(`${path}: wider than the phone`);
+  faults.push(...(await page.evaluate(() => {
+    const out: string[] = [], root = (document.getElementById('main') ?? document.querySelector('main') ?? document.body), W = innerWidth;
+    const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    for (let n = walk.nextNode(); n; n = walk.nextNode()) {
+      const el = n.parentElement!;
+      if (!el.checkVisibility() || el.closest('script, style, [aria-hidden="true"], thead, textarea, select, svg, .skip, [href="#main"]')) continue;
+      for (const m of (n.textContent ?? '').matchAll(/[A-Za-z]{2,16}/g)) {
+        const r = document.createRange(); r.setStart(n, m.index); r.setEnd(n, m.index + m[0].length);
+        const boxes = [...r.getClientRects()].filter((b) => b.width > 0);
+        // a long email or address may wrap; a plain word may not
+        const whole = (n.textContent ?? '').slice(0, m.index + 60).split(/\s/).find((w) => w.includes(m[0])) ?? '';
+        if (boxes.length > 1 && boxes[1]!.top > boxes[0]!.top + 4 && whole.length < 24) out.push(`"${m[0]}" is broken in two`);
+        if (boxes[0] && (boxes[0].right > W + 1 || boxes[0].left < -1) && !el.closest('.scroll, [class*=scroll]')) out.push(`"${m[0]}" is past the edge`);
+      }
+    }
+    for (const e of root.querySelectorAll<HTMLElement>('*')) { const c = getComputedStyle(e); if (/hidden|clip/.test(c.overflowX) && e.scrollWidth > e.clientWidth + 2 && e.clientWidth > 1 && (e.innerText ?? '').trim() && !e.closest('thead')) out.push(`cut: "${e.innerText.trim().slice(0, 40)}"`); }
+    for (const t of root.querySelectorAll<HTMLElement>('.scroll, [class*="__wrap"]')) if (t.scrollWidth > t.clientWidth + 2 && t.querySelector('table')) out.push('a table scrolls sideways');
+    for (const b of root.querySelectorAll<HTMLElement>('button, a.btn, summary.btn')) { const r = b.getBoundingClientRect(); if (r.width && r.width < 60 && r.height > r.width * 1.3) out.push(`a squeezed button: "${b.innerText.trim()}"`); }
+    return [...new Set(out)].slice(0, 6);
+  })).map((f) => `${path}: ${f}`));
+  return faults;
+}
 test('every staff and Admin page fits a phone: nothing past the edge, no word broken in two', async ({ page }) => {
   test.skip(!phone(), 'phone widths only');
   test.setTimeout(420_000);
@@ -143,33 +173,30 @@ test('every staff and Admin page fits a phone: nothing past the edge, no word br
   const more = [`/staff/requests/${R.damaged.id}`, `/staff/requests/${R.big.id}`, `/staff/claims/${S.desks.claim}`, `/staff/accounts/${S.desks.dana}`, `/staff/accounts/${S.desks.flag}`, '/staff/tasks?role=all', '/staff/leads?view=dashboard', '/staff?closed=%2Fadmin'];
   const faults: string[] = [];
   for (const path of [...DESKS, ...more]) {
-    await page.goto(path, { waitUntil: 'load' });
-    await expect(page.locator('h1'), path).toHaveCount(1);
-    await noOverflow(page);
-    // a phone zooms out instead of scrolling when something is too wide: the window itself then grows
-    if ((await page.evaluate(() => document.documentElement.scrollWidth)) > 376) faults.push(`${path}: wider than the phone`);
-    faults.push(...(await page.evaluate(() => {
-      const out: string[] = [], root = document.getElementById('main')!, W = innerWidth;
-      const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
-      for (let n = walk.nextNode(); n; n = walk.nextNode()) {
-        const el = n.parentElement!;
-        if (!el.checkVisibility() || el.closest('script, style, [aria-hidden="true"], thead, textarea, select, svg, .skip, [href="#main"]')) continue;
-        for (const m of (n.textContent ?? '').matchAll(/[A-Za-z]{2,16}/g)) {
-          const r = document.createRange(); r.setStart(n, m.index); r.setEnd(n, m.index + m[0].length);
-          const boxes = [...r.getClientRects()].filter((b) => b.width > 0);
-          // a long email or address may wrap; a plain word may not
-          const whole = (n.textContent ?? '').slice(0, m.index + 60).split(/\s/).find((w) => w.includes(m[0])) ?? '';
-          if (boxes.length > 1 && boxes[1]!.top > boxes[0]!.top + 4 && whole.length < 24) out.push(`"${m[0]}" is broken in two`);
-          if (boxes[0] && (boxes[0].right > W + 1 || boxes[0].left < -1) && !el.closest('.scroll, [class*=scroll]')) out.push(`"${m[0]}" is past the edge`);
-        }
-      }
-      for (const e of root.querySelectorAll<HTMLElement>('*')) { const c = getComputedStyle(e); if (/hidden|clip/.test(c.overflowX) && e.scrollWidth > e.clientWidth + 2 && e.clientWidth > 1 && (e.innerText ?? '').trim() && !e.closest('thead')) out.push(`cut: "${e.innerText.trim().slice(0, 40)}"`); }
-      for (const t of root.querySelectorAll<HTMLElement>('.scroll, [class*="__wrap"]')) if (t.scrollWidth > t.clientWidth + 2 && t.querySelector('table')) out.push('a table scrolls sideways');
-      for (const b of root.querySelectorAll<HTMLElement>('button, a.btn, summary.btn')) { const r = b.getBoundingClientRect(); if (r.width && r.width < 60 && r.height > r.width * 1.3) out.push(`a squeezed button: "${b.innerText.trim()}"`); }
-      return [...new Set(out)].slice(0, 6);
-    })).map((f) => `${path}: ${f}`));
+    faults.push(...await phoneFaults(page, path));
   }
   expect(faults).toEqual([]);
   // one header row
   expect((await page.locator('header.top').boundingBox())!.height).toBeLessThanOrEqual(64);
+});
+
+test('the investor portal: its pages fit, documents open, staff pages stay closed', async ({ page, context }) => {
+  await signInInvestor(context);
+  const faults: string[] = [];
+  for (const path of ['/investor', '/investor/documents', '/investor/updates']) {
+    if (phone()) faults.push(...await phoneFaults(page, path)); else await page.goto(path);
+    await expect(page, path).toHaveURL(new RegExp(`${path}$`));
+    await pageIsSound(page);
+  }
+  expect(faults).toEqual([]);
+  await page.goto('/investor/documents');
+  await expect(page.getByText('Business plan for the first year in Ontario')).toBeVisible();
+  // an investor session is not a staff session: the staff side asks the hub first
+  const r = await page.request.get('/admin/investors', { maxRedirects: 0 });
+  expect(r.status()).toBe(307);
+  expect(r.headers()['location']).toContain('/sso/start');
+  await context.clearCookies();
+  await page.goto('/investor/documents');
+  await expect(page).toHaveURL(/\/investor\/sign-in/);
+  if (phone()) expect(await phoneFaults(page, '/investor/sign-in')).toEqual([]);
 });

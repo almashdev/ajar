@@ -10,13 +10,13 @@ export function TableCards() {
     const label = () => main.querySelectorAll<HTMLTableElement>('table:not(.tbl[data-cards])').forEach((t) => {
       const head = [...(t.tHead?.rows[0]?.cells ?? [])].map((c) => (c.textContent ?? '').trim());
       if (!head.length) return;
-      t.dataset.cards = '';
-      for (const b of t.tBodies) for (const r of b.rows) [...r.cells].forEach((c, i) => {
+      t.dataset.cards = ''; t.setAttribute('role', 'table');
+      for (const b of t.tBodies) for (const r of b.rows) { r.setAttribute('role', 'row'); [...r.cells].forEach((c, i) => {
         const words = (c.textContent ?? '').trim(), live = !!c.querySelector('button, input, select, textarea, a, img');
-        c.dataset.label = head[i] ?? '';
+        c.setAttribute('role', 'cell'); c.dataset.label = head[i] ?? '';
         c.toggleAttribute('data-wide', i === 0 || c.colSpan > 1 || live || words.length > 24 || /\S{16,}/.test(words));
         c.toggleAttribute('data-none', !words && !live && !c.childElementCount);
-      });
+      }); }
     });
     label();
     const seen = new MutationObserver(label);

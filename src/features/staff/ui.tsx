@@ -59,11 +59,12 @@ function wordsOf(n: React.ReactNode): string | null {
 // On a phone each row becomes a card with the column names as labels (.tbl[data-cards] in ajar.css); a long cell or one with a
 // button takes the whole width. On a wide screen it is a table, and one wider than the page scrolls in its own region, which a
 // keyboard can reach (tabIndex) and a screen reader names. TableCards.tsx gives the kit's tables the same labels.
+// The roles are written out because a phone draws the row as a card (display: grid), and a browser then drops them.
 export function Table({ head, rows, empty = 'Nothing here right now.', label = 'Table' }: { head: string[]; rows: React.ReactNode[][]; empty?: string; label?: string }) {
   if (!rows.length) return <p className="muted">{empty}</p>;
-  return <div className="scroll" tabIndex={0} role="region" aria-label={label}><table className="tbl" data-cards><thead><tr>{head.map((h, i) => <th key={i} scope="col">{h}</th>)}</tr></thead><tbody>{rows.map((r, i) => <tr key={i}>{r.map((c, j) => {
+  return <div className="scroll" tabIndex={0} role="region" aria-label={label}><table className="tbl" data-cards role="table"><thead><tr role="row">{head.map((h, i) => <th key={i} scope="col" role="columnheader">{h}</th>)}</tr></thead><tbody>{rows.map((r, i) => <tr key={i} role="row">{r.map((c, j) => {
     const w = wordsOf(c);
-    return <td key={j} data-label={head[j] ?? ''} data-wide={j === 0 || w === null || longCell(w) ? '' : undefined} data-none={w === '' ? '' : undefined}>{c}</td>;
+    return <td key={j} role="cell" data-label={head[j] ?? ''} data-wide={j === 0 || w === null || longCell(w) ? '' : undefined} data-none={w === '' ? '' : undefined}>{c}</td>;
   })}</tr>)}</tbody></table></div>;
 }
 export const Contact = ({ p }: { p: { name: string; email: string; phone: string | null }; line?: string }) => (

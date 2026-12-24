@@ -177,7 +177,7 @@ test('finance reads the books and the GST/HST return', async ({ page }) => {
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Accounting');
   await expect(page.getByRole('heading', { name: 'Trial balance', level: 2 })).toBeVisible();
   await page.getByRole('link', { name: 'GST/HST return', exact: true }).click();
-  await expect(page.getByRole('cell', { name: 'Net tax', exact: true })).toBeVisible();
+  await expect(page.getByRole('cell', { name: /Net tax$/ })).toBeVisible();
   await pageIsSound(page);
 });
 test('the home page remembers a listing the visitor opened', async ({ page }) => {

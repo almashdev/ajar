@@ -154,6 +154,7 @@
   "/staff/reports": "SiteView",
   "/staff/requests": "SiteView",
   "/staff/requests/[id]": "SiteView",
+  "/staff/reviews": "SiteView",
   "/staff/risk": "SiteView",
   "/staff/sales": "SiteView",
   "/staff/scripts": "SiteView",

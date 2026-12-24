@@ -108,7 +108,7 @@ create or replace function app.d_overview(p jsonb) returns jsonb language sql st
 -- 4. Setup
 insert into app.owner_step (code, title, how, sort) values
   ('airwallex', 'Turn on card payments (Airwallex)', 'airwallex.com, signed in to the Almash account: Settings, Developer, API keys, Create restricted API key named Ajar. Then Developer, Webhooks, Add webhook with the address https://ajar.rent/api/webhooks/airwallex and every payment_intent event. The client id, the key and the webhook secret go in the server env file. Until then renters pay by Interac e-Transfer.', 10),
-  ('bing', 'Add ajar.rent to Bing', 'bing.com/webmasters, signed in as info@almash.ca: Add site, Import from Google Search Console, Allow, choose ajar.rent, Import.', 60),
+  ('bing', 'Add ajar.rent to Bing', 'bing.com/webmasters, signed in with the shared Google account: Add site, Import from Google Search Console, Allow, choose ajar.rent, Import.', 60),
   ('apple_business', 'Add Ajar to Apple Business Connect', 'businessconnect.apple.com, signed in with the Almash Apple account: Add a brand, type Ajar and ajar.rent, then Verify. Apple Mail can then show the Ajar logo.', 70),
   ('social_accounts', 'Open the Instagram, Facebook and TikTok accounts', 'business.facebook.com: Create an Instagram account and a Facebook page with hello@ajar.rent. Then tiktok.com, Sign up, with the same address. Send the names in the project chat so the social plan can link to them.', 80)
 on conflict (code) do nothing;
@@ -116,7 +116,7 @@ update app.owner_step set done_at = coalesce(done_at, now()) where code in ('git
 update app.owner_step set done_at = coalesce(done_at, now()), title = 'Resend is not used', how = 'All email goes through Amazon SES.' where code = 'email_resend';
 update app.owner_step set done_at = coalesce(done_at, now()), title = 'Stripe is not used', how = 'Cards run on Airwallex.' where code = 'stripe';
 update app.owner_step set sort = 20, title = 'Bot check on the public forms', how = 'dash.cloudflare.com, Turnstile, Add widget: name Ajar, hostname ajar.rent, Create. The site key and the secret go in the server env file.' where code = 'turnstile';
-update app.owner_step set sort = 30, how = 'Staff portal, Growth, Search Console: press Connect Search Console, choose the Google account info@almash.ca and press Allow.' where code = 'search_console';
+update app.owner_step set sort = 30, how = 'Staff portal, Growth, Search Console: press Connect Search Console, choose the shared Google account of the Almash business and press Allow.' where code = 'search_console';
 update app.owner_step set sort = 40, title = 'Tell search engines about changed pages (IndexNow)', how = 'A 32 character key named INDEXNOW_KEY in the server env file. Claude can write it: ask in the project chat.' where code = 'indexnow';
 update app.owner_step set sort = 50, title = 'Show the shared phone number', how = 'Admin, Settings: find Shared phone number, type it like +14165550100 and press Save. Call us and Text us then show on the site.' where code = 'shared_line';
 update app.owner_step set sort = 55, title = 'Canadian address suggestions', how = 'github.com, almashdev/ajar, Actions, Addresses, Run workflow (Ontario first). Until then listers type the pickup address by hand.' where code = 'addresses';
@@ -140,6 +140,10 @@ begin
 end $$;
 revoke all on function app.api_owner_steps_seen(jsonb) from public, anon, authenticated, service_role;
 insert into app.api_allow (name) values ('owner_steps_seen');
+
+-- Live chat is Support and Admin work, as the menu says: a visitor's email and words are not for every role.
+create or replace function app.chat_staff_ok(p_by uuid) returns boolean language sql stable security definer set search_path = app, pg_temp as $$
+  select exists (select 1 from app.staff s where s.id = p_by and s.active and s.role in ('support', 'admin')) $$;
 
 update app.ledger_account set name = 'Card processor balance' where name = 'Stripe balance';
 update app.schema_marker set version = 132, applied_at = now();

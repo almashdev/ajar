@@ -1,0 +1,31 @@
+import type { DeckUpdate } from '@almash/kit/learn';
+
+// What each release added, written for an investor: the investor portal and the investor deck. By hand, because the notes in
+// docs/releases are for the people who build it (file names, version numbers).
+// investor-news.test.ts keeps build words and other companies' names out.
+export const investorNews: DeckUpdate[] = [
+  { id: 'r50', title: 'A team that runs itself', date: '2026-12-22', summary: 'Less daily work for the team, clearer steps for listers.', points: [
+    'Payouts to listers are prepared by the site and approved by a person before any money moves.',
+    'Long rentals get a monthly check-in, so a problem is found early.',
+    'A new lister sees the next step to take, from profile to first rental.',
+    'The site finds and fixes common faults by itself and tells the team what is left.',
+    'Every staff role has its own menu and a Today page that leads with what is waiting.'] },
+  { id: 'r48', title: 'Charges with proof, and care for members', date: '2026-11-20', summary: 'Fair handling when something goes wrong.', points: [
+    'A damage, late or cleaning charge needs photos or other proof before it can be approved.',
+    'Renters can ask for a later last day without calling.',
+    'Members choose how each notice reaches them, and when it stays quiet.',
+    'When the terms change, members read and accept them with one button.'] },
+  { id: 'r3', title: 'A marketplace for owners', date: '2026-11-15', summary: 'Income from both sides of a rental, and from listers who want more reach.', points: [
+    'The renter pays a service fee and the lister pays a commission. Both can be set by category.',
+    'Listers see the commission and what they keep on every rental.',
+    'Listers can pay to feature a listing in its category or on the home page.',
+    'Listers can open a store of their own on a monthly plan.'] },
+  { id: 'r2', title: 'Rentals booked and paid on the site', date: '2026-11-13', summary: 'From a request to a signed and paid rental, online.', points: [
+    'The renter signs the rental terms and pays on one page, and a deposit is held on the card.',
+    'Refunds follow clear rules, and a large refund needs a second person.',
+    'Renters search on a map, and each lister has a shop page.'] },
+  { id: 'r1', title: 'Listings and rent requests', date: '2026-11-13', summary: 'The first release.', points: [
+    'Owners list what they have, and the team can check a new listing before it is public.',
+    'Renters ask for dates, and phone numbers and emails in messages are hidden.',
+    'One account for renting and listing, on the website and on a phone.'] }
+];

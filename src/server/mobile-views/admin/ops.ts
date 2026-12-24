@@ -4,7 +4,7 @@ import type { ActResult, Block } from '@almash/kit/native-app/view';
 import { healSections, type HealStatus } from '@almash/kit/heal';
 import { ago, HEALTH_WORDS, replyHealth, type ReplyChannelRow } from '@almash/kit/reply-watch';
 import { adminRead, shownKinds, versionLine } from '@almash/kit/investor';
-import { parseAdminChange, scenesText, type DeckUpdate } from '@almash/kit/learn';
+import { parseAdminChange, scenesText } from '@almash/kit/learn';
 import { asStaff, ROLE_WORDS } from '@/server/staff';
 import { healResolve, healSaveFix, healToggle } from '@/server/actions/heal';
 import { investorArchive, investorSaveDocument, investorSaveInvestor, investorSendLink } from '@/server/actions/investor';
@@ -12,7 +12,7 @@ import { investorDeps } from '@/server/investor';
 import { learn } from '@/features/learn/server';
 import { learnSetup } from '@/features/learn/actions';
 import { deck } from '@/content/deck';
-import updates from '@/content/deck-updates.json';
+import { investorNews } from '@/content/investor-news';
 import { money, when } from '@/lib/format';
 import { formData, refuse, type Ctx } from '../registry';
 import { button, card, chips, download, email, form, h2, kv, link, list, long, note, p, page, q, quiet, req, select, text, toggle, viaRedirect, dos } from '../staff/kit';
@@ -132,7 +132,7 @@ page({
   route: '/admin/deck', admin: true,
   get: async () => ({ title: deck.title, blocks: [...(deck.asOf ? [quiet(`As of ${deck.asOf}`)] : []), ...deck.slides.flatMap((s): Block[] => [h2(s.title),
     ...(s.kind === 'title' ? [p(s.subtitle ?? '')] : s.kind === 'points' ? [{ t: 'bullets' as const, items: s.points }] : s.kind === 'text' ? [p(s.body)] : s.kind === 'figures' ? [{ t: 'stats' as const, items: s.figures.map((f) => ({ label: `${f.label} (${f.source})`, value: f.value })) }]
-      : (updates as DeckUpdate[]).slice(0, s.count ?? 4).map((u) => card([{ t: 'h3', text: u.title }, quiet(u.date ?? ''), p(u.summary), { t: 'bullets', items: u.points }]))),
+      : investorNews.slice(0, s.count ?? 4).map((u) => card([{ t: 'h3', text: u.title }, quiet(u.date ?? ''), p(u.summary), { t: 'bullets', items: u.points }]))),
     ...(s.note ? [quiet(s.note)] : [])])] })
 });
 

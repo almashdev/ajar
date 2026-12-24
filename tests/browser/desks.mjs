@@ -1,7 +1,7 @@
 // A working day for the staff desks: one person of every role, and a record waiting on every desk (requests in each state,
 // a late return, claims, a card dispute, payouts, a refund to approve, a bug report, a chat, leads, an ID check, a flagged
 // account, imported shops). Its own members, so the customer specs keep their small world. Used by stack.mjs.
-import { randomUUID } from 'node:crypto';
+import { createHash, randomBytes, randomUUID } from 'node:crypto';
 export const STAFF = { support: ['00000000-0000-4000-8000-0000000000b1', 'Sam Support'], trust_safety: ['00000000-0000-4000-8000-0000000000b2', 'Tia Trust'], finance: ['00000000-0000-4000-8000-0000000000b3', 'Fred Finance'], marketing: ['00000000-0000-4000-8000-0000000000b4', 'Mia Marketing'] };
 
 export async function seedDesks(sql, api) {
@@ -66,5 +66,11 @@ export async function seedDesks(sql, api) {
   }
   for (const kind of ['page_view', 'page_view', 'search', 'contact_click']) await sql`insert into app.visitor_signal (visitor, kind, path) values ('v-example', ${kind}, '/rent/tools')`;
   await sql`insert into app.todo (title, priority, role, url, source) values ('Call Dana about the torn speaker cover', 1, 'trust_safety', ${`/staff/claims/${claim}`}, 'manual'), ('Check the spring campaign names', 2, 'marketing', '/staff/promos', 'manual')`;
-  return { claim, refund: ask.id ?? null, dana, noor, pete, flag, rentals: { waiting, accepted, pickup, late, out, back, damaged, collect, big, disputed } };
+  // an investor with a live session and one document of each kind
+  const session = randomBytes(32).toString('base64url'), pdf = Buffer.from('%PDF-1.4\n1 0 obj<</Type/Catalog>>endobj\ntrailer<</Root 1 0 R>>\n%%EOF\n');
+  const [{ id: inv }] = await sql`insert into app.investor (name, email) values ('Ivy Investor', 'ivy@example.test') returning id`;
+  await sql`insert into app.investor_session (token_sha256, investor_id, expires_at) values (${createHash('sha256').update(session).digest('hex')}, ${inv}, now() + interval '1 day')`;
+  const [{ id: plan }] = await sql`insert into app.investor_library_item (kind, title, current_version) values ('business_plan', 'Business plan for the first year in Ontario', 1) returning id`;
+  await sql`insert into app.investor_library_version (item_id, version, file_kind, bytes, size_bytes, sha256, note) values (${plan}, 1, 'pdf', ${pdf}, ${pdf.length}, ${createHash('sha256').update(pdf).digest('hex')}, 'First version')`;
+  return { investor: session, claim, refund: ask.id ?? null, dana, noor, pete, flag, rentals: { waiting, accepted, pickup, late, out, back, damaged, collect, big, disputed } };
 }

@@ -12,7 +12,7 @@ As an Admin you see every staff page plus the Admin section. Start at Setup: it 
 
 | Admin page | What it is for |
 | --- | --- |
-| Setup | Owner steps still open |
+| Setup | Owner steps still open, each with where to press; a step closes by itself when the site sees it is done |
 | **Settings** | Fees, limits and wording, without a deploy |
 | **Lister form** | The questions a lister answers |
 | **Categories** | The categories renters browse |
@@ -20,11 +20,11 @@ As an Admin you see every staff page plus the Admin section. Start at Setup: it 
 | **Pages, blog and FAQ** | Pages, blog posts, FAQ answers and the header and footer links |
 | **Rental terms** | The text every renter signs with a rental |
 | **Prize game** | The lead capture game and its prizes |
-| **Payouts** | Verify lister bank accounts and approve each payout |
+| **Payout approvals** | Verify lister bank accounts and approve each payout |
 | **Site health** | Data, email and scheduled jobs |
 | **Self-healing** | What the site fixed by itself, and what needs you |
 | **Team** | Who is on staff and their role |
-| **Audit log** | Every sensitive change, by person |
+| **Audit log** | Every sensitive change in plain words; pick a person under Who |
 | **Academy setup** | Pass mark, the gate, lessons and progress |
 | **Investor deck** | The deck and the investor updates |
 
@@ -52,7 +52,7 @@ As an Admin you see every staff page plus the Admin section. Start at Setup: it 
 
 ## Rental terms and approvals {#terms}
 1. **Rental terms** shows what every renter signs with a rental: Ajar's clauses, then the lister's own terms. The cancellation hours and refund share come from **Settings**.
-2. Refunds above the Finance limit wait on **Approvals**. You cannot approve a refund you asked for; another Admin does.
+2. Refunds above the Finance limit wait on **Refund approvals**. You cannot approve a refund you asked for; another Admin does.
 
 ## Open a member's account {#act-as}
 1. Open the member in **Accounts** and press **Open this account as the member**.
@@ -92,7 +92,7 @@ As an Admin you see every staff page plus the Admin section. Start at Setup: it 
 Admin and Marketing see **Search Console**: searches, pages and index coverage. **Disconnect Search Console** removes the link.
 
 ## Payouts {#payouts}
-1. Open **Payouts**. **Bank accounts to verify** lists each account a lister added. Check it with the lister, then press **Verified with the lister**.
+1. Open **Payout approvals**. **Bank accounts to verify** lists each account a lister added. Check it with the lister, then press **Verified with the lister**.
 2. **Payouts to approve** lists each payout whose hold has passed. Press **Approve**. Ajar sends it through Airwallex within a minute. Nothing is sent without your approval.
 3. A lister with no verified account stays on the e-Transfer to do. **Sending** turns Airwallex payouts off for everyone. **Failed payouts** shows what Airwallex refused.
 
