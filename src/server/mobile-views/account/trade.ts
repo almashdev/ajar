@@ -8,7 +8,7 @@ import { wantedStop } from '@/server/actions/wanted';
 import { listYours, type WantedNear } from '@/features/wanted/near';
 import { rfqAccept, rfqClose, rfqCreate, rfqReply } from '@/server/actions/market';
 import { companyInvite, companyJoin, companyList, companyMember, companySave } from '@/server/actions/company';
-import { button, date, form, gone, id, long, me, onWebsite, refuse, run, select, text, toggle, view } from './common';
+import { amount, button, date, form, gone, id, long, me, onWebsite, refuse, run, select, text, toggle, view, only } from './common';
 
 interface O { id: string; number: string; title: string; slug: string; qty: number; total_cents: number; subtotal_cents: number; commission_cents: number; lister_earnings_cents: number; currency: string; status: SaleStatus; final_sale: boolean; return_until: string | null; paid_at: string | null; handed_at: string | null; tracking: string | null; return_reason: string | null; place: string | null; buyer: string; lister: string; messages: Array<{ by: 'buyer' | 'seller'; body: string; at: string }> }
 function order(o: O, side: 'buyer' | 'seller', days: number): Block[] {
@@ -18,7 +18,7 @@ function order(o: O, side: 'buyer' | 'seller', days: number): Block[] {
   return [{ t: 'h3', text: `${o.qty > 1 ? `${o.qty} × ` : ''}${o.title}` }, { t: 'badges', items: [{ text: SALE_WORDS[o.status] }] }, { t: 'kv', rows }, { t: 'button', label: 'See the listing', kind: 'quiet', to: `/listing/${o.slug}` },
     ...(acts.includes('handed') ? [form(`handed-${o.id}`, 'Mark handed over', 'sale', [text('text', 'Note for the buyer (optional)')], p('handed'))] : []),
     ...(acts.includes('return') ? [form(`return-${o.id}`, 'Ask to return it', 'sale', [text('text', 'Why are you sending it back?', '', true)], p('return'))] : []),
-    ...(acts.includes('received') || acts.includes('cancel') ? [onWebsite('Refunding or cancelling a paid order')] : []),
+    ...(acts.includes('received') || acts.includes('cancel') ? [onWebsite('Refunding or cancelling a paid order', '/account/orders')] : []),
     ...o.messages.map((m): Block => ({ t: 'card', blocks: [{ t: 'quiet', text: `${m.by === side ? 'You' : m.by === 'buyer' ? o.buyer : o.lister}, ${when(m.at)}` }, { t: 'p', text: m.body }] })),
     ...(acts.includes('message') ? [form(`message-${o.id}-${o.messages.length}`, 'Send', 'sale', [long('text', `Message the ${side === 'buyer' ? 'seller' : 'buyer'}`, '', true, 'Phone numbers and emails are hidden.')], p('message'))] : []), { t: 'divider' }];
 }
@@ -43,7 +43,7 @@ view({
     return { title: 'My cart', path: '/account/cart', blocks: [
       { t: 'quiet', text: 'Rentals join your cart when the lister accepts your request.' },
       { t: 'list', title: 'Ready to pay', empty: 'Nothing to pay right now.', items: x.ready.map((l) => ({ id: l.id, title: l.title, detail: `From ${l.lister}, ${dayRange(l.start_date, l.end_date)}`, trailing: money(l.total_cents, l.currency), to: `/account/requests/${l.id}` })) },
-      ...(x.ready.length ? [onWebsite('Paying')] : []),
+      ...(x.ready.length ? [onWebsite('Paying', '/account/cart')] : []),
       ...(x.waiting.length ? [{ t: 'list', title: 'Waiting for the lister', items: x.waiting.map((w) => ({ id: w.id, title: w.title, detail: dayRange(w.start_date, w.end_date), to: `/account/requests/${w.id}` })) } as Block] : [])
     ] };
   }
@@ -58,9 +58,9 @@ view({
     return { title: 'My calendar', path: '/account/calendar', blocks: [
       { t: 'list', title: 'Rentals that hold days', empty: 'No rentals hold days right now.', items: x.rentals.map((r) => ({ id: r.id, title: r.title, detail: `${r.number}, ${dayRange(r.start_date, r.end_date)}, ${STATUS_WORDS[r.status] ?? r.status}`, to: `/account/requests/${r.id}` })) },
       { t: 'h2', text: 'Blocked days' }, ...(x.blocks.length ? x.blocks.flatMap((b): Block[] => [{ t: 'p', text: `${b.title}: ${dayRange(b.start_date, b.end_date)}${b.units > 1 ? `, ${b.units} items` : ''}${b.note ? `, ${b.note}` : ''}` }, button(`Unblock ${dayRange(b.start_date, b.end_date)}`, 'set', { what: 'unblock', id: b.id })]) : [{ t: 'quiet', text: 'Nothing is blocked.' } as Block]),
-      form('block', 'Block these days', 'set', [select('listing_id', 'Listing', all, '', true), date('start', 'First day', '', true), date('end', 'Last day', '', true), text('units', 'How many to block', '1', true), text('note', 'Note for me (optional)')], { what: 'block' }),
+      ...(all.length ? [form('block', 'Block these days', 'set', [select('listing_id', 'Listing', all, '', true), date('start', 'First day', '', true), date('end', 'Last day', '', true), amount('units', 'How many to block', '1', true), text('note', 'Note for me (optional)')], { what: 'block' })] : []),
       { t: 'h2', text: 'Closed days' }, ...(x.closed.length ? x.closed.flatMap((d): Block[] => [{ t: 'p', text: `${d.title ?? 'Everything I list'}: ${d.kind === 'weekday' ? `Every ${DAYS[d.weekday ?? 0]}` : d.kind === 'range' ? dayRange(d.start_date ?? '', d.end_date ?? '') : dayRange(d.start_date ?? '', d.start_date ?? '')}${d.note ? `, ${d.note}` : ''}` }, button('Open again', 'set', { what: 'open', id: d.id })]) : [{ t: 'quiet', text: 'No closed days.' } as Block]),
-      form('closed', 'Add closed days', 'set', [select('listing_id', 'For', [['', 'Everything I list'], ...all]), select('kind', 'Closed', [['weekday', 'Every week on a day'], ['date', 'One day'], ['range', 'A range of days']], 'weekday'), select('weekday', 'Weekday (for every week)', DAYS.map((d, i): [string, string] => [String(i), d]), '0'), date('start', 'Day or first day'), date('end', 'Last day (for a range)'), text('note', 'Note (optional)')], { what: 'close' }),
+      form('closed', 'Add closed days', 'set', [select('listing_id', 'For', [['', 'Everything I list'], ...all]), select('kind', 'Closed', [['weekday', 'Every week on a day'], ['date', 'One day'], ['range', 'A range of days']], 'weekday'), ...only('kind', ['weekday'], [select('weekday', 'Weekday', DAYS.map((d, i): [string, string] => [String(i), d]), '0')]), ...only('kind', ['date', 'range'], [date('start', 'Day, or first day')]), ...only('kind', ['range'], [date('end', 'Last day')]), text('note', 'Note (optional)')], { what: 'close' }),
       { t: 'quiet', text: 'Pickups and returns cannot fall on a closed day. Closed days inside a rental are not charged.' }
     ] };
   },

@@ -77,7 +77,7 @@ page({
     const d = await asStaff<{ base: string; auto: boolean; rows: Array<{ currency: string; per_base: number | null; day: string | null; source: string | null; by: string | null; listers: number }>; history: Array<{ currency: string; day: string; per_base: number; source: string }> }>('staff_read', 'currencies');
     const SRC: Record<string, string> = { bank: 'Bank of Canada', manual: 'Typed by our team' };
     return { title: 'Currencies', blocks: [quiet(`Ajar's base currency is ${d.base}. ${d.auto ? 'Rates are fetched once a day.' : 'Daily fetching is off in Settings.'}`),
-      list(d.rows.map((r) => ({ id: r.currency, title: r.currency, detail: `${r.day ? day(r.day) : ''} ${r.source ? `${SRC[r.source] ?? r.source}${r.by ? ` (${r.by})` : ''}` : ''} · ${r.listers} listers`, trailing: r.per_base === null ? 'No rate' : String(Number(r.per_base)) })), 'Only the base currency is on the list.'),
+      list(d.rows.map((r) => ({ id: r.currency, title: r.currency, detail: [r.day ? day(r.day) : '', r.source ? `${SRC[r.source] ?? r.source}${r.by ? ` (${r.by})` : ''}` : '', `${r.listers} ${r.listers === 1 ? 'lister' : 'listers'}`].filter(Boolean).join(' · '), trailing: r.per_base === null ? 'No rate' : String(Number(r.per_base)) })), 'Only the base currency is on the list.'),
       ...(d.rows.length ? [h2('Type today\'s rate'), form('rate', 'fx_set', 'Save the rate', [select('currency', 'Currency', d.rows.map((r): [string, string] => [r.currency, r.currency])), text('per_base', `How many for 1 ${d.base}`, '', req)])] : []),
       h2('Recent rates'), { t: 'table', head: ['Date', 'Currency', `For 1 ${d.base}`, 'Source'], rows: d.history.map((h) => [day(h.day), h.currency, String(Number(h.per_base)), SRC[h.source] ?? h.source]) }] };
   },

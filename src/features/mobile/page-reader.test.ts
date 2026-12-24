@@ -52,3 +52,20 @@ test('rental shops become cards that open the shop; a long list ends in "See all
   assert.deepEqual(site, { t: 'button', label: 'Open the website', to: 'https://shop.example.test/', kind: 'quiet' });
   assert.deepEqual(spot, { t: 'custom', key: 'site-form', props: { title: 'Party tent', form: 'wanted' } });
 });
+
+test('words the page keeps apart with style stay apart, and facts, tiles and folded tables keep their shape', () => {
+  const d = pageToDoc(page(`<ul class="x"><li><b>$18 <small>a day</small></b>estimated price</li><li><b>3</b><span>listings</span></li></ul><ul class="tiles"><li><a href="/rent/tools"><b>Tools</b><span>drill, ladder</span></a></li></ul>
+    <p><b>Tip:</b>start early, <a href="/faq">ask</a>.</p><details><summary>See the full table</summary><table><tr><th>Length</th></tr><tr><td>A day</td></tr></table></details>`), O, '/x');
+  assert.deepEqual(d.blocks, [
+    { t: 'stats', items: [{ value: '$18 a day', label: 'estimated price' }, { value: '3', label: 'listings' }] },
+    { t: 'list', items: [{ id: '/rent/tools', to: '/rent/tools', title: 'Tools', detail: 'drill, ladder' }] },
+    { t: 'rich', parts: [{ text: 'Tip:', bold: true }, { text: 'start early, ' }, { text: 'ask', to: '/faq' }, { text: '.' }] },
+    { t: 'h3', text: 'See the full table' }, { t: 'table', head: ['Length'], rows: [['A day']] }
+  ]);
+  assert.deepEqual(pageToDoc(page(''), O, '/x').blocks, [{ t: 'quiet', text: 'Nothing here yet. Check back soon.' }]);
+});
+
+test('a list of links becomes rows, the contents of a long page are left out, and amounts line up', () => {
+  const d = pageToDoc(page(`<ul><li><a href="#a">Part one</a></li><li><a href="#b">Part two</a></li></ul><ul class="row"><li><a href="/guide/pay">Paying</a></li></ul><ul><li>A day <b>$18</b></li><li>A week <b>$90</b></li></ul><ul><li class="vz-stat"><span class="vz-stat__v"><b>$18</b><small>a day</small></span><span class="vz-stat__l">lowest price</span></li></ul>`), O, '/x');
+  assert.deepEqual(d.blocks, [{ t: 'list', items: [{ id: '/guide/pay', to: '/guide/pay', title: 'Paying' }] }, { t: 'kv', rows: [['A day', '$18'], ['A week', '$90']] }, { t: 'stats', items: [{ value: '$18 a day', label: 'lowest price' }] }]);
+});

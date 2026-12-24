@@ -452,7 +452,7 @@ try {
       ok(`app view ${p} has blocks`, r.status === 200 && r.ok && (r.data?.blocks?.length ?? 0) > 0, `${r.status} ${JSON.stringify(r).slice(0, 200)}`);
     }
     const front = await open('');
-    ok('the app home has the search form and the site heading', front.status === 200 && front.data.blocks[0]?.id === 'find' && front.data.blocks.length > 3, `${front.status} ${JSON.stringify(front).slice(0, 200)}`);
+    ok('the app home starts with the search box and has the categories', front.status === 200 && front.data.blocks[0]?.key === 'search' && front.data.blocks.some((b) => b.key === 'tiles' && b.props.items.length > 3), `${front.status} ${JSON.stringify(front).slice(0, 200)}`);
     for (const p of ['/listing/no-such-listing-here', '/no-such-view', '/pages/no-such-page', '/ask/not-an-id']) ok(`app view ${p} is missing`, (await open(p)).status === 404);
     ok('the app never reads a portal page without its session', (await open('/account/orders')).status === 401 && (await open('/staff')).status === 401 && (await open('/admin/settings')).status === 401);
     ok('an app view path cannot walk off its route', (await open('/where/..%2F..%2Fhealthz')).status === 404 && (await open('/where/%252e%252e')).status === 404);
@@ -484,6 +484,12 @@ try {
 
     const enquiry = await act('/contact', 'send', { name: 'Avery Appuser', email, message: 'A question from the app.' });
     ok('a message to the team is sent from the app', enquiry.status === 200 && (await sql`select 1 from app.lead where email = ${email}`).length === 1, JSON.stringify(enquiry));
+    const about = `/listing/${sub.slug}`, report = (v) => act(`/report?about=${encodeURIComponent(about)}`, 'send', { about, reason: 'Something else', message: 'The photo shows another item.', name: 'Avery', email: `report-${tag}@example.test`, ...v });
+    ok('a report form needs a listing or a rental', (await open('/report?about=https%3A%2F%2Fevil.test')).status === 404 && (await open(`/report?about=${encodeURIComponent(about)}`)).status === 200 && (await report({ about: '//evil.test' })).status !== 200);
+    const told = await report({});
+    ok('a report about a listing reaches the team', told.status === 200 && (await sql`select message from app.lead where email = ${`report-${tag}@example.test`}`)[0]?.message.includes(about), JSON.stringify(told));
+    const web = await fetch(`${BASE}/api/app-links/open?to=${encodeURIComponent('/account/cart')}`), off = await fetch(`${BASE}/api/app-links/open?to=${encodeURIComponent('//evil.test')}`);
+    ok('the app opens a website page in the browser, on this site only', web.status === 200 && (await web.text()).includes('url=/account/cart') && off.status === 404);
     const found = await act('/search', 'find', { q: 'drill' });
     ok('search opens with the words', found.data?.to === '/search?q=drill', JSON.stringify(found));
     const out = await act('/more', 'out', {}, { token });

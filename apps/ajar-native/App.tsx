@@ -1,81 +1,103 @@
-import { useCallback, useEffect, useState } from 'react';
-import { AppState } from 'react-native';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { AppState, View } from 'react-native';
 import { NavigationContainer, DefaultTheme, DarkTheme, type LinkingOptions } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { ScreenGuard } from '@almash/kit/native-app/problem';
-import { PortalShell, type Portal } from '@almash/kit/native-app/PortalShell';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import * as Linking from 'expo-linking';
-import { ThemeProvider, useTheme, Screen, H1, Button, Skeleton } from './src/ui';
-import { api, getToken, setToken, unlock, views } from './src/session';
-import { refreshAlerts } from './src/push';
-import { navRef } from './src/nav';
-import { onSessionChange } from './src/changes';
+import { lockDue } from '@almash/kit/native/shell';
+import { ThemeProvider, useTheme, Screen, H1, P, Button, Skeleton } from './src/ui';
+import { api, biometricOn, getToken, lastRoles, saveRoles, setToken, unlock, views } from './src/session';
+import { onAlertOpened, refreshAlerts, setBadge } from './src/push';
+import { go, navReady, navRef } from './src/nav';
+import { onSessionChange, sessionSettled } from './src/changes';
 import { screenFor } from './src/routes';
+import { appPath } from './src/alerts';
 import { ViewScreen } from './src/ViewScreen';
-import { publicPortal } from './src/portals/public';
-import { accountPortal } from './src/portals/account';
-import { investorPortal } from './src/portals/investor';
-import { staffPortal } from './src/portals/staff';
-import { adminPortal } from './src/portals/admin';
+import { Shell } from './src/Shell';
 
 type Stack = { Portals: undefined; View: { path: string } };
 const S = createNativeStackNavigator<Stack>();
-const PORTALS: Portal[] = [...publicPortal, ...accountPortal, ...investorPortal, ...staffPortal, ...adminPortal];
 // Links from emails and texts (universal links and app links on ajar.rent) open the same path in the app.
 const linking: LinkingOptions<Stack> = {
-  prefixes: ['https://ajar.rent', 'ajar://', Linking.createURL('/')],
+  prefixes: ['https://ajar.rent', 'https://www.ajar.rent', 'ajar://', Linking.createURL('/')],
   getStateFromPath: (p) => {
-    const path = p.startsWith('/') ? p : `/${p}`;
+    const path = appPath(p.startsWith('/') ? p : `/${p}`) ?? '/';
     return { routes: path === '/' || path === '/app' ? [{ name: 'Portals' }] : [{ name: 'Portals' }, { name: 'View', params: { path } }] };
   }
 };
+type Who = { roles: string[]; unread: number; people: number };
 
-function Main({ roles }: { roles: string[] }) {
-  const { c } = useTheme();
-  const base = c.bg === '#0F1A17' ? DarkTheme : DefaultTheme;
+function Main({ who }: { who: Who }) {
+  const { c, dark } = useTheme();
+  const base = dark ? DarkTheme : DefaultTheme;
   return (
-    <NavigationContainer ref={navRef} linking={linking} theme={{ ...base, colors: { ...base.colors, primary: c.ink, background: c.bg, card: c.card, text: c.text, border: c.line } }}>
-      <S.Navigator screenLayout={({ children }) => <ScreenGuard>{children}</ScreenGuard>}>
-        <S.Screen name="Portals" options={{ headerShown: false }}>{() => <SafeAreaView style={{ flex: 1, backgroundColor: c.bg }} edges={['top', 'bottom']}><PortalShell key={roles.join()} portals={PORTALS} roles={['public', ...roles]} /></SafeAreaView>}</S.Screen>
-        <S.Screen name="View" options={{ title: '' }}>{({ route }) => { const C = screenFor(route.params.path); return C ? <C path={route.params.path} /> : <ViewScreen path={route.params.path} />; }}</S.Screen>
+    <NavigationContainer ref={navRef} onReady={navReady} linking={linking} theme={{ ...base, colors: { ...base.colors, primary: c.ink, background: c.bg, card: c.bg, text: c.text, border: c.line } }}>
+      <S.Navigator screenOptions={{ headerShadowVisible: false }}>
+        <S.Screen name="Portals" options={{ headerShown: false, title: 'Ajar' }}>{() => <Shell {...who} />}</S.Screen>
+        <S.Screen name="View" options={{ title: '', headerBackTitle: 'Back' }}>{({ route }) => { const C = screenFor(route.params.path) ?? ViewScreen; return <ScreenGuard><C path={route.params.path} /></ScreenGuard>; }}</S.Screen>
       </S.Navigator>
     </NavigationContainer>
   );
 }
+const Plain = ({ children }: { children: React.ReactNode }) => { const { c } = useTheme(); return <SafeAreaView style={{ flex: 1, backgroundColor: c.bg }}><Screen>{children}</Screen></SafeAreaView>; };
 
 function Root() {
-  const [state, setState] = useState<'loading' | 'locked' | 'update' | 'ready'>('loading');
-  const [roles, setRoles] = useState<string[]>([]);
-  const check = useCallback(async () => {
+  const { c } = useTheme();
+  const [state, setState] = useState<'loading' | 'update' | 'ready'>('loading');
+  const [locked, setLocked] = useState(false);
+  const [who, setWho] = useState<Who>({ roles: [], unread: 0, people: 0 });
+  const read = useRef(false);
+  /** Who is signed in, from the server. With no signal the app keeps the last answer: each screen then says it is offline. */
+  const check = useCallback(async (changed: boolean) => {
     const m = await api.meta();
     if (!m.ok && m.code === 'update_app') return setState('update');
-    let next: string[] = [];
+    let roles: string[] = [], unread = 0;
     if (await getToken()) {
-      if (!(await unlock())) return setState('locked');
-      const s = await views.get<{ roles: string[] }>('/session');
-      if (s.ok) {
-        next = s.data.roles;
-        if (!next.length) await setToken(null); // ended or expired
-        if (next.includes('member')) refreshAlerts().catch(() => {});
-      }
+      const s = await views.get<{ roles: string[]; unread?: number }>('/session');
+      if (s.ok) { roles = s.data.roles; unread = s.data.unread ?? 0; if (!roles.length) await setToken(null); /* ended or expired */ }
+      else roles = await lastRoles();
+      if (roles.includes('member')) refreshAlerts().catch(() => {});
     }
-    setRoles(next);
+    read.current = true;
+    await saveRoles(roles);
+    setBadge(unread);
+    setWho((w) => ({ roles: w.roles.join() === roles.join() ? w.roles : roles, unread, people: w.people + (changed ? 1 : 0) }));
+    sessionSettled();
     setState('ready');
   }, []);
-  useEffect(() => { Promise.resolve().then(check); }, [check]);
-  useEffect(() => onSessionChange(() => { void check(); }), [check]);
-  // coming back to the app asks for Face ID or fingerprint again, when it is on
+  const askUnlock = useCallback(async () => {
+    if (!(await unlock())) return;
+    setLocked(false);
+    if (!read.current) await check(false);
+  }, [check]);
+  // the lock covers the app from the first moment; the pages behind it are not shown until it opens
+  useEffect(() => { Promise.all([getToken(), biometricOn()]).then(([t, on]) => { if (t && on) { setLocked(true); void askUnlock(); } return check(false); }).catch(() => setState('ready')); }, [check, askUnlock]);
+  useEffect(() => onSessionChange(() => { void check(true); }), [check]);
+  useEffect(() => onAlertOpened(go), []);
+  // Back after five minutes away: Face ID or the fingerprint again, when it is on. Not after a shorter absence: the unlock
+  // panel itself, the camera and a sign-in in the browser all put the app aside for a moment.
+  const away = useRef<number | null>(null);
   useEffect(() => {
-    if (state !== 'ready' || !roles.length) return;
-    const s = AppState.addEventListener('change', (a) => { if (a === 'active') unlock().then((ok) => { if (!ok) setState('locked'); }); });
+    const s = AppState.addEventListener('change', (a) => {
+      if (a === 'background') away.current ??= Date.now();
+      if (a !== 'active' || away.current === null) return;
+      const due = lockDue(away.current, Date.now());
+      away.current = null;
+      void check(false);
+      if (due) Promise.all([getToken(), biometricOn()]).then(([t, on]) => { if (t && on) { setLocked(true); void askUnlock(); } });
+    });
     return () => s.remove();
-  }, [state, roles.length]);
-  if (state === 'loading') return <Screen><Skeleton rows={4} /></Screen>;
-  if (state === 'update') return <Screen><H1>Update Ajar</H1><Button title="Open the store" onPress={() => Linking.openURL('https://ajar.rent/app')} /></Screen>;
-  if (state === 'locked') return <Screen><H1>Ajar is locked</H1><Button title="Unlock" onPress={check} /></Screen>;
-  return <Main roles={roles} />;
+  }, [check, askUnlock]);
+
+  if (state === 'update') return <Plain><H1>Update Ajar</H1><P>This version is too old to keep your rentals up to date.</P><Button title="Open the store" onPress={() => Linking.openURL('https://ajar.rent/app')} /></Plain>;
+  return (
+    <View style={{ flex: 1, backgroundColor: c.bg }}>
+      {state === 'loading' ? <Plain><Skeleton lines={6} /></Plain> : <View style={{ flex: 1 }} accessibilityElementsHidden={locked} importantForAccessibility={locked ? 'no-hide-descendants' : 'auto'}><Main who={who} /></View>}
+      {locked ? <View style={{ position: 'absolute', top: 0, bottom: 0, left: 0, right: 0, backgroundColor: c.bg }}><Plain><H1>Ajar is locked</H1><P>Use Face ID, your fingerprint or your passcode.</P><Button title="Unlock" onPress={askUnlock} /></Plain></View> : null}
+    </View>
+  );
 }
 
 export default function App() {

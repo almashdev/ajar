@@ -1,6 +1,6 @@
 import type { Block, Item } from '@almash/kit/native-app/view';
 import { api } from '@/lib/db/repo';
-import { STATUS_WORDS, REVIEW_WORDS, day, dayRange, money, when } from '@/lib/format';
+import { STATUS_WORDS, REVIEW_WORDS, day, dayRange, endSentence, money, when } from '@/lib/format';
 import { boot } from '@/server/site';
 import { resendVerify, saveProfile, signOut } from '@/server/actions/auth';
 import { accountDeletion } from '@/server/actions/push';
@@ -53,7 +53,7 @@ view({
     const u = await api<{ rows: Array<{ id: string; title: string; body: string | null; url: string | null; at: string; new: boolean }> }>('updates', { account_id: me(c).id, limit: 50, mark_read: true });
     return { title: 'Updates', path: '/account/updates', blocks: [
       { t: 'quiet', text: 'Everything we emailed you about your rentals, listings and payments.' },
-      { t: 'list', empty: 'No updates yet. They appear here as soon as something happens on your account.', items: u.rows.map((x) => ({ id: x.id, title: x.title, detail: [when(x.at), x.body].filter(Boolean).join('. '), ...(x.new ? { badge: { text: 'New', tone: 'accent' as const } } : {}), ...(x.url ? { to: x.url } : {}) })) }
+      { t: 'list', empty: 'No updates yet. They appear here as soon as something happens on your account.', items: u.rows.map((x) => ({ id: x.id, title: x.title, detail: `${endSentence(when(x.at))}${x.body ? ` ${x.body}` : ''}`, ...(x.new ? { badge: { text: 'New', tone: 'accent' as const } } : {}), ...(x.url ? { to: x.url } : {}) })) }
     ] };
   }
 });

@@ -15,6 +15,11 @@ export type Get = (c: Ctx) => Promise<ViewDoc>;
 export type Acts = Record<string, (c: Ctx) => Promise<ActResult>>;
 export const may = (c: Ctx, ...roles: string[]) => roles.includes(c.staff!.role);
 
+/** What the app leaves to the website gets a button that opens that page there, under the line that says so. */
+function onSite(d: ViewDoc, path: string): ViewDoc {
+  const i = d.blocks.findIndex((b) => b.t === 'note' && /\bon the website\b/.test(b.text));
+  return i < 0 ? d : { ...d, blocks: [...d.blocks.slice(0, i + 1), link('Open this page on ajar.rent', `${appUrl()}${path}`), ...d.blocks.slice(i + 1)] };
+}
 /** One staff or Admin page. The website's rules, applied to the read and to every write: the roles whose menu shows the
  *  page (features/staff/menu.ts; `roles` narrows it further), the Admin's per-person "no access", and the academy gate. The database checks the role again on each call. */
 export function page(o: { route: string; admin?: boolean; roles?: string[]; get: Get; acts?: Acts }) {
@@ -28,7 +33,7 @@ export function page(o: { route: string; admin?: boolean; roles?: string[]; get:
   };
   view({
     route: o.route, auth: o.admin ? 'admin' : 'staff',
-    get: async (c) => ((await stop(c)) ? { title: 'Academy first', blocks: [note('warn', 'Pass your academy path to open the rest of the portal.'), link('Open the academy', LEARN.academy)] } : { path: c.path, ...(await o.get(c)) }),
+    get: async (c) => ((await stop(c)) ? { title: 'Academy first', blocks: [note('warn', 'Pass your academy path to open the rest of the portal.'), link('Open the academy', LEARN.academy)] } : onSite({ path: c.path, ...(await o.get(c)) }, c.path)),
     ...(o.acts ? { acts: Object.fromEntries(Object.entries(o.acts).map(([k, f]) => [k, async (c: Ctx) => ((await stop(c)) ? refuse('refused', 'Pass your academy path first.', 403) : f(c))])) } : {})
   });
 }

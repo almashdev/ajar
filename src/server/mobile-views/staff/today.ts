@@ -94,7 +94,7 @@ page({
   get: async () => {
     const rows = await asStaff<Array<{ id: string; number: string; listing: string; last_from: string; last_body: string; at: string; messages: number; needs_reply: boolean }>>('staff_read', 'inbox');
     return { title: 'Messages', live: 60, blocks: [quiet('Conversations between renters and listers on a rent request, newest first. Open one to reply.'),
-      list(rows.map((m) => ({ id: m.id, title: `${m.number}: ${m.listing}`, detail: `${m.last_from}: ${m.last_body} · ${m.messages} messages · ${when(m.at)}`, to: `/staff/requests/${m.id}`, ...(m.needs_reply ? { badge: { text: 'Needs a reply', tone: 'warn' as const } } : {}) })), 'No messages yet.')] };
+      list(rows.map((m) => ({ id: m.id, title: `${m.number}: ${m.listing}`, detail: `${m.last_from}: ${m.last_body} · ${m.messages} ${m.messages === 1 ? 'message' : 'messages'} · ${when(m.at)}`, to: `/staff/requests/${m.id}`, ...(m.needs_reply ? { badge: { text: 'Needs a reply', tone: 'warn' as const } } : {}) })), 'No messages yet.')] };
   }
 });
 

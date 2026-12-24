@@ -45,7 +45,35 @@ view({
   acts: { send: sendAppLead('contact', '/contact') }
 });
 
-// Search with a map: the same query as the website, the pins drawn by the app's places block.
+// Report a listing, a person or a message (both stores ask for it in an app where people write to each other). It reaches the
+// team the way the contact form does, with the page it is about, so nothing new has to be watched.
+const ABOUT = /^\/(listing\/[a-z0-9-]{1,120}|account\/requests\/[0-9a-f-]{36})$/;
+const REASONS = ['It looks like a scam', 'It is not allowed or not safe', 'Rude or unwanted messages', 'It is not theirs to rent', 'Something else'];
+view({
+  route: '/report', auth: 'public',
+  get: async (c) => {
+    const about = c.query.get('about') ?? '';
+    if (!ABOUT.test(about)) return gone();
+    return { title: 'Report a problem', path: '/report', blocks: [
+      { t: 'quiet', text: 'Our team reads every report and can hide a listing or suspend an account. The other person is not told who reported it.' },
+      { t: 'form', id: 'report', submit: { act: 'send', label: 'Send the report', params: { about } }, fields: [
+        { id: 'reason', kind: 'select', label: 'What is wrong?', required: true, options: REASONS.map((x) => ({ value: x, label: x })) }, { id: 'message', kind: 'long', label: 'What happened? (optional)' },
+        ...(c.member ? [] : [{ id: 'name', kind: 'text', label: 'Your name', required: true } as Field, { id: 'email', kind: 'email', label: 'Email', required: true } as Field])] },
+      { t: 'quiet', text: 'In danger, or something was stolen? Call the police first, then tell us.' }
+    ] };
+  },
+  acts: {
+    send: async (c) => {
+      const about = String(c.body.about ?? ''), reason = String(c.body.reason ?? '');
+      if (!ABOUT.test(about) || !REASONS.includes(reason)) return refuse('bad_request', 'Choose what is wrong first.');
+      const m = c.member, message = `Report about ${appUrl()}${about}: ${reason}. ${String(c.body.message ?? '').slice(0, 1500)}`.trim();
+      const r = await sendAppLead('contact', about)({ ...c, body: { name: m?.name ?? c.body.name, email: m?.email ?? c.body.email, phone: '', message } });
+      return 'message' in r ? { ...r, message: 'Thank you. Our team looks at it and writes to you if we need more.' } : r;
+    }
+  }
+});
+
+// Search: the same query as the website's map search. Its pins stay on the website: a map in the app needs a Google Maps key.
 view({
   route: '/search', auth: 'public',
   get: async (c) => {
@@ -56,10 +84,8 @@ view({
     const select = (id: string, label: string, value: string, all: string, options: Array<{ id: string; name: string }>): Field => ({ id, kind: 'select', label, value, options: [{ value: '', label: all }, ...options.map((o) => ({ value: o.id, label: o.name }))] });
     const sr = await readShops(), near = pointOf(sr, q.near || undefined);
     const shops = pickShops(sr, { q: q.q || undefined, category: q.category || undefined, near }).filter((x) => !near || (x.km !== null && x.km <= 40));
-    const first = r.near ?? r.rows[0]?.area;
     return { title: 'Search rentals', path: '/search', blocks: [
       { t: 'form', id: 'search', submit: { act: 'find', label: 'Show' }, fields: [{ id: 'q', kind: 'text', label: 'Search', value: q.q }, select('category', 'Category', q.category, 'All categories', b.categories), select('near', 'Near', q.near, 'Anywhere', b.places.filter((p) => p.gta))] },
-      ...(first ? [{ t: 'places', center: { lat: first.lat, lng: first.lng }, zoomKm: 30, markers: r.rows.slice(0, 50).map((x) => ({ lat: x.area.lat, lng: x.area.lng, title: x.title, detail: `${money(x.price_day_cents)} a day, ${x.place}`, to: `/listing/${x.slug}` })) } as Block] : []),
       ...r.rows.map((x): Block => ({ t: 'card', to: `/listing/${x.slug}`, blocks: [...(x.photo ? [{ t: 'image', src: media(x.photo.key), alt: x.photo.alt || x.title, ratio: 1.33 } as Block] : []), { t: 'h3', text: x.title }, { t: 'p', text: `${money(x.price_day_cents)} a day` }, { t: 'quiet', text: x.km === null ? x.place : `${x.place}, ${x.km} km` }] })),
       ...(r.rows.length ? [] : [{ t: 'quiet', text: shops.length ? 'No member has listed this yet. These rental shops may have it.' : 'Nothing here yet. Try fewer words, or tell us what you need.' } as Block]),
       ...(shops.length ? [{ t: 'h2', text: `Rental shops (${shops.length})` } as Block, ...shopCards(sr, shops.slice(0, 12)), ...(shops.length > 12 ? [{ t: 'button', label: 'See all rental shops', kind: 'quiet', to: '/shops' } as Block] : []), SHOPS_CREDIT] : []),

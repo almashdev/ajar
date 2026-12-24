@@ -11,7 +11,7 @@ export const me = (c: Ctx) => c.member!;
 export const UUID = /^[0-9a-f-]{36}$/;
 export const id = (c: Ctx, k = 'id') => { const v = c.params[k] ?? ''; return UUID.test(v) ? v : gone(); };
 /** Facts only: the app never takes a payment, pays out or refunds (docs/apps/native-parity.md). */
-export const onWebsite = (what: string): Block => ({ t: 'note', tone: 'accent', text: `${what} is done on the website, not in the app. Sign in at ajar.rent in your phone's browser.` });
+export const onWebsite = (what: string, path = '/account'): Block => ({ t: 'panel', blocks: [{ t: 'p', text: `${what} is done on the website.` }, { t: 'button', label: 'Open it on ajar.rent', kind: 'quiet', to: `${appUrl()}${path}` }] });
 export const secret = () => env('FILE_LINK_SECRET') ?? required('SESSION_SECRET');
 
 /** A link to one of the person's own files (a website file route or a private picture), good for five minutes. */
@@ -49,6 +49,10 @@ export const button = (label: string, act: string, params: Record<string, string
 export const form = (fid: string, label: string, act: string, fields: Field[], params: Record<string, string | number | boolean | null> = {}, confirm?: string): Block =>
   ({ t: 'form', id: fid, fields, submit: { act, label, params, ...(confirm ? { confirm } : {}) } });
 export const text = (fid: string, label: string, value: unknown = '', required_ = false, hint?: string): Field => ({ id: fid, kind: 'text', label, value: value === null || value === undefined ? '' : String(value), required: required_, ...(hint ? { hint } : {}) });
+/** Money and counts: the same field with the phone's number keyboard. */
+export const amount = (...a: Parameters<typeof text>): Field => ({ ...text(...a), kind: 'number' }) as Field;
+/** Fields that only matter for one choice: the app shows them while the field `on` holds one of `values` (apps/ajar-native/src/blocks/Form.tsx). An older app shows them always, as the website does. */
+export const only = (on: string, values: string[], fields: Field[]): Field[] => fields.map((f) => ({ ...f, when: { on, values } }));
 export const long = (fid: string, label: string, value: unknown = '', required_ = false, hint?: string): Field => ({ id: fid, kind: 'long', label, value: value === null || value === undefined ? '' : String(value), required: required_, ...(hint ? { hint } : {}) });
 export const date = (fid: string, label: string, value: unknown = '', required_ = false): Field => ({ id: fid, kind: 'date', label, value: value ? String(value) : '', required: required_ });
 export const select = (fid: string, label: string, options: Array<[string, string]>, value: unknown = '', required_ = false): Field =>
