@@ -71,7 +71,7 @@ Place pages (/where/<place>) show cited cards from the kit place-data layer (kit
 from the place's coordinates; people, age, dwellings, tenure, built, income, languages, commute and climate appear only when
 their dataset file exists (data/place-data/<id>.json, ingested on the server) and hide until then. Ajar's own card
 "What is listed near X" comes from live listings. Every card carries its source, listed under the board. Code:
-src/features/seo/blocks.ts, one test in src/features/seo/seo.test.ts.
+src/features/seo/place-sections.ts, one test in src/features/seo/seo.test.ts.
 
 ## Reaching the page target (Dec 6)
 First server count was 226B addressable (items 135k, 17.6M comparison pairs, 12,234 places). The comparison pool of a category

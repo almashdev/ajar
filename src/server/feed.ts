@@ -6,7 +6,7 @@ import { lastGood } from '@/lib/last-good';
 import { NEAR_COOKIE, whereIs, type Where } from '@/features/feed/near';
 import { facetAsk, NO_FACETS, type FacetRead } from '@/features/feed/filters';
 import { NO_FEED, type FeedAsk, type FeedRead, type FeedRow } from '@/features/feed/types';
-import { pictureOf } from '@/features/feed/picture';
+import { pictureOf } from '@/features/feed/picture-of';
 import type { ShopsRead } from '@/features/shops/match';
 import { currentAccount } from '@/server/account';
 import { media, type Boot, type Card } from '@/server/site';
