@@ -128,6 +128,16 @@ test('a store that also rents: its list is the word on each product, not the pag
     '/rentals/': page('Skate rentals', `<h1>Skate rentals</h1><ul>${card('Inline skate frame', '/product/inline-skate-frame/')}${card('Ice skates', '/product/ice-skates/')}</ul>`) };
   assert.deepEqual((await read(files, 'Sample Skate Shop', ['sport'])).items.map((i) => i.title), ['Ice skates']);
 });
+test('goods for sale that only look like rentals: a colour named Day, the holes of a hub, a store whose list is closed', async () => {
+  const of = (titles: string[]) => fromShopify(JSON.stringify({ products: [{ title: 'Snow helmet', handle: 'snow-helmet', variants: titles.map((title) => ({ title, price: '169.95' })) }] }), new URL(O))[0]!;
+  for (const t of [['Black / S', 'Rainy Day / S'], ['24H, 142mm, Black', '28H, 142mm, Black']]) { const x = of(t); assert.equal(x.day, undefined, t[0]); assert.equal(x.rent, false, t[0]); }
+  for (const t of ['1 Day', 'Full Day', 'Small / 1 day', 'Day', '24H']) assert.equal(of([t]).day, 16995, t);
+  const card = (n: string, path: string, price: string) => `<li class="product"><a href="${path}"><h2>${n}</h2></a><span>${price}</span></li>`;
+  const files = { '/robots.txt': 'User-agent: *\nDisallow: /wp-json/', '/': page('Sample Skates', '<body class="woocommerce"><a href="/rentals/">Rentals</a>'),
+    '/rentals/': page('Skate rentals', `<h1>Skate rentals</h1><ul>${card('Roller skates', '/shop/roller-skates/', '$139.95')}${card('Ice skates', '/shop/ice-skates/', '$20 per day')}</ul>`) };
+  assert.deepEqual((await read(files, 'Sample Skate Shop', ['sport'])).items.map((i) => i.title), ['Ice skates']);
+  assert.equal(isThing('La façon sans effort pour désencombrer à grande échelle', ['tools']), false);
+});
 test('a shop named for rentals that sells on its website: its store is left out, a rental list is kept', async () => {
   const shop = (cents: string, menu: string) => ({ '/': page('Sample', `<script src="https://cdn.shopify.com/x.js"></script>${menu}`), '/products.json?limit=250&page=1': JSON.stringify({ products: Array.from({ length: 24 }, (_, i) => ({ title: `Folding table ${i + 10} ft`, handle: `t-${i}`, variants: [{ title: 'Default Title', price: `${i + 10}.${cents}` }] })) }) });
   const n = async (f: Record<string, string>) => (await read(f, 'Sample Costume Rental')).items.length;
