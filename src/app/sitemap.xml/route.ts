@@ -2,7 +2,7 @@ import { urlset, sitemapIndex } from '@almash/kit/src/seo/sitemap.ts';
 import { SITE } from '@/lib/site-seo';
 import { guarded } from '@/lib/sitemap-guard';
 import { coreUrls } from '@/server/sitemap-core';
-import { seoUrls, seoHubs, counts, FILE, type Kind } from '@/server/seo-sitemap';
+import { seoUrls, seoHubs, counts, FILE, KINDS } from '@/server/seo-sitemap';
 
 // The sitemap: static pages, categories, gated places and listings (server/sitemap-core.ts) plus the catalogue, item,
 // place and item-in-place pages that pass their gate (migration 0091). Past ONE_FILE addresses it becomes an index, so
@@ -13,10 +13,10 @@ const xml = { 'content-type': 'application/xml; charset=utf-8', 'cache-control':
 export const GET = () => guarded(async () => {
   const [core, n] = await Promise.all([coreUrls(), counts()]);
   const urls = [...core.urls, ...(await seoHubs(core.categories))];
-  if (urls.length + n.items + n.places + n.pairs + n.grid + n.vsplace + n.lend > ONE_FILE) {
-    const files = (['items', 'places', 'pairs', 'grid', 'vsplace', 'lend'] as Kind[]).flatMap((k) => Array.from({ length: Math.ceil(n[k] / FILE) }, (_, i) => ({ path: `/sitemap-files/${k}/${i + 1}.xml` })));
+  if (urls.length + KINDS.reduce((sum, k) => sum + n[k], 0) > ONE_FILE) {
+    const files = KINDS.flatMap((k) => Array.from({ length: Math.ceil(n[k] / FILE) }, (_, i) => ({ path: `/sitemap-files/${k}/${i + 1}.xml` })));
     return new Response(sitemapIndex(SITE.origin, [{ path: '/sitemap-files/core/1.xml' }, ...files]), { headers: xml });
   }
-  const [items, places, pairs, grid, vs, lend] = await Promise.all((['items', 'places', 'pairs', 'grid', 'vsplace', 'lend'] as Kind[]).map((k) => seoUrls(k)));
-  return new Response(urlset(SITE.origin, [...urls, ...items!, ...places!, ...pairs!, ...grid!, ...vs!, ...lend!]), { headers: xml });
+  const more = await Promise.all(KINDS.map((k) => seoUrls(k)));
+  return new Response(urlset(SITE.origin, [...urls, ...more.flat()]), { headers: xml });
 }, '/sitemap.xml');

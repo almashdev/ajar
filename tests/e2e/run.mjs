@@ -582,7 +582,7 @@ try {
     };
     const open = (path, o) => m('GET', `v${path}`, o);
     const act = (path, name, body, o) => m('POST', `v${path}${path.includes('?') ? '&' : '?'}act=${name}`, { body, ...o });
-    for (const p of ['/about', '/blog', '/buy', '/cancellation-policy', '/careers', '/cars-for-rent', '/catalogue', '/collections', '/faq', '/guide', '/how-it-works', '/link-expired', '/list-your-items', '/notes', '/privacy', '/rent', '/rent/tools', '/rent/tools/toronto', '/in/toronto', '/terms', '/trust-and-safety', '/where/canada-ontario', '/more', '/contact', '/search', '/compare', `/compare?ids=${sub.slug}`, '/sign-in', '/create-account', '/reset-password', '/update-password', '/verify-email?token=x', '/answer/done', '/answer/nope', '/claim/nope', '/become-a-lister', '/unsubscribe', `/listing/${sub.slug}`]) {
+    for (const p of ['/about', '/blog', '/buy', '/cancellation-policy', '/careers', '/cars-for-rent', '/catalogue', '/collections', '/faq', '/guide', '/how-it-works', '/link-expired', '/list-your-items', '/list-your-items/stays-and-boats', '/notes', '/privacy', '/rent', '/rent/tools', '/rent/tools/toronto', '/in/toronto', '/terms', '/trust-and-safety', '/where/canada-ontario', '/more', '/contact', '/search', '/compare', `/compare?ids=${sub.slug}`, '/sign-in', '/create-account', '/reset-password', '/update-password', '/verify-email?token=x', '/answer/done', '/answer/nope', '/claim/nope', '/become-a-lister', '/unsubscribe', `/listing/${sub.slug}`]) {
       const r = await open(p);
       ok(`app view ${p} has blocks`, r.status === 200 && r.ok && (r.data?.blocks?.length ?? 0) > 0, `${r.status} ${JSON.stringify(r).slice(0, 200)}`);
     }

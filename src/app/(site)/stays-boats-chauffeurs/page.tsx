@@ -28,7 +28,7 @@ export default async function Supply({ searchParams }: { searchParams: Promise<S
       <Crumbs trail={trail} />
       <Feed base={PATH} boot={b} sr={sr} q={q} cats={CATS} side={false} h1={TITLE} lead="From local people and companies. The ones posted on Ajar are booked here. The others open on Boook.ca, our sister site, where you see their days and book."
         pills={<ul className="feed-pills" aria-label="Kind"><li><Link href={hrefOf(PATH, plain)} aria-current={q.category ? undefined : 'page'} prefetch={false}>Everything</Link></li>{PILLS.map(([name, category, words]) => <li key={name}><Link href={hrefOf(PATH, { ...plain, category, q: words })} aria-current={q.category === category && q.q === words ? 'page' : undefined} prefetch={false}>{name}</Link></li>)}</ul>}>
-        <section aria-labelledby="own-h"><h2 id="own-h">Have one of these?</h2><p>Post your cottage, boat, jet ski or driving service on Ajar. You set the price and say yes or no to every request. <Link href="/list-your-items">Start listing</Link></p></section>
+        <section aria-labelledby="own-h"><h2 id="own-h">Have one of these?</h2><p>Post your cottage, boat, jet ski or driving service on Ajar. You set the price and say yes or no to every request. <Link href="/list-your-items/stays-and-boats">How to list yours</Link></p></section>
       </Feed>
     </div>
   );

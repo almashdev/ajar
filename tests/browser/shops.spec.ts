@@ -123,11 +123,22 @@ test('the feed goes on by itself and by its links, keeps its place, and stands w
   // the filters answer at once
   await page.getByLabel('Sort').selectOption('price_desc');
   await expect(page).toHaveURL(/sort=price_desc/);
-  await page.locator('.feed-price summary').click(); await page.getByTestId('price-min').fill('100'); await page.getByRole('button', { name: 'Show', exact: true }).click();
+  await page.getByTestId('filters-open').click(); await page.getByTestId('price-min').fill('100'); await sound(page); await page.getByRole('button', { name: 'Show results' }).click();
   await expect(page).toHaveURL(/price_min=100/);
   await sound(page);
   await page.getByRole('link', { name: 'Clear', exact: true }).click();
   await expect(page).not.toHaveURL(/price_min|sort/);
+  // a kind of the category, then a second filter from the panel; each comes off by its own chip, and Escape closes the panel
+  await page.getByTestId('kinds').getByRole('link', { name: /Tents and canopies/ }).click();
+  await expect(page).toHaveURL(/a_kind=Tents/);
+  await expect(page.getByTestId('results').locator('.fc').first()).toBeVisible();
+  await page.getByTestId('filters-open').click(); await expect(page.getByTestId('filters-panel')).toBeVisible();
+  await page.keyboard.press('Escape'); await expect(page.getByTestId('filters-panel')).toBeHidden();
+  await page.getByTestId('filters-open').click(); await page.getByTestId('filters-panel').getByText('Price shown').click(); await page.getByRole('button', { name: 'Show results' }).click();
+  await expect(page).toHaveURL(/a_has=price/); await expect(page.locator('meta[name=robots]')).toHaveAttribute('content', /noindex/);
+  await expect(page.getByTestId('results')).not.toContainText('Ask for price');
+  await page.getByTestId('filters-on').getByRole('link', { name: /Price shown/ }).click();
+  await expect(page).not.toHaveURL(/a_has/); await expect(page).toHaveURL(/a_kind=/);
 });
 
 test('a shop page groups its items, pages them, and Ask opens on the item', async ({ page }) => {

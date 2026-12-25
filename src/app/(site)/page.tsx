@@ -8,7 +8,7 @@ import { allTowns, countIn } from '@/features/shops/match';
 import { readShops } from '@/server/shops';
 import { ForYou } from '@/features/home/ForYou';
 import { Feed } from '@/features/feed/Feed';
-import { readQuery, type SP } from '@/features/feed/query';
+import { filtered, readQuery, type SP } from '@/features/feed/query';
 import { day, money, plural } from '@/lib/format';
 import { biggestPlaces } from '@/lib/big-places';
 
@@ -16,7 +16,7 @@ import { biggestPlaces } from '@/lib/big-places';
 // it (slides, a promo code) is one slim line above; how renting works and what an item can earn have their own pages.
 export async function generateMetadata({ searchParams }: { searchParams: Promise<SP> }) {
   const q = readQuery(await searchParams);
-  return pageMeta(SITE, { title: 'Ajar: rent anything from people nearby', rawTitle: true, description: 'Rent tools, cameras, camping gear and party supplies from people near you in the Greater Toronto Area and Ontario, or earn by listing what you own.', path: '/', noindex: !!q.q || !!q.place });
+  return pageMeta(SITE, { title: 'Ajar: rent anything from people nearby', rawTitle: true, description: 'Rent tools, cameras, camping gear and party supplies from people near you in the Greater Toronto Area and Ontario, or earn by listing what you own.', path: '/', noindex: !!q.q || !!q.place || filtered(q) });
 }
 export default async function Home({ searchParams }: { searchParams: Promise<SP> }) {
   const [sp, b, feat, slides, cols, promo, sr] = await Promise.all([searchParams, boot(), featuredHome(), homeSlides(), collections(), promoLive(), readShops()]);

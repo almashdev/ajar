@@ -54,7 +54,7 @@ export async function generateMetadata({ params }: P) {
 
 export default async function Lend({ params }: P) {
   const { item, angle, rest } = await params;
-  await redirectIfHidden(item);
+  await redirectIfHidden(item, (to) => `/lend/${to}/${angle}${(rest ?? []).map((x) => `/${x}`).join('')}`);
   redirectIfRetired(`/lend/${item}/${angle}/${(rest ?? []).join('/')}`, retiredSlug);
   const r = await load(item, angle, rest);
   if (!r) notFound();
