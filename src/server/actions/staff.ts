@@ -3,11 +3,12 @@ import type { ClaimMail } from '@almash/kit/claim';
 import { sendClaimMail } from '@/server/claim';
 import { revalidatePath } from 'next/cache';
 import type { DoorCall } from '@almash/kit/src/db/door.ts';
-import { captureHold, chargeCardOnFile, releaseHold } from '@almash/kit/src/payments/flows.ts';
+import { captureHold, chargeCardOnFile } from '@almash/kit/src/payments/flows.ts';
 import { api, Refusal, said } from '@/lib/db/repo';
 import { sendLeadEmail, type LeadEmailResult } from '@almash/kit/email';
 import { investorDeps } from '@/server/investor';
 import { cardIn, payDb, payments } from '@/integrations/payments';
+import { giveBack } from '@/server/deposit-hold';
 import { asStaff, currentStaff } from '@/server/staff';
 import { storage } from '@/integrations/storage';
 import { sendAll, sendEmail } from '@/server/mail';
@@ -22,7 +23,7 @@ import { torontoLocalToIso } from '@/lib/dates';
 const WRITES: Record<string, DoorCall> = {
   request_answer: 'ops_do', request_confirm: 'ops_do', listing_decide: 'ops_do', lister_decide: 'ops_do', account_suspend: 'ops_do', order_note: 'staff_do',
   lead_take: 'staff_do', lead_give_back: 'staff_do', lead_outcome: 'staff_do', lead_assign: 'staff_do', lead_status: 'staff_do', lead_note: 'staff_do', todo_close: 'staff_do', todo_snooze: 'staff_do', todo_assign: 'staff_do', alert_read: 'staff_do',
-  setting_set: 'admin_do', lister_field_set: 'admin_do', category_set: 'admin_do', owner_step_done: 'admin_do', prize_set: 'admin_do', game_kind_set: 'admin_do', gsc_disconnect: 'admin_do', listing_seo_set: 'staff_do', request_mark: 'ops_do', commission_set: 'staff_do', closed_day_set: 'admin_do', review_hide: 'staff_do', question_hide: 'staff_do', refund_ask: 'staff_do', refund_decide: 'admin_do', deposit_release: 'staff_do', payout_hold: 'staff_do',
+  setting_set: 'admin_do', lister_field_set: 'admin_do', category_set: 'admin_do', owner_step_done: 'admin_do', prize_set: 'admin_do', game_kind_set: 'admin_do', gsc_disconnect: 'admin_do', listing_seo_set: 'staff_do', request_mark: 'ops_do', commission_set: 'staff_do', closed_day_set: 'admin_do', review_hide: 'staff_do', question_hide: 'staff_do', refund_ask: 'staff_do', refund_decide: 'admin_do', deposit_release: 'staff_do', deposit_clear: 'staff_do', deposit_change: 'staff_do', payout_hold: 'staff_do',
   rental_cancel: 'ops_do', hold_set: 'staff_do', draft_close: 'staff_do', attribute_set: 'admin_do', content_save: 'admin_do', nav_set: 'admin_do',
   // R3: these screens sent names that were missing here, so their buttons answered "not available" (fixed)
   feature_grant: 'staff_do', feature_package_set: 'admin_do', plan_grant: 'admin_do', lister_package_set: 'admin_do', sponsored_stop: 'staff_do', store_set: 'staff_do', ad_credit: 'staff_do',
@@ -109,9 +110,7 @@ export async function staffDo(fd: FormData): Promise<Result> {
     if (name === 'refund_decide') return { ok: true, message: r.status === 'approved' ? 'Approved. The refund goes to the card within a minute.' : 'Declined. The person who asked can see it on the rental.' };
     if (name === 'rental_cancel') { await afterCancel(r as Parameters<typeof afterCancel>[0]); return { ok: true, message: r.refund_waiting ? 'Cancelled. The renter and the lister were emailed. The refund is above the Finance limit: another Admin approves it.' : 'Cancelled. The renter and the lister were emailed, and the refund is on its way.' }; }
     if (name === 'deposit_release') {
-      await releaseHold(payments().adapter, await payDb(), String(r.intent_id));
-      const d = await api<{ notice?: { code: string; to: string[]; data: Record<string, unknown> } }>('deposit_result', { id: r.id, released: true });
-      if (d.notice) await sendEmail(d.notice.code, d.notice.to, d.notice.data);
+      await giveBack(String(r.id), String(r.intent_id));
       return { ok: true, message: 'The deposit hold was released.' };
     }
     // the emails that follow a staff decision, in the Ajar theme

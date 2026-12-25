@@ -6,11 +6,11 @@ import { cardFormTrouble, settlePayment } from '@/server/actions/pay';
 // The card form: Airwallex's Drop-in (card, Apple Pay, Google Pay) in a dialog that opens when the person presses Pay.
 // Card numbers never reach this site. After the card is confirmed the server reads the payment from Airwallex again and
 // books the rental. `setup`: the card is only saved (cash at pickup), and the button says so.
-export function AirwallexCard({ checkoutToken, token, total, setup = false }: { checkoutToken: string; token: string; total: string; setup?: boolean }) {
+export function AirwallexCard({ checkoutToken, token, total, setup = false, label = 'Save card and book' }: { checkoutToken: string; token: string; total: string; setup?: boolean; /** the words of the button when the card is only saved */ label?: string }) {
   const router = useRouter();
   // an old page or a card window that stays empty says so, with one button that loads the form again; staff hear of it once
   const card = useAirwallexCard({ token: checkoutToken, look: { brand: 'Ajar', color: '#1F6F57', onTrouble: (what) => cardFormTrouble(token, what) },
-    settle: () => settlePayment(token), onPaid: () => router.refresh(), pay: setup ? 'Save card and book' : `Pay ${total}`, paying: setup ? 'Saving' : 'Paying' });
+    settle: () => settlePayment(token), onPaid: () => router.refresh(), pay: setup ? label : `Pay ${total}`, paying: setup ? 'Saving' : 'Paying' });
   return (
     <div className="stack" translate="no">
       <p className="small muted" data-testid="airwallex-card">Your card details open in our payment provider's secure window when you press the button.</p>

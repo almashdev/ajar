@@ -7,6 +7,15 @@ export const notesFor = (role: string): StaffNote[] => STAFF_NOTES.filter((n) =>
 
 // What staff see once after a release (newest by date). Add a note when a release changes what staff do; the release name is unique.
 export const STAFF_NOTES: StaffNote[] = [
+  { release: 'p2026-12-25j', date: '2026-12-25', summary: 'Good to go before a start, and deposits that wait for a person.',
+    items: [
+      'A request says Good to go or Not yet, with only what is missing. The pickup check of both sides says it too, without private details of the other.',
+      'A rental that starts within a day and is not ready makes one To do and an alert that comes back. So does somebody who writes "I\'m here" and gets no answer. Both close by themselves.',
+      'A refused deposit is tried again by itself, and the renter can use another card on their rental page. The renter gets one email, not one for each try.',
+      'A deposit does not go back while a claim is open, money is owed or somebody wrote about damage. Read it on the request and press Not damage to charge, or open a claim. An Admin can release it with a reason.',
+      'ID checks: choose what is wrong, and the renter is asked only for that picture. An ID that runs out before the rental ends is not enough.',
+      'A pickup or return that nobody recorded is asked for by itself, first to the lister, then to Trust and Safety.'
+    ] },
   { release: 'p2026-12-25i', date: '2026-12-25', summary: 'One To do for each person, and To dos that close by themselves.',
     items: [
       'Two reasons to contact the same person now make one To do. The other reason shows after "Also:". Do them all in one contact.',

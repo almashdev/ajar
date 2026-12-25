@@ -64,6 +64,9 @@ for (const [title, price, cat] of [['Cordless drill kit', '25', 'tools'], ['Exte
   const sub = await api('listing_submit', { account_id: lister.id, id });
   listings.push({ id, title, slug: sub.slug, price: Number(price) });
 }
+// the tent is out for three days, so the rent form has something to say about taken days
+await sql`insert into app.rent_request (number, listing_id, renter_id, lister_id, start_date, end_date, status, price_day_cents, subtotal_cents, renter_fee_cents, tax_cents, total_cents, commission_bps, commission_cents, lister_earnings_cents, paid_at, payment_mode)
+  values ('AJ-29001', ${listings[3].id}, ${renter.id}, ${lister.id}, current_date + 90, current_date + 92, 'confirmed', 3000, 9000, 900, 117, 10017, 1000, 900, 8100, now(), 'card')`;
 const { id: draft } = await api('listing_start', { account_id: lister.id });
 await sql`insert into app.ca_address (province, num, street, city, postal, lat, lng) values ('ON', '65', 'Front Street West', 'Toronto', 'M5J 1E6', 43.6453, -79.3806)`;
 const day = (n) => new Date(Date.now() + n * 86400000).toISOString().slice(0, 10);

@@ -6,7 +6,10 @@ import { requireAccount } from '@/server/account';
 import { Form } from '@/features/forms/Form';
 import { BlockMember } from '@/features/account/BlockMember';
 import { RentalNext } from '@/features/rentals/RentalNext';
-import { nextStep } from '@/features/rentals/next';
+import { GoodToGo } from '@almash/kit/ready';
+import { DepositPart } from '@/features/rentals/DepositPart';
+import type { Ready } from '@/features/rentals/deposit';
+import { idStep, nextStep } from '@/features/rentals/next';
 import { Notice } from '@/features/site/parts';
 import { MoneyFacts, PayChoice, rentalMoney } from '@/features/pay/RentalMoney';
 import { rateRenter } from '@/server/actions/trust';
@@ -40,17 +43,20 @@ export default async function RequestPage({ params, searchParams }: { params: Pr
   const [{ id }, sp] = await Promise.all([params, searchParams]);
   const a = await requireAccount(`/account/requests/${id}`);
   if (!/^[0-9a-f-]{36}$/.test(id)) notFound();
-  const [v, rs, money_, ext, ci] = await Promise.all([api<View | null>('request_view', { account_id: a.id, id }), api<RS | null>('review_state', { account_id: a.id, id }), rentalMoney(a.id, id), api<Ext | null>('extension_view', { account_id: a.id, id }).catch(() => null), api<CheckinView | null>('checkin_view', { account_id: a.id, id }).catch(() => null)]);
+  const [v, rs, money_, ext, ci, ready] = await Promise.all([api<View | null>('request_view', { account_id: a.id, id }), api<RS | null>('review_state', { account_id: a.id, id }), rentalMoney(a.id, id), api<Ext | null>('extension_view', { account_id: a.id, id }).catch(() => null), api<CheckinView | null>('checkin_view', { account_id: a.id, id }).catch(() => null),
+    api<Ready | null>('rental_ready', { account_id: a.id, id }).catch(() => null)]);
   if (!v) notFound();
   const r = v.request, open = r.status === 'new' || r.status === 'needs_info';
   const next = nextStep(v.role, r.status, { other: r.other_first, ends: dayRange(r.end_date, r.end_date), total: money(r.total_cents ?? r.subtotal_cents, r.currency), reviewed: v.role === 'renter' ? !!v.review || rs?.listing_review?.status === 'waiting' : !!rs?.renter_review,
-    id: money_?.id?.on && !money_.id.ok ? (money_.id.current?.status === 'pending' ? 'wait' : 'do') : null });
+    id: idStep(money_?.id), deposit: ready?.hold?.state === 'needed' });
   return (
     <div className="wrap narrow acct-page">
       <h1>{r.title}</h1>
       <p className="row rq-head"><span className="badge">{STATUS_WORDS[r.status] ?? r.status}</span><span className="small muted">{r.number}</span></p>
       {sp.sent && r.status === 'new' ? <Notice kind="ok">Sent. The lister has been asked, and you will get an email with the answer.</Notice> : null}
       <RentalNext status={r.status} next={next} />
+      {/* Good to go before the pickup: each side reads its own list, the lister never which detail of the renter is open */}
+      {r.status === 'confirmed' && ready ? <div style={{ marginBottom: 16 }} data-testid="ready"><GoodToGo lines={ready.lines} what="the pickup" /></div> : null}
       <div className="card stack">
         <dl className="kv">
           <dt>Item</dt><dd><Link href={`/listing/${r.slug}`}>{r.title}</Link></dd>
@@ -85,6 +91,7 @@ export default async function RequestPage({ params, searchParams }: { params: Pr
         {v.role === 'lister' && r.status === 'confirmed' ? <Form action={markRental} submit="Mark as picked up" className="" testId="mark-picked-up"><input type="hidden" name="id" value={r.id} /><input type="hidden" name="what" value="picked_up" /></Form> : null}
         {v.role === 'lister' && r.status === 'active' ? <Form action={markRental} submit="Mark as returned" className="" testId="mark-returned"><input type="hidden" name="id" value={r.id} /><input type="hidden" name="what" value="returned" /></Form> : null}
       </div>
+      {ready?.hold ? <DepositPart id={r.id} hold={ready.hold} currency={r.currency} /> : null}
       {v.role === 'lister' && open ? (
         <div className="card stack" id="answer" style={{ marginTop: 16 }}>
           <h2 style={{ marginTop: 0 }}>Your answer</h2>

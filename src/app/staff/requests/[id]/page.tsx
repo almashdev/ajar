@@ -6,9 +6,11 @@ import { asStaff, currentStaff, mayChange } from '@/server/staff';
 import { settle } from '@/lib/settle';
 import { Do, Contact } from '@/features/staff/ui';
 import { STATUS_WORDS, dayRange, money, plural, when } from '@/lib/format';
+import { GoodToGo, type ReadyLine } from '@almash/kit/ready';
+import { waitLine, type Hold, type HoldWait } from '@/features/rentals/deposit';
 import type { StaffRequest } from '../page';
 
-interface More { answers?: Array<{ label: string; value: string }>; conflicts: Array<{ id: string; number: string; status: string; start_date: string; end_date: string; units: number }>; units: number; free: number; signed_at: string | null; document_id: string | null; booked_by: string | null; book_now_reason: string | null;
+interface More { /** Good to go, while it is accepted or booked */ ready?: ReadyLine[] | null; hold?: Hold | null; /** what keeps the deposit from going back; null when none is held */ hold_waits?: HoldWait[] | null; deposit_agreed_cents?: number | null; answers?: Array<{ label: string; value: string }>; conflicts: Array<{ id: string; number: string; status: string; start_date: string; end_date: string; units: number }>; units: number; free: number; signed_at: string | null; document_id: string | null; booked_by: string | null; book_now_reason: string | null;
   cancelled_at: string | null; cancelled_by: string | null; cancel_reason: string | null; paid_cents: number; refund_left_cents: number | null; card_payment_id: string | null;
   refunds: Array<{ id: string; amount_cents: number; reason: string; status: string; asked_by: string; decided_by: string | null; error: string | null; created_at: string }> }
 const REFUND: Record<string, string> = { waiting: 'Waiting for an Admin', approved: 'Approved, sending', sending: 'Sending', done: 'Refunded', declined: 'Declined', failed: 'Failed at the provider' };
@@ -19,6 +21,8 @@ export default async function RequestDetail({ params, searchParams }: { params: 
   if (!r) notFound();
   const money_ = (me?.role === 'admin' || me?.role === 'finance') && payWrite;
   const ops = ['admin', 'support', 'trust_safety'].includes(me?.role ?? '') && rentWrite, release = money_ && r.deposit_state === 'authorized' && ['returned', 'closed', 'cancelled'].includes(r.status);
+  const waits = m?.hold_waits ?? [], admin = me?.role === 'admin', claimOpen = waits.some((w) => w.kind === 'claim');
+  const reads = ['admin', 'finance', 'trust_safety'].includes(me?.role ?? '') && payWrite, change = money_ && ['confirmed', 'active'].includes(r.status) && !!r.deposit_cents;
   const open = ops && (r.status === 'new' || r.status === 'needs_info');
   return (
     <>
@@ -40,11 +44,23 @@ export default async function RequestDetail({ params, searchParams }: { params: 
         {m.cancelled_at ? <><dt>Cancelled</dt><dd>{when(m.cancelled_at)} by the {m.cancelled_by === 'staff' ? 'team' : m.cancelled_by}{m.cancel_reason ? `: ${m.cancel_reason}` : ''}</dd></> : null}
         {m.refunds.length ? <><dt>Refunds</dt><dd>{m.refunds.map((x) => <span key={x.id} style={{ display: 'block' }}>{money(x.amount_cents, r.currency)}, {REFUND[x.status] ?? x.status} ({x.asked_by}{x.decided_by ? `, decided by ${x.decided_by}` : ''}): {x.reason}{x.error ? `. ${x.error}` : ''}</span>)}</dd></> : null}
       </dl></div> : null}
+      {m?.ready ? <div style={{ marginTop: 14 }} data-testid="ready"><GoodToGo lines={m.ready} what="the pickup" /></div> : null}
+      {m?.hold || m?.hold_waits ? <section className="card stack" id="deposit" data-testid="deposit" aria-labelledby="dep-h" style={{ marginTop: 14 }}><h2 id="dep-h" style={{ marginTop: 0 }}>Deposit</h2>
+        {m.hold ? <p>{m.hold.state === 'done' ? `${money(m.hold.amount_cents, r.currency)} is held.` : m.hold.refused ? `The card refused the hold of ${money(m.hold.amount_cents, r.currency)}${m.hold.tries ? ` (${plural(m.hold.tries, 'try', 'tries')})` : ''}. It is tried a few times by itself, and the renter can use another card on their rental page.` : m.hold.state === 'needed' ? `The hold of ${money(m.hold.amount_cents, r.currency)} is not placed${m.hold.has_card ? '' : ': there is no card on file'}.` : `The hold of ${money(m.hold.amount_cents, r.currency)} is placed by itself before the pickup.`}</p> : null}
+        {m.hold_waits ? waits.length ? <><p><strong>It does not go back by itself while this is open:</strong></p><ul className="thread" data-testid="deposit-waits">{waits.map((w, i) => <li key={w.source ?? i}><p>{waitLine(w)}</p>
+          {w.source && reads ? <details className="act"><summary className="btn btn--ghost btn--sm ghost sm">Not damage to charge</summary><Do name="deposit_clear" values={{ id: r.id, source: w.source }} label="Clear it" done="Cleared."><label className="field"><span>Why this is not damage to charge</span><input type="text" name="reason" minLength={5} maxLength={500} required /></label></Do></details> : null}</li>)}</ul></>
+          : <p className="small muted">Nothing keeps it. It goes back by itself after the rental is closed.</p> : null}
+        {change ? <details className="act"><summary className="btn btn--ghost btn--sm ghost sm">Lower the deposit</summary><Do name="deposit_change" values={{ id: r.id }} label="Change the deposit" done="Changed. The new hold is placed first, then the old one goes back.">
+          <label className="field"><span>New deposit (CAD), up to {money(m.deposit_agreed_cents ?? r.deposit_cents ?? 0, r.currency)}</span><input type="number" inputMode="decimal" name="amount" min="0.01" step="0.01" max={(m.deposit_agreed_cents ?? r.deposit_cents ?? 0) / 100} required /></label>
+          <label className="field"><span>Why</span><input type="text" name="reason" minLength={5} maxLength={300} required /></label></Do></details> : null}
+      </section> : null}
       <h2>Actions</h2>
       <div className="row">
         {open ? <Do name="request_answer" values={{ id: r.id, action: 'accept' }} label="Accept for the lister" confirm="Accept this request for the lister?" /> : null}
         {open ? <Do name="request_answer" values={{ id: r.id, action: 'decline' }} label="Decline for the lister" variant="danger sm" confirm="Decline this request?" /> : null}
-        {release ? <Do name="deposit_release" values={{ id: r.id }} label="Release the deposit hold" confirm="Release the deposit hold?" /> : null}
+        {release && !waits.length ? <Do name="deposit_release" values={{ id: r.id }} label="Release the deposit hold" confirm="Release the deposit hold?" /> : null}
+        {release && waits.length && admin && !claimOpen ? <details className="act"><summary className="btn btn--sm danger sm">Release the deposit anyway</summary><Do name="deposit_release" values={{ id: r.id }} label="Release it anyway" variant="danger sm" confirm="Release the deposit although something is still open?" done="Released.">
+          <label className="field"><span>Why it goes back anyway (kept in the log)</span><input type="text" name="reason" minLength={10} maxLength={400} required /></label></Do></details> : null}
         {ops && r.status === 'confirmed' ? <Do name="request_mark" guide="request-picked-up" values={{ id: r.id, what: 'picked_up' }} label="Mark picked up" done="Marked as picked up." /> : null}
         {ops && r.status === 'active' ? <Do name="request_mark" guide="request-returned" values={{ id: r.id, what: 'returned' }} label="Mark returned" done="Marked as returned." /> : null}
         {money_ && m?.card_payment_id && (m.refund_left_cents ?? 0) > 0 ? <details className="act"><summary className="btn btn--ghost btn--sm ghost sm">Refund</summary><Do name="refund_ask" values={{ id: r.id }} label="Refund to the card" variant="danger sm" confirm="Refund this amount to the renter's card?" done="Done.">

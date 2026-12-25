@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { nextStep, trackAt } from './next.ts';
+import { idStep, nextStep, trackAt } from './next.ts';
 import { quickDays } from './quick.ts';
 
 const x = { other: 'Lena', ends: 'Jan 6, 2027', total: '$40', reviewed: false };
@@ -15,6 +15,13 @@ test('a renter whose ID is not checked is sent there first, before the payment',
   assert.equal(nextStep('renter', 'accepted', { ...x, id: 'wait' })!.mine, false);
   assert.equal(nextStep('renter', 'accepted', x)!.to, '#pay');
   assert.equal(nextStep('renter', 'new', { ...x, id: 'do' })!.to, '/account/id');
+});
+test('an ID that runs out before the rental ends, and a refused deposit, come first', () => {
+  const st = (s: string, short = false, ok = false) => idStep({ on: true, ok, short: short ? { rental_ends: '2027-01-06' } : null, current: { status: s } });
+  assert.deepEqual([st('rejected'), st('pending'), st('approved', true, true), st('pending', true, true), st('approved', false, true), idStep(null)], ['do', 'wait', 'short', 'wait', null, null]);
+  assert.equal(nextStep('renter', 'accepted', { ...x, id: 'short' })!.to, '/account/id');
+  assert.equal(nextStep('renter', 'confirmed', { ...x, deposit: true })!.to, '#deposit');
+  assert.notEqual(nextStep('lister', 'confirmed', { ...x, deposit: true })!.to, '#deposit');
 });
 test('quick days: weekends, the shortest rental, booked days and the first free day', () => {
   const wed = '2027-01-06', q = (o: Partial<Parameters<typeof quickDays>[0]> = {}) => quickDays({ today: wed, minDays: 1, from: null, booked: [], ...o });

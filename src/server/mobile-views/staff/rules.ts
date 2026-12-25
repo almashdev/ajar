@@ -2,7 +2,7 @@
 
 /** Staff actions that move money (refunds, payouts, payments, credit, the books). They are done on the website only:
  *  no app view may offer one, and staffDoIn refuses them whatever a request says (docs/apps/native-parity.md). */
-export const MONEY_ACTIONS: ReadonlySet<string> = new Set(['refund_ask', 'refund_decide', 'deposit_release', 'claim_capture', 'rental_cancel', 'request_confirm',
+export const MONEY_ACTIONS: ReadonlySet<string> = new Set(['refund_ask', 'refund_decide', 'deposit_release', 'deposit_change', 'claim_capture', 'rental_cancel', 'request_confirm',
   'payout_hold', 'payout_bank_verify', 'payout_approve', 'payout_switch', 'payout_release', 'payout_cancel', 'wallet_credit', 'ad_credit', 'company_paid', 'ledger_entry', 'ledger_period', 'sale_resolve', 'etransfer_record', 'gift_card_void']);
 
 /** Settings the app may change. An allow list, so a new money setting is website only until someone adds it here. Everything

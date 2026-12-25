@@ -1,3 +1,4 @@
+import { idPhotoProblem, type SharpLike } from '@almash/kit/src/security/id-photo.ts';
 import { checkUpload, RULES } from '@almash/kit/src/security/upload.ts';
 import { api } from '@/lib/db/repo';
 import { currentAccount, withinLimit } from '@/server/account';
@@ -40,6 +41,11 @@ export async function POST(req: Request) {
   const check = checkUpload(bytes, { kind: rule.kind, maxBytes: rule.maxBytes });
   if (!check.ok) return no(rule.kind === 'image' ? `That file is not a photo. Upload a JPEG or PNG${kind === 'photo' || kind === 'draft' ? '' : ` ${rule.noun}`}.` : 'That file type is not accepted. Upload a PDF, JPEG or PNG.');
   const side = u.searchParams.get('side') === 'selfie' ? 'selfie' : 'front', sent = uploadKey(req.headers), mine = a.id.replace(/-/g, '');
+  if (kind === 'id') {   // a photo nobody can read is asked for again now, not after a person looked at it (kit 0.79.1)
+    const { default: sharp } = await import('sharp');
+    const wrong = await idPhotoProblem(sharp as unknown as SharpLike, bytes, a.id, side);
+    if (wrong) return no(wrong);
+  }
   const name = unquoted(req.headers.get('x-file-name') ?? '');
   const file = { content_type: check.contentType, bytes: bytes.length };
   try {
