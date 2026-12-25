@@ -62,7 +62,8 @@ export default async function ShopPage({ params, searchParams }: P) {
       <div className="sp-top">
         <div><h1>{s.name}</h1>
           <p className="muted"><Link href={`/in/${s.place_id}`}>{whereOf(s)}</Link>. {listWords(kindsOf(r, s))}.</p>
-          {s.joined ? <p className="small">This shop is on Ajar and answers requests here.</p> : <p className="small muted" data-testid="not-joined">{ASK.closed(s.name)}{site || tel ? ' Contact it directly, or open an item and let our team ask for you.' : ' Open an item and let our team ask for you.'}</p>}</div>
+          {s.joined ? <p className="small">This shop is on Ajar and answers requests here.</p> : <p className="small muted" data-testid="not-joined">{ASK.closed(s.name)}{site || tel ? ' Contact it directly, or open an item and let our team ask for you.' : ' Open an item and let our team ask for you.'}</p>}
+          {s.joined ? null : <p className="small" data-testid="claim-this">Is it yours? <Link className="btn btn--ghost btn--sm ghost sm" href={`/claim?shop=${s.slug}`} rel="nofollow">Claim this business</Link></p>}</div>
         {site || tel ? <div className="sp-reach">
           {site ? <a className="btn btn--primary" href={site} rel="nofollow noopener" target="_blank">{hostOf(site)}</a> : null}
           {tel ? <a className={`btn ${site ? 'btn--ghost ghost' : 'btn--primary'}`} href={`tel:${tel}`}>Call {phone}</a> : null}</div> : null}
@@ -81,11 +82,12 @@ export default async function ShopPage({ params, searchParams }: P) {
       {near.length ? <section aria-labelledby="near-h"><h2 id="near-h">Similar shops nearby</h2><ul className="chips" data-testid="shops-near">{near.map((x) => <li key={x.slug}><Link href={`/shops/${x.slug}`}>{x.name}, {x.place}</Link></li>)}</ul></section> : null}
       {cat ? <p className="row"><Link href={`/rent/${cat.id}/${s.place_id}`}>{rentalsOf(cat)} in {s.place}</Link><Link href={`/in/${s.place_id}`}>Everything in {s.place}</Link></p> : null}
       <details id="claim" className="card shop-claim" data-form="shop-note" data-start={JSON.stringify({ slug: s.slug, joined: s.joined })}><summary><h2>Is this your shop? Claim it, or report a problem</h2></summary>
-        <p>Claiming is free. You then get requests and answer them on Ajar. If you do not want your photos or your shop here, we take them off.</p>
+        {s.joined ? null : <p>Claiming is free. You then get requests and answer them on Ajar. <Link href={`/claim?shop=${s.slug}`} rel="nofollow">Claim {s.name}</Link></p>}
+        <p>If you do not want your photos or your shop here, or something is wrong, tell us:</p>
         <Form action={shopNote} submit="Send to our team" testId="shop-note" capture="shop_claim">
           <input type="hidden" name="slug" value={s.slug} />
           <div className="hp" aria-hidden="true"><label>Website<input type="text" name="website" tabIndex={-1} autoComplete="off" /></label></div>
-          <label className="field"><span>What can we do?</span><select name="kind" required defaultValue=""><option value="" disabled>Choose</option>{s.joined ? null : <option value="claim">This is my business: I want to claim it</option>}<option value="photos">Remove my photos, keep the shop</option><option value="remove">Remove this shop from Ajar</option><option value="fix">Something here is wrong</option></select></label>
+          <label className="field"><span>What can we do?</span><select name="kind" required defaultValue=""><option value="" disabled>Choose</option><option value="photos">Remove my photos, keep the shop</option><option value="remove">Remove this shop from Ajar</option><option value="fix">Something here is wrong</option></select></label>
           <div className="grid2"><label className="field"><span>Your name</span><input type="text" name="name" autoComplete="name" minLength={2} maxLength={80} required /></label>
             <label className="field"><span>Your email</span><input type="email" name="email" autoComplete="email" maxLength={200} required /><small>We answer you here and use it for nothing else.</small></label></div>
           <label className="field"><span>Anything we should know (optional)</span><textarea name="message" maxLength={2000} /></label>

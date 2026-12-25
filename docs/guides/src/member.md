@@ -253,7 +253,7 @@ Each listing page shows **Your steps to go live**: every step, whose turn it is 
 2. Items of rental shops stand among everything else to rent, on every page. The price is the shop's own, from its website. The pictures are the shop's own, loaded from its website with its name and a link. A picture marked as an example is not the exact item. Open an item to reach the shop, or press **Send my request**.
 3. Found nothing? Fill in **Tell us what you need** under the results. We email you when a match is listed near you. Every email has a link that stops it, and **Quotes** in your account shows what you are looking for.
 4. Listers: **Wanted near you** in your account shows what people nearby want, never who asked. Press **List yours** and the name and category are filled in.
-5. A shop on Ajar is yours? Open its page and press **Is this your shop? Claim it, or report a problem** to claim it, correct it or have it removed. After a claim, each item of your website waits as a draft listing: check it, add photos and publish it.
+5. A shop on Ajar is yours? Open its page and press **Claim this business**. Use the email address on your website, or one at the same domain, and a link comes at once. Then check your details, choose a password and sign the terms: every step is saved, and the link in our email brings you back. Requests that were waiting are on your **Leads** page. To correct the page or have it removed, press **Is this your shop? Claim it, or report a problem**. After a claim, each item of your website waits as a draft listing: check it, add photos and publish it.
 6. Do not want the photos of your website here? Open the link in our email and press **Remove my photos**, or press **Remove these photos** under **Shop page**. They go at once and do not come back. Your listings keep their own photos.
 
 ## Your pricing {#pricing}
@@ -324,6 +324,7 @@ Each listing page shows **Your steps to go live**: every step, whose turn it is 
 | **Publish** says something is missing | Fill each item in the list, then press **Save and check again**. |
 | You cannot pay | Check the card details and try again. If it still fails, contact the team. |
 | The card does not show on the pay page | Sign the rental terms first: type your full name exactly as shown and tick the box. |
+| The card window stays empty, or the page is old | Press the button on the page to load the form again. The link in our email still works later, and you are never charged twice. |
 | A refund has not arrived | Refunds reach the card in 5 to 10 business days. Open the rental to see where it is. |
 | The item was not there at pickup | Do not press **Mark as picked up**. Contact the team from your rental. |
 | You did not get paid | Open **My payouts** and check your payout account is set up. |

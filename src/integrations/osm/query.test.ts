@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { overpassError, overpassQuery } from './query.ts';
+import { overpassError, overpassQuery, plainSites } from './query.ts';
 
 test('the Overpass query asks for rental businesses in one box around the point, with the radius kept in bounds', () => {
   const q = overpassQuery(45.4215, -75.6972, 25_000);
@@ -17,4 +17,12 @@ test('an error page becomes one short line', () => {
   assert.equal(overpassError('<?xml version="1.0"?><html><head><title>OSM3S</title></head><body><p><strong>Error</strong>: runtime error: open64: 0 Success /osm3s_osm_base Dispatcher_Client::request_read_and_idx::timeout. The server is probably too busy.</p></body></html>'),
     'runtime error: open64: 0 Success /osm3s_osm_base Dispatcher_Client::request_read_and_idx::timeout'.slice(0, 90));
   assert.equal(overpassError(''), 'not JSON');
+});
+
+test('a website that hides another host is left out of the answer, the business stays', () => {
+  const at = (tags: Record<string, string>) => (plainSites([{ type: 'node', id: 1, tags }])[0] as { tags: Record<string, string> }).tags;
+  assert.deepEqual(at({ name: 'Pine', website: 'https://pine.example.test:x@evil.example.test/' }), { name: 'Pine' });
+  assert.deepEqual(at({ name: 'Pine', 'contact:website': 'https://pine.example.test@evil.example.test/' }), { name: 'Pine' });
+  assert.deepEqual(at({ name: 'Pine', website: 'https://pine.example.test/a' }), { name: 'Pine', website: 'https://pine.example.test/a' });
+  assert.deepEqual(plainSites([null, { id: 2 }]), [null, { id: 2 }]);
 });

@@ -40,7 +40,7 @@ These belong to the hub phases (spec section 13). Claude checks each and only as
 | Analytics | First-party beacon only (no Google Analytics, no pixels by default). Cloudflare Web Analytics may be switched on in the dashboard by API for edge totals. |
 | Search | Sitemap submitted, IndexNow key file at `/<key>.txt`, URL Inspection of key pages after deploy. |
 | Stripe | Restricted key (only the permissions the code uses), webhook endpoint `https://ajar.rent/api/webhooks/stripe` with its signing secret, test mode first, Stripe Tax off (taxes are computed in the database). Connect Express settings: branding, payout schedule after the return window (setting), Connect webhook endpoint for account and payout events. |
-| Google OAuth client | One Google Cloud OAuth client for Search Console (and Google sign-in from its release), redirect URIs `https://ajar.rent/api/google/search-console/callback` and `https://api.ajar.rent/auth/v1/callback`. If Google requires the owner's account to accept terms, that is one click in the browser. |
+| Google OAuth client | One Google Cloud OAuth client for Search Console, redirect URI `https://ajar.rent/api/google/search-console/callback`. The sign-in service's own callback is closed to the public (`infra/site.caddy`). If Google requires the owner's account to accept terms, that is one click in the browser. |
 | CI | `.github/workflows/ci.yml` from the kit; GitHub environment `production` with the deploy secrets. |
 | Google Business Profile | Not set up by default. |
 | Meta app (R3) | Messenger and Instagram webhooks for the Ajar pages. |

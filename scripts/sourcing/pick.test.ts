@@ -84,3 +84,8 @@ test('areas and towns', () => {
   const at = (id: string, city: string, lat: number) => pickRental(place(`Sample ${id} Party Rentals`, 'party_supply_store', { id, lat, addresses: [{ region: 'CA-QC', locality: city, country: 'CA' }] }))!;
   assert.deepEqual(townsOf([at('a', 'QUEBEC', 46.8), at('b', 'Québec', 46.9), at('c', 'Quebec', 47), at('d', 'Sample Twp', 48)]), [{ name: 'Québec', region: 'QC', lat: 46.9, lng: -79.4, shops: 3 }, { name: 'Sample', region: 'QC', lat: 48, lng: -79.4, shops: 1 }]);
 });
+test('a website that hides another host behind an @ is not taken in, the shop is', () => {
+  const site = (u: string) => pickRental(place('Sample Equipment Rentals', 'rental_service', { websites: [u] }))?.tags.website;
+  for (const u of ['https://pine-rentals.example.test:x@evil.example.test/', 'https://evil.example.test\\@pine-rentals.example.test/', 'https://facebook.com@evil.example.test/']) assert.equal(site(u), undefined, u);
+  assert.equal(site('https://www.facebook.com/sample'), 'https://www.facebook.com/sample');
+});

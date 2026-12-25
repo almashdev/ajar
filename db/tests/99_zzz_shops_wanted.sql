@@ -49,11 +49,14 @@ select test.ok('a note makes no lead and no marketing consent', not exists (sele
 select test.throws('a note needs an email', format($$select app.api('shop_note_create', '{"slug": "%s", "kind": "remove", "name": "Pat", "email": "none"}')$$, :'pslug'), 'email');
 select test.throws('and a shop that is there', $$select app.api('shop_note_create', '{"slug": "no-such-shop", "kind": "remove", "name": "Pat", "email": "a@example.test"}')$$, 'no longer');
 select test.eq('Support sees it', app.door(:'sup', 'aal2', 'staff_read', 'sourcing', '{}') #>> '{notes,0,business}', 'Joe Sample Party Hire');
-select app.door(:'sup', 'aal2', 'staff_do', 'shop_note_do', jsonb_build_object('id', :'note', 'do', 'link')) as ln \gset
-select test.ok('a claim link is handed to the staff member, with nothing to send by itself', length(:'ln'::jsonb ->> 'token') = 64 and not (:'ln'::jsonb ? 'notices'));
+select test.throws('the link needs a word on who answered', format($$select app.door(%L, 'aal2', 'staff_do', 'shop_note_do', '{"id": "%s", "do": "link"}')$$, :'sup', :'note'), 'who answered');
+select app.door(:'sup', 'aal2', 'staff_do', 'shop_note_do', jsonb_build_object('id', :'note', 'do', 'link', 'note', 'Joe answered at the number on its website')) as ln \gset
+select test.eq('the claim link goes to the address in the note by email, never to the staff member', (:'ln'::jsonb #>> '{send,mail}') || ' ' || (:'ln'::jsonb #>> '{send,email}') || ' ' || (:'ln'::jsonb ? 'token')::text, 'link owner@example.test false');
+select test.eq('it is a claim that this person checked by phone', (select via || ' ' || proof || ' ' || (proof_by = :'sup')::text from app.biz_claim where business_id = :'party'), 'team call true');
 select test.ok('and closes the To do', not exists (select 1 from app.todo where subject = 'shop-note:' || :'note' and done_at is null));
-select test.eq('the claim email job never picks it up', (select status from app.source_claim_mail where business_id = :'party'), 'queued');
-select app.api('source_claim', jsonb_build_object('token', :'ln'::jsonb ->> 'token')) as cl \gset
+select app.api('shop_claim_enter', jsonb_build_object('token', :'ln'::jsonb #>> '{send,token}')) ->> 'session' as cs \gset
+select app.api('shop_claim_save', jsonb_build_object('session', :'cs', 'step', 'details', 'name', 'Pat Sample', 'business', 'Joe Sample Party Hire')), app.api('shop_claim_save', jsonb_build_object('session', :'cs', 'step', 'password', 'password_hash', repeat('h', 60)));
+select app.api('shop_claim_save', jsonb_build_object('session', :'cs', 'step', 'terms', 'agree', true, 'signed', 'Pat Sample', 'sha256', app.api('shop_claim_steps', jsonb_build_object('session', :'cs')) #>> '{terms,sha256}')) as cl \gset
 select test.eq('the person who wrote owns the shop account now', (select email::text from app.account where id = (:'cl'::jsonb ->> 'account_id')::uuid), 'owner@example.test');
 select test.eq('the shop shows as joined', pg_temp.shop(:'pslug') ->> 'joined', 'true');
 select app.api('shop_note_create', jsonb_build_object('slug', :'tslug', 'kind', 'remove', 'name', 'Lee Sample', 'email', 'lee@example.test'));

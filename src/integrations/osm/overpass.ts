@@ -1,5 +1,5 @@
 import 'server-only';
-import { overpassError, overpassQuery } from './query';
+import { overpassError, overpassQuery, plainSites } from './query';
 
 // REQ-105: rental businesses around one place from OpenStreetMap (Overpass API, open data, ODbL: attribution on the
 // public section). Names, tags and positions only: photos are never copied. 40 seconds and 5 MB at most per server.
@@ -22,5 +22,5 @@ async function ask(url: string, lat: number, lng: number, radiusM: number): Prom
   // a query that ran out of time or memory still answers 200, with a remark and no or part of the elements
   if (typeof body.remark === 'string' && /runtime error|timed out|out of memory/i.test(body.remark)) throw new Error(body.remark);
   if (!Array.isArray(body.elements)) throw new Error('no elements');
-  return body;
+  return { ...body, elements: plainSites(body.elements) };
 }

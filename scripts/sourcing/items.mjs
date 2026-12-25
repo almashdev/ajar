@@ -18,7 +18,7 @@ let left = 0, said = Date.now();
 async function one(s) {
   let r; try { r = await readStock(s.website, { name: s.name, kinds: s.kinds }, { maxPages: pages, maxMs: Math.min(240_000, Math.max(20_000, until - Date.now())), ...(s.photos === false ? {} : { site: 'https://ajar.rent' }) }); } catch { r = { state: 'down', items: [], pages: 0 }; }
   try {
-    const v = await call('source_site_save', { ids: s.ids, state: r.state, email: r.email ?? null, email_url: r.emailUrl ?? null, no_solicit: !!r.noSolicit, rents: !!r.rents, items: r.items, reader: ITEMS_READER });
+    const v = await call('source_site_save', { ids: s.ids, state: r.state, email: r.email ?? null, email_url: r.emailUrl ?? null, email_sure: r.emailSure === true, no_solicit: !!r.noSolicit, rents: !!r.rents, items: r.items, reader: ITEMS_READER });
     sum.items += v.items; sum.shops += v.shops; sum.proven += v.proven;
   } catch { sum.failed++; }
   sum.sites++; sum.pages += r.pages; states[r.state] = (states[r.state] ?? 0) + 1;

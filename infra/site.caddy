@@ -25,7 +25,15 @@ api.__DOMAIN__ {
 	request_body {
 		max_size 60MB
 	}
-	handle_path /auth/v1/* {
+	# REQ-112: the sign-in service answers the public only on the routes named here; every other one is the 404 below, so nobody
+	# signs up or tries passwords past the site's own forms and limits. This app keeps its own accounts:
+	# only the DNS switch's health check is left. A route a browser, an app or an email link needs is added here (test: tests/lint/auth-routes.test.mjs).
+	@auth_open {
+		method GET
+		path /auth/v1/health
+	}
+	handle @auth_open {
+		uri strip_prefix /auth/v1
 		reverse_proxy __SLUG__-auth:9999
 	}
 	handle_path /rest/v1/* {

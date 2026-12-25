@@ -275,8 +275,10 @@ try {
 
   // --- shop invitations (off on the live site): from the job to the queue, the claim page, the one-press unsubscribe
   await sql`update app.setting set value = case key when 'sourced_claim_email_on' then 'true'::jsonb else '"100 Sample Street, Toronto, Ontario M5V 0A0"'::jsonb end, updated_at = now() where key in ('sourced_claim_email_on', 'invite_mail_address')`;
-  await api('source_import', { place_id: 'ottawa', source: 'fixture', data: { elements: [1, 2].map((n) => ({ type: 'node', id: 99000 + n, lat: 45.42 + n / 1000, lon: -75.69, tags: { name: `Sample Invited ${n} ${tag}`, shop: 'rental', rental: 'tools', website: `https://inv${n}-${tag}.example.test/`, email: `inv${n}-${tag}@example.test` } })) } });
+  await api('source_import', { place_id: 'ottawa', source: 'fixture', data: { elements: [1, 2].map((n) => ({ type: 'node', id: 99000 + n, lat: 45.42 + n / 1000, lon: -75.69, tags: { name: `Sample Invited ${n} ${tag}`, shop: 'rental', rental: 'tools', website: `https://inv${n}-${tag}.example.test/`, email: `info@inv${n}-${tag}.example.test` } })) } });
   await sql`select app.source_mail_fact(id, email, website || 'contact', false) from app.source_business where source_ref in ('node/99001', 'node/99002')`;
+  // an address proves something only on a website that we read ourselves
+  await sql`update app.source_business set site_state = 'ok', site_read_at = now() where source_ref in ('node/99001', 'node/99002')`;
   const invited = () => sql`select to_address, from_address, reply_to, html, body_text as text, unsubscribe_url, category from app.notification_outbox where template = 'business_claim_invite' order by to_address`;
   await tickAll(); ok('no invitation goes before the bounce reports are connected', (await invited()).length === 0);
   ok('the report address refuses everybody until its topic is set', (await fetch(`${BASE}/api/webhooks/ses`, { method: 'POST', body: '{}' })).status === 503);
@@ -287,7 +289,11 @@ try {
   const claimTok = /\/claim\/([0-9a-f]{64})/.exec(inv[0].text)[1], stamp = async (n) => (await sql`select m.*, b.claimed_at, b.opted_out_at from app.source_claim_mail m join app.source_business b on b.id = m.business_id where b.source_ref = ${`node/9900${n}`}`)[0];
   ok('a program that fetches the claim link does nothing', (await get(`/claim/${claimTok}`)).status === 200 && (await stamp(1)).opened_at === null && (await stamp(1)).claimed_at === null);
   await fetch(`${BASE}/api/m/v1/v/claim/${claimTok}`, { headers: { 'x-ajar-build': '1' } }); ok('a person who opens it is counted', (await stamp(1)).opened_at !== null);
-  const claimed = await appPost(`/claim/${claimTok}?act=claim`, { token: claimTok }); ok('claiming works from the link', claimed.status === 200 && (await stamp(1)).claimed_at !== null, JSON.stringify(claimed).slice(0, 300));
+  const step = async (body) => appPost(`/claim/setup?act=save&s=${body.session}`, body), entered = await appPost(`/claim/${claimTok}?act=claim`, { token: claimTok }), session = /s=([0-9a-f]{64})/.exec(JSON.stringify(entered))?.[1] ?? '';
+  ok('the link opens the steps and no account yet', entered.status === 200 && session !== '' && (await stamp(1)).claimed_at === null, JSON.stringify(entered).slice(0, 300));
+  await step({ session, step: 'details', name: 'Ira Invited', business: `Sample Invited 1 ${tag}`, phone: '', about: '' }); await step({ session, step: 'password', password: 'a long password 1' });
+  const [claimTerms] = await sql`select app.biz_claim_steps(${session}) #>> '{terms,sha256}' as sha`;
+  const claimed = await step({ session, step: 'terms', agree: true, signed: 'Ira Invited', sha256: claimTerms.sha }); ok('claiming works from the link', claimed.status === 200 && (await stamp(1)).claimed_at !== null, JSON.stringify(claimed).slice(0, 300));
   const unsub = new URL(inv[1].unsubscribe_url), shown = await fetch(unsub, { redirect: 'manual' });
   ok('the unsubscribe link opened in a browser asks for a press', shown.status === 303 && shown.headers.get('location').startsWith(`${BASE}/claim/`) && (await stamp(2)).opted_out_at === null);
   ok('the one-press unsubscribe of a mail program works at once', (await fetch(unsub, { method: 'POST', body: 'List-Unsubscribe=One-Click', headers: { 'content-type': 'application/x-www-form-urlencoded' } })).status === 200 && (await stamp(2)).opted_out_at !== null);

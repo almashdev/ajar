@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { env } from '@/lib/env';
 import { money } from '@/lib/format';
+import type { PayLinkNow } from '@almash/kit/src/payments/flows.ts';
 import { payments } from '@/integrations/payments';
 import { Form } from '@/features/forms/Form';
 import { payWithTestCard } from '@/server/actions/pay';
@@ -11,10 +12,9 @@ import { ETransferPay } from '@/features/pay/ETransferPay';
 // plan): what it is, the price, the card. The same link, card frame and webhook as a rental payment.
 export interface PurchaseView { number: string; kind: string; title: string; amount_cents: number; currency: string; status: string; final_sale?: boolean; return_days?: number; subtotal_cents?: number; fee_cents?: number; tax_cents?: number }
 const BACK: Record<string, [string, string]> = { ad_topup: ['/account/promote', 'Back to my promotions'], featured: ['/account/promote', 'Back to my promotions'], store_plan: ['/account/store', 'Back to my store'], lister_plan: ['/account/plan', 'Back to my plan'], gift_card: ['/account/gift-cards', 'See my gift cards'], sale: ['/account/orders', 'Open my orders'] };
-export async function PurchasePay({ token, status, intentId, pv }: { token: string; status: string; intentId: string | null; pv: PurchaseView }) {
-  const { adapter, mode, provider } = payments();
+export async function PurchasePay({ token, status, now, pv }: { token: string; status: string; now: PayLinkNow; pv: PurchaseView }) {
+  const { mode, provider } = payments();
   const total = money(pv.amount_cents, pv.currency);
-  const intent = status === 'open' && intentId ? await adapter.retrieveIntent(intentId).catch(() => null) : null;
   const [back, backText] = BACK[pv.kind] ?? ['/account', 'Back to my account'];
   const sale = pv.kind === 'sale';
   return (
@@ -30,8 +30,9 @@ export async function PurchasePay({ token, status, intentId, pv }: { token: stri
           {mode === 'fake' ? (
             <div className="card"><Form action={payWithTestCard} submit={`Pay ${total}`} busyText="Paying" testId="pay-form"><input type="hidden" name="token" value={token} />
               <label className="field"><span>Test card</span><select name="card" defaultValue="4242424242424242"><option value="4242424242424242">Visa, approved</option><option value="4000000000000002">Declined</option></select><small>Test mode: no real card is charged.</small></label></Form></div>
-          ) : provider === 'airwallex' && intent?.clientSecret ? (
-            <div className="card"><AirwallexCard checkoutToken={intent.clientSecret} token={token} total={total} /></div>
+          ) : now.checking ? <p className="note" role="status">Your payment is being checked. Please do not pay again. We email you when it is done.</p>
+          : provider === 'airwallex' && now.intent?.clientSecret ? (
+            <div className="card"><AirwallexCard checkoutToken={now.intent.clientSecret} token={token} total={total} /></div>
           ) : provider === 'off' ? <ETransferPay token={token} reference={pv.number} amountCents={pv.amount_cents} currency={pv.currency} what="it" />
           : <p className="note bad" role="alert">The card form could not be shown. Reload the page in a moment.</p>}
           {provider === 'off' ? null : <p className="small muted">Your card details go straight to our payment provider. Ajar never sees or stores the card number.{sale || pv.kind === 'gift_card' ? '' : ' The card is kept on file for plans that renew each month.'}</p>}

@@ -1,3 +1,5 @@
+import { plainSite } from '@almash/kit/supply/kinds';
+
 // The Overpass query for rental businesses around a point: shops that rent, the *_rental amenities and tool hire.
 // One box for the whole query (a circle on each clause was slow enough to time out on the public servers).
 // The database decides which of them become businesses (app.source_import).
@@ -13,4 +15,14 @@ export function overpassQuery(lat: number, lng: number, radiusM: number): string
 export function overpassError(body: string): string {
   const text = body.replace(/<(head|style)[\s\S]*?<\/\1>/gi, ' ').replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
   return (/(?:runtime|parse|static) error[^.]*/i.exec(text)?.[0] ?? text).slice(0, 90) || 'not JSON';
+}
+
+/** The answer with only websites that a browser reads as a person does (kit plainSite): anybody can write one on the map. */
+export function plainSites(elements: unknown[]): unknown[] {
+  return elements.map((e) => {
+    const tags = (e as { tags?: Record<string, string> } | null)?.tags;
+    if (!tags?.website && !tags?.['contact:website']) return e;
+    const { website, 'contact:website': other, ...rest } = tags, site = plainSite(website) ?? plainSite(other);
+    return { ...(e as object), tags: site ? { ...rest, website: site } : rest };
+  });
 }

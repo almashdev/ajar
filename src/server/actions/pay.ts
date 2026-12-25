@@ -5,12 +5,12 @@ import { completeSignature, createSignRequest } from '@almash/kit/src/esign/flow
 import { signatureCheck } from '@almash/kit/src/esign/content.ts';
 import { esign } from '@/integrations/esign';
 import { isLinkToken, newLinkToken, linkTokenHash } from '@almash/kit/src/payments/paylink.ts';
-import { connectOnboarding, connectRefresh, ensureCustomer, payLinkFacts, settlePayLink } from '@almash/kit/src/payments/flows.ts';
+import { connectOnboarding, connectRefresh, ensureCustomer, payLinkFacts, payLinkTrouble, settlePayLink } from '@almash/kit/src/payments/flows.ts';
 import type { FakePayments } from '@almash/kit/src/payments/fake.ts';
 import { api, said } from '@/lib/db/repo';
 import { appUrl } from '@/lib/env';
 import { currentAccount, withinLimit } from '@/server/account';
-import { payDb, payments } from '@/integrations/payments';
+import { cardRefused, payDb, payments } from '@/integrations/payments';
 import { encryptField, fieldKeysFromEnv, last4 } from '@almash/kit/src/security/field-crypto.ts';
 import { clientIp } from '@/lib/identity';
 import type { Result } from '@/features/forms/Form';
@@ -58,6 +58,10 @@ export async function settlePayment(token: string): Promise<Result> {
     const r = await settlePayLink(payments().adapter, db, f);
     return r.ok ? { ok: true, go: `/pay/${token}` } : { ok: false, message: r.message };
   } catch (e) { return { ok: false, message: said(e, 'The payment could not be confirmed. Nothing was charged twice; try again.') }; }
+}
+/** The card form did not open in the payer's browser: staff hear of it once for each payment, while its link is open. */
+export async function cardFormTrouble(token: string, what: string): Promise<void> {
+  if (await withinLimit('card-trouble', 10, '1 hour')) await payLinkTrouble(await payDb(), token, what, cardRefused);
 }
 /** The payer sent the e-Transfer: Finance gets one to-do to look for it. Nothing is booked until Finance records it. */
 export async function etransferSent(fd: FormData): Promise<Result> {

@@ -4,6 +4,7 @@ import { prepareContent, CONSENT_TEXT, type Block } from '@almash/kit/src/esign/
 import { api } from '@/lib/db/repo';
 import { env } from '@/lib/env';
 import { dayRange, money, plural } from '@/lib/format';
+import type { PayLinkNow } from '@almash/kit/src/payments/flows.ts';
 import { payments } from '@/integrations/payments';
 import { esign } from '@/integrations/esign';
 import { Form } from '@/features/forms/Form';
@@ -15,10 +16,9 @@ import { ETransferPay } from '@/features/pay/ETransferPay';
 // then one card payment for the sum. Each rental keeps its own deposit hold, cancellation and payout.
 export interface CartView { number: string; status: string; total_cents: number; currency: string; signed: boolean;
   lines: Array<{ id: string; number: string; title: string; slug: string; start_date: string; end_date: string; units: number; total_cents: number; deposit_cents: number; status: string; signed: boolean; lister_terms: string }> }
-export async function CartPay({ token, status, intentId, cv }: { token: string; status: string; intentId: string | null; cv: CartView }) {
-  const { adapter, mode, provider } = payments();
+export async function CartPay({ token, status, now, cv }: { token: string; status: string; now: PayLinkNow; cv: CartView }) {
+  const { mode, provider } = payments();
   const total = money(cv.total_cents, cv.currency);
-  const intent = status === 'open' && intentId ? await adapter.retrieveIntent(intentId).catch(() => null) : null;
   const deposits = cv.lines.reduce((s, l) => s + (l.deposit_cents || 0), 0);
   const unsigned = cv.lines.filter((l) => l.status === 'accepted' && !l.signed);
   let terms: { blocks: Block[]; sha: string; signer: string; number: string; title: string } | null = null;
@@ -61,8 +61,9 @@ export async function CartPay({ token, status, intentId, cv }: { token: string; 
           {mode === 'fake' ? (
             <div className="card"><Form action={payWithTestCard} submit={`Pay ${total}`} busyText="Paying" testId="pay-form"><input type="hidden" name="token" value={token} />
               <label className="field"><span>Test card</span><select name="card" defaultValue="4242424242424242"><option value="4242424242424242">Visa, approved</option><option value="4000000000000002">Declined</option></select><small>Test mode: no real card is charged.</small></label></Form></div>
-          ) : provider === 'airwallex' && intent?.clientSecret ? (
-            <div className="card"><AirwallexCard checkoutToken={intent.clientSecret} token={token} total={total} /></div>
+          ) : now.checking ? <p className="note" role="status">Your payment is being checked. Please do not pay again. We email you when it is done.</p>
+          : provider === 'airwallex' && now.intent?.clientSecret ? (
+            <div className="card"><AirwallexCard checkoutToken={now.intent.clientSecret} token={token} total={total} /></div>
           ) : provider === 'off' ? <ETransferPay token={token} reference={cv.number} amountCents={cv.total_cents} currency={cv.currency} what="your rentals" />
           : <p className="note bad" role="alert">The card form could not be shown. Reload the page in a moment.</p>}
           {provider === 'off' ? null : <p className="small muted">Your card details go straight to our payment provider. Ajar never sees or stores the card number. The card is kept on file for the deposit holds.</p>}

@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import { guardedFetch, type FetchOptions, type Page } from '@almash/kit/src/supply/guarded-fetch.ts';
-import { asksNoMail, pageText, publishedEmail, robotsAllows, stripBlocks } from '@almash/kit/src/supply/site-read.ts';
+import { asksNoMail, mailboxes, pageText, robotsAllows, stripBlocks } from '@almash/kit/src/supply/site-read.ts';
 import { checkPhotos, dataPhotos, forbidsPhotos, MAX_PHOTOS, noImages, photoKey, photosIn, sharedPhoto, showsThing, unique, type CheckOptions, type Photo } from '@almash/kit/src/supply/site-photo.ts';
 import { cleanName, isChrome, isThing, tagOf, unent } from './item-words.ts';
 
@@ -9,11 +9,11 @@ import { cleanName, isChrome, isThing, tagOf, unent } from './item-words.ts';
 // before every request, a redirect included; one request at a time with a pause; a page budget, a time limit and size limits.
 // The kit's guarded fetch refuses private addresses. A price is kept only when the page says it is for renting.
 /** Goes up when the reader learns more; Ajar's setting sourcing_reader is the same number, so every site is read once more. */
-export const ITEMS_READER = 4;
+export const ITEMS_READER = 5;
 export const ITEMS_AGENT = 'AjarListingsReader/1.0 (+https://ajar.rent/shops)';
 export interface Prices { day?: number; weekend?: number; week?: number; flat?: number }
 export interface SiteItem extends Prices { ref: string; title: string; tag: string; url: string; /** its photos on the shop's own website, and the page they stand on */ photos: string[]; photo_url: string | null }
-export interface SiteStock { state: 'ok' | 'robots' | 'down' | 'parked' | 'moved'; email: string | null; emailUrl: string | null; noSolicit: boolean; /** the pages themselves say these things are for rent */ rents: boolean; items: SiteItem[]; pages: number; /** why there are no photos, for the job's counts */ photosWhy?: string }
+export interface SiteStock { state: 'ok' | 'robots' | 'down' | 'parked' | 'moved'; email: string | null; emailUrl: string | null; /** the shop wrote it there itself, no visitor (kit mailboxes) */ emailSure: boolean; noSolicit: boolean; /** the pages themselves say these things are for rent */ rents: boolean; items: SiteItem[]; pages: number; /** why there are no photos, for the job's counts */ photosWhy?: string }
 interface Found extends Prices { name: string; url: string; /** the page or the product says it is for rent */ rent: boolean; /** from product data or a heading of an item page, not from a list of links */ data: boolean; /** the site shows these as photos of this very item */ photos?: Photo[]; photoPage?: string; /** only the page around it says rental: its address, or no more than its title or heading */ byPage?: 'path' | 'words' }
 
 const host = (h: string) => h.toLowerCase().replace(/^www\./, '');
@@ -231,7 +231,7 @@ export interface ReadOptions { agent?: string; fetchPage?: (u: string, o: FetchO
 /** Reads one shop's site. `shop.name` and `shop.kinds` come from the map; `fetchPage` is injected so tests need no network. */
 export async function readStock(url: string, shop: { name: string; kinds: string[] }, o: ReadOptions = {}): Promise<SiteStock> {
   const agent = o.agent ?? ITEMS_AGENT, get = o.fetchPage ?? guardedFetch, maxPages = o.maxPages ?? 30, maxItems = o.maxItems ?? 400, until = Date.now() + (o.maxMs ?? 180_000);
-  const out: SiteStock = { state: 'down', email: null, emailUrl: null, noSolicit: false, rents: false, items: [], pages: 0 };
+  const out: SiteStock = { state: 'down', email: null, emailUrl: null, emailSure: false, noSolicit: false, rents: false, items: [], pages: 0 };
   const rules = new Map<string, Promise<string>>(); let refused = false, pause = o.pauseMs ?? 700, asked = 0;
   // no answer from robots.txt means: do not read. A site that has none allows it.
   const robotsOf = (origin: string): Promise<string> => {
@@ -268,7 +268,8 @@ export async function readStock(url: string, shop: { name: string; kinds: string
   };
   const links = (html: string, base: URL) => { for (const m of [...stripBlocks(html).matchAll(LINK)].slice(0, 1500)) add(attr(m[0], 'href'), base); };
   const take = (html: string, u: string, robots = '') => { if (found.length < 4000) found.push(...itemsOnPage(html, u).map((x) => (noImages(html, robots) ? { ...x, photos: [] } : x))); };
-  const contact = (html: string, t: string, u: string) => { if (!out.email) { const e = publishedEmail(html, t, home.hostname); if (e) { out.email = e; out.emailUrl = u.slice(0, 300); } } if (asksNoMail(t)) out.noSolicit = true; };
+  const box = mailboxes(home.hostname);
+  const contact = (html: string, t: string, u: string) => { box.page(html, t, u); const m = box.found(); out.email = m.email; out.emailUrl = m.url; out.emailSure = m.sure; if (asksNoMail(t)) out.noSolicit = true; };
   take(front.body, front.url, front.robots); links(front.body, home); contact(front.body, text, front.url);
 
   // the shop software's own list first: a hundred products in one polite request

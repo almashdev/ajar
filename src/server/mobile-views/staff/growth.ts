@@ -4,6 +4,7 @@ import { SOCIAL_EMPTY, SOCIAL_INTRO, STATE_WORDS, ACTION_WORDS, channelName, day
 import { asStaff, requireStaff } from '@/server/staff';
 import { lensStaff } from '@/server/lens';
 import { liveMap } from '@/server/live-map';
+import { CLAIM_WORDS, claimActs, claimLine, type ClaimRow } from '@almash/kit/claim';
 import { CANADA, type LiveData } from '@almash/kit/live-map';
 import { learn, LEARN } from '@/features/learn/server';
 import { learnQuiz, learnSeen } from '@/features/learn/actions';
@@ -19,7 +20,7 @@ import { reasonText } from '@/features/seo/refresh';
 import { itemPagesQuery, stateLine, PER, REASON, STATES, type ItemPages } from '@/features/seo/item-pages';
 import type { Refresh } from '@/app/staff/page-refresh/page';
 import { done, formData, gone, type Ctx } from '../registry';
-import { button, card, chips, dos, find, form, h2, image, kv, link, list, long, may, note, p, page, q, quiet, req, select, text, to, viaRedirect, yesNo } from './kit';
+import { button, card, chips, dos, fileUrl, find, form, h2, image, kv, link, list, long, may, note, p, page, q, quiet, req, select, text, to, viaRedirect, yesNo } from './kit';
 
 // ---- Search Console. Connecting goes through Google's own consent screen, on the website.
 interface G { status: string; account_email: string | null; last_sync_at: string | null; last_error: string | null; window_start: string | null; window_end: string | null; clicks: number; impressions: number; ctr: number | null; position: number | null; sitemap_at: string | null; pages: Array<{ path: string; clicks: number; impressions: number; ctr: number | null; position: number | null }>; queries: Array<{ query: string; clicks: number; impressions: number }>; coverage: Record<string, number> }
@@ -162,8 +163,8 @@ page({
 
 page({
   route: '/staff/sourcing',
-  get: async () => {
-    const d = await asStaff<{ notes: Array<{ id: string; kind: string; name: string; email: string; message: string; status: string; created_at: string; business: string; place: string; phone: string | null; claimed: boolean }>; settings: Record<string, unknown>; totals: { businesses: number; hidden: number; claimed: number; items: number; stock: number; read: number; photo_items: number; photos: number; photo_shops: number; photos_off: number; held: number; queued: number; opted_out: number; chasing: number }; invites: Invites; requests: Passed; regions: Array<{ place: string; last_run_at: string; outcome: string | null; businesses: number }>;
+  get: async (c) => {
+    const claims = may(c, 'admin', 'support', 'marketing'), d = await asStaff<{ claims: ClaimRow[]; notes: Array<{ id: string; kind: string; name: string; email: string; message: string; status: string; created_at: string; business: string; place: string; phone: string | null; claimed: boolean }>; settings: Record<string, unknown>; totals: { businesses: number; hidden: number; claimed: number; items: number; stock: number; read: number; photo_items: number; photos: number; photo_shops: number; photos_off: number; held: number; queued: number; opted_out: number; chasing: number }; invites: Invites; requests: Passed; regions: Array<{ place: string; last_run_at: string; outcome: string | null; businesses: number }>;
       businesses: Array<{ id: string; name: string; place: string; items: string | null; has_email: boolean; mail: string | null; claimed_at: string | null; opted_out_at: string | null; imported_at: string }>; chase: Array<{ chain_id: string; hop: number; status: string; title: string; created_at: string; due_at: string; request_id: string | null }> }>('staff_read', 'sourcing');
     const t = d.totals, on = (v: unknown) => v === true || v === 'true';
     return { title: 'Rental businesses', blocks: [quiet(`Import from open maps: ${on(d.settings.sourcing_on) ? 'on' : 'off'}. Free account emails: ${on(d.settings.sourced_claim_email_on) ? 'sending' : 'held, nothing is sent'}. An Admin changes both in Settings.`),
@@ -173,14 +174,17 @@ page({
       ...d.requests.calls.map((x) => card([p(`${x.title}, ${dayRange(x.start_date, x.end_date)}`), quiet(`${x.renter_first} asked ${when(x.created_at)}${x.message ? `: ${x.message}` : ''}`),
         ...x.shops.flatMap((s) => [p(`${whoWord(s)} ${s.phone ?? ''}`), button('It said yes', 'lead_call', { chain_id: x.chain_id, item_id: s.item_id, answer: 'yes' }, { confirm: `Tell ${x.renter_first} that ${s.name} said yes?` }), button('It said no', 'lead_call', { chain_id: x.chain_id, item_id: s.item_id, answer: 'no' }, { quiet: true })])])),
       h2('Invitations'), quiet(inviteState(d.invites)), kv([['Ready', d.invites.ready], ['Held', d.invites.held], ['No email on record', d.invites.no_email], ...inviteRows(d.invites)]),
-      h2('Notes about shops'), quiet(d.notes.length ? 'Check who is asking before you act: call the shop on the phone number of its own website. Nothing here emails the shop.' : 'No note yet. "Is this your business?" on a shop page sends one here.'),
+      h2('Claims'), quiet(d.claims.length ? 'To check a claim, find the phone number on the website of the shop, call it, and ask. Never use a number the person gives you.' : 'No claim yet. "Claim this business" on a shop page starts one.'),
+      ...(await Promise.all(d.claims.map(async (x) => card([p(`${x.business}: ${CLAIM_WORDS[x.status]}`), quiet(`${claimLine(x)}. ${when(x.created_at)}`), ...(x.website ? [link('Its website', x.website)] : []), ...(claims ? await Promise.all(x.docs.map(async (f, i) => link(x.docs.length === 1 ? 'Open the document' : `Open document ${x.docs.length - i}, ${when(f.at)}`, await fileUrl(c, `/staff/file?kind=claim&id=${f.id}`)))) : []),
+        ...(claims ? claimActs(x, may(c, 'admin')).map((a) => form(`claim-${a.do}-${x.id}`, 'shop_claim_do', a.label, [text('note', a.note, '', req)], { id: x.id, do: a.do }, a.confirm)) : [])])))),
+      h2('Notes about shops'), quiet(d.notes.length ? 'Check who is asking before you act: call the shop on the phone number of its own website. Only the claim link is sent by email, to the address in the note.' : 'No note yet. "Is this your business?" on a shop page sends one here.'),
       ...d.notes.map((n) => card([p(`${n.business}: ${n.kind === 'claim' ? 'says it is their business' : n.kind === 'photos' ? 'asks us to remove the photos' : n.kind === 'remove' ? 'asks us to remove it' : 'says something is wrong'}`), quiet(`${n.name}, ${n.email} · ${n.place}${n.phone ? ` · shop phone ${n.phone}` : ''} · ${when(n.created_at)} · ${n.status}`), n.message ? quiet(n.message) : null,
-        ...(n.status === 'open' || (n.status === 'linked' && !n.claimed) ? [n.kind === 'claim' && !n.claimed ? button(n.status === 'linked' ? 'Make a new claim link' : 'Make a claim link', 'shop_note_do', { id: n.id, do: 'link' }) : null, button('Take the photos off', 'shop_note_do', { id: n.id, do: 'photos' }, { quiet: true, confirm: `Take the photos of ${n.business} off Ajar for good? The shop stays.` }), button('Take the shop off', 'shop_note_do', { id: n.id, do: 'remove' }, { danger: true, confirm: `Take ${n.business} off Ajar? The imports will not bring it back.` }), button('Close the note', 'shop_note_do', { id: n.id, do: 'done' }, { quiet: true })] : [])])),
+        ...(n.status === 'open' || (n.status === 'linked' && !n.claimed) ? [n.kind === 'claim' && !n.claimed && claims ? form(`note-link-${n.id}`, 'shop_note_do', n.status === 'linked' ? 'Send a new claim link' : 'Send the claim link', [text('note', 'Who answered, at which number?', '', req)], { id: n.id, do: 'link' }, `Send ${n.email} the link to ${n.business}?`) : null, button('Take the photos off', 'shop_note_do', { id: n.id, do: 'photos' }, { quiet: true, confirm: `Take the photos of ${n.business} off Ajar for good? The shop stays.` }), button('Take the shop off', 'shop_note_do', { id: n.id, do: 'remove' }, { danger: true, confirm: `Take ${n.business} off Ajar? The imports will not bring it back.` }), button('Close the note', 'shop_note_do', { id: n.id, do: 'done' }, { quiet: true })] : [])])),
       list(d.chase.map((x) => ({ id: `${x.chain_id}-${x.hop}`, title: x.title, detail: `Asked ${when(x.created_at)} · step ${x.hop + 1} · ${x.status}${x.status === 'waiting' ? ` · next ${when(x.due_at)}` : ''}`, to: x.request_id ? `/staff/requests/${x.request_id}` : undefined })), 'No request is waiting.', 'Every step'),
       list(d.regions.map((r) => ({ id: r.place, title: r.place, detail: `${when(r.last_run_at)} · ${r.outcome ?? ''}`, trailing: String(r.businesses) })), 'No area imported yet.', 'Imported areas'),
       list(d.businesses.map((b) => ({ id: b.id, title: b.name, detail: `${b.place} · ${b.items ?? ''} · email ${b.has_email ? b.mail ?? 'held' : 'none'} · ${b.opted_out_at ? 'Removed' : b.claimed_at ? 'Claimed' : 'Unclaimed'} · ${when(b.imported_at)}` })), 'No business yet.', 'Businesses')] };
   },
-  acts: dos('shop_note_do', 'lead_call')
+  acts: dos('shop_note_do', 'shop_claim_do', 'lead_call')
 });
 
 // ---- guide and academy (kit learn, every staff member for themselves)

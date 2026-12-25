@@ -7,6 +7,7 @@ import { dayRange, when, sayPhone } from '@/lib/format';
 import { inviteRows, inviteState, whoWord, type Invites, type Passed } from '@/features/leads/staff';
 import { renderEmail } from '@/emails/templates';
 import { SITE } from '@/lib/site-seo';
+import { CLAIM_WORDS, claimActs, claimLine, type ClaimRow } from '@almash/kit/claim';
 
 // REQ-105: rental businesses imported from open data (free unclaimed accounts), the free account emails held until an
 // Admin turns sending on (Admin settings, group sourcing), and the lead chase: requests nobody answered, passed on to a
@@ -14,14 +15,16 @@ import { SITE } from '@/lib/site-seo';
 interface S {
   settings: Record<string, unknown>;
   totals: { businesses: number; hidden: number; claimed: number; items: number; stock: number; read: number; photo_items: number; photos: number; photo_shops: number; photos_off: number; held: number; queued: number; opted_out: number; chasing: number };
-  invites: Invites; requests: Passed;
+  claims: ClaimRow[]; invites: Invites; requests: Passed;
   notes: Array<{ id: string; kind: 'claim' | 'photos' | 'remove' | 'fix'; name: string; email: string; message: string; status: string; created_at: string; business: string; slug: string; place: string; phone: string | null; website: string | null; claimed: boolean }>;
   regions: Array<{ place: string; last_run_at: string; outcome: string | null; businesses: number }>;
   businesses: Array<{ id: string; name: string; place: string; source: string; items: string | null; has_email: boolean; mail: string | null; claimed_at: string | null; opted_out_at: string | null; imported_at: string }>;
   chase: Array<{ chain_id: string; hop: number; status: string; title: string; created_at: string; due_at: string; request_id: string | null }>;
 }
 const ASK: Record<string, string> = { claim: 'Says it is their business', photos: 'Asks us to remove the photos', remove: 'Asks us to remove it', fix: 'Says something is wrong' };
-const NOTE: Record<string, string> = { open: 'Open', linked: 'Claim link made', removed: 'Shop removed', done: 'Closed' };
+const NOTE: Record<string, string> = { open: 'Open', linked: 'Claim link sent', removed: 'Shop removed', done: 'Closed' };
+const docName = (i: number, n: number) => (n === 1 ? 'Open the document' : `Open document ${n - i}`);
+const MAY_CLAIM = new Set(['admin', 'support', 'marketing']);
 const on = (v: unknown) => v === true || v === 'true';
 export default async function Sourcing() {
   const st = await requireStaff('/staff/sourcing'), d = await asStaff<S>('staff_read', 'sourcing');
@@ -45,14 +48,25 @@ export default async function Sourcing() {
       <p data-testid="invite-state">{inviteState(v)}</p>
       <dl className="kv" data-testid="invite-totals"><dt>Ready</dt><dd>{v.ready}</dd><dt>Held</dt><dd>{v.held}{v.why.length ? <span className="small muted"> ({v.why.map((w) => `${w.n}: ${w.why}`).join('; ')})</span> : null}</dd><dt>No email on record</dt><dd>{v.no_email}</dd>{inviteRows(v).map(([k, n]) => <Fragment key={k}><dt>{k}</dt><dd>{n}</dd></Fragment>)}</dl>
       {mail ? <details><summary>See the email</summary><p className="small muted">From {v.from}. Subject: {mail.subject}</p><iframe className="mail-preview" title="The invitation email" sandbox="" srcDoc={mail.html} data-testid="invite-preview" /></details> : null}
+      <h2 id="claims">Claims</h2>
+      <p className="small muted">{d.claims.length ? 'A shop takes over its page. Most prove it with a link to the address on their own website. For the others: find the phone number on the website of the shop, call it, and ask. Never use a number the person gives you.' : 'No claim yet. "Claim this business" on a shop page starts one.'}</p>
+      <div className="stack">{d.claims.map((c) => <section key={c.id} className="card stack" data-testid="claim-row" data-status={c.status}>
+        <h3 style={{ margin: 0 }}><Link href={`/shops/${c.slug}`}>{c.business}</Link> <span className={`badge ${c.status === 'check' ? 'warn' : ''}`}>{CLAIM_WORDS[c.status]}</span></h3>
+        <p className="small muted">{c.place ? `${c.place} · ` : ''}{when(c.created_at)}</p>
+        <p style={{ overflowWrap: 'anywhere' }}>{claimLine(c)}</p>
+        <p className="row small">{c.website ? <a href={c.website} rel="nofollow noopener noreferrer" target="_blank">Its website</a> : null}{MAY_CLAIM.has(st.role) ? c.docs.map((x, i) => <a key={x.id} href={`/staff/file?kind=claim&id=${x.id}`} target="_blank" rel="noopener">{docName(i, c.docs.length)}, {when(x.at)}</a>) : null}</p>
+        {MAY_CLAIM.has(st.role) ? claimActs(c, st.role === 'admin').map((x) => <details key={x.do}><summary>{x.label}</summary>
+          <Do name="shop_claim_do" values={{ id: c.id, do: x.do }} label={x.label} variant={x.quiet ? 'ghost sm' : 'sm'} confirm={x.confirm}><label className="field"><span>{x.note}</span><input name="note" minLength={5} maxLength={500} required /></label></Do></details>) : null}
+      </section>)}</div>
       <h2>Notes about shops</h2>
-      {d.notes.length ? <p className="small muted">Check who is asking before you act: call the shop on the phone number of its own website. Nothing here emails the shop.</p> : <p className="muted">No note yet. &ldquo;Is this your business?&rdquo; on a shop page sends one here.</p>}
+      {d.notes.length ? <p className="small muted">Check who is asking before you act: call the shop on the phone number of its own website. Only the claim link is sent by email, to the address in the note.</p> : <p className="muted">No note yet. &ldquo;Is this your business?&rdquo; on a shop page sends one here.</p>}
       <div className="stack">{d.notes.map((n) => <section key={n.id} className="card stack" data-testid="shop-note-row">
         <h3 style={{ margin: 0 }}>{n.business} <span className={`badge ${n.status === 'open' ? 'warn' : ''}`}>{NOTE[n.status] ?? n.status}</span></h3>
         <p className="small muted">{ASK[n.kind]} · {n.place} · {when(n.created_at)}</p>
         <p>{n.name}, <a href={`mailto:${n.email}`} style={{ overflowWrap: 'anywhere' }}>{n.email}</a>{n.phone ? <> · shop phone {sayPhone(n.phone)}</> : null}{n.message ? <><br />{n.message}</> : null}</p>
         {n.status === 'open' || (n.status === 'linked' && !n.claimed) ? <div className="row">
-          {n.kind === 'claim' && !n.claimed ? <Do name="shop_note_do" values={{ id: n.id, do: 'link' }} label={n.status === 'linked' ? 'Make a new claim link' : 'Make a claim link'} /> : null}
+          {n.kind === 'claim' && !n.claimed && MAY_CLAIM.has(st.role) ? <details><summary>{n.status === 'linked' ? 'Send a new claim link' : 'Send the claim link'}</summary>
+            <Do name="shop_note_do" values={{ id: n.id, do: 'link' }} label={n.status === 'linked' ? 'Send a new claim link' : 'Send the claim link'} variant="sm" confirm={`Send ${n.email} the link to ${n.business}?`}><label className="field"><span>Who answered, at which number?</span><input name="note" minLength={5} maxLength={500} required /></label></Do></details> : null}
           <Do name="shop_note_do" values={{ id: n.id, do: 'photos' }} label="Take the photos off" variant="ghost sm" confirm={`Take the photos of ${n.business} off Ajar for good? The shop stays.`} />
           <Do name="shop_note_do" values={{ id: n.id, do: 'remove' }} label="Take the shop off" variant="ghost sm" confirm={`Take ${n.business} off Ajar? The imports will not bring it back.`} />
           <Do name="shop_note_do" values={{ id: n.id, do: 'done' }} label="Close the note" variant="ghost sm" /></div> : null}
