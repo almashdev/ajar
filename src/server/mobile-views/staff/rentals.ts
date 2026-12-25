@@ -130,7 +130,7 @@ page({
   get: async () => {
     const rows = await asStaff<Array<{ id: string; number: string; status: string; end_date: string; listing: string; deposit_cents: number; deposit_error: string | null; ready: boolean; open_claims: number }>>('staff_read', 'deposits');
     return { title: 'Deposits', blocks: [quiet('A hold is not money received. A ready one is released from the request on the website.'),
-      list(rows.map((d) => ({ id: d.id, title: `${d.number}: ${d.listing}`, detail: `Last day ${d.end_date} · hold ${money(d.deposit_cents)}${d.open_claims ? ` · ${d.open_claims} claims open` : ''}`, to: `/staff/requests/${d.id}`,
+      list(rows.map((d) => ({ id: d.id, title: `${d.number}: ${d.listing}`, detail: `Last day ${day(d.end_date)} · hold ${money(d.deposit_cents)}${d.open_claims ? ` · ${plural(d.open_claims, 'open claim')}` : ''}`, to: `/staff/requests/${d.id}`,
         badge: d.deposit_error ? { text: 'Hold failed', tone: 'bad' as const } : d.ready && !d.open_claims ? { text: 'Ready to release', tone: 'ok' as const } : { text: d.status === 'active' ? 'Still out' : 'Waiting' } })), 'No deposit holds are open.')] };
   }
 });

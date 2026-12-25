@@ -9,7 +9,7 @@ import { appUrl } from '@/lib/env';
 import { photoRenderSet, renderReport } from '@/server/actions/renders';
 import { POST as addPhoto } from '@/app/staff/catalog/photo/route';
 import { KIND_WORDS, ruleSays, type Rule } from '@/features/market/RuleFields';
-import { CONDITIONS, day, money, when, perDay } from '@/lib/format';
+import { CONDITIONS, day, money, plural, when, perDay } from '@/lib/format';
 import { formData, refuse, type Ctx } from '../registry';
 import { button, card, chips, date, dos, email, form, h2, image, kv, link, list, long, may, mediaUrl, note, p, page, q, quiet, req, select, staffDoIn, text, toggle, yesNo } from './kit';
 
@@ -113,13 +113,13 @@ page({
       text('sort', 'Order', x?.sort ?? 100), text('seo_title', 'Search title (20 to 60 characters, optional)', x?.seo_title), long('seo_description', 'Search description (70 to 160 characters, optional)', x?.seo_description)];
     const sf = (x?: Slide): Field[] => [text('title', 'Title', x?.title, req), text('body', 'Line under it', x?.body), select('collection_id', 'Collection', [['', 'None (use the page address)'], ...d.collections.map((y): [string, string] => [y.id, y.title])], x?.collection_id ?? ''), text('link_path', 'Or a page address on the site, like /rent/tools', x?.link_path),
       date('starts_on', 'From', x?.starts_on), date('ends_on', 'To', x?.ends_on), text('sort', 'Order', x?.sort ?? 100), yesNo('active', 'Showing', x ? x.active : true)];
-    if (one) return { title: one.title, blocks: [quiet(`${one.status === 'live' ? 'Live' : 'Draft'} · ${one.live_count} live listings`), p(one.blurb), ...(one.status === 'live' ? [link('Open the public page', `/collections/${one.slug}`)] : []),
+    if (one) return { title: one.title, blocks: [quiet(`${one.status === 'live' ? 'Live' : 'Draft'} · ${plural(one.live_count, 'live listing')}`), p(one.blurb), ...(one.status === 'live' ? [link('Open the public page', `/collections/${one.slug}`)] : []),
       ...(edit ? [form('save', 'collection_save', 'Save', cf(one), { id: one.id }), button('Delete', 'collection_save', { id: one.id, remove: 'true' }, { confirm: 'Delete this collection and its slides?', danger: true })] : [])] };
     if (slide && edit) return { title: slide.title, blocks: [form('save', 'slide_save', 'Save', sf(slide), { id: slide.id }), button('Delete', 'slide_save', { id: slide.id, remove: 'true' }, { confirm: 'Delete this slide?', danger: true })] };
     return { title: 'Collections', blocks: [quiet('Hand-picked lists of listings, the home page slides and the suggestions on listing pages.'),
-      list(d.collections.map((x) => ({ id: x.id, title: x.title, detail: `${x.status === 'live' ? 'Live' : 'Draft'} · ${x.live_count} live listings`, to: `/staff/collections?id=${x.id}` })), 'No collections yet.'),
+      list(d.collections.map((x) => ({ id: x.id, title: x.title, detail: `${x.status === 'live' ? 'Live' : 'Draft'} · ${plural(x.live_count, 'live listing')}`, to: `/staff/collections?id=${x.id}` })), 'No collections yet.'),
       ...(edit ? [h2('New collection'), form('add', 'collection_save', 'Add the collection', cf())] : []),
-      list(d.slides.map((x) => ({ id: x.id, title: x.title, detail: `${x.active ? 'Showing' : 'Hidden'}${x.starts_on ? ` · from ${x.starts_on}` : ''}${x.ends_on ? ` · to ${x.ends_on}` : ''}`, to: edit ? `/staff/collections?slide=${x.id}` : undefined })), 'No slides.', 'Home page slides'),
+      list(d.slides.map((x) => ({ id: x.id, title: x.title, detail: `${x.active ? 'Showing' : 'Hidden'}${x.starts_on ? ` · from ${day(x.starts_on)}` : ''}${x.ends_on ? ` · to ${day(x.ends_on)}` : ''}`, to: edit ? `/staff/collections?slide=${x.id}` : undefined })), 'No slides.', 'Home page slides'),
       ...(edit ? [h2('New slide'), form('slide', 'slide_save', 'Add the slide', sf())] : []),
       list(d.recos.map((r) => ({ id: r.slug, title: r.title, detail: r.recos.join(', '), to: `/listing/${r.slug}` })), 'No suggestions yet.', 'Also consider'),
       ...(edit ? [form('reco', 'reco_save', 'Save the suggestions', [text('listing', 'Listing address', '', req), long('recos', 'Suggest these, one address per line (up to 8)', '', { hint: 'An empty list removes them.' })])] : [])] };
