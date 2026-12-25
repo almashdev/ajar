@@ -1,16 +1,13 @@
 name: simulator-look
 # The real app on the iPhone and iPad Simulator, signed in as every role (REQ-120): a picture of each main screen and a video
 # per role. It talks only to a demo stack of made-up people on the same Mac, never to the live site, and has no secrets.
-# Run by hand, or by a push to a working branch that changes this file. Pictures and videos: the look-<device> artifacts.
+# Run by hand only: Macs are scarce at GitHub, and joining main into a branch must not take one. Pictures and videos: the look-<device> artifacts.
 on:
   workflow_dispatch:
     inputs:
       devices: { description: 'JSON list of iphone, ipad', type: string, default: '["iphone","ipad"]' }
       mac: { description: 'The kind of Mac at GitHub: macos-26 or, when none is free, macos-15 (its newest Xcode is used)', type: string, default: macos-26 }
       only: { description: 'Roles with commas, empty for all: guest,renter,lister,investor,admin,support,trust_safety,finance,marketing', type: string, default: '' }
-  push:
-    branches: ['claude/**']
-    paths: ['.github/workflows/simulator-look.yml']
 permissions: { contents: read }
 jobs:
   build:
