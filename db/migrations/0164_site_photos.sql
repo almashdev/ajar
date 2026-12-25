@@ -55,10 +55,18 @@ select pg_temp.patch_fn('app.source_site_save(jsonb)'::regprocedure, 'price_flat
 select pg_temp.patch_fn('app.source_site_save(jsonb)'::regprocedure, 'r.flat, r.url, now(),', 'r.flat, r.url, r.photos, case when r.photos <> ''{}'' then r.photo_url end, now(),');
 select pg_temp.patch_fn('app.source_site_save(jsonb)'::regprocedure, 'url = excluded.url, read_at = now()', 'url = excluded.url, photos = excluded.photos, photo_url = excluded.photo_url, read_at = now()');
 select pg_temp.patch_fn('app.source_site_save(jsonb)'::regprocedure, 'update app.source_item set gone_at = now() where', 'update app.source_item set gone_at = now(), photos = ''{}'', photo_url = null where');
--- a website that says no, was sold or is gone loses its photos at once; one that did not answer keeps them
-select pg_temp.patch_fn('app.source_site_save(jsonb)'::regprocedure, '    select count(*) into n from app.source_item where business_id = b.id', '    if v_state in (''robots'', ''parked'', ''moved'') then update app.source_item set photos = ''{}'', photo_url = null where business_id = b.id and photos <> ''{}''; end if;
+-- a website that says no, was sold or is gone, or shows nothing to rent, loses its photos at once; one that did not answer keeps them
+select pg_temp.patch_fn('app.source_site_save(jsonb)'::regprocedure, '    select count(*) into n from app.source_item where business_id = b.id', '    if v_state in (''robots'', ''parked'', ''moved'') or (v_state = ''ok'' and not exists (select 1 from source_read)) then update app.source_item set photos = ''{}'', photo_url = null where business_id = b.id and photos <> ''{}''; end if;
     select count(*) into n from app.source_item where business_id = b.id');
 select pg_temp.patch_fn('app.source_site_save(jsonb)'::regprocedure, 'set site_state = v_state,', 'set site_state = v_state, site_reader = coalesce((p ->> ''reader'')::smallint, 1),');
+-- a shop that has joined is never changed by a read, but the photos of its website follow the website: a no there counts too
+select pg_temp.patch_fn('app.source_site_save(jsonb)'::regprocedure, '  for b in select * from app.source_business where id = any (v_ids) and claimed_at is null', '  if v_state <> ''down'' then
+    update app.source_item i set photos = coalesce((select r.photos from source_read r where r.ref = i.ref), ''{}''), photo_url = (select r.photo_url from source_read r where r.ref = i.ref and r.photos <> ''{}'')
+      from app.source_business o where o.id = i.business_id and o.id = any (v_ids) and o.claimed_at is not null and i.has_photo;
+  end if;
+  update app.source_business set site_read_at = now(), site_state = v_state, site_reader = coalesce((p ->> ''reader'')::smallint, 1) where id = any (v_ids) and claimed_at is not null and opted_out_at is null;
+  for b in select * from app.source_business where id = any (v_ids) and claimed_at is null');
+select pg_temp.patch_fn('app.source_sites_due(jsonb)'::regprocedure, 'b.site_key is not null and b.claimed_at is null and', 'b.site_key is not null and (b.claimed_at is null or exists (select 1 from app.source_item i where i.business_id = b.id and i.has_photo)) and');
 -- hundreds of places on one homepage: its list proves nothing about each of them
 select pg_temp.patch_fn('app.source_site_save(jsonb)'::regprocedure, 'if v_state = ''ok'' and not b.listed and coalesce(', 'if v_state = ''ok'' and not b.listed and cardinality(v_ids) <= 15 and coalesce(');
 select pg_temp.patch_fn('app.source_sites_due(jsonb)'::regprocedure, 'app.setting_int(''sourcing_items_days''), 30) end)))', 'app.setting_int(''sourcing_items_days''), 30) end)) or bool_or(b.site_reader < coalesce(app.setting_int(''sourcing_reader''), 0)))');
@@ -88,8 +96,11 @@ begin
   perform pg_temp.patch_fn(f, 'nothing is read: a shop''s item has no photo, no state', 'nothing is read: a shop''s item has no state');
   perform pg_temp.patch_fn(f, $o$or coalesce(v_attrs ->> 'has', '') ~ '\m(photo|delivery|instant)\M');$o$, $n$or coalesce(v_attrs ->> 'has', '') ~ '\m(delivery|instant)\M');$n$);
   perform pg_temp.patch_fn(f, 'i.loose, i.seq, i.facts from app.source_item i', 'i.loose, i.seq, i.facts, i.has_photo from app.source_item i');
-  perform pg_temp.patch_fn(f, $o$format(v_price, 'i.rate_cents', 'i.facts', 'i.category_id')$o$, $n$replace(format(v_price, 'i.rate_cents', 'i.facts', 'i.category_id'), 'i.facts @>', '(i.facts || case when i.has_photo then ''{has:photo}''::text[] else ''{}''::text[] end) @>')$n$);
-  perform pg_temp.patch_fn(f, $o$ else 'i.facts' end || $q$*//*rank:false, null::text*/$o$, $n$ else 'i.facts' end || $q$ || case when i.has_photo then '{has:photo}'::text[] else '{}'::text[] end*//*rank:i.has_photo, null::text*/$n$);
+  perform pg_temp.patch_fn(f, $o$format(v_price, 'i.rate_cents', 'i.facts', 'i.category_id')$o$, $n$replace(format(v_price, 'i.rate_cents', 'i.facts', 'i.category_id'), 'i.facts @>', '(i.facts || case when i.has_photo and (select app.setting_bool(''source_site_photos'')) then ''{has:photo}''::text[] else ''{}''::text[] end) @>')$n$);
+  perform pg_temp.patch_fn(f, $o$ else 'i.facts' end || $q$*//*rank:false, null::text*/$o$, $n$ else 'i.facts' end || $q$ || case when i.has_photo and (select app.setting_bool('source_site_photos')) then '{has:photo}'::text[] else '{}'::text[] end*//*rank:i.has_photo and (select app.setting_bool('source_site_photos')), null::text*/$n$);
+  -- 10 km nearer: an item at a cost of r may stand r + 10 km away, or that much deeper in its shop
+  perform pg_temp.patch_fn(f, '(x.km <= $17 or x.place_id = $3)', '(x.km <= $17 + 10 or x.place_id = $3)');
+  perform pg_temp.patch_fn(f, 'ceil($17 / 4) + 2', 'ceil(($17 + 10) / 4) + 2');
   -- it keeps its own place among the shops' items (10 km nearer, as every real photo): the turns by kind are for the others
   perform pg_temp.patch_fn(f, $o$case when s.photo then row_number() over (partition by s.photo order by$o$, $n$case when s.photo and s.src <> 'shop' then row_number() over (partition by s.photo, s.src = 'shop' order by$n$);
   perform pg_temp.patch_fn(f, 'when n.photo then 4 + 2 * (n.m - 8) else 0 end', 'when n.m > 8 then 4 + 2 * (n.m - 8) else 0 end');

@@ -21,7 +21,7 @@ test('goods that are sold, used up or worn are not items', () => {
   refused(['Breast milk collector', 'Nursing pads', 'Beanie - Black', 'Logo T-shirt', 'Stickers', 'Water Bottle 500ml', 'Socks (pair)', 'Gift set', 'Books', 'Hand cream', 'Face masks', 'AA batteries', 'Light bulb', 'Vinyl tubing 10 ft', 'Replacement hose', 'Grass seed', 'Fog juice', 'Box of nails', 'Granola bar', 'Chandail', "Bouteille d'eau", 'Savon à mains', "Coussinets d'allaitement", 'Pièces de rechange']);
 });
 test('rides and cars of a limousine company are not items', () => {
-  refused(['Airport transfer', 'Hourly service', 'Night out package', 'Mercedes Sprinter', 'Lincoln Navigator', 'Ford Transit', 'Dodge Charger', 'Honda', '14 passenger', 'Navette aéroport']);
+  refused(['Airport transfer', 'Hourly service', 'Night out package', 'Mercedes Sprinter', 'Lincoln Navigator', 'Ford Transit', 'Dodge Charger', 'Honda', 'Honda HR-V', '14 passenger', 'Navette aéroport']);
 });
 test('"indoor / light commercial" of an inflatables shop is not a lamp', () => {
   assert.deepEqual([read('Indoor Light'), read('Indoor Light', ['bouncy', 'party']), read('Light Commercial / Indoor', ['bouncy'])], [null, null, null]);
