@@ -1,4 +1,5 @@
 import { checkUpload, RULES } from '@almash/kit/src/security/upload.ts';
+import { idPhotoProblem, type SharpLike } from '@almash/kit/src/security/id-photo.ts';
 import { api } from '@/lib/db/repo';
 import { currentAccount, withinLimit } from '@/server/account';
 import { draftFromPhoto } from '@/server/drafts';
@@ -42,6 +43,10 @@ export async function POST(req: Request) {
   const side = u.searchParams.get('side') === 'selfie' ? 'selfie' : 'front', sent = uploadKey(req.headers), mine = a.id.replace(/-/g, '');
   const name = unquoted(req.headers.get('x-file-name') ?? '');
   const file = { content_type: check.contentType, bytes: bytes.length };
+  if (kind === 'id') {   // a photo nobody can read is asked for again at once, with the reason; the next one goes to Trust and Safety
+    const why = await idPhotoProblem((await import('sharp')).default as unknown as SharpLike, bytes, a.id, side);
+    if (why) return no(why);
+  }
   try {
     let draft: { id: string; title: string } | null = null;
     if (kind === 'draft') {   // a photo of a set: its own draft, titled from the file's name
