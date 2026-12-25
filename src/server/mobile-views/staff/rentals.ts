@@ -10,6 +10,7 @@ import { appUrl } from '@/lib/env';
 import { said } from '@/lib/db/repo';
 import { settle } from '@/lib/settle';
 import { CLAIM_KIND, CLAIM_STATE } from '@/features/handover/words';
+import { plainWords } from '@/features/staff/words';
 import { EV_KIND, EV_NEED, EV_SOURCE, type Ev } from '@/features/handover/Evidence';
 import { STAGE, type Check } from '@/features/handover/Results';
 import { STATUS_WORDS, day, dayRange, money, plural, when, perDay } from '@/lib/format';
@@ -68,7 +69,7 @@ page({
       ...(r.status === 'active' ? [button('Mark returned', 'request_mark', { id, what: 'returned' })] : []),
       note('accent', 'Refunds, cancellations with a refund, deposit releases and payments taken another way are done on the website.'),
       h2('Messages and notes'),
-      list((r.messages ?? []).map((x, i) => ({ id: String(i), title: x.body, detail: `${x.staff_only ? 'Staff note' : x.from} · ${when(x.at)}` })), 'No messages yet.'),
+      list((r.messages ?? []).map((x, i) => ({ id: String(i), title: x.body, detail: `${x.staff_only ? 'Staff note' : plainWords(x.from)} · ${when(x.at)}` })), 'No messages yet.'),
       form('note', 'order_note', 'Add note', [long('text', 'Staff note (never shown to customers)', '', req)], { id })
     ] };
   },
