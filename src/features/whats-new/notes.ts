@@ -10,7 +10,7 @@ export const STAFF_NOTES: StaffNote[] = [
   { release: 'p2026-12-25b', date: '2026-12-25', summary: 'Everything to rent stands in one list, with filters, and each page tells a renter more.',
     items: [
       'The home page and every browse page show the items of members, rental shops, CarmaCars.ca and Boook.ca in one list, nearest first. Filters narrow it, on the website and in the app.',
-      'The page of an item tells more about its prices, its days and who rents it out. When we do not know something, the page says to ask.',
+      'The page of a member\'s listing shows the free days, all prices, what is included, the pickup area and who rents it out. Renters can ask the lister a question there. When we do not know something about a shop\'s item, the page says to ask.',
       'The items of rental shops come from their own websites, with the price the shop shows there. A drawing under an item says "Example picture": it is not the exact item.',
       'A renter now always reads the truth about a request: a shop that has not joined Ajar is contacted by a person on our team, and the page says so.',
       'The guide and the academy have new chapters and lessons. Nobody has to do a passed section again.',
@@ -18,7 +18,7 @@ export const STAFF_NOTES: StaffNote[] = [
     ] },
   { release: 'p2026-12-25-support', date: '2026-12-25', roles: ['support'], summary: 'For Support: more leads, and renters to phone for.',
     items: [
-      'A person who began a form and did not send it, or who left a phone number, can become a lead. Help them first, and stop when they ask us to stop.',
+      'A person who began a form and did not send it, or who left a number to see more photos, becomes a lead. Press Take the next lead, make contact soon and save What came of it.',
       'A request with no answer goes to the next nearest similar item by itself. Rental businesses lists the shops to phone for a renter: press what the shop said and the renter is told at once.',
       'Requests and quotes shows what people looked for and did not find.',
       'Rental businesses shows notes from shop owners: a claim, a correction or a wish to be left out.',
@@ -41,7 +41,7 @@ export const STAFF_NOTES: StaffNote[] = [
     ] },
   { release: 'p2026-12-25-marketing', date: '2026-12-25', roles: ['marketing'], summary: 'For Marketing: more leads, and tools to see what visitors do.',
     items: [
-      'A person who began a form and did not send it, or who left a phone number, can become a lead. Leads has a Dashboard that shows where people come from.',
+      'A person who began a form and did not send it, or who left a number to see more photos, becomes a lead. Press Take the next lead, make contact soon and save What came of it.',
       'Rental businesses shows shops all over Canada, and which invitations are ready. No invitation goes out until an Admin turns them on.',
       'Lens on Visitors shows where people click and get stuck. Social plan writes next month\'s posts for you to check.',
       'Holidays ahead on Promo codes plans a code for each public holiday.',
@@ -50,7 +50,7 @@ export const STAFF_NOTES: StaffNote[] = [
   { release: 'p2026-12-25-admin', date: '2026-12-25', roles: ['admin'], summary: 'For Admins: what is on, what is off and what needs you.',
     items: [
       'Off until you turn it on in Settings: invitations to rental shops and Bring a friend. The agents are switched on in Agents setup, each after its training.',
-      'A person who began a form and did not send it, or who left a phone number, can become a lead. Settings has the switches for it.',
+      'Unsent forms and the phone box on photos make leads. The switches and times are in Settings, Leads.',
       'The cars of CarmaCars.ca and the items of Boook.ca arrive by themselves. Site health has a line for each list, and you get an alert when one stops.',
       'A payout held by the risk check waits for you. Payout approvals lists those that did not go.',
       'Every notice to a member now has a decided phone alert, and members choose what reaches them.',

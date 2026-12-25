@@ -63,23 +63,23 @@
           "visual": {
             "kind": "flow",
             "heading": "Answering a lead",
-            "alt": "Four steps: Take it, reply, Add note, Save status",
+            "alt": "Four steps: Take the next lead, Make contact, What came of it?, Save",
             "steps": [
               {
                 "icon": "user",
-                "label": "Take it"
+                "label": "Take the next lead"
               },
               {
                 "icon": "chat",
-                "label": "Reply"
+                "label": "Make contact"
               },
               {
                 "icon": "pen",
-                "label": "Add note"
+                "label": "What came of it?"
               },
               {
                 "icon": "check",
-                "label": "Save status"
+                "label": "Save"
               }
             ]
           }
@@ -165,7 +165,7 @@
         "Assign",
         "Do a little victory dance first",
         "Save status",
-        "Take it"
+        "Take the next lead"
       ],
       "answer": 3,
       "explain": "It becomes yours to answer.",
@@ -197,7 +197,7 @@
       "prompt": "After replying to a lead, what do you do?",
       "options": [
         "Nothing",
-        "Add note and Save status",
+        "Fill in What came of it? and save",
         "Suspend it"
       ],
       "answer": 1,

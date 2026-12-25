@@ -67,7 +67,7 @@ You sign in through the Almash hub with your own account. Every staff role uses 
 ## One marketplace {#marketplace}
 > blurb: What renters see, and where each item comes from.
 
-1. Everything to rent stands in one list, nearest first: members' listings, items of rental shops, cars from CarmaCars.ca, and stays, boats and chauffeurs from Boook.ca. Filters narrow the list.
+1. Everything to rent stands in one list, nearest first: members' listings, items of rental shops, cars from CarmaCars.ca, and stays, boats and chauffeurs from Boook.ca. Filters narrow the list. The nearest come first, with real photos a little higher and different kinds in turn.
 2. A member's listing is booked and paid on Ajar.
 3. A rental shop's item shows the price of the shop's own website. The shop confirms it. An item with no price says **Ask for price**.
 4. A car opens on CarmaCars.ca, and a Boook.ca item on Boook.ca. They are booked and paid there, so send questions about those bookings to that site.
@@ -287,14 +287,15 @@ Listers pay to put a listing first in its category (featured) or in the Sponsore
 ## Leads {#leads}
 > blurb: Everyone who may want to rent or list, and the next step.
 
-1. Open Leads. Press **Take it** on a new one.
-2. Reply, then write what happened and press **Add note**.
-3. Set the status and press **Save status**. An Admin can **Assign** a lead to someone.
-4. A person who typed a contact into a form and did not send it can become a lead too, and so can a person who left a phone number to see photos. They did not ask for a call: start with help, not with a sale.
+1. Open Leads. Press **Take the next lead**, or **Take it** on one you see. Make contact soon: a lead you took and did not contact becomes free again.
+2. After each call, text, email or visit, fill in **What came of it?** and press **Save**. Choose when to contact them again.
+3. An Admin or Support can **Assign** a lead to someone.
+4. A person who typed a contact into a form and did not send it becomes a lead after a short wait, unless they send it. A person who left a number to see photos becomes a lead at once. Start with help on what they looked at, not with a sale. Send offers by text only when they ticked that box.
 5. Answer soon, say who you are, ask what they need and when, and offer the next step: the item page, a rent request or a call back.
 6. Stop when a person asks us to stop, and write it in a note.
 7. The same person twice shows in a list of possible duplicates. Press **Merge into the first**: the notes and sources of both stay.
-8. Press **Dashboard** at the top of Leads to see where leads come from and what became of them: today, 7, 30 or 90 days, or all time. Everyone but Trust and safety has it.
+8. Press **Dashboard** at the top of Leads to see where leads come from and what became of them: today, 7, 30 or 90 days, or all time. Admin, Support and Marketing have it. It also shows how often the phone box was shown, answered, skipped and closed.
+9. Narrow the list by how they came in, whose it is, age and order, or search by name, phone, email or page. Marketing sees only its own leads.
 
 ## Alerts and reports {#alerts}
 1. Open Alerts. Press **Mark read** on one or **Mark all as read**.
