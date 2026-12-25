@@ -10,3 +10,5 @@ emails/preview
 tests/browser/.state.json
 test-results/
 playwright-report/
+# the Live map's files, copied from the kit by npm run build
+/public/live-map/
