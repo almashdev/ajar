@@ -637,11 +637,11 @@ dialog.aknew .akbr-float { top: auto; bottom: max(16px, env(safe-area-inset-bott
 .feed-note { margin-top: 24px; } .feed-note p { margin: 0 0 6px; font-size: .82rem; }
 .feed-above { min-width: 0; margin-top: 12px; } .feed-above h2 { font-size: 1.12rem; }
 /* the header stands on the same edges as the wide feed */
-body:has(.wrap--feed) .top .wrap { max-width: 1440px; }
+body:has(.wrap--feed) :is(.top, .foot) > .wrap { max-width: 1440px; }
 @media (min-width: 600px) { .fgrid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px 12px; } .fgrid.list { grid-template-columns: repeat(2, minmax(0, 1fr)); } .near-box { left: auto; right: auto; width: min(360px, 100%); } }
 @media (min-width: 760px) { .fgrid:not(.list) { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 @media (min-width: 960px) {
-  .wrap--feed, body:has(.wrap--feed) .top .wrap { padding: 0 24px; } .feed-above { grid-column: 1 / -1; } .feed { grid-template-columns: 224px minmax(0, 1fr); column-gap: 28px; padding-top: 18px; } .feed--wide { grid-template-columns: minmax(0, 1fr); }
+  .wrap--feed, body:has(.wrap--feed) :is(.top, .foot) > .wrap { padding: 0 24px; } .feed-above { grid-column: 1 / -1; } .feed { grid-template-columns: 224px minmax(0, 1fr); column-gap: 28px; padding-top: 18px; } .feed--wide { grid-template-columns: minmax(0, 1fr); }
   .feed-top { grid-column: 1 / -1; grid-template-columns: 224px minmax(0, 1fr) auto; column-gap: 28px; align-items: center; } .feed h1 { font-size: 1.3rem; line-height: 1.2; } .feed--wide .feed-top { grid-template-columns: minmax(0, auto) minmax(320px, 1fr) auto; }
   .feed-search { max-width: 760px; } .feed-list span { display: inline; }
   .feed-side { margin: 14px 0 0 -10px; position: sticky; top: 61px; align-self: start; max-height: calc(100dvh - 61px); overflow-y: auto; scrollbar-width: thin; padding-bottom: 20px; } .feed-side ul { display: block; padding: 0; overflow: visible; }
