@@ -163,10 +163,10 @@ export function ListingEditor({ initial, categories, places, maxPhotos, verified
           <button type="button" className="btn btn--primary amber" onClick={() => void publish()} disabled={busy || uploading > 0} title={busy ? 'One moment: this is still working.' : uploading > 0 ? 'Wait for the photos to finish uploading.' : undefined} data-testid="publish" data-guide="listing-publish">{busy ? 'Checking' : live ? 'Save and check again' : 'Publish'}</button>
           {live ? <Form action={pauseListing} submit="Pause listing" variant="ghost" className=""><input type="hidden" name="id" value={l.id} /><input type="hidden" name="do" value="pause" /></Form> : null}
           {l.status === 'paused' ? <Form action={pauseListing} submit="Make it live again" variant="ghost" className=""><input type="hidden" name="id" value={l.id} /><input type="hidden" name="do" value="resume" /></Form> : null}
-          {l.status !== 'draft' || v.title ? <Form action={duplicateListing} submit="Copy this listing" variant="ghost" className="" testId="duplicate"><input type="hidden" name="id" value={l.id} /></Form> : null}
           <span className="saved" aria-live="polite">{saved || (l.status === 'draft' ? 'Saves as you type' : '')}</span>
         </div>
       </div>
+      {l.status !== 'draft' || v.title ? <Form action={duplicateListing} submit="Copy this listing" variant="ghost sm" className="copy" testId="duplicate"><input type="hidden" name="id" value={l.id} /></Form> : null}
       <Form action={pauseListing} submit="Remove listing" variant="danger sm" className="remove" confirm="Remove this listing for good?"><input type="hidden" name="id" value={l.id} /><input type="hidden" name="do" value="archive" /></Form>
     </div>
   );

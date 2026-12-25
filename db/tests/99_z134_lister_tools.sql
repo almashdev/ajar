@@ -40,7 +40,7 @@ select test.throws('only for my own listing', format($$select app.api('price_sug
 -- instant book: a new renter waits, a renter with a checked ID does not, an expired check does not count
 create function pg_temp.ask(p_slug text, p_r text, n integer) returns jsonb language sql as $$ select app.api('request_create', jsonb_build_object('slug', p_slug, 'account_id', p_r, 'start', pg_temp.d(n), 'end', pg_temp.d(n + 1), 'how', 'instant')) $$;
 select test.eq('a new renter still sends a request', pg_temp.ask(:'slug', :'n', 3) ->> 'instant', 'false');
-insert into app.id_check (account_id, status, valid_until) values (:'n', 'approved', current_date - 1);
+insert into app.id_check (account_id, status, valid_until) values (:'n', 'approved', (now() at time zone 'America/Toronto')::date - 1);
 select test.eq('an expired ID check does not count', pg_temp.ask(:'slug', :'n', 6) ->> 'instant', 'false');
 update app.id_check set valid_until = current_date + 300 where account_id = :'n';
 select test.eq('a checked ID is accepted at once', pg_temp.ask(:'slug', :'n', 9) ->> 'instant', 'true');
