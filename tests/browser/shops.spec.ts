@@ -228,12 +228,16 @@ test('a note about a shop reaches the staff desk, and Admin makes a claim link b
   await signInStaff(page, '/staff/sourcing');
   const row = page.getByTestId('shop-note-row').filter({ hasText: who });
   await expect(row).toContainText('Sample Sofa Loan');
-  await row.getByRole('button', { name: 'Make a claim link' }).click();
-  await expect(row.getByText(/\/claim\/[0-9a-f]{64}/)).toBeVisible();
+  await row.locator('summary', { hasText: 'Send the claim link' }).click();
+  await row.getByLabel('Who answered, at which number?').fill('Olive answered at the number on the website');
+  page.once('dialog', (d) => void d.accept());
+  await row.getByRole('button', { name: 'Send the claim link' }).click();
+  await expect(row.getByText(new RegExp(`The link is on its way to ${mark('owner')}@example.test`))).toBeVisible();
+  expect(await page.content(), 'staff never see the link: whoever opens it signs in as the shop').not.toMatch(/\/claim\/[0-9a-f]{64}/);
   await sound(page);
   await tick(page);
-  const [m] = await sql`select count(*)::int as n from app.notification_outbox where to_jsonb(notification_outbox)::text ilike '%claim/%' and template not like 'shop_claim%'`;
-  expect(m!.n, 'the link is not emailed by itself').toBe(0);
+  const [m] = await sql`select count(*)::int as n from app.notification_outbox where to_address = ${`${mark('owner')}@example.test`} and template = 'shop_claim_link'`;
+  expect(m!.n, 'it goes to the address in the note').toBe(1);
   await row.getByRole('button', { name: 'Close the note' }).click();
 });
 

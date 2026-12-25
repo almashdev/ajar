@@ -2,13 +2,13 @@ import 'server-only';
 import { cookies } from 'next/headers';
 import { after } from 'next/server';
 import { checkUpload, RULES } from '@almash/kit/src/security/upload.ts';
-import type { ClaimMail, ClaimState, ClaimView } from '@almash/kit/claim';
+import { claimWords, type ClaimMail, type ClaimState, type ClaimView } from '@almash/kit/claim';
 import { api } from '@/lib/db/repo';
 import { appUrl } from '@/lib/env';
 import { storage } from '@/integrations/storage';
 import { sendEmail } from '@/server/mail';
 
-// A business takes over its page (kit claim, REQ-112). The database decides who may (0183). The steps have their own secret in a
+// A business takes over its page (kit claim, REQ-112). The database decides who may (0187). The steps have their own secret in a
 // cookie that scripts cannot read: it opens the steps and nothing else, no account is signed in before the last one.
 const secure = () => appUrl().startsWith('https://');
 const COOKIE = () => (secure() ? '__Host-ajar_claim' : 'ajar_claim');
@@ -39,10 +39,10 @@ export async function saveClaimDoc(key: string, bytes: Uint8Array): Promise<{ ok
   if (!(await api<{ ok: boolean }>('shop_claim_key', { key })).ok) return thanks;
   const file = `claim/${crypto.randomUUID().replace(/-/g, '')}.${check.ext}`;
   await storage().put(file, bytes, check.contentType);
-  const r = await api<{ ok: boolean; drop?: string | null }>('shop_claim_doc', { key, doc: { key: file, type: check.contentType, bytes: bytes.length } }).catch(() => ({ ok: false, drop: null }));
+  const r = await api<{ ok: boolean; drop?: string | null; full?: boolean }>('shop_claim_doc', { key, doc: { key: file, type: check.contentType, bytes: bytes.length } }).catch(() => ({ ok: false, drop: null }) as { ok: boolean; drop?: string | null; full?: boolean });
   const old = r.ok ? r.drop : file;
   if (old) await storage().delete(old).catch(() => null);
-  return thanks;
+  return r.full ? no(claimWords('Ajar').docFull) : thanks;
 }
 
 /** The job: reminders of unfinished claims, and documents past their 30 days. */

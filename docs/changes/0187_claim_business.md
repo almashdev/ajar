@@ -1,8 +1,13 @@
 # A business claims its page (REQ-112)
 
 - **Claim this business** on every shop page without an owner, on the website and in the app, opens `/claim?shop=`. The rules are in the kit (`claim`); this migration is its SQL template with Ajar's hooks.
-- Proof: a one-time link to the address the shop shows on its own website, or to an address at the same domain. Anything else waits for a person, who calls the number on the shop's website or reads a document. Free mail, internet provider and hosting domains never count as the same domain, and an address at a website inside another one (a path) does not either. The answer to the visitor is always the same.
+- Proof: a one-time link to the address the shop itself wrote on its own website, or to an address at the same domain. Anything else waits for a person, who calls the number on the shop's website or reads a document. Free mail, internet provider and hosting domains never count as the same domain, and an address at a website inside another one (a path) does not either. The answer to the visitor is always the same.
 - The link opens three saved steps: details, a password, the terms. No account is signed in before the last one. Requests that waited are then on the leads page.
+- Visitors write on websites too. An address at a mail provider counts only when it is the only address on the pages that were read, and it stands in the shop's own data for machines, or as a link or in the foot of a page with no sign of comments, reviews or a guest book. Otherwise a person checks. The reader (version 5) reads every website once more to know this, so until then such an address waits for a person.
+- Shops with different pages on one host (a booking portal) share no address: what the reader found on one page is not written down for the others, and what was written down that way before is removed. A page on somebody else's host proves only what stands on it or below it. A shop that is hidden or removed still counts as another one with the same website.
+- The map import keeps the whole website address. Before, one with a question mark or a long path was cut to its front page, which made it look like a whole domain. Rows cut before cannot be recognised in the database. The next import reads the same map release once more, puts the whole address back, and because that is another address, a person checks the claims of those shops. Until that import has run they still look like a whole domain.
+- Each person who asks for a page gets a key of their own, and a document replaces only one sent with the same key. Staff see all of them, ten at most for a claim.
+- An older note that asks for a shop: staff call the shop, write who answered, and the link goes out by email. Staff no longer see it, because whoever has it signs in as that person. Links that were shown before this release stop, and their notes are open again.
 - An unfinished claim gets a reminder on day 2, 5 and 10, at most one email a day, then a task for a person. It stops on a claim, on "I did not ask for this" and when the shop is removed.
 - Staff see each claim and its proof under Rental businesses. An Admin undoes a wrong claim: the page is free again, the sessions end and what was entered is removed.
 - The link in the invitation email keeps working and opens the same steps. A press no longer opens the account by itself.
@@ -18,3 +23,4 @@
 
 ## For Support
 - Rental businesses has a new part, Claims: who asks for a shop page, and the proof.
+- Notes about shops: Send the claim link asks who answered, and emails the link.

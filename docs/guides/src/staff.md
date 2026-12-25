@@ -241,8 +241,8 @@ Listers pay to put a listing first in its category (featured) or in the Sponsore
 > blurb: A shop owner wants to fix or remove a shop page.
 
 1. Open **Rental businesses**. **Notes about shops** is on top; each new note is also in **Tasks**.
-2. Check who is asking before you act: call the shop on the phone number of its own website. Nothing on this page emails the shop.
-3. An older note asks to claim the shop: press **Make a claim link** and send the link to them yourself. It works for 14 days and is shown once. New claims are under **Claims**.
+2. Check who is asking before you act: call the shop on the phone number of its own website. Only the claim link goes out by email.
+3. An older note asks to claim the shop: call the shop, press **Send the claim link** and write who answered. The link goes to the address in the note by email and works for 7 days. You never see it, because whoever opens it signs in as the shop. New claims are under **Claims**.
 4. The owner wants to be left out: press **Take the shop off**. The page and its items are gone at once, and the imports do not bring them back. Only the pictures should go: press **Take the photos off**. The shop stays.
 5. **Real items from their websites** counts what the shops show on their own sites. A price there is the shop's, so never quote it as an Ajar price.
 6. Something is wrong: pass the correction on, then press **Close the note**.

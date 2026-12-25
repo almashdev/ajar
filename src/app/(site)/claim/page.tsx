@@ -8,7 +8,7 @@ import { Turnstile } from '@/features/forms/Turnstile';
 import { whereOf } from '@/features/shops/match';
 import { readShops } from '@/server/shops';
 
-// "Claim this business" (REQ-112): the address decides (0183), and everybody gets the same answer.
+// "Claim this business" (REQ-112): the address decides (0187), and everybody gets the same answer.
 export const metadata = privateMeta('Claim your business');
 export default async function ClaimPage({ searchParams }: { searchParams: Promise<{ shop?: string }> }) {
   const slug = String((await searchParams).shop ?? ''), s = (await readShops()).shops.find((x) => x.slug === slug), w = claimWords('Ajar');

@@ -22,7 +22,8 @@ interface S {
   chase: Array<{ chain_id: string; hop: number; status: string; title: string; created_at: string; due_at: string; request_id: string | null }>;
 }
 const ASK: Record<string, string> = { claim: 'Says it is their business', photos: 'Asks us to remove the photos', remove: 'Asks us to remove it', fix: 'Says something is wrong' };
-const NOTE: Record<string, string> = { open: 'Open', linked: 'Claim link made', removed: 'Shop removed', done: 'Closed' };
+const NOTE: Record<string, string> = { open: 'Open', linked: 'Claim link sent', removed: 'Shop removed', done: 'Closed' };
+const docName = (i: number, n: number) => (n === 1 ? 'Open the document' : `Open document ${n - i}`);
 const MAY_CLAIM = new Set(['admin', 'support', 'marketing']);
 const on = (v: unknown) => v === true || v === 'true';
 export default async function Sourcing() {
@@ -53,18 +54,19 @@ export default async function Sourcing() {
         <h3 style={{ margin: 0 }}><Link href={`/shops/${c.slug}`}>{c.business}</Link> <span className={`badge ${c.status === 'check' ? 'warn' : ''}`}>{CLAIM_WORDS[c.status]}</span></h3>
         <p className="small muted">{c.place ? `${c.place} · ` : ''}{when(c.created_at)}</p>
         <p style={{ overflowWrap: 'anywhere' }}>{claimLine(c)}</p>
-        <p className="row small">{c.website ? <a href={c.website} rel="nofollow noopener noreferrer" target="_blank">Its website</a> : null}{c.doc && MAY_CLAIM.has(st.role) ? <a href={`/staff/file?kind=claim&id=${c.id}`} target="_blank" rel="noopener">Open the document</a> : null}</p>
+        <p className="row small">{c.website ? <a href={c.website} rel="nofollow noopener noreferrer" target="_blank">Its website</a> : null}{MAY_CLAIM.has(st.role) ? c.docs.map((x, i) => <a key={x.id} href={`/staff/file?kind=claim&id=${x.id}`} target="_blank" rel="noopener">{docName(i, c.docs.length)}, {when(x.at)}</a>) : null}</p>
         {MAY_CLAIM.has(st.role) ? claimActs(c, st.role === 'admin').map((x) => <details key={x.do}><summary>{x.label}</summary>
           <Do name="shop_claim_do" values={{ id: c.id, do: x.do }} label={x.label} variant={x.quiet ? 'ghost sm' : 'sm'} confirm={x.confirm}><label className="field"><span>{x.note}</span><input name="note" minLength={5} maxLength={500} required /></label></Do></details>) : null}
       </section>)}</div>
       <h2>Notes about shops</h2>
-      {d.notes.length ? <p className="small muted">Check who is asking before you act: call the shop on the phone number of its own website. Nothing here emails the shop.</p> : <p className="muted">No note yet. &ldquo;Is this your business?&rdquo; on a shop page sends one here.</p>}
+      {d.notes.length ? <p className="small muted">Check who is asking before you act: call the shop on the phone number of its own website. Only the claim link is sent by email, to the address in the note.</p> : <p className="muted">No note yet. &ldquo;Is this your business?&rdquo; on a shop page sends one here.</p>}
       <div className="stack">{d.notes.map((n) => <section key={n.id} className="card stack" data-testid="shop-note-row">
         <h3 style={{ margin: 0 }}>{n.business} <span className={`badge ${n.status === 'open' ? 'warn' : ''}`}>{NOTE[n.status] ?? n.status}</span></h3>
         <p className="small muted">{ASK[n.kind]} · {n.place} · {when(n.created_at)}</p>
         <p>{n.name}, <a href={`mailto:${n.email}`} style={{ overflowWrap: 'anywhere' }}>{n.email}</a>{n.phone ? <> · shop phone {sayPhone(n.phone)}</> : null}{n.message ? <><br />{n.message}</> : null}</p>
         {n.status === 'open' || (n.status === 'linked' && !n.claimed) ? <div className="row">
-          {n.kind === 'claim' && !n.claimed ? <Do name="shop_note_do" values={{ id: n.id, do: 'link' }} label={n.status === 'linked' ? 'Make a new claim link' : 'Make a claim link'} /> : null}
+          {n.kind === 'claim' && !n.claimed && MAY_CLAIM.has(st.role) ? <details><summary>{n.status === 'linked' ? 'Send a new claim link' : 'Send the claim link'}</summary>
+            <Do name="shop_note_do" values={{ id: n.id, do: 'link' }} label={n.status === 'linked' ? 'Send a new claim link' : 'Send the claim link'} variant="sm" confirm={`Send ${n.email} the link to ${n.business}?`}><label className="field"><span>Who answered, at which number?</span><input name="note" minLength={5} maxLength={500} required /></label></Do></details> : null}
           <Do name="shop_note_do" values={{ id: n.id, do: 'photos' }} label="Take the photos off" variant="ghost sm" confirm={`Take the photos of ${n.business} off Ajar for good? The shop stays.`} />
           <Do name="shop_note_do" values={{ id: n.id, do: 'remove' }} label="Take the shop off" variant="ghost sm" confirm={`Take ${n.business} off Ajar? The imports will not bring it back.`} />
           <Do name="shop_note_do" values={{ id: n.id, do: 'done' }} label="Close the note" variant="ghost sm" /></div> : null}

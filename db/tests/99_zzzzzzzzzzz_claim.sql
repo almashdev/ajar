@@ -1,4 +1,4 @@
--- 0183 (platform REQ-112): a business takes over its page by itself: who may, what a stranger never gets, the account that opens,
+-- 0187 (platform REQ-112): a business takes over its page by itself: who may, what a stranger never gets, the account that opens,
 -- and the undo. The rules of every brand are tested in the kit (sql/tests/47_claim.sql); here Ajar's side of them.
 select test.suite('claim a business');
 insert into app.place (id, name, region, lat, lng, gta, active, shop_town, official_name, tier, area, csd_type) values ('claimville', 'Claimville', 'NL', 48.0, -54.0, false, true, false, 'Claimville', 'single', 'NL', 'Town');
@@ -21,7 +21,7 @@ begin
   insert into app.source_business (source, source_ref, name, place_id, lat, lng, account_id, listed, slug, website, email, phone, site_state, site_read_at) values ('fixture', 'claim-' || p, 'Pine Rentals', 'claimville', 48.0, -54.0, v, true, 'claim-' || p, p_site, 'map-' || p || '@example.test', '555-555-0100', 'ok', now()) returning id into b;
   insert into app.source_item (business_id, tag, title, category_id) select b, 'party', label || ' rental', category_id from app.source_tag where tag = 'party';
   insert into app.source_item (business_id, tag, title, category_id, ref, price_day_cents) select b, 'party', 'Sample claim tent', category_id, 'claimtent' || p, 5000 from app.source_tag where tag = 'party';
-  if p_shown is not null then insert into app.source_claim_mail (business_id, to_email, page_email, found_url) values (b, p_shown, p_shown, p_site || 'contact'); end if;
+  if p_shown is not null then insert into app.source_claim_mail (business_id, to_email, page_email, page_sure, found_url) values (b, p_shown, p_shown, p_shown, p_site || 'contact'); end if;
 end $$;
 \set free 'pine.shop' '@gmail.com'
 select pg_temp.shop('pine', 'https://pine.example.test/', :'free'), pg_temp.shop('oak', 'https://oak.example.test/', null), pg_temp.shop('elm', 'https://elm.example.test/', null), pg_temp.shop('fir', 'https://fir.example.test/', null);
@@ -53,6 +53,33 @@ update app.source_claim_mail set status = 'queued', invited_at = now() where bus
 select test.ok('an address the website shows is a proof', app.biz_claim_auto(pg_temp.id('yew'), 'old.yew' || '@gmail.com') = 'site_email');
 select app.source_site_save(jsonb_build_object('ids', jsonb_build_array(pg_temp.id('yew')), 'state', 'ok', 'items', '[]'::jsonb));
 select test.ok('and no longer when the website dropped it', app.biz_claim_auto(pg_temp.id('yew'), 'old.yew' || '@gmail.com') is null);
+-- two shops with a page each at one booking website: the reader reads one page for both
+select pg_temp.shop('vic', 'https://portal.example.test/pine', null), pg_temp.shop('bad', 'https://portal.example.test/aaa-evil', null);
+update app.source_business set site_read_at = null where id in (pg_temp.id('vic'), pg_temp.id('bad'));
+\set thief 'claim.thief' '@gmail.com'
+update app.setting set value = 'true' where key = 'sourcing_on';
+select x as portal from jsonb_array_elements(app.source_sites_due('{"region": "NL", "limit": 1000}') -> 'sites') x where x ->> 'site' = 'portal.example.test' \gset
+update app.setting set value = 'false' where key = 'sourcing_on';
+select test.eq('they are one website for the reader, which reads the page of one of them', jsonb_array_length(:'portal'::jsonb -> 'ids') || ' ' || (:'portal'::jsonb ->> 'website'), '2 https://portal.example.test/aaa-evil');
+select app.source_site_save(jsonb_build_object('ids', :'portal'::jsonb -> 'ids', 'state', 'ok', 'items', '[]'::jsonb, 'email', :'thief', 'email_url', 'https://portal.example.test/aaa-evil', 'email_sure', true));
+select test.ok('the address on the page of one is not the address of the other', pg_temp.start('vic', :'thief') -> 'send' = 'null');
+select test.eq('nor kept for either, also not to invite', (select count(*) from app.source_business b left join app.source_claim_mail m on m.business_id = b.id where b.id in (pg_temp.id('vic'), pg_temp.id('bad')) and :'thief' in (b.email, m.page_email, m.to_email)), 0::bigint);
+-- what was written down that way before this release: the statement of the migration itself
+\set mixed `sed -n '/^with mixed as/,/;$/p' db/migrations/*_claim_business.sql`
+insert into app.source_claim_mail (business_id, to_email, page_email, found_url) values (pg_temp.id('vic'), :'thief', :'thief', 'https://portal.example.test/aaa-evil') on conflict (business_id) do update set to_email = excluded.to_email, page_email = excluded.page_email, found_url = excluded.found_url;
+update app.source_business set email = :'thief', site_email_url = 'https://portal.example.test/aaa-evil' where id = pg_temp.id('vic');
+:mixed
+select test.ok('is gone', (select page_email is null and found_url is null from app.source_claim_mail where business_id = pg_temp.id('vic')) and (select email is null and site_email_url is null from app.source_business where id = pg_temp.id('vic')) and (select page_email is not null from app.source_claim_mail where business_id = pg_temp.id('pine')));
+select test.ok('and two shops of one company with the same website keep it', (select count(distinct app.source_page_key(w)) = 1 from unnest(array['https://chain.example.test/', 'http://www.chain.example.test']) w));
+-- a shop that was removed or hidden still counts as another one with this website
+select pg_temp.shop('two', 'https://two.example.test/', null), pg_temp.shop('twooff', 'https://two.example.test/', null), pg_temp.shop('sap', 'https://sap.example.test/', null);
+update app.source_business set listed = false where id = pg_temp.id('twooff');
+select test.ok('a hidden shop with the same website: the domain proves neither', pg_temp.start('two', 'pat@two.example.test') -> 'send' = 'null');
+-- a visitor's comment on the website of the shop
+create function pg_temp.read(p_sure boolean) returns text language plpgsql as $$ begin
+  perform app.source_site_save(jsonb_build_object('ids', jsonb_build_array(pg_temp.id('sap')), 'state', 'ok', 'items', '[]'::jsonb, 'email', 'sap.shop' || '@gmail.com', 'email_url', 'https://sap.example.test/', 'email_sure', p_sure));
+  return coalesce(app.biz_claim_auto(pg_temp.id('sap'), 'sap.shop' || '@gmail.com'), 'a person'); end $$;
+select test.eq('an address at a mail provider proves it only when the reader is sure that no visitor wrote it', pg_temp.read(false) || ', ' || pg_temp.read(true) || ', ' || pg_temp.read(null), 'a person, site_email, a person');
 update app.source_business set site_state = 'down' where id = pg_temp.id('fir');
 select test.ok('nor does a website we could not read', pg_temp.start('fir', 'pat@fir.example.test') -> 'send' = 'null');
 update app.source_business set site_state = 'ok' where id = pg_temp.id('fir');
@@ -131,6 +158,7 @@ select id as c4 from app.biz_claim where business_id = pg_temp.id('elm') \gset
 select test.throws('a check needs a word on how', format($$select app.door(%L, 'aal2', 'staff_do', 'shop_claim_do', '{"id": "%s", "do": "call"}')$$, :'sup', :'c4'), 'what you checked');
 select app.door(:'sup', 'aal2', 'staff_do', 'shop_claim_do', jsonb_build_object('id', :'c4', 'do', 'call', 'note', 'Lee answered at the number on the website')) #>> '{send,token}' as t4 \gset
 select test.ok('then the link goes out, with that proof', length(:'t4') = 64 and (select proof = 'call' and proof_by = :'sup' from app.biz_claim where id = :'c4'));
+select test.eq('the reader of an old version, which says nothing about it, makes no address sure', (select count(*) from app.source_claim_mail where business_id = pg_temp.id('yew') and page_sure is not null), 0::bigint);
 select test.eq('the choices of the old page work with it', app.api('source_claim_peek', jsonb_build_object('token', :'t4')) ->> 'can_claim', 'true');
 select app.api('source_opt_out', jsonb_build_object('token', :'t4'));
 select test.ok('remove my business: the shop is off, the claim ended, and the address gets no more', (select opted_out_at is not null from app.source_business where id = pg_temp.id('elm')) and (select status = 'ended' from app.biz_claim where id = :'c4') and exists (select 1 from app.email_suppression where address = 'pat@new-elm.example.test'));
@@ -146,11 +174,24 @@ select test.throws('after the website changed the site of before this release do
 update app.source_business set site_first = true where id = pg_temp.id('ash');
 select pg_temp.finish(pg_temp.enter('ash-invite'));
 select test.ok('and it ends in the account of that inbox', (select c.proof = 'invite' and c.via = 'invite' and a.email = 'hello@ash.example.test' from app.biz_claim c join app.account a on a.id = c.account_id where c.business_id = pg_temp.id('ash')));
-select test.ok('the server role reads none of it by itself', not has_table_privilege('service_role', 'app.biz_claim', 'select') and not has_table_privilege('service_role', 'app.biz_claim_link', 'select') and not has_function_privilege('service_role', 'app.biz_claim_attach(uuid)', 'execute'));
+select test.ok('the server role reads none of it by itself', not has_table_privilege('service_role', 'app.biz_claim', 'select') and not has_table_privilege('service_role', 'app.biz_claim_link', 'select') and not has_table_privilege('service_role', 'app.biz_claim_file', 'select') and not has_function_privilege('service_role', 'app.biz_claim_attach(uuid)', 'execute'));
 select pg_temp.shop('ivy', 'https://ivy.example.test/', 'hello@ivy.example.test');
 update app.source_business set claim_token_hash = app.token_hash('ivy-invite'), claim_token_expires_at = now() + interval '30 days', website = 'https://ivy-evil.example.test/' where id = pg_temp.id('ivy');
 update app.source_claim_mail set status = 'queued', invited_at = now() where business_id = pg_temp.id('ivy');
 select test.eq('an invitation of before the website changed opens nothing by itself', app.api('shop_claim_enter', '{"token": "ivy-invite"}') ->> 'check', 'true');
+-- a claim link that a person of the team saw on the screen before this release
+\set seen `sed -n '/^update app.source_business b set claim_token_hash = null/,/desc);$/p' db/migrations/*_claim_business.sql`
+select pg_temp.shop('low', 'https://low.example.test/', null);
+insert into app.shop_note (business_id, kind, name, email, status, handled_at) values (pg_temp.id('low'), 'claim', 'Pat Sample', 'pat@low.example.test', 'linked', now()) returning id as seen_note \gset
+insert into app.todo (title, subject, done_at) values ('Sample', 'shop-note:' || :'seen_note', now());
+update app.source_business set claim_token_hash = app.token_hash('seen-link'), claim_token_expires_at = now() + interval '9 days' where id = pg_temp.id('low');
+:seen
+select test.ok('stops working, and the note waits again', app.api('shop_claim_view', '{"token": "seen-link"}') ->> 'state' is null and (select status = 'open' from app.shop_note where id = :'seen_note') and (select done_at is null from app.todo where subject = 'shop-note:' || :'seen_note'));
+-- staff open each document of a claim, and nobody replaces one of another person
+select pg_temp.start('low', 'papers.low' || '@gmail.com') ->> 'key' as k1 \gset
+select pg_temp.start('low', 'papers.low' || '@gmail.com') ->> 'key' as k2 \gset
+select app.api('shop_claim_doc', jsonb_build_object('key', :'k1', 'doc', '{"key": "claim/one.pdf", "type": "application/pdf"}'::jsonb)), app.api('shop_claim_doc', jsonb_build_object('key', :'k2', 'doc', '{"key": "claim/two.pdf", "type": "application/pdf"}'::jsonb));
+select test.eq('two people with the same address: both documents stay', (select string_agg(app.door(:'sup', 'aal2', 'staff_do', 'shop_claim_doc', jsonb_build_object('id', x ->> 'id')) ->> 'key', ' ' order by x ->> 'id' is null) from jsonb_array_elements(app.door(:'sup', 'aal2', 'staff_read', 'sourcing', '{}') -> 'claims') c, jsonb_array_elements(c -> 'docs') x where c ->> 'email' = 'papers.low' || '@gmail.com') in ('claim/one.pdf claim/two.pdf', 'claim/two.pdf claim/one.pdf'), true);
 -- which shops of before this release keep the automatic link: the statement of the migration itself
 \set mark `sed -n '/^update app.source_business b set site_first = false/,/;$/p' db/migrations/*_claim_business.sql`
 update app.source_region set last_run_at = '2026-12-10 12:00Z' where place_id = 'claimville';

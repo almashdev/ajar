@@ -134,15 +134,15 @@ test('a stranger gets the same answer and no link; a document reaches staff, who
   await page.locator('input[name=doc]').setInputFiles({ name: 'licence.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.4\n1 0 obj<<>>endobj\ntrailer<<>>\n%%EOF') });
   await page.getByTestId('claim-doc').getByRole('button', { name: 'Send the document' }).click();
   await expect(page.getByText('We look at it and answer by email.')).toBeVisible();
-  const [c] = await sql`select id, doc ->> 'key' as key from app.biz_claim where email = ${mail}`;
+  const [c] = await sql`select c.id, f.id as file, f.file ->> 'key' as key from app.biz_claim c join app.biz_claim_file f on f.claim_id = c.id where c.email = ${mail}`;
   expect((await page.request.get(`/media/${c!.key}`)).status()).toBe(404);
-  expect((await page.request.get(`/staff/file?kind=claim&id=${c!.id}`)).status()).toBe(401);
+  expect((await page.request.get(`/staff/file?kind=claim&id=${c!.file}`)).status()).toBe(401);
 
   await context.clearCookies();
   await signInStaff(page, '/staff/sourcing');
   const row = page.getByTestId('claim-row').filter({ hasText: mail });
   await expect(row).toContainText('Needs a check'); await shot(page, '15-staff-check');
-  expect((await page.request.get(`/staff/file?kind=claim&id=${c!.id}`)).headers()['content-type']).toBe('application/pdf');
+  expect((await page.request.get(`/staff/file?kind=claim&id=${c!.file}`)).headers()['content-type']).toBe('application/pdf');
   await row.getByText('The document is right: send the link').first().click();
   await row.getByLabel('What does the document show?').fill('A licence in the name of the shop.');
   await row.getByRole('button', { name: 'The document is right: send the link' }).click();
