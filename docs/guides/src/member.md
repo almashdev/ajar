@@ -324,6 +324,7 @@ Each listing page shows **Your steps to go live**: every step, whose turn it is 
 | **Publish** says something is missing | Fill each item in the list, then press **Save and check again**. |
 | You cannot pay | Check the card details and try again. If it still fails, contact the team. |
 | The card does not show on the pay page | Sign the rental terms first: type your full name exactly as shown and tick the box. |
+| The card window stays empty, or the page is old | Press the button on the page to load the form again. The link in our email still works later, and you are never charged twice. |
 | A refund has not arrived | Refunds reach the card in 5 to 10 business days. Open the rental to see where it is. |
 | The item was not there at pickup | Do not press **Mark as picked up**. Contact the team from your rental. |
 | You did not get paid | Open **My payouts** and check your payout account is set up. |

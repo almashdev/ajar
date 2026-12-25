@@ -311,10 +311,12 @@ Listers pay to put a listing first in its category (featured) or in the Sponsore
 
 ## Alerts and reports {#alerts}
 1. Open Alerts. Press **Mark read** on one or **Mark all as read**.
-2. Alerts about the same person sit on one card. A hot visitor shows a score and why.
-3. **Activity** shows recent events across the site.
-4. On your phone, sign in to the Ajar app with your staff account and allow alerts. You get the alerts of your own desks, and a press opens the page. **Settings** in the app turns them off for that phone.
-5. The app's widget shows the numbers of your desks: handovers, late items, requests, chats and what your role decides. On an iPhone, hold it and choose **Edit Widget**, then **Show** to put one desk first.
+2. An alert is also read once you open it, or the page it is about, on the website or in the app. It then no longer counts on your other devices. Your colleagues still have theirs.
+3. A live chat that one of you opened no longer counts in the menu of anybody, until the person writes again. **Today** lists it until somebody answers.
+4. Alerts about the same person sit on one card. A hot visitor shows a score and why.
+5. **Activity** shows recent events across the site.
+6. On your phone, sign in to the Ajar app with your staff account and allow alerts. You get the alerts of your own desks, and a press opens the page. **Settings** in the app turns them off for that phone.
+7. The app's widget shows the numbers of your desks: handovers, late items, requests, chats and what your role decides. On an iPhone, hold it and choose **Edit Widget**, then **Show** to put one desk first.
 
 ## Report a bug {#bugs}
 > blurb: Tell an Admin what went wrong.

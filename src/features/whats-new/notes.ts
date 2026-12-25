@@ -7,6 +7,12 @@ export const notesFor = (role: string): StaffNote[] => STAFF_NOTES.filter((n) =>
 
 // What staff see once after a release (newest by date). Add a note when a release changes what staff do; the release name is unique.
 export const STAFF_NOTES: StaffNote[] = [
+  { release: 'p2026-12-25g', date: '2026-12-25', summary: 'A number in the menu goes away once the thing is opened.',
+    items: [
+      'An alert is read when you open it or the page it is about, on every device. Your colleagues still have theirs.',
+      'A live chat that one of you opened no longer counts in the menu, until the person writes again. Today lists it until somebody answers.',
+      'A pay link takes the payment, also when it is opened again hours later. When the card form does not open for a renter, one task and one alert tell you.'
+    ] },
   { release: 'p2026-12-25f', date: '2026-12-25', roles: ['admin', 'support', 'marketing'], summary: 'Shops claim their page by themselves, with a link to the address on their website.',
     items: [
       'Every shop page that has no owner shows Claim this business, on the website and in the app.',
