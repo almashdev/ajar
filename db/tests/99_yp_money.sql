@@ -53,11 +53,11 @@ select pg_temp.pay(:'r2', :'mr', 'pi_ym_r2', '{"use_wallet": false}') as p2 \gse
 select test.eq('the renter may keep the credit for later', (:'p2'::jsonb ->> 'wallet_cents')::bigint, 0::bigint);
 insert into app.refund_ask (request_id, payment_id, amount_cents, reason, status) select id, payment_id, 1000, 'Part refund for a missing cymbal', 'approved' from app.rent_request where id = :'r2';
 select test.ok('a refund for a wallet member becomes credit at once', (select status = 'done' and refund_id like 'wallet:%' from app.refund_ask where request_id = :'r2') and app.wallet_balance(:'mr') = 3000);
+select test.eq('and counts as refunded on the payment', (select refunded_cents from app.payment where id = (select payment_id from app.rent_request where id = :'r2')), 1000::bigint);
 do $$ declare y app.payment; k app.refund_ask; begin
   select * into k from app.refund_ask where refund_id like 'wallet:%' order by created_at desc limit 1; select * into y from app.payment where id = k.payment_id;
   perform app.refund_event(jsonb_build_object('refund_id', 're_after_wallet', 'status', 'succeeded', 'amount', 100, 'intent_id', y.intent_id)); end $$;
 select test.eq('a card refund after a wallet refund counts both (0162)', (select y.refunded_cents from app.payment y join app.payment r on r.parent_id = y.id where r.refund_id = 're_after_wallet'), (select sum(k.amount_cents) + 100 from app.refund_ask k join app.payment r on r.parent_id = k.payment_id where r.refund_id = 're_after_wallet' and k.refund_id like 'wallet:%'));
-select test.eq('and counts as refunded on the payment', (select refunded_cents from app.payment where id = (select payment_id from app.rent_request where id = :'r2')), 1000::bigint);
 
 -- YP-31: monthly payments on a long rental
 select pg_temp.rental(:'ml', :'mr', 'Upright piano for a season', '5', 1, 50) as r3 \gset
