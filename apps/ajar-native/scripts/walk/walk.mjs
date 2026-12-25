@@ -29,7 +29,7 @@ const FILL = { '/listing/[slug]': `/listing/${L[0].slug}`, '/rent/[category]': '
   '/compare': `/compare?ids=${L[0].slug},${L[1].slug}`, '/search': '/search?q=drill', '/review/[id]': `/review/${rid}` };
 const parity = JSON.parse(readFileSync(join(root, 'apps/ajar-native/parity.json'), 'utf8'));
 const paths = Object.entries(parity).filter(([, v]) => !v.startsWith('none')).map(([k]) => FILL[k] ?? k).filter((p) => !p.includes('['));
-paths.push('/device', '/chat', '/staff-sign-in', '/more', '/staff/menu', '/rent-a/circular-saw/vs/pressure-washer', '/nope');
+paths.push('/device', '/chat', '/staff-sign-in', '/more', '/staff/menu', '/staff/bug-reports/new?page=/staff/leads', '/rent-a/circular-saw/vs/pressure-washer', '/nope');
 const who = (p) => (/^\/(staff|admin)(\/|$)/.test(p) ? ['admin'] : p.startsWith('/investor') && p !== '/investor/sign-in' ? ['investor'] : p === '/' ? ['guest', 'renter', 'lister', 'fresh', 'admin'] : p.startsWith('/account') || p === '/device' ? ['lister', 'renter'] : ['guest']);
 const only = opt('only') && new RegExp(opt('only')), as = opt('as')?.split(',');
 const jobs = paths.filter((p) => !only || only.test(p)).flatMap((p) => who(p).filter((w) => !as || as.includes(w)).map((w) => [w, p]));
@@ -69,7 +69,7 @@ const faults = () => {
   }
   for (const e of root.querySelectorAll('[role=button],[role=link],[role=tab],[role=switch],input,textarea')) { if (!seen(e)) continue; const b = e.getBoundingClientRect(); if (b.height < 40 && !(e.getAttribute('role') === 'link' && /css-1jxf684/.test(e.className)) && !/^Go back$|, back$/.test(e.getAttribute('aria-label') ?? '') && e.getAttribute('role') !== 'switch' && e.type !== 'checkbox') f.push(`small target ${Math.round(b.height)}: ${words(e) || e.getAttribute('aria-label')}`); if (b.right > vw + 1 && !scroller(e)) f.push(`control off the screen: ${words(e)}`); }
   if (/\bundefined\b|\bNaN\b|\[object /.test(text)) f.push(`bad value: ${/.{0,20}(\bundefined\b|\bNaN\b|\[object ).{0,20}/.exec(text)[0]}`);
-  if (/Something went wrong|does not exist|Update the app|did not work\. Try again|Too many requests/.test(text)) f.push(`error screen: ${text.slice(0, 80).replace(/\n/g, ' / ')}`);
+  if (/No connection|Something went wrong|does not exist|Update the app|did not work\. Try again|Too many requests/.test(text)) f.push(`error screen: ${text.slice(0, 80).replace(/\n/g, ' / ')}`);
   if (text.length < 15) f.push(`empty screen: ${text.replace(/\n/g, ' / ')}`);
   return { faults: [...new Set(f)], text };
 };

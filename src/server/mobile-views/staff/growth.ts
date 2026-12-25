@@ -138,7 +138,7 @@ function mapBlocks(d: LiveData | null): Block[] {
   }
   const dots: MapDot[] = [...by.values()].map(({ n, ...o }) => ({ ...o, x: Math.round(o.x / n), y: Math.round(o.y / n), r: Math.min(20, 5 + Math.round(Math.sqrt(n) * 2)) }));
   return [{ t: 'stats', items: [{ label: 'Now', value: String(d.live_now) }, { label: 'Today', value: String(d.today) }, { label: '7 days', value: String(d.days.reduce((n, x) => n + x.n, 0)) }] },
-    { t: 'map', w: 720, h: 360, alt: `${d.live_now} on the site now, ${d.today} today`, dots, live: { site: appUrl(), home: [...CANADA], area: 'Canada', data: d } }];
+    { t: 'map', w: 720, h: 360, alt: `${d.live_now} on the site now, ${d.today} today`, dots, live: { site: appUrl(), home: [...CANADA], area: 'Canada', data: d, ask: '/live-map' } }];
 }
 page({
   route: '/staff/visitors',

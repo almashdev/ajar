@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { BarFrame } from '@almash/kit/native-app/bar';
 import { Text, View } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useLayout } from '@almash/kit/native-app/Layout';
@@ -7,11 +8,11 @@ import { Icon } from './icons';
 import { onTab, setTabs, takeTab } from './nav';
 import { portalsFor } from './portals';
 import { Pressy, useTheme } from './ui';
-import { HIT, space, type } from './theme';
+import { HIT, space } from './theme';
 import { TabShown, ViewScreen } from './ViewScreen';
 
 // The app's frame: the portals of this person and the tabs of the open one, along the bottom on a phone and down the side
-// on a tablet or an open fold. A tab keeps its place and what was typed while another is open. `people` changes with each
+// on a tablet or an open fold. Each tab has the bar at its top (src/bar-map.ts), with the switch between portals in it. A tab keeps its place and what was typed while another is open. `people` changes with each
 // sign-in, so nobody sees a page read for the person before.
 export function Shell({ roles, unread, people }: { roles: string[]; unread: number; people: number }) {
   const { c } = useTheme(), { cls } = useLayout();
@@ -46,22 +47,16 @@ export function Shell({ roles, unread, people }: { roles: string[]; unread: numb
       </Pressy>);
   });
   const inset = useSafeAreaInsets();
-  const bar = <View accessibilityRole="tablist" style={side ? { width: 92, paddingTop: space.l, borderRightWidth: 1, borderColor: c.line, backgroundColor: c.card } : { flexDirection: 'row', borderTopWidth: 1, borderColor: c.line, backgroundColor: c.card, paddingBottom: inset.bottom }}>{tabs}</View>;
+  const swap = portals.length > 1 ? { label: `Switch portal, now ${portal.label}`, items: portals.map((p) => ({ label: p.label, on: p.id === portal.id, onPress: () => setPid(p.id) })) } : null;
+  const bar = <View accessibilityRole="tablist" style={side ? { width: 92, paddingTop: inset.top + space.l, borderRightWidth: 1, borderColor: c.line, backgroundColor: c.card } : { flexDirection: 'row', borderTopWidth: 1, borderColor: c.line, backgroundColor: c.card, paddingBottom: inset.bottom }}>{tabs}</View>;
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: portals.length > 1 || side ? c.card : c.bg }} edges={{ top: 'additive', left: side ? 'additive' : 'off', right: 'off', bottom: 'off' }}>
-      {portals.length > 1 ? (
-        <View style={{ flexDirection: 'row', gap: space.xs, padding: space.s, backgroundColor: c.card }}>
-          {portals.map((p) => {
-            const on = p.id === portal.id;
-            return <Pressy key={p.id} role="tab" label={p.label} onPress={() => setPid(p.id)} style={side ? {} : { flex: 1 }}><View style={{ minHeight: HIT, paddingHorizontal: space.l, borderRadius: HIT / 2, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? c.ink : 'transparent' }}><Text maxFontSizeMultiplier={1.3} style={{ color: on ? c.onInk : c.text2, fontSize: type.small, fontWeight: '700' }}>{p.label}</Text></View></Pressy>;
-          })}
-        </View>) : null}
+    <SafeAreaView style={{ flex: 1, backgroundColor: side ? c.card : c.bg }} edges={{ top: 'off', left: side ? 'additive' : 'off', right: 'off', bottom: 'off' }}>
       <View style={{ flex: 1, flexDirection: side ? 'row' : 'column-reverse' }}>
         {bar}
         <View style={{ flex: 1, backgroundColor: c.bg }}>
           {seen.filter((k) => k.startsWith(`${people}:`)).map((k) => {
-            const on = k === here;
-            return <View key={k} style={{ flex: 1, display: on ? 'flex' : 'none' }}><TabShown.Provider value={on}><ScreenGuard><ViewScreen path={k.split(':').slice(2).join(':')} /></ScreenGuard></TabShown.Provider></View>;
+            const on = k === here, [, id, ...rest] = k.split(':'), at = rest.join(':');
+            return <View key={k} style={{ flex: 1, display: on ? 'flex' : 'none' }}><TabShown.Provider value={on}><BarFrame at={{ tab: id! }} title={portals.find((p) => p.id === id)?.tabs.find((t) => t.path === at)?.label} extra={{ portals: swap }}><ScreenGuard><ViewScreen path={at} /></ScreenGuard></BarFrame></TabShown.Provider></View>;
           })}
         </View>
       </View>
