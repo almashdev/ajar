@@ -1,0 +1,16 @@
+name: widget-shots
+# The Home and Lock Screen widgets, the Lock Screen card, the Dynamic Island and the icon menu of the app on the iPhone
+# Simulator, with made-up rentals (REQ-120). The shared workflow in almashdev/almash does the work. Pictures: branch app-shots,
+# folder <run id>/widgets. Run by hand only. No secret is used.
+on:
+  workflow_dispatch:
+permissions: { contents: write }
+jobs:
+  widgets:
+    uses: almashdev/almash/.github/workflows/native-shots.yml@main
+    with:
+      app_dir: apps/ajar-native
+      scheme: ajar
+      runner: macos-26
+      screens: '[]'
+      site: apps/ajar-native/scripts/sim/widget-site.mjs

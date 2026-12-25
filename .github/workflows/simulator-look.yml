@@ -24,9 +24,9 @@ jobs:
         env: { NEXT_TELEMETRY_DISABLED: '1' }
         run: |
           npm ci --no-audit --no-fund
-          npx next build
+          npm run build   # with the map files, so Visitors shows land
           mkdir -p "$RUNNER_TEMP/parts"
-          tar -czf "$RUNNER_TEMP/parts/site.tgz" .next/standalone .next/static
+          tar -czf "$RUNNER_TEMP/parts/site.tgz" .next/standalone .next/static public/live-map
       - name: The app, for the Simulator
         working-directory: apps/ajar-native
         run: |
