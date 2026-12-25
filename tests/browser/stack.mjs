@@ -17,12 +17,13 @@ const sql = postgres(process.env.DATABASE_URL, { max: 2, onnotice: () => {} });
 const api = async (name, p = {}) => (await sql`select app.api(${name}, ${sql.json(p)}) as r`)[0].r;
 const sha = (s) => createHash('sha256').update(s).digest('hex');
 const ADMIN = { id: '00000000-0000-4000-8000-0000000000a1', email: 'ada@example.test', name: 'Ada Admin', role: 'admin' };
+const CUSTOMER = { id: '00000000-0000-4000-8000-0000000000c1', email: 'almash@example.test', name: 'Alma Customer' };
 const hub = await FakeHub.create('hub-test-1');
-const hubSrv = await hub.listen({ staff: ADMIN, redirects: { ajar: `${BASE}/sso/callback` }, port: HUB_PORT });
+const hubSrv = await hub.listen({ staff: ADMIN, redirects: { ajar: `${BASE}/sso/callback` }, customer: CUSTOMER, customerRedirects: { ajar: `${BASE}/account/almash/callback` }, port: HUB_PORT });
 if (existsSync('.next/static') && existsSync('.next/standalone')) { cpSync('.next/static', '.next/standalone/.next/static', { recursive: true }); cpSync('public', '.next/standalone/public', { recursive: true }); }
 const TICK = randomBytes(16).toString('hex'), SESSION_SECRET = randomBytes(32).toString('hex');
 const app = spawn('node', ['.next/standalone/server.js'], { stdio: 'inherit', env: { ...process.env, DATABASE_URL: process.env.APP_DATABASE_URL ?? process.env.DATABASE_URL, PORT: String(PORT), HOSTNAME: '127.0.0.1', NODE_ENV: 'production', APP_ENV: 'test', APP_URL: BASE,
-  SESSION_SECRET, TICK_SECRET: TICK, VISITOR_SALT: 'browser', STORAGE_DIR: mkdtempSync(join(tmpdir(), 'ajar-browser-')), HUB_INTERNAL_URL: hubSrv.url, HUB_PUBLIC_URL: hubSrv.url, HUB_ISSUER: hub.issuer,
+  SESSION_SECRET, TICK_SECRET: TICK, VISITOR_SALT: 'browser', STORAGE_DIR: mkdtempSync(join(tmpdir(), 'ajar-browser-')), HUB_INTERNAL_URL: hubSrv.url, HUB_PUBLIC_URL: hubSrv.url, HUB_ISSUER: hub.issuer, BIZ_TO_HUB_KEY_ID: 'ajar-to-hub-test', BIZ_TO_HUB_KEY_SECRET: randomBytes(24).toString('hex'),
   INTERNAL_KEY_ID: 'hub-to-ajar-test', INTERNAL_KEY_SECRET: randomBytes(24).toString('hex') } });
 const stop = async () => { app.kill('SIGTERM'); await hubSrv.close().catch(() => {}); await sql.end().catch(() => {}); process.exit(0); };
 process.on('SIGTERM', stop); process.on('SIGINT', stop);
@@ -30,7 +31,9 @@ for (let i = 0; i < 120; i++) { try { if ((await fetch(`${BASE}/healthz`)).ok) b
 
 // --- seed
 await sql`update app.setting set value = 'false' where key = 'require_lister_approval'`;
-await sql`update app.setting set value = 'false' where key = 'sourcing_on'`; // no test calls OpenStreetMap
+await sql`update app.setting set value = 'false' where key in ('sourcing_on', 'boook_feed_on')`; // no test calls OpenStreetMap or Boook.ca
+// requests are passed on at any hour in the tests
+await sql`update app.setting set value = case key when 'chase_from_hour' then '0'::jsonb else '24'::jsonb end where key in ('chase_from_hour', 'chase_to_hour')`;
 // the game shows on the first page in the tests, as often as they ask
 await sql`update app.setting set value = ${sql.json({ on: true, pages: 1, seconds: 1, exit: false, per_day: 100, claim_days: 0 })} where key = 'game_cfg'`;
 const mk = async (email, name) => {
@@ -65,6 +68,16 @@ await api('source_import', { place_id: 'toronto', source: 'fixture', data: { ele
   shop(7006, 43.65, -79.45, 'Sample Formal Hire', 'formal_wear;costume'), shop(7007, 43.72, -79.4, 'Sample Sound and Light', 'av'), shop(7008, 43.63, -79.39, 'Sample Sofa Loan', 'furniture'),
   shop(7009, 43.71, -79.3, 'Sample Corner Tools', 'tool_hire'), shop(7010, 43.589, -79.644, 'Sample Mississauga Events', 'party'), shop(7011, 43.59, -79.65, 'Sample Port Credit Tools', 'tools'),
   shop(7012, 43.5, -79.6, 'Sample Lake Boats', 'boat') ] } });
+// a town with shops only, in another province, and what three shops show on their own websites (0140)
+const fn = async (name, p) => (await sql`select ${sql('app.' + name)}(${sql.json(p)}::jsonb) as v`)[0].v;
+await fn('source_towns', { region: 'BC', towns: [{ name: 'Sampleville', lat: 49.28, lng: -123.12, shops: 3 }] });
+await api('source_import', { place_id: 'toronto', region: 'BC', source: 'fixture', data: { elements: [
+  shop(7101, 49.281, -123.121, 'Sample Coast Party', 'party', { website: 'https://coast.example.test/' }), shop(7102, 49.282, -123.13, 'Sample Coast Tools', 'tools'), shop(7103, 49.283, -123.11, 'Sample Coast Bikes', 'bicycle')] } });
+const save = async (ref, items) => { const [b] = await sql`select id from app.source_business where source_ref like ${'%' + ref}`; await fn('source_site_save', { ids: [b.id], state: 'ok', rents: true, items }); };
+const thing = (n, title, tag, price = {}) => ({ ref: `sampleitem${String(n).padStart(4, '0')}`, title, tag, url: `https://party.example.test/${n}`, ...price });
+await save('7001', [thing(1, 'Sample frame tent 20x40', 'party', { day: 45000, week: 90000 }), thing(2, 'Sample bouncy castle with a slide, a ball pit and a rather long name for a card', 'bouncy', { weekend: 25000 }), thing(3, 'Sample folding chair', 'party', { flat: 250 }), thing(4, 'Sample popcorn machine', 'kitchen'),
+  ...Array.from({ length: 50 }, (_, i) => thing(10 + i, `Sample table linen ${i + 1}`, 'linen', { flat: 1500 + i * 10 }))]);
+await save('7101', [thing(1, 'Sample coast marquee', 'party', { day: 30000 })]);
 await sql`select app.live_bump(array['listings'])`;
 // one person of every other role. The fake hub signs in one person whoever asks (the Admin), so each of these gets the
 // session cookie the callback would have written, sealed with the same secret, after the same database sign-in.

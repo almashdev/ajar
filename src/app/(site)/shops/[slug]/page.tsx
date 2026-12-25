@@ -6,9 +6,11 @@ import type { Node } from '@almash/kit/src/seo/jsonld.ts';
 import { SITE } from '@/lib/site-seo';
 import { toE164 } from '@/lib/format';
 import { boot } from '@/server/site';
-import { readShops } from '@/server/shops';
+import { itemsPage, readShops, readStock } from '@/server/shops';
 import { kindLabel, kindsOf, listWords, pickShops, shopIndexable, whereOf, type Shop, type ShopsRead } from '@/features/shops/match';
 import { ShopCards, ShopsCredit } from '@/features/shops/ShopCards';
+import { StockCard, StockNote } from '@/features/shops/StockList';
+import { countText, withItems } from '@/features/shops/stock';
 import { Crumbs, JsonLd } from '@/features/site/parts';
 import { fitDescription, fitTitle } from '@/features/seo/copy';
 import { Form } from '@/features/forms/Form';
@@ -17,22 +19,25 @@ import { shopNote } from '@/server/actions/wanted';
 
 // One rental shop from open data. Only what the open data holds is on the page; the shop is told nothing by it. A shop
 // that is hidden, asked to be removed or belongs to another site of ours is a 404.
-type P = { params: Promise<{ slug: string }> };
+type P = { params: Promise<{ slug: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> };
+const PER = 48;
 const load = cache(async (slug: string) => { const r = await readShops(); const s = r.shops.find((x) => x.slug === slug); return s ? { r, s } : null; });
 const lower = (w: string[]) => listWords(w).toLowerCase();
 // two branches of a chain stand apart by their part of town
 const twins = (r: ShopsRead, s: Shop) => r.shops.filter((x) => x.name.toLowerCase() === s.name.toLowerCase() && x.place_id === s.place_id).length > 1;
-export async function generateMetadata({ params }: P) {
+export async function generateMetadata({ params, searchParams }: P) {
   const d = await load((await params).slug);
   if (!d) return {};
   const { r, s } = d, where = twins(r, s) ? whereOf(s) : s.place;
-  return pageMeta(SITE, { title: fitTitle(s.name.toLowerCase().includes('rent') ? `${s.name}, ${where}` : `${s.name} rentals, ${where}`), description: fitDescription(`${s.name} in ${whereOf(s)} rents ${lower(kindsOf(r, s))}.`, ['Ask for an item for free on Ajar.', s.phone ? 'See the phone number.' : '', s.website ? 'See the website.' : '', 'Compare rental shops nearby.'].filter(Boolean)), path: `/shops/${s.slug}`, noindex: !shopIndexable(r, s) });
+  return pageMeta(SITE, { title: fitTitle(s.name.toLowerCase().includes('rent') ? `${s.name}, ${where}` : `${s.name} rentals, ${where}`), description: fitDescription(`${s.name} in ${whereOf(s)} rents ${lower(kindsOf(r, s))}.`, [s.stock ? `${s.stock} items to look through.` : '', 'Ask for an item for free on Ajar.', s.phone ? 'See the phone number.' : '', s.website ? 'See the website.' : '', 'Compare rental shops nearby.'].filter(Boolean)), path: `/shops/${s.slug}`, noindex: !shopIndexable(r, s) || Object.keys(await searchParams).length > 0 });
 }
 const hostOf = (u: string) => { try { return new URL(u).hostname.replace(/^www\./, ''); } catch { return 'Website'; } };
-export default async function ShopPage({ params }: P) {
+export default async function ShopPage({ params, searchParams }: P) {
   const d = await load((await params).slug);
   if (!d) notFound();
-  const { r, s } = d, b = await boot(), path = `/shops/${s.slug}`;
+  const { r, s } = d, path = `/shops/${s.slug}`, sp = await searchParams, ip = itemsPage(sp.items);
+  const [b, stock] = await Promise.all([boot(), readStock({ shop: s.slug, page: ip, per: PER })]), pages = Math.ceil(stock.total / PER);
+  const groups = [...new Set(stock.rows.map((x) => x.category_id))].map((id) => ({ id, name: b.categories.find((c) => c.id === id)?.name ?? 'Other items', n: stock.cats?.find((c) => c.id === id)?.n ?? 0, rows: stock.rows.filter((x) => x.category_id === id) }));
   const tel = toE164(s.phone?.split(/[;,/]/)[0]);
   const cat = b.categories.find((c) => c.id === s.items[0]!.category_id);
   const trail = [['Home', '/'], ['Rental shops', '/shops'], [s.place, `/in/${s.place_id}`], [s.name]] as const;
@@ -51,7 +56,11 @@ export default async function ShopPage({ params }: P) {
       <div className="lp">
         <div>
           {s.joined ? <p className="note ok">This shop is on Ajar and answers requests here.</p> : <p className="note" data-testid="not-joined">This shop has not joined Ajar yet, so an answer is not certain. Ask anyway: our team sees every request and helps you find one.</p>}
-          <h2>Ask for an item</h2>
+          {stock.rows.length ? <section aria-labelledby="stock-h" data-testid="shop-stock"><h2 id="stock-h">What {s.name} rents</h2>
+            <p className="small muted">{countText(stock)}{pages > 1 ? `, page ${ip} of ${pages}` : ''}</p><StockNote />
+            {groups.map((g) => <div key={g.id}><h3>{g.name} ({g.n})</h3><ul className="shop-cards">{g.rows.map((x) => <StockCard key={x.id} x={x} own />)}</ul></div>)}
+            {pages > 1 ? <nav className="pager" aria-label="Pages of items">{ip > 1 ? <Link className="btn btn--ghost btn--sm ghost sm" href={withItems(path, ip - 1)} rel="prev">Previous items</Link> : null}{ip < pages ? <Link className="btn btn--ghost btn--sm ghost sm" href={withItems(path, ip + 1)} rel="next">More items</Link> : null}</nav> : null}</section> : null}
+          <h2>{stock.rows.length ? 'Ask about something else' : 'Ask for an item'}</h2>
           <ul className="shop-asks" data-testid="shop-asks">{s.items.map((i) => <li key={i.id}><span><b>{kindLabel(r, i.tag)}</b><span className="small muted">{b.categories.find((c) => c.id === i.category_id)?.name}</span></span><Link className="btn btn--primary btn--sm sm" href={`/ask/${i.id}`} rel="nofollow" aria-label={`Ask about ${kindLabel(r, i.tag).toLowerCase()}`}>Ask</Link></li>)}</ul>
         </div>
         <aside className="card" aria-labelledby="reach-h">

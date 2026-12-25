@@ -4,7 +4,7 @@ import { api } from '@/lib/db/repo';
 import { money, REVIEW_WORDS, STATUS_WORDS, when } from '@/lib/format';
 import { boot, setting } from '@/server/site';
 import { POST as uploadRoute } from '@/app/api/upload/route';
-import { pauseListing, publishListing, removeFile, duplicateListing, importListings, removePhoto, saveAttributes, saveListing, saveRentalSettings, suggestPrice, updatePhoto, type Mine } from '@/server/actions/listing';
+import { pauseListing, publishListing, removeFile, duplicateListing, importListings, removePhoto, coverPhoto, saveAttributes, saveListing, saveRentalSettings, suggestPrice, updatePhoto, type Mine } from '@/server/actions/listing';
 import { listerCurrency, listingPayOptions } from '@/server/actions/money';
 import { listingSale } from '@/server/actions/sale';
 import { listingHandoffSave } from '@/server/actions/shipping';
@@ -62,7 +62,7 @@ view({
     }
     const picture = await pictures(l.photos.map((x) => x.key));
     out.push({ t: 'h2', text: 'Photos' }, ...l.photos.flatMap((p, i): Block[] => [{ t: 'image', src: picture(p.key), alt: p.alt || `Photo ${i + 1}`, ratio: 1.33 },
-      form(`alt-${p.id}`, 'Save the description', 'alt', [text('alt', `Describe photo ${i + 1}`, p.alt)], { photo_id: p.id }), button(`Remove photo ${i + 1}`, 'unphoto', { photo_id: p.id }, { confirm: 'Remove this photo?' })]),
+      form(`alt-${p.id}`, 'Save the description', 'alt', [text('alt', `Describe photo ${i + 1}`, p.alt)], { photo_id: p.id }), ...(i ? [button(`Make photo ${i + 1} the cover`, 'cover', { photo_id: p.id, before: String(l.photos[0]!.sort) })] : []), button(`Remove photo ${i + 1}`, 'unphoto', { photo_id: p.id }, { confirm: 'Remove this photo?' })]),
       ...(l.photos.length < maxPhotos ? [photo('Add a photo', 'photo')] : []), { t: 'quiet', text: `Three or more clear photos work best. Up to ${maxPhotos}.` });
     const basics: Field[] = [text('title', 'Title', v.title), select('category_id', 'Category', [['', 'Choose a category'], ...b.categories.map((x): [string, string] => [x.id, x.name])], v.category_id),
       select('condition', 'Condition', [['', 'Choose one'], ['new', 'New'], ['like_new', 'Like new'], ['good', 'Good'], ['well_used', 'Well used']], v.condition), long('description', 'Description', v.description, false, 'Leave phone numbers and emails out.'),
@@ -130,6 +130,7 @@ view({
     pause: run(pauseListing, (fd, c) => fd.set('id', id(c))),
     photo: upload(uploadRoute, (c) => ({ kind: 'photo', listing: id(c) }), 'Photo added.'),
     alt: async (c) => { const r = await updatePhoto((await ownPhoto(c)).id, String(c.body.alt ?? '')); return r.ok ? { message: 'Saved.' } : refuse('refused', r.message ?? 'Not saved.', 422); },
+    cover: async (c) => { const r = await coverPhoto((await ownPhoto(c)).id, Number(c.body.before) || 0); return r.ok ? { message: 'This is the cover now.', reload: true } : refuse('refused', r.message ?? 'Not changed.', 422); },
     unphoto: async (c) => { const r = await removePhoto((await ownPhoto(c)).id); return r.ok ? { message: 'Removed.', reload: true } : refuse('refused', r.message ?? 'Not removed.', 422); },
     addfile: upload(uploadRoute, (c) => ({ kind: 'file', listing: id(c), label: String(c.body.label ?? '').slice(0, 80) }), 'Added. Renters can download it from the listing page.'),
     unfile: run(removeFile, (fd, c) => { fd.set('id', String(c.body.file_id ?? '')); fd.set('listing_id', id(c)); }),

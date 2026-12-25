@@ -10,7 +10,7 @@ export interface CardPlace { slug: string; name: string; kind?: string }
 export interface CardCtx { side: 'rent' | 'own'; category?: string; seasons?: readonly string[]; now?: Date }
 export interface PlaceCards { sections: VizSection[]; sources: Source[] }
 
-const WEEKEND = new Set(['party-events', 'outdoor-camping', 'boats-watercraft', 'games-toys', 'sports', 'adventure-sports', 'vehicles-trailers', 'kitchen-appliances', 'furniture-decor']);
+const WEEKEND = new Set(['party-events', 'outdoor-camping', 'boats-watercraft', 'stays', 'games-toys', 'sports', 'adventure-sports', 'vehicles-trailers', 'kitchen-appliances', 'furniture-decor']);
 const NOISY = new Set(['tools', 'home-garden', 'equipment-hire', 'party-events', 'music-gear']);
 const WEATHER = new Set(['outdoor-camping', 'boats-watercraft', 'sports', 'adventure-sports', 'home-garden', 'party-events']);
 const BULKY = new Set(['tools', 'home-garden', 'equipment-hire', 'outdoor-camping', 'boats-watercraft', 'sports', 'adventure-sports', 'party-events', 'furniture-decor', 'vehicles-trailers', 'baby-kids', 'fitness-wellness']);

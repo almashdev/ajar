@@ -19,8 +19,12 @@ export default function Trust() {
       <p>Ajar is the marketplace; owners rent their own items. Each rental is between the renter and the lister: the lister owns the item, sets the price and rules, and hands it over. Ajar does not own, store, inspect, deliver or insure the items listed.</p>
       <h2>A team that helps both sides</h2>
       <p>Our Trust and Safety team helps with questions about pickups, returns, damage and disagreements, and decides deposit claims under the <Link href="/terms">terms of use</Link>. Our Support team helps with requests, accounts, listings and payments. Call or text and a person answers.</p>
-      <h2>What comes next</h2>
-      <p>ID checks, handover photos, claims and two-way reviews are being built now. This page will say so when each one is live.</p>
+      <h2>ID checks</h2>
+      <p>A renter verifies their ID once before paying for a rental. Our team checks it, the lister never sees it, and the images are deleted for good 90 days after the check.</p>
+      <h2>Pickup and return photos</h2>
+      <p>Both sides tick the same checklist and take photos at pickup and at return, so the condition of the item is on record.</p>
+      <h2>Claims and reviews</h2>
+      <p>If something comes back damaged, the lister opens a claim with photos and the deposit hold waits until our team decides it. After a rental, the renter and the lister review each other.</p>
       <p><Link className="btn btn--ghost ghost" href="/contact">Report a problem to the team</Link></p>
     </Page>
   );

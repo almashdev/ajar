@@ -167,9 +167,14 @@ insert into app.push_code (code, topic, urgent, why) values
   ('lister_checkin_today', 'reminders', true, null),
   ('lister_step_your_turn', 'requests', false, null),
   ('lister_step_nudge', 'requests', false, null),
-  ('lister_lead_new', 'requests', false, null),
+  ('lister_lead_new', null, false, 'its own alert, raised by the change itself'),
   ('renter_request_passed', 'offers', false, null),
-  ('renter_lead_answered', 'offers', false, null);
+  ('renter_lead_answered', null, false, 'its own alert, raised by the change itself'),
+  ('renter_lead_offer', null, false, 'its own alert, raised by the change itself'),
+  ('renter_price_question', null, false, 'its own alert, raised by the change itself'),
+  ('lister_request_taken', null, false, 'its own alert, raised by the change itself'),
+  ('renter_none_left', 'offers', false, null),
+  ('lister_offer_decided', 'requests', false, null);
 
 create function app.push_on_update() returns trigger language plpgsql security definer set search_path = app, pg_temp as $$
 declare k app.push_code;

@@ -52,6 +52,22 @@ sort: 12
 1. Press **Updates** on **My account**. Every email we send you about rentals, listings and payments is listed there too, newest first.
 2. Urgent ones, like a cancelled rental or a declined card, also come by text to the phone on your profile.
 
+## When nobody answers {#pass-on}
+> blurb: We ask the next nearest one for you.
+
+1. No answer within the hour? We ask the next nearest similar item for the same days, and email you each time. The night does not count.
+2. Open **Leads** in My account to see who was asked and what they said. The first yes wins, and the others are told it is taken.
+3. Is the next one dearer than your first choice? We ask you first. Press **Yes, ask it** or **No, stop here**.
+4. Press **Stop asking others** to wait for the ones already asked, or **Cancel my request** to close it with everyone.
+
+## Your leads {#leads}
+> blurb: Every request for your items, with one tap to answer.
+
+1. **Leads** shows each request, what it could earn you and your usual answer time.
+2. Press **Yes** or **Not available**, or open **Suggest a price or other days**.
+3. **Items to finish** lists what still needs a price or photos. Renters can book a finished item right away.
+4. New requests come by email and as a phone alert. Answer soon: the first yes wins.
+
 ## Answer a rent request {#answer}
 1. Open the request under Requests for my items.
 2. Press **Accept** or **Decline**, or offer other days or another price and press **Send the offer**.
@@ -178,9 +194,10 @@ Each listing page shows **Your steps to go live**: every step, whose turn it is 
 > blurb: Ask a rental shop, or let us tell you when an item is listed.
 
 1. **Rental shops** in the menu lists shops near you. Open one to see what it rents and how to reach it. **Ask** sends your days and your words; it is free and books nothing. Most shops have not joined Ajar yet, so an answer is not certain, and our team sees every request.
-2. Found nothing? Fill in **Tell us what you need** under the results. We email you when a match is listed near you. Every email has a link that stops it, and **Quotes** in your account shows what you are looking for.
-3. Listers: **Wanted near you** in your account shows what people nearby want, never who asked. Press **List yours** and the name and category are filled in.
-4. A shop on Ajar is yours? Open its page and press **Is this your business?** to claim it, correct it or have it removed.
+2. **Items from rental shops** in search and on the category and town pages come from the shops' own websites, with the price the shop states and the day we read it. The shop confirms the price and your dates. Press **Ask** on the item you want.
+3. Found nothing? Fill in **Tell us what you need** under the results. We email you when a match is listed near you. Every email has a link that stops it, and **Quotes** in your account shows what you are looking for.
+4. Listers: **Wanted near you** in your account shows what people nearby want, never who asked. Press **List yours** and the name and category are filled in.
+5. A shop on Ajar is yours? Open its page and press **Is this your business?** to claim it, correct it or have it removed. After a claim, each item of your website waits as a draft listing: check it, add photos and publish it.
 
 ## Your pricing {#pricing}
 > blurb: Busy-day prices, discounts and early-booking deals.

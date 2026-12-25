@@ -68,7 +68,7 @@ select test.eq('the thing itself', array[app.wanted_word('Party tent (20 x 40) f
 -- wanted: a guest and a member ask, a lister sees it, a listing goes live, the right people hear once
 select test.throws('a guest leaves an email', format($$select app.api('wanted_create', '{"title": "Trampoline", "start": "%s"}')$$, current_date + 5), 'email');
 select test.throws('days are needed', $$select app.api('wanted_create', '{"title": "Trampoline", "email": "guest@example.test"}')$$, 'first day');
-select test.throws('a boat in the GTA is on the other site', format($$select app.api('wanted_create', '{"title": "Canoe", "email": "guest@example.test", "category_id": "boats-watercraft", "place_id": "toronto", "start": "%s"}')$$, current_date + 5), 'not on Ajar');
+select test.ok('a boat in the GTA can be asked for here too', (app.api('wanted_create', jsonb_build_object('title', 'Canoe', 'email', 'canoe@example.test', 'category_id', 'boats-watercraft', 'place_id', 'toronto', 'start', current_date + 5)) ->> 'number') is not null);
 select app.api('wanted_create', jsonb_build_object('title', 'Trampoline for kids', 'email', 'Guest@Example.test', 'category_id', 'sports', 'place_id', 'whitby', 'start', current_date + 5, 'end', current_date + 6, 'budget', '$50', 'details', 'Call 416 555 0143')) as w1 \gset
 select test.eq('the guest gets one receipt', :'w1'::jsonb #>> '{notices,0,code}', 'renter_wanted_saved');
 select test.eq('with nothing found yet', (:'w1'::jsonb ->> 'found')::integer, 0);

@@ -40,7 +40,7 @@ select test.throws('only for my own listing', format($$select app.api('price_sug
 -- instant book: a new renter waits, a renter with a checked ID does not, an expired check does not count
 create function pg_temp.ask(p_slug text, p_r text, n integer) returns jsonb language sql as $$ select app.api('request_create', jsonb_build_object('slug', p_slug, 'account_id', p_r, 'start', pg_temp.d(n), 'end', pg_temp.d(n + 1), 'how', 'instant')) $$;
 select test.eq('a new renter still sends a request', pg_temp.ask(:'slug', :'n', 3) ->> 'instant', 'false');
-insert into app.id_check (account_id, status, valid_until) values (:'n', 'approved', current_date - 1);
+insert into app.id_check (account_id, status, valid_until) values (:'n', 'approved', (now() at time zone 'America/Toronto')::date - 1);
 select test.eq('an expired ID check does not count', pg_temp.ask(:'slug', :'n', 6) ->> 'instant', 'false');
 update app.id_check set valid_until = current_date + 300 where account_id = :'n';
 select test.eq('a checked ID is accepted at once', pg_temp.ask(:'slug', :'n', 9) ->> 'instant', 'true');
@@ -79,3 +79,8 @@ select app.api('earnings', jsonb_build_object('account_id', :'l', 'year', '2025'
 select test.ok('the month adds up: rental less commission plus tip is what they keep', :'e'::jsonb -> 'months' = '[{"month": 3, "items": 1, "currency": "CAD", "net_cents": 7500, "tips_cents": 500, "gross_cents": 8500, "commission_cents": 1500}]'::jsonb, :'e');
 select test.ok('the year is on the list', :'e'::jsonb -> 'years' @> '[2025]');
 select test.eq('another member sees nothing of it', jsonb_array_length(app.api('earnings', jsonb_build_object('account_id', :'r', 'year', '2025')) -> 'rows'), 0);
+
+-- the cover photo: the one with the lowest order comes first (the listing editor's "Make it the cover")
+insert into app.listing_photo (listing_id, sort, storage_key, content_type, bytes) values (:'lid', 90, 'listing/lt/cover-a.jpg', 'image/jpeg', 10), (:'lid', 91, 'listing/lt/cover-b.jpg', 'image/jpeg', 10);
+select app.api('photo_update', jsonb_build_object('account_id', (select account_id from app.listing where id = :'lid'), 'id', (select id from app.listing_photo where storage_key = 'listing/lt/cover-b.jpg'), 'sort', -5));
+select test.eq('the chosen photo is the cover', app.api('listing_get', jsonb_build_object('slug', (select slug from app.listing where id = :'lid'), 'account_id', (select account_id from app.listing where id = :'lid'))) -> 'photos' -> 0 ->> 'key', 'listing/lt/cover-b.jpg');

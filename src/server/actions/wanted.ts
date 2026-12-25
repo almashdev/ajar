@@ -13,16 +13,20 @@ import type { Result } from '@/features/forms/Form';
 type Notices = Array<{ code: string; to: string[]; data: Record<string, unknown> }>;
 const str = (fd: FormData, k: string, max = 200) => String(fd.get(k) ?? '').trim().slice(0, max);
 const human = async (fd: FormData) => appCall() || verifyTurnstile({ secret: env('TURNSTILE_SECRET'), token: str(fd, 'cf-turnstile-response', 4000), allowMissingSecret: !isProd() });
+/** The title goes into an email: a link in it would let a stranger send one in Ajar's name. */
+const WEB_ADDRESS = /(?:https?:|www\.|\/\/)|[a-z0-9-]+\.(?:com|net|org|ca|io|co|info|biz|xyz|top|site|online|shop|app|link|me|ru|cn|us|uk|click|live|store)\b/i;
 const ROBOT: Result = { ok: false, message: 'Please confirm you are not a robot and try again.' };
 
 export async function wantedCreate(fd: FormData): Promise<Result> {
   const thanks = 'Saved. We email you when a match is listed.';
   if (str(fd, 'website')) return { ok: true, message: thanks };
   const a = await currentAccount();
+  if (!a && appCall()) return { ok: false, message: 'Sign in first, then send your request.' }; // no robot check in the app: only a checked address gets email
   if (!a && !(await human(fd))) return ROBOT;
   if (!(await withinLimit('wanted', 10, '1 hour', a?.id))) return { ok: false, message: 'That is a lot of requests. Wait a while and try again.' };
   const missing = [...(str(fd, 'title') ? [] : ['What you need']), ...(str(fd, 'start') ? [] : ['First day']), ...(a || str(fd, 'email') ? [] : ['Your email'])];
   if (missing.length) return { ok: false, missing };
+  if (WEB_ADDRESS.test(`${str(fd, 'title', 90)} ${str(fd, 'details', 2000)}`)) return { ok: false, message: 'Leave out web addresses. Describe the item in words.' };
   try {
     const r = await api<{ number: string; found: number; asked: number; notices: Notices }>('wanted_create', { ...(a ? { account_id: a.id } : { email: str(fd, 'email') }), title: str(fd, 'title', 90), details: str(fd, 'details', 2000), category_id: str(fd, 'category_id', 60),
       place_id: str(fd, 'place_id', 60), item_slug: str(fd, 'item_slug', 120), start: str(fd, 'start', 10), end: str(fd, 'end', 10), budget: str(fd, 'budget', 12), quantity: str(fd, 'quantity', 4) });

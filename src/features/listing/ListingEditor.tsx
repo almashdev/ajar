@@ -1,7 +1,7 @@
 'use client';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { publishListing, removePhoto, saveListing, saveRentalSettings, updatePhoto, pauseListing, duplicateListing, type Mine } from '@/server/actions/listing';
+import { publishListing, removePhoto, coverPhoto, saveListing, saveRentalSettings, updatePhoto, pauseListing, duplicateListing, type Mine } from '@/server/actions/listing';
 import { Form } from '@/features/forms/Form';
 import { resizePhoto } from './resize';
 import { PriceSuggest } from './PriceSuggest';
@@ -23,6 +23,7 @@ export function ListingEditor({ initial, categories, places, maxPhotos, verified
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [missing, setMissing] = useState<string[]>(initial.status === 'draft' ? [] : initial.missing);
   const [busy, setBusy] = useState(false);
+  const [car, setCar] = useState(false);
   const [uploading, setUploading] = useState(0);
   const dirty = useRef<Record<string, string>>({});
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -66,13 +67,19 @@ export function ListingEditor({ initial, categories, places, maxPhotos, verified
     if (!r.ok) { setMsg({ ok: false, text: r.message ?? 'Not removed.' }); return; }
     setL((o) => ({ ...o, photos: o.photos.filter((p) => p.id !== id) }));
   }
+  async function makeCover(id: string) {
+    const first = Math.min(...l.photos.map((p) => p.sort)), r = await coverPhoto(id, first);
+    if (!r.ok) { setMsg({ ok: false, text: r.message ?? 'Not changed.' }); return; }
+    setL((o) => ({ ...o, photos: [...o.photos.filter((p) => p.id === id).map((p) => ({ ...p, sort: first - 1 })), ...o.photos.filter((p) => p.id !== id)] }));
+  }
   async function publish() {
-    setBusy(true); setMsg(null); setMissing([]);
+    setBusy(true); setCar(false); setMsg(null); setMissing([]);
     if (!(await flush())) { setBusy(false); return; }
     const r = await publishListing(l.id);
     setBusy(false);
     if (r.missing?.length) { setMissing(r.missing); return; }
     if (r.ok && r.go) { router.push(r.go); return; }
+    if (r.status === 'car') { setCar(true); setL((o) => ({ ...o, status: 'draft' })); return; }
     if (r.status) setL((o) => ({ ...o, status: r.status! }));
     setMsg({ ok: r.ok, text: r.message ?? '' });
     router.refresh();
@@ -99,6 +106,7 @@ export function ListingEditor({ initial, categories, places, maxPhotos, verified
             <li key={p.id}>
               <img src={`/media/${p.key}`} alt={p.alt || `${v.title || 'Listing'}, photo ${i + 1}`} width={140} height={140} />
               <label className="field"><span className="small">Describe photo {i + 1}</span><input type="text" defaultValue={p.alt} maxLength={160} placeholder={`${v.title || 'Item'}, photo ${i + 1}`} onBlur={(e) => { void updatePhoto(p.id, e.target.value); }} /></label>
+              {i ? <button type="button" className="btn btn--ghost btn--sm ghost sm" onClick={() => void makeCover(p.id)}>Make photo {i + 1} the cover</button> : <span className="small muted">The cover</span>}
               <button type="button" className="btn btn--ghost btn--sm ghost sm" onClick={() => void dropPhoto(p.id)}>Remove photo {i + 1}</button>
             </li>
           ))}
@@ -154,16 +162,17 @@ export function ListingEditor({ initial, categories, places, maxPhotos, verified
       </fieldset>
       <div className="publishbar">
         {missing.length ? <div className="note bad" role="alert" data-testid="missing"><strong>Still needed before it can go live:</strong><ul className="missing">{missing.map((m) => <li key={m}>{m}</li>)}</ul></div> : null}
+        {car ? <div className="note" role="alert" data-testid="car-note"><p>{REVIEW_WORDS.car}</p><p><a className="btn btn--primary" href="https://carmacars.ca/list-your-car" rel="noopener">List my car on CarmaCars.ca</a></p></div> : null}
         {msg?.text ? <p className={`note ${msg.ok ? 'ok' : 'bad'}`} role={msg.ok ? 'status' : 'alert'}>{msg.text}</p> : null}
         {toGo.length && !missing.length ? <p className="togo" data-testid="to-go"><b>Still to add:</b> {toGo.slice(0, 2).map((m) => m.replace(/ \(.*\)$/, '')).join(', ')}{toGo.length > 2 ? ` and ${toGo.length - 2} more` : ''}</p> : null}
         <div className="row">
           <button type="button" className="btn btn--primary amber" onClick={() => void publish()} disabled={busy || uploading > 0} title={busy ? 'One moment: this is still working.' : uploading > 0 ? 'Wait for the photos to finish uploading.' : undefined} data-testid="publish" data-guide="listing-publish">{busy ? 'Checking' : live ? 'Save and check again' : 'Publish'}</button>
           {live ? <Form action={pauseListing} submit="Pause listing" variant="ghost" className=""><input type="hidden" name="id" value={l.id} /><input type="hidden" name="do" value="pause" /></Form> : null}
           {l.status === 'paused' ? <Form action={pauseListing} submit="Make it live again" variant="ghost" className=""><input type="hidden" name="id" value={l.id} /><input type="hidden" name="do" value="resume" /></Form> : null}
-          {l.status !== 'draft' || v.title ? <Form action={duplicateListing} submit="Copy this listing" variant="ghost" className="" testId="duplicate"><input type="hidden" name="id" value={l.id} /></Form> : null}
           <span className="saved" aria-live="polite">{saved || (l.status === 'draft' ? 'Saves as you type' : '')}</span>
         </div>
       </div>
+      {l.status !== 'draft' || v.title ? <Form action={duplicateListing} submit="Copy this listing" variant="ghost sm" className="copy" testId="duplicate"><input type="hidden" name="id" value={l.id} /></Form> : null}
       <Form action={pauseListing} submit="Remove listing" variant="danger sm" className="remove" confirm="Remove this listing for good?"><input type="hidden" name="id" value={l.id} /><input type="hidden" name="do" value="archive" /></Form>
     </div>
   );

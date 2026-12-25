@@ -15,8 +15,10 @@ import { rentDayCents, ladder, breakEvenDays } from '@/features/seo/estimate';
 import { itemIndexable, itemInPlace, itemForTerm, vsIndexable, vsInPlace, inVsPool, termApplies } from '@/features/seo/gate';
 import { ShopSection } from '@/features/shops/ShopCards';
 import { pickShops } from '@/features/shops/match';
+import { NO_STOCK } from '@/features/shops/stock';
+import { StockSection } from '@/features/shops/StockList';
 import { WantedForm } from '@/features/wanted/WantedForm';
-import { readShops } from '@/server/shops';
+import { readShops, readStock } from '@/server/shops';
 import { fitTitle, pickTitle, fitDescription, itemFaq, itemAnswer, basisText } from '@/features/seo/copy';
 import { words } from '@/features/seo/words';
 import { placeCards } from '@/features/seo/place-cards';
@@ -53,7 +55,9 @@ const load = cache(async (item: string, rest: string[] | undefined) => {
   // the rental shops that have this item, or whose kind of shop may have it; in a place, those within reach of it
   const at = d.place?.lat && d.place.lng ? { lat: Number(d.place.lat), lng: Number(d.place.lng) } : null;
   const shops = isVs || (d.place && !at) ? [] : pickShops(sr, { item: { names: [d.item.name, ...(d.item.facts.also_called ?? [])], category: d.item.category_id }, near: at }).filter((s) => !at || (s.km !== null && s.km <= 40));
-  return { b, sr, shops, d, route, terms, term, other, decision, day, seasons, catLive };
+  // the thing itself by name, in its own category; near the place when the page has one
+  const stock = isVs || (d.place && !at) ? NO_STOCK : await readStock({ q: d.item.name, category: d.item.category_id, near: at, per: 12 });
+  return { b, sr, shops, stock, d, route, terms, term, other, decision, day, seasons, catLive };
 });
 const heading = (name: string, r: NonNullable<Awaited<ReturnType<typeof load>>>) =>
   r.route.kind === 'place' ? `${name} rental in ${r.d.place!.name}`
@@ -82,7 +86,7 @@ export default async function ItemPage({ params }: P) {
     if ((shape?.kind === 'vs' || shape?.kind === 'vsplace') && await hiddenCategory(shape.other) && await seoItem(item)) permanentRedirect(itemPath(item));
     notFound();
   }
-  const { b, sr, shops, d, route, terms, term, other, decision, day, seasons } = r;
+  const { b, sr, shops, stock, d, route, terms, term, other, decision, day, seasons } = r;
   const isVs = route.kind === 'vs' || route.kind === 'vsplace';
   if (isVs && item > route.other) permanentRedirect(vsPath(item, route.other, route.kind === 'vsplace' ? route.place : undefined));
   const name = d.item.name, cat = d.category, w = words(name, d.item.kind);
@@ -131,6 +135,8 @@ export default async function ItemPage({ params }: P) {
       <VizBoard sections={[...sections, ...cards.sections]} />
       <PlaceSources sources={cards.sources} />
 
+      <StockSection s={stock} title={`${name} from rental shops${d.place ? ` near ${d.place.name}` : ''}`} />
+      {stock.total > stock.rows.length ? <p><Link href={`/search?q=${encodeURIComponent(name)}`} rel="nofollow">See all {stock.total} from rental shops</Link></p> : null}
       <ShopSection r={sr} title={`${name}: rental shops to ask${d.place ? ` near ${d.place.name}` : ''}`} shops={shops} want={name} all={`/shops?category=${cat.id}`} />
       {isVs ? null : <WantedForm boot={b} open={!d.live.count} start={{ title: name, item, category: cat.id, place: b.places.find((x) => x.id === d.place?.slug || x.name === d.place?.name)?.id }} />}
 

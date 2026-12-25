@@ -6,6 +6,8 @@ export const dynamic = 'force-dynamic';
 export async function GET(req: Request) {
   const domain = (new URL(req.url).searchParams.get('domain') ?? '').toLowerCase();
   if (!/^[a-z0-9.-]{3,253}$/.test(domain)) return new Response('no', { status: 404 });
-  const ok = await api<{ ok: boolean }>('store_tls_allowed', { host: domain }).then((r) => r.ok).catch(() => false);
+  // no answer from the database is not a no: Caddy tries again later instead of remembering a refusal
+  let ok: boolean;
+  try { ok = (await api<{ ok: boolean }>('store_tls_allowed', { host: domain })).ok; } catch { return new Response('try again', { status: 503 }); }
   return new Response(ok ? 'ok' : 'no', { status: ok ? 200 : 404 });
 }

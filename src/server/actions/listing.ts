@@ -24,6 +24,7 @@ export async function publishListing(id: string): Promise<Result & { status?: st
   try {
     const r = await api<{ status: string; missing: string[]; reason?: string; slug?: string; staff: string[]; title: string }>('listing_submit', { account_id: a.id, id });
     if (r.missing.length) return { ok: false, missing: r.missing, status: r.status };
+    if (r.reason === 'car') return { ok: false, status: 'car', message: REVIEW_WORDS.car };
     if (r.status === 'published') { await sendEmail('listing_published', a.email, { title: r.title, slug: r.slug }); return { ok: true, go: `/listing/${r.slug}?new=1`, status: r.status }; }
     await sendEmail('listing_in_review', a.email, { title: r.title, id, reason_words: REVIEW_WORDS[r.reason ?? ''] });
     await sendEmail('staff_listing_ready_for_review', r.staff, { title: r.title, reason: (r.reason ?? 'review').replace(/_/g, ' ') });
@@ -34,6 +35,12 @@ export async function updatePhoto(id: string, alt: string): Promise<{ ok: boolea
   const a = await currentAccount();
   if (!a) return { ok: false, message: 'Sign in to continue.' };
   try { await api('photo_update', { account_id: a.id, id, alt }); return { ok: true }; } catch (e) { return { ok: false, message: said(e) }; }
+}
+/** The cover is the photo with the lowest order: this one goes before every other. */
+export async function coverPhoto(id: string, before: number): Promise<{ ok: boolean; message?: string }> {
+  const a = await currentAccount();
+  if (!a) return { ok: false, message: 'Sign in to continue.' };
+  try { await api('photo_update', { account_id: a.id, id, sort: Math.trunc(before) - 1 }); return { ok: true }; } catch (e) { return { ok: false, message: said(e) }; }
 }
 export async function removePhoto(id: string): Promise<{ ok: boolean; message?: string }> {
   const a = await currentAccount();
@@ -105,6 +112,7 @@ export async function saveShop(fd: FormData): Promise<Result> {
 export async function duplicateListing(fd: FormData): Promise<Result> {
   const a = await currentAccount();
   if (!a) return { ok: false, message: 'Sign in to continue.' };
+  if (!(await withinLimit('listing-duplicate', 30, '1 hour', a.id))) return { ok: false, message: 'That is a lot of copies. Wait a while and try again.' };
   try {
     const d = await api<{ id: string; photos: Array<{ key: string; alt: string }> }>('listing_duplicate', { account_id: a.id, id: String(fd.get('id') ?? '') });
     let lost = 0;

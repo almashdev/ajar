@@ -1,7 +1,7 @@
 import { Children } from 'react';
 import Link from 'next/link';
 import { plural } from '@/lib/format';
-import { kindLabel, kindsOf, kmText, whereOf, type Picked, type ShopsRead } from './match';
+import { kindLabel, kindsOf, kmText, listWords, whereOf, type Picked, type ShopsRead } from './match';
 
 // The one way a rental shop from open data is shown: on the home page, every browse, place and item page, in search and
 // on the shop pages. Name, what it rents, the town, how far, and one Ask button.
@@ -47,5 +47,8 @@ export function ShopSection({ r, title, shops, first, max, all, want, id = 'shop
     </section>
   );
 }
-/** "3 listings and 41 rental shops" */
-export const countLine = (listings: number, shops: number): string => (shops ? `${plural(listings, 'listing')} and ${plural(shops, 'rental shop')}` : plural(listings, 'listing'));
+/** "3 listings, 156 cars, 2,100 shop items and 41 rental shops": what there is, and "0 listings" only when there is nothing. */
+export function countLine(listings: number, shops: number, cars = 0, items = 0): string {
+  const all = ([[listings, 'listing'], [cars, 'car'], [items, 'shop item'], [shops, 'rental shop']] as Array<[number, string]>).filter(([n]) => n).map(([n, w]) => plural(n, w));
+  return all.length ? listWords(all) : plural(0, 'listing');
+}

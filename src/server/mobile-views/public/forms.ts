@@ -1,4 +1,6 @@
 import type { Block, Field, Item } from '@almash/kit/native-app/view';
+import { carsFor } from '@/features/cars/CarCards';
+import { carFacts, CARS_PATH } from '@/features/cars/pick';
 import { linkTokenHash, isLinkToken } from '@almash/kit/src/payments/paylink.ts';
 import { api, said } from '@/lib/db/repo';
 import { appUrl } from '@/lib/env';
@@ -9,8 +11,8 @@ import { withinLimit } from '@/server/account';
 import { sendLead } from '@/server/actions/lead';
 import { mapSearch } from '@/server/actions/search';
 import { pickShops, pointOf } from '@/features/shops/match';
-import { readShops } from '@/server/shops';
-import { sendWanted, SHOPS_CREDIT, shopCards, wantedBlocks } from './shops';
+import { itemsPage, readShops, readStock } from '@/server/shops';
+import { sendWanted, SHOPS_CREDIT, shopCards, STOCK_HEAD, stockCards, townOptions, wantedBlocks } from './shops';
 import { done, formData, gone, refuse, view, type Ctx } from '../registry';
 
 const media = (key: string) => `${appUrl()}/media/${key}`;
@@ -84,10 +86,15 @@ view({
     const select = (id: string, label: string, value: string, all: string, options: Array<{ id: string; name: string }>): Field => ({ id, kind: 'select', label, value, options: [{ value: '', label: all }, ...options.map((o) => ({ value: o.id, label: o.name }))] });
     const sr = await readShops(), near = pointOf(sr, q.near || undefined);
     const shops = pickShops(sr, { q: q.q || undefined, category: q.category || undefined, near }).filter((x) => !near || (x.km !== null && x.km <= 40));
+    const cars = await carsFor({ q: q.q, category: q.category, gta: !q.near || !!b.places.find((p) => p.id === q.near)?.gta });
+    const ip = itemsPage(c.query.get('items') ?? ''), stock = await readStock({ near, category: q.category || undefined, q: q.q || undefined, page: ip, per: 12 });
+    const more = `/search?${new URLSearchParams([...Object.entries(q).filter(([, v]) => v), ['items', String(ip + 1)]])}`;
     return { title: 'Search rentals', path: '/search', blocks: [
-      { t: 'form', id: 'search', submit: { act: 'find', label: 'Show' }, fields: [{ id: 'q', kind: 'text', label: 'Search', value: q.q }, select('category', 'Category', q.category, 'All categories', b.categories), select('near', 'Near', q.near, 'Anywhere', b.places.filter((p) => p.gta))] },
+      { t: 'form', id: 'search', submit: { act: 'find', label: 'Show' }, fields: [{ id: 'q', kind: 'text', label: 'Search', value: q.q }, select('category', 'Category', q.category, 'All categories', b.categories), { id: 'near', kind: 'select', label: 'Near', value: q.near, options: [{ value: '', label: 'Anywhere' }, ...townOptions(sr, b.places)] }] },
       ...r.rows.map((x): Block => ({ t: 'card', to: `/listing/${x.slug}`, blocks: [...(x.photo ? [{ t: 'image', src: media(x.photo.key), alt: x.photo.alt || x.title, ratio: 1.33 } as Block] : []), { t: 'h3', text: x.title }, { t: 'p', text: `${money(x.price_day_cents)} a day` }, { t: 'quiet', text: x.km === null ? x.place : `${x.place}, ${x.km} km` }] })),
-      ...(r.rows.length ? [] : [{ t: 'quiet', text: shops.length ? 'No member has listed this yet. These rental shops may have it.' : 'Nothing here yet. Try fewer words, or tell us what you need.' } as Block]),
+      ...(cars.length ? [{ t: 'h2', text: `Cars for rent (${cars.length})` } as Block, ...cars.slice(0, 6).map((x): Block => ({ t: 'card', to: x.book_url, blocks: [...(x.photo ? [{ t: 'image', src: x.photo, alt: x.photo_alt ?? x.name, ratio: 1.33 } as Block] : []), { t: 'h3', text: x.name }, { t: 'p', text: `$${x.daily_cad.toLocaleString('en-CA')} a day` }, { t: 'quiet', text: `${carFacts(x)}. Booked through CarmaCars.ca` }] })), ...(cars.length > 6 ? [{ t: 'button', label: `See all ${cars.length} cars`, kind: 'quiet', to: `${CARS_PATH}${q.q ? `?q=${encodeURIComponent(q.q)}` : ''}` } as Block] : [])] : []),
+      ...(r.rows.length || cars.length ? [] : [{ t: 'quiet', text: stock.rows.length ? 'No member has listed this yet. Rental shops have it.' : shops.length ? 'No member has listed this yet. These rental shops may have it.' : 'Nothing here yet. Try fewer words, or tell us what you need.' } as Block]),
+      ...(stock.rows.length ? [...STOCK_HEAD, ...stockCards(stock), ...(stock.total > ip * 12 ? [{ t: 'button', label: 'More items', kind: 'quiet', to: more } as Block] : [])] : []),
       ...(shops.length ? [{ t: 'h2', text: `Rental shops (${shops.length})` } as Block, ...shopCards(sr, shops.slice(0, 12)), ...(shops.length > 12 ? [{ t: 'button', label: 'See all rental shops', kind: 'quiet', to: '/shops' } as Block] : []), SHOPS_CREDIT] : []),
       ...(r.rows.length ? [] : await wantedBlocks({ title: q.q, category: q.category, place: q.near }, !!c.member))
     ] };
