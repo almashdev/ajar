@@ -431,6 +431,7 @@ export interface CarSent {
   agreed_at: string;
   status: string;
   tries: number;
+  refused: number;
   next_at: string;
   sent_at: string | null;
   checked_at: string | null;
@@ -972,7 +973,7 @@ export interface FeedState {
   removed: number;
   short: boolean;
   held_since: string | null;
-  held_key: string | null;
+  held_items: number | null;
 }
 
 export interface FxRate {
@@ -1802,6 +1803,7 @@ export interface Listing {
   price_month_cents: number | null;
   turnaround_days: number;
   tracker_ref: string | null;
+  words_ok: string | null;
 }
 
 export interface ListingAddon {

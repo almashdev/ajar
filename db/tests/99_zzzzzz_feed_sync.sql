@@ -5,7 +5,7 @@ create or replace function pg_temp.save(items jsonb, n integer default null) ret
 create or replace function pg_temp.shown() returns bigint language sql as $$ select jsonb_array_length(app.api('feed_cars', '{}'))::bigint $$;
 create or replace function pg_temp.wrong() returns text language sql as $$ select string_agg(code, ',' order by code) from app.feed_problems() where code <> 'feed_boook_late' $$;
 insert into app.staff (id, email, name, role, active) values ('00000000-0000-4000-8000-00000000f149', 'feeds@example.test', 'Fay Feeds', 'admin', true) on conflict do nothing;
-delete from app.feed_car; update app.feed_state set read_at = null, since = now(), items = 0, change_at = null, error = null, short = false, held_since = null, held_key = null where home = 'cars';
+delete from app.feed_car; update app.feed_state set read_at = null, since = now(), items = 0, change_at = null, error = null, short = false, held_since = null, held_items = null where home = 'cars';
 
 select test.eq('an empty first read is no list', app.api('feed_save', '{"home": "cars", "items": [], "count": 0}'), '{"kept": 0}'::jsonb);
 select test.eq('the first read saves every car', pg_temp.save(pg_temp.cars(10)) ->> 'added', '10');
@@ -83,10 +83,13 @@ select test.eq('they agree', app.api('car_agree', jsonb_build_object('account_id
 select test.eq('and may take it back before it was sent', app.api('car_agree', jsonb_build_object('account_id', :'una', 'id', :'civic', 'on', false)) -> 'car', 'null'::jsonb);
 select app.api('car_agree', jsonb_build_object('account_id', :'una', 'id', :'civic', 'on', true, 'text', :'words'));
 select app.api('cars_due', '{}') -> 'send' -> 0 as due \gset
-select test.ok('it goes with the owner, the words and the time', :'due'::jsonb ->> 'ref' = :'civic' and :'due'::jsonb #>> '{owner,name}' like 'Una%' and :'due'::jsonb #>> '{owner,email}' like '%@example.test' and :'due'::jsonb ->> 'agreed_text' = :'words' and :'due'::jsonb ->> 'agreed_at' is not null and :'due'::jsonb ->> 'note' like '%$60.00 a day.');
+select test.ok('it goes with the owner, the words and the time', :'due'::jsonb ->> 'ref' = :'civic' and :'due'::jsonb #>> '{owner,name}' like 'Una%' and :'due'::jsonb #>> '{owner,email}' like '%@example.test' and :'due'::jsonb ->> 'agreed_text' = :'words' and :'due'::jsonb ->> 'agreed_at' is not null and :'due'::jsonb ->> 'note' like 'Price asked: $60.00 a day.%');
 select test.eq('one try at a time', app.api('cars_due', '{}') -> 'send', '[]'::jsonb);
 select test.throws('after a try it is not taken back here', format($$select app.api('car_agree', '{"account_id": "%s", "id": "%s", "on": false}')$$, :'una', :'civic'), 'already on its way');
 select app.api('car_result', jsonb_build_object('ref', :'civic', 'error', 'answered 500'));
+update app.listing set status = 'archived' where id = :'civic'; update app.car_sent set tries = 4;
+select test.eq('a car no longer listed is nobody''s problem', pg_temp.wrong(), null);
+update app.listing set status = 'draft' where id = :'civic';
 update app.car_sent set tries = 4, next_at = now(); 
 select test.eq('Admin hears of a car that does not arrive', pg_temp.wrong(), 'cars_unsent');
 select test.eq('it is tried again', jsonb_array_length(app.api('cars_due', '{}') -> 'send'), 1);
@@ -95,3 +98,8 @@ update app.car_sent set checked_at = now() - interval '16 minutes';
 select test.eq('then its state is asked for', app.api('cars_due', '{}') -> 'check' ->> 0, :'civic');
 select app.api('car_result', jsonb_build_object('ref', :'civic', 'status', 'live'));
 select test.eq('the member sees it, and the listing here stays a draft', (select (j #>> '{car,status}') || ' ' || (j ->> 'status') from app.api('listing_mine', jsonb_build_object('account_id', :'una', 'id', :'civic')) j), 'live draft');
+
+select test.mk_listing(:'una', '2020 Mazda 3', 1, 'vehicles-trailers', 'toronto', '55') as mazda \gset
+select app.api('car_agree', jsonb_build_object('account_id', :'una', 'id', :'mazda', 'on', true, 'text', :'words'));
+select app.api('cars_due', '{}'); select app.api('car_result', jsonb_build_object('ref', :'mazda', 'error', 'answered 401'));
+select test.eq('a refused try did not arrive, so it can be taken back', app.api('car_agree', jsonb_build_object('account_id', :'una', 'id', :'mazda', 'on', false)) -> 'car', 'null'::jsonb);

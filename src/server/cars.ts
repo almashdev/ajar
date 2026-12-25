@@ -53,7 +53,6 @@ export async function sendCars(): Promise<unknown> {
   const call = async (query: string, body?: unknown): Promise<string> => {
     const r = await fetch(`${base()}/api/channel/v1/cars${query}`, { method: body ? 'POST' : 'GET', cache: 'no-store', redirect: 'error', signal: AbortSignal.timeout(10_000),
       headers: { authorization: `Bearer ${key}`, ...(body ? { 'content-type': 'application/json' } : {}) }, ...(body ? { body: JSON.stringify(body) } : {}) });
-    if (!body && r.status === 404) return 'closed';
     const j = (await r.json().catch(() => null)) as { ok?: boolean; data?: { status?: string } } | null, status = j?.data?.status;
     if (!r.ok || !j?.ok || !status || !STATES.has(status)) throw new Error(`answered ${r.status}`);
     return status;

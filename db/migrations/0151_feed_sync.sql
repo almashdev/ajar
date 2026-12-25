@@ -24,12 +24,13 @@ revoke all on app.feed_car from public, anon, authenticated, service_role;
 -- short: that read could not take every item; held_since: a list under half its size waits
 alter table app.feed_state add column since timestamptz not null default now(), add column items integer not null default 0, add column told integer not null default 0,
   add column change_at timestamptz, add column added integer not null default 0, add column changed integer not null default 0, add column removed integer not null default 0,
-  add column short boolean not null default false, add column held_since timestamptz, add column held_key text;
+  add column short boolean not null default false, add column held_since timestamptz, add column held_items integer;
 update app.feed_state set items = (select count(*) from app.feed_item where hidden_at is null) where home = 'boook';
 insert into app.feed_state (home) values ('cars');
 
-create or replace function app.api_feed_save(p jsonb) returns jsonb language plpgsql security definer set search_path = app, pg_temp as $$
-declare v_home text := p ->> 'home'; s app.feed_state; v_ids text[]; n integer; v_told integer; v_have integer; v_key text; v_short boolean; a integer := 0; c integer := 0; r integer := 0;
+-- (the planner takes a list for 100 rows: without the setting it compares every item with every other one)
+create or replace function app.api_feed_save(p jsonb) returns jsonb language plpgsql security definer set search_path = app, pg_temp set enable_nestloop = off as $$
+declare v_home text := p ->> 'home'; s app.feed_state; v_ids text[]; n integer; v_told integer; v_have integer; v_new boolean; v_short boolean; a integer := 0; c integer := 0; r integer := 0;
 begin
   select * into s from app.feed_state where home = v_home for update;
   if s.home is null then raise exception 'Unknown feed.' using errcode = 'P0001'; end if;
@@ -48,9 +49,10 @@ begin
   -- short: every car must be readable; of the other list up to 1 in 100 may be left out
   v_short := abs(v_told - n) * 100 > case when v_home = 'cars' then 0 else v_told end;
   if not v_short and n * 2 < v_have then
-    select md5(string_agg(x, ',' order by x)) into v_key from unnest(v_ids) x;
-    if s.held_key is distinct from v_key or s.held_since > now() - make_interval(mins => app.setting_int('feed_hold_minutes')) then
-      update app.feed_state set tried_at = now(), told = v_told, short = false, error = null, held_since = case when s.held_key is distinct from v_key then now() else s.held_since end, held_key = v_key where home = v_home;
+    -- a list of another size starts the wait again; a few items more or less do not
+    v_new := s.held_items is null or abs(s.held_items - n) * 20 > s.held_items;
+    if v_new or s.held_since > now() - make_interval(mins => app.setting_int('feed_hold_minutes')) then
+      update app.feed_state set tried_at = now(), told = v_told, short = false, error = null, held_since = case when v_new then now() else s.held_since end, held_items = n where home = v_home;
       return jsonb_build_object('held', n, 'kept', v_have);
     end if;
   end if;
@@ -69,21 +71,25 @@ begin
     end if;
     select count(*) into n from app.feed_car where gone_at is null;
   else
-    -- only what is new or different is written; once a day each row is written again, so a town added here since is found
+    -- only what is new or different is written; once a day each row is written again, so a town added here since is found for an item that has none
     with x as (select distinct on (x.id) x.id, x.kind, left(x.title, 160) as title, left(x.business, 160) as business, x.town, x.region, coalesce(x.country, 'CA') as country, x.lat::numeric(8,5) as lat, x.lng::numeric(8,5) as lng,
         x.price_cents, x.price_unit, coalesce(x.photos, '[]'::jsonb) as photos, x.url, coalesce(x.claimed, false) as claimed, x.updated_at
       from jsonb_to_recordset(p -> 'items') as x(id text, kind text, title text, business text, town text, region text, country text, lat numeric, lng numeric, price_cents bigint, price_unit text, photos jsonb, url text, claimed boolean, updated_at timestamptz)
       where x.kind in ('stay', 'boat', 'jet_ski', 'chauffeur') and x.url like 'https://%' order by x.id),
     d as (select x.*, f.id is null or f.hidden_at is not null as is_new,
-        (f.kind, f.title, f.business, f.town, f.region, f.country, f.lat, f.lng, f.price_cents, f.price_unit, f.photos, f.url, f.claimed) is distinct from (x.kind, x.title, x.business, x.town, x.region, x.country, x.lat, x.lng, x.price_cents, x.price_unit, x.photos, x.url, x.claimed) as differs
+        (f.kind, f.title, f.business, f.town, f.region, f.country, f.lat, f.lng, f.price_cents, f.price_unit, f.photos, f.url, f.claimed) is distinct from (x.kind, x.title, x.business, x.town, x.region, x.country, x.lat, x.lng, x.price_cents, x.price_unit, x.photos, x.url, x.claimed) as differs,
+        case when (f.town, f.region, f.lat, f.lng) is not distinct from (x.town, x.region, x.lat, x.lng) then f.place_id end as place_was, concat_ws('|', x.region, x.town, x.lat, x.lng) as spot_key
       from x left join app.feed_item f on f.home = v_home and f.id = x.id
       where f.id is null or f.hidden_at is not null or f.seen_at < now() - interval '1 day' or f.updated_at <> x.updated_at
         or (f.kind, f.title, f.business, f.town, f.region, f.country, f.lat, f.lng, f.price_cents, f.price_unit, f.photos, f.url, f.claimed) is distinct from (x.kind, x.title, x.business, x.town, x.region, x.country, x.lat, x.lng, x.price_cents, x.price_unit, x.photos, x.url, x.claimed)),
+    -- the town is looked up once for each spot, and only where the last answer does not hold
+    spot as materialized (select z.spot_key, coalesce((select pl.id from app.place pl where pl.active and pl.region = z.region and lower(pl.name) = lower(z.town) limit 1),
+          (select pl.id from app.place pl where pl.active and pl.lat between z.lat - 0.4 and z.lat + 0.4 and app.km_between(z.lat, z.lng, pl.lat, pl.lng) <= 40 order by app.km_between(z.lat, z.lng, pl.lat, pl.lng) limit 1)) as place_id
+      from (select distinct on (spot_key) spot_key, town, region, lat, lng from d where place_was is null) z),
     w as (insert into app.feed_item (home, id, kind, title, business, town, region, country, lat, lng, place_id, price_cents, price_unit, photos, url, claimed, updated_at, seen_at, hidden_at)
       select v_home, d.id, d.kind, d.title, d.business, d.town, d.region, d.country, d.lat, d.lng,
-        coalesce((select pl.id from app.place pl where pl.active and pl.region = d.region and lower(pl.name) = lower(d.town) limit 1),
-          (select pl.id from app.place pl where pl.active and d.lat is not null and pl.lat is not null and app.km_between(d.lat, d.lng, pl.lat, pl.lng) <= 40 order by app.km_between(d.lat, d.lng, pl.lat, pl.lng) limit 1)),
-        d.price_cents, d.price_unit, d.photos, d.url, d.claimed, d.updated_at, now(), null from d
+        coalesce(d.place_was, z.place_id), d.price_cents, d.price_unit, d.photos, d.url, d.claimed, d.updated_at, now(), null
+        from d left join spot z on d.place_was is null and z.spot_key = d.spot_key
       on conflict (home, id) do update set kind = excluded.kind, title = excluded.title, business = excluded.business, town = excluded.town, region = excluded.region, country = excluded.country, lat = excluded.lat, lng = excluded.lng, place_id = excluded.place_id,
         price_cents = excluded.price_cents, price_unit = excluded.price_unit, photos = excluded.photos, url = excluded.url, claimed = excluded.claimed, updated_at = excluded.updated_at, seen_at = excluded.seen_at, hidden_at = null)
     select count(*) filter (where is_new), count(*) filter (where not is_new and differs) into a, c from d;
@@ -93,7 +99,7 @@ begin
     end if;
     select count(*) into n from app.feed_item where home = v_home and hidden_at is null;
   end if;
-  update app.feed_state set read_at = case when v_short then read_at else now() end, tried_at = now(), error = null, items = n, told = v_told, short = v_short, held_since = null, held_key = null,
+  update app.feed_state set read_at = case when v_short then read_at else now() end, tried_at = now(), error = null, items = n, told = v_told, short = v_short, held_since = null, held_items = null,
     change_at = case when a + c + r > 0 then now() else change_at end, added = case when a + c + r > 0 then a else added end, changed = case when a + c + r > 0 then c else changed end, removed = case when a + c + r > 0 then r else removed end
     where home = v_home;
   return jsonb_build_object('shown', n, 'added', a, 'changed', c, 'hidden', r, 'short', v_short);
@@ -117,12 +123,12 @@ create table app.car_sent (
   listing_id uuid primary key references app.listing (id) on delete cascade,
   agreed_text text not null check (length(agreed_text) between 40 and 600), agreed_at timestamptz not null default now(),
   status text not null default 'waiting' check (status in ('waiting', 'received', 'in_review', 'live', 'closed')),
-  tries integer not null default 0, next_at timestamptz not null default now(), sent_at timestamptz, checked_at timestamptz, error text);
+  tries integer not null default 0, refused integer not null default 0, next_at timestamptz not null default now(), sent_at timestamptz, checked_at timestamptz, error text);
 create index car_sent_open on app.car_sent (status, next_at);
 alter table app.car_sent enable row level security;
 revoke all on app.car_sent from public, anon, authenticated, service_role;
 select pg_temp.patch_fn('app.listing_mine_json(app.listing)'::regprocedure, $a$'review_reason', l.review_reason,$a$, $b$'review_reason', l.review_reason, 'is_car', app.is_car(l.category_id, l.title),
-    'car', (select jsonb_build_object('status', x.status, 'agreed_at', x.agreed_at, 'can_undo', x.tries = 0) from app.car_sent x where x.listing_id = l.id),$b$);
+    'car', (select jsonb_build_object('status', x.status, 'agreed_at', x.agreed_at, 'can_undo', x.sent_at is null and x.tries = x.refused) from app.car_sent x where x.listing_id = l.id),$b$);
 
 create function app.api_car_agree(p jsonb) returns jsonb language plpgsql security definer set search_path = app, pg_temp as $$
 declare l app.listing;
@@ -130,8 +136,8 @@ begin
   select * into l from app.listing where id = app.uuid_of(p, 'id') and account_id = app.uuid_of(p, 'account_id') and status not in ('archived', 'rejected') for update;
   if l.id is null then raise exception 'That listing was not found.' using errcode = 'P0001'; end if;
   if p ->> 'on' = 'false' then
-    -- the first try may have arrived even when no answer came back
-    delete from app.car_sent where listing_id = l.id and tries = 0;
+    -- a try without an answer may have arrived; one the other site refused did not
+    delete from app.car_sent where listing_id = l.id and sent_at is null and tries = refused;
     if exists (select 1 from app.car_sent where listing_id = l.id) then raise exception 'Your car is already on its way. Ask CarmaCars.ca to take it down.' using errcode = 'P0001'; end if;
     return app.listing_mine_json(l);
   end if;
@@ -148,12 +154,12 @@ create function app.api_cars_due(p jsonb) returns jsonb language sql security de
       order by x.next_at limit 20 for update of x skip locked),
   took as (update app.car_sent x set tries = x.tries + 1, next_at = now() + least(interval '5 minutes' * (2 ^ least(x.tries, 7)), interval '6 hours') from due where x.listing_id = due.listing_id returning x.*)
   select jsonb_build_object(
-    'send', (select coalesce(jsonb_agg(jsonb_build_object('ref', l.id, 'title', l.title, 'town', pl.name, 'note', btrim(left(l.description, 2000) || case when l.price_day_cents is not null then ' Price asked: $' || round(l.price_day_cents / 100.0, 2) || ' a day.' else '' end),
+    'send', (select coalesce(jsonb_agg(jsonb_build_object('ref', l.id, 'title', l.title, 'town', pl.name, 'note', btrim(case when l.price_day_cents is not null then 'Price asked: $' || round(l.price_day_cents / 100.0, 2) || ' a day. ' else '' end || left(l.description, 900)),
         'owner', jsonb_build_object('name', a.name, 'email', a.email, 'phone', a.phone), 'agreed_text', t.agreed_text, 'agreed_at', t.agreed_at)), '[]'::jsonb)
       from took t join app.listing l on l.id = t.listing_id join app.account a on a.id = l.account_id left join app.place pl on pl.id = l.place_id),
     'check', (select coalesce(jsonb_agg(c.listing_id), '[]'::jsonb) from (select listing_id from app.car_sent where status in ('received', 'in_review', 'live') and coalesce(checked_at, sent_at) < now() - interval '15 minutes' order by checked_at nulls first limit 50) c)) $$;
 create function app.api_car_result(p jsonb) returns jsonb language sql security definer set search_path = app, pg_temp as $$
-  with u as (update app.car_sent set status = coalesce(p ->> 'status', status), sent_at = case when p ->> 'status' is null then sent_at else coalesce(sent_at, now()) end, checked_at = now(), error = left(p ->> 'error', 200)
+  with u as (update app.car_sent set status = coalesce(p ->> 'status', status), sent_at = case when p ->> 'status' is null then sent_at else coalesce(sent_at, now()) end, checked_at = now(), error = left(p ->> 'error', 200), refused = refused + case when p ->> 'error' ~ '^answered 4' then 1 else 0 end
     where listing_id = app.uuid_of(p, 'ref') returning 1) select jsonb_build_object('n', (select count(*) from u)) $$;
 
 -- ===== someone is told =====
@@ -164,7 +170,8 @@ create function app.feed_problems() returns table (code text, detail text) langu
   select 'feed_' || home || '_held', name || ' fell to under half. The last good list stays on the site until the shorter one has stayed the same for a while.' from s where held_since is not null
   union all select 'feed_' || home || '_short', name || ' has items this site cannot read, so it shows fewer than the list says it has.' from s where held_since is null and short
   union all select 'feed_' || home || '_late', name || ' has had no good read for more than ' || late || ' minutes. The last good list stays on the site.' from s where held_since is null and not short and coalesce(read_at, since) < now() - make_interval(mins => late)
-  union all select 'cars_unsent', 'A car a member asked us to send to CarmaCars.ca is not there after several tries.' where exists (select 1 from app.car_sent where status = 'waiting' and tries >= 4) $$;
+  union all select 'cars_unsent', 'A car a member asked us to send to CarmaCars.ca is not there after several tries.' where exists (select 1 from app.car_sent x join app.listing l on l.id = x.listing_id join app.account a on a.id = l.account_id
+    where x.status = 'waiting' and x.tries >= 4 and l.status not in ('archived', 'rejected') and app.is_car(l.category_id, l.title) and a.suspended_at is null and a.deleted_at is null) $$;
 select pg_temp.patch_fn('app.api_tick_health(jsonb)'::regprocedure, $a$  for r in insert into app.health_problem$a$, $b$  insert into now_wrong select code, detail from app.feed_problems();
   for r in insert into app.health_problem$b$);
 select pg_temp.patch_fn('app.d_site_health(jsonb)'::regprocedure, $a$    'schema', (select$a$, $b$    'feeds', (select jsonb_agg(jsonb_build_object('home', home, 'on', home = 'cars' or app.setting_bool('boook_feed_on'), 'read_at', read_at, 'items', items, 'told', told, 'change_at', change_at, 'added', added, 'changed', changed, 'removed', removed, 'error', error) order by home desc) from app.feed_state),

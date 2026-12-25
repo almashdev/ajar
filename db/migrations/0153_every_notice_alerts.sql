@@ -23,6 +23,9 @@ revoke all on app.push_code from public, anon, authenticated, service_role;
 
 create or replace function app.push_topics_all(p_staff boolean) returns text[] language sql immutable as $$
   select case when p_staff then array['requests', 'leads', 'alerts', 'visitors'] else array['requests', 'offers', 'bookings', 'reminders', 'messages', 'payouts', 'money', 'listings', 'account', 'news'] end $$;
+-- a member who chose topics before keeps that choice and gets the four new ones
+update app.push_pref set topics = topics || array['money', 'listings', 'account', 'news'] where who like 'a:%' and not topics && array['money', 'listings', 'account', 'news'];
+update app.push_device set topics = topics || array['money', 'listings', 'account', 'news'] where account_id is not null and topics is not null and not topics && array['money', 'listings', 'account', 'news'];
 -- the new topics follow the member's own choice for that kind of notice, quiet hours included
 select pg_temp.patch_fn('app.notify_type_of(text)'::regprocedure, $o$when p_code ~ '^listing_' then$o$, $n$when p_code ~ '^listing_|^push_listings$' then$n$);
 select pg_temp.patch_fn('app.notify_type_of(text)'::regprocedure, $o$'saved_|reward|$o$, $n$'^push_news$|saved_|reward|$n$);

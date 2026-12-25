@@ -87,7 +87,7 @@ declare v_renter uuid; v_lister uuid; v_me uuid; v_closed text := 'This request 
 begin
   if tg_table_name = 'rent_request' then
     if tg_op = 'INSERT' then perform app.block_refuse(new.renter_id, new.lister_id, 'This listing is not available right now.');
-    elsif app.members_blocked(new.renter_id, new.lister_id) then raise exception 'This request cannot go ahead. Decline it or cancel it.' using errcode = 'P0001'; end if;
+    elsif app.members_blocked(new.renter_id, new.lister_id) then raise exception 'This request is closed.' using errcode = 'P0001'; end if;
   elsif tg_table_name = 'sale_order' then perform app.block_refuse(new.buyer_id, new.lister_id, 'This item is not for sale.');
   elsif tg_table_name = 'sale_message' then
     select buyer_id, lister_id into v_renter, v_lister from app.sale_order where id = new.order_id;
@@ -104,6 +104,9 @@ begin
   return new;
 end $$;
 revoke all on function app.members_blocked(uuid, uuid), app.block_refuse(uuid, uuid, text), app.member_block_guard() from public, anon, authenticated, service_role;
+-- who presses accept is known here, so the one who blocked hears why
+select pg_temp.patch_fn('app.rent_request_answer(uuid,text,uuid,text,text)'::regprocedure, $o$  if p_action = 'needs_info' and v_note is null then$o$, $n$  if p_action = 'accept' and p_by = 'lister' then perform app.block_refuse(p_actor, v.renter_id, 'This request is closed.'); end if;
+  if p_action = 'needs_info' and v_note is null then$n$);
 create trigger rent_request_block before insert on app.rent_request for each row execute function app.member_block_guard();
 create trigger rent_request_block_yes before update of status on app.rent_request for each row when (new.status = 'accepted' and old.status in ('new', 'needs_info', 'offered')) execute function app.member_block_guard();
 create trigger rent_request_message_block before insert on app.rent_request_message for each row execute function app.member_block_guard();
@@ -162,9 +165,9 @@ insert into app.api_allow (name) values ('member_block_set'), ('member_blocks');
 --    paintball marker, a toy, a prop, a grow tent) are taken out first. English and French.
 create function app.listing_forbidden(p_text text) returns text language sql immutable set search_path = app, pg_temp as $$
   select substring(regexp_replace(lower(translate(coalesce(p_text, ''), 'ÀÂÉÈÊàâéèê', 'aaeeeaaeee')),
-      '\mswords? costumes?\M|\m(photo|nail|staple|glue|heat|hot[- ]air|hot glue|caulk(ing)?|grease|massage|spray(ing|er)?|paint|rivet|radar|speed|tagging|tag|price|temperature|infrared|thermal|water|squirt|solder(ing)?|weld(ing)?|foam|screw|air ?brush|sand ?blast(ing)?|bubble|blow|impact|texture|wire|label|barcode|tufting|silicone|putty|fog|bait|laser( tag)?|nerf|toy|prop|fake|plastic|costume|cake|cookie|insulation|drywall|t-?shirt|confetti|glitter|snow|smoke|popcorn|light|air|pressure washer|cap|video|game|arcade)[- ]+(guns?|pistols?|rifles?|grenades?|cannons?|swords?|bombs?)\M'
-      '|\m(paintball|laser|airsoft field)[- ](guns?|markers?|rifles?)\M|\mtoy\M.*$|\m(costume|props?)\M.*$|\m(guns?|rifles?|pistols?|ammo|ammunition|shotguns?)[- ](safes?|cabinets?|cases?|racks?|vaults?|bags?|box(es)?|cans?|stands?|scopes?|vises?|smithing|cleaning kits?|grips?|mics?|microphones?)\M|\mtop gun\M|\mguns n'
-      '|\m(shotgun|rifle) (mic|microphone)s?\M|\mgun ?metal\M|\mfireworks? (backdrops?|projectors?|lights?|lamps?|machines?|displays?)\M|\mcold[- ]spark\M|\mbath bombs?\M|\m(cannabis|marijuana|weed) (grow(ing)?|trimm(er|ing)|dry(er|ing)|hydroponic) ?[a-z]*\M|\mpistolets? a (colle|peinture|eau|air chaud|graisse|calfeutrer)\M|\mpistolets? (thermiques?|pulverisateurs?)\M', ' ', 'g'),
+      '\mswords? costumes?\M|\m(photo|nail|staple|glue|heat|hot[- ]air|hot glue|caulk(ing)?|grease|massage|spray(ing|er)?|paint|rivet|radar|speed|tagging|tag|price|temperature|infrared|thermal|water|squirt|solder(ing)?|weld(ing)?|foam|screw|air ?brush|sand ?blast(ing)?|bubble|blow|impact|texture|wire|label|barcode|tufting|silicone|putty|fog|bait|laser( tag)?|nerf|tattoo|stud|riveting|sand ?blaster|hopper|ramset|powder actuated|prop|fake|plastic|toy|ice|bath|chocolate|cocoa|costume|cake|cookie|insulation|drywall|t-?shirt|confetti|glitter|snow|smoke|popcorn|light|air|pressure washer|cap|video|game|arcade)[- ]+(guns?|pistols?|rifles?|grenades?|cannons?|swords?|bombs?)\M'
+      '|\m(paintball|laser|airsoft field)[- ](guns?|markers?|rifles?)\M|\mcostumes?( with| and)?( an?| plastic| foam| toy)? (guns?|swords?|pistols?|rifles?)\M|\mgun[- ](style|shaped|type)\M|\msword ferns?\M|\m(cigarettes?|smoking) (disposal|butts?|bins?|receptacles?|urns?|ash ?trays?)\M|\m(guns?|rifles?|pistols?|ammo|ammunition|shotguns?)[- ](safes?|cabinets?|cases?|racks?|vaults?|bags?|box(es)?|cans?|stands?|scopes?|vises?|smithing|cleaning kits?|grips?|mics?|microphones?)\M|\mtop gun\M|\mguns n'
+      '|\m(shotgun|rifle) (mic|microphone)s?\M|\mgun ?metal\M|\mfireworks? (backdrops?|projectors?|lights?|lamps?|machines?|displays?)\M|\mcold[- ]spark\M|\mbath bombs?\M|\m(cannabis|marijuana|weed) (grow(ing)?|trimm(er|ing)|dry(er|ing)|hydroponic) ?[a-z]*\M|\m(pistolets?|fusils?) (a|de) (colle|peinture|eau|air|chaleur|graisse|calfeutrer|clous|mastic|silicone|souder|sabler|agrafes|massage|scellement)\M|\mpistolets? (thermiques?|pulverisateurs?|cloueurs?|agrafeurs?|sableurs?)\M', ' ', 'g'),
     ('\m(ammunition|ammo|firearms?|guns?|handguns?|shotguns?|rifles?|carbines?|revolvers?|pistols?|muskets?|gun ?powder|airsoft|silencers?|crossbows?|tasers?|stun guns?|pepper spray|bear spray|tear gas|brass knuckles|knuckledusters?|switchblades?|butterfly knives|balisongs?|throwing stars?|nunchucks?|swords?|katanas?|bayonets?|grenades?|bombs?|explosives?|detonators?|dynamite|fireworks|firecrackers?'
      '|armes? a feu|fusils?|carabines?|pistolets?|munitions?|explosifs?|feux d.artifice|arbaletes?'
      '|cocaine|heroin|fentanyl|meth|methamphetamine|crystal meth|lsd|mdma|ecstasy pills?|ketamine|opioids?|opium|oxycodone|oxycontin|percocet|xanax|marijuana|cannabis|magic mushrooms?|psilocybin|shrooms|anabolic steroids?|prescription (drugs?|pills?|medications?|medicines?)|illegal drugs?|drugs|drogues?'
@@ -175,11 +178,13 @@ select pg_temp.patch_fn('app.listing_submit(uuid,uuid)'::regprocedure, $o$  m :=
     return jsonb_build_object('status', 'draft', 'missing', '[]'::jsonb, 'reason', 'forbidden', 'word', app.listing_forbidden(l.title));
   end if;
   m := app.listing_missing(p_listing);$n$);
--- in the description such a word may be harmless ("no guns on site"): a person looks
-select pg_temp.patch_fn('app.listing_submit(uuid,uuid)'::regprocedure, $o$    when l.price_day_cents > app.setting_int('listing_max_price_day_cents') then 'price_check'$o$, $n$    when app.listing_forbidden(l.description) is not null then 'forbidden_check'
+-- in the description such a word may be harmless ("no guns on site"): a person looks, once for each text
+alter table app.listing add column words_ok text;
+select pg_temp.patch_fn('app.listing_submit(uuid,uuid)'::regprocedure, $o$    when l.price_day_cents > app.setting_int('listing_max_price_day_cents') then 'price_check'$o$, $n$    when l.words_ok is distinct from md5(l.description) and app.listing_forbidden(l.description) is not null then 'forbidden_check'
     when l.price_day_cents > app.setting_int('listing_max_price_day_cents') then 'price_check'$n$);
 select pg_temp.patch_fn('app.listing_publish(uuid)'::regprocedure, $o$  if not exists (select 1 from app.listing_photo$o$, $n$  if app.listing_forbidden(l.title) is not null then raise exception 'Ajar does not allow this item: the title says "%". Weapons, ammunition, explosives, drugs, tobacco and illegal things are not listed.', app.listing_forbidden(l.title) using errcode = 'P0001'; end if;
   if not exists (select 1 from app.listing_photo$n$);
+select pg_temp.patch_fn('app.listing_publish(uuid)'::regprocedure, $o$review_reason = null, slug = v_slug$o$, $n$review_reason = null, words_ok = md5(description), slug = v_slug$n$);
 
 -- 7. a stay is priced a night: the pages and emails that showed "a day" get the category
 select pg_temp.patch_fn('app.listing_missing(uuid)'::regprocedure, $o$m := m || 'Price per day'::text;$o$, $n$m := m || case when l.category_id = 'stays' then 'Price per night' else 'Price per day' end;$n$);
