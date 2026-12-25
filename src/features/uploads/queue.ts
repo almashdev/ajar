@@ -1,7 +1,7 @@
 'use client';
 import { createUploads, formSender, readAnswer, WORDS, type Finisher, type Sender } from '@almash/kit/uploads';
 
-// The two upload queues of this site (kit uploads, 0191): members and the team sign in side by side, so each has its own. A
+// The two upload queues of this site (kit uploads, 0192): members and the team sign in side by side, so each has its own. A
 // file goes to its route by itself with a key made here; a save that needs photos is sent once they are in.
 const bytesTo = (path: string): Sender => formSender((args) => `${path}?${new URLSearchParams(args)}`, { raw: true });
 const toUpload = (kind: string): Sender => formSender((args) => `/api/upload?${new URLSearchParams({ ...args, kind })}`, { raw: true });

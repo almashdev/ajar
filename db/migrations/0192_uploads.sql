@@ -1,4 +1,4 @@
--- 0191 platform REQ-112: photos are sent behind the person, many at once.
+-- 0192 platform REQ-112: photos are sent behind the person, many at once.
 -- Test: db/tests/99_zzzzzzzzzzzzzzzzzz_uploads.sql.
 -- From here to the next numbered part: @almash/kit sql/uploads.sql.tmpl.
 -- Uploads sent in the background (kit uploads): what was already stored for a key the device made, so a retry stores nothing
@@ -86,4 +86,4 @@ select pg_temp.patch_fn('app.api_photo_update(jsonb)'::regprocedure,
   $n$  if p ? 'sort' then update app.listing_photo set picked = null where listing_id = v_listing and picked is not null; end if;
   update app.listing set updated_at = now() where id = v_listing;$n$);
 
-update app.schema_marker set version = 191, applied_at = now();
+update app.schema_marker set version = 192, applied_at = now();

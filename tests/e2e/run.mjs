@@ -105,7 +105,7 @@ try {
   ok('a file with the wrong extension is refused', wrong.status === 422 && /not a photo/.test(wrongJ.message));
   ok('an upload without a session is refused', (await up(jpeg(2000), '')).status === 401);
   ok('another account cannot add a photo to this listing', (await up(jpeg(2000), renter.cookie)).status === 422);
-  // --- photos sent behind the person (0191): one key stores one photo, and another account never reaches it
+  // --- photos sent behind the person (0192): one key stores one photo, and another account never reaches it
   {
     const { id: mine } = await api('listing_start', { account_id: lister.id }), sent = { 'idempotency-key': randomUUID() };
     const one = (cookie, extra = sent) => fetch(`${BASE}/api/upload?kind=photo&listing=${mine}&picked=5`, { method: 'POST', body: jpeg(3000), headers: { cookie, origin: BASE, ...extra } });
@@ -341,7 +341,7 @@ try {
   const chatOpen = await chatPost({ action: 'open', vid: '00000000-0000-4000-8000-0000000000e9', page: '/rent' });
   ok('a visitor can open a chat and gets the greeting', chatOpen.ok === true && typeof chatOpen.token === 'string' && chatOpen.token.length === 64, JSON.stringify(chatOpen).slice(0, 120));
   const chatSent = await chatPost({ action: 'send', token: chatOpen.token, text: 'How much does it cost?' });
-  ok('the price question is answered from the facts and points to the listings', JSON.stringify(chatSent).includes('/catalogue') && !/\$\d/.test(JSON.stringify(chatSent)), JSON.stringify(chatSent).slice(0, 200));
+  ok('the price question is answered from the facts and points to the listings', JSON.stringify(chatSent).includes('/rent') && !/\$\d/.test(JSON.stringify(chatSent)), JSON.stringify(chatSent).slice(0, 200));
   const chatPerson = await chatPost({ action: 'person', token: chatOpen.token });
   ok('asking for a person hands the chat over', chatPerson.ok === true, JSON.stringify(chatPerson).slice(0, 120));
   const chatPage = await get('/staff/chat', { cookie: staffCookie });

@@ -6,7 +6,7 @@ import { env } from '@/lib/env';
 import { visitorKey, withinLimit } from '@/server/account';
 import { sendEmail } from '@/server/mail';
 import { boot } from '@/server/site';
-import { ESCALATE, HOLD } from '@/features/chat/topics';
+import { ESCALATE, FAQS, HOLD } from '@/features/chat/topics';
 
 // Live chat on ajar.rent (kit chat, migration 0094). The assistant runs in plain code (kit rulesAgent, REQ-086): no model. It
 // answers from the facts below, never states a price or a fee (each listing and the checkout show them), and hands over
@@ -45,7 +45,7 @@ async function ajarChat(): Promise<BrandChat> {
       'How renting works: find an item, send a rent request (free), the lister answers, then the renter signs the rental terms and pays by card, picks the item up and returns it. The steps are on /how-it-works.',
       'Cancellations: the rules are on /cancellation-policy.',
       'Safety: people are verified, the item is photographed at handover and a card hold covers damage. See /trust-and-safety.',
-      'Listing an item: become a lister at /become-a-lister. It takes a few minutes from a phone.',
+      'Listing an item is free: see /list-your-items. It takes a few minutes from a phone. Ajar keeps a commission only when the lister earns.',
       'A person on the team can answer anything else: in this chat or from the Contact page (/contact).'
     ].join('\n'),
     allowed: () => ({ cents: [], percents: [] }),
@@ -53,11 +53,7 @@ async function ajarChat(): Promise<BrandChat> {
     // Instant reply (REQ-103): an insurance, damage or payment question reads a fixed answer at once, then a person replies.
     escalate: ESCALATE, hold: HOLD,
     tools: {},
-    faqs: [
-      { topic: 'how', test: /\bhow (does it|do you|does ajar) work\b/, reply: () => 'You find an item, send a rent request (it is free), and the lister answers. Then you sign the rental terms, pay by card, pick the item up and return it. The steps are on /how-it-works.' },
-      { topic: 'pricing', test: /\b(price|prices|pricing|cost|how much|fees?|deposit)\b/, reply: () => 'Each listing shows its price and deposit, and the checkout shows your total before you pay. Open the item you like at /catalogue to see them.' },
-      { topic: 'cancel', test: /\b(cancel|cancellation|refund)\b/, reply: () => 'The cancellation rules are on /cancellation-policy. For a rental you already booked, ask for a person and we will help.' }
-    ],
+    faqs: FAQS,
     // the same capture the contact form uses, so the team sees the chat lead in Leads and the hub (one implementation)
     async lead(a) {
       const name = typeof a.name === 'string' ? a.name.trim() : '';
