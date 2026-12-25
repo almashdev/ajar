@@ -16,7 +16,7 @@ export const MENU: Group[] = [
   ] },
   { title: 'Trust and Safety', desks: [
     { href: '/staff/claims', label: 'Claims', roles: [S, T, F], words: 'damage dispute charge' }, { href: '/staff/id-checks', label: 'ID checks', roles: [S, T], words: 'identity passport licence' }, { href: '/staff/risk', label: 'Risk', roles: [S, T], words: 'fraud flagged' },
-    { href: '/staff/data-checks', label: 'Data checks', roles: [S, T, F], words: 'missing details' }, { href: '/staff/reviews', label: 'Reviews', roles: [S, T], words: 'stars rating hide' }, { href: '/staff/privacy', label: 'Privacy requests', roles: [S], words: 'export delete' }, { href: '/staff/checklists', label: 'Checklists', roles: [T], words: 'pickup return photos' }
+    { href: '/staff/data-checks', label: 'Data checks', roles: [S, T, F], words: 'missing details' }, { href: '/staff/reviews', label: 'Reviews', roles: [S, T], words: 'questions stars rating hide' }, { href: '/staff/privacy', label: 'Privacy requests', roles: [S], words: 'export delete' }, { href: '/staff/checklists', label: 'Checklists', roles: [T], words: 'pickup return photos' }
   ] },
   { title: 'People and listings', desks: [
     { href: '/staff/accounts', label: 'Accounts', roles: [S, T, F], words: 'members renters suspend' }, { href: '/staff/listings', label: 'Listings to review', roles: [S, T, M], words: 'review approve items photos' }, { href: '/staff/listers', label: 'Lister profiles', roles: [S, T], words: 'approve owners' }, { href: '/staff/onboarding', label: 'Lister onboarding', roles: [S, T], words: 'steps stuck' },

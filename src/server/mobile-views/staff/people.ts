@@ -1,5 +1,5 @@
 import 'server-only';
-import type { Review } from '@/app/staff/reviews/page';
+import { questionState, type Question, type Review } from '@/features/staff/reviews';
 import type { Block } from '@almash/kit/native-app/view';
 import { readIssues } from '@almash/kit/data-checks';
 import { fillScript, type Board, type BoardRow } from '@almash/kit/steps';
@@ -188,12 +188,15 @@ page({
 page({
   route: '/staff/reviews',
   get: async (c) => {
-    const rows = await asStaff<Review[]>('staff_read', 'reviews'), can = may(c, 'admin', 'trust_safety');
+    const [rows, asks] = await Promise.all([asStaff<Review[]>('staff_read', 'reviews'), asStaff<Question[]>('staff_read', 'questions')]), can = may(c, 'admin', 'trust_safety');
     return { title: 'Reviews', blocks: [quiet('What renters wrote about a rental, newest first. Hide one only when it breaks the rules; a low rating is not a reason.'),
       ...(rows.length ? rows.map((r) => card([{ t: 'h3', text: `${r.rating} of 5: ${r.title}` }, quiet(`${r.renter} about ${r.lister} · ${when(r.at)}${r.status === 'published' ? '' : ` · ${r.status === 'hidden' ? 'hidden' : 'waiting'}`}`), p(r.body || 'No words, stars only.'), r.reply ? quiet(`${r.lister} answered: ${r.reply}`) : null,
-        can && r.status !== 'waiting' ? button(r.status === 'hidden' ? 'Show again' : 'Hide', 'review_hide', { id: r.id, hide: r.status === 'hidden' ? 'false' : 'true' }, { quiet: true, confirm: r.status === 'hidden' ? 'Show this review again?' : 'Hide this review from everyone?' }) : null])) : [quiet('No reviews yet.')])] };
+        can && r.status !== 'waiting' ? button(r.status === 'hidden' ? 'Show again' : 'Hide', 'review_hide', { id: r.id, hide: r.status === 'hidden' ? 'false' : 'true' }, { quiet: true, confirm: r.status === 'hidden' ? 'Show this review again?' : 'Hide this review from everyone?' }) : null])) : [quiet('No reviews yet.')]),
+      h2('Questions on listings'), quiet('What members asked on a listing page. Hide one only when it breaks the rules; the lister cannot bring it back.'),
+      ...(asks.length ? asks.map((q) => { const state = questionState(q); return card([{ t: 'h3', text: q.title }, quiet(`${q.asker} asked ${q.lister} · ${when(q.at)}${state ? ` · ${state}` : ''}`), p(q.body), q.answer ? quiet(`${q.lister} answered: ${q.answer}`) : null,
+        can && (q.staff_hidden || q.status !== 'hidden') ? button(q.staff_hidden ? 'Show again' : 'Hide', 'question_hide', { id: q.id, hide: q.staff_hidden ? 'false' : 'true' }, { quiet: true, confirm: q.staff_hidden ? 'Show this question again?' : 'Hide this question from everyone?' }) : null]); }) : [quiet('No questions yet.')])] };
   },
-  acts: dos('review_hide')
+  acts: dos('review_hide', 'question_hide')
 });
 
 interface R { id: string; kind: 'export' | 'delete'; status: string; due_at: string; created_at: string; done_at: string | null; note: string | null; name: string; email?: string; account_id?: string; days_left?: number }

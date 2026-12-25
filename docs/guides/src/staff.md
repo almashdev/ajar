@@ -423,6 +423,7 @@ The agent of your role answers people who wait, works some to-dos and checks a s
 
 1. Open **Reviews**. The newest is first, with the listing, the renter and the lister.
 2. Trust and Safety or Admin: press **Hide** only when a review shows personal details, threatens someone or is not about the rental. **Show again** brings it back.
+3. **Questions on listings**, on the same page, shows what members asked a lister. **Hide** works the same way, and the lister cannot bring the question back.
 
 > Good to know: a low rating is not a reason to hide a review.
 
