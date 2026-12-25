@@ -1,4 +1,4 @@
--- 0185 (platform REQ-120): a rental that is out is in the facts of the widget, also behind more than six that start sooner.
+-- 0183 (platform REQ-120): a rental that is out is in the facts of the widget, also behind more than six that start sooner.
 select test.suite('widget choices');
 select test.mk_account('widgetlister') as wi, test.mk_account('widgetrenter') as ch \gset
 select test.mk_listing(:'wi', 'Widget ladder') as l1, test.mk_listing(:'wi', 'Widget tent') as l2 \gset

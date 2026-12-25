@@ -1,4 +1,4 @@
-# 0185: choose what the widget shows
+# 0183: choose what the widget shows
 
 - Request: platform REQ-120. "You never built out the dynamic island stuff and did all the notification mapping for the app."
 - What: on an iPhone, Edit Widget, then Show, picks another board of the same person. A renter or lister: Waiting for you, Out now, Coming up. Admin, Support and Trust and Safety: one of their desks first. Finance and Marketing have one desk, so no choice.
