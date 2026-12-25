@@ -1,7 +1,6 @@
 import 'server-only';
 import { cookies } from 'next/headers';
 import { FLEET_BASE } from '@almash/kit/fleet-source';
-import { sharedRead } from '@almash/kit/src/db/repo.ts';
 import { api } from '@/lib/db/repo';
 import { lastGood } from '@/lib/last-good';
 import { examplePhoto } from '@/features/examples/match';
@@ -21,7 +20,7 @@ export function drawn(r: FeedRow): FeedRow {
  *  A failed read shows the last good page, else none; it never breaks a page. */
 export async function readFeed(ask: FeedAsk): Promise<FeedRead> {
   const a = await currentAccount().catch(() => null), p = { ...ask };
-  const f = await (a ? api<FeedRead>('feed', { ...p, account_id: a.id }) : lastGood(`feed:${JSON.stringify(p)}`, () => sharedRead(`feed:${JSON.stringify(p)}`, () => api<FeedRead>('feed', p)))).catch(() => NO_FEED);
+  const f = await (a ? api<FeedRead>('feed', { ...p, account_id: a.id }) : lastGood(`feed:${JSON.stringify(p)}`, () => api<FeedRead>('feed', p))).catch(() => NO_FEED);
   return { ...f, rows: f.rows.map(drawn) };
 }
 /** Where this visitor's feed stands: the page's own town, else the one in the cookie, else Toronto. */
