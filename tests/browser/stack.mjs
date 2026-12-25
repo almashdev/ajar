@@ -11,6 +11,7 @@ import postgres from 'postgres';
 import { FakeHub } from '@almash/kit/src/sso/fake-hub.ts';
 import { cookieName, newSession, seal } from '@almash/kit/src/sso/session.ts';
 import { seedDesks, STAFF } from './desks.mjs';
+writeFileSync(new URL('./.state.json', import.meta.url), ''); // the last run's sessions are not this run's
 
 const PORT = Number(process.env.PORT ?? 3108), HUB_PORT = PORT + 800, BASE = `http://127.0.0.1:${PORT}`;
 const sql = postgres(process.env.DATABASE_URL, { max: 2, onnotice: () => {} });

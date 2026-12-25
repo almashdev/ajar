@@ -1,3 +1,4 @@
+import { BlockMember } from '@/features/account/BlockMember';
 import { answerWords } from '@/features/listing/answers';
 import { Protection } from '@/features/listing/Protection';
 import Link from 'next/link';
@@ -119,6 +120,7 @@ export default async function ListingPage({ params, searchParams }: P) {
             {answerWords(l.lister).length ? <p className="row" data-testid="answers">{answerWords(l.lister).map((w) => <span key={w} className="badge">{w}</span>)}</p> : null}
             {l.lister.bio ? <p>{l.lister.bio}</p> : null}
             {l.shop ? <p><Link href={`/shop/${l.shop}`}>See every item from {l.lister.business ?? l.lister.first}</Link></p> : null}
+            {l.mine ? null : <BlockMember who="this lister" by={{ listing: l.slug }} />}
             <p className="small muted">Phone numbers and emails stay private. Messages go through Ajar.</p>
           </div>
         </div>

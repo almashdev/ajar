@@ -3,10 +3,11 @@ import { protectionLines } from '@/features/listing/protection-words';
 import type { Block, Field, ViewDoc } from '@almash/kit/native-app/view';
 import { api } from '@/lib/db/repo';
 import { appUrl } from '@/lib/env';
-import { CONDITIONS, STATUS_WORDS, day, money } from '@/lib/format';
+import { CONDITIONS, STATUS_WORDS, day, money, perDay } from '@/lib/format';
+import { blockOf } from '@/server/blocks';
 import { boot, setting } from '@/server/site';
 import { priceFor, sendRequest, type Quote } from '@/server/actions/request';
-import { toggleSaved } from '@/server/actions/trust';
+import { memberBlock, toggleSaved } from '@/server/actions/trust';
 import type { Addon, Handoff, Step } from '@/features/rentals/RentForm';
 import type { Sale } from '@/features/market/BuyBox';
 import { only } from '../account/common';
@@ -22,7 +23,7 @@ interface Listing {
   rent_mode: 'daily' | 'hourly' | 'both'; instant_book: boolean; mine: boolean; saved: boolean; shop: string | null; sale: Sale | null; checkout_steps: Step[]; handoff: Handoff | null; addons: Addon[];
   rating: { count: number; average: number | null }; reviews: Array<{ rating: number; body: string; reply: string | null; at: string; by: string }>;
   photos: Array<{ key: string; alt: string }>; files: Array<{ key: string; label: string }>; attributes: Array<{ label: string; value: string }>;
-  lister: { first: string; since: string; verified: boolean; bio: string | null; business: string | null; listings: number; response_minutes?: number | null; accept_percent?: number | null }; booked: Array<{ from: string }>; related: Array<{ slug: string; title: string; price_day_cents: number; place: string }>;
+  lister: { first: string; since: string; verified: boolean; bio: string | null; business: string | null; listings: number; response_minutes?: number | null; accept_percent?: number | null }; booked: Array<{ from: string }>; related: Array<{ slug: string; title: string; category_id: string | null; price_day_cents: number; place: string }>;
 }
 const media = (key: string) => `${appUrl()}/media/${key}`;
 const WHEN = ['start', 'end', 'units', 'start_time', 'hours'] as const;
@@ -76,7 +77,7 @@ view({
   get: async (c): Promise<ViewDoc> => {
     const l = await api<Listing | null>('listing_get', { slug: c.params.slug, account_id: c.member?.id ?? null });
     if (!l) return gone();
-    const b = await boot();
+    const [b, blk] = await Promise.all([boot(), c.member && !l.mine ? blockOf(c.member.id, { listing: l.slug }) : null]);
     const live = l.status === 'published', cur = l.currency, sellOnly = l.sale?.mode === 'sell';
     const price: [string, string][] = sellOnly ? [] : [
       ...(l.rent_mode !== 'hourly' ? [['A day', money(l.price_day_cents, cur)] as [string, string]] : []), ...(l.rent_mode !== 'daily' && l.price_hour_cents ? [['An hour', money(l.price_hour_cents, cur)] as [string, string]] : []),
@@ -106,14 +107,15 @@ view({
       ...(l.reviews.length ? [...(l.rating.average ? [{ t: 'p', text: `${Number(l.rating.average).toFixed(1)} out of 5 from ${l.rating.count} ${l.rating.count === 1 ? 'rental' : 'rentals'}` } as Block] : []), ...l.reviews.map((r): Block => ({ t: 'card', blocks: [{ t: 'quiet', text: `${r.by}, ${day(r.at)}, ${r.rating} of 5` }, { t: 'p', text: r.body }, ...(r.reply ? [{ t: 'quiet', text: `The lister replied: ${r.reply}` } as Block] : [])] }))] : [{ t: 'quiet', text: 'No reviews yet. Reviews come only from renters after a finished rental.' } as Block]),
       { t: 'h2', text: 'The lister' },
       { t: 'card', blocks: [{ t: 'h3', text: l.lister.business ?? l.lister.first }, ...(l.lister.verified ? [{ t: 'badges', items: [{ text: 'Email confirmed', tone: 'ok' }] } as Block] : []), { t: 'quiet', text: `On Ajar since ${day(l.lister.since)}, ${l.lister.listings} ${l.lister.listings === 1 ? 'listing' : 'listings'}` }, ...(answerWords(l.lister).length ? [{ t: 'badges', items: answerWords(l.lister).map((x) => ({ text: x })) } as Block] : []), ...(l.lister.bio ? [{ t: 'p', text: l.lister.bio } as Block] : []), ...(l.shop ? [{ t: 'button', label: `See every item from ${l.lister.business ?? l.lister.first}`, kind: 'quiet', to: `/shop/${l.shop}` } as Block] : []), { t: 'quiet', text: 'Phone numbers and emails stay private. Messages go through Ajar.' }] },
-      ...(live && !l.mine ? [{ t: 'button', label: 'Report this listing', kind: 'quiet', to: `/report?about=${encodeURIComponent(`/listing/${l.slug}`)}` } as Block] : []),
-      ...(l.related?.length ? [{ t: 'list', title: 'More like this', items: l.related.map((r) => ({ id: r.slug, title: r.title, detail: `${money(r.price_day_cents)} a day, ${r.place}`, to: `/listing/${r.slug}` })) } as Block] : [])
+      ...(live && !l.mine ? [{ t: 'button', label: 'Report this listing', kind: 'quiet', to: `/report?about=${encodeURIComponent(`/listing/${l.slug}`)}` } as Block, ...(c.member ? [blk ? { t: 'button', label: 'Unblock this lister', kind: 'quiet', act: { act: 'block', label: 'Unblock this lister', params: { undo: blk.id } } } as Block : { t: 'button', label: 'Block this lister', kind: 'quiet', act: { act: 'block', label: 'Block this lister', confirm: 'You stop getting requests and messages from each other. They are not told. Undo it any time under My privacy.' } } as Block] : [])] : []),
+      ...(l.related?.length ? [{ t: 'list', title: 'More like this', items: l.related.map((r) => ({ id: r.slug, title: r.title, detail: `${perDay(r.price_day_cents, r.category_id)}, ${r.place}`, to: `/listing/${r.slug}` })) } as Block] : [])
     ];
     return { title: l.title, path: `/listing/${l.slug}`, blocks };
   },
   acts: {
     price: async (c) => ({ to: `/listing/${c.params.slug}?${new URLSearchParams([...WHEN, 'by'].flatMap((k): [string, string][] => (c.body[k] ? [[k, String(c.body[k]).slice(0, 40)]] : [])))}` }),
     send: async (c) => done(await sendRequest(formData({ ...c.body, slug: c.params.slug }))),
+    block: async (c) => done(await memberBlock(formData({ listing: c.params.slug, undo: String(c.body.undo ?? '') }))),
     save: async (c) => done(await toggleSaved(formData({ slug: c.params.slug })))
   }
 });

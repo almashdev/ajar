@@ -2,10 +2,10 @@ import Link from 'next/link';
 import { LISTER_STATE, sayState } from '@/features/staff/words';
 import { asStaff, requireStaff } from '@/server/staff';
 import { Do } from '@/features/staff/ui';
-import { money, when, CONDITIONS } from '@/lib/format';
+import { money, when, CONDITIONS, perDay } from '@/lib/format';
 
-interface Row { id: string; title: string; slug: string | null; status: string; review_reason: string | null; description: string; rules: string; price_day_cents: number; category: string; place: string; condition: string; updated_at: string; lister: string; lister_id: string; lister_status: string; seo_title: string | null; seo_description: string | null; seo_manual: boolean; photos: Array<{ key: string; alt: string }> }
-const WHY: Record<string, string> = { lister_approval: 'New lister: approve the profile first', listing_approval: 'Category or setting asks for a review', contact_details: 'Contact details in the text', price_check: 'Price above the usual cap' };
+interface Row { id: string; title: string; slug: string | null; status: string; review_reason: string | null; description: string; rules: string; price_day_cents: number; category: string; category_id: string | null; place: string; condition: string; updated_at: string; lister: string; lister_id: string; lister_status: string; seo_title: string | null; seo_description: string | null; seo_manual: boolean; photos: Array<{ key: string; alt: string }> }
+const WHY: Record<string, string> = { lister_approval: 'New lister: approve the profile first', listing_approval: 'Category or setting asks for a review', contact_details: 'Contact details in the text', forbidden_check: 'A word of a forbidden thing in the description (weapon, drug): read it', price_check: 'Price above the usual cap' };
 export default async function Listings({ searchParams }: { searchParams: Promise<{ status?: string }> }) {
   const st = await requireStaff('/staff/listings'), status = (await searchParams).status ?? 'review';
   const decide = ['admin', 'support', 'trust_safety'].includes(st.role), copy = st.role === 'admin' || st.role === 'marketing';
@@ -19,7 +19,7 @@ export default async function Listings({ searchParams }: { searchParams: Promise
       <div className="stack">{rows.map((l) => (
         <article className="card" key={l.id}>
           <h2 style={{ marginTop: 0 }}>{l.slug ? <Link href={`/listing/${l.slug}`}>{l.title}</Link> : l.title}</h2>
-          <p className="small muted">{l.category} · {l.place} · {CONDITIONS[l.condition] ?? ''} · {money(l.price_day_cents)} a day · by <Link href={`/staff/accounts/${l.lister_id}`}>{l.lister}</Link> ({sayState(LISTER_STATE, l.lister_status).toLowerCase()}) · {when(l.updated_at)}</p>
+          <p className="small muted">{l.category} · {l.place} · {CONDITIONS[l.condition] ?? ''} · {perDay(l.price_day_cents, l.category_id)} · by <Link href={`/staff/accounts/${l.lister_id}`}>{l.lister}</Link> ({sayState(LISTER_STATE, l.lister_status).toLowerCase()}) · {when(l.updated_at)}</p>
           {l.review_reason ? <p className="note">{WHY[l.review_reason] ?? l.review_reason}</p> : null}
           <div className="row">{l.photos.map((p) => <img key={p.key} src={`/media/${p.key}`} alt={p.alt || l.title} width={96} height={96} style={{ width: 96, height: 96, objectFit: 'cover', borderRadius: 8 }} loading="lazy" />)}</div>
           <p style={{ whiteSpace: 'pre-line' }}>{l.description}</p>{l.rules ? <p className="small muted">Rules: {l.rules}</p> : null}

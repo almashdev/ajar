@@ -1,7 +1,7 @@
 import type { Block, Field } from '@almash/kit/native-app/view';
 import { actionWords, progressWords, STATE_WORDS, waitsOn, type Track } from '@almash/kit/steps';
 import { api } from '@/lib/db/repo';
-import { money, REVIEW_WORDS, STATUS_WORDS, when } from '@/lib/format';
+import { money, REVIEW_WORDS, STATUS_WORDS, when, dayWord } from '@/lib/format';
 import { boot, setting } from '@/server/site';
 import { POST as uploadRoute } from '@/app/api/upload/route';
 import { pauseListing, publishListing, removeFile, duplicateListing, importListings, removePhoto, coverPhoto, saveAttributes, saveListing, saveRentalSettings, suggestPrice, updatePhoto, type Mine } from '@/server/actions/listing';
@@ -66,8 +66,8 @@ view({
       ...(l.photos.length < maxPhotos ? [photo('Add a photo', 'photo')] : []), { t: 'quiet', text: `Three or more clear photos work best. Up to ${maxPhotos}.` });
     const basics: Field[] = [text('title', 'Title', v.title), select('category_id', 'Category', [['', 'Choose a category'], ...b.categories.map((x): [string, string] => [x.id, x.name])], v.category_id),
       select('condition', 'Condition', [['', 'Choose one'], ['new', 'New'], ['like_new', 'Like new'], ['good', 'Good'], ['well_used', 'Well used']], v.condition), long('description', 'Description', v.description, false, 'Leave phone numbers and emails out.'),
-      amount('price_day', `Price per day (${l.currency ?? 'CAD'})`, dollars(v.price_day_cents)), amount('price_week', 'Price per week (optional)', dollars(v.price_week_cents)), amount('price_month', 'Price per month (optional)', dollars(v.price_month_cents)),
-      date('available_from', 'Available from (optional)', v.available_from), text('min_days', 'Shortest rental, in days', s('min_days') || '1'), long('rules', 'Rules for renters (optional)', v.rules),
+      amount('price_day', `Price per ${dayWord(String(v.category_id ?? ''))} (${l.currency ?? 'CAD'})`, dollars(v.price_day_cents)), amount('price_week', 'Price per week (optional)', dollars(v.price_week_cents)), amount('price_month', 'Price per month (optional)', dollars(v.price_month_cents)),
+      date('available_from', 'Available from (optional)', v.available_from), text('min_days', v.category_id === 'stays' ? 'Shortest stay, in nights' : 'Shortest rental, in days', s('min_days') || '1'), long('rules', 'Rules for renters (optional)', v.rules),
       select('place_id', 'Area shown on the listing', [['', 'Choose an area'], ...b.places.filter((p) => p.gta || p.id === v.place_id).map((p): [string, string] => [p.id, p.name])], v.place_id),
       text('pickup_address', 'Pickup address (private)', v.pickup_address), text('pickup_postal', 'Postal code (private)', v.pickup_postal)];
     out.push({ t: 'h2', text: 'Your item' }, form('basics', 'Save', 'save', basics), ...(v.category_id ? [form('suggest', 'Show a price', 'suggest', [text('value', 'Suggest a price: what it costs new (CAD)')])] : []), { t: 'quiet', text: 'Only the area is public. Your renter sees the address once a rental is booked.' });

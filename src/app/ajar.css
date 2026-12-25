@@ -6,7 +6,7 @@
 :root {
   --ink: #12322B; --ink-2: #1E4A40; --paper: #FBF6EC; --card: #FFFFFF; --amber: #E8A33D; --amber-ink: #8A5A0B; --amber-soft: #FBEBCB;
   --jade: #1F6F57; --jade-2: #17594A; --jade-soft: #DDEEE6; --sky: #1F5F8B; --sky-soft: #E1EDF6; --clay: #B4532A; --clay-soft: #F8E4DA; --sand: #F3E6C8; --amber-hi: #F0B45C;
-  --bg: var(--paper); --surface: #F3ECDD; --text: #1F2A27; --text-2: #55625E; --line: rgb(18 50 43 / 0.13); --line-strong: var(--ink);
+  --bg: var(--paper); --surface: #F3ECDD; --text: #1F2A27; --text-2: #55625E; --bl-muted: #55625E; --line: rgb(18 50 43 / 0.13); --line-strong: var(--ink);
   --accent: var(--jade); --accent-text: var(--jade); --info: var(--sky); --focus: #B36F00; --ok: #1E6B4A; --warn: #A14A00; --bad: #A3271D;
   --ff-display: "Outfit", "Outfit Fallback", "Century Gothic", Futura, "Avenir Next", "Segoe UI", Arial, sans-serif;
   --ff-text: -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
@@ -206,6 +206,12 @@ html[data-shell="app"] .web-only { display: none !important; }
 .map { position: relative; height: 420px; overflow: hidden; border-radius: 14px; background: #e8e4dc; touch-action: none; user-select: none; }
 .map .tiles img { position: absolute; width: 256px; height: 256px; max-width: none; }
 .map .pin { position: absolute; transform: translate(-50%, -100%); background: var(--ink, #1c1917); color: #fff; border-radius: 999px; padding: 2px 8px; font-size: .8rem; font-weight: 600; white-space: nowrap; border: 0; cursor: pointer; }
+.map .pin--shop { background: #1F7A5A; box-shadow: 0 0 0 1px rgb(255 255 255 / 0.9); padding: 1px 7px; font-size: .75rem; }
+@media (hover: hover) { .map .pin:hover { z-index: 1; } }
+.map .pin:focus-visible { z-index: 1; }
+.map-shops-h { margin: 16px 0 6px; }
+.map-shops { list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; }
+.map-shops li { display: grid; gap: 1px; overflow-wrap: anywhere; }
 .map .zoom { position: absolute; right: 8px; top: 8px; display: grid; gap: 4px; z-index: 2; }
 .map .zoom button { width: 44px; height: 44px; border-radius: 8px; border: 1px solid rgb(0 0 0 / 0.2); background: #fff; font-size: 1.1rem; cursor: pointer; }
 .map .attr { position: absolute; right: 0; bottom: 0; background: rgba(255,255,255,.85); font-size: .7rem; padding: 2px 6px; z-index: 2; }

@@ -50,6 +50,17 @@ test('shops by province first, then town; a town typed without its province open
   await sound(page);
 });
 
+test('the search map shows the shops that have the item, and a shop only once', async ({ page }) => {
+  await page.goto('/search?near=toronto&q=frame+tent');
+  const list = page.getByTestId('map-shops');
+  await expect(list).toContainText('Sample Party Supply');
+  await expect(list.locator('li', { hasText: 'Sample Party Supply' })).toHaveCount(1);
+  await expect(page.getByTestId('map').locator('.pin--shop').first()).toBeVisible();
+  await sound(page);
+  await page.goto('/search?near=toronto&q=zzqx');
+  await expect(page.getByTestId('map-shops')).toHaveCount(0);
+});
+
 test('a shop page: the facts, one honest line, the credit, no email', async ({ page }) => {
   await page.goto(SHOP);
   await sound(page);

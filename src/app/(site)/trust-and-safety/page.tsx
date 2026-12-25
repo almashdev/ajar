@@ -11,6 +11,10 @@ export default function Trust() {
       <p>Every account confirms its email before it can publish a listing. New lister profiles are reviewed by our team before their first listing goes live.</p>
       <h2>Checked listings</h2>
       <p>Each listing goes through automatic checks when it is sent in: it needs real photos, a clear title and description and a sensible price. Anything unusual goes to a person on our team.</p>
+      <h2>What nobody may list</h2>
+      <p>Weapons, ammunition, explosives, fireworks, drugs, tobacco, vapes, stolen or counterfeit goods, false documents, sexual services and anything illegal. A listing with such a title is refused with the reason.</p>
+      <h2>Block a member</h2>
+      <p>You can block somebody on the page of a rent request, a listing or a shop. You get no requests or messages from each other, and they are not told. Undo it under My privacy.</p>
       <h2>Private contact details</h2>
       <p>Renters and listers never see each other's phone number or email. Messages go through the request page, and contact details typed into a message or a listing are hidden.</p>
       <h2>Payments and deposit holds on Ajar</h2>

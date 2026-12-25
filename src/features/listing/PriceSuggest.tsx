@@ -5,7 +5,7 @@ import { suggestPrice, type Suggested } from '@/server/actions/listing';
 // A starting price from the category model: what the item costs new, times what the category usually rents for. An estimate
 // and labelled as one; the middle price of live listings in the category shows beside it when there are at least five.
 const show = (c: number) => `$${(c / 100).toLocaleString('en-CA')}`;
-export function PriceSuggest({ id, onUse }: { id: string; onUse: (v: { day: string; week: string; month: string }) => void }) {
+export function PriceSuggest({ id, unit, onUse }: { id: string; /** day, or night for a stay */ unit: string; onUse: (v: { day: string; week: string; month: string }) => void }) {
   const [value, setValue] = useState('');
   const [s, setS] = useState<{ ok: boolean; message?: string; price?: Suggested } | null>(null);
   const [busy, setBusy] = useState(false);
@@ -19,9 +19,9 @@ export function PriceSuggest({ id, onUse }: { id: string; onUse: (v: { day: stri
         <div aria-live="polite">
           {s && !s.ok ? <p className="note bad">{s.message}</p> : null}
           {p ? <div className="note stack">
-            {p.day_cents ? <><p><strong>{show(p.day_cents)} a day, {show(p.week_cents!)} a week, {show(p.month_cents!)} a month.</strong> An estimate for this category. You decide.</p>
+            {p.day_cents ? <><p><strong>{show(p.day_cents)} a {unit}, {show(p.week_cents!)} a week, {show(p.month_cents!)} a month.</strong> An estimate for this category. You decide.</p>
               <div><button type="button" className="btn btn--primary btn--sm sm" onClick={() => onUse({ day: String(p.day_cents! / 100), week: String(p.week_cents! / 100), month: String(p.month_cents! / 100) })}>Use these prices</button></div></> : <p>There is no estimate for this category yet.</p>}
-            {p.near ? <p className="small">The middle price of {p.near.count} live listings in this category is {show(p.near.day_cents)} a day.</p> : null}
+            {p.near ? <p className="small">The middle price of {p.near.count} live listings in this category is {show(p.near.day_cents)} a {unit}.</p> : null}
           </div> : null}
         </div>
       </div>

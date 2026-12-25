@@ -8,7 +8,13 @@ export interface Who { id: string; email: string; token: string }
 export interface State { base: string; hub: string; lister: Who; renter: Who; fresh: Who; listings: Array<{ id: string; title: string; slug: string; price: number }>; draft: string; request: { id: string; number: string }; tick: string;
   staff: Record<'support' | 'trust_safety' | 'finance' | 'marketing', { id: string; name: string; cookie: { name: string; value: string } }>;
   desks: { investor: string; claim: string; refund: string | null; dana: string; noor: string; pete: string; flag: string; rentals: Record<'waiting' | 'accepted' | 'pickup' | 'late' | 'out' | 'back' | 'damaged' | 'collect' | 'big' | 'disputed', { id: string; number: string }> } }
-export const state = (): State => JSON.parse(readFileSync(new URL('./.state.json', import.meta.url), 'utf8')) as State;
+/** The site answers before the seed is finished, so this waits (a minute at most) until stack.mjs has written its state. */
+export const state = (): State => {
+  for (let i = 0; ; i++) {
+    try { return JSON.parse(readFileSync(new URL('./.state.json', import.meta.url), 'utf8')) as State; } catch (e) { if (i > 300) throw e; }
+    Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 200);
+  }
+};
 
 export async function signInAs(context: BrowserContext, who: Who): Promise<void> {
   await context.addCookies([{ name: 'ajar_session', value: who.token, url: state().base, httpOnly: true, sameSite: 'Lax' }]);

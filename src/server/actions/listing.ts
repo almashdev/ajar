@@ -22,7 +22,8 @@ export async function publishListing(id: string): Promise<Result & { status?: st
   const a = await currentAccount();
   if (!a) return { ok: false, message: 'Sign in to continue.' };
   try {
-    const r = await api<{ status: string; missing: string[]; reason?: string; slug?: string; staff: string[]; title: string }>('listing_submit', { account_id: a.id, id });
+    const r = await api<{ status: string; missing: string[]; reason?: string; word?: string; slug?: string; staff: string[]; title: string }>('listing_submit', { account_id: a.id, id });
+    if (r.reason === 'forbidden') return { ok: false, status: 'forbidden', message: `The title says "${r.word}". ${REVIEW_WORDS.forbidden}` };
     if (r.missing.length) return { ok: false, missing: r.missing, status: r.status };
     if (r.reason === 'car') return { ok: false, status: 'car', message: REVIEW_WORDS.car };
     if (r.status === 'published') { await sendEmail('listing_published', a.email, { title: r.title, slug: r.slug }); return { ok: true, go: `/listing/${r.slug}?new=1`, status: r.status }; }
