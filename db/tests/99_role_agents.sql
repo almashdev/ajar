@@ -338,10 +338,17 @@ select pg_temp.item('marketing', 'todo', test.id('rg:plan')::text, 'Record id 20
 select test.ok('a caption needs its own post opened', pg_temp.reads('marketing', :'i', 'social_drafts') ~ 'left' and pg_temp.does('marketing', :'i', 'social_edit', jsonb_build_object('id', test.id('rg:s1'), 'caption', 'Rent a drill for the weekend.')) ~ 'This item is not about');
 select pg_temp.reads('marketing', :'i', 'social_draft', jsonb_build_object('id', test.id('rg:s' || n))) from generate_series(1, 2) n;
 select test.ok('a price that is not in the draft is refused', pg_temp.does('marketing', :'i', 'social_edit', jsonb_build_object('id', test.id('rg:s1'), 'caption', 'Rent a drill for $5 this weekend.')) ~ 'not a number our records show');
-select test.eq('a better caption is saved, then approved', pg_temp.does('marketing', :'i', 'social_edit', jsonb_build_object('id', test.id('rg:s1'), 'caption', 'Rent a drill near you and hang that shelf.')) || ' ' || pg_temp.does('marketing', :'i', 'social_approve', jsonb_build_object('id', test.id('rg:s1'))), 'done done');
+select test.eq('a better caption is saved, and no agent approves it or sets it aside', pg_temp.does('marketing', :'i', 'social_edit', jsonb_build_object('id', test.id('rg:s1'), 'caption', 'Rent a drill near you and hang that shelf.')) || ' ' || (select count(*) from app.agent_tool where name = 'social_decide' and coalesce(fixed ->> 'do', '') not in ('save', 'regenerate')), 'done 0');
+select test.throws('nor past the tools: ' || d, format($$select set_config('app.agent_item', %L, true), app._agent_before('social_decide', '{"id": "%s", "do": "%s"}', false)$$, :'i', test.id('rg:s1'), d), 'A person does this') from unnest(array['approve', 'reject', 'posted', 'approve_all']) d;
+select set_config('app.staff_id', (select staff_id::text from app.agent_role where role = 'admin'), false);
+select app.social_decide(jsonb_build_object('id', test.id('rg:s1'), 'do', 'approve'));
+select set_config('app.staff_id', '', false);
 select pg_temp.reads('marketing', :'i', 'todo', jsonb_build_object('id', test.id('rg:plan')));
-select test.ok('a decided post stays as it is, and the To do waits for the last draft', pg_temp.does('marketing', :'i', 'social_set_aside', jsonb_build_object('id', test.id('rg:s1'))) ~ 'already decided' and pg_temp.does('marketing', :'i', 'todo_close', jsonb_build_object('id', test.id('rg:plan'))) ~ 'drafts left');
-select test.eq('another draft is written again and set aside', pg_temp.does('marketing', :'i', 'social_rewrite', jsonb_build_object('id', test.id('rg:s2'))) || ' ' || pg_temp.does('marketing', :'i', 'social_set_aside', jsonb_build_object('id', test.id('rg:s2'))), 'done done');
+select test.ok('a decided post stays as it is, and the To do waits for the last draft', pg_temp.does('marketing', :'i', 'social_rewrite', jsonb_build_object('id', test.id('rg:s1'))) ~ 'already decided' and pg_temp.does('marketing', :'i', 'todo_close', jsonb_build_object('id', test.id('rg:plan'))) ~ 'drafts left');
+select test.eq('another draft is written again', pg_temp.does('marketing', :'i', 'social_rewrite', jsonb_build_object('id', test.id('rg:s2'))), 'done');
+select set_config('app.staff_id', (select staff_id::text from app.agent_role where role = 'admin'), false);
+select app.social_decide(jsonb_build_object('id', test.id('rg:s2'), 'do', 'reject'));
+select set_config('app.staff_id', '', false);
 select test.ok('then the To do is closed', (select done_at is not null from app.todo where id = test.id('rg:plan')));
 
 -- keys, the list that opens nobody, and the seed
