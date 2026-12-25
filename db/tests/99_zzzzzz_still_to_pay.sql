@@ -1,4 +1,4 @@
--- 0198 what the customer owes (REQ-112): changed offers and rentals, the balance and the credit, extensions billed once,
+-- 0199 what the customer owes (REQ-112): changed offers and rentals, the balance and the credit, extensions billed once,
 -- what is still to pay and paying it.
 select test.suite('still to pay');
 update app.setting set value = 'false' where key in ('id_check_on', 'require_lister_approval', 'payout_auto', 'rental_terms_required', 'skip_closed_days');
@@ -318,7 +318,7 @@ select test.ok('the delivery is the lister''s: no fee, no commission, no tax mov
   and not exists (select 1 from app.journal j join app.journal_line n on n.journal_id = j.id join app.payment y on j.source_key = 'pay:' || y.id where y.reference = pg_temp.adj(:'lb') and n.account_code in ('4000', '4010', '2100')) and pg_temp.open(:'lb') = 0);
 select test.eq('what is open equals the balance on every rental with no refund waiting', (select count(*) from app.rent_request q where q.change_open is not null and q.status <> 'cancelled' and app.parts_total(q.change_open) <> app.change_due_cents(q) + coalesce((select sum(amount_cents) from app.refund_ask a where a.request_id = q.id and a.change and a.status = 'waiting'), 0)), 0::bigint);
 
--- ---------- a payment and a price change at the same moment: both lock the rental first (two sessions: docs/changes/0198_still_to_pay.md)
+-- ---------- a payment and a price change at the same moment: both lock the rental first (two sessions: docs/changes/0199_still_to_pay.md)
 select pg_temp.rental(:'l', :'r', 'Patch bay', 20, 2) as lk \gset
 select pg_temp.pay(:'lk', :'r', 'sp70');
 select pg_temp.change(:'sup', :'lk', '{"price": "150"}');

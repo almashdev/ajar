@@ -374,7 +374,7 @@ export const TEMPLATES: Record<string, Make> = {
   renter_extension_failed: (d, o) => ({ subject: `Your card was not charged: extension of ${s(d, 'title')}`, preheader: `The rental still ends ${day(s(d, 'old_end'))}.`, heading: 'The extension did not go through',
     blocks: [p(`Hi ${s(d, 'first')}, the lister agreed to extend rental ${s(d, 'number')} until ${day(s(d, 'new_end'))}, but your card on file was not charged ${money(n(d, 'total_cents'), s(d, 'currency') || 'CAD')}. The rental still ends on ${day(s(d, 'old_end'))}.`),
       p('You can still add the days: pay for them on your rental page, with this card or another one.'), btn('Pay for the extra days', `${o}/account/requests/${s(d, 'id')}#owed`)] }),
-  // 0198: a changed price, what is still to pay, and its receipt
+  // 0199: a changed price, what is still to pay, and its receipt
   renter_price_changed: (d, o) => { const c = cur(d), due = n(d, 'due_cents'), credit = n(d, 'credit_cents'), moved = s(d, 'old_start') !== s(d, 'start_date') || s(d, 'old_end') !== s(d, 'end_date');
     const cash = d.plan === 'pickup', billed = d.plan === 'invoice', first = d.paid === false;
     const left = first ? 'Sign the rental terms and pay the new total to book it. An older payment link no longer works.' : cash ? 'You pay the new total to the lister in cash at pickup.' : billed ? 'The new total goes on your company\'s next invoice.' : d.by_hand ? 'Our team tells you if there is something to settle.'

@@ -1,4 +1,4 @@
--- 0198 (almash REQ-112): what the customer owes. Everything open has a way to pay it (a monthly payment the card refused, an
+-- 0199 (almash REQ-112): what the customer owes. Everything open has a way to pay it (a monthly payment the card refused, an
 -- extension, a charge after the rental, a dearer price), and the amount is always the one worked out here at that moment.
 -- An offer can be changed while it is out, a rental after it is accepted or paid. A dearer change is a balance; a cheaper one
 -- is one refund that waits for a person. Days of an extension are billed once, at the price a day the rental was booked at.
@@ -663,4 +663,4 @@ begin
   end loop;
 end $$;
 
-update app.schema_marker set version = 198, applied_at = now();
+update app.schema_marker set version = 199, applied_at = now();
