@@ -18,7 +18,7 @@ export default async function Listings({ searchParams }: { searchParams: Promise
       {rows.length === 0 ? <p className="muted">Nothing here right now.</p> : null}
       <div className="stack">{rows.map((l) => (
         <article className="card" key={l.id}>
-          <h2 style={{ marginTop: 0 }}>{l.slug ? <Link href={`/listing/${l.slug}`}>{l.title}</Link> : l.title}</h2>
+          <h2 style={{ marginTop: 0 }}>{l.slug && l.status === 'published' ? <Link href={`/listing/${l.slug}`}>{l.title}</Link> : l.title}</h2>
           <p className="small muted">{l.category} · {l.place} · {CONDITIONS[l.condition] ?? ''} · {perDay(l.price_day_cents, l.category_id)} · by <Link href={`/staff/accounts/${l.lister_id}`}>{l.lister}</Link> ({sayState(LISTER_STATE, l.lister_status).toLowerCase()}) · {when(l.updated_at)}</p>
           {l.review_reason ? <p className="note">{WHY[l.review_reason] ?? l.review_reason}</p> : null}
           <div className="row">{l.photos.map((p) => <img key={p.key} src={`/media/${p.key}`} alt={p.alt || l.title} width={96} height={96} style={{ width: 96, height: 96, objectFit: 'cover', borderRadius: 8 }} loading="lazy" />)}</div>

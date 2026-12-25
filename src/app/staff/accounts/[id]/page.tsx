@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { asStaff, currentStaff } from '@/server/staff';
 import { Do, Table } from '@/features/staff/ui';
-import { STATUS_WORDS, when, sayPhone } from '@/lib/format';
+import { STATUS_WORDS, when, sayPhone, plural } from '@/lib/format';
 import { Form } from '@/features/forms/Form';
 import { startActAs } from '@/server/actions/act-as';
 import { money } from '@/lib/format';
@@ -14,6 +14,8 @@ interface Risk { score: number; age_days: number; fraud_at: string | null; flags
   payments: { paid: number; failed: number; paid_cents: number; refunded_cents: number }; disputes: number; claims: number; cancelled: number; late: number; rating: { count: number; average: number | null }; duplicates: number;
   timeline: Array<{ at: string; what: string; url?: string }> }
 const LEVEL = ['', 'Watch', 'Look now', 'Act'];
+// the database writes its own codes into a timeline line: they read as words here
+const inWords = (what: string) => what.replace(/_/g, ' ').replace(/ cad\)$/, ' CAD)');
 
 interface Acc { id: string; name: string; email: string; phone: string | null; verified: boolean; lister_status: string; lister_type: string | null; lister_answers: Record<string, string>; suspended: boolean; suspended_reason: string | null; created_at: string;
   listings: Array<{ id: string; title: string; slug: string | null; status: string }>; requests: Array<{ id: string; number: string; status: string; as: string; created_at: string }> }
@@ -42,13 +44,13 @@ export default async function AccountDetail({ params }: { params: Promise<{ id: 
         {risk.flags.length ? <ul>{risk.flags.map((f) => <li key={f.code}><strong>{LEVEL[f.level]}</strong>: {f.text}</li>)}</ul> : <p className="muted">No warning signs.</p>}
         <dl className="kv"><dt>Account age</dt><dd>{risk.age_days} {risk.age_days === 1 ? 'day' : 'days'}</dd><dt>ID</dt><dd>{risk.id ? `${plainWords(risk.id.status)}${risk.id.valid_until ? `, good until ${risk.id.valid_until}` : ''}` : 'Not sent'}</dd>
           <dt>Card payments</dt><dd>{risk.payments.paid} paid ({money(risk.payments.paid_cents)}), {risk.payments.failed} failed, {money(risk.payments.refunded_cents)} refunded</dd>
-          <dt>Disputes and claims</dt><dd>{risk.disputes} disputes, {risk.claims} claims</dd><dt>Cancelled by them</dt><dd>{risk.cancelled}</dd><dt>Late returns</dt><dd>{risk.late}</dd>
+          <dt>Disputes and claims</dt><dd>{plural(risk.disputes, 'dispute')}, {plural(risk.claims, 'claim')}</dd><dt>Cancelled by them</dt><dd>{risk.cancelled}</dd><dt>Late returns</dt><dd>{risk.late}</dd>
           <dt>Rated by listers</dt><dd>{risk.rating.count ? `${risk.rating.average} of 5 from ${risk.rating.count}` : 'No ratings yet'}</dd><dt>Copied listings</dt><dd>{risk.duplicates}</dd></dl>
         {may && !risk.fraud_at ? <details className="act"><summary className="btn btn--sm danger sm">Remove as fraud</summary>
           <Do name="account_fraud" values={{ id: a.id }} label="Remove this account" variant="danger sm" confirm="Remove as fraud? The person is suspended and signed out, every listing comes down and unpaid requests are cancelled." done="Removed. Paid rentals, if any, are on Finance's to do list.">
             <label className="field"><span>Why (kept in the audit log)</span><input type="text" name="reason" required minLength={3} maxLength={300} /></label></Do></details> : null}
         <h3>Timeline</h3>
-        <Table label="Timeline" head={['When', 'What']} rows={risk.timeline.map((t) => [when(t.at), t.url ? <Link key="t" href={t.url}>{t.what}</Link> : t.what])} />
+        <Table label="Timeline" head={['When', 'What']} rows={risk.timeline.map((t) => [when(t.at), t.url ? <Link key="t" href={t.url}>{inWords(t.what)}</Link> : inWords(t.what)])} />
       </section> : null}
       {me?.role === 'admin' && !a.suspended ? <details className="act" style={{ marginTop: 14 }} data-testid="act-as"><summary className="btn btn--ghost btn--sm ghost sm">Open this account as the member</summary>
         <div className="card" style={{ maxWidth: 560 }}><Form action={startActAs} submit="Open the account" variant="sm"><input type="hidden" name="account_id" value={a.id} />

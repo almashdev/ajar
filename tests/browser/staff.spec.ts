@@ -1,6 +1,6 @@
 import { execFileSync } from 'node:child_process';
 import { test, expect } from '@playwright/test';
-import { pageIsSound, signInStaff, state, tick } from './helpers';
+import { pageIsSound, signInRole, signInStaff, state, tick } from './helpers';
 
 // Staff and Admin at both widths: sign-in only through the hub, every portal page opens and is sound (the crawl as
 // a role), and the screens added after the first release work: the games table, Search Console with the test
@@ -123,4 +123,14 @@ test('summaries are tall enough to press and a phone page keeps room for the cha
   await page.goto('/about');
   await expect(page.locator('[data-ak-float]').first()).toBeAttached();
   expect(await page.locator('.foot').evaluate((e) => parseFloat(getComputedStyle(e).paddingBottom))).toBeGreaterThanOrEqual(88);
+});
+// REQ-116: no staff page offers a link that answers "not found" or "your role cannot do this".
+test('Support is not offered the dispute kit, and a listing still in review is not linked', async ({ page, context }) => {
+  await signInRole(context, 'support');
+  await page.goto(`/staff/claims/${S.desks.claim}`);
+  await expect(page.locator('h1')).toHaveCount(1);
+  await expect(page.getByRole('link', { name: /dispute kit/ })).toHaveCount(0);
+  await page.goto('/staff/listings');
+  await expect(page.getByRole('heading', { name: 'Folding tables, set of six' }).first()).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Folding tables, set of six' })).toHaveCount(0);
 });
