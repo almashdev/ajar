@@ -1,4 +1,6 @@
 'use server';
+import type { ClaimMail } from '@almash/kit/claim';
+import { sendClaimMail } from '@/server/claim';
 import { revalidatePath } from 'next/cache';
 import type { DoorCall } from '@almash/kit/src/db/door.ts';
 import { captureHold, chargeCardOnFile, releaseHold } from '@almash/kit/src/payments/flows.ts';
@@ -37,7 +39,7 @@ const WRITES: Record<string, DoorCall> = {
   // an e-Transfer that arrived while cards are off (0133)
   etransfer_record: 'staff_do',
   // REQ-031: notes about a rental shop, wanted requests (0129)
-  shop_note_do: 'staff_do', lead_call: 'staff_do', wanted_close: 'staff_do',
+  shop_note_do: 'staff_do', shop_claim_do: 'staff_do', lead_call: 'staff_do', wanted_close: 'staff_do',
   // REQ-029: data checks (0113)
   data_check_answer: 'staff_do', data_check_remind: 'staff_do',
   // the item catalogue and the pages to refresh (0130)
@@ -75,6 +77,11 @@ export async function staffDo(fd: FormData): Promise<Result> {
     // the claim link is shown once to the staff member, who sends it by hand; no email leaves by itself
     if (name === 'lead_take') return { ok: true, message: 'It is yours. Make contact now.', go: `/staff/leads/${String(r.id)}` };
     if (name === 'lead_call') { await sendAll(r.notices as Notice[]); return { ok: true, message: p.answer === 'yes' ? 'Saved. The renter has the good news, and everyone else is told it is taken.' : 'Saved. Try the next shop on the list.' }; }
+    if (name === 'shop_claim_do') {
+      forgetGood();
+      await sendClaimMail(r.send as ClaimMail | undefined);
+      return { ok: true, message: r.send ? (p.do === 'refuse' ? 'Refused. They get a short email.' : 'The link is on its way to them.') : p.do === 'undo' ? `Undone. ${String(r.business)} is unclaimed again and what they entered is removed.` : 'Done.' };
+    }
     if (name === 'shop_note_do') forgetGood();
     if (name === 'shop_note_do') return { ok: true, message: r.token ? `Send this link to ${String(r.email)} yourself. It works for 14 days and is shown only now: ${SITE.origin}/claim/${String(r.token)}` : p.do === 'photos' ? 'The photos are off Ajar. The shop stays.' : p.do === 'remove' ? 'The shop is off Ajar.' : 'Closed.' };
     if (name === 'catalog_photo_remove' && typeof r.key === 'string') await storage().delete(r.key).catch(() => null);

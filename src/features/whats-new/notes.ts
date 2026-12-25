@@ -7,6 +7,13 @@ export const notesFor = (role: string): StaffNote[] => STAFF_NOTES.filter((n) =>
 
 // What staff see once after a release (newest by date). Add a note when a release changes what staff do; the release name is unique.
 export const STAFF_NOTES: StaffNote[] = [
+  { release: 'p2026-12-25e', date: '2026-12-25', roles: ['admin', 'support', 'marketing'], summary: 'Shops claim their page by themselves, with a link to the address on their website.',
+    items: [
+      'Every shop page that has no owner shows Claim this business, on the website and in the app.',
+      'The shop checks its details, chooses a password and signs the terms. Requests that were waiting are in its account at once.',
+      'Rental businesses, part Claims, shows each claim and the proof. Needs a check means: call the number on the website of the shop, never one the person gives you.',
+      'Only an Admin can undo a claim. The page is unclaimed again and what the wrong person entered is removed.'
+    ] },
   { release: 'p2026-12-25d', date: '2026-12-25', summary: 'The Ajar app sends staff alerts to your phone, and has a widget.',
     items: [
       'Sign in to the app with your staff account and allow alerts. You get the alerts of your own desks, and a press opens the page.',

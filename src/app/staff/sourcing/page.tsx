@@ -7,6 +7,7 @@ import { dayRange, when, sayPhone } from '@/lib/format';
 import { inviteRows, inviteState, whoWord, type Invites, type Passed } from '@/features/leads/staff';
 import { renderEmail } from '@/emails/templates';
 import { SITE } from '@/lib/site-seo';
+import { CLAIM_WORDS, claimActs, claimLine, type ClaimRow } from '@almash/kit/claim';
 
 // REQ-105: rental businesses imported from open data (free unclaimed accounts), the free account emails held until an
 // Admin turns sending on (Admin settings, group sourcing), and the lead chase: requests nobody answered, passed on to a
@@ -14,7 +15,7 @@ import { SITE } from '@/lib/site-seo';
 interface S {
   settings: Record<string, unknown>;
   totals: { businesses: number; hidden: number; claimed: number; items: number; stock: number; read: number; photo_items: number; photos: number; photo_shops: number; photos_off: number; held: number; queued: number; opted_out: number; chasing: number };
-  invites: Invites; requests: Passed;
+  claims: ClaimRow[]; invites: Invites; requests: Passed;
   notes: Array<{ id: string; kind: 'claim' | 'photos' | 'remove' | 'fix'; name: string; email: string; message: string; status: string; created_at: string; business: string; slug: string; place: string; phone: string | null; website: string | null; claimed: boolean }>;
   regions: Array<{ place: string; last_run_at: string; outcome: string | null; businesses: number }>;
   businesses: Array<{ id: string; name: string; place: string; source: string; items: string | null; has_email: boolean; mail: string | null; claimed_at: string | null; opted_out_at: string | null; imported_at: string }>;
@@ -22,6 +23,7 @@ interface S {
 }
 const ASK: Record<string, string> = { claim: 'Says it is their business', photos: 'Asks us to remove the photos', remove: 'Asks us to remove it', fix: 'Says something is wrong' };
 const NOTE: Record<string, string> = { open: 'Open', linked: 'Claim link made', removed: 'Shop removed', done: 'Closed' };
+const MAY_CLAIM = new Set(['admin', 'support', 'marketing']);
 const on = (v: unknown) => v === true || v === 'true';
 export default async function Sourcing() {
   const st = await requireStaff('/staff/sourcing'), d = await asStaff<S>('staff_read', 'sourcing');
@@ -45,6 +47,16 @@ export default async function Sourcing() {
       <p data-testid="invite-state">{inviteState(v)}</p>
       <dl className="kv" data-testid="invite-totals"><dt>Ready</dt><dd>{v.ready}</dd><dt>Held</dt><dd>{v.held}{v.why.length ? <span className="small muted"> ({v.why.map((w) => `${w.n}: ${w.why}`).join('; ')})</span> : null}</dd><dt>No email on record</dt><dd>{v.no_email}</dd>{inviteRows(v).map(([k, n]) => <Fragment key={k}><dt>{k}</dt><dd>{n}</dd></Fragment>)}</dl>
       {mail ? <details><summary>See the email</summary><p className="small muted">From {v.from}. Subject: {mail.subject}</p><iframe className="mail-preview" title="The invitation email" sandbox="" srcDoc={mail.html} data-testid="invite-preview" /></details> : null}
+      <h2 id="claims">Claims</h2>
+      <p className="small muted">{d.claims.length ? 'A shop takes over its page. Most prove it with a link to the address on their own website. For the others: find the phone number on the website of the shop, call it, and ask. Never use a number the person gives you.' : 'No claim yet. "Claim this business" on a shop page starts one.'}</p>
+      <div className="stack">{d.claims.map((c) => <section key={c.id} className="card stack" data-testid="claim-row" data-status={c.status}>
+        <h3 style={{ margin: 0 }}><Link href={`/shops/${c.slug}`}>{c.business}</Link> <span className={`badge ${c.status === 'check' ? 'warn' : ''}`}>{CLAIM_WORDS[c.status]}</span></h3>
+        <p className="small muted">{c.place ? `${c.place} · ` : ''}{when(c.created_at)}</p>
+        <p style={{ overflowWrap: 'anywhere' }}>{claimLine(c)}</p>
+        <p className="row small">{c.website ? <a href={c.website} rel="nofollow noopener noreferrer" target="_blank">Its website</a> : null}{c.doc && MAY_CLAIM.has(st.role) ? <a href={`/staff/file?kind=claim&id=${c.id}`} target="_blank" rel="noopener">Open the document</a> : null}</p>
+        {MAY_CLAIM.has(st.role) ? claimActs(c, st.role === 'admin').map((x) => <details key={x.do}><summary>{x.label}</summary>
+          <Do name="shop_claim_do" values={{ id: c.id, do: x.do }} label={x.label} variant={x.quiet ? 'ghost sm' : 'sm'} confirm={x.confirm}><label className="field"><span>{x.note}</span><input name="note" minLength={5} maxLength={500} required /></label></Do></details>) : null}
+      </section>)}</div>
       <h2>Notes about shops</h2>
       {d.notes.length ? <p className="small muted">Check who is asking before you act: call the shop on the phone number of its own website. Nothing here emails the shop.</p> : <p className="muted">No note yet. &ldquo;Is this your business?&rdquo; on a shop page sends one here.</p>}
       <div className="stack">{d.notes.map((n) => <section key={n.id} className="card stack" data-testid="shop-note-row">

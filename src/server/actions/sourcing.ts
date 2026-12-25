@@ -2,7 +2,7 @@
 import { revalidatePath } from 'next/cache';
 import { api, said } from '@/lib/db/repo';
 import { forgetGood } from '@/lib/last-good';
-import { currentAccount, mintToken, startSession, withinLimit } from '@/server/account';
+import { currentAccount, withinLimit } from '@/server/account';
 import { sendAll } from '@/server/mail';
 import { PHOTOS_OFF } from '@/features/sourcing/words';
 import type { Result } from '@/features/forms/Form';
@@ -66,16 +66,6 @@ export async function finishItem(fd: FormData): Promise<Result> {
 /** The claim page is open in a browser (counted once for the invitation; a mail program that only fetches the link does not count). */
 export async function claimSeen(token: string): Promise<void> {
   if (typeof token === 'string' && token.length < 200 && (await withinLimit('claim-seen', 30, '15 minutes'))) await api('source_claim_seen', { token }).catch(() => null);
-}
-
-/** Claim: the email that carried the link is confirmed, then the business chooses a password. */
-export async function claimBusiness(fd: FormData): Promise<Result> {
-  if (!(await withinLimit('claim', 10, '15 minutes'))) return { ok: false, message: 'Too many tries. Wait a few minutes.' };
-  try {
-    const { account_id } = await api<{ account_id: string }>('source_claim', { token: str(fd, 'token', 200) });
-    await startSession(account_id);
-    return { ok: true, go: `/update-password?token=${await mintToken(account_id, 'reset', 60)}` };
-  } catch (e) { return { ok: false, message: said(e) }; }
 }
 
 const STAYS = 'Done. We will not send this address another invitation. The business has an Ajar account, so it stays: sign in to take its items down.';

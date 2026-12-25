@@ -27,7 +27,8 @@
     "node_modules/@almash/kit/src/games",
     "node_modules/@almash/kit/src/agents",
     "node_modules/@almash/kit/src/lens",
-    "node_modules/@almash/kit/src/social"
+    "node_modules/@almash/kit/src/social",
+    "node_modules/@almash/kit/src/claim"
   ],
   "ignoreLabels": ["Take the next lead"],
   "sql": {

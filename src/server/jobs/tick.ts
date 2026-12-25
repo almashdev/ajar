@@ -1,4 +1,5 @@
 import 'server-only';
+import { claimsDue } from '@/server/claim';
 import { type Job } from '@almash/kit/src/platform/tick.ts';
 import { tickWithHeal } from '@almash/kit/heal';
 import { adminDigest, type DigestLine } from '@almash/kit/src/email/admin-digest.ts';
@@ -406,6 +407,7 @@ export const JOBS: Job[] = [
   { name: 'lead_follow', every: 1, run: leadFollow },
   { name: 'lead_chase', every: 1, run: chase },
   { name: 'cars_send', every: 5, run: sendCars },
+  { name: 'shop_claims', every: 5, run: claimsDue },
   { name: 'sourcing', every: 10, run: sourcing }
 ];
 

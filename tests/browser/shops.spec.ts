@@ -196,17 +196,19 @@ test('asking as a guest: what was typed survives the sign-up, Support gets the T
   expect(m!.n, 'nothing is sent to the shop').toBe(0);
 });
 
-test('"Is this your business?" reaches the staff desk and Admin makes a claim link by hand', async ({ page, context }) => {
+test('a note about a shop reaches the staff desk, and Admin makes a claim link by hand for one that asks to claim', async ({ page, context }) => {
   const who = `${mark('Olive Owner ')}`;
   await page.goto('/shops/sample-sofa-loan-toronto');
   await page.locator('details.shop-claim summary').click();
   const f = page.getByTestId('shop-note');
-  await f.getByLabel('What can we do?').selectOption('claim');
+  await f.getByLabel('What can we do?').selectOption('fix');
   await f.getByLabel('Your name').fill(who);
   await f.getByLabel('Your email').fill(`${mark('owner')}@example.test`);
   await sound(page);
   await f.getByRole('button', { name: 'Send to our team' }).click();
   await expect(page.getByText(/A person on our team checks this/)).toBeVisible();
+  // the page starts a claim by itself now; an older app still sends it as a note
+  await sql`update app.shop_note set kind = 'claim' where name = ${who}`;
   await context.clearCookies();
   await signInStaff(page, '/staff/sourcing');
   const row = page.getByTestId('shop-note-row').filter({ hasText: who });
@@ -215,7 +217,7 @@ test('"Is this your business?" reaches the staff desk and Admin makes a claim li
   await expect(row.getByText(/\/claim\/[0-9a-f]{64}/)).toBeVisible();
   await sound(page);
   await tick(page);
-  const [m] = await sql`select count(*)::int as n from app.notification_outbox where to_jsonb(notification_outbox)::text ilike '%claim/%'`;
+  const [m] = await sql`select count(*)::int as n from app.notification_outbox where to_jsonb(notification_outbox)::text ilike '%claim/%' and template not like 'shop_claim%'`;
   expect(m!.n, 'the link is not emailed by itself').toBe(0);
   await row.getByRole('button', { name: 'Close the note' }).click();
 });
@@ -264,7 +266,7 @@ test('the photos of a shop\u2019s own website: with a credit, all on the item pa
   test.setTimeout(120_000);
   const at = (n: number) => `https://coast.example.test/photos/${n}.jpg`, asked: Array<string | undefined> = [];
   const [i] = await sql`update app.source_item i set photos = ${[1, 2, 3, 4].map(at)}, photo_url = 'https://coast.example.test/marquee' from app.source_business b where b.id = i.business_id and i.title = 'Sample coast marquee' returning i.id, b.id as shop, b.slug`;
-  await sql`update app.source_business set photos_off = false, claim_token_hash = app.token_hash('photo-token'), claim_token_expires_at = now() + interval '1 day' where id = ${i!.shop}`;
+  await sql`update app.source_business set photos_off = false, claim_token_hash = app.token_hash('abababababababababababababababababababababababababababababababab'), claim_token_expires_at = now() + interval '1 day' where id = ${i!.shop}`;
   let down = false;
   await page.route('https://coast.example.test/**', async (r) => { asked.push((await r.request().allHeaders()).referer); return down || r.request().url().endsWith('/2.jpg') ? r.abort() : r.fulfill({ contentType: 'image/svg+xml', body: PIC }); });
   const card = page.locator('.fc[data-src=shop]', { hasText: 'Sample coast marquee' }).first();
@@ -300,10 +302,10 @@ test('the photos of a shop\u2019s own website: with a credit, all on the item pa
   await p.goto(`/ask/${i!.id}`); await expect(p.locator('.gal-slide img').first()).toHaveAttribute('src', at(1)); await expect(p.getByTestId('photo-credit')).toContainText('Photo: Sample Coast Party');
   await plain.close();
   // three choices, and one press takes them off
-  await page.goto('/claim/photo-token');
-  await expect(page.getByRole('button', { name: 'Claim my free account' })).toBeVisible(); await expect(page.getByRole('link', { name: 'Remove my business' })).toBeVisible();
+  await page.goto('/claim/abababababababababababababababababababababababababababababababab');
+  await expect(page.getByRole('button', { name: 'Claim my business' })).toBeVisible(); await expect(page.getByRole('link', { name: 'Remove my business' })).toBeVisible();
   await sound(page);
-  await page.goto('/claim/photo-token?do=photos'); await sound(page);
+  await page.goto('/claim/abababababababababababababababababababababababababababababababab?do=photos'); await sound(page);
   await page.getByRole('button', { name: 'Remove my photos' }).click();
   await expect(page.getByText(/are off Ajar/).first()).toBeVisible();
   await page.goto(`/ask/${i!.id}`); await expect(page.getByTestId('example-photo')).toBeVisible(); await expect(page.getByTestId('photo-credit')).toHaveCount(0);

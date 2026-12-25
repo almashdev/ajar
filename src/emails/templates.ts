@@ -54,6 +54,7 @@ const chargeRows = (d: D): Array<[string, string]> => {
 };
 /** A listing by its title inside a sentence; one with no title yet is "your listing". */
 const listing = (d: D): string => (/^your listing$/i.test(s(d, 'title')) ? 'your listing' : s(d, 'title'));
+const claimOut = (d: D, o: string): Block[] => [small('Did you not ask for this? One press and we stop.'), btn('I did not ask for this', `${o}/claim/${s(d, 'token')}?stop=1`)];
 export const TEMPLATES: Record<string, Make> = {
   // monthly check-in visits on long rentals (0086)
   renter_checkin_due: (d, o) => ({ subject: `Your monthly check-in visit for ${s(d, 'title')}: pick a time`, preheader: 'About 15 minutes, at no cost.', heading: 'A quick monthly check-in visit',
@@ -160,6 +161,17 @@ export const TEMPLATES: Record<string, Make> = {
       ...(d.photos ? [p('The photos on your page are loaded from your own website.'), btn('Remove my photos', `${o}/claim/${s(d, 'remove') || s(d, 'token')}?do=photos`)] : []),
       small(`We write to the address your business shows at ${s(d, 'found_url')}.`)],
     address: s(d, 'address'), footer: [`Sent by Ajar. Questions: ${s(d, 'contact')}, or reply to this email.`] }),
+  // a business takes over its page (REQ-112). Every email with a link also has the way out.
+  shop_claim_link: (d, o) => ({ subject: `Your link to claim ${s(d, 'business')}`, preheader: 'It takes about 3 minutes.', heading: `Claim ${s(d, 'business')} on Ajar`,
+    blocks: [p(`Hi${d.name ? ` ${s(d, 'name')}` : ''}, you asked for the page of ${s(d, 'business')}${d.place ? ` in ${s(d, 'place')}` : ''} on Ajar. Press the button: your address is confirmed, then you check your details, sign the terms, and your free account is open.`),
+      btn(d.proven ? 'Go on where I left off' : 'Claim my business', `${o}/claim/${s(d, 'token')}`), small('The link works once and only for this address. Do not pass it on.'), ...claimOut(d, o)] }),
+  shop_claim_reminder: (d, o) => ({ subject: d.last ? `Last reminder: ${s(d, 'business')} on Ajar` : `Finish claiming ${s(d, 'business')}`, preheader: 'What you filled in is saved.', heading: 'You are almost there',
+    blocks: [p(`Hi${d.name ? ` ${s(d, 'name')}` : ''}, the page of ${s(d, 'business')} on Ajar is not yours yet. ${d.proven ? 'Your address is confirmed and what you filled in is saved.' : 'Press the button to confirm your address. Then you check your details and sign the terms.'}`),
+      btn(d.proven ? 'Go on where I left off' : 'Claim my business', `${o}/claim/${s(d, 'token')}`), ...(d.last ? [p('This is our last email about it. The page stays free to claim.')] : []), ...claimOut(d, o)] }),
+  shop_claim_refused: (d, o) => ({ subject: `Your claim of ${s(d, 'business')}`, preheader: 'We could not confirm it.', heading: 'We could not confirm your claim',
+    blocks: [p(`Hi${d.name ? ` ${s(d, 'name')}` : ''}, we checked your claim of ${s(d, 'business')} and could not confirm that the business is yours. Nothing on the page has changed.`), p('If it is yours, write to us from the address on its website, or tell us which number on the website we can call.'), btn('Write to us', `${o}/contact`)] }),
+  shop_claim_told: (d, o) => ({ subject: `${s(d, 'business')} has been claimed on Ajar`, preheader: 'Is this right?', heading: 'Your page on Ajar has an owner now',
+    blocks: [p(`${s(d, 'by')} claimed the page of ${s(d, 'business')} on Ajar and proved an address at its website. We tell you because this address is on the website of the business.`), p('If that is right, there is nothing to do. If you do not know this person, tell us and we take the page back.'), btn('This is not right', `${o}/contact`)] }),
   staff_request_accepted: (d, o) => ({ category: 'staff', subject: `Accepted, waiting for the renter to pay: ${s(d, 'number')}`, preheader: s(d, 'title'), heading: `Request ${s(d, 'number')} was accepted`,
     blocks: [requestFacts(d), p('The renter signs and pays from their account. If they paid another way, confirm it by hand on the request.'), btn('Open the request', `${o}/staff/requests/${s(d, 'id')}`)] }),
   staff_listing_ready_for_review: (d, o) => ({ category: 'staff', subject: `Listing to review: ${s(d, 'title')}`, preheader: s(d, 'reason'), heading: 'A listing is waiting for review',

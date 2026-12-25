@@ -42,6 +42,55 @@
       ]
     },
     {
+      "title": "A shop claims its page",
+      "scenes": [
+        {
+          "caption": "Most shops prove it by themselves. A person checks only the others.",
+          "visual": {
+            "kind": "flow",
+            "heading": "Claim this business",
+            "alt": "Four steps: the shop asks, the link goes to the address on its website, it checks its details, it signs the terms",
+            "steps": [
+              {
+                "icon": "home",
+                "label": "The shop presses Claim this business"
+              },
+              {
+                "icon": "chat",
+                "label": "The link goes to the address on its website"
+              },
+              {
+                "icon": "check",
+                "label": "It checks its details and chooses a password"
+              },
+              {
+                "icon": "lock",
+                "label": "It signs the terms and the account is open"
+              }
+            ]
+          }
+        },
+        {
+          "caption": "Needs a check means that you find out who is asking.",
+          "visual": {
+            "kind": "dodont",
+            "heading": "Checking a claim",
+            "alt": "Do call the number on the website of the shop; do not call a number the person gives you",
+            "pairs": [
+              {
+                "do": "Call the number on the website of the shop",
+                "dont": "Call a number the person gives you"
+              },
+              {
+                "do": "Refuse when you are not sure",
+                "dont": "Tell the person what the shop's page has received"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
       "title": "A lead, from hello to a request",
       "scenes": [
         {

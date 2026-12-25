@@ -1074,6 +1074,26 @@
    "category": "transactional"
   },
   {
+   "code": "shop_claim_link",
+   "to": "person",
+   "category": "transactional"
+  },
+  {
+   "code": "shop_claim_reminder",
+   "to": "person",
+   "category": "transactional"
+  },
+  {
+   "code": "shop_claim_refused",
+   "to": "person",
+   "category": "transactional"
+  },
+  {
+   "code": "shop_claim_told",
+   "to": "person",
+   "category": "transactional"
+  },
+  {
    "code": "business_claim_invite",
    "to": "person",
    "category": "marketing"
