@@ -44,7 +44,7 @@ export function parse(html: string): Node {
 
 const cls = (n: Node) => (n.a.class ?? '').split(/\s+/);
 const has = (n: Node, c: string) => cls(n).includes(c);
-const skipped = (n: Node) => SKIP.has(n.tag) || ('hidden' in n.a && !(n.a.id ?? '').startsWith('S:')) || n.a['aria-hidden'] === 'true' || has(n, 'crumbs') || has(n, 'cat-bar') || has(n, 'hp') || has(n, 'field') || has(n, 'lr-toc') || has(n, 'sr-only') || has(n, 'visually-hidden');
+const skipped = (n: Node) => SKIP.has(n.tag) || ('hidden' in n.a && !(n.a.id ?? '').startsWith('S:')) || n.a['aria-hidden'] === 'true' || has(n, 'crumbs') || has(n, 'cat-bar') || has(n, 'how') || has(n, 'hp') || has(n, 'field') || has(n, 'lr-toc') || has(n, 'sr-only') || has(n, 'visually-hidden');
 const elements = (n: Node) => n.kids.filter((k): k is Node => typeof k !== 'string' && !skipped(k));
 function find(n: Node, tag: string): Node | null {
   for (const k of n.kids) if (typeof k !== 'string') { if (k.tag === tag) return k; const f = find(k, tag); if (f) return f; }

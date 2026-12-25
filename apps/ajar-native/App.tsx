@@ -82,6 +82,8 @@ function Root() {
     if (AppState.currentState !== 'background') { begin(); return; }
     // an alert can start the app behind the Lock Screen (it renews the widget): Face ID and the sign-in wait for the front
     const s = AppState.addEventListener('change', (a) => { if (a === 'active') { s.remove(); begin(); } });
+    // it came to the front before the listener was there
+    if ((AppState.currentState as string) === 'active') { s.remove(); begin(); }
     return () => s.remove();
   }, [check, askUnlock]);
   useGlance(glance, `${who.people}:${who.roles.join()}`, state === 'ready');

@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
@@ -20,4 +21,14 @@ test('no owner name in anything a page, an email or the app is made from (REQ-00
 });
 test('no Xero or QuickBooks code: the books are on the site (REQ-020)', () => {
   assert.deepEqual(files.filter((x) => !x.f.startsWith('db/migrations/') && /\b(xero|quickbooks|intuit)\b/i.test(x.text)).map((x) => x.f), []);
+});
+
+test('no two files have names that differ only in upper and lower case: a Mac reads them as one', () => {
+  const seen = new Map(), twice = [];
+  for (const f of execFileSync('git', ['ls-files', '-z']).toString().split('\0')) {
+    const name = f.replace(/\.(tsx?|mjs|js)$/, ''), k = name.toLowerCase();
+    if (seen.has(k) && seen.get(k) !== name) twice.push(f);
+    seen.set(k, name);
+  }
+  assert.deepEqual(twice, []);
 });

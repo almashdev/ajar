@@ -63,11 +63,12 @@ export function adaptBlocks(blocks: Block[]): Block[] {
   }
   return out;
 }
-export const adapt = (d: ViewDoc): ViewDoc => ({ ...d, blocks: adaptBlocks(d.blocks) });
+/** A page with a grid of items uses the width of a tablet; text and forms keep a readable width. */
+export const adapt = (d: ViewDoc): ViewDoc => { const blocks = adaptBlocks(d.blocks); return { ...d, blocks, ...(blocks.some((b) => b.t === 'custom' && b.key === 'cards' && !b.props?.rail) ? { wide: true } : {}) }; };
 
 /** How many cards stand side by side: fewer when the person chose large text, so a name and a price keep whole words. */
 export function across(cls: string, width: number, fontScale = 1): number {
-  const n = cls === 'expanded' ? 4 : cls === 'medium' ? 3 : width < 340 ? 1 : 2;
+  const n = cls === 'expanded' ? 5 : cls === 'medium' ? (width >= 960 ? 4 : 3) : width < 340 ? 1 : 2;
   return Math.max(1, n - (fontScale >= 1.3 ? 1 : 0) - (fontScale >= 2 ? 1 : 0));
 }
 

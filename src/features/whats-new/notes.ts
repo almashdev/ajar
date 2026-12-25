@@ -7,6 +7,8 @@ export const notesFor = (role: string): StaffNote[] => STAFF_NOTES.filter((n) =>
 
 // What staff see once after a release (newest by date). Add a note when a release changes what staff do; the release name is unique.
 export const STAFF_NOTES: StaffNote[] = [
+  { release: 'p2026-12-25e', date: '2026-12-25', roles: ['admin', 'support', 'trust_safety'], summary: 'Reviews also shows the questions that members ask on listings.',
+    items: ['Trust and Safety and Admin can hide a question that breaks the rules. The lister cannot bring it back.'] },
   { release: 'p2026-12-25d', date: '2026-12-25', summary: 'The Ajar app sends staff alerts to your phone, and has a widget.',
     items: [
       'Sign in to the app with your staff account and allow alerts. You get the alerts of your own desks, and a press opens the page.',

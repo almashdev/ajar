@@ -1,1 +1,97 @@
-[]
+[
+  {
+    "kind": "excavator",
+    "files": [
+      {
+        "file": "excavator/1.webp",
+        "source": "https://commons.wikimedia.org/wiki/File:Case_mini_excavator_-_Arlington%2C_MA.jpg",
+        "licence": "CC0 1.0",
+        "author": "Daderot"
+      },
+      {
+        "file": "excavator/2.webp",
+        "source": "https://commons.wikimedia.org/wiki/File:Hyundai_Robex_55-3_excavator%2C_Iceland.jpg",
+        "licence": "CC BY 3.0",
+        "author": "Marek Ślusarczyk (Tupungato)"
+      },
+      {
+        "file": "excavator/3.webp",
+        "source": "https://commons.wikimedia.org/wiki/File:Gr%C3%A4vmaskin_-_Ystad-2021.jpg",
+        "licence": "CC BY 3.0",
+        "author": "Jonn Leffmann"
+      }
+    ]
+  },
+  {
+    "kind": "glassware",
+    "files": [
+      {
+        "file": "glassware/1.webp",
+        "source": "https://commons.wikimedia.org/wiki/File:Glassware_on_stairs_%28Unsplash%29.jpg",
+        "licence": "CC0 1.0",
+        "author": "Monica Silva"
+      },
+      {
+        "file": "glassware/2.webp",
+        "source": "https://commons.wikimedia.org/wiki/File:11_Depot_St%2C_Concord%2C_United_States_%28Unsplash%29.jpg",
+        "licence": "CC0 1.0",
+        "author": "Michael Browning"
+      }
+    ]
+  },
+  {
+    "kind": "microphone",
+    "files": [
+      {
+        "file": "microphone/1.webp",
+        "source": "https://commons.wikimedia.org/wiki/File:Ben_Koorengevel_2017-03-17_%28Unsplash%29.jpg",
+        "licence": "CC0 1.0",
+        "author": "Ben Koorengevel"
+      }
+    ]
+  },
+  {
+    "kind": "chair",
+    "files": [
+      {
+        "file": "chair/1.webp",
+        "source": "https://commons.wikimedia.org/wiki/File:Mess_of_Folding_Chairs_%2854273842215%29.jpg",
+        "licence": "CC BY 2.0",
+        "author": "Tony Webster"
+      }
+    ]
+  },
+  {
+    "kind": "party-tent",
+    "files": [
+      {
+        "file": "party-tent/1.webp",
+        "source": "https://commons.wikimedia.org/wiki/File:Highlights_from_our_September_wedding_%2829144992244%29.jpg",
+        "licence": "CC BY 2.0",
+        "author": "vastateparksstaff"
+      }
+    ]
+  },
+  {
+    "kind": "speaker",
+    "files": [
+      {
+        "file": "speaker/1.webp",
+        "source": "https://commons.wikimedia.org/wiki/File:Lautsprecher_-_loudspeaker_%2824309865076%29.jpg",
+        "licence": "CC0 1.0",
+        "author": "popkantor_tv"
+      }
+    ]
+  },
+  {
+    "kind": "scissor-lift",
+    "files": [
+      {
+        "file": "scissor-lift/1.webp",
+        "source": "https://commons.wikimedia.org/wiki/File:C110917_%2837501368532%29.jpg",
+        "licence": "CC0 1.0",
+        "author": "Jusotil_1943"
+      }
+    ]
+  }
+]

@@ -82,3 +82,9 @@ test('a list of links becomes rows, the contents of a long page are left out, an
   const d = pageToDoc(page(`<ul><li><a href="#a">Part one</a></li><li><a href="#b">Part two</a></li></ul><ul class="row"><li><a href="/guide/pay">Paying</a></li></ul><ul><li>A day <b>$18</b></li><li>A week <b>$90</b></li></ul><ul><li class="vz-stat"><span class="vz-stat__v"><b>$18</b><small>a day</small></span><span class="vz-stat__l">lowest price</span></li></ul>`), O, '/x');
   assert.deepEqual(d.blocks, [{ t: 'list', items: [{ id: '/guide/pay', to: '/guide/pay', title: 'Paying' }] }, { t: 'kv', rows: [['A day', '$18'], ['A week', '$90']] }, { t: 'stats', items: [{ value: '$18 a day', label: 'lowest price' }] }]);
 });
+
+test('the drawn steps of How Ajar works show once: the page\u2019s own step cards, never the joined words of the drawing too', () => {
+  const d = pageToDoc(page('<ol class="how"><li>Find it</li><li>Ask</li></ol><ol class="steps"><li><b>Find it</b>Search nearby.</li></ol>'), O, '/x');
+  assert.ok(!JSON.stringify(d.blocks).includes('"Ask"'));
+  assert.equal(d.blocks.length, 1);
+});

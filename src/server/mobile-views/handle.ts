@@ -66,7 +66,7 @@ async function answer(req: Request, url: URL, segments: string[], call: AppCall)
   if (route === 'POST auth/staff/sign-out') return staffSignOut(call.staff);
   // the widget and the Lock Screen card (REQ-120), and a team member's alerts on this phone: whose they are comes from the token
   const who = member ? { account_id: member.id } : staff ? { staff_id: staff.id } : null;
-  if (route === 'POST glance') return glanceOpen(who, await body(req), { investor: !!investor, expired: !!call.staff });
+  if (route === 'POST glance') return glanceOpen(who, await body(req), { investor: !!investor, expired: !!call.staff, session: call.member });
   if (segments[0] === 'push' || segments[0] === 'glance') {
     if (!who) throw signIn();
     const b = await body(req);
