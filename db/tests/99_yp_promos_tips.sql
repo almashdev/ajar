@@ -89,3 +89,55 @@ select test.throws('a tip long after the return is refused', format($$select app
 -- new categories with their attributes
 select test.ok('the new industries are categories', (select count(*) from app.category where id in ('equipment-hire', 'vehicles-trailers', 'boats-watercraft', 'adventure-sports')) = 4
   and exists (select 1 from app.category_attribute where category_id = 'boats-watercraft' and key = 'life_jackets'));
+
+-- REQ-132: a greeting on every holiday. Fixed days in 2027, so nothing here depends on the day of the run.
+select test.eq('without our mailing address nothing opens', app.api('greeting_open') ->> 'state', 'no mailing address');
+update app.setting set value = '"1 Test Street, Toronto"' where key = 'invite_mail_address';
+select test.ok('with it the day is looked at', app.api('greeting_open') ->> 'state' <> 'no mailing address');
+delete from app.greeting_run;
+create function pg_temp.member(p_name text) returns uuid language plpgsql as $$
+declare v uuid := (app.api('account_register', jsonb_build_object('email', p_name || '-greet@example.test', 'name', p_name || ' Greets', 'password_hash', 'x')) ->> 'id')::uuid; begin
+  update app.account set email_verified_at = now() where id = v;
+  insert into app.contact_consent (email, brand_id, channel, status, basis, at) values (p_name || '-greet@example.test', 'ajar', 'email', 'granted', 'express', '2026-01-01');
+  return v;
+end $$;
+select pg_temp.member('gina') as g \gset
+select pg_temp.member('owes') as owes, pg_temp.member('claims') as claims, pg_temp.member('left') as gone, pg_temp.member('works') as works, pg_temp.member('back') as back \gset
+-- a member who only has the account and never said yes is not written to
+select app.api('account_register', '{"email": "silent-greet@example.test", "name": "Sil Ent", "password_hash": "x"}') ->> 'id' as silent \gset
+update app.account set email_verified_at = now() where id = :'silent';
+insert into app.lister_fee_due (lister_id, rent_request_id, amount_cents) values (:'owes', :'q', 500);
+update app.rent_request set renter_id = :'claims', status = 'disputed' where id = :'q';
+select app.api('unsubscribe', '{"email": "left-greet@example.test"}');
+insert into app.staff (id, email, name, role) values (gen_random_uuid(), 'works-greet@example.test', 'Works Here', 'support');
+select app.api('unsubscribe', '{"email": "back-greet@example.test"}');
+select app.api('profile_update', jsonb_build_object('account_id', :'back', 'name', 'Bea Back', 'marketing_email', 'true'));
+select app.greeting_open('2027-05-24 11:00 America/Toronto');
+select test.eq('greeted: who said yes, not who owes, disputes, left, works here or never said yes', (select string_agg(email, ' ' order by email) from app.greeting_send), 'back-greet@example.test gina-greet@example.test');
+select app.greeting_next(20, '2027-05-24 11:01 America/Toronto') as sent \gset
+select test.ok('points are on the profile', (app.reward_points(:'g') ->> 'balance')::integer = 100 and (select bool_and((x ->> 'points')::integer = 100) from jsonb_array_elements(:'sent') x));
+select app.greeting_next(20, '2027-05-24 11:02 America/Toronto');
+select test.ok('once, and they are not counted as earned', (select count(*) from app.reward_gift where account_id = :'g') = 1 and app.greeting_points('gina-greet@example.test', 100, (select key from app.reward_gift where account_id = :'g'), 'again') = 0 and (app.reward_points(:'g') ->> 'earned')::integer = 0);
+-- the code is a real one: from its first day, 5% with a cap, once for each person, one code on a rental
+select 'VICTORIADAYGIFT27' as gc \gset
+create function pg_temp.check(p_account uuid, p_code text, p_slug text) returns jsonb language sql as $$ select app.api('promo_check', jsonb_build_object('slug', p_slug, 'start', pg_temp.d(40), 'end', pg_temp.d(43), 'code', p_code, 'account_id', p_account)) $$;
+select test.throws('the code does not work before its holiday', format($$select pg_temp.check(%L, %L, %L)$$, :'g', :'gc', :'slug'), 'works from');
+update app.promo_code set starts_at = now() - interval '1 hour', expires_at = now() + interval '14 days' where code = :'gc';
+select test.eq('5% of four days of 40', (pg_temp.check(:'g', :'gc', :'slug') ->> 'cents')::integer, 800);
+update app.promo_code set max_off_cents = 500 where code = :'gc';
+select test.eq('never more than the cap', (pg_temp.check(:'g', :'gc', :'slug') ->> 'cents')::integer, 500);
+select app.api('request_create', jsonb_build_object('slug', :'slug', 'account_id', :'g', 'start', pg_temp.d(40), 'end', pg_temp.d(43), 'promo', :'gc')) ->> 'id' as gq \gset
+select test.ok('the capped amount is on the rental', (select discount_cents = 500 and promo_code = :'gc' from app.rent_request where id = :'gq'));
+select test.throws('a second use is refused', format($$select app.api('request_create', jsonb_build_object('slug', %L, 'account_id', %L, 'start', pg_temp.d(50), 'end', pg_temp.d(53), 'promo', %L))$$, :'slug', :'g', :'gc'), 'used that code');
+select test.throws('two codes on one rental are refused', format($$select pg_temp.check(%L, 'VICTORIADAYGIFT27 WEEK20', %L)$$, :'back', :'slug'), 'not valid');
+-- the email limit of the day keeps half its room for the emails about rentals
+update app.greeting_run set on_date = (now() at time zone 'America/Toronto')::date;
+select test.eq('people still wait', jsonb_array_length(app.api('greeting_next')), 2);
+update app.setting set value = '0' where key = 'email_ses_daily_cap';
+select test.eq('no room, no greeting', app.api('greeting_next'), '[]'::jsonb);
+update app.setting set value = '200' where key = 'email_ses_daily_cap';
+select test.throws('Marketing reads the greetings and cannot change them', format($$select app.door(%L, 'aal2', 'admin_do', 'greeting_save', '{"points": 5}')$$, :'mkt'), 'administrators');
+select test.ok('and sees the list', jsonb_array_length(app.door(:'mkt', 'aal2', 'staff_read', 'greetings') -> 'rows') = 25);
+update app.setting set value = '""' where key = 'invite_mail_address';
+select test.eq('the address taken away stops what still waits', app.api('greeting_next'), '[]'::jsonb);
+delete from app.greeting_run;

@@ -27,6 +27,7 @@ import { hubConfigured, hubPost } from '@/integrations/hub';
 import { fetchRates } from '@/integrations/fx';
 import { finishPath, FORM_WORDS } from '@/features/leads/names';
 import { unsubscribeUrl } from '@/server/unsub';
+import { runGreetings, type GreetingRow } from '@almash/kit/greetings/model';
 import { runNotes } from '../notes';
 import { readBoook } from '@/server/supply';
 import { saveCars, sendCars } from '@/server/cars';
@@ -65,6 +66,16 @@ async function leadFollow(): Promise<unknown> {
   for (const l of r.new) await sendEmail('staff_lead_new', r.staff, { id: l.id, what: `${(FORM_WORDS[l.form] ?? 'a form').toLowerCase()} not sent` });
   for (const f of r.finish) await sendEmail('renter_finish_request', f.to, { form: f.form, path: finishPath(f.form, f.about), unsubscribe: unsubscribeUrl(f.to) });
   return { new: r.new.length, emails: r.finish.length, todos: r.todos, freed: r.freed, won: r.won };
+}
+
+/** REQ-132: a greeting on every holiday. Without a mailing address the database opens nothing. */
+async function greetings(): Promise<unknown> {
+  const o = await api<{ state: string; address: string }>('greeting_open');
+  if (!o.address) return { held: o.state };
+  return runGreetings({ open: async () => o.state, next: (limit) => api<GreetingRow[]>('greeting_next', { limit }), queue: async (row, w) => {
+    const m = renderEmail('holiday_greeting', { greeting: w.subject, hello: w.hello, greeting_text: w.message, gift: w.code, gift_points: w.points, unsubscribe: unsubscribeUrl(row.email) }, appUrl(), null, o.address);
+    return api<boolean>('greeting_queue', { run: row.run_id, email: row.email, subject: m.subject, html: m.html, text: m.text, unsubscribe: m.unsubscribe_url });
+  } }, 15);
 }
 
 async function outbox(): Promise<unknown> {
@@ -405,6 +416,7 @@ export const JOBS: Job[] = [
   // REQ-108 (0110): a message with no reply in 10 minutes opens one To do
   { name: 'reply_watch', every: 1, run: async () => (await repo()).rpc('reply_watch', {}, { schema: 'app', context: { job: 'reply_watch' } }) },
   { name: 'lead_follow', every: 1, run: leadFollow },
+  { name: 'greetings', every: 1, run: greetings },
   { name: 'lead_chase', every: 1, run: chase },
   { name: 'cars_send', every: 5, run: sendCars },
   { name: 'shop_claims', every: 5, run: claimsDue },
