@@ -226,6 +226,8 @@ export interface AgentCall {
   answer: string | null;
   at: string;
   opens: string[];
+  people: string[];
+  figures: string[];
 }
 
 export interface AgentItem {
