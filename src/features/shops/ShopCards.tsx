@@ -1,6 +1,6 @@
 import { Children } from 'react';
 import Link from 'next/link';
-import { count, plural } from '@/lib/format';
+import { count } from '@/lib/format';
 import { kindLabel, kindsOf, kmText, listWords, whereOf, type Picked, type ShopsRead } from './match';
 
 // The one way a rental shop from open data is shown: on the home page, every browse, place and item page, in search and
@@ -46,10 +46,4 @@ export function ShopSection({ r, title, shops, first, max, all, want, id = 'shop
       <ShopsCredit />
     </section>
   );
-}
-/** "3 listings, 156 cars, 2,100 shop items and 41 rental shops": what there is, and "0 listings" only when there is nothing. */
-export function countLine(listings: number, shops: number, cars = 0, items = 0, boook = 0): string {
-  const all = ([[listings, 'listing'], [cars, 'car'], [items, 'shop item'], [shops, 'rental shop']] as Array<[number, string]>).filter(([n]) => n).map(([n, w]) => plural(n, w));
-  if (boook) all.push(`${count(boook)} on Boook.ca`);
-  return all.length ? listWords(all) : plural(0, 'listing');
 }

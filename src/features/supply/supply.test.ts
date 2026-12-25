@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { cleanItem, readFeed } from '@almash/kit/supply';
-import { feedItem, feedLine, kindOf, kindsOfCategory, photoUrl, priceText } from './items.ts';
+import { feedItem, feedLine, kindOf } from './items.ts';
 
 const row = { id: '00000000-0000-4000-8000-000000000001', kind: 'stay' as const, title: 'Lakeside cabin for four', business: 'Sal', town: 'Toronto', region: 'ON', country: 'CA', lat: 43.65, lng: -79.38, price_cents: 15000, price_unit: 'night', photos: ['listing/a/b.jpg'], slug: 'lakeside-cabin', updated_at: '2026-12-01T10:00:00+00:00' };
 test('an item of our feed passes the kit reader the other site uses, with nothing lost', () => {
@@ -20,14 +20,7 @@ test('two pages of it are read as one', async () => {
 test('a site that answers 404 throws, so nothing is hidden', async () => {
   await assert.rejects(readFeed('boook', { fetcher: (async () => new Response('no', { status: 404 })) as unknown as typeof fetch }));
 });
-test('words and addresses', () => {
-  assert.equal(priceText({ price_cents: null, price_unit: null }), 'Ask for the price');
-  assert.match(priceText({ price_cents: 12000, price_unit: 'night' }), /120.* a night/);
-  assert.equal(photoUrl({ photo: 'k.jpg', home: 'ajar' }), '/media/k.jpg');
-  assert.equal(photoUrl({ photo: 'https://boook.ca/p.jpg', home: 'boook' }), 'https://boook.ca/p.jpg');
-  assert.equal(kindOf('car'), undefined);
-  assert.equal(kindsOfCategory('tools'), null);
-});
+test('an old address with a kind it does not know shows everything', () => { assert.equal(kindOf('car'), undefined); assert.equal(kindOf('jet_ski'), 'jet_ski'); });
 
 test('the health page says in one line what was read, when, and what the last change was', () => {
   const f = { home: 'cars' as const, on: true, read_at: 'T1', items: 156, told: 156, change_at: 'T2', added: 1, changed: 2, removed: 0, error: null }, at = (x: string) => x;

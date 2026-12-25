@@ -7,7 +7,7 @@ import { readShops } from '@/server/shops';
 import { Feed } from '@/features/feed/Feed';
 import { one, readQuery, type SP } from '@/features/feed/query';
 import { allTowns, countIn, provincesOf } from '@/features/shops/match';
-import { ShopsCredit, ShopsHonest } from '@/features/shops/ShopCards';
+import { ShopsHonest } from '@/features/shops/ShopCards';
 import { Crumbs, JsonLd } from '@/features/site/parts';
 import { count, plural } from '@/lib/format';
 
@@ -30,7 +30,6 @@ export default async function Shops({ searchParams }: { searchParams: Promise<SP
         <ShopsHonest />
         <h2>Shops by province</h2>
         <ul className="chips">{provincesOf(r, towns).map((p) => <li key={p.code}><Link href={`/shops/towns?province=${p.code}`} rel="nofollow">{p.name} ({count(p.shops)})</Link></li>)}</ul>
-        {r.shops.length ? <ShopsCredit /> : null}
       </Feed>
     </div>
   );

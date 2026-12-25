@@ -27,9 +27,8 @@ export default async function Search({ searchParams }: { searchParams: Promise<S
     <div className="wrap wrap--feed">
       <JsonLd trail={trail} path="/search" />
       <Crumbs trail={trail} />
-      {map ? <section className="feed-map" aria-label="Map"><p className="muted small">Every pin is the area an item is picked up from. The exact place is shared once a rental is confirmed. <Link href={view('list')}>Hide the map</Link></p>
-        <MapSearch shops={shops} problem={r && 'error' in r ? r.error : null} key={JSON.stringify(ask)} initial={initial} query={ask} tiles={setting(b, 'map_tiles_url', 'https://tile.openstreetmap.org/{z}/{x}/{y}.png')} /></section> : null}
-      <Feed base="/search" boot={b} sr={sr} q={q} h1={map ? 'Search on a map' : 'Search'} map={map ? undefined : view('map')} />
+      <Feed base="/search" boot={b} sr={sr} q={q} h1={map ? 'Search on a map' : 'Search'} map={map ? undefined : view('map')} above={map ? <section aria-label="Map"><p className="muted small">Every pin is the area an item is picked up from. The exact place is shared once a rental is confirmed. <Link href={view('list')}>Hide the map</Link></p>
+        <MapSearch shops={shops} problem={r && 'error' in r ? r.error : null} key={JSON.stringify(ask)} initial={initial} query={ask} tiles={setting(b, 'map_tiles_url', 'https://tile.openstreetmap.org/{z}/{x}/{y}.png')} /></section> : null} />
     </div>
   );
 }

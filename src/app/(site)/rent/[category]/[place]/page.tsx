@@ -58,7 +58,8 @@ export default async function CategoryPlacePage(p: P) {
     <div className="wrap wrap--feed">
       <JsonLd trail={trail} path={path} nodes={[d.gate && r.rows.length ? itemList(`${rentalsOf(c)} in ${pl.name}`, r.rows) : null, d.gate ? faqLd(qa) : null]} />
       <Crumbs trail={trail} />
-      <Feed base={path} boot={b} sr={sr} q={q} fixed={{ category: c.id, place: pl.id }} h1={<>{rentalsOf(c)} in {pl.name}</>} lead={<>{c.blurb} Pick up in {pl.name} from {pl.shopsOnly ? 'a rental shop' : 'a person or a small business'} nearby.</>} filters={r.filters}>
+      <Feed base={path} boot={b} sr={sr} q={q} fixed={{ category: c.id, place: pl.id }} h1={<>{rentalsOf(c)} in {pl.name}</>} filters={r.filters}>
+        <p>{c.blurb} Pick up in {pl.name} from {pl.shopsOnly ? 'a rental shop' : 'a person or a small business'} nearby.</p>
         <VizBoard sections={searchSection(f, `Rental facts for ${c.name} in ${pl.name}`, c.id)} />
         <ShopLinks title={`${c.name}: rental shops in ${pl.name}`} shops={shops} all={`/shops/towns?category=${c.id}&place=${pl.id}`} />
         <ShopLinks title={far ? `Rental shops elsewhere in ${pl.region}` : `Nearest shops outside ${pl.name}`} shops={around} testId="shops-around" />

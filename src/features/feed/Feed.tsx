@@ -3,6 +3,8 @@ import { count } from '@/lib/format';
 import { ViewToggle } from '@/features/browse/ViewToggle';
 import { WantedForm } from '@/features/wanted/WantedForm';
 import type { ShopsRead } from '@/features/shops/match';
+import { ShopsCredit } from '@/features/shops/ShopCards';
+import { StockNote } from '@/features/shops/StockList';
 import { paidRow, readFeed, whereNow } from '@/server/feed';
 import { promoted, type Boot, type Card, type SearchResult } from '@/server/site';
 import { AutoSubmit } from './AutoSubmit';
@@ -19,12 +21,12 @@ export interface FeedProps {
   fixed?: Fixed; src?: FeedSource; /** more than one category at once (stays, boats and drivers) */ cats?: string[];
   /** one short line under the title */ lead?: React.ReactNode; /** links of the page itself, before the grid */ pills?: React.ReactNode;
   /** the filters a category has for members' listings */ filters?: SearchResult['filters'];
-  /** listings somebody pays to show, before the others */ paid?: Card[]; /** a way to see the same things on a map */ map?: string; /** false: no category list */ side?: boolean;
+  /** listings somebody pays to show, before the others */ paid?: Card[]; /** a way to see the same things on a map */ map?: string; /** the map itself, above the grid */ above?: React.ReactNode; /** false: no category list */ side?: boolean;
   /** what stands under the grid */ children?: React.ReactNode;
 }
 const key = (r: FeedRow) => `${r.src}:${r.id}`;
 
-export async function Feed({ base, boot, sr, q, h1, fixed = {}, src, cats, lead, pills, filters = [], paid = [], map, side = true, children }: FeedProps) {
+export async function Feed({ base, boot, sr, q, h1, fixed = {}, src, cats, lead, pills, filters = [], paid = [], map, above, side = true, children }: FeedProps) {
   const where = await whereNow(sr, boot, q.place), at = where.place ? { place: where.place } : { lat: where.lat, lng: where.lng };
   const ask: FeedAsk = { ...at, ...(q.q ? { q: q.q } : {}), ...(q.category ?? cats ? { category: q.category ?? cats!.join(',') } : {}), ...(src ? { src } : {}), ...(q.km ? { km: q.km } : {}), ...(q.min !== undefined ? { min: q.min * 100 } : {}), ...(q.max !== undefined ? { max: q.max * 100 } : {}),
     ...(q.sort !== 'near' ? { sort: q.sort } : {}), ...(q.attrs ? { attrs: q.attrs } : {}), page: q.page, per: PER };
@@ -41,7 +43,7 @@ export async function Feed({ base, boot, sr, q, h1, fixed = {}, src, cats, lead,
   const catHref = (id?: string) => { const town = fixed.place, path = !id ? (town ? `/in/${town}` : '/rent') : town ? `/rent/${id}/${town}` : `/rent/${id}`; return hrefOf(path, { ...q, page: 1, attrs: undefined }, {}, { category: id ?? 'all', place: town }); };
   const back = fixed.place ? base.replace(new RegExp(`/${fixed.place}$`), '/[place]') : hrefOf(base, q, { page: 1, place: undefined }, fixed);
   const shownCats = boot.categories.filter((c) => n.get(c.id) || c.id === q.category), rest = boot.categories.filter((c) => !shownCats.includes(c));
-  const spot = where.me ? 'near you' : `near ${where.name}`, far = !q.km && (f.km ?? 0) > 100 && f.rows.length > 0 && src !== 'car';
+  const spot = where.me ? 'near you' : `near ${where.name}`, far = q.page === 1 && q.sort === 'near' && src !== 'car' && f.rows.length > 0 && f.rows.every((r) => (r.km ?? 0) > 60);
   const cars = src === 'car';
   return (
     <div className={side ? 'feed' : 'feed feed--wide'}>
@@ -54,6 +56,7 @@ export async function Feed({ base, boot, sr, q, h1, fixed = {}, src, cats, lead,
         </form>
         <p className="feed-list">Have things others could rent? <Link className="btn btn--ghost btn--sm ghost sm" href="/list-your-items">List your item</Link></p>
       </div>
+      {above ? <div className="feed-above">{above}</div> : null}
       {side ? <nav className="feed-side" aria-label="Categories"><ul>
         <li><Link href={catHref()} aria-current={q.category ? undefined : 'page'} prefetch={false}>Everything{all ? <span>{count(all)}</span> : null}</Link></li>
         {[...shownCats, ...rest].map((c) => <li key={c.id}><Link href={catHref(c.id)} aria-current={c.id === q.category ? 'page' : undefined} prefetch={false}>{c.name}{n.get(c.id) ? <span>{count(n.get(c.id)!)}</span> : null}</Link></li>)}
@@ -80,7 +83,7 @@ export async function Feed({ base, boot, sr, q, h1, fixed = {}, src, cats, lead,
           <ViewToggle target="results" />
         </div>
         <h2 id="feed-h" className="feed-count" aria-live="polite">{f.rows.length ? `${count(f.total)} ${f.total === 1 ? 'result' : 'results'}${q.q ? ` for \u201c${q.q}\u201d` : cat ? ` in ${cat.name.toLowerCase()}` : ''} ${spot}` : q.q ? `Nothing matches \u201c${q.q}\u201d ${spot}` : `Nothing here yet ${spot}`}</h2>
-        {far ? <p className="muted small">Little is listed close by, so this looks farther out. The nearest comes first.</p> : null}
+        {far ? <p className="muted small">Nothing is close by, so this looks farther out. The nearest comes first.</p> : null}
         {rows.length ? <>
           <ul className="fgrid" id="results" data-testid="results">{rows.map((r, i) => <FeedCard key={key(r)} r={r} eager={i < 4} />)}
             {f.more ? <FeedMore key={JSON.stringify(ask)} ask={ask} next={hrefOf(base, q, { page: q.page + 1 }, fixed)} shown={rows.map(key)} /> : null}</ul>
@@ -92,6 +95,7 @@ export async function Feed({ base, boot, sr, q, h1, fixed = {}, src, cats, lead,
           <WantedForm boot={boot} start={{ title: q.q, category: q.category, place: q.place }} />
         </>}
         {children ? <div className="feed-foot">{children}</div> : null}
+        {[...rows, ...near].some((r) => r.src === 'shop') ? <div className="feed-note"><StockNote /><ShopsCredit /></div> : null}
       </section>
     </div>
   );
