@@ -254,7 +254,7 @@ page({
         ...(may(c, 'admin') ? [form('status', 'save', 'Save', [select('status', 'Status', Object.entries(BUG_STATUS_LABEL), b.status), long('note', 'Notes', b.admin_notes), text('fixed_in', 'Fixed in', b.fixed_in)], { id: b.id })] : [])] };
     }
     const r = await kitCall<{ reports: Bug[] }>('bug_reports_read', { p_by: c.staff!.id, p: {} });
-    return { title: 'Bug reports', blocks: [list(r.reports.map((b) => ({ id: b.id, title: `${b.number}: ${b.happened.slice(0, 80)}`, detail: `${BUG_SEVERITY_LABEL[b.severity]} · ${when(b.created_at)}`, badge: { text: BUG_STATUS_LABEL[b.status] }, to: `/staff/bug-reports?id=${b.id}` })), 'No bug reports yet.')] };
+    return { title: 'Bug reports', blocks: [{ t: 'button', label: 'Report a bug', kind: 'primary', to: '/staff/bug-reports/new' }, list(r.reports.map((b) => ({ id: b.id, title: `${b.number}: ${b.happened.slice(0, 80)}`, detail: `${BUG_SEVERITY_LABEL[b.severity]} · ${when(b.created_at)}`, badge: { text: BUG_STATUS_LABEL[b.status] }, to: `/staff/bug-reports?id=${b.id}` })), 'No bug reports yet.')] };
   },
   acts: { save: async (c: Ctx) => {
     if (!may(c, 'admin')) return refuse('refused', 'Only an Admin sets a report\'s status.', 403);

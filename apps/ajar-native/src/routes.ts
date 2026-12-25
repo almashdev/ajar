@@ -7,4 +7,5 @@ import { adminRoutes } from './routes-admin';
 import type { Screen } from './routes-types';
 
 const table = [...publicRoutes, ...accountRoutes, ...investorRoutes, ...staffRoutes, ...adminRoutes];
-export const screenFor = (path: string): Screen | null => table.find(([route]) => matches(route, path))?.[1] ?? null;
+/** The screen of a path and its name in the bar, or null: the server's page, which brings its own name. */
+export const screenFor = (path: string): [Screen, string] | null => { const r = table.find(([route]) => matches(route, path)); return r ? [r[1], r[2]] : null; };

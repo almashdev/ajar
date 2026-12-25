@@ -2,6 +2,7 @@ import { createContext } from 'react';
 import Constants from 'expo-constants';
 import * as SecureStore from 'expo-secure-store';
 import { createAppUploads, appSender, type AppUploads } from '@almash/kit/native-app/uploads';
+import { bugReportFinisher, sendBugForm } from '@almash/kit/native-app/BugReport';
 import { readAnswer, Refused, WORDS } from '@almash/kit/uploads';
 import type { ActResult } from '@almash/kit/native-app/view';
 import type { Answer } from '@almash/kit/native-app/api-core';
@@ -26,14 +27,20 @@ async function token(): Promise<string> {
 }
 const actUrl = (path: string, act: string) => `${BASE}/v${path}?act=${encodeURIComponent(act)}`;
 
+/** A bug report (src/screens/BugReport.tsx), and its pictures below: the website's route on the app's API. */
+const BUGS = `${BASE}/bug-report`;
+export const sendBug = sendBugForm(BUGS, getToken, () => BUILD);
+
 /** What a waiting form carries: its page, its act and its fields. */
 type Save = { path: string; act: string; body: Record<string, unknown> };
 export const uploads: AppUploads = createAppUploads({
   senders: {
     // the server puts photos in the order they were picked, whatever arrives first
-    act: (job, ctx) => appSender({ url: (a) => actUrl(a.path!, a.act!), getToken: token, headers: () => BUILD })({ ...job, args: { ...job.args, picked: String(job.born) } }, ctx)
+    act: (job, ctx) => appSender({ url: (a) => actUrl(a.path!, a.act!), getToken: token, headers: () => BUILD })({ ...job, args: { ...job.args, picked: String(job.born) } }, ctx),
+    'bug-shot': appSender({ url: BUGS, getToken: token, headers: () => BUILD, field: 'shot' })
   },
   finishers: {
+    'bug-report': bugReportFinisher(sendBugForm(BUGS, token, () => BUILD)),
     act: async (args, _files, { key }) => {
       const { path, act, body } = args as Save;
       const r = await fetch(actUrl(path, act), { method: 'POST', headers: { ...BUILD, accept: 'application/json', 'content-type': 'application/json', 'idempotency-key': key, authorization: `Bearer ${await token()}` }, body: JSON.stringify(body) });

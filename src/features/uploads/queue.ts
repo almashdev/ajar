@@ -1,5 +1,6 @@
 'use client';
 import { createUploads, formSender, readAnswer, WORDS, type Finisher, type Sender } from '@almash/kit/uploads';
+import { bugReportFinisher, bugShotSender } from '@almash/kit/bug-report/queue';
 
 // The two upload queues of this site (kit uploads, 0192): members and the team sign in side by side, so each has its own. A
 // file goes to its route by itself with a key made here; a save that needs photos is sent once they are in.
@@ -21,7 +22,7 @@ const save: Finisher = async (args, _files, { key }) => {
 
 const QUEUES = {
   member: createUploads({ name: 'ajar', finishers: { save }, senders: { photo: inOrder, draft: named('draft'), file: named('file'), logo: toUpload('logo'), banner: toUpload('banner'), handover: toUpload('handover'), checkin: toUpload('checkin'), id: toUpload('id'), evidence: bytesTo('/api/evidence') } }),
-  staff: createUploads({ name: 'ajar-staff', senders: { evidence: bytesTo('/api/evidence'), catalog: bytesTo('/staff/catalog/photo') } })
+  staff: createUploads({ name: 'ajar-staff', finishers: { 'bug-report': bugReportFinisher() }, senders: { 'bug-shot': bugShotSender(), evidence: bytesTo('/api/evidence'), catalog: bytesTo('/staff/catalog/photo') } })
 };
 export type Queue = keyof typeof QUEUES;
 export const queueOf = (q: Queue) => QUEUES[q];

@@ -24,6 +24,8 @@ import { UploadTray } from '@almash/kit/native-app/upload-parts';
 import { useLayout } from '@almash/kit/native-app/Layout';
 import { setPerson, uploads } from './src/uploads';
 import { HIT } from './src/theme';
+import { BarFrame, BarProvider } from '@almash/kit/native-app/bar';
+import { barFor } from './src/bar';
 
 type Stack = { Portals: undefined; View: { path: string } };
 const S = createNativeStackNavigator<Stack>();
@@ -41,14 +43,16 @@ function Main({ who }: { who: Who }) {
   const { c, dark } = useTheme(), { cls } = useLayout(), [tabs, setTabs] = useState(true);
   const base = dark ? DarkTheme : DefaultTheme;
   return (
+    <BarProvider bar={barFor(who)}>
     <NavigationContainer ref={navRef} onReady={() => { setTabs(navRef.getCurrentRoute()?.name !== 'View'); navReady(); }} onStateChange={() => setTabs(navRef.getCurrentRoute()?.name !== 'View')} linking={linking} theme={{ ...base, colors: { ...base.colors, primary: c.ink, background: c.bg, card: c.bg, text: c.text, border: c.line } }}>
       <S.Navigator screenOptions={{ headerShadowVisible: false }}>
         <S.Screen name="Portals" options={{ headerShown: false, title: 'Ajar' }}>{() => <Shell {...who} />}</S.Screen>
-        <S.Screen name="View" options={{ title: '', headerBackTitle: 'Back' }}>{({ route }) => { const C = screenFor(route.params.path) ?? ViewScreen; return <ScreenGuard><C path={route.params.path} /></ScreenGuard>; }}</S.Screen>
+        <S.Screen name="View" options={{ headerShown: false, title: '' }}>{({ route }) => { const { path } = route.params, own = screenFor(path), C = own?.[0] ?? ViewScreen; return <BarFrame at={{ path }} title={own?.[1]}><ScreenGuard><C path={path} /></ScreenGuard></BarFrame>; }}</S.Screen>
       </S.Navigator>
       {/* photos on their way, over every screen; src/uploads.ts knows whose they are */}
       <UploadTray box={uploads} user={undefined} open={go} bottom={tabs && cls === 'compact' ? HIT + 8 : 0} />
     </NavigationContainer>
+    </BarProvider>
   );
 }
 const Plain = ({ children }: { children: React.ReactNode }) => { const { c } = useTheme(); return <SafeAreaView style={{ flex: 1, backgroundColor: c.bg }}><Screen>{children}</Screen></SafeAreaView>; };
