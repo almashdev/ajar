@@ -174,6 +174,8 @@ insert into app.push_code (code, topic, urgent, why) values
   ('renter_price_question', null, false, 'its own alert, raised by the change itself'),
   ('lister_request_taken', null, false, 'its own alert, raised by the change itself'),
   ('renter_none_left', 'offers', false, null),
+  ('rental_team_message', 'messages', false, null),
+  ('customer_lead_reply', null, false, 'It answers a person who wrote to us and may have no account; the email is the answer.'),
   ('lister_offer_decided', 'requests', false, null);
 
 create function app.push_on_update() returns trigger language plpgsql security definer set search_path = app, pg_temp as $$
