@@ -266,7 +266,7 @@ test('the photos of a shop\u2019s own website: with a credit, all on the item pa
   test.setTimeout(120_000);
   const at = (n: number) => `https://coast.example.test/photos/${n}.jpg`, asked: Array<string | undefined> = [];
   const [i] = await sql`update app.source_item i set photos = ${[1, 2, 3, 4].map(at)}, photo_url = 'https://coast.example.test/marquee' from app.source_business b where b.id = i.business_id and i.title = 'Sample coast marquee' returning i.id, b.id as shop, b.slug`;
-  await sql`update app.source_business set photos_off = false, claim_token_hash = app.token_hash('abababababababababababababababababababababababababababababababab'), claim_token_expires_at = now() + interval '1 day' where id = ${i!.shop}`;
+  await sql`update app.source_business set photos_off = false, email = coalesce(email, 'shop-coast@example.test'), claim_token_hash = app.token_hash('abababababababababababababababababababababababababababababababab'), claim_token_expires_at = now() + interval '1 day' where id = ${i!.shop}`;
   let down = false;
   await page.route('https://coast.example.test/**', async (r) => { asked.push((await r.request().allHeaders()).referer); return down || r.request().url().endsWith('/2.jpg') ? r.abort() : r.fulfill({ contentType: 'image/svg+xml', body: PIC }); });
   const card = page.locator('.fc[data-src=shop]', { hasText: 'Sample coast marquee' }).first();
