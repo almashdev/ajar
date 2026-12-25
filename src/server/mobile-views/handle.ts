@@ -12,6 +12,7 @@ import { ApiRefusal, find, type Ctx } from './index';
 import { staffExchange, staffSignOut, staffStart } from './staff-signin';
 import { badSegment } from './staff/rules';
 import { glanceCard, glanceOpen } from '@/server/glance';
+import { alertSeen } from '@/server/alert-seen';
 
 const MAX_JSON = 64 * 1024, MAX_UPLOAD = 12 * 1024 * 1024;
 export type Out = { status: number; body: Record<string, unknown> };
@@ -88,7 +89,11 @@ async function answer(req: Request, url: URL, segments: string[], call: AppCall)
   const act = query.get('act');
   query.delete('act');
   const ctx: Ctx = { params: hit.params, query, body: await body(req), path, req, member, staff, investor };
-  if (req.method === 'GET') return hit.def.get(ctx);
+  if (req.method === 'GET') {
+    // the page a staff member opened in the app reads the alerts that point at it, as on the website
+    if (staff && (auth === 'staff' || auth === 'admin')) await alertSeen(staff.id, [], query.size ? `${path}?${query}` : path);
+    return hit.def.get(ctx);
+  }
   const fn = act && hit.def.acts && Object.hasOwn(hit.def.acts, act) ? hit.def.acts[act] : null;
   if (!fn) throw new ApiRefusal('bad_request', 'Unknown action.', 400);
   return fn(ctx);
