@@ -1,5 +1,5 @@
 -- SECURITY DEFINER functions: search_path set, callable only by the server's role. The gateway's list is pinned.
-\set API_COUNT 350
+\set API_COUNT 352
 \set DOOR_COUNT 199
 \set MARKER 167
 select test.suite('security');

@@ -15,3 +15,5 @@ export async function lastGood<T>(key: string, load: () => Promise<T>, wait = 40
   const late = new Promise<T>((r) => { timer = setTimeout(() => r(old.value as T), wait); });
   return Promise.race([fresh.catch(() => old.value as T), late]).finally(() => clearTimeout(timer));
 }
+/** What a business took off the site is not shown again from here, also not when the database fails. */
+export const forgetGood = (): void => kept.clear();

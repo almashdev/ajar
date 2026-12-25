@@ -7,6 +7,13 @@ export const notesFor = (role: string): StaffNote[] => STAFF_NOTES.filter((n) =>
 
 // What staff see once after a release (newest by date). Add a note when a release changes what staff do; the release name is unique.
 export const STAFF_NOTES: StaffNote[] = [
+  { release: 'p2026-12-25c', date: '2026-12-25', summary: 'Items of rental shops now show the photos of the shop\'s own website.',
+    items: [
+      'Each photo loads from the shop\'s website and carries its name and a link. An example picture, with that word on it, shows where a shop has none.',
+      'A shop can remove its photos at once: with the link in our email, or under Shop page.',
+      'Rental businesses: a note that asks us to remove the photos has the button Take the photos off. The shop stays.',
+      'Rental businesses also counts the items with a photo, and the shops that said no.'
+    ] },
   { release: 'p2026-12-25b', date: '2026-12-25', summary: 'Everything to rent stands in one list, with filters, and each page tells a renter more.',
     items: [
       'The home page and every browse page show the items of members, rental shops, CarmaCars.ca and Boook.ca in one list, nearest first. Filters narrow it, on the website and in the app.',

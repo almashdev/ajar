@@ -6,6 +6,7 @@ import { MONTHS, total, type Earnings } from '@/features/listing/earnings';
 import { KIND_WORDS, ruleSays, type Rule } from '@/features/market/RuleFields';
 import { POST as uploadRoute } from '@/app/api/upload/route';
 import { saveShop } from '@/server/actions/listing';
+import { removeMyPhotos } from '@/server/actions/sourcing';
 import { cancelPlan, saveStore } from '@/server/actions/store';
 import { listerTermsSave } from '@/server/actions/addons';
 import { usePlanFeatured } from '@/server/actions/plan';
@@ -52,7 +53,7 @@ view({
 view({
   route: '/account/shop', auth: 'member',
   get: async (c) => {
-    const [s, b] = await Promise.all([api<{ handle: string; name: string; bio: string; place_id: string | null; logo?: string | null; banner?: string | null; exists: boolean; live: boolean; approved: boolean }>('shop_mine', { account_id: me(c).id }), boot()]);
+    const [s, b] = await Promise.all([api<{ handle: string; name: string; bio: string; place_id: string | null; logo?: string | null; banner?: string | null; exists: boolean; live: boolean; approved: boolean; site_photos: boolean }>('shop_mine', { account_id: me(c).id }), boot()]);
     const picture = await pictures([s.logo, s.banner].filter((k): k is string => !!k));
     return { title: 'My shop page', path: '/account/shop', blocks: [
       { t: 'quiet', text: 'One page with your name, a short introduction, the area you rent from, every item you list and your reviews. It never shows your phone, email or address.' },
@@ -61,10 +62,12 @@ view({
       ...(s.exists && s.live ? [{ t: 'button', label: 'See my shop', kind: 'quiet', to: `/shop/${s.handle}` } as Block] : []),
       form('shop', s.exists ? 'Save my shop' : 'Open my shop', 'save', [text('handle', 'Shop address (lower-case letters, numbers and dashes)', s.handle, true), text('name', 'Shop name', s.name, true), long('bio', 'Introduction', s.bio),
         select('place_id', 'Area you rent from', [['', 'Where most of my items are'], ...b.places.filter((p) => p.gta || p.id === s.place_id).map((p): [string, string] => [p.id, p.name])], s.place_id)]),
-      ...(s.exists ? [{ t: 'h2', text: 'Logo and banner' } as Block, ...(s.logo ? [{ t: 'image', src: picture(s.logo), alt: 'Your logo', ratio: 1, fit: 'contain' } as Block] : []), photo('Change the logo', 'logo'), ...(s.banner ? [{ t: 'image', src: picture(s.banner), alt: 'Your banner', ratio: 4 } as Block] : []), photo('Change the banner', 'banner')] : [])
+      ...(s.exists ? [{ t: 'h2', text: 'Logo and banner' } as Block, ...(s.logo ? [{ t: 'image', src: picture(s.logo), alt: 'Your logo', ratio: 1, fit: 'contain' } as Block] : []), photo('Change the logo', 'logo'), ...(s.banner ? [{ t: 'image', src: picture(s.banner), alt: 'Your banner', ratio: 4 } as Block] : []), photo('Change the banner', 'banner')] : []),
+      ...(s.site_photos ? [{ t: 'h2', text: 'Photos of your website' } as Block, { t: 'p', text: 'Items you have not published yet show the photos of your own website. Your own photos replace them as soon as a listing is live.' } as Block,
+        { t: 'button', label: 'Remove these photos', kind: 'quiet', act: { act: 'photos', label: 'Remove these photos', confirm: 'Take the photos of your website off Ajar for good? Your listings keep their own photos.' } } as Block] : [])
     ] };
   },
-  acts: { save: run(saveShop), logo: upload(uploadRoute, () => ({ kind: 'logo' }), 'Logo saved.'), banner: upload(uploadRoute, () => ({ kind: 'banner' }), 'Banner saved.') }
+  acts: { save: run(saveShop), photos: run(removeMyPhotos), logo: upload(uploadRoute, () => ({ kind: 'logo' }), 'Logo saved.'), banner: upload(uploadRoute, () => ({ kind: 'banner' }), 'Banner saved.') }
 });
 
 view({

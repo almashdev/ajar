@@ -26,7 +26,7 @@ const abs = (src: string) => (src.startsWith('/') ? appUrl() + src : src);
 export const feedCard = (r: FeedRow) => {
   const [price, unit] = priceOf(r);
   return { to: r.url, title: r.title, price, unit, lines: [placeOf(r), [r.by, r.rating && r.reviews ? `${Number(r.rating).toFixed(1)} of 5 (${count(r.reviews)})` : null].filter(Boolean).join(', ')].filter(Boolean),
-    ...(r.img ? { image: abs(r.img.src), alt: r.img.alt } : {}), ...(r.sponsored ? { tag: 'Sponsored' } : r.img?.example ? { tag: exampleTag(r.img.src) } : {}) };
+    ...(r.img ? { image: abs(r.img.src), alt: r.img.alt } : {}), ...(r.sponsored ? { tag: 'Sponsored' } : r.img?.example ? { tag: exampleTag(r.img.src) } : r.img?.credit ? { tag: r.img.credit } : {}) };
 };
 const cards = (rows: FeedRow[], over: { title?: string; more?: { label: string; to: string }; next?: string } = {}): Block[] => (rows.length ? [{ t: 'custom', key: 'cards', props: { ...over, cards: rows.map(feedCard) } }] : []);
 const quiet = (text: string): Block => ({ t: 'quiet', text });
@@ -160,7 +160,9 @@ view({
     }
     const here = await whereNow(r, b, c.member?.place_id ?? undefined), km = kmTo(d, here), { main, others } = rates(x), days = comingWeekend(todayIso());
     return { title, blocks: [
-      ...(picture ? [{ t: 'image', src: abs(picture.src.endsWith('.svg') ? picture.small : picture.src), alt: picture.alt, ratio: 4 / 3 } as Block, quiet(`${exampleNote(picture.src)}.${picture.credit ? ` ${picture.credit.text}` : ''}`)] : []),
+      ...(x.photo_from && x.photos.length ? [...x.photos.map((src, i): Block => ({ t: 'image', src, alt: x.photos.length > 1 ? `${title}, photo ${i + 1}` : title, ratio: 4 / 3 })),
+        { t: 'rich', quiet: true, parts: [{ text: 'Photo: ' }, { text: x.photo_from.name, to: x.photo_from.url }, { text: '. ' }, { text: 'Your photos? Remove them', to: `/shops/${x.slug}` }] } as Block]
+        : picture ? [{ t: 'image', src: abs(picture.src.endsWith('.svg') ? picture.small : picture.src), alt: picture.alt, ratio: 4 / 3 } as Block, quiet(`${exampleNote(picture.src)}.${picture.credit ? ` ${picture.credit.text}` : ''}`)] : []),
       { t: 'h2', text: main.filter(Boolean).join(' ') }, ...(others.length ? [{ t: 'kv', rows: priceRows(x).slice(1).map(([k, v, n]): [string, string] => [k, n ? `${v} (${n})` : v]) } as Block] : []), ...(x.real ? [quiet(readOn(x, x.business))] : []),
       { t: 'list', items: [{ id: 'shop', title: x.business, detail: `${shop ? whereOf(shop) : x.place}${awayText(km, here, x.place)}${x.joined ? '. On Ajar' : ''}`, to: `/shops/${x.slug}` }] },
       ...(closed ? [quiet(ASK.closed(x.business))] : []), ...contact,
@@ -182,7 +184,7 @@ view({
     const r = await readShops(), s = r.shops.find((x) => x.slug === c.params.slug);
     if (!s) return gone();
     const path = `/shops/${s.slug}`, page = itemsPage(c.query.get('items') ?? ''), want = /^[a-z-]{2,40}$/.test(c.query.get('category') ?? '') ? c.query.get('category')! : undefined, at = want ? `${path}?category=${want}` : path;
-    const [b, stock] = await Promise.all([boot(), readStock({ shop: s.slug, category: want, page, per: SHOP_PER })]), rows = stock.rows.map((x) => ({ ...drawn(stockCard(x)), by: null })), next = stock.total > page * SHOP_PER ? { next: withItems(at, page + 1) } : {};
+    const [b, stock] = await Promise.all([boot(), readStock({ shop: s.slug, category: want, page, per: SHOP_PER })]), rows = stock.rows.map((x) => drawn({ ...stockCard(x), by: null })), next = stock.total > page * SHOP_PER ? { next: withItems(at, page + 1) } : {};
     if (page > 1) return { title: s.name, blocks: rows.length ? cards(rows, next) : [quiet('That is everything here.')] };
     const { site, tel, phone } = reach(s), mine = new Set(s.items.map((i) => i.tag)), cats = stock.cats ?? [];
     const near = pickShops(r, { near: s.lat !== null && s.lng !== null ? { lat: Number(s.lat), lng: Number(s.lng) } : null, place: s.lat === null ? s.place_id : undefined }).filter((x) => x.slug !== s.slug && x.items.some((i) => mine.has(i.tag))).slice(0, 6);
@@ -191,7 +193,7 @@ view({
       ...(site ? [{ t: 'button', label: 'Open the shop\u2019s website', kind: 'primary', to: site } as Block] : []), ...(tel ? [{ t: 'button', label: `Call ${phone}`, kind: site ? 'quiet' : 'primary', to: `tel:${tel}` } as Block] : []),
       ...(cats.length > 1 ? [{ t: 'chips', items: [{ label: 'All', to: path, on: !want }, ...cats.map((x) => ({ label: `${b.categories.find((k) => k.id === x.id)?.name ?? 'Other items'} (${count(x.n)})`, to: `${path}?category=${x.id}`, on: want === x.id }))] } as Block] : []),
       ...(rows.length ? [quiet(`${countText(stock)}. Prices are the shop\u2019s own${stock.read_at ? `, read on ${day(stock.read_at)}` : ''}.`), ...cards(rows, next)]
-        : cards(s.items.map((i) => drawn({ src: 'shop', id: i.id, title: kindLabel(r, i.tag), category_id: i.category_id, tag: i.tag, price: null, unit: null, currency: 'CAD', photo: null, photo_alt: null, place: s.place, region: null, km: null, by: null, by_url: null, url: `/ask/${i.id}`, external: false, rating: null, reviews: 0 })), { title: 'What it rents' })),
+        : cards(s.items.map((i) => drawn({ src: 'shop', id: i.id, title: kindLabel(r, i.tag), category_id: i.category_id, tag: i.tag, price: null, unit: null, currency: 'CAD', photo: null, photo_alt: null, photo_from: null, place: s.place, region: null, km: null, by: null, by_url: null, url: `/ask/${i.id}`, external: false, rating: null, reviews: 0 })), { title: 'What it rents' })),
       { t: 'note', tone: 'accent', text: askShopAbout({ price: stock.rows.some((x) => x.day ?? x.weekend ?? x.week ?? x.flat) }) }, ...shopMap(s),
       ...(near.length ? [{ t: 'list', title: 'Similar shops nearby', items: near.map((x) => ({ id: x.slug, title: x.name, detail: `${whereOf(x)}${x.km !== null ? `, ${kmText(x.km)}` : ''}`, to: `/shops/${x.slug}` })) } as Block] : []),
       ...noteBlocks({ slug: s.slug, joined: s.joined }), SHOPS_CREDIT

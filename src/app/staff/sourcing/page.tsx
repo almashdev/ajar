@@ -13,14 +13,14 @@ import { SITE } from '@/lib/site-seo';
 // similar item. Every staff role reads it; the settings stay Admin only.
 interface S {
   settings: Record<string, unknown>;
-  totals: { businesses: number; hidden: number; claimed: number; items: number; stock: number; read: number; held: number; queued: number; opted_out: number; chasing: number };
+  totals: { businesses: number; hidden: number; claimed: number; items: number; stock: number; read: number; photo_items: number; photos: number; photo_shops: number; photos_off: number; held: number; queued: number; opted_out: number; chasing: number };
   invites: Invites; requests: Passed;
-  notes: Array<{ id: string; kind: 'claim' | 'remove' | 'fix'; name: string; email: string; message: string; status: string; created_at: string; business: string; slug: string; place: string; phone: string | null; website: string | null; claimed: boolean }>;
+  notes: Array<{ id: string; kind: 'claim' | 'photos' | 'remove' | 'fix'; name: string; email: string; message: string; status: string; created_at: string; business: string; slug: string; place: string; phone: string | null; website: string | null; claimed: boolean }>;
   regions: Array<{ place: string; last_run_at: string; outcome: string | null; businesses: number }>;
   businesses: Array<{ id: string; name: string; place: string; source: string; items: string | null; has_email: boolean; mail: string | null; claimed_at: string | null; opted_out_at: string | null; imported_at: string }>;
   chase: Array<{ chain_id: string; hop: number; status: string; title: string; created_at: string; due_at: string; request_id: string | null }>;
 }
-const ASK: Record<string, string> = { claim: 'Says it is their business', remove: 'Asks us to remove it', fix: 'Says something is wrong' };
+const ASK: Record<string, string> = { claim: 'Says it is their business', photos: 'Asks us to remove the photos', remove: 'Asks us to remove it', fix: 'Says something is wrong' };
 const NOTE: Record<string, string> = { open: 'Open', linked: 'Claim link made', removed: 'Shop removed', done: 'Closed' };
 const on = (v: unknown) => v === true || v === 'true';
 export default async function Sourcing() {
@@ -32,7 +32,7 @@ export default async function Sourcing() {
     <>
       <h1>Rental businesses</h1>
       <p className="muted">Import from open maps, all of Canada: {on(d.settings.sourcing_on) ? 'on' : 'off'}. Free account emails: {on(d.settings.sourced_claim_email_on) ? 'sending' : 'held, nothing is sent'}.{st.role === 'admin' ? <> Change both in <Link href="/admin/settings">Settings</Link>.</> : ' An Admin changes both.'}</p>
-      <dl className="kv" data-testid="sourcing-totals"><dt>Businesses</dt><dd>{t.businesses} ({t.claimed} claimed, {t.opted_out} removed)</dd><dt>Hidden (doubtful or a second entry)</dt><dd>{t.hidden}</dd><dt>Kinds of item</dt><dd>{t.items}</dd><dt>Real items from their websites</dt><dd>{t.stock} ({t.read} shops read)</dd></dl>
+      <dl className="kv" data-testid="sourcing-totals"><dt>Businesses</dt><dd>{t.businesses} ({t.claimed} claimed, {t.opted_out} removed)</dd><dt>Hidden (doubtful or a second entry)</dt><dd>{t.hidden}</dd><dt>Kinds of item</dt><dd>{t.items}</dd><dt>Real items from their websites</dt><dd>{t.stock} ({t.read} shops read)</dd><dt>Photos from their websites</dt><dd>{t.photos} on {t.photo_items} items of {t.photo_shops} shops ({t.photos_off} shops said no)</dd></dl>
       <h2>Requests</h2>
       <dl className="kv" data-testid="pass-totals"><dt>Requests followed</dt><dd>{q.asked}</dd><dt>Passed on</dt><dd>{q.passed_on} {q.passed_on === 1 ? 'time' : 'times'}</dd><dt>Answered with a yes</dt><dd>{q.answered}</dd><dt>Waiting now</dt><dd>{q.waiting}</dd></dl>
       <h3>Shops to phone for a renter</h3>
@@ -53,6 +53,7 @@ export default async function Sourcing() {
         <p>{n.name}, <a href={`mailto:${n.email}`} style={{ overflowWrap: 'anywhere' }}>{n.email}</a>{n.phone ? <> · shop phone {sayPhone(n.phone)}</> : null}{n.message ? <><br />{n.message}</> : null}</p>
         {n.status === 'open' || (n.status === 'linked' && !n.claimed) ? <div className="row">
           {n.kind === 'claim' && !n.claimed ? <Do name="shop_note_do" values={{ id: n.id, do: 'link' }} label={n.status === 'linked' ? 'Make a new claim link' : 'Make a claim link'} /> : null}
+          <Do name="shop_note_do" values={{ id: n.id, do: 'photos' }} label="Take the photos off" variant="ghost sm" confirm={`Take the photos of ${n.business} off Ajar for good? The shop stays.`} />
           <Do name="shop_note_do" values={{ id: n.id, do: 'remove' }} label="Take the shop off" variant="ghost sm" confirm={`Take ${n.business} off Ajar? The imports will not bring it back.`} />
           <Do name="shop_note_do" values={{ id: n.id, do: 'done' }} label="Close the note" variant="ghost sm" /></div> : null}
       </section>)}</div>

@@ -1,0 +1,28 @@
+'use client';
+import { useEffect, useRef, useState, type ImgHTMLAttributes } from 'react';
+import { exampleTag } from '@/features/item/words';
+import type { Img } from './types';
+
+const REFER = 'strict-origin-when-cross-origin' as const;
+/** A photo that may stand on another website. It is asked for with our address (never hidden), and `onFail` hears when it does not
+ *  load, also when that happened before the page was ready to listen. */
+export function Photo({ onFail, alt, ...img }: Omit<ImgHTMLAttributes<HTMLImageElement>, 'onError'> & { src: string; alt: string; onFail?: () => void }) {
+  const ref = useRef<HTMLImageElement>(null), fail = useRef(onFail);
+  useEffect(() => { fail.current = onFail; });
+  useEffect(() => {
+    const x = ref.current;
+    if (!fail.current || !x?.complete || x.naturalWidth) return;
+    // a lazy picture some browsers call complete, and a failed one, look the same: one more try tells
+    const again = new Image(); again.referrerPolicy = REFER; again.onerror = () => fail.current?.(); again.src = img.src;
+    return () => { again.onerror = null; };
+  }, [img.src]);
+  return <img ref={ref} alt={alt} decoding="async" referrerPolicy={REFER} onError={onFail} {...img} />;
+}
+/** The picture of a card, with what has to be said about it. A real photo that does not load becomes the example, and says so. */
+export function Picture({ img, eager, tag }: { img: Img; eager?: boolean; /** said instead: "Sponsored" */ tag?: string }) {
+  const [failed, setFailed] = useState(false), x: Img = failed && img.fallback ? { ...img.fallback, example: true } : img, says = tag ?? (x.example ? exampleTag(x.src) : x.credit);
+  return (
+    <><Photo key={x.src} src={x.src} alt={x.alt} width={400} height={400} loading={eager ? 'eager' : 'lazy'} fetchPriority={eager ? 'high' : undefined} onFail={img.fallback && !failed ? () => setFailed(true) : undefined} />
+      {says ? <span className="fc-tag">{says}</span> : null}</>
+  );
+}

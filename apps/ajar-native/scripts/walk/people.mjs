@@ -27,8 +27,8 @@ export async function people(root, s, browser) {
     await sql`select app.api('session_create', ${sql.json({ account_id: s[who].id, token_hash: createHash('sha256').update(tokens[who]).digest('hex') })})`;
   }
   async function investorToken() {
-    const email = 'ina-walk@example.test', link = randomBytes(32).toString('base64url'), [{ id: staff }] = await sql`select id from app.staff limit 1`;
-    await sql`select app.investor('investor_save', ${sql.json({ staff, name: 'Ina Investor', email })})`.catch(() => {});
+    const email = 'ina-walk@example.test', link = randomBytes(32).toString('base64url'), [{ id: staff }] = await sql`select id from app.staff where role = 'admin' limit 1`;
+    await sql`select app.investor('investor_save', ${sql.json({ staff, name: 'Ina Investor', email })})`;
     await sql`select app.investor('sign_in_request', ${sql.json({ email, link_sha256: createHash('sha256').update(link).digest('hex'), subject: 's', html: 'h', text: 't' })})`;
     return (await api(`/v/investor/in/${link}?act=use`, {})).data?.session;
   }
