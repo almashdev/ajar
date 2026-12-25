@@ -316,7 +316,7 @@ try {
   const chatOpen = await chatPost({ action: 'open', vid: '00000000-0000-4000-8000-0000000000e9', page: '/rent' });
   ok('a visitor can open a chat and gets the greeting', chatOpen.ok === true && typeof chatOpen.token === 'string' && chatOpen.token.length === 64, JSON.stringify(chatOpen).slice(0, 120));
   const chatSent = await chatPost({ action: 'send', token: chatOpen.token, text: 'How much does it cost?' });
-  ok('the price question is answered from the facts and points to the listings', JSON.stringify(chatSent).includes('/catalogue') && !/\$\d/.test(JSON.stringify(chatSent)), JSON.stringify(chatSent).slice(0, 200));
+  ok('the price question is answered from the facts and points to the listings', JSON.stringify(chatSent).includes('/rent') && !/\$\d/.test(JSON.stringify(chatSent)), JSON.stringify(chatSent).slice(0, 200));
   const chatPerson = await chatPost({ action: 'person', token: chatOpen.token });
   ok('asking for a person hands the chat over', chatPerson.ok === true, JSON.stringify(chatPerson).slice(0, 120));
   const chatPage = await get('/staff/chat', { cookie: staffCookie });
