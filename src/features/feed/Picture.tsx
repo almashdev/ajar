@@ -4,6 +4,9 @@ import { exampleTag } from '@/features/item/words';
 import type { Img } from './types';
 
 const REFER = 'strict-origin-when-cross-origin' as const;
+/** How long a photo may take once the browser asks for it: a shop's website that never answers would leave the card empty and the
+ *  page loading. A lazy photo is asked for when it comes near the screen. */
+const WAIT_MS = 12_000;
 /** A photo that may stand on another website. It is asked for with our address (never hidden), and `onFail` hears when it does not
  *  load, also when that happened before the page was ready to listen. */
 export function Photo({ onFail, alt, ...img }: Omit<ImgHTMLAttributes<HTMLImageElement>, 'onError'> & { src: string; alt: string; onFail?: () => void }) {
@@ -11,7 +14,15 @@ export function Photo({ onFail, alt, ...img }: Omit<ImgHTMLAttributes<HTMLImageE
   useEffect(() => { fail.current = onFail; });
   useEffect(() => {
     const x = ref.current;
-    if (!fail.current || !x?.complete || x.naturalWidth) return;
+    if (!fail.current || !x || x.naturalWidth) return;
+    if (!x.complete) {
+      let t: ReturnType<typeof setTimeout> | undefined;
+      const start = () => { t ??= setTimeout(() => { if (!x.naturalWidth) fail.current?.(); }, WAIT_MS); };
+      if (x.loading !== 'lazy') { start(); return () => clearTimeout(t); }
+      const near = new IntersectionObserver(([e]) => { if (e?.isIntersecting) start(); });
+      near.observe(x);
+      return () => { near.disconnect(); clearTimeout(t); };
+    }
     // a lazy picture some browsers call complete, and a failed one, look the same: one more try tells
     const again = new Image(); again.referrerPolicy = REFER; again.onerror = () => fail.current?.(); again.src = img.src;
     return () => { again.onerror = null; };
