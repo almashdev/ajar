@@ -1,0 +1,261 @@
+{
+ "kind": "duo",
+ "pictures": [
+  {
+   "name": "folded-home",
+   "size": "1398x2034",
+   "alive": true
+  },
+  {
+   "name": "folded-rent",
+   "size": "1398x2034",
+   "alive": true
+  },
+  {
+   "name": "folded-search",
+   "size": "1398x2034",
+   "alive": true
+  },
+  {
+   "name": "folded-sign-in",
+   "size": "1398x2034",
+   "alive": true
+  },
+  {
+   "name": "folded-how-it-works",
+   "size": "1398x2034",
+   "alive": true
+  },
+  {
+   "name": "folded-list-your-items",
+   "size": "1398x2034",
+   "alive": true
+  },
+  {
+   "name": "folded-compare",
+   "size": "1398x2034",
+   "alive": true
+  },
+  {
+   "name": "folded-faq",
+   "size": "1398x2034",
+   "alive": true
+  },
+  {
+   "name": "folded-contact",
+   "size": "1398x2034",
+   "alive": true
+  },
+  {
+   "name": "folded-scrolled-rent",
+   "size": "1398x2034",
+   "alive": true
+  },
+  {
+   "name": "folded-scrolled-back-rent",
+   "size": "1398x2034",
+   "alive": true
+  },
+  {
+   "name": "opened-same-screen",
+   "size": "2853x2007",
+   "alive": true
+  },
+  {
+   "name": "closed-same-screen",
+   "size": "1398x2034",
+   "alive": true
+  },
+  {
+   "name": "open-wide-home",
+   "size": "2853x2007",
+   "alive": true
+  },
+  {
+   "name": "open-wide-rent",
+   "size": "2853x2007",
+   "alive": true
+  },
+  {
+   "name": "open-wide-search",
+   "size": "2853x2007",
+   "alive": true
+  },
+  {
+   "name": "open-wide-sign-in",
+   "size": "2853x2007",
+   "alive": true
+  },
+  {
+   "name": "open-wide-how-it-works",
+   "size": "2853x2007",
+   "alive": true
+  },
+  {
+   "name": "open-wide-list-your-items",
+   "size": "2853x2007",
+   "alive": true
+  },
+  {
+   "name": "open-wide-compare",
+   "size": "2853x2007",
+   "alive": true
+  },
+  {
+   "name": "open-wide-faq",
+   "size": "2853x2007",
+   "alive": true
+  },
+  {
+   "name": "open-wide-contact",
+   "size": "2853x2007",
+   "alive": true
+  },
+  {
+   "name": "open-tall-home",
+   "size": "2007x2853",
+   "alive": true
+  },
+  {
+   "name": "open-tall-rent",
+   "size": "2007x2853",
+   "alive": true
+  },
+  {
+   "name": "open-tall-search",
+   "size": "2007x2853",
+   "alive": true
+  },
+  {
+   "name": "open-tall-sign-in",
+   "size": "2007x2853",
+   "alive": true
+  },
+  {
+   "name": "open-tall-how-it-works",
+   "size": "2007x2853",
+   "alive": true
+  },
+  {
+   "name": "open-tall-list-your-items",
+   "size": "2007x2853",
+   "alive": true
+  },
+  {
+   "name": "open-tall-compare",
+   "size": "2007x2853",
+   "alive": true
+  },
+  {
+   "name": "open-tall-faq",
+   "size": "2007x2853",
+   "alive": true
+  },
+  {
+   "name": "open-tall-contact",
+   "size": "2007x2853",
+   "alive": true
+  },
+  {
+   "name": "half-home",
+   "size": "2007x2853",
+   "alive": true
+  },
+  {
+   "name": "half-rent",
+   "size": "2007x2853",
+   "alive": true
+  },
+  {
+   "name": "half-search",
+   "size": "2007x2853",
+   "alive": true
+  },
+  {
+   "name": "half-sign-in",
+   "size": "2007x2853",
+   "alive": true
+  },
+  {
+   "name": "open-tall-dark-home",
+   "size": "2007x2853",
+   "alive": true
+  },
+  {
+   "name": "open-tall-dark-rent",
+   "size": "2007x2853",
+   "alive": true
+  },
+  {
+   "name": "open-tall-dark-search",
+   "size": "2007x2853",
+   "alive": true
+  },
+  {
+   "name": "open-tall-dark-sign-in",
+   "size": "2007x2853",
+   "alive": true
+  },
+  {
+   "name": "folded-dark-home",
+   "size": "2034x1398",
+   "alive": true
+  },
+  {
+   "name": "folded-dark-rent",
+   "size": "2034x1398",
+   "alive": true
+  },
+  {
+   "name": "folded-dark-search",
+   "size": "2034x1398",
+   "alive": true
+  },
+  {
+   "name": "folded-dark-sign-in",
+   "size": "2034x1398",
+   "alive": true
+  },
+  {
+   "name": "folded-large-text-home",
+   "size": "2034x1398",
+   "alive": true
+  },
+  {
+   "name": "folded-large-text-rent",
+   "size": "2034x1398",
+   "alive": true
+  },
+  {
+   "name": "folded-large-text-search",
+   "size": "2034x1398",
+   "alive": true
+  },
+  {
+   "name": "folded-large-text-sign-in",
+   "size": "2034x1398",
+   "alive": true
+  },
+  {
+   "name": "open-large-text-home",
+   "size": "2007x2853",
+   "alive": true
+  },
+  {
+   "name": "open-large-text-rent",
+   "size": "2007x2853",
+   "alive": true
+  },
+  {
+   "name": "open-large-text-search",
+   "size": "2007x2853",
+   "alive": true
+  },
+  {
+   "name": "open-large-text-sign-in",
+   "size": "2007x2853",
+   "alive": true
+  }
+ ],
+ "faults": []
+}
