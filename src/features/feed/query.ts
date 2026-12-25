@@ -15,7 +15,7 @@ export const one = (v: string | string[] | undefined): string => (Array.isArray(
 export function readQuery(sp: SP, fixed: Fixed = {}): FeedQuery {
   const get = (k: string) => one(sp[k]).trim(), dollars = (k: string) => (/^[0-9]{1,6}$/.test(get(k)) ? Number(get(k)) : undefined), id = (k: string) => (/^[a-z][a-z0-9-]{1,59}$/.test(get(k)) ? get(k) : undefined);
   const attrs = Object.fromEntries(Object.keys(sp).filter((k) => /^a_[a-z][a-z0-9_]{1,29}$/.test(k) && get(k)).slice(0, 12).map((k) => [k.slice(2), get(k).slice(0, 120)]));
-  const km = Number(get('km')), sort = SORTS.find(([k]) => k === get('sort'))?.[0] ?? 'near';
+  const km = Number(get('km')), sort = SORTS.find(([k]) => k === (get('sort') === 'newest' ? 'new' : get('sort')))?.[0] ?? 'near';
   const out: FeedQuery = { sort, page: Math.min(Math.max(Math.trunc(Number(get('page'))) || 1, 1), LAST_PAGE) };
   const put = <K extends keyof FeedQuery>(k: K, v: FeedQuery[K] | undefined) => { if (v !== undefined && v !== '') out[k] = v; };
   put('q', get('q').slice(0, 80)); put('category', fixed.category ?? id('category')); put('place', fixed.place ?? id('place'));
