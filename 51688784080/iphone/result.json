@@ -1,0 +1,91 @@
+{
+ "kind": "iphone",
+ "pictures": [
+  {
+   "name": "tall-home",
+   "size": "1206x2622",
+   "alive": true
+  },
+  {
+   "name": "tall-rent",
+   "size": "1206x2622",
+   "alive": true
+  },
+  {
+   "name": "tall-search",
+   "size": "1206x2622",
+   "alive": true
+  },
+  {
+   "name": "tall-sign-in",
+   "size": "1206x2622",
+   "alive": true
+  },
+  {
+   "name": "tall-how-it-works",
+   "size": "1206x2622",
+   "alive": true
+  },
+  {
+   "name": "tall-list-your-items",
+   "size": "1206x2622",
+   "alive": true
+  },
+  {
+   "name": "tall-compare",
+   "size": "1206x2622",
+   "alive": true
+  },
+  {
+   "name": "tall-faq",
+   "size": "1206x2622",
+   "alive": true
+  },
+  {
+   "name": "tall-contact",
+   "size": "1206x2622",
+   "alive": true
+  },
+  {
+   "name": "tall-dark-home",
+   "size": "1206x2622",
+   "alive": true
+  },
+  {
+   "name": "tall-dark-rent",
+   "size": "1206x2622",
+   "alive": true
+  },
+  {
+   "name": "tall-dark-search",
+   "size": "1206x2622",
+   "alive": true
+  },
+  {
+   "name": "tall-dark-sign-in",
+   "size": "1206x2622",
+   "alive": true
+  },
+  {
+   "name": "tall-large-text-home",
+   "size": "1206x2622",
+   "alive": true
+  },
+  {
+   "name": "tall-large-text-rent",
+   "size": "1206x2622",
+   "alive": true
+  },
+  {
+   "name": "tall-large-text-search",
+   "size": "1206x2622",
+   "alive": true
+  },
+  {
+   "name": "tall-large-text-sign-in",
+   "size": "1206x2622",
+   "alive": true
+  }
+ ],
+ "faults": []
+}
