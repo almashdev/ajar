@@ -128,7 +128,8 @@ select test.ok('the invitation settings stay private', app.api('site_boot') #> '
 create or replace function pg_temp.first_day(d integer) returns integer language plpgsql as $$ declare r integer; begin
   update app.source_claim_mail set invited_at = now() - make_interval(days => d) where business_id = pg_temp.shop(2); r := app.invite_room_today(); update app.source_claim_mail set invited_at = null where business_id = pg_temp.shop(2); return r; end $$;
 update app.source_claim_mail set invited_at = null where invited_at is not null and business_id not in (select pg_temp.shop(n) from generate_series(1, 8) n);
-update app.setting set value = '300' where key = 'invite_daily_cap';
+select test.eq('the start is 10 a day and stays there (0200)', app.invite_room_today(), 10);
+update app.setting set value = case key when 'invite_daily_cap' then '300' else '25' end::jsonb where key in ('invite_daily_cap', 'invite_warm_start');
 select test.eq('25 a day, doubled every 5 days, never above the limit', array[app.invite_room_today(), pg_temp.first_day(4), pg_temp.first_day(5), pg_temp.first_day(10), pg_temp.first_day(15), pg_temp.first_day(40)], array[25, 25, 50, 100, 200, 300]);
 update app.setting set value = '2' where key = 'invite_warm_start';
 select app.api('source_claim_release') as r1 \gset

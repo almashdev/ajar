@@ -35,6 +35,9 @@ select pg_temp.patch_fn('app.source_claim_release(jsonb)'::regprocedure, $o$set 
 
 update app.setting set label = 'Rental businesses: send the free account emails (the legal check is done, docs/changes/0200; an Admin decides)' where key = 'sourced_claim_email_on';
 
+-- a careful start: 10 a day, and no more until an Admin has looked at the bounces, complaints and removals and raises it
+update app.setting set value = '10', updated_at = now() where key in ('invite_daily_cap', 'invite_warm_start');
+
 -- counts only, for the log of the deploy
 do $$ declare c jsonb := app.invite_counts(); begin raise notice 'invitations: % ready, % held, % listed shops show no email; why held: %', c ->> 'ready', c ->> 'held', c ->> 'no_email', c -> 'why'; end $$;
 

@@ -10,6 +10,8 @@ An invitation goes only to an address that passes every line. What was there bef
 - Not in Quebec, until there is an invitation in French.
 - The proof is kept with each invitation (`source_claim_mail.proof`): the page, the address, the day it was read.
 
-The email no longer says that an account is ready, because the shop did not ask for one. It says that the shop is listed and can claim its page for free.
+The email no longer says that an account is ready. It says that Ajar listed the shop itself, that the shop has not joined or agreed to anything, that it can claim its page for free, and how to be removed.
+
+The start is 10 a day (`invite_daily_cap`), and it stays there until an Admin raises it.
 
 This is a check of the published law and guidance, not a lawyer's opinion.
