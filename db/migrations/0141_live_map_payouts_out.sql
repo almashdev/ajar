@@ -119,7 +119,7 @@ language sql stable security definer set search_path = app, pg_temp as $$
   pins as (
     select m.kind || ':' || m.id as id, m.kind, coalesce(round(m.lat::numeric, 2), p.lat) as lat, coalesce(round(m.lng::numeric, 2), p.lng) as lng,
       case when m.lat is null then p.city else m.city end as city, case when m.lat is null then p.region else m.region end as region, case when m.lat is null then p.country else m.country end as country,
-      case when m.level in ('hot', 'warm', 'cool') then m.level end as level, coalesce(p.live, false) as live, p.path, left(m.title, 120) as title,
+      case when m.level in ('hot', 'warm', 'cool') then m.level end as level, coalesce(p.live, false) and row_number() over (partition by m.visitor order by m.at desc nulls last, m.id) = 1 as live, p.path, left(m.title, 120) as title,
       case when m.href ~ '^/[^/\\]' then m.href end as href, extract(epoch from (case when p.live then now() else p.last_seen end) - p.first_seen)::integer as seconds, p.device,
       coalesce(m.source, p.source) as source, m.at, 0 as ord
       from mine m left join person p on p.visitor = m.visitor
