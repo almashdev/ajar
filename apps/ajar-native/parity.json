@@ -92,6 +92,7 @@
   "/lend/[item]/[angle]/[[...rest]]": "SiteView",
   "/link-expired": "SiteView",
   "/list-your-items": "SiteView",
+  "/list-your-items/stays-and-boats": "SiteView",
   "/listing/[slug]": "SiteView",
   "/notes": "SiteView",
   "/notes/[slug]": "SiteView",

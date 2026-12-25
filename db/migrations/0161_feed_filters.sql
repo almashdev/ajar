@@ -66,8 +66,20 @@ create function app.main_kind(f text[]) returns text language sql immutable para
 revoke all on function app.car_facts(jsonb), app.main_kind(text[]) from public, anon, authenticated;
 grant execute on function app.car_facts(jsonb), app.main_kind(text[]) to service_role;
 
-alter table app.source_item add column facts text[] not null generated always as (app.title_facts(category_id, tag, title)) stored;
-alter table app.feed_item add column facts text[] not null generated always as (app.title_facts(case kind when 'stay' then 'stays' when 'chauffeur' then 'chauffeur' else 'boats-watercraft' end, kind, title)) stored;
+-- Words are matched without their accents: "mais" finds "maïs" and the other way round. The new text column is written in the same
+-- pass as the facts.
+create function app.no_accents(p text) returns text language sql immutable parallel safe as $$
+  select translate(p, 'àâäáãåçéèêëíìîïñóòôöõúùûüýÿÀÂÄÁÃÅÇÉÈÊËÍÌÎÏÑÓÒÔÖÕÚÙÛÜÝ', 'aaaaaaceeeeiiiinooooouuuuyyAAAAAACEEEEIIIINOOOOOUUUUY') $$;
+revoke all on function app.no_accents(text) from public, anon, authenticated;
+grant execute on function app.no_accents(text) to service_role;
+
+alter table app.source_item drop column words, add column facts text[] not null generated always as (app.title_facts(category_id, tag, title)) stored,
+  add column words tsvector generated always as (to_tsvector('english', app.no_accents(title))) stored;
+alter table app.feed_item drop column words, add column facts text[] not null generated always as (app.title_facts(case kind when 'stay' then 'stays' when 'chauffeur' then 'chauffeur' else 'boats-watercraft' end, kind, title)) stored,
+  add column words tsvector generated always as (to_tsvector('english', app.no_accents(title || ' ' || business || ' ' || coalesce(town, '') || ' ' ||
+    case kind when 'stay' then 'stay' when 'boat' then 'boat' when 'jet_ski' then 'jet ski sea doo' else 'chauffeur driver limo' end))) stored;
+create index source_item_words on app.source_item using gin (words) where ref is not null and gone_at is null;
+create index feed_item_words on app.feed_item using gin (words) where hidden_at is null;
 alter table app.listing add column facts text[] not null generated always as (app.title_facts(category_id, null, title)) stored;
 comment on column app.source_item.facts is 'What the name says, for the filters of the feed (app.title_facts)';
 comment on column app.feed_item.facts is 'What the name says, for the filters of the feed (app.title_facts)';
@@ -184,7 +196,63 @@ begin
   perform pg_temp.patch_fn(f, $o$jsonb_build_object('src', 'shop', 'id', i.id,$o$, $n$jsonb_build_object('src', 'shop', 'kind', app.main_kind(i.facts), 'id', i.id,$n$);
   perform pg_temp.patch_fn(f, $o$jsonb_build_object('src', 'car', 'id', f.id,$o$, $n$jsonb_build_object('src', 'car', 'kind', 'Cars', 'id', f.id,$n$);
   perform pg_temp.patch_fn(f, $o$jsonb_build_object('src', 'boook', 'id', f.id,$o$, $n$jsonb_build_object('src', 'boook', 'kind', app.main_kind(f.facts), 'id', f.id,$n$);
+  -- accents: the question loses them like the words did
+  perform pg_temp.patch_fn(f, $o$websearch_to_tsquery('english', v_text)$o$, $n$websearch_to_tsquery('english', app.no_accents(v_text))$n$);
+  perform pg_temp.patch_fn(f, $o$to_tsvector('english', l.title) @@ $5$o$, $n$to_tsvector('english', app.no_accents(l.title)) @@ $5$n$);
+  perform pg_temp.patch_fn('app.api_stock(jsonb)', $o$websearch_to_tsquery('english', left(p ->> 'q', 80))$o$, $n$websearch_to_tsquery('english', app.no_accents(left(p ->> 'q', 80)))$n$);
+  perform pg_temp.patch_fn('app.map_shops(jsonb,numeric,numeric)', $o$websearch_to_tsquery('english', v_text)$o$, $n$websearch_to_tsquery('english', app.no_accents(v_text))$n$);
   perform set_config('check_function_bodies', 'on', true);
   execute pg_get_functiondef(f);
 end $do$;
+
+-- The catalogue answers the words people type (docs/seo/keywords.md). An address that is no item, or an item that is hidden,
+-- goes once to the item that stands for it, or to a category of the feed. Looked up when read, so a target that is loaded later works.
+create table app.seo_alias (
+  slug text primary key check (slug ~ '^[a-z0-9][a-z0-9-]{1,119}$'), to_slug text, category_id text references app.category(id),
+  check (num_nonnulls(to_slug, category_id) = 1 and to_slug is distinct from slug));
+comment on table app.seo_alias is 'Another word for a catalogue item: its address goes to the item (or to a category of the feed)';
+alter table app.seo_alias enable row level security;
+revoke all on app.seo_alias from public, anon, authenticated;
+create index seo_alias_category on app.seo_alias (category_id);
+insert into app.seo_alias (slug, to_slug, category_id) values
+  ('ladder', 'extension-ladder', null), ('drill', 'cordless-drill', null), ('power-drill', 'cordless-drill', null), ('speaker', 'pa-system', null), ('speakers', 'pa-system', null),
+  ('excavator', 'mini-excavator', null), ('digger', 'mini-excavator', null), ('camera', 'dslr-camera', null), ('trailer', 'utility-trailer', null), ('moving-dolly', 'platform-dolly', null), ('dolly', 'platform-dolly', null),
+  ('jet-ski', 'personal-watercraft', null), ('jet-skis', 'personal-watercraft', null), ('motorboat', 'motor-boat', null), ('boat', 'motor-boat', null),
+  ('cottage', null, 'stays'), ('cabin', null, 'stays'), ('chauffeur', null, 'chauffeur'), ('limo', null, 'chauffeur');
+
+-- Boats stand with the boats, and the thing everybody calls a jet ski says so. (data/seo/shopify-map.tsv says the same for the next import.)
+update app.seo_item set category_id = 'boats-watercraft' where slug in ('personal-watercraft', 'motor-boat', 'sailboat', 'yacht') and category_id = 'vehicles-trailers';
+update app.seo_item set name = 'Jet ski', facts = facts || '{"also_called": ["Personal watercraft"]}' where slug = 'personal-watercraft';
+
+-- The second page of one thing ("adirondack-chair-q357530" beside "adirondack-chair"): the row stays, hidden, and its address goes to the plain one.
+insert into app.seo_alias (slug, to_slug) select x.slug, t.slug from app.seo_item x join app.seo_item t on t.slug = regexp_replace(x.slug, '-q[0-9]+$', '')
+  where x.slug ~ '-q[0-9]+$' and lower(x.name) = lower(t.name) and x.kind <> 'book' and t.kind <> 'book' and x.hidden_reason is null and t.hidden_reason is null;
+update app.seo_item i set staff_choice = 'hide' where exists (select 1 from app.seo_alias a where a.slug = i.slug and a.to_slug is not null) and i.slug ~ '-q[0-9]+$';
+
+select pg_temp.patch_fn('app.api_seo_item(jsonb)', $o$if not found then return null; end if;
+  if i.hidden_reason is not null$o$, $n$if i.slug is null or i.hidden_reason is not null then
+    if exists (select 1 from app.seo_alias a left join app.seo_item x on x.slug = a.to_slug where a.slug = p ->> 'slug' and (a.category_id is not null or (x.slug is not null and x.hidden_reason is null))) then
+      return (select jsonb_build_object('moved', a.to_slug, 'category_id', a.category_id) from app.seo_alias a where a.slug = p ->> 'slug');
+    end if;
+  end if;
+  if i.slug is null then return null; end if;
+  if i.hidden_reason is not null$n$);
+
+-- A town page has something to show when Boook.ca has stays, boats, jet skis or drivers there: they count with the listings.
+-- Only the pages of the town: the listings and the category pages stay those of this site.
+select pg_temp.patch_fn('app.api_seo_pages(jsonb)', $o$ok as (select id from app.place where lat is not null)$o$, $n$ok as (select id from app.place where lat is not null),
+    here as (select category_id, place_id, updated_at from pub union all
+      select case kind when 'stay' then 'stays' when 'chauffeur' then 'chauffeur' else 'boats-watercraft' end, place_id, updated_at from app.feed_item where hidden_at is null and place_id is not null)$n$);
+select pg_temp.patch_fn('app.api_seo_pages(jsonb)', $o$max(updated_at) lm from pub where place_id in (select id from ok) group by 1) c)$o$, $n$max(updated_at) lm from here where place_id in (select id from ok) group by 1) c)$n$);
+select pg_temp.patch_fn('app.api_seo_pages(jsonb)', $o$max(updated_at) lm from pub where place_id in (select id from ok) group by 1, 2) c)$o$, $n$max(updated_at) lm from here where place_id in (select id from ok) group by 1, 2) c)$n$);
+
+-- Rent or buy, and what one could earn: listed for the popular items, whose pages pass the same gate as the item's own.
+select pg_temp.patch_fn('app.api_seo_sitemap(jsonb)', $o$  elsif p ->> 'kind' = 'places' then$o$, $n$  elsif p ->> 'kind' in ('buy', 'earn') then
+    return (select coalesce(jsonb_agg(jsonb_build_object('slug', t.slug, 'lastmod', t.updated_at) order by t.slug), '[]'::jsonb)
+      from (select i.slug, i.updated_at from app.seo_item i join app.seo_category_model m on m.category_id = i.category_id
+        where i.popular and i.hidden_reason is null and app.seo_fact_count(i) >= mf and (p ->> 'kind' = 'earn' or i.buy_cents is not null) order by i.slug limit lim offset off) t);
+  elsif p ->> 'kind' = 'places' then$n$);
+select pg_temp.patch_fn('app.api_seo_sitemap(jsonb)', $o$      'places', (select count(distinct slug) from app.seo_gated_pairs()),$o$, $n$      'earn', (select count(*) from app.seo_item i join app.seo_category_model m on m.category_id = i.category_id where i.popular and i.hidden_reason is null and app.seo_fact_count(i) >= mf),
+      'buy', (select count(*) from app.seo_item i join app.seo_category_model m on m.category_id = i.category_id where i.popular and i.buy_cents is not null and i.hidden_reason is null and app.seo_fact_count(i) >= mf),
+      'places', (select count(distinct slug) from app.seo_gated_pairs()),$n$);
 update app.schema_marker set version = 161, applied_at = now();

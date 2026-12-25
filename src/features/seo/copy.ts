@@ -1,6 +1,6 @@
 // Words for the programmatic pages. Every sentence is built from a value on the page (a price, a count, a use) and a
 // missing value drops its sentence; nothing is filler. Titles and descriptions are kept inside the kit's length limits.
-import { money } from '@/lib/format';
+import { money } from '../../lib/format.ts';
 import type { Words } from './words.ts';
 export const clip = (s: string, n: number): string => (s.length <= n ? s : `${s.slice(0, n - 1).replace(/[\s,;:(-]+\S*$/, '').trimEnd()}`);
 export const fitTitle = (s: string): string => clip(s, 52);
@@ -17,8 +17,8 @@ export function fitDescription(lead: string, extras: string[]): string {
 export const basisText = (rent: string | null | undefined, buy?: string | null): string => `Rental price: ${rent || 'Ajar estimate'}.${buy ? ` New price: ${buy}.` : ''}`;
 /** The first sentence of an item page: the answer to "what does it cost to rent one". */
 export function itemAnswer(o: { w: Words; dayCents: number | null; buyCents: number | null; breakEven: number | null; count: number; minCents: number | null; where: string; category: string }): string {
-  const live = o.count ? `${o.count} ${o.category} ${o.count === 1 ? 'listing is' : 'listings are'} live ${o.where}, from ${money(o.minCents)} a day.` : `No ${o.category} listings are live ${o.where} yet, so you could be the first.`;
-  if (!o.dayCents) return `You can rent ${o.w.a} on Ajar from a person or a small business nearby. ${live}`;
+  const live = o.count ? `${o.count} ${o.category} ${o.count === 1 ? 'listing is' : 'listings are'} live ${o.where}, from ${money(o.minCents)} a day.` : `No ${o.category} listings are live ${o.where} yet. Ask for one: say what you need and when, and people and shops nearby can answer.`;
+  if (!o.dayCents) return o.count ? `You can rent ${o.w.a} on Ajar from a person or a small business nearby. ${live}` : `Looking for ${o.w.a} to rent? ${live}`;
   return `Renting ${o.w.a} costs an estimated ${money(o.dayCents)} a day.${o.buyCents && o.breakEven ? ` A new purchase is about ${money(o.buyCents)}, so renting is cheaper for fewer than ${o.breakEven} days of use.` : ''} ${live}`;
 }
 export interface QA { question: string; answer: string }

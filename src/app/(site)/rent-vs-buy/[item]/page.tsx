@@ -34,7 +34,7 @@ export async function generateMetadata(p: P) {
 }
 export default async function RentVsBuy(p: P) {
   const r = await load(p);
-  if (!r) { await redirectIfHidden((await p.params).item); notFound(); }
+  if (!r) { await redirectIfHidden((await p.params).item, (to) => `/rent-vs-buy/${to}`); notFound(); }
   const { d, terms, day, be } = r, { a, n, it, many } = words(d.item.name, d.item.kind), buy = d.item.buy_cents!;
   const rows = ladder(day, buy, terms);
   const trail = [['Home', '/'], ['Catalogue', '/catalogue'], [d.category.name, `/catalogue/${d.category.id}`], [d.item.name, itemPath(d.item.slug)], ['Rent or buy']] as const;

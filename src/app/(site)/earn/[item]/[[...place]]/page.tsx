@@ -40,7 +40,7 @@ export async function generateMetadata(p: P) {
 }
 export default async function Earn(p: P) {
   const { item, place } = await p.params;
-  await redirectIfHidden(item);
+  await redirectIfHidden(item, (to) => `/earn/${to}${place?.[0] ? `/${place[0]}` : ''}`);
   redirectIfRetired(`/earn/${item}/${(place ?? []).join('/')}`, retiredSlug);
   const r = await load(p);
   if (!r) notFound();

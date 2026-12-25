@@ -23,6 +23,7 @@ export default async function ListYourItems() {
       </ol>
       <h2>What people list</h2>
       <CategoryTiles categories={b.categories} />
+      <p>A cottage, a boat, a jet ski or a driving service? <Link href="/list-your-items/stays-and-boats">See how those are listed</Link></p>
       <h2>Have questions first?</h2>
       <div className="card narrow"><LeadForm form="lister" path="/list-your-items" cta="Ask about listing" ask="What would you like to list?" /></div>
     </Page>

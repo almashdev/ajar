@@ -33,6 +33,10 @@ select test.eq('a week is seven days and a weekend two when prices are compared'
 select test.eq('the highest price a day', pg_temp.t('{"src": "shop", "max": 2500}'), 'Feed jigsaw, corded');
 select test.eq('from low to high', pg_temp.t('{"src": "shop", "sort": "price_asc", "max": 3000}'), 'Feed jigsaw, corded > Feed drill, 18 V');
 select test.eq('words find the thing', pg_temp.t('{"q": "ladder rental near me"}'), 'Feed ladder, 24 ft');
+insert into app.source_item (business_id, tag, title, category_id, ref, price_day_cents, seq) select id, 'party', 'Feed machine à maïs soufflé', 'party-events', 'feeditem98', 2500, 98 from app.source_business where source_ref = 'feed1';
+select test.eq('accents do not matter: without', pg_temp.t('{"q": "mais souffle"}'), 'Feed machine à maïs soufflé');
+select test.eq('nor with', pg_temp.t('{"q": "maïs"}'), 'Feed machine à maïs soufflé');
+delete from app.source_item where ref = 'feeditem98';
 select test.eq('a category', (pg_temp.f('{"category": "sports"}') ->> 'total')::integer, 0);
 select test.eq('a word that only joins others finds nothing, and breaks nothing', (pg_temp.f('{"q": "rental"}') ->> 'total') is not null, true);
 select test.eq('Boook items open on their own page', (select r ->> 'url' || ' ' || (r ->> 'external') from jsonb_array_elements(pg_temp.f('{"src": "boook"}') -> 'rows') r), 'https://boook.ca/l/feed1 true');
@@ -85,3 +89,5 @@ select test.ok('and carry the facts of the category', (select bool_or(r -> 'f' ?
 select test.eq('each card says its main kind', (select r ->> 'kind' from jsonb_array_elements(pg_temp.f('{"src": "shop"}') -> 'rows') r where r ->> 'title' = 'Feed ladder, 24 ft'), 'Ladders');
 select test.throws('visitors never call it themselves', $$set local role anon; select app.api_feed('{}')$$, 'permission denied');
 reset role;
+update app.feed_item set place_id = 'feedton' where id = 'feed1';
+select test.ok('a town with things from Boook.ca counts them for its page', exists (select 1 from jsonb_array_elements(app.api('seo_pages') -> 'pairs') x where x ->> 'category' = 'boats-watercraft' and x ->> 'place' = 'feedton'));
