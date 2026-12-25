@@ -11,15 +11,15 @@ const root = process.argv[2], s = JSON.parse(readFileSync(join(root, 'tests/brow
 const browser = await createRequire(join(root, 'package.json'))('@playwright/test').chromium.launch(existsSync('/opt/pw-browsers/chromium') ? { executablePath: '/opt/pw-browsers/chromium' } : {});
 const { sql, tokens, staffToken, investorToken } = await people(root, s, browser);
 tokens.staff = await staffToken(); tokens.investor = await investorToken(); await browser.close();
-// the test stack's photos are made-up bytes: here each one is a real picture, so the screens and the widget show one
+// the test stack's photos are made-up bytes: here each one is a picture of its kind, so the screens and the widget show one
 const sharp = createRequire(join(root, 'package.json'))('sharp');
-const pictures = JSON.parse(readFileSync(join(root, 'data/examples.json'), 'utf8')).flatMap((k) => k.files.map((f) => join(root, 'public/examples', f.file)));
+const { examplePhoto } = await import('../../../../src/features/examples/match.ts');   // the site's own choice: a drill shows a drill
 await sql`insert into app.listing_photo (listing_id, storage_key, content_type, bytes) select l.id, 'listing/demo/' || l.id || '.jpg', 'image/jpeg', 1 from app.listing l
   where exists (select 1 from app.rent_request q where q.listing_id = l.id) and not exists (select 1 from app.listing_photo f where f.listing_id = l.id)`;
 await sql`update app.listing l set status = 'published' where status = 'paused' and exists (select 1 from app.rent_request q where q.listing_id = l.id)`;
-for (const [i, { key }] of (await sql`select storage_key as key from app.listing_photo where status = 'ready' order by listing_id, sort`).entries()) {
+for (const { key, ...item } of await sql`select f.storage_key as key, l.id, l.title, l.category_id, null as tag from app.listing_photo f join app.listing l on l.id = f.listing_id where f.status = 'ready'`) {
   const to = join(s.files, key); mkdirSync(dirname(to), { recursive: true });
-  writeFileSync(to, await sharp(pictures[i % pictures.length]).jpeg().toBuffer()); writeFileSync(`${to}.type`, 'image/jpeg');
+  writeFileSync(to, await sharp(join(root, 'public', examplePhoto(item).small)).flatten({ background: '#fff' }).jpeg().toBuffer()); writeFileSync(`${to}.type`, 'image/jpeg');
 }
 const rid = s.request.id;
 const SCREENS = {
