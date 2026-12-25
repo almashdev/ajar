@@ -13,8 +13,6 @@ test.beforeEach(async ({ context }) => { await context.addInitScript(() => { try
 // every run and width uses its own words and addresses, since they share one database
 const mark = (w: string) => `${w}${test.info().project.name.replace(/\D/g, '')}`;
 const day = (n: number) => new Date(Date.now() + n * 86_400_000).toISOString().slice(0, 10);
-// the What's new window opens by itself on the first staff page
-const closeNews = async (page: Page) => { const d = page.getByTestId('whats-new'); if (await d.waitFor({ state: 'visible', timeout: 3000 }).then(() => true, () => false)) { await page.keyboard.press('Escape'); await expect(d).toBeHidden(); } };
 const sound = async (page: Page) => { await pageIsSound(page); await noOverflow(page); };
 
 test('shops show wherever a renter looks, and a boat rental never does', async ({ page }) => {
@@ -71,7 +69,7 @@ test('a shop page: the facts, one honest line, the credit, no email', async ({ p
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Sample Party Supply');
   await expect(page.getByTestId('not-joined')).toBeVisible();
   await expect(page.getByTestId('shops-credit').first()).toContainText('OpenStreetMap');
-  await expect(page.getByRole('link', { name: 'party.example.test' })).toHaveAttribute('rel', /nofollow/);
+  await expect(page.getByRole('link', { name: 'party.example.test' }).first()).toHaveAttribute('rel', /nofollow/);
   await expect(page.locator('link[rel=canonical]')).toHaveAttribute('href', new RegExp(`${SHOP}$`));
   expect(await page.content()).not.toContain('shop-party@example.test');
   const ld = await page.locator('script[type="application/ld+json"]').allTextContents();
@@ -86,7 +84,7 @@ test('real items of rental shops show by name, with the price the shop states, a
       expect((await page.goto(path))?.status(), path).toBe(200);
       const card = page.locator('.fc[data-src=shop]').first();
       await expect(card).toBeVisible();
-      await expect(card).toContainText('Example photo');
+      await expect(card).toContainText(/Example (photo|picture)/);
       await expect(page.getByTestId('stock-note').first()).toContainText('not a quote from Ajar');
       await sound(page);
     });
@@ -125,11 +123,23 @@ test('the feed goes on by itself and by its links, keeps its place, and stands w
   // the filters answer at once
   await page.getByLabel('Sort').selectOption('price_desc');
   await expect(page).toHaveURL(/sort=price_desc/);
-  await page.locator('.feed-price summary').click(); await page.getByTestId('price-min').fill('100'); await page.getByRole('button', { name: 'Show', exact: true }).click();
+  await page.getByTestId('filters-open').click(); await page.getByTestId('price-min').fill('100'); await sound(page); await page.getByRole('button', { name: 'Show results' }).click();
   await expect(page).toHaveURL(/price_min=100/);
   await sound(page);
   await page.getByRole('link', { name: 'Clear', exact: true }).click();
   await expect(page).not.toHaveURL(/price_min|sort/);
+  // a kind of the category, then another filter from the panel; each comes off by its own chip, and Escape closes the panel
+  await page.getByTestId('kinds').getByRole('link', { name: /Tents and canopies/ }).click();
+  await expect(page).toHaveURL(/a_kind=Tents/);
+  await expect(page.getByTestId('results').locator('.fc').first()).toBeVisible();
+  await page.getByTestId('filters-open').click(); await expect(page.getByTestId('filters-panel')).toBeVisible();
+  await page.keyboard.press('Escape'); await expect(page.getByTestId('filters-panel')).toBeHidden();
+  await page.getByTestId('filters-on').getByRole('link', { name: /Tents and canopies/ }).click(); await expect(page).not.toHaveURL(/a_kind=/); // both tents show a price, so there it is no choice
+  await page.getByTestId('filters-open').click(); await page.getByTestId('filters-panel').getByText('Price shown').click(); await page.getByRole('button', { name: 'Show results' }).click();
+  await expect(page).toHaveURL(/a_has=price/); await expect(page.locator('meta[name=robots]')).toHaveAttribute('content', /noindex/);
+  await expect(page.getByTestId('results')).not.toContainText('Ask for price');
+  await page.getByTestId('filters-on').getByRole('link', { name: /Price shown/ }).click();
+  await expect(page).not.toHaveURL(/a_has/);
 });
 
 test('a shop page groups its items, pages them, and Ask opens on the item', async ({ page }) => {
@@ -147,7 +157,7 @@ test('a shop page groups its items, pages them, and Ask opens on the item', asyn
   await page.locator('.fc[data-src=shop]', { hasText: 'Sample frame tent 20x40' }).getByRole('link').click();
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Sample frame tent 20x40');
   await expect(page.getByTestId('ask-price')).toHaveText('$450 a day');
-  await expect(page.getByTestId('example-photo')).toContainText('Example photo, not the exact item');
+  await expect(page.getByTestId('example-photo')).toContainText(/Example (photo|picture), not the exact item/);
   await expect(page.getByTestId('not-joined')).toContainText('does not take requests on Ajar yet');
   await expect(page.getByTestId('own-items').locator('.fc').first()).toBeVisible();
   await sound(page);
@@ -201,7 +211,6 @@ test('"Is this your business?" reaches the staff desk and Admin makes a claim li
   await expect(page.getByText(/A person on our team checks this/)).toBeVisible();
   await context.clearCookies();
   await signInStaff(page, '/staff/sourcing');
-  await closeNews(page);
   const row = page.getByTestId('shop-note-row').filter({ hasText: who });
   await expect(row).toContainText('Sample Sofa Loan');
   await row.getByRole('button', { name: 'Make a claim link' }).click();

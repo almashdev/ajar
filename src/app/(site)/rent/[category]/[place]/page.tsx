@@ -6,7 +6,7 @@ import { SITE } from '@/lib/site-seo';
 import { dayWord, money, rentalsOf } from '@/lib/format';
 import { boot, search, seoPages } from '@/server/site';
 import { Feed } from '@/features/feed/Feed';
-import { readQuery, type SP } from '@/features/feed/query';
+import { filtered, readQuery, type SP } from '@/features/feed/query';
 import { ShopLinks } from '@/features/feed/ShopLinks';
 import { allTowns, countIn, placeOpen, townAndNear, townByName, townOf } from '@/features/shops/match';
 import { readShops } from '@/server/shops';
@@ -33,7 +33,7 @@ const describe = ({ c, pl, sr }: NonNullable<Awaited<ReturnType<typeof load>>>) 
 export async function generateMetadata(p: P) {
   const d = await load(p);
   if (!d) return {};
-  return pageMeta(SITE, { title: fitTitle(`${rentalsOf(d.c)} in ${d.pl.name}`), description: fitDescription(describe(d), []), path: `/rent/${d.c.id}/${d.pl.id}`, noindex: !d.gate || !!readQuery(d.sp).q });
+  return pageMeta(SITE, { title: fitTitle(`${rentalsOf(d.c)} in ${d.pl.name}`), description: fitDescription(describe(d), []), path: `/rent/${d.c.id}/${d.pl.id}`, noindex: !d.gate || !!readQuery(d.sp).q || filtered(readQuery(d.sp)) });
 }
 export default async function CategoryPlacePage(p: P) {
   const d = await load(p);
@@ -58,7 +58,7 @@ export default async function CategoryPlacePage(p: P) {
     <div className="wrap wrap--feed">
       <JsonLd trail={trail} path={path} nodes={[d.gate && r.rows.length ? itemList(`${rentalsOf(c)} in ${pl.name}`, r.rows) : null, d.gate ? faqLd(qa) : null]} />
       <Crumbs trail={trail} />
-      <Feed base={path} boot={b} sr={sr} q={q} fixed={{ category: c.id, place: pl.id }} h1={<>{rentalsOf(c)} in {pl.name}</>} filters={r.filters}>
+      <Feed base={path} boot={b} sr={sr} q={q} fixed={{ category: c.id, place: pl.id }} h1={<>{rentalsOf(c)} in {pl.name}</>}>
         <p>{c.blurb} Pick up in {pl.name} from {pl.shopsOnly ? 'a rental shop' : 'a person or a small business'} nearby.</p>
         <VizBoard sections={searchSection(f, `Rental facts for ${c.name} in ${pl.name}`, c.id)} />
         <ShopLinks title={`${c.name}: rental shops in ${pl.name}`} shops={shops} all={`/shops/towns?category=${c.id}&place=${pl.id}`} />

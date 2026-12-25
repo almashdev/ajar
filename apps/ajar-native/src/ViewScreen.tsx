@@ -7,6 +7,7 @@ import type { ViewDoc } from '@almash/kit/native-app/view';
 import { upload, views } from './session';
 import { go } from './nav';
 import { adapt } from './adapt';
+import { PagePath } from './leads';
 import { blocks } from './blocks';
 
 /** False inside a tab that is not the one on the screen. */
@@ -45,7 +46,7 @@ export function ViewScreen({ path }: { path: string }) {
     <SafeAreaView edges={SIDES} style={{ flex: 1 }}>
       <View ref={box} onLayout={measure} style={{ flex: 1 }}>
         <KeyboardAvoidingView behavior="padding" keyboardVerticalOffset={top} style={{ flex: 1 }}>
-          <KitViewScreen path={path} extra={again} views={pages} go={go} upload={upload} custom={blocks} />
+          <PagePath.Provider value={path.split('?')[0]}><KitViewScreen path={path} extra={again} views={pages} go={go} upload={upload} custom={blocks} /></PagePath.Provider>
         </KeyboardAvoidingView>
       </View>
     </SafeAreaView>

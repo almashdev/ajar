@@ -1,9 +1,10 @@
 import type { Block, ViewDoc } from '@almash/kit/native-app/view';
 import { appUrl, env } from '@/lib/env';
 import { money, rentalsOf } from '@/lib/format';
+import { earnItems } from '@/server/earn';
 import { boot, setting } from '@/server/site';
 import { MENU } from '@/features/site/menu';
-import { earned, paybackMonths } from '@/features/seo/estimate';
+import { earned, paybackMonths, START_DAYS } from '@/features/seo/estimate';
 import { FORM_SPOT, pageToDoc } from '@/features/mobile/page-reader';
 import { appCall } from '@/server/app-context';
 import { endSession } from '@/server/account';
@@ -35,15 +36,20 @@ async function read(c: Ctx, path = c.path, hops = 0): Promise<ViewDoc> {
   return pageToDoc(await r.text(), site, path);
 }
 
+/** The calculator of List your items: pick a thing, say how many days, and the server does the sum the website does. */
+async function earnForm(): Promise<Block[]> {
+  const items = await earnItems();
+  return items.length ? [{ t: 'form', id: 'earn', fields: [{ id: 'item', kind: 'select', label: 'I have a', value: items[0]!.slug, required: true, options: items.map((x) => ({ value: x.slug, label: x.name })) }, { id: 'days', kind: 'number', label: 'Days rented in a month', value: String(START_DAYS), required: true }], submit: { act: 'earn', label: 'Work it out' } }] : [];
+}
 const spots = async (list: Block[], member: boolean): Promise<Block[]> => (await Promise.all(list.map(async (x): Promise<Block[]> => (x.t === 'card' ? [{ ...x, blocks: await spots(x.blocks, member) }]
-  : x.t !== 'custom' || x.key !== FORM_SPOT ? [x] : x.props?.form === 'wanted' ? wantedBlocks(x.props, member) : noteBlocks(x.props ?? {}))))).flat();
+  : x.t !== 'custom' || x.key !== FORM_SPOT ? [x] : x.props?.form === 'earn' ? earnForm() : x.props?.form === 'wanted' ? wantedBlocks(x.props, member) : noteBlocks(x.props ?? {}))))).flat();
 /** What a page's forms become: the listing enquiry and the earnings calculator. The marketplace screens are feed.ts. */
 async function get(route: string, c: Ctx): Promise<ViewDoc> {
   const d = await read(c);
   // a form of the site is drawn by the app where the page has it
   d.blocks = await spots(d.blocks, !!c.member);
   if (route === '/shops/towns') return { ...d, blocks: [await shopSearchForm(c), ...d.blocks] };
-  if (route === '/list-your-items') return { ...d, blocks: [...d.blocks, leadForm('Ask about listing', 'What would you like to list?')] };
+  if (route.startsWith('/list-your-items')) return { ...d, blocks: [...d.blocks, leadForm('Ask about listing', 'What would you like to list?', 'lister')] };
   // the guide is one long page on the website; in the app it is its topics, each its own screen
   if (route === '/guide') { const topics = d.blocks.filter((b) => b.t === 'list' && b.items.some((x) => x.to?.startsWith('/guide/'))); return topics.length ? { ...d, blocks: [{ t: 'quiet', text: 'List an item, rent one and manage your rentals. Open a topic.' }, ...topics] } : d; }
   return d;
@@ -54,9 +60,10 @@ const acts = {
   shops: async (c: Ctx) => ({ to: `/shops/towns?${new URLSearchParams(Object.entries(c.body).flatMap(([k, v]): [string, string][] => (['q', 'province', 'place', 'category'].includes(k) && v ? [[k, String(v).slice(0, 80)]] : [])))}` }),
   earn: async (c: Ctx) => {
     const n = (k: string) => Math.max(0, Number(c.body[k]) || 0);
-    const e = earned({ daysPerMonth: n('days'), dayCents: Math.min(100_000, n('price')) * 100, commissionPercent: Math.min(100, n('commission')) });
+    const it = c.body.item ? (await earnItems()).find((x) => x.slug === c.body.item) : undefined;
+    const e = earned({ daysPerMonth: Math.min(31, n('days')), dayCents: it?.dayCents ?? Math.min(100_000, n('price')) * 100, commissionPercent: it?.commissionPercent ?? Math.min(100, n('commission')) });
     const back = paybackMonths(n('buy') || null, e.netCents);
-    return { message: `You keep ${money(e.netCents)} a month and ${money(e.yearCents)} over a year (income ${money(e.grossCents)}, Ajar commission ${money(e.feeCents)}).${back ? ` About ${back} ${back === 1 ? 'month' : 'months'} to earn back a typical new price.` : ''} An estimate, not a promise.`, reload: false };
+    return { message: `${it ? `At an estimated ${money(it.dayCents)} a day you` : 'You'} keep ${money(e.netCents)} a month and ${money(e.yearCents)} over a year (income ${money(e.grossCents)}, Ajar commission ${money(e.feeCents)}).${back ? ` About ${back} ${back === 1 ? 'month' : 'months'} to earn back a typical new price.` : ''} An estimate, not a promise.`, reload: false };
   }
 };
 for (const route of READER_ROUTES) view({ route, auth: 'public', get: (c) => get(route, c), acts });

@@ -1,7 +1,7 @@
 import { test, expect, type Page } from '@playwright/test';
 import { state } from './helpers';
 
-// The thirteen prize games: each opens by itself, plays to the end with a keyboard-reachable control, lands on the
+// The thirteen prize games: each opens from its small tab, never by itself, plays to the end with a keyboard-reachable control, lands on the
 // prize the server drew and hands over a code for an email address (the claim is a lead). Each game runs as its own
 // visitor. Motion is reduced in these runs, so every game finishes within a second or two.
 const S = state();
@@ -23,6 +23,7 @@ GAMES.forEach((kind, i) => {
   const page = await ctx.newPage();
     const drawn = page.waitForResponse((r) => r.url().endsWith('/api/game') && r.request().postData()?.includes('draw') === true);
     await page.goto(`${S.base}/rent`);
+    await page.getByTestId('game-tab').click({ timeout: 15_000 });
     const draw = (await (await drawn).json()) as { state: string; label: string; replay: boolean };
     expect(draw.state).toBe('won');
     await play(page, kind);
@@ -45,33 +46,42 @@ test('the game closes with Escape and does not come straight back', async ({ bro
   await ctx.addInitScript(() => { try { localStorage.setItem('ajar-cookie-choice', 'essential'); } catch { /* no storage */ } });
   const page = await ctx.newPage();
   await page.goto(`${S.base}/rent`);
-  const dialog = page.getByRole('dialog');
-  await expect(dialog).toBeVisible({ timeout: 15_000 });
+  const dialog = page.getByRole('dialog'), tab = page.getByTestId('game-tab');
+  await expect(tab).toBeVisible({ timeout: 15_000 });
+  await expect(dialog).toBeHidden();
+  await tab.click();
+  await expect(dialog).toBeVisible();
+  // a phone held sideways: the whole window can be reached
+  await page.setViewportSize({ width: 667, height: 320 });
+  const at = await page.locator('.game .box').evaluate((e) => { const r = e.getBoundingClientRect(); return [r.top >= 0, r.bottom <= innerHeight, e.scrollHeight <= e.clientHeight || getComputedStyle(e).overflowY === 'auto']; });
+  expect(at).toEqual([true, true, true]);
+  await page.setViewportSize(viewport!);
+  await page.locator('.game .box').focus();
   await page.keyboard.press('Escape');
   await expect(dialog).toBeHidden();
   await page.goto(`${S.base}/about`);
   await page.waitForTimeout(2500);
-  await expect(dialog).toBeHidden();
+  await expect(tab).toBeHidden();
   await ctx.close();
 });
-test('the game waits for the cookie notice, and never opens over the price bar of a listing on a phone', async ({ browser, viewport }) => {
+test('the game tab waits for the cookie notice, and never starts beside the price bar of a listing on a phone', async ({ browser, viewport }) => {
   const ctx = await browser.newContext({ viewport, reducedMotion: 'reduce', extraHTTPHeaders: { 'cf-connecting-ip': '198.51.100.92' } });
-  const page = await ctx.newPage(); const dialog = page.locator('.game');
+  const page = await ctx.newPage(); const tab = page.getByTestId('game-tab');
   await page.goto(`${S.base}/rent`);
   await expect(page.locator('.ckbar')).toBeVisible();
   await page.waitForTimeout(2500);
-  await expect(dialog).toBeHidden();
+  await expect(tab).toBeHidden();
   if (viewport!.width < 900) {
     await page.goto(`${S.base}/listing/${S.listings[0]!.slug}`);
     await page.locator('.ckbar').getByRole('button', { name: 'OK' }).click();
-    await page.getByRole('heading', { name: 'The lister' }).scrollIntoViewIfNeeded();
+    await page.getByRole('heading', { name: 'Who you rent from' }).scrollIntoViewIfNeeded();
     await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
     await expect(page.getByTestId('rent-bar')).toBeVisible();
     await page.waitForTimeout(2500);
-    await expect(dialog).toBeHidden();
+    await expect(tab).toBeHidden();
   } else {
     await page.locator('.ckbar').getByRole('button', { name: 'OK' }).click();
-    await expect(dialog).toBeVisible({ timeout: 15_000 });
+    await expect(tab).toBeVisible({ timeout: 15_000 });
   }
   await ctx.close();
 });
@@ -81,6 +91,6 @@ test('no game on the account pages', async ({ browser, viewport }) => {
   const page = await ctx.newPage();
   await page.goto(`${S.base}/sign-in`);
   await page.waitForTimeout(2500);
-  await expect(page.getByRole('dialog')).toBeHidden();
+  await expect(page.getByTestId('game-tab')).toBeHidden();
   await ctx.close();
 });

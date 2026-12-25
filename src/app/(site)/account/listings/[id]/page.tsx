@@ -17,6 +17,7 @@ import { listingHandoffSave } from '@/server/actions/shipping';
 import { addonSave } from '@/server/actions/addons';
 import { icalImportSave, icalLink } from '@/server/actions/ical';
 import { when } from '@/lib/format';
+import { answerQuestion } from '@/server/actions/questions';
 
 type Attr = { id: string; key: string; label: string; kind: 'text' | 'number' | 'choice' | 'yes_no'; choices: string[]; required: boolean; value: string | null };
 type AddonRow = { id: string; name: string; note: string | null; rental_cents: number | null; hour_cents: number | null; day_cents: number | null; week_cents: number | null; month_cents: number | null; max_qty: number; required: boolean; active: boolean };
@@ -42,6 +43,16 @@ export default async function EditListing({ params, searchParams }: { params: Pr
       {sp.photos === 'missing' ? <p className="note">This is a copy. Some photos could not be copied: add them again below.</p> : null}
       {steps && steps.stage ? <details className="card golive"><summary>Your steps to go live<small>{progressWords(steps)}</small></summary><ListerSteps t={steps} viewer="owner" /></details> : null}
       <ListingEditor initial={l} categories={b.categories.map((c) => [c.id, c.name])} places={b.places.map((p) => [p.id, p.name])} maxPhotos={setting(b, 'listing_max_photos', 12)} verified={a.verified} canSend={carChannelOn()} />
+      {l.questions?.length ? (
+        <section id="questions" className="card stack" style={{ marginTop: 16 }} aria-labelledby="qs-h" data-testid="listing-questions">
+          <h2 id="qs-h" style={{ marginTop: 0 }}>Questions from renters</h2>
+          <p className="small muted">Your answer stands on the listing for everyone, without the name of who asked.</p>
+          {l.questions.map((q) => <div key={q.id} className="qa-own"><p className="qa-q">{q.body}</p>
+            <Form action={answerQuestion} submit={q.answer ? 'Save the answer' : 'Answer'} variant={q.answer ? 'ghost' : ''} className="stack"><input type="hidden" name="question_id" value={q.id} />
+              <label className="field"><span>Your answer</span><textarea name="answer" required maxLength={1000} rows={2} defaultValue={q.answer ?? ''} /></label></Form>
+            <Form action={answerQuestion} submit="Take it away" variant="ghost sm" className="" confirm="Take this question off your listing?"><input type="hidden" name="question_id" value={q.id} /><input type="hidden" name="action" value="hide" /></Form></div>)}
+        </section>
+      ) : null}
       {attrs.length ? (
         <section className="card stack" style={{ marginTop: 16 }} aria-labelledby="attr-h" data-testid="attr-form">
           <h2 id="attr-h" style={{ marginTop: 0 }}>Details for this category</h2>

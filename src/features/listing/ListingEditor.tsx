@@ -7,6 +7,7 @@ import { resizePhoto } from './resize';
 import { PriceSuggest } from './PriceSuggest';
 import { AddressField } from '@/features/addresses/AddressField';
 import { CAR_AGREE, CAR_STATE } from '@/features/cars/pick';
+import { completeness } from '@/features/item/facts';
 import { STATUS_WORDS, REVIEW_WORDS, dayWord } from '@/lib/format';
 
 // One page, sections, autosave as a draft (a reload keeps everything), photos from the phone's camera or library,
@@ -17,7 +18,7 @@ export function ListingEditor({ initial, categories, places, maxPhotos, verified
   const router = useRouter();
   const [l, setL] = useState<Mine>(initial);
   const [v, setV] = useState<Record<string, string>>({
-    title: str(initial.title), category_id: str(initial.category_id), place_id: str(initial.place_id), condition: str(initial.condition), description: str(initial.description), rules: str(initial.rules),
+    title: str(initial.title), category_id: str(initial.category_id), place_id: str(initial.place_id), condition: str(initial.condition), description: str(initial.description), included: str(initial.included), rules: str(initial.rules),
     price_day: dollars(initial.price_day_cents), price_week: dollars(initial.price_week_cents), price_month: dollars(initial.price_month_cents), min_days: str(initial.min_days || 1), available_from: str(initial.available_from), pickup_address: str(initial.pickup_address), pickup_postal: str(initial.pickup_postal)
   });
   const [saved, setSaved] = useState('');
@@ -94,8 +95,13 @@ export function ListingEditor({ initial, categories, places, maxPhotos, verified
   const live = l.status === 'published', stay = v.category_id === 'stays';
   // what a draft still needs, kept current by every save; photos are counted here because they upload on their own
   const toGo = l.status === 'draft' ? l.missing.filter((m) => !(/photo/i.test(m) && l.photos.length > 0)) : [];
+  const attrs = (l.attributes ?? []) as Array<{ value: string | null }>;
+  const meter = completeness({ title: v.title ?? '', photos: l.photos.length, description: v.description ?? '', included: v.included ?? '', rules: v.rules ?? '', price_day: Boolean(v.price_day) || l.sale_mode === 'sell', price_week: Boolean(v.price_week), condition: Boolean(v.condition), attributes: attrs.filter((x) => x.value).length, attributes_of: attrs.length, delivers: l.delivery_km != null || Boolean(l.ship_profile_id) });
   return (
     <div data-testid="listing-editor">
+      <div className="meter" data-testid="completeness"><p><b>{meter.done === meter.of ? 'This listing says everything renters ask for' : `${meter.done} of ${meter.of} things renters look for`}</b></p>
+        <progress value={meter.done} max={meter.of} aria-label="How complete this listing is" />
+        {meter.next.length ? <details><summary>What to add</summary><ul>{meter.next.map((x) => <li key={x}>{x}</li>)}</ul></details> : null}</div>
       <p><span className={`badge ${live ? 'ok' : 'warn'}`}>{STATUS_WORDS[l.status] ?? l.status}</span> {l.status === 'review' && l.review_reason ? <span className="small muted">{REVIEW_WORDS[l.review_reason] ?? ''}</span> : null}
         {live && l.slug ? <> <a href={`/listing/${l.slug}`}>See it on Ajar</a></> : null}</p>
       {!verified ? <p className="note">Confirm your email before you publish. You can fill everything in now; it is saved as a draft.</p> : null}
@@ -106,6 +112,7 @@ export function ListingEditor({ initial, categories, places, maxPhotos, verified
           <label className="field"><span>Condition</span><select value={v.condition} onChange={(e) => set('condition', e.target.value)}><option value="">Choose one</option><option value="new">New</option><option value="like_new">Like new</option><option value="good">Good</option><option value="well_used">Well used</option></select></label>
         </div>
         <label className="field"><span>Description</span><textarea data-guide="listing-description" value={v.description} maxLength={4000} onChange={(e) => set('description', e.target.value)} placeholder="What it is, what comes with it, what it is good for." /><small>Leave phone numbers and emails out. Renters reach you through Ajar.</small></label>
+        <label className="field"><span>What is included (optional)</span><textarea value={v.included} maxLength={1000} rows={3} onChange={(e) => set('included', e.target.value)} placeholder={'Two batteries and the charger\nCarry case\nA set of bits'} data-testid="included-field" /><small>One thing a line. Renters ask this first.</small></label>
       </div></fieldset>
       <fieldset><legend>Photos</legend>
         <ul className="photos">

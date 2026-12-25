@@ -67,3 +67,8 @@ test('the staff screen reads only safe values from its address', () => {
   assert.equal(g({ reason: 'weapon' }).state, 'hidden');
   assert.equal(stateLine({ hidden_reason: 'weapon', popular: true, popular_sort: 1 }), 'Hidden: weapon or ammunition');
 });
+test('an item nobody lists asks for a request, and never says it is there', async () => {
+  const { itemAnswer } = await import('./copy.ts');
+  const none = itemAnswer({ w: words('Acoustic guitar'), dayCents: null, buyCents: null, breakEven: null, count: 0, minCents: null, where: 'on Ajar', category: 'music gear' });
+  assert.match(none, /^Looking for an acoustic guitar to rent\?/); assert.match(none, /Ask for one/); assert.doesNotMatch(none, /You can rent/);
+});

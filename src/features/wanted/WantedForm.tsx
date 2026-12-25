@@ -20,7 +20,7 @@ export async function WantedForm({ boot, start = {}, open = true }: { boot: Boot
   const body = (
     <>
       <p>We email you when a match is listed near you, and show your request to people who may have one. They never see your name or email.</p>
-      <Form action={wantedCreate} submit="Tell me when one is listed" testId="wanted-form" signal="wanted">
+      <Form action={wantedCreate} submit="Tell me when one is listed" testId="wanted-form" signal="wanted" capture="wanted" started={!!a}>
         <div className="hp" aria-hidden="true"><label>Website<input type="text" name="website" tabIndex={-1} autoComplete="off" /></label></div>
         {start.item ? <input type="hidden" name="item_slug" value={start.item} /> : null}
         {start.category ? <input type="hidden" name="category_id" value={start.category} /> : null}
@@ -35,7 +35,7 @@ export async function WantedForm({ boot, start = {}, open = true }: { boot: Boot
         </div>
         {a ? null : <AppleRelayNote inputId="wanted-email" />}
         {a ? null : <Turnstile />}
-        <p className="small muted">{a ? 'We write to the email of your account.' : 'We use your email for this request only.'} Every email has a link that stops it. See the <Link href="/privacy">privacy policy</Link>.</p>
+        <p className="small muted">{a ? 'We write to the email of your account.' : 'We use your email for this request only, also when you stop before you send it.'} Every email has a link that stops it. See the <Link href="/privacy">privacy policy</Link>.</p>
       </Form>
     </>
   );
