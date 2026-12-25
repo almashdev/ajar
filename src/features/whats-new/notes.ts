@@ -11,7 +11,7 @@ export const STAFF_NOTES: StaffNote[] = [
     items: [
       'Every shop page that has no owner shows Claim this business, on the website and in the app.',
       'The shop checks its details, chooses a password and signs the terms. Requests that were waiting are in its account at once.',
-      'Rental businesses, part Claims, shows each claim and the proof. Needs a check means: call the number on the website of the shop, never one the person gives you.',
+      'Rental businesses, part Claims, shows each claim and the proof. Needs a check means: call the number on the website of the shop, never one the person gives you. If the claim says that the website changed, take the number from another source.',
       'Only an Admin can undo a claim. The page is unclaimed again and what the wrong person entered is removed.'
     ] },
   { release: 'p2026-12-25e', date: '2026-12-25', roles: ['admin', 'support', 'trust_safety'], summary: 'Reviews also shows the questions that members ask on listings.',

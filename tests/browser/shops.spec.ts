@@ -282,8 +282,8 @@ test('the photos of a shop\u2019s own website: with a credit, all on the item pa
   const at = (n: number) => `https://coast.example.test/photos/${n}.jpg`, asked: Array<string | undefined> = [];
   const [i] = await sql`update app.source_item i set photos = ${[1, 2, 3, 4].map(at)}, photo_url = 'https://coast.example.test/marquee' from app.source_business b where b.id = i.business_id and i.title = 'Sample coast marquee' returning i.id, b.id as shop, b.slug`;
   await sql`update app.source_business set photos_off = false, email = coalesce(email, 'shop-coast@example.test'), claim_token_hash = app.token_hash('abababababababababababababababababababababababababababababababab'), claim_token_expires_at = now() + interval '1 day' where id = ${i!.shop}`;
-  let down = false;
-  await page.route('https://coast.example.test/**', async (r) => { asked.push((await r.request().allHeaders()).referer); return down || r.request().url().endsWith('/2.jpg') ? r.abort() : r.fulfill({ contentType: 'image/svg+xml', body: PIC }); });
+  let down = false, silent = false;
+  await page.route('https://coast.example.test/**', async (r) => { asked.push((await r.request().allHeaders()).referer); if (silent) return; return down || r.request().url().endsWith('/2.jpg') ? r.abort() : r.fulfill({ contentType: 'image/svg+xml', body: PIC }); });
   const card = page.locator('.fc[data-src=shop]', { hasText: 'Sample coast marquee' }).first();
   await page.goto('/in/sampleville-bc');
   await expect(card.locator('img')).toHaveAttribute('src', at(1));
@@ -311,6 +311,9 @@ test('the photos of a shop\u2019s own website: with a credit, all on the item pa
   down = true;
   await page.reload(); await expect(page.getByTestId('example-photo')).toContainText(/Example (photo|picture), not the exact item/);
   await page.goto('/in/sampleville-bc'); await expect(card).toContainText(/Example (photo|picture)/); await expect(card.locator('img')).toHaveAttribute('src', /^\/examples\//);
+  // the website never answers: the page still finishes loading (goto waits for that), with the example in its place
+  silent = true;
+  await page.goto('/in/sampleville-bc', { timeout: 30_000 }); await expect(card.locator('img')).toHaveAttribute('src', /^\/examples\//, { timeout: 20_000 });
   // the photo and its credit are in the page itself
   const plain = await browser.newContext({ javaScriptEnabled: false, baseURL: S.base }), p = await plain.newPage();
   await p.route('https://coast.example.test/**', (r) => r.abort());
