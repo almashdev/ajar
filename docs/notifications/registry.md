@@ -176,6 +176,8 @@ Source: this repo's email catalogue plus the kit investor emails. Reference: the
 | `lister_step_your_turn` | lister | transactional |  | yes |
 | `lister_step_nudge` | lister | transactional |  | yes |
 | `lister_lead_new` | lister | transactional | A renter asks a claimed rental business for an item, or the lead chase asks it (REQ-105) | yes |
+| `lister_question_new` | lister | transactional | A member asks a question on a listing (REQ-122, 0159) | yes |
+| `renter_question_answered` | renter | transactional | The lister answers a question for the first time (REQ-122, 0159) | yes |
 | `renter_ask_team` | renter | transactional | A renter asked a shop that has not joined: our team contacts it (REQ-031, 0156) | yes |
 | `renter_request_passed` | renter | transactional | No answer within the wait, so a similar item nearby was asked (REQ-105) | yes |
 | `renter_lead_answered` | renter | transactional | A rental business said yes to the renter's request (REQ-105) | yes |

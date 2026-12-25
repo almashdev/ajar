@@ -6,7 +6,8 @@ import { CARS_PATH, CLASSES } from '@/features/cars/pick';
 import { placeOf, priceOf } from '@/features/feed/FeedCard';
 import { DISTANCES, filtered, hrefOf, PER, readQuery, SORTS, type FeedQuery, type Fixed } from '@/features/feed/query';
 import type { FeedAsk, FeedRow, FeedSource } from '@/features/feed/types';
-import { ASK, awayText, exampleNote, exampleTag, rates, readOn, sentWords } from '@/features/item/words';
+import { askShopAbout } from '@/features/item/facts';
+import { priceRows, ASK, awayText, exampleNote, exampleTag, rates, readOn, sentWords } from '@/features/item/words';
 import { comingWeekend, kindLabel, kindsOf, kmText, pickShops, townOf, whereOf } from '@/features/shops/match';
 import { countText, stockCard, withItems } from '@/features/shops/stock';
 import { PATH as STAYS } from '@/features/supply/items';
@@ -123,6 +124,7 @@ view({
   acts: { show: async (c) => { const to = String(c.body.for ?? ''); return { to: hrefOf(FEEDS.includes(to) ? to : '/search', readQuery(Object.fromEntries(Object.entries(c.body).map(([k, v]) => [k, String(v ?? '')])))) }; } }
 });
 
+const shopMap = (s: { name: string; place: string; lat: number | string | null; lng: number | string | null } | undefined): Block[] => (s && s.lat !== null && s.lng !== null ? [{ t: 'places', title: 'Where the shop is', center: { lat: Number(s.lat), lng: Number(s.lng) }, zoomKm: 3, markers: [{ lat: Number(s.lat), lng: Number(s.lng), title: s.name, detail: s.place, main: true }], credit: 'OpenStreetMap contributors' }] : []);
 view({
   route: '/ask/:item', auth: 'public',
   get: async (c): Promise<ViewDoc> => {
@@ -138,12 +140,14 @@ view({
     const here = await whereNow(r, b, c.member?.place_id ?? undefined), km = kmTo(d, here), { main, others } = rates(x), days = comingWeekend(todayIso());
     return { title, blocks: [
       ...(picture ? [{ t: 'image', src: abs(picture.src.endsWith('.svg') ? picture.small : picture.src), alt: picture.alt, ratio: 4 / 3 } as Block, quiet(`${exampleNote(picture.src)}.${picture.credit ? ` ${picture.credit.text}` : ''}`)] : []),
-      { t: 'h2', text: main.filter(Boolean).join(' ') }, ...(others.length ? [{ t: 'p', text: others.join(', ') } as Block] : []), ...(x.real ? [quiet(readOn(x, x.business))] : []),
+      { t: 'h2', text: main.filter(Boolean).join(' ') }, ...(others.length ? [{ t: 'kv', rows: priceRows(x).slice(1).map(([k, v, n]): [string, string] => [k, n ? `${v} (${n})` : v]) } as Block] : []), ...(x.real ? [quiet(readOn(x, x.business))] : []),
       { t: 'list', items: [{ id: 'shop', title: x.business, detail: `${shop ? whereOf(shop) : x.place}${awayText(km, here, x.place)}${x.joined ? '. On Ajar' : ''}`, to: `/shops/${x.slug}` }] },
       ...(closed ? [quiet(ASK.closed(x.business))] : []), ...contact,
       { t: 'h2', text: x.joined ? `Ask ${x.business}` : contact.length ? ASK.team : 'Let our team ask for you' }, quiet(x.joined ? ASK.shopNote : ASK.teamNote(x.business)),
       ...(c.member ? [{ t: 'form', id: 'ask', submit: { act: 'ask', label: 'Send my request', params: { item_id: x.id } }, fields: [{ id: 'start', kind: 'date', label: 'First day', required: true, value: days[0] }, { id: 'end', kind: 'date', label: 'Last day', required: true, value: days[1] }, { id: 'message', kind: 'long', label: 'What do you need? (optional)' }] } as Block]
         : [{ t: 'button', label: 'Sign in to ask', kind: closed && contact.length ? 'quiet' : 'primary', to: `/sign-in?next=${encodeURIComponent(`/ask/${x.id}`)}` } as Block]),
+      quiet('The shop confirms the price and the dates.'), { t: 'h2', text: 'Details' }, { t: 'kv', rows: [['Kind', x.category], ['Rented by', x.business], ['Where', shop ? whereOf(shop) : x.place], ...(phone ? [['Phone', phone] as [string, string]] : []), ...(x.real ? [['Read from the shop', day(x.read_at)] as [string, string]] : [])] },
+      { t: 'note', tone: 'accent', text: askShopAbout({ price: Boolean(main[1]) }) }, ...shopMap(shop),
       ...cards(own, { title: `More from ${x.business}`, more: { label: 'See all', to: `/shops/${x.slug}` } }), ...like
     ] };
   },
@@ -167,6 +171,7 @@ view({
       ...(cats.length > 1 ? [{ t: 'chips', items: [{ label: 'All', to: path, on: !want }, ...cats.map((x) => ({ label: `${b.categories.find((k) => k.id === x.id)?.name ?? 'Other items'} (${count(x.n)})`, to: `${path}?category=${x.id}`, on: want === x.id }))] } as Block] : []),
       ...(rows.length ? [quiet(`${countText(stock)}. Prices are the shop\u2019s own${stock.read_at ? `, read on ${day(stock.read_at)}` : ''}.`), ...cards(rows, next)]
         : cards(s.items.map((i) => drawn({ src: 'shop', id: i.id, title: kindLabel(r, i.tag), category_id: i.category_id, tag: i.tag, price: null, unit: null, currency: 'CAD', photo: null, photo_alt: null, place: s.place, region: null, km: null, by: null, by_url: null, url: `/ask/${i.id}`, external: false, rating: null, reviews: 0 })), { title: 'What it rents' })),
+      { t: 'note', tone: 'accent', text: askShopAbout({ price: stock.rows.some((x) => x.day ?? x.weekend ?? x.week ?? x.flat) }) }, ...shopMap(s),
       ...(near.length ? [{ t: 'list', title: 'Similar shops nearby', items: near.map((x) => ({ id: x.slug, title: x.name, detail: `${whereOf(x)}${x.km !== null ? `, ${kmText(x.km)}` : ''}`, to: `/shops/${x.slug}` })) } as Block] : []),
       ...noteBlocks({ slug: s.slug, joined: s.joined }), SHOPS_CREDIT
     ] };

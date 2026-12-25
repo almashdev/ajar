@@ -64,7 +64,7 @@ test('the game waits for the cookie notice, and never opens over the price bar o
   if (viewport!.width < 900) {
     await page.goto(`${S.base}/listing/${S.listings[0]!.slug}`);
     await page.locator('.ckbar').getByRole('button', { name: 'OK' }).click();
-    await page.getByRole('heading', { name: 'The lister' }).scrollIntoViewIfNeeded();
+    await page.getByRole('heading', { name: 'Who you rent from' }).scrollIntoViewIfNeeded();
     await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
     await expect(page.getByTestId('rent-bar')).toBeVisible();
     await page.waitForTimeout(2500);
