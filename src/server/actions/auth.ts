@@ -83,7 +83,7 @@ export async function confirmEmail(fd: FormData): Promise<Result> {
   if (!(await withinLimit('token', 20, '15 minutes'))) return { ok: false, message: 'Too many tries. Wait a few minutes.' };
   const a = await currentAccount();
   try {
-    const r = await api<{ account_id: string; handed_over: boolean }>('token_use', { token_hash: tokenHash(str(fd, 'token')), kind: 'verify', ...(a && !a.acting ? { account_id: a.id } : {}) });
+    const r = await api<{ account_id: string; handed_over: boolean }>('token_use', { token_hash: tokenHash(str(fd, 'token')), kind: 'verify', account_id: a && !a.acting ? a.id : null });
     if (r.handed_over) return { ok: true, go: `/update-password?token=${await mintToken(r.account_id, 'reset', 60)}` };
     return { ok: true, message: 'Your email is confirmed. You can publish listings and send rent requests now.' };
   } catch (e) { return { ok: false, message: `${said(e)} You can send a new link from your account.` }; }
@@ -92,8 +92,9 @@ export async function confirmEmail(fd: FormData): Promise<Result> {
 export async function signInByLink(fd: FormData): Promise<Result> {
   if (!(await withinLimit('token', 20, '15 minutes'))) return { ok: false, message: 'Too many tries. Wait a few minutes.' };
   try {
-    await startSession((await api<{ account_id: string }>('token_use', { token_hash: tokenHash(str(fd, 'token')), kind: 'link' })).account_id);
-    return { ok: true, go: '/account' };
+    const r = await api<{ account_id: string; handed_over: boolean }>('token_use', { token_hash: tokenHash(str(fd, 'token')), kind: 'link' });
+    await startSession(r.account_id);
+    return { ok: true, go: r.handed_over ? `/update-password?token=${await mintToken(r.account_id, 'reset', 60)}` : '/account' };
   } catch (e) { return { ok: false, message: said(e) }; }
 }
 

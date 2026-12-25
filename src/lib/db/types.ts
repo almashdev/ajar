@@ -100,6 +100,7 @@ export interface Account {
   birthday_set_at: string | null;
   birthday_credit_year: number | null;
   referral_code: string | null;
+  owner_set_at: string | null;
 }
 
 export interface AccountDeletionRequest {

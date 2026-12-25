@@ -29,7 +29,7 @@ create or replace function pg_temp.clean(p uuid) returns text language sql as $$
 select pg_temp.fill('ho-a@example.test') as a \gset
 select test.eq('the fixture has everything', pg_temp.clean(:'a'), 'password,phone,bio,answers,terms,place,refund,birthday,session,device,bank,team,notices,address,calendar');
 select pg_temp.link(:'a', 'verify', 'ho-a-v'); select pg_temp.link(:'a', 'reset', 'ho-a-r');
-select app.api('token_use', jsonb_build_object('token_hash', pg_temp.tok('ho-a-v'), 'kind', 'verify')) as u \gset
+select app.api('token_use', jsonb_build_object('token_hash', pg_temp.tok('ho-a-v'), 'kind', 'verify', 'account_id', null)) as u \gset
 select test.eq('confirmed on another browser, the account is handed over', :'u'::jsonb, jsonb_build_object('account_id', :'a', 'handed_over', true));
 select test.eq('and nothing of the first person is left', pg_temp.clean(:'a'), '');
 select test.ok('the address is confirmed and the audit log has it', (select email_verified_at is not null from app.account where id = :'a') and exists (select 1 from app.audit_log where action = 'account.hand_over' and subject = :'a'));
@@ -47,6 +47,22 @@ select test.eq('the other member is untouched', pg_temp.clean(:'c') || '|' || (p
 select pg_temp.fill('ho-d@example.test') as d \gset
 select pg_temp.link(:'d', 'reset', 'ho-d-r');
 select test.eq('a password link does the same', app.api('token_use', jsonb_build_object('token_hash', pg_temp.tok('ho-d-r'), 'kind', 'reset', 'account_id', :'d')) ->> 'handed_over' || pg_temp.clean(:'d'), 'true');
+
+select pg_temp.fill('ho-g@example.test') as g \gset
+select pg_temp.link(:'g', 'verify', 'ho-g-v');
+select test.eq('the site before this version confirms as it did', app.api('token_use', jsonb_build_object('token_hash', pg_temp.tok('ho-g-v'), 'kind', 'verify')) ->> 'handed_over', 'false');
+-- a rental under way keeps its card, and Support looks at it
+select pg_temp.fill('ho-h@example.test') as h \gset
+insert into app.payment_customer (party_id, customer_id) values (:'h', 'cus_ho_h');
+select pg_temp.fill('ho-i@example.test') as i \gset
+insert into app.payment_customer (party_id, customer_id) values (:'i', 'cus_ho_i');
+select test.mk_listing((select id from app.account where email = 'ho-b@example.test'), 'Hand-over tent') as hl \gset
+select app.listing_publish(:'hl');
+insert into app.rent_request (listing_id, renter_id, lister_id, start_date, end_date, price_day_cents, subtotal_cents, status) select :'hl', :'h', account_id, '2027-03-01', '2027-03-02', 1000, 2000, 'accepted' from app.listing where id = :'hl';
+select pg_temp.link(:'h', 'link', 'ho-h-l'); select pg_temp.link(:'i', 'link', 'ho-i-l');
+select app.api('token_use', jsonb_build_object('token_hash', pg_temp.tok('ho-h-l'), 'kind', 'link')), app.api('token_use', jsonb_build_object('token_hash', pg_temp.tok('ho-i-l'), 'kind', 'link'));
+select test.eq('the card stays only for a rental under way', (select string_agg(customer_id, ',') from app.payment_customer where party_id in (:'h', :'i')), 'cus_ho_h');
+select test.eq('and Support has a To do for it', (select count(*) from app.todo where subject in ('setup:' || :'h', 'setup:' || :'i') and done_at is null)::integer, 1);
 
 -- the Almash login: off by default, the same hand-over when on
 select pg_temp.fill('ho-e@example.test') as e \gset

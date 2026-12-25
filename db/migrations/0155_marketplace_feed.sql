@@ -45,9 +45,13 @@ begin
   v_need := v_off + v_per;
   if v_text is not null then
     -- "party tent rental near me" is about a party tent
-    v_q := websearch_to_tsquery('english', coalesce(nullif(btrim(regexp_replace(v_text, '\m(for rent|to rent|rentals?|renting|rent|hire|near me|nearby)\M', ' ', 'gi')), ''), v_text));
-    if numnode(v_q) = 0 then return v_empty; end if;
     v_like := '%' || replace(replace(replace(v_text, '\', ''), '%', ''), '_', '') || '%';
+    v_text := nullif(btrim(regexp_replace(v_text, '\m(for rent|to rent|rentals?|renting|rent|hire|near me|nearby)\M', ' ', 'gi')), '');
+  end if;
+  -- only "rentals" was asked: that is everything
+  if v_text is not null then
+    v_q := websearch_to_tsquery('english', v_text);
+    if numnode(v_q) = 0 then return v_empty; end if;
     if length(v_text) >= 3 then v_named := array(select id from app.source_business where listed and stock_n > 0 and name ilike v_like); end if;
   end if;
   -- the middle of the feed: the point given, else the town, else its shops, else the area it belongs to, else Toronto
@@ -92,7 +96,7 @@ begin
     if coalesce(v_src, 'boook') = 'boook' then
       v_from := v_from || ($q$select 'boook', f.id, f.business_key, f.cat, f.place_id, f.km, f.price_cents, false, /*bseq*/, f.updated_at from (
         select f.id, f.business_key, f.title_key, f.kind, lower(f.town) as town, f.place_id, f.price_cents, f.updated_at, f.words, case f.kind when 'stay' then 'stays' when 'chauffeur' then 'chauffeur' else 'boats-watercraft' end as cat,
-            app.feed_km($1, $2, coalesce(f.lat, pl.lat), coalesce(f.lng, pl.lng)) as km from app.feed_item f left join app.place pl on pl.id = f.place_id where f.hidden_at is null and (f.lat is null or f.place_id = $3 or (f.lat between $1 - least($4, $17) / 110 and $1 + least($4, $17) / 110 and f.lng between $2 - least($4, $17) / 40 and $2 + least($4, $17) / 40))) f
+            app.feed_km($1, $2, coalesce(f.lat, pl.lat), coalesce(f.lng, pl.lng)) as km from app.feed_item f left join app.place pl on pl.id = f.place_id where f.hidden_at is null and (f.lat is null or f.place_id = $3 or (f.lat between $1 - $4 / 110 and $1 + $4 / 110 and f.lng between $2 - $4 / 40 and $2 + $4 / 40))) f
         where f.km <= $4 and f.cat = any ($8) and not exists (select 1 from own o where o.title_key = f.title_key and ((o.kind = f.kind and o.town = f.town) or o.business_key = f.business_key))$q$
         || format(v_price, 'f.price_cents') || case when v_q is not null then ' and f.words @@ $5' else '' end);
     end if;
@@ -122,7 +126,7 @@ begin
     v_nr := case when v_total > 3 * v_need and coalesce(v_src, 'shop') = 'shop' and v_attrs is null and not coalesce(v_cats <@ array['stays', 'boats-watercraft', 'chauffeur'], false) then array[12, 30, 60, 30000] else array[30000] end;
     v_order := $q$, t as (select c.*, row_number() over (partition by c.src, c.seller order by c.loose, (c.rate is null), $q$ || case when v_q is not null then $q$(select -ts_rank(i.words, $5, 1) from app.source_item i where c.src = 'shop' and i.id = c.id::uuid), $q$ else '' end || $q$ c.at desc nulls last, c.seq, c.id) as turn from cand c where c.cat = any ($15)),
       s as (select t.*, case when t.place_id = $3 then least(t.km, 3) else coalesce(t.km, 60) end + case when t.src = 'car' then t.turn * 0.001 else 4 * (t.turn - 1) end + case when t.rate is null then 10 else 0 end + case when t.loose then 40000 else 0 end as score from t),
-      n as (select s.*, row_number() over (partition by s.src order by s.score, s.id) as nth, count(*) filter (where s.src = 'shop') over (order by s.score, s.src, s.id) as before from s where s.score <= $17 or $17 >= 30000),
+      n as (select s.*, row_number() over (partition by s.src order by s.score, s.id) as nth, count(*) filter (where s.src = 'shop') over (order by s.score, s.src, s.id) as before from s where s.src <> 'shop' or s.score <= $17 or $17 >= 30000),
       page as (select n.src, n.id, n.km, (select count(*) from n where n.src = 'shop') as sure, row_number() over (order by n.before + case n.src when 'listing' then 2 * n.nth - 1 when 'boook' then 4 * n.nth - 1 when 'car' then 6 * n.nth - 2 else 0 end, n.src = 'listing' desc, n.src, n.id) as rn from n order by rn limit $16 offset $14 - $16)$q$;
   else
     v_nr := array[30000];

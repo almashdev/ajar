@@ -10,21 +10,33 @@ end $$;
 -- ---------------------------------------------------------------- 1. the account hand-over
 -- One function for every path that proves an address (a link from the inbox, the Almash login, a shop's claim). An account whose
 -- address was never confirmed starts clean for its owner; a confirmed account is left as it is. True when it was handed over.
+alter table app.account add column owner_set_at timestamptz; -- when it was handed over: a card of an older payment is not kept again
 create function app.account_hand_over(p_id uuid) returns boolean language plpgsql security definer set search_path = app, pg_temp as $$
+declare v_busy boolean := exists (select 1 from app.rent_request q where p_id in (q.renter_id, q.lister_id) and q.status in ('accepted', 'confirmed', 'active', 'returned', 'disputed'));
 begin
   perform 1 from app.account where id = p_id and email_verified_at is null for update;
   if not found then return false; end if;
   delete from app.account_session where account_id = p_id;
   delete from app.account_token where account_id = p_id and used_at is null;
+  -- nobody ever signed in here (a shop Ajar prepared): its settings are Ajar's own and stay
+  if exists (select 1 from app.account where id = p_id and password_hash is null and last_sign_in_at is null) then return true; end if;
   delete from app.push_device where account_id = p_id;
+  delete from app.push_pref where who = 'a:' || p_id;
   update app.text_outbox set status = 'dropped' where account_id = p_id and status = 'queued';
   -- where money goes and what pays: added again by the owner
   update app.payout set approved_by = null, approved_at = null, bank_id = null, updated_at = now()
    where bank_id in (select id from app.payout_bank where party_id = p_id and is_current) and status in ('pending', 'failed') and transfer_id is null;
   update app.payout_bank set is_current = false where party_id = p_id and is_current;
   delete from app.connect_account where party_id = p_id;
-  delete from app.payment_customer where party_id = p_id;
-  update app.payment_request set status = 'canceled' where party_id = p_id and status = 'open';
+  -- a rental under way keeps its card and its payment link, and a person looks at it
+  if v_busy then
+    insert into app.todo (title, priority, source, kind, role, url, subject) values ('Check the open rentals of an account whose owner just confirmed it', 1, 'account', 'account_setup', 'support', '/staff/accounts/' || p_id, 'setup:' || p_id)
+      on conflict (subject) where done_at is null do nothing;
+  else
+    delete from app.payment_customer where party_id = p_id;
+    update app.payment_request set status = 'canceled' where party_id = p_id and status = 'open';
+  end if;
+  update app.subscription set cancel_at_period_end = true where account_id = p_id and status <> 'ended' and granted_by is null;
   delete from app.referral where friend_id = p_id and status = 'joined';
   -- teams, invitations, calendar links, the store's own domain, standing price rules
   delete from app.company_member where account_id = p_id;
@@ -33,16 +45,17 @@ begin
   update app.ical_import set active = false where listing_id in (select id from app.listing where account_id = p_id);
   update app.listing set pickup_address = null, pickup_postal = null, pickup_lat = null, pickup_lng = null where account_id = p_id;
   update app.price_rule set active = false where account_id = p_id and active;
-  update app.shop set store_on = false, bio = '', tagline = null, custom_domain = null, domain_status = 'none', domain_token = null, domain_verified_at = null, domain_checked_at = null where account_id = p_id;
+  update app.shop set store_on = false, bio = '', tagline = null, logo_key = null, banner_key = null, custom_domain = null, domain_status = 'none', domain_token = null, domain_verified_at = null, domain_checked_at = null where account_id = p_id;
   -- choices about notices, open privacy requests, identity pictures (removed by the daily clean-up)
+  delete from app.saved_listing where account_id = p_id;
   delete from app.notify_pref where account_id = p_id;
   delete from app.notify_setting where account_id = p_id;
   delete from app.notify_digest_item where account_id = p_id;
-  update app.todo set done_at = now() where done_at is null and subject in (select 'privacy:' || id from app.privacy_request where account_id = p_id and status = 'open');
+  update app.todo set done_at = now() where done_at is null and (subject = 'lister:' || p_id or subject in (select 'id:' || id from app.id_check where account_id = p_id) or subject in (select 'privacy:' || id from app.privacy_request where account_id = p_id and status = 'open'));
   update app.privacy_request set status = case when status = 'open' then 'withdrawn' else status end, token_sha256 = null, link_until = null where account_id = p_id;
   update app.account_deletion_request set status = 'withdrawn', decided_at = now() where account_id = p_id and status = 'requested';
   update app.id_check set status = 'rejected', reason = 'The account has a new owner.', reviewed_at = now(), valid_until = null, purge_after = now() where account_id = p_id and purged_at is null;
-  update app.account set password_hash = null, phone = null, phone_verified_at = null, bio = null, lister_answers = '{}'::jsonb, rental_terms = '', place_id = null, refund_to = 'card', currency = null,
+  update app.account set password_hash = null, phone = null, phone_verified_at = null, bio = null, lister_status = 'none', lister_type = null, lister_decided_at = null, lister_answers = '{}'::jsonb, marketing_email = false, saved_alerts = false, owner_set_at = now(), rental_terms = '', place_id = null, refund_to = 'card', currency = null,
       birth_month = null, birth_day = null, birthday_set_at = null, last_sign_in_at = null where id = p_id;
   insert into app.audit_log (actor, action, subject, detail) values ('system', 'account.hand_over', p_id::text, '{}'::jsonb);
   return true;
@@ -52,20 +65,20 @@ revoke all on function app.account_hand_over(uuid) from public, anon, authentica
 -- a link from an email: `account` is who is signed in on the browser that pressed the button. A confirm link keeps the account
 -- as it is only there; anywhere else the account is handed over and its owner chooses a password.
 drop function app.account_token_use(text, text);
-create function app.account_token_use(p_hash text, p_kind text, p_account uuid default null) returns uuid language plpgsql security definer set search_path = app, pg_temp as $$
+create function app.account_token_use(p_hash text, p_kind text, p_account uuid default null, p_says_who boolean default true) returns uuid language plpgsql security definer set search_path = app, pg_temp as $$
 declare v uuid;
 begin
   update app.account_token set used_at = now() where token_hash = p_hash and kind = p_kind and used_at is null and expires_at > now() returning account_id into v;
   if v is null then raise exception 'This link has expired or was already used. Ask for a new one.' using errcode = 'P0001'; end if;
   perform set_config('app.handed_over', '', true);
-  if p_kind <> 'verify' or p_account is distinct from v then perform set_config('app.handed_over', case when app.account_hand_over(v) then v::text else '' end, true); end if;
+  if p_kind <> 'verify' or (p_says_who and p_account is distinct from v) then perform set_config('app.handed_over', case when app.account_hand_over(v) then v::text else '' end, true); end if;
   -- any link that reached the inbox proves the address
   update app.account set email_verified_at = coalesce(email_verified_at, now()) where id = v;
   return v;
 end $$;
-revoke all on function app.account_token_use(text, text, uuid) from public, anon, authenticated, service_role;
+revoke all on function app.account_token_use(text, text, uuid, boolean) from public, anon, authenticated, service_role;
 create or replace function app.api_token_use(p jsonb) returns jsonb language plpgsql security definer set search_path = app, pg_temp as $$
-declare v uuid := app.account_token_use(p ->> 'token_hash', p ->> 'kind', nullif(p ->> 'account_id', '')::uuid);
+declare v uuid := app.account_token_use(p ->> 'token_hash', p ->> 'kind', nullif(p ->> 'account_id', '')::uuid, p ? 'account_id'); -- the site before this version does not say who is signed in: its links confirm as they did
 begin return jsonb_build_object('account_id', v, 'handed_over', current_setting('app.handed_over', true) = v::text); end $$;
 
 create or replace function app.api_almash_signin(p jsonb) returns jsonb language plpgsql security definer set search_path = app, pg_temp as $$
@@ -85,6 +98,10 @@ $n$);
 
 select pg_temp.patch_fn('app.api_bank_save(jsonb)'::regprocedure, $o$  if length(btrim(coalesce(p ->> 'account_holder', ''))) < 2$o$, $n$  if exists (select 1 from app.account where id = v_id and email_verified_at is null) then raise exception 'Confirm your email address first, then add your bank account. We sent you a link when you signed up.' using errcode = 'P0001'; end if;
   if length(btrim(coalesce(p ->> 'account_holder', ''))) < 2$n$);
+
+-- a card is kept for the next payment only from a payment made since the owner has the account
+select pg_temp.patch_fn('app.payment_record(jsonb)'::regprocedure, $o$and i ->> 'method_id' is not null then$o$, $n$and i ->> 'method_id' is not null
+     and not exists (select 1 from app.account a where a.id = v_row.party_id and a.owner_set_at >= v_row.created_at) then$n$);
 
 -- ---------------------------------------------------------------- 2. sign-in options
 insert into app.setting (key, value, label, grp, is_public) values

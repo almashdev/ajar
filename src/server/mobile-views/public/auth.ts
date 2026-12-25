@@ -77,8 +77,11 @@ view({
 view({
   route: '/verify-email', auth: 'public',
   get: async (c) => ({ title: 'Confirm your email', blocks: [
-    { t: 'quiet', text: 'Press the button and your email address is confirmed.' },
-    { t: 'button', label: 'Confirm my email', kind: 'primary', act: { act: 'confirm', label: 'Confirm my email', params: { token: c.query.get('token') ?? '' } } },
+    ...(c.member ? [{ t: 'quiet' as const, text: 'Press the button and your email address is confirmed.' }] : [
+      { t: 'quiet' as const, text: 'Sign in with the password you chose, then confirm. Everything you entered stays.' },
+      { t: 'button' as const, label: 'Sign in and confirm', kind: 'primary' as const, to: withNext('/sign-in', `/verify-email?token=${encodeURIComponent(c.query.get('token') ?? '')}`) },
+      { t: 'quiet' as const, text: 'No password? Confirm without it and choose a new one. The account then starts fresh: the phone number, bank account and other details entered before are taken out.' }]),
+    { t: 'button', label: 'Confirm my email', kind: c.member ? 'primary' : 'quiet', act: { act: 'confirm', label: 'Confirm my email', params: { token: c.query.get('token') ?? '' } } },
     { t: 'button', label: 'Open my account', kind: 'quiet', to: '/account' }, { t: 'button', label: 'Browse rentals', kind: 'quiet', to: '/rent' }
   ] }),
   acts: { confirm: async (c) => { const r = await confirmEmail(formData(c.body)); return { ...done(r), reload: false }; } }
