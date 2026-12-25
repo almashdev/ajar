@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
-import { AppState, KeyboardAvoidingView, View } from 'react-native';
+import { AppState, KeyboardAvoidingView, View, type HostInstance } from 'react-native';
 import { useIsFocused } from '@react-navigation/native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { ViewScreen as KitViewScreen } from '@almash/kit/native-app/ViewScreen';
@@ -38,7 +38,7 @@ export function ViewScreen({ path }: { path: string }) {
     const s = AppState.addEventListener('change', (a) => { if (a === 'background') left = Date.now(); else if (a === 'active' && left && Date.now() - left > AWAY_MS) { left = 0; if (was.current) setAgain({}); } });
     return () => s.remove();
   }, []);
-  const box = useRef<View>(null);
+  const box = useRef<HostInstance>(null);
   const [top, setTop] = useState(0);
   const measure = useCallback(() => box.current?.measureInWindow((_x, y) => setTop(y || 0)), []);
   return (

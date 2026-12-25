@@ -12,7 +12,7 @@ select app.api('push_register', jsonb_build_object('account_id', :'lister', 'pla
 select app.api('push_register', jsonb_build_object('account_id', :'renter', 'platform', 'android', 'token', 'tok-renter-and-aaaaaaaaaaaa', 'device', 'Android phone'));
 select app.api('push_register', jsonb_build_object('staff_id', :'suki', 'platform', 'ios', 'token', 'tok-staff-ios-aaaaaaaaaaaaa'));
 select app.api('push_state', jsonb_build_object('account_id', :'lister', 'token', 'tok-lister-ios-aaaaaaaaaaaa')) as st \gset
-select test.ok('the state names this phone, the customer topics and every topic on by default', (:'st'::jsonb ->> 'this_device')::boolean and jsonb_array_length(:'st'::jsonb -> 'all') = 6 and jsonb_array_length(:'st'::jsonb -> 'topics') = 6 and :'st'::jsonb ->> 'role' = 'customer');
+select test.ok('the state names this phone, the customer topics and every topic on by default', (:'st'::jsonb ->> 'this_device')::boolean and jsonb_array_length(:'st'::jsonb -> 'all') = 10 and jsonb_array_length(:'st'::jsonb -> 'topics') = 10 and :'st'::jsonb ->> 'role' = 'customer');
 select test.eq('staff have their own topics', app.api('push_state', jsonb_build_object('staff_id', :'suki')) -> 'all', '["requests", "leads", "alerts", "visitors"]'::jsonb);
 
 -- a rent request alerts the lister; the answer alerts the renter

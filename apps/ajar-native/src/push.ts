@@ -1,7 +1,7 @@
 import * as Notifications from 'expo-notifications';
 import * as SecureStore from 'expo-secure-store';
 import * as Device from 'expo-device';
-import messaging from '@react-native-firebase/messaging';
+import { getInitialNotification, getMessaging, getToken, onMessage, onNotificationOpenedApp, onTokenRefresh, registerDeviceForRemoteMessages } from '@react-native-firebase/messaging';
 import { alertPath } from './alerts';
 import { api, platform } from './session';
 
@@ -11,8 +11,8 @@ import { api, platform } from './session';
 Notifications.setNotificationHandler({ handleNotification: async () => ({ shouldShowBanner: true, shouldShowList: true, shouldPlaySound: false, shouldSetBadge: true }) });
 
 async function fcmToken(): Promise<string> {
-  if (platform === 'ios') await messaging().registerDeviceForRemoteMessages();
-  return messaging().getToken();
+  if (platform === 'ios') await registerDeviceForRemoteMessages(getMessaging());
+  return getToken(getMessaging());
 }
 // The site sends every alert to this Android channel (@almash/kit/push); without it Android shows them quietly under "Miscellaneous".
 const channel = () => (platform === 'android' ? Notifications.setNotificationChannelAsync('alerts', { name: 'Rentals and messages', importance: Notifications.AndroidImportance.HIGH, lightColor: '#E8A33D' }) : Promise.resolve(null));
@@ -30,11 +30,11 @@ export function onAlertOpened(open: (path: string) => void): () => void {
   void channel()?.catch(() => {});
   const cold = Notifications.getLastNotificationResponse();
   if (cold) { tapped(cold); Notifications.clearLastNotificationResponse(); }
-  void messaging().getInitialNotification().then((m) => m && tapped(m)).catch(() => {});
+  void getInitialNotification(getMessaging()).then((m) => m && tapped(m)).catch(() => {});
   const a = Notifications.addNotificationResponseReceivedListener(tapped);
-  const b = messaging().onNotificationOpenedApp(tapped);
+  const b = onNotificationOpenedApp(getMessaging(), tapped);
   // Android shows nothing by itself while the app is open, so the app shows it; the iPhone does (the handler above)
-  const c = messaging().onMessage(async (m) => {
+  const c = onMessage(getMessaging(), async (m) => {
     if (platform !== 'android' || !m.notification) return;
     await Notifications.scheduleNotificationAsync({ content: { title: m.notification.title ?? 'Ajar', body: m.notification.body ?? '', data: { url: m.data?.url } }, trigger: { channelId: 'alerts' } });
   });
@@ -61,7 +61,7 @@ export async function refreshAlerts(): Promise<void> {
   if (!(await alertsOn())) return; // stays off until the person turns it on again
   if (Device.isDevice) await api.pushRegister(await fcmToken(), platform, device());
   stopRefresh?.();
-  stopRefresh = messaging().onTokenRefresh((t) => { void api.pushRegister(t, platform, device()); });
+  stopRefresh = onTokenRefresh(getMessaging(), (t: string) => { void api.pushRegister(t, platform, device()); });
 }
 export async function turnOffAlerts(): Promise<void> {
   const t = Device.isDevice ? await fcmToken().catch(() => null) : null;
