@@ -61,7 +61,7 @@ async function answer(req: Request, url: URL, segments: string[], call: AppCall)
   const route = `${req.method} ${segments.join('/')}`;
   const [member, staff, investor] = await Promise.all([call.member ? currentAccount() : null, call.staff ? currentStaff() : null, call.investor ? currentInvestor() : null]);
   // a pick of many photos is one request a photo: files have their own count, so they never use up that of the buttons
-  const kind = req.method === 'GET' ? 'view' : (member || staff) && uploadKey(req.headers) ? 'file' : 'act';
+  const kind = req.method === 'GET' ? 'view' : (member || staff) && uploadKey(req.headers) && /^multipart\/form-data/i.test(req.headers.get('content-type') ?? '') ? 'file' : 'act';
   if (!(await withinLimit(`m:${kind}`, kind === 'act' ? 40 : 240, '1 minute', member?.id ?? staff?.id))) throw new ApiRefusal('rate', 'Too many requests. Wait a moment.', 429);
   // `unread` is the count on the app's Updates tab and icon; `id` says whose files wait on this phone (kit uploads)
   if (route === 'GET session') return { id: member?.id ?? staff?.id ?? null, unread: member ? (await api<{ unread: number }>('updates', { account_id: member.id, limit: 1 }).catch(() => ({ unread: 0 }))).unread ?? 0 : 0, roles: [...(member ? ['member'] : []), ...(staff ? ['staff', staff.role] : []), ...(investor ? ['investor'] : [])] };

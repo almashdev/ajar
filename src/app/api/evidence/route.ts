@@ -19,7 +19,7 @@ export async function POST(req: Request) {
   if (!a && !st) return no('Sign in to continue.', 401);
   const tooBig = `That file is larger than ${Math.round(MAX / 1024 / 1024)} MB. Choose a smaller one.`;
   if (Number(req.headers.get('content-length') ?? 0) > MAX + 4096) return no(tooBig, 413);
-  if (a && !(await withinLimit('upload', 400, '1 hour', a.id))) return no('That is a lot of uploads. Wait a while and try again.', 429);
+  if (a && (!(await withinLimit('upload', 400, '1 hour', a.id)) || !(await withinLimit('upload_day', 1000, '1 day', a.id)))) return no('That is a lot of uploads. Wait a while and try again.', 429);
   let bytes: Uint8Array;
   try { const buf = await req.arrayBuffer(); if (buf.byteLength > MAX) return no(tooBig, 413); bytes = new Uint8Array(buf); } catch { return no('The upload did not arrive. Try again.', 400); }
   const check = checkUpload(bytes, { kind: 'image_or_pdf', maxBytes: MAX });

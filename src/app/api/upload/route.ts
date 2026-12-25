@@ -28,7 +28,7 @@ export async function POST(req: Request) {
   const tooBig = `That ${rule.noun} is larger than ${mb(rule.maxBytes)} MB. Choose a smaller one.`;
   const len = Number(req.headers.get('content-length') ?? 0);
   if (len > rule.maxBytes + 4096) return no(tooBig, 413);
-  if (!(await withinLimit('upload', 400, '1 hour', a.id))) return no('That is a lot of uploads. Wait a while and try again.', 429);
+  if (!(await withinLimit('upload', 400, '1 hour', a.id)) || !(await withinLimit('upload_day', 1000, '1 day', a.id))) return no('That is a lot of uploads. Wait a while and try again.', 429);
   let listing = u.searchParams.get('listing') ?? '';
   if ((kind === 'photo' || kind === 'file') && !/^[0-9a-f-]{36}$/.test(listing)) return no('That listing was not found.', 404);
   const request = u.searchParams.get('request') ?? '';
