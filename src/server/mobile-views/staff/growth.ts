@@ -11,7 +11,7 @@ import { pageToDoc } from '@/features/mobile/page-reader';
 import { gscMode } from '@/integrations/gsc';
 import { appUrl } from '@/lib/env';
 import { dayRange, money, when } from '@/lib/format';
-import { inviteBlock, whoWord, type Invites, type Passed } from '@/features/leads/staff';
+import { inviteRows, inviteState, whoWord, type Invites, type Passed } from '@/features/leads/staff';
 import { aiAvailable } from '@almash/kit/ai';
 import { env } from '@/lib/env';
 import { draftWithAi } from '@/server/actions/page-refresh';
@@ -172,7 +172,7 @@ page({
       h2('Shops to phone for a renter'), quiet(d.requests.calls.length ? 'Phone the nearest shop, then press what it said: the renter is told at once.' : 'Nobody to phone.'),
       ...d.requests.calls.map((x) => card([p(`${x.title}, ${dayRange(x.start_date, x.end_date)}`), quiet(`${x.renter_first} asked ${when(x.created_at)}${x.message ? `: ${x.message}` : ''}`),
         ...x.shops.flatMap((s) => [p(`${whoWord(s)} ${s.phone ?? ''}`), button('It said yes', 'lead_call', { chain_id: x.chain_id, item_id: s.item_id, answer: 'yes' }, { confirm: `Tell ${x.renter_first} that ${s.name} said yes?` }), button('It said no', 'lead_call', { chain_id: x.chain_id, item_id: s.item_id, answer: 'no' }, { quiet: true })])])),
-      h2('Invitations'), quiet(d.invites.on ? inviteBlock(d.invites) ?? `Sending, at most ${d.invites.cap} a day.` : 'Off: nothing is sent.'), kv([['Ready', d.invites.ready], ['Held', d.invites.held], ['No email on record', d.invites.no_email], ['Sent', d.invites.sent], ['Claimed', d.invites.claimed], ['Removed', d.invites.removed]]),
+      h2('Invitations'), quiet(inviteState(d.invites)), kv([['Ready', d.invites.ready], ['Held', d.invites.held], ['No email on record', d.invites.no_email], ...inviteRows(d.invites)]),
       h2('Notes about shops'), quiet(d.notes.length ? 'Check who is asking before you act: call the shop on the phone number of its own website. Nothing here emails the shop.' : 'No note yet. "Is this your business?" on a shop page sends one here.'),
       ...d.notes.map((n) => card([p(`${n.business}: ${n.kind === 'claim' ? 'says it is their business' : n.kind === 'remove' ? 'asks us to remove it' : 'says something is wrong'}`), quiet(`${n.name}, ${n.email} · ${n.place}${n.phone ? ` · shop phone ${n.phone}` : ''} · ${when(n.created_at)} · ${n.status}`), n.message ? quiet(n.message) : null,
         ...(n.status === 'open' || (n.status === 'linked' && !n.claimed) ? [n.kind === 'claim' && !n.claimed ? button(n.status === 'linked' ? 'Make a new claim link' : 'Make a claim link', 'shop_note_do', { id: n.id, do: 'link' }) : null, button('Take the shop off', 'shop_note_do', { id: n.id, do: 'remove' }, { danger: true, confirm: `Take ${n.business} off Ajar? The imports will not bring it back.` }), button('Close the note', 'shop_note_do', { id: n.id, do: 'done' }, { quiet: true })] : [])])),

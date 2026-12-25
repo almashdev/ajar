@@ -4,7 +4,7 @@
 //   node --experimental-strip-types --no-warnings emails/check.mjs [--write]   (--write saves previews to emails/preview/)
 import { readFileSync, mkdirSync, writeFileSync } from 'node:fs';
 import { TEMPLATES, renderEmail } from '../src/emails/templates.ts';
-import { BRAND, FOREIGN_MARKS } from '../src/emails/brand.ts';
+import { BRAND, FOREIGN_MARKS, legalLine } from '../src/emails/brand.ts';
 import { privateName } from '@almash/kit/src/seo/private-names.ts';
 
 const cat = JSON.parse(readFileSync(new URL('./catalogue.json', import.meta.url), 'utf8'));
@@ -18,7 +18,8 @@ for (const e of cat.emails) {
   for (const m of FOREIGN_MARKS) if (all.includes(m)) problems.push(`${e.code}: carries another brand's mark (${m})`);
   if (privateName(all)) problems.push(`${e.code}: names an owner (REQ-181)`);
   if (!r.html.includes('ajar-wordmark-mail.png') || !r.html.includes(BRAND.colors.accent) || !r.html.includes(BRAND.colors.ink)) problems.push(`${e.code}: not in the Ajar theme`);
-  if (!r.html.includes(BRAND.legal) || !r.text.includes(BRAND.legal)) problems.push(`${e.code}: legal line missing`);
+  const legal = legalLine(e.code === 'business_claim_invite' ? cat.sample.address : null);
+  if (!r.html.includes(legal) || !r.text.includes(legal)) problems.push(`${e.code}: legal line missing`);
   if (all.includes(String.fromCharCode(0x2014)) || all.includes(String.fromCharCode(0x2013))) problems.push(`${e.code}: long dash`);
   if (/undefined|NaN|\[object/.test(all)) problems.push(`${e.code}: an unfilled value`);
   if (/[a-z]\.\.(?!\.)|\$ |GMT|\d{4}-\d{2}-\d{2}T/.test(`${r.subject}\n${r.text}`)) problems.push(`${e.code}: a double full stop, or a date or amount as the computer writes it`);
@@ -27,6 +28,10 @@ for (const e of cat.emails) {
   if (r.subject.length < 8 || r.subject.length > 90) problems.push(`${e.code}: subject length`);
   if (process.argv.includes('--write')) { mkdirSync(new URL('./preview/', import.meta.url), { recursive: true }); writeFileSync(new URL(`./preview/${e.code}.html`, import.meta.url), r.html); }
 }
+// the mailing address of Settings is in the legal line of every email once it is written, and of a store's never
+for (const e of cat.emails) { const r = renderEmail(e.code, cat.sample, 'https://ajar.rent', null, '100 Sample Street, Toronto, Ontario M5V 0A0'); if (![r.html, r.text].every((x) => x.includes(', 100 Sample Street, Toronto, Ontario M5V 0A0.'))) problems.push(`${e.code}: the mailing address is not in the legal line`); }
+const inv = renderEmail('business_claim_invite', cat.sample, 'https://ajar.rent');
+if (![inv.html, inv.text].every((x) => x.includes('Sent by Ajar.') && x.includes(cat.sample.contact) && x.includes('/api/unsubscribe/business?t='))) problems.push('business_claim_invite: the sender, the contact or the unsubscribe link is missing');
 // a white-label store's renter and account emails never name Ajar or carry its look (owner rule)
 const store = { name: 'Sam Party Rentals', color: '#7A1FA2', origin: 'https://sams-party.ajar.rent' };
 for (const e of cat.emails.filter((x) => /^(renter_|rent_request_(received|accepted|declined)|rent_offer_ready|rental_|account_)/.test(x.code))) {

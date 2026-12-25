@@ -3,9 +3,10 @@ import { env, isProd } from '@/lib/env';
 import { ratesFromValet, type Rates } from '@/lib/fx';
 
 // Daily exchange rates (YP-35): the Bank of Canada's public valet service (no key) in production, a fixed fake
-// table elsewhere (tests and local runs make no outside calls). FX_SOURCE=bank or fake overrides.
+// table elsewhere (tests and local runs make no outside calls). FX_SOURCE overrides, but the table is never used on the live
+// site: when the bank does not answer there, the last saved rates stay.
 export type FxMode = 'bank' | 'fake';
-export const fxMode = (): FxMode => (env('FX_SOURCE') === 'bank' || env('FX_SOURCE') === 'fake' ? (env('FX_SOURCE') as FxMode) : isProd() ? 'bank' : 'fake');
+export const fxMode = (): FxMode => (isProd() || env('FX_SOURCE') === 'bank' ? 'bank' : 'fake');
 // Canadian dollars per unit, round numbers for the fake only
 const FAKE_CAD_PER: Record<string, string> = { USD: '1.40', EUR: '1.50', GBP: '1.75', AUD: '0.90', MXN: '0.075', AED: '0.38' };
 export async function fetchRates(base: string, currencies: readonly string[]): Promise<Rates> {

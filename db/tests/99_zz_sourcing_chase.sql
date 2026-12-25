@@ -166,6 +166,7 @@ select app.item_ask_chase(now() + interval '2 hours') as c3 \gset
 select test.ok('the member is told once that it is taken', exists (select 1 from jsonb_array_elements(:'c3'::jsonb -> 'notices') n where n ->> 'code' = 'lister_request_taken' and n #>> '{to,0}' = 'kip@example.test') and app.item_ask_chase(now() + interval '2 hours')::text not like '%lister_request_taken%');
 select test.eq('the unclaimed shops still got nothing', pg_temp.told_any(), 0::bigint);
 
+select app.api('mail_event', '{"connected": true}'); -- 0154: the bounce and complaint reports are connected
 -- invitations: ready only with the public page the address stands on, and no note against it; capped a day; the sender has an address
 update app.setting set value = 'true' where key = 'sourced_claim_email_on';
 select test.eq('without our mailing address nothing goes', app.api('source_claim_release') ->> 'stopped', 'the mailing address is empty');
@@ -293,7 +294,7 @@ select n #>> '{data,token}' as kip_token from jsonb_array_elements(app.api('sour
 update app.setting set value = 'false' where key = 'sourced_claim_email_on';
 select test.eq('a claim from that inbox joins the business to the member', app.api('source_claim', jsonb_build_object('token', :'kip_token')) ->> 'account_id', :'kip');
 
-update app.setting set value = '""' where key = 'invite_mail_address';
+update app.setting set value = '""' where key in ('invite_mail_address', 'mail_events_at');
 
 -- a business that gains a public email on a later import has it on record, and its account stays on the placeholder until it claims
 select app.api('source_import', jsonb_build_object('place_id', 'ottawa', 'source', 'fixture', 'data',

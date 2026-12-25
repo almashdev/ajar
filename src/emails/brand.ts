@@ -10,5 +10,7 @@ export const BRAND = {
   font: "Outfit, 'Century Gothic', Futura, 'Avenir Next', Arial, sans-serif",
   bodyFont: "-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif"
 } as const;
+/** The legal line, with the mailing address of Admin settings once it is written there. */
+export const legalLine = (address?: string | null): string => (address?.trim() ? `Ajar is a brand of Almash Corp, ${address.trim().replace(/\.$/, '')}.` : BRAND.legal);
 /** Names and colours of other brands that must never appear in an Ajar email (checked by emails/check.mjs). */
 export const FOREIGN_MARKS = ['CarmaCars', 'carmacars', 'Zillions', 'CleanGuys', 'TokenRocket', 'PiggyBank', 'Boook', 'AdRunners', '#D0111B'] as const;

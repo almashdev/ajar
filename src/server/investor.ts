@@ -6,6 +6,7 @@ import { investorCookie, investorFeed, investorLibrary, investorMe, investorNoti
 import { repo } from '@/lib/db/repo';
 import { appUrl, env, isProd, required, SLUG } from '@/lib/env';
 import { BRAND, FOREIGN_MARKS } from '@/emails/brand';
+import { legalNow } from '@/server/legal';
 import { requireAdmin } from '@/server/staff';
 import { appCall } from '@/server/app-context';
 import { investorNews } from '@/content/investor-news';
@@ -18,7 +19,7 @@ export function investorDeps(): InvestorDeps {
   deps ??= {
     slug: SLUG, base: '/investor', secure: isProd() || appUrl().startsWith('https://'),
     fileSecret: env('FILE_LINK_SECRET') ?? required('SESSION_SECRET'),
-    brand: { name: BRAND.name, origin: appUrl(), accent: BRAND.colors.ink, accentText: '#ffffff', logoUrl: `${appUrl()}/brand/ajar-wordmark.png`, footer: BRAND.legal, contactEmail: `investors@${BRAND.domain}` },
+    brand: { name: BRAND.name, origin: appUrl(), accent: BRAND.colors.ink, accentText: '#ffffff', logoUrl: `${appUrl()}/brand/ajar-wordmark.png`, get footer() { return legalNow(); }, contactEmail: `investors@${BRAND.domain}` },
     call: async <T,>(name: string, p: Record<string, unknown>) => (await repo()).rpc<T>('investor', { p_name: name, p }, { schema: 'app', context: { investor: name } })
   };
   return deps;

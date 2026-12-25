@@ -1,9 +1,10 @@
+import { Fragment } from 'react';
 import Link from 'next/link';
 import { plainWords } from '@/features/staff/words';
 import { asStaff, requireStaff } from '@/server/staff';
 import { Do, Table } from '@/features/staff/ui';
 import { dayRange, when } from '@/lib/format';
-import { inviteBlock, whoWord, type Invites, type Passed } from '@/features/leads/staff';
+import { inviteRows, inviteState, whoWord, type Invites, type Passed } from '@/features/leads/staff';
 import { renderEmail } from '@/emails/templates';
 import { SITE } from '@/lib/site-seo';
 
@@ -24,8 +25,8 @@ const NOTE: Record<string, string> = { open: 'Open', linked: 'Claim link made', 
 const on = (v: unknown) => v === true || v === 'true';
 export default async function Sourcing() {
   const st = await requireStaff('/staff/sourcing'), d = await asStaff<S>('staff_read', 'sourcing');
-  const t = d.totals, v = d.invites, q = d.requests, stop = inviteBlock(v);
-  const sample = v.sample ? { ...v.sample, token: 'preview', remove: 'preview', found_url: v.sample.found_url ?? 'the page that shows the address', address: v.address || 'our mailing address (still empty)' } : null;
+  const t = d.totals, v = d.invites, q = d.requests;
+  const sample = v.sample ? { ...v.sample, token: 'preview', remove: 'preview', found_url: v.sample.found_url ?? 'the page that shows the address', address: v.address || 'our mailing address (still empty)', contact: v.contact } : null;
   const mail = st.role === 'admin' && sample ? renderEmail('business_claim_invite', sample, SITE.origin) : null;
   return (
     <>
@@ -41,9 +42,9 @@ export default async function Sourcing() {
         {c.shops.length ? c.shops.map((s) => <div key={s.item_id} className="row"><span>{whoWord(s)} {s.phone ? <a href={`tel:${s.phone.replace(/[^+0-9]/g, '')}`}>{s.phone}</a> : null}</span>
           <Do name="lead_call" values={{ chain_id: c.chain_id, item_id: s.item_id, answer: 'yes' }} label="It said yes" confirm={`Tell ${c.renter_first} that ${s.name} said yes?`} /><Do name="lead_call" values={{ chain_id: c.chain_id, item_id: s.item_id, answer: 'no' }} label="It said no" variant="ghost sm" /></div>) : <p className="small">No shop nearby has a phone number on record.</p>}</section>)}</div> : <p className="muted">Nobody to phone.</p>}
       <h2>Invitations</h2>
-      <p data-testid="invite-state">{v.on ? (stop ? `The switch is on, but nothing is sent: ${stop}` : `Sending, at most ${v.cap} a day. ${v.today} sent today.`) : `Off: nothing is sent. ${stop ? `Before you turn it on: ${stop}` : `Ready to start: up to ${v.cap} a day.`}`}</p>
-      <dl className="kv" data-testid="invite-totals"><dt>Ready</dt><dd>{v.ready}</dd><dt>Held</dt><dd>{v.held}{v.why.length ? <span className="small muted"> ({v.why.map((w) => `${w.n}: ${w.why}`).join('; ')})</span> : null}</dd><dt>No email on record</dt><dd>{v.no_email}</dd><dt>Sent</dt><dd>{v.sent}</dd><dt>Claimed</dt><dd>{v.claimed}</dd><dt>Removed</dt><dd>{v.removed}</dd></dl>
-      {mail ? <details><summary>See the email</summary><p className="small muted">Subject: {mail.subject}</p><iframe className="mail-preview" title="The invitation email" sandbox="" srcDoc={mail.html} data-testid="invite-preview" /></details> : null}
+      <p data-testid="invite-state">{inviteState(v)}</p>
+      <dl className="kv" data-testid="invite-totals"><dt>Ready</dt><dd>{v.ready}</dd><dt>Held</dt><dd>{v.held}{v.why.length ? <span className="small muted"> ({v.why.map((w) => `${w.n}: ${w.why}`).join('; ')})</span> : null}</dd><dt>No email on record</dt><dd>{v.no_email}</dd>{inviteRows(v).map(([k, n]) => <Fragment key={k}><dt>{k}</dt><dd>{n}</dd></Fragment>)}</dl>
+      {mail ? <details><summary>See the email</summary><p className="small muted">From {v.from}. Subject: {mail.subject}</p><iframe className="mail-preview" title="The invitation email" sandbox="" srcDoc={mail.html} data-testid="invite-preview" /></details> : null}
       <h2>Notes about shops</h2>
       {d.notes.length ? <p className="small muted">Check who is asking before you act: call the shop on the phone number of its own website. Nothing here emails the shop.</p> : <p className="muted">No note yet. &ldquo;Is this your business?&rdquo; on a shop page sends one here.</p>}
       <div className="stack">{d.notes.map((n) => <section key={n.id} className="card stack" data-testid="shop-note-row">

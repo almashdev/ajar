@@ -1,10 +1,10 @@
 import type { Block, Field, ViewDoc } from '@almash/kit/native-app/view';
 import { safeNext } from '@almash/kit/src/security/safe-next.ts';
-import { api, said } from '@/lib/db/repo';
+import { api } from '@/lib/db/repo';
 import { dayRange, money, plural } from '@/lib/format';
 import { boot } from '@/server/site';
-import { tokenHash, withinLimit } from '@/server/account';
-import { becomeLister, createAccount, sendLink, signIn, updatePassword } from '@/server/actions/auth';
+import { withinLimit } from '@/server/account';
+import { becomeLister, confirmEmail, createAccount, sendLink, signIn, signInByLink, updatePassword } from '@/server/actions/auth';
 import { answerByToken, reviewRental } from '@/server/actions/request';
 import { askItem, claimBusiness, removeBusiness } from '@/server/actions/sourcing';
 import { alternatives, comingWeekend, kindLabel, whereOf } from '@/features/shops/match';
@@ -81,14 +81,22 @@ view({
 
 view({
   route: '/verify-email', auth: 'public',
-  get: async (c) => {
-    let ok = false, message = '';
-    try { await api('token_use', { token_hash: tokenHash(c.query.get('token') ?? ''), kind: 'verify' }); ok = true; } catch (e) { message = said(e); }
-    return { title: ok ? 'Your email is confirmed' : 'That link did not work', blocks: [
-      ok ? { t: 'note', tone: 'ok', text: 'Thank you. You can publish listings and send rent requests now.' } : { t: 'note', tone: 'bad', text: `${message} You can send a new link from your account.` },
-      { t: 'button', label: 'Open my account', kind: 'primary', to: '/account' }, { t: 'button', label: 'Browse rentals', kind: 'quiet', to: '/rent' }
-    ] };
-  }
+  get: async (c) => ({ title: 'Confirm your email', blocks: [
+    { t: 'quiet', text: 'Press the button and your email address is confirmed.' },
+    { t: 'button', label: 'Confirm my email', kind: 'primary', act: { act: 'confirm', label: 'Confirm my email', params: { token: c.query.get('token') ?? '' } } },
+    { t: 'button', label: 'Open my account', kind: 'quiet', to: '/account' }, { t: 'button', label: 'Browse rentals', kind: 'quiet', to: '/rent' }
+  ] }),
+  acts: { confirm: async (c) => { const r = await confirmEmail(formData(c.body)); return { ...done(r), reload: false }; } }
+});
+
+view({
+  route: '/sign-in/link', auth: 'public',
+  get: async (c) => ({ title: 'Sign in', blocks: [
+    { t: 'quiet', text: 'Press the button to finish signing in on this phone.' },
+    { t: 'button', label: 'Sign me in', kind: 'primary', act: { act: 'use', label: 'Sign me in', params: { token: c.query.get('token') ?? '' } } },
+    { t: 'button', label: 'Ask for a new link', kind: 'quiet', to: '/sign-in' }
+  ] }),
+  acts: { use: run(signInByLink) }
 });
 
 view({ route: '/answer/done', auth: 'public', get: async () => ({ title: 'Your answer is sent', blocks: [{ t: 'note', tone: 'ok', text: 'Thank you. The renter has been told by email.' }, { t: 'button', label: 'Open my account', to: '/account' }] }) });
@@ -146,6 +154,7 @@ view({
   get: async (c) => {
     const token = c.params.token ?? '';
     const b = await api<{ business: string; place: string; items: string[]; stock: number; can_claim: boolean } | null>('source_claim_peek', { token });
+    if (b?.can_claim) await api('source_claim_seen', { token }).catch(() => null); // a person opened it: the app has no link scanners
     if (!b) return { title: 'This link is no longer active', blocks: [{ t: 'p', text: 'The link was already used, has expired, or the business was removed.' }, { t: 'button', label: 'Sign in to see your leads', to: withNext('/sign-in', '/account/leads') }, { t: 'button', label: 'Contact the team', kind: 'quiet', to: '/contact' }] };
     const remove = { act: 'remove', label: 'Remove my business from Ajar', kind: 'danger' as const, confirm: `We take ${b.business} and its items off Ajar and never email it again.`, params: { token } };
     return { title: `${b.business} on Ajar`, blocks: [

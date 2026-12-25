@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { AuthShell, privateMeta } from '@/features/account/AuthShell';
 import { Form } from '@/features/forms/Form';
+import { ClaimSeen } from '@/features/sourcing/ClaimSeen';
 import { api } from '@/lib/db/repo';
 import { claimBusiness, removeBusiness } from '@/server/actions/sourcing';
 
@@ -20,6 +21,7 @@ export default async function Claim({ params, searchParams }: { params: Promise<
   );
   return (
     <AuthShell title={`${b.business} on Ajar`} lead={`Renters in ${b.place} can ask for your items. The account and the leads are free.`}>
+      <ClaimSeen token={token} />
       <p>What renters see: {b.items.join(', ')}. {b.stock ? `We make a draft listing from each of the ${b.stock} items on your website. Only you see the drafts: check them, add photos and publish the ones you want.` : 'Add prices and photos after you sign in.'}</p>
       <Form action={claimBusiness} submit="Claim my free account"><input type="hidden" name="token" value={token} /></Form>
       <p className="small"><Link href={`/claim/${token}?remove=1`}>Remove my business from Ajar</Link></p>

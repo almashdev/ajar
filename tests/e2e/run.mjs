@@ -234,6 +234,8 @@ try {
     return { to, flow, r: await fetch(to, { redirect: 'manual', headers: { cookie: flow } }) };
   };
   const at = (r) => { const l = r.headers.get('location') ?? ''; return l.replace(BASE, ''); };
+  ok('the Almash button is off by default and its addresses answer not found', !(await (await get('/sign-in')).text()).includes('almash-sign-in') && (await get('/account/almash/start')).status === 404 && (await get('/account/almash/callback?code=x&state=y')).status === 404);
+  await sql`update app.setting set value = 'true' where key = 'almash_login_on'`;
   ok('the sign-in page offers the Almash login', (await (await get('/sign-in')).text()).includes('data-testid="almash-sign-in"'));
   const alNone = await almashIn(); ok('an address with no account is told so', at(alNone.r) === '/sign-in?almash=no_account', at(alNone.r));
   ok('and the page says it in words', (await (await get('/sign-in?almash=no_account')).text()).includes('There is no account here for that email address yet.'));
@@ -245,6 +247,54 @@ try {
   ok('a replayed Almash callback opens nothing', at(await fetch(alIn.to, { redirect: 'manual', headers: { cookie: alIn.flow } })) === '/sign-in?almash=expired');
   await sql`update app.account set suspended_at = now(), suspended_reason = 'test' where id = ${alAcc.id}`;
   const alShut = await almashIn(); ok('a suspended account stays closed', at(alShut.r) === '/sign-in?almash=closed' && !alShut.r.headers.getSetCookie().some((c) => /ajar_session=./.test(c)), at(alShut.r));
+
+  await sql`update app.setting set value = 'false' where key = 'almash_login_on'`;
+
+  // --- links from emails: opening one changes nothing (mail programs open links), pressing its button does (0154)
+  const raw = (kind, account) => { const t = randomBytes(24).toString('base64url'); return sql`insert into app.account_token (token_hash, account_id, kind, expires_at) values (${sha(t)}, ${account}, ${kind}, now() + interval '1 hour')`.then(() => t); };
+  const unused = async (t) => (await sql`select used_at from app.account_token where token_hash = ${sha(t)}`)[0].used_at === null;
+  const appPost = (path, body, ip = '198.51.100.77') => fetch(`${BASE}/api/m/v1/v${path}`, { method: 'POST', headers: { 'x-ajar-build': '1', 'cf-connecting-ip': ip, 'content-type': 'application/json' }, body: JSON.stringify(body) }).then(async (r) => ({ status: r.status, ...(await r.json().catch(() => ({}))) }));
+  const { id: newbie } = await api('account_register', { email: `new-${tag}@example.test`, name: 'Nia New', password_hash: 'first' });
+  const vTok = await raw('verify', newbie), lTok = await raw('link', newbie);
+  const vPage = await get(`/verify-email?token=${vTok}`), lPage = await get(`/sign-in/link?token=${lTok}`), old = await get(`/api/auth/link?token=${lTok}`);
+  ok('the confirm link and the sign-in link open a page with a button, and use nothing', vPage.status === 200 && (await vPage.text()).includes('data-testid="confirm-email"') && lPage.status === 200 && (await lPage.text()).includes('data-testid="sign-in-link"') && (await unused(vTok)) && (await unused(lTok)));
+  ok('an older sign-in link leads to the same page, still unused', old.status === 303 && old.headers.get('location') === `${BASE}/sign-in/link?token=${lTok}` && (await unused(lTok)), `${old.status} ${old.headers.get('location')}`);
+  const vApp = await fetch(`${BASE}/api/m/v1/v/verify-email?token=${vTok}`, { headers: { 'x-ajar-build': '1' } });
+  ok('the app shows the button too', vApp.status === 200 && JSON.stringify(await vApp.json()).includes('Confirm my email') && (await unused(vTok)));
+  const vDone = await appPost('/verify-email?act=confirm', { token: vTok });
+  ok('pressed on a phone that is not signed in, the owner goes on to choose a password', vDone.status === 200 && JSON.stringify(vDone).includes('/update-password?token=') && (await sql`select password_hash is null and email_verified_at is not null as ok from app.account where id = ${newbie}`)[0].ok, JSON.stringify(vDone).slice(0, 300));
+  const lTok2 = await raw('link', newbie), lDone = await appPost('/sign-in/link?act=use', { token: lTok2 });
+  ok('the sign-in link signs the phone in, once', lDone.status === 200 && !!lDone.data?.session && (await appPost('/sign-in/link?act=use', { token: lTok2 })).status === 422, JSON.stringify(lDone).slice(0, 300));
+  await sql`select app.investor('investor_save', ${sql.json({ staff: ADMIN.id, name: 'Ira Investor', email: `ira-${tag}@example.test` })})`;
+  const iTok = randomBytes(32).toString('base64url');
+  await sql`select app.investor('sign_in_request', ${sql.json({ email: `ira-${tag}@example.test`, link_sha256: sha(iTok), subject: 's', html: 'h', text: 't' })})`;
+  const iPage = await get(`/investor/in/${iTok}`);
+  ok('the investor link shows a button and signs nobody in', iPage.status === 200 && (await iPage.text()).includes('<form method="post">') && !iPage.headers.get('set-cookie'));
+  const iPost = () => fetch(`${BASE}/investor/in/${iTok}`, { method: 'POST', redirect: 'manual', headers: { origin: BASE } });
+  const iIn = await iPost(); ok('pressing it does, once', [302, 303].includes(iIn.status) && /ajar-investor=./.test(iIn.headers.get('set-cookie') ?? '') && !/ajar-investor=[^;]/.test((await iPost()).headers.get('set-cookie') ?? ''), `${iIn.status}`);
+
+  // --- shop invitations (off on the live site): from the job to the queue, the claim page, the one-press unsubscribe
+  await sql`update app.setting set value = case key when 'sourced_claim_email_on' then 'true'::jsonb else '"100 Sample Street, Toronto, Ontario M5V 0A0"'::jsonb end, updated_at = now() where key in ('sourced_claim_email_on', 'invite_mail_address')`;
+  await api('source_import', { place_id: 'ottawa', source: 'fixture', data: { elements: [1, 2].map((n) => ({ type: 'node', id: 99000 + n, lat: 45.42 + n / 1000, lon: -75.69, tags: { name: `Sample Invited ${n} ${tag}`, shop: 'rental', rental: 'tools', website: `https://inv${n}-${tag}.example.test/`, email: `inv${n}-${tag}@example.test` } })) } });
+  await sql`select app.source_mail_fact(id, email, website || 'contact', false) from app.source_business where source_ref in ('node/99001', 'node/99002')`;
+  const invited = () => sql`select to_address, from_address, reply_to, html, body_text as text, unsubscribe_url, category from app.notification_outbox where template = 'business_claim_invite' order by to_address`;
+  await tickAll(); ok('no invitation goes before the bounce reports are connected', (await invited()).length === 0);
+  ok('the report address refuses everybody until its topic is set', (await fetch(`${BASE}/api/webhooks/ses`, { method: 'POST', body: '{}' })).status === 503);
+  await api('mail_event', { connected: true }); await tickAll();
+  const inv = await invited();
+  ok('the job queues one for each shop, from its own address, with replies to the desk', inv.length === 2 && inv.every((x) => x.from_address === 'hello@listings.ajar.rent' && /@/.test(x.reply_to) && x.category === 'marketing'), JSON.stringify(inv.map((x) => [x.to_address, x.from_address, x.reply_to])));
+  ok('it names the sender, our mailing address, a contact and the unsubscribe link', inv.every((x) => [x.html, x.text].every((t) => t.includes('Sent by Ajar.') && t.includes('100 Sample Street, Toronto, Ontario M5V 0A0') && /Questions: \S+@\S+/.test(t) && t.includes('/api/unsubscribe/business?t='))), inv[0]?.text);
+  const claimTok = /\/claim\/([0-9a-f]{64})/.exec(inv[0].text)[1], stamp = async (n) => (await sql`select m.*, b.claimed_at, b.opted_out_at from app.source_claim_mail m join app.source_business b on b.id = m.business_id where b.source_ref = ${`node/9900${n}`}`)[0];
+  ok('a program that fetches the claim link does nothing', (await get(`/claim/${claimTok}`)).status === 200 && (await stamp(1)).opened_at === null && (await stamp(1)).claimed_at === null);
+  await fetch(`${BASE}/api/m/v1/v/claim/${claimTok}`, { headers: { 'x-ajar-build': '1' } }); ok('a person who opens it is counted', (await stamp(1)).opened_at !== null);
+  const claimed = await appPost(`/claim/${claimTok}?act=claim`, { token: claimTok }); ok('claiming works from the link', claimed.status === 200 && (await stamp(1)).claimed_at !== null, JSON.stringify(claimed).slice(0, 300));
+  const unsub = new URL(inv[1].unsubscribe_url), shown = await fetch(unsub, { redirect: 'manual' });
+  ok('the unsubscribe link opened in a browser asks for a press', shown.status === 303 && shown.headers.get('location').startsWith(`${BASE}/claim/`) && (await stamp(2)).opted_out_at === null);
+  ok('the one-press unsubscribe of a mail program works at once', (await fetch(unsub, { method: 'POST', body: 'List-Unsubscribe=One-Click', headers: { 'content-type': 'application/x-www-form-urlencoded' } })).status === 200 && (await stamp(2)).opted_out_at !== null);
+  const desk = (await (await get('/staff/sourcing', { cookie: staffCookie })).text()).replace(/<!-- -->/g, '');
+  ok('staff see what became of them', ['Opened the claim page</dt><dd>1<', 'Claimed</dt><dd>1<', 'Unsubscribed</dt><dd>1<'].every((x) => desk.includes(x)));
+  await sql`update app.setting set value = case key when 'sourced_claim_email_on' then 'false'::jsonb else '""'::jsonb end where key in ('sourced_claim_email_on', 'invite_mail_address', 'mail_events_at')`;
+  await sql`update app.notification_outbox set status = 'suppressed' where template = 'business_claim_invite' and status = 'queued'`;
 
   // --- Search Console with the fake adapter: an Admin connects, the tick syncs, Marketing and Admin read the figures
   const gs = await get('/api/google/search-console/start', { cookie: staffCookie });

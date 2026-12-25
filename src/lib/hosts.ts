@@ -17,7 +17,7 @@ export function storePath(path: string): string | null {
   if (path.startsWith('/_next/') || path.startsWith('/api/') || path.startsWith('/media/') || path === '/healthz' || path.startsWith('/brand/')) return null;
   if (path === '/st' || path.startsWith('/st/')) return null;
   if (/^\/(pay)\/[^/]+$/.test(path) || /^\/account\/requests\/[0-9a-f-]{36}(\/calendar\.ics)?$/.test(path) || /^\/account\/documents\/[0-9a-f-]{36}$/.test(path)) return null;
-  if (['/sign-in', '/create-account', '/verify-email', '/reset-password', '/update-password'].includes(path)) return null;
+  if (['/sign-in', '/sign-in/link', '/create-account', '/verify-email', '/reset-password', '/update-password'].includes(path)) return null;
   if (path === '/') return '/st';
   if (path === '/account') return '/st/account';
   if (['/privacy', '/terms', '/robots.txt', '/sitemap.xml'].includes(path)) return `/st${path}`;
