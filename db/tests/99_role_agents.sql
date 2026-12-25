@@ -465,6 +465,37 @@ select test.eq('an Admin sees every agent', jsonb_array_length(app.agent_overvie
 select test.throws('no direct read of the agents', 'select 1 from app.agent_role', 'permission denied');
 select test.throws('no direct call behind them', $$select app._agent_work('support')$$, 'permission denied');
 reset role;
+-- ---- a live chat nobody has waits 2 minutes, one a person has waits 10, and a person can step in at any time
+insert into app.chat_conversation (id, status, name, visitor_seen_at) values (test.id('ra:soon'), 'waiting', 'Sue Soon', now());
+insert into app.chat_message (conversation_id, sender, body, at) values (test.id('ra:soon'), 'visitor', 'Are you open on Sunday?', now() - interval '1 minute');
+select test.eq('a chat of one minute is still for a person', pg_temp.waits('chat:' || test.id('ra:soon')), 'nobody');
+create function pg_temp.asked(p interval) returns void language sql as $$
+  update app.chat_message set at = now() - p where conversation_id = test.id('ra:soon') and sender = 'visitor';
+  update app.reply_event set received_at = now() - p where channel = 'chat' and ref = test.id('ra:soon')::text $$;
+select pg_temp.asked('3 minutes');
+select test.eq('after two minutes the agent gets it', pg_temp.waits('chat:' || test.id('ra:soon')), 'support:inbox');
+update app.chat_conversation set staff_typing_at = now() where id = test.id('ra:soon');
+select test.eq('not while a person writes', pg_temp.waits('chat:' || test.id('ra:soon')), 'nobody');
+select pg_temp.item('support', 'inbox', 'chat:' || test.id('ra:soon') || '@1') as i \gset
+select pg_temp.reads('support', :'i', 'chat', jsonb_build_object('id', test.id('ra:soon'))), pg_temp.reads('support', :'i', 'facts');
+select test.ok('and an agent that had it already stays out', pg_temp.does('support', :'i', 'chat_reply', jsonb_build_object('id', test.id('ra:soon'), 'text', 'Yes, you can write to us here on Sunday.')) ~ 'person is (writing|answering)');
+update app.chat_conversation set staff_typing_at = null, status = 'human', assigned_to = test.id('ra:sup') where id = test.id('ra:soon');
+select test.eq('a chat a person has is not the agent''s after three minutes', pg_temp.waits('chat:' || test.id('ra:soon')), 'nobody');
+select test.ok('nor may an agent answer in it', pg_temp.does('support', :'i', 'chat_reply', jsonb_build_object('id', test.id('ra:soon'), 'text', 'Yes, you can write to us here on Sunday.')) ~ 'person is answering' or pg_temp.does('support', :'i', 'chat_reply', jsonb_build_object('id', test.id('ra:soon'), 'text', 'Yes, you can write to us here on Sunday.')) ~ 'team member is answering');
+select pg_temp.asked('11 minutes');
+select test.eq('after ten minutes the agent helps the visitor', pg_temp.waits('chat:' || test.id('ra:soon')), 'support:inbox');
+update app.chat_conversation set status = 'waiting', assigned_to = null where id = test.id('ra:soon');
+select pg_temp.asked('3 minutes');
+insert into app.chat_message (conversation_id, sender, staff_id, body) values (test.id('ra:soon'), 'staff', test.id('ra:sup'), 'Yes, we are.');
+select test.ok('a person who answered and let the chat go is not answered over', pg_temp.does('support', :'i', 'chat_reply', jsonb_build_object('id', test.id('ra:soon'), 'text', 'Yes, you can write to us here on Sunday.')) ~ 'person is answering');
+delete from app.chat_message where conversation_id = test.id('ra:soon') and sender = 'staff';
+update app.reply_event set replied_at = null where channel = 'chat' and ref = test.id('ra:soon')::text;
+select test.eq('a chat nobody has is answered', pg_temp.does('support', :'i', 'chat_reply', jsonb_build_object('id', test.id('ra:soon'), 'text', 'Yes, you can write to us here on Sunday.')), 'done');
+select test.eq('and waits no more', pg_temp.waits('chat:' || test.id('ra:soon')), 'nobody');
+update app.agent_setting set swept_at = now() - interval '51 seconds';
+select test.ok('the list is made again after a minute', not (app._agent_sweep() ? 'why'));
+select test.eq('and not sooner', app._agent_sweep() ->> 'why', 'just ran');
+
 -- leave the test database as other suites expect it
 update app.agent_role set enabled = false;
 delete from app.agent_item;
