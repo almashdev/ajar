@@ -8,7 +8,7 @@
   },
   "scripts": {
     "dev": "next dev --port 3108",
-    "build": "next build",
+    "build": "almash-live-map-assets public && next build",
     "start": "node .next/standalone/server.js",
     "lint": "eslint --max-warnings=0 . && almash-component-rules",
     "typecheck": "tsc --noEmit",

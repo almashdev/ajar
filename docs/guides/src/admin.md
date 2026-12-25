@@ -111,7 +111,9 @@ Admin and Marketing see **Search Console**: searches, pages and index coverage. 
 ## Payouts {#payouts}
 1. Open **Payout approvals**. **Bank accounts to verify** lists each account a lister added. Check it with the lister, then press **Verified with the lister**.
 2. **Payouts to approve** lists each payout whose hold has passed. Press **Approve**. Ajar sends it through Airwallex within a minute. Nothing is sent without your approval.
-3. A lister with no verified account stays on the e-Transfer to do. **Sending** turns Airwallex payouts off for everyone. **Failed payouts** shows what Airwallex refused.
+3. A lister with no verified account stays on the e-Transfer to do. **Sending** turns Airwallex payouts off for everyone.
+4. **Payouts that did not go** lists what failed, is on hold, was tried without an answer, or was not approved in Airwallex. Open **Release or cancel**. **Release** sends it back to be approved again. **Cancel the payout** ends it and asks why.
+5. A payout that was tried shows its request id. Look for that id in Airwallex before you cancel, then tick the box. For a transfer Airwallex did not approve, cancel it in Airwallex first, then tick the box.
 
 ## Site health {#health}
 1. Open **Site health**. Data, Email and Jobs each show their state.

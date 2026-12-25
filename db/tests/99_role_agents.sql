@@ -1,4 +1,4 @@
--- 0147 (REQ-050): one agent for every staff role. The kit's own check first (every tool works in its role, none can move money),
+-- 0149 (REQ-050): one agent for every staff role. The kit's own check first (every tool works in its role, none can move money),
 -- then Ajar: each wait is listed for one role and gone once answered, each role finishes one item through app.agent_op, and an
 -- agent's account is never treated as a person.
 select test.suite('role agents');

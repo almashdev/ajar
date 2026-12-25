@@ -23,7 +23,7 @@ step "emails";            node --experimental-strip-types --no-warnings emails/c
 step "database suite";    PGURL_BASE="$BASE" bash scripts/test-db.sh
 step "ledger package";    PGURL_BASE="$BASE" bash node_modules/@almash/kit/bin/ledger-test-db.sh
 step "generated types";   DB=ajar_types_$$; psql "$BASE/postgres" -q -c "create database $DB"; DATABASE_URL="$BASE/$DB" bash scripts/migrate.sh >/dev/null; DATABASE_URL="$BASE/$DB" node scripts/gen-types.mjs; psql "$BASE/postgres" -q -c "drop database $DB with (force)"; git diff --exit-code --stat src/lib/db/types.ts
-step "build";             run npx next build
+step "build";             run npm run -s build
 step "e2e, contract, SEO audit"; DB=ajar_e2e_$$; psql "$BASE/postgres" -q -c "create database $DB"; trap 'psql "$BASE/postgres" -q -c "drop database if exists $DB with (force)"' EXIT
 DATABASE_URL="$BASE/$DB" bash scripts/migrate.sh >/dev/null
 # the app connects as a login role that only has the server role's rights (no superuser, no BYPASSRLS), as on the server

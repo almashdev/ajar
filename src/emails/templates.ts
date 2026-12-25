@@ -165,7 +165,7 @@ export const TEMPLATES: Record<string, Make> = {
     blocks: [p(`Hi ${s(d, 'first')}, ${n(d, 'free')} of your ${n(d, 'units')} are free on at least one of the coming days for "${s(d, 'title')}". Add more, or block days you cannot serve.`), btn('Open my calendar', `${o}/account/calendar`)] }),
   customer_chat_reply: (d, o) => ({ subject: 'A reply to your chat with Ajar', preheader: 'We answered the message you left in the chat.', heading: 'We replied to your chat',
     blocks: [p(`${s(d, 'name') ? `Hi ${s(d, 'name')}, you` : 'You'} left the chat before we could answer. Here is our reply:`), { kind: 'quote', text: s(d, 'message') }, btn('Open the chat', o), small('Reply to this email, or open Ajar in the same browser to keep talking in the chat.')] }),
-  // REQ-050 (0147): the Ajar team (an agent) writes on a rental, or answers a question from a form
+  // REQ-050 (0149): the Ajar team (an agent) writes on a rental, or answers a question from a form
   rental_team_message: (d, o) => ({ subject: `A message from Ajar about ${s(d, 'title')}`, preheader: 'The Ajar team wrote to you.', heading: 'A message about your rental',
     blocks: [p(`Hi ${s(d, 'first')}, the Ajar team wrote about ${s(d, 'title')} (${s(d, 'number')}):`), { kind: 'quote', text: s(d, 'message') }, btn('Read and answer', `${o}/account/requests/${s(d, 'id')}`)] }),
   customer_lead_reply: (d, o) => ({ subject: 'Our answer to your question', preheader: 'The Ajar team answered.', heading: 'We answered your question',

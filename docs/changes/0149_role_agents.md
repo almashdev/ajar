@@ -1,4 +1,4 @@
-# 0147: One agent for every staff role (REQ-050)
+# 0149: One agent for every staff role (REQ-050)
 
 Admin, Support, Trust and Safety, Finance and Marketing each get an agent, on the kit's role agents (kit 0.56.0). Every agent starts switched off.
 
@@ -10,6 +10,6 @@ Admin, Support, Trust and Safety, Finance and Marketing each get an agent, on th
 - **The website.** `POST /api/agent` is the runner's address: it sends the emails of a confirmed change and never shows an address to the agent. Admin > Agents and Staff > Agents (website and phone app). New emails `rental_team_message` and `customer_lead_reply`.
 - **Who gets a message.** Only a person whose record was read in the same run. A read that finds nothing is no record. A To do about a payout, refund or deposit is closed by a person.
 - **Portal header.** Report a bug keeps its words whole and the logo stays clear of the top edge on a phone (`src/app/ajar.css`).
-- 0148 holds the guide text.
+- 0150 holds the guide text.
 
 Test: `db/tests/99_role_agents.sql`, `src/lib/agent-notices.test.ts`, `tests/e2e/run.mjs`. Rollback: switch the agents off in Admin > Agents.

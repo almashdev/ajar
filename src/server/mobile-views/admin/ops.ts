@@ -26,11 +26,11 @@ import { fileName } from '../staff/rules';
 page({
   route: '/admin/payouts', admin: true,
   get: async () => {
-    const d = await asStaff<{ banks: Array<{ id: string; holder: string; lister: string | null }>; waiting: Array<{ id: string; lister: string | null; reference: string; amount_cents: number; eligible_at: string; bank_verified: boolean }>; failed: Array<{ id: string; reference: string; amount_cents: number; error: string | null }>; on: boolean }>('admin_read', 'payout_approvals');
-    return { title: 'Payouts', blocks: [note('accent', 'Bank accounts are verified and payouts approved on the website.'), p(d.on ? 'Sending is on: approved payouts are sent through Airwallex.' : 'Sending is off: nothing is sent through Airwallex.'),
+    const d = await asStaff<{ banks: Array<{ id: string; holder: string; lister: string | null }>; waiting: Array<{ id: string; lister: string | null; reference: string; amount_cents: number; eligible_at: string; bank_verified: boolean }>; failed: Array<{ id: string; reference: string; amount_cents: number; error: string | null; status: string }>; on: boolean }>('admin_read', 'payout_approvals');
+    return { title: 'Payouts', blocks: [note('accent', 'Bank accounts are verified, and payouts approved, released or cancelled, on the website.'), p(d.on ? 'Sending is on: approved payouts are sent through Airwallex.' : 'Sending is off: nothing is sent through Airwallex.'),
       list(d.banks.map((b) => ({ id: b.id, title: b.lister ?? 'Lister', detail: b.holder })), 'None waiting.', 'Bank accounts to verify'),
       list(d.waiting.map((w) => ({ id: w.id, title: `${w.lister ?? 'Lister'}: ${money(w.amount_cents)}`, detail: `${w.reference} · due ${when(w.eligible_at)}${w.bank_verified ? '' : ' · no verified bank account: paid by hand'}` })), 'None waiting.', 'Payouts to approve'),
-      ...(d.failed.length ? [list(d.failed.map((f) => ({ id: f.id, title: `${f.reference}: ${money(f.amount_cents)}`, detail: f.error ?? 'Failed' })), '', 'Failed payouts')] : [])] };
+      ...(d.failed.length ? [list(d.failed.map((f) => ({ id: f.id, title: `${f.reference}: ${money(f.amount_cents)}`, detail: f.error ?? (f.status === 'held' ? 'On hold' : f.status === 'sent' ? 'Not approved in Airwallex' : 'Failed') })), '', 'Payouts that did not go')] : [])] };
   }
 });
 

@@ -15,7 +15,7 @@ select test.eq('reopening it puts the payout back', (select status from app.payo
 update app.payout set eligible_at = now() - interval '1 minute' where reference = 'PO-2';
 set role service_role; select app.payouts_manual_todos(500); reset role;
 update app.payout set status = 'held' where reference = 'PO-2';
-select test.ok('a held payout closes its To do', (select done_at is not null from app.todo where source = 'payout:00000000-0000-4000-8000-0000000000a2'));
+select test.ok('a held payout closes its To do', (select bool_and(done_at is not null) from app.todo where source in ('payout:00000000-0000-4000-8000-0000000000a2', 'payout_closed:00000000-0000-4000-8000-0000000000a2')));
 select test.eq('and stays unpaid', (select status from app.payout where reference = 'PO-2'), 'held');
 set role anon;
 select test.throws('a browser role cannot run it', $$select app.payouts_manual_todos(1)$$, 'permission denied');
