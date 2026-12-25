@@ -80,7 +80,7 @@ view({
       title: 'More', path: '/', blocks: [
         c.member || c.staff ? { t: 'button', label: 'Sign out', kind: 'quiet', act: { act: 'out', label: 'Sign out' } } : { t: 'button', label: 'Sign in or create an account', kind: 'primary', to: '/sign-in' },
         { t: 'button', label: 'Chat with us', kind: 'quiet', to: '/chat' },
-        { t: 'button', label: 'Settings on this phone', kind: 'quiet', to: '/device' },
+        { t: 'button', label: 'Settings on this device', kind: 'quiet', to: '/device' },
         ...(menu.length ? [{ t: 'h2', text: 'Browse' } as Block, rows(menu)] : []),
         { t: 'h2', text: 'Rent' }, rows(b.categories.map((x): [string, string] => [rentalsOf(x), `/rent/${x.id}`])),
         { t: 'h2', text: 'Places' }, rows(b.places.filter((p) => p.gta).slice(0, 8).map((p): [string, string] => [`Rentals in ${p.name}`, `/in/${p.id}`])),

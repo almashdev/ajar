@@ -10,7 +10,7 @@ shell in `apps/ajar` for the stores; that shell stays only until the first Expo 
 | The frame: tabs with icons (a side rail on a tablet or a phone on its side), the portal switch, tabs that keep their place | `src/Shell.tsx`, `src/portals.ts`, `src/icons.tsx` |
 | Every website page, drawn from view documents, with the parts a phone does better | `src/ViewScreen.tsx`, `src/adapt.ts`, `src/blocks/` (search, category tiles, listing cards, photo galleries, a list with search for long choices, a calendar for dates, wide tables as cards) |
 | The home screen: what waits for the person, search, categories, items nearby | server `src/server/mobile-views/public/home.ts` |
-| Own screens: listing, compare, chat, photos, team sign-in, settings on this phone | `src/screens/` |
+| Own screens: listing, compare, chat, photos, team sign-in, settings on this device | `src/screens/` |
 | Alerts: the choice, the test, opening the right screen on a tap, the number on the icon | `src/push.ts`, `src/alerts.ts` |
 | Lock with Face ID or a fingerprint, offline start, a failed screen that never closes the app | `App.tsx`, `src/Boundary.tsx` |
 | Links from emails and texts open the right screen; website-only pages open in the browser | `src/nav.ts`, `app.json`, server `src/lib/native/` |
