@@ -1,7 +1,7 @@
 'use client';
 import { useEffect, useState } from 'react';
 import { shortDate } from '@/lib/dates';
-import { addMonths, dayState, monthDays, monthName, pick, type Calendar, type DaysChosen } from './calendar';
+import { addMonths, dayState, monthDays, monthName, pick, within, type Calendar, type DaysChosen } from './calendar';
 import { onDays, sayDays } from './days';
 
 // The days an item is free: two months beside each other on a wide screen, one on a phone. A press chooses days and the rent form
@@ -16,9 +16,9 @@ export function AvailabilityCalendar({ cal, today, from = null, minDays = 1, uni
   useEffect(() => onDays((d) => { setSel(d); if (d.start >= today && d.start <= cal.until) setYm(d.start.slice(0, 7)); }), [today, cal.until]);
   const press = (d: string) => {
     const next = pick(d, sel, cal, minDays);
-    if (!next) { setSaid(sel.start && !sel.end ? 'Those days are not all free. Choose another last day.' : 'That day is taken. Choose another.'); return; }
+    if (!next) { setSaid(within(d, cal.closed) ? 'No pickup or return on that day. Choose another.' : sel.start && !sel.end ? 'Those days are not all free. Choose another last day.' : 'That day is taken. Choose another.'); return; }
     setSel(next); sayDays(next);
-    setSaid(next.end ? `${shortDate(next.start)} to ${shortDate(next.end)}. The full price is in the box.` : `From ${shortDate(next.start)}. Now choose the last ${unit}.`);
+    setSaid(next.end ? `${shortDate(next.start)} to ${shortDate(next.end)}. ` : `From ${shortDate(next.start)}. Now choose the last ${unit}.`);
   };
   const month = (m: string, second: boolean) => (
     <div className={`cal-m${second ? ' cal-m--2' : ''}`} key={m}>
@@ -38,7 +38,7 @@ export function AvailabilityCalendar({ cal, today, from = null, minDays = 1, uni
       <div className="cal-nav"><button type="button" aria-label="Earlier month" disabled={ym <= first} onClick={() => setYm(addMonths(ym, -1))}><Arrow left /></button><button type="button" aria-label="Later month" disabled={ym >= last} onClick={() => setYm(addMonths(ym, 1))}><Arrow /></button></div>
       <div className="cal-ms">{month(ym, false)}{ym < last ? month(addMonths(ym, 1), true) : null}</div>
       <p className="cal-key small muted"><span><i className="k-free" />Free</span><span><i className="k-booked" />Taken</span>{cal.closed.length ? <span><i className="k-closed" />No pickup or return</span> : null}{minDays > 1 ? <span>At least {minDays} {unit}s</span> : null}</p>
-      <p className="small cal-said" role="status">{said || (choose ? `Choose the first and the last ${unit} here, and see the full price at once.` : '')}</p>
+      <p className="small cal-said" role="status">{said || (choose ? `Choose the first and the last ${unit} here, and see the full price at once.` : '')}{sel.end ? <> <a href="#rent">See the full price</a></> : null}</p>
     </div>
   );
 }

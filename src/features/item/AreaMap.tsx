@@ -17,8 +17,8 @@ export function AreaMap({ lat, lng, z = 11, tiles, label, exact = false }: { lat
   const cells: Array<[number, number]> = [];
   if (on) for (let x = Math.floor(left / T); x <= Math.floor((left + W) / T); x++) for (let y = Math.floor(top / T); y <= Math.floor((top + H) / T); y++) cells.push([x, y]);
   return (
-    <div className="area" ref={box} role="img" aria-label={label} data-testid="area-map">
-      <div className="area-in">{cells.map(([x, y]) => <img key={`${x}/${y}`} alt="" width={T} height={T} loading="lazy" onError={() => setDown(true)} src={tiles.replace('{z}', String(z)).replace('{x}', String(((x % n) + n) % n)).replace('{y}', String(y))} style={{ left: x * T - left, top: y * T - top }} />)}
+    <div className="area" ref={box} data-testid="area-map">
+      <div className="area-in" role="img" aria-label={label}>{cells.map(([x, y]) => <img key={`${x}/${y}`} alt="" width={T} height={T} loading="lazy" onError={() => setDown(true)} src={tiles.replace('{z}', String(z)).replace('{x}', String(((x % n) + n) % n)).replace('{y}', String(y))} style={{ left: x * T - left, top: y * T - top }} />)}
         <span className={exact ? 'area-pin' : 'area-ring'} /></div>
       <span className="attr">&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a></span>
     </div>

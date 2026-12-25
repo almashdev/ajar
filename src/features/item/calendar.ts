@@ -24,7 +24,7 @@ export function dayState(d: string, cal: Calendar, today: string, from: string |
 export function pick(d: string, cur: DaysChosen, cal: Calendar, minDays: number): DaysChosen | null {
   const fits = (a: string, b: string) => b <= cal.until && !cal.booked.some((r) => r.from <= b && r.to >= a);
   const start = cur.start && !cur.end && d >= cur.start && fits(cur.start, d) ? cur.start : null;
-  if (start === null) return fits(d, d) ? { start: d, end: '' } : null;
+  if (start === null) return fits(d, d) && !within(d, cal.closed) ? { start: d, end: '' } : null;
   const least = shift(start, minDays - 1), end = d < least ? least : d;
   return fits(start, end) && !within(end, cal.closed) ? { start, end } : null;
 }

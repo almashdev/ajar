@@ -24,7 +24,7 @@ import { RentBar } from '@/features/rentals/RentBar';
 import { Doorway } from '@/features/site/CatIcon';
 import { RentForm } from '@/features/rentals/RentForm';
 import { RememberView } from '@/features/home/ForYou';
-import { ShareButton } from '@/features/app-shell/ShareButton';
+import { ShareLink } from '@/features/item/ShareLink';
 import { Form } from '@/features/forms/Form';
 import { toggleSaved } from '@/server/actions/trust';
 import { companyList } from '@/server/actions/company';
@@ -66,6 +66,7 @@ export default async function ListingPage({ params, searchParams }: P) {
   const shown = [fx.base, ...Object.keys(fx.rates)];
   const trail = [['Home', '/'], ['Browse rentals', '/rent'], [l.category, `/rent/${l.category_id}`], [l.place, `/rent/${l.category_id}/${l.place_id}`], [l.title]] as const;
   const today = todayIso(), unit = dayWord(l.category_id), rents = !sellOnly, name = l.lister.business ?? l.lister.first;
+  const theirs = new Set(l.lister_items.map((x) => x.id)), similar = l.related.filter((x) => !theirs.has(x.id));
   const included = l.included.split('\n').map((x) => x.replace(/^[\s*•-]+/, '').trim()).filter(Boolean), extras = l.addons.filter((a) => a.required);
   const prices: Array<[string, string, string]> = [
     ...(l.rent_mode !== 'hourly' && l.price_day_cents ? [[`A ${unit}`, money(l.price_day_cents, cur), ''] as [string, string, string]] : []),
@@ -88,7 +89,7 @@ export default async function ListingPage({ params, searchParams }: P) {
           {l.photos.length ? <Gallery title={l.title} photos={l.photos.map((p) => ({ src: media(p.key), alt: p.alt }))} /> : <div className="gal gal--none"><Doorway id={l.category_id} size={96} /></div>}
           <h1>{l.title}</h1>
           <p className="lp-line"><span>{l.place}</span>{l.rating.average ? <a href="#reviews">{Number(l.rating.average).toFixed(1)} of 5 ({l.rating.count})</a> : null}<span>{CONDITIONS[l.condition] ?? ''}</span><a href="#lister">From {name}</a></p>
-          {live ? <div className="row"><ShareButton title={l.title} path={`/listing/${l.slug}`} /><CompareButton slug={l.slug} />{l.mine ? null : <Form action={toggleSaved} submit={l.saved ? 'Saved' : 'Save'} variant="ghost sm" className="" busyText="Saving" testId="save-listing"><input type="hidden" name="slug" value={l.slug} /></Form>}
+          {live ? <div className="row"><ShareLink title={l.title} path={`/listing/${l.slug}`} /><CompareButton slug={l.slug} />{l.mine ? null : <Form action={toggleSaved} submit={l.saved ? 'Saved' : 'Save'} variant="ghost sm" className="" busyText="Saving" testId="save-listing"><input type="hidden" name="slug" value={l.slug} /></Form>}
             {l.team_list === false ? <Form action={companyList} submit="Add to my team's list" variant="ghost sm" className="" busyText="Adding" testId="team-list"><input type="hidden" name="listing_id" value={l.id} /></Form> : null}
             {l.team_list ? <Form action={companyList} submit="On my team's list" variant="ghost sm" className="" busyText="Saving"><input type="hidden" name="listing_id" value={l.id} /><input type="hidden" name="on" value="false" /></Form> : null}</div> : null}
           <nav className="lp-nav" aria-label="On this page"><ul>{nav.map(([id, w]) => <li key={id}><a href={`#${id}`}>{w}</a></li>)}</ul></nav>
@@ -104,7 +105,7 @@ export default async function ListingPage({ params, searchParams }: P) {
               {l.turnaround_days ? <><dt>Between rentals</dt><dd>{l.turnaround_days} {l.turnaround_days === 1 ? 'day' : 'days'} after each return</dd></> : null}
               {l.deposit_cents ? <><dt>Deposit hold</dt><dd>{money(l.deposit_cents, cur)}</dd></> : null}</dl>
             {l.mine ? <Link className="btn btn--ghost ghost" href={`/account/listings/${l.id}`}>Edit my listing</Link> : live ? (
-              <RentForm slug={l.slug} today={today} units={l.units} mode={l.rent_mode} slot={l.slot_minutes} hours={l.open_hours} instant={l.instant_book} steps={l.checkout_steps} handoff={l.handoff} currency={l.currency} addons={l.addons} tips={setting(b, 'tips_on', true) ? setting<number[]>(b, 'tips_percents', [10, 15, 20]) : []} promo={setting(b, 'promo_on', true)} weekCents={l.price_week_cents} minDays={l.min_days} from={l.available_from} booked={l.calendar.booked} feePercent={setting<number | undefined>(b, 'renter_fee_percent', undefined)} nights={l.category_id === 'stays'} passOn={l.rent_mode !== 'hourly'} />
+              <RentForm slug={l.slug} today={today} units={l.units} mode={l.rent_mode} slot={l.slot_minutes} hours={l.open_hours} instant={l.instant_book} steps={l.checkout_steps} handoff={l.handoff} currency={l.currency} addons={l.addons} tips={setting(b, 'tips_on', true) ? setting<number[]>(b, 'tips_percents', [10, 15, 20]) : []} promo={setting(b, 'promo_on', true)} weekCents={l.price_week_cents} minDays={l.min_days} from={l.available_from} booked={l.calendar.booked} closed={l.calendar.closed} feePercent={setting<number | undefined>(b, 'renter_fee_percent', undefined)} nights={l.category_id === 'stays'} passOn={l.rent_mode !== 'hourly'} />
             ) : null}
             {cur !== fx.base || show !== cur ? <p className="small muted">Prices are charged in {cur}.{show !== cur ? ` Amounts in brackets are a guide at the rate of ${fx.day ? day(fx.day) : 'today'}.` : ''}</p> : null}
             {shown.length > 1 ? <Form action={showCurrency} submit="Show" variant="sm" className="row"><input type="hidden" name="back" value={`/listing/${l.slug}`} />
@@ -149,9 +150,9 @@ export default async function ListingPage({ params, searchParams }: P) {
         </div>
       </div>
       {live && !l.mine ? <RentBar target="rent" {...(sellOnly ? { price: money(l.sale?.price_cents, cur), per: 'to buy', label: 'Buy it' } : l.rent_mode === 'hourly' ? { price: money(l.price_hour_cents, cur), per: 'an hour', label: 'Choose a time' } : { price: money(l.price_day_cents, cur), per: `a ${dayWord(l.category_id)}`, label: l.category_id === 'stays' ? 'Choose nights' : 'Choose days' })} /> : null}
-      {l.lister_items.length ? <><h2>More from {name}</h2><ul className="cards" data-testid="lister-items">{l.lister_items.map((c) => <ListingCard key={c.id} c={c} />)}</ul></> : null}
+      {l.lister_items.length ? <><h2>More from {name}</h2><ul className="cards pair" data-testid="lister-items">{l.lister_items.map((c) => <ListingCard key={c.id} c={c} />)}</ul></> : null}
       <Suspense fallback={null}><Recos slug={l.slug} /></Suspense>
-      {l.related.length ? <><h2>Similar items</h2><ul className="cards">{l.related.map((c) => <ListingCard key={c.id} c={c} />)}</ul></> : null}
+      {similar.length ? <><h2>Similar items</h2><ul className="cards pair">{similar.map((c) => <ListingCard key={c.id} c={c} />)}</ul></> : null}
     </div>
   );
 }
@@ -160,5 +161,5 @@ export default async function ListingPage({ params, searchParams }: P) {
 // existence is settled first, so a missing listing answers a real 404).
 async function Recos({ slug }: { slug: string }) {
   const recos = await listingRecos(slug);
-  return recos.length ? <><h2>Also consider</h2><ul className="cards" data-testid="recos">{recos.map((c) => <ListingCard key={c.id} c={c} />)}</ul></> : null;
+  return recos.length ? <><h2>Also consider</h2><ul className="cards pair" data-testid="recos">{recos.map((c) => <ListingCard key={c.id} c={c} />)}</ul></> : null;
 }

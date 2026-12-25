@@ -44,7 +44,7 @@ export default async function ShopPage({ params }: P) {
       <div className="shop-head"><WhoCard heading="h1" w={{ ...s, business: s.name, listings: s.listings.length }}>
         <p className="row">{s.area ? <span>Rents from {s.area.name}</span> : null}{cats.length > 1 ? cats.map((c) => <span key={c} className="badge">{c}</span>) : null}</p></WhoCard></div>
       <h2>Items to rent from {s.name}</h2>
-      <ul className="cards" data-testid="shop-listings">{s.listings.map((c, i) => <ListingCard key={c.id} c={c} eager={i < 4} />)}</ul>
+      <ul className="cards pair" data-testid="shop-listings">{s.listings.map((c, i) => <ListingCard key={c.id} c={c} eager={i < 4} />)}</ul>
       <h2>Reviews</h2>
       {s.reviews.length ? <ul className="thread">{s.reviews.map((r) => <li key={r.id}><small>{r.by} · {day(r.at)} · {r.rating} of 5</small><p>{r.body}</p>{r.reply ? <p className="small"><strong>{s.first} replied:</strong> {r.reply}</p> : null}</li>)}</ul>
         : <p className="muted">No reviews yet. Reviews come only from renters after a finished rental.</p>}

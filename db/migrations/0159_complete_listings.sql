@@ -53,7 +53,7 @@ create function app.listing_calendar(l app.listing, p_days integer default 183) 
 create function app.listing_weekend(l app.listing) returns jsonb language sql stable security definer set search_path = app, pg_temp as $$
   select jsonb_build_object('start', s, 'end', s + 1, 'cents', (app.quote(l, s, s + 1) ->> 'subtotal_cents')::integer)
     from (select x::date as s from generate_series((now() at time zone 'America/Toronto')::date + 1, (now() at time zone 'America/Toronto')::date + 60, interval '1 day') x
-      where extract(dow from x) = 6 and x::date >= coalesce(l.available_from, x::date) and app.units_free(l, x::date, x::date + 1) > 0 order by x limit 1) w
+      where extract(dow from x) = 6 and x::date >= coalesce(l.available_from, x::date) and app.units_free(l, x::date, x::date + 1) > 0 and not app.is_closed(l, x::date) and not app.is_closed(l, x::date + 1) order by x limit 1) w
    where l.price_day_cents is not null and l.rent_mode <> 'hourly' and l.sale_mode <> 'sell' and l.min_days <= 2 $$;
 -- who rents it out: facts we hold about the member, for the listing and the member's page
 create function app.lister_facts(p_account uuid) returns jsonb language sql stable security definer set search_path = app, pg_temp as $$

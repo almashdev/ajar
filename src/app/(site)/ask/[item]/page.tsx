@@ -7,7 +7,7 @@ import { AreaMap } from '@/features/item/AreaMap';
 import { AskDates } from '@/features/item/AskDates';
 import { askShopAbout } from '@/features/item/facts';
 import { RentBar } from '@/features/rentals/RentBar';
-import { ShareButton } from '@/features/app-shell/ShareButton';
+import { ShareLink } from '@/features/item/ShareLink';
 import { day } from '@/lib/format';
 import { Form } from '@/features/forms/Form';
 import { DropDraft, KeepDraft } from '@/features/forms/KeepDraft';
@@ -57,20 +57,14 @@ export default async function ItemPage({ params, searchParams }: P) {
     <div className="wrap">
       <Crumbs trail={[['Home', '/'], [x.category, `/rent/${x.category_id}`], [x.place, `/rent/${x.category_id}/${x.place_id}`], [title]]} />
       <div className="ip">
-        <div className="ip-left"><figure className="ip-ph">{picture ? <><img src={picture.src} alt={picture.alt} width={1200} height={900} fetchPriority="high" /><figcaption data-testid="example-photo"><b>{EXAMPLE}</b>{picture.credit ? <small>{picture.credit.url ? <a href={picture.credit.url} rel="noopener nofollow" target="_blank">{picture.credit.text}</a> : picture.credit.text}</small> : null}</figcaption></> : null}</figure>
-        <section className="lp-sec" aria-labelledby="facts-h"><h2 id="facts-h">Details</h2>
-          <table className="spec" data-testid="item-facts"><tbody>{facts.map(([k, v]) => <tr key={k}><th scope="row">{k}</th><td>{v}</td></tr>)}</tbody></table>
-          <p className="note" data-testid="ask-about">{askShopAbout({ price: known })}</p>
-          {shop && shop.lat !== null && shop.lng !== null ? <><h3>Where the shop is</h3><AreaMap exact lat={Number(shop.lat)} lng={Number(shop.lng)} z={14} tiles={setting(b, 'map_tiles_url', '')} label={`Map of ${x.business} in ${whereOf(shop)}`} /></> : null}</section>
-        <section className="lp-sec" aria-labelledby="how-h"><h2 id="how-h">How asking works</h2><ol className="lp-list">{(x.joined ? HOW_JOINED : HOW_TEAM).map((w) => <li key={w}>{w.replace('{shop}', x.business)}</li>)}</ol></section>
-        </div>
+        <figure className="ip-ph">{picture ? <><img src={picture.src} alt={picture.alt} width={1200} height={900} fetchPriority="high" /><figcaption data-testid="example-photo"><b>{EXAMPLE}</b>{picture.credit ? <small>{picture.credit.url ? <a href={picture.credit.url} rel="noopener nofollow" target="_blank">{picture.credit.text}</a> : picture.credit.text}</small> : null}</figcaption></> : null}</figure>
         <div className="ip-side">
           <h1>{title}</h1>
           <p className="ip-price" data-testid="ask-price"><b>{main[0]}</b>{main[1] ? ` ${main[1]}` : ''}</p>
           {rows.length > 1 ? <table className="rates" data-testid="rates"><caption className="sr-only">The shop&rsquo;s prices</caption><tbody>{rows.slice(1).map(([k, v, n]) => <tr key={k}><th scope="row">{k}</th><td>{v}{n ? <small>{n}</small> : null}</td></tr>)}</tbody></table> : null}
           {x.real ? <p className="small muted">{readOn(x, x.business)}</p> : <p className="small muted">{x.business} rents this kind of thing. {known ? '' : 'It names no price online.'}</p>}
           <p className="ip-where"><Link href={`/in/${x.place_id}`}>{shop ? whereOf(shop) : x.place}</Link><span className="muted">{awayText(km, here, x.place)}</span></p>
-          <p className="row ip-acts"><ShareButton title={title} path={`/ask/${x.id}`} /></p>
+          <p className="row ip-acts"><ShareLink title={title} path={`/ask/${x.id}`} /></p>
           <section className="card ip-shop" aria-label="The shop" data-testid="ask-shop">
             <p><Link href={`/shops/${x.slug}`}><b>{x.business}</b></Link>{x.joined ? <span className="small muted">On Ajar</span> : <span className="small muted" data-testid="not-joined">{ASK.closed(x.business)}</span>}</p>
             {site || tel ? <div className="ip-reach">{contact}</div> : null}
@@ -86,6 +80,13 @@ export default async function ItemPage({ params, searchParams }: P) {
               <KeepDraft id={`ask-${x.id}`} />
             </Form>
           </section>
+        </div>
+        <div className="ip-more-facts">
+        <section className="lp-sec" aria-labelledby="facts-h"><h2 id="facts-h">Details</h2>
+          <table className="spec" data-testid="item-facts"><tbody>{facts.map(([k, v]) => <tr key={k}><th scope="row">{k}</th><td>{v}</td></tr>)}</tbody></table>
+          <p className="note" data-testid="ask-about">{askShopAbout({ price: known })}</p>
+          {shop && shop.lat !== null && shop.lng !== null ? <><h3>Where the shop is</h3><AreaMap exact lat={Number(shop.lat)} lng={Number(shop.lng)} z={14} tiles={setting(b, 'map_tiles_url', '')} label={`Map of ${x.business} in ${whereOf(shop)}`} /></> : null}</section>
+        <section className="lp-sec" aria-labelledby="how-h"><h2 id="how-h">How asking works</h2><ol className="lp-list">{(x.joined ? HOW_JOINED : HOW_TEAM).map((w) => <li key={w}>{w.replace('{shop}', x.business)}</li>)}</ol></section>
         </div>
       </div>
       {grids}
