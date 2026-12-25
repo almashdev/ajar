@@ -46,6 +46,7 @@ export async function pageIsSound(page: Page, opts: { axe?: boolean } = {}): Pro
 /** What's new covers every staff page until it was read to its end (kit 0.60): scroll to the end, press Got it. The button
  *  comes from the server switched off only while there is something to read, so a person who has read it does not wait. */
 export async function readNews(page: Page): Promise<void> {
+  await page.waitForLoadState('networkidle');
   const d = page.getByTestId('whats-new'), ok = page.getByTestId('whats-new-dismiss');
   if (!await d.count() || !(await ok.isDisabled() || await d.isVisible())) return;
   await expect(d).toBeVisible();
