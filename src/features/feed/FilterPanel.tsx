@@ -16,7 +16,7 @@ export function FilterPanel({ q, filters, bands, categories, today, distance, da
     <details className="ff" data-on={on > 0 || undefined}><summary data-testid="filters-open"><svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M3 6h14M6 10h8M8.5 14h3" /></svg>Filters{on ? <span className="ff-n">{on}<span className="sr-only"> on</span></span> : null}</summary>
       <div className="ff-panel" data-testid="filters-panel">
         <div className="ff-head"><h2>Filters</h2><button type="button" className="btn btn--ghost btn--sm ghost sm" data-close>Close</button></div>
-        <div className="ff-body" key={JSON.stringify(q)}>{/* a new choice draws the fields again: a ticked box left from the last one would be lost or sent twice */}
+        <div className="ff-body">
           {categories?.length ? <div className="ff-g">{/* the filters below belong to this category: query.ts drops them when another one is chosen */}{q.category ? <input type="hidden" name="was" value={q.category} /> : null}<label className="field"><span className="ff-t">Category</span><select name="category" defaultValue={q.category ?? ''}><option value="">Everything</option>{categories.map((c) => <option key={c.id} value={c.id}>{c.name}{c.n ? ` (${count(c.n)})` : ''}</option>)}</select></label></div> : null}
           {dates ? <fieldset className="ff-g"><legend className="ff-t">Your days</legend><div className="grid2">
             <label className="field"><span>First day</span><input type="date" name="start" min={today} defaultValue={q.start ?? ''} /></label><label className="field"><span>Last day</span><input type="date" name="end" min={today} defaultValue={q.end ?? ''} /></label></div>

@@ -134,10 +134,12 @@ test('the feed goes on by itself and by its links, keeps its place, and stands w
   await expect(page.getByTestId('results').locator('.fc').first()).toBeVisible();
   await page.getByTestId('filters-open').click(); await expect(page.getByTestId('filters-panel')).toBeVisible();
   await page.keyboard.press('Escape'); await expect(page.getByTestId('filters-panel')).toBeHidden();
-  await page.getByTestId('filters-open').click(); await page.getByTestId('filters-panel').getByRole('checkbox', { name: /20 x 40 ft/ }).check(); await page.getByRole('button', { name: 'Show results' }).click();
-  await expect(page).toHaveURL(/a_tent=/); await expect(page).toHaveURL(/a_kind=/); await expect(page.locator('meta[name=robots]')).toHaveAttribute('content', /noindex/);
-  await page.getByTestId('filters-on').getByRole('link', { name: /20 x 40/ }).click();
-  await expect(page).not.toHaveURL(/a_tent/); await expect(page).toHaveURL(/a_kind=/);
+  await page.getByTestId('filters-on').getByRole('link', { name: /Tents and canopies/ }).click(); await expect(page).not.toHaveURL(/a_kind=/); // both tents show a price, so there it is no choice
+  await page.getByTestId('filters-open').click(); await page.getByTestId('filters-panel').getByText('Price shown').click(); await page.getByRole('button', { name: 'Show results' }).click();
+  await expect(page).toHaveURL(/a_has=price/); await expect(page.locator('meta[name=robots]')).toHaveAttribute('content', /noindex/);
+  await expect(page.getByTestId('results')).not.toContainText('Ask for price');
+  await page.getByTestId('filters-on').getByRole('link', { name: /Price shown/ }).click();
+  await expect(page).not.toHaveURL(/a_has/);
 });
 
 test('a shop page groups its items, pages them, and Ask opens on the item', async ({ page }) => {
