@@ -54,4 +54,4 @@ function cardCsp(pathname: string): { airwallex?: boolean } {
   const p = process.env.PAYMENTS_PROVIDER ?? (process.env.NODE_ENV === 'production' ? 'airwallex' : '');
   return p === 'airwallex' ? { airwallex: true } : {};
 }
-export const config = { matcher: ['/((?!_next/static|favicon.ico|brand/|fonts/|icon.svg).*)'] };
+export const config = { matcher: ['/((?!_next/static|favicon.ico|brand/|fonts/|live-map/|icon.svg).*)'] };

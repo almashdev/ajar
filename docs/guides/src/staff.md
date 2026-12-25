@@ -34,7 +34,7 @@ You sign in through the Almash hub with your own account. Every staff role uses 
 | Leads | Messages from the contact form and missed calls |
 | Alerts | What changed that you should know |
 | **Accounts** | Members, their listings and their requests |
-| **Visitors** | Who is on the site, last 24 hours |
+| **Visitors** | The Live map: who is on the site now, today and in the last 7 days, with leads and rentals |
 | **Call helper** | Situations and quick answers for the shared line |
 | **Book it now** | Set up a rental for a renter who asked by phone or chat; drafts and held days |
 | **Refund approvals** | Refunds above the Finance limit, for Admin and Finance |
@@ -305,6 +305,16 @@ Listers pay to put a listing first in its category (featured) or in the Sponsore
 1. Visitors see rails picked from the listings they opened on their device, their saved listings and their area. New visitors and search engines see the regular home page.
 2. Admin switches the rails off, or sets how many listings each rail shows, in **Settings** under the Home page settings.
 3. Suggestions use the listings' own suggestions first (set on the listing in staff), then the same categories.
+
+## The Live map {#live-map}
+> blurb: Who is on the site now, on a street map, with the week's leads and rentals.
+
+1. Open **Visitors**. The map shows Canada. Press **World** or **Globe** to see everyone, and + or a pinch to zoom in.
+2. A pulsing dot is a person on the site now. Grey dots were here in the last 7 days. Leads, and rentals and sales, have their own colours. Press a button above the map to show or hide each kind.
+3. Press a pin, or its line under **People**, to read the page, the time on the site and where they came from. A lead or a rental opens from there when your role opens that page.
+4. The table below lists the last 24 hours by interest. Call a hot visitor's lead first.
+
+> Good to know: a visitor is a code that changes every day. The map keeps a town and a point about 1 km wide, never a name or an address, and forgets a visit after 8 days.
 
 ## Business accounts {#business}
 > blurb: Approving companies, their terms, invoices and payments.
