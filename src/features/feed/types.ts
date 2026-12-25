@@ -10,7 +10,9 @@ export interface FeedRow {
   place: string | null; region: string | null; km: number | null;
   /** the shop, or the lister's first name */ by: string | null; by_url: string | null;
   /** where the card leads */ url: string; external: boolean; rating: number | null; reviews: number;
+  /** the picture to draw, chosen by the server: the real photo, or an example of the kind (server/feed.ts) */ img?: { src: string; alt: string; example: boolean } | null;
+  /** a paid place says so */ sponsored?: boolean;
 }
-export interface FeedAsk { q?: string; category?: string; place?: string; lat?: number; lng?: number; km?: number; min?: number; max?: number; src?: FeedSource; sort?: 'near' | 'price_asc' | 'price_desc' | 'new'; page?: number; per?: number }
-export interface FeedRead { rows: FeedRow[]; /** another page exists */ more: boolean; total: number; /** the total is a floor */ over: boolean; cats: Array<{ id: string; n: number }> }
+export interface FeedAsk { q?: string; category?: string; place?: string; lat?: number; lng?: number; km?: number; min?: number; max?: number; src?: FeedSource; sort?: 'near' | 'price_asc' | 'price_desc' | 'new'; page?: number; per?: number; /** the category's own filters, for members' listings */ attrs?: Record<string, string> }
+export interface FeedRead { rows: FeedRow[]; /** another page exists */ more: boolean; total: number; /** the total is a floor */ over: boolean; cats: Array<{ id: string; n: number }>; /** how far it looked */ km?: number }
 export const NO_FEED: FeedRead = { rows: [], more: false, total: 0, over: false, cats: [] };

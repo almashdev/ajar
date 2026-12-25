@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { pageMeta } from '@almash/kit/src/seo/meta.ts';
 import { SITE } from '@/lib/site-seo';
 import { Page } from '@/features/site/Page';
+import { HowSteps } from '@/features/home/HowSteps';
 import { boot, setting } from '@/server/site';
 
 export const generateMetadata = () => pageMeta(SITE, { title: 'How Ajar works for renters and listers', description: 'How to rent an item on Ajar and how to list your own: requests, answers, fees, pickup and what stays private, step by step.', path: '/how-it-works' });
@@ -11,6 +12,7 @@ export default async function How() {
   return (
     <Page title="How Ajar works" path="/how-it-works" lead="Two sides, one simple flow. Nothing is charged for listing or for sending a request.">
       <h2>If you want to rent</h2>
+      <HowSteps />
       <ol className="steps">
         <li><b>Search</b>Browse by category or area. Each listing shows photos, the price per day, the condition and the pickup area.</li>
         <li><b>Send a rent request</b>Choose your first and last day and add a short message. You need a free account.</li>

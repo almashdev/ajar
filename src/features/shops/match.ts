@@ -176,16 +176,6 @@ export const shopIndexable = (r: ShopsRead, s: Shop): boolean => shopFacts(r, s)
 /** A town, or a category in a town, has real content when it has enough listings or enough shops. */
 export const placeOpen = (r: ShopsRead, listings: number, min: number, place: string, category?: string): boolean => listings >= min || countIn(r, place, category) >= r.min_shops;
 
-/** Other shops with the same kind of item, the nearest first, for the page after a request was sent. */
-export function alternatives(r: ShopsRead, shop: Shop, item: string, n = 6, category?: string): Picked[] {
-  // a thing from the shop's website is not one of its kinds: its category is the match
-  const kind = shop.items.find((i) => i.id === item) ?? shop.items.find((i) => i.category_id === category), tag = kind?.tag, cat = kind?.category_id ?? category;
-  const near = shop.lat !== null && shop.lng !== null ? { lat: Number(shop.lat), lng: Number(shop.lng) } : pointOf(r, shop.place_id);
-  const list = pickShops(r, { near }).filter((s) => s.slug !== shop.slug);
-  const same = list.filter((s) => s.items.some((i) => i.tag === tag)).map((s) => ({ ...s, ask: s.items.find((i) => i.tag === tag)! }));
-  const alike = list.filter((s) => !same.some((x) => x.slug === s.slug) && s.items.some((i) => i.category_id === cat)).map((s) => ({ ...s, ask: s.items.find((i) => i.category_id === cat)! }));
-  return [...same, ...alike].slice(0, n);
-}
 /** The coming Saturday and Sunday (today and tomorrow on a Saturday, today alone on a Sunday), from "2026-12-24". */
 export function comingWeekend(today: string): [string, string] {
   const d = new Date(`${today}T12:00:00Z`), wd = d.getUTCDay();

@@ -31,6 +31,14 @@ test('a linked card opens its page; buttons, facts, chips, tables and questions 
   ]);
 });
 
+test('the cards of the marketplace become the app\u2019s picture cards, price first', () => {
+  const d = pageToDoc(page(`<ul class="fgrid"><li class="fc"><a href="/ask/1"><span class="fc-ph"><img src="/examples/drawn/tent-1.webp" alt="A tent" width="400" height="400"><span class="fc-tag">Example photo</span></span><span class="fc-price">$45<small> a day</small></span><h3 class="fc-title">Party tent</h3><span class="fc-where">Mississauga, 12 km</span><span class="fc-by">Sample Tents</span></a></li>
+    <li class="fc"><a href="/listing/drill"><span class="fc-price">Ask for price</span><h3 class="fc-title">Drill</h3><span class="fc-where">Toronto</span></a></li></ul>`), O, '/x');
+  assert.deepEqual(d.blocks, [{ t: 'custom', key: 'cards', props: { cards: [
+    { to: '/ask/1', title: 'Party tent', price: '$45', unit: 'a day', lines: ['Mississauga, 12 km', 'Sample Tents'], image: `${O}/examples/drawn/tent-1.webp`, alt: 'A tent', tag: 'Example photo' },
+    { to: '/listing/drill', title: 'Drill', price: 'Ask for price', lines: ['Toronto'] }] } }]);
+});
+
 test('forms, scripts, hidden parts and unsafe links are left out; streamed parts are kept', () => {
   const d = pageToDoc(page(`<form><label>Name<input name="n"></label></form><script>var a = "<p>no</p>";</script><p aria-hidden="true">no</p><div hidden id="S:0"><p>streamed</p></div><a href="javascript:alert(1)">bad</a>`), O, '/x');
   assert.equal(d.title, 'Rent a tent');

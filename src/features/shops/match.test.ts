@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { alternatives, comingWeekend, countIn, groupShops, kindLabel, kindScore, kindsFor, pickShops, placeOpen, provincesOf, shopIndexable, townAndNear, townByName, type Shop, type ShopsRead } from './match.ts';
+import { comingWeekend, countIn, groupShops, kindLabel, kindScore, kindsFor, pickShops, placeOpen, provincesOf, shopIndexable, townAndNear, townByName, type Shop, type ShopsRead } from './match.ts';
 
 const kind = (label: string, category_id: string, words: string, narrow = true) => ({ label, category_id, words, narrow });
 const shop = (slug: string, place_id: string, lat: number | null, tags: Array<[string, string]>, over: Partial<Shop> = {}): Shop => ({ slug, name: slug.replaceAll('-', ' '), place_id, place: place_id, area: null, lat, lng: lat === null ? null : -79.4, phone: null, website: null, joined: false, source: 'osm', lastmod: '2026-12-01', items: tags.map(([tag, category_id]) => ({ id: `${slug}-${tag}`, tag, category_id })), ...over });
@@ -46,9 +46,6 @@ test('search engines get shops with facts and towns with enough shops', () => {
   const twin = { ...R.shops[1]!, slug: 'big-tools-2' };
   assert.equal(shopIndexable({ ...R, shops: [...R.shops, twin] }, twin), false, 'the second branch with the same line stays out');
   assert.equal(placeOpen(R, 0, 3, 'toronto'), true); assert.equal(placeOpen(R, 0, 3, 'ajax'), false); assert.equal(placeOpen(R, 3, 3, 'ajax'), true);
-});
-test('after a request: other shops with the same thing', () => {
-  assert.deepEqual(names(alternatives(R, R.shops[1]!, 'big-tools-tools')), ['small-tools']);
 });
 test('the coming weekend', () => {
   assert.deepEqual(comingWeekend('2026-12-24'), ['2026-12-26', '2026-12-27']); assert.deepEqual(comingWeekend('2026-12-26'), ['2026-12-26', '2026-12-27']); assert.deepEqual(comingWeekend('2026-12-27'), ['2026-12-27', '2026-12-27']);

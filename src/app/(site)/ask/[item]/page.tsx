@@ -59,6 +59,7 @@ export default async function ItemPage({ params, searchParams }: P) {
           <section className="card ip-shop" aria-label="The shop" data-testid="ask-shop">
             <p><Link href={`/shops/${x.slug}`}><b>{x.business}</b></Link>{x.joined ? <span className="small muted">On Ajar</span> : <span className="small muted" data-testid="not-joined">{ASK.closed(x.business)}</span>}</p>
             {site || tel ? <div className="ip-reach">{contact}</div> : null}
+            <p className="small"><Link href={`/shops/${x.slug}#claim`} rel="nofollow">Your shop, or something wrong here?</Link></p>
           </section>
           <section className="card ip-ask" aria-labelledby="ask-h">
             <h2 id="ask-h">{x.joined ? `Ask ${x.business}` : site || tel ? ASK.team : 'Let our team ask for you'}</h2>

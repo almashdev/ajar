@@ -437,13 +437,8 @@ body:has(.nav-phone[open]) .game { display: none; }
 .shop-card h2, .shop-card h3 { margin: 0; font-size: 1.05rem; overflow-wrap: anywhere; } .shop-card p { margin: 0; } .shop-kinds { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; } .shop-card .shop-ask { margin-top: auto; padding-top: 6px; }
 .more-shops > summary { display: inline-flex; align-items: center; min-height: 44px; padding: 0 4px; cursor: pointer; font-weight: 600; color: var(--ink); text-decoration: underline; text-underline-offset: 3px; } .more-shops[open] > summary { display: none; }
 /* what a shop rents, from its own website: a short row on a phone, a card from 600 up */
-.stock-card h3 a { color: inherit; }
-@media (max-width: 599px) { .stock-card { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 12px; align-items: center; padding: 12px 14px; } .stock-card > * { grid-column: 1; } .stock-card > .shop-ask { grid-column: 2; grid-row: 1 / span 3; padding: 0; margin: 0; } }
-.stock-card p { overflow-wrap: anywhere; } .read-on { display: block; }
 .toolbar + nav h2.h3 { font-size: 1.05rem; margin: 18px 0 0; }
 .town-group > summary { min-height: 44px; display: flex; align-items: center; font-weight: 600; cursor: pointer; }
-.shop-asks { list-style: none; margin: 12px 0; padding: 0; display: grid; gap: 10px; }
-.shop-asks li { display: flex; gap: 12px; align-items: center; justify-content: space-between; background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; } .shop-asks li > span { display: grid; min-width: 0; }
 details.card > summary h2 { display: inline; margin: 0; font-size: 1.15rem; }
 .wanted, .shop-claim { margin: 24px 0; } .wanted h2 { margin-top: 0; }
 /* one item of a shop, and a shop (Dec 25): the picture beside the price, then more of the same cards */
@@ -614,3 +609,59 @@ dialog.aknew .akbr-float { top: auto; bottom: max(16px, env(safe-area-inset-bott
 .grid2.wide { grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr)); }
 /* the Live map's list on a phone: the whole line is read, not cut */
 @media (max-width: 767.98px) { .portal .lm .lm-row :is(b, small) { white-space: normal; overflow: visible; overflow-wrap: anywhere; } }
+
+/* ------------------------------------------------------------------ the marketplace feed (0155)
+   A tight wall of pictures: price first, then the name, the town and who has it. The interface stays out of the way. */
+.wrap--feed { max-width: 1440px; padding: 0 12px; } .wrap--feed > .crumbs { margin: 10px 0 0; }
+.feed { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0; padding-top: 12px; }
+.feed-top { display: grid; gap: 10px; min-width: 0; }
+.feed h1 { font-size: 1.3rem; margin: 0; letter-spacing: -.01em; overflow-wrap: anywhere; }
+.feed-search { display: flex; gap: 8px; margin: 0; } .feed-search input[type=search] { flex: 1; min-width: 0; min-height: 46px; border-radius: 12px; background: var(--card); } .feed-search .btn { min-height: 46px; padding: 8px 18px; }
+.feed-list { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 0; font-size: .9rem; color: var(--text-2); } .feed-list .btn { flex: none; min-height: 40px; }
+.feed-lead { margin: 10px 0 0; max-width: 78ch; }
+/* rows that scroll sideways on a phone: categories, kinds, the highlights of the day */
+.feed-side { min-width: 0; margin: 12px -12px 0; } .feed-side ul, .feed-pills, .feed-strip { list-style: none; margin: 0; padding: 0 12px; display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; overscroll-behavior-x: contain; } .feed-side ul::-webkit-scrollbar, .feed-pills::-webkit-scrollbar, .feed-strip::-webkit-scrollbar { display: none; }
+.feed-pills, .feed-strip { margin: 12px -12px 0; } .feed-side li, .feed-pills li, .feed-strip li { flex: none; }
+.feed-side a, .feed-pills a { display: flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 14px; border-radius: 999px; background: var(--card); border: 1px solid var(--line); color: var(--ink); text-decoration: none; font-weight: 600; font-size: .92rem; white-space: nowrap; }
+.feed-side a span { display: none; } .feed-side a[aria-current], .feed-pills a[aria-current] { background: var(--ink); border-color: var(--ink); color: var(--paper); }
+.feed-strip > li { display: flex; align-items: center; max-width: 88vw; min-height: 44px; padding: 6px 14px; border-radius: 12px; background: var(--amber-soft); color: #4A3200; font-size: .9rem; } .feed-strip a { color: inherit; padding: 8px 0; }
+.feed-main { min-width: 0; }
+/* the filters: one line */
+.feed-bar { display: flex; align-items: center; gap: 8px; margin: 12px -12px 0; padding: 2px 12px; overflow-x: auto; scrollbar-width: none; } .feed-bar::-webkit-scrollbar { display: none; }
+.feed-bar > *, .feed-filters > * { flex: none; } .feed-filters { display: flex; gap: 8px; align-items: center; margin: 0; }
+.feed-bar summary, .feed-filters select, .feed-clear { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--line); background-color: var(--card); color: var(--ink); font: 600 .92rem var(--ff-text); white-space: nowrap; list-style: none; }
+.feed-filters select { width: auto; max-width: 210px; font-size: 16px; padding-right: 36px; background-position: right 12px center; } .feed-clear { background: none; border-color: transparent; padding: 0 8px; text-decoration: underline; }
+.feed-bar summary::-webkit-details-marker { display: none; } .feed-bar [data-on] > summary, .feed-bar [data-on] > select { border-color: var(--jade); box-shadow: inset 0 0 0 1px var(--jade); }
+.near summary { background: var(--jade-soft); border-color: transparent; } .near-ch { text-decoration: underline; font-weight: 500; text-underline-offset: 3px; }
+.near-box { position: absolute; z-index: 12; left: 12px; right: 12px; margin-top: 8px; padding: 16px; display: grid; gap: 12px; border-radius: var(--r); background: var(--card); border: 1px solid var(--line); box-shadow: 0 18px 40px rgb(18 50 43 / 0.16); } .near-box p { margin: 0; } .near-box p:empty { display: none; }
+.near-box .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; } .near-box input { width: 100%; min-width: 0; }
+.wrap--feed { position: relative; } .feed .views { margin-left: auto; }
+.feed-count { margin: 12px 0 10px; font: 500 .9rem var(--ff-text); letter-spacing: 0; color: var(--text-2); overflow-wrap: anywhere; }
+/* the wall */
+.fgrid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 8px; }
+.fc { min-width: 0; } .fc > a { display: block; height: 100%; color: var(--text); text-decoration: none; border-radius: 10px; }
+.fc-ph { position: relative; display: grid; place-items: center; aspect-ratio: 1; margin-bottom: 8px; border-radius: 10px; overflow: hidden; background: var(--surface); } .fc-ph img { width: 100%; height: 100%; object-fit: cover; transition: transform var(--t-3) var(--ease-out); } .fc-ph::after { content: ""; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 1px rgb(18 50 43 / 0.08); }
+@media (hover: hover) { .fc > a:hover { color: var(--text); } .fc > a:hover img { transform: scale(1.03); } .fc > a:hover .fc-title { text-decoration: underline; text-underline-offset: 3px; } .feed-side a:not([aria-current]):hover, .feed-pills a:not([aria-current]):hover { border-color: var(--jade); } }
+.fc-tag { position: absolute; z-index: 1; left: 6px; bottom: 6px; padding: 2px 7px; border-radius: 6px; background: rgb(255 255 255 / 0.9); color: var(--text-2); font-size: .72rem; line-height: 1.35; }
+.fc-price { display: block; font-weight: 700; font-size: 1.06rem; line-height: 1.3; color: var(--ink); } .fc-price small { font-weight: 500; font-size: .85em; color: var(--text-2); }
+.fc-title { margin: 1px 0 2px; font: 400 .95rem/1.32 var(--ff-text); letter-spacing: 0; color: var(--text); display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; }
+.fc-where, .fc-by { display: block; font-size: .82rem; line-height: 1.4; color: var(--text-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.feed-end { grid-column: 1 / -1; display: grid; justify-items: center; padding: 20px 0; } .feed-end p { margin: 0; }
+/* as a list: a small picture and the words beside it */
+.fgrid.list { grid-template-columns: minmax(0, 1fr); gap: 8px; } .fgrid.list .fc > a { display: grid; grid-template-columns: 104px minmax(0, 1fr); column-gap: 12px; align-content: center; align-items: start; } .fgrid.list .fc-ph { grid-row: 1 / span 5; margin: 0; }
+/* what search engines and curious people read, under the wall */
+.feed-foot { margin-top: 36px; padding-top: 20px; border-top: 1px solid var(--line); } .feed-foot h2 { font-size: 1.12rem; margin: 1.4em 0 .6em; } .feed-foot > :first-child { margin-top: 0; } .feed-foot > p { max-width: 76ch; }
+.feed-map { margin-top: 12px; }
+@media (min-width: 600px) { .fgrid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px 12px; } .fgrid.list { grid-template-columns: repeat(2, minmax(0, 1fr)); } .near-box { left: auto; right: auto; width: 360px; } }
+@media (min-width: 760px) { .fgrid:not(.list) { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+@media (min-width: 960px) {
+  .wrap--feed { padding: 0 24px; } .feed { grid-template-columns: 224px minmax(0, 1fr); column-gap: 28px; padding-top: 18px; } .feed--wide { grid-template-columns: minmax(0, 1fr); }
+  .feed-top { grid-column: 1 / -1; grid-template-columns: 224px minmax(0, 1fr) auto; column-gap: 28px; align-items: center; } .feed h1 { font-size: 1.3rem; line-height: 1.2; } .feed--wide .feed-top { grid-template-columns: minmax(0, auto) minmax(320px, 1fr) auto; }
+  .feed-search { max-width: 760px; } .feed-list span { display: inline; }
+  .feed-side { margin: 14px 0 0 -10px; position: sticky; top: 61px; align-self: start; max-height: calc(100dvh - 61px); overflow-y: auto; scrollbar-width: thin; padding-bottom: 20px; } .feed-side ul { display: block; padding: 0; overflow: visible; }
+  .feed-side a { min-height: 36px; padding: 5px 10px; border: 0; border-radius: 9px; background: none; font-weight: 500; font-size: .94rem; white-space: normal; justify-content: space-between; } .feed-side a span { display: inline; font-size: .8rem; font-weight: 400; color: var(--text-2); font-variant-numeric: tabular-nums; }
+  .feed-side a[aria-current] { background: var(--jade-soft); color: var(--ink); font-weight: 700; } .feed-pills, .feed-strip { margin: 12px 0 0; padding: 0; } .feed-main { padding-top: 0; }
+  .feed-bar { margin: 12px 0 0; padding: 2px 0; overflow: visible; flex-wrap: wrap; } .feed-filters { flex-wrap: wrap; } .feed-bar summary, .feed-filters select, .feed-clear { min-height: 44px; }
+  @media (hover: hover) { .feed-side a:not([aria-current]):hover { background: var(--surface); } }
+}
+@media (min-width: 1200px) { .fgrid:not(.list) { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 24px 14px; } .feed--wide .fgrid:not(.list) { grid-template-columns: repeat(6, minmax(0, 1fr)); } }

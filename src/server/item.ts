@@ -34,7 +34,7 @@ const byShop = (r: FeedRow): FeedRow => ({ ...r, by: null });
 /** The shop's other items, those of the same category first, and the same kind of thing at other shops, the nearest first. */
 export async function aroundItem({ x, shop, title }: NonNullable<Awaited<ReturnType<typeof readItem>>>, n = 12): Promise<{ own: FeedRow[]; similar: FeedRow[] }> {
   const at = shop && shop.lat !== null && shop.lng !== null ? { lat: Number(shop.lat), lng: Number(shop.lng) } : { place: x.place_id }, kind = plainKind(title);
-  const [same, all, like, cat] = await Promise.all([readStock({ shop: x.slug, category: x.category_id, per: n + 1 }), readStock({ shop: x.slug, per: 2 * n }), kind ? readFeed({ ...at, q: kind, category: x.category_id, per: 2 * n }) : null, readFeed({ ...at, category: x.category_id, per: 2 * n })]);
+  const [same, all, like, cat] = await Promise.all([readStock({ shop: x.slug, category: x.category_id, per: n + 1 }), readStock({ shop: x.slug, per: 2 * n }), kind ? readFeed({ ...at, q: kind, category: x.category_id, per: 48 }) : null, readFeed({ ...at, category: x.category_id, per: 48 })]);
   const once = <T extends { id: string }>(rows: T[]) => [...new Map(rows.filter((r) => r.id !== x.id).map((r) => [r.id, r])).values()];
   return { own: once([...same.rows, ...all.rows]).slice(0, n).map((s) => drawn(byShop(stockCard(s)))), similar: once([...(like?.rows ?? []), ...cat.rows].filter((r) => r.by_url !== `/shops/${x.slug}`)).slice(0, n) };
 }

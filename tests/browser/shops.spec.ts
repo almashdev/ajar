@@ -80,36 +80,37 @@ test('real items of rental shops show by name, with the price the shop states, a
   for (const path of ['/rent', '/rent/party-events', '/rent/party-events/toronto', '/in/toronto', '/search?q=frame+tent', '/search?near=toronto&q=sample+frame+tent', '/in/sampleville-bc', '/rent/party-events/sampleville-bc']) {
     await test.step(path, async () => {
       expect((await page.goto(path))?.status(), path).toBe(200);
-      const card = page.locator('.stock-card').first();
+      const card = page.locator('.fc[data-src=shop]').first();
       await expect(card).toBeVisible();
-      await expect(card).toContainText('not joined yet');
-      await expect(page.getByTestId('stock-note').first()).toContainText('not a quote from Ajar');
+      await expect(card).toContainText('Example photo');
       await sound(page);
     });
   }
   await page.goto('/in/sampleville-bc');
   await expect(page).toHaveTitle(/British Columbia/);
-  await expect(page.locator('.stock-card')).toContainText('$300 a day on their site');
+  await expect(page.locator('.fc[data-src=shop]')).toContainText('$300 a day');
   expect((await page.goto('/search?q=submarine'))?.status()).toBe(200);
-  await expect(page.locator('.stock-card')).toHaveCount(0);
+  await expect(page.locator('.fc[data-src=shop]')).toHaveCount(0);
 });
 
 test('a shop page groups its items, pages them, and Ask opens on the item', async ({ page }) => {
   await page.goto(SHOP);
   const stock = page.getByTestId('shop-stock');
-  await expect(stock.getByRole('heading', { level: 3, name: /\(\d+\)$/ }).first()).toBeVisible();
-  await expect(stock).toContainText('54 items, page 1 of 2');
+  await expect(stock).toContainText('54 items, page 1 of 2. Prices are the shop');
   await page.getByRole('link', { name: 'More items' }).click();
   await expect(page).toHaveURL(/items=2/);
   await expect(page.locator('meta[name=robots]')).toHaveAttribute('content', /noindex/);
-  await expect(page.locator('.stock-card', { hasText: 'Sample popcorn machine' })).toBeVisible();
+  await expect(page.locator('.fc[data-src=shop]', { hasText: 'Sample popcorn machine' })).toBeVisible();
   await sound(page);
   await page.getByRole('link', { name: 'Previous items' }).click();
-  await expect(page.locator('.stock-card', { hasText: 'Sample frame tent 20x40' })).toBeVisible();
+  await expect(page.locator('.fc[data-src=shop]', { hasText: 'Sample frame tent 20x40' })).toBeVisible();
   await sound(page);
-  await page.locator('.stock-card', { hasText: 'Sample frame tent 20x40' }).getByRole('link', { name: /^Ask about/ }).click();
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Ask about Sample frame tent 20x40');
-  await expect(page.getByTestId('ask-price')).toContainText('$450 a day on their site');
+  await page.locator('.fc[data-src=shop]', { hasText: 'Sample frame tent 20x40' }).getByRole('link').click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Sample frame tent 20x40');
+  await expect(page.getByTestId('ask-price')).toHaveText('$450.00 a day');
+  await expect(page.getByTestId('example-photo')).toContainText('Example photo, not the exact item');
+  await expect(page.getByTestId('not-joined')).toContainText('does not take requests on Ajar yet');
+  await expect(page.getByTestId('own-items').locator('.fc').first()).toBeVisible();
   await sound(page);
   expect(await page.content()).not.toContain('shop-party@example.test');
 });
@@ -138,7 +139,8 @@ test('asking as a guest: what was typed survives the sign-up, Support gets the T
   await expect(page.getByLabel('Last day')).toHaveValue(day(22));
   await page.getByRole('button', { name: 'Send my request' }).click();
   await expect(page.getByTestId('ask-sent')).toBeVisible();
-  await expect(page.getByTestId('ask-alternatives').locator('.shop-card').first()).toBeVisible();
+  await expect(page.getByTestId('ask-sent')).toContainText('Our team has your request');
+  await expect(page.getByTestId('ask-sent')).not.toContainText('has your request. The shop');
   await sound(page);
   await tick(page);
   const [t] = await sql`select count(*)::int as n from app.todo where done_at is null and created_at > now() - interval '2 minutes' and to_jsonb(todo)::text ilike '%Sample Party Supply%'`;

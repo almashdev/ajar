@@ -34,10 +34,10 @@ interface Opts { /** the website address of this feed */ base: string; q: FeedQu
 /** Search box, categories, filters and the cards; a later page is only its cards. */
 export async function feedBlocks(c: Ctx, { base, q, fixed = {}, src, cats, pills, lead, top = [], paid = [] }: Opts): Promise<Block[]> {
   const [b, sr] = await Promise.all([boot(), readShops()]), where = await whereNow(sr, b, q.place ?? c.member?.place_id ?? undefined), at = where.place ? { place: where.place } : { lat: where.lat, lng: where.lng };
-  const ask: FeedAsk = { ...at, ...(q.q ? { q: q.q } : {}), ...(q.category ?? cats ? { category: q.category ?? cats!.join(',') } : {}), ...(src ? { src } : {}), ...(q.km ? { km: q.km } : {}), ...(q.min !== undefined ? { min: q.min * 100 } : {}), ...(q.max !== undefined ? { max: q.max * 100 } : {}),
-    ...(q.sort !== 'near' ? { sort: q.sort } : {}), ...(q.attrs ? { attrs: q.attrs } : {}), page: q.page, per: PER };
-  const first = q.page === 1, [f, spots] = await Promise.all([readFeed(ask), first && !src ? promoted({ category: q.category, place: q.place, q: q.q }, []) : []]);
-  const next = f.more ? { next: hrefOf(base, q, { page: q.page + 1 }, fixed) } : {};
+  const nth = q.page, ask: FeedAsk = { ...at, ...(q.q ? { q: q.q } : {}), ...(q.category ?? cats ? { category: q.category ?? cats!.join(',') } : {}), ...(src ? { src } : {}), ...(q.km ? { km: q.km } : {}), ...(q.min !== undefined ? { min: q.min * 100 } : {}), ...(q.max !== undefined ? { max: q.max * 100 } : {}),
+    ...(q.sort !== 'near' ? { sort: q.sort } : {}), ...(q.attrs ? { attrs: q.attrs } : {}), page: nth, per: PER };
+  const first = nth === 1, [f, spots] = await Promise.all([readFeed(ask), first && !src ? promoted({ category: q.category, place: q.place, q: q.q }, []) : []]);
+  const next = f.more ? { next: hrefOf(base, q, { page: nth + 1 }, fixed) } : {};
   if (!first) return f.rows.length ? cards(f.rows, next) : [quiet('That is everything here.')];
   const seen = new Set<string>(), rows = [...(f.rows.length ? [...spots, ...paid].slice(0, 4).map(paidRow) : []), ...f.rows].filter((r) => !seen.has(key(r)) && !!seen.add(key(r)));
   // a category keeps the words and the town; the chosen one stands first, those with items before the empty ones
