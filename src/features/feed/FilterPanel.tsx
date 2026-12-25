@@ -17,7 +17,7 @@ export function FilterPanel({ q, filters, bands, categories, today, distance, da
       <div className="ff-panel" data-testid="filters-panel">
         <div className="ff-head"><h2>Filters</h2><button type="button" className="btn btn--ghost btn--sm ghost sm" data-close>Close</button></div>
         <div className="ff-body">
-          {categories?.length ? <div className="ff-g"><label className="field"><span className="ff-t">Category</span><select name="category" defaultValue={q.category ?? ''}><option value="">Everything</option>{categories.map((c) => <option key={c.id} value={c.id}>{c.name}{c.n ? ` (${count(c.n)})` : ''}</option>)}</select></label></div> : null}
+          {categories?.length ? <div className="ff-g">{/* the filters below belong to this category: query.ts drops them when another one is chosen */}{q.category ? <input type="hidden" name="was" value={q.category} /> : null}<label className="field"><span className="ff-t">Category</span><select name="category" defaultValue={q.category ?? ''}><option value="">Everything</option>{categories.map((c) => <option key={c.id} value={c.id}>{c.name}{c.n ? ` (${count(c.n)})` : ''}</option>)}</select></label></div> : null}
           {dates ? <fieldset className="ff-g"><legend className="ff-t">Your days</legend><div className="grid2">
             <label className="field"><span>First day</span><input type="date" name="start" min={today} defaultValue={q.start ?? ''} /></label><label className="field"><span>Last day</span><input type="date" name="end" min={today} defaultValue={q.end ?? ''} /></label></div>
             <p className="muted small">People who list on Ajar keep a calendar, so the free ones come first. For the rest, ask with your dates.</p></fieldset> : null}

@@ -12,7 +12,7 @@ export default async function Report({ searchParams }: { searchParams: Promise<{
   return (
     <Page title="Report a problem" path="/report" lead="Our team reads every report and can hide a listing or suspend an account. The other person is not told who reported it.">
       <p>About <Link href={about}>this page</Link>.</p>
-      <div className="card"><LeadForm form="contact" path={about} cta="Send the report" ask="What is wrong? A scam, something not allowed, not theirs to rent, or something else" /></div>
+      <div className="card"><LeadForm form="contact" keep="report" follow={false} path={about} cta="Send the report" ask="What is wrong? A scam, something not allowed, not theirs to rent, or something else" /></div>
       <p className="small muted" style={{ marginTop: 14 }}>In danger, or something was stolen? Call the police first, then tell us.</p>
     </Page>
   );

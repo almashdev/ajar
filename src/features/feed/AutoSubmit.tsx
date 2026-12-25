@@ -11,7 +11,7 @@ export function AutoSubmit({ form }: { form: string }) {
     const key = (e: KeyboardEvent) => { if (e.key === 'Escape') for (const d of open()) { d.open = false; d.querySelector('summary')?.focus(); } };
     const press = (e: MouseEvent) => {
       const t = e.target as Element, close = t.closest('[data-close]');
-      for (const d of open()) if (close ? d.contains(close) : !d.contains(t)) { d.open = false; if (close) d.querySelector('summary')?.focus(); }
+      for (const d of open()) if (close ? d.contains(close) : t === d || !d.contains(t)) { d.open = false; if (close) d.querySelector('summary')?.focus(); }
     };
     f?.addEventListener('change', go); f?.addEventListener('formdata', tidy); document.addEventListener('keydown', key); document.addEventListener('click', press);
     return () => { f?.removeEventListener('change', go); f?.removeEventListener('formdata', tidy); document.removeEventListener('keydown', key); document.removeEventListener('click', press); };

@@ -8,7 +8,7 @@ import { DISTANCES, filtered, hrefOf, PER, readQuery, SORTS, type FeedQuery, typ
 import { chipsOf, filtersOf, freeOf, keptAcross, mixed, priceBands, wordOf, NO_FACETS } from '@/features/feed/filters';
 import type { FeedAsk, FeedRow, FeedSource } from '@/features/feed/types';
 import { askShopAbout } from '@/features/item/facts';
-import { priceRows, ASK, awayText, exampleNote, exampleTag, rates, readOn, sentWords } from '@/features/item/words';
+import { priceRows, ASK, awayText, exampleNote, exampleTag, HOW_JOINED, HOW_TEAM, rates, readOn, sentWords } from '@/features/item/words';
 import { comingWeekend, kindLabel, kindsOf, kmText, pickShops, townOf, whereOf } from '@/features/shops/match';
 import { countText, stockCard, withItems } from '@/features/shops/stock';
 import { PATH as STAYS } from '@/features/supply/items';
@@ -54,7 +54,7 @@ export async function feedBlocks(c: Ctx, { base, q, fixed = {}, src, cats, pills
   // what is on, each taken off with a tap; then the kinds of the category
   const go = (over: Partial<FeedQuery>) => hrefOf(base, { ...q, page: 1 }, over, fixed), kinds = q.category ? filtersOf(facets, q.attrs).find((x) => x.key === 'kind')?.options.slice(0, 14) ?? [] : [], free = q.start ? freeOf(facets, q.attrs) : 0;
   const on = [...(q.start ? [{ label: `${dayRange(q.start, q.end ?? q.start)}: take off`, to: go({ start: undefined, end: undefined }), on: true }] : []), ...(q.min !== undefined || q.max !== undefined ? [{ label: `${q.max === undefined ? `$${count(q.min!)} or more` : q.min === undefined ? `Up to $${count(q.max)}` : `$${count(q.min)} to $${count(q.max)}`}: take off`, to: go({ min: undefined, max: undefined }), on: true }] : []),
-    ...chipsOf(q.attrs, facets.labels).filter((x) => !kinds.some((k) => k.label === x.label)).map((x) => ({ label: `${x.label}: take off`, to: go({ attrs: x.left }), on: true }))];
+    ...(q.km ? [{ label: `${DISTANCES.find(([k]) => k === q.km)![1]}: take off`, to: go({ km: undefined }), on: true }] : []), ...chipsOf(q.attrs, facets.labels).filter((x) => !kinds.some((k) => k.label === x.label)).map((x) => ({ label: `${x.label}: take off`, to: go({ attrs: x.left }), on: true }))];
   const kindTo = (kind?: string) => { const a = { ...q.attrs }; if (kind) a.kind = kind; else delete a.kind; return go({ attrs: Object.keys(a).length ? a : undefined }); };
   const cheap = q.sort === 'price_asc', cat = b.categories.find((x) => x.id === q.category);
   const out: Block[] = [{ t: 'custom', key: 'search', props: { place: where.place ? { id: where.place, name: where.name } : undefined, q: q.q ?? '', to: hrefOf(plain, { sort: q.sort, page: 1, category: q.category, km: q.km, min: q.min, max: q.max }), area: filters } }, ...top, { t: 'chips', items: chips },
@@ -132,7 +132,7 @@ view({
       ...(car ? [] : [pick('km', 'Distance', q.km ? String(q.km) : '', [['', 'Any distance'], ...DISTANCES.map(([k, l]): [string, string] => [String(k), l])])]),
       ...(feed ? [] : [{ id: 'start', kind: 'date', label: 'First day (the free ones come first)', value: q.start ?? '' }, { id: 'end', kind: 'date', label: 'Last day', value: q.end ?? '' }] as Field[]),
       ...(bands.length ? [pick('price', 'Price a day', band ? `${band.min}-${band.max ?? ''}` : '', [['', 'Any price, or type it below'], ...bands.map((x): [string, string] => [`${x.min}-${x.max ?? ''}`, x.count === null ? x.label : `${x.label} (${count(x.count)})`])])] : []),
-      { id: 'price_min', kind: 'number', label: 'Lowest price a day ($)', value: q.min === undefined ? '' : String(q.min) }, { id: 'price_max', kind: 'number', label: 'Highest price a day ($)', value: q.max === undefined ? '' : String(q.max) },
+      { id: 'price_min', kind: 'number', label: 'Lowest price a day ($)', value: band || q.min === undefined ? '' : String(q.min) }, { id: 'price_max', kind: 'number', label: 'Highest price a day ($)', value: band || q.max === undefined ? '' : String(q.max) },
       pick('sort', 'Order', q.sort, SORTS),
       // one choice for each here; several of a kind come from the website's address and stay as they are
       ...own.map((x) => { const now = q.attrs?.[x.key] ?? '', many = now.includes(','); return pick(`a_${x.key}`, x.label, now, [['', 'Any'], ...(many ? [[now, now.split(',').map((v) => wordOf(x.key, v)).join(', ')] as [string, string]] : []), ...x.options.map((o): [string, string] => [o.value, `${o.label} (${count(o.count)})`])]); })] }] };
@@ -167,7 +167,7 @@ view({
       { t: 'h2', text: x.joined ? `Ask ${x.business}` : contact.length ? ASK.team : 'Let our team ask for you' }, quiet(x.joined ? ASK.shopNote : ASK.teamNote(x.business)),
       ...(c.member ? [caught({ t: 'form', id: 'ask', submit: { act: 'ask', label: 'Send my request', params: { item_id: x.id } }, fields: [{ id: 'start', kind: 'date', label: 'First day', required: true, value: days[0] }, { id: 'end', kind: 'date', label: 'Last day', required: true, value: days[1] }, { id: 'message', kind: 'long', label: 'What do you need? (optional)' }] }, 'item_ask', true)]
         : [{ t: 'button', label: 'Sign in to ask', kind: closed && contact.length ? 'quiet' : 'primary', to: `/sign-in?next=${encodeURIComponent(`/ask/${x.id}`)}` } as Block]),
-      quiet('The shop confirms the price and the dates.'), { t: 'h2', text: 'Details' }, { t: 'kv', rows: [['Kind', x.category], ['Rented by', x.business], ['Where', shop ? whereOf(shop) : x.place], ...(phone ? [['Phone', phone] as [string, string]] : []), ...(x.real ? [['Read from the shop', day(x.read_at)] as [string, string]] : [])] },
+      quiet('The shop confirms the price and the dates.'), { t: 'list', title: 'How asking works', items: (x.joined ? HOW_JOINED : HOW_TEAM).map((w, i) => ({ id: `how-${i}`, title: w.replace('{shop}', x.business) })) }, { t: 'h2', text: 'Details' }, { t: 'kv', rows: [['Kind', x.category], ['Rented by', x.business], ['Where', shop ? whereOf(shop) : x.place], ...(phone ? [['Phone', phone] as [string, string]] : []), ...(x.real ? [['Read from the shop', day(x.read_at)] as [string, string]] : [])] },
       { t: 'note', tone: 'accent', text: askShopAbout({ price: Boolean(main[1]) }) }, ...shopMap(shop),
       ...cards(own, { title: `More from ${x.business}`, more: { label: 'See all', to: `/shops/${x.slug}` } }), ...like
     ] };
