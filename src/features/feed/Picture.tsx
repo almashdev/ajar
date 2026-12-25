@@ -15,21 +15,21 @@ export function Photo({ onFail, alt, ...img }: Omit<ImgHTMLAttributes<HTMLImageE
   useEffect(() => {
     const x = ref.current;
     if (!fail.current || !x || x.naturalWidth) return;
-    if (!x.complete) {
-      let t: ReturnType<typeof setTimeout> | undefined;
-      const start = () => { t ??= setTimeout(() => {
-        if (x.naturalWidth) return;
-        x.removeAttribute('src');   // stops the request: a picture taken off the page still holds the end of loading up
-        fail.current?.();
-      }, WAIT_MS); };
-      if (x.loading !== 'lazy') { start(); return () => clearTimeout(t); }
-      const near = new IntersectionObserver(([e]) => { if (e?.isIntersecting) start(); });
-      near.observe(x);
-      return () => { near.disconnect(); clearTimeout(t); };
-    }
-    // a lazy picture some browsers call complete, and a failed one, look the same: one more try tells
-    const again = new Image(); again.referrerPolicy = REFER; again.onerror = () => fail.current?.(); again.src = img.src;
-    return () => { again.onerror = null; };
+    let t: ReturnType<typeof setTimeout> | undefined, again: HTMLImageElement | undefined;
+    const start = () => { t ??= setTimeout(() => {
+      if (x.naturalWidth || again?.naturalWidth) return;
+      // stops the requests: a picture taken off the page, or the preload link React wrote for it, still holds the end of loading up
+      for (const l of document.querySelectorAll<HTMLLinkElement>('link[rel=preload][as=image]')) if (l.href === x.src) l.remove();
+      if (again) again.onerror = null;
+      again?.removeAttribute('src'); x.removeAttribute('src');
+      fail.current?.();
+    }, WAIT_MS); };
+    const near = new IntersectionObserver(([e]) => { if (e?.isIntersecting) start(); });
+    if (x.complete) {
+      // a lazy picture some browsers call complete, and a failed one, look the same: one more try tells
+      again = new Image(); again.referrerPolicy = REFER; again.onerror = () => fail.current?.(); again.src = img.src; start();
+    } else if (x.loading === 'lazy') near.observe(x); else start();
+    return () => { near.disconnect(); clearTimeout(t); if (again) again.onerror = null; };
   }, [img.src]);
   return <img ref={ref} alt={alt} decoding="async" referrerPolicy={REFER} onError={onFail} {...img} />;
 }
