@@ -3,30 +3,22 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { Doorway } from '@/features/site/CatIcon';
 import { dayWord, money, plural } from '@/lib/format';
+import { apart, groupPins, lat2y, lon2x, MAX_ZOOM, middle, TILE } from '@/features/search/pins';
 import { mapLoad, mapSearch, type MapLister, type MapResult, type MapRow, type MapShop } from '@/server/actions/search';
 
 // The map beside the list, with the rental shops that have a fitting item (REQ-031). Map tiles drawn as images (no script from a map provider), one pin per listing at its
 // area's centre, the list following the map. Drag to move, the buttons or the wheel to zoom. When the day's map cap
 // is reached the page shows the list only.
-const TILE = 256;
 const MOST = 100; // as many as app.api_map_search answers with
-const lon2x = (lng: number, z: number) => ((lng + 180) / 360) * TILE * 2 ** z;
-const lat2y = (lat: number, z: number) => { const r = (lat * Math.PI) / 180; return ((1 - Math.log(Math.tan(r) + 1 / Math.cos(r)) / Math.PI) / 2) * TILE * 2 ** z; };
 const x2lon = (x: number, z: number) => (x / (TILE * 2 ** z)) * 360 - 180;
 const y2lat = (y: number, z: number) => { const n = Math.PI - (2 * Math.PI * y) / (TILE * 2 ** z); return (180 / Math.PI) * Math.atan(0.5 * (Math.exp(n) - Math.exp(-n))); };
-/** Shops whose pins would lie on each other share one pin that zooms in on them; at the closest zoom they stand above each other. */
-function shopPins(list: MapShop[], z: number): Array<{ x: number; y: number; at: MapShop[] }> {
-  const out: Array<{ x: number; y: number; at: MapShop[] }> = [];
-  for (const s of list) {
-    const x = lon2x(s.lng, z), near = (y: number) => out.find((o) => Math.abs(o.x - x) < 90 && Math.abs(o.y - y) < 36);
-    let y = lat2y(s.lat, z);
-    const g = near(y);
-    if (g && z < 16) { g.at.push(s); continue; }
-    for (let o = g; o; o = near(y)) y = o.y - 36;
-    out.push({ x, y, at: [s] });
-  }
-  return out;
-}
+/** One thing on the map: a shop, a listing or a lister, with the words of its pin and of its line in the list. */
+interface Mark { key: string; kind: 'shop' | 'listing' | 'lister'; lat: number; lng: number; href: string; label: string; name: string; note: string }
+const KINDS: Array<[Mark['kind'], string]> = [['shop', 'shop'], ['listing', 'listing'], ['lister', 'lister']];
+/** "2 shops and 3 listings" */
+const counted = (at: Mark[]) => KINDS.map(([k, w]) => [at.filter((m) => m.kind === k).length, w] as const).filter(([n]) => n).map(([n, w]) => plural(n, w)).join(' and ');
+/** The list takes the focus once, when it opens. */
+const focusOnce = (el: HTMLElement | null) => el?.focus({ preventScroll: true });
 
 export function MapSearch({ initial, query, tiles, problem = null, shops = 0 }: { /** rental shops shown under the map */ shops?: number; initial: MapResult; problem?: string | null; query: { category?: string; q?: string; near?: string; sort?: string }; tiles: string }) {
   const [rows, setRows] = useState<MapRow[]>(initial.rows);
@@ -45,6 +37,7 @@ export function MapSearch({ initial, query, tiles, problem = null, shops = 0 }: 
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [moved, setMoved] = useState(false);
   const [tilesDown, setTilesDown] = useState(false);
+  const [opened, setOpened] = useState<string | null>(null);
 
   useEffect(() => { void mapLoad().then(setMapOn); }, []);
   useEffect(() => {
@@ -67,8 +60,16 @@ export function MapSearch({ initial, query, tiles, problem = null, shops = 0 }: 
     timer.current = setTimeout(() => { void load({ bounds, sort, ...(me ?? {}), near: me ? undefined : query.near }); }, 350);
   }, [bounds, mapOn, moved, load, sort, me, query.near]);
 
+  const marks = useMemo<Mark[]>(() => (pins === 'listers'
+    ? listers.map((x) => ({ key: `l:${x.handle}`, kind: 'lister' as const, lat: x.area.lat, lng: x.area.lng, href: `/shop/${x.handle}`, label: x.name.slice(0, 14), name: x.name, note: plural(x.count, 'item') }))
+    : [...stores.map((x) => ({ key: `s:${x.slug}`, kind: 'shop' as const, lat: x.lat, lng: x.lng, href: `/shops/${x.slug}`, label: x.items ? plural(x.items, 'item') : 'Shop', name: x.name, note: `${x.place}: ${x.items ? plural(x.items, 'item') : x.item.title}` })),
+      ...rows.map((c) => ({ key: `i:${c.id}`, kind: 'listing' as const, lat: c.area.lat, lng: c.area.lng, href: `/listing/${c.slug}`, label: money(c.price_day_cents), name: c.title, note: `${money(c.price_day_cents)} a ${dayWord(c.category_id)}, ${c.area.name}` }))]), [pins, listers, stores, rows]);
+  const groups = useMemo(() => groupPins(marks, view.z), [marks, view.z]);
+  const list = opened ? groups.find((g) => g.at.length > 1 && g.at[0]!.key === opened) : undefined;
+
+  const shut = () => { setOpened(null); box.current?.focus({ preventScroll: true }); };
   const pan = (dx: number, dy: number) => { setMoved(true); setView((v) => ({ ...v, lng: x2lon(lon2x(v.lng, v.z) + dx, v.z), lat: y2lat(lat2y(v.lat, v.z) + dy, v.z) })); };
-  const zoom = (d: number) => { setMoved(true); setView((v) => ({ ...v, z: Math.min(16, Math.max(5, v.z + d)) })); };
+  const zoom = (d: number) => { setMoved(true); setView((v) => ({ ...v, z: Math.min(MAX_ZOOM, Math.max(5, v.z + d)) })); };
   function useMyLocation() {
     if (!navigator.geolocation) { setMsg('This browser does not share a location. Choose a place instead.'); return; }
     navigator.geolocation.getCurrentPosition((p) => {
@@ -118,10 +119,15 @@ export function MapSearch({ initial, query, tiles, problem = null, shops = 0 }: 
           onWheel={(e) => zoom(e.deltaY < 0 ? 1 : -1)}
           onKeyDown={(e) => { const k: Record<string, [number, number]> = { ArrowLeft: [-80, 0], ArrowRight: [80, 0], ArrowUp: [0, -80], ArrowDown: [0, 80] }; if (k[e.key]) { e.preventDefault(); pan(...k[e.key]!); } if (e.key === '+') zoom(1); if (e.key === '-') zoom(-1); }} tabIndex={0}>
           <div className="tiles">{tilesShown}</div>
-          {pins === 'listers' ? listers.map((x) => <Link key={x.handle} className="pin" href={`/shop/${x.handle}`} style={{ left: lon2x(x.area.lng, view.z) - left, top: lat2y(x.area.lat, view.z) - top }} title={`${x.name}, ${x.count} items`}>{x.name.slice(0, 14)}</Link>) : null}
-          {pins === 'items' && shopPins(stores, view.z).map(({ x: px, y: py, at: [x, ...more] }) => !x ? null : more.length ? <button key={x.slug} type="button" className="pin pin--shop" style={{ left: px - left, top: py - top }} aria-label={`${more.length + 1} shops here, zoom in`} onClick={() => { setMoved(true); setView((v) => ({ lat: x.lat, lng: x.lng, z: Math.min(16, v.z + 2) })); }}>{more.length + 1} shops</button>
-            : <Link key={x.slug} className="pin pin--shop" href={`/shops/${x.slug}`} style={{ left: px - left, top: py - top }} title={`${x.name}, ${x.place}: ${x.items ? plural(x.items, 'item') : x.item.title}`}>{x.items ? plural(x.items, 'item') : 'Shop'}</Link>)}
-          {pins === 'items' && rows.map((c) => <Link key={c.id} className="pin" href={`/listing/${c.slug}`} style={{ left: lon2x(c.area.lng, view.z) - left, top: lat2y(c.area.lat, view.z) - top }} title={`${c.title}, ${c.area.name}`}>{money(c.price_day_cents)}</Link>)}
+          {groups.map(({ x, y, at }) => {
+            const one = at[0]!, shop = at.every((m) => m.kind === 'shop') ? ' pin--shop' : '', style = { left: x - left, top: y - top };
+            if (at.length === 1) return <Link key={one.key} className={`pin${shop}`} href={one.href} style={style} title={`${one.name}, ${one.note}`}>{one.label}</Link>;
+            const words = counted(at), far = apart(at, view.z);
+            return <button key={one.key} type="button" className={`pin${shop}`} style={style} aria-label={`${words} here, ${far ? 'zoom in' : 'show the list'}`} onClick={() => { if (far) { setMoved(true); setOpened(null); setView((v) => ({ ...middle(at), z: Math.min(MAX_ZOOM, v.z + 2) })); } else setOpened(one.key); }}>{words.includes(' and ') ? `${at.length} here` : words}</button>;
+          })}
+          {list ? <div className="pin-list" role="dialog" aria-label={`${counted(list.at)} here`} data-testid="pin-list" onPointerDown={(e) => e.stopPropagation()} onWheel={(e) => e.stopPropagation()} onKeyDown={(e) => { e.stopPropagation(); if (e.key === 'Escape') shut(); }}>
+            <div className="row"><b>{counted(list.at)} here</b><button type="button" className="btn btn--ghost btn--sm ghost sm" ref={focusOnce} onClick={shut}>Close</button></div>
+            <ul>{list.at.map((m) => <li key={m.key}><Link href={m.href}><b>{m.name}</b> <span className="muted small">{m.note}</span></Link></li>)}</ul></div> : null}
           <div className="zoom"><button type="button" aria-label="Zoom in" onClick={() => zoom(1)}>+</button><button type="button" aria-label="Zoom out" onClick={() => zoom(-1)}>-</button></div>
           {tilesDown ? <p className="map-down" role="status">The map pictures are not loading. The pins and the list still work.</p> : null}
           <span className="attr">&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>. Green pins are rental shops. A dark pin shows the area of a listing, never an address.</span>

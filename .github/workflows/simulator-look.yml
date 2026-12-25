@@ -6,6 +6,7 @@ on:
   workflow_dispatch:
     inputs:
       devices: { description: 'JSON list of iphone, ipad', type: string, default: '["iphone","ipad"]' }
+      mac: { description: 'The kind of Mac at GitHub: macos-26 or, when none is free, macos-15 (its newest Xcode is used)', type: string, default: macos-26 }
       only: { description: 'Roles with commas, empty for all: guest,renter,lister,investor,admin,support,trust_safety,finance,marketing', type: string, default: '' }
   push:
     branches: ['claude/**']
@@ -13,7 +14,7 @@ on:
 permissions: { contents: read }
 jobs:
   build:
-    runs-on: macos-26
+    runs-on: ${{ inputs.mac || 'macos-26' }}
     timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
@@ -67,7 +68,7 @@ jobs:
   # on another Mac than the build: a build beside a Simulator's first start stands still
   look:
     needs: build
-    runs-on: macos-26
+    runs-on: ${{ inputs.mac || 'macos-26' }}
     timeout-minutes: 120
     strategy:
       fail-fast: false

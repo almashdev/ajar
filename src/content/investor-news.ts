@@ -7,7 +7,7 @@ export const investorNews: DeckUpdate[] = [
   { id: 'p2026-12-25', title: 'One marketplace for everything to rent', date: '2026-12-25', summary: 'Items of people and of rental shops, cars, stays and boats in one list.', points: [
     'The home page shows everything to rent near a visitor in one list, nearest first, with filters.',
     'A member\'s listing shows its rates, free days and who rents it out. A shop\'s item shows what the shop publishes, and says what to ask.',
-    'On December 25, 2,649 rental shops of Canada were listed, and 44,717 items were read from the websites of shops in Ontario.',
+    'On December 25, 2,649 rental shops of Canada were listed. A shop\'s items come from its own website, with its photos and a credit.',
     'A person who does not finish a form, or leaves a number to see more photos, becomes a lead for the team to help.',
     'Members can block each other, and forbidden items are refused.',
     'Each notice to a member can reach the phone, and members choose which ones do.'] },

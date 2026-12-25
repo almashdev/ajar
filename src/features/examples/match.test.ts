@@ -39,6 +39,9 @@ test('a library with a few kinds never puts its photo on another thing, and a ne
   assert.equal(src('White folding chair'), '/examples/chair/1.webp'); assert.equal(src('Canoe, 16 ft'), '/examples/canoe/1.webp');
   assert.deepEqual(photoCredits(lib)[2], { kind: 'canoe', small: '/examples/canoe/1-s.webp', author: 'B. Sample', licence: 'CC BY 4.0', source: 'https://photos.example.test/2' });
 });
+test('the library gives a canoe a canoe and a kayak a kayak', () => {
+  assert.match(examplePhoto(row('Canoe, 16 ft'))!.src, /^\/examples\/canoe\//); assert.match(examplePhoto(row('Sea kayak'))!.src, /^\/examples\/kayak\//);
+});
 test('every photo of the library is free to use: CC0, public domain or CC BY, with its author and its Commons page', () => {
   for (const c of photoCredits()) {
     assert.match(c.licence, /^(CC0( 1\.0)?|Public domain|CC BY \d\.\d)$/, c.small); assert.ok(c.author, c.small); assert.match(c.source ?? '', /^https:\/\/commons\.wikimedia\.org\/wiki\/File:/, c.small);

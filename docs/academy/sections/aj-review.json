@@ -136,13 +136,13 @@
             "pins": [
               {
                 "n": 1,
-                "x": 20.5,
+                "x": 22,
                 "y": 28.9,
                 "label": "Start here: what waits for you"
               },
               {
                 "n": 2,
-                "x": 35.4,
+                "x": 36.9,
                 "y": 28.9,
                 "label": "Sent back for better photos"
               }

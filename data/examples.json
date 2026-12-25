@@ -73,24 +73,101 @@
     ]
   },
   {
-    "kind": "speaker",
+    "kind": "camera",
     "files": [
       {
-        "file": "speaker/1.webp",
-        "source": "https://commons.wikimedia.org/wiki/File:Lautsprecher_-_loudspeaker_%2824309865076%29.jpg",
+        "file": "camera/1.webp",
+        "source": "https://commons.wikimedia.org/wiki/File:Canon_EOS_R5_Mark_II_(front,_no_body_cap).jpg",
         "licence": "CC0 1.0",
-        "author": "popkantor_tv"
+        "author": "D. Benjamin Miller"
+      },
+      {
+        "file": "camera/2.webp",
+        "source": "https://commons.wikimedia.org/wiki/File:Sony_A_7_iii_full_frame_mirrorless_camera.jpg",
+        "licence": "CC BY 4.0",
+        "author": "Amitabha Gupta"
       }
     ]
   },
   {
-    "kind": "scissor-lift",
+    "kind": "drill",
     "files": [
       {
-        "file": "scissor-lift/1.webp",
-        "source": "https://commons.wikimedia.org/wiki/File:C110917_%2837501368532%29.jpg",
-        "licence": "CC0 1.0",
-        "author": "Jusotil_1943"
+        "file": "drill/1.webp",
+        "source": "https://commons.wikimedia.org/wiki/File:Black_and_Decker_20-Volt_Power_Drill_(49112921413).jpg",
+        "licence": "CC BY 2.0",
+        "author": "Tony Webster from Laramie, Wyoming, United States"
+      },
+      {
+        "file": "drill/2.webp",
+        "source": "https://commons.wikimedia.org/wiki/File:Cordless_Electric_Drill.jpg",
+        "licence": "CC BY 2.0",
+        "author": "Tony Webster"
+      }
+    ]
+  },
+  {
+    "kind": "saw",
+    "files": [
+      {
+        "file": "saw/1.webp",
+        "source": "https://commons.wikimedia.org/wiki/File:DeWalt_circular_saw.jpg",
+        "licence": "CC BY 2.0",
+        "author": "Mark Hunter"
+      }
+    ]
+  },
+  {
+    "kind": "lens",
+    "files": [
+      {
+        "file": "lens/1.webp",
+        "source": "https://commons.wikimedia.org/wiki/File:INA_camera_lens_1_4_5_No_197268_f_200_mm_made_in_Japan.jpg",
+        "licence": "CC BY 4.0",
+        "author": "R. Henrik Nilsson"
+      },
+      {
+        "file": "lens/2.webp",
+        "source": "https://commons.wikimedia.org/wiki/File:Photographic_lenses_and_tubes_2025.jpg",
+        "licence": "CC BY 4.0",
+        "author": "Carlos Valenzuela Montuy"
+      }
+    ]
+  },
+  {
+    "kind": "canoe",
+    "words": [
+      "canoe",
+      "canot"
+    ],
+    "files": [
+      {
+        "file": "canoe/1.webp",
+        "source": "https://commons.wikimedia.org/wiki/File:Red_Canoe_-_Big_Ridge_State_Park,_Tennessee_-_May_17,_2014.jpg",
+        "licence": "CC BY 4.0",
+        "author": "David Ratledge"
+      }
+    ]
+  },
+  {
+    "kind": "kayak",
+    "files": [
+      {
+        "file": "kayak/1.webp",
+        "source": "https://commons.wikimedia.org/wiki/File:Kayaks_beached_at_6A3_in_southeast_arm_of_Yellowstone_Lake_(2b74eb83-8bdb-4766-b326-3d347fce9c25).jpg",
+        "licence": "Public domain",
+        "author": "NPS/Diane Renkin"
+      }
+    ]
+  },
+  {
+    "kind": "barbecue",
+    "files": [
+      {
+        "file": "barbecue/1.webp",
+        "source": "https://commons.wikimedia.org/wiki/File:2010_in_Photos_(4930584429).jpg",
+        "licence": "CC BY 2.0",
+        "author": "cogdogblog"
       }
     ]
   }

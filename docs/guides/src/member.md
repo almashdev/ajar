@@ -11,6 +11,7 @@ sort: 12
 1. Create your account and confirm your email.
 2. Open **My account**. **Needs you now** lists what waits for you: a request to answer, a rental to pay, a pickup or a return. The menu has five groups: **Renting**, **Lending**, **My shop**, **Money** and **Settings**. On a phone it is at the top right of every account page. The lending groups appear once you are a lister.
 3. To rent, press **Browse rentals**. To earn, press **List an item**.
+4. When the sign-in page shows **Continue with your Almash account**, you can sign in that way. It opens the Ajar account that has the same email. No account yet? The page says so: create one first.
 
 > Good to know: the other side sees your first name only. Keep every message on Ajar.
 
@@ -27,6 +28,16 @@ sort: 12
 
 > Good to know: if you type your contact into a form and do not send it, our team may help you finish, and you may get one email with a link. We may ask for your mobile number before you see more photos of a listing. Sign in, and we do not ask.
 
+## Boats on Ajar {#boats}
+> blurb: Where boats come from, where you book them and what a driver needs.
+
+1. Open **Stays, boats and chauffeurs** from the menu and press **Boats** or **Jet skis**.
+2. Many boats come from Boook.ca, our sister site. A card of one opens on Boook.ca: you see the free days and book there. Ask Boook.ca about that booking.
+3. A boat that a member posted on Ajar is booked and paid on Ajar, like any item. A boat of a rental shop is confirmed by the shop.
+4. Listers: post your boat or jet ski like any item, in **Boats and watercraft**. Say its length, how many people it takes and if a captain comes with it. Our team checks it before it goes live. Boats have rules and insurance of their own: check yours first.
+
+> Important: to drive a boat with a motor in Canada you need proof of competency, such as the Pleasure Craft Operator Card, and you carry it on board. This is not required in the Northwest Territories or Nunavut. A company that rents boats can offer a rental boat safety checklist that counts for the rental. That does not apply to a rental between two private people. Age limits also apply. Read [Transport Canada: Pleasure Craft Operator Card](https://tc.canada.ca/en/marine-transportation/marine-safety/operator-card-pcoc-faq) and the [Safe Boating Guide](https://tc.canada.ca/sites/default/files/2026-10/tp-511-boating-guide-2026-en-acc.pdf).
+
 ## Rent an item {#rent}
 1. Open a listing and choose the days (or the hours, when the lister rents by the hour). One tap on **Tomorrow**, **This weekend**, **Next weekend** or **A week** fills both days. The full price, with the service fee, shows before you send.
 2. Write a message to the lister and press **Send rent request**. On an instant-book listing choose **Book instantly** (accepted at once) or **Request to book** (the lister answers), then press the button with the same words.
@@ -34,7 +45,8 @@ sort: 12
 4. If the lister offers other days or another price, press **Accept the offer**, or **Cancel my request**.
 5. On the day, press **Mark as picked up**. After the rental, leave a review and press **Send my review**.
 6. When a few more days reach the lister's weekly price, the price shows a tip: press **Add days** to move the last day. An email with Apple's Hide My Email may not get our messages: use your real address.
-7. The listing shows its free days, all prices, what is included, the pickup area and who rents it out. Press a first and a last day in **Free days** to fill the form. Under **Questions**, ask the lister: the answer stands there for everyone, without your name.
+7. The listing shows its free days, all prices, what is included, the pickup area and who rents it out. Press a first and a last day in **Free days** to fill the form. Under **Questions**, ask the lister: the answer stands there for everyone, without your name. Our team can hide a question that breaks the rules.
+8. Something wrong on a listing or a shop? Press **Report this listing** or **Report this lister**.
 
 ## List an item {#list}
 1. Press **Start lending** in **My account** and finish your lister profile. Our team approves it.
@@ -171,7 +183,7 @@ sort: 12
 3. **Quiet hours** hold emails and phone alerts at night. Texts are not sent late.
 4. Phone alerts come from the Ajar app once you allow them. A press on an alert opens the page it is about.
 5. The app has a widget for your Home Screen: your next pickup or return, and what waits for your answer. Add it like any other widget.
-6. On the day of a pickup or return, an iPhone shows the time and place on the Lock Screen. It ends by itself. Hold the app's icon for shortcuts.
+6. On the day of a pickup or return, an iPhone with the newest app shows a card on the Lock Screen with the rental number and the time. It ends by itself. A shipped item has no card. Hold the app's icon for shortcuts.
 
 > Good to know: notices about security, agreements, money and bookings are always on.
 

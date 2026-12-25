@@ -133,20 +133,20 @@
             "pins": [
               {
                 "n": 1,
-                "x": 21.7,
+                "x": 23.2,
                 "y": 41.8,
                 "label": "Open the person for the whole picture"
               },
               {
                 "n": 2,
-                "x": 35.8,
-                "y": 43.6,
+                "x": 40.7,
+                "y": 46.5,
                 "label": "The score: higher first"
               },
               {
                 "n": 3,
-                "x": 46,
-                "y": 43.6,
+                "x": 50.2,
+                "y": 46.5,
                 "label": "Each sign in words"
               }
             ]
