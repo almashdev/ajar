@@ -1,6 +1,7 @@
 {
  "brand": "Ajar",
  "sample": {
+  "photos": true,
   "first": "Sam",
   "address": "100 Sample Street, Toronto, Ontario M5V 0A0",
   "contact": "questions@example.test",

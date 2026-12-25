@@ -4,7 +4,7 @@
 import type { Block, Item, ViewDoc } from '@almash/kit/native-app/view';
 
 /** `price` makes it a card of the marketplace: a square picture, the price first and bold, then the name on two lines. */
-export type Card = { to: string; image?: string; alt?: string; title: string; lines: string[]; price?: string; unit?: string; /** words on the picture: "Example picture" */ tag?: string };
+export type Card = { to: string; image?: string; alt?: string; title: string; lines: string[]; price?: string; unit?: string; /** words on the picture: "Example picture", "Photo: Sample Tents" */ tag?: string };
 /** The cards of one page of a feed, and where the next page is: what `next` of a `cards` block answers. */
 export function pageOf(d: ViewDoc): { cards: Card[]; next?: string } {
   for (const b of d.blocks) if (b.t === 'custom' && b.key === 'cards' && Array.isArray(b.props?.cards)) return { cards: b.props.cards as Card[], ...(typeof b.props.next === 'string' ? { next: b.props.next } : {}) };

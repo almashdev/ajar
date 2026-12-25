@@ -1,7 +1,9 @@
 'use server';
+import { revalidatePath } from 'next/cache';
 import { api, said } from '@/lib/db/repo';
 import { currentAccount, mintToken, startSession, withinLimit } from '@/server/account';
 import { sendAll } from '@/server/mail';
+import { PHOTOS_OFF } from '@/features/sourcing/words';
 import type { Result } from '@/features/forms/Form';
 
 // REQ-105: a renter asks a rental business for an item, the business answers from its leads page, and a business claims
@@ -83,4 +85,18 @@ export async function removeBusiness(fd: FormData): Promise<Result> {
     const r = await api<{ stays?: boolean }>('source_opt_out', { token });
     return { ok: true, message: r.stays ? STAYS : 'Done. The business is removed from Ajar and we will not write again.', go: `/claim/${encodeURIComponent(token)}?done=${r.stays ? 'stays' : 'removed'}` };
   } catch (e) { return { ok: false, message: said(e) }; }
+}
+
+/** The photos of a shop's own website go at once, and the shop stays: from the link in its email, or from its own account. */
+export async function removePhotos(fd: FormData): Promise<Result> {
+  if (!(await withinLimit('claim', 10, '15 minutes'))) return { ok: false, message: 'Too many tries. Wait a few minutes.' };
+  const token = str(fd, 'token', 200);
+  try { await api('source_photos_off', { token }); revalidatePath('/', 'layout'); return { ok: true, message: PHOTOS_OFF, go: `/claim/${encodeURIComponent(token)}?done=photos` }; }
+  catch (e) { return { ok: false, message: said(e) }; }
+}
+export async function removeMyPhotos(): Promise<Result> {
+  const a = await currentAccount();
+  if (!a) return { ok: false, message: 'Sign in to continue.' };
+  try { await api('source_my_photos_off', { account_id: a.id }); revalidatePath('/', 'layout'); return { ok: true, message: PHOTOS_OFF }; }
+  catch (e) { return { ok: false, message: said(e) }; }
 }

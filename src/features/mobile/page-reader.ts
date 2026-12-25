@@ -111,7 +111,7 @@ function list(n: Node, origin: string): Block[] {
   // the cards of the marketplace (src/features/feed/FeedCard.tsx): the app's own picture cards
   if (has(n, 'fgrid')) {
     const cards = items.flatMap((li) => {
-      const a = find(li, 'a'), to = a && appHref(a.a.href, origin), part = (c: string) => { const x = a && elements(a).find((k) => has(k, c)); return x ? squash(text(x)) : ''; }, unit = a && find(a, 'small'), img = a && find(a, 'img'), pic = img ? image(img, origin)[0] : undefined, tag = a && /Example (?:photo|picture)|Sponsored/.exec(text(a))?.[0];
+      const a = find(li, 'a'), to = a && appHref(a.a.href, origin), part = (c: string) => { const x = a && elements(a).find((k) => has(k, c)); return x ? squash(text(x)) : ''; }, unit = a && find(a, 'small'), img = a && find(a, 'img'), pic = img ? image(img, origin)[0] : undefined, ph = a && elements(a).find((k) => has(k, 'fc-ph')), said = ph && elements(ph).find((k) => has(k, 'fc-tag')), tag = said ? squash(text(said)) : '';
       return a && to ? [{ to, title: part('fc-title'), price: part('fc-price').replace(unit ? squash(text(unit)) : '', '').trim(), ...(unit ? { unit: squash(text(unit)) } : {}), lines: [part('fc-where'), part('fc-by')].filter(Boolean), ...(pic?.t === 'image' ? { image: pic.src, alt: pic.alt } : {}), ...(tag ? { tag } : {}) }] : [];
     });
     return cards.length ? [{ t: 'custom', key: 'cards', props: { cards } }] : [];

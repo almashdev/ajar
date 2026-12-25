@@ -74,7 +74,7 @@ export async function staffDo(fd: FormData): Promise<Result> {
     // the claim link is shown once to the staff member, who sends it by hand; no email leaves by itself
     if (name === 'lead_take') return { ok: true, message: 'It is yours. Make contact now.', go: `/staff/leads/${String(r.id)}` };
     if (name === 'lead_call') { await sendAll(r.notices as Notice[]); return { ok: true, message: p.answer === 'yes' ? 'Saved. The renter has the good news, and everyone else is told it is taken.' : 'Saved. Try the next shop on the list.' }; }
-    if (name === 'shop_note_do') return { ok: true, message: r.token ? `Send this link to ${String(r.email)} yourself. It works for 14 days and is shown only now: ${SITE.origin}/claim/${String(r.token)}` : p.do === 'remove' ? 'The shop is off Ajar.' : 'Closed.' };
+    if (name === 'shop_note_do') return { ok: true, message: r.token ? `Send this link to ${String(r.email)} yourself. It works for 14 days and is shown only now: ${SITE.origin}/claim/${String(r.token)}` : p.do === 'photos' ? 'The photos are off Ajar. The shop stays.' : p.do === 'remove' ? 'The shop is off Ajar.' : 'Closed.' };
     if (name === 'catalog_photo_remove' && typeof r.key === 'string') await storage().delete(r.key).catch(() => null);
     // money actions: the database decides who may and how much, then the payment provider is asked, then the ledger records its answer
     // refunds: the database approves within the Finance limit at once (the tick sends it) or asks another Admin

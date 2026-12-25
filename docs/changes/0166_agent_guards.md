@@ -1,4 +1,4 @@
-# 0164: Stricter rules for the agents (REQ-050)
+# 0166: Stricter rules for the agents (REQ-050)
 
 The agents of 0149 get stricter rules in the database, before any of them is switched on. No agent is switched on by this change.
 

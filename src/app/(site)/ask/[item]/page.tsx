@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
+import { SitePhotos } from '@/features/item/SitePhotos';
 import { ASK, awayText, exampleNote, HOW_JOINED, HOW_TEAM, priceRows, rates, readOn, sentWords } from '@/features/item/words';
 import { FeedCard } from '@/features/feed/FeedCard';
 import type { FeedRow } from '@/features/feed/types';
@@ -57,7 +58,9 @@ export default async function ItemPage({ params, searchParams }: P) {
     <div className="wrap">
       <Crumbs trail={[['Home', '/'], [x.category, `/rent/${x.category_id}`], [x.place, `/rent/${x.category_id}/${x.place_id}`], [title]]} />
       <div className="ip">
-        <figure className="ip-ph">{picture ? <><img src={picture.src} alt={picture.alt} width={1200} height={900} fetchPriority="high" /><figcaption data-testid="example-photo"><b>{exampleNote(picture.src)}</b>{picture.credit ? <small>{picture.credit.url ? <a href={picture.credit.url} rel="noopener nofollow" target="_blank">{picture.credit.text}</a> : picture.credit.text}. <Link href="/photo-credits">Photo credits</Link></small> : null}</figcaption></> : null}</figure>
+        <SitePhotos key={x.id} title={title} photos={x.photos} from={x.photo_from} mine={`/shops/${x.slug}#claim`}>
+          <figure className="ip-ph">{picture ? <><img src={picture.src} alt={picture.alt} width={1200} height={900} fetchPriority="high" /><figcaption data-testid="example-photo"><b>{exampleNote(picture.src)}</b>{picture.credit ? <small>{picture.credit.url ? <a href={picture.credit.url} rel="noopener nofollow" target="_blank">{picture.credit.text}</a> : picture.credit.text}. <Link href="/photo-credits">Photo credits</Link></small> : null}</figcaption></> : null}</figure>
+        </SitePhotos>
         <div className="ip-side">
           <h1>{title}</h1>
           <p className="ip-price" data-testid="ask-price"><b>{main[0]}</b>{main[1] ? ` ${main[1]}` : ''}</p>

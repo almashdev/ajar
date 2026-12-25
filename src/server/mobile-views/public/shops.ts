@@ -24,9 +24,9 @@ export async function wantedBlocks(start: Record<string, unknown>, member: boole
 }
 export const sendWanted = async (c: Ctx) => { await limited(); return { ...done(await wantedCreate(formData(c.body))), reload: false }; };
 
-export const noteBlocks = (start: Record<string, unknown>): Block[] => [{ t: 'h2', text: 'Is this your business?' }, { t: 'quiet', text: 'Claiming is free. If you do not want to be here, we take the shop off.' },
+export const noteBlocks = (start: Record<string, unknown>): Block[] => [{ t: 'h2', text: 'Is this your business?' }, { t: 'quiet', text: 'Claiming is free. If you do not want your photos or your shop here, we take them off.' },
   caught({ t: 'form', id: 'shop-note', submit: { act: 'note', label: 'Send to our team', params: { slug: s(start.slug) } }, fields: [
-    { id: 'kind', kind: 'select', label: 'What can we do?', required: true, options: [...(start.joined ? [] : [{ value: 'claim', label: 'This is my business: I want to claim it' }]), { value: 'remove', label: 'Remove this shop from Ajar' }, { value: 'fix', label: 'Something here is wrong' }] },
+    { id: 'kind', kind: 'select', label: 'What can we do?', required: true, options: [...(start.joined ? [] : [{ value: 'claim', label: 'This is my business: I want to claim it' }]), { value: 'photos', label: 'Remove my photos, keep the shop' }, { value: 'remove', label: 'Remove this shop from Ajar' }, { value: 'fix', label: 'Something here is wrong' }] },
     { id: 'name', kind: 'text', label: 'Your name', required: true }, { id: 'email', kind: 'email', label: 'Your email', required: true, hint: 'We answer you here and use it for nothing else.' }, { id: 'message', kind: 'long', label: 'Anything we should know (optional)' }] }, 'shop_claim')];
 export const sendShopNote = async (c: Ctx) => { await limited(); return { ...done(await shopNote(formData(c.body))), reload: false }; };
 

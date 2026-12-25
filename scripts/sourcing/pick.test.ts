@@ -58,6 +58,26 @@ test('a shop that may rent comes in hidden, a shop with no province or another c
   assert.equal(got('Sample Party Rentals', 'party_supply_store', { addresses: [{ region: 'NY', country: 'US' }] }), null);
   assert.equal(got('Sample Party Rentals', 'party_supply_store', { addresses: [] }), null);
 });
+test('a rental shop the map files wrongly, or with an excluded word in its name, is listed', () => {
+  assert.equal(got('Sample Equipment Rentals', 'auto_dealer'), 'listed equipment');
+  assert.equal(got('The Rental House Sample', 'machine_and_tool_rental'), 'listed equipment');
+  assert.equal(got('Sample Bike & Kayak Rentals', 'bike_store'), 'listed bicycle');
+  assert.equal(got('Sample Transport and Trailer Rentals', 'professional_service'), 'listed trailer');
+  assert.equal(got('Sample Portable Toilets', 'professional_service'), 'listed toilet');
+  assert.equal(got('Sample Photobooth', 'event_photography_service'), 'listed photo_booth');
+  assert.equal(got('Sample Rentals', 'automotive_repair', { websites: ['https://example-shop.test'] }), 'hidden general');
+  for (const [n, k] of [['Sample Rentals', 'auto_dealer'], ['Sample Kayak Rentals', 'sport_equipment_rental'], ['Sample Travel Trailer Rentals', 'trailer_rental_service'], ['Sample Rentals', 'automotive_repair']] as const) assert.equal(got(n, k), null, n);
+});
+test('a shop of a trade that often rents comes in hidden, and only with its own website', () => {
+  const site = (u: string) => ({ websites: [u] }), own = site('https://example-shop.test/');
+  assert.equal(got('Sample Music', 'musical_instrument_store', own), 'hidden music');
+  assert.equal(got('Sample Hardware', 'hardware_store', own), 'hidden tools');
+  assert.equal(got('Sample Cranes', 'contractor', own), 'hidden equipment');
+  for (const u of ['https://www.yp.ca/bus/1', 'https://stores.example-chain.test/1', 'https://example-chain.test/stores/laval', 'https://facebook.com/sample']) assert.equal(got('Sample Music', 'musical_instrument_store', site(u)), null, u);
+  assert.equal(got('Sample Music', 'musical_instrument_store'), null);
+  assert.equal(got('Sample Music', 'musical_instrument_store', { ...own, confidence: 0.2 }), null);
+  for (const [n, k] of [['Sample Music School', 'musical_instrument_store'], ['Sample Roofing', 'contractor'], ['Sample Tool & Die', 'manufacturer'], ['Sample Banquet Events', 'party_and_event_planning'], ['Sample Tools', 'cafe']] as const) assert.equal(got(n, k, own), null, n);
+});
 test('areas and towns', () => {
   assert.deepEqual(areasOf('on, qc'), ['ON', 'QC']); assert.equal(areasOf('all').length, 13); assert.throws(() => areasOf('ON,ZZ'), /no such area/);
   assert.deepEqual(boxOf(['PE', 'NS']), { west: -66.5, south: 43.3, east: -59.6, north: 47.1 });

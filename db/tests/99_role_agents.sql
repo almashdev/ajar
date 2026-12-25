@@ -1,6 +1,6 @@
 -- 0149 (REQ-050): one agent for every staff role. The kit's own check first (every tool works in its role, none can move money),
 -- then Ajar: each wait is listed for one role and gone once answered, each role finishes one item through app.agent_op, and an
--- agent's account is never treated as a person. Last (0164): the stricter rules, each with the normal path beside it.
+-- agent's account is never treated as a person. Last (0166): the stricter rules, each with the normal path beside it.
 select test.suite('role agents');
 select set_config('agents.roles', 'admin,support,trust_safety,finance,marketing', false);
 \ir ../../node_modules/@almash/kit/src/sql/checks/role-agents.sql
@@ -173,7 +173,7 @@ select pg_temp.op('support', 'finish', jsonb_build_object('id', :'i', 'result', 
 select test.ok('Support staff see what their agent handed back, though an Admin asked', app.agent_overview(test.id('ra:sup')) -> 'items' @> jsonb_build_array(jsonb_build_object('number', :'n', 'status', 'handed_back')));
 update app.todo set done_at = now() where id = test.id('ra:sent') or source = 'agent_handback:support:' || :'n';
 
--- ---- 0164: the stricter rules. An item of a given source, running, for one role
+-- ---- 0166: the stricter rules. An item of a given source, running, for one role
 create function pg_temp.item(p_role text, p_source text, p_ref text, p_detail text default null) returns uuid language sql as $$
   insert into app.agent_item (role, source, source_ref, title, detail, status, claimed_at) values (p_role, p_source, p_ref, 'Guard check', p_detail, 'running', now()) returning id $$;
 create function pg_temp.does(p_role text, p_item uuid, p_tool text, p_args jsonb) returns text language plpgsql as $$ -- preview, then confirm, as the runner does
