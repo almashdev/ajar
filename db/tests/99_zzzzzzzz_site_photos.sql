@@ -1,4 +1,4 @@
--- 0158 (platform REQ-129, REQ-118): the photos of a shop's own website: what is saved, where they show, and how they go. Its own
+-- 0164 (platform REQ-129, REQ-118): the photos of a shop's own website: what is saved, where they show, and how they go. Its own
 -- town; made-up names on example addresses only.
 select test.suite('photos of a shop''s own website');
 insert into app.place (id, name, region, lat, lng, gta, active, shop_town, official_name, tier, area, csd_type) values ('photoville', 'Photoville', 'NL', 47.0, -53.0, false, true, false, 'Photoville', 'single', 'NL', 'Town');
@@ -27,6 +27,10 @@ select test.throws('the table itself refuses a bad address', format($$update app
 select test.eq('a card has the first photo, whose it is and the page it stands on', (pg_temp.row('aa') ->> 'photo') || ' ' || (pg_temp.row('aa') #>> '{photo_from,name}') || ' ' || (pg_temp.row('aa') #>> '{photo_from,url}'), 'https://cdn.example.test/2.jpg Sample Photo Tents https://tents.example.test/gallery/aa');
 select test.eq('without a page of the photos the credit opens the page of the item', pg_temp.row('bb') #>> '{photo_from,url}', 'https://tents.example.test/bb');
 select test.ok('a card carries one photo, not the list, and none when there is none', not pg_temp.row('aa') ? 'photos' and pg_temp.row('dd') -> 'photo' = 'null' and pg_temp.row('dd') -> 'photo_from' = 'null');
+create function pg_temp.tents(p jsonb) returns text language sql as $$ select string_agg(right(r ->> 'title', 2), ',' order by n) from jsonb_array_elements(app.api('feed', '{"place": "photoville", "km": 40, "per": 48, "src": "shop"}' || p) -> 'rows') with ordinality t(r, n) where r ->> 'title' like 'Sample photo tent %' $$;
+select test.eq('the filter for photos of the exact item finds the shop''s items that have one', (select string_agg(x, ',' order by x) from unnest(string_to_array(pg_temp.tents('{"attrs": {"has": "photo"}}'), ',')) x), 'aa,bb,cc');
+select test.ok('without the filter they come before the others of the same shop at the same distance', pg_temp.tents('{}') ~ '^(aa|bb|cc),(aa|bb|cc),(aa|bb|cc),(dd|ee),(dd|ee)$', pg_temp.tents('{}'));
+select test.eq('and the filter counts them', (select sum((c ->> 'n')::integer) from jsonb_array_elements(app.api('feed', '{"place": "photoville", "km": 40, "src": "shop", "facets": true}') -> 'cube') c where c -> 'f' ? 'has:photo'), 3::bigint);
 select test.ok('every card says whose photo it has, or null', not exists (select 1 from jsonb_array_elements(app.api('feed', '{"per": 48}') -> 'rows') r where not r ? 'photo_from' or not r ? 'photo'));
 select test.eq('the list of a shop has the first', (select r ->> 'photo' from jsonb_array_elements(app.api('stock', '{"shop": "photo-one"}') -> 'rows') r where r ->> 'title' like '% aa'), 'https://cdn.example.test/2.jpg');
 select test.eq('the page of the item has all', app.api('source_items', jsonb_build_object('item_id', pg_temp.item('one', 'aa'))) #>> '{0,photos}', '["https://cdn.example.test/2.jpg", "https://cdn.example.test/1.jpg"]');

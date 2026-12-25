@@ -1,39 +1,52 @@
 'use client';
-import { useRef, useState, type KeyboardEvent } from 'react';
-import Link from 'next/link';
-import type { Example } from '@/features/examples/match';
+import { useEffect, useRef, useState } from 'react';
 import { Photo } from '@/features/feed/Picture';
-import type { PhotoFrom } from '@/features/feed/types';
-import { EXAMPLE } from './words';
+import { Arrow } from './AvailabilityCalendar';
 
-// The pictures of a shop item: every photo of the shop's own website, else an example of the kind. Each photo loads from the
-// shop's own address and opens large; without JavaScript it opens there. One that does not load is left out, and when none
-// is left the example stands in its place.
-export function Gallery({ title, photos, from, mine, example }: { title: string; photos: string[]; from: PhotoFrom | null; /** where the shop asks us to take them off */ mine: string; example: Example | null }) {
-  const [bad, setBad] = useState<string[]>([]), [at, setAt] = useState<string | null>(null), box = useRef<HTMLDialogElement>(null);
-  const all = photos.filter((p) => !bad.includes(p)), n = all.length, i = Math.max(all.indexOf(at ?? ''), 0);
-  if (!n || !from) return (
-    <figure className="ip-ph">{example ? <><img src={example.src} alt={example.alt} width={1200} height={900} fetchPriority="high" /><figcaption data-testid="example-photo"><b>{EXAMPLE}</b>{example.credit ? <small>{example.credit.url ? <a href={example.credit.url} rel="noopener nofollow" target="_blank">{example.credit.text}</a> : example.credit.text}</small> : null}</figcaption></> : null}</figure>);
-  const fail = (p: string) => () => setBad((x) => (x.includes(p) ? x : [...x, p]));
-  const alt = (k: number) => (n > 1 ? `${title}, photo ${k + 1} of ${n}` : title);
-  const step = (d: number) => setAt(all[(i + d + n) % n]!);
-  const keys = (e: KeyboardEvent) => { if (n > 1 && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) { e.preventDefault(); step(e.key === 'ArrowLeft' ? -1 : 1); } };
-  const credit = <span>Photo: <a href={from.url} rel="nofollow noopener" target="_blank">{from.name}</a></span>;
-  const open = (p: string, k: number, big: boolean) => (
-    <a key={p} href={p} target="_blank" rel="nofollow noopener" aria-haspopup="dialog" onClick={(e) => { if (e.metaKey || e.ctrlKey || e.shiftKey) return; e.preventDefault(); setAt(p); box.current?.showModal(); }}>
-      <Photo src={p} alt={alt(k)} width={big ? 1200 : 160} height={big ? 900 : 160} loading={big ? 'eager' : 'lazy'} fetchPriority={big ? 'high' : undefined} onFail={fail(p)} /></a>);
+// The photos of an item: swipe or press the arrows, small pictures below, and the whole screen on a press. Every photo is in the
+// page itself, so a search engine sees them all. Before another photo opens the window gets "ajar:photo"; a listener that calls
+// preventDefault() keeps the photo closed (the phone number box uses it) and calls `retry` when it may open after all.
+export interface GalleryPhoto { src: string; alt: string }
+export const PHOTO_EVENT = 'ajar:photo';
+const mayOpen = (index: number, total: number, retry: () => void) => window.dispatchEvent(new CustomEvent(PHOTO_EVENT, { cancelable: true, detail: { index, total, retry } }));
+export function Gallery({ photos, title, whole, onFail, children }: { photos: GalleryPhoto[]; title: string; /** photos of another website: never cut, so a name in them stays */ whole?: boolean; /** hears of a photo that does not load */ onFail?: (src: string) => void; children?: React.ReactNode }) {
+  const [chosen, setAt] = useState(0), [open, setOpen] = useState(false), at = Math.max(0, Math.min(chosen, photos.length - 1)), fail = (src: string) => onFail && (() => onFail(src));
+  const row = useRef<HTMLDivElement>(null), full = useRef<HTMLDialogElement>(null), seen = useRef(0), n = photos.length;
+  const go = (i: number) => {
+    const to = Math.max(0, Math.min(n - 1, i));
+    const show = () => { seen.current = to; setAt(to); row.current?.scrollTo({ left: to * row.current.clientWidth, behavior: 'smooth' }); };
+    if (to !== at && mayOpen(to, n, show)) show();
+  };
+  // a swipe moves the row by itself: the counter follows, and the gate may send it back
+  useEffect(() => {
+    const el = row.current; if (!el) return;
+    let t: ReturnType<typeof setTimeout> | undefined;
+    const on = () => { clearTimeout(t); t = setTimeout(() => {
+      const i = Math.round(el.scrollLeft / Math.max(1, el.clientWidth)); if (i === seen.current) return;
+      const show = () => { seen.current = i; setAt(i); };
+      if (mayOpen(i, n, () => { show(); el.scrollTo({ left: i * el.clientWidth, behavior: 'smooth' }); })) show(); else el.scrollTo({ left: seen.current * el.clientWidth });
+    }, 90); };
+    el.addEventListener('scroll', on, { passive: true }); return () => { clearTimeout(t); el.removeEventListener('scroll', on); };
+  }, [n]);
+  useEffect(() => { const d = full.current; if (!d) return; if (open && !d.open) d.showModal(); if (!open && d.open) d.close(); }, [open]);
+  const keys = (e: React.KeyboardEvent) => { if (e.key === 'ArrowLeft') { e.preventDefault(); go(at - 1); } if (e.key === 'ArrowRight') { e.preventDefault(); go(at + 1); } };
+  const big = photos[at];
   return (
-    <figure className="ip-ph" data-testid="site-photos">
-      <div className="ip-big">{open(all[0]!, 0, true)}</div>
-      {n > 1 ? <div className="ip-thumbs" role="group" aria-label="More photos">{all.slice(1).map((p, k) => open(p, k + 1, false))}</div> : null}
-      <figcaption>{credit}<small><Link href={mine} rel="nofollow">Your photos? Remove them</Link></small></figcaption>
-      <dialog ref={box} className="ip-view" aria-label={`Photos of ${title}`} onKeyDown={keys} onClose={() => setAt(null)} onClick={(e) => { if (e.target === e.currentTarget) e.currentTarget.close(); }}>
-        {at ? <div className="ip-view-in">
-          <Photo key={all[i]} src={all[i]!} alt={alt(i)} onFail={fail(all[i]!)} />
-          <div className="ip-view-bar">{credit}{n > 1 ? <span aria-live="polite">{i + 1} of {n}</span> : null}
-            <span className="row">{n > 1 ? <><button type="button" className="btn btn--ghost btn--sm ghost sm" onClick={() => step(-1)}>Previous</button><button type="button" className="btn btn--ghost btn--sm ghost sm" onClick={() => step(1)}>Next</button></> : null}
-              <button type="button" className="btn btn--primary btn--sm sm" onClick={() => box.current?.close()}>Close</button></span></div>
-        </div> : null}
+    <figure className={whole ? 'gal gal--whole' : 'gal'} data-testid="gallery" data-count={n}>
+      <div className="gal-main">
+        <div className="gal-row" ref={row}>{photos.map((p, i) => (
+          <button type="button" className="gal-slide" key={p.src} aria-label={`Photo ${i + 1} of ${n}, whole screen`} tabIndex={i === at ? 0 : -1} onClick={() => { if (mayOpen(i, n, () => setOpen(true))) setOpen(true); }}>
+            <Photo src={p.src} alt={p.alt || `${title}, photo ${i + 1}`} width={1200} height={900} loading={i ? 'lazy' : 'eager'} fetchPriority={i ? undefined : 'high'} onFail={fail(p.src)} /></button>))}</div>
+        {n > 1 ? <><button type="button" className="gal-arrow gal-arrow--l" aria-label="Photo before" disabled={at === 0} onClick={() => go(at - 1)}><Arrow left /></button>
+          <button type="button" className="gal-arrow gal-arrow--r" aria-label="Next photo" disabled={at === n - 1} onClick={() => go(at + 1)}><Arrow /></button>
+          <span className="gal-count" aria-live="polite">{at + 1} of {n}</span></> : null}
+      </div>
+      {n > 1 ? <ul className="gal-thumbs" aria-label="All photos">{photos.map((p, i) => <li key={p.src}><button type="button" aria-label={`Show photo ${i + 1}`} aria-current={i === at ? 'true' : undefined} onClick={() => go(i)}><Photo src={p.src} alt={p.alt || `${title}, photo ${i + 1}`} width={120} height={90} loading="lazy" /></button></li>)}</ul> : null}
+      {children}
+      <dialog ref={full} className="gal-full" aria-label={`Photos of ${title}`} onClose={() => setOpen(false)} onKeyDown={keys} onClick={(e) => { if (e.target === e.currentTarget) setOpen(false); }}>
+        {open && big ? <><Photo src={big.src} alt={big.alt || `${title}, photo ${at + 1}`} />
+          <p><span>{at + 1} of {n}</span><button type="button" autoFocus onClick={() => setOpen(false)}>Close</button></p>
+          {n > 1 ? <><button type="button" className="gal-arrow gal-arrow--l" aria-label="Photo before" disabled={at === 0} onClick={() => go(at - 1)}><Arrow left /></button><button type="button" className="gal-arrow gal-arrow--r" aria-label="Next photo" disabled={at === n - 1} onClick={() => go(at + 1)}><Arrow /></button></> : null}</> : null}
       </dialog>
     </figure>
   );

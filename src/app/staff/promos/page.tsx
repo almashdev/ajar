@@ -26,7 +26,7 @@ export default async function Promos() {
         <h2>Make a code</h2>
         <Do name="promo_save" label="Make the code" done="Made. It works on the rent form now.">
           <div className="grid2">
-            <label className="field"><span>Code</span><input name="code" required pattern="[A-Za-z0-9-]{4,24}" placeholder="SPRING15" /></label>
+            <label className="field"><span>Code</span><input name="code" required pattern="[A-Za-z0-9\-]{4,24}" placeholder="SPRING15" /></label>
             <label className="field"><span>Gives</span><select name="kind" defaultValue="percent"><option value="percent">Percent off the rental</option><option value="flat">Amount off</option><option value="fee_percent">Percent off the service fee</option></select></label>
             <label className="field"><span>Percent or amount</span><input name="value" required inputMode="decimal" placeholder="15" /></label>
             <label className="field"><span>Label renters see (optional)</span><input name="label" maxLength={120} placeholder="15% off spring rentals" /></label>
@@ -46,7 +46,7 @@ export default async function Promos() {
         {holidays.map((h) => <details className="fold" key={h.code}><summary>{h.name}, {day(h.date)}{made.has(h.code) ? ' (made)' : ''}</summary>
           {made.has(h.code) ? <p className="small muted">{h.code} is in the list above.</p> : <Do name="promo_save" values={{ kind: 'percent', announce: 'true' }} label={`Plan ${h.code}`} done="Planned. It starts on its first day.">
             <div className="grid2">
-              <label className="field"><span>Code</span><input name="code" required pattern="[A-Za-z0-9-]{4,24}" defaultValue={h.code} /></label>
+              <label className="field"><span>Code</span><input name="code" required pattern="[A-Za-z0-9\-]{4,24}" defaultValue={h.code} /></label>
               <label className="field"><span>Percent off the rental</span><input name="value" required inputMode="decimal" defaultValue="10" /></label>
               <label className="field"><span>First day</span><input name="starts" type="date" required defaultValue={h.from} /></label>
               <label className="field"><span>Last day</span><input name="expires" type="date" required defaultValue={h.to} /></label>

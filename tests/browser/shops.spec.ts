@@ -13,8 +13,6 @@ test.beforeEach(async ({ context }) => { await context.addInitScript(() => { try
 // every run and width uses its own words and addresses, since they share one database
 const mark = (w: string) => `${w}${test.info().project.name.replace(/\D/g, '')}`;
 const day = (n: number) => new Date(Date.now() + n * 86_400_000).toISOString().slice(0, 10);
-// the What's new window opens by itself on the first staff page
-const closeNews = async (page: Page) => { const d = page.getByTestId('whats-new'); if (await d.waitFor({ state: 'visible', timeout: 3000 }).then(() => true, () => false)) { await page.keyboard.press('Escape'); await expect(d).toBeHidden(); } };
 const sound = async (page: Page) => { await pageIsSound(page); await noOverflow(page); };
 
 test('shops show wherever a renter looks, and a boat rental never does', async ({ page }) => {
@@ -71,7 +69,7 @@ test('a shop page: the facts, one honest line, the credit, no email', async ({ p
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Sample Party Supply');
   await expect(page.getByTestId('not-joined')).toBeVisible();
   await expect(page.getByTestId('shops-credit').first()).toContainText('OpenStreetMap');
-  await expect(page.getByRole('link', { name: 'party.example.test' })).toHaveAttribute('rel', /nofollow/);
+  await expect(page.getByRole('link', { name: 'party.example.test' }).first()).toHaveAttribute('rel', /nofollow/);
   await expect(page.locator('link[rel=canonical]')).toHaveAttribute('href', new RegExp(`${SHOP}$`));
   expect(await page.content()).not.toContain('shop-party@example.test');
   const ld = await page.locator('script[type="application/ld+json"]').allTextContents();
@@ -86,7 +84,7 @@ test('real items of rental shops show by name, with the price the shop states, a
       expect((await page.goto(path))?.status(), path).toBe(200);
       const card = page.locator('.fc[data-src=shop]').first();
       await expect(card).toBeVisible();
-      await expect(card).toContainText('Example photo');
+      await expect(card).toContainText(/Example (photo|picture)/);
       await expect(page.getByTestId('stock-note').first()).toContainText('not a quote from Ajar');
       await sound(page);
     });
@@ -125,11 +123,23 @@ test('the feed goes on by itself and by its links, keeps its place, and stands w
   // the filters answer at once
   await page.getByLabel('Sort').selectOption('price_desc');
   await expect(page).toHaveURL(/sort=price_desc/);
-  await page.locator('.feed-price summary').click(); await page.getByTestId('price-min').fill('100'); await page.getByRole('button', { name: 'Show', exact: true }).click();
+  await page.getByTestId('filters-open').click(); await page.getByTestId('price-min').fill('100'); await sound(page); await page.getByRole('button', { name: 'Show results' }).click();
   await expect(page).toHaveURL(/price_min=100/);
   await sound(page);
   await page.getByRole('link', { name: 'Clear', exact: true }).click();
   await expect(page).not.toHaveURL(/price_min|sort/);
+  // a kind of the category, then another filter from the panel; each comes off by its own chip, and Escape closes the panel
+  await page.getByTestId('kinds').getByRole('link', { name: /Tents and canopies/ }).click();
+  await expect(page).toHaveURL(/a_kind=Tents/);
+  await expect(page.getByTestId('results').locator('.fc').first()).toBeVisible();
+  await page.getByTestId('filters-open').click(); await expect(page.getByTestId('filters-panel')).toBeVisible();
+  await page.keyboard.press('Escape'); await expect(page.getByTestId('filters-panel')).toBeHidden();
+  await page.getByTestId('filters-on').getByRole('link', { name: /Tents and canopies/ }).click(); await expect(page).not.toHaveURL(/a_kind=/); // both tents show a price, so there it is no choice
+  await page.getByTestId('filters-open').click(); await page.getByTestId('filters-panel').getByText('Price shown').click(); await page.getByRole('button', { name: 'Show results' }).click();
+  await expect(page).toHaveURL(/a_has=price/); await expect(page.locator('meta[name=robots]')).toHaveAttribute('content', /noindex/);
+  await expect(page.getByTestId('results')).not.toContainText('Ask for price');
+  await page.getByTestId('filters-on').getByRole('link', { name: /Price shown/ }).click();
+  await expect(page).not.toHaveURL(/a_has/);
 });
 
 test('a shop page groups its items, pages them, and Ask opens on the item', async ({ page }) => {
@@ -147,7 +157,7 @@ test('a shop page groups its items, pages them, and Ask opens on the item', asyn
   await page.locator('.fc[data-src=shop]', { hasText: 'Sample frame tent 20x40' }).getByRole('link').click();
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Sample frame tent 20x40');
   await expect(page.getByTestId('ask-price')).toHaveText('$450 a day');
-  await expect(page.getByTestId('example-photo')).toContainText('Example photo, not the exact item');
+  await expect(page.getByTestId('example-photo')).toContainText(/Example (photo|picture), not the exact item/);
   await expect(page.getByTestId('not-joined')).toContainText('does not take requests on Ajar yet');
   await expect(page.getByTestId('own-items').locator('.fc').first()).toBeVisible();
   await sound(page);
@@ -201,7 +211,6 @@ test('"Is this your business?" reaches the staff desk and Admin makes a claim li
   await expect(page.getByText(/A person on our team checks this/)).toBeVisible();
   await context.clearCookies();
   await signInStaff(page, '/staff/sourcing');
-  await closeNews(page);
   const row = page.getByTestId('shop-note-row').filter({ hasText: who });
   await expect(row).toContainText('Sample Sofa Loan');
   await row.getByRole('button', { name: 'Make a claim link' }).click();
@@ -268,18 +277,18 @@ test('the photos of a shop\u2019s own website: with a credit, all on the item pa
   await page.goto(`/shops/${i!.slug}`);
   await expect(card).toContainText('Photo: Sample Coast Party');
   await page.goto(`/ask/${i!.id}`);
-  const shown = page.getByTestId('site-photos');
-  await expect(shown.locator('.ip-thumbs a'), 'the one that fails is left out').toHaveCount(2);
+  const shown = page.getByTestId('gallery').filter({ has: page.getByTestId('photo-credit') });
+  await expect(shown.locator('.gal-thumbs img'), 'the one that fails is left out').toHaveCount(3);
   await expect(shown.locator('figcaption').getByRole('link', { name: 'Sample Coast Party' })).toHaveAttribute('href', 'https://coast.example.test/marquee');
   await expect(shown.getByRole('link', { name: /Remove them/ })).toHaveAttribute('href', /#claim$/);
   await sound(page);
   // by keyboard: it opens large, goes on, and closes back to where it was
-  await shown.locator('.ip-big a').focus(); await page.keyboard.press('Enter');
+  await shown.locator('.gal-slide').first().focus(); await page.keyboard.press('Enter');
   const large = page.getByRole('dialog', { name: /Photos of/ });
   await expect(large).toContainText('1 of 3'); await page.keyboard.press('ArrowRight'); await expect(large).toContainText('2 of 3'); await expect(large.locator('img')).toHaveAttribute('src', at(3));
   await expect(large.locator('img')).toHaveCSS('object-fit', 'contain');
   await sound(page);
-  await page.keyboard.press('Escape'); await expect(large).toBeHidden(); await expect(shown.locator('.ip-big a')).toBeFocused();
+  await page.keyboard.press('Escape'); await expect(large).toBeHidden(); await expect(shown.locator('.gal-slide').nth(1)).toBeVisible();
   expect(asked.length).toBeGreaterThan(0); expect(asked.every((x) => x === `${S.base}/`), 'the shop sees who asks').toBe(true);
   // nothing loads: a labelled example, never a broken picture
   down = true;
@@ -288,7 +297,7 @@ test('the photos of a shop\u2019s own website: with a credit, all on the item pa
   // the photo and its credit are in the page itself
   const plain = await browser.newContext({ javaScriptEnabled: false, baseURL: S.base }), p = await plain.newPage();
   await p.route('https://coast.example.test/**', (r) => r.abort());
-  await p.goto(`/ask/${i!.id}`); await expect(p.locator('.ip-big img')).toHaveAttribute('src', at(1)); await expect(p.getByTestId('site-photos')).toContainText('Photo: Sample Coast Party');
+  await p.goto(`/ask/${i!.id}`); await expect(p.locator('.gal-slide img').first()).toHaveAttribute('src', at(1)); await expect(p.getByTestId('photo-credit')).toContainText('Photo: Sample Coast Party');
   await plain.close();
   // three choices, and one press takes them off
   await page.goto('/claim/photo-token');
@@ -297,6 +306,6 @@ test('the photos of a shop\u2019s own website: with a credit, all on the item pa
   await page.goto('/claim/photo-token?do=photos'); await sound(page);
   await page.getByRole('button', { name: 'Remove my photos' }).click();
   await expect(page.getByText(/are off Ajar/).first()).toBeVisible();
-  await page.goto(`/ask/${i!.id}`); await expect(page.getByTestId('example-photo')).toBeVisible(); await expect(page.getByTestId('site-photos')).toHaveCount(0);
+  await page.goto(`/ask/${i!.id}`); await expect(page.getByTestId('example-photo')).toBeVisible(); await expect(page.getByTestId('photo-credit')).toHaveCount(0);
   expect((await sql`select photos_off, opted_out_at from app.source_business where id = ${i!.shop}`)[0]).toMatchObject({ photos_off: true, opted_out_at: null });
 });

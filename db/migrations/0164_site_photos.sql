@@ -1,4 +1,4 @@
--- 0158 platform REQ-129, REQ-118: the real photos of an item, from the rental shop's own website. Only addresses are kept: each
+-- 0164 platform REQ-129, REQ-118: the real photos of an item, from the rental shop's own website. Only addresses are kept: each
 -- photo loads from the shop's own address, with a credit and a link to the page it stands on. The shop's own listing comes first.
 -- "Remove my photos" works at once, and a later read never brings them back.
 create function pg_temp.patch_fn(p_sig regprocedure, p_old text, p_new text) returns void language plpgsql as $$
@@ -13,8 +13,10 @@ create function app.source_photos_ok(p text[]) returns boolean language sql immu
   select cardinality(p) <= 30 and not exists (select 1 from unnest(p) x where x is null or length(x) > 600 or x !~ '^https://[^\s<>"'']+$') $$;
 alter table app.source_item
   add column photos    text[] not null default '{}' check (app.source_photos_ok(photos)),
-  add column photo_url text check (length(photo_url) <= 300 and photo_url ~ '^https?://[^\s<>"'']+$');
+  add column photo_url text check (length(photo_url) <= 300 and photo_url ~ '^https?://[^\s<>"'']+$'),
+  add column has_photo boolean generated always as (photos <> '{}') stored;
 comment on column app.source_item.photos is 'Addresses of the photos of this item on the shop''s own website; the files are never stored';
+comment on column app.source_item.has_photo is 'For the filter and the order of the feed, in its index';
 comment on column app.source_item.photo_url is 'The page of the shop''s website the photos stand on';
 alter table app.source_business add column photos_off boolean not null default false, add column site_reader smallint not null default 0;
 comment on column app.source_business.photos_off is 'The shop said no: the photos of its website are never shown and never saved again';
@@ -76,6 +78,22 @@ select pg_temp.patch_fn('app.api_feed(jsonb)'::regprocedure, '''rating'', null, 
 select pg_temp.patch_fn('app.stock_row(uuid, text, text, integer, integer, integer, integer, text, timestamp with time zone, text, text, text, boolean, numeric)'::regprocedure, '''km'', round(p_km, 1))',
   '''km'', round(p_km, 1)) || (select app.source_photo(i, b) from app.source_item i join app.source_business b on b.id = i.business_id where i.id = p_id)');
 select pg_temp.patch_fn('app.source_items(jsonb)'::regprocedure, '''place'', pl.name, ''place_id'', pl.id)', '''place'', pl.name, ''place_id'', pl.id) || app.source_photo(i, b, true)');
+
+-- the filters and the order of the feed (0161): a shop's item with photos counts as one, and stands where a photo stands
+drop index app.source_item_feed;
+create index source_item_feed on app.source_item (business_id, loose, (rate_cents is null), seq, id) include (category_id, rate_cents, listing_id, facts, has_photo) where ref is not null and gone_at is null;
+do $do$
+declare f constant regprocedure := 'app.api_feed(jsonb)'::regprocedure;
+begin
+  perform pg_temp.patch_fn(f, 'nothing is read: a shop''s item has no photo, no state', 'nothing is read: a shop''s item has no state');
+  perform pg_temp.patch_fn(f, $o$or coalesce(v_attrs ->> 'has', '') ~ '\m(photo|delivery|instant)\M');$o$, $n$or coalesce(v_attrs ->> 'has', '') ~ '\m(delivery|instant)\M');$n$);
+  perform pg_temp.patch_fn(f, 'i.loose, i.seq, i.facts from app.source_item i', 'i.loose, i.seq, i.facts, i.has_photo from app.source_item i');
+  perform pg_temp.patch_fn(f, $o$format(v_price, 'i.rate_cents', 'i.facts', 'i.category_id')$o$, $n$replace(format(v_price, 'i.rate_cents', 'i.facts', 'i.category_id'), 'i.facts @>', '(i.facts || case when i.has_photo then ''{has:photo}''::text[] else ''{}''::text[] end) @>')$n$);
+  perform pg_temp.patch_fn(f, $o$ else 'i.facts' end || $q$*//*rank:false, null::text*/$o$, $n$ else 'i.facts' end || $q$ || case when i.has_photo then '{has:photo}'::text[] else '{}'::text[] end*//*rank:i.has_photo, null::text*/$n$);
+  -- it keeps its own place among the shops' items (10 km nearer, as every real photo): the turns by kind are for the others
+  perform pg_temp.patch_fn(f, $o$case when s.photo then row_number() over (partition by s.photo order by$o$, $n$case when s.photo and s.src <> 'shop' then row_number() over (partition by s.photo, s.src = 'shop' order by$n$);
+  perform pg_temp.patch_fn(f, 'when n.photo then 4 + 2 * (n.m - 8) else 0 end', 'when n.m > 8 then 4 + 2 * (n.m - 8) else 0 end');
+end $do$;
 
 -- ===== the items of Boook.ca: whose website a photo is from =====
 alter table app.feed_item add column photo_from jsonb check (jsonb_typeof(photo_from) = 'object');
@@ -157,4 +175,4 @@ do $$ declare f regprocedure; begin
     execute format('grant execute on function %s to service_role', f);
   end loop;
 end $$;
-update app.schema_marker set version = 158, applied_at = now();
+update app.schema_marker set version = 164, applied_at = now();

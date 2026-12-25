@@ -4,6 +4,7 @@ import { FLEET_BASE } from '@almash/kit/fleet-source';
 import { api } from '@/lib/db/repo';
 import { lastGood } from '@/lib/last-good';
 import { NEAR_COOKIE, whereIs, type Where } from '@/features/feed/near';
+import { facetAsk, NO_FACETS, type FacetRead } from '@/features/feed/filters';
 import { NO_FEED, type FeedAsk, type FeedRead, type FeedRow } from '@/features/feed/types';
 import { pictureOf } from '@/features/feed/picture';
 import type { ShopsRead } from '@/features/shops/match';
@@ -20,6 +21,16 @@ export async function readFeed(ask: FeedAsk): Promise<FeedRead> {
   const a = await currentAccount().catch(() => null), p = { ...ask };
   const f = await (a ? api<FeedRead>('feed', { ...p, account_id: a.id }) : lastGood(`feed:${JSON.stringify(p)}`, () => api<FeedRead>('feed', p))).catch(() => NO_FEED);
   return { ...f, rows: f.rows.map(drawn) };
+}
+// the counts of the filters are the same for a minute, and for every visitor but one who blocked somebody (a count tells nothing)
+const facets = new Map<string, { at: number; value: Promise<FacetRead> }>();
+/** What the filters of this feed can offer: app.api_feed with `facets`. The same question whatever the order or the page. */
+export function readFacets(ask: FeedAsk): Promise<FacetRead> {
+  const p = facetAsk(ask), key = JSON.stringify(p), old = facets.get(key);
+  if (old && Date.now() - old.at < 60_000) return old.value;
+  const value = lastGood(`facets:${key}`, () => api<FacetRead>('feed', p)).catch(() => { facets.delete(key); return NO_FACETS; });
+  facets.set(key, { at: Date.now(), value }); if (facets.size > 200) facets.delete(facets.keys().next().value!);
+  return value;
 }
 /** Where this visitor's feed stands: the page's own town, else the one in the cookie, else Toronto. */
 export async function whereNow(sr: ShopsRead, b: Boot, place?: string): Promise<Where> {

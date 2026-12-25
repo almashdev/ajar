@@ -23,6 +23,51 @@
       ]
     },
     {
+      "title": "When nobody answers",
+      "scenes": [
+        {
+          "caption": "A request with no answer goes to the next nearest similar item by itself, step by step. The first yes wins, and the others are told that it is taken."
+        },
+        {
+          "caption": "Rental businesses lists shops to phone for a renter, because a shop that has not joined gets no message from us.",
+          "points": [
+            "Phone the shop with the item and the days",
+            "Press It said yes or It said no",
+            "After a yes the renter is emailed at once"
+          ]
+        },
+        {
+          "caption": "Never tell a renter that a shop has the request before somebody called it."
+        }
+      ]
+    },
+    {
+      "title": "A lead, from hello to a request",
+      "scenes": [
+        {
+          "caption": "A lead is a person who may want to rent or list. Some wrote to us. Others typed a contact into a form and did not send it, or left a number.",
+          "points": [
+            "Take it, so two people do not call",
+            "Say your own name and ask what they need and when",
+            "Offer one next step: the item page, a rent request or a call back",
+            "Fill in What came of it? and choose when to contact them again",
+            "A lead you took and did not contact becomes free again"
+          ]
+        },
+        {
+          "caption": "A person asks us to stop: stop, and write it in a note."
+        }
+      ]
+    },
+    {
+      "title": "Deposits",
+      "scenes": [
+        {
+          "caption": "A hold is not money received. Ready to release means that the item is back and no claim is open. Hold failed means that the card refused it: contact the renter before pickup."
+        }
+      ]
+    },
+    {
       "title": "See it",
       "scenes": [
         {
@@ -179,6 +224,16 @@
       "answer": 3,
       "explain": "Notes are the record.",
       "joke": 1
+    },
+    {
+      "prompt": "A renter asked for an item of a shop that has not joined Ajar. What happens?",
+      "options": [
+        "The shop gets an email by itself",
+        "Nothing, ever",
+        "A person on our team phones the shop"
+      ],
+      "answer": 2,
+      "explain": "A shop that has not joined gets no message from us, so we call it and tell the renter the answer."
     }
   ]
 }

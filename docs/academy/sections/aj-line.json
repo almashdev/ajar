@@ -30,6 +30,36 @@
       ]
     },
     {
+      "title": "One list, several sites",
+      "scenes": [
+        {
+          "caption": "Renters see everything in one list, nearest first, and narrow it with filters. Know which site takes the booking.",
+          "points": [
+            "A member's listing: booked and paid on Ajar",
+            "A rental shop's item: the shop confirms it, at the price on its own website",
+            "A car: booked on CarmaCars.ca",
+            "Some stays, boats and chauffeurs: booked on Boook.ca"
+          ]
+        },
+        {
+          "caption": "A caller asks about a car or a Boook.ca booking: help them find the page, and let that site answer about the booking."
+        }
+      ]
+    },
+    {
+      "title": "Say only what we know",
+      "scenes": [
+        {
+          "caption": "Ajar never shows a price, a free day or a rating that we do not hold. Speak the same way.",
+          "points": [
+            "No price on the page: say that the shop names its price when we ask",
+            "A drawing says Example picture: it is not the exact item",
+            "A shop that has not joined knows nothing about a request until a person calls it"
+          ]
+        }
+      ]
+    },
+    {
       "title": "See it",
       "scenes": [
         {
@@ -168,6 +198,18 @@
       ],
       "answer": 2,
       "explain": "Messages are the record when something goes wrong."
+    },
+    {
+      "prompt": "A caller asks what a shop charges, and the page says Ask for price. What do you say?",
+      "options": [
+        "A fair guess from a similar item",
+        "That we ask the shop and come back with its answer",
+        "That it is free",
+        "Whatever the magic eight ball says"
+      ],
+      "answer": 1,
+      "explain": "We never name a price that we do not hold.",
+      "joke": 3
     }
   ]
 }

@@ -8,6 +8,7 @@ export interface Img { src: string; alt: string; example: boolean; /** "Photo: S
 export interface FeedRow {
   src: FeedSource; id: string; title: string; category_id: string;
   /** the fine kind of a shop item (scripts/sourcing/item-words.ts), for its example photo */ tag: string | null;
+  /** the main kind its name says (app.title_facts): Drills, Pontoon boats */ kind?: string | null;
   /** in cents, exactly as published by whoever rents it out; null means "Ask for price" */ price: number | null; unit: PriceUnit | null; currency: string;
   /** a real photo of this very thing: a media key or a full address; null means an example photo */ photo: string | null; photo_alt: string | null;
   /** whose website the photo is from, and the page it stands on; null for a photo somebody uploaded here */ photo_from: PhotoFrom | null;
@@ -17,6 +18,6 @@ export interface FeedRow {
   /** the picture to draw, chosen by the server (picture.ts) */ img?: Img | null;
   /** a paid place says so */ sponsored?: boolean;
 }
-export interface FeedAsk { q?: string; category?: string; place?: string; lat?: number; lng?: number; km?: number; min?: number; max?: number; src?: FeedSource; sort?: 'near' | 'price_asc' | 'price_desc' | 'new'; page?: number; per?: number; /** the category's own filters, for members' listings */ attrs?: Record<string, string> }
+export interface FeedAsk { q?: string; category?: string; place?: string; lat?: number; lng?: number; km?: number; min?: number; max?: number; src?: FeedSource; sort?: 'near' | 'price_asc' | 'price_desc' | 'new'; page?: number; per?: number; /** the days, YYYY-MM-DD: only members' listings say if they are free */ start?: string; end?: string; /** the filters (features/feed/filters.ts): any of "a,b", or "4+" for at least four */ attrs?: Record<string, string> }
 export interface FeedRead { rows: FeedRow[]; /** another page exists */ more: boolean; total: number; /** the total is a floor */ over: boolean; cats: Array<{ id: string; n: number }>; /** how far it looked */ km?: number }
 export const NO_FEED: FeedRead = { rows: [], more: false, total: 0, over: false, cats: [] };

@@ -4,13 +4,13 @@ import { SITE } from '@/lib/site-seo';
 import { boot, search } from '@/server/site';
 import { Facts } from '@/features/browse/Browse';
 import { Feed } from '@/features/feed/Feed';
-import { readQuery, type SP } from '@/features/feed/query';
+import { filtered, readQuery, type SP } from '@/features/feed/query';
 import { readShops } from '@/server/shops';
 import { Crumbs, JsonLd } from '@/features/site/parts';
 
 export async function generateMetadata({ searchParams }: { searchParams: Promise<SP> }) {
   const q = readQuery(await searchParams);
-  return pageMeta(SITE, { title: 'Browse rentals near you', description: 'Browse tools, cameras, camping gear, party supplies and more to rent from people nearby. See the price of a day and the pickup area before you ask.', path: '/rent', noindex: !!q.q });
+  return pageMeta(SITE, { title: 'Browse rentals near you', description: 'Browse tools, cameras, camping gear, party supplies and more to rent from people nearby. See the price of a day and the pickup area before you ask.', path: '/rent', noindex: !!q.q || filtered(q) });
 }
 export default async function RentPage({ searchParams }: { searchParams: Promise<SP> }) {
   const q = readQuery(await searchParams);

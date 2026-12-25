@@ -17,7 +17,7 @@ export default async function TermsNoticesPage() {
       <label className="field"><span>Title</span><input name="title" defaultValue="We've updated our terms" minLength={5} maxLength={120} required /></label>
       <label className="field"><span>What changed, in a sentence or two</span><textarea name="summary" minLength={20} maxLength={1000} required /></label>
       <div className="grid2"><label className="field"><span>For</span><select name="audience" defaultValue="all">{Object.entries(WHO).map(([k, w]) => <option key={k} value={k}>{w}</option>)}</select></label>
-        <label className="field"><span>Page with the full text</span><input name="url" defaultValue="/terms" pattern="/[a-z0-9/_-]*" required /></label></div></Do>
+        <label className="field"><span>Page with the full text</span><input name="url" defaultValue="/terms" pattern="/[a-z0-9/_\-]*" required /></label></div></Do>
     <h2>Published</h2>
     {v.rows.length === 0 ? <p className="muted">No notice has been published.</p> : <ul className="thread">{v.rows.map((n) => (
       <li key={n.id}><small>{when(n.published_at)} · {WHO[n.audience] ?? n.audience}{n.by ? ` · ${n.by}` : ''}</small><p><strong>{n.title}</strong> ({n.url})<br />{n.summary}</p><p className="small muted">Seen and confirmed by {n.acks}</p></li>))}</ul>}

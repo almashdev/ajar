@@ -1,7 +1,7 @@
 import 'server-only';
 import { cache } from 'react';
 import { api } from '@/lib/db/repo';
-import { toE164 } from '@/lib/format';
+import { sayPhone, toE164 } from '@/lib/format';
 import { examplePhoto, plainKind } from '@/features/examples/match';
 import type { Where } from '@/features/feed/near';
 import type { FeedRow, PhotoFrom } from '@/features/feed/types';
@@ -22,7 +22,7 @@ export const readItem = cache(async (id: string) => {
 /** How a visitor reaches a shop: its own page about the item, its website or its public phone number. */
 export function reach(shop: Shop | undefined, page: string | null = null): { site: string | null; tel: string | null; phone: string | null } {
   const tel = toE164(shop?.phone?.split(/[;,/]/)[0]);
-  return { site: page ?? shop?.website ?? null, tel, phone: tel ? shop!.phone : null };
+  return { site: page ?? shop?.website ?? null, tel, phone: tel ? sayPhone(tel) : null };
 }
 /** How far the shop is from where the visitor looks; null when that is not known. */
 export function kmTo({ r, shop }: NonNullable<Awaited<ReturnType<typeof readItem>>>, here: Where): number | null {

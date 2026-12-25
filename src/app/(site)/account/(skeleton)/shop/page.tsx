@@ -22,7 +22,7 @@ export default async function MyShop() {
       {!s.approved ? <p className="note">Your shop opens once your lister profile is approved.</p> : null}
       {s.exists && s.live ? <p className="note ok">Your shop is live at <Link href={`/shop/${s.handle}`}>ajar.rent/shop/{s.handle}</Link>.</p> : s.exists ? <p className="note">Your shop is saved. It goes live with your first live listing.</p> : null}
       <div className="card"><Form action={saveShop} submit={s.exists ? 'Save my shop' : 'Open my shop'} testId="shop-form">
-        <label className="field"><span>Shop address</span><input type="text" name="handle" defaultValue={s.handle} required minLength={3} maxLength={40} pattern="[a-z0-9][a-z0-9-]{2,39}" /><small>Lower-case letters, numbers and dashes: ajar.rent/shop/your-address</small></label>
+        <label className="field"><span>Shop address</span><input type="text" name="handle" defaultValue={s.handle} required minLength={3} maxLength={40} pattern="[a-z0-9][a-z0-9\-]{2,39}" /><small>Lower-case letters, numbers and dashes: ajar.rent/shop/your-address</small></label>
         <label className="field"><span>Shop name</span><input type="text" name="name" defaultValue={s.name} required minLength={2} maxLength={80} /></label>
         <label className="field"><span>Introduction</span><textarea name="bio" defaultValue={s.bio} maxLength={1500} rows={5} /><small>What you rent, how you look after it, how pickup usually works. No phone numbers, emails or web addresses.</small></label>
         <label className="field"><span>Area you rent from</span><select name="place_id" defaultValue={s.place_id ?? ''}><option value="">Where most of my items are</option>{b.places.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select></label>

@@ -18,7 +18,7 @@ import { torontoLocalToIso } from '@/lib/dates';
 // Staff and Admin actions. Each one is a name on the door's allow-list; the database checks the role again.
 const WRITES: Record<string, DoorCall> = {
   request_answer: 'ops_do', request_confirm: 'ops_do', listing_decide: 'ops_do', lister_decide: 'ops_do', account_suspend: 'ops_do', order_note: 'staff_do',
-  lead_assign: 'staff_do', lead_status: 'staff_do', lead_note: 'staff_do', todo_close: 'staff_do', todo_snooze: 'staff_do', todo_assign: 'staff_do', alert_read: 'staff_do',
+  lead_take: 'staff_do', lead_give_back: 'staff_do', lead_outcome: 'staff_do', lead_assign: 'staff_do', lead_status: 'staff_do', lead_note: 'staff_do', todo_close: 'staff_do', todo_snooze: 'staff_do', todo_assign: 'staff_do', alert_read: 'staff_do',
   setting_set: 'admin_do', lister_field_set: 'admin_do', category_set: 'admin_do', owner_step_done: 'admin_do', prize_set: 'admin_do', game_kind_set: 'admin_do', gsc_disconnect: 'admin_do', listing_seo_set: 'staff_do', request_mark: 'ops_do', commission_set: 'staff_do', closed_day_set: 'admin_do', review_hide: 'staff_do', refund_ask: 'staff_do', refund_decide: 'admin_do', deposit_release: 'staff_do', payout_hold: 'staff_do',
   rental_cancel: 'ops_do', hold_set: 'staff_do', draft_close: 'staff_do', attribute_set: 'admin_do', content_save: 'admin_do', nav_set: 'admin_do',
   // R3: these screens sent names that were missing here, so their buttons answered "not available" (fixed)
@@ -72,6 +72,7 @@ export async function staffDo(fd: FormData): Promise<Result> {
     revalidatePath('/', 'layout');   // the public pages kept for five minutes show the save at once
     if (name === 'id_view') return { ok: true, message: 'Opening the image (the link works for one minute).', go: `/staff/id/${token}` };
     // the claim link is shown once to the staff member, who sends it by hand; no email leaves by itself
+    if (name === 'lead_take') return { ok: true, message: 'It is yours. Make contact now.', go: `/staff/leads/${String(r.id)}` };
     if (name === 'lead_call') { await sendAll(r.notices as Notice[]); return { ok: true, message: p.answer === 'yes' ? 'Saved. The renter has the good news, and everyone else is told it is taken.' : 'Saved. Try the next shop on the list.' }; }
     if (name === 'shop_note_do') return { ok: true, message: r.token ? `Send this link to ${String(r.email)} yourself. It works for 14 days and is shown only now: ${SITE.origin}/claim/${String(r.token)}` : p.do === 'photos' ? 'The photos are off Ajar. The shop stays.' : p.do === 'remove' ? 'The shop is off Ajar.' : 'Closed.' };
     if (name === 'catalog_photo_remove' && typeof r.key === 'string') await storage().delete(r.key).catch(() => null);

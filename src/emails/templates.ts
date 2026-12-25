@@ -119,6 +119,11 @@ export const TEMPLATES: Record<string, Make> = {
   lister_lead_new: (d, o) => ({ subject: `New request for your ${s(d, 'title')}`, preheader: `${s(d, 'renter_first')} wants to rent it.`, heading: `${s(d, 'renter_first')} wants to rent your item`,
     blocks: [{ kind: 'facts', rows: [['Item', s(d, 'title')], ['Days', dayRange(s(d, 'start_date'), s(d, 'end_date'))]] }, ...(d.message ? [{ kind: 'quote', text: s(d, 'message') } as Block] : []),
       btn('Answer on my leads page', `${o}/account/leads`), small('Answer soon, so the renter can plan around it.')] }),
+  // 0159: a question on a listing and its answer
+  lister_question_new: (d, o) => ({ subject: `A question about ${s(d, 'title')}`, preheader: `${s(d, 'asker_first')} asked something.`, heading: `${s(d, 'asker_first')} has a question`,
+    blocks: [{ kind: 'quote', text: s(d, 'question') }, btn('Answer on my listing', `${o}/account/listings/${s(d, 'listing_id')}#questions`), small('Your answer stands on the listing, so the next renter finds it too. You can also take the question away.')] }),
+  renter_question_answered: (d, o) => ({ subject: `An answer about ${s(d, 'title')}`, preheader: 'The lister answered your question.', heading: 'Your question has an answer',
+    blocks: [p(`Hi ${s(d, 'renter_first')}, you asked:`), { kind: 'quote', text: s(d, 'question') }, p('The lister says:'), { kind: 'quote', text: s(d, 'answer') }, btn('See the listing', `${o}/listing/${s(d, 'slug')}`)] }),
   // 0156: the shop has not joined and gets nothing from us, so the renter reads what really happens
   renter_ask_team: (d, o) => ({ subject: `Your request for ${s(d, 'title')}`, preheader: `A person on our team contacts ${s(d, 'business')} for you.`, heading: 'Our team has your request',
     blocks: [p(`Hi ${s(d, 'renter_first')}, a person on our team contacts ${s(d, 'business')} for you. The shop does not take requests here yet, so it has not seen your request. We email you when we have its answer.`),
@@ -161,8 +166,11 @@ export const TEMPLATES: Record<string, Make> = {
     blocks: [{ kind: 'facts', rows: [['Listing', s(d, 'title')], ['Why', s(d, 'reason')]] }, btn('Open the review queue', `${o}/staff/listings`)] }),
   staff_lister_ready_for_review: (_d, o) => ({ category: 'staff', subject: 'A new lister profile to review', preheader: 'Approve or decline.', heading: 'A lister profile is waiting',
     blocks: [p('A new lister sent in their profile.'), btn('Open the lister queue', `${o}/staff/listers`)] }),
-  staff_lead_new: (d, o) => ({ category: 'staff', subject: `New lead from the ${s(d, 'form')} form`, preheader: 'Take it or assign it.', heading: 'A new lead came in',
+  staff_lead_new: (d, o) => ({ category: 'staff', subject: d.what ? `New lead: ${s(d, 'what')}` : `New lead from the ${s(d, 'form')} form`, preheader: 'Take it or assign it.', heading: 'A new lead came in',
     blocks: [p('Open it to see the details and take it.'), btn('Open the lead', `${o}/staff/leads/${s(d, 'id')}`)] }),
+  // one email in all about a form that was not sent (almash REQ-123); the form and the page are the person's own
+  renter_finish_request: (d, o) => ({ category: 'marketing', unsubscribeUrl: s(d, 'unsubscribe'), subject: d.form === 'signup' ? 'Finish your account' : 'Finish what you started', preheader: 'It takes about a minute.', heading: d.form === 'signup' ? 'Your account is almost ready' : 'You did not send your form',
+    blocks: [p(`Hi, you started ${({ rent_request: 'a rent request', item_ask: 'a question to a rental shop', wanted: 'a request for an item', signup: 'an account', lister: 'a question about listing' } as Record<string, string>)[s(d, 'form')] ?? 'a message to our team'} and it did not reach us yet.`), btn('Finish it now', `${o}${s(d, 'path') || '/contact'}`), small('Changed your mind? Do nothing: we do not write about it again.')] }),
   staff_site_health: (d, o) => ({ category: 'staff', subject: `Ajar site health: ${s(d, 'problem')}`, preheader: 'A check failed.', heading: 'A site check failed',
     blocks: [{ kind: 'facts', rows: [['Check', s(d, 'problem')], ['Since', s(d, 'since')]] }, btn('Open site health', `${o}/admin/health`)] }),
   lister_booking_new: (d, o) => ({ subject: `Booked: ${s(d, 'title')}`, preheader: 'Instant book accepted a rental for you.', heading: 'You have a new booking',

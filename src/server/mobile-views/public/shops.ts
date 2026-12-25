@@ -5,7 +5,7 @@ import { readShops } from '@/server/shops';
 import { withinLimit } from '@/server/account';
 import { shopNote, wantedCreate, wantedStop } from '@/server/actions/wanted';
 import { allTowns, countIn, provinceOf, provincesOf, townGroups, type ShopsRead } from '@/features/shops/match';
-import { done, formData, gone, refuse, run, view, type Ctx } from '../registry';
+import { caught, done, formData, gone, refuse, run, view, type Ctx } from '../registry';
 
 // Rental shops and wanted requests in the app: the same reads and actions as the website. The app has no robot check, so
 // its forms have their own limits, per address and over all apps.
@@ -16,18 +16,18 @@ export async function wantedBlocks(start: Record<string, unknown>, member: boole
   if (!member) return [{ t: 'h2', text: 'Tell us what you need' }, { t: 'quiet', text: 'Sign in, and we email you when a match is listed near you.' }, { t: 'button', label: 'Sign in or create an account', kind: 'primary', to: '/sign-in' }];
   const b = await boot();
   return [{ t: 'h2', text: 'Tell us what you need' }, { t: 'quiet', text: 'We email you when a match is listed near you, and show your request to people who may have one. They never see your name or email.' },
-    { t: 'form', id: 'wanted', submit: { act: 'wanted', label: 'Tell me when one is listed', params: { ...(s(start.category) ? { category_id: s(start.category) } : {}), ...(s(start.item) ? { item_slug: s(start.item) } : {}) } }, fields: [
+    caught({ t: 'form', id: 'wanted', submit: { act: 'wanted', label: 'Tell me when one is listed', params: { ...(s(start.category) ? { category_id: s(start.category) } : {}), ...(s(start.item) ? { item_slug: s(start.item) } : {}) } }, fields: [
       { id: 'title', kind: 'text', label: 'What do you need?', value: s(start.title), required: true },
       { id: 'place_id', kind: 'select', label: 'Where?', value: s(start.place), options: [{ value: '', label: 'Anywhere' }, ...b.places.map((p) => ({ value: p.id, label: p.name }))] },
       { id: 'start', kind: 'date', label: 'First day', required: true }, { id: 'end', kind: 'date', label: 'Last day' },
-      { id: 'budget', kind: 'text', label: 'Most you want to pay a day (optional)' } ] }];
+      { id: 'budget', kind: 'text', label: 'Most you want to pay a day (optional)' } ] }, 'wanted', true)];
 }
 export const sendWanted = async (c: Ctx) => { await limited(); return { ...done(await wantedCreate(formData(c.body))), reload: false }; };
 
 export const noteBlocks = (start: Record<string, unknown>): Block[] => [{ t: 'h2', text: 'Is this your business?' }, { t: 'quiet', text: 'Claiming is free. If you do not want your photos or your shop here, we take them off.' },
-  { t: 'form', id: 'shop-note', submit: { act: 'note', label: 'Send to our team', params: { slug: s(start.slug) } }, fields: [
+  caught({ t: 'form', id: 'shop-note', submit: { act: 'note', label: 'Send to our team', params: { slug: s(start.slug) } }, fields: [
     { id: 'kind', kind: 'select', label: 'What can we do?', required: true, options: [...(start.joined ? [] : [{ value: 'claim', label: 'This is my business: I want to claim it' }]), { value: 'photos', label: 'Remove my photos, keep the shop' }, { value: 'remove', label: 'Remove this shop from Ajar' }, { value: 'fix', label: 'Something here is wrong' }] },
-    { id: 'name', kind: 'text', label: 'Your name', required: true }, { id: 'email', kind: 'email', label: 'Your email', required: true, hint: 'We answer you here and use it for nothing else.' }, { id: 'message', kind: 'long', label: 'Anything we should know (optional)' }] }];
+    { id: 'name', kind: 'text', label: 'Your name', required: true }, { id: 'email', kind: 'email', label: 'Your email', required: true, hint: 'We answer you here and use it for nothing else.' }, { id: 'message', kind: 'long', label: 'Anything we should know (optional)' }] }, 'shop_claim')];
 export const sendShopNote = async (c: Ctx) => { await limited(); return { ...done(await shopNote(formData(c.body))), reload: false }; };
 
 /** The towns for a select: Ontario first, then each province by name. */

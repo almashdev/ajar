@@ -1,3 +1,4 @@
+import { Gallery } from '@/features/item/Gallery';
 import { notFound } from 'next/navigation';
 import { api } from '@/lib/db/repo';
 import { CONDITIONS, day, money, dayWord, plural } from '@/lib/format';
@@ -35,7 +36,7 @@ export default async function StoreListing({ params }: P) {
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(ld).replace(/</g, '\\u003c') }} />
       <div className="lp">
         <div>
-          <div className="gallery">{l.photos.map((p, i) => <img key={p.key} src={`/media/${p.key}`} alt={p.alt || `${l.title}, photo ${i + 1}`} width={i ? 300 : 900} height={i ? 300 : 675} loading={i ? 'lazy' : 'eager'} />)}</div>
+          {l.photos.length ? <Gallery title={l.title} photos={l.photos.map((p) => ({ src: `/media/${p.key}`, alt: p.alt }))} /> : null}
           <h1 style={{ marginTop: 18 }}>{l.title}</h1>
           <p className="row"><span className="badge">{l.category}</span><span className="badge">{CONDITIONS[l.condition] ?? ''}</span><span className="badge">Pickup in {l.place}</span></p>
           <h2>About this item</h2>

@@ -1,4 +1,4 @@
-# 0158: the photos of a shop's own website (platform REQ-129, REQ-118)
+# 0164: the photos of a shop's own website (platform REQ-129, REQ-118)
 
 An item of a rental shop shows every photo the shop's own website has of it. We keep only the addresses: each photo loads from the shop's own address, with a credit and a link to the page it stands on.
 

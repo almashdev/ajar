@@ -7,7 +7,9 @@ import { SITE } from '@/lib/site-seo';
 import { count, day, rentalsOf } from '@/lib/format';
 import { drawn } from '@/server/feed';
 import { reach } from '@/server/item';
-import { boot } from '@/server/site';
+import { boot, setting } from '@/server/site';
+import { AreaMap } from '@/features/item/AreaMap';
+import { askShopAbout } from '@/features/item/facts';
 import { itemsPage, readShops, readStock } from '@/server/shops';
 import { kindLabel, kindsOf, listWords, pickShops, shopIndexable, whereOf, type Shop, type ShopsRead } from '@/features/shops/match';
 import { ASK } from '@/features/item/words';
@@ -48,6 +50,9 @@ export default async function ShopPage({ params, searchParams }: P) {
   // shops of the same kinds, the nearest first
   const mine = new Set(s.items.map((i) => i.tag));
   const near = pickShops(r, { near: s.lat !== null && s.lng !== null ? { lat: Number(s.lat), lng: Number(s.lng) } : null, place: s.lat === null ? s.place_id : undefined }).filter((x) => x.slug !== s.slug && x.items.some((i) => mine.has(i.tag))).slice(0, 8);
+  const priced = stock.rows.some((x) => x.day ?? x.weekend ?? x.week ?? x.flat);
+  const facts: Array<[string, React.ReactNode]> = [['Where', whereOf(s)], ['Rents', listWords(kindsOf(r, s))], ...(stock.total && !want ? [['Items here', count(stock.total)] as [string, React.ReactNode]] : []), ...(tel ? [['Phone', <a key="t" href={`tel:${tel}`}>{phone}</a>] as [string, React.ReactNode]] : []),
+    ...(site ? [['Website', <a key="w" href={site} rel="nofollow noopener" target="_blank">{hostOf(site)}</a>] as [string, React.ReactNode]] : []), ...(stock.read_at ? [['Prices read on', day(stock.read_at)] as [string, React.ReactNode]] : [])];
   const node: Node = { '@type': 'LocalBusiness', '@id': `${SITE.origin}${path}#shop`, name: s.name, address: { '@type': 'PostalAddress', addressLocality: s.place, addressCountry: 'CA' }, ...(tel ? { telephone: tel } : {}), ...(s.website ? { url: s.website } : { url: `${SITE.origin}${path}` }),
     ...(s.lat !== null && s.lng !== null ? { geo: { '@type': 'GeoCoordinates', latitude: Number(s.lat), longitude: Number(s.lng) } } : {}) };
   return (
@@ -69,11 +74,15 @@ export default async function ShopPage({ params, searchParams }: P) {
         {pages > 1 ? <nav className="pager" aria-label="Pages of items">{ip > 1 ? <Link className="btn btn--ghost btn--sm ghost sm" href={withItems(at, ip - 1)} rel="prev">Previous items</Link> : null}{ip < pages ? <Link className="btn btn--ghost btn--sm ghost sm" href={withItems(at, ip + 1)} rel="next">More items</Link> : null}</nav> : null}</section> : null}
       <section aria-labelledby="kinds-h"><h2 id="kinds-h">{rows.length ? 'Ask for something else' : `What ${s.name} rents`}</h2>
         {rows.length ? <ul className="chips" data-testid="shop-asks">{kinds.map((k) => <li key={k.id}><Link href={k.url} rel="nofollow">{k.title}</Link></li>)}</ul> : <ul className="fgrid" data-testid="shop-asks">{kinds.map((k) => <FeedCard key={k.id} r={k} />)}</ul>}</section>
+      <section className="lp-sec sp-facts" aria-labelledby="facts-h"><h2 id="facts-h">About {s.name}</h2>
+        <div className="sp-two"><div><table className="spec" data-testid="shop-facts"><tbody>{facts.map(([k, v]) => <tr key={k}><th scope="row">{k}</th><td>{v}</td></tr>)}</tbody></table>
+          <p className="note" data-testid="ask-about">{askShopAbout({ price: priced })}</p></div>
+          {s.lat !== null && s.lng !== null ? <AreaMap exact lat={Number(s.lat)} lng={Number(s.lng)} z={14} tiles={setting(b, 'map_tiles_url', '')} label={`Map of ${s.name} in ${whereOf(s)}`} /> : null}</div></section>
       {near.length ? <section aria-labelledby="near-h"><h2 id="near-h">Similar shops nearby</h2><ul className="chips" data-testid="shops-near">{near.map((x) => <li key={x.slug}><Link href={`/shops/${x.slug}`}>{x.name}, {x.place}</Link></li>)}</ul></section> : null}
       {cat ? <p className="row"><Link href={`/rent/${cat.id}/${s.place_id}`}>{rentalsOf(cat)} in {s.place}</Link><Link href={`/in/${s.place_id}`}>Everything in {s.place}</Link></p> : null}
       <details id="claim" className="card shop-claim" data-form="shop-note" data-start={JSON.stringify({ slug: s.slug, joined: s.joined })}><summary><h2>Is this your shop? Claim it, or report a problem</h2></summary>
         <p>Claiming is free. You then get requests and answer them on Ajar. If you do not want your photos or your shop here, we take them off.</p>
-        <Form action={shopNote} submit="Send to our team" testId="shop-note">
+        <Form action={shopNote} submit="Send to our team" testId="shop-note" capture="shop_claim">
           <input type="hidden" name="slug" value={s.slug} />
           <div className="hp" aria-hidden="true"><label>Website<input type="text" name="website" tabIndex={-1} autoComplete="off" /></label></div>
           <label className="field"><span>What can we do?</span><select name="kind" required defaultValue=""><option value="" disabled>Choose</option>{s.joined ? null : <option value="claim">This is my business: I want to claim it</option>}<option value="photos">Remove my photos, keep the shop</option><option value="remove">Remove this shop from Ajar</option><option value="fix">Something here is wrong</option></select></label>

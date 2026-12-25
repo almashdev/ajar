@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { money } from '@/lib/format';
 import { Crumbs } from '@/features/site/parts';
+import { CategoryBar } from '@/features/site/CategoryBar';
 import type { Live } from '@/server/seo';
 import type { Words } from '@/features/seo/words';
 import type { Source } from '@almash/kit/src/place-data/index.ts';
@@ -48,7 +49,7 @@ export function ListYours({ w, href }: { w: Words; href: string }) {
   );
 }
 
-export const Trail = ({ trail }: { trail: ReadonlyArray<readonly [string, string?]> }) => <Crumbs trail={trail} />;
+export const Trail = ({ trail }: { trail: ReadonlyArray<readonly [string, string?]> }) => <><Crumbs trail={trail} /><CategoryBar /></>;
 /** Where the figures of a place's cards come from, with the years they cover. */
 export function PlaceSources({ sources }: { sources: readonly Source[] }) {
   if (!sources.length) return null;

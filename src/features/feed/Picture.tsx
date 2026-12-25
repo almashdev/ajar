@@ -1,5 +1,6 @@
 'use client';
 import { useEffect, useRef, useState, type ImgHTMLAttributes } from 'react';
+import { exampleTag } from '@/features/item/words';
 import type { Img } from './types';
 
 const REFER = 'strict-origin-when-cross-origin' as const;
@@ -19,7 +20,7 @@ export function Photo({ onFail, alt, ...img }: Omit<ImgHTMLAttributes<HTMLImageE
 }
 /** The picture of a card, with what has to be said about it. A real photo that does not load becomes the example, and says so. */
 export function Picture({ img, eager, tag }: { img: Img; eager?: boolean; /** said instead: "Sponsored" */ tag?: string }) {
-  const [failed, setFailed] = useState(false), x: Img = failed && img.fallback ? { ...img.fallback, example: true } : img, says = tag ?? (x.example ? 'Example photo' : x.credit);
+  const [failed, setFailed] = useState(false), x: Img = failed && img.fallback ? { ...img.fallback, example: true } : img, says = tag ?? (x.example ? exampleTag(x.src) : x.credit);
   return (
     <><Photo key={x.src} src={x.src} alt={x.alt} width={400} height={400} loading={eager ? 'eager' : 'lazy'} fetchPriority={eager ? 'high' : undefined} onFail={img.fallback && !failed ? () => setFailed(true) : undefined} />
       {says ? <span className="fc-tag">{says}</span> : null}</>

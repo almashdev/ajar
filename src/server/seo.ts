@@ -17,7 +17,7 @@ export interface ItemData {
   place: { slug: string; name: string; lat: number | null; lng: number | null; region: string | null; country: string; admin1: string | null; feature: string; open: boolean; indexable: boolean } | null;
   related: Array<{ slug: string; name: string; buy_cents: number | null; popular: boolean; fact_count: number }>;
 }
-const readItem = cache((slug: string, place: string | undefined) => lastGood(`seo_item:${slug}:${place ?? ''}`, () => api<ItemData | { hidden: true; category_id: string } | null>('seo_item', { slug, ...(place ? { place } : {}) })));
+const readItem = cache((slug: string, place: string | undefined) => lastGood(`seo_item:${slug}:${place ?? ''}`, () => api<ItemData | { hidden: true; category_id: string; moved?: string | null } | null>('seo_item', { slug, ...(place ? { place } : {}) })));
 /** One item a visitor may open; null for an unknown item and for one that is hidden (migration 0130). */
 export async function seoItem(slug: string, place?: string): Promise<ItemData | null> {
   const d = await readItem(slug, place);
@@ -25,17 +25,15 @@ export async function seoItem(slug: string, place?: string): Promise<ItemData | 
   // the taxonomies write Title Case; a page writes "Air compressor"
   return { ...d, item: { ...d.item, name: label(d.item.name, d.item.kind) }, related: d.related.map((x) => ({ ...x, name: d.item.kind === 'book' ? x.name : label(x.name) })) };
 }
-/** A hidden item's pages answer one permanent redirect to its category (REQ-029): one step, whatever the rest of the address. */
-export async function redirectIfHidden(slug: string): Promise<void> {
-  const c = await hiddenCategory(slug);
-  if (c) permanentRedirect(`/catalogue/${c}`);
+/** One permanent redirect, in one step: another word for an item goes to the same page of that item (`to` builds it) or to its
+    category of the feed (migration 0161), and a hidden item to its category of the catalogue (REQ-029). */
+export async function redirectIfHidden(slug: string, to: (slug: string) => string): Promise<void> {
+  const d = await gone(slug);
+  if (d) permanentRedirect(d.moved === undefined ? `/catalogue/${d.category_id}` : d.moved ? to(d.moved) : `/rent/${d.category_id}`);
 }
-/** The category of a hidden item, or null when the item is shown or unknown. */
-export async function hiddenCategory(slug: string): Promise<string | null> {
-  if (!/^[a-z0-9][a-z0-9-]{1,119}$/.test(slug)) return null;
-  const d = await readItem(slug, undefined);
-  return d && 'hidden' in d ? d.category_id : null;
-}
+const gone = async (slug: string) => { const d = /^[a-z0-9][a-z0-9-]{1,119}$/.test(slug) ? await readItem(slug, undefined) : null; return d && 'hidden' in d ? d : null; };
+/** Was this item shown once, and is it no longer, or under another address? */
+export const isGone = async (slug: string): Promise<boolean> => !!(await gone(slug));
 export interface CatalogueData { total: number; min_facts: number; letters: Array<{ letter: string; n: number }>; items: Array<{ slug: string; name: string; kind: string; buy_cents: number | null; popular: boolean; fact_count: number }> }
 export async function seoCatalogue(p: { category: string; letter?: string; limit?: number; offset?: number }): Promise<CatalogueData> {
   const d = await lastGood(`seo_catalogue:${JSON.stringify(p)}`, () => api<CatalogueData>('seo_catalogue', p));
@@ -51,4 +49,4 @@ export interface CountryData { kind: 'country'; country: { slug: string; name: s
 export interface CountriesData { kind: 'countries'; countries: Array<{ slug: string; name: string; code: string; open: boolean; regions: number }> }
 export const seoGeo = (p: { slug?: string; letter?: string; limit?: number; offset?: number }) => lastGood(`seo_geo:${JSON.stringify(p)}`, () => api<PlaceData | RegionList | CountryData | CountriesData | null>('seo_geo', p));
 export const seoTerms = () => sharedRead<Term[]>('seo_terms', () => api<Term[]>('seo_terms'));
-export const seoSitemap = <T,>(p: { kind: 'items' | 'places' | 'pairs' | 'grid' | 'vsplace' | 'lend' | 'count' | 'files'; offset?: number; limit?: number }) => api<T>('seo_sitemap', p);
+export const seoSitemap = <T,>(p: { kind: 'items' | 'places' | 'pairs' | 'grid' | 'vsplace' | 'lend' | 'buy' | 'earn' | 'count' | 'files'; offset?: number; limit?: number }) => api<T>('seo_sitemap', p);

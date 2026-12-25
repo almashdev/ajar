@@ -5,6 +5,8 @@
   "first": "Sam",
   "address": "100 Sample Street, Toronto, Ontario M5V 0A0",
   "contact": "questions@example.test",
+  "path": "/contact",
+  "unsubscribe": "https://ajar.rent/unsubscribe?e=sam%40example.test&t=sampletoken",
   "at": "2026-12-05T23:00:00.000Z",
   "key": "00000000-0000-4000-8000-000000000002",
   "fits": [{ "title": "Party tent, 10 by 20", "slug": "party-tent-abc123", "price_cents": 6000, "place": "Toronto" }],
@@ -320,6 +322,11 @@
    "code": "staff_lead_new",
    "to": "staff",
    "category": "staff"
+  },
+  {
+   "code": "renter_finish_request",
+   "to": "person",
+   "category": "marketing"
   },
   {
    "code": "staff_site_health",
@@ -1039,6 +1046,16 @@
   {
    "code": "lister_lead_new",
    "to": "lister",
+   "category": "transactional"
+  },
+  {
+   "code": "lister_question_new",
+   "to": "lister",
+   "category": "transactional"
+  },
+  {
+   "code": "renter_question_answered",
+   "to": "renter",
    "category": "transactional"
   },
   {

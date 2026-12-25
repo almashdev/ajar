@@ -4,7 +4,7 @@ import { pageMeta } from '@almash/kit/src/seo/meta.ts';
 import { SITE } from '@/lib/site-seo';
 import { boot, search, seoPages } from '@/server/site';
 import { Feed } from '@/features/feed/Feed';
-import { readQuery, type SP } from '@/features/feed/query';
+import { filtered, readQuery, type SP } from '@/features/feed/query';
 import { ShopLinks } from '@/features/feed/ShopLinks';
 import { Crumbs, JsonLd } from '@/features/site/parts';
 import { VizBoard } from '@almash/kit/seo-viz';
@@ -25,7 +25,7 @@ export async function generateMetadata({ params, searchParams }: P) {
   if (!pl) return {};
   const n = seo.places.find((x) => x.id === pl.id)?.count ?? 0;
   const m = countIn(sr, pl.id);
-  return pageMeta(SITE, { title: fitTitle(`Rent anything in ${pl.name}, ${pl.region}`), description: m && pl.shopsOnly ? fitDescription(`${m} rental ${m === 1 ? 'shop' : 'shops'} in ${pl.name}, ${pl.region}: see what each one rents and ask for free on Ajar.`, ['Tools, party gear, bikes and more.']) : m ? `Rent in ${pl.name}: ${m} rental ${m === 1 ? 'shop' : 'shops'} for tools, party gear, bikes and more, and items from people nearby. Ask for free on Ajar.` : fitDescription(`Tools, cameras, camping gear and party supplies to rent in ${pl.name} from people nearby.`, [n ? `${n} live ${n === 1 ? 'listing' : 'listings'} with day prices.` : 'See what is listed near you.']), path: `/in/${pl.id}`, noindex: !placeOpen(sr, n, seo.min, pl.id) || !!readQuery(sp).q });
+  return pageMeta(SITE, { title: fitTitle(`Rent anything in ${pl.name}, ${pl.region}`), description: m && pl.shopsOnly ? fitDescription(`${m} rental ${m === 1 ? 'shop' : 'shops'} in ${pl.name}, ${pl.region}: see what each one rents and ask for free on Ajar.`, ['Tools, party gear, bikes and more.']) : m ? `Rent in ${pl.name}: ${m} rental ${m === 1 ? 'shop' : 'shops'} for tools, party gear, bikes and more, and items from people nearby. Ask for free on Ajar.` : fitDescription(`Tools, cameras, camping gear and party supplies to rent in ${pl.name} from people nearby.`, [n ? `${n} live ${n === 1 ? 'listing' : 'listings'} with day prices.` : 'See what is listed near you.']), path: `/in/${pl.id}`, noindex: !placeOpen(sr, n, seo.min, pl.id) || !!readQuery(sp).q || filtered(readQuery(sp)) });
 }
 export default async function PlacePage({ params, searchParams }: P) {
   const [{ place }, sp, b, seo, sr] = await Promise.all([params, searchParams, boot(), seoPages(), readShops()]);
