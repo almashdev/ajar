@@ -33,7 +33,8 @@ test('forms, lists and wide tables use the phone parts, also inside a card, and 
 test('large text puts fewer cards side by side', () => {
   assert.deepEqual([1, 1.3, 2].map((f) => across('compact', 375, f)), [2, 1, 1]);
   assert.deepEqual([1, 1.3, 2].map((f) => across('medium', 700, f)), [3, 2, 1]);
-  assert.deepEqual([1, 1.2, 2].map((f) => across('expanded', 1100, f)), [4, 4, 2]);
+  assert.deepEqual([1, 1.2, 2].map((f) => across('expanded', 1100, f)), [5, 5, 3]);
+  assert.equal(across('medium', 1024), 4);
   assert.equal(across('compact', 320), 1);
 });
 test('the calendar knows its months', () => {
