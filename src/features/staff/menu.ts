@@ -33,14 +33,14 @@ export const MENU: Group[] = [
     { href: '/staff/collections', label: 'Collections', roles: [M], words: 'home slides' }, { href: '/staff/pricing', label: 'Price rules', roles: [M], words: 'weekend season' }, { href: '/staff/social', label: 'Social plan', roles: [M], words: 'instagram posts' }, { href: '/staff/search-console', label: 'Search Console', roles: [M], words: 'google SEO' }
   ] },
   { title: 'Help', desks: [
-    { href: '/staff/scripts', label: 'Call helper', words: 'phone script' }, { href: '/staff/guide', label: 'Guide', words: 'how to manual' }, { href: '/staff/academy', label: 'Academy', words: 'lessons quiz' }, { href: '/staff/activity', label: 'Activity', roles: [S, T, F], words: 'history' }, { href: '/staff/bug-reports', label: 'Bug reports' }
+    { href: '/staff/scripts', label: 'Call helper', words: 'phone script' }, { href: '/staff/guide', label: 'Guide', words: 'how to manual' }, { href: '/staff/academy', label: 'Academy', words: 'lessons quiz' }, { href: '/staff/activity', label: 'Activity', roles: [S, T, F], words: 'history' }, { href: '/staff/bug-reports', label: 'Bug reports' }, { href: '/staff/agents', label: 'Agents', words: 'ask automated helper' }
   ] },
   { title: 'Site setup', desks: [
     { href: '/admin', label: 'Setup', roles: [], words: 'owner steps' }, { href: '/admin/settings', label: 'Settings', roles: [], words: 'phone emails limits' }, { href: '/admin/content', label: 'Pages, blog and FAQ', roles: [], words: 'content' }, { href: '/admin/categories', label: 'Categories', roles: [] }, { href: '/admin/attributes', label: 'Category details', roles: [] },
     { href: '/admin/lister-fields', label: 'Lister form', roles: [] }, { href: '/admin/checkout-steps', label: 'Checkout steps', roles: [] }, { href: '/admin/rental-terms', label: 'Rental terms', roles: [], words: 'agreement contract' }, { href: '/admin/terms', label: 'Terms notices', roles: [] }, { href: '/admin/game', label: 'Prize game', roles: [] }
   ] },
   { title: 'Site health', desks: [
-    { href: '/admin/health', label: 'Site health', roles: [], words: 'jobs errors' }, { href: '/admin/self-healing', label: 'Self-healing', roles: [], words: 'fixes' }, { href: '/admin/reply-channels', label: 'Reply channels', roles: [] }, { href: '/admin/lens', label: 'Lens', roles: [], words: 'heat map recordings' }, { href: '/admin/audit', label: 'Audit log', roles: [], words: 'who changed' }
+    { href: '/admin/health', label: 'Site health', roles: [], words: 'jobs errors' }, { href: '/admin/self-healing', label: 'Self-healing', roles: [], words: 'fixes' }, { href: '/admin/reply-channels', label: 'Reply channels', roles: [] }, { href: '/admin/agents', label: 'Agents setup', roles: [], words: 'switch on off instructions' }, { href: '/admin/lens', label: 'Lens', roles: [], words: 'heat map recordings' }, { href: '/admin/audit', label: 'Audit log', roles: [], words: 'who changed' }
   ] },
   { title: 'Team and investors', desks: [
     { href: '/admin/team', label: 'Team', roles: [], words: 'staff' }, { href: '/admin/access', label: 'Team access', roles: [], words: 'permissions roles' }, { href: '/admin/academy', label: 'Academy setup', roles: [] }, { href: '/admin/investors', label: 'Investors', roles: [] }, { href: '/admin/deck', label: 'Investor deck', roles: [] }

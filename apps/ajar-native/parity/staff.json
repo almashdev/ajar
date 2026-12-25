@@ -6,6 +6,7 @@
   "/staff/accounts": "SiteView",
   "/staff/accounts/[id]": "SiteView",
   "/staff/activity": "SiteView",
+  "/staff/agents": "SiteView",
   "/staff/alerts": "SiteView",
   "/staff/approvals": "SiteView",
   "/staff/availability": "SiteView",

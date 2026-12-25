@@ -382,6 +382,7 @@ body:has(.nav-phone[open]) .game { display: none; }
 :root {
   --akal-ink: var(--text); --akal-line: var(--line); --akal-muted: var(--text-2); --akal-surface: var(--card); --akal-accent: var(--jade); --akal-urgent: var(--bad); --akal-radius: var(--r);
   --akld-ink: var(--text); --akld-line: var(--line); --akld-muted: var(--text-2); --akld-surface: var(--card); --akld-accent: var(--jade); --akld-second: var(--clay); --akld-third: var(--sky); --akld-radius: var(--r);
+  --akag-ink: var(--text); --akag-muted: var(--text-2); --akag-surface: var(--card); --akag-field: var(--card); --akag-line: #E4DFD3; --akag-edge: #7C8783; --akag-accent: var(--jade); --akag-on-accent: #FFFFFF; --akag-good: var(--ok); --akag-bad: var(--bad); --akag-radius: var(--r);
 }
 
 /* My earnings: twelve months, one colour; the table under it carries the numbers */

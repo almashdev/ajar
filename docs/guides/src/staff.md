@@ -36,6 +36,7 @@ You sign in through the Almash hub with your own account. Every staff role uses 
 | **Accounts** | Members, their listings and their requests |
 | **Visitors** | The Live map: who is on the site now, today and in the last 7 days, with leads and rentals |
 | **Call helper** | Situations and quick answers for the shared line |
+| **Agents** | Ask the agent of your role to do a piece of work |
 | **Book it now** | Set up a rental for a renter who asked by phone or chat; drafts and held days |
 | **Refund approvals** | Refunds above the Finance limit, for Admin and Finance |
 | **Pickups and returns** | Late items first, then today's and tomorrow's pickups and returns |
@@ -249,6 +250,16 @@ Listers pay to put a listing first in its category (featured) or in the Sponsore
 1. Open Alerts. Press **Mark read** on one or **Mark all as read**.
 2. Alerts about the same person sit on one card. A hot visitor shows a score and why.
 3. **Activity** shows recent events across the site.
+
+## Agents {#agents}
+> blurb: The agent of your role helps with ordinary work.
+
+The agent of your role answers people who wait, works some to-dos and checks a short list every morning. It never moves money and never decides about damage, an ID or an account.
+
+1. Open **Agents**. Under **Ask an agent**, say what it should do, with the number of the rental or lead, and press **Ask**.
+2. Your requests are below, with the answer when it is ready. Press **Cancel** to stop one.
+3. A to-do that says **needs a person** comes from an agent. It has the facts and the one thing you must decide.
+4. You can take over a live chat from an agent at any time: answer in the chat.
 
 ## If something goes wrong {#problems}
 > kind: reference

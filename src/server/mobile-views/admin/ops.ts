@@ -5,7 +5,10 @@ import { healSections, type HealStatus } from '@almash/kit/heal';
 import { ago, HEALTH_WORDS, replyHealth, type ReplyChannelRow } from '@almash/kit/reply-watch';
 import { adminRead, shownKinds, versionLine } from '@almash/kit/investor';
 import { parseAdminChange, scenesText } from '@almash/kit/learn';
+import { agentState, SOURCE_WORDS, STATUS_WORDS } from '@almash/kit/agents';
 import { asStaff, ROLE_WORDS } from '@/server/staff';
+import { agentOverview } from '@/server/agents';
+import { agentsAdmin, agentsStaff } from '@/server/actions/agents';
 import { healResolve, healSaveFix, healToggle } from '@/server/actions/heal';
 import { investorArchive, investorSaveDocument, investorSaveInvestor, investorSendLink } from '@/server/actions/investor';
 import { investorDeps } from '@/server/investor';
@@ -69,6 +72,27 @@ page({
         kv([['Window', `${r.window_minutes} min`], ['Last message', ago(r.last_in, now)], ['Last reply', ago(r.last_reply, now)], ['This week', `${r.code_7d} automatic, ${r.assistant_7d} assistant, ${r.person_7d} person`], ['Waiting too long', r.unanswered]])]))] };
   }
 });
+
+// ---- agents (REQ-050): the same page for Admin and staff, through the website's own actions
+const agentsPage = (admin: boolean) => page({
+  route: admin ? '/admin/agents' : '/staff/agents', admin,
+  get: async (c) => {
+    const d = await agentOverview(c.staff!.id);
+    const on = d.roles.filter((r) => r.enabled), name = (role: string) => d.roles.find((r) => r.role === role)?.label ?? role;
+    return { title: 'Agents', live: 30, blocks: [quiet('Each agent works in one staff role. It previews every change first and gives a person anything about money, access or an upset customer.'),
+      on.length ? form('ask', 'desk', 'Ask', [select('role', 'Agent', on.map((r): [string, string] => [r.role, r.label])), text('title', 'What should it do', '', req), long('detail', 'Details (optional)')], { action: 'ask' }) : quiet('No agent is switched on.'),
+      ...d.roles.map((r) => card([{ t: 'h3', text: r.label }, { t: 'badges', items: [{ text: agentState(r), tone: r.enabled && r.academy.trained ? 'ok' as const : 'warn' as const }] },
+        kv([['Done in 7 days', r.done_7d], ['Given to a person', r.handed_back_7d], ['Failed', r.failed_7d], ...(r.waiting === null ? [] : [['Waiting now', r.waiting] as [string, unknown]])]),
+        d.admin && (r.enabled || (r.has_key && r.academy.trained)) && button(r.enabled ? 'Switch off' : 'Switch on', 'desk', { action: 'switch', role: r.role, on: r.enabled ? 'false' : 'true' }, { quiet: true }),
+        d.admin && form(`note-${r.role}`, 'desk', 'Save', [long('note', 'Extra instructions', r.note)], { action: 'note', role: r.role })])),
+      h2(d.admin ? 'What the agents did' : 'Your requests'), ...(d.items.length ? [] : [quiet('Nothing yet.')]),
+      ...d.items.slice(0, 30).map((i) => card([{ t: 'h3', text: i.title }, quiet(`${i.number}, ${name(i.role)}, ${SOURCE_WORDS[i.source]}, ${when(i.finished_at ?? i.created_at)}`), p(`${STATUS_WORDS[i.status]}${i.outcome ? `: ${i.outcome}` : ''}`),
+        (i.status === 'queued' || i.status === 'running') && button('Cancel', 'desk', { action: 'cancel', id: i.id }, { quiet: true }),
+        d.admin && (i.status === 'failed' || i.status === 'handed_back') && button('Run again', 'desk', { action: 'retry', id: i.id }, { quiet: true })]))] };
+  },
+  acts: { desk: (c) => viaRedirect(() => (admin ? agentsAdmin : agentsStaff)(formData(c.body))) }
+});
+agentsPage(true); agentsPage(false);
 
 page({ route: '/admin/lens', admin: true, get: async () => ({ title: 'Lens', blocks: [quiet('Where people click, where they get stuck and how far they read on the public pages.'), ...(await lensBlocks())] }) });
 

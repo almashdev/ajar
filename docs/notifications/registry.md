@@ -185,6 +185,8 @@ Source: this repo's email catalogue plus the kit investor emails. Reference: the
 | `lister_offer_decided` | lister | transactional | The renter answered a claimed business's price or days (REQ-031, 0142) | yes |
 | `business_claim_invite` | person | marketing | Free account email to a sourced business; held until an Admin turns sourced_claim_email_on on (REQ-105) | yes |
 | `customer_chat_reply` | customer | transactional | Staff answer a live chat after the visitor left the page and left an email (once per ten minutes) | yes |
+| `rental_team_message` | renter | transactional | The Ajar team (an agent) writes on a rental; goes to the renter, the lister or both (REQ-050) | yes |
+| `customer_lead_reply` | customer | transactional | The Ajar team (an agent) answers a question from a site form (REQ-050) | yes |
 | `investor_sign_in` | investor | account | An investor asks to sign in | yes (kit investor/email.ts) |
 | `investor_invite` | investor | account | Staff invite an investor | yes (kit investor/email.ts) |
 | `investor_document_updated` | investor | transactional | An investor document is updated | yes (kit investor/email.ts) |

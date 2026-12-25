@@ -2,6 +2,7 @@
   "/admin": "SiteView",
   "/admin/academy": "SiteView",
   "/admin/access": "SiteView",
+  "/admin/agents": "SiteView",
   "/admin/attributes": "SiteView",
   "/admin/audit": "SiteView",
   "/admin/categories": "SiteView",
