@@ -1,9 +1,10 @@
-import { useState } from 'react';
+import { useContext, useState } from 'react';
 import { Switch, Text, View, type TextInputProps } from 'react-native';
 import type { Block, Field as F } from '@almash/kit/native-app/view';
 import type { Run } from '@almash/kit/native-app/Blocks';
 import { Button, Field, Note, useTheme } from '../ui';
 import { HIT, space, type } from '../theme';
+import { PagePath, sent, typed } from '../leads';
 import { ChoiceField, DateField } from './Picker';
 
 type FormBlock = Extract<Block, { t: 'form' }>;
@@ -20,17 +21,20 @@ type When = { when?: { on: string; values: string[] } };
 /** "Messages: email", "Messages: text": switches that share a first part get it once, as a heading. */
 const part = (f: F) => { const i = f.kind === 'switch' ? f.label.indexOf(': ') : -1; return i > 0 ? f.label.slice(0, i) : null; };
 /** A form of the site as a phone form: long choices open a list with search, dates open a calendar. */
-export function Form({ b, run, busy }: { b: FormBlock; run: Run; busy: boolean }) {
-  const { c } = useTheme();
+export function Form({ b, run, busy }: { b: FormBlock & { capture?: string; started?: boolean }; run: Run; busy: boolean }) {
+  const { c } = useTheme(), path = useContext(PagePath);
   const [v, setV] = useState<Record<string, string | boolean>>(() => Object.fromEntries(b.fields.map((f) => [f.id, first(f)])));
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
-  const set = (id: string) => (x: string | boolean) => setV((cur) => ({ ...cur, [id]: x }));
+  // a contact left here and not sent becomes a lead (src/leads.ts); a form without contact fields says only that it was started
+  const keep = () => { if (b.capture) typed(b.capture, v, path, !!b.started); };
+  const set = (id: string) => (x: string | boolean) => { setV((cur) => ({ ...cur, [id]: x })); if (b.started) keep(); };
   const shown = b.fields.filter((f) => { const w = (f as When).when; return !w || w.values.includes(String(v[w.on] ?? '')); });
   const missing = shown.filter((f) => 'required' in f && f.required && !String(v[f.id] ?? '').trim()).map((f) => f.label);
   const send = async () => {
     const r = await run(b.submit, v);
     // a message or a password that went out is not sent twice; everything else typed stays
     if (r.ok) setV((cur) => ({ ...cur, ...Object.fromEntries(b.fields.filter((f) => ['long', 'password', 'code'].includes(f.kind) && !first(f)).map((f) => [f.id, ''])) }));
+    if (r.ok && b.capture) sent(b.capture);
     setMsg(r.message ? { ok: r.ok, text: r.message } : null);
   };
   const one = (f: F, i: number, all: F[]) => {
@@ -57,7 +61,7 @@ export function Form({ b, run, busy }: { b: FormBlock; run: Run; busy: boolean }
     const long = f.kind === 'long';
     return (
       <View key={f.id} style={{ gap: space.xs }}>
-        <Field label={f.label} value={value} onChangeText={set(f.id)} multiline={long} numberOfLines={long ? 4 : 1} {...(long ? { textAlignVertical: 'top' as const } : {})} {...KEYS[f.kind]} />
+        <Field label={f.label} value={value} onChangeText={set(f.id)} onBlur={keep} multiline={long} numberOfLines={long ? 4 : 1} {...(long ? { textAlignVertical: 'top' as const } : {})} {...KEYS[f.kind]} />
         {f.hint ? <Text style={{ color: c.text2, fontSize: type.small }}>{f.hint}</Text> : null}
       </View>);
   };

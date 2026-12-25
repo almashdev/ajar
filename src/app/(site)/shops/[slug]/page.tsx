@@ -82,7 +82,7 @@ export default async function ShopPage({ params, searchParams }: P) {
       {cat ? <p className="row"><Link href={`/rent/${cat.id}/${s.place_id}`}>{rentalsOf(cat)} in {s.place}</Link><Link href={`/in/${s.place_id}`}>Everything in {s.place}</Link></p> : null}
       <details id="claim" className="card shop-claim" data-form="shop-note" data-start={JSON.stringify({ slug: s.slug, joined: s.joined })}><summary><h2>Is this your shop? Claim it, or report a problem</h2></summary>
         <p>Claiming is free. You then get requests and answer them on Ajar. If you do not want to be here, we take the shop off.</p>
-        <Form action={shopNote} submit="Send to our team" testId="shop-note">
+        <Form action={shopNote} submit="Send to our team" testId="shop-note" capture="shop_claim">
           <input type="hidden" name="slug" value={s.slug} />
           <div className="hp" aria-hidden="true"><label>Website<input type="text" name="website" tabIndex={-1} autoComplete="off" /></label></div>
           <label className="field"><span>What can we do?</span><select name="kind" required defaultValue=""><option value="" disabled>Choose</option>{s.joined ? null : <option value="claim">This is my business: I want to claim it</option>}<option value="remove">Remove this shop from Ajar</option><option value="fix">Something here is wrong</option></select></label>

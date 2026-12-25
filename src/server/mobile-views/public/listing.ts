@@ -15,7 +15,7 @@ import { memberBlock, toggleSaved } from '@/server/actions/trust';
 import type { Addon, Handoff, Step } from '@/features/rentals/RentForm';
 import type { Sale } from '@/features/market/BuyBox';
 import { only } from '../account/common';
-import { done, formData, gone, view, type Ctx } from '../registry';
+import { caught, done, formData, gone, view, type Ctx } from '../registry';
 import { todayIso } from '@/lib/dates';
 
 // One listing: everything the website page shows, and the rent request. Choosing days first opens the same screen with
@@ -75,7 +75,7 @@ async function requestBlocks(l: Listing, c: Ctx): Promise<Block[]> {
     fields.push(s.kind === 'agree' ? { id, kind: 'switch', label } : s.kind === 'choice' ? { id, kind: 'select', label, required: s.required, options: s.choices.map((x) => ({ value: x, label: x })) } : { id, kind: s.kind === 'notes' ? 'long' : 'text', label, required: s.required, ...(s.help ? { hint: s.help } : {}) });
   }
   fields.push({ id: 'message', kind: 'long', label: 'Message to the lister', hint: 'What do you need it for? Phone numbers and emails are hidden.' });
-  out.push({ t: 'form', id: 'request', fields, submit: { act: 'send', label: l.instant_book ? 'Send' : 'Send rent request', params: { ...v, end: hourly ? '' : v.end, hours: hourly ? v.hours : '', start_time: hourly ? v.start_time : '' } } }, { t: 'quiet', text: 'Nothing is charged for sending a request.' });
+  out.push(caught({ t: 'form', id: 'request', fields, submit: { act: 'send', label: l.instant_book ? 'Send' : 'Send rent request', params: { ...v, end: hourly ? '' : v.end, hours: hourly ? v.hours : '', start_time: hourly ? v.start_time : '' } } }, 'rent_request', true), { t: 'quiet', text: 'Nothing is charged for sending a request.' });
   return out;
 }
 

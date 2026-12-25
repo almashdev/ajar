@@ -11,6 +11,7 @@ Source: this repo's email catalogue plus the kit investor emails. Reference: the
 
 | Code | Goes to | Category | Moment | Wired in code |
 | --- | --- | --- | --- | --- |
+| `renter_finish_request` | person | marketing | A form was started and not sent, 60 minutes later; one in all for a person, never to someone who unsubscribed or to a shop that has not joined | yes |
 | `account_created` | person | transactional |  | yes |
 | `account_password_reset` | person | transactional |  | yes |
 | `account_sign_in_link` | person | transactional |  | yes |

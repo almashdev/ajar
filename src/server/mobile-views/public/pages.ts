@@ -49,7 +49,7 @@ async function get(route: string, c: Ctx): Promise<ViewDoc> {
   // a form of the site is drawn by the app where the page has it
   d.blocks = await spots(d.blocks, !!c.member);
   if (route === '/shops/towns') return { ...d, blocks: [await shopSearchForm(c), ...d.blocks] };
-  if (route.startsWith('/list-your-items')) return { ...d, blocks: [...d.blocks, leadForm('Ask about listing', 'What would you like to list?')] };
+  if (route.startsWith('/list-your-items')) return { ...d, blocks: [...d.blocks, leadForm('Ask about listing', 'What would you like to list?', 'lister')] };
   // the guide is one long page on the website; in the app it is its topics, each its own screen
   if (route === '/guide') { const topics = d.blocks.filter((b) => b.t === 'list' && b.items.some((x) => x.to?.startsWith('/guide/'))); return topics.length ? { ...d, blocks: [{ t: 'quiet', text: 'List an item, rent one and manage your rentals. Open a topic.' }, ...topics] } : d; }
   return d;

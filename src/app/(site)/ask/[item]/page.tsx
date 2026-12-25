@@ -73,7 +73,7 @@ export default async function ItemPage({ params, searchParams }: P) {
           <section id="ask" className="card ip-ask" aria-labelledby="ask-h">
             <h2 id="ask-h">{x.joined ? `Ask ${x.business}` : site || tel ? ASK.team : 'Let our team ask for you'}</h2>
             <p className="small muted">{x.joined ? ASK.shopNote : ASK.teamNote(x.business)}</p>
-            <Form action={askItem} submit={me ? 'Send my request' : 'Sign in and send'} testId="ask-form" variant={x.joined || !(site || tel) ? undefined : 'ghost'}>
+            <Form action={askItem} submit={me ? 'Send my request' : 'Sign in and send'} testId="ask-form" capture="item_ask" started variant={x.joined || !(site || tel) ? undefined : 'ghost'}>
               <input type="hidden" name="item_id" value={x.id} />
               <AskDates rates={x} min={todayIso()} start={days[0]} end={days[1]} />
               <label className="field"><span>What do you need? (optional)</span><textarea name="message" maxLength={2000} rows={2} placeholder="Size, how many, what it is for" /></label>

@@ -23,6 +23,8 @@ import { runPdfJobs, signedCopyHandler } from '@almash/kit/src/esign/flow.ts';
 import { documents, esign } from '@/integrations/esign';
 import { hubConfigured, hubPost } from '@/integrations/hub';
 import { fetchRates } from '@/integrations/fx';
+import { finishPath, FORM_WORDS } from '@/features/leads/names';
+import { unsubscribeUrl } from '@/server/unsub';
 import { runNotes } from '../notes';
 import { readBoook } from '@/server/supply';
 import { saveCars, sendCars } from '@/server/cars';
@@ -53,6 +55,14 @@ async function ical(): Promise<unknown> {
     await sendAll(r.notices);
   }
   return { read, failed };
+}
+
+/** Unsent forms become leads, claims without contact end, follow-ups turn into To dos, and one email helps to finish a form (0160). */
+async function leadFollow(): Promise<unknown> {
+  const r = await api<{ staff: string[]; new: Array<{ id: string; form: string }>; finish: Array<{ to: string; name: string | null; form: string; about: string | null }>; todos: number; freed: number; won: number }>('lead_follow');
+  for (const l of r.new) await sendEmail('staff_lead_new', r.staff, { id: l.id, what: `${(FORM_WORDS[l.form] ?? 'a form').toLowerCase()} not sent` });
+  for (const f of r.finish) await sendEmail('renter_finish_request', f.to, { form: f.form, name: f.name, path: finishPath(f.form, f.about), unsubscribe: unsubscribeUrl(f.to) });
+  return { new: r.new.length, emails: r.finish.length, todos: r.todos, freed: r.freed, won: r.won };
 }
 
 async function outbox(): Promise<unknown> {
@@ -391,6 +401,7 @@ export const JOBS: Job[] = [
   { name: 'admin_digest', every: 15, run: () => sendAdminDigests() },
   // REQ-108 (0110): a message with no reply in 10 minutes opens one To do
   { name: 'reply_watch', every: 1, run: async () => (await repo()).rpc('reply_watch', {}, { schema: 'app', context: { job: 'reply_watch' } }) },
+  { name: 'lead_follow', every: 1, run: leadFollow },
   { name: 'lead_chase', every: 1, run: chase },
   { name: 'cars_send', every: 5, run: sendCars },
   { name: 'sourcing', every: 10, run: sourcing }

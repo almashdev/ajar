@@ -17,7 +17,7 @@ export default async function CreateAccount({ searchParams }: { searchParams: Pr
   const brand = await brandName();
   return (
     <AuthShell title="Create an account" lead={brand === 'Ajar' ? 'Free. Rent from people nearby, list what you own, or both.' : `Free. Book and manage your rentals with ${brand}.`}>
-      <Form action={createAccount} submit="Create my account" busyText="Creating" testId="create-account">
+      <Form action={createAccount} submit="Create my account" busyText="Creating" testId="create-account" capture="signup" about={next.split('?')[0] || undefined}>
         <input type="hidden" name="next" value={next} />{ref ? <input type="hidden" name="ref" value={ref} /> : null}
         <div className="hp" aria-hidden="true"><label>Website<input type="text" name="website" tabIndex={-1} autoComplete="off" /></label></div>
         <label className="field"><span>Your name</span><input type="text" name="name" autoComplete="name" maxLength={80} required /><small>The other side sees your first name only.</small></label>
