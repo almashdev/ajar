@@ -303,6 +303,7 @@ try {
   await api('source_import', { place_id: 'ottawa', source: 'fixture', data: { elements: [1, 2].map((n) => ({ type: 'node', id: 99000 + n, lat: 45.42 + n / 1000, lon: -75.69, tags: { name: `Sample Invited ${n} ${tag}`, shop: 'rental', rental: 'tools', website: `https://inv${n}-${tag}.example.test/`, email: `info@inv${n}-${tag}.example.test` } })) } });
   await sql`select app.source_mail_fact(id, email, website || 'contact', false) from app.source_business where source_ref in ('node/99001', 'node/99002')`;
   // an address proves something only on a website that we read ourselves
+  await sql`update app.source_claim_mail m set page_sure = m.page_email from app.source_business b where b.id = m.business_id and b.source_ref in ('node/99001', 'node/99002')`;
   await sql`update app.source_business set site_state = 'ok', site_read_at = now() where source_ref in ('node/99001', 'node/99002')`;
   const invited = () => sql`select to_address, from_address, reply_to, html, body_text as text, unsubscribe_url, category from app.notification_outbox where template = 'business_claim_invite' order by to_address`;
   await tickAll(); ok('no invitation goes before the bounce reports are connected', (await invited()).length === 0);

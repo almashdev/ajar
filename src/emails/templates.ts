@@ -152,10 +152,10 @@ export const TEMPLATES: Record<string, Make> = {
     blocks: [{ kind: 'facts', rows: [['Item', s(d, 'title')], ['Days', dayRange(s(d, 'start_date'), s(d, 'end_date'))], ...(d.price_cents ? [['Your price', money(n(d, 'price_cents'), s(d, 'currency') || 'CAD')] as [string, string]] : [])] },
       p(d.yes ? 'The renter has your shop page with your phone number and address, and will contact you to agree the pickup.' : 'The renter chose not to take it. Your days are free.'), btn('See my leads', `${o}/account/leads`)] }),
   // the invitation (sent only while the Admin switch is on): who writes, why, where the address was found, a mailing address, one-click removal
-  business_claim_invite: (d, o) => ({ category: 'marketing', unsubscribeUrl: `${o}/api/unsubscribe/business?t=${s(d, 'remove') || s(d, 'token')}`, subject: `${s(d, 'business')}: your free Ajar account with free leads`,
-    preheader: 'Renters nearby can already ask for your items.', heading: 'Your free account is ready',
+  business_claim_invite: (d, o) => ({ category: 'marketing', unsubscribeUrl: `${o}/api/unsubscribe/business?t=${s(d, 'remove') || s(d, 'token')}`, subject: `${s(d, 'business')} is listed on Ajar: claim your page for free`,
+    preheader: 'Renters nearby can already ask for your items.', heading: 'Claim your page on Ajar',
     blocks: [p(`Hi, this is Ajar (ajar.rent), a rental marketplace. ${s(d, 'business')} is listed there with ${plural(n(d, 'kinds'), 'kind')} of item from public data for ${s(d, 'place')}.`),
-      p('Renters nearby can ask for your items. The account and the leads are free: you see each request on your leads page, and we email you when one comes in.'),
+      p('Renters nearby can ask for your items. Claiming the page and answering requests is free: you see each request on your leads page, and we email you when one comes in.'),
       btn('Claim my free account', `${o}/claim/${s(d, 'token')}`),
       p('Not for you? Remove the business with one press and we never write again. The button always works.'), btn('Remove my business', `${o}/claim/${s(d, 'remove') || s(d, 'token')}?remove=1`),
       ...(d.photos ? [p('The photos on your page are loaded from your own website.'), btn('Remove my photos', `${o}/claim/${s(d, 'remove') || s(d, 'token')}?do=photos`)] : []),
