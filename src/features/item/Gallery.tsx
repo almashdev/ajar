@@ -41,7 +41,7 @@ export function Gallery({ photos, title, whole, onFail, children }: { photos: Ga
           <button type="button" className="gal-arrow gal-arrow--r" aria-label="Next photo" disabled={at === n - 1} onClick={() => go(at + 1)}><Arrow /></button>
           <span className="gal-count" aria-live="polite">{at + 1} of {n}</span></> : null}
       </div>
-      {n > 1 ? <ul className="gal-thumbs" aria-label="All photos">{photos.map((p, i) => <li key={p.src}><button type="button" aria-label={`Show photo ${i + 1}`} aria-current={i === at ? 'true' : undefined} onClick={() => go(i)}><Photo src={p.src} alt={p.alt || `${title}, photo ${i + 1}`} width={120} height={90} loading="lazy" /></button></li>)}</ul> : null}
+      {n > 1 ? <ul className="gal-thumbs" aria-label="All photos">{photos.map((p, i) => <li key={p.src}><button type="button" aria-label={`Show photo ${i + 1}`} aria-current={i === at ? 'true' : undefined} onClick={() => go(i)}><Photo src={p.src} alt={p.alt || `${title}, photo ${i + 1}`} width={120} height={90} loading="lazy" onFail={fail(p.src)} /></button></li>)}</ul> : null}
       {children}
       <dialog ref={full} className="gal-full" aria-label={`Photos of ${title}`} onClose={() => setOpen(false)} onKeyDown={keys} onClick={(e) => { if (e.target === e.currentTarget) setOpen(false); }}>
         {open && big ? <><Photo src={big.src} alt={big.alt || `${title}, photo ${at + 1}`} />

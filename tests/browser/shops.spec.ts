@@ -270,7 +270,7 @@ test('the photos of a shop\u2019s own website: with a credit, all on the item pa
   const card = page.locator('.fc[data-src=shop]', { hasText: 'Sample coast marquee' }).first();
   await page.goto('/in/sampleville-bc');
   await expect(card.locator('img')).toHaveAttribute('src', at(1));
-  await expect(card).toContainText('Sample Coast Party'); await expect(card).not.toContainText('Example photo');
+  await expect(card).toContainText('Sample Coast Party'); await expect(card).not.toContainText('Example p');
   await sound(page);
   await page.goto(`/shops/${i!.slug}`);
   await expect(card).toContainText('Photo: Sample Coast Party');
@@ -283,15 +283,17 @@ test('the photos of a shop\u2019s own website: with a credit, all on the item pa
   // by keyboard: it opens large, goes on, and closes back to where it was
   await shown.locator('.gal-slide').first().focus(); await page.keyboard.press('Enter');
   const large = page.getByRole('dialog', { name: /Photos of/ });
-  await expect(large).toContainText('1 of 3'); await page.keyboard.press('ArrowRight'); await expect(large).toContainText('2 of 3'); await expect(large.locator('img')).toHaveAttribute('src', at(3));
+  await expect(large).toContainText('1 of 3'); await page.keyboard.press('ArrowRight');
+  await page.getByRole('button', { name: 'Skip for now' }).click();   // the phone number box (REQ-123) asks before more photos
+  await expect(large).toContainText('2 of 3'); await expect(large.locator('img')).toHaveAttribute('src', at(3));
   await expect(large.locator('img')).toHaveCSS('object-fit', 'contain');
   await sound(page);
   await page.keyboard.press('Escape'); await expect(large).toBeHidden(); await expect(shown.locator('.gal-slide').nth(1)).toBeVisible();
   expect(asked.length).toBeGreaterThan(0); expect(asked.every((x) => x === `${S.base}/`), 'the shop sees who asks').toBe(true);
   // nothing loads: a labelled example, never a broken picture
   down = true;
-  await page.reload(); await expect(page.getByTestId('example-photo')).toContainText('Example photo, not the exact item');
-  await page.goto('/in/sampleville-bc'); await expect(card).toContainText('Example photo'); await expect(card.locator('img')).toHaveAttribute('src', /^\/examples\//);
+  await page.reload(); await expect(page.getByTestId('example-photo')).toContainText(/Example (photo|picture), not the exact item/);
+  await page.goto('/in/sampleville-bc'); await expect(card).toContainText(/Example (photo|picture)/); await expect(card.locator('img')).toHaveAttribute('src', /^\/examples\//);
   // the photo and its credit are in the page itself
   const plain = await browser.newContext({ javaScriptEnabled: false, baseURL: S.base }), p = await plain.newPage();
   await p.route('https://coast.example.test/**', (r) => r.abort());

@@ -13,7 +13,7 @@ const JUNK = w('cars?|pick-?ups?|trucks?|vans?|suvs?|sedans?|minivans?|vehicles?
   + '|guns?|rifles?|pistols?|firearms?|ammunition|ammo|weapons?|armes?|swords?|crossbows?|tasers?|airsoft|paintball|knives set|machetes?|cannabis|marijuana|vape|tobacco|cigars?|hookahs?|shisha|alcohol|liquor|vodka|whisk(?:e)?y|beers?|wines?|bi[eè]res?|vins?|sex\\w*|lingerie|adult (?:toys?|novelt\\w+|entertainment|films?|stores?|only)|escorts?|strippers?|explosives?|fireworks?|dynamite|pesticides?|herbicides?'
   + '|fuel|gasoline|diesel fuel|essence|firewood|gravel|topsoil|mulch|salt|ice melt|propane refill|helium refill|batter(?:y|ies) for|filters?|oil|lubricants?|blades? for|drill bits?|sandpaper|abrasives?|screws?|nails?|bolts?|gloves?|tape|adhesives?|sealants?|cement bags?|paper plates?|napkins? pack|balloons? (?:bouquet|pack|kit)|candy|candies|syrups?|popcorn kernels?|charge|dog|puppy|pony|ponies|horses?|goalies?|santa|clowns?|princess(?:es)?|characters?|mascots? performer|magicians?|face paint\\w*'
   // a limousine company: rides, not things
-  + '|airport|chauffeur\\w*|shuttles?|passengers?|transportation|hourly|point to point|(?:one[- ]way|round[- ]trip) \\w+|as directed|(?:hotel|city|private|group|corporate|casino|winery) transfers?|(?:ride|prom|night out|limo|bachelor(?:ette)?|stag|sweet 16) packages?|navettes?|a[eé]roport|taxis?|town ?cars?|stretch|mercedes\\S*|bmw|audi|lexus|cadillac|escalade|chevrolet|chevy|dodge|tesla|rolls[- ]royce|bentley|hummer|chrysler|porsche|ferrari|lamborghini|maserati|volkswagen|subaru|acura|infiniti|buick|gmc|range rover|land rover|ford (?:transit|f-?\\d+|explorer|escape|edge|expedition|mustang)|honda (?:civic|accord|cr-?v|odyssey|pilot)|toyota (?:camry|corolla|sienna|rav ?4|prius|highlander)|lincoln (?:navigator|town\\w*|mk\\w|aviator)');
+  + '|airport|chauffeur\\w*|shuttles?|passengers?|transportation|hourly|point to point|(?:one[- ]way|round[- ]trip) \\w+|as directed|(?:hotel|city|private|group|corporate|casino|winery) transfers?|(?:ride|prom|night out|limo|bachelor(?:ette)?|stag|sweet 16) packages?|navettes?|a[eé]roport|taxis?|town ?cars?|stretch|mercedes\\S*|bmw|audi|lexus|cadillac|escalade|chevrolet|chevy|dodge|tesla|rolls[- ]royce|bentley|hummer|chrysler|porsche|ferrari|lamborghini|maserati|volkswagen|subaru|acura|infiniti|buick|gmc|range rover|land rover|ford (?:transit|f-?\\d+|explorer|escape|edge|expedition|mustang)|honda (?:civic|accord|[ch]r-?v|odyssey|pilot)|toyota (?:camry|corolla|sienna|rav ?4|prius|highlander)|lincoln (?:navigator|town\\w*|mk\\w|aviator)');
 // makers of cars who make machines too: "Honda generator" is a thing, "Honda" is not
 const MAKER = w('ford|honda|toyota|nissan|lincoln|hyundai|mazda|kia|volvo|jeep|jaguar|mitsubishi|suzuki');
 const NOT_ITEM = w('home|shop|cart|basket|checkout|panier|accueil|about(?: us)?|contact(?:s| us)?|blog|news|faqs?|q&a|privacy|terms|conditions|policy|policies|careers?|jobs?|emplois|login|log ?in|sign ?(?:in|up)|register|account|wish ?list|search|menu|categor(?:y|ies)|products?|produits?|all|view|see|read|learn|more|click|here|next|previous|suivant|pr[eé]c[eé]dent|page|gallery|galerie|portfolio|testimonials?|reviews?|avis|locations?|hours|heures|directions|map|sitemap|quote|quotation|soumission|request|book(?: now)?|booking|reserve|r[eé]server|now|welcome|bienvenue|why|how|what|who|our|your|we|you|us|get|find|call|email|phone|follow|share|facebook|instagram|twitter|copyright|rights reserved|loading|error|404|not found|uncategorized|untitled|default|sample|test|new arrivals|on sale|sale|featured|popular|best sellers?|special offers?|promotions?|related|description|specifications?|specs|details?|overview|features|additional information|weight|dimensions|rental (?:rates?|terms|agreement|policy|information|process|catalog(?:ue)?|items|categories|equipment list|application)|price list|pricing|rates|daily|weekly|monthly|per day|notre|nos|votre|vos|nous|pourquoi|comment|d[eé]couvr\\w+|voir|choisir|demande|for sale|used equipment|clearance|options?');
@@ -129,7 +129,7 @@ function saysWhat(name: string, kinds: readonly string[]): boolean {
   const core = words.filter((x) => !has(COLOUR, x) && !LOOK.has(x) && !OCCASION.has(x));
   if (core.every((x) => VAGUE.has(x)) && (core.length < 2 || joined) && !/\b(?:hot|cold|ice) /i.test(name)) return false;
   if (tagOf(name.replace(EVENT, ' '), kinds)) return true;
-  if (MAKER.test(name)) return /honda (?:e[ubmg]|w[bt]|gx|hrx?|hs)\s?\d*/i.test(name);
+  if (MAKER.test(name)) return /honda (?:e[ubmg]|w[bt]|gx|hrx?(?!-?v)|hs)\s?\d*/i.test(name);
   // a maker and a model number ("Shure SM58"), or a word that ends like a machine
   if (ws.length > 1 && /(?<![\p{L}\p{N}])[a-z]{1,4}-\d{3,}/iu.test(name)) return true;
   if (ws.length > 1 && ws.some((x) => /^[a-z]{1,5}\d{2,}[a-z]{0,3}$|^\d{2,}[a-z]{1,3}\d*$/.test(x) && !SIZE.test(x))) return true;
@@ -197,10 +197,14 @@ const HEADING = /(?<!\p{L})(?:packages|collections?|catalog(?:ue)?s?|selections?
  *  sentences, colours and words that say nothing are not. `kinds`: what the shop is known for, for a word with two meanings. */
 export function isThing(name: string, kinds: readonly string[] = []): boolean {
   const s = name.replace(FOR, ' item ').replace(FINE, ' item ').replace(/\b\d+\s*-?\s*(?:rooms?|horse(?:power)?)\b/gi, ' ');
-  if (NOT_WHOLE.test(name) || SLOGAN.test(name) || SAYS.test(name) || JUNK.test(s) || /https?:|www\.|@|\.(?:com|ca|jpe?g|png)\b|\d{3}[-. ]\d{3}[-. ]\d{4}/i.test(name) || /[!?]$/.test(name)) return false;
+  if (/\s[-:]\s*(?:yes|no|oui|non)$/i.test(name) || NOT_WHOLE.test(name) || SLOGAN.test(name) || SAYS.test(name) || JUNK.test(s) || /https?:|www\.|@|\.(?:com|ca|jpe?g|png)\b|\d{3}[-. ]\d{3}[-. ]\d{4}/i.test(name) || /[!?]$/.test(name)) return false;
   if (/^(?:img|dscn?|image|photo|screenshot|pxl)[\s\d.-]*(?:jpe?g|png|webp)?$/i.test(name) || HEADING.test(name) && !/(?:dj|pa|av|sound|rescue|camera|audio|exercise|playground) equipment$/i.test(name) || usedUp(name)) return false;
   return name.split(' ').length <= 14 && saysWhat(name, kinds);
 }
+const TOOL_SHOP = new Set(['tools', 'equipment', 'garden', 'power', 'scaffold']);
+const LOOSE = /\b(?:diamonds?|impact|lasers?|clamps?|cutters?|levels?|magnets?|press(?:es)?|punch(?:es)?|pins?|files?|torch(?:es)?|breakers?|routers?|jaws?)\b/gi;
+/** Is it still a tool once the words with a second meaning are taken out? */
+const tagsTool = (name: string): boolean => { const s = name.replace(LOOSE, ' '); if (/\blaser levels?\b/i.test(name)) return true; return THING.some((re, n) => KIND[n] === 'tools' && re.test(s)); };
 /** The kind of item a name is, or null when no word says it. `shop`: the kinds the shop is known for, for a name that says nothing. */
 export function tagOf(name: string, shop: readonly string[] = []): string | null {
   const i = THING.findIndex((re) => re.test(name));
@@ -212,6 +216,11 @@ export function tagOf(name: string, shop: readonly string[] = []): string | null
   if (tag === 'kitchen' && /\bcoolers?\b/i.test(name) && shop.includes('camping')) tag = 'camping';
   // "Indoor / light commercial" is how a shop sorts its inflatables, not a lamp
   if (tag === 'av' && /^(?:indoor|outdoor|commercial|residential)[\s,/&-]+light$|^light[\s/-]+(?:commercial|duty|residential)$/i.test(name) && (!shop.includes('av') || shop.includes('bouncy'))) tag = null;
+  // a word that means a tool only in a shop that rents tools: "Red Diamond" is a gown, "Laser cube" a stage light, "Impact stand" a camera stand
+  if (tag === 'tools' && shop.length && !shop.some((k) => TOOL_SHOP.has(k)) && !tagsTool(name)) {
+    const rest = THING.findIndex((re, n) => KIND[n] !== 'tools' && re.test(name));
+    tag = /\blasers?\b/i.test(name) && !/\blevels?\b/i.test(name) ? (/\btag\b/i.test(name) ? 'game' : 'av') : rest >= 0 && !(KIND[rest] === 'party' && (shop.includes('camera') || shop.includes('av'))) ? KIND[rest]! : shop[0]!;
+  }
   if (/\b(?:baby|infant|toddler) (?:bouncers?|walkers?|jumpers?)\b/i.test(name)) tag = 'kids';
   return tag;
 }

@@ -37,7 +37,15 @@ select test.eq('the page of the item has all', app.api('source_items', jsonb_bui
 select test.ok('staff and jobs read the numbers', app.source_photo_counts() @> '{"photo_items": 6, "photos": 66, "photo_shops": 2, "photos_off": 0}' and app.d_sourcing('{}') -> 'totals' @> app.source_photo_counts(), app.source_photo_counts()::text);
 update app.setting set value = 'false' where key = 'source_site_photos';
 select test.ok('the switch hides them everywhere', pg_temp.row('aa') -> 'photo' = 'null' and app.api('source_items', jsonb_build_object('item_id', pg_temp.item('one', 'aa'))) #> '{0,photos}' = '[]' and app.api('stock', '{"shop": "photo-one"}')::text !~ 'cdn\.example' and not app.source_has_photos(pg_temp.id('one')));
+select test.ok('and the filter, its count and the order no longer count them', pg_temp.tents('{"attrs": {"has": "photo"}}') is null and not exists (select 1 from jsonb_array_elements(app.api('feed', '{"place": "photoville", "km": 40, "src": "shop", "facets": true}') -> 'cube') c where c -> 'f' ? 'has:photo'));
 update app.setting set value = 'true' where key = 'source_site_photos';
+
+-- the small circle that is tried first finds a photo 10 km farther: page after page, each item once
+insert into app.source_business (source, source_ref, name, place_id, lat, lng, account_id, listed, slug, website) select 'fixture', 'photo-' || r, n, 'photoville', la, -53.0, :'sa', true, 'photo-' || r, 'https://' || r || '.example.test/' from (values ('near', 'Sample Near Rentals', 47.03), ('far', 'Sample Far Rentals', 47.162)) v(r, n, la);
+select pg_temp.save('{near}', (select jsonb_agg(pg_temp.shot('n' || lpad(g::text, 2, '0'), '[]')) from generate_series(1, 40) g)), pg_temp.save('{far}', (select jsonb_agg(pg_temp.shot('f' || g, '["https://cdn.example.test/f.jpg"]')) from generate_series(1, 9) g));
+create function pg_temp.pages() returns setof uuid language sql as $$ select (r ->> 'id')::uuid from generate_series(1, 14) n, jsonb_array_elements(app.api('feed', jsonb_build_object('lat', 47.0, 'lng', -53.0, 'km', 40, 'per', 4, 'src', 'shop', 'page', n)) -> 'rows') r $$;
+select test.ok('no item is on two pages, and none is left out', (select count(*) = count(distinct x) and count(*) >= 49 from pg_temp.pages() x), (select count(*) || ' ' || count(distinct x) from pg_temp.pages() x));
+delete from app.source_item where business_id in (pg_temp.id('near'), pg_temp.id('far')); update app.source_business set listed = false where id in (pg_temp.id('near'), pg_temp.id('far'));
 
 -- the next read
 select pg_temp.save('{one,two}', '[]', '{"state": "down"}');
@@ -45,6 +53,9 @@ select test.eq('no answer keeps them', (select cardinality(photos) from app.sour
 update app.source_item set read_at = now() - interval '1 day' where business_id in (pg_temp.id('one'), pg_temp.id('two'));
 select pg_temp.save('{one,two}', jsonb_build_array(pg_temp.shot('aa', '["https://cdn.example.test/new.jpg"]')));
 select test.eq('a good read replaces them, and an item that is gone keeps none', (select string_agg(photos::text, ' ' order by ref) from app.source_item where business_id = pg_temp.id('one') and ref in ('photoitemaa', 'photoitembb')), '{https://cdn.example.test/new.jpg} {}');
+select pg_temp.save('{one,two}', '[]');
+select test.ok('a website that shows nothing to rent keeps no photo; the item waits', (select photos = '{}' and gone_at is null from app.source_item where id = pg_temp.item('one', 'aa')));
+select pg_temp.save('{one,two}', jsonb_build_array(pg_temp.shot('aa', '["https://cdn.example.test/new.jpg"]')));
 select pg_temp.save('{one,two}', '[]', '{"state": "robots"}');
 select test.eq('a website that says no loses them at once', (select count(*) from app.source_item where business_id in (pg_temp.id('one'), pg_temp.id('two')) and photos <> '{}'), 0::bigint);
 select pg_temp.save('{other}', jsonb_build_array(pg_temp.shot('zz', '["https://cdn.example.test/z.jpg"]')));
@@ -92,6 +103,10 @@ select app.api('source_claim', '{"token": "photo-claim"}');
 select listing_id as draft from app.source_item where id = pg_temp.item('other', 'zz') \gset
 select test.eq('a claim makes a draft without photos: own uploads only', (select l.status || ' ' || (select count(*) from app.listing_photo f where f.listing_id = l.id) from app.listing l where l.id = :'draft'), 'draft 0');
 select test.eq('its shop page says that photos of its website show', app.api('shop_mine', jsonb_build_object('account_id', :'sa')) ->> 'site_photos', 'true');
+update app.source_business set site_read_at = null where source_ref = 'photo-other';
+select test.ok('its website is still read, for the photos', exists (select 1 from jsonb_array_elements(app.source_sites_due('{"region": "NL", "limit": 1000}') -> 'sites') x where x ->> 'site' = 'third.example.test'));
+select pg_temp.save('{other}', jsonb_build_array(pg_temp.shot('zz', '["https://cdn.example.test/z2.jpg"]', '{"title": "Another name", "day": 1}'), pg_temp.shot('yy', '["https://cdn.example.test/y.jpg"]')));
+select test.eq('and nothing else of a joined shop changes', (select string_agg(title || ' ' || price_day_cents || ' ' || photos::text, ',') from app.source_item where business_id = pg_temp.id('other') and ref is not null), 'Sample photo tent zz 5000 {https://cdn.example.test/z2.jpg}');
 set session_replication_role = replica;
 update app.listing set status = 'published', slug = 'sample-photo-tent-own', place_id = 'photoville', published_at = now() where id = :'draft';
 set session_replication_role = origin;

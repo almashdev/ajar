@@ -27,7 +27,7 @@ test('a doubtful place comes in hidden', () => {
   assert.equal(got('Sample Trailer Sales', 'trailer_rental_service'), 'hidden trailer');
 });
 test('cars, boats, property, offices, share docks and closed shops stay out', () => {
-  for (const [n, k] of [['Sample Car Rentals', 'rental_service'], ['Sample Rentals', 'car_rental_service'], ['Sample Yacht Rentals', 'rental_service'], ['Regus Sample', 'rental_service'], ['60 Sample Street West', 'rental_service'],
+  for (const [n, k] of [['Sample Car Rentals', 'rental_service'], ['Thrifty Rentals', 'rental_service'], ['Driving Force Rentals', 'rental_service'], ['Sample Rentals', 'car_rental_service'], ['Sample Yacht Rentals', 'rental_service'], ['Regus Sample', 'rental_service'], ['60 Sample Street West', 'rental_service'],
     ['Sample Apartments for Rent', 'real_estate_service'], ['Sample Bike Share', 'bike_rental'], ['Sample Jet Ski Rentals', 'sport_equipment_rental'], ['Sample Bakery', 'bakery'], ['Sample Event Space Rentals', 'event_venue']] as const) assert.equal(got(n, k), null, n);
   assert.equal(got('Sample Party Rentals', 'party_supply_store', { operating_status: 'permanently_closed' }), null);
 });
