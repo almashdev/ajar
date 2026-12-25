@@ -133,5 +133,42 @@
         "author": "Carlos Valenzuela Montuy"
       }
     ]
+  },
+  {
+    "kind": "canoe",
+    "words": [
+      "canoe",
+      "canot"
+    ],
+    "files": [
+      {
+        "file": "canoe/1.webp",
+        "source": "https://commons.wikimedia.org/wiki/File:Red_Canoe_-_Big_Ridge_State_Park,_Tennessee_-_May_17,_2014.jpg",
+        "licence": "CC BY 4.0",
+        "author": "David Ratledge"
+      }
+    ]
+  },
+  {
+    "kind": "kayak",
+    "files": [
+      {
+        "file": "kayak/1.webp",
+        "source": "https://commons.wikimedia.org/wiki/File:Kayaks_beached_at_6A3_in_southeast_arm_of_Yellowstone_Lake_(2b74eb83-8bdb-4766-b326-3d347fce9c25).jpg",
+        "licence": "Public domain",
+        "author": "NPS/Diane Renkin"
+      }
+    ]
+  },
+  {
+    "kind": "barbecue",
+    "files": [
+      {
+        "file": "barbecue/1.webp",
+        "source": "https://commons.wikimedia.org/wiki/File:2010_in_Photos_(4930584429).jpg",
+        "licence": "CC BY 2.0",
+        "author": "cogdogblog"
+      }
+    ]
   }
 ]
