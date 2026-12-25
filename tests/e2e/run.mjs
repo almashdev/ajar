@@ -275,8 +275,10 @@ try {
 
   // --- shop invitations (off on the live site): from the job to the queue, the claim page, the one-press unsubscribe
   await sql`update app.setting set value = case key when 'sourced_claim_email_on' then 'true'::jsonb else '"100 Sample Street, Toronto, Ontario M5V 0A0"'::jsonb end, updated_at = now() where key in ('sourced_claim_email_on', 'invite_mail_address')`;
-  await api('source_import', { place_id: 'ottawa', source: 'fixture', data: { elements: [1, 2].map((n) => ({ type: 'node', id: 99000 + n, lat: 45.42 + n / 1000, lon: -75.69, tags: { name: `Sample Invited ${n} ${tag}`, shop: 'rental', rental: 'tools', website: `https://inv${n}-${tag}.example.test/`, email: `inv${n}-${tag}@example.test` } })) } });
+  await api('source_import', { place_id: 'ottawa', source: 'fixture', data: { elements: [1, 2].map((n) => ({ type: 'node', id: 99000 + n, lat: 45.42 + n / 1000, lon: -75.69, tags: { name: `Sample Invited ${n} ${tag}`, shop: 'rental', rental: 'tools', website: `https://inv${n}-${tag}.example.test/`, email: `info@inv${n}-${tag}.example.test` } })) } });
   await sql`select app.source_mail_fact(id, email, website || 'contact', false) from app.source_business where source_ref in ('node/99001', 'node/99002')`;
+  // an address proves something only on a website that we read ourselves
+  await sql`update app.source_business set site_state = 'ok', site_read_at = now() where source_ref in ('node/99001', 'node/99002')`;
   const invited = () => sql`select to_address, from_address, reply_to, html, body_text as text, unsubscribe_url, category from app.notification_outbox where template = 'business_claim_invite' order by to_address`;
   await tickAll(); ok('no invitation goes before the bounce reports are connected', (await invited()).length === 0);
   ok('the report address refuses everybody until its topic is set', (await fetch(`${BASE}/api/webhooks/ses`, { method: 'POST', body: '{}' })).status === 503);
