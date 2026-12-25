@@ -18,4 +18,5 @@ select test.throws('the lister cannot bring it back with an answer', format($$se
 select app.door(:'ts', 'aal2', 'staff_do', 'question_hide', jsonb_build_object('id', :'q', 'hide', false));
 select test.eq('shown again with its answer', pg_temp.shown(:'li'), 1::bigint);
 select app.api('question_answer', jsonb_build_object('account_id', :'lo', 'id', :'q', 'action', 'hide'));
+select test.throws('what the lister took away, staff do not take over', format($$select app.door(%L, 'aal2', 'staff_do', 'question_hide', '{"id": "%s", "hide": true}')$$, :'ts', :'q'), 'not found');
 select test.throws('what the lister took away, staff do not bring back', format($$select app.door(%L, 'aal2', 'staff_do', 'question_hide', '{"id": "%s", "hide": false}')$$, :'ts', :'q'), 'not found');

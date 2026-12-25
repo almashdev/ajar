@@ -22,7 +22,7 @@ begin
   perform app.need_role('admin', 'trust_safety');
   -- shown again only when staff took it off: what the lister took away is the lister's choice
   update app.listing_question set staff_hidden = v_hide, status = case when v_hide then 'hidden' when answer is not null then 'answered' else 'open' end
-   where id = app.uuid_of(p, 'id') and (v_hide or staff_hidden);
+   where id = app.uuid_of(p, 'id') and (staff_hidden or (v_hide and status <> 'hidden'));
   if not found then raise exception 'That question was not found.' using errcode = 'P0001'; end if;
   return jsonb_build_object('ok', true);
 end $$;
