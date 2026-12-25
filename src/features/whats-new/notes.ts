@@ -2,6 +2,15 @@ import type { ReleaseNote } from '@almash/kit/whatsnew';
 
 // What staff see once after a release (newest by date). Add a note when a release changes what staff do; the release name is unique.
 export const STAFF_NOTES: ReleaseNote[] = [
+  { release: 'p2026-12-25b', date: '2026-12-25', summary: 'The public site is now one list of everything to rent, and members can block each other.',
+    items: [
+      'The home, browse, town and search pages show members\u0027 listings, rental shop items, cars and Boook.ca items in one list, nearest first.',
+      'Members can block each other. No requests or messages go between them, and the other one is not told.',
+      'A listing title that names a weapon, drugs, tobacco or the like is refused. The same word in a description sends the listing to review.',
+      'A request that reaches no one on Ajar is under Rental businesses, Shops to phone for a renter.',
+      'Admin: Site health has a line for the car list and one for the Boook.ca list.',
+      'Agents is in the menu: ask the agent of your role to do a piece of work. Every agent is off until an Admin switches it on.'
+    ] },
   { release: 'p2026-12-25', date: '2026-12-25', summary: 'Every staff role has an agent that can do ordinary work.',
     items: [
       'Agents is a new menu item: ask the agent of your role to do a piece of work, and read its answer there.',

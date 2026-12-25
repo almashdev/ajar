@@ -6,7 +6,7 @@ import type { Deck } from '@almash/kit/learn';
 export const deck: Deck = {
   business: 'Ajar',
   title: 'Ajar: investor deck',
-  asOf: '2026-11-14',
+  asOf: '2026-12-25',
   slides: [
     { kind: 'title', title: 'Ajar', subtitle: 'Rent what you need from people nearby. Earn from what you own.' },
     { kind: 'text', title: 'The name', body: 'In Arabic the root of Ajar is the root of renting and hiring. In English a door left ajar is slightly open: an invitation in. Owners open up what they have; renters find a way in without buying.' },
@@ -17,9 +17,10 @@ export const deck: Deck = {
     ] },
     { kind: 'points', title: 'Our answer', points: [
       'A marketplace where listers list items and renters send rent requests for the days or hours they need.',
+      'One list of everything nearby to rent: members\' listings, items of local rental shops and items from partner sites, with price and distance.',
       'Messages stay on Ajar and members see first names only; contact details typed in public text are hidden.',
       'Our team reviews every new listing and lister profile before it goes live.',
-      'Card payment, a deposit hold returned after the rental, and payouts to listers.'
+      'Card payment, a deposit hold returned after the rental, and payouts to listers: built, switched on once the card processor is set up.'
     ] },
     { kind: 'figures', title: 'What renters find', figures: [
       { label: 'Categories at launch', value: '8', source: 'db/migrations/0007_settings_catalogue.sql, category seed' },
@@ -43,11 +44,11 @@ export const deck: Deck = {
       'Every role trains in the academy; every sensitive change is in the audit log.'
     ] },
     { kind: 'points', title: 'Roadmap', points: [
-      'Apps for iOS and Android.',
-      'Trust and safety: ID checks, handover photos, condition reports, claims, two-way reviews, live chat.',
-      'Supply and search growth: lister onboarding, a photo studio, Arabic and English, statements, partners.',
-      'Channels, protection products and field staff.'
-    ], note: 'From docs/handoff/BUILD_PLAN.md, releases R1A to R5.' },
+      'Switch on card payments.',
+      'Put the built iOS and Android apps in the App Store and Google Play.',
+      'Supply and search growth: lister onboarding, rental shops joining, Arabic, partners.',
+      'Protection products and field staff.'
+    ], note: 'From docs/handoff/BUILD_PLAN.md and docs/owner/open-items-2026-12-24.md. ID checks, handover photos, claims, two-way reviews and live chat are built.' },
     { kind: 'text', title: 'The ask', body: 'The amount, its use and the terms are to confirm with the owner before this deck is shared.' },
     { kind: 'updates', title: 'Latest updates', count: 3 }
   ]

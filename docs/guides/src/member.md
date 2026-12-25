@@ -16,6 +16,17 @@ sort: 12
 
 > Good to know: Ajar is the marketplace; owners rent their own items. Each rental is between the renter and the lister. Ajar runs the site, the payments and the rental terms, and does not own, deliver or insure the items.
 
+## Browse and search {#browse}
+> blurb: Everything near you to rent, in one list.
+
+1. The home page, browse, town and search pages show one list: members' listings, items of rental shops, cars and places to stay, nearest first. Cars are booked on CarmaCars.ca, and Boook.ca items on Boook.ca.
+2. Type what you need and press **Search**, or pick a category.
+3. The list starts in Toronto. Press **Change**, then type your town and press **Show this town**, or press **Use my location**.
+4. Press **Price** for your range a day. Choose a distance or a sort order: nearest first, price, or newest. **Clear** removes your filters.
+5. Scroll for more, or press **Show more**.
+
+> Good to know: a price is shown as the lister or shop publishes it. **Ask for price** means none is published.
+
 ## Rent an item {#rent}
 1. Open a listing and choose the days (or the hours, when the lister rents by the hour). One tap on **Tomorrow**, **This weekend**, **Next weekend** or **A week** fills both days. The full price, with the service fee, shows before you send.
 2. Write a message to the lister and press **Send rent request**. On an instant-book listing choose **Book instantly** (accepted at once) or **Request to book** (the lister answers), then press the button with the same words.
@@ -27,7 +38,7 @@ sort: 12
 ## List an item {#list}
 1. Press **Start lending** in **My account** and finish your lister profile. Our team approves it.
 2. Press **List an item**. Fill the basics, the price per day, the pickup area and the photos.
-3. The form saves as you type. Press **Publish**. If something is missing, the form lists it; fix it and press **Save and check again**.
+3. The form saves as you type. Press **Publish**. If something is missing, the form lists it; fix it and press **Save and check again**. A title that names a forbidden item, such as a weapon, drugs or tobacco, is refused with the word.
 4. Open **My payouts** and add your Canadian bank account under **Payout account**. We keep the number encrypted. Our team checks the account with you; until then we pay you by e-Transfer.
 5. Not sure what to ask? Open **Suggest a price**, write what the item costs new and press **Show a price**. You get a price for a day, a week and a month to start from; you decide.
 6. To list a similar item, open a listing and press **Copy this listing**. To add many at once, open **Add many items** and choose a spreadsheet or your photos: each one becomes a draft you check and publish.
@@ -47,6 +58,13 @@ sort: 12
 1. Every rental has one short agreement: Ajar's terms for both sides and the lister's own terms as they were when the renter signed.
 2. The renter signs on the pay page. A signed copy, with its certificate, is emailed to both sides.
 3. Open the rental and press **Download the signed copy** any time.
+
+## Block a member {#block}
+> blurb: Stop requests and messages from one person.
+
+1. On a listing or a rent request, open **Block this lister** (a lister sees **Block this renter** on the request), then press the button with the same words.
+2. You stop getting requests and messages from each other. They are not told. A rental already booked goes on.
+3. To undo it, press **Unblock**, also under **My privacy**.
 
 ## Updates {#updates}
 1. Press **Updates** on **My account**. Every email we send you about rentals, listings and payments is listed there too, newest first.

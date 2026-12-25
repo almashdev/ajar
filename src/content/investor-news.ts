@@ -4,6 +4,11 @@ import type { DeckUpdate } from '@almash/kit/learn';
 // docs/releases are for the people who build it (file names, version numbers).
 // investor-news.test.ts keeps build words and other companies' names out.
 export const investorNews: DeckUpdate[] = [
+  { id: 'dec25', title: 'One marketplace to browse', date: '2026-12-25', summary: 'Visitors see everything nearby to rent in one place.', points: [
+    'Members\u2019 listings, items of local rental shops and items from partner sites stand in one list, nearest first.',
+    'Visitors choose any town or their own position, and narrow the list by category and distance.',
+    'Members can block each other, and forbidden items are refused when they are listed.',
+    'When nobody answers a request, the next nearest one is asked.'] },
   { id: 'r50', title: 'A team that runs itself', date: '2026-12-22', summary: 'Less daily work for the team, clearer steps for listers.', points: [
     'Payouts to listers are prepared by the site and approved by a person before any money moves.',
     'Long rentals get a monthly check-in, so a problem is found early.',

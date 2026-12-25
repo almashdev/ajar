@@ -140,8 +140,8 @@
       "kind": "chapter",
       "title": "Site health",
       "blurb": "",
-      "body_md": "1. Open **Site health**. Data, Email and Jobs each show their state.\n2. A job that keeps failing raises an alert. Fix the cause, then check the page again.",
-      "html": "<div class=\"gd-stepblock\"><ol class=\"gd-ol\"><li><span class=\"gd-n\" aria-hidden=\"true\">1</span><div class=\"gd-t\">Open <b class=\"gd-ui\">Site health</b>. Data, Email and Jobs each show their state.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">2</span><div class=\"gd-t\">A job that keeps failing raises an alert. Fix the cause, then check the page again.</div></li></ol></div>"
+      "body_md": "1. Open **Site health**. Data, Email and Jobs each show their state.\n2. A job that keeps failing raises an alert. Fix the cause, then check the page again.\n3. The car list from CarmaCars.ca and the list from Boook.ca each have a line. An alert opens when one stops being read, and the pages keep the last good list.",
+      "html": "<div class=\"gd-stepblock\"><ol class=\"gd-ol\"><li><span class=\"gd-n\" aria-hidden=\"true\">1</span><div class=\"gd-t\">Open <b class=\"gd-ui\">Site health</b>. Data, Email and Jobs each show their state.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">2</span><div class=\"gd-t\">A job that keeps failing raises an alert. Fix the cause, then check the page again.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">3</span><div class=\"gd-t\">The car list from CarmaCars.ca and the list from Boook.ca each have a line. An alert opens when one stops being read, and the pages keep the last good list.</div></li></ol></div>"
     },
     {
       "slug": "self-healing",

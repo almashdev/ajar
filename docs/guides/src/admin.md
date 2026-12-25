@@ -118,6 +118,7 @@ Admin and Marketing see **Search Console**: searches, pages and index coverage. 
 ## Site health {#health}
 1. Open **Site health**. Data, Email and Jobs each show their state.
 2. A job that keeps failing raises an alert. Fix the cause, then check the page again.
+3. The car list from CarmaCars.ca and the list from Boook.ca each have a line. An alert opens when one stops being read, and the pages keep the last good list.
 
 ## Self-healing {#self-healing}
 1. Open **Self-healing**. **Needs you** lists each problem no fix cleared, with what was tried.

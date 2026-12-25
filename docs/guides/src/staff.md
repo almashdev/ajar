@@ -88,6 +88,8 @@ Returned | The item is back; the hold is released.
 4. You can improve the search words of a listing and press **Save search copy**.
 5. Open Lister profiles. Press **Approve**, or **Do not approve** with a reason.
 
+> Good to know: a title that names a weapon, ammunition, explosives, drugs, tobacco or a false document is refused by itself. The same word in a description sends the listing to you.
+
 > Watch out: never approve a listing that shows a phone number, an email or a web address in its words or photos. Members talk through Ajar.
 
 ## Money {#money}
@@ -140,6 +142,7 @@ Listers pay to put a listing first in its category (featured) or in the Sponsore
 1. Open **Accounts** and press **Search** after typing a name or email.
 2. Open the account to see its listings and rent requests.
 3. For a serious breach of the rules, press **Suspend account**. The member is signed out at once. **Lift the suspension** gives access back.
+4. Members can block each other. No requests or messages go between them, and the other one is not told. They undo it under **My privacy**.
 
 ## Privacy requests {#privacy}
 > blurb: Copies of data and account deletions, within 30 days.
