@@ -57,7 +57,7 @@ export async function CartPay({ token, status, intentId, cv }: { token: string; 
       ) : (
         <>
           <p className="note ok small" data-testid="terms-signed">The terms of every rental are signed.</p>
-          <h2>Step 2 of 2: pay by card</h2>
+          <h2>Step 2 of 2: {provider === 'off' ? 'pay by Interac e-Transfer' : 'pay by card'}</h2>
           {mode === 'fake' ? (
             <div className="card"><Form action={payWithTestCard} submit={`Pay ${total}`} busyText="Paying" testId="pay-form"><input type="hidden" name="token" value={token} />
               <label className="field"><span>Test card</span><select name="card" defaultValue="4242424242424242"><option value="4242424242424242">Visa, approved</option><option value="4000000000000002">Declined</option></select><small>Test mode: no real card is charged.</small></label></Form></div>
@@ -65,7 +65,7 @@ export async function CartPay({ token, status, intentId, cv }: { token: string; 
             <div className="card"><AirwallexCard checkoutToken={intent.clientSecret} token={token} total={total} /></div>
           ) : provider === 'off' ? <ETransferPay token={token} reference={cv.number} amountCents={cv.total_cents} currency={cv.currency} what="your rentals" />
           : <p className="note bad" role="alert">The card form could not be shown. Reload the page in a moment.</p>}
-          <p className="small muted">Your card details go straight to our payment provider. Ajar never sees or stores the card number. The card is kept on file for the deposit holds.</p>
+          {provider === 'off' ? null : <p className="small muted">Your card details go straight to our payment provider. Ajar never sees or stores the card number. The card is kept on file for the deposit holds.</p>}
         </>
       )}
     </div>

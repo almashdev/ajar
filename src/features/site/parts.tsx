@@ -1,3 +1,4 @@
+import { legalLine } from '@/emails/brand';
 import { biggestPlaces } from '@/lib/big-places';
 import Link from 'next/link';
 import { rentalsOf } from '@/lib/format';
@@ -45,7 +46,7 @@ export function Footer({ boot }: { boot: Boot }) {
             <InstallApp />
             {line ? <p style={{ marginTop: 14 }}><a href={`tel:${line}`}>Call us</a> or <a href={`sms:${line}`}>text us</a></p> : null}</div>
         </div>
-        <p className="fine">{TAGLINE}<br />Ajar is a brand of Almash Corp, Toronto, Ontario. Prices in Canadian dollars.</p>
+        <p className="fine">{TAGLINE}<br />{legalLine(String(boot.settings.invite_mail_address ?? ''))} Prices in Canadian dollars.</p>
       </div>
     </footer>
   );

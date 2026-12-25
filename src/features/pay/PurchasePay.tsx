@@ -26,7 +26,7 @@ export async function PurchasePay({ token, status, intentId, pv }: { token: stri
       {status === 'paid' ? <div className="note ok" role="status" data-testid="paid"><p><strong>Paid: {total}.</strong> A receipt is on its way by email.{sale ? ' The seller has been told and will arrange the handover with you through Ajar messages.' : pv.kind === 'gift_card' ? ' The code goes to them by email on the day you chose.' : ''}</p><p><Link className="btn btn--primary" href={back}>{backText}</Link></p></div>
         : status !== 'open' ? <div className="note" role="status"><p>This payment link is no longer open. Start again.</p><p><Link className="btn btn--primary" href={back}>{backText}</Link></p></div>
         : <>
-          <h2>Pay by card</h2>
+          <h2>{provider === 'off' ? 'Pay by Interac e-Transfer' : 'Pay by card'}</h2>
           {mode === 'fake' ? (
             <div className="card"><Form action={payWithTestCard} submit={`Pay ${total}`} busyText="Paying" testId="pay-form"><input type="hidden" name="token" value={token} />
               <label className="field"><span>Test card</span><select name="card" defaultValue="4242424242424242"><option value="4242424242424242">Visa, approved</option><option value="4000000000000002">Declined</option></select><small>Test mode: no real card is charged.</small></label></Form></div>
@@ -34,7 +34,7 @@ export async function PurchasePay({ token, status, intentId, pv }: { token: stri
             <div className="card"><AirwallexCard checkoutToken={intent.clientSecret} token={token} total={total} /></div>
           ) : provider === 'off' ? <ETransferPay token={token} reference={pv.number} amountCents={pv.amount_cents} currency={pv.currency} what="it" />
           : <p className="note bad" role="alert">The card form could not be shown. Reload the page in a moment.</p>}
-          <p className="small muted">Your card details go straight to our payment provider. Ajar never sees or stores the card number.{sale || pv.kind === 'gift_card' ? '' : ' The card is kept on file for plans that renew each month.'}</p>
+          {provider === 'off' ? null : <p className="small muted">Your card details go straight to our payment provider. Ajar never sees or stores the card number.{sale || pv.kind === 'gift_card' ? '' : ' The card is kept on file for plans that renew each month.'}</p>}
         </>}
     </div>
   );

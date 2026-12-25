@@ -3,6 +3,7 @@ select test.suite('payouts way out');
 select test.mk_staff('Wo Adm', 'admin') as adm \gset
 select test.mk_staff('Wo Fin', 'finance') as fin \gset
 select app.api('account_register', '{"email": "wolister@example.test", "name": "Wes Out", "password_hash": "x"}') ->> 'id' as pl \gset
+update app.account set email_verified_at = now() where id = :'pl';
 select app.api('bank_save', jsonb_build_object('account_id', :'pl', 'account_holder', 'Wes Out', 'institution_no', '004', 'transit_no', '12345', 'account_no', 'v1.aaa.bbb', 'account_last4', '4567'));
 select app.door(:'adm', 'aal2', 'admin_do', 'payout_bank_verify', jsonb_build_object('id', (select id from app.payout_bank where party_id = :'pl')));
 select app.door(:'adm', 'aal2', 'admin_do', 'payout_switch', '{"on": true}');

@@ -16,7 +16,9 @@ test('answer time, offers and the next line', () => {
   assert.match(nextLine(c)!, /first yes wins/); assert.equal(nextLine({ ...c, passing: false }), null); assert.ok(STATE.price);
 });
 test('the invitations say what is still missing', () => {
-  assert.match(inviteBlock({ address: '', ready: 5, sent: 0 })!, /mailing address/);
-  assert.match(inviteBlock({ address: '100 Sample Street, Toronto', ready: 0, sent: 0 })!, /no shop is ready/);
-  assert.equal(inviteBlock({ address: '100 Sample Street, Toronto', ready: 1, sent: 0 }), null);
+  const set = { address: '100 Sample Street, Toronto', contact: 'ask@example.test', reports: true, ready: 1, sent: 0 };
+  assert.match(inviteBlock({ ...set, contact: '' })!, /questions/); assert.match(inviteBlock({ ...set, reports: false })!, /complaint reports/);
+  assert.match(inviteBlock({ ...set, address: '', ready: 5 })!, /mailing address/);
+  assert.match(inviteBlock({ ...set, ready: 0 })!, /no shop is ready/);
+  assert.equal(inviteBlock(set), null);
 });

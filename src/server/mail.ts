@@ -1,6 +1,7 @@
 import 'server-only';
 import { api } from '@/lib/db/repo';
 import { appUrl } from '@/lib/env';
+import { mailAddress } from '@/server/legal';
 import { renderEmail, type MailBrand } from '@/emails/templates';
 
 // Queue a notice. Every email is rendered in the Ajar theme and written to the outbox (the minute tick sends it); a
@@ -21,7 +22,7 @@ export async function sendEmail(code: string, to: string | string[] | null | und
   if (!list.length) return;
   try {
     const brand = await mailBrand(code, data);
-    const r = renderEmail(code, data, brand?.origin ?? appUrl(), brand);
+    const r = renderEmail(code, data, brand?.origin ?? appUrl(), brand, await mailAddress());
     await api('notify', { rows: list.map((addr) => ({ from_name: brand?.name ?? null, to: addr, subject: r.subject, html: r.html, text: r.text, category: r.category, unsubscribe_url: r.unsubscribe_url, code, note: r.note, link: r.link, sms: r.sms })) });
   } catch (e) { console.error(`email ${code} was not queued: ${e instanceof Error ? e.name : 'error'}`); }
 }

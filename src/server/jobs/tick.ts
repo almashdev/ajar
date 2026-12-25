@@ -63,11 +63,11 @@ async function outbox(): Promise<unknown> {
   // no provider configured (local runs, before the owner's email step): leave the queue as it is
   if (!senders.ses) return { held: due.rows.length };
   const now = Date.now();
-  // rows are sent in groups by sender name: Ajar's own, and each store's name for its renters' emails
+  // rows are sent in groups by sender: Ajar's own, each store's name for its renters' emails, and the invitations' own address
   const groups = new Map<string, OutboxRow[]>();
-  for (const r of due.rows as Array<OutboxRow & { fromName?: string | null }>) { const k = r.fromName ?? due.from_name; groups.set(k, [...(groups.get(k) ?? []), r]); }
+  for (const r of due.rows as Array<OutboxRow & { fromName?: string | null; fromAddress?: string | null }>) { const k = `${(r.fromName ?? due.from_name).replace(/[<>"]/g, '')} <${r.fromAddress ?? due.from_address}>`; groups.set(k, [...(groups.get(k) ?? []), r]); }
   const outcomes = [];
-  for (const [name, rows] of groups) outcomes.push(...(await runOutbox(rows, `${name.replace(/[<>"]/g, '')} <${due.from_address}>`, senders, {
+  for (const [from, rows] of groups) outcomes.push(...(await runOutbox(rows, from, senders, {
     now, suppressed: new Set(due.suppressed), sesUsedToday: due.ses_today, sesDailyCap: due.ses_cap, sesEnabled: true,
     quiet: { from: 21, until: 8, offsetMinutes: torontoOffsetMinutes() }, batch: 25
   })));

@@ -60,6 +60,11 @@ export async function finishItem(fd: FormData): Promise<Result> {
   catch (e) { return { ok: false, message: said(e) }; }
 }
 
+/** The claim page is open in a browser (counted once for the invitation; a mail program that only fetches the link does not count). */
+export async function claimSeen(token: string): Promise<void> {
+  if (typeof token === 'string' && token.length < 200 && (await withinLimit('claim-seen', 30, '15 minutes'))) await api('source_claim_seen', { token }).catch(() => null);
+}
+
 /** Claim: the email that carried the link is confirmed, then the business chooses a password. */
 export async function claimBusiness(fd: FormData): Promise<Result> {
   if (!(await withinLimit('claim', 10, '15 minutes'))) return { ok: false, message: 'Too many tries. Wait a few minutes.' };

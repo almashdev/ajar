@@ -2,12 +2,14 @@ import Link from 'next/link';
 import { pageMeta } from '@almash/kit/src/seo/meta.ts';
 import { SITE } from '@/lib/site-seo';
 import { Page } from '@/features/site/Page';
+import { runBy } from '@/server/legal';
 
 export const generateMetadata = () => pageMeta(SITE, { title: 'Ajar terms of use', description: 'The terms for using Ajar as a renter or a lister: Ajar is the marketplace, owners rent their own items. Accounts, listings, fees and payments.', path: '/terms' });
-export default function Terms() {
+export default async function Terms() {
+  const owner = await runBy();
   return (
     <Page title="Terms of use" path="/terms" lead="Last updated November 15, 2026. These terms apply to everyone who uses Ajar, as a renter, a lister or a visitor.">
-      <h2>1. Who we are</h2><p>Ajar (ajar.rent) is run by Almash Corp, Toronto, Ontario, Canada.</p>
+      <h2>1. Who we are</h2><p>Ajar (ajar.rent) is run by {owner}.</p>
       <h2>2. Ajar is the marketplace; owners rent their own items</h2>
       <p>Ajar is an online marketplace. It lets people who own items (listers) offer them for rent and lets renters find and book them. Ajar is not a party to any rental. Each rental is a contract between the renter and the lister alone.</p>
       <ul>

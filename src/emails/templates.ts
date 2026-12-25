@@ -83,7 +83,7 @@ export const TEMPLATES: Record<string, Make> = {
   account_fix_details: (d, o) => ({ subject: 'A few details to check on your Ajar account', preheader: 'Fixing them keeps your rentals moving.', heading: 'A few details to check',
     blocks: [p(`Hi ${s(d, 'first')}, our team found a few details on your Ajar account that need a look:`), ...(Array.isArray(d.items) ? d.items : []).slice(0, 12).map((x) => p(String(x))), btn('Open my account', `${o}/account`), small('Each detail on your account page has a button that fixes it. Reply to this email if anything is unclear.')] }),
   account_sign_in_link: (d, o) => ({ subject: 'Your Ajar sign-in link', preheader: 'One tap signs you in.', heading: 'Sign in to Ajar',
-    blocks: [p(`Hi ${s(d, 'first')}, use the button to sign in.`), btn('Sign in', `${o}/api/auth/link?token=${s(d, 'token')}`), small('The link works once and lasts 20 minutes.')] }),
+    blocks: [p(`Hi ${s(d, 'first')}, use the button to sign in.`), btn('Sign in', `${o}/sign-in/link?token=${s(d, 'token')}`), small('The link works once and lasts 20 minutes.')] }),
   lister_welcome: (d, o) => ({ subject: d.status === 'approved' ? 'You are a lister on Ajar' : 'We got your lister profile', preheader: 'What happens next.', heading: d.status === 'approved' ? 'You can list now' : 'Thanks, we are reviewing your profile',
     blocks: [p(d.status === 'approved' ? `Hi ${s(d, 'first')}, your lister profile is active. Add your first item: it takes a few minutes from a phone.` : `Hi ${s(d, 'first')}, our team reviews new lister profiles. You can add your items now; they go live as soon as the profile is approved.`), btn('List an item', `${o}/account/listings/new`)] }),
   lister_approved: (d, o) => ({ subject: 'Your Ajar lister profile is approved', preheader: 'Your listings can go live.', heading: 'You are approved',
@@ -148,7 +148,8 @@ export const TEMPLATES: Record<string, Make> = {
       p('Renters nearby can ask for your items. The account and the leads are free: you see each request on your leads page, and we email you when one comes in.'),
       btn('Claim my free account', `${o}/claim/${s(d, 'token')}`),
       p('Not for you? Remove the business with one press and we never write again. The button always works.'), btn('Remove my business', `${o}/claim/${s(d, 'remove') || s(d, 'token')}?remove=1`),
-      small(`We write to the address your business shows at ${s(d, 'found_url')}. Sent by Ajar, a brand of Almash Corp, ${s(d, 'address')}. Questions: help@ajar.rent.`)] }),
+      small(`We write to the address your business shows at ${s(d, 'found_url')}.`)],
+    address: s(d, 'address'), footer: [`Sent by Ajar. Questions: ${s(d, 'contact')}, or reply to this email.`] }),
   staff_request_accepted: (d, o) => ({ category: 'staff', subject: `Accepted, waiting for the renter to pay: ${s(d, 'number')}`, preheader: s(d, 'title'), heading: `Request ${s(d, 'number')} was accepted`,
     blocks: [requestFacts(d), p('The renter signs and pays from their account. If they paid another way, confirm it by hand on the request.'), btn('Open the request', `${o}/staff/requests/${s(d, 'id')}`)] }),
   staff_listing_ready_for_review: (d, o) => ({ category: 'staff', subject: `Listing to review: ${s(d, 'title')}`, preheader: s(d, 'reason'), heading: 'A listing is waiting for review',
@@ -526,7 +527,8 @@ export interface Notice { note: string; link: string | null; sms: string | null 
 export type MailBrand = StoreBrand;
 /** On a store, every mention of the marketplace becomes the store's name (the store never shows Ajar). */
 const rebrand = (t: string, name: string) => t.replace(/Ajar's team|the Ajar team|Ajar team/g, 'our support team').replace(/\bAjar\b/g, name);
-export function renderEmail(code: string, data: D, origin: string, brand?: MailBrand | null): Rendered & Notice {
+/** `address`: our mailing address for the footer (src/server/mail.ts reads it from Settings). */
+export function renderEmail(code: string, data: D, origin: string, brand?: MailBrand | null, address?: string): Rendered & Notice {
   const make = TEMPLATES[code];
   if (!make) throw new Error(`Unknown email code ${code}`);
   const o = origin.replace(/\/$/, '');
@@ -539,5 +541,5 @@ export function renderEmail(code: string, data: D, origin: string, brand?: MailB
     const sms = URGENT_TEXT[code]?.(data, o, link);
     return { ...render({ ...b, category: b.category ?? 'transactional' }, o, brand), note: b.preheader, link, sms: sms ? rebrand(sms, name) : null };
   }
-  return { ...render({ ...d, category: d.category ?? 'transactional' }, o), note: d.preheader, link, sms: URGENT_TEXT[code]?.(data, o, link) ?? null };
+  return { ...render({ address, ...d, category: d.category ?? 'transactional' }, o), note: d.preheader, link, sms: URGENT_TEXT[code]?.(data, o, link) ?? null };
 }

@@ -1,11 +1,11 @@
-import { BRAND } from './brand.ts';
+import { BRAND, legalLine } from './brand.ts';
 
 // The wordmark sits on its own cream plate: mail apps that force a dark page would hide its dark letters.
 // The one layout (ported in shape from the source platform's emails/src/layout.mjs: header, card, button, footer with
 // the legal line and unsubscribe; re-skinned for Ajar). Tables and inline styles only, so every mail client draws it.
 export const esc = (s: unknown): string => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 export interface Block { kind: 'p' | 'h' | 'button' | 'facts' | 'quote' | 'small'; text?: string; href?: string; rows?: Array<[string, string]> }
-export interface EmailDoc { subject: string; preheader: string; heading: string; blocks: Block[]; category: 'transactional' | 'marketing' | 'staff'; unsubscribeUrl?: string }
+export interface EmailDoc { subject: string; preheader: string; heading: string; blocks: Block[]; category: 'transactional' | 'marketing' | 'staff'; unsubscribeUrl?: string; /** our mailing address, when it is written in Settings */ address?: string; /** more footer lines, above the unsubscribe link */ footer?: string[] }
 export interface Rendered { subject: string; html: string; text: string; category: EmailDoc['category']; unsubscribe_url?: string }
 
 const c = BRAND.colors;
@@ -29,8 +29,9 @@ function textOf(b: Block): string {
 export interface StoreBrand { name: string; color: string; origin: string }
 export function render(d: EmailDoc, origin: string, store?: StoreBrand | null): Rendered {
   if (store) return renderStore(d, store);
+  const legal = legalLine(d.address), more = d.footer ?? [];
   const footer = [
-    BRAND.nameLine, BRAND.legal,
+    BRAND.nameLine, esc(legal), ...more.map(esc),
     d.category === 'marketing' && d.unsubscribeUrl ? `<a href="${esc(d.unsubscribeUrl)}" style="color:${c.muted}">Unsubscribe with one click</a>` : d.category === 'staff' ? 'You get this because you are on the Ajar team.' : 'You get this because of your Ajar account or request.'
   ];
   const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light"><title>${esc(d.subject)}</title></head>
@@ -45,7 +46,7 @@ ${d.blocks.map(block).join('\n')}
 </td></tr>
 <tr><td style="padding:18px 6px;font:12px/1.6 ${BRAND.bodyFont};color:${c.muted}">${footer.join('<br>')}<br><a href="${esc(origin)}" style="color:${c.muted}">${BRAND.domain}</a></td></tr>
 </table></td></tr></table></body></html>`;
-  const text = [d.heading, '', ...d.blocks.map(textOf), '', 'The Ajar team', '', BRAND.nameLine, BRAND.legal, ...(d.category === 'marketing' && d.unsubscribeUrl ? [`Unsubscribe: ${d.unsubscribeUrl}`] : []), origin].join('\n');
+  const text = [d.heading, '', ...d.blocks.map(textOf), '', 'The Ajar team', '', BRAND.nameLine, legal, ...more, ...(d.category === 'marketing' && d.unsubscribeUrl ? [`Unsubscribe: ${d.unsubscribeUrl}`] : []), origin].join('\n');
   return { subject: d.subject, html, text, category: d.category, ...(d.unsubscribeUrl ? { unsubscribe_url: d.unsubscribeUrl } : {}) };
 }
 
