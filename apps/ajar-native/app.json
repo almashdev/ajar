@@ -3,7 +3,7 @@
     "name": "Ajar",
     "slug": "ajar",
     "scheme": "ajar",
-    "version": "1.0.0",
+    "version": "1.1.0",
     "orientation": "default",
     "icon": "../ajar/assets/icon-only.png",
     "userInterfaceStyle": "automatic",
@@ -14,7 +14,7 @@
     },
     "ios": {
       "bundleIdentifier": "rent.ajar.app",
-      "buildNumber": "1",
+      "buildNumber": "2",
       "supportsTablet": true,
       "associatedDomains": [
         "applinks:ajar.rent"
@@ -29,7 +29,7 @@
     },
     "android": {
       "package": "rent.ajar.app",
-      "versionCode": 1,
+      "versionCode": 2,
       "adaptiveIcon": {
         "foregroundImage": "../ajar/assets/icon-foreground.png",
         "backgroundImage": "../ajar/assets/icon-background.png"
@@ -214,6 +214,16 @@
       "googleServicesFile": "./google-services.json"
     },
     "plugins": [
+      [
+        "@almash/kit/native-app/glance-plugin",
+        {
+          "name": "Ajar",
+          "description": "Your next rental and what waits for you.",
+          "symbol": "key.fill",
+          "brand": "#12322B",
+          "back": "#17241F"
+        }
+      ],
       "@react-native-firebase/app",
       "@react-native-firebase/messaging",
       [
@@ -248,11 +258,12 @@
           "faceIDPermission": "Ajar uses Face ID to unlock your account on this phone."
         }
       ],
-      "@maplibre/maplibre-react-native"
+      "@maplibre/maplibre-react-native",
+      "expo-quick-actions"
     ],
     "extra": {
       "apiBase": "https://ajar.rent/api/m/v1",
-      "build": 1
+      "build": 2
     }
   }
 }

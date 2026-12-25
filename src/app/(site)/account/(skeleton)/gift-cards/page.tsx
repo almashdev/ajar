@@ -1,3 +1,4 @@
+import { isoDay } from '@almash/kit/time';
 import Link from 'next/link';
 import { privateMeta } from '@/features/account/AuthShell';
 import { api } from '@/lib/db/repo';
@@ -16,7 +17,7 @@ export default async function GiftCardsPage({ searchParams }: { searchParams: Pr
   const a = await requireAccount(`/account/gift-cards${code ? `?code=${encodeURIComponent(code)}` : ''}`);
   const [g, b] = await Promise.all([api<GiftCards>('gift_cards', { account_id: a.id }), boot()]);
   const min = setting(b, 'gift_card_min_cents', 2500), max = setting(b, 'gift_card_max_cents', 50000), presets = setting<number[]>(b, 'gift_card_presets_cents', [5000, 10000, 20000]);
-  const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto' }).format(new Date());
+  const today = isoDay();
   return (
     <div className="wrap narrow acct-page">
       <h1>Gift cards</h1>

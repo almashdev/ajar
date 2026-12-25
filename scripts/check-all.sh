@@ -14,6 +14,7 @@ step "lint";              run npx eslint --max-warnings=0 .
 step "types";             run npx tsc --noEmit
 step "migration guard";   node node_modules/@almash/kit/bin/check-migrations.mjs
 step "notification registry (REQ-030)"; node node_modules/@almash/kit/bin/check-notification-registry.mjs
+step "notification map (REQ-120)"; node node_modules/@almash/kit/bin/notification-map.mjs
 step "unit tests";        npm test --silent
 step "agents (REQ-050)";   node node_modules/@almash/kit/bin/agents-sql.mjs --check
 step "release notes";     node scripts/release-notes.mjs --check

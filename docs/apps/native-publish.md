@@ -7,6 +7,8 @@ It replaces the older Capacitor shell in `apps/ajar` and its workflow `apps.yml`
 
 - The app, its API client tests, the mobile API and phone alert registration.
 - Phone alerts for: a new request, an answer (accepted or declined), a confirmed or cancelled rental, a message, the day before a pickup and a return, and every staff alert. They go to each phone that turned alerts on, unless the person turned that topic off. Turning alerts on sends a test alert. Alerts leave the server from the minute tick through Firebase (`FCM_SERVICE_ACCOUNT`); without it the queue waits.
+- Widget, Lock Screen card, Dynamic Island and quick actions (version 1.1.0). The widget is a second target, `rent.ajar.app.ExpoWidgetsTarget`: on iPhone it needs its own signing profile, which EAS makes at the first signed build of 1.1.0. Android needs nothing extra.
+- Staff alerts: a staff member signs in to the same app and allows alerts.
 - Universal links and app links: `/.well-known/apple-app-site-association` and `/.well-known/assetlinks.json` answer 404 until the two values below are set, then serve the file.
 - The manual EAS build workflow `.github/workflows/apps-native.yml`. Store listing words: `docs/apps/store-listing.md`.
 - `node node_modules/@almash/kit/bin/native-app-check.mjs` lists any gap in all of the above (CI runs it).

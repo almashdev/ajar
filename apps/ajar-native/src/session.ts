@@ -17,6 +17,9 @@ export async function setToken(t: string | null): Promise<void> { cached = t; if
 
 const extra = (Constants.expoConfig?.extra ?? {}) as { apiBase?: string; build?: number };
 export const api = createApi(extra.apiBase ?? 'https://ajar.rent/api/m/v1', extra.build ?? 1, getToken);
+const acts = new Set<(path: string) => void>();
+/** Told after every act the site took, with its page. */
+export const onAct = (fn: (path: string) => void) => { acts.add(fn); };
 /** Every site page and portal screen: GET /v/<path>, POST /v/<path>?act=<act> (src/server/mobile-views in the site). */
 const client = createClient(extra.apiBase ?? 'https://ajar.rent/api/m/v1', extra.build ?? 1, 'x-ajar-build', getToken);
 export const views: typeof client = {
@@ -26,6 +29,7 @@ export const views: typeof client = {
     const r = await client.post<T>(path, body);
     const data = r.ok ? (r.data as { session?: string | null }) : null;
     if (data && data.session !== undefined) { await setToken(data.session); sessionChanged(); }
+    if (r.ok) for (const fn of acts) fn(path.replace(/^\/v(?=\/)/, ''));
     return r;
   }
 };

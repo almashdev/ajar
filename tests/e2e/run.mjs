@@ -722,6 +722,21 @@ try {
       ok('the signed link gives the file without a cookie', (await get(path)).status === 200);
       ok('a changed link gives nothing', (await get(path.replace(/sig=[^&]+/, 'sig=nope'))).status !== 200 && (await get(`${path}&status=paid`)).status !== 200);
     }
+    {
+      // the widget and the Lock Screen card, and alerts on a team member's phone (REQ-120)
+      const phone = { token: `e2e-glance-${tag}-aaaaaaaaaaaaaaaaaaaa`, platform: 'ios', app: '1.1.0', start: 'ab'.repeat(32), draws: true };
+      const widget = await m('POST', 'glance', { token: rentToken, body: phone });
+      ok('the widget shows what waits for the renter', widget.status === 200 && widget.data?.view && Array.isArray(widget.data.view.live) && Array.isArray(widget.data.seen), JSON.stringify(widget).slice(0, 300));
+      ok('a card that runs is written down', (await m('POST', 'glance/card', { token: rentToken, body: { token: phone.token, key: 'pickup:0b9c1f7e-6f5f-4c52-8d2f-5d9f0b7a1c11', activity: 'a1', live: null } })).data?.ok === true);
+      ok('a card nobody could have is refused', (await m('POST', 'glance/card', { token: rentToken, body: { token: phone.token, key: 'x', activity: 'a1' } })).status === 400);
+      const team = await m('POST', 'glance', { token: staffToken, body: { ...phone, token: `${phone.token}-staff` } });
+      ok('a team member sees the counts of the day and no card', team.data?.view?.board?.title === 'Ajar today' && team.data.view.live.length === 0, JSON.stringify(team).slice(0, 300));
+      ok('a team member\'s phone gets alerts too', (await m('POST', 'push', { token: staffToken, body: { token: `${phone.token}-staff`, platform: 'ios', device: 'iPhone' } })).status === 200);
+      ok('a phone with no alert address is refused', (await m('POST', 'push', { token: staffToken, body: { token: 'short' } })).status === 400);
+      const gone = await m('POST', 'glance', { body: phone });
+      ok('with nobody signed in the phone is told so, and forgotten', gone.status === 401 && gone.code === 'auth' && (await m('POST', 'glance/card', { token: rentToken, body: { token: phone.token, over: 'done' } })).data?.ok === false, JSON.stringify(gone).slice(0, 200));
+      ok('a visitor cannot register a phone', (await m('POST', 'push', { body: { token: phone.token } })).status === 401);
+    }
     ok('staff sign out revokes it', (await m('POST', 'auth/staff/sign-out', { token: staffToken, body: {} })).status === 200 && !(await m('GET', 'session', { token: staffToken })).data.roles.includes('staff'));
     await sql`delete from app.revoked_sessions where sid like 'staff:%'`;
 

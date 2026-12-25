@@ -69,17 +69,6 @@ const HANDLERS: Record<string, Handler> = {
     const id = Number(b?.id);
     if (!Number.isInteger(id) || id <= 0) return fail('bad_request', 'Which notice? Refresh and try again.', 400);
     await api('terms_ack', { account_id: m!.id, id }); return json({ ok: true, data: {} });
-  },
-  'POST /push': async ({ req, member: m }) => {
-    const b = (await body(req)) as { token?: unknown; platform?: unknown; device?: unknown };
-    if (typeof b?.token !== 'string' || b.token.length < 20) return fail('bad_request', 'This phone did not give an alert address. Try again.', 400);
-    await api('push_register', { account_id: m!.id, token: b.token.slice(0, 4096), platform: b.platform === 'android' ? 'android' : 'ios', device: String(b.device ?? 'Phone').slice(0, 80) });
-    return json({ ok: true, data: {} });
-  },
-  'POST /push/remove': async ({ req, member: m }) => {
-    const b = (await body(req)) as { token?: unknown };
-    await api('push_unregister', { account_id: m!.id, token: typeof b?.token === 'string' ? b.token.slice(0, 4096) : null, id: null });
-    return json({ ok: true, data: {} });
   }
 };
 
@@ -87,8 +76,8 @@ const key = (r: MobileRoute) => `${r.method} ${r.path}`;
 
 export async function handleMobile(req: Request, segments: string[]): Promise<Response> {
   const url = new URL(req.url);
-  // the view documents, the session's roles and staff sign-in (REQ-094)
-  if (segments[0] === 'v' || segments[0] === 'session' || (segments[0] === 'auth' && segments[1] === 'staff')) {
+  // the view documents, the session's roles, the widget and card, this phone's alerts and staff sign-in (REQ-094, REQ-120)
+  if (['v', 'session', 'glance', 'push'].includes(segments[0]!) || (segments[0] === 'auth' && segments[1] === 'staff')) {
     const old = Number(req.headers.get('x-ajar-build') ?? '0');
     if (old && old < MOBILE_MIN_BUILD) return fail('update_app', 'Update Ajar to keep going.', 426);
     const r = await handleViews(req, url, segments);

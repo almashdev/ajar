@@ -170,6 +170,8 @@ sort: 12
 2. Under **How often**, choose at once, one email a day or one email a week.
 3. **Quiet hours** hold emails and phone alerts at night. Texts are not sent late.
 4. Phone alerts come from the Ajar app once you allow them. A press on an alert opens the page it is about.
+5. The app has a widget for your Home Screen: your next pickup or return, and what waits for your answer. Add it like any other widget.
+6. On the day of a pickup or return, an iPhone shows the time and place on the Lock Screen. It ends by itself. Hold the app's icon for shortcuts.
 
 > Good to know: notices about security, agreements, money and bookings are always on.
 

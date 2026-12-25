@@ -301,6 +301,8 @@ Listers pay to put a listing first in its category (featured) or in the Sponsore
 1. Open Alerts. Press **Mark read** on one or **Mark all as read**.
 2. Alerts about the same person sit on one card. A hot visitor shows a score and why.
 3. **Activity** shows recent events across the site.
+4. On your phone, sign in to the Ajar app with your staff account and allow alerts. You get the alerts of your own desks, and a press opens the page. **Settings** in the app turns them off for that phone.
+5. The app's widget shows the numbers of your desks: handovers, late items, requests, chats and what your role decides.
 
 ## Report a bug {#bugs}
 > blurb: Tell an Admin what went wrong.

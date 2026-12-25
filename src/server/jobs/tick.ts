@@ -8,6 +8,7 @@ import { runGscSyncNow } from '@almash/kit/src/seo/gsc-google.ts';
 import { setWrittenPattern, type Begin } from '@almash/kit/src/seo/gsc-sync.ts';
 import { gscConfig, gscFetch, gscMode } from '@/integrations/gsc';
 import { pushSender } from '@/integrations/push';
+import { runGlance } from '@/server/glance';
 import type { FcmDue } from '@almash/kit/push';
 import { chargeCardOnFile, holdCardOnFile, queueManualPayouts, releaseHold, runPayouts } from '@almash/kit/src/payments/flows.ts';
 import { cardIn, payDb, payments, paymentsReady } from '@/integrations/payments';
@@ -371,6 +372,7 @@ export const JOBS: Job[] = [
   { name: 'live_map', every: 60, run: async () => (await repo()).rpc('visit_live_purge', {}, { schema: 'app', context: { job: 'live_map' } }) },
   { name: 'indexnow', every: 1, run: indexNow },
   { name: 'push', every: 1, run: push },
+  { name: 'glance', every: 1, run: runGlance },
   { name: 'rentals', every: 5, run: rentals },
   { name: 'money', every: 5, run: money },
   { name: 'chat_auto_close', every: 5, run: async () => (await repo()).rpc('job_chat_auto_close', {}, { schema: 'app', context: { job: 'chat_auto_close' } }) },

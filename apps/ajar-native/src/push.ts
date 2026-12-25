@@ -10,7 +10,7 @@ import { api, platform } from './session';
 // are the person's notification choices on the server. Standard file from the kit (node_modules/@almash/kit/bin/native-app-scaffold.mjs).
 Notifications.setNotificationHandler({ handleNotification: async () => ({ shouldShowBanner: true, shouldShowList: true, shouldPlaySound: false, shouldSetBadge: true }) });
 
-async function fcmToken(): Promise<string> {
+export async function fcmToken(): Promise<string> {
   if (platform === 'ios') await registerDeviceForRemoteMessages(getMessaging());
   return getToken(getMessaging());
 }

@@ -96,7 +96,7 @@ export default async function ItemPage({ params }: P) {
   const path = isVs ? vsPath(item, route.other, route.kind === 'vsplace' ? route.place : undefined) : itemPath(item, route);
   const where = d.place ? `near ${d.place!.name}` : 'on Ajar';
   const be = d.item.buy_cents && day ? breakEvenDays(d.item.buy_cents, day) : null;
-  const qa = itemFaq({ w, dayCents: day, buyCents: d.item.buy_cents, breakEven: be, count: d.live.count, medianCents: d.live.median_cents, where: `${where} in ${cat.name.toLowerCase()}` });
+  const qa = itemFaq({ w, dayCents: day, buyCents: d.item.buy_cents, breakEven: be, count: d.live.count, shops: stock.total, medianCents: d.live.median_cents, where: `${where} in ${cat.name.toLowerCase()}` });
   const rows = day ? ladder(day, d.item.buy_cents, terms) : [];
   const f = d.item.facts;
   const base = { factCount: d.item.fact_count, minFacts: d.min_facts, popular: d.item.popular, categoryLive: r.catLive, minListings: d.min_listings };
@@ -129,7 +129,7 @@ export default async function ItemPage({ params }: P) {
       <JsonLd trail={trail} path={path} nodes={[decision.index ? faqLd(qa) : null]} />
       <Crumb trail={trail} />
       <h1>{heading(name, r)}</h1>
-      <p className="lead" data-testid="answer">{isVs ? `${day && otherDay && day !== otherDay ? `${day < otherDay ? name : other!.item.name} is the cheaper one to rent, at an estimated ${money(Math.min(day, otherDay))} a day against ${money(Math.max(day, otherDay))}.` : `${name} and ${words(other!.item.name, other!.item.kind).n}: compare what each is good for, the price and what is listed.`}` : itemAnswer({ w, dayCents: day, buyCents: d.item.buy_cents, breakEven: be, count: d.live.count, minCents: d.live.min_cents, where, category: cat.name.toLowerCase() })}</p>
+      <p className="lead" data-testid="answer">{isVs ? `${day && otherDay && day !== otherDay ? `${day < otherDay ? name : other!.item.name} is the cheaper one to rent, at an estimated ${money(Math.min(day, otherDay))} a day against ${money(Math.max(day, otherDay))}.` : `${name} and ${words(other!.item.name, other!.item.kind).n}: compare what each is good for, the price and what is listed.`}` : itemAnswer({ w, dayCents: day, buyCents: d.item.buy_cents, breakEven: be, count: d.live.count, shops: stock.total, minCents: d.live.min_cents, where, category: cat.name.toLowerCase() })}</p>
       <p className="muted">{term ? term.blurb : cat.blurb} {d.place ? `Pick up in ${d.place!.name} from a person or a small business nearby.` : ''}</p>
       {d.place && !d.place.open ? <p className="note warn" data-testid="coming-soon"><b>Coming soon.</b> Ajar is not open in {d.place!.name} yet. You can still read how it works, and list your {w.n} to be ready when we open.</p> : null}
 

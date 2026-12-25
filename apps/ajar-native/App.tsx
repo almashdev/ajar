@@ -6,11 +6,15 @@ import { ScreenGuard } from '@almash/kit/native-app/problem';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import * as Linking from 'expo-linking';
+import * as QuickActions from 'expo-quick-actions';
+import { useGlance, useQuickActions } from '@almash/kit/native-app/useGlance';
 import { lockDue } from '@almash/kit/native/shell';
 import { ThemeProvider, useTheme, Screen, H1, P, Button, Skeleton } from './src/ui';
 import { api, biometricOn, getToken, lastRoles, saveRoles, setToken, unlock, views } from './src/session';
 import { onAlertOpened, refreshAlerts, setBadge } from './src/push';
 import { go, navReady, navRef } from './src/nav';
+import { glance } from './src/glance';
+import { QUICK } from './src/quick';
 import { onSessionChange, sessionSettled } from './src/changes';
 import { screenFor } from './src/routes';
 import { appPath } from './src/alerts';
@@ -58,7 +62,7 @@ function Root() {
       const s = await views.get<{ roles: string[]; unread?: number }>('/session');
       if (s.ok) { roles = s.data.roles; unread = s.data.unread ?? 0; if (!roles.length) await setToken(null); /* ended or expired */ }
       else roles = await lastRoles();
-      if (roles.includes('member')) refreshAlerts().catch(() => {});
+      if (roles.includes('member') || roles.includes('staff')) refreshAlerts().catch(() => {});
     }
     read.current = true;
     await saveRoles(roles);
@@ -73,7 +77,15 @@ function Root() {
     if (!read.current) await check(false);
   }, [check]);
   // the lock covers the app from the first moment; the pages behind it are not shown until it opens
-  useEffect(() => { Promise.all([getToken(), biometricOn()]).then(([t, on]) => { if (t && on) { setLocked(true); void askUnlock(); } return check(false); }).catch(() => setState('ready')); }, [check, askUnlock]);
+  useEffect(() => {
+    const begin = () => { Promise.all([getToken(), biometricOn()]).then(([t, on]) => { if (t && on) { setLocked(true); void askUnlock(); } return check(false); }).catch(() => setState('ready')); };
+    if (AppState.currentState !== 'background') { begin(); return; }
+    // an alert can start the app behind the Lock Screen (it renews the widget): Face ID and the sign-in wait for the front
+    const s = AppState.addEventListener('change', (a) => { if (a === 'active') { s.remove(); begin(); } });
+    return () => s.remove();
+  }, [check, askUnlock]);
+  useGlance(glance, `${who.people}:${who.roles.join()}`, state === 'ready');
+  useQuickActions(QuickActions, QUICK, who.roles, go, state === 'ready');
   useEffect(() => onSessionChange(() => { void check(true); }), [check]);
   useEffect(() => onAlertOpened(go), []);
   // Back after five minutes away: Face ID or the fingerprint again, when it is on. Not after a shorter absence: the unlock
