@@ -1,5 +1,7 @@
 import { sayPhone } from '@/lib/format';
-import { isValidElement } from 'react';
+import { isValidElement, Suspense } from 'react';
+import { PageSeen } from '@almash/kit/alerts/seen';
+import { seeAlerts } from '@/server/actions/alert-seen';
 import Link from 'next/link';
 import { StaffHelp } from '@/features/guide-me/Help';
 import { WhatsNew } from '@/features/whats-new/WhatsNew';
@@ -22,7 +24,7 @@ export function Shell({ staff, o, children }: { staff: Staff; o: Overview; child
   const groups = menuFor(staff.role, closedFor(o)).map((g) => ({ title: g.title, desks: g.desks.map((d) => ({ href: d.href, label: d.label, words: d.words ?? '', n: countOf(d.href, o) })) }));
   const who = `${staff.name} · ${ROLE_NAME[staff.role] ?? staff.role}${staff.grace ? ' · sign-in service unreachable' : ''}`;
   const out = <><Link href="/">Public site</Link><form method="post" action="/sso/logout" className="nav-form"><button type="submit">Sign out</button></form></>;
-  const waiting = o.alerts_unread + (roleOpens(staff.role, '/staff/chat') ? o.chats_waiting ?? 0 : 0);
+  const waiting = o.alerts_unread + (roleOpens(staff.role, '/staff/chat') ? o.chats_unread ?? 0 : 0);
   return (
     <>
       <header className="top top-staff"><div className="wrap" style={{ maxWidth: 'none' }}>
@@ -33,7 +35,7 @@ export function Shell({ staff, o, children }: { staff: Staff; o: Overview; child
         <PortalMenu groups={groups}><p className="side-who small">{who}</p>{out}<DeskAlerts count={waiting} /></PortalMenu>
         <main id="main" className="main">{children}</main>
       </div>
-      <Live /><TableCards />
+      <Live /><TableCards /><Suspense fallback={null}><PageSeen seen={seeAlerts} unread={o.alerts_unread} /></Suspense>
     </>
   );
 }
