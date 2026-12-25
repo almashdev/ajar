@@ -8,6 +8,9 @@ import { asStaff } from '@/server/staff';
 import { kitCall } from '@/server/bug-guide';
 import { STATUS_WORDS, day, money, plural, when } from '@/lib/format';
 import { gone, refuse, type Ctx } from '../registry';
+import { AGAIN, gateTotals, heldLine, HOWS, LOST, lostWord, nextLine, RESULTS, sourceWords, type GateDay } from '@almash/kit/leads';
+import { AGE, FORM_WORDS, HOW_IN, SORT, WHOSE } from '@/features/leads/names';
+import { LEAD_STATE, sayState } from '@/features/staff/words';
 import { call, callAct } from './rentals';
 import { button, card, chips, dos, fileUrl, find, form, h2, idOf, image, kv, link, list, long, may, note, p, page, q, quiet, req, select, staffDoIn, text, to, UUID } from './kit';
 
@@ -66,7 +69,8 @@ page({
 });
 
 // ---- leads
-interface Lead { id: string; created_at: string; status: string; source: string; form: string; name: string | null; message: string | null; owner: string | null; owner_id: string | null }
+interface Lead { id: string; created_at: string; status: string; source: string; form: string; name: string | null; email: string | null; phone: string | null; message: string | null; owner: string | null; owner_id: string | null; path: string | null; claim_until: string | null; follow_up_at: string | null; lost_why: string | null }
+const pairs = (l: ReadonlyArray<readonly [string, string]>) => l.map(([k, w]): [string, string] => [k, w]);
 interface Side { id: string; name: string | null; email: string | null; phone: string | null; source: string; created_at: string }
 page({
   route: '/staff/leads',
@@ -76,39 +80,45 @@ page({
     if (dash) {
       const { rangeOf, RANGES, share, bucketLabel } = await import('@almash/kit/lead-dashboard');
       const d = await asStaff<import('@almash/kit/lead-dashboard').LeadDashboardData>('staff_read', 'lead_dashboard', { range: rangeOf(q(c, 'range')) });
-      const t = d.totals;
+      const t = d.totals, box = gateTotals((await asStaff<{ days: GateDay[] }>('staff_read', 'lead_box')).days);
       return { title: 'Leads', blocks: [tabs, chips(RANGES.map(([k, l]) => [l, `/staff/leads?view=dashboard&range=${k}`, d.range === k])),
         { t: 'stats', items: [['Seen', t.seen], ['Leads', t.captured], ['Followed up', t.followed], ['Rent requests', t.requested], ['Rentals', t.booked]].map(([label, v]) => ({ label: String(label), value: String(v) })) },
         kv([['Rental value', money(t.revenue_cents)], ['Discounts', money(t.discount_cents)], ['Seen to lead', share(t.captured, t.seen)], ['Lead to rental', share(t.booked, t.captured)]]),
         h2('Sources'), { t: 'table', head: ['Source', 'Leads', 'Requests', 'Rentals'], right: [1, 2, 3], rows: d.sources.map((s) => [s.label, String(s.captured), String(s.requested), String(s.booked)]) },
         h2('Over time'), { t: 'bars', items: d.series.map((s) => ({ label: bucketLabel(s.at, d.unit), value: s.captured })) },
-        h2('Games'), kv([['Plays', d.games.plays], ['Claims', d.games.claims], ...d.games.by_game.map((g): [string, string] => [g.game ?? 'Game', `${g.plays} plays, ${g.claims} claims, ${g.booked} rentals`])])] };
+        h2('Games'), kv([['Plays', d.games.plays], ['Claims', d.games.claims], ...d.games.by_game.map((g): [string, string] => [g.game ?? 'Game', `${g.plays} plays, ${g.claims} claims, ${g.booked} rentals`])]),
+        h2('Phone box, last 30 days'), kv([['Shown', box.shown], ['Gave a number', box.given], ['Skipped', box.skipped], ['Closed', box.closed]])] };
     }
-    const [rows, dup] = await Promise.all([asStaff<Lead[]>('staff_read', 'leads', { status }), asStaff<{ rows: Array<{ keep: Side; other: Side; same: string }> }>('staff_read', 'lead_duplicates').catch(() => ({ rows: [] }))]);
+    const f = { source: q(c, 'source', 20), owner: q(c, 'owner', 10), days: q(c, 'days', 3), sort: q(c, 'sort', 5), q: q(c, 'q', 80) }, now = Date.now();
+    const [rows, box, dup] = await Promise.all([asStaff<Lead[]>('staff_read', 'leads', { status, ...f }), asStaff<{ waiting: number }>('staff_read', 'lead_box'), asStaff<{ rows: Array<{ keep: Side; other: Side; same: string }> }>('staff_read', 'lead_duplicates').catch(() => ({ rows: [] }))]);
     return { title: 'Leads', blocks: [tabs,
-      list(rows.map((l) => ({ id: l.id, title: l.name ?? 'No name', detail: `${l.form} form, ${l.source.replace(/_/g, ' ')} · ${(l.message ?? '').slice(0, 100)} · ${l.owner ?? 'Unassigned'} · ${when(l.created_at)}`, to: `/staff/leads/${l.id}`, badge: { text: l.status } }))),
+      ...(box.waiting ? [button(`Take the next lead (${box.waiting} waiting)`, 'lead_take', {})] : []),
+      form('filters', 'filter', 'Show', [text('q', 'Name, phone, email or page', f.q), select('source', 'How they came in', pairs(HOW_IN), f.source), ...(may(c, 'marketing') ? [] : [select('owner', 'Whose', pairs(WHOSE), f.owner)]), select('days', 'Came in', pairs(AGE), f.days), select('sort', 'Order', pairs(SORT), f.sort)], { status }),
+      list(rows.map((l) => ({ id: l.id, title: l.name ?? l.phone ?? l.email ?? 'No name', detail: [sourceWords(l, FORM_WORDS), (l.message ?? l.path ?? '').slice(0, 100), heldLine(l, now), nextLine(l, now), when(l.created_at)].filter(Boolean).join(' · '), to: `/staff/leads/${l.id}`, badge: { text: sayState(LEAD_STATE, l.status) } })), 'No lead fits.'),
       ...(dup.rows.length ? [h2(`Possible duplicates (${dup.rows.length})`), ...dup.rows.map((d) => card([quiet(`Same ${d.same}: ${d.same === 'email' ? d.keep.email : d.keep.phone}`), link(`${d.keep.name ?? 'No name'}, ${day(d.keep.created_at)}`, `/staff/leads/${d.keep.id}`), link(`${d.other.name ?? 'No name'}, ${day(d.other.created_at)}`, `/staff/leads/${d.other.id}`), button('Merge into the first', 'lead_merge', { keep: d.keep.id, other: d.other.id }, { confirm: 'Merge these two leads? The later one is closed as merged.' })]))] : [])] };
   },
-  acts: dos('lead_merge')
+  acts: { ...dos('lead_merge', 'lead_take'), filter: find('/staff/leads', ['status', 'q', 'source', 'owner', 'days', 'sort']) }
 });
 
 page({
   route: '/staff/leads/:id',
   get: async (c) => {
-    const l = await asStaff<(Lead & { path: string | null; email: string | null; phone: string | null; next_step: string | null; notes: Array<{ at: string; body: string; author: string | null }>; staff: Array<{ id: string; name: string }> }) | null>('staff_read', 'lead', { id: idOf(c) });
+    const l = await asStaff<(Lead & { next_step: string | null; typed: Array<{ form: string; about: string | null; at: string; sent: boolean }>; notes: Array<{ at: string; body: string; author: string | null }>; staff: Array<{ id: string; name: string }> }) | null>('staff_read', 'lead', { id: idOf(c) });
     if (!l) return gone();
-    return { title: l.name ?? 'Lead', blocks: [
-      kv([['Email', l.email ?? 'None'], ['Phone', l.phone ?? 'None'], ['From', `${l.form} form${l.path ? ` on ${l.path}` : ''}`], ['Came in', when(l.created_at)], ['Status', l.status], ['Next step', l.next_step ?? 'None']]),
+    return { title: l.name ?? l.phone ?? 'Lead', blocks: [
+      kv([['Email', l.email ?? 'None'], ['Phone', l.phone ?? 'None'], ['From', `${sourceWords(l, FORM_WORDS)}${l.path ? ` on ${l.path}` : ''}`], ['Came in', when(l.created_at)], ['Status', `${sayState(LEAD_STATE, l.status)}${l.lost_why ? `: ${lostWord(l.lost_why).toLowerCase()}` : ''}`], ['Owner', heldLine(l)], ['Next step', [nextLine(l), l.next_step].filter(Boolean).join('. ') || 'None']]),
       ...(l.message ? [p(l.message)] : []),
       ...(l.email ? [link('Email from the site', `/staff/leads/${l.id}`)] : []), ...(l.phone ? [call(c, 'lead', l.id)] : []),
-      ...(l.owner_id ? [] : [button('Take it', 'lead_assign', { id: l.id })]),
-      form('assign', 'lead_assign', 'Assign', [select('staff_id', 'Owner', l.staff.map((s): [string, string] => [s.id, s.name]), l.owner_id ?? l.staff[0]?.id)], { id: l.id }),
-      form('status', 'lead_status', 'Save status', [select('status', 'Status', ['new', 'contacted', 'qualified', 'quoted', 'won', 'lost', 'spam'].map((s): [string, string] => [s, s]), l.status), text('next_step', 'Next step', l.next_step)], { id: l.id }),
+      ...(l.owner_id ? [] : [button('Take it', 'lead_take', { id: l.id })]), ...(l.owner_id && l.owner_id === c.staff?.id ? [button('Give it back', 'lead_give_back', { id: l.id }, { quiet: true })] : []),
+      ...(['spam', 'merged'].includes(l.status) ? [] : [h2('What came of it?'), form('outcome', 'lead_outcome', 'Save', [select('how', 'How did you contact them?', pairs(HOWS), 'call'), select('result', 'What happened?', pairs(RESULTS), ''), select('again', 'Contact them again', pairs(AGAIN), ''), select('lost_why', 'Why, when it is lost', [['', 'Not lost'], ...pairs(LOST)], ''), long('note', 'Note (optional)')], { id: l.id })]),
+      ...(may(c, 'marketing') ? [] : [form('assign', 'lead_assign', 'Assign', [select('staff_id', 'Owner', l.staff.map((s): [string, string] => [s.id, s.name]), l.owner_id ?? l.staff[0]?.id)], { id: l.id })]),
+      ...(l.typed.length ? [list(l.typed.map((t, i) => ({ id: `t${i}`, title: sourceWords({ source: t.form.endsWith('_box') ? 'phone_box' : t.sent ? 'website' : 'unfinished_form', form: t.form }, FORM_WORDS), detail: [t.about, when(t.at)].filter(Boolean).join(' · ') })), '', 'Forms and phone box')] : []),
+      form('status', 'lead_status', 'Save status', [select('status', 'Status', ['new', 'contacted', 'qualified', 'quoted', 'won', 'lost', 'spam'].map((s): [string, string] => [s, LEAD_STATE[s] ?? s]), l.status), text('next_step', 'Next step', l.next_step)], { id: l.id }),
       list(l.notes.map((n, i) => ({ id: String(i), title: n.body, detail: `${n.author ?? 'Staff'} · ${when(n.at)}` })), 'No notes yet.', 'Notes'),
       form('note', 'lead_note', 'Add note', [long('text', 'Note', '', req)], { id: l.id })
     ] };
   },
-  acts: { ...dos('lead_assign', 'lead_status', 'lead_note'), call: callAct }
+  acts: { ...dos('lead_take', 'lead_give_back', 'lead_outcome', 'lead_assign', 'lead_status', 'lead_note'), call: callAct }
 });
 
 // ---- lister profiles, data checks

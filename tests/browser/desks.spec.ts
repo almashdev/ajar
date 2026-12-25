@@ -1,14 +1,12 @@
 import { test, expect, type Page } from '@playwright/test';
 import { MENU, menuFor, roleOpens, shutWords } from '../../src/features/staff/menu';
-import { noOverflow, pageIsSound, signInInvestor, signInRole, signInStaff, state } from './helpers';
+import { noOverflow, pageIsSound, readNews, signInInvestor, signInRole, signInStaff, state } from './helpers';
 
 // The staff portal by role (0132): each role's menu, every desk opened or refused in plain words, the numbers on Today against
 // the desks, the main action of each desk, and every staff and Admin page on a phone with nothing cut or broken mid-word.
 const S = state(), DESKS = MENU.flatMap((g) => g.desks.map((d) => d.href)), R = S.desks.rentals;
 const phone = () => test.info().project.name.includes('phone');
 const row = (page: Page, text: string) => page.locator('table.tbl tbody tr').filter({ hasText: text });
-// the What's new pop-up opens once by itself and covers the page
-const readNews = async (page: Page) => { await page.waitForLoadState('networkidle'); if (await page.getByTestId('whats-new-dismiss').isVisible()) await page.getByTestId('whats-new-dismiss').click(); };
 
 for (const role of ['support', 'trust_safety', 'finance', 'marketing'] as const) {
   test(`${role} sees and opens only its own desks`, async ({ page, context }) => {
@@ -37,7 +35,6 @@ for (const role of ['support', 'trust_safety', 'finance', 'marketing'] as const)
 
 test('the menu jumps to a page by name, with the keyboard alone', async ({ page }) => {
   await signInStaff(page);
-  await readNews(page);
   await page.keyboard.press('/');
   const jump = page.getByTestId('portal-jump');
   await expect(jump).toBeFocused();
@@ -121,7 +118,6 @@ test('another Admin approves what Finance asked for, and the audit log says it i
   test.skip(phone(), 'one run: it changes the record');
   page.on('dialog', (d) => void d.accept());
   await signInStaff(page, '/staff/approvals');
-  await readNews(page);
   await row(page, R.big.number).getByRole('button', { name: 'Decline' }).first().click();
   await expect(page.getByRole('region', { name: 'Recent' }).locator('tbody tr').filter({ hasText: R.big.number })).toContainText('Declined');
   await page.goto('/admin/audit');

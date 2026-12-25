@@ -7,7 +7,7 @@ import dynamic from 'next/dynamic';
 import { addSeen, countShown, mayShow, nextGame, savedPrize, type GameCfg, type GameKind, type GameMemory, type PrizeWord } from './rules';
 import { send } from '@/features/track/Beacon';
 
-// The lead-capture prize games. The browser only decides when to show one and plays the animation; the server draws
+// The lead-capture prize games. The browser only decides when to offer one (a small tab, never over the page by itself) and plays the animation; the server draws
 // the prize (POST /api/game) and gives the code when the visitor leaves an email (the claim makes a lead). Twelve
 // games take turns (rules.ts); which are on, and how often each comes, is the game_kinds setting.
 const GameStage = dynamic(() => import('./GameStage'), { ssr: false });
@@ -36,6 +36,7 @@ const QUIET = /^\/(account|sign-in|create-account|pay|become-a-lister|reset-pass
 export function GameGate({ cfg }: { cfg: GameCfg }) {
   const path = usePathname();
   const [open, setOpen] = useState(false);
+  const [offer, setOffer] = useState(false);
   const [kind, setKind] = useState<GameKind>('wheel');
   const [draw, setDraw] = useState<Draw | null>(null);
   const [revealed, setRevealed] = useState(false);
@@ -46,8 +47,7 @@ export function GameGate({ cfg }: { cfg: GameCfg }) {
   const exit = useRef(false);
   const [reduced, setReduced] = useState(false);
   const box = useRef<HTMLDivElement>(null);
-  // one draw at a time: the first-look timer and the page-count timer can both fire before the first draw answers,
-  // and a second draw would replace the game with "Your prize is saved" before it is played
+  // one draw at a time: two presses of the tab can come before the first draw answers, and a second draw would replace the game with "Your prize is saved" before it is played
   const drawing = useRef(false), shown = useRef(false);
 
   const start = useCallback(async () => {
@@ -56,7 +56,7 @@ export function GameGate({ cfg }: { cfg: GameCfg }) {
     const m = read<GameMemory>(localStorage, KEY, {});
     setRevealed(false); setDone(null); setErr('');
     const r = (await fetch('/api/game', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ do: 'draw' }) }).then((x) => x.json()).catch(() => ({ state: 'off' }))) as Draw;
-    drawing.current = false;
+    drawing.current = false; setOffer(false);
     if (r.state === 'claimed') { write(localStorage, KEY, { ...m, claimedAt: Date.now() }); return; }
     if (r.state !== 'won' && r.state !== 'saved') return;
     // a game named in this browser's storage comes next (the browser tests walk all thirteen; the prize is the server's either way)
@@ -75,13 +75,13 @@ export function GameGate({ cfg }: { cfg: GameCfg }) {
     const m = read<GameMemory>(localStorage, KEY, {});
     const t0 = setTimeout(() => setSaved(savedPrize(m, now)?.label ?? null), 0);
     if (QUIET.test(path)) return () => clearTimeout(t0);
-    // the game waits for the cookie notice, and never opens over the rent form of a listing on a phone (one thing at the bottom at a time)
+    // the tab waits for the cookie notice, and does not start beside the rent form of a listing on a phone (one thing at the bottom at a time)
     let wait: ReturnType<typeof setTimeout> | undefined;
     const check = () => {
       clearTimeout(wait);
       if (document.querySelector('.ckbar')) { wait = setTimeout(check, 1000); return; }
       if (window.innerWidth < 900 && document.getElementById('rent')) return;
-      if (!shown.current && mayShow(cfg, read<GameMemory>(localStorage, KEY, {}), { ...v, exit: exit.current }, Date.now())) void start();
+      if (!shown.current && mayShow(cfg, read<GameMemory>(localStorage, KEY, {}), { ...v, exit: exit.current }, Date.now())) setOffer(true);
     };
     const t = setTimeout(check, 1200);
     const timer = setTimeout(check, Math.max(0, cfg.seconds * 1000 - (now - v.startedAt)) + 300);
@@ -111,7 +111,7 @@ export function GameGate({ cfg }: { cfg: GameCfg }) {
 
   return (
     <>
-      {saved && !open && !QUIET.test(path) ? <div className="game-badge" data-ak-float="bl" data-ak-kind="game" data-ak-slot="0"><button type="button" className="btn btn--primary btn--sm amber sm" onClick={() => void start()}>Your prize is saved: claim it</button></div> : null}
+      {(saved || offer) && !open && !QUIET.test(path) ? <div className="game-badge" data-ak-float="bl" data-ak-kind="game" data-ak-slot="0"><button type="button" className="btn btn--primary btn--sm amber sm" data-testid="game-tab" onClick={() => void start()}>{saved ? 'Your prize is saved: claim it' : 'Play for a prize'}</button></div> : null}
       {open && draw && !QUIET.test(path) ? (
         <div className="game" data-ak-card="" data-ak-kind="game" role="dialog" aria-modal="false" aria-labelledby="game-h" onKeyDown={(e) => { if (e.key === 'Escape') close(); }}>
           <div className="box" ref={box} tabIndex={-1}>

@@ -23,6 +23,39 @@
       ]
     },
     {
+      "title": "What makes a listing complete",
+      "scenes": [
+        {
+          "caption": "A renter asks sooner when the page answers the first questions. Send a thin listing back with the one or two things that help most.",
+          "points": [
+            "Clear photos of the exact item",
+            "A price for a day, and for a week",
+            "What comes with it, how pickup works and the rules",
+            "Free days that are right"
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Items that need more care",
+      "scenes": [
+        {
+          "caption": "Small stays, boats and jet skis, vehicles and trailers and chauffeurs wait for a person before they go live.",
+          "points": [
+            "Read the place, the price and the rules as a renter would",
+            "A stay is priced by the night",
+            "Ask the lister when something is unclear; never fill it in for them"
+          ]
+        },
+        {
+          "caption": "A car is not an Ajar listing. The lister is sent to CarmaCars.ca, and the draft stays with them."
+        },
+        {
+          "caption": "A title that names a weapon, a drug or another forbidden thing is refused at once. The same word in a description comes to you: read it and decide."
+        }
+      ]
+    },
+    {
       "title": "See it",
       "scenes": [
         {
@@ -171,6 +204,18 @@
       ],
       "answer": 2,
       "explain": "New and changed listings are checked."
+    },
+    {
+      "prompt": "A member posts a car. Where does it go?",
+      "options": [
+        "It goes live on Ajar",
+        "The lister is sent to CarmaCars.ca and the draft stays",
+        "It is deleted",
+        "Into the office parking spot"
+      ],
+      "answer": 1,
+      "explain": "Cars live on CarmaCars.ca, and Ajar shows them from there.",
+      "joke": 3
     }
   ]
 }

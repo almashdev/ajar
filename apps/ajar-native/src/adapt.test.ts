@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import type { Block } from '@almash/kit/native-app/view';
-import { adaptBlocks, addMonths, dayText, monthGrid, once, pageOf, readDay } from './adapt.ts';
+import { across, adaptBlocks, addMonths, dayText, monthGrid, once, pageOf, readDay } from './adapt.ts';
 import { alertPath, appPath } from './alerts.ts';
 import { portalsFor } from './portals.ts';
 
@@ -29,6 +29,12 @@ test('forms, lists and wide tables use the phone parts, also inside a card, and 
   assert.equal(inside.blocks[0]!.t, 'custom');
   assert.deepEqual(keys([{ ...form, fields: [{ id: 'x', kind: 'file', label: 'PDF', accept: 'application/pdf', maxBytes: 9 }] } as Block]), ['form'], 'the kit draws a form with a file');
   assert.equal(adaptBlocks([{ ...form, fields: [{ id: 'x', kind: 'file', label: 'PDF', accept: 'application/pdf', maxBytes: 9 }] } as Block])[0]!.t, 'form');
+});
+test('large text puts fewer cards side by side', () => {
+  assert.deepEqual([1, 1.3, 2].map((f) => across('compact', 375, f)), [2, 1, 1]);
+  assert.deepEqual([1, 1.3, 2].map((f) => across('medium', 700, f)), [3, 2, 1]);
+  assert.deepEqual([1, 1.2, 2].map((f) => across('expanded', 1100, f)), [4, 4, 2]);
+  assert.equal(across('compact', 320), 1);
 });
 test('the calendar knows its months', () => {
   assert.deepEqual(monthGrid(2027, 2).flat().filter(Boolean).length, 28);

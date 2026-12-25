@@ -32,11 +32,16 @@ test('a linked card opens its page; buttons, facts, chips, tables and questions 
 });
 
 test('the cards of the marketplace become the app\u2019s picture cards, price first', () => {
-  const d = pageToDoc(page(`<ul class="fgrid"><li class="fc"><a href="/ask/1"><span class="fc-ph"><img src="/examples/drawn/tent-1.webp" alt="A tent" width="400" height="400"><span class="fc-tag">Example photo</span></span><span class="fc-price">$45<small> a day</small></span><h3 class="fc-title">Party tent</h3><span class="fc-where">Mississauga, 12 km</span><span class="fc-by">Sample Tents</span></a></li>
+  const d = pageToDoc(page(`<ul class="fgrid"><li class="fc"><a href="/ask/1"><span class="fc-ph"><img src="/examples/drawn/tent-1.webp" alt="A tent" width="400" height="400"><span class="fc-tag">Example picture</span></span><span class="fc-price">$45<small> a day</small></span><h3 class="fc-title">Party tent</h3><span class="fc-where">Mississauga, 12 km</span><span class="fc-by">Sample Tents</span></a></li>
     <li class="fc"><a href="/listing/drill"><span class="fc-price">Ask for price</span><h3 class="fc-title">Drill</h3><span class="fc-where">Toronto</span></a></li></ul>`), O, '/x');
   assert.deepEqual(d.blocks, [{ t: 'custom', key: 'cards', props: { cards: [
-    { to: '/ask/1', title: 'Party tent', price: '$45', unit: 'a day', lines: ['Mississauga, 12 km', 'Sample Tents'], image: `${O}/examples/drawn/tent-1.webp`, alt: 'A tent', tag: 'Example photo' },
+    { to: '/ask/1', title: 'Party tent', price: '$45', unit: 'a day', lines: ['Mississauga, 12 km', 'Sample Tents'], image: `${O}/examples/drawn/tent-1.webp`, alt: 'A tent', tag: 'Example picture' },
     { to: '/listing/drill', title: 'Drill', price: 'Ask for price', lines: ['Toronto'] }] } }]);
+});
+
+test('a tile keeps its name apart from its examples, and the calculator of List your items is the app\u2019s own form', () => {
+  const d = pageToDoc(page('<div class="earn" data-form="earn"><fieldset><legend>I have a</legend><label>Projector</label><label>Drill</label></fieldset><span>You could keep about</span><b>$97</b></div><ul class="tiles"><li><a class="tile" href="/rent/tools"><span class="dw"></span><span class="tile-text"><b>Tools</b><span class="tile-eg">drill, ladder</span></span></a></li></ul>'), O, '/x');
+  assert.deepEqual(d.blocks, [{ t: 'custom', key: 'site-form', props: { form: 'earn' } }, { t: 'list', items: [{ id: '/rent/tools', to: '/rent/tools', title: 'Tools', detail: 'drill, ladder' }] }]);
 });
 
 test('forms, scripts, hidden parts and unsafe links are left out; streamed parts are kept', () => {

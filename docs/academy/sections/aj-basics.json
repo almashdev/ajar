@@ -23,6 +23,38 @@
       ]
     },
     {
+      "title": "Who is waiting",
+      "scenes": [
+        {
+          "caption": "Unanswered lists everyone who waits for us, the longest wait first.",
+          "points": [
+            "Rent requests nobody answered",
+            "Messages with no reply for an hour",
+            "New leads nobody owns"
+          ]
+        },
+        {
+          "caption": "Tasks shows your own to-dos; Everyone shows the whole team. What a page is for stands under its title."
+        }
+      ]
+    },
+    {
+      "title": "Your agent and your news",
+      "scenes": [
+        {
+          "caption": "Every role has an agent for ordinary work. Open Agents and say what it should do, with the number of the rental or the lead.",
+          "points": [
+            "It never moves money",
+            "It never decides about damage, an ID or an account",
+            "A to-do that needs a person has the facts and the one thing to decide"
+          ]
+        },
+        {
+          "caption": "After a release What's new opens by itself: read it to its end. Something is wrong on a page? Press Report a bug."
+        }
+      ]
+    },
+    {
       "title": "See it",
       "scenes": [
         {
@@ -175,6 +207,16 @@
       "answer": 0,
       "explain": "A reload fixes a page left open across an update.",
       "joke": 1
+    },
+    {
+      "prompt": "What does an agent never do?",
+      "options": [
+        "Answer a waiting person",
+        "Move money",
+        "Work an ordinary to-do"
+      ],
+      "answer": 1,
+      "explain": "Money, access, an ID and blame stay with people."
     }
   ]
 }

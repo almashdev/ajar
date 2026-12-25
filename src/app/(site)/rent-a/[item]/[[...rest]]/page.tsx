@@ -8,7 +8,7 @@ import { faq as faqLd } from '@almash/kit/src/seo/jsonld.ts';
 import { SITE } from '@/lib/site-seo';
 import { money } from '@/lib/format';
 import { boot } from '@/server/site';
-import { seoItem, seoTerms, redirectIfHidden, hiddenCategory } from '@/server/seo';
+import { seoItem, seoTerms, redirectIfHidden, isGone } from '@/server/seo';
 import { JsonLd } from '@/features/site/parts';
 import { parseItemRest, itemPath, vsPath, earnPath, rentVsBuyPath, SLUG } from '@/features/seo/grammar';
 import { rentDayCents, ladder, breakEvenDays } from '@/features/seo/estimate';
@@ -77,13 +77,14 @@ export async function generateMetadata({ params }: P) {
 
 export default async function ItemPage({ params }: P) {
   const { item, rest } = await params;
-  await redirectIfHidden(item);
+  const tail = (rest ?? []).map((x) => `/${x}`).join('');
+  await redirectIfHidden(item, (to) => `/rent-a/${to}${tail}`);
   redirectIfRetired(`/rent-a/${item}/${(rest ?? []).join('/')}`, retiredSlug);
   const r = await load(item, rest);
   if (!r) {
     // a comparison with an item that is no longer shown goes back to the item itself
     const shape = parseItemRest(rest);
-    if ((shape?.kind === 'vs' || shape?.kind === 'vsplace') && await hiddenCategory(shape.other) && await seoItem(item)) permanentRedirect(itemPath(item));
+    if ((shape?.kind === 'vs' || shape?.kind === 'vsplace') && await isGone(shape.other) && await seoItem(item)) permanentRedirect(itemPath(item));
     notFound();
   }
   const { b, sr, shops, stock, d, route, terms, term, other, decision, day, seasons } = r;

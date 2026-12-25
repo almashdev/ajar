@@ -16,6 +16,17 @@ sort: 12
 
 > Good to know: Ajar is the marketplace; owners rent their own items. Each rental is between the renter and the lister. Ajar runs the site, the payments and the rental terms, and does not own, deliver or insure the items.
 
+## Find what you need {#find}
+> blurb: One list of everything near you.
+
+1. Open **Browse rentals**, or type what you need in the search box. Everything stands in one list, nearest first: items of people, rental shops, cars, stays and boats.
+2. Press **Change** beside the town to look somewhere else, or press **Use my location**.
+3. Press **Filters** to choose your days, price, distance, kind and more, then press **Show results**. With days chosen, listings that are free come first. Press a filter above the list to take it off, or **Clear** to take off everything.
+4. **Ask for price** means that the shop names no price. Send a request: the shop answers here, or our team contacts it and emails you.
+5. A car opens on CarmaCars.ca, and some stays, boats and chauffeurs open on Boook.ca. You book and pay on that site.
+
+> Good to know: if you type your contact into a form and do not send it, our team may help you finish, and you may get one email with a link. We may ask for your mobile number before you see more photos of a listing. Sign in, and we do not ask.
+
 ## Rent an item {#rent}
 1. Open a listing and choose the days (or the hours, when the lister rents by the hour). One tap on **Tomorrow**, **This weekend**, **Next weekend** or **A week** fills both days. The full price, with the service fee, shows before you send.
 2. Write a message to the lister and press **Send rent request**. On an instant-book listing choose **Book instantly** (accepted at once) or **Request to book** (the lister answers), then press the button with the same words.
@@ -23,6 +34,7 @@ sort: 12
 4. If the lister offers other days or another price, press **Accept the offer**, or **Cancel my request**.
 5. On the day, press **Mark as picked up**. After the rental, leave a review and press **Send my review**.
 6. When a few more days reach the lister's weekly price, the price shows a tip: press **Add days** to move the last day. An email with Apple's Hide My Email may not get our messages: use your real address.
+7. The listing shows its free days, all prices, what is included, the pickup area and who rents it out. Press a first and a last day in **Free days** to fill the form. Under **Questions**, ask the lister: the answer stands there for everyone, without your name.
 
 ## List an item {#list}
 1. Press **Start lending** in **My account** and finish your lister profile. Our team approves it.
@@ -67,6 +79,16 @@ sort: 12
 2. Press **Yes** or **Not available**, or open **Suggest a price or other days**.
 3. **Items to finish** lists what still needs a price or photos. Renters can book a finished item right away.
 4. New requests come by email and as a phone alert. Answer soon: the first yes wins.
+
+## A listing that gets requests {#complete}
+> blurb: What renters look for before they ask.
+
+1. Add clear photos of your own item: the whole thing, the parts that come with it, and any mark or wear.
+2. Set a price for a day, and for a week if you rent longer. Say what the deposit is.
+3. Keep **My calendar** up to date. A renter asks sooner when the free days are right.
+4. Fill in **What is included**, one thing a line, the details of your category and your rules. The bar at the top shows what renters still look for.
+5. Finish your profile: your first name, your area and your ID check.
+6. Answer **Questions from renters** on your listing page. Your answer stands on the listing for everyone. Press **Take it away** to remove a question.
 
 ## Answer a rent request {#answer}
 1. Open the request under Requests for my items.
@@ -130,6 +152,26 @@ sort: 12
 2. Press **Ask for my data**. Within 30 days we email you a link; sign in and press **Download my data** to get one ZIP file.
 3. Press **Ask to delete my account** to have your profile, listings and messages removed. Open rentals finish first.
 4. Changed your mind? Press **Withdraw** while the request is still open.
+
+## Block a member {#block}
+> blurb: Stop requests and messages from one person.
+
+1. On the page of a rent request, a listing or a shop, open **Block** and confirm.
+2. You no longer get requests, offers or messages from each other. The other person is not told.
+3. A rental you already booked goes on. Our support team passes on what is needed.
+4. Undo it under **Members I blocked** on **My privacy**: press **Unblock**.
+
+> Watch out: if someone threatens you or asks you to pay outside Ajar, tell us as well.
+
+## Emails and phone alerts {#alerts}
+> blurb: Choose what reaches you, and when.
+
+1. Open **Notifications**. For each kind of notice, choose email, phone alert or text.
+2. Under **How often**, choose at once, one email a day or one email a week.
+3. **Quiet hours** hold emails and phone alerts at night. Texts are not sent late.
+4. Phone alerts come from the Ajar app once you allow them. A press on an alert opens the page it is about.
+
+> Good to know: notices about security, agreements, money and bookings are always on.
 
 ## Pickup and return checks {#checks}
 > blurb: A checklist and photos, at both ends of the rental.
@@ -369,6 +411,7 @@ Each listing page shows **Your steps to go live**: every step, whose turn it is 
 2. **My discounts** lists codes sent to you, what codes have saved you and your reward points.
 3. Every finished rental earns points for each dollar of its price. Turn them into wallet credit from **My discounts**; the credit is used on your next rental.
 4. Ajar pays every discount: the lister always gets their full share.
+5. When **Bring a friend** shows there, copy your link and send it. Your friend gets money off a first rental, and you get credit in your wallet when that rental is finished.
 
 ## Installing Ajar {#install}
 > blurb: Ajar on your home screen.

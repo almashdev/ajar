@@ -6,6 +6,13 @@ select test.ok('a popular starter item passes the fact gate and a plain one does
   (select app.seo_fact_count(i) >= app.setting_int('seo_item_min_facts') from app.seo_item i where slug = 'pressure-washer')
   and (select app.seo_fact_count(i) < app.setting_int('seo_item_min_facts') from app.seo_item i where slug = 'jigsaw'));
 select test.ok('the item read answers nothing for an unknown item', app.api('seo_item', '{"slug": "no-such-item"}') is null);
+-- 0161: the words people type
+select test.eq('a common word goes to the item that stands for it', app.api('seo_item', '{"slug": "ladder"}') ->> 'moved', 'extension-ladder');
+select test.ok('and the answer has a category for a site that does not know it', app.api('seo_item', '{"slug": "ladder"}') @> jsonb_build_object('hidden', true, 'category_id', (select category_id from app.seo_item where slug = 'extension-ladder')));
+select test.eq('a cottage goes to the stays', app.api('seo_item', '{"slug": "cottage"}') ->> 'category_id', 'stays');
+select test.ok('a word whose item is not loaded answers nothing', app.api('seo_item', '{"slug": "jet-ski"}') is null);
+select test.ok('rent or buy and what one earns are listed', app.api('seo_sitemap', '{"kind": "buy"}')::text like '%"extension-ladder"%' and app.api('seo_sitemap', '{"kind": "earn"}')::text like '%"extension-ladder"%');
+select test.ok('and counted', (app.api('seo_sitemap', '{"kind": "files"}') ->> 'buy')::integer = jsonb_array_length(app.api('seo_sitemap', '{"kind": "buy"}')));
 select test.eq('the item read names the category and the estimate model', app.api('seo_item', '{"slug": "pressure-washer"}') #>> '{category,id}', 'tools');
 select test.ok('the item read carries the commission setting', (app.api('seo_item', '{"slug": "pressure-washer"}') ->> 'commission_percent')::integer = app.setting_int('lister_commission_percent'));
 select test.ok('the catalogue read pages by letter', (app.api('seo_catalogue', '{"category": "tools", "letter": "C"}') ->> 'total')::integer >= 2);
