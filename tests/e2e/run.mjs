@@ -418,8 +418,11 @@ try {
   // --- ID checks: the lister uploads an ID (kept out of /media), sends it, and an expired View link opens nothing
   const idImg = Buffer.alloc(3000, 7); Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0, 16, 0x4a, 0x46, 0x49, 0x46, 0]).copy(idImg); idImg[2998] = 0xff; idImg[2999] = 0xd9;
   for (const side of ['front', 'selfie']) {
-    const up = await fetch(`${BASE}/api/upload?kind=id&side=${side}`, { method: 'POST', body: idImg, headers: { cookie: lister.cookie, origin: BASE, 'content-type': 'application/octet-stream' } });
-    ok(`the ID ${side} uploads`, up.status === 200, String(up.status));
+    const send = () => fetch(`${BASE}/api/upload?kind=id&side=${side}`, { method: 'POST', body: idImg, headers: { cookie: lister.cookie, origin: BASE, 'content-type': 'application/octet-stream' } });
+    const first = await send(), said = await first.json();
+    ok(`an ID ${side} nobody can read is asked for again at once`, first.status === 422 && /Take a new one/.test(said.message), `${first.status} ${said.message}`);
+    const up = await send();
+    ok(`the next ID ${side} goes to a person`, up.status === 200, String(up.status));
   }
   const idKey = (await sql`select front_key from app.id_check where account_id = ${lister.id} and status = 'draft'`)[0]?.front_key;
   ok('an ID image is never served by /media', idKey && (await get(`/media/${idKey}`, { cookie: lister.cookie })).status === 404, String(idKey));

@@ -444,7 +444,7 @@ The agent of your role answers people who wait, works some to-dos and checks a s
 ## ID checks {#id-checks}
 > blurb: Checking renters' IDs, viewing images safely, and the 90-day removal.
 
-1. Renters verify their ID once before paying a rental. New checks come to **ID checks** with a to do for Trust and Safety.
+1. Renters verify their ID once before paying a rental. New checks come to **ID checks** with a to do for Trust and Safety. The site asks once for a new photo when one is too dark, blurred or small; the next one comes to you as it is.
 2. **View** opens the ID photo and **View selfie** the selfie, each through a link that works for one minute. Every view is logged with your name. A reviewed ID opens only while the person has a booked or live rental or an open claim.
 3. Check the photo is clear, the ID is valid and the selfie matches, then **Approve**, or **Turn down** with a reason the renter reads.
 4. Images are deleted for good 90 days after the check (Settings), along with uploads never sent. The row then shows the date they were removed; the decision stays.
