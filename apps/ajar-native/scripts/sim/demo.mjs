@@ -1,0 +1,36 @@
+// Tells the app on a Simulator who is signed in: made-up people of the test stack, on this machine only. /__people lists the
+// main screens of each role, /__person?who=<role> picks one (read by the kit's bin/sim-look.mjs and by index.tsx here).
+//   DATABASE_URL=<the stack's database> node apps/ajar-native/scripts/sim/demo.mjs <repo root>
+import { createServer } from 'node:http';
+import { createRequire } from 'node:module';
+import { existsSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { people, ROLES } from '../walk/people.mjs';
+
+const root = process.argv[2], s = JSON.parse(readFileSync(join(root, 'tests/browser/.state.json'), 'utf8'));
+const browser = await createRequire(join(root, 'package.json'))('@playwright/test').chromium.launch(existsSync('/opt/pw-browsers/chromium') ? { executablePath: '/opt/pw-browsers/chromium' } : {});
+const { sql, tokens, staffToken, investorToken } = await people(root, s, browser);
+tokens.staff = await staffToken(); tokens.investor = await investorToken(); await browser.close();
+const rid = s.request.id;
+const SCREENS = {
+  guest: ['rent', 'rent/tools', `listing/${s.listings[0].slug}`, 'search?q=drill', 'shops', 'how-it-works', 'faq', 'contact', 'sign-in', 'more'],
+  renter: ['account', 'account/orders', `account/requests/${rid}`, 'account/saved', 'account/wallet', 'account/notifications', 'account/profile', 'account/id'],
+  lister: ['account', 'account/leads', `account/requests/${rid}`, `account/listings/${s.listings[0].id}`, 'account/calendar', 'account/earnings', 'account/payouts', 'account/shop', 'account/updates'],
+  investor: ['investor', 'investor/documents', 'investor/updates'],
+  admin: ['staff', 'staff/menu', 'admin', 'admin/settings', 'admin/team', 'admin/agents', 'staff/live', 'staff/visitors', 'staff/leads', `staff/requests/${rid}`],
+  support: ['staff', 'staff/menu', 'staff/inbox', 'staff/leads', 'staff/requests', `staff/requests/${rid}`, 'staff/onboarding'],
+  trust_safety: ['staff', 'staff/menu', 'staff/claims', 'staff/id-checks', 'staff/checkins', 'staff/risk'],
+  finance: ['staff', 'staff/menu', 'staff/money', 'staff/deposits', 'staff/approvals', 'staff/accounting'],
+  marketing: ['staff', 'staff/menu', 'staff/visitors', 'staff/leads', 'staff/promos', 'staff/sourcing', 'staff/social']
+};
+let who = 'guest';
+createServer(async (req, res) => {
+  const u = new URL(req.url, 'http://x'), next = u.searchParams.get('who');
+  if (next && !SCREENS[next]) return res.writeHead(404).end();
+  if (next) {
+    who = next; await sql`delete from app.rate_limit_hits`; // the tour opens more pages in a minute than a person may
+    if (who === 'admin' || ROLES.includes(who)) await sql`update app.staff set role = ${who}, owner = ${who === 'admin'}`; // one staff person, each role in turn
+  }
+  const token = tokens[who === 'admin' || ROLES.includes(who) ? 'staff' : who];
+  res.writeHead(200, { 'content-type': 'application/json' }).end(JSON.stringify(u.pathname === '/__people' ? SCREENS : { token }));
+}).listen(3403, '127.0.0.1', () => console.log('demo people ready'));
