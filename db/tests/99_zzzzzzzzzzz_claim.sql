@@ -117,3 +117,6 @@ select test.eq('its page opens', app.api('shop_claim_view', '{"token": "ash-invi
 select pg_temp.finish(pg_temp.enter('ash-invite'));
 select test.ok('and it ends in the account of that inbox', (select c.proof = 'invite' and c.via = 'invite' and a.email = 'hello@ash.example.test' from app.biz_claim c join app.account a on a.id = c.account_id where c.business_id = pg_temp.id('ash')));
 select test.ok('the server role reads none of it by itself', not has_table_privilege('service_role', 'app.biz_claim', 'select') and not has_table_privilege('service_role', 'app.biz_claim_link', 'select') and not has_function_privilege('service_role', 'app.biz_claim_attach(uuid)', 'execute'));
+-- a member deletes the account: the claim keeps nothing about the person
+select app.account_erase(:'real');
+select test.ok('deleted: no name and no address stay on the claim', not exists (select 1 from app.biz_claim where email = 'pat@pine.example.test' or (account_id = :'real' and (terms_name is not null or before is not null))));

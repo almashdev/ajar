@@ -184,6 +184,8 @@ end $$;
 --   app.biz_claim_attach(p_claim uuid) returns jsonb      gives the business to the account of the claim's address and returns
 --       {account_id, before, ...}: `before` is all that biz_claim_detach needs to put back
 --   app.biz_claim_detach(p_claim uuid) returns jsonb      takes it back, with everything entered since; returns what was cleaned
+-- The brand calls app.biz_claim_close(business, why) when a page is removed, and app.biz_claim_forget(account, email) when a person
+-- deletes the account.
 -- The server role may call it, as with every kit template; a browser role never. A brand with one gateway revokes more.
 
 create function app.biz_claim_hash(p text) returns text language sql immutable set search_path = app, pg_temp as $$ select encode(sha256(convert_to(coalesce(p, ''), 'UTF8')), 'hex') $$;
@@ -484,6 +486,17 @@ begin
   return n;
 end $$;
 
+-- the brand calls it when a person deletes the account: open claims end, and what a claim keeps about the person goes. That the
+-- terms were signed, and when, stays.
+create function app.biz_claim_forget(p_account uuid, p_email text) returns void language plpgsql security definer set search_path = app, pg_temp as $$
+declare v uuid;
+begin
+  for v in update app.biz_claim set status = case when status in ('sent', 'check', 'proven', 'done') then 'ended' else status end, ended_at = coalesce(ended_at, now()), why = 'the person deleted the account', email = 'deleted@deleted.invalid', name = null, terms_name = null,
+      proof_note = null, details = '{}'::jsonb, before = null, session_hash = null, password_hash = null, updated_at = now() where account_id = p_account or email = lower(p_email) returning id loop
+    delete from app.biz_claim_link where claim_id = v; perform app.biz_claim_todo(v, null, null);
+  end loop;
+end $$;
+
 -- ------------------------------------------------------------------ 4. reminders (a job, every few minutes)
 -- {mails, docs}: the reminders to queue and the documents to delete. Day 2, 5 and 10, by day, at most one email a day for an
 -- address; then a To do; an unfinished claim ends after end_days, so it never keeps the page from its owner.
@@ -512,7 +525,7 @@ begin
     end if;
   end loop;
   -- a document is kept 30 days after the answer
-  with d as (update app.biz_claim x set doc = null from (select id, doc ->> 'key' as k from app.biz_claim where doc is not null and status in ('done', 'refused', 'ended', 'undone') and updated_at < p_now - interval '30 days' limit 100) o where x.id = o.id returning o.k)
+  with d as (update app.biz_claim x set doc = null from (select id, doc ->> 'key' as k from app.biz_claim where doc is not null and status in ('done', 'refused', 'ended', 'undone') and (updated_at < p_now - interval '30 days' or email = 'deleted@deleted.invalid') limit 100) o where x.id = o.id returning o.k)
   select coalesce(jsonb_agg(k), '[]'::jsonb) into v_docs from d;
   delete from app.biz_claim_link where created_at < p_now - interval '90 days';
   return jsonb_build_object('mails', v_mails, 'docs', v_docs);
@@ -620,6 +633,12 @@ select pg_temp.patch_fn('app.source_by_token(text)'::regprocedure, $o$where clai
 select pg_temp.patch_fn('app.source_opt_out(jsonb)'::regprocedure, $o$unnest(array[v_mail, lower(b.email)])$o$, $n$unnest(array[v_mail, lower(b.email), (select k.email from app.biz_claim_link_of(p ->> 'token') k)])$n$);
 create function app.source_claim_left() returns trigger language plpgsql security definer set search_path = app, pg_temp as $$ begin perform app.biz_claim_close(new.id, 'the shop was removed'); return null; end $$;
 create trigger source_business_left after update of opted_out_at on app.source_business for each row when (old.opted_out_at is null and new.opted_out_at is not null) execute function app.source_claim_left();
+
+-- a website address that changed this month: its owner is not known yet, so nobody there is invited
+select pg_temp.patch_fn('app.invite_block(app.source_claim_mail)'::regprocedure, $o$when not b.listed then 'hidden'$o$, $n$when not b.listed then 'hidden' when b.site_changed_at > now() - interval '30 days' then 'the website address changed this month'$n$);
+-- a member who deletes the account
+select pg_temp.patch_fn('app.account_erase(uuid)'::regprocedure, 'delete from app.saved_listing where account_id = p_account;', 'delete from app.saved_listing where account_id = p_account;
+  perform app.biz_claim_forget(p_account, (select email from app.account where id = p_account));');
 
 do $$ declare f regprocedure; begin
   for f in select p.oid::regprocedure from pg_proc p join pg_namespace n on n.oid = p.pronamespace
