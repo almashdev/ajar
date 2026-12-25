@@ -1,10 +1,10 @@
 import type { Block, Field, ViewDoc } from '@almash/kit/native-app/view';
 import { safeNext } from '@almash/kit/src/security/safe-next.ts';
-import { api, said } from '@/lib/db/repo';
+import { api } from '@/lib/db/repo';
 import { dayRange, money, plural } from '@/lib/format';
 import { boot } from '@/server/site';
-import { tokenHash, withinLimit } from '@/server/account';
-import { becomeLister, createAccount, sendLink, signIn, updatePassword } from '@/server/actions/auth';
+import { withinLimit } from '@/server/account';
+import { becomeLister, confirmEmail, createAccount, sendLink, signIn, updatePassword } from '@/server/actions/auth';
 import { answerByToken, reviewRental } from '@/server/actions/request';
 import { askItem, claimBusiness, removeBusiness } from '@/server/actions/sourcing';
 import { alternatives, comingWeekend, kindLabel, whereOf } from '@/features/shops/match';
@@ -73,7 +73,8 @@ view({
 
 view({
   route: '/update-password', auth: 'public',
-  get: async (c) => ({ title: 'Choose a new password', blocks: [
+  get: async (c) => ({ title: c.query.get('new') ? 'Choose a password' : 'Choose a new password', blocks: [
+    ...(c.query.get('new') ? [{ t: 'note', tone: 'ok', text: 'Your email is confirmed. Choose a password to finish your account.' } as Block] : []),
     { t: 'form', id: 'update', submit: { act: 'save', label: 'Save and sign in', params: { token: c.query.get('token') ?? '' } }, fields: [{ id: 'password', kind: 'password', label: 'New password (at least 10 characters)', required: true }] }
   ] }),
   acts: { save: run(updatePassword) }
@@ -81,14 +82,21 @@ view({
 
 view({
   route: '/verify-email', auth: 'public',
+  // opening the page changes nothing: the button does (the website's own action)
   get: async (c) => {
-    let ok = false, message = '';
-    try { await api('token_use', { token_hash: tokenHash(c.query.get('token') ?? ''), kind: 'verify' }); ok = true; } catch (e) { message = said(e); }
-    return { title: ok ? 'Your email is confirmed' : 'That link did not work', blocks: [
-      ok ? { t: 'note', tone: 'ok', text: 'Thank you. You can publish listings and send rent requests now.' } : { t: 'note', tone: 'bad', text: `${message} You can send a new link from your account.` },
-      { t: 'button', label: 'Open my account', kind: 'primary', to: '/account' }, { t: 'button', label: 'Browse rentals', kind: 'quiet', to: '/rent' }
+    const token = c.query.get('token') ?? '';
+    if (c.query.get('done')) return { title: 'Your email is confirmed', blocks: [
+      { t: 'note', tone: 'ok', text: 'Thank you. You can publish listings and send rent requests now.' },
+      c.member ? { t: 'button', label: 'Open my account', kind: 'primary', to: '/account' } : { t: 'button', label: 'Sign in', kind: 'primary', to: '/sign-in' }, { t: 'button', label: 'Browse rentals', kind: 'quiet', to: '/rent' }
     ] };
-  }
+    if (!token) return { title: 'Confirm your email', blocks: [{ t: 'note', tone: 'bad', text: 'This link is not complete. Open it from the email again, or send a new one from your account.' }, { t: 'button', label: 'Open my account', to: '/account' }] };
+    return { title: 'Confirm your email', blocks: [
+      { t: 'p', text: 'Press the button to confirm that this email address is yours.' },
+      { t: 'button', label: 'Confirm my email', kind: 'primary', act: { act: 'confirm', label: 'Confirm my email', params: { token } } },
+      ...(c.member ? [] : [{ t: 'quiet', text: 'You choose a password next and fill in your profile. Made the account yourself? Sign in first and everything you filled in stays.' }, { t: 'button', label: 'Sign in first', kind: 'quiet', to: withNext('/sign-in', `/verify-email?token=${encodeURIComponent(token)}`) }] as Block[])
+    ] };
+  },
+  acts: { confirm: run(confirmEmail) }
 });
 
 view({ route: '/answer/done', auth: 'public', get: async () => ({ title: 'Your answer is sent', blocks: [{ t: 'note', tone: 'ok', text: 'Thank you. The renter has been told by email.' }, { t: 'button', label: 'Open my account', to: '/account' }] }) });

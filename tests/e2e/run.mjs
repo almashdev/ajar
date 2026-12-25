@@ -34,6 +34,7 @@ const CUSTOMER = { id: '00000000-0000-4000-8000-0000000000c1', email: 'almash@ex
 const hub = await FakeHub.create('hub-test-1');
 const hubSrv = await hub.listen({ staff: ADMIN, redirects: { ajar: `${BASE}/sso/callback` }, customer: CUSTOMER, customerRedirects: { ajar: `${BASE}/account/almash/callback` }, port: HUB_PORT });
 if (existsSync('.next/static') && existsSync('.next/standalone')) { cpSync('.next/static', '.next/standalone/.next/static', { recursive: true }); cpSync('public', '.next/standalone/public', { recursive: true }); }
+await sql`update app.setting set value = 'true' where key = 'almash_login_button'`; // off to start; the browser suite sees it off
 const app = spawn('node', ['.next/standalone/server.js'], { stdio: ['ignore', 'pipe', 'pipe'], env: { ...process.env, DATABASE_URL: process.env.APP_DATABASE_URL ?? process.env.DATABASE_URL, PORT: String(PORT), HOSTNAME: '127.0.0.1', NODE_ENV: 'production', APP_ENV: 'test', APP_URL: BASE,
   SESSION_SECRET: randomBytes(32).toString('hex'), TICK_SECRET: TICK, VISITOR_SALT: 'e2e', STORAGE_DIR: mkdtempSync(join(tmpdir(), 'ajar-e2e-')), HUB_INTERNAL_URL: hubSrv.url, HUB_PUBLIC_URL: hubSrv.url, HUB_ISSUER: hub.issuer, BIZ_TO_HUB_KEY_ID: 'ajar-to-hub-test', BIZ_TO_HUB_KEY_SECRET: randomBytes(24).toString('hex'),
   INTERNAL_KEY_ID: KEY.id, INTERNAL_KEY_SECRET: KEY.secret,
@@ -497,6 +498,15 @@ try {
     };
     const open = (path, o) => m('GET', `v${path}`, o);
     const act = (path, name, body, o) => m('POST', `v${path}${path.includes('?') ? '&' : '?'}act=${name}`, { body, ...o });
+    { // the confirm link: opening it changes nothing, the button does; signed out, a password comes next
+      const mail = `confirm-${tag}@example.test`, { id } = await api('account_register', { email: mail, name: 'Cora Confirm', password_hash: 'x' }), confirmed = async () => (await sql`select email_verified_at is not null as ok from app.account where id = ${id}`)[0].ok;
+      const link = async () => { const t = randomBytes(24).toString('hex'); await api('token_create', { account_id: id, kind: 'verify', token_hash: sha(t), minutes: 60 }); return `/verify-email?token=${t}`; };
+      const one = await link(), web = await get(one), seen = await open(one);
+      ok('the confirm page has a button and opening it changes nothing', web.status === 200 && (await web.text()).includes('data-testid="confirm-email"') && JSON.stringify(seen.data).includes('Confirm my email') && !(await confirmed()));
+      const did = await act(one.split('?')[0], 'confirm', { token: one.split('token=')[1] });
+      ok('the button confirms and goes on to a password', /^\/update-password\?new=1&token=/.test(did.data?.to ?? did.to ?? '') && await confirmed(), JSON.stringify(did).slice(0, 200));
+      ok('the button works once', (await act(one.split('?')[0], 'confirm', { token: one.split('token=')[1] })).status >= 400);
+    }
     for (const p of ['/about', '/blog', '/buy', '/cancellation-policy', '/careers', '/cars-for-rent', '/catalogue', '/collections', '/faq', '/guide', '/how-it-works', '/link-expired', '/list-your-items', '/notes', '/privacy', '/rent', '/rent/tools', '/rent/tools/toronto', '/in/toronto', '/terms', '/trust-and-safety', '/where/canada-ontario', '/more', '/contact', '/search', '/compare', `/compare?ids=${sub.slug}`, '/sign-in', '/create-account', '/reset-password', '/update-password', '/verify-email?token=x', '/answer/done', '/answer/nope', '/claim/nope', '/become-a-lister', '/unsubscribe', `/listing/${sub.slug}`]) {
       const r = await open(p);
       ok(`app view ${p} has blocks`, r.status === 200 && r.ok && (r.data?.blocks?.length ?? 0) > 0, `${r.status} ${JSON.stringify(r).slice(0, 200)}`);

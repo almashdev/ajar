@@ -73,7 +73,7 @@ export const TEMPLATES: Record<string, Make> = {
     blocks: [p(`Hi ${s(d, 'first')}, ${listing(d)} is one step closer to going live. Next: ${s(d, 'action')}.`), btn('Open my listing', `${o}/account/listings/${s(d, 'id')}`)] }),
   lister_step_nudge: (d, o) => ({ subject: `A reminder about ${listing(d)}`, preheader: s(d, 'action'), heading: 'Your listing is waiting',
     blocks: [p(`Hi ${s(d, 'first')}, ${listing(d)} is waiting on one thing: ${s(d, 'action')}.`), p('Reply to this email if anything is in the way and our team helps.'), btn('Open my listing', `${o}/account/listings/${s(d, 'id')}`)] }),
-  account_created: (d, o) => ({ subject: 'Welcome to Ajar: confirm your email', preheader: 'One tap confirms your email address.', heading: `Welcome, ${s(d, 'first')}`,
+  account_created: (d, o) => ({ subject: 'Welcome to Ajar: confirm your email', preheader: 'Confirm your email address to start.', heading: `Welcome, ${s(d, 'first')}`,
     blocks: [p('Your Ajar account is ready. Confirm your email address so you can publish listings and send rent requests.'), btn('Confirm my email', `${o}/verify-email?token=${s(d, 'token')}`), small('The link works once and lasts 3 days. If you did not make this account, ignore this email.')] }),
   account_password_reset: (d, o) => ({ subject: 'Reset your Ajar password', preheader: 'Choose a new password.', heading: 'Choose a new password',
     blocks: [p(`Hi ${s(d, 'first')}, use the button to choose a new password.`), btn('Choose a new password', `${o}/update-password?token=${s(d, 'token')}`), small('The link works once and lasts 1 hour. If you did not ask for it, your password stays as it is.')] }),

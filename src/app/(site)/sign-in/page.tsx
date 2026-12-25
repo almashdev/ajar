@@ -9,6 +9,7 @@ import { currentAccount } from '@/server/account';
 import { AlmashSignInButton } from '@almash/kit/customer-login/button';
 import { customerSignInNotice } from '@almash/kit/customer-login';
 import { hubConfigured } from '@/integrations/hub';
+import { boot, setting } from '@/server/site';
 
 import { brandedMeta, brandName } from '@/server/store';
 export const generateMetadata = brandedMeta('Sign in');
@@ -16,7 +17,8 @@ export default async function SignIn({ searchParams }: { searchParams: Promise<{
   const sp = await searchParams;
   const next = safeNext(sp.next, '/account');
   if (await currentAccount().catch(() => null)) redirect(next);
-  const notice = customerSignInNotice(sp.almash), almash = hubConfigured() && (await brandName()) === 'Ajar';
+  const notice = customerSignInNotice(sp.almash), almash = hubConfigured() && (await brandName()) === 'Ajar'
+    && await boot().then((b) => setting(b, 'almash_login_button', false)).catch(() => false); // an Admin switch (0154)
   return (
     <AuthShell title="Sign in" lead="For renters and listers. One account does both.">
       {sp.e === 'link' ? <p className="note bad" role="alert">That sign-in link has expired or was already used. Ask for a new one below.</p> : null}

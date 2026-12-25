@@ -82,3 +82,9 @@ test('in a browser the share button of the app stays hidden', async ({ page }) =
   await page.goto(`/listing/${S.listings[0]!.slug}`);
   await expect(page.getByTestId('app-share')).toBeHidden();
 });
+
+test('the Almash button waits for its Admin switch', async ({ page }) => {
+  await page.goto('/sign-in');
+  await expect(page.getByTestId('sign-in')).toBeVisible();
+  await expect(page.getByTestId('almash-sign-in')).toHaveCount(0);
+});

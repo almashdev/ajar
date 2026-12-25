@@ -81,6 +81,18 @@ export async function updatePassword(fd: FormData): Promise<Result> {
   } catch (e) { return { ok: false, message: said(e) }; }
 }
 
+/** The button on the confirm page (website and app). Signed in to that account: the address is confirmed and everything
+ *  stays. Otherwise the owner of the address finishes the set-up (0154) and goes on to choose a password. */
+export async function confirmEmail(fd: FormData): Promise<Result> {
+  if (!(await withinLimit('confirm', 20, '15 minutes'))) return { ok: false, message: 'Too many tries. Wait a few minutes.' };
+  const me = await currentAccount();
+  try {
+    const { account_id, setup } = await api<{ account_id: string; setup: boolean }>('token_use', { token_hash: tokenHash(str(fd, 'token', 200)), kind: 'verify', signed_in: me && !me.acting ? me.id : null });
+    if (setup) return { ok: true, go: `/update-password?new=1&token=${await mintToken(account_id, 'reset', 60)}` };
+    return { ok: true, go: '/verify-email?done=1' };
+  } catch (e) { return { ok: false, message: `${said(e)} You can send a new link from your account.` }; }
+}
+
 export async function resendVerify(): Promise<Result> {
   const a = await currentAccount();
   if (!a) return { ok: false, message: 'Sign in to continue.' };
