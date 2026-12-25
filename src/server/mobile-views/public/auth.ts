@@ -117,7 +117,9 @@ view({
 view({
   route: '/claim/:token', auth: 'public',
   get: async (c) => {
-    const token = c.params.token ?? '';
+    const token = c.params.token ?? '', done = c.query.get('done');
+    if (done === 'removed') return { title: 'Done', blocks: [{ t: 'p', text: 'The business is removed from Ajar and we will not write again.' }] };
+    if (done === 'stays') return { title: 'Done', blocks: [{ t: 'p', text: 'We will not send this address another invitation. The business has an Ajar account, so it stays.' }, { t: 'button', label: 'Sign in to take its items down', to: withNext('/sign-in', '/account/listings') }] };
     const b = await api<{ business: string; place: string; items: string[]; stock: number; can_claim: boolean } | null>('source_claim_peek', { token });
     if (b?.can_claim) await api('source_claim_seen', { token }).catch(() => null); // a person opened it: the app has no link scanners
     if (!b) return { title: 'This link is no longer active', blocks: [{ t: 'p', text: 'The link was already used, has expired, or the business was removed.' }, { t: 'button', label: 'Sign in to see your leads', to: withNext('/sign-in', '/account/leads') }, { t: 'button', label: 'Contact the team', kind: 'quiet', to: '/contact' }] };

@@ -75,9 +75,12 @@ export async function claimBusiness(fd: FormData): Promise<Result> {
   } catch (e) { return { ok: false, message: said(e) }; }
 }
 
+const STAYS = 'Done. We will not send this address another invitation. The business has an Ajar account, so it stays: sign in to take its items down.';
 export async function removeBusiness(fd: FormData): Promise<Result> {
   if (!(await withinLimit('claim', 10, '15 minutes'))) return { ok: false, message: 'Too many tries. Wait a few minutes.' };
-  try { await api('source_opt_out', { token: str(fd, 'token', 200) }); }
-  catch (e) { return { ok: false, message: said(e) }; }
-  return { ok: true, message: 'Done. The business is removed from Ajar and we will not write again.' };
+  const token = str(fd, 'token', 200);
+  try {
+    const r = await api<{ stays?: boolean }>('source_opt_out', { token });
+    return { ok: true, message: r.stays ? STAYS : 'Done. The business is removed from Ajar and we will not write again.', go: `/claim/${encodeURIComponent(token)}?done=${r.stays ? 'stays' : 'removed'}` };
+  } catch (e) { return { ok: false, message: said(e) }; }
 }

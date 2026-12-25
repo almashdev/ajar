@@ -31,4 +31,6 @@ select pg_temp.patch_fn('app.item_ask_chase(timestamp with time zone)'::regproce
     continue when app.ask_reached(c.chain_id) = 0;
     insert into app.todo (title, priority, source, kind, role, url, subject)
     values (left('Nobody left$b$);
+-- the removal page says what happened: a shop with an account stays, its address gets no more invitations
+select pg_temp.patch_fn('app.source_opt_out(jsonb)'::regprocedure, $a$then return jsonb_build_object('ok', true, 'business', b.name); end if;$a$, $b$then return jsonb_build_object('ok', true, 'business', b.name, 'stays', b.claimed_at is not null and b.opted_out_at is null); end if;$b$);
 update app.schema_marker set version = 156, applied_at = now();
