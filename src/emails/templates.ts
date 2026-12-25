@@ -119,6 +119,11 @@ export const TEMPLATES: Record<string, Make> = {
   lister_lead_new: (d, o) => ({ subject: `New request for your ${s(d, 'title')}`, preheader: `${s(d, 'renter_first')} wants to rent it.`, heading: `${s(d, 'renter_first')} wants to rent your item`,
     blocks: [{ kind: 'facts', rows: [['Item', s(d, 'title')], ['Days', dayRange(s(d, 'start_date'), s(d, 'end_date'))]] }, ...(d.message ? [{ kind: 'quote', text: s(d, 'message') } as Block] : []),
       btn('Answer on my leads page', `${o}/account/leads`), small('Answer soon, so the renter can plan around it.')] }),
+  // 0159: a question on a listing and its answer
+  lister_question_new: (d, o) => ({ subject: `A question about ${s(d, 'title')}`, preheader: `${s(d, 'asker_first')} asked something.`, heading: `${s(d, 'asker_first')} has a question`,
+    blocks: [{ kind: 'quote', text: s(d, 'question') }, btn('Answer on my listing', `${o}/account/listings/${s(d, 'listing_id')}#questions`), small('Your answer stands on the listing, so the next renter finds it too. You can also take the question away.')] }),
+  renter_question_answered: (d, o) => ({ subject: `An answer about ${s(d, 'title')}`, preheader: 'The lister answered your question.', heading: 'Your question has an answer',
+    blocks: [p(`Hi ${s(d, 'renter_first')}, you asked:`), { kind: 'quote', text: s(d, 'question') }, p('The lister says:'), { kind: 'quote', text: s(d, 'answer') }, btn('See the listing', `${o}/listing/${s(d, 'slug')}`)] }),
   // 0156: the shop has not joined and gets nothing from us, so the renter reads what really happens
   renter_ask_team: (d, o) => ({ subject: `Your request for ${s(d, 'title')}`, preheader: `A person on our team contacts ${s(d, 'business')} for you.`, heading: 'Our team has your request',
     blocks: [p(`Hi ${s(d, 'renter_first')}, a person on our team contacts ${s(d, 'business')} for you. The shop does not take requests here yet, so it has not seen your request. We email you when we have its answer.`),

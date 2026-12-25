@@ -12,6 +12,8 @@ import { listingSale } from '@/server/actions/sale';
 import { listingHandoffSave } from '@/server/actions/shipping';
 import { addonSave } from '@/server/actions/addons';
 import { icalImportSave, icalLink } from '@/server/actions/ical';
+import { answerQuestion } from '@/server/actions/questions';
+import { completeness } from '@/features/item/facts';
 import { amount, type Ctx, button, date, dollars, done, form, gone, id, long, me, photo, pictures, refuse, run, select, text, toggle, upload, view } from './common';
 
 view({
@@ -36,7 +38,7 @@ view({
 type Attr = { key: string; label: string; kind: string; choices: string[]; required: boolean; value: string | null };
 type Addon = { id: string; name: string; note: string | null; rental_cents: number | null; hour_cents: number | null; day_cents: number | null; week_cents: number | null; month_cents: number | null; max_qty: number; required: boolean; active: boolean };
 type Cal = { on: boolean; linked: boolean; link_read_at: string | null; max: number; rows: Array<{ id: string; name: string; host: string; ok_at: string | null; error: string | null; events: number }> };
-const FIELDS = ['title', 'category_id', 'place_id', 'condition', 'description', 'rules', 'price_day', 'price_week', 'price_month', 'min_days', 'available_from', 'pickup_address', 'pickup_postal'];
+const FIELDS = ['title', 'category_id', 'place_id', 'condition', 'description', 'included', 'rules', 'price_day', 'price_week', 'price_month', 'min_days', 'available_from', 'pickup_address', 'pickup_postal'];
 const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 const hhmm = (m: number) => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
 const mine = async (c: Ctx) => (await api<Mine | null>('listing_mine', { account_id: me(c).id, id: id(c) })) ?? gone();
@@ -66,12 +68,17 @@ view({
     out.push({ t: 'h2', text: 'Photos' }, ...l.photos.flatMap((p, i): Block[] => [{ t: 'image', src: picture(p.key), alt: p.alt || `Photo ${i + 1}`, ratio: 1.33 },
       form(`alt-${p.id}`, 'Save the description', 'alt', [text('alt', `Describe photo ${i + 1}`, p.alt)], { photo_id: p.id }), ...(i ? [button(`Make photo ${i + 1} the cover`, 'cover', { photo_id: p.id, before: String(l.photos[0]!.sort) })] : []), button(`Remove photo ${i + 1}`, 'unphoto', { photo_id: p.id }, { confirm: 'Remove this photo?' })]),
       ...(l.photos.length < maxPhotos ? [photo('Add a photo', 'photo')] : []), { t: 'quiet', text: `Three or more clear photos work best. Up to ${maxPhotos}.` });
+    const meter = completeness({ title: s('title'), photos: l.photos.length, description: s('description'), included: s('included'), rules: s('rules'), price_day: Boolean(v.price_day_cents) || v.sale_mode === 'sell', price_week: Boolean(v.price_week_cents), condition: Boolean(v.condition), attributes: ((v.attributes ?? []) as Attr[]).filter((x) => x.value).length, attributes_of: ((v.attributes ?? []) as Attr[]).length, delivers: v.delivery_km != null || Boolean(v.ship_profile_id) });
     const basics: Field[] = [text('title', 'Title', v.title), select('category_id', 'Category', [['', 'Choose a category'], ...b.categories.map((x): [string, string] => [x.id, x.name])], v.category_id),
-      select('condition', 'Condition', [['', 'Choose one'], ['new', 'New'], ['like_new', 'Like new'], ['good', 'Good'], ['well_used', 'Well used']], v.condition), long('description', 'Description', v.description, false, 'Leave phone numbers and emails out.'),
+      select('condition', 'Condition', [['', 'Choose one'], ['new', 'New'], ['like_new', 'Like new'], ['good', 'Good'], ['well_used', 'Well used']], v.condition), long('description', 'Description', v.description, false, 'Leave phone numbers and emails out.'), long('included', 'What is included (optional)', v.included, false, 'One thing a line. Renters ask this first.'),
       amount('price_day', `Price per ${dayWord(String(v.category_id ?? ''))} (${l.currency ?? 'CAD'})`, dollars(v.price_day_cents)), amount('price_week', 'Price per week (optional)', dollars(v.price_week_cents)), amount('price_month', 'Price per month (optional)', dollars(v.price_month_cents)),
       date('available_from', 'Available from (optional)', v.available_from), text('min_days', v.category_id === 'stays' ? 'Shortest stay, in nights' : 'Shortest rental, in days', s('min_days') || '1'), long('rules', 'Rules for renters (optional)', v.rules),
       select('place_id', 'Area shown on the listing', [['', 'Choose an area'], ...b.places.filter((p) => p.gta || p.id === v.place_id).map((p): [string, string] => [p.id, p.name])], v.place_id),
       text('pickup_address', 'Pickup address (private)', v.pickup_address), text('pickup_postal', 'Postal code (private)', v.pickup_postal)];
+    const asked = l.questions ?? [];
+    if (asked.length) out.push({ t: 'h2', text: 'Questions from renters', id: 'questions' }, { t: 'quiet', text: 'Your answer stands on the listing for everyone, without the name of who asked.' },
+      ...asked.flatMap((q): Block[] => [{ t: 'h3', text: q.body }, form(`q-${q.id}`, q.answer ? 'Save the answer' : 'Answer', 'answer', [long('answer', 'Your answer', q.answer ?? '', true)], { question_id: q.id }), button('Take it away', 'answer', { question_id: q.id, action: 'hide' }, { confirm: 'Take this question off your listing?' })]));
+    out.push({ t: 'h2', text: 'How complete it is' }, { t: 'p', text: meter.next.length ? `${meter.done} of ${meter.of} things renters look for. To add:` : 'This listing says everything renters ask for.' }, ...(meter.next.length ? [{ t: 'bullets', items: meter.next } as Block] : []));
     out.push({ t: 'h2', text: 'Your item' }, form('basics', 'Save', 'save', basics), ...(v.category_id ? [form('suggest', 'Show a price', 'suggest', [text('value', 'Suggest a price: what it costs new (CAD)')])] : []), { t: 'quiet', text: 'Only the area is public. Your renter sees the address once a rental is booked.' });
     const hours = (v.open_hours ?? {}) as Record<string, [number, number]>;
     out.push({ t: 'h2', text: 'Renting options' }, form('rental', 'Save renting options', 'rental', [amount('units', 'How many of this item you have', s('units') || '1', true), text('low_units_alert', 'Alert me when this few are free (optional)', v.low_units_alert),
@@ -148,6 +155,7 @@ view({
     payopts: run(listingPayOptions, (fd, c) => fd.set('id', id(c))),
     handoff: run(listingHandoffSave, (fd, c) => fd.set('id', id(c))),
     sale: run(listingSale, (fd, c) => fd.set('id', id(c))),
-    currency: run(listerCurrency)
+    currency: run(listerCurrency),
+    answer: run(answerQuestion)
   }
 });

@@ -104,6 +104,7 @@
   "/rent-vs-buy/[item]": "SiteView",
   "/rent/[category]": "SiteView",
   "/rent/[category]/[place]": "SiteView",
+  "/report": "SiteView",
   "/reset-password": "SiteView",
   "/review/[id]": "SiteView",
   "/search": "SiteView",
