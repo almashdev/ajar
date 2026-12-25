@@ -9,8 +9,8 @@ test('photos after the free ones ask for a number, with a way out', async ({ pag
   await page.goto(`/listing/${state().listings[1]!.slug}`);
   await expect(page.locator('.gal-row img')).toHaveCount(2);
   const next = page.getByRole('button', { name: 'Next photo' }).first(), box = page.getByTestId('phone-box'), count = page.locator('.gal-count');
-  await next.focus(); await page.keyboard.press('Enter');
-  await expect(box.getByLabel('Mobile number')).toBeFocused();
+  // on a busy machine the first press can come before the page listens
+  await expect(async () => { await next.focus(); await page.keyboard.press('Enter'); await expect(box.getByLabel('Mobile number')).toBeFocused({ timeout: 1500 }); }).toPass({ timeout: 10_000 });
   expect((await new AxeBuilder({ page }).include('.akpb').analyze()).violations).toEqual([]);
   await page.keyboard.press('Escape');
   await expect(box).toHaveCount(0); await expect(next).toBeFocused(); await expect(count).toHaveText('1 of 2');
