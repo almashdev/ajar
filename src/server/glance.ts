@@ -1,4 +1,5 @@
 import 'server-only';
+import { sha256 } from '@almash/kit/src/auth/crypto.ts';
 import { runLive, type LivePhone } from '@almash/kit/glance';
 import { api } from '@/lib/db/repo';
 import { pushSender } from '@/integrations/push';
@@ -15,14 +16,14 @@ const NOTHING = { view: { at: '', board: null, live: [] }, showing: null, seen: 
 type Who = { account_id?: string; staff_id?: string };
 
 /** The app says which phone it is and reads what the widget and the card show. Nobody signed in: that phone is forgotten. */
-export async function glanceOpen(who: Who | null, body: Record<string, unknown>, { investor = false, expired = false } = {}) {
+export async function glanceOpen(who: Who | null, body: Record<string, unknown>, { investor = false, expired = false, session = null as string | null } = {}) {
   const phone = readPhone(body);
   if (!who) {
     if (phone.token) await api('glance_forget', { token: phone.token, expired });
     if (investor) return NOTHING;
     throw new ApiRefusal('auth', 'Sign in to continue.', 401);
   }
-  const r = await api<{ facts: GlanceFacts; showing: string | null; seen: string[] }>('glance_open', { ...phone, ...who });
+  const r = await api<{ facts: GlanceFacts; showing: string | null; seen: string[] }>('glance_open', { ...phone, ...who, session: session && sha256(session) });
   return { view: view(r.facts), showing: r.showing, seen: r.seen };
 }
 /** The app says that a card runs, or that it is gone. */

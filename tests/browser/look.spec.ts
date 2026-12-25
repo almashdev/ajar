@@ -99,3 +99,18 @@ test('choosing a checklist saves it', async ({ page, context }) => {
   await page.reload();
   await expect(pick).not.toHaveValue('');
 });
+test('blocks keep their spacing: a card title starts at the top, nothing is glued below, a catalog card lies on its side', async ({ page, context }) => {
+  await cookiesDone(page);
+  await signInAs(context, S.lister);
+  await page.goto('/account/catalog');
+  const card = page.getByTestId('catalog').locator('.lcard').first();
+  const ph = (await card.locator('.ph').boundingBox())!, body = (await card.locator('.body').boundingBox())!;
+  expect(body.x, 'the words stand beside the picture').toBeGreaterThanOrEqual(ph.x + ph.width - 1);
+  await page.goto('/earn/acoustic-guitar');
+  const calc = page.getByTestId('owner-calc');
+  const gap = (await calc.locator('h2').boundingBox())!.y - (await calc.boundingBox())!.y;
+  expect(gap, 'no empty band above the card title').toBeLessThan(26);
+  await page.goto('/account/plan');
+  const below = await page.evaluate(() => { const p = [...document.querySelectorAll('main p')].find((e) => e.textContent!.startsWith('Paid by card'))!; return p.getBoundingClientRect().top - p.previousElementSibling!.getBoundingClientRect().bottom; });
+  expect(below, 'the note is not glued to the plans').toBeGreaterThanOrEqual(10);
+});

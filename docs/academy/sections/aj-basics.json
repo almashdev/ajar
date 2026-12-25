@@ -10,7 +10,7 @@
           "caption": "You sign in through the Almash hub with your own account. Every role uses one portal."
         },
         {
-          "caption": "Today lists your to-dos: Done when finished, Snooze a day to move one."
+          "caption": "Today starts with Needs you now, the most urgent first. Your to-dos are below it: Done when finished, Snooze a day to move one."
         }
       ]
     },
@@ -132,18 +132,18 @@
               {
                 "n": 1,
                 "x": 1.3,
-                "y": 12.6,
+                "y": 24.7,
                 "label": "Today: where each day starts"
               },
               {
                 "n": 2,
                 "x": 1.3,
-                "y": 18.3,
+                "y": 30.2,
                 "label": "A number: work waits there"
               },
               {
                 "n": 3,
-                "x": 20.5,
+                "x": 22,
                 "y": 14.7,
                 "label": "What needs you now"
               }

@@ -18,7 +18,7 @@ import { PlaceSources, Related } from '@/features/seo/Blocks';
 import { placeCards } from '@/features/seo/place-cards';
 import { VizBoard, type VizSection } from '@almash/kit/seo-viz';
 import { liveSection } from '@/features/seo/viz';
-import { placeSections } from '@/features/seo/blocks';
+import { placeSections } from '@/features/seo/place-sections';
 
 // Places: /where (countries) and /where/<slug> for a country, region, city or neighbourhood (the shared world-places
 // slugs). Canada is open; every other country, state or province is shown as coming soon, never indexed, never in a

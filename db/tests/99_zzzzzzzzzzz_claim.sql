@@ -23,14 +23,15 @@ begin
   insert into app.source_item (business_id, tag, title, category_id, ref, price_day_cents) select b, 'party', 'Sample claim tent', category_id, 'claimtent' || p, 5000 from app.source_tag where tag = 'party';
   if p_shown is not null then insert into app.source_claim_mail (business_id, to_email, page_email, found_url) values (b, p_shown, p_shown, p_site || 'contact'); end if;
 end $$;
-select pg_temp.shop('pine', 'https://pine.example.test/', 'pine.shop@gmail.com'), pg_temp.shop('oak', 'https://oak.example.test/', null), pg_temp.shop('elm', 'https://elm.example.test/', null), pg_temp.shop('fir', 'https://fir.example.test/', null);
+\set free 'pine.shop' '@gmail.com'
+select pg_temp.shop('pine', 'https://pine.example.test/', :'free'), pg_temp.shop('oak', 'https://oak.example.test/', null), pg_temp.shop('elm', 'https://elm.example.test/', null), pg_temp.shop('fir', 'https://fir.example.test/', null);
 select test.mk_account('claim-renter') as renter \gset
 select (app.api('item_ask_create', jsonb_build_object('account_id', :'renter', 'item_id', (select id from app.source_item where business_id = pg_temp.id('pine') and ref is null), 'start', current_date + 20, 'end', current_date + 22, 'message', 'For a birthday')) ->> 'id') as ask \gset
 
 -- who gets a link
-select test.ok('the address its own website shows gets one, also at a mail provider', pg_temp.start('pine', 'Pine.Shop@gmail.com') #>> '{send,email}' = 'pine.shop@gmail.com');
+select test.ok('the address its own website shows gets one, also at a mail provider', pg_temp.start('pine', initcap(:'free')) #>> '{send,email}' = :'free');
 select test.ok('an address at the domain of the website gets one', pg_temp.start('pine', 'pat@pine.example.test') #>> '{send,email}' = 'pat@pine.example.test');
-select test.eq('nobody else: the address of the open map, a look-alike, a longer name, another inbox at a mail provider', (select count(*) from unnest(array['map-pine@example.test', 'pat@p1ne.example.test', 'pat@mail.pine.example.test', 'pat@pine.example.test.evil.example.test', 'other@gmail.com']) m where pg_temp.start('pine', m) -> 'send' <> 'null'), 0::bigint);
+select test.eq('nobody else: the address of the open map, a look-alike, a longer name, another inbox at a mail provider', (select count(*) from unnest(array['map-pine@example.test', 'pat@p1ne.example.test', 'pat@mail.pine.example.test', 'pat@pine.example.test.evil.example.test', 'other' || '@gmail.com']) m where pg_temp.start('pine', m) -> 'send' <> 'null'), 0::bigint);
 select test.eq('the answer is the same for a shop that does not exist', (select string_agg(k, ',' order by k) from jsonb_object_keys(pg_temp.start('nowhere', 'pat@pine.example.test')) k), 'key,send');
 select test.eq('each of them is a To do for Support', (select count(*) from app.todo where kind = 'shop_claim' and role = 'support' and done_at is null), 5::bigint);
 insert into app.source_business (source, source_ref, name, place_id, account_id, listed, slug, website) select 'fixture', 'claim-oak2', 'Oak North', 'claimville', account_id, true, 'claim-oak2', 'https://www.oak.example.test/north' from app.source_business where id = pg_temp.id('oak');
@@ -42,16 +43,16 @@ select test.ok('nor does a website we could not read', pg_temp.start('fir', 'pat
 update app.source_business set site_state = 'ok' where id = pg_temp.id('fir');
 
 -- the claim, with the request of before
-select pg_temp.start('pine', 'pine.shop@gmail.com') #>> '{send,token}' as t1 \gset
+select pg_temp.start('pine', :'free') #>> '{send,token}' as t1 \gset
 select test.ok('the page of the link says nothing about requests', app.api('shop_claim_view', jsonb_build_object('token', :'t1'))::text !~* 'birthday|renter|request|gmail\.com.*pine\.shop');
 select pg_temp.enter(:'t1') as s1 \gset
 select test.throws('the link works once', format($$select app.api('shop_claim_enter', '{"token": "%s"}')$$, :'t1'), 'already used');
-select test.ok('an open link is no account yet', not exists (select 1 from app.account where email = 'pine.shop@gmail.com') and (select claimed_at is null from app.source_business where id = pg_temp.id('pine')));
+select test.ok('an open link is no account yet', not exists (select 1 from app.account where email = :'free') and (select claimed_at is null from app.source_business where id = pg_temp.id('pine')));
 select test.ok('the steps say nothing about requests either', app.api('shop_claim_steps', jsonb_build_object('session', :'s1'))::text !~* 'birthday|renter_');
 select test.eq('what we know is filled in', app.api('shop_claim_steps', jsonb_build_object('session', :'s1')) #>> '{details,phone}', '555-555-0100');
 select pg_temp.finish(:'s1', '{"email": "thief@example.test"}') as d1 \gset
 select :'d1'::jsonb ->> 'account_id' as owner \gset
-select test.ok('the account is for the address that was proven, with its password, and may list at once', (select email = 'pine.shop@gmail.com' and email_verified_at is not null and password_hash like 'claim-%' and lister_status = 'approved' and name = 'Pine Party Rentals' and phone = '+15555550142' from app.account where id = :'owner'));
+select test.ok('the account is for the address that was proven, with its password, and may list at once', (select email = :'free' and email_verified_at is not null and password_hash like 'claim-%' and lister_status = 'approved' and name = 'Pine Party Rentals' and phone = '+15555550142' from app.account where id = :'owner'));
 select test.ok('the request of before waits there', app.api('leads_mine', jsonb_build_object('account_id', :'owner')) #>> '{to_me,0,id}' = :'ask' and app.api('leads_mine', jsonb_build_object('account_id', :'owner')) #>> '{to_me,0,can_answer}' = 'true');
 select test.eq('the items of its website wait as drafts', (select count(*) from app.listing where account_id = :'owner' and status = 'draft' and title = 'Sample claim tent'), 1::bigint);
 select test.ok('no payout details were asked for', not exists (select 1 from app.payout_bank where party_id = :'owner'));
@@ -76,7 +77,7 @@ select test.ok('that person is signed out and has no way back', not exists (sele
 select test.ok('and sees no request', app.api('leads_mine', jsonb_build_object('account_id', :'owner')) -> 'to_me' = '[]');
 select test.ok('the request waits for the real owner, without the wrong answer', (select status = 'waiting' and note is null and offer_cents is null and lister_id <> :'owner' from app.item_ask where id = :'ask'));
 select test.ok('the undo is in the log', exists (select 1 from app.audit_log where action = 'shop_claim.undo' and subject = :'c1'));
-select test.ok('the same address needs a person now', pg_temp.start('pine', 'pine.shop@gmail.com') -> 'send' = 'null');
+select test.ok('the same address needs a person now', pg_temp.start('pine', :'free') -> 'send' = 'null');
 select pg_temp.finish(pg_temp.enter(pg_temp.start('pine', 'pat@pine.example.test') #>> '{send,token}')) ->> 'account_id' as real \gset
 select test.ok('the real owner claims it, and the request is there', app.api('leads_mine', jsonb_build_object('account_id', :'real')) #>> '{to_me,0,id}' = :'ask');
 

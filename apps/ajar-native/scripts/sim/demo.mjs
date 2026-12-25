@@ -3,14 +3,24 @@
 //   DATABASE_URL=<the stack's database> node apps/ajar-native/scripts/sim/demo.mjs <repo root>
 import { createServer } from 'node:http';
 import { createRequire } from 'node:module';
-import { existsSync, readFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
 import { people, ROLES } from '../walk/people.mjs';
 
 const root = process.argv[2], s = JSON.parse(readFileSync(join(root, 'tests/browser/.state.json'), 'utf8'));
 const browser = await createRequire(join(root, 'package.json'))('@playwright/test').chromium.launch(existsSync('/opt/pw-browsers/chromium') ? { executablePath: '/opt/pw-browsers/chromium' } : {});
 const { sql, tokens, staffToken, investorToken } = await people(root, s, browser);
 tokens.staff = await staffToken(); tokens.investor = await investorToken(); await browser.close();
+// the test stack's photos are made-up bytes: here each one is a real picture, so the screens and the widget show one
+const sharp = createRequire(join(root, 'package.json'))('sharp');
+const pictures = JSON.parse(readFileSync(join(root, 'data/examples.json'), 'utf8')).flatMap((k) => k.files.map((f) => join(root, 'public/examples', f.file)));
+await sql`insert into app.listing_photo (listing_id, storage_key, content_type, bytes) select l.id, 'listing/demo/' || l.id || '.jpg', 'image/jpeg', 1 from app.listing l
+  where exists (select 1 from app.rent_request q where q.listing_id = l.id) and not exists (select 1 from app.listing_photo f where f.listing_id = l.id)`;
+await sql`update app.listing l set status = 'published' where status = 'paused' and exists (select 1 from app.rent_request q where q.listing_id = l.id)`;
+for (const [i, { key }] of (await sql`select storage_key as key from app.listing_photo where status = 'ready' order by listing_id, sort`).entries()) {
+  const to = join(s.files, key); mkdirSync(dirname(to), { recursive: true });
+  writeFileSync(to, await sharp(pictures[i % pictures.length]).jpeg().toBuffer()); writeFileSync(`${to}.type`, 'image/jpeg');
+}
 const rid = s.request.id;
 const SCREENS = {
   guest: ['rent', 'rent/tools', `listing/${s.listings[0].slug}`, 'search?q=drill', 'shops', 'how-it-works', 'faq', 'contact', 'sign-in', 'more'],

@@ -3,7 +3,7 @@ import { safeGlance, sayer, timeWords, type Board, type BoardRow, type GlanceIco
 
 // What the phone shows outside the app (REQ-120): the widget, and the Lock Screen and Dynamic Island card of a pickup and a
 // return, from the facts of app.glance_facts (0168). A Lock Screen is public, so every text is one of these phrases with a
-// rental number, a count or a time in it; the kit takes out anything else. Pure: the app's route and the minute tick share it.
+// rental number, a count or a time in it; the kit takes out anything else. The widget on the Home Screen adds the item's photo. Pure: the app's route and the minute tick share it.
 const say = {
   myRentals: 'Your rentals', team: 'Ajar today', rental: 'Rental {ref}', request: 'Request {ref}',
   nextPickup: 'Next pickup', nextDelivery: 'Next delivery', nextArrival: 'On its way to you', nextHandover: 'Next hand-over', nextShipment: 'Next to ship', returnDue: 'Return due', comesBack: 'Comes back', late: 'Late', overdue: 'Return is late',
@@ -18,15 +18,17 @@ const t = sayer(VOCAB);
 const TZ = 'America/Toronto', HOUR = 3600_000;
 const clock = timeWords(TZ);
 
-export interface GlanceRental { id: string; number: string; status: 'confirmed' | 'active'; handoff: string; side: 'renter' | 'lister'; /** 2026-12-25: the pickup day, or the return day once it is out */ day: string; /** the time, when the rental has one */ at: string | null }
+export interface GlanceRental { id: string; number: string; status: 'confirmed' | 'active'; handoff: string; side: 'renter' | 'lister'; /** 2026-12-25: the pickup day, or the return day once it is out */ day: string; /** the time, when the rental has one */ at: string | null; /** the first photo of the public listing: its storage key */ pic?: string | null }
 export type GlanceFacts =
   | { kind: 'none' }
-  | { kind: 'member'; rentals: GlanceRental[]; asks: Array<{ id: string; number: string; status: string }> }
+  | { kind: 'member'; rentals: GlanceRental[]; asks: Array<{ id: string; number: string; status: string; pic?: string | null }> }
   | { kind: 'staff'; role: string; off: string[]; handovers: number; late: number; requests: number; chats: number; ids: number; claims: number; collect: number; refunds: number; leads: number };
 
 const dayOf = (ms: number) => isoDay(ms);
 const hourOf = (ms: number) => Number(new Date(ms).toLocaleTimeString('en-CA', { timeZone: TZ, hour: '2-digit', hourCycle: 'h23' }).slice(0, 2));
 const isLate = (r: GlanceRental, now: number) => r.status === 'active' && (r.at ? Date.parse(r.at) < now : r.day < dayOf(now));
+/** The item's own public photo, small (src/app/media). Home Screen sizes only: the kit never puts it on the Lock Screen. */
+const photo = (r: { pic?: string | null }) => (r.pic ? { pic: `/media/${r.pic}?w=256` } : {});
 const page = (r: { id: string }) => `/account/requests/${r.id}`;
 /** The clock on the day itself, else the day. Noon UTC is the same date in Toronto. */
 const when = (r: GlanceRental, now: number) => { const day = clock.day(r.at ?? `${r.day}T12:00:00Z`, now); return day === say.today && r.at ? clock.clock(r.at) : day; };
@@ -48,17 +50,17 @@ function card(r: GlanceRental, now: number): Live | null {
 function member(f: Extract<GlanceFacts, { kind: 'member' }>, now: number): { board: Board | null; live: Live[] } {
   const live = f.rentals.map((r) => card(r, now)).filter((l) => l !== null);
   const what = (r: GlanceRental) => (r.status === 'active' ? say.giveBack : r.handoff === 'delivery' ? say.delivery : r.handoff === 'shipping' ? say.shipping : say.pickup);
-  const row = (r: GlanceRental): BoardRow => ({ title: t('rental', { ref: r.number }), note: isLate(r, now) ? say.overdue : what(r), time: when(r, now), icon: r.status === 'active' ? 'box' : 'key', tone: isLate(r, now) ? 'bad' : 'quiet', path: page(r) });
+  const row = (r: GlanceRental): BoardRow => ({ title: t('rental', { ref: r.number }), note: isLate(r, now) ? say.overdue : what(r), time: when(r, now), icon: r.status === 'active' ? 'box' : 'key', tone: isLate(r, now) ? 'bad' : 'quiet', path: page(r), ...photo(r) });
   const ask = { new: say.newRequest, offered: say.offer, needs_info: say.question, accepted: say.pay } as Record<string, string>;
-  const asks = f.asks.map((a): BoardRow => ({ title: t('request', { ref: a.number }), note: ask[a.status] ?? say.forYou, time: '', icon: a.status === 'accepted' ? 'done' : 'alert', tone: 'warn', path: page(a) }));
+  const asks = f.asks.map((a): BoardRow => ({ title: t('request', { ref: a.number }), note: ask[a.status] ?? say.forYou, time: '', icon: a.status === 'accepted' ? 'done' : 'alert', tone: 'warn', path: page(a), ...photo(a) }));
   const [first, ...rest] = f.rentals;
   if (!first && !asks.length) return { board: null, live };
   const label = (r: GlanceRental) => (r.status === 'active' ? (r.side === 'renter' ? say.returnDue : say.comesBack)
     : r.side === 'lister' ? (r.handoff === 'shipping' ? say.nextShipment : say.nextHandover) : r.handoff === 'delivery' ? say.nextDelivery : r.handoff === 'shipping' ? say.nextArrival : say.nextPickup);
   const soon = (r: GlanceRental) => (r.at && Date.parse(r.at) > now && Date.parse(r.at) - now < 12 * HOUR ? r.at : null);
-  const lead: Board['lead'] = !first ? { value: String(asks.length), label: say.forYou, icon: 'alert', tone: 'warn', until: null, path: asks.length === 1 ? asks[0]!.path : '/account' }
-    : isLate(first, now) ? { value: say.late, label: say.overdue, icon: 'alert', tone: 'bad', until: null, path: page(first) }
-      : { value: when(first, now), label: label(first), icon: first.status === 'active' ? 'box' : 'key', tone: 'brand', until: soon(first), path: page(first) };
+  const lead: Board['lead'] = !first ? { value: String(asks.length), label: say.forYou, icon: 'alert', tone: 'warn', until: null, path: asks.length === 1 ? asks[0]!.path : '/account', ...(asks.length === 1 ? photo(f.asks[0]!) : {}) }
+    : isLate(first, now) ? { value: say.late, label: say.overdue, icon: 'alert', tone: 'bad', until: null, path: page(first), ...photo(first) }
+      : { value: when(first, now), label: label(first), icon: first.status === 'active' ? 'box' : 'key', tone: 'brand', until: soon(first), path: page(first), ...photo(first) };
   // the first rental, then what waits for this person, then the later rentals
   return { board: { title: say.myRentals, path: '/account', lead, rows: [...(first ? [row(first)] : []), ...asks, ...rest.map(row)].slice(0, 3), nothing: say.none }, live };
 }

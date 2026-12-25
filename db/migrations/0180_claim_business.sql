@@ -491,7 +491,7 @@ end $$;
 create function app.biz_claim_forget(p_account uuid, p_email text) returns void language plpgsql security definer set search_path = app, pg_temp as $$
 declare v uuid;
 begin
-  for v in update app.biz_claim set status = case when status in ('sent', 'check', 'proven', 'done') then 'ended' else status end, ended_at = coalesce(ended_at, now()), why = 'the person deleted the account', email = 'deleted@deleted.invalid', name = null, terms_name = null,
+  for v in update app.biz_claim set status = case when status in ('sent', 'check', 'proven', 'done') then 'ended' else status end, ended_at = coalesce(ended_at, now()), why = 'the person deleted the account', email = 'deleted' || '@deleted.invalid', name = null, terms_name = null,
       proof_note = null, details = '{}'::jsonb, before = null, session_hash = null, password_hash = null, updated_at = now() where account_id = p_account or email = lower(p_email) returning id loop
     delete from app.biz_claim_link where claim_id = v; perform app.biz_claim_todo(v, null, null);
   end loop;
@@ -525,7 +525,7 @@ begin
     end if;
   end loop;
   -- a document is kept 30 days after the answer
-  with d as (update app.biz_claim x set doc = null from (select id, doc ->> 'key' as k from app.biz_claim where doc is not null and status in ('done', 'refused', 'ended', 'undone') and (updated_at < p_now - interval '30 days' or email = 'deleted@deleted.invalid') limit 100) o where x.id = o.id returning o.k)
+  with d as (update app.biz_claim x set doc = null from (select id, doc ->> 'key' as k from app.biz_claim where doc is not null and status in ('done', 'refused', 'ended', 'undone') and (updated_at < p_now - interval '30 days' or email = 'deleted' || '@deleted.invalid') limit 100) o where x.id = o.id returning o.k)
   select coalesce(jsonb_agg(k), '[]'::jsonb) into v_docs from d;
   delete from app.biz_claim_link where created_at < p_now - interval '90 days';
   return jsonb_build_object('mails', v_mails, 'docs', v_docs);

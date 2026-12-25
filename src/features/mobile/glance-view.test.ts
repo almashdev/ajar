@@ -66,3 +66,9 @@ test('reads only what a phone may say', () => {
   assert.deepEqual(readCard({ token, key: `pickup:${ID}`, activity: 'x', live: null }), { token, key: `pickup:${ID}`, activity: 'x', live: null });
   assert.equal(readCard({ token, key: 'visit:1', activity: 'x' }), null);
 });
+test('the widget carries the item\u2019s own photo, small; the card on the Lock Screen never does', () => {
+  const v = glanceView({ kind: 'member', rentals: [rental({ pic: 'listing/abc/1.jpg' })], asks: [{ id: ID, number: 'AJ-10002', status: 'offered', pic: null }] }, NOW).view;
+  assert.equal(v.board?.lead.pic, '/media/listing/abc/1.jpg?w=256');
+  assert.deepEqual(v.board?.rows.map((r) => r.pic), ['/media/listing/abc/1.jpg?w=256', undefined]);
+  assert.ok(!JSON.stringify(v.live).includes('/media/'));
+});

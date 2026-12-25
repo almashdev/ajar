@@ -116,28 +116,28 @@
           "visual": {
             "kind": "pic",
             "heading": "Money",
-            "alt": "The Money page: totals, the e-Transfer form, payments and payouts",
+            "alt": "The Money page: totals, card disputes, the e-Transfer form and payments",
             "src": "/academy/aj-money.webp",
             "w": 1100,
             "h": 760,
             "pins": [
               {
                 "n": 1,
-                "x": 22.5,
-                "y": 38.8,
+                "x": 23.9,
+                "y": 64.8,
                 "label": "An e-Transfer arrived: record it here"
               },
               {
                 "n": 2,
-                "x": 20.5,
-                "y": 51.3,
-                "label": "Card payments and holds"
+                "x": 22,
+                "y": 40.4,
+                "label": "A dispute: answer before its date"
               },
               {
                 "n": 3,
-                "x": 20.5,
-                "y": 71.6,
-                "label": "Hold a payout, or lift the hold"
+                "x": 22,
+                "y": 77,
+                "label": "Card payments and holds"
               }
             ]
           }

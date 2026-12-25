@@ -72,6 +72,8 @@ You sign in through the Almash hub with your own account. Every staff role uses 
 3. A rental shop's item shows the price of the shop's own website. The shop confirms it. An item with no price says **Ask for price**.
 4. A car opens on CarmaCars.ca, and a Boook.ca item on Boook.ca. They are booked and paid there, so send questions about those bookings to that site.
 5. **Example picture** or **Example photo** means that it shows the kind of item, not the exact one.
+6. A shop item can show the photos of the shop's own website, with a credit and a link. The shop can remove them. Only what a shop rents is listed, not what it sells: tell an Admin about an item that is only for sale.
+7. To drive a boat with a motor, a renter needs proof of competency, such as the Pleasure Craft Operator Card. Send a caller to the **Boats on Ajar** part of the Member guide.
 
 > Watch out: never promise a price, a date or a delivery that the page does not show. Say that the shop or the lister confirms it.
 
@@ -299,8 +301,8 @@ Listers pay to put a listing first in its category (featured) or in the Sponsore
 
 1. Open Leads. Press **Take the next lead**, or **Take it** on one you see. Make contact soon: a lead you took and did not contact becomes free again.
 2. After each call, text, email or visit, fill in **What came of it?** and press **Save**. Choose when to contact them again.
-3. An Admin or Support can **Assign** a lead to someone.
-4. A person who typed a contact into a form and did not send it becomes a lead after a short wait, unless they send it. A person who left a number to see photos becomes a lead at once. Start with help on what they looked at, not with a sale. Send offers by text only when they ticked that box.
+3. An Admin or Support can **Assign** a lead to someone. **Give it back** frees a lead of yours.
+4. A person who typed a contact into a form and did not send it becomes a lead after a short wait. A person who left a number to see photos becomes a lead at once. Start with help on what they looked at, not with a sale. Send offers by text only when they ticked that box.
 5. Answer soon, say who you are, ask what they need and when, and offer the next step: the item page, a rent request or a call back.
 6. Stop when a person asks us to stop, and write it in a note.
 7. The same person twice shows in a list of possible duplicates. Press **Merge into the first**: the notes and sources of both stay.
@@ -433,6 +435,7 @@ The agent of your role answers people who wait, works some to-dos and checks a s
 
 1. Open **Reviews**. The newest is first, with the listing, the renter and the lister.
 2. Trust and Safety or Admin: press **Hide** only when a review shows personal details, threatens someone or is not about the rental. **Show again** brings it back.
+3. **Questions on listings**, on the same page, shows what members asked a lister. **Hide** works the same way, and the lister cannot bring the question back.
 
 > Good to know: a low rating is not a reason to hide a review.
 

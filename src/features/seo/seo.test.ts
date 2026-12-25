@@ -87,7 +87,7 @@ test('a comparison needs two popular items of one category', () => {
 });
 
 test('place cards: shared cards hide without data, every card has a source', async () => {
-  const { placeSections } = await import('./blocks.ts');
+  const { placeSections } = await import('./place-sections.ts');
   const live = { count: 5, listers: 3, min_cents: 1500, max_cents: 9000, median_cents: 4000, lastmod: null };
   const d = { kind: 'place', place: { slug: 'ca-on-toronto-leslieville', name: 'Leslieville', country: 'CA', admin1: 'ON', feature: 'neighbourhood', region: 'Toronto', lat: 43.66, lng: -79.33, population: null, source: 'geonames' }, open: true, indexable: true, km: 25, min_listings: 3, live, by_category: [], nearby: [{ slug: 'ca-on-toronto-riverdale', name: 'Riverdale', km: 1 }], region: { slug: 'ca-on-toronto', name: 'Toronto' } } as never;
   const r = placeSections(d);
