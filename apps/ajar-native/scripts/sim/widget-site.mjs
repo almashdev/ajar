@@ -16,7 +16,7 @@ const DAYS = {
   'renter-pickup': () => ({ kind: 'member', rentals: [rental(20003, 'confirmed', 'renter', 2, { pic: 'listing/sim/camera.jpg' }), rental(20011, 'confirmed', 'renter', 74, { pic: 'listing/sim/drill.jpg' })], asks: [] }),
   'lister-return': () => ({ kind: 'member', rentals: [rental(20005, 'active', 'lister', 1.5, { pic: 'listing/sim/drill.jpg' })], asks: [{ id: 'ask-1', number: 'AJ-20014', status: 'new', pic: 'listing/sim/camera.jpg' }] }),
   'renter-late': () => ({ kind: 'member', rentals: [rental(20004, 'active', 'renter', -3)], asks: [] }),
-  admin: () => ({ kind: 'staff', role: 'admin', ...none, handovers: 6, late: 1, chats: 2, requests: 4, ids: 3 }),
+  admin: () => ({ kind: 'staff', role: 'admin', ...none, handovers: 6, late: 2, chats: 2, requests: 4, ids: 3 }),
   finance: () => ({ kind: 'staff', role: 'finance', ...none, collect: 2 }),
   nothing: () => ({ kind: 'member', rentals: [], asks: [] })
 };
@@ -26,7 +26,7 @@ export const people = [
   { who: 'renter-pickup', home: 'Next pickup|Rental AJ-20003', live: 'Pickup today' },
   { who: 'lister-return', home: 'Comes back|Request AJ-20014', live: 'Coming back today' },
   { who: 'renter-late', home: 'Late', live: 'Return today' },
-  { who: 'admin', home: 'pickups and returns|Late returns', live: null },
+  { who: 'admin', home: 'pickups and returns|Late returns|2 late', live: null },
   { who: 'finance', home: 'Claims to collect', live: null },
   { who: 'nothing', home: 'All clear', live: null }
 ];

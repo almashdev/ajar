@@ -741,7 +741,7 @@ details.act[open] > summary + * { margin-top: 10px; }
 .cards.list .lcard:not(:has(> a)) { flex-direction: row; align-items: flex-start; } .cards.list .lcard:not(:has(> a)) .body { flex: 1; min-width: 0; }
 /* tiles of one row are one height, and links that stand alone are tall enough to tap */
 .statgrid > li { display: grid; }
-.crumbs a, table[data-cards] td > a:only-child { display: inline-block; padding-block: 3px; }
+.crumbs a, table[data-cards] td > a:only-child:where(:not(.btn)) { display: inline-block; padding-block: 3px; }
 span.stack { display: inline-flex; flex-direction: column; align-items: flex-start; }
 .seo-body > .vz-faq { margin-block: 24px; }
 :is(.main, .wrap) > :is(ul, .grid2, .tiles) + p { margin-top: 14px; }
