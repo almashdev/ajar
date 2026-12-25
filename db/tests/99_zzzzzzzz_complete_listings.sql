@@ -44,3 +44,8 @@ insert into app.member_block (blocker_id, blocked_id) values (:'li', :'re');
 select test.throws('a blocked member cannot ask', format($$select app.api('question_ask', '{"account_id": "%s", "slug": "%s", "body": "Is it loud?"}')$$, :'re', :'sl'), 'no questions right now');
 select app.api('listing_duplicate', jsonb_build_object('account_id', :'li', 'id', :'ls')) ->> 'id' as cp \gset
 select test.eq('a copy keeps what is included', app.api('listing_mine', jsonb_build_object('account_id', :'li', 'id', :'cp')) ->> 'included', app.api('listing_mine', jsonb_build_object('account_id', :'li', 'id', :'ls')) ->> 'included');
+insert into app.listing_attribute (listing_id, attribute_id, value) select :'ls', id, 'Mail a@example.test' from app.category_attribute where key = 'brand_model' and category_id = (select category_id from app.listing where id = :'ls') on conflict (listing_id, attribute_id) do update set value = excluded.value;
+select test.ok('a detail shows no contact', pg_temp.g('attributes')::text like '%[hidden]%' and pg_temp.g('attributes')::text not like '%a@example.test%');
+select test.eq('a member finds their questions in the copy of their data', app.privacy_export(:'re') -> 'questions' @> '[{"listing": "Sample tile saw, complete"}]', true);
+select app.account_erase(:'re');
+select test.eq('and they go with the account', (select count(*) from app.listing_question where asker_id = :'re'), 0::bigint);

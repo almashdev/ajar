@@ -229,10 +229,11 @@ insert into app.seo_alias (slug, to_slug) select x.slug, t.slug from app.seo_ite
   where x.slug ~ '-q[0-9]+$' and lower(x.name) = lower(t.name) and x.kind <> 'book' and t.kind <> 'book' and x.hidden_reason is null and t.hidden_reason is null;
 update app.seo_item i set staff_choice = 'hide' where exists (select 1 from app.seo_alias a where a.slug = i.slug and a.to_slug is not null) and i.slug ~ '-q[0-9]+$';
 
+-- (`hidden` and the category stand in the answer for the site version that does not know `moved` yet)
 select pg_temp.patch_fn('app.api_seo_item(jsonb)', $o$if not found then return null; end if;
   if i.hidden_reason is not null$o$, $n$if i.slug is null or i.hidden_reason is not null then
     if exists (select 1 from app.seo_alias a left join app.seo_item x on x.slug = a.to_slug where a.slug = p ->> 'slug' and (a.category_id is not null or (x.slug is not null and x.hidden_reason is null))) then
-      return (select jsonb_build_object('moved', a.to_slug, 'category_id', a.category_id) from app.seo_alias a where a.slug = p ->> 'slug');
+      return (select jsonb_build_object('moved', a.to_slug, 'hidden', true, 'category_id', coalesce(a.category_id, x.category_id)) from app.seo_alias a left join app.seo_item x on x.slug = a.to_slug where a.slug = p ->> 'slug');
     end if;
   end if;
   if i.slug is null then return null; end if;

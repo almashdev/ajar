@@ -57,4 +57,24 @@ select app.api('lead_typed', jsonb_build_object('browser', gen_random_uuid(), 'f
 select test.ok('a member''s unsent form is in the copy of their data', app.privacy_export(:'acc') -> 'unsent_forms' @> '[{"form": "item_ask", "email": "z160m@example.test"}]');
 update app.lead_capture set typed_at = now() - interval '11 minutes' where account_id = :'acc'; select app.lead_follow(); select app.account_erase(:'acc');
 select test.ok('and goes with the account', not exists (select 1 from app.lead_capture where email = 'z160m@example.test') and not exists (select 1 from app.lead where email = 'z160m@example.test'));
+-- a lead with only the phone of a member goes with the account
+select app.api('account_register', '{"email": "z160p@example.test", "name": "Pia Phone", "password_hash": "x"}') ->> 'id' as acp \gset
+update app.account set phone = '+15550100162' where id = :'acp';
+select app.api('lead_phone', jsonb_build_object('browser', gen_random_uuid(), 'kind', 'photos', 'phone', '+15550100162', 'about', '/listing/z160', 'visitor', 'v')) ->> 'id' as lp \gset
+select app.lead_todo(:'lp', 'Contact a new lead: +15550100162'); select app.account_erase(:'acp');
+select test.ok('a number left in the box goes with the account that has it, and its To do', not exists (select 1 from app.lead where id = :'lp') and not exists (select 1 from app.todo where subject = 'lead:' || :'lp'));
+-- a STOP stays a STOP
+insert into app.contact_consent (phone, brand_id, channel, status, basis) values ('+15550100163', 'ajar', 'text', 'withdrawn', 'express');
+select app.api('lead_phone', jsonb_build_object('browser', gen_random_uuid(), 'kind', 'photos', 'phone', '+15550100163', 'about', '/listing/z160', 'visitor', 'v', 'offers', true));
+select test.ok('the box never undoes a STOP', (select count(*) = 1 and max(status) = 'withdrawn' from app.contact_consent where phone = '+15550100163') and (select not consent_marketing from app.lead where phone = '+15550100163'));
+-- two people at one browser
+select pg_temp.typed('b3', 'lister', '{"email": "z160alice@example.test", "name": "Alice", "phone": "+15550100164"}'); select pg_temp.typed('b3', 'lister', '{"email": "z160bob@example.test"}');
+select test.eq('Alice, then Bob: only Bob', (select concat_ws('|', name, email, phone) from app.lead_capture where browser = current_setting('t.b3')::uuid and form = 'lister'), 'z160bob@example.test');
+select app.api('lead_forget', jsonb_build_object('browser', current_setting('t.b3')));
+select test.ok('forgotten when the visitor chose the least', not exists (select 1 from app.lead_capture where browser = current_setting('t.b3')::uuid and sent_at is null));
+-- 180 days: a lead nobody contacted, and the To do that names them
+insert into app.lead (name, email, source, form, brand_id, created_at) values ('Old Olga', 'z160old@example.test', 'unfinished_form', 'contact', 'ajar', now() - interval '181 days') returning id as old \gset
+insert into app.lead (name, email, source, form, brand_id, created_at, status) values ('Won Wim', 'z160won@example.test', 'unfinished_form', 'contact', 'ajar', now() - interval '181 days', 'won');
+select app.lead_todo(:'old', 'Contact a new lead: Old Olga'); select app.lead_follow();
+select test.ok('an old unsent contact is deleted in time, a customer stays', not exists (select 1 from app.lead where id = :'old') and not exists (select 1 from app.todo where subject = 'lead:' || :'old') and exists (select 1 from app.lead where email = 'z160won@example.test'));
 select test.throws('the browser cannot read what was typed', $$set local role anon; select * from app.lead_capture$$, 'permission denied');

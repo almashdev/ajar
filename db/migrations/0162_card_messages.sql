@@ -1,5 +1,5 @@
 -- 0162 REQ-057: what the card processor says about refunds and disputes is written down.
--- 1. a refund the bank sends back after it was reported as made: the books stay as they are, one To do asks Finance to pay it another way;
+-- 1. a refund that was on its way or made and then fails: a made one stays in the books, one To do asks Finance to pay it another way;
 -- 2. a dispute of a payment this site does not know is ignored (the processor account is shared), a new one of ours is a To do for Finance;
 -- 3. a refund that went to the wallet still counts when a card refund comes after it (the total was worked out from the card refunds
 --    alone, so the wallet part could have been refunded twice).
@@ -12,8 +12,8 @@ end $$;
 
 select pg_temp.patch_fn('app.refund_event(jsonb)'::regprocedure, $o$  else
     update app.payment set status = v_status$o$, $n$  else
-    if v_status = 'failed' and exists (select 1 from app.payment where id = v_id and status = 'succeeded') and not exists (select 1 from app.todo where subject = 'refund_returned:' || v_id) then
-      insert into app.todo (title, priority, source, kind, role, url, subject) values ('The bank sent a refund back on ' || v_parent.reference || ': look at it in the card processor and pay the person another way', 1, 'payment', 'refund_returned', 'finance', '/staff/money', 'refund_returned:' || v_id);
+    if v_status = 'failed' and exists (select 1 from app.payment where id = v_id and status <> 'failed') and not exists (select 1 from app.todo where subject = 'refund_returned:' || v_id) then
+      insert into app.todo (title, priority, source, kind, role, url, subject) values ('A refund on ' || v_parent.reference || ' was not paid out: look at it in the card processor and pay the person another way', 1, 'payment', 'refund_returned', 'finance', '/staff/money', 'refund_returned:' || v_id);
     end if;
     update app.payment set status = v_status$n$);
 select pg_temp.patch_fn('app.refund_event(jsonb)'::regprocedure, $o$r.kind = 'refund' and r.status = 'succeeded')$o$, $n$r.kind = 'refund' and r.status = 'succeeded')

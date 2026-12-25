@@ -17,11 +17,11 @@ export interface ItemData {
   place: { slug: string; name: string; lat: number | null; lng: number | null; region: string | null; country: string; admin1: string | null; feature: string; open: boolean; indexable: boolean } | null;
   related: Array<{ slug: string; name: string; buy_cents: number | null; popular: boolean; fact_count: number }>;
 }
-const readItem = cache((slug: string, place: string | undefined) => lastGood(`seo_item:${slug}:${place ?? ''}`, () => api<ItemData | { hidden: true; category_id: string } | { moved: string | null; category_id: string | null } | null>('seo_item', { slug, ...(place ? { place } : {}) })));
+const readItem = cache((slug: string, place: string | undefined) => lastGood(`seo_item:${slug}:${place ?? ''}`, () => api<ItemData | { hidden: true; category_id: string; moved?: string | null } | null>('seo_item', { slug, ...(place ? { place } : {}) })));
 /** One item a visitor may open; null for an unknown item and for one that is hidden (migration 0130). */
 export async function seoItem(slug: string, place?: string): Promise<ItemData | null> {
   const d = await readItem(slug, place);
-  if (!d || 'hidden' in d || 'moved' in d) return null;
+  if (!d || 'hidden' in d) return null;
   // the taxonomies write Title Case; a page writes "Air compressor"
   return { ...d, item: { ...d.item, name: label(d.item.name, d.item.kind) }, related: d.related.map((x) => ({ ...x, name: d.item.kind === 'book' ? x.name : label(x.name) })) };
 }
@@ -29,9 +29,9 @@ export async function seoItem(slug: string, place?: string): Promise<ItemData | 
     category of the feed (migration 0161), and a hidden item to its category of the catalogue (REQ-029). */
 export async function redirectIfHidden(slug: string, to: (slug: string) => string): Promise<void> {
   const d = await gone(slug);
-  if (d) permanentRedirect('hidden' in d ? `/catalogue/${d.category_id}` : d.moved ? to(d.moved) : `/rent/${d.category_id}`);
+  if (d) permanentRedirect(d.moved === undefined ? `/catalogue/${d.category_id}` : d.moved ? to(d.moved) : `/rent/${d.category_id}`);
 }
-const gone = async (slug: string) => { const d = /^[a-z0-9][a-z0-9-]{1,119}$/.test(slug) ? await readItem(slug, undefined) : null; return d && ('hidden' in d || 'moved' in d) ? d : null; };
+const gone = async (slug: string) => { const d = /^[a-z0-9][a-z0-9-]{1,119}$/.test(slug) ? await readItem(slug, undefined) : null; return d && 'hidden' in d ? d : null; };
 /** Was this item shown once, and is it no longer, or under another address? */
 export const isGone = async (slug: string): Promise<boolean> => !!(await gone(slug));
 export interface CatalogueData { total: number; min_facts: number; letters: Array<{ letter: string; n: number }>; items: Array<{ slug: string; name: string; kind: string; buy_cents: number | null; popular: boolean; fact_count: number }> }
