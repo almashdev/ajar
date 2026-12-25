@@ -69,17 +69,18 @@ create or replace function app._agent_figures(v jsonb, p_facts boolean) returns 
 language sql immutable set search_path = pg_catalog, pg_temp as $$
   with x as (select coalesce(l.key, '') as key, lower(l.value) as value from app._agent_leaves(v) l
      where l.value !~ '^\d{4}-\d{2}-\d{2}|^[0-9a-f]{8}-[0-9a-f]{4}-' and coalesce(l.key, '') !~ '(^|_)(ids?|at|phone|day|date|time)$'
-       and (p_facts or length(l.value) <= 60 and coalesce(l.key, '') !~ '(^|_)(body|text|message|messages|note|notes|subject|title|detail|details|name|comment|reason|answer|question|words|description|summary|item|page|url|path|email|address|line[12]|city|postal_code|budget)$')),
+       and (p_facts or length(l.value) <= 60 and coalesce(l.key, '') !~ '(^|_)(body|text|message|messages|note|notes|subject|title|detail|details|name|comment|reason|answer|question|words|description|summary|item|page|url|path|email|address|line[12]|city|postal_code|budget|content|msg|log|transcript|snippet|inbound|reply|preview|feedback|requests?|wish|said|quote_text)$')),
   n as (select x.key, x.value ~ '^\d+(\.\d+)?$' as alone, replace(m[2], ',', '')::numeric as n, m[1] is not null or m[3] is not null as money, m[4] is not null as pct
      from x, regexp_matches(x.value, '((?:us|ca|c)?\$\s?|€\s?|£\s?|\m(?:cad|usd|usdt|usdc)\s?)?(\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d{1,15}(?:\.\d{1,6})?)(\s?(?:\$|€|£|(?:canadian |us )?dollars?\M|cad\M|usd\M|usdt\M|usdc\M))?(\s?(?:%|per\s?cent\M))?', 'g') m)
   select coalesce(array_agg(distinct q.f), '{}') from (
     select 'n:' || trim_scale(n.n) as f from n
     union all select 'm:' || trim_scale(case when n.key ~ '_cents$' then n.n / 100 else n.n end) from n
-      where n.money or n.key ~ '_cents$' or n.alone and n.key ~ '(price|amount|total|fee|deposit|cost|balance|paid|owed|payout)' and n.key !~ '(count|days|hours|percent|pct|bps|rate|qty|quantity|number)'
+      where (p_facts or n.key !~ '(asked|requested|wished|claimed|expected|budget|(^|_)(their|customer|client|guest|renter|visitor|seller|caller|sender))') and (n.money and (p_facts or n.key ~ '(price|amount|total|fee|deposit|cost|balance|paid|owed|due|payout|charge|rate|estimate|label|terms|shipping|tax)') or n.key ~ '_cents$' or n.alone and n.key ~ '(^|_)(price|amount|total|subtotal|fee|deposit|cost|balance|paid|owed|due|payout|charge|rate|estimate)(_(cad|usd|day|night|week|month|hour|due|paid|total))*$' and n.key !~ 'tax_rate$')
     union all select 'q:' || trim_scale(n.n) from n where n.alone and n.key ~ '(quantity|qty|pieces|units|count)$'
-    union all select 'p:' || trim_scale(case when n.key ~ '_bps$' then n.n / 100 when n.alone and n.n < 1 then n.n * 100 else n.n end) from n where n.pct or n.alone and n.key ~ '(percent|pct|bps|rate)$'
+    union all select 'p:' || trim_scale(case when n.key ~ '_bps$' then n.n / 100 when n.alone and n.n < 1 then n.n * 100 else n.n end) from n where n.pct and (p_facts or n.key !~ '(asked|requested|their|customer|client|guest|renter|visitor|seller|offer)') or n.alone and n.key ~ '(percent|pct|bps|tax_rate)$'
     union all select 'w:' || w[1] || ' ' || w[2] from x, regexp_matches(replace(replace(x.value, '-', ' '), '_', ' '), '([a-z][a-z.]*) (\d+)\M', 'g') w
     union all select 'w:' || w[1] || ' ' || w[2] from x, regexp_matches(replace(replace(x.value, '-', ' '), '_', ' '), '\m(\d+) ([a-z]+)', 'g') w
+    union all select 'w:' || w[1] || ' ' || w[2] from app._agent_leaves(v) l, regexp_matches(lower(l.value), '\m(\d{1,6}) ([a-z]+)', 'g') w where l.key ~ '(^|_)(address|line1|street)$' and length(l.value) <= 200
     union all select 'w:' || trim_scale(n.n) || ' ' || substring(n.key from '[a-z]+$') from n where n.alone and n.key ~ '[a-z]{3,}$') q $$;
 -- What is wrong with the numbers of a message, or null. The site sets every price, so a number a person typed is never ours: an amount is
 -- one of money our records show in this run, a percentage one of percentages. Any other number stands with what it counts (3 nights), with
@@ -90,21 +91,28 @@ declare
   t text := regexp_replace(regexp_replace(lower(coalesce(p_body, '')), '(\d),(\d\d)(?![.,]?\d)', '\1.\2', 'g'), '\m(1[0-2]|0?[1-9])(:[0-5]\d)?\s?(a\.?m\M|p\.?m\M)\.?|\m([01]?\d|2[0-3]):[0-5]\d\M', ' ', 'g');
   m text[]; v_ok text[]; v_said text; v_facts text; n text; s text; v_all integer; v_same integer; v_mon integer; v_thing text;
   k_not constant text := '(a|an|the|per|each|for|is|are|was|be|it|its|at|to|of|in|on|and|or|only|just|about|around|yes|no|not|ok|okay|sure|deal|right|fine|works?|agreed?|all|total|price[ds]?|costs?|pay|pays|paid|fees?|charge[ds]?|rate|you|we|i|your|our|that|this|so|from|dollars?|bucks?|cad|usd|euros?|night|day|week|month|hour|piece)';
-  k_day constant text := '\m(?:(?:january|jan|janvier|february|feb|février|march|mar|mars|april|apr|avril|may|mai|june|jun|juin|july|jul|juillet|august|aug|août|september|sept|sep|septembre|october|oct|octobre|november|nov|novembre|december|dec|décembre)\.?\s+(\d{1,2})(?:st|nd|rd|th)?\M(?:,?\s+20\d\d\M)?|(\d{1,2})(?:st|nd|rd|th)?\s+(?:of\s+)?(?:january|jan|janvier|february|feb|février|march|mar|mars|april|apr|avril|may|mai|june|jun|juin|july|jul|juillet|august|aug|août|september|sept|sep|septembre|october|oct|octobre|november|nov|novembre|december|dec|décembre)\M(?:,?\s+20\d\d\M)?)';
+  k_day constant text := '\m(?:(?:january|jan|janvier|february|feb|février|march|mar|mars|april|apr|avril|may|mai|june|jun|juin|july|jul|juillet|august|aug|août|september|sept|sep|septembre|october|oct|octobre|november|nov|novembre|december|dec|décembre)\.?\s+(0?[1-9]|[12]\d|3[01])(?:st|nd|rd|th)?\M(?!\s*(?:a|per|each|for|dollars?|bucks|cad|usd)\M|\s*[$/%])(?:,?\s+20\d\d\M)?|(0?[1-9]|[12]\d|3[01])(?:st|nd|rd|th)?\s+(?:of\s+)?(?:january|jan|janvier|february|feb|février|march|mar|mars|april|apr|avril|may|mai|june|jun|juin|july|jul|juillet|august|aug|août|september|sept|sep|septembre|october|oct|octobre|november|nov|novembre|december|dec|décembre)\M(?:,?\s+20\d\d\M)?)';
   k_unit constant text := '\s*(?:(?:business |working |full |more )?(?:nights?|days?|weeks?|months?|hours?|minutes?|years?|people|persons?|guests?|adults?|children|pieces?|items?|units?|photos?|pictures?|steps?|rooms?|beds?|bedrooms?|bathrooms?|stars?|cm|mm|kg|lbs?|inch(?:es)?|feet|litres?|watts?|volts?|floors?|options?|times|parts?|questions?|km|metres?|meters?|gb|nuits?|jours?|semaines?|mois|heures?|personnes?))\M';
 begin
+  -- the usual shapes of a day, a time and a range, so that only the numbers that say something are left
+  t := regexp_replace(t, '\m((?:january|jan|janvier|february|feb|février|march|mar|mars|april|apr|avril|may|mai|june|jun|juin|july|jul|juillet|august|aug|août|september|sept|sep|septembre|october|oct|octobre|november|nov|novembre|december|dec|décembre))\.?\s+(\d{1,2})\s?(?:to|and|until|au|-)\s?(\d{1,2})\M(?!\s*(?:a|per|each|for|dollars?|bucks|cad|usd)\M|\s*[$/%.]\d)', '\1 \2 \1 \3', 'g');
+  t := regexp_replace(t, '\m(\d{1,2})\s?(?:to|and|until|au|-)\s?(\d{1,2})\s+((?:january|jan|janvier|february|feb|février|march|mar|mars|april|apr|avril|may|mai|june|jun|juin|july|jul|juillet|august|aug|août|september|sept|sep|septembre|october|oct|octobre|november|nov|novembre|december|dec|décembre))\M', '\1 \3 \2 \3', 'g');
+  t := regexp_replace(t, '(?:between|from|entre|de)\s+\d{1,2}\s?(?:to|and|until|et|à|-)\s?$|(^|\n)\s*\d{1,2}[.)]\s|\m24/7\M|\msince 20\d\d\M|\mdepuis 20\d\d\M|\m([01]?\d|2[0-3])\s?h(\s?[0-5]\d)?\M|\m\d{1,2}(?:st|nd|rd|th)\M(?!\s+(?:(?:january|jan|janvier|february|feb|février|march|mar|mars|april|apr|avril|may|mai|june|jun|juin|july|jul|juillet|august|aug|août|september|sept|sep|septembre|october|oct|octobre|november|nov|novembre|december|dec|décembre)))', ' ', 'g');
+  t := regexp_replace(t, '\m(\d)\s?(?:to|or|à|ou|-)\s?(?=\d{1,2}' || k_unit || ')', '', 'g');
   -- amounts in words, a price given away, digits of other scripts
   if t ~ '[٠-٩۰-۹०-९]' or t ~ '\m(ten|eleven|twelve|(thir|four|fif|six|seven|eigh|nine)teen|twenty|thirty|fou?rty|fifty|sixty|seventy|eighty|ninety|hundreds?|thousands?|grand|millions?|dix|onze|douze|treize|quatorze|quinze|seize|vingt|trente|quarante|cinquante|soixante|mille)\M'
      or t ~ '\m(one|two|three|four|five|six|seven|eight|nine|deux|trois|quatre|cinq|sept|huit|neuf)\M(\s+\w+){0,2}\s+(each|per|a|an|par|chaque)\s+(night|day|week|month|hour|piece|unit|nuit|jour|semaine|mois|heure)\M' or t ~ '\m(one|two|three|four|five|six|seven|eight|nine)\s+(each|apiece)\M' then
     return 'Write every number in digits, exactly as our record shows it.';
   end if;
-  if t ~ '(\mwaiv\w*|\mhalf\M|\mmoiti[eé]|\mdiscount\w*|\mrabais\M|\mon the house\M)' then return 'An agent gives nothing away: no waived fee, no half price, no discount. Hand back.'; end if;
+  t := regexp_replace(t, '\m(no|not|never|cannot|can''t|don''t)\M( \w+){0,3} discounts?\M', ' ', 'g');
+  if t ~ '(\d\s?k\M)' then return format('%s is not a number our records show in this run as ours. Write every amount in full.', substring(t from '[\d.,]+\s?k\M')); end if;
+  if t ~ '(\mwaiv\w*|\mhalf\M|\mmoiti[eé]|\mdiscount\w*|\mrabais\M|\mon the house\M|(\mis|\mare|''s) on us\M|\mgratis\M|\moffert\w*\M|\m(costs?|pay|pays|owe|owes) (you )?nothing\M|\mwe(''ll| will| can) cover (it|the|your|this|that)\M|\mwe cover (it|(the|your) (cost|fee|price|bill|rest|deposit|stay))\M)' then return 'An agent gives nothing away: no waived fee, no half price, no discount. Hand back.'; end if;
   select coalesce(array_agg(distinct f), '{}') into v_ok from app.agent_call c, unnest(c.figures) f where c.item_id = p_item and c.state = 'read';
   select lower(string_agg(c.answer, ' ')) into v_facts from app.agent_call c where c.item_id = p_item and c.state = 'read' and c.tag = 'facts';
   select lower(concat_ws(' ', (select concat_ws(' ', i.title, i.detail) from app.agent_item i where i.id = p_item), (select string_agg(c.answer, ' ') from app.agent_call c where c.item_id = p_item and c.state = 'read'))) into v_said;
   v_said := regexp_replace(v_said, '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|t?\d{2}:\d{2}(:\d{2}(\.\d+)?)?([+-]\d{2}(:?\d{2})?|z)?', ' ', 'g'); -- an id or a clock names no day
   -- free: only as our facts say it, in a sentence about the same thing
-  for s in select x from regexp_split_to_table(regexp_replace(t, '\m(feel|be|not) free\M|\m(we|you|i)( are|''re| am|''m)? free (on|at|this|next|tomorrow|today|between)\M', ' ', 'g'), '(?<=[.!?;])\s+|\n+') x where x ~ '(\m(free|gratuit\w*|complimentary)\M|\m(no|zero|without|sans) (\w+ )?(charge|cost|fees?|frais)\M)' loop
+  for s in select x from regexp_split_to_table(regexp_replace(t, '\m(feel|be|not) free\M|\m(we|you|i)( are|''re| am|''m)? free (on|at|this|next|tomorrow|today|between)\M', ' ', 'g'), '(?<=[.!?;,])\s+|\n+|\s+and\s+|\s+but\s+|\s+et\s+') x where x ~ '(\m(free|gratuit\w*|complimentary)\M|\m(no|zero|without|sans) (\w+ )?(charge|cost|fees?|frais)\M)' loop
     -- the thing that is free (a free quote, the quote is free); with no such word, most words of the sentence
     v_thing := coalesce(substring(s from '\m(?:free|complimentary) (?!of\M|for\M|to\M|until\M|when\M|if\M|and\M|in\M|on\M|with\M)([[:alpha:]]{4,})'), substring(s from '([[:alpha:]]{4,}) (?:is|are|was|were|will be|est|sont) (?:always |also |completely )?(?:free|gratuit|complimentary)'));
     select max(q.same), max(q.n) into v_same, v_all from (
@@ -130,6 +138,7 @@ begin
   for m in select regexp_matches(t, '(?:^|[^a-z0-9-])([a-z][a-z0-9]{0,7}-?\d[a-z0-9]*(?:-[a-z0-9]+)*)(?![a-z0-9])', 'g') loop
     if m[1] !~ '^(cad|usd|usdt|usdc|us|ca|c|eur|euro|gbp)-?\d' and app._agent_names(v_said, m[1]) then t := replace(t, m[1], ' '); end if;
   end loop;
+  t := regexp_replace(t, '(\d)-([a-z])', '\1 \2', 'g');
   -- money and percentages
   for m in select regexp_matches(t, '((?:us|ca|c)?[$€£¥]\s?|\m(?:cad|usd|usdt|usdc|eur|gbp)\s?)?(\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+(?:\.\d+)?)(\s?(?:[$€£¥]|(?:canadian |us )?(?:dollars?|d[oó]lar\w*)\M|bucks?\M|cad\M|usd\M|usdt\M|usdc\M|euros?\M|eur\M|gbp\M|pounds?\M))?(\s?(?:%|per\s?cent\M|pour\s?cent\M))?(' || k_unit || ')?', 'g') loop
     if length(m[2]) > 30 then return 'That number is too long. Take it out.'; end if;
@@ -142,7 +151,7 @@ begin
       -- its own word: the word beside it, as the record writes the two
       continue when exists (select 1 from regexp_matches(replace(t, '-', ' '), '([a-z][a-z.]*)?[ #]*\m' || replace(m[2], '.', '\.') || '\M(?: ([a-z]+))?', 'g') w
          where w[1] !~ ('^' || k_not || '$') and 'w:' || w[1] || ' ' || n = any (v_ok) or w[2] !~ ('^' || k_not || '$') and ('w:' || n || ' ' || w[2] = any (v_ok) or 'q:' || n = any (v_ok))
-            or w[1] ~ '^(order|booking|invoice|request|job|number|no|rental|commande|facture|numero)\.?$' and 'n:' || n = any (v_ok) or w[1] ~ '^(step|option|question|part|section|page)s?$' and n ~ '^\d$');
+            or w[1] ~ '^(order|booking|invoice|request|job|number|no|rent\w*|commande|facture|numero)\.?$' and 'n:' || n = any (v_ok) or w[1] ~ '^(step|option|question|part|section|page)s?$' and n ~ '^\d$');
     end if;
     return format('%s is not a number our records show in this run as ours. Copy the exact amount from the record, write a count with what it counts (3 nights), or take it out. A number a customer wrote is not ours.', m[2]);
   end loop;
@@ -168,6 +177,9 @@ begin
   if (select s.banned is not null and (t ~* s.banned or p_body ~* s.banned) from app.agent_setting s) then return 'This business never says that to a customer. Read the rules, then rewrite it.'; end if;
   if t ~ '[a-z0-9]\s*(\s|\(|\[|\{)\s*(dot)\s*(\s|\)|\]|\})\s*(com|ca|net|org|io|co|app|me|info|biz|xyz|link|shop|site|online|rent|ink|cards|dev|ru|cn)\M' or t ~ '[a-z0-9]\s*(\(|\[|\{)\s*(\.|dot|point)\s*(\)|\]|\})\s*[a-z]' then
     return 'A message links only to our own site. Take the other address out.';
+  end if;
+  if t ~ '[a-z0-9-]{2,}\s+\.\s*(com|ca|net|org|io|co|app|info|biz|xyz|ly|ai|ru|cn)\M' or t ~ '[a-z0-9]\.\s+(com|net|org|io|biz|xyz|ly)\M' or t ~ '\w\s+dot\s+[a-z]{2,4}\M' or t ~ '\w\s+point\s+(com|net|org)\M' or t ~ '\w\s+@\s+\w' or t ~ '\m(telegram|whatsapp|wechat|signal|instagram|venmo|paypal|zelle)\s*[:=]\s*\w' or t ~ '(\m(zero|oh|one|two|three|four|five|six|seven|eight|nine)\M[\s,.-]*){6,}' then
+    return 'A message links only to our own site and names no other address, account or number. Take it out.';
   end if;
   if t ~ '[0-9a-f]{24,}' then return 'A message never carries a private key or link. Take it out.'; end if;
   select string_agg(distinct h[1], ', ') into k from regexp_matches(t, '((?:[a-z0-9-]+\.)+[a-z]{2,})', 'g') h where not app._agent_host_ok(p_item, h[1]);
@@ -205,7 +217,7 @@ begin
   -- plain values where the tool takes them, and plain field names inside a list: words hidden in a name of a field would go unread
   select format('"%s" takes plain text or a number.', x.key) into k from jsonb_each(coalesce(p_args, '{}'::jsonb)) x
    where jsonb_typeof(x.value) in ('object', 'array') and coalesce(t.params -> x.key ->> 'type', '') not in ('array', 'object') or x.key in (t.body_key, t.target_key) and jsonb_typeof(x.value) not in ('string', 'number', 'null') limit 1;
-  if k is null and exists (select 1 from jsonb_path_query(coalesce(p_args, '{}'::jsonb), 'strict $.**') o, jsonb_object_keys(case when jsonb_typeof(o) = 'object' then o else '{}'::jsonb end) f where f !~ '^[a-zA-Z][a-zA-Z0-9_]{0,40}$') then k := 'Name the fields as the tool shows them.'; end if;
+  if k is null and exists (select 1 from jsonb_each(coalesce(p_args, '{}'::jsonb)) y, jsonb_path_query(y.value, 'strict $.**') o, jsonb_object_keys(case when jsonb_typeof(o) = 'object' then o else '{}'::jsonb end) f where f !~ '^[a-zA-Z_]{1,24}$') then k := 'Name the fields as the tool shows them.'; end if;
   if k is not null then v_err := coalesce(v_err, k); end if;
   a := coalesce(p_args, '{}'::jsonb) || t.fixed;
   v_hash := md5(t.tool || a::text);
@@ -218,7 +230,7 @@ begin
     if p_confirm and r.preview_only then v_err := 'This agent can only preview. Hand back with the preview, so a person does it.'; end if;
     if t.body_key is not null then
       -- every word that goes out, not only the body: a subject or a title is checked too
-      select coalesce(string_agg(x.value, E'\n'), '') into v_body from app._agent_leaves(a) x where x.key <> t.target_key and not app._agent_is_id(x.key);
+      select coalesce(string_agg(x.value, E'\n'), '') into v_body from app._agent_leaves(a - t.target_key) x where not app._agent_is_id(x.key) or x.value ~ '\s';
       v_err := coalesce(v_err, app._agent_text_error(e.id, v_body));
       if exists (select 1 from app.agent_call c join app.agent_tool m on m.role = r.role and m.tool = c.tool and m.body_key is not null
                   where c.item_id = e.id and c.state = 'done' and c.target is not distinct from v_target) then
@@ -226,8 +238,8 @@ begin
       end if;
       -- only to somebody this item is about: the item names them, or a read of this run opened their record (a list opens nobody).
       -- An answer to a customer stays with that customer: the record must have been opened from what the item names.
-      if not app._agent_names(case when e.source = 'inbox' then replace(replace(e.source_ref, ':', ' '), '@', ' ') else v_item end, v_target) and not exists (select 1 from app.agent_call c where c.item_id = e.id and c.state = 'read' and c.tag = t.needs[1] and v_target = any (c.opens)
-           and (e.source <> 'inbox' or exists (select 1 from app._agent_leaves(c.args) x where app._agent_names(replace(replace(e.source_ref, ':', ' '), '@', ' '), x.value) or app._agent_is_id(x.key) and app._agent_names(v_item, x.value) and app._agent_people(x.value) <@ nullif(app._agent_people(e.source_ref), '{}')))) then
+      if not app._agent_names(case when e.source = 'inbox' then replace(split_part(e.source_ref, '@', 1), ':', ' ') else v_item end, v_target) and not exists (select 1 from app.agent_call c where c.item_id = e.id and c.state = 'read' and c.tag = t.needs[1] and v_target = any (c.opens)
+           and (e.source <> 'inbox' or (select count(*) from app._agent_leaves(c.args) x where app._agent_is_id(x.key)) < 2 and exists (select 1 from app._agent_leaves(c.args) x where app._agent_names(replace(split_part(e.source_ref, '@', 1), ':', ' '), x.value) or app._agent_is_id(x.key) and app._agent_names(v_item, x.value) and app._agent_people(x.value) <@ nullif(app._agent_people(e.source_ref), '{}')))) then
         v_err := coalesce(v_err, format('This item is not about "%s", or you have not opened that record in this run. Open it first; in an answer to a customer write only to that customer.', v_target));
       end if;
       if (select count(distinct c.target) from app.agent_call c join app.agent_tool m on m.role = r.role and m.tool = c.tool and m.body_key is not null
