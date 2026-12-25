@@ -715,3 +715,5 @@ body:has(.wrap--feed) :is(.top, .foot) > .wrap { max-width: 90rem; }
 .akpb { --akpb-surface: var(--card); --akpb-ink: var(--ink); --akpb-line: var(--text-2); --akpb-soft: var(--surface); --akpb-muted: var(--text-2); --akpb-bad: var(--bad); --akpb-accent: var(--jade); --akpb-on-accent: #fff; --akpb-radius: var(--r); --akpb-field: 12px; --akpb-focus: var(--focus); font-family: var(--ff-text); }
 .lead-filters { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; align-items: end; margin: 12px 0 16px; }
 .lead-filters .field { margin: 0; } .tbl .btn.sm { white-space: nowrap; }
+/* the open filters keep their button free */
+@media (max-width: 899.98px) { body:has(.ff[open]) .ckbar-chip { display: none; } }
