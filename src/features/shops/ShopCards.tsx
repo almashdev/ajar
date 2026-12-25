@@ -1,6 +1,6 @@
 import { Children } from 'react';
 import Link from 'next/link';
-import { plural } from '@/lib/format';
+import { count, plural } from '@/lib/format';
 import { kindLabel, kindsOf, kmText, listWords, whereOf, type Picked, type ShopsRead } from './match';
 
 // The one way a rental shop from open data is shown: on the home page, every browse, place and item page, in search and
@@ -20,13 +20,13 @@ export function ShopCard({ r, s, want }: { r: ShopsRead; s: Picked; /** the thin
   );
 }
 /** Shops in a grid: a short first set, the rest behind one tap, and a link to all of them when there are very many. */
-export function ShopCards({ r, shops, first = 6, max = 24, all, want, testId = 'shops' }: { r: ShopsRead; shops: Picked[]; first?: number; max?: number; all?: string; want?: string; testId?: string }) {
+export function ShopCards({ r, shops, first = 6, max = 24, all, total = shops.length, want, testId = 'shops' }: { r: ShopsRead; shops: Picked[]; first?: number; max?: number; all?: string; /** how many the page behind the link shows */ total?: number; want?: string; testId?: string }) {
   const cut = shops.length <= first + 1 ? shops.length : first, more = shops.slice(cut, max);
   return (
     <>
       <ul className="shop-cards" data-testid={testId}>{shops.slice(0, cut).map((s) => <ShopCard key={s.slug} r={r} s={s} want={want} />)}</ul>
       {more.length ? <details className="more-shops" data-all={all}><summary>Show {more.length} more</summary><ul className="shop-cards">{more.map((s) => <ShopCard key={s.slug} r={r} s={s} want={want} />)}</ul></details> : null}
-      {all && shops.length > max ? <p><Link href={all}>See all {shops.length} rental shops</Link></p> : null}
+      {all && total > Math.max(max, cut) ? <p><Link href={all}>See all {count(total)} rental shops</Link></p> : null}
     </>
   );
 }
@@ -48,7 +48,8 @@ export function ShopSection({ r, title, shops, first, max, all, want, id = 'shop
   );
 }
 /** "3 listings, 156 cars, 2,100 shop items and 41 rental shops": what there is, and "0 listings" only when there is nothing. */
-export function countLine(listings: number, shops: number, cars = 0, items = 0): string {
+export function countLine(listings: number, shops: number, cars = 0, items = 0, boook = 0): string {
   const all = ([[listings, 'listing'], [cars, 'car'], [items, 'shop item'], [shops, 'rental shop']] as Array<[number, string]>).filter(([n]) => n).map(([n, w]) => plural(n, w));
+  if (boook) all.push(`${count(boook)} on Boook.ca`);
   return all.length ? listWords(all) : plural(0, 'listing');
 }

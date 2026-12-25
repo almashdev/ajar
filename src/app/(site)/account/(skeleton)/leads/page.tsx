@@ -2,7 +2,7 @@ import Link from 'next/link';
 import { privateMeta } from '@/features/account/AuthShell';
 import { Form } from '@/features/forms/Form';
 import { api } from '@/lib/db/repo';
-import { dayRange, money, plural, when } from '@/lib/format';
+import { dayRange, money, plural, when, perDay } from '@/lib/format';
 import { requireAccount } from '@/server/account';
 import { answerLead, chainDo, decideOffer, finishItem } from '@/server/actions/sourcing';
 import { answerRequest, offerRequest } from '@/server/actions/request';
@@ -42,7 +42,7 @@ function Mine({ c }: { c: Chain }) {
             <Form action={decideOffer} submit="Accept" variant="sm" className=""><H v={{ id: s.id, accept: 'true' }} /></Form>
             <Form action={decideOffer} submit="No, ask the next one" variant="ghost sm" className=""><H v={{ id: s.id, accept: 'false' }} /></Form></div></div> : null}
           {s.item_id && s.status === 'answered' && s.shop ? <> <Link href={`/shops/${s.shop}`}>See the shop’s phone and address</Link> to agree the pickup.</> : null}</li>))}</ol>
-      {c.price ? <div className="note stack"><p style={{ margin: 0 }}>The next nearest is <Link href={`/listing/${c.price.slug}`}>{c.price.title}</Link> at {money(c.price.cents, c.price.currency)} a day. Your first choice was {money(c.price.was_cents, c.price.currency)}. May we ask it?</p><div className="row">
+      {c.price ? <div className="note stack"><p style={{ margin: 0 }}>The next nearest is <Link href={`/listing/${c.price.slug}`}>{c.price.title}</Link> at {perDay(c.price.cents, c.price.category_id, c.price.currency)}. Your first choice was {money(c.price.was_cents, c.price.currency)}. May we ask it?</p><div className="row">
         <Form action={chainDo} submit="Yes, ask it" variant="sm" className="" testId="price-yes"><H v={{ chain_id: c.chain_id, do: 'price_yes' }} /></Form>
         <Form action={chainDo} submit="No, stop here" variant="ghost sm" className=""><H v={{ chain_id: c.chain_id, do: 'price_no' }} /></Form></div></div> : null}
       {line ? <span className="small muted">{line}</span> : null}

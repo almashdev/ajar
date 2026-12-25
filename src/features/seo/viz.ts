@@ -1,5 +1,5 @@
 import type { VizSection, VizStat } from '@almash/kit/seo-viz';
-import { money } from '@/lib/format';
+import { dayWord, money } from '@/lib/format';
 import type { Live } from '@/server/seo';
 
 // REQ-081: the data of Ajar's SEO pages as sections for the kit's board (@almash/kit/seo-viz). Every figure here is one the
@@ -41,9 +41,9 @@ export function liveSection(o: { heading: string; live: Live; where: string; min
 }
 
 /** The facts of a search (a category in a place, or a place). */
-export function searchSection(f: { count: number; min_cents: number | null; max_cents: number | null; median_cents: number | null; listers: number; weekly_count: number; currency?: string | null; for_sale?: boolean }, heading: string): VizSection[] {
+export function searchSection(f: { count: number; min_cents: number | null; max_cents: number | null; median_cents: number | null; listers: number; weekly_count: number; currency?: string | null; for_sale?: boolean }, heading: string, category?: string): VizSection[] {
   if (!f.count) return [];
-  const cur = f.currency ?? 'CAD', per = f.for_sale ? '' : 'a day';
+  const cur = f.currency ?? 'CAD', per = f.for_sale ? '' : `a ${dayWord(category)}`;
   const stats: VizStat[] = [
     { value: String(f.count), label: f.count === 1 ? 'listing live now' : 'listings live now', icon: 'pin', key: true },
     { value: money(f.min_cents, cur), unit: per, label: 'lowest price', icon: 'tag' },

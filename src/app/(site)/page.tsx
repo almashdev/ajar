@@ -5,13 +5,13 @@ import { redirect } from 'next/navigation';
 import { boot, collections, featuredHome, homeSlides, media, promoLive, search, setting } from '@/server/site';
 import { JsonLd, ListingCard } from '@/features/site/parts';
 import { ShopSection } from '@/features/shops/ShopCards';
-import { pickShops } from '@/features/shops/match';
+import { allTowns, countIn, pickShops } from '@/features/shops/match';
 import { readShops } from '@/server/shops';
 import { SupplySection } from '@/features/supply/SupplyCards';
 import { supplyItems } from '@/server/supply';
 import { ForYou } from '@/features/home/ForYou';
 import { CarRow, carsFor } from '@/features/cars/CarCards';
-import { day, money } from '@/lib/format';
+import { count, day, money, plural } from '@/lib/format';
 import { Hero } from '@/features/home/Hero';
 import { HowSteps } from '@/features/home/HowSteps';
 import { EarnCalc } from '@/features/home/EarnCalc';
@@ -24,6 +24,8 @@ export const generateMetadata = () => pageMeta(SITE, { title: 'Ajar: rent anythi
 export default async function Home() {
   const [b, r, feat, slides, cols, promo, sr, earn, stays] = await Promise.all([boot(), search({ per: 8 }), featuredHome(), homeSlides(), collections(), promoLive(), readShops(), earnItems(), supplyItems({ per: 8 })]);
   const cars = await carsFor({}), shops = pickShops(sr, {});
+  // the biggest towns outside the places where members list
+  const away = allTowns(sr, []).sort((x, y) => countIn(sr, y.id) - countIn(sr, x.id)).slice(0, 12);
   // single-vendor store mode (YP-05, off unless an Admin names a shop): the home page opens that shop
   const only = setting(b, 'single_vendor_handle', '');
   if (/^[a-z0-9][a-z0-9-]{2,39}$/.test(only)) redirect(`/shop/${only}`);
@@ -45,7 +47,7 @@ export default async function Home() {
         {r.rows.length ? <><h2>New on Ajar</h2><ul className="cards">{r.rows.map((c, i) => <ListingCard key={c.id} c={c} eager={i < 4} />)}</ul><p style={{ marginTop: 16 }}><Link className="btn btn--ghost ghost" href="/rent">Browse all rentals</Link></p></> : null}
         <CarRow cars={cars} title={`Cars for rent: ${cars.length} to choose from`} />
         <SupplySection r={stays} title="Stays, boats, jet skis and chauffeurs" />
-        <ShopSection r={sr} title="Rental shops you can ask today" lead={<>{shops.length} rental shops in {new Set(shops.map((s) => s.place_id)).size} towns rent tools, party gear, bikes, sports gear and more.</>} shops={shops} max={6} all="/shops" />
+        <ShopSection r={sr} title="Rental shops you can ask today" lead={<>{count(shops.length)} rental shops in {new Set(shops.map((s) => s.place_id)).size} towns rent tools, party gear, bikes, sports gear and more.</>} shops={shops} first={8} max={8} all="/shops" />
         <h2>How renting works</h2>
         <HowSteps />
         <p><Link href="/how-it-works">Read how Ajar works, step by step</Link></p>
@@ -54,6 +56,7 @@ export default async function Home() {
           <EarnCalc items={earn} /><p className="small"><Link href="/list-your-items">How listing works</Link> · <Link href="/trust-and-safety">How we keep both sides safe</Link></p></section>
         <h2>Popular areas</h2>
         <ul className="chips">{biggestPlaces(b.places, 12).map((p) => <li key={p.id}><Link href={`/in/${p.id}`}>Rentals in {p.name}</Link></li>)}</ul>
+        {away.length ? <><h3>Rental shops across Canada</h3><ul className="chips">{away.map((p) => <li key={p.id}><Link href={`/in/${p.id}`}>{p.name}<span className="sr-only">: {plural(countIn(sr, p.id), 'rental shop')}</span></Link></li>)}<li><Link href="/shops">Every province and town</Link></li></ul></> : null}
       </div>
     </>
   );

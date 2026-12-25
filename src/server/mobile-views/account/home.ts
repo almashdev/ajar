@@ -1,11 +1,11 @@
 import type { Block, Item } from '@almash/kit/native-app/view';
 import { api } from '@/lib/db/repo';
-import { STATUS_WORDS, REVIEW_WORDS, day, dayRange, endSentence, money, when } from '@/lib/format';
+import { STATUS_WORDS, REVIEW_WORDS, day, dayRange, endSentence, money, when, perDay } from '@/lib/format';
 import { boot } from '@/server/site';
 import { resendVerify, saveProfile, signOut } from '@/server/actions/auth';
 import { accountDeletion } from '@/server/actions/push';
 import { birthdaySet, notifySave, termsAck } from '@/server/actions/prefs';
-import { privacyAsk, privacyWithdraw } from '@/server/actions/trust';
+import { memberBlock, privacyAsk, privacyWithdraw } from '@/server/actions/trust';
 import { button, download, file, form, long, me, run, select, text, toggle, view } from './common';
 
 export const tone = (s: string) => (['published', 'confirmed', 'accepted'].includes(s) ? 'ok' as const : ['declined', 'rejected', 'cancelled', 'expired'].includes(s) ? 'bad' as const : 'warn' as const);
@@ -19,7 +19,7 @@ view({
   get: async (c) => {
     const a = me(c);
     const [home, upd, saves, terms, checks] = await Promise.all([
-      api<{ listings: Array<{ id: string; title: string; status: string; price_day_cents: number; review_reason: string | null }>; received: Req[]; sent: Req[] }>('account_home', { account_id: a.id }),
+      api<{ listings: Array<{ id: string; title: string; status: string; category_id: string | null; price_day_cents: number; review_reason: string | null }>; received: Req[]; sent: Req[] }>('account_home', { account_id: a.id }),
       api<{ unread: number }>('updates', { account_id: a.id, limit: 1 }), api<Record<string, number>>('saved_counts', { account_id: a.id }),
       api<{ notice: { id: number; title: string; summary: string; url: string } | null }>('terms_pending', { account_id: a.id }).catch(() => ({ notice: null })),
       api<{ checks: Array<{ code: string; level: string; title: string; body: string; fix_url: string; fix_label: string }> }>('data_checks', { account_id: a.id }).catch(() => ({ checks: [] }))]);
@@ -34,7 +34,7 @@ view({
       { t: 'chips', items: [{ label: upd.unread ? `Updates (${upd.unread})` : 'Updates', to: '/account/updates' }, { label: 'Leads', to: '/account/leads' }, { label: 'Saved', to: '/account/saved' }, { label: 'Orders', to: '/account/orders' }, { label: 'Cart', to: '/account/cart' }] },
       { t: 'h2', text: 'My listings' }, { t: 'button', label: 'List an item', kind: 'primary', to: '/account/listings/new' },
       { t: 'list', empty: 'Nothing listed yet. Your first listing takes a few minutes.', items: home.listings.map((l) => ({ id: l.id, title: l.title || 'Untitled draft', to: `/account/listings/${l.id}`, badge: status(l.status),
-        detail: [l.price_day_cents ? `${money(l.price_day_cents)} a day` : '', saves[l.id] ? `Saved by ${saves[l.id]} ${saves[l.id] === 1 ? 'renter' : 'renters'}` : '', l.status === 'review' && l.review_reason ? REVIEW_WORDS[l.review_reason] ?? '' : '', l.status === 'rejected' ? l.review_reason ?? '' : ''].filter(Boolean).join('. ') })) },
+        detail: [l.price_day_cents ? perDay(l.price_day_cents, l.category_id) : '', saves[l.id] ? `Saved by ${saves[l.id]} ${saves[l.id] === 1 ? 'renter' : 'renters'}` : '', l.status === 'review' && l.review_reason ? REVIEW_WORDS[l.review_reason] ?? '' : '', l.status === 'rejected' ? l.review_reason ?? '' : ''].filter(Boolean).join('. ') })) },
       requests('Requests for my items', home.received, 'No requests yet. They arrive here and by email.'),
       requests('My rent requests', home.sent, 'You have not asked to rent anything yet.'),
       { t: 'list', title: 'Renting out', items: links([['My calendar', '/account/calendar'], ['My payouts', '/account/payouts'], ['My earnings', '/account/earnings'], ['Add many items', '/account/listings/import'], ['Rental history', '/account/history'],
@@ -101,7 +101,7 @@ const PSTATE: Record<string, string> = { open: 'Being prepared', done: 'Done', d
 view({
   route: '/account/privacy', auth: 'member',
   get: async (c) => {
-    const m = await api<{ requests: Privacy[]; open_rentals: number }>('privacy_mine', { account_id: me(c).id });
+    const [m, blocks] = await Promise.all([api<{ requests: Privacy[]; open_rentals: number }>('privacy_mine', { account_id: me(c).id }), api<Array<{ id: string; first: string; shop: string | null; at: string }>>('member_blocks', { account_id: me(c).id })]);
     const open = (k: string) => m.requests.some((r) => r.kind === k && r.status === 'open');
     const t = c.query.get('t') ?? '';
     return { title: 'My privacy', path: '/account/privacy', blocks: [
@@ -111,6 +111,8 @@ view({
       { t: 'p', text: `Your profile, listings, messages and personal details are removed. Payment records the law asks us to keep stay, without your name.${m.open_rentals ? ` You have ${m.open_rentals} open ${m.open_rentals === 1 ? 'rental' : 'rentals'}: they finish first.` : ''}` },
       open('delete') ? { t: 'note', tone: 'warn', text: 'Asked. We email you when your account is deleted.' }
         : form('privacy-delete', 'Ask to delete my account', 'ask', [text('note', 'Anything you want us to know (optional)')], { kind: 'delete' }, 'Ask to delete your account? You can withdraw until it is done.'),
+      { t: 'h2', text: 'Members I blocked' },
+      ...(blocks.length ? blocks.map((x): Block => ({ t: 'card', blocks: [{ t: 'p', text: x.shop ?? x.first }, { t: 'quiet', text: `Since ${day(x.at)}` }, button('Unblock', 'unblock', { undo: x.id })] })) : [{ t: 'quiet', text: 'Nobody. You can block a member on the page of a rent request or a listing.' } as Block]),
       { t: 'h2', text: 'My requests' },
       ...(m.requests.length ? m.requests.map((r): Block => ({ t: 'card', blocks: [
         { t: 'p', text: `${r.kind === 'export' ? 'Copy of my data' : 'Delete my account'}: ${PSTATE[r.status] ?? r.status}` }, { t: 'quiet', text: `Asked ${day(r.created_at)}${r.status === 'open' ? `, due by ${day(r.due_at)}` : ''}` },
@@ -121,5 +123,5 @@ view({
       ] })) : [{ t: 'quiet', text: 'No requests yet.' } as Block])
     ] };
   },
-  acts: { ask: run(privacyAsk), withdraw: run(privacyWithdraw), file }
+  acts: { unblock: run(memberBlock), ask: run(privacyAsk), withdraw: run(privacyWithdraw), file }
 });

@@ -4,14 +4,14 @@ import { said } from '@/lib/db/repo';
 import { Do, Table } from '@/features/staff/ui';
 import { Form } from '@/features/forms/Form';
 import { bookNow, saveDraft } from '@/server/actions/staff';
-import { dayRange, money, when } from '@/lib/format';
+import { dayRange, money, when, perDay } from '@/lib/format';
 import { todayIso } from '@/lib/dates';
 
 // Book it now (ported in shape from the reference platform's book-it-now): a renter asks by phone or chat, staff find
 // the item and set up the rental in the renter's name. It waits for the renter to sign the terms and pay; nothing is
 // booked until they do. A form can be saved as a draft, and days can be held for a renter who is deciding.
 // Admin and Support book; Marketing may hold days (your default, confirm).
-interface Found { slug: string; title: string; lister: string; price_day_cents: number; rent_mode: string; units: number }
+interface Found { slug: string; category_id: string | null; title: string; lister: string; price_day_cents: number; rent_mode: string; units: number }
 interface Draft { id: string; title: string; data: Record<string, string>; updated_at: string }
 interface Hold { id: string; title: string; slug: string; start_date: string; end_date: string; units: number; note: string; expires_at: string; by: string | null }
 export default async function Book({ searchParams }: { searchParams: Promise<{ q?: string; draft?: string; saved?: string; slug?: string }> }) {
@@ -30,7 +30,7 @@ export default async function Book({ searchParams }: { searchParams: Promise<{ q
       {sp.saved ? <p className="note ok" role="status">Draft saved. It is below whenever you come back.</p> : null}
       <form className="toolbar" method="get" action="/staff/book" role="search"><label className="field"><span>Find a live listing</span><input type="search" name="q" defaultValue={sp.q ?? ''} /></label><button className="btn btn--primary btn--sm sm">Search</button></form>
       <Table label="Listings" head={['Listing', 'Lister', 'Price', '']} empty="No live listing matches." rows={found.map((f) => [<Link key="l" href={`/listing/${f.slug}`}>{f.title}</Link>, f.lister,
-        f.rent_mode === 'hourly' ? 'by the hour' : `${money(f.price_day_cents)} a day${f.units > 1 ? `, ${f.units} units` : ''}`, <Link key="c" className="btn btn--ghost btn--sm ghost sm" href={`/staff/book?slug=${f.slug}${sp.q ? `&q=${encodeURIComponent(sp.q)}` : ''}`}>Choose</Link>])} />
+        f.rent_mode === 'hourly' ? 'by the hour' : `${perDay(f.price_day_cents, f.category_id)}${f.units > 1 ? `, ${f.units} units` : ''}`, <Link key="c" className="btn btn--ghost btn--sm ghost sm" href={`/staff/book?slug=${f.slug}${sp.q ? `&q=${encodeURIComponent(sp.q)}` : ''}`}>Choose</Link>])} />
       {may ? (
         <div className="card" style={{ marginTop: 16, maxWidth: 640 }}>
           <h2 style={{ marginTop: 0 }}>The rental</h2>

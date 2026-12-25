@@ -1,4 +1,5 @@
 import { money } from '../../lib/format.ts';
+const per = (u: string) => (u === 'hour' ? 'an hour' : `a ${u}`);
 
 // Stays, boats, jet skis and chauffeurs: the ones posted on Ajar and the ones that live on Boook.ca, in one list. Each opens
 // its own page: here, or on Boook.ca, where its calendar and its booking are.
@@ -11,7 +12,7 @@ export const KINDS: Array<[Kind, string, string]> = [['stay', 'Small stays', 'Sm
 export const kindWord = (k: Kind) => KINDS.find((x) => x[0] === k)?.[2] ?? 'Rental';
 /** The kinds a category page shows; null: that category has none. */
 export const kindsOfCategory = (id: string): Kind[] | null => (id === 'stays' ? ['stay'] : id === 'boats-watercraft' ? ['boat', 'jet_ski'] : id === 'chauffeur' ? ['chauffeur'] : null);
-export const priceText = (r: Pick<SupplyRow, 'price_cents' | 'price_unit'>) => (r.price_cents === null ? 'Ask for the price' : `${money(r.price_cents)}${r.price_unit ? ` a ${r.price_unit}` : ''}`);
+export const priceText = (r: Pick<SupplyRow, 'price_cents' | 'price_unit'>) => (r.price_cents === null ? 'Ask for the price' : `${money(r.price_cents)}${r.price_unit ? ` ${per(r.price_unit)}` : ''}`);
 export const photoUrl = (r: Pick<SupplyRow, 'photo' | 'home'>) => (!r.photo ? null : r.home === 'ajar' ? `/media/${r.photo}` : r.photo);
 export const kindOf = (v: unknown): Kind | undefined => (KINDS.some((k) => k[0] === v) ? (v as Kind) : undefined);
 

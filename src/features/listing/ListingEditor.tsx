@@ -6,8 +6,8 @@ import { Form } from '@/features/forms/Form';
 import { resizePhoto } from './resize';
 import { PriceSuggest } from './PriceSuggest';
 import { AddressField } from '@/features/addresses/AddressField';
-import { STATUS_WORDS, REVIEW_WORDS } from '@/lib/format';
 import { CAR_AGREE, CAR_STATE } from '@/features/cars/pick';
+import { STATUS_WORDS, REVIEW_WORDS, dayWord } from '@/lib/format';
 
 // One page, sections, autosave as a draft (a reload keeps everything), photos from the phone's camera or library,
 // an alt-text field per photo, and the list of what is still missing beside Publish.
@@ -87,11 +87,11 @@ export function ListingEditor({ initial, categories, places, maxPhotos, verified
     if (r.missing?.length) { setMissing(r.missing); return; }
     if (r.ok && r.go) { router.push(r.go); return; }
     if (r.status === 'car') { setCar(true); setL((o) => ({ ...o, status: 'draft' })); return; }
-    if (r.status) setL((o) => ({ ...o, status: r.status! }));
+    if (r.status) setL((o) => ({ ...o, status: r.status === 'forbidden' ? 'draft' : r.status! }));
     setMsg({ ok: r.ok, text: r.message ?? '' });
     router.refresh();
   }
-  const live = l.status === 'published';
+  const live = l.status === 'published', stay = v.category_id === 'stays';
   // what a draft still needs, kept current by every save; photos are counted here because they upload on their own
   const toGo = l.status === 'draft' ? l.missing.filter((m) => !(/photo/i.test(m) && l.photos.length > 0)) : [];
   return (
@@ -123,14 +123,14 @@ export function ListingEditor({ initial, categories, places, maxPhotos, verified
           <input type="file" aria-label="Add photos" accept="image/jpeg,image/png,image/*" multiple onChange={(e) => { void addPhotos(e.target.files); e.target.value = ''; }} data-testid="photo-input" /></label>
       </fieldset>
       <fieldset><legend>Price</legend><div className="grid2">
-        <label className="field"><span>Price per day (CAD)</span><input type="number" inputMode="decimal" min="1" step="0.50" value={v.price_day} onChange={(e) => set('price_day', e.target.value)} /></label>
+        <label className="field"><span>Price per {dayWord(v.category_id)} (CAD)</span><input type="number" inputMode="decimal" min="1" step="0.50" value={v.price_day} onChange={(e) => set('price_day', e.target.value)} /></label>
         <label className="field"><span>Price per week (optional)</span><input type="number" inputMode="decimal" min="1" step="0.50" value={v.price_week} onChange={(e) => set('price_week', e.target.value)} /></label>
-        <label className="field"><span>Price per month (optional)</span><input type="number" inputMode="decimal" min="1" step="0.50" value={v.price_month} onChange={(e) => set('price_month', e.target.value)} /><small>Longer rentals are priced in months of 30 days, then weeks, then days, and never cost more than the next period up.</small></label>
+        <label className="field"><span>Price per month (optional)</span><input type="number" inputMode="decimal" min="1" step="0.50" value={v.price_month} onChange={(e) => set('price_month', e.target.value)} /><small>Longer rentals are priced in months of 30 days, then weeks, then {stay ? 'nights' : 'days'}, and never cost more than the next period up.</small></label>
       </div>
-        {v.category_id ? <PriceSuggest id={l.id} onUse={(p) => { set('price_day', p.day); set('price_week', p.week); set('price_month', p.month); }} /> : <p className="small muted">Choose a category to see a suggested price.</p>}</fieldset>
+        {v.category_id ? <PriceSuggest id={l.id} unit={dayWord(v.category_id)} onUse={(p) => { set('price_day', p.day); set('price_week', p.week); set('price_month', p.month); }} /> : <p className="small muted">Choose a category to see a suggested price.</p>}</fieldset>
       <fieldset><legend>Availability</legend><div className="grid2">
         <label className="field"><span>Available from (optional)</span><input type="date" value={v.available_from} onChange={(e) => set('available_from', e.target.value)} /></label>
-        <label className="field"><span>Shortest rental, in days</span><input type="number" inputMode="numeric" min="1" max="30" value={v.min_days} onChange={(e) => set('min_days', e.target.value)} /></label>
+        <label className="field"><span>{stay ? 'Shortest stay, in nights' : 'Shortest rental, in days'}</span><input type="number" inputMode="numeric" min="1" max="30" value={v.min_days} onChange={(e) => set('min_days', e.target.value)} /></label>
       </div></fieldset>
       <fieldset><legend>Rules</legend>
         <label className="field"><span>Rules for renters (optional)</span><textarea value={v.rules} maxLength={2000} onChange={(e) => set('rules', e.target.value)} placeholder="Return it clean. Indoor use only." /></label>

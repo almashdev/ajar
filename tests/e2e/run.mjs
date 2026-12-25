@@ -680,6 +680,10 @@ try {
     const msg = await act(`/account/requests/${rid}`, 'message', { id: rid, body: note }, R);
     ok('a message reply is sent from the app', msg.status === 200 && JSON.stringify((await open(`/account/requests/${rid}`, L)).data).includes(note), JSON.stringify(msg).slice(0, 200));
     ok('a stranger cannot write into the request', (await act(`/account/requests/${rid}`, 'message', { id: rid, body: 'hello' }, S)).status !== 200);
+    const blk = await act(`/account/requests/${rid}`, 'block', { request_id: rid }, L), shut = await act(`/account/requests/${rid}`, 'message', { id: rid, body: 'Still there?' }, R);
+    const bid = (await sql`select id from app.member_block where blocker_id = ${lister.id}`)[0]?.id, mine_ = JSON.stringify((await open('/account/privacy', L)).data);
+    const undo = await act('/account/privacy', 'unblock', { undo: bid }, L);
+    ok('a member blocks and unblocks another in the app, and the blocked one cannot write', blk.status === 200 && shut.status !== 200 && !JSON.stringify(shut).includes('locked this') && mine_.includes(String(bid)) && undo.status === 200 && !(await sql`select 1 from app.member_block where blocker_id = ${lister.id}`).length, `${JSON.stringify(blk)} ${JSON.stringify(shut)} ${JSON.stringify(undo)}`.slice(0, 400));
     ok('money acts are not in the app', (await act('/account/payouts', 'withdraw', {}, L)).status === 400 && (await act('/account/cart', 'pay', {}, R)).status === 400);
     const prof2 = await act('/account/profile', 'save', { name: 'Ravi Renter', phone: '+14165550143', place_id: 'toronto', bio: `Weekend jobs ${tag}`, marketing_email: false }, R);
     ok('the profile saves from the app', prof2.status === 200 && (await sql`select 1 from app.account where id = ${renter.id} and bio = ${`Weekend jobs ${tag}`}`).length === 1, JSON.stringify(prof2));

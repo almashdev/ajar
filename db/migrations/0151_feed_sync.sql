@@ -1,4 +1,4 @@
--- 0149 REQ-032: cars and listings arrive by themselves. The tick reads the CarmaCars.ca cars every five minutes and saves them, so
+-- 0151 REQ-032: cars and listings arrive by themselves. The tick reads the CarmaCars.ca cars every five minutes and saves them, so
 -- pages need no visitor, no restart and no other site to be up. A failed, short or empty read never empties a page, and Admin is
 -- told when a list stops. A Boook.ca item that Ajar has itself shows once. A car a member posts goes to CarmaCars.ca when they agree.
 create function pg_temp.patch_fn(p_sig regprocedure, p_old text, p_new text) returns void language plpgsql as $$

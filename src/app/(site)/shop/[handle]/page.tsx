@@ -1,3 +1,4 @@
+import { BlockMember } from '@/features/account/BlockMember';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { pageMeta } from '@almash/kit/src/seo/meta.ts';
@@ -49,6 +50,7 @@ export default async function ShopPage({ params }: P) {
         : <p className="muted">No reviews yet. Reviews come only from renters after a finished rental.</p>}
       {s.area ? <p className="small muted">Pickup is in {s.area.name}. The exact place is shared once a rental is confirmed. <Link href={`/search?near=${s.area.id}`}>See more rentals near {s.area.name} on a map</Link>.</p> : null}
       <p className="small muted">Phone numbers and emails stay private. Messages go through Ajar.</p>
+      <BlockMember who="this lister" by={{ handle: s.handle }} />
     </div>
   );
 }

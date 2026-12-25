@@ -20,9 +20,19 @@ export const REVIEW_WORDS: Record<string, string> = {
   contact_details: 'The text has a phone number or email in it. Remove it and publish again; renters reach you through Ajar.',
   car: 'This is a car. Cars are listed on CarmaCars.ca: add it there as an owner, and it goes live after their team approves it. Your draft stays here.',
   car_send: 'This is a car. Cars are listed on CarmaCars.ca. We can send it there for you, or you can add it there yourself. Your draft stays here.',
+  forbidden: 'Ajar does not allow weapons, ammunition, explosives, drugs, tobacco or anything illegal. Your draft stays here. Is it something else? Change the title and publish again.',
+  forbidden_check: 'A word in the description sounds like something Ajar does not allow, so our team is taking a look.',
   price_check: 'The price is higher than usual, so our team is taking a look.'
 };
-export const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
+/** A count for people: 3,094. */
+export const count = (n: number): string => n.toLocaleString('en-CA');
+export const plural = (n: number, one: string, many = `${one}s`) => `${count(n)} ${n === 1 ? one : many}`;
+/** What a price is for: a stay costs so much a night, everything else a day. */
+export const dayWord = (category: string | null | undefined): 'night' | 'day' => (category === 'stays' ? 'night' : 'day');
+/** "$25 a day", and "$80 a night" for a stay. */
+export const perDay = (cents: number | null | undefined, category?: string | null, currency?: string): string => `${money(cents, currency)} a ${dayWord(category)}`;
+/** "Tools rentals", but "Small stays" and "Chauffeurs", which are not things somebody rents out. */
+export const rentalsOf = (c: { id: string; name: string }): string => (c.id === 'stays' || c.id === 'chauffeur' ? c.name : `${c.name} rentals`);
 /** A phone number as typed, to E.164 (North America default). Null when it cannot be one. */
 export function toE164(raw: string | null | undefined): string | null {
   const s = (raw ?? '').trim(); if (!s) return null;

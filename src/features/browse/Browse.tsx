@@ -2,7 +2,7 @@ import Link from 'next/link';
 import { ListingCard } from '@/features/site/parts';
 import { Empty } from '@/features/site/Empty';
 import { ViewToggle } from './ViewToggle';
-import { money } from '@/lib/format';
+import { count, dayWord, money } from '@/lib/format';
 import { countLine } from '@/features/shops/ShopCards';
 import { WantedForm } from '@/features/wanted/WantedForm';
 import { promoted, type Boot, type SearchResult } from '@/server/site';
@@ -52,8 +52,12 @@ export function Facts({ r, where }: { r: SearchResult; where: string }) {
   );
 }
 
-export async function Browse({ base, boot, q, r, fixed = {}, empty, title, shopCount = 0, carCount = 0, stockCount = 0, shops, wanted }: { base: string; boot: Boot; q: BrowseQuery; r: SearchResult; fixed?: { category?: string; place?: string }; empty?: React.ReactNode; title?: string; /** rental shops that fit, for the count line */ shopCount?: number; /** CarmaCars.ca cars that fit */ carCount?: number; /** real items of those shops that fit */ stockCount?: number; /** the shops themselves, under the listings */ shops?: React.ReactNode; /** show "Tell us what you need" (by default on every empty result) */ wanted?: boolean }) {
+export async function Browse({ base, boot, q, r, fixed = {}, empty, title, shopCount = 0, carCount = 0, stockCount = 0, boookCount = 0, shopsOnly = false, shops, wanted }: { base: string; boot: Boot; q: BrowseQuery; r: SearchResult; fixed?: { category?: string; place?: string }; empty?: React.ReactNode; title?: string; /** rental shops that fit, for the count line */ shopCount?: number; /** CarmaCars.ca cars that fit */ carCount?: number; /** real items of those shops that fit */ stockCount?: number; /** stays, boats and drivers on Boook.ca that fit */ boookCount?: number; /** a town where members cannot list */ shopsOnly?: boolean; /** the shops themselves, under the listings */ shops?: React.ReactNode; /** show "Tell us what you need" (by default on every empty result) */ wanted?: boolean }) {
   const pages = Math.max(1, Math.ceil(r.facts.count / r.per));
+  // with no listing to sort or to price, those fields would do nothing
+  const bare = !r.facts.count && !q.price_min && !q.price_max && !q.attrs && !q.sale;
+  const unit = dayWord(q.category), Unit = unit === 'night' ? 'Night' : 'Day';
+  const own = shopsOnly ? null : <p className="small">Own one? <Link href="/list-your-items">List it and earn</Link>.</p>;
   const promo = r.page === 1 ? await promoted({ category: q.category, place: q.place, q: q.q }, []) : [];
   return (
     <section aria-labelledby="listings-h">
@@ -62,19 +66,20 @@ export async function Browse({ base, boot, q, r, fixed = {}, empty, title, shopC
         <label className="field"><span>Search</span><input type="search" name="q" defaultValue={q.q ?? ''} placeholder="Drill, tent, projector" /></label>
         {!fixed.category ? <label className="field"><span>Category</span><select name="category" defaultValue={q.category ?? ''}><option value="">All categories</option>{boot.categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select></label> : null}
         {!fixed.place ? <label className="field"><span>Pickup area</span><select name="place" defaultValue={q.place ?? ''}><option value="">Anywhere</option>{boot.places.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select></label> : null}
-        {(r.filters ?? []).map((f) => <label key={f.key} className="field"><span>{f.label}</span><select name={`a_${f.key}`} defaultValue={q.attrs?.[f.key] ?? ''} data-testid={`filter-${f.key}`}><option value="">Any</option>{f.values.map((v) => <option key={v.value} value={v.value}>{v.value === 'yes' ? 'Yes' : v.value === 'no' ? 'No' : v.value} ({v.count})</option>)}</select></label>)}
-        <label className="field"><span>{q.sale ? 'Price from' : 'Day price from'} ({r.facts.currency ?? 'CAD'})</span><input name="price_min" inputMode="numeric" pattern="[0-9]*" defaultValue={q.price_min ?? ''} size={5} data-testid="price-min" /></label>
-        <label className="field"><span>{q.sale ? 'Price to' : 'Day price to'}</span><input name="price_max" inputMode="numeric" pattern="[0-9]*" defaultValue={q.price_max ?? ''} size={5} /></label>
+        {bare ? null : <>{(r.filters ?? []).map((f) => <label key={f.key} className="field"><span>{f.label}</span><select name={`a_${f.key}`} defaultValue={q.attrs?.[f.key] ?? ''} data-testid={`filter-${f.key}`}><option value="">Any</option>{f.values.map((v) => <option key={v.value} value={v.value}>{v.value === 'yes' ? 'Yes' : v.value === 'no' ? 'No' : v.value} ({v.count})</option>)}</select></label>)}
+        <label className="field"><span>{q.sale ? 'Price from' : `${Unit} price from`} ({r.facts.currency ?? 'CAD'})</span><input name="price_min" inputMode="numeric" pattern="[0-9]*" defaultValue={q.price_min ?? ''} size={5} data-testid="price-min" /></label>
+        <label className="field"><span>{q.sale ? 'Price to' : `${Unit} price to`}</span><input name="price_max" inputMode="numeric" pattern="[0-9]*" defaultValue={q.price_max ?? ''} size={5} /></label>
         {q.sale ? <input type="hidden" name="sale" value={q.sale} /> : null}
-        <label className="field"><span>Sort</span><select name="sort" defaultValue={q.sort}>{SORTS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></label>
+        <label className="field"><span>Sort</span><select name="sort" defaultValue={q.sort}>{SORTS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></label></>}
         <button className="btn btn--primary">Show</button>
-        <ViewToggle target="results" />
+        {bare ? null : <ViewToggle target="results" />}
       </form>
-      <p className="muted small" aria-live="polite">{countLine(r.facts.count, shopCount, carCount, stockCount)}{pages > 1 ? `, page ${r.page} of ${pages}` : ''}</p>
+      <p className="muted small" aria-live="polite">{countLine(r.facts.count, shopCount, carCount, stockCount, boookCount)}{pages > 1 ? `, page ${r.page} of ${pages}` : ''}</p>
       {promo.length ? <section aria-label="Sponsored listings" data-testid="promoted"><p className="small muted">Sponsored: listers pay to show these here.</p><ul className="cards">{promo.map((c) => <ListingCard key={c.id} c={c} />)}</ul></section> : null}
       {r.rows.length ? <ul className="cards" id="results" data-testid="results">{r.rows.map((c, i) => <ListingCard key={c.id} c={c} eager={i < 4} />)}</ul>
-        : stockCount ? <div className="card center"><p>No member has listed this yet. Rental shops have it: see their items below.</p><p className="small">Own one? <Link href="/list-your-items">List it and earn</Link>.</p></div>
-        : shopCount ? <div className="card center"><p>No member has listed this yet. {shopCount === 1 ? 'A rental shop' : `${shopCount} rental shops`} below may have it.</p><p className="small">Own one? <Link href="/list-your-items">List it and earn</Link>.</p></div>
+        : stockCount ? <div className="card center"><p>{q.q ? 'No member has listed this yet. Rental shops have it: see their items below.' : 'No member lists here yet. See the items of rental shops below.'}</p>{own}</div>
+        : shopCount ? <div className="card center"><p>{q.q ? 'No member has listed this yet.' : 'No member lists here yet.'} {shopCount === 1 ? 'A rental shop' : `${count(shopCount)} rental shops`} below may have what you need.</p>{own}</div>
+        : boookCount ? <div className="card center"><p>No member has listed one yet. See {count(boookCount)} on Boook.ca below.</p>{own}</div>
         : <Empty title={q.q ? `Nothing matches "${q.q}" yet` : 'Nothing here yet'} action={<><Link className="btn btn--primary amber" href="/list-your-items">List the first one</Link>{q.q || q.category || q.place ? <Link className="btn btn--ghost ghost" href="/rent">See every rental</Link> : null}</>}>{empty ?? <p>Try another word, category or area. Listers add new things all the time.</p>}</Empty>}
       {pages > 1 ? (
         <nav className="pager" aria-label="Pages">

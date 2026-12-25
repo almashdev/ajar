@@ -6,6 +6,7 @@ import { KINDS, kindOf, PATH } from '@/features/supply/items';
 import { SupplyCard } from '@/features/supply/SupplyCards';
 import { supplyItems } from '@/server/supply';
 import { boot } from '@/server/site';
+import { count } from '@/lib/format';
 import { WantedForm } from '@/features/wanted/WantedForm';
 
 // REQ-031: small stays, boats, jet skis and chauffeurs from Ajar's own members and from Boook.ca, with one set of filters.
@@ -29,10 +30,10 @@ export default async function Supply({ searchParams }: { searchParams: SP }) {
         <label className="field"><span>Highest price ($)</span><input name="max" inputMode="numeric" pattern="[0-9]*" defaultValue={max} /></label>
         <button className="btn btn--primary">Show</button>
       </form>
-      <h2 id="supply-h">{r.total === 1 ? '1 to choose from' : `${r.total} to choose from`}</h2>
-      {r.rows.length ? <ul className="cards" data-testid="supply-list">{r.rows.map((x) => <SupplyCard key={`${x.home}-${x.id}`} r={x} />)}</ul>
+      <h2 id="supply-h">{r.total === 1 ? '1 to choose from' : `${count(r.total)} to choose from`}</h2>
+      {r.rows.length ? <ul className="cards two" data-testid="supply-list">{r.rows.map((x) => <SupplyCard key={`${x.home}-${x.id}`} r={x} />)}</ul>
         : <p data-testid="supply-empty">{filtered ? <>Nothing matches these filters. <Link href={PATH}>Show everything</Link>, or tell us what you need below.</> : <>Nothing is posted yet. Tell us what you need below and we email you when it is.</>}</p>}
-      {pages > 1 ? <nav className="row" aria-label="Pages">{page > 1 ? <Link className="btn btn--ghost ghost" href={href({ page: String(page - 1) })}>Previous page</Link> : null}<span className="muted">Page {page} of {pages}</span>{page < pages ? <Link className="btn btn--ghost ghost" href={href({ page: String(page + 1) })}>Next page</Link> : null}</nav> : null}
+      {pages > 1 ? <nav className="row" aria-label="Pages">{page > 1 ? <Link className="btn btn--ghost ghost" href={href({ page: String(page - 1) })}>Previous page</Link> : null}<span className="muted">Page {count(page)} of {count(pages)}</span>{page < pages ? <Link className="btn btn--ghost ghost" href={href({ page: String(page + 1) })}>Next page</Link> : null}</nav> : null}
       {r.rows.length ? null : <WantedForm boot={await boot()} start={{ title: q || undefined, category: kind === 'stay' ? 'stays' : kind === 'chauffeur' ? 'chauffeur' : kind ? 'boats-watercraft' : undefined }} />}
       <section className="band" aria-labelledby="own-h"><h2 id="own-h">Have one of these?</h2><p>Post your cottage, boat, jet ski or driving service on Ajar. You set the price and say yes or no to every request.</p><p><Link className="btn btn--primary" href="/list-your-items">Start listing</Link></p></section>
     </Page>
