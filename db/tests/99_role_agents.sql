@@ -1,6 +1,6 @@
 -- 0149 (REQ-050): one agent for every staff role. The kit's own check first (every tool works in its role, none can move money),
 -- then Ajar: each wait is listed for one role and gone once answered, each role finishes one item through app.agent_op, and an
--- agent's account is never treated as a person.
+-- agent's account is never treated as a person. Last (0151): the stricter rules, each with the normal path beside it.
 select test.suite('role agents');
 select set_config('agents.roles', 'admin,support,trust_safety,finance,marketing', false);
 \ir ../../node_modules/@almash/kit/src/sql/checks/role-agents.sql
@@ -106,7 +106,7 @@ select pg_temp.take('trust_safety', 'rental:' || test.id('ra:live')) as i \gset
 select pg_temp.call('trust_safety', :'i', 'rental', jsonb_build_object('id', test.id('ra:live')));
 select test.ok('a day in a message needs the facts of the rental', pg_temp.said(pg_temp.call('trust_safety', :'i', 'rental_message', jsonb_build_object('id', test.id('ra:live'), 'to', 'lister', 'text', 'Please answer today.'))) ~ 'rental_facts');
 select pg_temp.call('trust_safety', :'i', 'rental_facts', jsonb_build_object('id', test.id('ra:live')));
-select test.ok('a rental that nobody read gets no message, though another was read', pg_temp.said(pg_temp.call('trust_safety', :'i', 'rental_message', jsonb_build_object('id', test.id('ra:quiet'), 'to', 'renter', 'text', 'Hello.'))) ~ 'You have not read');
+select test.ok('a rental that nobody read gets no message, though another was read', pg_temp.said(pg_temp.call('trust_safety', :'i', 'rental_message', jsonb_build_object('id', test.id('ra:quiet'), 'to', 'renter', 'text', 'Hello.'))) ~ 'This item is not about');
 select test.ok('a phone number is refused', pg_temp.said(pg_temp.call('trust_safety', :'i', 'rental_message', jsonb_build_object('id', test.id('ra:live'), 'to', 'lister', 'text', 'Text +1 555 010 0199.'))) ~ 'phone number');
 select test.ok('a long dash is refused', pg_temp.said(pg_temp.call('trust_safety', :'i', 'rental_message', jsonb_build_object('id', test.id('ra:live'), 'to', 'lister', 'text', 'Please answer ' || chr(8212) || ' thank you.'))) ~ 'No long dashes');
 select test.ok('a promise Ajar never makes is refused', pg_temp.said(pg_temp.call('trust_safety', :'i', 'rental_message', jsonb_build_object('id', test.id('ra:live'), 'to', 'lister', 'text', 'We guarantee it.'))) ~ 'never says that');
@@ -154,12 +154,9 @@ update app.rent_request set status = 'active' where id = test.id('ra:live');
 select test.throws('a To do of a person stays open', $$select app._agent_door((select staff_id from app.agent_role where role = 'admin'), 'staff_do', 'todo_close', jsonb_build_object('id', test.id('ra:pay')))$$, 'A person does this');
 select test.throws('a late item that is not back stays open', $$select app._agent_door((select staff_id from app.agent_role where role = 'trust_safety'), 'staff_do', 'todo_close', jsonb_build_object('id', test.id('ra:late')))$$, 'not back');
 insert into app.todo (id, title, kind, role, subject, source) values (test.id('ra:gone'), 'Cancelled', 'cancelled', 'support', 'cancelled:' || test.id('ra:talk'), 'ra');
-insert into app.payment (reference, kind, method, status, amount_cents, captured_cents, recorded_by) values ('RA-PAID', 'manual', 'etransfer', 'succeeded', 100, 100, test.id('ra:admin'));
-insert into app.refund_ask (request_id, payment_id, amount_cents, reason, status) select test.id('ra:talk'), id, 100, 'Cancelled early', 'waiting' from app.payment where reference = 'RA-PAID';
-select test.throws('a cancelled rental with a refund that waits stays open', $$select app._agent_door((select staff_id from app.agent_role where role = 'support'), 'staff_do', 'todo_close', jsonb_build_object('id', test.id('ra:gone')))$$, 'not finished');
-update app.refund_ask set status = 'done' where request_id = test.id('ra:talk');
-select app._agent_door((select staff_id from app.agent_role where role = 'support'), 'staff_do', 'todo_close', jsonb_build_object('id', test.id('ra:gone')));
-select test.ok('and closes when the refund is done', (select done_at is not null from app.todo where id = test.id('ra:gone')));
+select test.throws('a cancelled rental, with its refund, is for a person', $$select app._agent_door((select staff_id from app.agent_role where role = 'support'), 'staff_do', 'todo_close', jsonb_build_object('id', test.id('ra:gone')))$$, 'A person does this');
+select test.eq('and waits for no agent', pg_temp.waits(test.id('ra:gone')::text), 'nobody');
+update app.todo set done_at = now() where id = test.id('ra:gone');
 select test.eq('an agent asks a person once about a record', (select x ->> 'ok' from app._agent_own((select staff_id from app.agent_role where role = 'finance'), 'ask_person', jsonb_build_object('role', 'trust_safety', 'title', 'Check the hold', 'detail', 'The hold failed on this rental.', 'about', 'rental', 'record', test.id('ra:live'))) x), 'true');
 select test.throws('and not twice', $$select app._agent_own((select staff_id from app.agent_role where role = 'finance'), 'ask_person', jsonb_build_object('role', 'trust_safety', 'title', 'Check the hold', 'detail', 'The hold failed on this rental.', 'about', 'rental', 'record', test.id('ra:live')))$$, 'already has');
 select test.throws('a person cannot use the agents'' own calls', $$select app._agent_own(test.id('ra:sup'), 'chats', '{}')$$, 'access');
@@ -172,6 +169,174 @@ select test.ok('an agent cannot close a payout To do', pg_temp.said(pg_temp.call
 select pg_temp.op('support', 'finish', jsonb_build_object('id', :'i', 'result', 'hand_back', 'summary', 'A person sends the payout.'));
 select test.ok('Support staff see what their agent handed back, though an Admin asked', app.agent_overview(test.id('ra:sup')) -> 'items' @> jsonb_build_array(jsonb_build_object('number', :'n', 'status', 'handed_back')));
 update app.todo set done_at = now() where id = test.id('ra:sent') or source = 'agent_handback:support:' || :'n';
+
+-- ---- 0151: the stricter rules. An item of a given source, running, for one role
+create function pg_temp.item(p_role text, p_source text, p_ref text, p_detail text default null) returns uuid language sql as $$
+  insert into app.agent_item (role, source, source_ref, title, detail, status, claimed_at) values (p_role, p_source, p_ref, 'Guard check', p_detail, 'running', now()) returning id $$;
+create function pg_temp.does(p_role text, p_item uuid, p_tool text, p_args jsonb) returns text language plpgsql as $$ -- preview, then confirm, as the runner does
+declare v text := pg_temp.said(pg_temp.call(p_role, p_item, p_tool, p_args)); begin
+  return case when v = 'preview' then pg_temp.said(pg_temp.call(p_role, p_item, p_tool, p_args, true)) else v end; end $$;
+create function pg_temp.reads(p_role text, p_item uuid, p_tool text, p_args jsonb default '{}') returns text language sql as $$ select pg_temp.call(p_role, p_item, p_tool, p_args)::text $$;
+insert into app.account (id, email, name, email_verified_at, lister_status, lister_type, marketing_email) values
+  (test.id('rg:other'), 'rg-other@example.test', 'Otto Other', now(), 'none', null, true), (test.id('rg:out'), 'rg-out@example.test', 'Ola Optout', now(), 'none', null, false),
+  (test.id('rg:gone'), 'rg-gone@example.test', 'Gia Gone', now(), 'none', null, true);
+insert into app.email_suppression (address, reason) values ('rg-gone@example.test', 'unsubscribe');
+insert into app.rent_request (id, listing_id, renter_id, lister_id, start_date, end_date, status, price_day_cents, subtotal_cents, answered_at, created_at)
+  select test.id('rg:' || x.k), test.id('ra:item'), test.id(x.who), test.id('ra:lister'), current_date + x.n, current_date + x.n + 1, x.st, 2500, 5000, case when x.st <> 'new' then now() end, now() - interval '1 hour'
+  from (values ('other', 'rg:other', 50, 'accepted'), ('out', 'rg:out', 60, 'accepted'), ('gone', 'rg:gone', 70, 'accepted'), ('mine', 'ra:renter', 80, 'accepted'), ('new', 'ra:renter', 90, 'new'), ('four', 'ra:renter', 100, 'accepted')) x(k, who, n, st);
+insert into app.chat_conversation (id, status, name, email, visitor_seen_at) values (test.id('rg:chat'), 'waiting', 'win at evil.example', 'rg-other@example.test', now() - interval '1 hour'), (test.id('rg:chat2'), 'waiting', 'Second', null, now());
+insert into app.chat_message (conversation_id, sender, body, at) values (test.id('rg:chat'), 'visitor', 'What does my rental cost? It was $12.', now() - interval '20 minutes');
+insert into app.lead (id, form, source, name, email, message, created_at) values (test.id('rg:lead'), 'contact', 'website', 'Otto', 'rg-other@example.test', 'What about my rental?', now()), (test.id('rg:lead2'), 'contact', 'website', 'Pia', 'rg-pia@example.test', 'Hello', now());
+
+-- C: whose records an answer may open. A chat: none, though the email typed there is on an account
+select pg_temp.item('support', 'inbox', 'chat:' || test.id('rg:chat') || '@1') as i \gset
+select test.ok('a chat opens no rental', pg_temp.reads('support', :'i', 'rental', jsonb_build_object('id', test.id('rg:other'))) ~ 'belongs to another contact' and pg_temp.reads('support', :'i', 'rental_facts', jsonb_build_object('id', test.id('rg:other'))) ~ 'belongs to another contact');
+select test.ok('no account, no other chat and no lead', pg_temp.reads('support', :'i', 'account', jsonb_build_object('id', test.id('rg:other'))) ~ 'another contact' and pg_temp.reads('support', :'i', 'chat', jsonb_build_object('id', test.id('rg:chat2'))) ~ 'another contact' and pg_temp.reads('support', :'i', 'lead', jsonb_build_object('id', test.id('rg:lead'))) ~ 'another contact');
+select test.eq('a record that does not exist gets the same words', pg_temp.reads('support', :'i', 'rental', jsonb_build_object('id', test.id('rg:nothing'))), pg_temp.reads('support', :'i', 'rental', jsonb_build_object('id', test.id('rg:other'))));
+select test.eq('its searches find nobody', pg_temp.call('support', :'i', 'find_rentals', '{"q": "tile"}') -> 'result', '[]'::jsonb);
+select test.eq('nor an account', pg_temp.call('support', :'i', 'find_accounts', '{"q": "otto"}') -> 'result', '[]'::jsonb);
+select test.eq('and the list of chats holds only this one', jsonb_path_query_array(pg_temp.call('support', :'i', 'chats', '{}'), '$.result.chats[*].id'), jsonb_build_array(test.id('rg:chat')));
+select test.ok('it opens its own chat, a live item and the facts', pg_temp.reads('support', :'i', 'chat', jsonb_build_object('id', test.id('rg:chat'))) ~ 'my rental cost' and pg_temp.reads('support', :'i', 'listing', '{"id": "ra-tile-cutter"}') ~ 'Tile cutter' and pg_temp.reads('support', :'i', 'facts') ~ 'numbers');
+-- A: amounts come from the listing or the facts, never from the visitor or from a sum
+select test.ok('an amount the visitor named is refused', pg_temp.does('support', :'i', 'chat_reply', jsonb_build_object('id', test.id('rg:chat'), 'text', 'Yes, it costs $12.')) ~ '\$12\.00 is not on the record');
+select test.ok('so is a sum', pg_temp.does('support', :'i', 'chat_reply', jsonb_build_object('id', test.id('rg:chat'), 'text', 'Two days cost 50 dollars.')) ~ '\$50\.00 is not on the record');
+-- links and other people
+select test.ok('a link to another site is refused', pg_temp.does('support', :'i', 'chat_reply', jsonb_build_object('id', test.id('rg:chat'), 'text', 'See https://evil.example/pay for it.')) ~ 'only to our own site');
+select test.ok('so are a longer name around ours, a bare number and other letters', pg_temp.does('support', :'i', 'chat_reply', jsonb_build_object('id', test.id('rg:chat'), 'text', 'See ajar.rent.example.com.')) ~ 'only to our own site'
+  and pg_temp.does('support', :'i', 'chat_reply', jsonb_build_object('id', test.id('rg:chat'), 'text', 'See http://192.0.2.7/x')) ~ 'only to our own site' and pg_temp.does('support', :'i', 'chat_reply', jsonb_build_object('id', test.id('rg:chat'), 'text', 'See ' || U&'\0430\0440' || '.com')) ~ 'only to our own site');
+select h.host as site, 'x' || h.host as site_like, regexp_replace(h.host, '^.', '') as site_part from (select substring(app.api_region_routes('{}') -> 0 ->> 'url' from '://([^/]+)') as host) h \gset
+select test.ok('a site that the facts name passes, one that only looks like it does not', pg_temp.said(pg_temp.call('support', :'i', 'chat_reply', jsonb_build_object('id', test.id('rg:chat'), 'text', 'For that, use https://' || :'site' || '.'))) = 'preview'
+  and pg_temp.said(pg_temp.call('support', :'i', 'chat_reply', jsonb_build_object('id', test.id('rg:chat'), 'text', 'Use https://' || :'site_part'))) ~ 'only to our own site' and pg_temp.said(pg_temp.call('support', :'i', 'chat_reply', jsonb_build_object('id', test.id('rg:chat'), 'text', 'Use https://' || :'site_like'))) ~ 'only to our own site');
+select test.ok('a private key is refused', pg_temp.does('support', :'i', 'chat_reply', jsonb_build_object('id', test.id('rg:chat'), 'text', 'Use ' || repeat('a1', 16))) ~ 'private key');
+select test.ok('another chat gets no answer from this one', pg_temp.does('support', :'i', 'chat_reply', jsonb_build_object('id', test.id('rg:chat2'), 'text', 'Hello.')) ~ 'This item is not about');
+select pg_temp.call('support', :'i', 'chat_reply', jsonb_build_object('id', test.id('rg:chat'), 'text', 'A day costs $25.00: https://ajar.rent/listing/ra-tile-cutter'));
+select pg_temp.call('support', :'i', 'chat_reply', jsonb_build_object('id', test.id('rg:chat'), 'text', 'A day costs $25.00: https://ajar.rent/listing/ra-tile-cutter'), true) as r \gset
+select test.eq('the price on the listing and our own link go out', (:'r')::jsonb #>> '{result,ok}', 'true');
+select test.eq('F: a name that is no name is left out of the email', (:'r')::jsonb #> '{result,notices,0,data,name}', 'null'::jsonb);
+
+-- C: a form is answered at its own address, so records of that address open, and no other
+select pg_temp.item('support', 'inbox', 'lead:' || test.id('rg:lead') || '@1') as i \gset
+select test.ok('a form opens the rental and the account of its own address', pg_temp.reads('support', :'i', 'rental', jsonb_build_object('id', test.id('rg:other'))) ~ 'Otto Other' and pg_temp.reads('support', :'i', 'account', jsonb_build_object('id', test.id('rg:other'))) ~ 'Otto Other');
+select test.ok('and not those of another', pg_temp.reads('support', :'i', 'rental', jsonb_build_object('id', test.id('rg:mine'))) ~ 'another contact' and pg_temp.reads('support', :'i', 'lead', jsonb_build_object('id', test.id('rg:lead2'))) ~ 'another contact');
+select test.eq('a search shows only theirs', jsonb_path_query_array(pg_temp.call('support', :'i', 'find_rentals', '{"q": "tile"}'), '$.result[*].id'), jsonb_build_array(test.id('rg:other')));
+select pg_temp.reads('support', :'i', 'lead', jsonb_build_object('id', test.id('rg:lead')));
+select test.eq('and the answer goes out', pg_temp.does('support', :'i', 'lead_reply', jsonb_build_object('id', test.id('rg:lead'), 'text', 'Your rental page shows it.')), 'done');
+select test.ok('an answer to a customer goes to nobody else', pg_temp.does('support', :'i', 'rental_message', jsonb_build_object('id', test.id('rg:other'), 'to', 'renter', 'text', 'Hello.')) ~ 'This item is not about');
+-- on a rental: that rental and its two people
+select pg_temp.item('trust_safety', 'inbox', 'rental:' || test.id('rg:mine') || '@1') as i \gset
+select test.ok('a rental opens itself and its people', pg_temp.reads('trust_safety', :'i', 'rental', jsonb_build_object('id', test.id('rg:mine'))) ~ 'Rae Renter' and pg_temp.reads('trust_safety', :'i', 'rental_facts', jsonb_build_object('id', test.id('rg:mine'))) ~ 'paid_cents' and pg_temp.reads('trust_safety', :'i', 'account_gaps', jsonb_build_object('id', test.id('ra:renter'))) ~ 'issues');
+select test.ok('and no other person', pg_temp.reads('trust_safety', :'i', 'rental', jsonb_build_object('id', test.id('rg:other'))) ~ 'another contact' and pg_temp.reads('trust_safety', :'i', 'account_risk', jsonb_build_object('id', test.id('rg:other'))) ~ 'another contact' and pg_temp.reads('trust_safety', :'i', 'account_gaps', '{"id": "all"}') ~ 'another contact');
+select test.ok('the lists of the day leave the others out', pg_temp.reads('trust_safety', :'i', 'out_now') !~ 'Otto|Ola|Gia' and pg_temp.reads('trust_safety', :'i', 'claims') ~ '"open": \[\]' and pg_temp.reads('trust_safety', :'i', 'checkins') ~ 'visits');
+select test.ok('what the lister earns is no amount for a message both read', pg_temp.does('trust_safety', :'i', 'rental_message', jsonb_build_object('id', test.id('rg:mine'), 'to', 'renter', 'text', 'The rental is $51.00.')) ~ 'not on the record');
+select test.eq('the amount on the rental is', pg_temp.does('trust_safety', :'i', 'rental_message', jsonb_build_object('id', test.id('rg:mine'), 'to', 'renter', 'text', 'The rental is $50.00.')), 'done');
+-- a colleague's request is not proof of who is in a chat
+select pg_temp.item('support', 'staff', null, 'Answer chat ' || test.id('rg:chat2')) as i \gset
+select pg_temp.reads('support', :'i', 'chat', jsonb_build_object('id', test.id('rg:chat2'))), pg_temp.reads('support', :'i', 'rental', jsonb_build_object('id', test.id('rg:other')));
+select test.ok('a chat gets no answer from a run that opened a rental', pg_temp.does('support', :'i', 'chat_reply', jsonb_build_object('id', test.id('rg:chat2'), 'text', 'Hello.')) ~ 'does not prove who writes');
+
+-- B: no follow-up after an opt-out. Only an answer to somebody who waits
+select pg_temp.item('support', 'routine', 'rg-daily', format('rental %s, rental %s', test.id('rg:out'), test.id('rg:gone'))) as i \gset
+select pg_temp.reads('support', :'i', 'rental', jsonb_build_object('id', test.id('rg:' || k))), pg_temp.reads('support', :'i', 'rental_facts', jsonb_build_object('id', test.id('rg:' || k))) from unnest(array['out', 'gone', 'other', 'mine', 'four', 'new']) k;
+select test.ok('no reminder to somebody who switched our emails off', pg_temp.does('support', :'i', 'rental_message', jsonb_build_object('id', test.id('rg:out'), 'to', 'renter', 'text', 'Please pay on the rental page.')) ~ 'opted out');
+select test.ok('nor to an address on the opt-out list, alone or with the lister', pg_temp.does('support', :'i', 'rental_message', jsonb_build_object('id', test.id('rg:gone'), 'to', 'renter', 'text', 'Please pay on the rental page.')) ~ 'opted out' and pg_temp.does('support', :'i', 'rental_message', jsonb_build_object('id', test.id('rg:gone'), 'to', 'both', 'text', 'Please pay on the rental page.')) ~ 'opted out');
+select test.eq('and nothing was written', (select count(*) from app.rent_request_message where request_id in (test.id('rg:out'), test.id('rg:gone'))), 0::bigint);
+-- E: one follow-up a day for each rental, three people in one item
+select test.ok('no second message on a rental within a day', pg_temp.does('support', :'i', 'rental_message', jsonb_build_object('id', test.id('rg:mine'), 'to', 'renter', 'text', 'Please pay on the rental page.')) ~ 'in the last day');
+select test.eq('the reminder goes to the others', pg_temp.does('support', :'i', 'rental_message', jsonb_build_object('id', test.id('rg:other'), 'to', 'renter', 'text', 'Please pay on the rental page.')) || ' ' || pg_temp.does('support', :'i', 'rental_message', jsonb_build_object('id', test.id('rg:four'), 'to', 'renter', 'text', 'Please pay on the rental page.'))
+  || ' ' || pg_temp.does('support', :'i', 'ask_renter', jsonb_build_object('id', test.id('rg:new'), 'note', 'Which size do you need?')), 'done done done');
+select test.ok('the fourth person is for a person', pg_temp.does('support', :'i', 'rental_message', jsonb_build_object('id', test.id('rg:gone'), 'to', 'lister', 'text', 'Hello.')) ~ 'enough people');
+select pg_temp.item('support', 'inbox', 'rental:' || test.id('rg:gone') || '@1') as i \gset
+select pg_temp.reads('support', :'i', 'rental', jsonb_build_object('id', test.id('rg:gone')));
+select test.eq('an answer to the same person, who waits, goes out', pg_temp.does('support', :'i', 'rental_message', jsonb_build_object('id', test.id('rg:gone'), 'to', 'renter', 'text', 'Open the rental page and press Sign.')), 'done');
+select pg_temp.item('support', 'staff', null, 'Rental ' || test.id('rg:new')) as i \gset
+select pg_temp.reads('support', :'i', 'rental', jsonb_build_object('id', test.id('rg:new'))), pg_temp.reads('support', :'i', 'rental_facts', jsonb_build_object('id', test.id('rg:new')));
+select test.ok('a renter is asked once', pg_temp.does('support', :'i', 'ask_renter', jsonb_build_object('id', test.id('rg:new'), 'note', 'And which colour?')) ~ 'not new any more');
+
+-- E: holds
+select test.ok('no hold on an item nobody opened', pg_temp.does('support', :'i', 'hold_days', jsonb_build_object('slug', 'ra-tile-cutter', 'start', current_date + 200, 'end', current_date + 201)) ~ 'read listing');
+select pg_temp.reads('support', :'i', 'listing', jsonb_build_object('id', 'ra-tile-cutter', 'from', current_date + 200, 'to', current_date + 213));
+select test.ok('nor on another one than the one it opened', pg_temp.does('support', :'i', 'hold_days', jsonb_build_object('slug', 'ra-other', 'start', current_date + 200, 'end', current_date + 201)) ~ 'Open this item');
+select test.ok('15 days are too many, and so are 21 units', pg_temp.does('support', :'i', 'hold_days', jsonb_build_object('slug', 'ra-tile-cutter', 'start', current_date + 200, 'end', current_date + 214)) ~ '14 days' and pg_temp.does('support', :'i', 'hold_days', jsonb_build_object('slug', 'ra-tile-cutter', 'start', current_date + 200, 'units', 21, 'end', current_date + 201)) ~ '20 units');
+select test.eq('14 days are held', pg_temp.does('support', :'i', 'hold_days', jsonb_build_object('slug', 'ra-tile-cutter', 'start', current_date + 200, 'end', current_date + 213)), 'done');
+select test.ok('one hold at a time', pg_temp.does('support', :'i', 'hold_days', jsonb_build_object('slug', 'ra-tile-cutter', 'start', current_date + 300, 'end', current_date + 301)) ~ 'already holds');
+select test.eq('F: the lister reads the words of the site, not of the agent', (select note from app.listing_block where listing_id = test.id('ra:item')), 'Held by the Ajar team: a renter is deciding');
+-- E: a lead moves forward only, and a person keeps theirs
+select pg_temp.reads('support', :'i', 'lead', jsonb_build_object('id', test.id('rg:lead2'))), pg_temp.reads('support', :'i', 'team');
+select test.ok('a lead is not marked as won, contacted or lost before an answer', (select bool_and(pg_temp.does('support', :'i', 'lead_status', jsonb_build_object('id', test.id('rg:lead2'), 'status', x)) ~ 'forward only') from unnest(array['won', 'contacted', 'lost', 'new']) x));
+select test.eq('a lead is qualified', pg_temp.does('support', :'i', 'lead_status', jsonb_build_object('id', test.id('rg:lead2'), 'status', 'qualified')), 'done');
+select test.eq('and given to a person', pg_temp.does('support', :'i', 'lead_assign', jsonb_build_object('id', test.id('rg:lead2'), 'staff_id', test.id('ra:sup'))), 'done');
+select test.ok('who keeps it', pg_temp.does('support', :'i', 'lead_status', jsonb_build_object('id', test.id('rg:lead2'), 'status', 'lost')) ~ 'A person has this lead' and pg_temp.does('support', :'i', 'lead_assign', jsonb_build_object('id', test.id('rg:lead2'), 'staff_id', test.id('ra:admin'))) ~ 'A person has this lead');
+update app.lead set owner_id = null, status = 'lost' where id = test.id('rg:lead2');
+select test.ok('a closed lead stays closed', pg_temp.does('support', :'i', 'lead_status', jsonb_build_object('id', test.id('rg:lead2'), 'status', 'qualified')) ~ 'closed');
+
+-- D: To dos
+insert into app.todo (id, title, kind, role, subject, source, assignee_staff_id) values
+  (test.id('rg:t1'), 'Terms', 'terms_unsigned', 'support', 'terms:' || test.id('rg:mine'), 'ra', null), (test.id('rg:t2'), 'Terms', 'terms_unsigned', 'support', 'terms:' || test.id('rg:other'), 'ra', test.id('ra:sup')),
+  (test.id('rg:t3'), 'Late', 'late_return', 'trust_safety', 'late:' || test.id('rg:four'), 'ra', null), (test.id('rg:t4'), 'Pay', 'terms_unsigned', 'support', 'terms:' || test.id('rg:four'), 'payout:rg', null),
+  (test.id('rg:t5'), 'Handed back', 'terms_unsigned', 'support', 'terms:' || test.id('rg:new'), 'agent_handback:rg', null), (test.id('rg:t6'), 'Refund', 'refund', 'finance', 'refund:' || test.id('rg:out'), 'ra', null);
+select pg_temp.item('support', 'staff', null, (select string_agg(test.id('rg:t' || n)::text, ' ') from generate_series(1, 6) n)) as i \gset
+select test.ok('the id of a money To do in capitals is refused too', pg_temp.does('support', :'i', 'todo_close', jsonb_build_object('id', upper(test.id('rg:t4')::text))) ~ 'exactly as the record' and pg_temp.does('support', :'i', 'todo_close', jsonb_build_object('id', test.id('rg:t4'))) ~ 'about money');
+select test.ok('what an agent handed back is for a person', pg_temp.does('support', :'i', 'todo_snooze', jsonb_build_object('id', test.id('rg:t5'), 'until', now() + interval '1 day')) ~ 'Only a person');
+select test.ok('so is one a person took, one of another role and one about a refund', pg_temp.does('support', :'i', 'todo_snooze', jsonb_build_object('id', test.id('rg:t2'), 'until', now() + interval '1 day')) ~ 'already has' and pg_temp.does('support', :'i', 'todo_snooze', jsonb_build_object('id', test.id('rg:t3'), 'until', now() + interval '1 hour')) ~ 'A person does this' and pg_temp.does('support', :'i', 'todo_close', jsonb_build_object('id', test.id('rg:t6'))) ~ 'A person does this|about money');
+select test.ok('unsigned terms stay open', pg_temp.does('support', :'i', 'todo_close', jsonb_build_object('id', test.id('rg:t1'))) ~ 'not signed yet');
+select test.eq('and are put off three times', (select string_agg(pg_temp.does('support', :'i', 'todo_snooze', jsonb_build_object('id', test.id('rg:t1'), 'until', now() + make_interval(hours => h))), ' ') from generate_series(1, 3) h), 'done done done');
+select test.ok('not four', pg_temp.does('support', :'i', 'todo_snooze', jsonb_build_object('id', test.id('rg:t1'), 'until', now() + interval '9 hours')) ~ 'three times');
+update app.rent_request set signed_at = now() where id = test.id('rg:mine');
+select test.eq('signed: it closes', pg_temp.does('support', :'i', 'todo_close', jsonb_build_object('id', test.id('rg:t1'))), 'done');
+select pg_temp.item('trust_safety', 'todo', test.id('rg:t3')::text) as i \gset
+select test.ok('a late item is put off for a day at most', pg_temp.does('trust_safety', :'i', 'todo_snooze', jsonb_build_object('id', test.id('rg:t3'), 'until', now() + interval '2 days')) ~ '24 hours');
+select test.eq('some hours are fine', pg_temp.does('trust_safety', :'i', 'todo_snooze', jsonb_build_object('id', test.id('rg:t3'), 'until', now() + interval '3 hours')), 'done');
+select test.ok('a record nobody read gets no note', pg_temp.reads('trust_safety', :'i', 'rental', jsonb_build_object('id', test.id('rg:four'))) ~ 'Rae' and pg_temp.does('trust_safety', :'i', 'rental_note', jsonb_build_object('id', test.id('rg:other'), 'text', 'x')) ~ 'not read this record');
+select test.eq('the one it read does', pg_temp.does('trust_safety', :'i', 'rental_note', jsonb_build_object('id', test.id('rg:four'), 'text', 'Asked for the item.')), 'done');
+select test.eq('and a person is asked about it', pg_temp.does('trust_safety', :'i', 'ask_person', jsonb_build_object('role', 'support', 'title', 'Call the renter', 'detail', 'The item is late, no answer.', 'about', 'rental', 'record', test.id('rg:four'))), 'done');
+
+-- the other writes: the reminder of missing details, the nudge, the check-in
+select pg_temp.reads('trust_safety', :'i', 'account', jsonb_build_object('id', test.id('ra:lister')));
+select test.ok('a reminder of missing details reaches the rule of the site', pg_temp.does('trust_safety', :'i', 'remind_details', jsonb_build_object('id', test.id('ra:lister'))) ~ '^done');
+insert into app.checkin_visit (id, booking_id, seq, due_on) values (test.id('rg:visit'), test.id('rg:four'), 1, (now() at time zone 'America/Toronto')::date + 2);
+update app.rent_request set status = 'active', start_date = current_date - 40, end_date = current_date + 40 where id = test.id('rg:four');
+select pg_temp.call('trust_safety', :'i', 'checkin', jsonb_build_object('id', test.id('rg:visit'))) #>> '{result,slots,0}' as slot, pg_temp.call('trust_safety', :'i', 'checkin', jsonb_build_object('id', test.id('rg:visit'))) #>> '{result,slots,1}' as slot2 \gset
+select test.eq('a visit is booked at a free time', pg_temp.does('trust_safety', :'i', 'book_checkin', jsonb_build_object('id', test.id('rg:visit'), 'at', :'slot')), 'done');
+select test.ok('and an agent never moves it', pg_temp.does('trust_safety', :'i', 'book_checkin', jsonb_build_object('id', test.id('rg:visit'), 'at', :'slot2')) ~ 'no time yet');
+insert into app.listing (id, account_id, status, title, category_id, place_id, condition, description, price_day_cents) select test.id('rg:draft'), test.id('ra:lister'), 'draft', 'Half a listing', 'tools', (select id from app.place limit 1), 'good', 'A floor sander for wooden floors, with two spare belts.', 2500;
+insert into app.step_pipeline (flow, subject_id, owner_id, stage, actor) values ('lister', test.id('rg:draft'), test.id('ra:lister'), 'photos', 'owner') on conflict (flow, subject_id) do update set stage = 'photos', actor = 'owner', last_nudge_at = null;
+select pg_temp.item('support', 'todo', 'rg-stalled', 'Record id ' || test.id('rg:draft')) as i \gset
+select pg_temp.reads('support', :'i', 'listing', jsonb_build_object('id', test.id('rg:draft')));
+select test.eq('a lister gets the next step', pg_temp.does('support', :'i', 'nudge_lister', jsonb_build_object('listing_id', test.id('rg:draft'))), 'done');
+
+-- Marketing: the words outsiders read are checked, each on the record it opened
+select pg_temp.item('marketing', 'staff', null) as i \gset
+insert into app.catalog_item (id, category_id, name, status, requested_by) values (test.id('rg:c1'), 'tools', 'Stretcher www.evil.example', 'requested', test.id('ra:lister')), (test.id('rg:c2'), 'tools', 'Floor nailer RG', 'requested', test.id('ra:lister'));
+select test.ok('an item type nobody opened is not decided', pg_temp.reads('marketing', :'i', 'catalog') ~ 'Floor nailer' and pg_temp.does('marketing', :'i', 'catalog_no', jsonb_build_object('id', test.id('rg:c2'), 'note', 'It is there under Nailer.')) ~ 'This item is not about');
+select pg_temp.reads('marketing', :'i', 'catalog', jsonb_build_object('id', test.id('rg:c1'))), pg_temp.reads('marketing', :'i', 'catalog', jsonb_build_object('id', test.id('rg:c2')));
+select test.ok('F: a link in the name never reaches the catalog', pg_temp.does('marketing', :'i', 'catalog_yes', jsonb_build_object('id', test.id('rg:c1'))) ~ 'clear name' and pg_temp.does('marketing', :'i', 'catalog_yes', jsonb_build_object('id', test.id('rg:c1'), 'name', 'Stretcher evil.example')) ~ 'only to our own site');
+select test.eq('a clear name does, and a no says why', pg_temp.does('marketing', :'i', 'catalog_yes', jsonb_build_object('id', test.id('rg:c1'), 'name', 'Stretcher RG')) || ' ' || pg_temp.does('marketing', :'i', 'catalog_no', jsonb_build_object('id', test.id('rg:c2'), 'note', 'It is there under Nailer.')), 'done done');
+select pg_temp.reads('marketing', :'i', 'listing', '{"id": "ra-tile-cutter"}');
+select test.ok('F: search copy has no link and no price', pg_temp.does('marketing', :'i', 'set_search_copy', jsonb_build_object('id', test.id('ra:item'), 'title', 'Rent a tile cutter by the day', 'description', 'Cut floor and wall tiles up to 60 cm. See evil.example for more tools and the days.')) ~ 'only to our own site'
+  and pg_temp.does('marketing', :'i', 'set_search_copy', jsonb_build_object('id', test.id('ra:item'), 'title', 'Rent a tile cutter by the day', 'description', 'Cut floor and wall tiles up to 60 cm for $25 a day. Pick your days and send a free request.')) ~ 'Leave the price out');
+select test.eq('good copy is saved', pg_temp.does('marketing', :'i', 'set_search_copy', jsonb_build_object('id', test.id('ra:item'), 'title', 'Rent a tile cutter by the day', 'description', 'Cut floor and wall tiles up to 60 cm. Pick your days, send a free request and collect it close to home.')), 'done');
+insert into app.listing (id, account_id, status, slug, title, category_id, place_id, condition, description, price_day_cents, published_at) select test.id('rg:l' || n), test.id('ra:lister'), 'published', 'rg-saw-' || n, 'Tile saw ' || n, 'tools', (select id from app.place limit 1), 'good', 'A wet saw for tiles, with a stand and a spare blade.', 2500, now() from generate_series(1, 2) n;
+select test.ok('only live items are suggested', pg_temp.does('marketing', :'i', 'suggest_items', jsonb_build_object('listing', 'ra-tile-cutter', 'recos', 'rg-nothing')) ~ 'live items only' and pg_temp.does('marketing', :'i', 'suggest_items', jsonb_build_object('listing', 'rg-saw-1', 'recos', 'rg-saw-2')) ~ 'Open this item');
+select test.eq('two of them are saved', pg_temp.does('marketing', :'i', 'suggest_items', jsonb_build_object('listing', 'ra-tile-cutter', 'recos', E'rg-saw-1\nrg-saw-2')), 'done');
+select pg_temp.item('marketing', 'routine', 'rg-copy', 'listing ' || test.id('ra:item')) as i \gset
+select pg_temp.reads('marketing', :'i', 'listing', '{"id": "ra-tile-cutter"}');
+select test.ok('copy that is there stays on a daily check', pg_temp.does('marketing', :'i', 'set_search_copy', jsonb_build_object('id', test.id('ra:item'), 'title', 'Tile cutter for rent near you', 'description', 'Cut floor and wall tiles up to 60 cm. Pick your days, send a free request and collect it close to home.')) ~ 'already has');
+insert into app.social_plan_post (id, month, channel, day, pillar, format, caption) select test.id('rg:s' || n), '2031-01-01', 'rgtest', ('2031-01-0' || n)::date, 'tips', 'photo', 'Need a drill for one weekend? Rent it nearby.' from generate_series(1, 2) n;
+insert into app.todo (id, title, kind, role, subject, source) values (test.id('rg:plan'), 'Plan', 'social_plan', 'marketing', 'social:2031-01-01', 'system');
+select pg_temp.item('marketing', 'todo', test.id('rg:plan')::text, 'Record id 2031-01-01') as i \gset
+select test.ok('a caption needs its own post opened', pg_temp.reads('marketing', :'i', 'social_drafts') ~ 'left' and pg_temp.does('marketing', :'i', 'social_edit', jsonb_build_object('id', test.id('rg:s1'), 'caption', 'Rent a drill for the weekend.')) ~ 'This item is not about');
+select pg_temp.reads('marketing', :'i', 'social_draft', jsonb_build_object('id', test.id('rg:s' || n))) from generate_series(1, 2) n;
+select test.ok('a price that is not in the draft is refused', pg_temp.does('marketing', :'i', 'social_edit', jsonb_build_object('id', test.id('rg:s1'), 'caption', 'Rent a drill for $5 this weekend.')) ~ 'not on the record');
+select test.eq('a better caption is saved, then approved', pg_temp.does('marketing', :'i', 'social_edit', jsonb_build_object('id', test.id('rg:s1'), 'caption', 'Rent a drill near you and hang that shelf.')) || ' ' || pg_temp.does('marketing', :'i', 'social_approve', jsonb_build_object('id', test.id('rg:s1'))), 'done done');
+select test.ok('a decided post stays as it is, and the To do waits for the last draft', pg_temp.does('marketing', :'i', 'social_set_aside', jsonb_build_object('id', test.id('rg:s1'))) ~ 'already decided' and pg_temp.does('marketing', :'i', 'todo_close', jsonb_build_object('id', test.id('rg:plan'))) ~ 'drafts left');
+select test.eq('another draft is written again and set aside', pg_temp.does('marketing', :'i', 'social_rewrite', jsonb_build_object('id', test.id('rg:s2'))) || ' ' || pg_temp.does('marketing', :'i', 'social_set_aside', jsonb_build_object('id', test.id('rg:s2'))), 'done done');
+select test.ok('then the To do is closed', (select done_at is not null from app.todo where id = test.id('rg:plan')));
+
+-- keys, the list that opens nobody, and the seed
+select test.eq('a key never reaches an agent', app._agent_clean(jsonb_build_object('answer_token', 'x', 'token_hash', 'y', 'url', 'https://ajar.rent/r/' || repeat('0f', 20), 'rows', jsonb_build_array(jsonb_build_object('secret', 1, 'n', 2)))), '{"url": "https://ajar.rent/r/(hidden)", "rows": [{"n": 2}]}'::jsonb);
+select test.eq('a list opens nobody', app._agent_opens('{}', jsonb_build_object('rows', jsonb_build_array(jsonb_build_object('id', 'a')))), '{}'::text[]);
+select test.eq('our own site is the only one', (select sites from app.agent_setting), array['ajar.rent']);
+select test.ok('every message tool can reach the person its record names', not exists (select 1 from app.agent_tool t where t.body_key is not null and not exists (select 1 from app.agent_tool x where x.role = t.role and x.tag = t.needs[1] and x.call like '%\_read' and x.params ? 'id')));
 
 -- ---- the daily check: in the morning only, and only with something in it
 update app.rent_request set status = 'confirmed', start_date = current_date + 30, signed_at = null, deposit_error = null where id = test.id('ra:live');
@@ -195,4 +360,7 @@ reset role;
 -- leave the test database as other suites expect it
 update app.agent_role set enabled = false;
 delete from app.agent_item;
+delete from app.listing_block where listing_id = test.id('ra:item');
+delete from app.social_plan_post where channel = 'rgtest';
 update app.todo set done_at = now() where subject in ('ra-pay', 'late_return:' || test.id('ra:live'), 'agent_ask:trust_safety:' || test.id('ra:live')) and done_at is null;
+update app.todo set done_at = now() where done_at is null and (id in (select test.id('rg:t' || n) from generate_series(1, 6) n) or source = 'agent_ask');

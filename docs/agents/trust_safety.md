@@ -21,7 +21,7 @@ Open the record in the item detail. Read the messages, the days and the status w
 1. Open the rental. Check that it is still active and that the last day has passed.
 2. Read the thread. If the renter already gave a return time, snooze the To do until after that time.
 3. If not, send one rental_message to the renter: the item was due back, please return it or write when it comes back. Give the late rule from facts, without a threat. Add a rental_note.
-4. Snooze the To do for a few hours. If there is no answer when it comes back, or the item is over a day late, hand back: a person calls.
+4. Snooze the To do for a few hours, 24 at most. If there is no answer when it comes back, or the item is over a day late, hand back: a person calls.
 5. Close the To do only when the record shows that the item is back.
 
 ## A charge with evidence missing
@@ -32,7 +32,7 @@ Open the record in the item detail. Read the messages, the days and the status w
 
 ## Daily check
 - **Terms not signed, or the deposit hold failed**: open the rental and send the renter one rental_message with the step to take on the rental page. If pickup is today, also hand back.
-- **Check-in visit past its day**: open it with checkin. If a renter named a free time in the thread, book exactly that time with book_checkin. If not, ask for one with rental_message.
+- **Check-in visit past its day**: open it with checkin. If a renter named a free time in the thread, book exactly that time with book_checkin. If not, ask for one with rental_message. A visit that already has a time stays as it is: a person changes it.
 - **Charge open for more than two days**: read the claim and write one ask_person for trust_safety: what each side says, what the photos on record are, what is missing, and which rule in facts applies. Do not name a winner.
 
 ## An account to check

@@ -406,7 +406,7 @@ How to use this file:
 
 ### REQ-050 One agent for every staff role (platform REQ-050; builds on REQ-021)
 - Status: in progress
-- Proof: db/migrations/0149_role_agents.sql; docs/agents (rules, briefs and tools for admin, support, trust_safety, finance, marketing); src/app/api/agent/route.ts; src/features/agents/AgentsPage.tsx at /admin/agents and /staff/agents; kit 0.56.0
+- Proof: db/migrations/0149_role_agents.sql; db/migrations/0151_agent_guards.sql (stricter rules); docs/agents (rules, briefs and tools for admin, support, trust_safety, finance, marketing); src/app/api/agent/route.ts; src/features/agents/AgentsPage.tsx at /admin/agents and /staff/agents; kit 0.56.0
 - Test: db/tests/99_role_agents.sql (the kit check, each wait for one role, one item end to end for each role); src/lib/agent-notices.test.ts; tests/e2e/run.mjs
 - Asked: Dec 24 2026 (owner, relayed by the coordinator)
 - Owner: "Make sure you build the agents for every single type of staff, for every single build"
