@@ -17,6 +17,7 @@ import { money, when } from '@/lib/format';
 import { formData, refuse, type Ctx } from '../registry';
 import { button, card, chips, download, email, form, h2, kv, link, list, long, note, p, page, q, quiet, req, select, text, toggle, viaRedirect, dos } from '../staff/kit';
 import { lensBlocks } from '../staff/growth';
+import { feedLine, type FeedState } from '@/features/supply/items';
 import { fileName } from '../staff/rules';
 
 // Payouts are money: the app shows them; verifying, approving and switching sending stay on the website.
@@ -34,9 +35,10 @@ page({
 page({
   route: '/admin/health', admin: true,
   get: async () => {
-    const h = await asStaff<{ problems: Array<{ code: string; detail: string; since: string }>; jobs: Array<{ name: string; last_ok_at: string | null; last_fail_at: string | null; fails: number; last_error: string | null }>; outbox: { queued: number; failed_24h: number; sent_24h: number }; schema: number; addresses: number; maps: { today: number; cap: number } }>('admin_read', 'site_health');
+    const h = await asStaff<{ problems: Array<{ code: string; detail: string; since: string }>; jobs: Array<{ name: string; last_ok_at: string | null; last_fail_at: string | null; fails: number; last_error: string | null }>; outbox: { queued: number; failed_24h: number; sent_24h: number }; schema: number; addresses: number; maps: { today: number; cap: number }; feeds: FeedState[] }>('admin_read', 'site_health');
     return { title: 'Site health', live: 60, blocks: [...(h.problems.length ? h.problems.map((x) => note('bad', `${x.detail} (since ${when(x.since)})`)) : [note('ok', 'Every check passes.')]),
       list(h.jobs.map((j) => ({ id: j.name, title: j.name.replace(/_/g, ' '), detail: `Last success ${j.last_ok_at ? when(j.last_ok_at) : 'never'}${j.last_fail_at ? ` · last failure ${when(j.last_fail_at)}${j.last_error ? `: ${j.last_error}` : ''}` : ''}`, ...(j.fails ? { badge: { text: `${j.fails} failures`, tone: 'bad' as const } } : {}) })), 'No job has reported yet.', 'Jobs'),
+      { t: 'h2', text: 'Lists from other sites' }, { t: 'bullets', items: h.feeds.map((f) => feedLine(f, when)) },
       kv([['Email waiting', h.outbox.queued], ['Sent in a day', h.outbox.sent_24h], ['Failed in a day', h.outbox.failed_24h], ['Database schema', String(h.schema).padStart(4, '0')], ['Addresses loaded', h.addresses], ['Map loads today', `${h.maps.today} of ${h.maps.cap}`]])] };
   }
 });

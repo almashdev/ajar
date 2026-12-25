@@ -1,18 +1,19 @@
 'use client';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { publishListing, removePhoto, coverPhoto, saveListing, saveRentalSettings, updatePhoto, pauseListing, duplicateListing, type Mine } from '@/server/actions/listing';
+import { publishListing, removePhoto, coverPhoto, saveListing, sendCar, saveRentalSettings, updatePhoto, pauseListing, duplicateListing, type Mine } from '@/server/actions/listing';
 import { Form } from '@/features/forms/Form';
 import { resizePhoto } from './resize';
 import { PriceSuggest } from './PriceSuggest';
 import { AddressField } from '@/features/addresses/AddressField';
 import { STATUS_WORDS, REVIEW_WORDS } from '@/lib/format';
+import { CAR_AGREE, CAR_STATE } from '@/features/cars/pick';
 
 // One page, sections, autosave as a draft (a reload keeps everything), photos from the phone's camera or library,
 // an alt-text field per photo, and the list of what is still missing beside Publish.
 const str = (v: unknown) => (v === null || v === undefined ? '' : String(v));
 const dollars = (c: unknown) => (typeof c === 'number' ? (c / 100).toFixed(c % 100 ? 2 : 0) : '');
-export function ListingEditor({ initial, categories, places, maxPhotos, verified }: { initial: Mine; categories: Array<[string, string]>; places: Array<[string, string]>; maxPhotos: number; verified: boolean }) {
+export function ListingEditor({ initial, categories, places, maxPhotos, verified, canSend }: { /** cars can be sent to CarmaCars.ca from here */ canSend: boolean; initial: Mine; categories: Array<[string, string]>; places: Array<[string, string]>; maxPhotos: number; verified: boolean }) {
   const router = useRouter();
   const [l, setL] = useState<Mine>(initial);
   const [v, setV] = useState<Record<string, string>>({
@@ -71,6 +72,12 @@ export function ListingEditor({ initial, categories, places, maxPhotos, verified
     const first = Math.min(...l.photos.map((p) => p.sort)), r = await coverPhoto(id, first);
     if (!r.ok) { setMsg({ ok: false, text: r.message ?? 'Not changed.' }); return; }
     setL((o) => ({ ...o, photos: [...o.photos.filter((p) => p.id === id).map((p) => ({ ...p, sort: first - 1 })), ...o.photos.filter((p) => p.id !== id)] }));
+  }
+  async function agree(fd: FormData) {
+    if (!(await flush())) return { ok: false, message: 'Your last change did not save. Try again.' };
+    const r = await sendCar(fd);
+    if (r.listing) setL(r.listing);
+    return r;
   }
   async function publish() {
     setBusy(true); setCar(false); setMsg(null); setMissing([]);
@@ -160,9 +167,13 @@ export function ListingEditor({ initial, categories, places, maxPhotos, verified
         </Form>
         <p className="small"><a href="/account/calendar">Block days or set closed days in my calendar</a></p>
       </fieldset>
+      {l.car ? <div className={`note ${l.car.status === 'live' ? 'ok' : ''}`} role="status" data-testid="car-state"><p>{CAR_STATE[l.car.status]}</p>
+        {l.car.can_undo && l.car.status === 'waiting' ? <Form action={agree} submit="Take it back" variant="ghost sm" className=""><input type="hidden" name="id" value={l.id} /><input type="hidden" name="do" value="undo" /></Form> : null}</div>
+        : car || l.is_car ? <div className="note stack" role={car ? 'alert' : undefined} data-testid="car-note"><p>{canSend ? REVIEW_WORDS.car_send : REVIEW_WORDS.car}</p>
+          {canSend ? <Form action={agree} submit="I agree, send my car" className="stack" testId="car-agree"><p className="small">{CAR_AGREE}</p><input type="hidden" name="id" value={l.id} /></Form> : null}
+          <p><a className={`btn ${canSend ? 'btn--ghost ghost' : 'btn--primary'}`} href="https://carmacars.ca/list-your-car" rel="noopener">List my car on CarmaCars.ca</a></p></div> : null}
       <div className="publishbar">
         {missing.length ? <div className="note bad" role="alert" data-testid="missing"><strong>Still needed before it can go live:</strong><ul className="missing">{missing.map((m) => <li key={m}>{m}</li>)}</ul></div> : null}
-        {car ? <div className="note" role="alert" data-testid="car-note"><p>{REVIEW_WORDS.car}</p><p><a className="btn btn--primary" href="https://carmacars.ca/list-your-car" rel="noopener">List my car on CarmaCars.ca</a></p></div> : null}
         {msg?.text ? <p className={`note ${msg.ok ? 'ok' : 'bad'}`} role={msg.ok ? 'status' : 'alert'}>{msg.text}</p> : null}
         {toGo.length && !missing.length ? <p className="togo" data-testid="to-go"><b>Still to add:</b> {toGo.slice(0, 2).map((m) => m.replace(/ \(.*\)$/, '')).join(', ')}{toGo.length > 2 ? ` and ${toGo.length - 2} more` : ''}</p> : null}
         <div className="row">

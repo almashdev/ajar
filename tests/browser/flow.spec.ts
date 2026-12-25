@@ -161,4 +161,13 @@ test('a car is not published here: the lister is sent to the owner page', async 
   await noOverflow(page);
   const [s] = await sql`select status from app.listing where id = ${l.id}`;
   expect(s!.status).toBe('draft');
+  if (!(await page.getByTestId('car-agree').count())) return; // a car list of another server: nothing is sent from here
+  await expect(page.getByTestId('car-agree')).toContainText('my name, email address and phone number');
+  await page.getByTestId('car-agree').getByRole('button').click();
+  await expect(page.getByTestId('car-state')).toContainText('on its way to CarmaCars.ca');
+  await noOverflow(page); await sound(page);
+  const [a] = await sql`select agreed_text from app.car_sent where listing_id = ${l.id}`;
+  expect(a!.agreed_text).toContain('I agree that Ajar sends this car');
+  await page.getByTestId('car-state').getByRole('button').click();
+  await expect(page.getByTestId('car-note')).toBeVisible();
 });

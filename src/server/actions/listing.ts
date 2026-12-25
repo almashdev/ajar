@@ -5,12 +5,14 @@ import { currentAccount, withinLimit } from '@/server/account';
 import { boot, setting } from '@/server/site';
 import { sendEmail } from '@/server/mail';
 import { storage } from '@/integrations/storage';
+import { CAR_AGREE, type CarState } from '@/features/cars/pick';
+import { carChannelOn } from '@/server/cars';
 import type { Result } from '@/features/forms/Form';
 import { listingRows, titleFromFile } from '@/lib/csv';
 
 // The lister's own listing: autosave, photos, publish, pause.
 const FIELDS = ['title', 'category_id', 'place_id', 'condition', 'description', 'rules', 'price_day', 'price_week', 'price_month', 'min_days', 'available_from', 'pickup_address', 'pickup_postal'] as const;
-export interface Mine { handoff_on?: boolean; ship_profile_id?: string | null; weight_kg?: number | null; delivery_km?: number | null; delivery_base_cents?: number | null; delivery_km_cents?: number | null; has_pickup_point?: boolean; pay_at_pickup?: boolean; sale_on?: boolean; sale_mode?: string; sale_price_cents?: number | null; sale_was_cents?: number | null; sale_qty?: number; clearance?: boolean; currency?: string; currencies?: string[]; id: string; status: string; review_reason: string | null; slug: string | null; missing: string[]; updated_at: string; photos: Array<{ id: string; key: string; alt: string; sort: number }>; [k: string]: unknown }
+export interface Mine { is_car?: boolean; car?: { status: CarState; agreed_at: string; can_undo: boolean } | null; handoff_on?: boolean; ship_profile_id?: string | null; weight_kg?: number | null; delivery_km?: number | null; delivery_base_cents?: number | null; delivery_km_cents?: number | null; has_pickup_point?: boolean; pay_at_pickup?: boolean; sale_on?: boolean; sale_mode?: string; sale_price_cents?: number | null; sale_was_cents?: number | null; sale_qty?: number; clearance?: boolean; currency?: string; currencies?: string[]; id: string; status: string; review_reason: string | null; slug: string | null; missing: string[]; updated_at: string; photos: Array<{ id: string; key: string; alt: string; sort: number }>; [k: string]: unknown }
 
 export async function saveListing(id: string, fields: Record<string, string>): Promise<{ ok: boolean; message?: string; listing?: Mine }> {
   const a = await currentAccount();
@@ -30,6 +32,14 @@ export async function publishListing(id: string): Promise<Result & { status?: st
     await sendEmail('staff_listing_ready_for_review', r.staff, { title: r.title, reason: (r.reason ?? 'review').replace(/_/g, ' ') });
     return { ok: true, status: r.status, message: REVIEW_WORDS[r.reason ?? ''] ?? 'Your listing is in review.' };
   } catch (e) { return { ok: false, message: said(e) }; }
+}
+/** The member agrees that this car goes to CarmaCars.ca with their contact details, or takes that back before it was sent. */
+export async function sendCar(fd: FormData): Promise<Result & { listing?: Mine }> {
+  const a = await currentAccount();
+  if (!a) return { ok: false, message: 'Sign in to continue.' };
+  const on = fd.get('do') !== 'undo';
+  if (on && !carChannelOn()) return { ok: false, message: 'Add this car on CarmaCars.ca yourself for now.' };
+  try { return { ok: true, message: on ? 'Thank you. Your car goes to CarmaCars.ca in a few minutes.' : 'Taken back. Nothing was sent.', listing: await api<Mine>('car_agree', { account_id: a.id, id: String(fd.get('id')), on, text: CAR_AGREE }) }; } catch (e) { return { ok: false, message: said(e) }; }
 }
 export async function updatePhoto(id: string, alt: string): Promise<{ ok: boolean; message?: string }> {
   const a = await currentAccount();
