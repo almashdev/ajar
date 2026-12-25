@@ -1,0 +1,22 @@
+import { expect, test } from '@playwright/test';
+import AxeBuilder from '@axe-core/playwright';
+import { state } from './helpers';
+
+// Almash REQ-123: the phone box on the photos never traps anyone, and the photos stay in the page.
+test.use({ userAgent: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140 Safari/537.36' });
+test('photos after the free ones ask for a number, with a way out', async ({ page }) => {
+  await page.addInitScript(() => { localStorage.setItem('ajar-cookie-choice', 'essential'); document.addEventListener('DOMContentLoaded', () => { const s = document.createElement('style'); s.textContent = '.game{display:none!important}'; document.head.append(s); }); });
+  await page.goto(`/listing/${state().listings[1]!.slug}`);
+  await expect(page.locator('.gallery img')).toHaveCount(2);
+  const all = page.getByRole('button', { name: 'See all 2 photos' }), box = page.getByTestId('phone-box');
+  await all.focus(); await page.keyboard.press('Enter');
+  await expect(box.getByLabel('Mobile number')).toBeFocused();
+  expect((await new AxeBuilder({ page }).include('.akpb').analyze()).violations).toEqual([]);
+  await page.keyboard.press('Escape');
+  await expect(box).toHaveCount(0); await expect(all).toBeFocused();
+  await all.click(); await expect(box.getByRole('checkbox')).not.toBeChecked();
+  await box.getByLabel('Mobile number').fill('12'); await box.getByRole('button', { name: 'Continue' }).click();
+  await expect(box.getByRole('alert')).toHaveText('Enter your number with the area code.');
+  await box.getByRole('button', { name: 'Skip for now' }).click();
+  await expect(box).toHaveCount(0); await expect(all).toHaveCount(0);
+});

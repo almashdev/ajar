@@ -69,7 +69,7 @@ page({
 });
 
 // ---- leads
-interface Lead { id: string; created_at: string; status: string; source: string; form: string; name: string | null; message: string | null; owner: string | null; owner_id: string | null; path: string | null; claim_until: string | null; follow_up_at: string | null; lost_why: string | null }
+interface Lead { id: string; created_at: string; status: string; source: string; form: string; name: string | null; email: string | null; phone: string | null; message: string | null; owner: string | null; owner_id: string | null; path: string | null; claim_until: string | null; follow_up_at: string | null; lost_why: string | null }
 const pairs = (l: ReadonlyArray<readonly [string, string]>) => l.map(([k, w]): [string, string] => [k, w]);
 interface Side { id: string; name: string | null; email: string | null; phone: string | null; source: string; created_at: string }
 page({
@@ -94,7 +94,7 @@ page({
     return { title: 'Leads', blocks: [tabs,
       ...(box.waiting ? [button(`Take the next lead (${box.waiting} waiting)`, 'lead_take', {})] : []),
       form('filters', 'filter', 'Show', [text('q', 'Name, phone, email or page', f.q), select('source', 'How they came in', pairs(HOW_IN), f.source), ...(may(c, 'marketing') ? [] : [select('owner', 'Whose', pairs(WHOSE), f.owner)]), select('days', 'Came in', pairs(AGE), f.days), select('sort', 'Order', pairs(SORT), f.sort)], { status }),
-      list(rows.map((l) => ({ id: l.id, title: l.name ?? 'No name', detail: [sourceWords(l, FORM_WORDS), (l.message ?? l.path ?? '').slice(0, 100), heldLine(l, now), nextLine(l, now), when(l.created_at)].filter(Boolean).join(' · '), to: `/staff/leads/${l.id}`, badge: { text: sayState(LEAD_STATE, l.status) } })), 'No lead fits.'),
+      list(rows.map((l) => ({ id: l.id, title: l.name ?? l.phone ?? l.email ?? 'No name', detail: [sourceWords(l, FORM_WORDS), (l.message ?? l.path ?? '').slice(0, 100), heldLine(l, now), nextLine(l, now), when(l.created_at)].filter(Boolean).join(' · '), to: `/staff/leads/${l.id}`, badge: { text: sayState(LEAD_STATE, l.status) } })), 'No lead fits.'),
       ...(dup.rows.length ? [h2(`Possible duplicates (${dup.rows.length})`), ...dup.rows.map((d) => card([quiet(`Same ${d.same}: ${d.same === 'email' ? d.keep.email : d.keep.phone}`), link(`${d.keep.name ?? 'No name'}, ${day(d.keep.created_at)}`, `/staff/leads/${d.keep.id}`), link(`${d.other.name ?? 'No name'}, ${day(d.other.created_at)}`, `/staff/leads/${d.other.id}`), button('Merge into the first', 'lead_merge', { keep: d.keep.id, other: d.other.id }, { confirm: 'Merge these two leads? The later one is closed as merged.' })]))] : [])] };
   },
   acts: { ...dos('lead_merge', 'lead_take'), filter: find('/staff/leads', ['status', 'q', 'source', 'owner', 'days', 'sort']) }
@@ -103,9 +103,9 @@ page({
 page({
   route: '/staff/leads/:id',
   get: async (c) => {
-    const l = await asStaff<(Lead & { path: string | null; email: string | null; phone: string | null; next_step: string | null; typed: Array<{ form: string; about: string | null; at: string; sent: boolean }>; notes: Array<{ at: string; body: string; author: string | null }>; staff: Array<{ id: string; name: string }> }) | null>('staff_read', 'lead', { id: idOf(c) });
+    const l = await asStaff<(Lead & { next_step: string | null; typed: Array<{ form: string; about: string | null; at: string; sent: boolean }>; notes: Array<{ at: string; body: string; author: string | null }>; staff: Array<{ id: string; name: string }> }) | null>('staff_read', 'lead', { id: idOf(c) });
     if (!l) return gone();
-    return { title: l.name ?? 'Lead', blocks: [
+    return { title: l.name ?? l.phone ?? 'Lead', blocks: [
       kv([['Email', l.email ?? 'None'], ['Phone', l.phone ?? 'None'], ['From', `${sourceWords(l, FORM_WORDS)}${l.path ? ` on ${l.path}` : ''}`], ['Came in', when(l.created_at)], ['Status', `${sayState(LEAD_STATE, l.status)}${l.lost_why ? `: ${lostWord(l.lost_why).toLowerCase()}` : ''}`], ['Owner', heldLine(l)], ['Next step', [nextLine(l), l.next_step].filter(Boolean).join('. ') || 'None']]),
       ...(l.message ? [p(l.message)] : []),
       ...(l.email ? [link('Email from the site', `/staff/leads/${l.id}`)] : []), ...(l.phone ? [call(c, 'lead', l.id)] : []),

@@ -656,4 +656,5 @@ body:has(.wrap--feed) :is(.top, .foot) > .wrap { max-width: 1440px; }
 .akpb { --akpb-surface: var(--card); --akpb-ink: var(--ink); --akpb-line: var(--text-2); --akpb-soft: var(--surface); --akpb-muted: var(--text-2); --akpb-bad: var(--bad); --akpb-accent: var(--jade); --akpb-on-accent: #fff; --akpb-radius: var(--r); --akpb-field: 12px; --akpb-focus: var(--focus); font-family: var(--ff-text); }
 .gallery .gl-locked { filter: blur(12px); cursor: pointer; clip-path: inset(0 round 10px); }
 .gallery .gl-all { grid-column: 1 / -1; justify-self: start; }
-.lead-filters { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; align-items: end; margin: 12px 0 16px; }
+.lead-filters { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; align-items: end; margin: 12px 0 16px; }
+.lead-filters .field { margin: 0; } .tbl .btn.sm { white-space: nowrap; }

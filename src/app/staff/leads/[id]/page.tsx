@@ -23,7 +23,7 @@ export default async function LeadDetail({ params }: { params: Promise<{ id: str
   return (
     <>
       <p><Link href="/staff/leads">All leads</Link></p>
-      <h1>{l.name ?? 'Lead'}</h1>
+      <h1>{l.name ?? l.phone ?? 'Lead'}</h1>
       <div className="grid2">
         <div className="card"><dl className="kv"><dt>Email</dt><dd>{l.email ? <LeadEmailBox to={l.email} send={emailLead.bind(null, l.id)} /> : 'None'}</dd><dt>Phone</dt><dd>{l.phone ? <>{l.phone} <CallButton kind="lead" id={l.id} /></> : 'None'}</dd>
           <dt>From</dt><dd>{sourceWords(l, FORM_WORDS)}{l.path ? <> on {l.path.startsWith('/') ? <a href={l.path}>{l.path}</a> : l.path}</> : null}</dd><dt>Came in</dt><dd>{when(l.created_at)}</dd><dt>Status</dt><dd>{sayState(LEAD_STATE, l.status)}{l.lost_why ? `: ${lostWord(l.lost_why).toLowerCase()}` : ''}</dd><dt>Owner</dt><dd>{heldLine(l, now)}</dd><dt>Next step</dt><dd>{[nextLine(l, now), l.next_step].filter(Boolean).join('. ') || 'None'}</dd></dl>
