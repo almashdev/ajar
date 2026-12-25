@@ -90,6 +90,16 @@ do $chat$ begin
     perform app.live_bump(array['messages', 'alerts']);
   end if;$n$);
 
+  -- the visitor writes again before anybody answered: it counts again, for everybody while it waits, else for the person who took it
+  perform pg_temp.patch_fn('app.chat_visitor_message(text, text)'::regprocedure,
+    $o$visitor_typing_at = null where id = c.id;
+$o$, $n$visitor_typing_at = null where id = c.id;
+  if c.status in ('waiting', 'human') then
+    update app.alert set read_at = null where code = 'chat_waiting' and read_at is not null and position(c.id::text in url) > 0 and (c.status = 'waiting' or staff_id = c.assigned_to);
+    if found then perform app.live_bump(array['alerts']); end if;
+  end if;
+$n$);
+
   -- alerts of chats a person opened before this, or that are over, no longer count
   update app.alert a set read_at = now() from app.chat_conversation c
    where a.read_at is null and a.code = 'chat_waiting' and position(c.id::text in a.url) > 0 and app.chat_unread_of(c.id) = 0;
