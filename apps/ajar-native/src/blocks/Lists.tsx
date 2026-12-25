@@ -60,7 +60,7 @@ function useFeed(first: Card[], start?: string) {
   const load = useCallback(async () => {
     if (busy.current || !got.next) return;
     busy.current = true; setState('busy');
-    const r = await views.get<ViewDoc>(got.next), p = r.ok ? pageOf(r.data) : null;
+    const r = await views.get<ViewDoc>(`/v${got.next}`), p = r.ok ? pageOf(r.data) : null;
     if (p) setGot((x) => ({ cards: [...x.cards, ...p.cards], next: p.next, pages: x.pages + 1 }));
     setState(p ? '' : 'failed'); busy.current = false;
   }, [got.next]);
