@@ -3,7 +3,9 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { publishListing, removePhoto, coverPhoto, saveListing, sendCar, saveRentalSettings, updatePhoto, pauseListing, duplicateListing, type Mine } from '@/server/actions/listing';
 import { Form } from '@/features/forms/Form';
-import { resizePhoto } from './resize';
+import { useUploads } from '@almash/kit/uploads';
+import { Files } from '@/features/uploads/parts';
+import { queueOf } from '@/features/uploads/queue';
 import { PriceSuggest } from './PriceSuggest';
 import { AddressField } from '@/features/addresses/AddressField';
 import { CAR_AGREE, CAR_STATE } from '@/features/cars/pick';
@@ -26,9 +28,11 @@ export function ListingEditor({ initial, categories, places, maxPhotos, verified
   const [missing, setMissing] = useState<string[]>(initial.status === 'draft' ? [] : initial.missing);
   const [busy, setBusy] = useState(false);
   const [car, setCar] = useState(false);
-  const [uploading, setUploading] = useState(0);
+  // photos go to the listing by themselves while the lister writes, or is on another page
+  const box = useUploads(queueOf('member')), photos = `listing:${l.id}`, sent = box.results(photos).length;
   const dirty = useRef<Record<string, string>>({});
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => box.onSaved((g) => { if (g === photos) void saveListing(l.id, {}).then((r) => { if (r.listing) setL(r.listing); }); }), [box, photos, l.id]);
 
   const flush = useCallback(async () => {
     const fields = dirty.current; dirty.current = {};
@@ -46,24 +50,6 @@ export function ListingEditor({ initial, categories, places, maxPhotos, verified
   };
   useEffect(() => { const on = () => { void flush(); }; window.addEventListener('pagehide', on); return () => window.removeEventListener('pagehide', on); }, [flush]);
 
-  async function addPhotos(files: FileList | null) {
-    if (!files?.length) return;
-    setMsg(null);
-    for (const file of Array.from(files)) {
-      if (l.photos.length + uploading >= maxPhotos) { setMsg({ ok: false, text: `A listing holds up to ${maxPhotos} photos.` }); break; }
-      if (file.size > 25 * 1024 * 1024) { setMsg({ ok: false, text: `${file.name} is larger than 25 MB. Choose a smaller photo.` }); continue; }
-      setUploading((n) => n + 1);
-      try {
-        const body = await resizePhoto(file);
-        const res = await fetch(`/api/upload?listing=${l.id}`, { method: 'POST', body, headers: { 'content-type': 'application/octet-stream' } });
-        const j = (await res.json().catch(() => ({ ok: false, message: 'The photo could not be saved. Try again.' }))) as { ok: boolean; message?: string; id?: string; key?: string };
-        if (!j.ok || !j.id || !j.key) setMsg({ ok: false, text: `${file.name}: ${j.message ?? 'not saved'}` });
-        else setL((o) => ({ ...o, photos: [...o.photos, { id: j.id!, key: j.key!, alt: '', sort: o.photos.length }] }));
-      } catch { setMsg({ ok: false, text: 'The upload did not finish. Check your connection and try again.' }); }
-      setUploading((n) => n - 1);
-    }
-    router.refresh();
-  }
   async function dropPhoto(id: string) {
     const r = await removePhoto(id);
     if (!r.ok) { setMsg({ ok: false, text: r.message ?? 'Not removed.' }); return; }
@@ -94,7 +80,8 @@ export function ListingEditor({ initial, categories, places, maxPhotos, verified
   }
   const live = l.status === 'published', stay = v.category_id === 'stays';
   // what a draft still needs, kept current by every save; photos are counted here because they upload on their own
-  const toGo = l.status === 'draft' ? l.missing.filter((m) => !(/photo/i.test(m) && l.photos.length > 0)) : [];
+  const toGo = l.status === 'draft' ? l.missing.filter((m) => !(/photo/i.test(m) && l.photos.length + sent > 0)) : [];
+  const firstOnWay = !l.photos.length && !sent && box.group(photos).some((j) => j.state !== 'refused');
   const attrs = (l.attributes ?? []) as Array<{ value: string | null }>;
   const meter = completeness({ title: v.title ?? '', photos: l.photos.length, description: v.description ?? '', included: v.included ?? '', rules: v.rules ?? '', price_day: Boolean(v.price_day) || l.sale_mode === 'sell', price_week: Boolean(v.price_week), condition: Boolean(v.condition), attributes: attrs.filter((x) => x.value).length, attributes_of: attrs.length, delivers: l.delivery_km != null || Boolean(l.ship_profile_id) });
   return (
@@ -125,9 +112,7 @@ export function ListingEditor({ initial, categories, places, maxPhotos, verified
             </li>
           ))}
         </ul>
-        <label className="addphoto" data-busy={uploading > 0 || undefined}><svg viewBox="0 0 48 48" width="40" height="40" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M16 14l3-5h10l3 5h6a4 4 0 0 1 4 4v17a4 4 0 0 1-4 4H10a4 4 0 0 1-4-4V18a4 4 0 0 1 4-4z" /><path d="M24 20v12M18 26h12" /></svg>
-          <span><b aria-live="polite">{uploading ? `Uploading ${uploading === 1 ? '1 photo' : `${uploading} photos`}` : l.photos.length ? 'Add more photos' : 'Take or choose photos'}</b><small>Three or more clear photos work best, up to {maxPhotos}. The first one is the cover.</small></span>
-          <input type="file" aria-label="Add photos" accept="image/jpeg,image/png,image/*" multiple onChange={(e) => { void addPhotos(e.target.files); e.target.value = ''; }} data-testid="photo-input" /></label>
+        <Files group={photos} sender="photo" args={{ listing: l.id }} label={l.photos.length ? 'Add more photos' : 'Add photos'} hint={`Three or more clear photos work best, up to ${maxPhotos}. The first one is the cover. You can carry on while they are sent.`} max={maxPhotos} already={l.photos.length} testId="photo" />
       </fieldset>
       <fieldset><legend>Price</legend><div className="grid2">
         <label className="field"><span>Price per {dayWord(v.category_id)} (CAD)</span><input type="number" inputMode="decimal" min="1" step="0.50" value={v.price_day} onChange={(e) => set('price_day', e.target.value)} /></label>
@@ -184,7 +169,7 @@ export function ListingEditor({ initial, categories, places, maxPhotos, verified
         {msg?.text ? <p className={`note ${msg.ok ? 'ok' : 'bad'}`} role={msg.ok ? 'status' : 'alert'}>{msg.text}</p> : null}
         {toGo.length && !missing.length ? <p className="togo" data-testid="to-go"><b>Still to add:</b> {toGo.slice(0, 2).map((m) => m.replace(/ \(.*\)$/, '')).join(', ')}{toGo.length > 2 ? ` and ${toGo.length - 2} more` : ''}</p> : null}
         <div className="row">
-          <button type="button" className="btn btn--primary amber" onClick={() => void publish()} disabled={busy || uploading > 0} title={busy ? 'One moment: this is still working.' : uploading > 0 ? 'Wait for the photos to finish uploading.' : undefined} data-testid="publish" data-guide="listing-publish">{busy ? 'Checking' : live ? 'Save and check again' : 'Publish'}</button>
+          <button type="button" className="btn btn--primary amber" onClick={() => void publish()} disabled={busy || firstOnWay} title={busy ? 'One moment: this is still working.' : firstOnWay ? 'One moment: the first photo is on its way.' : undefined} data-testid="publish" data-guide="listing-publish">{busy ? 'Checking' : live ? 'Save and check again' : 'Publish'}</button>
           {live ? <Form action={pauseListing} submit="Pause listing" variant="ghost" className=""><input type="hidden" name="id" value={l.id} /><input type="hidden" name="do" value="pause" /></Form> : null}
           {l.status === 'paused' ? <Form action={pauseListing} submit="Make it live again" variant="ghost" className=""><input type="hidden" name="id" value={l.id} /><input type="hidden" name="do" value="resume" /></Form> : null}
           <span className="saved" aria-live="polite">{saved || (l.status === 'draft' ? 'Saves as you type' : '')}</span>

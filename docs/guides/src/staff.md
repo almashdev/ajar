@@ -203,7 +203,7 @@ Listers pay to put a listing first in its category (featured) or in the Sponsore
 
 1. Open **Claims**. Each open claim waits for a decision; the rental and its deposit hold wait with it.
 2. Open a claim to see the lister's words, the renter's answer and the pickup and return checks side by side.
-3. Trust and Safety or Admin: write the reason both sides will read, then press **Approve** (with the amount) or **Decline**. A charge cannot be approved while a kind of evidence it needs is missing: the pickup and return photos and the timeline are gathered by themselves, anything else becomes a Trust and Safety task.
+3. Trust and Safety or Admin: write the reason both sides will read, then press **Approve** (with the amount) or **Decline**. A charge cannot be approved while a kind of evidence it needs is missing: the pickup and return photos and the timeline are gathered by themselves, anything else becomes a Trust and Safety task. Add your own photos and PDFs under **Evidence**, many at once: they are sent while you carry on.
 4. Finance or Admin: press **Collect the charge** on an approved claim. It comes from the deposit hold first, then from the renter's card on file. Above the Finance limit, an Admin collects it.
 5. Late returns: the renter is reminded 2 hours after the end, and a to do is made after 24 hours. Call the renter and note the call.
 

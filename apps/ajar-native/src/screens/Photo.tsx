@@ -1,36 +1,45 @@
-import { useState } from 'react';
-import * as ImagePicker from 'expo-image-picker';
-import { File } from 'expo-file-system';
-import type { CustomBlocks, Run } from '@almash/kit/native-app/Blocks';
-import { Button, Note, P } from '../ui';
-import { View } from 'react-native';
-import { space } from '../theme';
+import { useContext, useEffect, useMemo, useRef } from 'react';
+import { MultiPhoto } from '@almash/kit/native-app/upload-parts';
+import { useUploads } from '@almash/kit/uploads';
+import type { CustomBlocks } from '@almash/kit/native-app/Blocks';
+import type { AppUploads } from '@almash/kit/native-app/uploads';
+import { MB, PageOf, uploads } from '../uploads';
 
-// The `photo` block (REQ-094): a listing photo, an ID, or the item's condition at handover, from the camera or the
-// library, sent to the view's act. The server reads the type and size from the bytes, as for the website.
-function Photo({ label, act, params, front, run, busy }: { label: string; act: string; params: Record<string, string>; front: boolean; run: Run; busy: boolean }) {
-  const [problem, setProblem] = useState<string | null>(null);
-  async function pick(camera: boolean) {
-    setProblem(null);
-    if (camera && !(await ImagePicker.requestCameraPermissionsAsync()).granted) return setProblem('Allow the camera in your phone settings, or choose a photo from the library.');
-    const o: ImagePicker.ImagePickerOptions = { mediaTypes: ['images'], quality: 0.7, exif: false, ...(front ? { cameraType: ImagePicker.CameraType.front } : {}) };
-    const r = await (camera ? ImagePicker.launchCameraAsync(o) : ImagePicker.launchImageLibraryAsync(o)).catch(() => null);
-    if (!r) return setProblem('That photo could not be opened. Try another.');
-    const a = r.canceled ? null : r.assets[0];
-    if (!a) return;
-    const mime = a.mimeType ?? 'image/jpeg';
-    await run({ act, label, params }, { file: { picked: true, uri: a.uri, name: a.fileName ?? 'photo.jpg', mime, size: a.fileSize ?? new File(a.uri).size ?? 0 } });
-  }
-  return (
-    <View style={{ gap: space.s }}>
-      <P>{label}</P>
-      <Button title="Take a photo" onPress={() => pick(true)} busy={busy} />
-      <Button kind="quiet" title="Choose from the library" onPress={() => pick(false)} busy={busy} />
-      {problem ? <Note kind="bad">{problem}</Note> : null}
-    </View>
-  );
+// The `photo` block (REQ-094, REQ-112): photos of a listing, a check, a visit, a charge or an ID, many at once from the
+// library or one from the camera. They go up behind the person (src/uploads.ts). `up` is the server's `Behind`
+// (src/server/mobile-views/account/common.ts). The server reads the type and size from the bytes, as for the website.
+type Up = { group: string; max: number; already?: number; keys?: string[]; saved?: boolean; hold?: boolean; by?: string; keep?: boolean };
+
+/** One picker's share of a group: a check waits for the photos of all its items, and each item shows its own. */
+function shareOf(by: string, value: string): AppUploads {
+  const group = (g: string) => uploads.group(g).filter((j) => j.args[by] === value);
+  const share: AppUploads = new Proxy(uploads, { get: (_, k) => {
+    if (k === 'group') return group;
+    const v: unknown = Reflect.get(uploads, k);
+    return typeof v === 'function' ? v.bind(k === 'line' ? share : uploads) : v;
+  } });
+  return share;
+}
+
+function Photos({ label, act, params, front, up }: { label: string; act: string; params: Record<string, string>; front: boolean; up: Up }) {
+  const { path, again } = useContext(PageOf), { group, by, hold } = up, value = by ? params[by] ?? '' : '';
+  const box = useMemo(() => (by ? shareOf(by, value) : uploads), [by, value]);
+  useUploads(uploads);
+  const asked = useRef('');
+  // photos that arrived leave the picker once the page shows them; the page is read again when the last one is in
+  useEffect(() => {
+    if (!hold) return;
+    const done = box.group(group).filter((j) => j.state === 'done');
+    for (const j of done) if (up.keys ? up.keys.includes(String(j.result?.key)) : up.saved) uploads.remove(j.id);
+    const now = done.map((j) => j.id).join();
+    if (now && now !== asked.current && !box.unsent(group)) { asked.current = now; again(); }
+  });
+  // the phone counts the whole group: the photos of the other pickers of it are no part of this one's most
+  const others = uploads.group(group).length - box.group(group).length;
+  return <MultiPhoto box={box} group={group} sender="act" args={{ ...params, path, act }} label={label} max={up.max + others} already={up.already} maxMb={MB} alone={!hold} keep={up.keep !== false} front={front}
+    hint={up.keep === false ? 'Sent straight to our team and not kept on this phone.' : undefined} chooseLabel={up.max === 1 ? 'Choose a photo' : undefined} />;
 }
 
 export const photoBlocks: CustomBlocks = {
-  photo: (p, { run, busy }) => <Photo label={String(p.label)} act={String(p.act)} params={(p.params ?? {}) as Record<string, string>} front={!!p.front} run={run} busy={busy} />
+  photo: (p) => { const up = p.up as Up, params = (p.params ?? {}) as Record<string, string>; return <Photos key={`${up.group}:${up.by ? params[up.by] : ''}`} label={String(p.label)} act={String(p.act)} params={params} front={!!p.front} up={up} />; }
 };

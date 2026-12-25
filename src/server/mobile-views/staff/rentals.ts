@@ -17,6 +17,7 @@ import { todayIso } from '@/lib/dates';
 import type { StaffRequest } from '@/app/staff/requests/page';
 import { done, formData, gone, refuse, type Ctx } from '../registry';
 import { button, card, chips, date, dos, download, email, find, form, h2, idOf, image, kv, link, list, long, may, mediaUrl, note, p, page, q, quiet, req, select, staffDoIn, text, to, toggle, UUID } from './kit';
+import { photo, upload } from '../account/common';
 import { fileName } from './rules';
 
 export const call = (c: Ctx, kind: string, id: string, side = '', label = 'Call'): Block => button(label, 'call', { kind, id, side }, { quiet: true });
@@ -237,7 +238,7 @@ page({
       h2('The lister says'), p(d.description), h2('The renter says'), p(d.renter_note ?? 'No answer yet.'),
       ...(d.decision_note ? [h2('Decision'), p(`${d.decision_note}${d.approved_cents ? ` (${money(d.approved_cents, d.currency)})` : ''}`)] : []),
       h2(`Evidence (${d.evidence.length})`), ...(d.status === 'open' && d.missing.length ? [note('bad', `Still needed before this charge can be approved: ${d.missing.map((x) => EV_NEED[x] ?? x).join('; ')}.`)] : []), ...evidence,
-      ...((d.status === 'open' || d.status === 'approved') && team ? [form('evidence', 'evidence', 'Add the evidence', [select('kind', 'What it shows', [['upload', 'A photo or document'], ['return_photo', 'Stands in for the return check photo'], ['pickup_photo', 'Stands in for the pickup check photo'], ['document', 'The ticket, invoice or report']]), text('label', 'What is in the file (a few words)'), { id: 'file', kind: 'file', label: 'A photo or a PDF', accept: '*/*', maxBytes: 10 * 1024 * 1024, required: true }])] : []),
+      ...((d.status === 'open' || d.status === 'approved') && team ? [photo('Add photos to the evidence', 'evidence', { label: 'Photo from the app', kind: 'upload' }, { group: `evidence:${idOf(c)}`, max: 20 }), form('evidence', 'evidence', 'Add the evidence', [select('kind', 'What it shows', [['upload', 'A photo or document'], ['return_photo', 'Stands in for the return check photo'], ['pickup_photo', 'Stands in for the pickup check photo'], ['document', 'The ticket, invoice or report']]), text('label', 'What is in the file (a few words)'), { id: 'file', kind: 'file', label: 'A photo or a PDF', accept: '*/*', maxBytes: 10 * 1024 * 1024, required: true }], { behind: `evidence:${idOf(c)}` })] : []),
       button('Download the dispute kit (PDF)', 'kit', {}, { quiet: true }),
       ...(d.extra_error ? [note('bad', `The card on file was not charged: ${d.extra_error}`)] : []),
       h2('Pickup and return'), ...(handovers.length ? handovers : [quiet('Neither side finished a check on this rental.')]),
@@ -257,14 +258,7 @@ page({
       return download(c, `/staff/file?${new URLSearchParams({ kind: 'media', key: e.key })}`, fileName(e.label || 'evidence', 'pdf'), 'application/pdf');
     },
     // the website's own upload route, with the picked file's bytes: same size cap, type check and database permission
-    evidence: async (c) => {
-      const f = c.body.file;
-      if (!(f instanceof Blob)) return refuse('bad_request', 'Choose a file.');
-      const u = new URL('/api/evidence', appUrl());
-      u.search = String(new URLSearchParams({ claim: idOf(c), as: 'staff', label: String(c.body.label ?? ''), kind: String(c.body.kind ?? '') }));
-      const r = (await (await addEvidence(new Request(u, { method: 'POST', body: await f.arrayBuffer() }))).json()) as { ok?: boolean; message?: string };
-      return r.ok ? { message: 'Added to the evidence.', reload: true } : refuse('refused', r.message ?? 'That file did not upload.', 422);
-    }
+    evidence: upload(addEvidence, (c) => ({ claim: idOf(c), as: 'staff', label: String(c.body.label ?? ''), kind: String(c.body.kind ?? '') }), 'Added to the evidence.')
   }
 });
 

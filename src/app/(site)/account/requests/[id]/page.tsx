@@ -113,7 +113,7 @@ export default async function RequestPage({ params, searchParams }: { params: Pr
               <label className="field"><span>How was the renter? Other listers read this.</span><textarea name="body" maxLength={2000} /></label></Form>) : null}
         </section>
       ) : null}
-      {ci ? <RentalCheckin c={ci} /> : null}
+      {ci ? <RentalCheckin c={ci} href={`/account/requests/${id}#checkin`} /> : null}
       {ext && (ext.can_ask || ext.extensions.length) ? <section className="card stack" id="extend" data-testid="extend" aria-labelledby="ext-h"><h2 id="ext-h" style={{ marginTop: 0 }}>Keep it longer</h2>
         {ext.extensions.length ? <ul className="thread">{ext.extensions.map((x) => <li key={x.id}><small>{x.number} · {EXT_STATE[x.status] ?? x.status}</small>
           <p>Until {dayRange(x.new_end, x.new_end)} ({plural(x.days, 'more day')}): {ext.role === 'renter' ? money(x.total_cents, x.currency) : `you keep ${money(x.lister_earnings_cents, x.currency)}`}{x.status === 'failed' && x.error ? `. ${x.error}` : ''}</p>

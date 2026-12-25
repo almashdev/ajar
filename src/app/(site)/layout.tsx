@@ -7,8 +7,7 @@ import { Lens } from '@/features/site/Lens';
 import { GameGate } from '@/features/games/GameGate';
 import { boot } from '@/server/site';
 import { currentAccount } from '@/server/account';
-import { Form } from '@/features/forms/Form';
-import { endActAs } from '@/server/actions/act-as';
+import { StopActing, TrayMount } from '@/features/uploads/leave';
 import { when } from '@/lib/format';
 import { notFound } from 'next/navigation';
 import { currentStore, storeHost } from '@/server/store';
@@ -21,7 +20,7 @@ export default async function SiteLayout({ children }: { children: React.ReactNo
   if (await storeHost()) {
     const [store, acc] = await Promise.all([currentStore(), currentAccount().catch(() => null)]);
     if (!store) notFound();
-    return <StoreChrome store={store} account={acc}>{children}</StoreChrome>;
+    return <StoreChrome store={store} account={acc}>{children}{acc ? <TrayMount queue="member" user={acc.id} /> : null}</StoreChrome>;
   }
   const [b, account] = await Promise.all([boot(), currentAccount().catch(() => null)]); // a public page still opens; an account page asks again and says so
   const cfg = (b.settings.game_cfg ?? { on: false }) as { on: boolean; pages: number; seconds: number; exit: boolean };
@@ -29,7 +28,7 @@ export default async function SiteLayout({ children }: { children: React.ReactNo
     <>
       <Leads rules={boxRules(b)} />{account ? null : <PhotoBox rules={boxRules(b)} />}
       {account?.acting ? <div className="acting" role="status" data-testid="acting"><div className="wrap"><span><strong>{account.acting.staff_name}</strong> (Admin) is acting as <strong>{account.name}</strong> until {when(account.acting.expires_at)}. Every change is logged. Payments, payouts and passwords are read-only.</span>
-        <Form action={endActAs} submit="Stop acting" variant="ghost sm" className="" /></div></div> : null}
+        <StopActing /></div></div> : null}
       <Header account={account} nav={b.nav} />
       <main id="main">{children}</main>
       <Footer boot={b} />
@@ -37,6 +36,8 @@ export default async function SiteLayout({ children }: { children: React.ReactNo
       <Beacon />
       <CookieNotice />
       <Lens />
+      {/* photos of an Admin who acts for a member stay apart from the member's own */}
+      {account ? <TrayMount queue="member" user={account.acting ? `act.${account.id}` : account.id} /> : null}
       {cfg.on ? <GameGate cfg={cfg} /> : null}
     </>
   );

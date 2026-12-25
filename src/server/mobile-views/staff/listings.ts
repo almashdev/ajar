@@ -1,7 +1,7 @@
 import { holidaysAhead } from '@/lib/holidays-ahead';
 import 'server-only';
 import { LISTER_STATE, sayState } from '@/features/staff/words';
-import { amount, only } from '../account/common';
+import { amount, only, photo, upload } from '../account/common';
 import type { Block, Field } from '@almash/kit/native-app/view';
 import { asStaff } from '@/server/staff';
 import { boot } from '@/server/site';
@@ -64,7 +64,7 @@ page({
     const d = await catalog(), edit = may(c, 'admin', 'marketing'), one = d.items.find((i) => i.id === q(c, 'id', 40));
     if (one) return { title: one.name, blocks: [quiet(`${one.category} · ${band(one)} · ${one.listings} listed${one.status === 'retired' ? ' · taken out' : ''}`), p(one.specs),
       ...(await Promise.all(one.photos.map(async (ph): Promise<Block> => card([image(await mediaUrl(c, ph.key), `${one.name}, stock photo`), edit ? button('Remove this photo', 'catalog_photo_remove', { id: ph.id }, { confirm: 'Remove this stock photo?', danger: true }) : null])))),
-      ...(edit ? [form('photo', 'photo', 'Add the photo', [{ id: 'file', kind: 'file', label: 'A stock photo (JPEG or PNG)', accept: 'image/*', maxBytes: 8 * 1024 * 1024, required: true }], { item: one.id }),
+      ...(edit ? [photo('Add a stock photo', 'photo', { item: one.id }, { group: `catalog:${one.id}`, max: 1 }),
         h2('Change it'), form('save', 'catalog_save', 'Save', [...itemFields(one), select('status', 'Status', [['active', 'In the catalog'], ['retired', 'Taken out']], one.status)], { id: one.id })] : [])] };
     return { title: 'Catalog', search: false, blocks: [quiet('Common items listers can list in a few taps. Listers ask for new items here; approving one adds it for everyone.'),
       h2('Requests from listers'),
@@ -76,14 +76,7 @@ page({
   },
   acts: { ...dos('catalog_decide', 'catalog_save', 'catalog_photo_remove'),
     // the website's own upload route: same size cap, type check from the bytes and database permission
-    photo: async (c: Ctx) => {
-      const f = c.body.file;
-      if (!(f instanceof Blob)) return refuse('bad_request', 'Choose a photo.');
-      const u = new URL('/staff/catalog/photo', appUrl());
-      u.searchParams.set('item', String(c.body.item ?? ''));
-      const r = (await (await addPhoto(new Request(u, { method: 'POST', body: await f.arrayBuffer() }))).json()) as { ok?: boolean; message?: string };
-      return r.ok ? { message: 'Photo added.', reload: true } : refuse('refused', r.message ?? 'That photo did not upload.', 422);
-    } }
+    photo: upload(addPhoto, (c) => ({ item: String(c.body.item ?? '') }), 'Photo added.') }
 });
 
 // ---- price rules

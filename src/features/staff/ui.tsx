@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { StaffHelp } from '@/features/guide-me/Help';
 import { WhatsNew } from '@/features/whats-new/WhatsNew';
 import { Form } from '@/features/forms/Form';
+import { StaffSignOut, TrayMount } from '@/features/uploads/leave';
 import { staffDo } from '@/server/actions/staff';
 import { Live } from './Live';
 import { PortalMenu } from './PortalMenu';
@@ -23,7 +24,7 @@ export const closedFor = (o: Pick<Overview, 'perms'>) => (href: string) => o.per
 export function Shell({ staff, o, children }: { staff: Staff; o: Overview; children: React.ReactNode }) {
   const groups = menuFor(staff.role, closedFor(o)).map((g) => ({ title: g.title, desks: g.desks.map((d) => ({ href: d.href, label: d.label, words: d.words ?? '', n: countOf(d.href, o) })) }));
   const who = `${staff.name} · ${ROLE_NAME[staff.role] ?? staff.role}${staff.grace ? ' · sign-in service unreachable' : ''}`;
-  const out = <><Link href="/">Public site</Link><form method="post" action="/sso/logout" className="nav-form"><button type="submit">Sign out</button></form></>;
+  const out = <><Link href="/">Public site</Link><StaffSignOut /></>;
   const waiting = o.alerts_unread + (roleOpens(staff.role, '/staff/chat') ? o.chats_unread ?? 0 : 0);
   return (
     <>
@@ -35,7 +36,7 @@ export function Shell({ staff, o, children }: { staff: Staff; o: Overview; child
         <PortalMenu groups={groups}><p className="side-who small">{who}</p>{out}<DeskAlerts count={waiting} /></PortalMenu>
         <main id="main" className="main">{children}</main>
       </div>
-      <Live /><TableCards /><Suspense fallback={null}><PageSeen seen={seeAlerts} unread={o.alerts_unread} /></Suspense>
+      <TrayMount queue="staff" user={staff.id} /><Live /><TableCards /><Suspense fallback={null}><PageSeen seen={seeAlerts} unread={o.alerts_unread} /></Suspense>
     </>
   );
 }

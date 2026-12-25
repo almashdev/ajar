@@ -105,6 +105,31 @@ try {
   ok('a file with the wrong extension is refused', wrong.status === 422 && /not a photo/.test(wrongJ.message));
   ok('an upload without a session is refused', (await up(jpeg(2000), '')).status === 401);
   ok('another account cannot add a photo to this listing', (await up(jpeg(2000), renter.cookie)).status === 422);
+  // --- photos sent behind the person (0192): one key stores one photo, and another account never reaches it
+  {
+    const { id: mine } = await api('listing_start', { account_id: lister.id }), sent = { 'idempotency-key': randomUUID() };
+    const one = (cookie, extra = sent) => fetch(`${BASE}/api/upload?kind=photo&listing=${mine}&picked=5`, { method: 'POST', body: jpeg(3000), headers: { cookie, origin: BASE, ...extra } });
+    const a1 = await (await one(lister.cookie)).json(), a2 = await (await one(lister.cookie)).json();
+    ok('the same photo sent twice with one key is stored once', a1.ok && a1.key === a2.key && a1.id === a2.id && (await sql`select 1 from app.listing_photo where listing_id = ${mine}`).length === 1, JSON.stringify([a1, a2]));
+    ok('another account with the same key is refused', (await one(renter.cookie)).status === 422 && (await sql`select 1 from app.listing_photo where listing_id = ${mine}`).length === 1);
+    const draft = () => fetch(`${BASE}/api/upload?kind=draft`, { method: 'POST', body: jpeg(3000), headers: { cookie: renter.cookie, origin: BASE, 'idempotency-key': '6f9619ff-8b86-4011-b42d-00c04fc964ff', 'x-file-name': 'tile-saw.jpg' } }).then((r) => r.json());
+    const d1 = await draft(), d2 = await draft();
+    ok('a photo makes one draft with it, however often it is sent', d1.ok && d1.id === d2.id && /tile saw/i.test(d1.title) && (await sql`select 1 from app.listing_photo where listing_id = ${d1.id}`).length === 1, JSON.stringify([d1, d2]));
+    await sql`delete from app.listing where id in (${mine}, ${d1.id})`;
+    // the save that waits for photos keeps the rule of the button: a check without them is refused, and only its own two sides reach it
+    const [{ id: rental }] = await sql`insert into app.rent_request (number, listing_id, renter_id, lister_id, start_date, end_date, status, price_day_cents, subtotal_cents) values (${`UP-${tag}`}, ${listing}, ${renter.id}, ${lister.id}, current_date, current_date + 1, 'confirmed', 2500, 5000) returning id`;
+    const h = await api('handover_get', { account_id: renter.id, id: rental, stage: 'pickup', unit: '' });
+    const finish = (cookie, key = randomUUID()) => { const f = new FormData(); for (const [k, v] of Object.entries({ what: 'check', id: rental, stage: 'pickup', complete: 'true', ...Object.fromEntries(h.mine.items.map((_, i) => [`ok_${i}`, 'yes'])) })) f.append(k, v); return fetch(`${BASE}/api/finish`, { method: 'POST', body: f, headers: { cookie, origin: BASE, 'idempotency-key': key } }); };
+    const early = await finish(renter.cookie), earlyJ = await early.json();
+    ok('a check is not finished before its photos are in', early.status === 422 && /A photo for/.test(earlyJ.message ?? ''), `${early.status} ${JSON.stringify(earlyJ)}`);
+    const third = await mk(`third-${tag}@example.test`, 'Tess Third');
+    const shotOf = (cookie, i) => fetch(`${BASE}/api/upload?kind=handover&request=${rental}&stage=pickup&item=${i}`, { method: 'POST', body: jpeg(3000), headers: { cookie, origin: BASE, 'idempotency-key': randomUUID() } });
+    ok('a third person adds no photo to the check and finishes nothing', (await shotOf(third.cookie, 0)).status === 422 && (await finish(third.cookie)).status === 422 && (await finish('')).status === 401);
+    for (const [i, it] of h.mine.items.entries()) if (it.photo) await shotOf(renter.cookie, i);
+    const key = randomUUID();
+    ok('with its photos it is finished, once', (await finish(renter.cookie, key)).status === 200 && (await finish(renter.cookie, key)).status === 200);
+    await sql`delete from app.handover_photo where handover_id in (select id from app.handover where request_id = ${rental})`; await sql`delete from app.handover where request_id = ${rental}`; await sql`delete from app.activity where object_id = ${rental}`; await sql`delete from app.rent_request where id = ${rental}`;
+  }
   const keys = [];
   for (const body of [jpeg(3000), jpeg(4000), png]) { const r = await up(body); const j = await r.json(); ok('a real photo is stored', r.status === 200 && j.ok, JSON.stringify(j)); keys.push(j.key); }
   ok('a draft photo is not public', (await get(`/media/${keys[0]}`)).status === 404);
@@ -794,6 +819,13 @@ try {
     const before = (await sql`select count(*)::int n from app.listing_photo where listing_id = ${listing}`)[0].n;
     const added = await fetch(`${BASE}/api/m/v1/v/account/listings/${listing}?act=photo`, { method: 'POST', body: shot, headers: { authorization: `Bearer ${listerToken}`, 'x-ajar-build': '1', 'cf-connecting-ip': L.ip } });
     ok('a listing photo uploads from the app', added.status === 200 && (await sql`select count(*)::int n from app.listing_photo where listing_id = ${listing}`)[0].n === before + 1, `${added.status} ${(await added.text()).slice(0, 200)}`);
+    // the app's queue: the same photo with the same key is stored once, and a check waits for its photos there too
+    const keyed = async (path, name, body, token, key) => { const r = await fetch(`${BASE}/api/m/v1/v${path}?act=${name}`, { method: 'POST', body, headers: { authorization: `Bearer ${token}`, 'x-ajar-build': '2', 'cf-connecting-ip': L.ip, 'idempotency-key': key, ...(typeof body === 'string' ? { 'content-type': 'application/json' } : {}) } }); return { status: r.status, ...(await r.json()) }; };
+    const picked = () => { const f = new FormData(); f.append('file', new Blob([jpeg(3000)], { type: 'image/jpeg' }), 'photo.jpg'); f.append('picked', '7'); return f; };
+    const pk = randomUUID(), p1 = await keyed(`/account/listings/${listing}`, 'photo', picked(), listerToken, pk), p2 = await keyed(`/account/listings/${listing}`, 'photo', picked(), listerToken, pk);
+    ok('a photo the app sends twice with one key is stored once', p1.status === 200 && !!p1.data.key && p1.data.key === p2.data?.key && (await sql`select count(*)::int n from app.listing_photo where listing_id = ${listing}`)[0].n === before + 2, JSON.stringify([p1, p2]));
+    ok('another account in the app is refused with that key', (await keyed(`/account/listings/${listing}`, 'photo', picked(), rentToken, pk)).status === 422);
+    ok('the app learns whose files wait on the phone', (await m('GET', 'session', L)).data.id === lister.id);
 
     // the investor portal in the app: sign in by the emailed link, documents, a PDF link, sign out; and /sp
     await sql`select app.investor('investor_save', ${sql.json({ staff: ADMIN.id, name: 'Ina Investor', email: `ina-${tag}@example.test` })})`;

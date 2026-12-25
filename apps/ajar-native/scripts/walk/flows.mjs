@@ -1,18 +1,18 @@
 // The main jobs of the app, done with taps in Chromium against the test stack: join and send a rent request, answer it as
-// the lister, keep a place in a tab, lose the connection. Run after build.mjs, with the site up and walk.mjs's server:
-//   DATABASE_URL=<the stack's database> node scripts/walk/flows.mjs <repo root> <out folder>
+// the lister, send the photos of a check behind the renter, keep a place in a tab, lose the connection. Run after build.mjs, with the site up and walk.mjs's server:
+//   DATABASE_URL=<the stack's database> node scripts/walk/flows.mjs <repo root> <out folder> [work folder of build.mjs]
 import { randomBytes, createHash } from 'node:crypto';
 import { createRequire } from 'node:module';
 import { existsSync, mkdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { serve } from './serve.mjs';
 
-const [root, out] = process.argv.slice(2);
+const [root, out, work] = process.argv.slice(2);
 mkdirSync(out, { recursive: true });
 const { chromium } = createRequire(join(root, 'package.json'))('@playwright/test');
 const sql = createRequire(join(root, 'package.json'))('postgres')(process.env.DATABASE_URL, { max: 1, onnotice: () => {} });
 const s = JSON.parse(readFileSync(join(root, 'tests/browser/.state.json'), 'utf8'));
-const { base, close } = serve(s.base);
+const { base, close } = serve(s.base, work);
 const browser = await chromium.launch(existsSync('/opt/pw-browsers/chromium') ? { executablePath: '/opt/pw-browsers/chromium' } : {});
 let bad = 0, n = 0;
 const errs = [];
@@ -51,12 +51,37 @@ await sql`select app.api('session_create', ${sql.json({ account_id: s.lister.id,
 const l = await page(token);
 await l.goto('/');
 await ok('a lister sees the request first', l, async () => { await see(l, 'Waiting for you'); await see(l, 'Your turn'); });
-await ok('a tab keeps what was typed', l, async () => { await tap(l, 'tab', 'Search'); await l.getByRole('textbox', { name: 'Search', exact: true }).filter({ visible: true }).first().fill('ladder'); await tap(l, 'tab', 'Home'); await tap(l, 'tab', 'Search'); if ((await l.getByRole('textbox', { name: 'Search', exact: true }).filter({ visible: true }).first().inputValue()) !== 'ladder') throw new Error('the words are gone'); await tap(l, 'tab', 'Home'); });
+await ok('a tab keeps what was typed', l, async () => { await tap(l, 'tab', 'Search'); await l.getByRole('textbox', { name: 'What do you need?' }).filter({ visible: true }).first().fill('ladder'); await tap(l, 'tab', 'Home'); await tap(l, 'tab', 'Search'); if ((await l.getByRole('textbox', { name: 'What do you need?' }).filter({ visible: true }).first().inputValue()) !== 'ladder') throw new Error('the words are gone'); await tap(l, 'tab', 'Home'); });
 await ok('accept with one tap', l, async () => { await tap(l, 'link', /Ravi wants to rent it/); await tap(l, 'button', 'Accept'); await see(l, /confirmed as soon as the renter pays/); });
 await ok('home is up to date after going back', l, async () => { await l.getByRole('link', { name: 'Go back' }).last().click(); await l.getByText(/Ravi wants to rent it/).first().waitFor({ state: 'detached' }); });
 await ok('a long choice opens a list with search', l, async () => { await tap(l, 'tab', 'Search'); await tap(l, 'button', /^Category/); await l.getByLabel('Find').fill('music'); await tap(l, 'button', 'Music gear'); await see(l, 'Music gear'); });
 await ok('no connection says so and offers to try again', l, async () => { await l.context().setOffline(true); await tap(l, 'tab', 'Updates'); await see(l, /No connection/); await l.context().setOffline(false); await tap(l, 'button', 'Try again'); await see(l, 'Everything we emailed you about your rentals, listings and payments.'); });
 await ok('sign out leaves no member screen', l, async () => { await tap(l, 'tab', 'More'); await tap(l, 'button', 'Sign out'); await l.getByRole('tab', { name: 'My Ajar' }).waitFor({ state: 'detached' }); await tap(l, 'tab', 'Earn'); });
+// REQ-112: many photos at once, sent while the renter goes on; the check is sent once they are in
+const rTok = randomBytes(32).toString('base64url'), rid = s.desks.rentals.pickup.id;
+await sql`select app.api('session_create', ${sql.json({ account_id: s.desks.noor, token_hash: createHash('sha256').update(rTok).digest('hex') })})`;
+const r = await page(rTok), photo = { name: 'p.jpg', mimeType: 'image/jpeg', buffer: readFileSync(join(root, 'tests/browser/photo.jpg')) };
+const kept = async () => (await sql`select count(*)::int n from app.handover_photo p join app.handover h on h.id = p.handover_id where h.request_id = ${rid}`)[0].n;
+let open; const gate = new Promise((go) => { open = go; });
+await r.route('**/check?act=photo', async (x) => { await gate; await x.continue(); });
+await r.goto(`/account/requests/${rid}/check?stage=pickup`);
+let picks = 0;
+await ok('many photos of a check at once', r, async () => {
+  await see(r, 'Pickup check'); await see(r, /^Photos: /);
+  const items = await r.getByRole('button', { name: 'Choose photos' }).filter({ visible: true }).count();
+  for (let i = 0; i < items; i++) { const [c] = await Promise.all([r.waitForEvent('filechooser'), r.getByRole('button', { name: 'Choose photos' }).filter({ visible: true }).nth(i).click()]); const n = i ? 1 : 3; await c.setFiles(Array(n).fill(photo)); picks += n; await r.getByRole('button', { name: /^Remove photo/ }).nth(picks - 1).waitFor(); }
+});
+await ok('the check is taken while they are sent', r, async () => {
+  for (const b of await r.getByRole('button', { name: 'Fine', exact: true }).filter({ visible: true }).all()) await b.click();
+  await tap(r, 'button', 'Finish the pickup check'); await see(r, /saves when its photos arrive/);
+  if (await kept()) throw new Error('a photo arrived before it was let through');
+});
+await ok('the check is finished once they are in', r, async () => {
+  open();
+  await r.getByText(/saves when its photos arrive/).waitFor({ state: 'detached', timeout: 20000 });
+  const [h] = await sql`select completed_at from app.handover where request_id = ${rid} and stage = 'pickup' and completed_at is not null`;
+  if (!h || (await kept()) !== picks) throw new Error(`finished ${!!h}, ${await kept()} of ${picks} photos`);
+});
 await browser.close(); close(); await sql.end();
 if (errs.length) { bad += errs.length; console.log(`script errors:\n  ${errs.join('\n  ')}`); }
 console.log(bad ? `${bad} failed` : 'every flow works');

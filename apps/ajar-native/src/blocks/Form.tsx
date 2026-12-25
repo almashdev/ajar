@@ -5,6 +5,8 @@ import type { Run } from '@almash/kit/native-app/Blocks';
 import { Button, Field, Note, useTheme } from '../ui';
 import { HIT, space, type } from '../theme';
 import { PagePath, sent, typed } from '../leads';
+import { useUploads } from '@almash/kit/uploads';
+import { PageOf, uploads } from '../uploads';
 import { ChoiceField, DateField } from './Picker';
 
 type FormBlock = Extract<Block, { t: 'form' }>;
@@ -20,18 +22,32 @@ const KEYS: Partial<Record<F['kind'], TextInputProps>> = {
 type When = { when?: { on: string; values: string[] } };
 /** "Messages: email", "Messages: text": switches that share a first part get it once, as a heading. */
 const part = (f: F) => { const i = f.kind === 'switch' ? f.label.indexOf(': ') : -1; return i > 0 ? f.label.slice(0, i) : null; };
+/** A form that needs photos (`waits` in the same file): all in, it is sent as before; some on their way, the queue sends it once
+ *  they are in and the person goes on. The server refuses it without its photos either way. */
+type Wait = { group: string; label: string; href: string; go?: string; keep?: boolean; needs: Array<{ of?: string; have: number; min: number; words: string }> };
 /** A form of the site as a phone form: long choices open a list with search, dates open a calendar. */
-export function Form({ b, run, busy }: { b: FormBlock & { capture?: string; started?: boolean }; run: Run; busy: boolean }) {
-  const { c } = useTheme(), path = useContext(PagePath);
+export function Form({ b, run, busy, go }: { b: FormBlock & { capture?: string; started?: boolean; wait?: Wait }; run: Run; busy: boolean; go: (to: string) => void }) {
+  const { c } = useTheme(), path = useContext(PagePath), page = useContext(PageOf), w = b.wait;
+  useUploads(uploads);
+  const held = !!w && uploads.finishes.some((f) => f.group === w.group && f.state !== 'refused');
   const [v, setV] = useState<Record<string, string | boolean>>(() => Object.fromEntries(b.fields.map((f) => [f.id, first(f)])));
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   // a contact left here and not sent becomes a lead (src/leads.ts); a form without contact fields says only that it was started
   const keep = () => { if (b.capture) typed(b.capture, v, path, !!b.started); };
   const set = (id: string) => (x: string | boolean) => { setV((cur) => ({ ...cur, [id]: x })); if (b.started) keep(); };
   const shown = b.fields.filter((f) => { const w = (f as When).when; return !w || w.values.includes(String(v[w.on] ?? '')); });
-  const missing = shown.filter((f) => 'required' in f && f.required && !String(v[f.id] ?? '').trim()).map((f) => f.label);
+  const missing = shown.filter((f) => 'required' in f && f.required && !String(v[f.id] ?? '').trim()).map((f) => f.label)
+    .concat((w?.needs ?? []).filter((n) => n.have + uploads.group(w!.group).filter((j) => n.of === undefined || (j.args.item ?? j.args.side) === n.of).length < n.min).map((n) => n.words));
   const send = async () => {
+    if (w && uploads.unsent(w.group)) {
+      const ok = uploads.finishWhenSent({ group: w.group, kind: 'act', args: { path: page.path, act: b.submit.act, body: { ...b.submit.params, ...v } }, label: w.label, href: w.href, keep: w.keep !== false });
+      if (!ok) return setMsg({ ok: false, text: 'Sign in again, then send this.' });
+      setMsg(null);
+      if (w.go) go(w.go);
+      return;
+    }
     const r = await run(b.submit, v);
+    if (r.ok && w) uploads.clear(w.group);
     // a message or a password that went out is not sent twice; everything else typed stays
     if (r.ok) setV((cur) => ({ ...cur, ...Object.fromEntries(b.fields.filter((f) => ['long', 'password', 'code'].includes(f.kind) && !first(f)).map((f) => [f.id, ''])) }));
     if (r.ok && b.capture) sent(b.capture);
@@ -69,6 +85,8 @@ export function Form({ b, run, busy }: { b: FormBlock & { capture?: string; star
     <View style={{ gap: space.m }}>
       {shown.map(one)}
       {missing.length ? <Text style={{ color: c.text2, fontSize: type.small }}>Still needed: {missing.join(', ')}</Text> : null}
+      {held ? <Note kind="ok">{w!.keep === false ? 'We are sending it. Keep the app open until it is in.' : 'This is saved when the last photo is in. You can carry on.'}</Note>
+        : w && !missing.length && uploads.unsent(w.group) ? <Text style={{ color: c.text2, fontSize: type.small }}>You can press the button while the photos are still being sent.</Text> : null}
       <Button title={b.submit.label} onPress={send} busy={busy} disabled={missing.length > 0} />
       {msg ? <Note kind={msg.ok ? 'ok' : 'bad'}>{msg.text}</Note> : null}
     </View>

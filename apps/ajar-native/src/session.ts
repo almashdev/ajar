@@ -13,7 +13,10 @@ const LOCK = 'ajar.biometric';
 const opts: SecureStore.SecureStoreOptions = { keychainAccessible: SecureStore.WHEN_UNLOCKED_THIS_DEVICE_ONLY };
 let cached: string | null | undefined;
 export async function getToken(): Promise<string | null> { if (cached === undefined) cached = await SecureStore.getItemAsync(KEY, opts); return cached; }
-export async function setToken(t: string | null): Promise<void> { cached = t; if (t) await SecureStore.setItemAsync(KEY, t, opts); else await SecureStore.deleteItemAsync(KEY, opts); }
+const tokens = new Set<(t: string | null, ended: boolean) => void>();
+/** Told before the sign-in on this phone changes. `ended`: the site ended the session, nobody pressed Sign out. */
+export const onToken = (fn: (t: string | null, ended: boolean) => void) => { tokens.add(fn); };
+export async function setToken(t: string | null, ended = false): Promise<void> { cached = t; for (const fn of tokens) fn(t, ended); if (t) await SecureStore.setItemAsync(KEY, t, opts); else await SecureStore.deleteItemAsync(KEY, opts); }
 
 const extra = (Constants.expoConfig?.extra ?? {}) as { apiBase?: string; build?: number };
 export const api = createApi(extra.apiBase ?? 'https://ajar.rent/api/m/v1', extra.build ?? 1, getToken);

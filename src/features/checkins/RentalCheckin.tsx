@@ -1,7 +1,7 @@
 import { Form } from '@/features/forms/Form';
 import { day, when } from '@/lib/format';
-import { checkinComplete, checkinPick } from '@/server/actions/trust';
-import { CheckinPhoto } from './CheckinPhoto';
+import { checkinPick } from '@/server/actions/trust';
+import { PhotoForm, VisitPhotos } from '@/features/uploads/parts';
 
 // The monthly check-in visit card on a long rental (0086): the renter picks a time; the lister looks the item over with them,
 // adds photos and answers the checklist. Never required, never charged.
@@ -11,10 +11,9 @@ export interface CheckinView {
   next: { id: string; seq: number; status: string; due_on: string; slot_at: string | null; slots: string[] } | null; photos: Array<{ id: string; visit_id: string; key: string }>;
 }
 
-export function RentalCheckin({ c }: { c: CheckinView }) {
+export function RentalCheckin({ c, href }: { c: CheckinView; /** the rental's page */ href: string }) {
   const next = c.next;
   const photos = next ? c.photos.filter((p) => p.visit_id === next.id) : [];
-  const short = Math.max(0, c.settings.photo_min - photos.length);
   const done = c.visits.filter((v) => v.status === 'done');
   return (
     <section id="checkin" className="card" data-guide="rental-checkin">
@@ -30,16 +29,16 @@ export function RentalCheckin({ c }: { c: CheckinView }) {
       {next && c.role === 'lister' ? <>
         <h3>Photos ({photos.length}; at least {c.settings.photo_min})</h3>
         {photos.length ? <ul className="thumbs">{photos.map((p) => <li key={p.id}><img src={`/media/${p.key}`} alt="Check-in visit photo" width={120} height={120} loading="lazy" /></li>)}</ul> : null}
-        <CheckinPhoto visit={next.id} />
+        <VisitPhotos visit={next.id} keys={photos.map((p) => p.key)} />
         <h3>Checklist</h3>
-        <Form action={checkinComplete} submit="The check-in visit is done" guide="checkin-done">
+        <PhotoForm what="checkin" group={`checkin:${next.id}`} label="The check-in visit" href={href} submit="The check-in visit is done" guide="checkin-done"
+          needs={[{ have: photos.length, min: c.settings.photo_min }]}>
           <input type="hidden" name="id" value={next.id} />
           {c.settings.checklist.map((item) => <fieldset key={item} className="field"><input type="hidden" name="item" value={item} /><legend>{item}</legend>
             <label><input type="radio" name={`ok:${item}`} value="yes" required /> Yes</label> <label><input type="radio" name={`ok:${item}`} value="no" /> No</label></fieldset>)}
           <label className="field"><span><input type="checkbox" name="damage" /> I found damage</span></label>
           <label className="field"><span>What you found (a No or damage goes to our Trust and safety team)</span><textarea name="notes" rows={3} maxLength={2000} /></label>
-          {short > 0 ? <p className="note">Add {short} more photo{short === 1 ? '' : 's'} first.</p> : null}
-        </Form>
+        </PhotoForm>
       </> : null}
       {done.length ? <p className="muted">Done: {done.map((v) => when(v.done_at)).join(', ')}{done.some((v) => v.damage_found) ? '. Damage was noted.' : '.'}</p> : null}
     </section>

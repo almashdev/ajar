@@ -8,8 +8,9 @@ import { answerOffer, answerRequest, cancelRequest, markRental, offerRequest, re
 import { blockOf } from '@/server/blocks';
 import { requestShip } from '@/server/actions/shipping';
 import { tipSet } from '@/server/actions/tips';
-import { checkinComplete, checkinPick, claimAnswer, claimNote, claimOpen, claimWithdraw, extensionAnswer, handoverSave, memberBlock, rateRenter } from '@/server/actions/trust';
-import { button, date, download, file, form, gone, id, long, me, onWebsite, photo, pictures, refuse, run, select, text, toggle, upload, view, amount, only } from './common';
+import { checkinPick, claimAnswer, claimNote, claimOpen, claimWithdraw, extensionAnswer, memberBlock, rateRenter } from '@/server/actions/trust';
+import { finishVisit, saveCheck } from '@/server/handover';
+import { button, date, download, file, finish, form, gone, id, long, me, onWebsite, photo, pictures, refuse, run, select, text, toggle, upload, view, waits, amount, only } from './common';
 
 interface R { id: string; number: string; status: string; start_date: string; end_date: string; days: number; billable_days: number | null; units: number; hours: string | null; start_at: string | null; subtotal_cents: number; currency: string; title: string; slug: string;
   other_first: string; other_verified: boolean; pickup_area?: string; instant: boolean; renter_fee_cents?: number; tax_cents?: number; total_cents?: number; deposit_cents?: number; commission_cents?: number; commission_bps?: number; lister_earnings_cents?: number }
@@ -89,7 +90,7 @@ view({
       if (!r.hours) b.push({ t: 'h3', text: 'Or offer other days or another price' }, form('offer', 'Send the offer', 'offer', [date('start', 'First day', r.start_date), date('end', 'Last day', r.end_date), amount('price', 'Price for the whole rental (CAD, optional)'), long('note', 'Note to the renter (optional)')], rid_));
       b.push({ t: 'h3', text: 'Or ask a question first' }, form('ask', 'Ask the renter', 'answer', [long('note', 'A question for the renter', '', true)], { id: r.id, action: 'needs_info' }));
     }
-    if (ci) b.push(...checkinBlocks(ci, await pictures(ci.photos.map((p) => p.key))));
+    if (ci) b.push(...checkinBlocks(r.id, ci, await pictures(ci.photos.map((p) => p.key))));
     if (ext && (ext.can_ask || ext.extensions.length)) {
       b.push({ t: 'h2', text: 'Keep it longer' });
       for (const x of ext.extensions) {
@@ -136,19 +137,20 @@ view({
     checkin_pick: run(checkinPick),
     checkin_photo: upload(uploadRoute, (c) => ({ kind: 'checkin', visit: String(c.body.visit ?? '') }), 'Photo added.'),
     // the web form repeats a field "item" for each checklist line and names its answer ok:<line>
-    checkin_done: run(checkinComplete, (fd, c) => { String(c.body.items ?? '').split('\n').forEach((item, i) => { if (!item) return; fd.append('item', item); fd.set(`ok:${item}`, String(c.body[`ok_${i}`] ?? '')); }); })
+    checkin_done: finish('checkin', finishVisit, (fd, c) => { String(c.body.items ?? '').split('\n').forEach((item, i) => { if (!item) return; fd.append('item', item); fd.set(`ok:${item}`, String(c.body[`ok_${i}`] ?? '')); }); })
   }
 });
 
-function checkinBlocks(ci: Checkin, picture: (key: string) => string): Block[] {
-  const n = ci.next, photos = n ? ci.photos.filter((p) => p.visit_id === n.id) : [], short = Math.max(0, ci.settings.photo_min - photos.length), done = ci.visits.filter((v) => v.status === 'done');
+function checkinBlocks(rid: string, ci: Checkin, picture: (key: string) => string): Block[] {
+  const n = ci.next, photos = n ? ci.photos.filter((p) => p.visit_id === n.id) : [], done = ci.visits.filter((v) => v.status === 'done');
   const b: Block[] = [{ t: 'h2', text: 'Monthly check-in visit' }, { t: 'quiet', text: `On a long rental, the lister looks the item over with the renter about every ${ci.settings.interval_days} days: ${ci.settings.place_text.toLowerCase()}. About 15 minutes, never charged.` },
     { t: 'p', text: n ? (n.slot_at ? `Booked for ${when(n.slot_at)}.` : `The next one is due around ${day(n.due_on)}.`) : 'No check-in visit is open right now.' }];
   if (n && ci.role === 'renter') b.push(n.slots.length ? form('pick', n.slot_at ? 'Change the time' : 'Book this time', 'checkin_pick', [select('at', 'A time', n.slots.map((t): [string, string] => [t, when(t)]), n.slot_at ?? n.slots[0], true)], { visit: n.id })
     : { t: 'quiet', text: 'Times open five days before the check-in visit is due. Message the lister for another day.' });
   if (n && ci.role === 'lister') {
-    b.push({ t: 'h3', text: `Photos (${photos.length}; at least ${ci.settings.photo_min})` }, ...photos.map((p): Block => ({ t: 'image', src: picture(p.key), alt: 'Check-in visit photo', ratio: 1.33 })), photo('Add a photo of the item', 'checkin_photo', { visit: n.id }));
-    b.push(short > 0 ? { t: 'note', tone: 'warn', text: `Add ${short} more photo${short === 1 ? '' : 's'} first.` } : form('checkin', 'The check-in visit is done', 'checkin_done', [...ci.settings.checklist.map((item, i) => select(`ok_${i}`, item, [['yes', 'Yes'], ['no', 'No']], '', true)), toggle('damage', 'I found damage', false), long('notes', 'What you found (a No or damage goes to our Trust and safety team)')], { id: n.id, items: ci.settings.checklist.join('\n') }));
+    const group = `checkin:${n.id}`;
+    b.push({ t: 'h3', text: `Photos (${photos.length}; at least ${ci.settings.photo_min})` }, ...photos.map((p): Block => ({ t: 'image', src: picture(p.key), alt: 'Check-in visit photo', ratio: 1.33 })), photo('Photos of the item', 'checkin_photo', { visit: n.id }, { group, max: 12, already: photos.length, keys: photos.map((p) => p.key), hold: true }));
+    b.push(waits(form('checkin', 'The check-in visit is done', 'checkin_done', [...ci.settings.checklist.map((item, i) => select(`ok_${i}`, item, [['yes', 'Yes'], ['no', 'No']], '', true)), toggle('damage', 'I found damage', false), long('notes', 'What you found (a No or damage goes to our Trust and safety team)')], { id: n.id, items: ci.settings.checklist.join('\n') }), { group, label: 'The check-in visit', href: `/account/requests/${rid}`, needs: [{ have: photos.length, min: ci.settings.photo_min, words: `${ci.settings.photo_min} photos of the item` }] }));
   }
   if (done.length) b.push({ t: 'quiet', text: `Done: ${done.map((v) => when(v.done_at)).join(', ')}${done.some((v) => v.damage_found) ? '. Damage was noted.' : '.'}` });
   return b;
@@ -171,17 +173,19 @@ view({
     const b: Block[] = [{ t: 'quiet', text: `Checklist: ${m.checklist}. ${m.by_role === 'lister' ? `Finishing it marks the item as ${stage === 'pickup' ? 'picked up' : 'returned'}.` : 'Your own record of the item, kept with the rental.'} Photos are seen only by the two of you and our Trust and Safety team.` }];
     if (m.completed_at) b.push(...results(m, 'Your check (complete)', picture));
     else {
-      b.push({ t: 'h2', text: 'Photos' }, ...m.items.flatMap((it, i): Block[] => [...m.photos.filter((p) => p.item === i).map((p): Block => ({ t: 'image', src: picture(p.key), alt: `${it.label}, photo`, ratio: 1.33 })), photo(`Add a photo: ${it.label}${it.photo ? ' (needed)' : ''}`, 'photo', { item: String(i), stage })]));
+      const group = `check:${rid}:${stage}`;
+      b.push({ t: 'h2', text: 'Photos' }, ...m.items.flatMap((it, i): Block[] => [...m.photos.filter((p) => p.item === i).map((p): Block => ({ t: 'image', src: picture(p.key), alt: `${it.label}, photo`, ratio: 1.33 })), photo(`Photos: ${it.label}${it.photo ? ' (needed)' : ''}`, 'photo', { item: String(i), stage }, { group, max: 60, already: m.photos.length, keys: m.photos.map((p) => p.key), hold: true, by: 'item' })]));
       const fields: Field[] = m.items.flatMap((it, i) => {
         const before = h.pickup ? (h.pickup.results[i]?.ok === false ? `not fine${h.pickup.results[i]?.note ? `, ${h.pickup.results[i]!.note}` : ''}` : 'fine') : '';
         return [select(`ok_${i}`, `${it.label}${before ? ` (at pickup: ${before})` : ''}`, [['yes', 'Fine'], ['no', 'Not fine']], m.results[i] ? (m.results[i]!.ok ? 'yes' : 'no') : '', true), text(`note_${i}`, `${it.label}: note (optional)`, m.results[i]?.note ?? '')];
       });
-      b.push(form('check', `Finish the ${stage} check`, 'save', fields, { stage, complete: 'true' }));
+      b.push(waits(form('check', `Finish the ${stage} check`, 'save', fields, { stage, complete: 'true' }), { group, label: `${STAGE[stage]} check for ${h.number}`, href: `/account/requests/${rid}/check?stage=${stage}`, go: `/account/requests/${rid}`,
+        needs: m.items.flatMap((it, i) => (it.photo ? [{ of: String(i), have: m.photos.filter((p) => p.item === i).length, min: 1, words: `a photo of ${it.label}` }] : [])) }));
     }
     if (h.other) b.push(...results(h.other, 'The other side’s check', picture));
     return { title: `${STAGE[stage]} check: ${h.title}`, blocks: [...b, back] };
   },
-  acts: { save: run(handoverSave, (fd, c) => fd.set('id', id(c))), photo: upload(uploadRoute, (c) => ({ kind: 'handover', request: id(c), stage: String(c.body.stage ?? ''), item: String(c.body.item ?? '0') }), 'Photo added.') }
+  acts: { save: finish('check', saveCheck, (fd, c) => fd.set('id', id(c))), photo: upload(uploadRoute, (c) => ({ kind: 'handover', request: id(c), stage: String(c.body.stage ?? ''), item: String(c.body.item ?? '0') }), 'Photo added.') }
 });
 
 interface Claim { id: string; number: string; kind: string; kind_label: string | null; status: string; amount_cents: number; approved_cents: number | null; description: string; renter_note: string | null; decision_note: string | null; answer_by: string | null; created_at: string; missing: string[];
@@ -206,8 +210,8 @@ view({
       b.push({ t: 'h3', text: `Evidence (${x.evidence.length})` });
       if (x.status === 'open' && x.missing.length) b.push({ t: 'note', tone: 'bad', text: `Still needed before this charge can be approved: ${x.missing.join(', ').replace(/_/g, ' ')}.` });
       for (const e of x.evidence) b.push({ t: 'quiet', text: `${e.label || e.kind} (${SOURCE[e.source] ?? e.source}, ${when(e.at)})` }, ...(e.key ? [e.content_type === 'application/pdf' ? download('Open the PDF', `/media/${e.key}`, 'evidence.pdf') : { t: 'image', src: picture(e.key), alt: e.label, ratio: 1.33 } as Block] : []));
-      if (x.status === 'open') b.push(photo('Add a photo to the evidence', 'evidence_photo', { claim: x.id }),
-        form(`file-${x.id}`, 'Add this file', 'evidence', [text('label', 'What is in the file (a few words)', '', true), { id: 'file', kind: 'file', label: 'A photo or a PDF', accept: '*/*', maxBytes: 11 * 1024 * 1024, required: true }], { claim: x.id }),
+      if (x.status === 'open') b.push(photo('Add photos to the evidence', 'evidence_photo', { claim: x.id }, { group: `evidence:${x.id}`, max: 20 }),
+        form(`file-${x.id}`, 'Add this file', 'evidence', [text('label', 'What is in the file (a few words)', '', true), { id: 'file', kind: 'file', label: 'A photo or a PDF', accept: '*/*', maxBytes: 11 * 1024 * 1024, required: true }], { claim: x.id, behind: `evidence:${x.id}` }),
         form(`note-${x.id}`, 'Add the note', 'note', [long('label', 'Or add a written note (10 characters or more)', '', true)], { claim_id: x.id }));
       b.push(download('Download the dispute kit (PDF)', `/account/requests/${rid}/claim/${x.id}/kit`, `dispute-kit-${x.number}.pdf`));
       for (const h of x.handovers) b.push(...results(h, `${STAGE[h.stage]} check by the ${h.by_role}`, picture));

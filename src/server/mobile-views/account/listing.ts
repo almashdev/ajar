@@ -67,7 +67,7 @@ view({
     const picture = await pictures(l.photos.map((x) => x.key));
     out.push({ t: 'h2', text: 'Photos' }, ...l.photos.flatMap((p, i): Block[] => [{ t: 'image', src: picture(p.key), alt: p.alt || `Photo ${i + 1}`, ratio: 1.33 },
       form(`alt-${p.id}`, 'Save the description', 'alt', [text('alt', `Describe photo ${i + 1}`, p.alt)], { photo_id: p.id }), ...(i ? [button(`Make photo ${i + 1} the cover`, 'cover', { photo_id: p.id, before: String(l.photos[0]!.sort) })] : []), button(`Remove photo ${i + 1}`, 'unphoto', { photo_id: p.id }, { confirm: 'Remove this photo?' })]),
-      ...(l.photos.length < maxPhotos ? [photo('Add a photo', 'photo')] : []), { t: 'quiet', text: `Three or more clear photos work best. Up to ${maxPhotos}.` });
+      ...(l.photos.length < maxPhotos ? [photo('Add photos', 'photo', {}, { group: `listing:${l.id}`, max: maxPhotos, already: l.photos.length })] : []), { t: 'quiet', text: `Three or more clear photos work best. Up to ${maxPhotos}.` });
     const meter = completeness({ title: s('title'), photos: l.photos.length, description: s('description'), included: s('included'), rules: s('rules'), price_day: Boolean(v.price_day_cents) || v.sale_mode === 'sell', price_week: Boolean(v.price_week_cents), condition: Boolean(v.condition), attributes: ((v.attributes ?? []) as Attr[]).filter((x) => x.value).length, attributes_of: ((v.attributes ?? []) as Attr[]).length, delivers: v.delivery_km != null || Boolean(v.ship_profile_id) });
     const basics: Field[] = [text('title', 'Title', v.title), select('category_id', 'Category', [['', 'Choose a category'], ...b.categories.map((x): [string, string] => [x.id, x.name])], v.category_id),
       select('condition', 'Condition', [['', 'Choose one'], ['new', 'New'], ['like_new', 'Like new'], ['good', 'Good'], ['well_used', 'Well used']], v.condition), long('description', 'Description', v.description, false, 'Leave phone numbers and emails out.'), long('included', 'What is included (optional)', v.included, false, 'One thing a line. Renters ask this first.'),
@@ -94,7 +94,7 @@ view({
     const maxFiles = setting(b, 'listing_max_files', 5);
     out.push({ t: 'h2', text: 'Files for renters' }, { t: 'quiet', text: 'A manual, a set-up guide or a size chart. Keep phone numbers and emails out of them.' },
       ...files.flatMap((f): Block[] => [{ t: 'p', text: f.label }, button(`Remove ${f.label}`, 'unfile', { file_id: f.id }, { confirm: 'Remove this file?' })]),
-      ...(files.length < maxFiles ? [form(`addfile-${files.length}`, 'Add the file', 'addfile', [text('label', 'File name renters see', '', true), { id: 'file', kind: 'file', label: 'PDF, JPEG or PNG, up to 11 MB', accept: '*/*', maxBytes: 11 * 1024 * 1024, required: true }])] : []));
+      ...(files.length < maxFiles ? [form(`addfile-${files.length}`, 'Add the file', 'addfile', [text('label', 'File name renters see', '', true), { id: 'file', kind: 'file', label: 'PDF, JPEG or PNG, up to 11 MB', accept: '*/*', maxBytes: 11 * 1024 * 1024, required: true }], { behind: `files:${l.id}` })] : []));
     if (addons?.on) {
       const addonForm = (x: Addon | null): Block[] => [{ t: 'h3', text: x ? `${x.name}${x.active ? '' : ' (hidden)'}${x.required ? ' (included)' : ''}` : 'Add an add-on' },
         form(`addon-${x?.id ?? addons.rows.length}`, x ? 'Save add-on' : 'Add it', 'addon', [text('name', 'Name', x?.name, true), text('max_qty', 'Most a renter can add', x?.max_qty ?? 1), text('note', 'Note for renters (optional)', x?.note),
@@ -140,7 +140,7 @@ view({
     car: run(sendCar, (fd, c) => fd.set('id', id(c))),
     publish: async (c) => done(await publishListing(id(c))),
     pause: run(pauseListing, (fd, c) => fd.set('id', id(c))),
-    photo: upload(uploadRoute, (c) => ({ kind: 'photo', listing: id(c) }), 'Photo added.'),
+    photo: upload(uploadRoute, (c) => ({ kind: 'photo', listing: id(c), picked: String(c.body.picked ?? '') }), 'Photo added.'),
     alt: async (c) => { const r = await updatePhoto((await ownPhoto(c)).id, String(c.body.alt ?? '')); return r.ok ? { message: 'Saved.' } : refuse('refused', r.message ?? 'Not saved.', 422); },
     cover: async (c) => { const r = await coverPhoto((await ownPhoto(c)).id, Number(c.body.before) || 0); return r.ok ? { message: 'This is the cover now.', reload: true } : refuse('refused', r.message ?? 'Not changed.', 422); },
     unphoto: async (c) => { const r = await removePhoto((await ownPhoto(c)).id); return r.ok ? { message: 'Removed.', reload: true } : refuse('refused', r.message ?? 'Not removed.', 422); },

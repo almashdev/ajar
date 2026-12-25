@@ -4,11 +4,9 @@ import { privateMeta } from '@/features/account/AuthShell';
 import { api, said } from '@/lib/db/repo';
 import { media } from '@/server/site';
 import { requireAccount } from '@/server/account';
-import { Form } from '@/features/forms/Form';
 import { Notice } from '@/features/site/parts';
-import { CheckPhoto } from '@/features/handover/CheckPhoto';
+import { CheckPhotos, PhotoForm } from '@/features/uploads/parts';
 import { Results, STAGE, type Check } from '@/features/handover/Results';
-import { handoverSave } from '@/server/actions/trust';
 
 // The pickup or return check (Handover, Condition reports, YP-20): the listing's checklist, each item fine or not,
 // photos where the checklist asks for them. Both sides may do their own; the lister's check moves the rental on.
@@ -29,11 +27,12 @@ export default async function CheckPage({ params, searchParams }: P) {
       <p><Link href={`/account/requests/${id}`}>Back to rental {h.number}</Link></p>
       <h1>{STAGE[stage]} check: {h.title}</h1>
       <p className="muted">Checklist: {m.checklist}. {m.by_role === 'lister' ? `Finishing it marks the item as ${stage === 'pickup' ? 'picked up' : 'returned'}.` : 'Your own record of the item, kept with the rental.'} Photos are seen only by the two of you and our Trust and Safety team.</p>
-      {!done ? <section className="card stack" aria-labelledby="ph-h" style={{ marginBottom: 20 }}><h2 id="ph-h" style={{ marginTop: 0 }}>1. Take the photos</h2><p className="small muted">They save at once. Take them together, before the item changes hands.</p>
-        <div className="shots">{m.items.map((it, i) => <CheckPhoto key={i} request={id} stage={stage} item={i} label={it.label} needed={it.photo} have={m.photos.filter((ph) => ph.item === i).length} />)}</div></section> : null}
+      {!done ? <section className="card stack" aria-labelledby="ph-h" style={{ marginBottom: 20 }}><h2 id="ph-h" style={{ marginTop: 0 }}>1. Take the photos</h2><p className="small muted">Choose several at once, or take them here. They are sent while you carry on. Take them together, before the item changes hands.</p>
+        <CheckPhotos request={id} stage={stage} items={m.items} photos={m.photos.map((ph) => ({ key: ph.key, item: ph.item }))} /></section> : null}
       {!done ? <h2>2. Tick what you see</h2> : null}
       {done ? <Results c={m} title="Your check (complete)" /> : (
-        <Form action={handoverSave} submit={`Finish the ${stage} check`} busyText="Saving" testId="handover-form">
+        <PhotoForm what="check" group={`check:${id}:${stage}`} label={`The ${stage} check of ${h.number}`} href={`/account/requests/${id}/check?stage=${stage}`} go={`/account/requests/${id}`} submit={`Finish the ${stage} check`} busyText="Saving" testId="handover-form"
+          needs={m.items.flatMap((it, i) => (it.photo ? [{ item: String(i), have: m.photos.filter((ph) => ph.item === i).length, min: 1, words: `Add a photo: ${it.label}.` }] : []))}>
           <input type="hidden" name="id" value={id} /><input type="hidden" name="stage" value={stage} /><input type="hidden" name="complete" value="true" />
           {m.items.map((it, i) => (
             <fieldset key={i} className="card stack" style={{ marginBottom: 12 }}>
@@ -44,7 +43,7 @@ export default async function CheckPage({ params, searchParams }: P) {
               <label className="field"><span>Note (optional)</span><input name={`note_${i}`} maxLength={300} defaultValue={m.results[i]?.note ?? ''} /></label>
               {m.photos.filter((ph) => ph.item === i).map((ph) => <img key={ph.key} src={media(ph.key)} alt={`${it.label}, photo`} width={120} height={90} style={{ objectFit: 'cover' }} />)}
             </fieldset>))}
-        </Form>)}
+        </PhotoForm>)}
       {h.other ? <><h2>The other side&rsquo;s check</h2><Results c={h.other} /></> : null}
     </div>
   );
