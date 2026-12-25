@@ -602,7 +602,7 @@ dialog.aknew .akbr-float { top: auto; bottom: max(16px, env(safe-area-inset-bott
 .feed-main { min-width: 0; }
 /* the filters: one line */
 .feed-bar { display: flex; align-items: center; gap: 8px; margin: 12px -12px 0; padding: 2px 12px; overflow-x: auto; scrollbar-width: none; } .feed-bar::-webkit-scrollbar { display: none; }
-.feed-bar > *, .feed-filters > * { flex: none; } .feed-filters { display: flex; gap: 8px; align-items: center; margin: 0; }
+.feed-bar > *, .feed-filters > * { flex: none; } .feed-filters label, .feed-side a, .feed-pills a { position: relative; } .feed-filters { display: flex; gap: 8px; align-items: center; margin: 0; }
 .feed-bar summary, .feed-filters select, .feed-clear { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--line); background-color: var(--card); color: var(--ink); font: 600 .92rem var(--ff-text); white-space: nowrap; list-style: none; }
 .feed-filters select { width: auto; max-width: 210px; font-size: 16px; padding-right: 36px; background-position: right 12px center; } .feed-clear { background: none; border-color: transparent; padding: 0 8px; text-decoration: underline; }
 .feed-bar summary::-webkit-details-marker { display: none; } .feed-bar [data-on] > summary, .feed-bar [data-on] > select { border-color: var(--jade); box-shadow: inset 0 0 0 1px var(--jade); }
@@ -628,11 +628,11 @@ dialog.aknew .akbr-float { top: auto; bottom: max(16px, env(safe-area-inset-bott
 .feed-note { margin-top: 24px; } .feed-note p { margin: 0 0 6px; font-size: .82rem; }
 .feed-above { min-width: 0; margin-top: 12px; } .feed-above h2 { font-size: 1.12rem; }
 /* the header stands on the same edges as the wide feed */
-body:has(.wrap--feed) .top .wrap { max-width: 1440px; }
-@media (min-width: 600px) { .fgrid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px 12px; } .fgrid.list { grid-template-columns: repeat(2, minmax(0, 1fr)); } .near-box { left: auto; right: auto; width: 360px; } }
+body:has(.wrap--feed) :is(.top, .foot) > .wrap { max-width: 1440px; }
+@media (min-width: 600px) { .fgrid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px 12px; } .fgrid.list { grid-template-columns: repeat(2, minmax(0, 1fr)); } .near-box { left: auto; right: auto; width: min(360px, 100%); } }
 @media (min-width: 760px) { .fgrid:not(.list) { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 @media (min-width: 960px) {
-  .wrap--feed, body:has(.wrap--feed) .top .wrap { padding: 0 24px; } .feed-above { grid-column: 1 / -1; } .feed { grid-template-columns: 224px minmax(0, 1fr); column-gap: 28px; padding-top: 18px; } .feed--wide { grid-template-columns: minmax(0, 1fr); }
+  .wrap--feed, body:has(.wrap--feed) :is(.top, .foot) > .wrap { padding: 0 24px; } .feed-above { grid-column: 1 / -1; } .feed { grid-template-columns: 224px minmax(0, 1fr); column-gap: 28px; padding-top: 18px; } .feed--wide { grid-template-columns: minmax(0, 1fr); }
   .feed-top { grid-column: 1 / -1; grid-template-columns: 224px minmax(0, 1fr) auto; column-gap: 28px; align-items: center; } .feed h1 { font-size: 1.3rem; line-height: 1.2; } .feed--wide .feed-top { grid-template-columns: minmax(0, auto) minmax(320px, 1fr) auto; }
   .feed-search { max-width: 760px; } .feed-list span { display: inline; }
   .feed-side { margin: 14px 0 0 -10px; position: sticky; top: 61px; align-self: start; max-height: calc(100dvh - 61px); overflow-y: auto; scrollbar-width: thin; padding-bottom: 20px; } .feed-side ul { display: block; padding: 0; overflow: visible; }

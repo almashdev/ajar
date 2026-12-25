@@ -133,11 +133,11 @@ test('stays, boats, jet skis and chauffeurs of both sites, and our own feed', as
   await api('feed_save', { home: 'boook', items: [...old, one(`p-${t}`, 'boat', `Pontoon ${t}`, 30000), one(`j-${t}`, 'jet_ski', `Jet ski ${t}`, null)] });
   await page.goto(`/stays-boats-chauffeurs?q=${t}`);
   const grid = page.getByTestId('results'), cards = grid.locator('.fc');
-  await expect(cards).toHaveCount(3);
+  await expect(cards, 'the cabin, the life jackets, the pontoon and the jet ski').toHaveCount(4);
   await expect(page.locator('main')).toContainText('The others open on Boook.ca');
   const boat = grid.locator('[data-src=boook]', { hasText: `Pontoon ${t}` });
   await expect(boat.getByRole('link')).toHaveAttribute('href', `https://boook.ca/l/p-${t}`);
-  await expect(grid.locator('[data-src=listing]').getByRole('link')).toHaveAttribute('href', `/listing/${cabin.slug}`);
+  await expect(grid.locator('[data-src=listing]', { hasText: 'Lake cabin' }).getByRole('link')).toHaveAttribute('href', `/listing/${cabin.slug}`);
   await sound(page);
   await page.getByLabel('Kind').getByRole('link', { name: 'Jet skis' }).click();
   await expect(grid).toContainText('Ask for price');
