@@ -2,6 +2,7 @@
 -- job claims it once under a lock with its own request id; a payee with no verified account keeps the manual To do.
 select test.suite('payouts airwallex');
 select app.api('account_register', '{"email": "pwlister@example.test", "name": "Pat Lee", "password_hash": "x"}') ->> 'id' as pl \gset
+update app.account set email_verified_at = now() where id = :'pl';
 select test.mk_staff('PwAdm', 'admin') as adm \gset
 select test.mk_staff('PwSup', 'support') as sup \gset
 insert into app.payout (id, party_id, reference, amount_cents, eligible_at) values

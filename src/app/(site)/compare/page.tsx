@@ -2,7 +2,7 @@ import Link from 'next/link';
 import { pageMeta } from '@almash/kit/src/seo/meta.ts';
 import { SITE } from '@/lib/site-seo';
 import { api, said } from '@/lib/db/repo';
-import { CONDITIONS, money } from '@/lib/format';
+import { CONDITIONS, money, perDay, plural, dayWord } from '@/lib/format';
 import { media, type Card } from '@/server/site';
 import { Crumbs, JsonLd, Notice } from '@/features/site/parts';
 import { CompareOpen, CompareRemove } from '@/features/market/Compare';
@@ -19,6 +19,7 @@ export default async function Compare({ searchParams }: SP) {
   const keys = [...new Set(rows.flatMap((r) => Object.keys(r.attributes)))];
   const yes = (v: string | undefined) => (v === 'yes' ? 'Yes' : v === 'no' ? 'No' : v ?? '');
   const line = (label: string, f: (r: Row) => React.ReactNode) => <tr key={label}><th scope="row">{label}</th>{rows.map((r) => <td key={r.id}>{f(r)}</td>)}</tr>;
+  const all = (c: string) => rows.every((r) => r.category_id === c);
   const trail = [['Home', '/'], ['Browse rentals', '/rent'], ['Compare']] as const;
   return (
     <div className="wrap">
@@ -32,11 +33,11 @@ export default async function Compare({ searchParams }: SP) {
             {r.photo ? <img src={media(r.photo.key)} alt={r.photo.alt || r.title} width={160} height={120} loading="lazy" style={{ objectFit: 'cover', display: 'block' }} /> : null}
             <Link href={`/listing/${r.slug}`}>{r.title}</Link><br /><CompareRemove slug={r.slug} rest={rows.filter((x) => x.slug !== r.slug).map((x) => x.slug)} /></th>)}</tr></thead>
           <tbody>
-            {line('Per day', (r) => money(r.price_day_cents))}
+            {line(all('stays') ? 'Per night' : 'Per day', (r) => (r.category_id === 'stays' && !all('stays') ? perDay(r.price_day_cents, r.category_id) : money(r.price_day_cents)))}
             {line('Per week', (r) => (r.price_week_cents ? money(r.price_week_cents) : ''))}
             {line('Per hour', (r) => (r.price_hour_cents ? money(r.price_hour_cents) : ''))}
             {line('Deposit hold', (r) => (r.deposit_cents ? money(r.deposit_cents) : 'None'))}
-            {line('Shortest rental', (r) => `${r.min_days} ${r.min_days === 1 ? 'day' : 'days'}`)}
+            {line('Shortest rental', (r) => plural(r.min_days, dayWord(r.category_id)))}
             {line('Condition', (r) => CONDITIONS[r.condition] ?? '')}
             {line('Pickup area', (r) => r.place)}
             {line('Instant book', (r) => (r.instant_book ? 'Yes' : 'No'))}

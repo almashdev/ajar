@@ -1,7 +1,7 @@
 import type { Block } from '@almash/kit/native-app/view';
 import { api } from '@/lib/db/repo';
 import { appUrl } from '@/lib/env';
-import { day, dayRange, money, plural, when } from '@/lib/format';
+import { day, dayRange, money, plural, when, perDay } from '@/lib/format';
 import { POST as uploadRoute } from '@/app/api/upload/route';
 import { open as openLabel } from '@/app/u/[code]/route';
 import { idSubmit } from '@/server/actions/id';
@@ -87,12 +87,12 @@ view({
 view({
   route: '/account/saved', auth: 'member',
   get: async (c) => {
-    const m = await api<{ alerts: boolean; listings: Array<{ id: string; slug: string; title: string; status: string; price_day_cents: number | null; price_hour_cents: number | null }> }>('saved_mine', { account_id: me(c).id });
+    const m = await api<{ alerts: boolean; listings: Array<{ id: string; slug: string; title: string; status: string; category_id: string | null; price_day_cents: number | null; price_hour_cents: number | null }> }>('saved_mine', { account_id: me(c).id });
     return { title: 'Saved listings', path: '/account/saved', blocks: [
       { t: 'p', text: m.alerts ? 'We email you when a saved listing drops its price or is back to rent.' : 'Want an email when a saved listing drops its price or is back to rent?' },
       button(m.alerts ? 'Turn emails off' : 'Turn emails on', 'alerts', { on: String(!m.alerts) }),
       ...(m.listings.length ? m.listings.map((l): Block => ({ t: 'card', blocks: [
-        { t: 'h3', text: l.title }, { t: 'p', text: l.status !== 'published' ? 'Not available right now' : l.price_day_cents ? `${money(l.price_day_cents)} a day` : `${money(l.price_hour_cents ?? 0)} an hour` },
+        { t: 'h3', text: l.title }, { t: 'p', text: l.status !== 'published' ? 'Not available right now' : l.price_day_cents ? perDay(l.price_day_cents, l.category_id) : `${money(l.price_hour_cents ?? 0)} an hour` },
         { t: 'button', label: 'Open', to: `/listing/${l.slug}`, kind: 'quiet' }, button('Remove', 'remove', { slug: l.slug })
       ] })) : [{ t: 'quiet', text: 'Nothing saved yet. Press Save on any listing to keep it here.' } as Block, { t: 'button', label: 'Browse rentals', to: '/rent' } as Block])
     ] };
@@ -106,13 +106,13 @@ const chainCard = (x: Chain): Block => ({ t: 'card', blocks: [
   { t: 'h3', text: x.title }, { t: 'quiet', text: `${when(x.created_at)}, ${dayRange(x.start_date, x.end_date)}` }, { t: 'p', text: STATE[x.state] }, { t: 'bullets', items: x.steps.map(stepLine) },
   ...x.steps.flatMap((s): Block[] => [
     ...(s.item_id && s.status === 'talking' ? [{ t: 'p', text: `Their offer: ${offerWord(s)}` } as Block, button('Accept', 'decide', { id: s.id, accept: 'true' }), button('No, ask the next one', 'decide', { id: s.id, accept: 'false' })] : []),
-    ...(s.item_id && s.status === 'answered' && s.shop ? [{ t: 'button', label: 'See the shop’s phone and address', to: `/shops/${s.shop}` } as Block] : []),
+    ...(s.item_id && s.status === 'answered' && s.shop ? [{ t: 'button', label: 'See how to reach the shop', to: `/shops/${s.shop}` } as Block] : []),
     ...(s.request_id && ['answered', 'talking'].includes(s.status) ? [{ t: 'button', label: 'Open the rental', kind: 'quiet', to: `/account/requests/${s.request_id}` } as Block] : [])]),
-  ...(x.price ? [{ t: 'p', text: `The next nearest is ${x.price.title} at ${money(x.price.cents, x.price.currency)} a day. Your first choice was ${money(x.price.was_cents, x.price.currency)}. May we ask it?` } as Block,
+  ...(x.price ? [{ t: 'p', text: `The next nearest is ${x.price.title} at ${perDay(x.price.cents, x.price.category_id, x.price.currency)}. Your first choice was ${money(x.price.was_cents, x.price.currency)}. May we ask it?` } as Block,
     button('Yes, ask it', 'chain', { chain_id: x.chain_id, do: 'price_yes' }), button('No, stop here', 'chain', { chain_id: x.chain_id, do: 'price_no' })] : []),
   ...(nextLine(x) ? [{ t: 'quiet', text: nextLine(x)! } as Block] : []),
   ...(x.open && x.passing && !x.stopped && x.state !== 'ended' ? [button('Stop asking others', 'chain', { chain_id: x.chain_id, do: 'stop' })] : []),
-  ...(x.open ? [button('Cancel my request', 'chain', { chain_id: x.chain_id, do: 'cancel' }, { confirm: 'Cancel this request with everyone we asked?' })] : [])
+  ...(x.open ? [button('Cancel my request', 'chain', { chain_id: x.chain_id, do: 'cancel' }, { confirm: 'Cancel this request?' })] : [])
 ] });
 view({
   route: '/account/leads', auth: 'member',

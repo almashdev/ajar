@@ -138,7 +138,9 @@ update app.listing set status = 'published', published_at = now(), slug = 'sit-o
 
 select app.api('item_ask_create', jsonb_build_object('account_id', :'rhea', 'item_id', :'kayak1', 'start', current_date + 7, 'end', current_date + 8, 'message', 'Two days on the river, call 613-555-0142')) as ask \gset
 select :'ask'::jsonb ->> 'id' as chain \gset
-select test.eq('an unclaimed business is not emailed', jsonb_array_length(:'ask'::jsonb -> 'notices'), 0);
+select test.eq('an unclaimed business is not emailed: the only notice tells the renter that our team contacts the shop (0156)', (select string_agg((n ->> 'code') || ' ' || (n #>> '{to,0}'), ',') from jsonb_array_elements(:'ask'::jsonb -> 'notices') n), 'renter_ask_team rhea@example.test');
+select test.eq('an item says its kind, for its example picture (0156)', app.api('source_items', jsonb_build_object('item_id', :'kayak1')) #>> '{0,tag}', 'kayak');
+select test.eq('nobody on Ajar has it yet', app.ask_reached(:'chain'::uuid), 0);
 select test.ok('Support gets a To do to phone it', exists (select 1 from app.todo where subject = 'ask:' || :'chain' and role = 'support'));
 select test.ok('staff see the shop and its phone for this renter', (select jsonb_array_length(c -> 'shops') > 0 from jsonb_array_elements(app.chase_counts() -> 'calls') c where c ->> 'chain_id' = :'chain') is not null);
 select test.ok('the message is masked', (select message from app.item_ask where id = :'chain'::uuid) not like '%0142%');
@@ -147,6 +149,8 @@ select app.item_ask_chase(now()) as c1 \gset
 select test.ok('a member with the item is asked at once, as a real rent request', (select request_id is not null and listing_id = :'kl'::uuid from app.item_ask where chain_id = :'chain'::uuid and hop = 1));
 select test.ok('its lister gets the usual new request email', exists (select 1 from jsonb_array_elements(:'c1'::jsonb -> 'notices') n where n ->> 'code' = 'lister_rent_request_new' and n #>> '{to,0}' = 'kip@example.test'));
 select test.ok('the renter is told who was asked', exists (select 1 from jsonb_array_elements(:'c1'::jsonb -> 'notices') n where n ->> 'code' = 'renter_request_passed' and n #>> '{to,0}' = 'rhea@example.test'));
+select test.eq('the renter is not told that the shop had the request (0156)', (select n #>> '{data,first_told}' from jsonb_array_elements(:'c1'::jsonb -> 'notices') n where n ->> 'code' = 'renter_request_passed' and n #>> '{to,0}' = 'rhea@example.test'), 'false');
+select test.eq('one person on Ajar has it now', app.ask_reached(:'chain'::uuid), 1);
 select app.item_ask_chase(now() + interval '30 minutes');
 select test.eq('before the wait nothing moves', (select count(*) from app.item_ask where chain_id = :'chain'::uuid), 2::bigint);
 select app.item_ask_chase(now() + interval '61 minutes') as c2 \gset
@@ -166,6 +170,7 @@ select app.item_ask_chase(now() + interval '2 hours') as c3 \gset
 select test.ok('the member is told once that it is taken', exists (select 1 from jsonb_array_elements(:'c3'::jsonb -> 'notices') n where n ->> 'code' = 'lister_request_taken' and n #>> '{to,0}' = 'kip@example.test') and app.item_ask_chase(now() + interval '2 hours')::text not like '%lister_request_taken%');
 select test.eq('the unclaimed shops still got nothing', pg_temp.told_any(), 0::bigint);
 
+select app.api('mail_event', '{"connected": true}'); -- 0154: the bounce and complaint reports are connected
 -- invitations: ready only with the public page the address stands on, and no note against it; capped a day; the sender has an address
 update app.setting set value = 'true' where key = 'sourced_claim_email_on';
 select test.eq('without our mailing address nothing goes', app.api('source_claim_release') ->> 'stopped', 'the mailing address is empty');
@@ -293,7 +298,7 @@ select n #>> '{data,token}' as kip_token from jsonb_array_elements(app.api('sour
 update app.setting set value = 'false' where key = 'sourced_claim_email_on';
 select test.eq('a claim from that inbox joins the business to the member', app.api('source_claim', jsonb_build_object('token', :'kip_token')) ->> 'account_id', :'kip');
 
-update app.setting set value = '""' where key = 'invite_mail_address';
+update app.setting set value = '""' where key in ('invite_mail_address', 'mail_events_at');
 
 -- a business that gains a public email on a later import has it on record, and its account stays on the placeholder until it claims
 select app.api('source_import', jsonb_build_object('place_id', 'ottawa', 'source', 'fixture', 'data',
@@ -301,3 +306,12 @@ select app.api('source_import', jsonb_build_object('place_id', 'ottawa', 'source
 select app.api('source_import', jsonb_build_object('place_id', 'ottawa', 'source', 'fixture', 'data',
   '{"elements": [{"type": "node", "id": 9101, "lat": 45.42, "lon": -75.69, "tags": {"name": "Sample Late Canoes", "shop": "rental", "rental": "canoe", "email": "late@example.test"}}]}'::jsonb)) as late2 \gset
 select test.ok('the email is on record and the account is still on the placeholder', (select b.email = 'late@example.test' and app.is_placeholder_email(a.email) from app.source_business b join app.account a on a.id = b.account_id where b.source_ref = 'node/9101'));
+
+-- 0156: only shops that have not joined, far from every member: nobody on Ajar was asked, so no email says that nobody said yes
+select app.api('source_import', '{"place_id": "ottawa", "source": "fixture", "data": {"elements": [{"type": "node", "id": 9290, "lat": 53.1, "lon": -110.2, "tags": {"name": "Sample Far Tools", "shop": "tool_hire"}}]}}'::jsonb);
+select test.mk_account('Fay') as fay \gset
+select app.api('item_ask_create', jsonb_build_object('account_id', :'fay', 'item_id', (select i.id from app.source_item i join app.source_business b on b.id = i.business_id where b.source_ref = 'node/9290' limit 1), 'start', (now() at time zone 'America/Toronto')::date + 7, 'end', (now() at time zone 'America/Toronto')::date + 8)) ->> 'id' as far \gset
+select app.item_ask_chase(now() + interval '1 minute')::text || app.item_ask_chase(now() + interval '2 hours')::text || app.item_ask_chase(now() + interval '4 hours')::text as f1 \gset
+select test.ok('the chain ends', (select told_none_at is not null from app.ask_chain where chain_id = :'far'::uuid));
+select test.ok('with no word to the renter about people who were never asked', position('fay@example.test' in :'f1') = 0);
+select test.ok('Support has one To do for it: contact the shop', (select count(*) from app.todo where done_at is null and subject in ('ask:' || :'far', 'chase:' || :'far')) = 1);

@@ -1,10 +1,9 @@
 'use server';
-import { verifyTurnstile } from '@almash/kit/src/security/turnstile.ts';
 import { api, said } from '@/lib/db/repo';
-import { env, isProd } from '@/lib/env';
 import { plural } from '@/lib/format';
 import { currentAccount, withinLimit } from '@/server/account';
 import { appCall } from '@/server/app-context';
+import { human } from '@/server/human';
 import { sendAll } from '@/server/mail';
 import type { Result } from '@/features/forms/Form';
 
@@ -12,7 +11,6 @@ import type { Result } from '@/features/forms/Form';
 // Neither makes a lead, so nobody is added to a marketing list, and neither writes to a shop.
 type Notices = Array<{ code: string; to: string[]; data: Record<string, unknown> }>;
 const str = (fd: FormData, k: string, max = 200) => String(fd.get(k) ?? '').trim().slice(0, max);
-const human = async (fd: FormData) => appCall() || verifyTurnstile({ secret: env('TURNSTILE_SECRET'), token: str(fd, 'cf-turnstile-response', 4000), allowMissingSecret: !isProd() });
 /** The title goes into an email: a link in it would let a stranger send one in Ajar's name. */
 const WEB_ADDRESS = /(?:https?:|www\.|\/\/)|[a-z0-9-]+\.(?:com|net|org|ca|io|co|info|biz|xyz|top|site|online|shop|app|link|me|ru|cn|us|uk|click|live|store)\b/i;
 const ROBOT: Result = { ok: false, message: 'Please confirm you are not a robot and try again.' };

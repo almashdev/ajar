@@ -1,6 +1,6 @@
 'use server';
 import { api, said } from '@/lib/db/repo';
-import { currentAccount } from '@/server/account';
+import { currentAccount, withinLimit } from '@/server/account';
 import { sendAll } from '@/server/mail';
 import type { Result } from '@/features/forms/Form';
 
@@ -23,6 +23,16 @@ export async function privacyWithdraw(fd: FormData): Promise<Result> {
   const a = await currentAccount();
   if (!a) return SIGN_IN;
   try { await api('privacy_withdraw', { account_id: a.id, id: String(fd.get('id') ?? '') }); return { ok: true, message: 'Withdrawn. Nothing changes on your account.' }; } catch (e) { return { ok: false, message: said(e) }; }
+}
+// Members block each other (REQ-031): no requests and no messages between them, and the other one is not told.
+export async function memberBlock(fd: FormData): Promise<Result> {
+  const a = await currentAccount(), f = (k: string) => String(fd.get(k) ?? '').slice(0, 90);
+  if (!a) return { ok: true, go: `/sign-in?next=${encodeURIComponent(f('listing') ? `/listing/${f('listing')}` : f('handle') ? `/shop/${f('handle')}` : '/account/privacy')}` };
+  if (!(await withinLimit('member_block', 30, '1 hour'))) return { ok: false, message: 'Too many changes at once. Wait a while.' };
+  try {
+    const r = await api<{ first: string }>('member_block_set', { account_id: a.id, request_id: f('request_id'), listing: f('listing'), handle: f('handle'), undo: f('undo') });
+    return { ok: true, message: f('undo') ? `${r.first} can write to you and ask to rent again.` : `Blocked. ${r.first} cannot ask to rent from you or write to you, and is not told. Undo it under My privacy.` };
+  } catch (e) { return { ok: false, message: said(e) }; }
 }
 // Saved listings (YP-22)
 export async function toggleSaved(fd: FormData): Promise<Result> {

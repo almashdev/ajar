@@ -3,7 +3,15 @@
 // phone does better: long choices and dates in a form, rows with pictures, photo galleries, listing cards, wide tables.
 import type { Block, Item, ViewDoc } from '@almash/kit/native-app/view';
 
-export type Card = { to: string; image?: string; alt?: string; title: string; lines: string[] };
+/** `price` makes it a card of the marketplace: a square picture, the price first and bold, then the name on two lines. */
+export type Card = { to: string; image?: string; alt?: string; title: string; lines: string[]; price?: string; unit?: string; /** a word on the picture: "Example photo" */ tag?: string };
+/** The cards of one page of a feed, and where the next page is: what `next` of a `cards` block answers. */
+export function pageOf(d: ViewDoc): { cards: Card[]; next?: string } {
+  for (const b of d.blocks) if (b.t === 'custom' && b.key === 'cards' && Array.isArray(b.props?.cards)) return { cards: b.props.cards as Card[], ...(typeof b.props.next === 'string' ? { next: b.props.next } : {}) };
+  return { cards: [] };
+}
+/** One card per address: a feed that grew between two pages repeats some. */
+export const once = (cards: Card[]): Card[] => [...new Map(cards.map((x) => [x.to, x])).values()];
 const own = (key: string, props: Record<string, unknown>, id?: string): Block => ({ t: 'custom', key, props, ...(id ? { id } : {}) });
 
 /** A card that is only a link with a title, a few lines and perhaps a picture: a listing. Anything else is null. */

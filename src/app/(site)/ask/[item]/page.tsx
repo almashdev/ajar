@@ -1,67 +1,79 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { AuthShell, privateMeta } from '@/features/account/AuthShell';
+import { ASK, awayText, EXAMPLE, rates, readOn, sentWords } from '@/features/item/words';
+import { FeedCard } from '@/features/feed/FeedCard';
+import type { FeedRow } from '@/features/feed/types';
 import { DateFields } from '@/features/forms/DateFields';
 import { Form } from '@/features/forms/Form';
 import { DropDraft, KeepDraft } from '@/features/forms/KeepDraft';
-import { ShopCards } from '@/features/shops/ShopCards';
-import { alternatives, comingWeekend, kindLabel, whereOf } from '@/features/shops/match';
-import { priceText, priceLine } from '@/features/shops/stock';
-import { ListingCard } from '@/features/site/parts';
+import { comingWeekend, whereOf } from '@/features/shops/match';
+import { Crumbs } from '@/features/site/parts';
 import { todayIso } from '@/lib/dates';
-import { api } from '@/lib/db/repo';
 import { currentAccount } from '@/server/account';
 import { askItem } from '@/server/actions/sourcing';
-import { readShops } from '@/server/shops';
-import { search } from '@/server/site';
+import { whereNow } from '@/server/feed';
+import { aroundItem, kmTo, readItem } from '@/server/item';
+import { boot } from '@/server/site';
 
-// REQ-105: ask a rental shop from open data for an item. It has no price on Ajar yet, so this is a request, not a
-// booking. The page promises an answer only from a shop that joined, and a similar item only while the chase is on.
-// What a guest typed waits in the browser while they sign in; after sending, the page offers other places to ask.
-export const metadata = privateMeta('Ask for this item');
+// One item of a rental shop, laid out as an item of a marketplace: picture, price, where, the shop, and more like it. The
+// shop's own website or phone comes first when the shop has not joined; our team asks for a renter who prefers that. What a guest
+// typed waits in the browser while they sign in. Not for search engines: the shop's page is.
+type P = { params: Promise<{ item: string }>; searchParams: Promise<{ sent?: string }> };
+export async function generateMetadata({ params }: P) {
+  const d = await readItem((await params).item);
+  return { title: `${d ? `${d.title}, ${d.x.place}` : 'Item'} | Ajar`, robots: { index: false, follow: true } };
+}
 export const dynamic = 'force-dynamic';
-interface Item { id: string; title: string; business: string; slug: string; place: string; place_id: string; category: string; category_id: string; joined: boolean; chase: boolean; real: boolean; day: number | null; weekend: number | null; week: number | null; flat: number | null; read_at: string }
-export default async function Ask({ params, searchParams }: { params: Promise<{ item: string }>; searchParams: Promise<{ sent?: string }> }) {
-  const [{ item }, sp] = await Promise.all([params, searchParams]);
-  if (!/^[0-9a-f-]{36}$/.test(item)) notFound();
-  const [[x], r, me] = await Promise.all([api<Item[]>('source_items', { item_id: item }), readShops(), currentAccount()]);
-  if (!x) notFound();
-  const shop = r.shops.find((s) => s.slug === x.slug), tag = shop?.items.find((i) => i.id === x.id)?.tag;
-  const what = tag ? kindLabel(r, tag).toLowerCase() : (x.real ? x.title : x.title.toLowerCase());
-  if (sp.sent) {
-    const more = shop ? alternatives(r, shop, x.id, 6, x.category_id) : [];
-    const listed = await search({ category: x.category_id, per: 4 }).then((s) => s.rows, () => []);
-    return (
-      <div className="wrap" style={{ paddingTop: 28 }} data-testid="ask-sent">
-        <DropDraft id={`ask-${x.id}`} />
-        <h1>Your request is in</h1>
-        <p className="note ok" role="status">You asked {x.business} about {what}. {x.joined ? 'The shop has your request and answers on Ajar.' : 'The shop has not joined Ajar yet, so our support team phones it for you.'} We email you as soon as there is news.</p>
-        <p className="row"><Link className="btn btn--primary" href="/account/leads">See my requests</Link><Link href={`/shops/${x.slug}`}>Back to the shop</Link></p>
-        {more.length ? <section aria-labelledby="alt-h"><h2 id="alt-h">Ask another shop too</h2><p className="muted">Asking two or three gives you a better chance. It is free.</p><ShopCards r={r} shops={more} first={6} testId="ask-alternatives" /></section> : null}
-        {listed.length ? <section aria-labelledby="alt-l"><h2 id="alt-l">Listed by people nearby, with a price</h2><ul className="cards">{listed.map((c) => <ListingCard key={c.id} c={c} />)}</ul></section> : null}
-      </div>
-    );
-  }
-  const days = comingWeekend(todayIso());
+const Grid = ({ id, title, rows, more }: { id: string; title: string; rows: FeedRow[]; more?: { href: string; label: string } }) => (rows.length ? (
+  <section aria-labelledby={id} className="ip-more"><div className="ip-head"><h2 id={id}>{title}</h2>{more ? <Link href={more.href}>{more.label}</Link> : null}</div><ul className="fgrid" data-testid={id}>{rows.map((r) => <FeedCard key={`${r.src}:${r.id}`} r={r} />)}</ul></section>) : null);
+
+export default async function ItemPage({ params, searchParams }: P) {
+  const [{ item }, sp] = await Promise.all([params, searchParams]), d = await readItem(item);
+  if (!d) notFound();
+  const { x, r, shop, title, picture, site, tel, phone } = d, [me, b, { own, similar }] = await Promise.all([currentAccount(), boot(), aroundItem(d)]);
+  const here = await whereNow(r, b), km = kmTo(d, here);
+  const { main, others } = rates(x), days = comingWeekend(todayIso()), [sentHead, sentText] = sentWords(x);
+  const grids = <><Grid id="own-items" title={`More from ${x.business}`} rows={own} more={{ href: `/shops/${x.slug}`, label: 'See all' }} /><Grid id="similar-items" title="Similar items nearby" rows={similar} more={{ href: `/rent/${x.category_id}/${x.place_id}`, label: 'See all' }} /></>;
+  const contact = <>
+    {site ? <a className={`btn ${x.joined ? 'btn--ghost ghost' : 'btn--primary'}`} href={site} target="_blank" rel="noopener nofollow" data-testid="shop-site">Open the shop&rsquo;s website</a> : null}
+    {tel ? <a className={`btn ${x.joined || site ? 'btn--ghost ghost' : 'btn--primary'}`} href={`tel:${tel}`} data-testid="shop-phone">Call {phone}</a> : null}</>;
+  if (sp.sent) return (
+    <div className="wrap ip-sent" data-testid="ask-sent">
+      <DropDraft id={`ask-${x.id}`} />
+      <h1>{sentHead}</h1>
+      <p className="note ok" role="status">{sentText}</p>
+      <p className="row"><Link className="btn btn--primary" href="/account/leads">See my requests</Link>{x.joined ? null : contact}</p>
+      <Grid id="similar-items" title="Similar items nearby" rows={similar} />
+    </div>);
   return (
-    <AuthShell title={`Ask about ${what}`}>
-      <div data-testid="ask-shop"><b><Link href={`/shops/${x.slug}`}>{x.business}</Link></b><br /><span className="small muted">{shop ? whereOf(shop) : x.place}</span></div>
-      <p className={`note ${x.joined ? 'ok' : ''}`}>{x.joined ? 'This shop is on Ajar and answers here.' : 'This shop has not joined Ajar yet, so an answer is not certain. Our support team sees your request.'}</p>
-      {x.real && priceText(x) ? <p data-testid="ask-price"><b>{priceLine(x)}</b><br /><span className="small muted">This is the shop&rsquo;s own price. The shop confirms it with your dates.</span></p> : null}
-      <Form action={askItem} submit={me ? 'Send my request' : 'Sign in and send'} testId="ask-form">
-        <input type="hidden" name="item_id" value={x.id} />
-        <DateFields min={todayIso()} start={days[0]} end={days[1]} />
-        <p className="small muted" style={{ margin: 0 }}>We put in the coming weekend. Change it to your days.</p>
-        <label className="field"><span>What do you need? (optional)</span><textarea name="message" maxLength={2000} placeholder="Size, how many, what it is for" /><small>Phone numbers and emails are hidden.</small></label>
-        <KeepDraft id={`ask-${x.id}`} />
-      </Form>
-      <h2 style={{ fontSize: '1.1rem' }}>What happens next</h2>
-      <ol className="ask-steps">
-        <li>{me ? 'You send the request. It is free and books nothing.' : 'You sign in or make a free account. We keep what you typed.'}</li>
-        <li>{x.joined ? 'The shop answers on Ajar.' : 'Our support team phones the shop for you.'}{x.chase ? (x.joined ? ' If nobody has answered within the hour (we skip the night), we ask the next nearest similar item. The first yes wins, and you can stop it.' : ' In the day we also ask people on Ajar nearby with a similar item. The first yes wins, and you can stop it.') : ''}</li>
-        <li>We email you as soon as there is news.</li>
-      </ol>
-      <p className="small"><Link href={`/in/${x.place_id}`}>More to rent in {x.place}</Link></p>
-    </AuthShell>
+    <div className="wrap">
+      <Crumbs trail={[['Home', '/'], [x.category, `/rent/${x.category_id}`], [x.place, `/rent/${x.category_id}/${x.place_id}`], [title]]} />
+      <div className="ip">
+        <figure className="ip-ph">{picture ? <><img src={picture.src} alt={picture.alt} width={1200} height={900} fetchPriority="high" /><figcaption data-testid="example-photo"><b>{EXAMPLE}</b>{picture.credit ? <small>{picture.credit.url ? <a href={picture.credit.url} rel="noopener nofollow" target="_blank">{picture.credit.text}</a> : picture.credit.text}</small> : null}</figcaption></> : null}</figure>
+        <div className="ip-side">
+          <h1>{title}</h1>
+          <p className="ip-price" data-testid="ask-price"><b>{main[0]}</b>{main[1] ? ` ${main[1]}` : ''}</p>
+          {others.length ? <p className="ip-rates">{others.map((o) => <span key={o}>{o}</span>)}</p> : null}
+          {x.real ? <p className="small muted">{readOn(x, x.business)}</p> : null}
+          <p className="ip-where"><Link href={`/in/${x.place_id}`}>{shop ? whereOf(shop) : x.place}</Link><span className="muted">{awayText(km, here, x.place)}</span></p>
+          <section className="card ip-shop" aria-label="The shop" data-testid="ask-shop">
+            <p><Link href={`/shops/${x.slug}`}><b>{x.business}</b></Link>{x.joined ? <span className="small muted">On Ajar</span> : <span className="small muted" data-testid="not-joined">{ASK.closed(x.business)}</span>}</p>
+            {site || tel ? <div className="ip-reach">{contact}</div> : null}
+            <p className="small muted ip-wrong"><Link href={`/shops/${x.slug}#claim`} rel="nofollow">Your shop, or something wrong here?</Link></p>
+          </section>
+          <section className="card ip-ask" aria-labelledby="ask-h">
+            <h2 id="ask-h">{x.joined ? `Ask ${x.business}` : site || tel ? ASK.team : 'Let our team ask for you'}</h2>
+            <p className="small muted">{x.joined ? ASK.shopNote : ASK.teamNote(x.business)}</p>
+            <Form action={askItem} submit={me ? 'Send my request' : 'Sign in and send'} testId="ask-form" variant={x.joined || !(site || tel) ? undefined : 'ghost'}>
+              <input type="hidden" name="item_id" value={x.id} />
+              <DateFields min={todayIso()} start={days[0]} end={days[1]} />
+              <label className="field"><span>What do you need? (optional)</span><textarea name="message" maxLength={2000} rows={2} placeholder="Size, how many, what it is for" /></label>
+              <KeepDraft id={`ask-${x.id}`} />
+            </Form>
+          </section>
+        </div>
+      </div>
+      {grids}
+    </div>
   );
 }

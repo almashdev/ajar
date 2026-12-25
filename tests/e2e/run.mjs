@@ -15,6 +15,7 @@ import { FakeHub } from '@almash/kit/src/sso/fake-hub.ts';
 import { signRequest } from '@almash/kit/src/internal/sign.ts';
 import { runAudit } from '@almash/kit/src/seo/audit.ts';
 import { signTestWebhook } from '@almash/kit/src/payments/stripe.ts';
+import { car, fakeSites } from '../fake-sites.mjs';
 import { contract } from '../../scripts/contract.mjs';
 
 const PORT = Number(process.env.PORT ?? 3108), HUB_PORT = PORT + 800;
@@ -33,13 +34,14 @@ const ADMIN = { id: '00000000-0000-4000-8000-0000000000a1', email: 'ada@example.
 const CUSTOMER = { id: '00000000-0000-4000-8000-0000000000c1', email: 'almash@example.test', name: 'Alma Customer' };
 const hub = await FakeHub.create('hub-test-1');
 const hubSrv = await hub.listen({ staff: ADMIN, redirects: { ajar: `${BASE}/sso/callback` }, customer: CUSTOMER, customerRedirects: { ajar: `${BASE}/account/almash/callback` }, port: HUB_PORT });
+const other = await fakeSites(PORT + 900, 'e2e-car-key');
 if (existsSync('.next/static') && existsSync('.next/standalone')) { cpSync('.next/static', '.next/standalone/.next/static', { recursive: true }); cpSync('public', '.next/standalone/public', { recursive: true }); }
 const app = spawn('node', ['.next/standalone/server.js'], { stdio: ['ignore', 'pipe', 'pipe'], env: { ...process.env, DATABASE_URL: process.env.APP_DATABASE_URL ?? process.env.DATABASE_URL, PORT: String(PORT), HOSTNAME: '127.0.0.1', NODE_ENV: 'production', APP_ENV: 'test', APP_URL: BASE,
   SESSION_SECRET: randomBytes(32).toString('hex'), TICK_SECRET: TICK, VISITOR_SALT: 'e2e', STORAGE_DIR: mkdtempSync(join(tmpdir(), 'ajar-e2e-')), HUB_INTERNAL_URL: hubSrv.url, HUB_PUBLIC_URL: hubSrv.url, HUB_ISSUER: hub.issuer, BIZ_TO_HUB_KEY_ID: 'ajar-to-hub-test', BIZ_TO_HUB_KEY_SECRET: randomBytes(24).toString('hex'),
-  INTERNAL_KEY_ID: KEY.id, INTERNAL_KEY_SECRET: KEY.secret,
+  FLEET_BASE: other.url, BOOOK_BASE: other.url, CARS_PARTNER_KEY: 'e2e-car-key', INTERNAL_KEY_ID: KEY.id, INTERNAL_KEY_SECRET: KEY.secret,
   APP_APPLE_TEAM_ID: 'ABCDE12345', APP_ANDROID_CERT_SHA256: Array.from({ length: 32 }, (_, i) => (i * 7 % 256).toString(16).padStart(2, '0')).join(':') } });
 let log = ''; app.stdout.on('data', (d) => { log += d; }); app.stderr.on('data', (d) => { log += d; });
-const stop = async (code) => { app.kill('SIGTERM'); await hubSrv.close(); await sql.end(); if (code) console.log(log.split('\n').slice(-25).join('\n')); console.log(`\ne2e: ${passed} passed, ${failed} failed`); process.exit(code); };
+const stop = async (code) => { app.kill('SIGTERM'); await hubSrv.close(); await other.close(); await sql.end(); if (code) console.log(log.split('\n').slice(-25).join('\n')); console.log(`\ne2e: ${passed} passed, ${failed} failed`); process.exit(code); };
 for (let i = 0; i < 80; i++) { try { if ((await fetch(`${BASE}/healthz`)).ok) break; } catch { /* starting */ } await new Promise((r) => setTimeout(r, 250)); }
 
 try {
@@ -232,6 +234,8 @@ try {
     return { to, flow, r: await fetch(to, { redirect: 'manual', headers: { cookie: flow } }) };
   };
   const at = (r) => { const l = r.headers.get('location') ?? ''; return l.replace(BASE, ''); };
+  ok('the Almash button is off by default and its addresses answer not found', !(await (await get('/sign-in')).text()).includes('almash-sign-in') && (await get('/account/almash/start')).status === 404 && (await get('/account/almash/callback?code=x&state=y')).status === 404);
+  await sql`update app.setting set value = 'true' where key = 'almash_login_on'`;
   ok('the sign-in page offers the Almash login', (await (await get('/sign-in')).text()).includes('data-testid="almash-sign-in"'));
   const alNone = await almashIn(); ok('an address with no account is told so', at(alNone.r) === '/sign-in?almash=no_account', at(alNone.r));
   ok('and the page says it in words', (await (await get('/sign-in?almash=no_account')).text()).includes('There is no account here for that email address yet.'));
@@ -243,6 +247,54 @@ try {
   ok('a replayed Almash callback opens nothing', at(await fetch(alIn.to, { redirect: 'manual', headers: { cookie: alIn.flow } })) === '/sign-in?almash=expired');
   await sql`update app.account set suspended_at = now(), suspended_reason = 'test' where id = ${alAcc.id}`;
   const alShut = await almashIn(); ok('a suspended account stays closed', at(alShut.r) === '/sign-in?almash=closed' && !alShut.r.headers.getSetCookie().some((c) => /ajar_session=./.test(c)), at(alShut.r));
+
+  await sql`update app.setting set value = 'false' where key = 'almash_login_on'`;
+
+  // --- links from emails: opening one changes nothing (mail programs open links), pressing its button does (0154)
+  const raw = (kind, account) => { const t = randomBytes(24).toString('base64url'); return sql`insert into app.account_token (token_hash, account_id, kind, expires_at) values (${sha(t)}, ${account}, ${kind}, now() + interval '1 hour')`.then(() => t); };
+  const unused = async (t) => (await sql`select used_at from app.account_token where token_hash = ${sha(t)}`)[0].used_at === null;
+  const appPost = (path, body, ip = '198.51.100.77') => fetch(`${BASE}/api/m/v1/v${path}`, { method: 'POST', headers: { 'x-ajar-build': '1', 'cf-connecting-ip': ip, 'content-type': 'application/json' }, body: JSON.stringify(body) }).then(async (r) => ({ status: r.status, ...(await r.json().catch(() => ({}))) }));
+  const { id: newbie } = await api('account_register', { email: `new-${tag}@example.test`, name: 'Nia New', password_hash: 'first' });
+  const vTok = await raw('verify', newbie), lTok = await raw('link', newbie);
+  const vPage = await get(`/verify-email?token=${vTok}`), lPage = await get(`/sign-in/link?token=${lTok}`), old = await get(`/api/auth/link?token=${lTok}`);
+  ok('the confirm link and the sign-in link open a page with a button, and use nothing', vPage.status === 200 && (await vPage.text()).includes('data-testid="confirm-email"') && lPage.status === 200 && (await lPage.text()).includes('data-testid="sign-in-link"') && (await unused(vTok)) && (await unused(lTok)));
+  ok('an older sign-in link leads to the same page, still unused', old.status === 303 && old.headers.get('location') === `${BASE}/sign-in/link?token=${lTok}` && (await unused(lTok)), `${old.status} ${old.headers.get('location')}`);
+  const vApp = await fetch(`${BASE}/api/m/v1/v/verify-email?token=${vTok}`, { headers: { 'x-ajar-build': '1' } });
+  ok('the app shows the button too', vApp.status === 200 && JSON.stringify(await vApp.json()).includes('Confirm my email') && (await unused(vTok)));
+  const vDone = await appPost('/verify-email?act=confirm', { token: vTok });
+  ok('pressed on a phone that is not signed in, the owner goes on to choose a password', vDone.status === 200 && JSON.stringify(vDone).includes('/update-password?token=') && (await sql`select password_hash is null and email_verified_at is not null as ok from app.account where id = ${newbie}`)[0].ok, JSON.stringify(vDone).slice(0, 300));
+  const lTok2 = await raw('link', newbie), lDone = await appPost('/sign-in/link?act=use', { token: lTok2 });
+  ok('the sign-in link signs the phone in, once', lDone.status === 200 && !!lDone.data?.session && (await appPost('/sign-in/link?act=use', { token: lTok2 })).status === 422, JSON.stringify(lDone).slice(0, 300));
+  await sql`select app.investor('investor_save', ${sql.json({ staff: ADMIN.id, name: 'Ira Investor', email: `ira-${tag}@example.test` })})`;
+  const iTok = randomBytes(32).toString('base64url');
+  await sql`select app.investor('sign_in_request', ${sql.json({ email: `ira-${tag}@example.test`, link_sha256: sha(iTok), subject: 's', html: 'h', text: 't' })})`;
+  const iPage = await get(`/investor/in/${iTok}`);
+  ok('the investor link shows a button and signs nobody in', iPage.status === 200 && (await iPage.text()).includes('<form method="post">') && !iPage.headers.get('set-cookie'));
+  const iPost = () => fetch(`${BASE}/investor/in/${iTok}`, { method: 'POST', redirect: 'manual', headers: { origin: BASE } });
+  const iIn = await iPost(); ok('pressing it does, once', [302, 303].includes(iIn.status) && /ajar-investor=./.test(iIn.headers.get('set-cookie') ?? '') && !/ajar-investor=[^;]/.test((await iPost()).headers.get('set-cookie') ?? ''), `${iIn.status}`);
+
+  // --- shop invitations (off on the live site): from the job to the queue, the claim page, the one-press unsubscribe
+  await sql`update app.setting set value = case key when 'sourced_claim_email_on' then 'true'::jsonb else '"100 Sample Street, Toronto, Ontario M5V 0A0"'::jsonb end, updated_at = now() where key in ('sourced_claim_email_on', 'invite_mail_address')`;
+  await api('source_import', { place_id: 'ottawa', source: 'fixture', data: { elements: [1, 2].map((n) => ({ type: 'node', id: 99000 + n, lat: 45.42 + n / 1000, lon: -75.69, tags: { name: `Sample Invited ${n} ${tag}`, shop: 'rental', rental: 'tools', website: `https://inv${n}-${tag}.example.test/`, email: `inv${n}-${tag}@example.test` } })) } });
+  await sql`select app.source_mail_fact(id, email, website || 'contact', false) from app.source_business where source_ref in ('node/99001', 'node/99002')`;
+  const invited = () => sql`select to_address, from_address, reply_to, html, body_text as text, unsubscribe_url, category from app.notification_outbox where template = 'business_claim_invite' order by to_address`;
+  await tickAll(); ok('no invitation goes before the bounce reports are connected', (await invited()).length === 0);
+  ok('the report address refuses everybody until its topic is set', (await fetch(`${BASE}/api/webhooks/ses`, { method: 'POST', body: '{}' })).status === 503);
+  await api('mail_event', { connected: true }); await tickAll();
+  const inv = await invited();
+  ok('the job queues one for each shop, from its own address, with replies to the desk', inv.length === 2 && inv.every((x) => x.from_address === 'hello@listings.ajar.rent' && /@/.test(x.reply_to) && x.category === 'marketing'), JSON.stringify(inv.map((x) => [x.to_address, x.from_address, x.reply_to])));
+  ok('it names the sender, our mailing address, a contact and the unsubscribe link', inv.every((x) => [x.html, x.text].every((t) => t.includes('Sent by Ajar.') && t.includes('100 Sample Street, Toronto, Ontario M5V 0A0') && /Questions: \S+@\S+/.test(t) && t.includes('/api/unsubscribe/business?t='))), inv[0]?.text);
+  const claimTok = /\/claim\/([0-9a-f]{64})/.exec(inv[0].text)[1], stamp = async (n) => (await sql`select m.*, b.claimed_at, b.opted_out_at from app.source_claim_mail m join app.source_business b on b.id = m.business_id where b.source_ref = ${`node/9900${n}`}`)[0];
+  ok('a program that fetches the claim link does nothing', (await get(`/claim/${claimTok}`)).status === 200 && (await stamp(1)).opened_at === null && (await stamp(1)).claimed_at === null);
+  await fetch(`${BASE}/api/m/v1/v/claim/${claimTok}`, { headers: { 'x-ajar-build': '1' } }); ok('a person who opens it is counted', (await stamp(1)).opened_at !== null);
+  const claimed = await appPost(`/claim/${claimTok}?act=claim`, { token: claimTok }); ok('claiming works from the link', claimed.status === 200 && (await stamp(1)).claimed_at !== null, JSON.stringify(claimed).slice(0, 300));
+  const unsub = new URL(inv[1].unsubscribe_url), shown = await fetch(unsub, { redirect: 'manual' });
+  ok('the unsubscribe link opened in a browser asks for a press', shown.status === 303 && shown.headers.get('location').startsWith(`${BASE}/claim/`) && (await stamp(2)).opted_out_at === null);
+  ok('the one-press unsubscribe of a mail program works at once', (await fetch(unsub, { method: 'POST', body: 'List-Unsubscribe=One-Click', headers: { 'content-type': 'application/x-www-form-urlencoded' } })).status === 200 && (await stamp(2)).opted_out_at !== null);
+  const desk = (await (await get('/staff/sourcing', { cookie: staffCookie })).text()).replace(/<!-- -->/g, '');
+  ok('staff see what became of them', ['Opened the claim page</dt><dd>1<', 'Claimed</dt><dd>1<', 'Unsubscribed</dt><dd>1<'].every((x) => desk.includes(x)));
+  await sql`update app.setting set value = case key when 'sourced_claim_email_on' then 'false'::jsonb else '""'::jsonb end where key in ('sourced_claim_email_on', 'invite_mail_address', 'mail_events_at')`;
+  await sql`update app.notification_outbox set status = 'suppressed' where template = 'business_claim_invite' and status = 'queued'`;
 
   // --- Search Console with the fake adapter: an Admin connects, the tick syncs, Marketing and Admin read the figures
   const gs = await get('/api/google/search-console/start', { cookie: staffCookie });
@@ -469,6 +521,39 @@ try {
   ok('an unassigned lead raises an alert for staff', (await sql`select 1 from app.alert where code = 'lead_unassigned' and url = ${'/staff/leads/' + lead.id}`).length >= 1);
   ok('the tick queued staff email in the outbox', (await sql`select count(*)::int n from app.notification_outbox`)[0].n >= 0);
 
+  // --- cars and listings arrive by themselves (0149): the tick saves the lists, pages show a change at once, and an outage empties nothing
+  const carsNow = async () => { const h = await (await get('/cars-for-rent')).text(); return [...h.matchAll(/data-car="([^"]+)"/g)].map((m) => m[1]).sort().join(); };
+  const healthNow = async () => (await (await get('/admin/health', { cookie: staffCookie })).text()).replace(/<!-- -->/g, '');
+  ok('every car of the list shows', await carsNow() === 'CC-T1,CC-T2,CC-T3,CC-T4,CC-T5,CC-T6', await carsNow());
+  other.cars = [car(1, { daily_cad: 999 }), ...other.cars.slice(1, 5), car(7)];
+  const reads = other.reads; ok('a visitor does not make the site read the other one', await carsNow() === 'CC-T1,CC-T2,CC-T3,CC-T4,CC-T5,CC-T6' && other.reads === reads);
+  await tickAll();
+  ok('after the tick a new car, a new price and a removed car show at once', await carsNow() === 'CC-T1,CC-T2,CC-T3,CC-T4,CC-T5,CC-T7' && (await (await get('/cars-for-rent')).text()).replace(/<!-- -->|<\/?small>/g, '').includes('$999 a day'), await carsNow());
+  ok('Admin sees what the last read changed', (await healthNow()).split('Cars from CarmaCars.ca: 6 shown; last good read ')[1]?.split('</li>')[0].includes('1 added, 1 changed, 1 removed'), (await healthNow()).match(/data-testid="feeds".{0,400}/)?.[0]);
+  other.down = true; await tickAll();
+  ok('the list stays when the other site is down, and Admin sees the failed try', await carsNow() === 'CC-T1,CC-T2,CC-T3,CC-T4,CC-T5,CC-T7' && (await healthNow()).includes('last try failed: the car list answered 503'));
+  other.down = false; const all6 = other.cars; other.cars = all6.slice(0, 2); await tickAll();
+  const heldAlerts = () => sql`select read_at from app.alert where code = 'site_health' and body like 'The car list from CarmaCars.ca fell%' and staff_id = ${ADMIN.id}`;
+  ok('a list that fell to under half is held and told once', (await carsNow()).split(',').length === 6 && (await healthNow()).includes('fell to under half') && (await heldAlerts()).length === 1);
+  other.cars = all6; await tickAll();
+  ok('the alert closes when the list is whole again', !(await healthNow()).includes('fell to under half') && (await heldAlerts())[0].read_at !== null);
+  other.cars = [car(1), ...all6.slice(1)]; // a changed car drops the shared copies, the settings among them
+  await sql`update app.setting set value = 'true' where key = 'boook_feed_on'`; await tickAll();
+  ok('the Boook.ca list is read too', (await (await get('/stays-boats-chauffeurs?q=lodge')).text()).includes('https://boook.ca/l/1'), await healthNow().then((h) => h.match(/Listings from Boook.{0,200}/)?.[0]));
+  await sql`update app.setting set value = 'false' where key = 'boook_feed_on'`;
+  // --- a member's car goes to CarmaCars.ca once they agree
+  const { id: mycar } = await api('listing_start', { account_id: lister.id });
+  await api('listing_save', { account_id: lister.id, id: mycar, fields: { title: '2021 Honda Civic', category_id: 'vehicles-trailers', place_id: 'toronto', price_day: '60', description: 'Clean and small.' } });
+  const carPage = async () => (await get(`/account/listings/${mycar}`, { cookie: lister.cookie })).text();
+  ok('the listing page asks before a contact detail goes out', (await carPage()).includes('I agree that Ajar sends this car and my name, email address and phone number to CarmaCars.ca'));
+  await tickAll(); ok('nothing is sent before the member agrees', other.posts.length === 0);
+  await api('car_agree', { account_id: lister.id, id: mycar, on: true, text: 'I agree that Ajar sends this car and my details to the car site.' });
+  await tickAll(); await tickAll(); const post = other.posts[0];
+  ok('the car is sent once, with the owner and what they agreed to', other.posts.length === 1 && other.refused === 0 && post.ref === mycar && post.owner.email === `lister-${tag}@example.test` && post.town === 'Toronto' && post.url === `${BASE}/account/listings/${mycar}` && /I agree/.test(post.agreed_text) && !!post.agreed_at, JSON.stringify(post));
+  ok('the member sees that it arrived', (await carPage()).includes('CarmaCars.ca has your car.'));
+  other.state = 'live'; await sql`update app.car_sent set checked_at = now() - interval '1 hour'`; await tickAll();
+  ok('and that it is live, while Ajar shows it from the car list alone', (await carPage()).includes('Your car is live on CarmaCars.ca') && (await sql`select status from app.listing where id = ${mycar}`)[0].status === 'draft');
+
   // --- unsubscribe, the game, robots, sitemap, llms, og
   // --- the hot-visitor alert: interest from the first-party beacon
   for (const kind of ['contact_click', 'contact_click', 'contact_click', 'form_started', 'browse', 'search']) await fetch(`${BASE}/api/track`, { method: 'POST', headers: { 'content-type': 'application/json', origin: BASE, 'user-agent': 'e2e hot visitor', 'cf-connecting-ip': '203.0.113.77' }, body: JSON.stringify({ kind, path: `/listing/${sub.slug}` }) });
@@ -502,7 +587,7 @@ try {
       ok(`app view ${p} has blocks`, r.status === 200 && r.ok && (r.data?.blocks?.length ?? 0) > 0, `${r.status} ${JSON.stringify(r).slice(0, 200)}`);
     }
     const front = await open('');
-    ok('the app home starts with the search box and has the categories', front.status === 200 && front.data.blocks[0]?.key === 'search' && front.data.blocks.some((b) => b.key === 'tiles' && b.props.items.length > 3), `${front.status} ${JSON.stringify(front).slice(0, 200)}`);
+    ok('the app home starts with the search box and has the categories', front.status === 200 && front.data.blocks[0]?.key === 'search' && front.data.blocks.some((b) => b.t === 'chips' && b.items.length > 3) && front.data.blocks.some((b) => b.key === 'cards' && b.props.cards.every((x) => x.price && x.title)), `${front.status} ${JSON.stringify(front).slice(0, 200)}`);
     for (const p of ['/listing/no-such-listing-here', '/no-such-view', '/pages/no-such-page', '/ask/not-an-id']) ok(`app view ${p} is missing`, (await open(p)).status === 404);
     ok('the app never reads a portal page without its session', (await open('/account/orders')).status === 401 && (await open('/staff')).status === 401 && (await open('/admin/settings')).status === 401);
     ok('an app view path cannot walk off its route', (await open('/where/..%2F..%2Fhealthz')).status === 404 && (await open('/where/%252e%252e')).status === 404);
@@ -540,8 +625,8 @@ try {
     ok('a report about a listing reaches the team', told.status === 200 && (await sql`select message from app.lead where email = ${`report-${tag}@example.test`}`)[0]?.message.includes(about), JSON.stringify(told));
     const web = await fetch(`${BASE}/api/app-links/open?to=${encodeURIComponent('/account/cart')}`), off = await fetch(`${BASE}/api/app-links/open?to=${encodeURIComponent('//evil.test')}`);
     ok('the app opens a website page in the browser, on this site only', web.status === 200 && (await web.text()).includes('url=/account/cart') && off.status === 404);
-    const found = await act('/search', 'find', { q: 'drill' });
-    ok('search opens with the words', found.data?.to === '/search?q=drill', JSON.stringify(found));
+    const found = await act('/filters', 'show', { q: 'drill', place: 'toronto', km: '25', price_max: '90', sort: 'price_asc' });
+    ok('the filters open the search with the words', found.data?.to === '/search?q=drill&place=toronto&price_max=90&km=25&sort=price_asc', JSON.stringify(found));
     const out = await act('/more', 'out', {}, { token });
     ok('sign out ends the session', out.status === 200 && out.data.session === null && !(await m('GET', 'session', { token })).data.roles.includes('member'), JSON.stringify(out));
 
@@ -622,6 +707,14 @@ try {
     const listerToken = randomBytes(32).toString('base64url');
     await api('session_create', { account_id: lister.id, token_hash: sha(listerToken) });
     const L = { token: listerToken, ip: '198.51.100.31' }, R = { token: rentToken, ip: '198.51.100.32' };
+    // the same car rules as the website (0149): the state of a car that was sent, and the question before one goes
+    ok('the app shows that a car is live on CarmaCars.ca', JSON.stringify(await open(`/account/listings/${mycar}`, L)).includes('Your car is live on CarmaCars.ca'));
+    const { id: car2 } = await api('listing_start', { account_id: lister.id });
+    await api('listing_save', { account_id: lister.id, id: car2, fields: { title: '2022 Toyota Corolla', category_id: 'vehicles-trailers', place_id: 'toronto' } });
+    ok('the app asks before a car is sent', JSON.stringify(await open(`/account/listings/${car2}`, L)).includes('my name, email address and phone number to CarmaCars.ca'));
+    const agreed = await act(`/account/listings/${car2}`, 'car', {}, L);
+    ok('one tap agrees, and it is kept', agreed.status === 200 && JSON.stringify(await open(`/account/listings/${car2}`, L)).includes('on its way to CarmaCars.ca'), JSON.stringify(agreed));
+    ok('and it can be taken back before it goes', (await act(`/account/listings/${car2}`, 'car', { do: 'undo' }, L)).status === 200 && (await sql`select count(*)::int n from app.car_sent where listing_id = ${car2}`)[0].n === 0);
     const rid = String(sent.data?.to ?? '').split('/')[3]?.split('?')[0];
     for (const p of ['', '/updates', '/notifications', '/profile', '/privacy', '/id', '/wallet', '/discounts', '/saved', '/leads', '/scan', '/orders', '/cart', '/calendar', '/history', '/quotes', '/company', '/company/join', '/listings/new', `/listings/${listing}`, '/shop', '/store', '/plan', '/promote', '/pricing', '/shipping', '/checklists', '/catalog', '/labels', '/payouts', `/requests/${rid}`, `/requests/${rid}/check?stage=pickup`, `/requests/${rid}/claim`]) {
       const r = await open(`/account${p}`, L);
@@ -637,6 +730,10 @@ try {
     const msg = await act(`/account/requests/${rid}`, 'message', { id: rid, body: note }, R);
     ok('a message reply is sent from the app', msg.status === 200 && JSON.stringify((await open(`/account/requests/${rid}`, L)).data).includes(note), JSON.stringify(msg).slice(0, 200));
     ok('a stranger cannot write into the request', (await act(`/account/requests/${rid}`, 'message', { id: rid, body: 'hello' }, S)).status !== 200);
+    const blk = await act(`/account/requests/${rid}`, 'block', { request_id: rid }, L), shut = await act(`/account/requests/${rid}`, 'message', { id: rid, body: 'Still there?' }, R);
+    const bid = (await sql`select id from app.member_block where blocker_id = ${lister.id}`)[0]?.id, mine_ = JSON.stringify((await open('/account/privacy', L)).data);
+    const undo = await act('/account/privacy', 'unblock', { undo: bid }, L);
+    ok('a member blocks and unblocks another in the app, and the blocked one cannot write', blk.status === 200 && shut.status !== 200 && !JSON.stringify(shut).includes('locked this') && mine_.includes(String(bid)) && undo.status === 200 && !(await sql`select 1 from app.member_block where blocker_id = ${lister.id}`).length, `${JSON.stringify(blk)} ${JSON.stringify(shut)} ${JSON.stringify(undo)}`.slice(0, 400));
     ok('money acts are not in the app', (await act('/account/payouts', 'withdraw', {}, L)).status === 400 && (await act('/account/cart', 'pay', {}, R)).status === 400);
     const prof2 = await act('/account/profile', 'save', { name: 'Ravi Renter', phone: '+14165550143', place_id: 'toronto', bio: `Weekend jobs ${tag}`, marketing_email: false }, R);
     ok('the profile saves from the app', prof2.status === 200 && (await sql`select 1 from app.account where id = ${renter.id} and bio = ${`Weekend jobs ${tag}`}`).length === 1, JSON.stringify(prof2));

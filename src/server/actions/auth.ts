@@ -2,25 +2,21 @@
 import { redirect } from 'next/navigation';
 import { normaliseEmail } from '@almash/kit/src/track/leads.ts';
 import { safeNext } from '@almash/kit/src/security/safe-next.ts';
-import { verifyTurnstile } from '@almash/kit/src/security/turnstile.ts';
 import { api, said } from '@/lib/db/repo';
-import { env, isProd } from '@/lib/env';
 import { hashPassword, passwordProblem, verifyPassword } from '@/lib/auth/password';
 import { toE164 } from '@/lib/format';
 import { foldIdentity, signupEmailProblem } from '@/lib/identity';
 import { currentAccount, endSession, mintToken, startSession, tokenHash, withinLimit } from '@/server/account';
 import { storeMailBrand } from '@/server/store';
 import { sendEmail } from '@/server/mail';
-import { appCall } from '@/server/app-context';
+import { human } from '@/server/human';
 import type { Result } from '@/features/forms/Form';
 
 // Account actions: create, sign in, sign out, links, password, profile, become a lister.
-// The robot check cannot run in the store app: its own, tighter limits are in src/server/mobile-views/public/auth.ts.
-const human = async (fd: FormData) => (String(fd.get('website') ?? '') === '') && (appCall() !== null || await verifyTurnstile({ secret: env('TURNSTILE_SECRET'), token: String(fd.get('cf-turnstile-response') ?? ''), allowMissingSecret: !isProd() }));
 const str = (fd: FormData, k: string, max = 200) => String(fd.get(k) ?? '').trim().slice(0, max);
 
 export async function createAccount(fd: FormData): Promise<Result> {
-  if (!(await human(fd))) return { ok: false, message: 'Please confirm you are not a robot and try again.' };
+  if (str(fd, 'website') || !(await human(fd))) return { ok: false, message: 'Please confirm you are not a robot and try again.' };
   if (!(await withinLimit('signup', 30, '1 hour'))) return { ok: false, message: 'Too many tries from here. Wait a while and try again.' };
   const email = normaliseEmail(foldIdentity(fd.get('email'))); const name = str(fd, 'name', 80); const password = String(fd.get('password') ?? '');
   const missing = [...(name ? [] : ['Your name']), ...(email ? [] : ['A valid email address'])];
@@ -78,6 +74,27 @@ export async function updatePassword(fd: FormData): Promise<Result> {
     const who = await currentAccount();
     if (who) await sendEmail('account_security_notice', who.email, { ...(await storeMailBrand()), first: who.first, at: new Date().toISOString() });
     return { ok: true, go: '/account' };
+  } catch (e) { return { ok: false, message: said(e) }; }
+}
+
+/** The button on the confirm page (the link alone changes nothing: mail programs open links). Signed in here as that member, the
+ *  account goes on as it is; anywhere else its owner takes it over and chooses a password. */
+export async function confirmEmail(fd: FormData): Promise<Result> {
+  if (!(await withinLimit('token', 20, '15 minutes'))) return { ok: false, message: 'Too many tries. Wait a few minutes.' };
+  const a = await currentAccount();
+  try {
+    const r = await api<{ account_id: string; handed_over: boolean }>('token_use', { token_hash: tokenHash(str(fd, 'token')), kind: 'verify', account_id: a && !a.acting ? a.id : null });
+    if (r.handed_over) return { ok: true, go: `/update-password?token=${await mintToken(r.account_id, 'reset', 60)}` };
+    return { ok: true, message: 'Your email is confirmed. You can publish listings and send rent requests now.' };
+  } catch (e) { return { ok: false, message: `${said(e)} You can send a new link from your account.` }; }
+}
+/** The button on the sign-in link page: the link works once, then this browser is signed in. */
+export async function signInByLink(fd: FormData): Promise<Result> {
+  if (!(await withinLimit('token', 20, '15 minutes'))) return { ok: false, message: 'Too many tries. Wait a few minutes.' };
+  try {
+    const r = await api<{ account_id: string; handed_over: boolean }>('token_use', { token_hash: tokenHash(str(fd, 'token')), kind: 'link' });
+    await startSession(r.account_id);
+    return { ok: true, go: r.handed_over ? `/update-password?token=${await mintToken(r.account_id, 'reset', 60)}` : '/account' };
   } catch (e) { return { ok: false, message: said(e) }; }
 }
 

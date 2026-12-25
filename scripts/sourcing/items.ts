@@ -52,6 +52,13 @@ export function pricesIn(text: string): Prices {
   if (out.week && out.weekend && out.week < out.weekend * 0.7) delete out.week;
   return out;
 }
+/** Takes out a price that cannot be the item's own: a chair of $7 with a "weekend" of $257 holds a delivery or set-up charge, and
+ *  $1 beside a wheelchair is a shop's stand-in for "ask us". `low` is the lowest amount seen beside the item. */
+export function likelyPrice(x: Prices & { tag: string; low: number }): void {
+  if (x.weekend && x.weekend > x.low * 5) { delete x.weekend; if (!x.day && !x.flat && !x.week) x.flat = x.low; }
+  if (x.week && x.week > x.low * 15) { delete x.week; if (!x.day && !x.flat && !x.weekend) x.flat = x.low; }
+  if (!/^(linen|party|kitchen)$/.test(x.tag)) for (const k of ['day', 'weekend', 'week', 'flat'] as const) if (x[k] && x[k]! <= 100) delete x[k];
+}
 const hasPrice = (p: Prices) => !!(p.day || p.weekend || p.week || p.flat);
 const flatOf = (c: number): Prices => (c >= 10 && c <= 1_000_000 ? { flat: Math.round(c) } : {});
 /** The one amount in a card with no time beside it ("$2.50"), or nothing when there are several. */
@@ -286,7 +293,7 @@ export async function readStock(url: string, shop: { name: string; kinds: string
   // item pages the budget did not reach are named by their address, when the address itself says it is an item to rent
   for (const u of productUrls) if (!seen.has(u) && found.length < 6000) { const n = slugName(u); if (n && (pure || RENT_PATH.test(new URL(u).pathname))) found.push({ name: n, url: u, rent: RENT_PATH.test(new URL(u).pathname), data: false }); }
 
-  const best = new Map<string, SiteItem & { n: number }>(); let proof = 0;
+  const best = new Map<string, SiteItem & { n: number; low: number }>(); let proof = 0;
   for (const f of found) {
     if (!f.rent && !pure) continue;
     const title = cleanName(f.name.slice(0, 400)); if (!title || !isThing(title)) continue;
@@ -297,11 +304,15 @@ export async function readStock(url: string, shop: { name: string; kinds: string
     const flat = !f.day && !f.weekend && !f.week && f.flat && (pure || f.rent) ? { flat: f.flat } : {};
     const was = best.get(k), price: Prices = { ...(f.day ? { day: f.day } : {}), ...(f.weekend ? { weekend: f.weekend } : {}), ...(f.week ? { week: f.week } : {}), ...flat };
     if (f.rent) proof++;
-    if (!was) { if (best.size < maxItems * 3) best.set(k, { ref: createHash('sha256').update(k).digest('hex').slice(0, 20), title, tag, url: f.url, ...price, n: best.size }); }
+    // every amount seen for this item, the ones that do not become its price too: the lowest is what the others are measured with
+    const low = Math.min(f.day ?? Infinity, f.flat ?? Infinity);
+    if (was) was.low = Math.min(was.low, low);
+    if (!was) { if (best.size < maxItems * 3) best.set(k, { low, ref: createHash('sha256').update(k).digest('hex').slice(0, 20), title, tag, url: f.url, ...price, n: best.size }); }
     else if (hasPrice(price) && !hasPrice(was)) Object.assign(was, price, { url: f.url });
   }
+  for (const x of best.values()) likelyPrice(x);
   // the priced ones first, then in the order of the site
-  out.items = [...best.values()].sort((a, b) => Number(hasPrice(b)) - Number(hasPrice(a)) || a.n - b.n).slice(0, maxItems).map(({ n: _n, ...x }) => { if ((x.day || x.weekend || x.week) && x.flat) delete x.flat; return x; });
+  out.items = [...best.values()].sort((a, b) => Number(hasPrice(b)) - Number(hasPrice(a)) || a.n - b.n).slice(0, maxItems).map(({ n: _n, low: _low, ...x }) => { if ((x.day || x.weekend || x.week) && x.flat) delete x.flat; return x; });
   out.rents = proof >= 3 || (pure && RENT_TEXT.test(texts)); out.state = 'ok';
   return out;
 }

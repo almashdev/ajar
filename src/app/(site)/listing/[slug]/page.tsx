@@ -1,3 +1,4 @@
+import { BlockMember } from '@/features/account/BlockMember';
 import { answerWords } from '@/features/listing/answers';
 import { Protection } from '@/features/listing/Protection';
 import Link from 'next/link';
@@ -8,7 +9,7 @@ import { product } from '@almash/kit/src/seo/jsonld.ts';
 import { SITE } from '@/lib/site-seo';
 import { lastGood } from '@/lib/last-good';
 import { api } from '@/lib/db/repo';
-import { CONDITIONS, STATUS_WORDS, day, dayRange, money } from '@/lib/format';
+import { CONDITIONS, STATUS_WORDS, day, dayRange, dayWord, money, plural } from '@/lib/format';
 import { boot, listingRecos, media, setting, type Card } from '@/server/site';
 import { CompareButton } from '@/features/market/Compare';
 import { currentAccount } from '@/server/account';
@@ -78,12 +79,12 @@ export default async function ListingPage({ params, searchParams }: P) {
         <aside className="sticky" id="rent" aria-label={sellOnly ? 'Buy this item' : 'Rent this item'}>
           {l.sale ? <BuyBox slug={l.slug} sale={l.sale} currency={cur} live={live} mine={l.mine} about={about(l.sale.price_cents)} /> : null}
           {sellOnly ? (l.mine ? <p><Link className="btn btn--ghost ghost" href={`/account/listings/${l.id}`}>Edit my listing</Link></p> : null) : <div className="card stack">
-            {l.rent_mode !== 'hourly' ? <p className="price" style={{ fontSize: '1.5rem' }}>{money(l.price_day_cents, cur)} <small>a day</small>{about(l.price_day_cents)}</p> : null}
+            {l.rent_mode !== 'hourly' ? <p className="price" style={{ fontSize: '1.5rem' }}>{money(l.price_day_cents, cur)} <small>a {dayWord(l.category_id)}</small>{about(l.price_day_cents)}</p> : null}
             {l.rent_mode !== 'daily' && l.price_hour_cents ? <p className="price" style={{ fontSize: l.rent_mode === 'hourly' ? '1.5rem' : '1.1rem' }}>{money(l.price_hour_cents, cur)} <small>an hour</small>{about(l.price_hour_cents)}</p> : null}
             {l.instant_book ? <p><span className="badge ok">Instant book</span></p> : null}
             {l.price_week_cents ? <p className="muted">{money(l.price_week_cents, cur)} a week</p> : null}
             {l.price_month_cents ? <p className="muted">{money(l.price_month_cents, cur)} a month</p> : null}
-            <dl className="kv"><dt>Shortest rental</dt><dd>{l.min_days} {l.min_days === 1 ? 'day' : 'days'}</dd>
+            <dl className="kv"><dt>{l.category_id === 'stays' ? 'Shortest stay' : 'Shortest rental'}</dt><dd>{plural(l.min_days, dayWord(l.category_id))}</dd>
               {l.available_from && l.available_from > today ? <><dt>Available from</dt><dd>{day(l.available_from)}</dd></> : null}
               {l.turnaround_days ? <><dt>Between rentals</dt><dd>{l.turnaround_days} {l.turnaround_days === 1 ? 'day' : 'days'} after each return</dd></> : null}
               {l.deposit_cents ? <><dt>Deposit hold</dt><dd>{money(l.deposit_cents, cur)}</dd></> : null}</dl>
@@ -119,11 +120,12 @@ export default async function ListingPage({ params, searchParams }: P) {
             {answerWords(l.lister).length ? <p className="row" data-testid="answers">{answerWords(l.lister).map((w) => <span key={w} className="badge">{w}</span>)}</p> : null}
             {l.lister.bio ? <p>{l.lister.bio}</p> : null}
             {l.shop ? <p><Link href={`/shop/${l.shop}`}>See every item from {l.lister.business ?? l.lister.first}</Link></p> : null}
+            {l.mine ? null : <BlockMember who="this lister" by={{ listing: l.slug }} />}
             <p className="small muted">Phone numbers and emails stay private. Messages go through Ajar.</p>
           </div>
         </div>
       </div>
-      {live && !l.mine ? <RentBar target="rent" {...(sellOnly ? { price: money(l.sale?.price_cents, cur), per: 'to buy', label: 'Buy it' } : l.rent_mode === 'hourly' ? { price: money(l.price_hour_cents, cur), per: 'an hour', label: 'Choose a time' } : { price: money(l.price_day_cents, cur), per: 'a day', label: 'Choose days' })} /> : null}
+      {live && !l.mine ? <RentBar target="rent" {...(sellOnly ? { price: money(l.sale?.price_cents, cur), per: 'to buy', label: 'Buy it' } : l.rent_mode === 'hourly' ? { price: money(l.price_hour_cents, cur), per: 'an hour', label: 'Choose a time' } : { price: money(l.price_day_cents, cur), per: `a ${dayWord(l.category_id)}`, label: l.category_id === 'stays' ? 'Choose nights' : 'Choose days' })} /> : null}
       <Suspense fallback={null}><Recos slug={l.slug} /></Suspense>
       {l.related.length ? <><h2>More {l.category.toLowerCase()} to rent</h2><ul className="cards">{l.related.map((c) => <ListingCard key={c.id} c={c} />)}</ul></> : null}
     </div>

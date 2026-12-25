@@ -2,12 +2,14 @@ import Link from 'next/link';
 import { pageMeta } from '@almash/kit/src/seo/meta.ts';
 import { SITE } from '@/lib/site-seo';
 import { Page } from '@/features/site/Page';
+import { runBy } from '@/server/legal';
 
 export const generateMetadata = () => pageMeta(SITE, { title: 'Ajar terms of use', description: 'The terms for using Ajar as a renter or a lister: Ajar is the marketplace, owners rent their own items. Accounts, listings, fees and payments.', path: '/terms' });
-export default function Terms() {
+export default async function Terms() {
+  const owner = await runBy();
   return (
     <Page title="Terms of use" path="/terms" lead="Last updated November 15, 2026. These terms apply to everyone who uses Ajar, as a renter, a lister or a visitor.">
-      <h2>1. Who we are</h2><p>Ajar (ajar.rent) is run by Almash Corp, Toronto, Ontario, Canada.</p>
+      <h2>1. Who we are</h2><p>Ajar (ajar.rent) is run by {owner}.</p>
       <h2>2. Ajar is the marketplace; owners rent their own items</h2>
       <p>Ajar is an online marketplace. It lets people who own items (listers) offer them for rent and lets renters find and book them. Ajar is not a party to any rental. Each rental is a contract between the renter and the lister alone.</p>
       <ul>
@@ -23,7 +25,7 @@ export default function Terms() {
       <h2>5. Rent requests and rentals</h2><p>A rent request is an ask, not a booking. The lister may accept, decline, ask a question or send an offer. A rental is booked when the renter signs the rental terms and pays on Ajar; some listings can be booked at once. The quote shows the rental price, the service fee, any tax and the deposit hold before anything is paid.</p>
       <h2>6. Fees, payments, deposits and payouts</h2><p>Ajar charges fees on both sides of a rental: the renter pays a service fee on top of the rental price, and the lister pays a commission out of the rental price. The rates depend on the item&rsquo;s category and are shown before anything is paid: the renter sees the service fee in the quote, the lister sees their commission on the listing, every rental and every statement. Listers may also pay for optional extras: featured or promoted placement, and a store plan. Each shows its price before it is bought.</p>
       <p>Renters pay on Ajar by card; paying or arranging payment outside Ajar is not allowed. Ajar collects the payment for the lister through its payment processor, keeps its fees and pays the rest to the lister&rsquo;s balance, which the lister withdraws once their identity is verified. A refundable deposit may be held on the renter&rsquo;s card from the day of pickup; it is a hold, not a charge. It is released after the return, or partly kept for damage or a late or missing return after our team reviews what both sides send. Cancellations and refunds follow the rental terms shown in the quote.</p>
-      <h2>7. Conduct</h2><p>Be honest and respectful. Do not use Ajar to arrange rentals off the platform, to collect other people's details or to list prohibited items.</p>
+      <h2>7. Conduct</h2><p>Be honest and respectful. Do not use Ajar to arrange rentals off the platform, to collect other people's details or to list forbidden items: weapons, ammunition, explosives, fireworks, drugs, tobacco, vapes, stolen or counterfeit goods, false documents, sexual services and anything illegal to own or rent out. You may block another member; you then get no requests or messages from each other.</p>
       <h2>8. Responsibility</h2><p>Renters are responsible for the item while they have it and must return it on time in the same condition. Listers are responsible for the item being theirs to rent, safe and as described, and for any licence, permit, tax or insurance their renting needs. To the extent the law allows, Ajar is not liable for the items, for the acts of renters or listers, or for any loss that comes from a rental between them; where the law does not allow that limit, Ajar&rsquo;s liability is limited to the fees Ajar kept on the rental concerned.</p>
       <h2>9. Disagreements</h2><p>Renters and listers settle disagreements about a rental between themselves first, through the rental messages. Our team can help and decides deposit claims as the rental terms describe. These terms are governed by the laws of Ontario and of Canada that apply there.</p>
       <h2>10. Changes</h2><p>We will post changes here and, for important ones, email account holders.</p>

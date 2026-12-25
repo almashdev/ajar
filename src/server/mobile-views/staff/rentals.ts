@@ -12,7 +12,7 @@ import { settle } from '@/lib/settle';
 import { CLAIM_KIND, CLAIM_STATE } from '@/features/handover/words';
 import { EV_KIND, EV_NEED, EV_SOURCE, type Ev } from '@/features/handover/Evidence';
 import { STAGE, type Check } from '@/features/handover/Results';
-import { STATUS_WORDS, day, dayRange, money, plural, when } from '@/lib/format';
+import { STATUS_WORDS, day, dayRange, money, plural, when, perDay } from '@/lib/format';
 import { todayIso } from '@/lib/dates';
 import type { StaffRequest } from '@/app/staff/requests/page';
 import { done, formData, gone, refuse, type Ctx } from '../registry';
@@ -80,14 +80,14 @@ page({
   get: async (c) => {
     const d = /^\d{4}-\d{2}-\d{2}$/;
     const from = d.test(q(c, 'from')) ? q(c, 'from') : todayIso(), till = d.test(q(c, 'to')) ? q(c, 'to') : from;
-    type Row = { id: string; slug: string; title: string; units: number; price_day_cents: number | null; free: boolean; free_units: number; reason: string | null; next_free: string | null };
+    type Row = { id: string; slug: string; title: string; category: string | null; units: number; price_day_cents: number | null; free: boolean; free_units: number; reason: string | null; next_free: string | null };
     const WHY: Record<string, string> = { booked: 'Booked', blocked: 'Blocked by the lister', closed: 'Closed on one of those days', not_yet: 'Not available yet', still_out: 'Still out: mark that rental returned first' };
     let rows: Row[] = [], problem = '';
     try { rows = await asStaff<Row[]>('staff_read', 'availability', { from, to: till, category: q(c, 'category'), max_day: q(c, 'max_day') }); } catch (e) { problem = said(e); }
     return { title: 'Which items are free', blocks: [
       form('dates', 'find', 'Show', [date('from', 'Pickup', from, req), date('to', 'Return', till, req), text('category', 'Category (optional)', q(c, 'category')), text('max_day', 'Highest price a day (optional)', q(c, 'max_day'))]),
       problem ? note('bad', problem) : quiet(`${rows.filter((r) => r.free).length} of ${rows.length} live listings are free from ${day(from)} to ${day(till)}.`),
-      list(rows.map((r) => ({ id: r.id, title: r.title, detail: `${money(r.price_day_cents)} a day · ${r.free ? `Free (${r.free_units} of ${r.units})` : `${WHY[r.reason ?? ''] ?? r.reason ?? 'Not free'}, free next ${r.next_free ? day(r.next_free) : 'not in 90 days'}`}`, to: `/listing/${r.slug}`, badge: r.free ? { text: 'Free', tone: 'ok' as const } : { text: 'Not free', tone: 'warn' as const } })), 'No live listings match.')
+      list(rows.map((r) => ({ id: r.id, title: r.title, detail: `${perDay(r.price_day_cents, r.category)} · ${r.free ? `Free (${r.free_units} of ${r.units})` : `${WHY[r.reason ?? ''] ?? r.reason ?? 'Not free'}, free next ${r.next_free ? day(r.next_free) : 'not in 90 days'}`}`, to: `/listing/${r.slug}`, badge: r.free ? { text: 'Free', tone: 'ok' as const } : { text: 'Not free', tone: 'warn' as const } })), 'No live listings match.')
     ] };
   },
   acts: { find: find('/staff/availability', ['from', 'to', 'category', 'max_day']) }
@@ -97,7 +97,7 @@ page({
 page({
   route: '/staff/book',
   get: async (c) => {
-    const [found, drafts, holds] = await Promise.all([asStaff<Array<{ slug: string; title: string; lister: string; price_day_cents: number; rent_mode: string; units: number }>>('staff_read', 'book_search', { q: q(c, 'q') }),
+    const [found, drafts, holds] = await Promise.all([asStaff<Array<{ slug: string; title: string; category_id: string | null; lister: string; price_day_cents: number; rent_mode: string; units: number }>>('staff_read', 'book_search', { q: q(c, 'q') }),
       asStaff<Array<{ id: string; title: string; data: Record<string, string>; updated_at: string }>>('staff_read', 'drafts', { kind: 'book_now' }),
       asStaff<Array<{ id: string; title: string; start_date: string; end_date: string; expires_at: string; by: string | null }>>('staff_read', 'holds')]);
     const draft = q(c, 'draft'), d = drafts.find((x) => x.id === draft)?.data ?? {};
@@ -109,7 +109,7 @@ page({
       quiet('For a renter who asks by phone or chat. They get an email to sign the rental terms and pay; nothing is booked until they pay.'),
       ...(c.query.get('saved') ? [note('ok', 'Draft saved. It is below whenever you come back.')] : []),
       form('find', 'find', 'Search', [text('q', 'Find a live listing', q(c, 'q'))]),
-      list(found.map((f) => ({ id: f.slug, title: f.title, detail: `${f.lister} · ${f.rent_mode === 'hourly' ? 'by the hour' : `${money(f.price_day_cents)} a day`}`, to: to('/staff/book', { slug: f.slug, q: q(c, 'q') }) })), 'No live listing matches.'),
+      list(found.map((f) => ({ id: f.slug, title: f.title, detail: `${f.lister} · ${f.rent_mode === 'hourly' ? 'by the hour' : perDay(f.price_day_cents, f.category_id)}`, to: to('/staff/book', { slug: f.slug, q: q(c, 'q') }) })), 'No live listing matches.'),
       ...(may(c, 'admin', 'support') ? [h2('The rental'), form('book', 'book', 'Book it for the renter', rental, { draft_id: draft }, 'Set up this rental and email the renter to sign and pay?'),
         form('draft', 'draft', 'Save as a draft', [text('slug', 'Listing address', v('slug')), email('renter_email', 'Renter email', v('renter_email')), date('start', 'First day', v('start')), date('end', 'Last day', v('end')), text('reason', 'Why', v('reason'))], { draft_id: draft })]
         : [note('accent', 'Admin and Support book for renters. You can hold days below while a renter decides.')]),

@@ -34,3 +34,14 @@ export function pickCars(cars: Car[], f: { q?: string; cls?: string; max?: numbe
 }
 /** "5 seats · SUV · Toronto" */
 export const carFacts = (c: Car): string => [c.seats ? `${c.seats} seats` : null, className(c.class), c.area].filter(Boolean).join(' · ');
+
+// A member's own car (0149): the words they agree to before anything is sent, kept with the time, and what they see after.
+export const CAR_AGREE = 'I agree that Ajar sends this car and my name, email address and phone number to CarmaCars.ca, so its team can contact me about renting the car out there.';
+export type CarState = 'waiting' | 'received' | 'in_review' | 'live' | 'closed';
+export const CAR_STATE: Record<CarState, string> = {
+  waiting: 'Your car is on its way to CarmaCars.ca. This takes a few minutes.',
+  received: 'CarmaCars.ca has your car. Its team will contact you.',
+  in_review: 'The CarmaCars.ca team is checking your car.',
+  live: 'Your car is live on CarmaCars.ca. It shows here too, under Cars for rent.',
+  closed: 'CarmaCars.ca is not listing this car now. Ask its team what is missing.'
+};

@@ -9,22 +9,22 @@ import { appUrl } from '@/lib/env';
 import { photoRenderSet, renderReport } from '@/server/actions/renders';
 import { POST as addPhoto } from '@/app/staff/catalog/photo/route';
 import { KIND_WORDS, ruleSays, type Rule } from '@/features/market/RuleFields';
-import { CONDITIONS, day, money, when } from '@/lib/format';
+import { CONDITIONS, day, money, when, perDay } from '@/lib/format';
 import { formData, refuse, type Ctx } from '../registry';
 import { button, card, chips, date, dos, email, form, h2, image, kv, link, list, long, may, mediaUrl, note, p, page, q, quiet, req, select, staffDoIn, text, toggle, yesNo } from './kit';
 
 export const media = (key: string) => `${appUrl()}/media/${key}`;
 
 // ---- listings to review
-interface Row { id: string; title: string; slug: string | null; status: string; review_reason: string | null; description: string; rules: string; price_day_cents: number; category: string; place: string; condition: string; updated_at: string; lister: string; lister_id: string; lister_status: string; seo_title: string | null; seo_description: string | null; seo_manual: boolean; photos: Array<{ key: string; alt: string }> }
-const WHY: Record<string, string> = { lister_approval: 'New lister: approve the profile first', listing_approval: 'Category or setting asks for a review', contact_details: 'Contact details in the text', price_check: 'Price above the usual cap' };
+interface Row { id: string; title: string; slug: string | null; status: string; review_reason: string | null; description: string; rules: string; price_day_cents: number; category: string; category_id: string | null; place: string; condition: string; updated_at: string; lister: string; lister_id: string; lister_status: string; seo_title: string | null; seo_description: string | null; seo_manual: boolean; photos: Array<{ key: string; alt: string }> }
+const WHY: Record<string, string> = { lister_approval: 'New lister: approve the profile first', listing_approval: 'Category or setting asks for a review', contact_details: 'Contact details in the text', forbidden_check: 'A word of a forbidden thing in the description (weapon, drug): read it', price_check: 'Price above the usual cap' };
 page({
   route: '/staff/listings',
   get: async (c) => {
     const status = q(c, 'status', 20) || 'review';
     const rows = await asStaff<Row[]>('staff_read', 'listings', { status });
     const one = rows.find((r) => r.id === q(c, 'id', 40));
-    const line = (l: Row) => `${l.category} · ${l.place} · ${CONDITIONS[l.condition] ?? ''} · ${money(l.price_day_cents)} a day · by ${l.lister} (${sayState(LISTER_STATE, l.lister_status).toLowerCase()}) · ${when(l.updated_at)}`;
+    const line = (l: Row) => `${l.category} · ${l.place} · ${CONDITIONS[l.condition] ?? ''} · ${perDay(l.price_day_cents, l.category_id)} · by ${l.lister} (${sayState(LISTER_STATE, l.lister_status).toLowerCase()}) · ${when(l.updated_at)}`;
     if (one) return { title: one.title, blocks: [quiet(line(one)), ...(one.review_reason ? [note('warn', WHY[one.review_reason] ?? one.review_reason)] : []),
       ...(await Promise.all(one.photos.map(async (ph) => image(one.status === 'published' ? media(ph.key) : await mediaUrl(c, ph.key), ph.alt || one.title)))),
       p(one.description), ...(one.rules ? [quiet(`Rules: ${one.rules}`)] : []), link('Lister account', `/staff/accounts/${one.lister_id}`), ...(one.slug && one.status === 'published' ? [link('See the listing', `/listing/${one.slug}`)] : []),

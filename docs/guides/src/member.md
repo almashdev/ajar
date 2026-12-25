@@ -193,11 +193,11 @@ Each listing page shows **Your steps to go live**: every step, whose turn it is 
 ## Rental shops and what you need {#wanted}
 > blurb: Ask a rental shop, or let us tell you when an item is listed.
 
-1. **Rental shops** in the menu lists shops near you. Open one to see what it rents and how to reach it. **Ask** sends your days and your words; it is free and books nothing. Most shops have not joined Ajar yet, so an answer is not certain, and our team sees every request.
-2. **Items from rental shops** in search and on the category and town pages come from the shops' own websites, with the price the shop states and the day we read it. The shop confirms the price and your dates. Press **Ask** on the item you want.
+1. **Rental shops** in the menu lists shops near you. Open one to see what it rents and how to reach it. Most shops do not take requests on Ajar yet: use their website or phone, or let our team ask for you. That is free and books nothing.
+2. Items of rental shops stand among everything else to rent, on every page. The price is the shop's own, from its website. The picture is an example, not the exact item. Open an item to reach the shop, or press **Send my request**.
 3. Found nothing? Fill in **Tell us what you need** under the results. We email you when a match is listed near you. Every email has a link that stops it, and **Quotes** in your account shows what you are looking for.
 4. Listers: **Wanted near you** in your account shows what people nearby want, never who asked. Press **List yours** and the name and category are filled in.
-5. A shop on Ajar is yours? Open its page and press **Is this your business?** to claim it, correct it or have it removed. After a claim, each item of your website waits as a draft listing: check it, add photos and publish it.
+5. A shop on Ajar is yours? Open its page and press **Is this your shop? Claim it, or report a problem** to claim it, correct it or have it removed. After a claim, each item of your website waits as a draft listing: check it, add photos and publish it.
 
 ## Your pricing {#pricing}
 > blurb: Busy-day prices, discounts and early-booking deals.

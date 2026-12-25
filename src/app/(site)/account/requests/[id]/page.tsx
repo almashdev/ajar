@@ -4,6 +4,7 @@ import { api } from '@/lib/db/repo';
 import { STATUS_WORDS, dayRange, endSentence, money, plural, when } from '@/lib/format';
 import { requireAccount } from '@/server/account';
 import { Form } from '@/features/forms/Form';
+import { BlockMember } from '@/features/account/BlockMember';
 import { RentalNext } from '@/features/rentals/RentalNext';
 import { nextStep } from '@/features/rentals/next';
 import { Notice } from '@/features/site/parts';
@@ -165,6 +166,7 @@ export default async function RequestPage({ params, searchParams }: { params: Pr
             <Form action={cancelRental} submit="Cancel the rental" variant="danger" confirm="Cancel this rental for the renter?"><input type="hidden" name="id" value={r.id} /><label className="field"><span>Why (the renter reads this)</span><textarea name="reason" maxLength={1000} required /></label></Form></div></details>
       ) : null}
       {v.role === 'renter' && (open || r.status === 'accepted' || r.status === 'offered') ? <div style={{ marginTop: 16 }}><Form action={cancelRequest} submit="Cancel my request" variant="danger" className="" confirm="Cancel this request?"><input type="hidden" name="id" value={r.id} /></Form></div> : null}
+      <div style={{ marginTop: 16 }}><BlockMember who={v.role === 'renter' ? 'this lister' : 'this renter'} by={{ request_id: r.id }} /></div>
     </div>
   );
 }

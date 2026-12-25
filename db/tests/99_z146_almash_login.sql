@@ -1,5 +1,6 @@
 -- 0146: the Almash login opens the account of a proven address, and never one that is closed.
 select test.suite('almash_login');
+update app.setting set value = 'true' where key = 'almash_login_on'; -- 0154: an Admin setting shows it
 create or replace function pg_temp.tok(t text) returns text language sql as $$ select encode(sha256(t::bytea), 'hex') $$;
 select test.eq('no account for the address: nothing is made', app.api('almash_signin', '{"email": "al-none@example.test"}'), '{"id": null, "closed": false}'::jsonb);
 select app.api('account_register', '{"email": "al-a@example.test", "name": "Al Aday", "password_hash": "somebody-elses"}') ->> 'id' as a \gset
@@ -15,3 +16,4 @@ select app.api('almash_signin', '{"email": "al-a@example.test"}');
 select test.ok('a confirmed account keeps its password and sessions', (select password_hash = 'mine' from app.account where id = :'a') and exists (select 1 from app.account_session where account_id = :'a'));
 update app.account set suspended_at = now(), suspended_reason = 'test' where id = :'a';
 select test.eq('a suspended account stays closed', app.api('almash_signin', '{"email": "al-a@example.test"}'), '{"id": null, "closed": true}'::jsonb);
+update app.setting set value = 'false' where key = 'almash_login_on';

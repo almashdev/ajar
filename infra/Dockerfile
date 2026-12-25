@@ -7,7 +7,7 @@
 # The app answers GET /healthz (container health) and GET /api/health ({ok, biz, version, schema, db_schema}).
 FROM node:22-bookworm-slim
 ARG VERSION=dev
-ENV NODE_ENV=production PORT=3000 HOSTNAME=0.0.0.0 NEXT_TELEMETRY_DISABLED=1 APP_VERSION=${VERSION}
+ENV NODE_ENV=production APP_ENV=production PORT=3000 HOSTNAME=0.0.0.0 NEXT_TELEMETRY_DISABLED=1 APP_VERSION=${VERSION}
 WORKDIR /app
 # the standalone server, its static files and public/ (the Node entry, if any, is part of the standalone folder)
 COPY --chown=node:node .next/standalone ./
