@@ -12,7 +12,7 @@ insert into app.rent_request (listing_id, renter_id, lister_id, start_date, end_
 
 select test.throws('nobody signed in, nothing to see', $$select app.api('glance_open', '{"token": "glance-nobody-aaaaaaaaaaaaaaa"}')$$, 'Sign in');
 select pg_temp.open('account_id', :'ro', 'glance-renter-aaaaaaaaaaaaaaaa') as o \gset
-select test.eq('the renter sees their pickup, with the number and no more', (:'o'::jsonb #> '{facts,rentals}'), jsonb_build_array(jsonb_build_object('id', :'rq', 'number', :'nr', 'status', 'confirmed', 'handoff', (select handoff from app.rent_request where id = :'rq'), 'side', 'renter', 'day', pg_temp.d(), 'at', null)));
+select test.eq('the renter sees their pickup, with the number and no more', (:'o'::jsonb #> '{facts,rentals}'), jsonb_build_array(jsonb_build_object('pic', null, 'id', :'rq', 'number', :'nr', 'status', 'confirmed', 'handoff', (select handoff from app.rent_request where id = :'rq'), 'side', 'renter', 'day', pg_temp.d(), 'at', null)));
 select test.eq('whose phone it is comes from the sign-in, never from the phone', (select who from app.glance_phone where token = 'glance-renter-aaaaaaaaaaaaaaaa'), 'member:' || :'ro');
 select test.eq('the lister sees the same rental from their side', pg_temp.open('account_id', :'gl', 'glance-lister-aaaaaaaaaaaaaaaa') #>> '{facts,rentals,0,side}', 'lister');
 select test.eq('the team sees counts', (pg_temp.open('staff_id', :'ts', 'glance-staff-aaaaaaaaaaaaaaaaa') #>> '{facts,role}'), 'trust_safety');

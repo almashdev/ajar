@@ -97,5 +97,7 @@ $o$, $n$  foreach r in array v_nr loop
     continue when r < 30000 and (select count(*) from unnest(v_shk, v_shp) x(km, place_id) where x.km <= r + 10 or x.place_id = v_place) * (ceil((r + 10) / 4) + 2) < v_need;
 $n$);
   perform pg_temp.patch_fn(f, $o$v_sel, v_start, v_end;$o$, $n$v_sel, v_start, v_end, v_sh, v_shp, v_shg, v_shk, v_shn, v_ok, v_ot, v_ob, v_ow, case when v_own then v_nc else v_no end, v_nc, v_taken;$n$);
+  perform set_config('check_function_bodies', 'on', true);
+  execute pg_get_functiondef(f);
 end $do$;
 update app.schema_marker set version = 175, applied_at = now();
