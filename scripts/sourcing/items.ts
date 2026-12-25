@@ -9,12 +9,12 @@ import { cleanName, isChrome, isThing, tagOf, unent } from './item-words.ts';
 // before every request, a redirect included; one request at a time with a pause; a page budget, a time limit and size limits.
 // The kit's guarded fetch refuses private addresses. A price is kept only when the page says it is for renting.
 /** Goes up when the reader learns more; Ajar's setting sourcing_reader is the same number, so every site is read once more. */
-export const ITEMS_READER = 3;
+export const ITEMS_READER = 4;
 export const ITEMS_AGENT = 'AjarListingsReader/1.0 (+https://ajar.rent/shops)';
 export interface Prices { day?: number; weekend?: number; week?: number; flat?: number }
 export interface SiteItem extends Prices { ref: string; title: string; tag: string; url: string; /** its photos on the shop's own website, and the page they stand on */ photos: string[]; photo_url: string | null }
 export interface SiteStock { state: 'ok' | 'robots' | 'down' | 'parked' | 'moved'; email: string | null; emailUrl: string | null; noSolicit: boolean; /** the pages themselves say these things are for rent */ rents: boolean; items: SiteItem[]; pages: number; /** why there are no photos, for the job's counts */ photosWhy?: string }
-interface Found extends Prices { name: string; url: string; /** the page or the product says it is for rent */ rent: boolean; /** from product data or a heading of an item page, not from a list of links */ data: boolean; /** the site shows these as photos of this very item */ photos?: Photo[]; photoPage?: string }
+interface Found extends Prices { name: string; url: string; /** the page or the product says it is for rent */ rent: boolean; /** from product data or a heading of an item page, not from a list of links */ data: boolean; /** the site shows these as photos of this very item */ photos?: Photo[]; photoPage?: string; /** only the page around it says rental: its address, or no more than its title or heading */ byPage?: 'path' | 'words' }
 
 const host = (h: string) => h.toLowerCase().replace(/^www\./, '');
 const RENT_PATH = /(^|[/_.-])(rentals?|rent|rent-?alls?|rentable|hire|louer|a-louer|en-location|location-(?!s?\b)\p{L}+|locations?-d\w*)(?=[/_.-]|$)/iu;
@@ -26,10 +26,12 @@ const TOKEN = /\$\s?(\d{1,3}(?:[ ,]\d{3})+|\d{1,6})(?:[.,](\d{2}))?(?!\d)|(?<![\
 type Unit = 'day' | 'weekend' | 'week' | 'other';
 const unitOf = (s: string): Unit => (/half|demi|4 ?w|4 s|28|30|month|mois|additional|extra|suppl|week ?day|minimum/i.test(s) ? 'other' : /fin de semaine|week[- ]?end/i.test(s) ? 'weekend' : /week|semaine|^7/i.test(s) ? 'week' : /^24/.test(s) ? 'day' : /hour|hr|heure|\dh|^\d+ ?-?h|night|nuit/i.test(s) ? 'other' : /^(?:[2-689]|1\d) ?/.test(s) ? 'other' : 'day');
 const SKIP_GAP = /deposit|d[eé]p[oô]t|deliver|livraison|damage|waiver|clean|late|replacement|save|off\b|rabais|additional|extra|over|value|valeur|minimum|retail|sale|buy|purchase|vente|achat|msrp|reg(?:ular)?\b/i;
+/** A time that is not how long a thing is rented: "ready in 24 hours", "ships within 7 days", "30 day returns". */
+const NO_TERM = /(?<!\p{L})(?:ready|available|ships?|shipped|shipping|deliver\w*|dispatch\w*|arriv\w*|process\w*|returns?|refunds?|exchanges?|pick-?up|pr[eê]te?s?|exp[eé]di\p{L}*|livr\p{L}*|retours?)(?:\s\p{L}+){0,3}\s(?:in|within|under|en|dans|sous)\s(?:\p{L}+\s)?\d{1,3}(?:\s?(?:-|to|à)\s?\d{1,3})?[\s-]?(?:hours?|hrs?|h|heures?|(?:business |working )?days?|jours|weeks?|semaines?)(?!\p{L})|\d{1,3}[\s-]?(?:hours?|hrs?|days?|weeks?)[\s-](?:returns?|refunds?|exchanges?|warranty|guarantee|money|shipping|delivery|dispatch|turnaround|notice|trial)(?!\p{L})/giu;
 const cents = (whole: string, dec?: string) => Number(whole.replace(/[ ,]/g, '')) * 100 + Number(dec ?? 0);
 /** The day, weekend and week prices a short piece of text states, in cents. A price with no time beside it is not one of them. */
 export function pricesIn(text: string): Prices {
-  const t = text.slice(0, 4000).replace(/[\u00a0\u202f]/g, ' ');
+  const t = text.slice(0, 4000).replace(/[\u00a0\u202f]/g, ' ').replace(NO_TERM, ' ; ');
   const toks = [...t.matchAll(TOKEN)].map((m) => (m[5] ? { u: unitOf(m[5]), from: m.index, to: m.index + m[0].length } : { c: cents(m[1] ?? m[3]!, m[2] ?? m[4]), from: m.index, to: m.index + m[0].length })) as Array<{ u?: Unit; c?: number; from: number; to: number }>;
   const out: Prices = {}, used = new Set<number>();
   const put = (u: Unit, c: number, before: string) => {
@@ -151,6 +153,8 @@ function tables(html: string, base: URL): Found[] {
   }
   return out;
 }
+/** A rental by its own price a day or a week, or only by the page around it. */
+const said = (p: Prices, rentPage: boolean, base: URL): Pick<Found, 'rent' | 'byPage'> => (hasPrice(p) ? { rent: true } : rentPage ? { rent: true, byPage: RENT_PATH.test(base.pathname) ? 'path' : 'words' } : { rent: false });
 /** Headings and links of a rental list, each with the price that stands under it. */
 function lists(html: string, base: URL, rentPage: boolean): Found[] {
   const out: Found[] = [], heads = [...html.matchAll(HEAD)].slice(0, 400), low = html.toLowerCase();
@@ -161,7 +165,7 @@ function lists(html: string, base: URL, rentPage: boolean): Found[] {
     if (!name || !(hasPrice(p) || (rentPage && link))) return;
     // the photos around a heading are this item's only when their file name or description says so
     const photos = photosIn(html.slice(Math.max(heads[i - 1]?.index ?? 0, m.index - 4000), Math.min(heads[i + 1]?.index ?? end + 4000, end + 4000)), base, name).filter((x) => showsThing(x, name));
-    out.push({ name, url: link ?? base.href, ...p, rent: rentPage || hasPrice(p), data: false, photos, photoPage: base.href });
+    out.push({ name, url: link ?? base.href, ...p, ...said(p, rentPage, base), data: false, photos, photoPage: base.href });
   });
   if (rentPage) for (const l of parts(html, new RegExp(LINK), '</a', 900, 600)) {
     const url = same(attr(l.tag, 'href') ?? '', base), name = pageText(l.body);
@@ -174,13 +178,14 @@ const ITEM_PATH = /\/(?:products?|rental-items?|rental-products?|items?|equipmen
 export function itemsOnPage(html: string, url: string): Found[] {
   const base = new URL(url), clean = stripBlocks(html), title = pageText(parts(html, /<title\b[^<>]{0,200}>/gi, '</title', 400, 1)[0]?.body ?? ''), h1 = pageText(parts(clean, /<h1\b[^<>]{0,600}>/gi, '</h1', 1000, 1)[0]?.body ?? '');
   const rentPage = (RENT_PATH.test(base.pathname) || RENT_TEXT.test(h1) || (base.pathname !== '/' && RENT_TEXT.test(title))) && !SOLD.test(`${h1} ${base.pathname}`);
-  const ld = fromJsonLd(html, base).map((x) => ({ ...x, rent: x.rent || rentPage })), out: Found[] = [...ld, ...cards(clean, base).map((x) => ({ ...x, rent: x.rent || rentPage })), ...tables(clean, base), ...lists(clean, base, rentPage)];
+  const around = (x: Found): Found => (x.rent ? x : { ...x, ...said({}, rentPage, base) });
+  const ld = fromJsonLd(html, base).map(around), out: Found[] = [...ld, ...cards(clean, base).map(around), ...tables(clean, base), ...lists(clean, base, rentPage)];
   // the page of one item: its main heading, and the prices beside it
   if (h1 && ITEM_PATH.test(base.pathname) && !SOLD.test(`${h1} ${base.pathname}`)) {
     const at = clean.toLowerCase().indexOf('</h1'), text = pageText(clean.slice(Math.max(0, at), at + 12_000)).slice(0, 1500), p = pricesIn(text);
     // the picture that the page names as its own, then the ones that say the item's name (the page shows other items too)
     const own = sharedPhoto(html, base, h1), photos = unique([...(own ? [own] : []), ...photosIn(clean, base, h1).filter((x) => showsThing(x, h1))]);
-    out.push({ name: h1, url: base.href, ...p, rent: rentPage || hasPrice(p), data: true, photos, photoPage: base.href });
+    out.push({ name: h1, url: base.href, ...p, ...said(p, rentPage, base), data: true, photos, photoPage: base.href });
   }
   return out;
 }
@@ -250,7 +255,8 @@ export async function readStock(url: string, shop: { name: string; kinds: string
   if (wait) pause = Math.max(pause, Math.min(wait, 30) * 1000);
 
   // a shop whose name says rentals and nothing of selling: what it lists is for rent
-  const pure = /\b(rentals?|rent|rent-?alls?|hire)\b|(?<!\p{L})(location|louer?|lou[eé]s?)(?!\p{L})/iu.test(shop.name) && !/\b(sales?|vente|supply|supplies|repairs?|shop|store|boutique|dealer|parts|contracting)\b/iu.test(shop.name);
+  const named = /\b(rentals?|rent|rent-?alls?|hire)\b|(?<!\p{L})(location|louer?|lou[eé]s?)(?!\p{L})/iu.test(shop.name) && !/\b(sales?|vente|supply|supplies|repairs?|shop|store|boutique|dealer|parts|contracting)\b/iu.test(shop.name);
+  let pure = named;
   const found: Found[] = [], seen = new Set<string>([front.url]), queue = new Map<string, number>(), productUrls = new Set<string>(); let texts = text.slice(0, 200_000), noPhotos = noImages(front.body, front.robots) ? 'tag' : '';
   const add = (raw: string | null, base: URL, bonus = 0) => {
     const u = raw ? same(raw, base) : null; if (!u || NEVER.test(new URL(u).pathname + new URL(u).search) || seen.has(u)) return;
@@ -272,9 +278,14 @@ export async function readStock(url: string, shop: { name: string; kinds: string
     }
     return n;
   };
-  let listed = 0;
+  let listed = 0, woo = false; const before = found.length;
   if (/cdn\.shopify\.com|Shopify\.(theme|shop)/.test(front.body)) listed = await data('/products.json?limit=250&', 3, fromShopify, 200);
-  else if (/woocommerce/i.test(front.body)) listed = await data('/wp-json/wc/store/v1/products?per_page=100&', 5, fromWoo, 100);
+  else if (/woocommerce/i.test(front.body)) { woo = true; listed = await data('/wp-json/wc/store/v1/products?per_page=100&', 5, fromWoo, 100); }
+  // The shop's own list is its word on each product. A shop named for rentals can sell on its website and rent from another page:
+  // nothing in the list says rental, the prices end like a store's, and the menu has one "Rentals" page. Then the list is for sale.
+  const list = found.slice(before), store = list.filter((f) => f.flat && [99, 95, 49].includes(f.flat % 100)).length, unsaid = new Set(list.filter((f) => !f.rent).map((f) => f.url)), nameOf = (f: Found) => key(cleanName(f.name.slice(0, 400)) ?? ''), rented = new Set(list.filter((f) => f.rent).map(nameOf)), forSale = new Set(list.filter((f) => !f.rent).map(nameOf).filter((n) => !rented.has(n)));
+  if (pure && list.length >= 20 && list.length - unsaid.size < list.length * 0.05 && store >= list.length * 0.4
+    && parts(stripBlocks(front.body), new RegExp(LINK), '</a', 400, 600).some((l) => { const u = same(attr(l.tag, 'href') ?? '', home); return !!u && /^(?:our )?rentals?(?: (?:department|services?|info(?:rmation)?))?$/i.test(pageText(l.body)) && !/^\/(?:collections|product|shop)/i.test(new URL(u).pathname); })) pure = false;
 
   // then the site map, and the pages that look like rental lists, price lists and items, best first
   if (listed < 20) {
@@ -304,6 +315,8 @@ export async function readStock(url: string, shop: { name: string; kinds: string
   const best = new Map<string, Omit<SiteItem, 'photos' | 'photo_url'> & { n: number; low: number; shots: Photo[]; page: string | null }>(); let proof = 0;
   for (const f of found) {
     if (!f.rent && !pure) continue;
+    // a product beside the rentals ("you may also like") that the shop's own list does not call a rental is for sale
+    if (!pure && f.byPage && (woo || f.byPage === 'words') && (unsaid.has(f.url) || forSale.has(nameOf(f)))) continue;
     const title = cleanName(f.name.slice(0, 400)); if (!title || !isThing(title, shop.kinds)) continue;
     const known = tagOf(title, shop.kinds); if (!known && (!f.data || isChrome(title))) continue;
     if (!f.data && isChrome(title) && title.split(' ').length < 3) continue;
@@ -336,6 +349,6 @@ export async function readStock(url: string, shop: { name: string; kinds: string
   const kept = [...best.values()].sort((a, b) => Number(hasPrice(b)) - Number(hasPrice(a)) || a.n - b.n).slice(0, maxItems), shown = o.site && !noPhotos ? await photosOf(kept) : new Map<string, string[]>();
   out.items = kept.map(({ n: _n, low: _low, shots: _shots, page, ...y }) => { const list = shown.get(y.ref) ?? [], x = { ...y, photos: list, photo_url: list.length ? page : null }; if ((x.day || x.weekend || x.week) && x.flat) delete x.flat; return x; });
   if (o.site && !shown.size) out.photosWhy = noPhotos || (kept.some((x) => x.shots.length) ? 'refused' : 'none');
-  out.rents = proof >= 3 || (pure && RENT_TEXT.test(texts)); out.state = 'ok';
+  out.rents = proof >= 3 || (named && RENT_TEXT.test(texts)); out.state = 'ok';
   return out;
 }

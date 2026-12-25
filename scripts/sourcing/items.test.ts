@@ -27,6 +27,8 @@ test('prices: the time beside the amount decides, a deposit or a fee is not a pr
   assert.deepEqual(pricesIn('Delivery $60 / day'), {});
   assert.deepEqual(pricesIn('Buy it for $899'), {});
   assert.deepEqual(pricesIn('$100 a day, $60 a week'), { day: 10000 });
+  for (const t of ['$211.99 Add to cart. Usually ready in 24 hours', '$211.99 Usually ready in 24 hours', '$80 Ships within 7 days', '$80 24 hour shipping', '80 $ Expédié en 24 heures']) assert.deepEqual(pricesIn(t), {}, t);
+  assert.deepEqual(pricesIn('$45 per day, ready in 24 hours'), { day: 4500 });
   assert.deepEqual([onlyPrice('White folding chair $2.50'), onlyPrice('$2 or $5'), onlyPrice('Retail value $300')], [{ flat: 250 }, {}, {}]);
 });
 test('names are tidied, and vehicles, services, weapons and money matters are not items', () => {
@@ -118,4 +120,18 @@ test('a price that holds another charge, and a stand-in of $1, are not the price
 test('a slogan is not an item', () => {
   for (const n of ["Let's get the party started", 'Why choose party rentals', 'Your wedding tables', 'Pourquoi nos tentes']) assert.equal(isThing(n), false, n);
   for (const n of ['Folding table', 'Water slide', 'Needle scaler', 'Bookcase', 'Getaway tent']) assert.equal(isThing(n), true, n);
+});
+test('a store that also rents: its list is the word on each product, not the page beside it', async () => {
+  const card = (n: string, path: string) => `<li class="product"><a href="${path}"><h2>${n}</h2></a><span>$134.95</span></li>`;
+  const files = { '/': page('Sample Skates', '<body class="woocommerce"><a href="/rentals/">Rentals</a>'),
+    '/wp-json/wc/store/v1/products?per_page=100&page=1': JSON.stringify([{ name: 'Inline skate frame', permalink: `${O}/product/inline-skate-frame/`, categories: [{ name: 'Frames' }], prices: { price: '13495', currency_code: 'CAD' } }, { name: 'Ice skates', permalink: `${O}/product/ice-skates/`, categories: [{ name: 'Rentals' }], prices: { price: '2000', currency_code: 'CAD' } }]),
+    '/rentals/': page('Skate rentals', `<h1>Skate rentals</h1><ul>${card('Inline skate frame', '/product/inline-skate-frame/')}${card('Ice skates', '/product/ice-skates/')}</ul>`) };
+  assert.deepEqual((await read(files, 'Sample Skate Shop', ['sport'])).items.map((i) => i.title), ['Ice skates']);
+});
+test('a shop named for rentals that sells on its website: its store is left out, a rental list is kept', async () => {
+  const shop = (cents: string, menu: string) => ({ '/': page('Sample', `<script src="https://cdn.shopify.com/x.js"></script>${menu}`), '/products.json?limit=250&page=1': JSON.stringify({ products: Array.from({ length: 24 }, (_, i) => ({ title: `Folding table ${i + 10} ft`, handle: `t-${i}`, variants: [{ title: 'Default Title', price: `${i + 10}.${cents}` }] })) }) });
+  const n = async (f: Record<string, string>) => (await read(f, 'Sample Costume Rental')).items.length;
+  assert.equal(await n(shop('99', '<a href="/pages/production">Rentals</a>')), 0);
+  assert.equal(await n(shop('00', '<a href="/pages/production">Rentals</a>')), 24);
+  assert.equal(await n(shop('99', '<a href="/collections/all">Rentals</a>')), 24);
 });
