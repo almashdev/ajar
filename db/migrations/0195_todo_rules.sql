@@ -146,7 +146,7 @@ create function app.todo_tell(p_to uuid[], p_code text, p_title text, p_body tex
 language plpgsql security definer set search_path = pg_catalog, pg_temp as $$
 begin
   insert into app.alert (staff_id, code, tier, title, body, url, grp)
-  select s.id, p_code, 'normal', left(p_title, 140), left(p_body, 400), coalesce(p_url, '/'), 'requests' from app.staff s where s.id = any (p_to) and s.active and s.email not like '%@agents.invalid';
+  select s.id, p_code, 'normal', left(p_title, 140), left(p_body, 400), coalesce(p_url, '/'), 'requests' from app.staff s where s.id = any (p_to) and s.active and s.email not like '%agents.invalid';
   if found then perform app.live_bump(array['alerts']); end if;
 exception when others then raise warning 'staff request alert: %', sqlerrm; -- the request itself is never lost for its alert
 end $$;
@@ -155,7 +155,7 @@ language plpgsql set search_path = pg_catalog, pg_temp as $$
 declare v uuid[]; v_me uuid := nullif(current_setting('app.staff_id', true), '')::uuid;
 begin
   if tg_op = 'INSERT' then
-    select array_agg(s.id) into v from app.staff s where s.active and s.role = new.role and s.id <> new.asked_by and s.email not like '%@agents.invalid';
+    select array_agg(s.id) into v from app.staff s where s.active and s.role = new.role and s.id <> new.asked_by and s.email not like '%agents.invalid';
     if v is null then select array_agg(s.id) into v from app.staff s where s.active and s.role = 'admin' and s.id <> new.asked_by; end if;
     perform app.todo_tell(v, 'staff_request', new.title, new.detail, new.url);
   -- closed by somebody else, who did not send their own answer in the same step
