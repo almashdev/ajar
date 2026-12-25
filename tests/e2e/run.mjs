@@ -627,6 +627,14 @@ try {
     const listerToken = randomBytes(32).toString('base64url');
     await api('session_create', { account_id: lister.id, token_hash: sha(listerToken) });
     const L = { token: listerToken, ip: '198.51.100.31' }, R = { token: rentToken, ip: '198.51.100.32' };
+    // the same car rules as the website (0149): the state of a car that was sent, and the question before one goes
+    ok('the app shows that a car is live on CarmaCars.ca', JSON.stringify(await open(`/account/listings/${mycar}`, L)).includes('Your car is live on CarmaCars.ca'));
+    const { id: car2 } = await api('listing_start', { account_id: lister.id });
+    await api('listing_save', { account_id: lister.id, id: car2, fields: { title: '2022 Toyota Corolla', category_id: 'vehicles-trailers', place_id: 'toronto' } });
+    ok('the app asks before a car is sent', JSON.stringify(await open(`/account/listings/${car2}`, L)).includes('my name, email address and phone number to CarmaCars.ca'));
+    const agreed = await act(`/account/listings/${car2}`, 'car', {}, L);
+    ok('one tap agrees, and it is kept', agreed.status === 200 && JSON.stringify(await open(`/account/listings/${car2}`, L)).includes('on its way to CarmaCars.ca'), JSON.stringify(agreed));
+    ok('and it can be taken back before it goes', (await act(`/account/listings/${car2}`, 'car', { do: 'undo' }, L)).status === 200 && (await sql`select count(*)::int n from app.car_sent where listing_id = ${car2}`)[0].n === 0);
     const rid = String(sent.data?.to ?? '').split('/')[3]?.split('?')[0];
     for (const p of ['', '/updates', '/notifications', '/profile', '/privacy', '/id', '/wallet', '/discounts', '/saved', '/leads', '/scan', '/orders', '/cart', '/calendar', '/history', '/quotes', '/company', '/company/join', '/listings/new', `/listings/${listing}`, '/shop', '/store', '/plan', '/promote', '/pricing', '/shipping', '/checklists', '/catalog', '/labels', '/payouts', `/requests/${rid}`, `/requests/${rid}/check?stage=pickup`, `/requests/${rid}/claim`]) {
       const r = await open(`/account${p}`, L);
