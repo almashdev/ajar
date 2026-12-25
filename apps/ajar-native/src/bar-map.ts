@@ -14,7 +14,7 @@ const bare: BarPlan = { main: [], more: ['help'] };
 
 export const BAR: BarMap = {
   site, staff: team, admin: team, investor,
-  '/*': open, '/search': { main: ['primary', 'alerts'], more: ['page', 'account', 'help'] }, '/account/*': own, '/compare': own, '/device': own, '/chat': { main: [], more: ['search', 'account'] },
+  '/*': open, '/search': { main: ['primary', 'alerts'], more: ['page', 'account', 'help'] }, '/account/*': own, '/compare': own, '/device': { main: [], more: ['alerts', 'account', 'help'] }, '/chat': { main: [], more: ['search', 'account'] },
   '/staff/*': desk, '/admin/*': desk, '/staff/bug-reports/new': { main: ['alerts'], more: ['help', 'device'] },
   '/investor/*': { main: ['primary'], more: ['page', 'device'] },
   '/sign-in': bare, '/create-account': bare, '/reset-password': bare, '/update-password': bare, '/verify-email': bare, '/staff-sign-in': bare, '/app/staff-callback': bare, '/investor/sign-in': bare
