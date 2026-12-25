@@ -714,6 +714,20 @@ try {
     const staffPages = ['', '/menu', '/tasks', '/alerts', '/activity', '/unanswered', '/inbox', '/live', '/requests', `/requests/${requestId}`, '/availability', '/book', '/deposits', '/quotes', '/checkins', '/claims', '/checklists', '/chat',
       '/accounts', `/accounts/${renter.id}`, '/leads', '/listers', '/data-checks', '/id-checks', '/risk', '/privacy', '/onboarding', '/bug-reports', '/agents', '/listings', `/listings?id=${listing}`, '/listings/renders', '/catalog', '/pricing', '/collections', '/stores', '/sponsored', '/plans', '/promos',
       '/money', '/approvals', '/wallet', '/sales', '/currencies', '/accounting', '/reports', '/companies', '/fees', '/sourcing', '/search-console', '/item-pages', '/item-pages?slug=pressure-washer', '/page-refresh', '/social', '/visitors', '/scripts', '/guide', '/academy'].map((x) => `/staff${x}`);
+    // REQ-112: the phone's Live map asks by itself, a few seconds behind the site; a bug report's pictures go ahead of it
+    {
+      const small = await m('GET', 'live-map?now=1', st), whole = await m('GET', 'live-map', st);
+      ok('the app asks who is on the site now', small.status === 200 && Array.isArray(small.data?.now) && typeof small.data.mark === 'string' && Array.isArray(whole.data?.pins), JSON.stringify(small).slice(0, 200));
+      ok('the map is for the team only', (await m('GET', 'live-map?now=1')).status === 401 && (await m('GET', 'live-map', { token: rentToken })).status === 401);
+      const bug = async (parts, token, key) => { const f = new FormData(); for (const [k, v] of Object.entries(parts)) f.set(k, v); const r = await fetch(`${BASE}/api/m/v1/bug-report`, { method: 'POST', body: f, headers: { 'cf-connecting-ip': '198.51.100.20', ...(token ? { authorization: `Bearer ${token}` } : {}), ...(key ? { 'idempotency-key': key } : {}) } }); return { status: r.status, ...(await r.json()) }; };
+      const group = randomUUID(), png = new Blob([Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64')], { type: 'image/png' }), k1 = randomUUID();
+      const shot = await bug({ shot: png, group, kind: 'upload' }, staffToken, k1), twice = await bug({ shot: png, group, kind: 'upload' }, staffToken, k1);
+      ok('a picture of a bug report goes ahead of it, once', shot.status === 200 && shot.data?.shot?.path === twice.data?.shot?.path, JSON.stringify(shot));
+      const report = JSON.stringify({ happened: 'The list of rentals stays empty after a tap.', severity: 'annoying', portal: 'staff', page: '/staff/requests', group, stored: [shot.data?.shot], logs: [], context: { app: '1.1.0' } });
+      const told = await bug({ report }, staffToken), again = await bug({ report }, staffToken);
+      ok('the report follows with its picture, once', told.status === 200 && !!told.data?.number && again.data?.number === told.data.number && (await sql`select jsonb_array_length(screenshots) n from app.bug_report where happened like 'The list of rentals stays empty%'`).map((x) => x.n).join() === '1', JSON.stringify(told));
+      ok('a member cannot send one', (await bug({ report }, rentToken)).status === 401);
+    }
     const adminPages = ['', '/settings', '/lister-fields', '/categories', '/attributes', '/content', '/rental-terms', '/terms', '/checkout-steps', '/game', '/payouts', '/health', '/self-healing', '/reply-channels', '/agents', '/lens', '/team', '/access', '/audit', '/academy', '/deck', '/investors'].map((x) => `/admin${x}`);
     // every page, then every screen one tap further (rows, chips and buttons that open a staff or Admin view)
     const further = new Set();

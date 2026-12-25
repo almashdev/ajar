@@ -10,7 +10,7 @@ import { setWrittenPattern, type Begin } from '@almash/kit/src/seo/gsc-sync.ts';
 import { gscConfig, gscFetch, gscMode } from '@/integrations/gsc';
 import { pushSender } from '@/integrations/push';
 import { runGlance } from '@/server/glance';
-import type { FcmDue } from '@almash/kit/push';
+import { phoneAlertsRefused, type FcmDue } from '@almash/kit/push';
 import { chargeCardOnFile, holdCardOnFile, queueManualPayouts, releaseHold, runPayouts } from '@almash/kit/src/payments/flows.ts';
 import { cardIn, payDb, payments, paymentsReady } from '@/integrations/payments';
 import { sendAirwallexPayouts } from '@/server/payouts';
@@ -321,10 +321,12 @@ async function push(): Promise<unknown> {
   const sender = pushSender();
   if (!sender) return { held: true };
   const due = await api<{ rows: Array<FcmDue & { id: number }> }>('push_due', { limit: 50 });
-  if (!due.rows.length) return { sent: 0 };
   const results = [];
   for (const d of due.rows) results.push({ id: d.id, ...(await sender.send(d)) });
-  await api('push_result', { results });
+  if (results.length) await api('push_result', { results });
+  // Apple or Firebase refuses our keys: the failed job tells the Admins, until an alert goes through
+  const why = phoneAlertsRefused();
+  if (why) throw new Error(why);
   return { sent: results.filter((r) => r.outcome === 'sent').length, via: sender.name };
 }
 

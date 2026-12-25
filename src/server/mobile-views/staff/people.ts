@@ -236,6 +236,9 @@ page({
   acts: dos('lister_nudge', 'lister_step_override')
 });
 
+// The form itself is a screen of the app, for its pictures (apps/ajar-native/src/screens/BugReport.tsx): only an app from before it asks here.
+page({ route: '/staff/bug-reports/new', get: async () => ({ title: 'Report a bug', blocks: [p('This form is in the newest version of the app. On the website, Report a bug is at the top of every team page.')] }) });
+
 // ---- bug reports: an Admin sees every report and sets its status; staff see their own (the database decides)
 type Bug = { id: string; number: string; status: keyof typeof BUG_STATUS_LABEL; severity: keyof typeof BUG_SEVERITY_LABEL; page_path: string; happened: string; created_at: string; reporter: { name: string } | null; expected?: string | null; steps?: string | null; context?: Record<string, unknown>; client_logs?: Array<{ at: string; kind: string; msg: string; status?: number }>; screenshots?: Array<{ path: string }>; admin_notes?: string | null; fixed_in?: string | null };
 page({

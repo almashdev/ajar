@@ -18,7 +18,7 @@ export function barFor({ roles, unread }: { roles: string[]; unread: number }): 
         account: !known ? to('Sign in', '/sign-in') : member && !tab ? to('My Ajar', '/account') : null,
         search: to('Search rentals', '/search'),
         help: team ? to('Guide', '/staff/guide') : to('Chat with us', '/chat', { icon: 'chat', sf: 'message' }),
-        bug: team ? to('Report a bug', `/staff/bug-reports/new?page=${encodeURIComponent(path)}`, { icon: 'pencil', sf: 'ladybug' }) : null,
+        bug: team ? to('Report a bug', `/staff/bug-reports/new?page=${encodeURIComponent(path)}`, { icon: 'news', sf: 'ladybug' }) : null,
         device: to('Settings on this device', '/device', { icon: 'settings', sf: 'gearshape' }),
         share: shareable(path) ? { label: 'Share', onPress: () => { void Share.share({ message: `${SITE}${path}`, url: `${SITE}${path}` }).catch(() => undefined); } } : null
       };
