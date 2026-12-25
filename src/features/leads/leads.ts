@@ -10,11 +10,18 @@ export interface LeadsRead { business: { name: string; slug: string; claimed: bo
 
 export const TO_ME: Record<string, string> = { waiting: 'Waiting for your answer', passed: 'Others were asked too, you can still say yes', talking: 'You answered, the renter decides', answered: 'You said yes', declined: 'You said no', taken: 'Taken by another lister', stopped: 'Closed by the renter' };
 export const STEP: Record<string, string> = { waiting: 'Asked, waiting', passed: 'No answer yet', talking: 'Answered with a question or an offer', answered: 'Said yes', declined: 'Not available', taken: 'Closed, another one said yes', stopped: 'Closed' };
-export const STATE: Record<Chain['state'], string> = { answered: 'You have a yes', talking: 'Your answer is needed', price: 'May we ask a dearer one?', stopped: 'Stopped by you', ended: 'Everyone on Ajar nearby was asked', asking: 'Asking for you' };
+export const STATE: Record<Chain['state'], string> = { answered: 'You have a yes', talking: 'Your answer is needed', price: 'May we ask a dearer one?', stopped: 'Stopped by you', ended: 'No yes yet', asking: 'Asking for you' };
 /** What a step says. A shop that has not joined cannot answer here, so the renter reads what really happens. */
-export const stepWord = (s: Pick<Step, 'status' | 'joined'>) => (!s.joined && ['waiting', 'passed'].includes(s.status) ? 'Not on Ajar yet, our team phones it' : STEP[s.status] ?? s.status);
+export const stepWord = (s: Pick<Step, 'status' | 'joined'>) => (!s.joined && ['waiting', 'passed'].includes(s.status) ? 'Not on Ajar yet, our team contacts it' : STEP[s.status] ?? s.status);
 export const minutesWord = (m: number | null) => (m === null ? 'No answers yet' : m < 60 ? plural(Math.max(m, 1), 'minute') : m < 2880 ? plural(Math.round(m / 60), 'hour') : plural(Math.round(m / 1440), 'day'));
 export const earnWord = (cents: number | null, about: boolean, currency = 'CAD') => (cents === null ? null : `${about ? 'about ' : ''}${money(cents, currency)}`);
 export const offerWord = (s: Pick<Step, 'offer_cents' | 'offer_start' | 'offer_end' | 'currency'>) => [s.offer_cents === null ? null : `${money(s.offer_cents, s.currency)} for all the days`, s.offer_start && s.offer_end ? dayRange(s.offer_start, s.offer_end) : null].filter(Boolean).join(', ');
 /** Passing on: said in one line under the chain. */
-export const nextLine = (c: Chain) => (c.state === 'asking' && c.passing && !c.stopped ? 'If nobody answers within the hour (we skip the night), we ask the next nearest one. The first yes wins.' : c.state === 'ended' ? 'Our team phones the shops nearby for you. The ones we asked can still say yes.' : null);
+export const nextLine = (c: Chain) => {
+  // a shop that has not joined was never asked by us: only the people and shops of Ajar were
+  const reached = c.steps.some((s) => s.joined);
+  if (c.state === 'asking' && !reached) return `A person on our team contacts the shop for you.${c.passing && !c.stopped ? ' We also ask people on Ajar with a similar item nearby. The first yes wins.' : ''}`;
+  if (c.state === 'asking' && c.passing && !c.stopped) return 'If nobody answers within the hour (we skip the night), we ask the next nearest one. The first yes wins.';
+  if (c.state !== 'ended') return null;
+  return reached ? 'There is nobody else on Ajar nearby to ask, so our team contacts rental shops for you. The ones we asked can still say yes.' : 'A person on our team contacts the shop for you.';
+};

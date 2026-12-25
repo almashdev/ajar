@@ -446,7 +446,21 @@ body:has(.nav-phone[open]) .game { display: none; }
 .shop-asks li { display: flex; gap: 12px; align-items: center; justify-content: space-between; background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; } .shop-asks li > span { display: grid; min-width: 0; }
 details.card > summary h2 { display: inline; margin: 0; font-size: 1.15rem; }
 .wanted, .shop-claim { margin: 24px 0; } .wanted h2 { margin-top: 0; }
-.ask-steps { margin: 0; padding-left: 20px; display: grid; gap: 6px; }
+/* one item of a shop, and a shop (Dec 25): the picture beside the price, then more of the same cards */
+.ip { display: grid; gap: 20px; grid-template-columns: minmax(0, 1fr); align-items: start; margin-top: 8px; } .ip > * { min-width: 0; }
+@media (min-width: 900px) { .ip { grid-template-columns: minmax(0, 1.5fr) minmax(320px, 1fr); gap: 32px; } .ip-ph { position: sticky; top: 88px; } }
+.ip-ph { margin: 0; } .ip-ph img { display: block; width: 100%; height: auto; aspect-ratio: 4 / 3; object-fit: cover; border-radius: var(--r); background: var(--surface); }
+@media (max-width: 899.98px) { .ip-ph { margin-inline: -20px; } .ip-ph img { border-radius: 0; } .ip-ph figcaption { padding-inline: 20px; } }
+.ip-ph figcaption { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 16px; padding-top: 8px; font-size: .875rem; color: var(--text-2); } .ip-ph figcaption b { color: var(--text); font-weight: 600; }
+.ip-side { display: grid; gap: 10px; } .ip-side > p { margin: 0; } .ip-side h1 { margin: 0; font-size: clamp(1.4rem, 1.1rem + 1.2vw, 1.9rem); overflow-wrap: anywhere; }
+.ip-price { font-size: 1.25rem; } .ip-price b { font-size: 1.6rem; color: var(--ink); } .ip-rates { display: flex; flex-wrap: wrap; gap: 4px 16px; }
+.ip-side .card { padding: 16px; margin: 4px 0 0; } .ip-shop p { margin: 0; display: grid; gap: 2px; overflow-wrap: anywhere; } .ip-shop p a { display: inline-flex; align-items: center; min-height: 32px; font-size: 1.05rem; }
+.ip-reach { display: grid; gap: 8px; margin-top: 12px; } .ip-reach .btn { width: 100%; justify-content: center; text-align: center; }
+.ip-ask h2 { margin: 0 0 4px; font-size: 1.1rem; } .ip-ask > p { margin: 0 0 12px; } .ip-ask form .btn { width: 100%; }
+.ip-more { margin-top: 32px; } .ip-head { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; } .ip-head h2 { margin: 0 0 12px; font-size: 1.25rem; min-width: 0; overflow-wrap: anywhere; } .ip-head a { flex: none; display: inline-flex; align-items: center; min-height: 44px; font-weight: 600; }
+.ip-sent { padding-top: 24px; }
+.sp-top { display: flex; flex-wrap: wrap; gap: 12px 32px; align-items: flex-start; justify-content: space-between; margin-bottom: 12px; } .sp-top > div { min-width: 0; } .sp-top > div:first-child { flex: 1 1 340px; } .sp-top h1 { margin: 0 0 4px; } .sp-top p { margin: 4px 0 0; }
+.sp-reach { display: flex; flex-wrap: wrap; gap: 8px; } .sp-reach .btn { max-width: 100%; overflow-wrap: anywhere; } @media (max-width: 599.98px) { .sp-reach, .sp-reach .btn { width: 100%; } }
 .linkrows { list-style: none; padding: 0; margin: 0 0 16px; display: grid; gap: 8px; }
 .linkrows a { display: grid; gap: 2px; min-height: 44px; padding: 10px 14px; background: var(--card); border: 1px solid var(--line); border-radius: var(--r); color: var(--ink); text-decoration: none; overflow-wrap: anywhere; }
 .linkrows a:focus-visible { border-color: var(--ink); }

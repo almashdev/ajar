@@ -176,11 +176,12 @@ Source: this repo's email catalogue plus the kit investor emails. Reference: the
 | `lister_step_your_turn` | lister | transactional |  | yes |
 | `lister_step_nudge` | lister | transactional |  | yes |
 | `lister_lead_new` | lister | transactional | A renter asks a claimed rental business for an item, or the lead chase asks it (REQ-105) | yes |
+| `renter_ask_team` | renter | transactional | A renter asked a shop that has not joined: our team contacts it (REQ-031, 0156) | yes |
 | `renter_request_passed` | renter | transactional | No answer within the wait, so a similar item nearby was asked (REQ-105) | yes |
 | `renter_lead_answered` | renter | transactional | A rental business said yes to the renter's request (REQ-105) | yes |
 | `renter_lead_offer` | renter | transactional | A rental business answered with another price or other days (REQ-031, 0142) | yes |
 | `renter_price_question` | renter | transactional | Only dearer items are left to ask: the renter says yes or no first (REQ-031, 0142) | yes |
-| `renter_none_left` | renter | transactional | Everybody on Ajar nearby was asked and nobody answered; Support phones shops (REQ-031, 0142) | yes |
+| `renter_none_left` | renter | transactional | Somebody on Ajar was asked, nobody said yes and nobody is left; Support contacts shops (never sent when nobody was asked) (REQ-031, 0142) | yes |
 | `lister_request_taken` | lister | transactional | Another lister said yes first (REQ-031, 0142) | yes |
 | `lister_offer_decided` | lister | transactional | The renter answered a claimed business's price or days (REQ-031, 0142) | yes |
 | `business_claim_invite` | person | marketing | Free account email to a sourced business; held until an Admin turns sourced_claim_email_on on (REQ-105) | yes |

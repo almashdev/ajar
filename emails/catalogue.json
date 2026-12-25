@@ -1039,6 +1039,11 @@
    "category": "transactional"
   },
   {
+   "code": "renter_ask_team",
+   "to": "renter",
+   "category": "transactional"
+  },
+  {
    "code": "renter_request_passed",
    "to": "renter",
    "category": "transactional"

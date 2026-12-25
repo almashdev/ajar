@@ -39,6 +39,8 @@ function byWords(kinds: Kind[], title: string): Kind | null {
 }
 const byName = (kinds: Kind[], name: string | null) => (name ? kinds.find((k) => k.kind === name) ?? kinds.find((k) => k.kind === FALL[name]) ?? null : null);
 const pick = (kinds: Kind[], r: Row) => byWords(kinds, r.title) ?? byName(kinds, r.tag) ?? byName(kinds, r.category_id);
+/** What the item is, in a word or two, to search for others like it: "folding table". Null when no word of the name says it. */
+export const plainKind = (title: string): string | null => { const k = byWords(drawn, title); return k ? nameOf(k.kind) : null; };
 /** The same number for the same id, spread evenly (FNV-1a). */
 export function hash(id: string): number { let h = 0x811c9dc5; for (let i = 0; i < id.length; i++) h = Math.imul(h ^ id.charCodeAt(i), 0x01000193) >>> 0; return h; }
 
