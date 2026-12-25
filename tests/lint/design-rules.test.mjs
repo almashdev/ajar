@@ -11,8 +11,10 @@ const walk = (dir) => readdirSync(dir).flatMap((f) => { const p = join(dir, f); 
 const tsx = walk(new URL('../../src', import.meta.url).pathname).map((p) => ({ p, text: readFileSync(p, 'utf8') }));
 const ms = (v) => (v.endsWith('ms') ? Number(v.slice(0, -2)) : Number(v.slice(0, -1)) * 1000);
 
-test('full-height sections use 100dvh, never 100vh', () => {
-  assert.deepEqual(lines.filter((l) => /\b100vh\b/.test(l.text)).map((l) => l.n), []);
+// an older phone reads no dvh: the vh line may stand right before the same rule in dvh, and nowhere else
+test('full-height sections use 100dvh, and 100vh only as the older-phone line before it', () => {
+  const alone = (t) => [...t.matchAll(/([a-z-]+): ([^;{}]*\b100vh\b[^;{}]*);\s*([^;{}]*)/g)].some(([, p, v, next]) => next !== `${p}: ${v.replace(/(\d)vh/g, '$1dvh')}`);
+  assert.deepEqual(lines.filter((l) => /\b100vh\b/.test(l.text) && alone(l.text)).map((l) => l.n), []);
   assert.deepEqual(tsx.filter((f) => /\b100vh\b/.test(f.text)).map((f) => f.p), []);
 });
 

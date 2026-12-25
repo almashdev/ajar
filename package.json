@@ -32,7 +32,7 @@
     "test:ledger": "bash node_modules/@almash/kit/bin/ledger-test-db.sh"
   },
   "dependencies": {
-    "@almash/kit": "github:almashdev/almash#kit-v0.63.0",
+    "@almash/kit": "github:almashdev/almash#kit-v0.68.0",
     "next": "16.4.6",
     "pdf-lib": "1.17.1",
     "postgres": "^3.4.9",
@@ -50,5 +50,13 @@
     "eslint-config-next": "16.4.6",
     "hyparquet": "1.35.3",
     "typescript": "^5.9.3"
-  }
+  },
+  "browserslist": [
+    "chrome >= 80",
+    "edge >= 80",
+    "firefox >= 78",
+    "safari >= 13.1",
+    "ios_saf >= 13.4",
+    "samsung >= 13"
+  ]
 }

@@ -2,6 +2,7 @@
 // views, seconds or exit intent, a cap per day in this browser, rest after a claim), the rotation (every game once
 // before one repeats, never the same twice in a row) and the layouts the games draw. Pure, so it is unit tested.
 // The prize itself is drawn by the database; nothing here can change it.
+import { isoDay } from '@almash/kit/time';
 export { type PrizeWord } from '@almash/kit/games/play';
 // the games' show helpers live in the kit (REQ-078); this file keeps the brand's triggers and memory
 export interface GameCfg { on: boolean; pages: number; seconds: number; exit: boolean; per_day?: number }
@@ -11,7 +12,7 @@ export type GameKind = 'wheel' | 'doors' | 'scratch' | 'blackjack' | 'cups' | 'p
 export const GAMES: GameKind[] = ['wheel', 'doors', 'scratch', 'blackjack', 'cups', 'plinko', 'pack', 'coin', 'dice', 'slots', 'drop', 'mystery', 'jar'];
 export const CLAIM_REST_DAYS = 30;
 export const SAVED_DAYS = 14;
-export const gameDay = (now: number) => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(now));
+export const gameDay = (now: number) => isoDay(now);
 /** Today's date in Toronto, the clock every rental day uses. */
 export const todayToronto = () => gameDay(Date.now());
 export const shownToday = (m: GameMemory, now: number) => (m.day === gameDay(now) ? m.shows ?? 0 : 0);

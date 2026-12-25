@@ -71,4 +71,6 @@ test('an item nobody lists asks for a request, and never says it is there', asyn
   const { itemAnswer } = await import('./copy.ts');
   const none = itemAnswer({ w: words('Acoustic guitar'), dayCents: null, buyCents: null, breakEven: null, count: 0, minCents: null, where: 'on Ajar', category: 'music gear' });
   assert.match(none, /^Looking for an acoustic guitar to rent\?/); assert.match(none, /Ask for one/); assert.doesNotMatch(none, /You can rent/);
+  const shops = itemAnswer({ w: words('Cordless drill'), dayCents: null, buyCents: null, breakEven: null, count: 0, shops: 12, minCents: null, where: 'on Ajar', category: 'tools' });
+  assert.match(shops, /^You can rent a cordless drill/); assert.match(shops, /12 from rental shops are/); assert.doesNotMatch(shops, /yet/);
 });

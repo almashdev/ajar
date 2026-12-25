@@ -37,9 +37,7 @@ export const MOBILE_ROUTES: readonly MobileRoute[] = [
   { method: 'GET', path: '/updates', auth: 'member', perMinute: 120, what: 'Account updates, newest first' },
   { method: 'GET', path: '/notifications', auth: 'member', perMinute: 60, what: 'Notification choices' },
   { method: 'POST', path: '/notifications', auth: 'member', perMinute: 20, what: 'Save notification choices (locked types stay on)' },
-  { method: 'POST', path: '/terms/ack', auth: 'member', perMinute: 20, what: 'One-click "I have read the updated terms"' },
-  { method: 'POST', path: '/push', auth: 'member', perMinute: 20, what: 'Register this phone for alerts' },
-  { method: 'POST', path: '/push/remove', auth: 'member', perMinute: 20, what: 'Stop alerts on this phone' }
+  { method: 'POST', path: '/terms/ack', auth: 'member', perMinute: 20, what: 'One-click "I have read the updated terms"' }
 ] as const;
 
 /** The route for a method and a path under /api/m/v1, and the :id it carried. */

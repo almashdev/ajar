@@ -11,6 +11,7 @@ import { currentInvestor } from '@/server/investor';
 import { ApiRefusal, find, type Ctx } from './index';
 import { staffExchange, staffSignOut, staffStart } from './staff-signin';
 import { badSegment } from './staff/rules';
+import { glanceCard, glanceOpen } from '@/server/glance';
 
 const MAX_JSON = 64 * 1024, MAX_UPLOAD = 12 * 1024 * 1024;
 export type Out = { status: number; body: Record<string, unknown> };
@@ -63,6 +64,18 @@ async function answer(req: Request, url: URL, segments: string[], call: AppCall)
   if (route === 'POST auth/staff/start') return staffStart();
   if (route === 'POST auth/staff/exchange') return staffExchange(await body(req));
   if (route === 'POST auth/staff/sign-out') return staffSignOut(call.staff);
+  // the widget and the Lock Screen card (REQ-120), and a team member's alerts on this phone: whose they are comes from the token
+  const who = member ? { account_id: member.id } : staff ? { staff_id: staff.id } : null;
+  if (route === 'POST glance') return glanceOpen(who, await body(req), { investor: !!investor, expired: !!call.staff });
+  if (segments[0] === 'push' || segments[0] === 'glance') {
+    if (!who) throw signIn();
+    const b = await body(req);
+    if (route === 'POST glance/card') return glanceCard(who, b);
+    const token = typeof b.token === 'string' && b.token.length >= 20 ? b.token.slice(0, 4096) : null;
+    if (route === 'POST push' && !token) throw new ApiRefusal('bad_request', 'This phone did not give an alert address. Try again.', 400);
+    if (route === 'POST push') return api('push_register', { ...who, token, platform: b.platform === 'android' ? 'android' : 'ios', device: String(b.device ?? 'Phone').slice(0, 80) });
+    if (route === 'POST push/remove') return api('push_unregister', { ...who, token, id: null });
+  }
   if (segments[0] !== 'v') throw new ApiRefusal('not_found', 'Not found.', 404);
   if (segments.slice(1).some(badSegment)) throw new ApiRefusal('not_found', 'That page does not exist.', 404);
   const path = `/${segments.slice(1).join('/')}`;

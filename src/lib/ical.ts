@@ -1,5 +1,6 @@
 // iCal for listing calendars (rows 66 and 68): build a feed of busy days and read busy days out of another site's feed.
 // Only what a calendar sync needs: all-day and timed events, folded lines, escaped text. No recurrence rules.
+import { isoDay } from '@almash/kit/time';
 export interface Busy { uid: string; start: string; end: string; summary: string }
 const esc = (t: string) => t.replace(/\\/g, '\\\\').replace(/[;,]/g, (c) => `\\${c}`).replace(/\r?\n/g, '\\n');
 const ymd = (d: string) => d.replace(/-/g, '');
@@ -22,7 +23,7 @@ const dateOf = (v: string, tzLocal: boolean): string | null => {
   // a UTC time: the day in Toronto
   const n = m.slice(1, 7).map((x) => Number(x ?? 0));
   const d = new Date(Date.UTC(n[0]!, n[1]! - 1, n[2]!, n[3]!, n[4]!, n[5]!));
-  return new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto', year: 'numeric', month: '2-digit', day: '2-digit' }).format(d);
+  return isoDay(d);
 };
 const minusDay = (d: string) => { const x = new Date(`${d}T12:00:00Z`); x.setUTCDate(x.getUTCDate() - 1); return x.toISOString().slice(0, 10); };
 
