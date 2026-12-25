@@ -63,6 +63,21 @@ test('the search map shows the shops that have the item, and a shop only once', 
   await expect(page.getByTestId('map-shops')).toHaveCount(0);
 });
 
+test('on the search map no pin lies on another, and what stands at one place opens as a list', async ({ page }) => {
+  await page.goto('/search?near=toronto&view=map');
+  const map = page.getByTestId('map'), pins = map.locator('.pin');
+  await expect(pins.first()).toBeVisible();
+  const apart = () => pins.evaluateAll((all) => { const r = all.map((e) => e.getBoundingClientRect()); return r.every((a, i) => r.slice(i + 1).every((b) => a.right <= b.left || b.right <= a.left || a.bottom <= b.top || b.bottom <= a.top)); });
+  expect(await apart()).toBe(true);
+  // the listings of Toronto stand at one point: zooming in parts the shops from them, then the pin lists them
+  const many = map.getByRole('button', { name: /listings here/ }).first(), list = page.getByTestId('pin-list');
+  for (let i = 0; i < 4 && !(await list.isVisible()); i++) { await many.click(); await page.waitForTimeout(700); expect(await apart()).toBe(true); }
+  await expect(list.getByRole('link').nth(1)).toBeVisible();
+  await sound(page);
+  await list.getByRole('link').first().click();
+  await expect(page).toHaveURL(/\/(listing|shops)\//);
+});
+
 test('a shop page: the facts, one honest line, the credit, no email', async ({ page }) => {
   await page.goto(SHOP);
   await sound(page);
