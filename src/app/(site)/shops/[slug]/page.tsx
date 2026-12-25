@@ -42,8 +42,8 @@ export default async function ShopPage({ params, searchParams }: P) {
   const [b, stock] = await Promise.all([boot(), readStock({ shop: s.slug, category: want, page: ip, per: PER })]), pages = Math.ceil(stock.total / PER), at = want ? `${path}?category=${want}` : path;
   const { site, tel, phone } = reach(s), cat = b.categories.find((c) => c.id === s.items[0]!.category_id), catName = (id: string) => b.categories.find((c) => c.id === id)?.name ?? 'Other items';
   // what the shop is known for, each its own card with its Ask page: all there is until its website was read
-  const kinds = s.items.map((i) => drawn({ src: 'shop', id: i.id, title: kindLabel(r, i.tag), category_id: i.category_id, tag: i.tag, price: null, unit: null, currency: 'CAD', photo: null, photo_alt: null, place: s.place, region: null, km: null, by: null, by_url: null, url: `/ask/${i.id}`, external: false, rating: null, reviews: 0 }));
-  const rows = stock.rows.map((x) => ({ ...drawn(stockCard(x)), by: null })), cats = stock.cats ?? [];
+  const kinds = s.items.map((i) => drawn({ src: 'shop', id: i.id, title: kindLabel(r, i.tag), category_id: i.category_id, tag: i.tag, price: null, unit: null, currency: 'CAD', photo: null, photo_alt: null, photo_from: null, place: s.place, region: null, km: null, by: null, by_url: null, url: `/ask/${i.id}`, external: false, rating: null, reviews: 0 }));
+  const rows = stock.rows.map((x) => drawn({ ...stockCard(x), by: null })), cats = stock.cats ?? [];
   const trail = [['Home', '/'], ['Rental shops', '/shops'], [s.place, `/in/${s.place_id}`], [s.name]] as const;
   // shops of the same kinds, the nearest first
   const mine = new Set(s.items.map((i) => i.tag));
@@ -72,11 +72,11 @@ export default async function ShopPage({ params, searchParams }: P) {
       {near.length ? <section aria-labelledby="near-h"><h2 id="near-h">Similar shops nearby</h2><ul className="chips" data-testid="shops-near">{near.map((x) => <li key={x.slug}><Link href={`/shops/${x.slug}`}>{x.name}, {x.place}</Link></li>)}</ul></section> : null}
       {cat ? <p className="row"><Link href={`/rent/${cat.id}/${s.place_id}`}>{rentalsOf(cat)} in {s.place}</Link><Link href={`/in/${s.place_id}`}>Everything in {s.place}</Link></p> : null}
       <details id="claim" className="card shop-claim" data-form="shop-note" data-start={JSON.stringify({ slug: s.slug, joined: s.joined })}><summary><h2>Is this your shop? Claim it, or report a problem</h2></summary>
-        <p>Claiming is free. You then get requests and answer them on Ajar. If you do not want to be here, we take the shop off.</p>
+        <p>Claiming is free. You then get requests and answer them on Ajar. If you do not want your photos or your shop here, we take them off.</p>
         <Form action={shopNote} submit="Send to our team" testId="shop-note">
           <input type="hidden" name="slug" value={s.slug} />
           <div className="hp" aria-hidden="true"><label>Website<input type="text" name="website" tabIndex={-1} autoComplete="off" /></label></div>
-          <label className="field"><span>What can we do?</span><select name="kind" required defaultValue=""><option value="" disabled>Choose</option>{s.joined ? null : <option value="claim">This is my business: I want to claim it</option>}<option value="remove">Remove this shop from Ajar</option><option value="fix">Something here is wrong</option></select></label>
+          <label className="field"><span>What can we do?</span><select name="kind" required defaultValue=""><option value="" disabled>Choose</option>{s.joined ? null : <option value="claim">This is my business: I want to claim it</option>}<option value="photos">Remove my photos, keep the shop</option><option value="remove">Remove this shop from Ajar</option><option value="fix">Something here is wrong</option></select></label>
           <div className="grid2"><label className="field"><span>Your name</span><input type="text" name="name" autoComplete="name" minLength={2} maxLength={80} required /></label>
             <label className="field"><span>Your email</span><input type="email" name="email" autoComplete="email" maxLength={200} required /><small>We answer you here and use it for nothing else.</small></label></div>
           <label className="field"><span>Anything we should know (optional)</span><textarea name="message" maxLength={2000} /></label>

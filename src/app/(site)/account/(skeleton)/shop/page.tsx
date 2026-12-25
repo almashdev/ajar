@@ -5,12 +5,13 @@ import { requireAccount } from '@/server/account';
 import { boot, media } from '@/server/site';
 import { Form } from '@/features/forms/Form';
 import { saveShop } from '@/server/actions/listing';
+import { removeMyPhotos } from '@/server/actions/sourcing';
 import { ShopImage } from '@/features/listing/ShopImage';
 
 // The lister edits their shop page (YP-05): address, name, introduction, area, logo and banner.
 export const metadata = privateMeta('My shop page');
 export const dynamic = 'force-dynamic';
-interface Mine { handle: string; name: string; bio: string; place_id: string | null; logo?: string | null; banner?: string | null; exists: boolean; live: boolean; approved: boolean }
+interface Mine { handle: string; name: string; bio: string; place_id: string | null; logo?: string | null; banner?: string | null; exists: boolean; live: boolean; approved: boolean; /** items of the shop show photos of its own website */ site_photos: boolean }
 export default async function MyShop() {
   const a = await requireAccount('/account/shop');
   const [s, b] = await Promise.all([api<Mine>('shop_mine', { account_id: a.id }), boot()]);
@@ -30,6 +31,11 @@ export default async function MyShop() {
         <h2 style={{ marginTop: 0 }}>Logo and banner</h2>
         <div className="grid2"><div>{s.logo ? <img src={media(s.logo)} alt="Your logo" width={84} height={84} style={{ borderRadius: '50%', objectFit: 'cover' }} /> : <p className="small muted">No logo yet.</p>}<ShopImage kind="logo" /></div>
           <div>{s.banner ? <img src={media(s.banner)} alt="Your banner" className="shop-banner" width={600} height={150} /> : <p className="small muted">No banner yet.</p>}<ShopImage kind="banner" /></div></div>
+      </div> : null}
+      {s.site_photos ? <div className="card stack" style={{ marginTop: 16 }}>
+        <h2 style={{ marginTop: 0 }}>Photos of your website</h2>
+        <p>Items you have not published yet show the photos of your own website. Your own photos replace them as soon as a listing is live.</p>
+        <Form action={removeMyPhotos} submit="Remove these photos" variant="ghost" testId="photos-off" confirm="Take the photos of your website off Ajar for good? Your listings keep their own photos." />
       </div> : null}
     </div>
   );

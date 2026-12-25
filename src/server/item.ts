@@ -4,14 +4,14 @@ import { api } from '@/lib/db/repo';
 import { toE164 } from '@/lib/format';
 import { examplePhoto, plainKind } from '@/features/examples/match';
 import type { Where } from '@/features/feed/near';
-import type { FeedRow } from '@/features/feed/types';
+import type { FeedRow, PhotoFrom } from '@/features/feed/types';
 import { kindLabel, kmBetween, type Shop } from '@/features/shops/match';
 import { stockCard } from '@/features/shops/stock';
 import { drawn, readFeed } from './feed';
 import { readShops, readStock } from './shops';
 
 // One item of a rental shop, for its page on the website and in the phone app: what it is, how to reach the shop, and more like it.
-export interface ShopItem { id: string; title: string; business: string; slug: string; place: string; place_id: string; category: string; category_id: string; joined: boolean; chase: boolean; /** read from the shop's own website, not only a kind of thing the shop rents */ real: boolean; tag: string; url: string | null; day: number | null; weekend: number | null; week: number | null; flat: number | null; read_at: string }
+export interface ShopItem { id: string; title: string; business: string; slug: string; place: string; place_id: string; category: string; category_id: string; joined: boolean; chase: boolean; /** read from the shop's own website, not only a kind of thing the shop rents */ real: boolean; tag: string; url: string | null; day: number | null; weekend: number | null; week: number | null; flat: number | null; read_at: string; /** the photos of the shop's own website, all of them */ photos: string[]; photo_from: PhotoFrom | null }
 export const readItem = cache(async (id: string) => {
   if (!/^[0-9a-f-]{36}$/.test(id)) return null;
   const [[x], r] = await Promise.all([api<ShopItem[]>('source_items', { item_id: id }), readShops()]);

@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { count, money } from '@/lib/format';
 import { Doorway } from '@/features/site/CatIcon';
+import { Picture } from './Picture';
 import type { FeedRow, PriceUnit } from './types';
 
 // One card of the marketplace: picture, price, name, town and distance, who rents it out. The same on the server and in the
@@ -14,8 +15,7 @@ export const placeOf = (r: Pick<FeedRow, 'place' | 'region' | 'km'>): string => 
 export function FeedCard({ r, eager = false }: { r: FeedRow; eager?: boolean }) {
   const [price, unit] = priceOf(r);
   const inner = <>
-    <span className="fc-ph">{r.img ? <img src={r.img.src} alt={r.img.alt} width={400} height={400} loading={eager ? 'eager' : 'lazy'} fetchPriority={eager ? 'high' : undefined} decoding="async" {...(r.external ? { referrerPolicy: 'no-referrer' as const } : {})} /> : <Doorway id={r.category_id} size={64} />}
-      {r.sponsored ? <span className="fc-tag">Sponsored</span> : r.img?.example ? <span className="fc-tag">Example photo</span> : null}</span>
+    <span className="fc-ph">{r.img ? <Picture img={r.img} eager={eager} tag={r.sponsored ? 'Sponsored' : undefined} /> : <><Doorway id={r.category_id} size={64} />{r.sponsored ? <span className="fc-tag">Sponsored</span> : null}</>}</span>
     <span className="fc-price">{price}{unit ? <small> {unit}</small> : null}</span>
     <h3 className="fc-title">{r.title}</h3>
     <span className="fc-where">{placeOf(r)}</span>

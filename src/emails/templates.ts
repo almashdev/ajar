@@ -152,6 +152,7 @@ export const TEMPLATES: Record<string, Make> = {
       p('Renters nearby can ask for your items. The account and the leads are free: you see each request on your leads page, and we email you when one comes in.'),
       btn('Claim my free account', `${o}/claim/${s(d, 'token')}`),
       p('Not for you? Remove the business with one press and we never write again. The button always works.'), btn('Remove my business', `${o}/claim/${s(d, 'remove') || s(d, 'token')}?remove=1`),
+      ...(d.photos ? [p('The photos on your page are loaded from your own website.'), btn('Remove my photos', `${o}/claim/${s(d, 'remove') || s(d, 'token')}?do=photos`)] : []),
       small(`We write to the address your business shows at ${s(d, 'found_url')}.`)],
     address: s(d, 'address'), footer: [`Sent by Ajar. Questions: ${s(d, 'contact')}, or reply to this email.`] }),
   staff_request_accepted: (d, o) => ({ category: 'staff', subject: `Accepted, waiting for the renter to pay: ${s(d, 'number')}`, preheader: s(d, 'title'), heading: `Request ${s(d, 'number')} was accepted`,
