@@ -25,9 +25,10 @@ const hubSrv = await hub.listen({ staff: ADMIN, redirects: { ajar: `${BASE}/sso/
 if (existsSync('.next/static') && existsSync('.next/standalone')) { cpSync('.next/static', '.next/standalone/.next/static', { recursive: true }); cpSync('public', '.next/standalone/public', { recursive: true }); }
 // another car list may be given (FLEET_BASE); then no key, so no test ever sends a car to it
 const other = process.env.FLEET_BASE ? null : await fakeSites(PORT + 900, 'browser-car-key');
+const FILES = mkdtempSync(join(tmpdir(), 'ajar-browser-'));
 const TICK = randomBytes(16).toString('hex'), SESSION_SECRET = randomBytes(32).toString('hex');
 const app = spawn('node', ['.next/standalone/server.js'], { stdio: 'inherit', env: { ...process.env, ...(other ? { FLEET_BASE: other.url, BOOOK_BASE: other.url, CARS_PARTNER_KEY: 'browser-car-key' } : { CARS_PARTNER_KEY: '' }), DATABASE_URL: process.env.APP_DATABASE_URL ?? process.env.DATABASE_URL, PORT: String(PORT), HOSTNAME: '127.0.0.1', NODE_ENV: 'production', APP_ENV: 'test', APP_URL: BASE,
-  SESSION_SECRET, TICK_SECRET: TICK, VISITOR_SALT: 'browser', STORAGE_DIR: mkdtempSync(join(tmpdir(), 'ajar-browser-')), HUB_INTERNAL_URL: hubSrv.url, HUB_PUBLIC_URL: hubSrv.url, HUB_ISSUER: hub.issuer, BIZ_TO_HUB_KEY_ID: 'ajar-to-hub-test', BIZ_TO_HUB_KEY_SECRET: randomBytes(24).toString('hex'),
+  SESSION_SECRET, TICK_SECRET: TICK, VISITOR_SALT: 'browser', STORAGE_DIR: FILES, HUB_INTERNAL_URL: hubSrv.url, HUB_PUBLIC_URL: hubSrv.url, HUB_ISSUER: hub.issuer, BIZ_TO_HUB_KEY_ID: 'ajar-to-hub-test', BIZ_TO_HUB_KEY_SECRET: randomBytes(24).toString('hex'),
   INTERNAL_KEY_ID: 'hub-to-ajar-test', INTERNAL_KEY_SECRET: randomBytes(24).toString('hex') } });
 const stop = async () => { app.kill('SIGTERM'); await hubSrv.close().catch(() => {}); await other?.close(); await sql.end().catch(() => {}); process.exit(0); };
 process.on('SIGTERM', stop); process.on('SIGINT', stop);
@@ -96,5 +97,5 @@ for (const [role, [id, name]] of Object.entries(STAFF)) {
   staff[role] = { id, name, cookie: { name: cookieName('ajar'), value: await seal(newSession({ sid, sub: id, role, functions: [], aal: 'aal2', sfa: Math.floor(Date.now() / 1000), mv: 1 }), SESSION_SECRET) } };
 }
 const desks = await seedDesks(sql, api);
-writeFileSync(new URL('./.state.json', import.meta.url), JSON.stringify({ base: BASE, hub: hubSrv.url, lister, renter, fresh, listings, draft, request: { id: request.id, number: request.number }, tick: TICK, staff, desks }, null, 1));
+writeFileSync(new URL('./.state.json', import.meta.url), JSON.stringify({ base: BASE, files: FILES, hub: hubSrv.url, lister, renter, fresh, listings, draft, request: { id: request.id, number: request.number }, tick: TICK, staff, desks }, null, 1));
 console.log('browser stack ready');
