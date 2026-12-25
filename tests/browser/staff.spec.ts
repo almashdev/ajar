@@ -105,3 +105,22 @@ test('signing out ends the staff session and a copied cookie stops working', asy
   expect(r.status()).toBe(307);
   expect(r.headers()['location']).toContain('/sso/start');
 });
+// REQ-116: a button that cannot send says what is missing beside it, a folded summary is big enough to press, and a
+// phone page keeps room at its end for the floating chat button.
+test('a form sent empty lists what is missing beside the button', async ({ page }) => {
+  await signInStaff(page, '/staff/catalog');
+  await page.getByRole('button', { name: 'Add to the catalog' }).click();
+  const needs = page.getByTestId('form-needs');
+  await expect(needs).toContainText('Still needed');
+  await expect(needs.getByRole('listitem').first()).toHaveText(/\S/);
+});
+test('summaries are tall enough to press and a phone page keeps room for the chat button', async ({ page }, info) => {
+  await page.addInitScript(() => localStorage.setItem('ajar-cookie-choice', 'essential'));
+  await page.goto(`/listing/${S.listings[0]!.slug}`);
+  const box = await page.getByTestId('protection').first().locator('summary').boundingBox();
+  expect(box!.height).toBeGreaterThanOrEqual(24);
+  if (!info.project.name.includes('phone')) return;
+  await page.goto('/about');
+  await expect(page.locator('[data-ak-float]').first()).toBeAttached();
+  expect(await page.locator('.foot').evaluate((e) => parseFloat(getComputedStyle(e).paddingBottom))).toBeGreaterThanOrEqual(88);
+});
