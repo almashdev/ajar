@@ -7,13 +7,21 @@ export const notesFor = (role: string): StaffNote[] => STAFF_NOTES.filter((n) =>
 
 // What staff see once after a release (newest by date). Add a note when a release changes what staff do; the release name is unique.
 export const STAFF_NOTES: StaffNote[] = [
-  { release: 'p2026-12-25i', date: '2026-12-25', summary: 'Renters see what is still to pay, and staff can change a rental after it is agreed.',
+  { release: 'p2026-12-25j', date: '2026-12-25', summary: 'Renters see what is still to pay, and staff can change a rental after it is agreed.',
     items: [
       'My account, the rental and the app list everything a renter has open under Still to pay, each with its own Pay button. The older link closes when they press Pay again.',
       'Change the days or the price on a rent request. Before payment the renter pays the new total. After payment the rest goes under Still to pay, or one refund waits for approval.',
       'Untick the email to change something quietly. Email the last change sends it later. Your message to the renter is always in the email.',
       'A lister can change an offer that waits. Only the last offer can be accepted.',
       'Extra days cost the price a day the renter booked at, and each day is charged once.'
+    ] },
+  { release: 'p2026-12-25i', date: '2026-12-25', summary: 'One To do for each person, and To dos that close by themselves.',
+    items: [
+      'Two reasons to contact the same person now make one To do. The other reason shows after "Also:". Do them all in one contact.',
+      'Work an agent handed back closes by itself once somebody answered the person.',
+      'A To do goes to the role that can do it. An Admin only gets what no other role may do.',
+      'You get an alert when an Admin says yes or no to a refund you asked for.',
+      'Admins: a bug report opens again if the fault comes back after the fix.'
     ] },
   { release: 'p2026-12-25h', date: '2026-12-25', summary: 'Photos go up many at a time, while you carry on.',
     items: [

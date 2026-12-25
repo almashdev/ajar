@@ -6,8 +6,8 @@ import { POST as evidenceRoute } from '@/app/api/evidence/route';
 import { CLAIM_KIND } from '@/features/handover/words';
 import { moneyLines, type Money } from '@/features/pay/RentalMoney';
 import { isOver } from '@/features/rentals/next';
-import { stillToPay } from '@/server/owed';
-import { owedBlocks } from './owed';
+import { owedOn, stillToPay } from '@/server/owed';
+import { owedBlocks } from '@almash/kit/payments/owed';
 import { todayToronto } from '@/features/games/rules';
 import { answerOffer, answerRequest, askAgain, cancelRequest, markRental, offerRequest, replyRequest, reviewRental } from '@/server/actions/request';
 import { blockOf } from '@/server/blocks';
@@ -47,7 +47,7 @@ view({
     if (c.query.get('sent')) b.push({ t: 'note', tone: 'ok', text: 'Sent. The lister has been asked, and you will get an email with the answer.' });
     b.push({ t: 'badges', items: [{ text: STATUS_WORDS[r.status] ?? r.status }] });
     const past = isOver(r.status, v.offer?.expires_at, r.end_date, todayToronto());
-    b.push(...owedBlocks(owed, `/account/requests/${r.id}`));
+    b.push(...owedBlocks(owed, owedOn(`/account/requests/${r.id}`)));
     // nothing ends without a next step: the same request again, or other days
     if (renter && (past || ['expired', 'declined', 'cancelled'].includes(r.status))) b.push({ t: 'panel', title: r.status === 'cancelled' ? 'This rental is cancelled' : r.status === 'declined' ? 'This request ended with a no' : r.status === 'accepted' ? 'The days of this rental have passed' : 'This offer has expired', blocks: [{ t: 'p', text: 'Do you still need the item?' },
       ...(r.status !== 'accepted' && r.start_date >= todayToronto() ? [button(`Ask again for ${dayRange(r.start_date, r.end_date)}`, 'again', rid_, { kind: 'primary' })] : []), { t: 'button', label: 'Choose new days', kind: 'quiet', to: `/listing/${r.slug}` }] });
@@ -60,7 +60,7 @@ view({
     if (r.status === 'accepted' && !past) b.push(renter ? onWebsite('Signing the rental terms and paying', `/account/requests/${r.id}`) : { t: 'note', tone: 'accent', text: 'Accepted. The rental is confirmed as soon as the renter pays.' });
     if (v.terms?.signed_at) b.push({ t: 'quiet', text: `Rental terms signed ${when(v.terms.signed_at)}.${v.terms.document_id ? '' : ' The signed copy is being made.'}` }, ...(v.terms.document_id ? [download('Download the signed copy', `/account/documents/${v.terms.document_id}`, 'ajar-rental-terms.pdf')] : []));
     if (r.status === 'cancelled' && v.terms?.cancelled_by) b.push({ t: 'note', tone: 'warn', text: `Cancelled by ${WHO[v.terms.cancelled_by] ?? v.terms.cancelled_by}${v.terms.cancelled_at ? ` ${when(v.terms.cancelled_at)}` : ''}.${v.terms.cancel_reason ? ` "${v.terms.cancel_reason}"` : ''}` });
-    for (const x of v.refunds ?? []) b.push({ t: 'quiet', text: `Refund of ${$(x.amount_cents)}: ${x.status === 'done' ? 'sent to your card' : x.status === 'failed' ? 'our team is looking into it' : x.status === 'waiting' ? 'our team checks it first' : 'on its way'}.` });
+    for (const x of v.refunds ?? []) b.push({ t: 'quiet', text: `Refund of ${$(x.amount_cents)}: ${x.status === 'done' ? 'sent to your card' : x.status === 'failed' ? 'our team is looking into it' : x.status === 'waiting' ? 'our team checks it first' : x.status === 'declined' ? 'not approved. Send our team a message if you do not agree' : 'on its way'}.` });
     if (m) for (const x of moneyLines(m)) b.push({ t: 'quiet', text: x });
     if (m && ['confirmed', 'active', 'returned', 'closed', 'cancelled'].includes(m.status)) {
       if (m.wallet_cents) b.push({ t: 'quiet', text: `${money(m.wallet_cents, m.currency)} was paid from ${m.role === 'renter' ? 'your' : "the renter's"} wallet credit.` });

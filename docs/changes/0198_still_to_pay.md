@@ -7,3 +7,9 @@
 - An email can be left out of a change. The history says so, and staff can send it later.
 - Works with the image that is live: new fields are added, no answer loses one, and an offer answered without a version still works.
 - New here: tables and columns for changes, versions and links; four API calls (`owed`, `owed_begin`, `owed_view`, `request_again`) and two staff actions (`request_change`, `request_change_send`).
+- Nobody is shown a debt they may not have. Cash is shown until the day of pickup only. A month the card refused for good and the rest of a charge are shown while Finance's To do is open; closing it settles them. Months that were due and extensions that were asked before this release are not shown. A rental confirmed without a payment has no balance and no refund when its price changes.
+- The person who lowered the price is the one who asked for its refund, so another Admin approves it. With one Admin it waits. Money not paid by card goes back through a Finance To do, credit as credit, and never more than was paid.
+- A cancellation counts only the price that was paid. A dearer change nobody paid does not make the refund larger or the lister's part smaller.
+- The books split a balance, or its refund, by the changes since the last settled one.
+- One order of locks: the rental, then its payment link, then what it pays for. A payment and a price change at the same moment wait for each other, so a charged card is always recorded. Checked with two sessions at once, 20 rentals for each pair of steps: no deadlock.
+- A lister's payout of a rental waits as a whole while its balance is open.

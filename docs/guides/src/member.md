@@ -283,7 +283,7 @@ Each listing page shows **Your steps to go live**: every step, whose turn it is 
 4. Your **Wallet** holds credit from refunds and from our team. It is used first when you pay by card, and it never expires. On the wallet page you choose whether refunds go back to your card or into the wallet.
 5. When card payments are paused, the pay page shows the e-Transfer steps. Send the exact amount with the reference in the message, then press **I sent it**. Your rental is booked when our team records it.
 6. **Still to pay** on **My account** and on the rental lists what is open: an offer you accepted, extra days, a monthly payment, a charge, or the rest after a change. Each line has its own **Pay** button. Pressing **Pay** again is safe: the link before it closes, and you never pay twice.
-7. When our team changes the days or the price of a paid rental, a higher price puts the rest under **Still to pay**. A lower price is given back after our team approves it.
+7. When our team changes the days or the price of a paid rental, a higher price puts the rest under **Still to pay**. For a lower price our team checks the refund first: the rental page shows the answer, and we email you when the money is sent.
 8. Extra days cost the price a day you booked at. Each day is charged once.
 9. **Gift cards**: add a code to put its whole value in your wallet, or buy a card for someone. They get the code by email on the day you choose, and it does not expire.
 

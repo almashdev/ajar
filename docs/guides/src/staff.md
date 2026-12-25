@@ -57,7 +57,7 @@ You sign in through the Almash hub with your own account. Every staff role uses 
 ## Who is waiting {#waiting}
 > blurb: Unanswered, Messages and Live chat.
 
-1. **Unanswered** lists rent requests nobody answered, messages with no reply for an hour and new leads nobody owns. The longest wait is first. Open one and answer it there.
+1. **Unanswered** lists rent requests nobody answered, messages with no reply for an hour and new leads nobody owns. The longest wait is first. Open one and answer it there. **Also:** on a To do means that the same person has more than one thing waiting. Do them all in one contact, then press **Done**.
 2. **Messages** lists what renters and listers wrote on a rent request, newest first. **Needs a reply** means that one of them wrote last.
 3. **Live chat** is for Support. The assistant answers first. Press **Take this chat** when a person is needed, and **Hand back** when the assistant can go on.
 4. A visitor who left the page and gave an email gets your answer by email.
@@ -90,7 +90,7 @@ You sign in through the Almash hub with your own account. Every staff role uses 
 8. A red box at the top lists other rentals on the same item and days. Check there are enough units before you accept.
 9. The request shows whether the rental terms are signed; staff can open the signed copy.
 10. To cancel a confirmed rental, press **Cancel the rental**, write why (both sides read it) and press **Cancel and refund**. Leave the refund empty to give back everything paid.
-11. To change a rental, press **Change the days or the price**, fill what changes, write the message to the renter and press **Save the change**. Before payment the renter signs and pays the new total, and the older payment link closes. After payment a higher price goes under **Still to pay**, and a lower one makes one refund that waits on **Refund approvals**. The lister's share follows.
+11. To change a rental, press **Change the days or the price**, fill what changes, write the message to the renter and press **Save the change**. Before payment the renter signs and pays the new total, and the older payment link closes. After payment a higher price goes under **Still to pay**, and a lower one makes one refund that waits on **Refund approvals** for an Admin who did not change the price. Money that was not paid by card goes back through a Finance to do. The lister's share follows.
 12. To save a change without an email, untick **Tell the renter and the lister by email**. Press **Email the last change** when they may know.
 13. **Still to pay** on the request lists what the renter has open.
 
@@ -207,7 +207,7 @@ Listers pay to put a listing first in its category (featured) or in the Sponsore
 1. Open **Claims**. Each open claim waits for a decision; the rental and its deposit hold wait with it.
 2. Open a claim to see the lister's words, the renter's answer and the pickup and return checks side by side.
 3. Trust and Safety or Admin: write the reason both sides will read, then press **Approve** (with the amount) or **Decline**. A charge cannot be approved while a kind of evidence it needs is missing: the pickup and return photos and the timeline are gathered by themselves, anything else becomes a Trust and Safety task. Add your own photos and PDFs under **Evidence**, many at once: they are sent while you carry on.
-4. Finance or Admin: press **Collect the charge** on an approved claim. It comes from the deposit hold first, then from the renter's card on file. When the card pays only a part or declines, the rest is under **Still to pay** for the renter. Above the Finance limit, an Admin collects it.
+4. Finance or Admin: press **Collect the charge** on an approved claim. It comes from the deposit hold first, then from the renter's card on file. When the card pays only a part or declines, the rest is under **Still to pay** for the renter until Finance closes its to do. Above the Finance limit, an Admin collects it.
 5. Late returns: the renter is reminded 2 hours after the end, and a to do is made after 24 hours. Call the renter and note the call.
 
 ## Checklists {#checklists}
@@ -287,7 +287,7 @@ Listers pay to put a listing first in its category (featured) or in the Sponsore
 1. Open **Reports**. Pick **Sales**, **Listing performance**, **Inventory**, **Listers** or **Members**, choose the dates and press **Show**.
 2. **Download the spreadsheet** gives the same tables in a file for accounting or a meeting.
 3. Finance and Admin open **Wallets** to see who holds credit and to give credit (a gift, money paid back, or a correction). Write the reason the member reads; large amounts are given by an Admin. **Gift cards** on the same page lists the cards sold; **Cancel the card** stops one nobody has used, and Finance gets a to do to give the money back.
-4. Monthly payments on long rentals are taken from the renter's card by themselves. After a decline the renter can pay it under **Still to pay**. After three declines, Finance gets a to do and an alert: call the renter and agree how they pay.
+4. Monthly payments on long rentals are taken from the renter's card by themselves. After a decline the renter can pay it under **Still to pay**. After three declines, Finance gets a to do and an alert: call the renter and agree how they pay. Closing the to do takes the month off the renter's list.
 5. A rental paid in cash at pickup shows **Cash at pickup**. If the lister has not pressed **Cash received** by the return, Support gets a to do to ask them.
 
 ## Currencies and checkout steps {#currencies}

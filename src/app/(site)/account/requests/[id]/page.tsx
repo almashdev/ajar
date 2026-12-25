@@ -10,7 +10,7 @@ import { isOver, nextStep } from '@/features/rentals/next';
 import { Notice } from '@/features/site/parts';
 import { MoneyFacts, PayChoice, rentalMoney } from '@/features/pay/RentalMoney';
 import { rateRenter } from '@/server/actions/trust';
-import { OwedList } from '@/features/pay/OwedList';
+import { Owed } from '@/features/pay/OwedList';
 import { stillToPay } from '@/server/owed';
 import { todayToronto } from '@/features/games/rules';
 import { answerOffer, answerRequest, askAgain, cancelRental, cancelRequest, markRental, offerRequest, replyRequest, reviewRental } from '@/server/actions/request';
@@ -68,7 +68,7 @@ export default async function RequestPage({ params, searchParams }: { params: Pr
       {sp.sent && r.status === 'new' ? <Notice kind="ok">Sent. The lister has been asked, and you will get an email with the answer.</Notice> : null}
       {sp.paid && !owed.length ? <Notice kind="ok">Nothing is left to pay here. What was paid is listed below.</Notice> : null}
       <RentalNext status={r.status} next={next} />
-      <OwedList rows={owed} />
+      <Owed rows={owed} />
       {ended ? <div className="card stack" id="again" data-testid="again" style={{ margin: '16px 0' }}>
         {sameDays ? <Form action={askAgain} submit={`Ask again for ${r.hours && r.start_at ? when(r.start_at) : dayRange(r.start_date, r.end_date)}`} variant="amber" className="" busyText="Asking"><input type="hidden" name="id" value={r.id} /></Form> : null}
         <p className="small">{sameDays ? 'It sends the same request at today\'s price. ' : ''}<Link href={`/listing/${r.slug}`}>Choose new days</Link> or <Link href="/rent">find another item</Link>.</p></div> : null}
@@ -86,7 +86,7 @@ export default async function RequestPage({ params, searchParams }: { params: Pr
         {r.status === 'accepted' && v.role === 'renter' && !past ? <div className="note" id="pay" data-testid="pay-now"><p><strong>{v.terms?.booked_by_team ? 'Our support team set this up for you.' : r.instant ? 'Booked.' : 'The lister said yes.'}</strong> Sign the rental terms and pay {money(r.total_cents ?? r.subtotal_cents, r.currency)} on one page to confirm your rental.</p>{money_ ? <PayChoice id={r.id} m={money_} /> : null}</div> : null}
         {v.terms?.signed_at ? <p className="small" data-testid="signed-terms">Rental terms signed {endSentence(when(v.terms.signed_at))} {v.terms.document_id ? <a href={`/account/documents/${v.terms.document_id}`}>Download the signed copy</a> : 'The signed copy is being made and will be here in a minute.'}</p> : null}
         {r.status === 'cancelled' && v.terms?.cancelled_by ? <p className="note">Cancelled by {WHO[v.terms.cancelled_by] ?? v.terms.cancelled_by}{v.terms.cancelled_at ? ` ${when(v.terms.cancelled_at)}` : ''}.{v.terms.cancel_reason ? ` "${v.terms.cancel_reason}"` : ''}</p> : null}
-        {v.refunds?.length ? <p className="small">{v.refunds.map((x, i) => <span key={i}>Refund of {money(x.amount_cents, r.currency)}: {x.status === 'done' ? 'sent to your card' : x.status === 'failed' ? 'our team is looking into it' : x.status === 'waiting' ? 'our team checks it first' : 'on its way'}. </span>)}</p> : null}
+        {v.refunds?.length ? <p className="small">{v.refunds.map((x, i) => <span key={i}>Refund of {money(x.amount_cents, r.currency)}: {x.status === 'done' ? 'sent to your card' : x.status === 'failed' ? 'our team is looking into it' : x.status === 'waiting' ? 'our team checks it first' : x.status === 'declined' ? 'not approved. Send our team a message if you do not agree' : 'on its way'}. </span>)}</p> : null}
         {money_ ? <MoneyFacts id={r.id} m={money_} /> : null}
         {r.status === 'confirmed' ? <p className="small"><a href={`/account/requests/${r.id}/calendar.ics`} download>Add it to my calendar</a></p> : null}
         {v.offer && r.status === 'offered' && !(past && v.role === 'renter') ? (

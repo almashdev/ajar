@@ -1,4 +1,4 @@
--- 0194 (almash REQ-112): what the customer owes. Everything open has a way to pay it (a monthly payment the card refused, an
+-- 0198 (almash REQ-112): what the customer owes. Everything open has a way to pay it (a monthly payment the card refused, an
 -- extension, a charge after the rental, a dearer price), and the amount is always the one worked out here at that moment.
 -- An offer can be changed while it is out, a rental after it is accepted or paid. A dearer change is a balance; a cheaper one
 -- is one refund that waits for a person. Days of an extension are billed once, at the price a day the rental was booked at.
@@ -20,10 +20,21 @@ alter table app.instalment add column number text not null unique default 'AJM-'
 alter table app.rent_offer drop constraint rent_offer_status_check, add constraint rent_offer_status_check check (status in ('open', 'accepted', 'declined', 'expired', 'replaced'));
 -- the agreed price, day by day: [{a: first day, b: last day, c: cents}]. Empty: worked out from the rental and its paid extensions.
 alter table app.rent_request add column price_map jsonb;
+-- the changes since the last settled one, by part: {s: rental, h: delivery, f: fee, t: tax, x: the tax on the delivery, c: commission}
+alter table app.rent_request add column change_open jsonb;
 -- a refund that belongs to a changed price (a cancellation or a goodwill refund is not one)
-alter table app.refund_ask add column change boolean not null default false;
+-- `parts`: which part of the change it gives back (see change_open)
+alter table app.refund_ask add column change boolean not null default false, add column parts jsonb;
 -- emails a paid balance left for the next tick to send
-alter table app.payment_request add column notices jsonb;
+alter table app.payment_request add column notices jsonb, add column parts jsonb;
+-- true: asked while cards were off, so it is paid by e-Transfer and never charged to a card by itself. Null: asked before today. Nobody
+-- could record a payment by hand for it, and after a refused card the renter was told that the rental ends as agreed: it is not shown as owed.
+alter table app.rental_extension add column no_card boolean;
+alter table app.rental_extension alter column no_card set default false;
+-- the same for a month that was due before today: it may have been settled by hand (shown again while Finance has a To do for it)
+alter table app.instalment add column shown boolean;
+alter table app.instalment alter column shown set default true;
+update app.instalment set shown = true where status in ('due', 'failed') and due_on >= (now() at time zone 'America/Toronto')::date;
 create index payment_request_notices on app.payment_request (settled_at) where notices is not null;
 
 create sequence app.rental_change_number start 1001;
@@ -43,6 +54,7 @@ create table app.rental_change (
   settles       boolean not null,             -- the rental was already paid: the difference is a balance or a credit
   plan_cents    integer not null default 0 check (plan_cents >= 0),   -- taken off monthly payments that are not due yet
   hand_cents    integer not null default 0 check (hand_cents >= 0),   -- no card to refund: Finance gives it back by hand
+  hand_parts    jsonb,
   told_at       timestamptz,
   created_at    timestamptz not null default clock_timestamp()
 );
@@ -93,22 +105,56 @@ begin
 end $$;
 
 -- ------------------------------------------------------------------ 3. the balance of a changed rental
+-- What the renter's total moved by, in parts. A payment, a refund or money given by hand takes its part out of change_open and
+-- keeps it, so the books split it by the changes since the last settled one.
+create function app.parts_total(v jsonb) returns bigint language sql immutable set search_path = app, pg_temp as $$
+  select (coalesce((v ->> 's')::bigint, 0) + coalesce((v ->> 'h')::bigint, 0) + coalesce((v ->> 'f')::bigint, 0) + coalesce((v ->> 't')::bigint, 0)) $$;
+-- the part of v that adds up to p_cents; null when v has nothing in that direction
+create function app.parts_share(v jsonb, p_cents bigint) returns jsonb language sql immutable set search_path = app, pg_temp as $$
+  select case when sign(app.parts_total(v)) is distinct from sign(p_cents) or p_cents = 0 then null when abs(p_cents) >= abs(app.parts_total(v)) then v
+    else o || jsonb_build_object('s', (o ->> 's')::bigint + p_cents - app.parts_total(o)) end
+    from (select coalesce(jsonb_object_agg(key, round(value::numeric * p_cents / nullif(app.parts_total(v), 0))), '{}') o from jsonb_each_text(v)) x $$;
+create function app.change_put(p_request uuid, v jsonb, p_sign integer default 1) returns void language sql security definer set search_path = app, pg_temp as $$
+  update app.rent_request q set change_open = (select jsonb_object_agg(k, coalesce((q.change_open ->> k)::bigint, 0) + p_sign * coalesce((v ->> k)::bigint, 0)) from unnest(array['s', 'h', 'f', 't', 'x', 'c']) k)
+    where q.id = p_request and v is not null $$;
+create function app.change_take(p_request uuid, p_cents bigint) returns jsonb language plpgsql security definer set search_path = app, pg_temp as $$
+declare v jsonb;
+begin
+  select app.parts_share(change_open, p_cents) into v from app.rent_request where id = p_request;
+  perform app.change_put(p_request, v, -1);
+  return v;
+end $$;
+-- the rental at the price that was paid: a dearer change nobody paid is left out
+create function app.paid_price(q app.rent_request) returns app.rent_request language plpgsql stable security definer set search_path = app, pg_temp as $$
+begin
+  if app.parts_total(q.change_open) > 0 then
+    q.subtotal_cents := q.subtotal_cents - (q.change_open ->> 's')::integer; q.handoff_cents := q.handoff_cents - (q.change_open ->> 'h')::integer; q.renter_fee_cents := q.renter_fee_cents - (q.change_open ->> 'f')::integer;
+    q.tax_cents := q.tax_cents - (q.change_open ->> 't')::integer; q.handoff_tax_cents := q.handoff_tax_cents - (q.change_open ->> 'x')::integer;
+  end if;
+  return q;
+end $$;
 -- above zero: the renter still owes it. Below zero: a credit. A refund given for the change counts; a goodwill refund does not.
 create function app.change_due_cents(q app.rent_request) returns bigint language sql stable security definer set search_path = app, pg_temp as $$
   select case when q.status = 'cancelled' then 0 else
     coalesce((select sum(c.delta_cents + c.plan_cents + c.hand_cents) from app.rental_change c where c.request_id = q.id and c.settles), 0)
     - coalesce((select sum(y.captured_cents) from app.rental_change c join app.payment y on y.reference = c.number and y.kind in ('charge', 'manual') and y.status = 'succeeded' where c.request_id = q.id), 0)
     + coalesce((select sum(a.amount_cents) from app.refund_ask a where a.request_id = q.id and a.change and a.status in ('approved', 'sending', 'done', 'failed')), 0) end::bigint $$;
--- money paid another way for this rental, less what Finance gives back by hand
+-- money paid another way for this rental (a cart by its own line), less what was given back by hand for a change. Below zero: that much
+-- of the renter's credit was given back too.
 create function app.rental_hand_cents(q app.rent_request) returns bigint language sql stable security definer set search_path = app, pg_temp as $$
-  select greatest(coalesce((select sum(x.captured_cents - x.refunded_cents) from app.payment x where x.kind = 'manual' and x.status = 'succeeded'
+  select (coalesce((select sum(x.captured_cents - x.refunded_cents) from app.payment x where x.kind = 'manual' and x.status = 'succeeded'
       and x.reference in (select q.number union all select number from app.rental_extension where request_id = q.id and status = 'paid' union all select number from app.instalment where rent_request_id = q.id and status = 'paid'
         union all select number from app.rental_change where request_id = q.id)), 0)
-    - coalesce((select sum(hand_cents) from app.rental_change where request_id = q.id), 0), 0)::bigint $$;
+    + app.cart_hand_cents(q) - coalesce((select sum(hand_cents) from app.rental_change where request_id = q.id), 0))::bigint $$;
+create or replace function app.cart_hand_cents(q app.rent_request) returns bigint language sql stable security definer set search_path = app, pg_temp as $$
+  select coalesce((select greatest(least(cl.total_cents::bigint, y.captured_cents - y.refunded_cents), 0) from app.payment y join app.cart_checkout c on c.payment_id = y.id join app.cart_line cl on cl.cart_id = c.id and cl.request_id = q.id
+    where y.id = q.payment_id and y.kind = 'manual' and y.status = 'succeeded'), 0)::bigint $$;
 select pg_temp.patch_fn('app.rental_charges(app.rent_request)', $o$where e.request_id = q.id and e.status = 'paid') s$o$, $n$where e.request_id = q.id and e.status = 'paid'
           union select y2.id from app.rental_change x join app.payment y2 on y2.reference = x.number where x.request_id = q.id) s$n$);
-select pg_temp.patch_fn('app.kept_cents(app.rent_request)', $o$coalesce((select sum(x.captured_cents - x.refunded_cents) from app.payment x where x.reference = q.number and x.kind = 'manual' and x.status = 'succeeded'), 0)$o$, $n$app.rental_hand_cents(q)$n$);
-select pg_temp.patch_fn('app.cancel_money(app.rent_request,text,bigint)', $o$select coalesce(sum(x.captured_cents - x.refunded_cents), 0) into v_hand from app.payment x where x.reference = q.number and x.kind = 'manual' and x.status = 'succeeded';$o$, $n$v_hand := app.rental_hand_cents(q);$n$);
+select pg_temp.patch_fn('app.kept_cents(app.rent_request)', $o$coalesce((select sum(x.captured_cents - x.refunded_cents) from app.payment x where x.reference = q.number and x.kind = 'manual' and x.status = 'succeeded'), 0) + app.cart_hand_cents(q)$o$, $n$greatest(app.rental_hand_cents(q), 0)$n$);
+select pg_temp.patch_fn('app.cancel_money(app.rent_request,text,bigint)', $o$select coalesce(sum(x.captured_cents - x.refunded_cents), 0) into v_hand from app.payment x where x.reference = q.number and x.kind = 'manual' and x.status = 'succeeded';$o$, $n$q := app.paid_price(q);
+  v_hand := app.rental_hand_cents(q);$n$,
+  $o$  v_hand := v_hand + app.cart_hand_cents(q);$o$, $n$  if v_hand < 0 then v_wallet := greatest(v_wallet + v_hand, 0); v_hand := 0; end if;$n$);
 
 -- a refund of a changed price always waits for a person; a goodwill refund keeps its rule
 do $$
@@ -124,22 +170,26 @@ begin
 end $$;
 revoke all on function app.refund_add(uuid, bigint, text, uuid, boolean) from public, anon, authenticated;
 grant execute on function app.refund_add(uuid, bigint, text, uuid, boolean) to service_role;
--- the person who changed the price may approve its refund up to the limit they could give without a second person
-select pg_temp.patch_fn('app.d_refund_decide(jsonb)', $o$if a.asked_by = app.me() then$o$, $n$if a.asked_by = app.me() and not (a.change and a.amount_cents <= coalesce(app.setting_int('refund_admin_above_cents'), 0)) then$n$);
-select pg_temp.patch_fn('app.d_approvals(jsonb)', $o$'mine', a.asked_by = app.me(),$o$, $n$'mine', a.asked_by = app.me() and not (a.change and a.amount_cents <= coalesce(app.setting_int('refund_admin_above_cents'), 0)),$n$);
+select pg_temp.patch_fn('app.d_refund_decide(jsonb)', $o$  select * into a from app.refund_ask where id = app.uuid_of(p, 'id') for update;$o$, $n$  -- the rental first, as everywhere: a change of the price at this moment waits
+  perform 1 from app.rent_request where id = (select request_id from app.refund_ask where id = app.uuid_of(p, 'id')) for update;
+  select * into a from app.refund_ask where id = app.uuid_of(p, 'id') for update;$n$,
+  $o$  update app.todo set done_at = now() where subject = 'refund:' || a.id and done_at is null;$o$, $n$  if not v_approve then perform app.change_put(a.request_id, a.parts); end if;
+  update app.todo set done_at = now() where subject = 'refund:' || a.id and done_at is null;$n$);
 
 -- One refund stands for the credit of a changed price: made again after each change, so it follows the price up and down.
 create function app.change_credit_sync(p_request uuid, p_actor uuid) returns void language plpgsql security definer set search_path = app, pg_temp as $$
-declare q app.rent_request; a app.refund_ask; c app.rental_change; v_due bigint; v_need bigint; v_card bigint;
+declare q app.rent_request; a app.refund_ask; c app.rental_change; v_due bigint; v_need bigint; v_card bigint; v_hand bigint; v_paid_hand bigint; v_back text;
 begin
   select * into q from app.rent_request where id = p_request for update;
   for a in delete from app.refund_ask where request_id = q.id and change and status = 'waiting' returning * loop
+    perform app.change_put(q.id, a.parts);
     update app.todo set done_at = now() where subject = 'refund:' || a.id and done_at is null;
     insert into app.audit_log (actor, action, subject, detail) values (coalesce(p_actor::text, 'rules'), 'refund.replaced', a.id::text, jsonb_build_object('number', q.number, 'amount_cents', a.amount_cents));
   end loop;
   update app.alert set read_at = now() where code = 'refund_approval' and read_at is null and url = '/staff/approvals' and not exists (select 1 from app.refund_ask where status = 'waiting');
   for c in select x.* from app.rental_change x join app.todo t on t.subject = 'change_credit:' || x.id and t.done_at is null where x.request_id = q.id and x.hand_cents > 0 loop
-    update app.rental_change set hand_cents = 0 where id = c.id;
+    perform app.change_put(q.id, c.hand_parts);
+    update app.rental_change set hand_cents = 0, hand_parts = null where id = c.id;
     update app.todo set done_at = now() where subject = 'change_credit:' || c.id and done_at is null;
   end loop;
   v_due := app.change_due_cents(q);
@@ -152,10 +202,20 @@ begin
   v_need := -v_due - coalesce((select sum(amount_cents) from app.refund_ask where request_id = q.id and change and status = 'declined'), 0);
   if v_need <= 0 then return; end if;
   select least(coalesce(sum(left_cents), 0), v_need) into v_card from app.rental_charges(q);
-  if v_card > 0 then perform app.refund_add(q.id, v_card, 'The price of ' || q.number || ' went down after it was paid', p_actor, true); end if;
-  if v_need > v_card then
-    update app.rental_change set hand_cents = hand_cents + (v_need - v_card) where id = (select id from app.rental_change where request_id = q.id and settles order by created_at desc limit 1) returning * into c;
-    insert into app.todo (title, priority, source, kind, role, url, subject) values ('Give $' || app.dollars(v_need - v_card) || ' back by hand: the price of ' || q.number || ' went down', 1, 'payment', 'change_credit', 'finance', '/staff/requests/' || q.id, 'change_credit:' || c.id)
+  if v_card > 0 then
+    -- the person who lowered the price asked for it, whoever changed the rental last
+    perform app.refund_add(q.id, v_card, 'The price of ' || q.number || ' went down after it was paid', coalesce((select by_staff from app.rental_change where request_id = q.id and settles and delta_cents < 0 order by created_at desc limit 1), p_actor), true);
+    for a in select * from app.refund_ask where request_id = q.id and change and status = 'waiting' order by created_at, id loop
+      update app.refund_ask set parts = app.change_take(q.id, -a.amount_cents) where id = a.id;
+    end loop;
+  end if;
+  -- the rest was not paid by card: never more than what was paid another way or with credit
+  v_paid_hand := greatest(app.rental_hand_cents(q), 0);
+  v_hand := least(v_need - v_card, greatest(app.rental_hand_cents(q) + coalesce(q.wallet_cents, 0), 0));
+  if v_hand > 0 then
+    update app.rental_change set hand_cents = v_hand, hand_parts = app.change_take(q.id, -v_hand) where id = (select id from app.rental_change where request_id = q.id and settles order by created_at desc limit 1) returning * into c;
+    v_back := concat_ws(' and ', case when v_paid_hand > 0 then '$' || app.dollars(least(v_hand, v_paid_hand)) || ' back by hand' end, case when v_hand > v_paid_hand then '$' || app.dollars(v_hand - v_paid_hand) || ' back as credit on Wallets' end);
+    insert into app.todo (title, priority, source, kind, role, url, subject) values ('Give ' || v_back || ': the price of ' || q.number || ' went down', 1, 'payment', 'change_credit', 'finance', '/staff/requests/' || q.id, 'change_credit:' || c.id)
       on conflict (subject) where done_at is null do nothing;
   end if;
 end $$;
@@ -168,20 +228,20 @@ select pg_temp.patch_fn('app.lister_withdraw(uuid)',
   $o$and payment_id is not null and payout_id is null and coalesce(lister_earnings_cents, 0) > 0$o$, $n$and payment_id is not null and payout_id is null and coalesce(lister_earnings_cents, 0) > 0 and app.change_due_cents(rent_request) <= 0$n$);
 select pg_temp.patch_fn('app.lister_balance(uuid)', $o$when q.status in ('closed', 'cancelled') and q.payout_id is null then 'available'$o$, $n$when q.status in ('closed', 'cancelled') and q.payout_id is null then case when app.change_due_cents(q) > 0 then 'pending' else 'available' end$n$);
 
--- the books: the balance and its refund are split like the change itself (fee, commission, tax, the lister's part)
-create function app.ledger_change_parts(p_request uuid) returns jsonb language sql stable security definer set search_path = app, pg_temp as $$
-  select case when sum(c.delta_cents) <> 0 then jsonb_build_array(jsonb_build_object('a', '4000', 'cents', sign(sum(c.delta_cents)) * sum(c.fee_cents)), jsonb_build_object('a', '4010', 'cents', sign(sum(c.delta_cents)) * sum(c.commission_cents)),
-      jsonb_build_object('a', '2100', 'cents', sign(sum(c.delta_cents)) * sum(c.tax_cents)), jsonb_build_object('a', '2000', 'party', max(q.lister_id::text), 'cents', sign(sum(c.delta_cents)) * sum(c.earnings_cents))) end
-    from app.rental_change c join app.rent_request q on q.id = c.request_id where c.request_id = p_request and c.settles $$;
+-- the books: a balance, or its refund, is split like the changes it settles (fee, commission, tax, the lister's part)
+create function app.change_ledger(v jsonb, p_lister uuid) returns jsonb language sql immutable set search_path = app, pg_temp as $$
+  select case when app.parts_total(v) <> 0 then jsonb_build_array(jsonb_build_object('a', '4000', 'cents', g * (v ->> 'f')::bigint), jsonb_build_object('a', '4010', 'cents', g * (v ->> 'c')::bigint), jsonb_build_object('a', '2100', 'cents', g * (v ->> 't')::bigint),
+      jsonb_build_object('a', '2000', 'party', p_lister, 'cents', g * ((v ->> 's')::bigint - (v ->> 'c')::bigint + (v ->> 'h')::bigint))) end from (select sign(app.parts_total(v))::integer g) x $$;
 select pg_temp.patch_fn('app.ledger_parts(text,text)', $o$  elsif p_ref like 'AJT-%' then$o$, $n$  elsif p_ref like 'AJM-%' then
     return (select app.ledger_rental_parts(q2) from app.instalment i join app.rent_request q2 on q2.id = i.rent_request_id where i.number = p_ref);
   elsif p_ref like 'AJD-%' then
-    -- changes that add up to nothing (money went back, then the days came back): split like the rental
-    return (select coalesce(app.ledger_change_parts(c.request_id), app.ledger_rental_parts(q2)) from app.rental_change c join app.rent_request q2 on q2.id = c.request_id where c.number = p_ref);
+    return (select coalesce(app.change_ledger((select f.parts from app.payment_request f where f.reference = p_ref and f.status = 'paid' order by f.settled_at desc limit 1), q2.lister_id), app.ledger_rental_parts(q2))
+      from app.rental_change c join app.rent_request q2 on q2.id = c.request_id where c.number = p_ref);
   elsif p_ref like 'AJT-%' then$n$);
-select pg_temp.patch_fn('app.ledger_refund(app.payment)', $o$  v_amt := app.ledger_base(x.amount_cents$o$, $n$  v_parts := coalesce((select (select jsonb_agg(case when e ->> 'a' like '40%' then e || '{"a": "4900"}' else e end) from jsonb_array_elements(app.ledger_change_parts(a.request_id)) e)
-    from app.refund_ask a where a.change and (a.refund_id = x.refund_id or (a.payment_id = x.parent_id and a.status = 'sending' and a.amount_cents = x.amount_cents)) limit 1), v_parts);
-  v_amt := app.ledger_base(x.amount_cents$n$);
+select pg_temp.patch_fn('app.ledger_refund(app.payment)', $o$  v_amt := app.ledger_base(x.amount_cents$o$, $n$  v_parts := coalesce((select (select jsonb_agg(case when e ->> 'a' like '40%' then e || '{"a": "4900"}' else e end) from jsonb_array_elements(app.change_ledger(a.parts, q.lister_id)) e)
+    from app.refund_ask a join app.rent_request q on q.id = a.request_id where a.change and (a.refund_id = x.refund_id or (a.payment_id = x.parent_id and a.status = 'sending' and a.amount_cents = x.amount_cents)) limit 1), v_parts);
+  v_amt := app.ledger_base(x.amount_cents$n$,
+  $o$app.ledger_cancel_parts(q)$o$, $n$app.ledger_cancel_parts(app.paid_price(q))$n$);
 
 -- ------------------------------------------------------------------ 4. staff change an offer or a rental
 create function app.transfer_reported(p_refs text[]) returns boolean language sql stable security definer set search_path = app, pg_temp as $$
@@ -205,13 +265,13 @@ begin
       'days', q.days, 'billable_days', q.billable_days, 'units', q.units, 'subtotal_cents', q.subtotal_cents, 'renter_fee_cents', q.renter_fee_cents, 'tax_cents', q.tax_cents, 'old_total_cents', (b ->> 'total')::integer, 'total_cents', q.total_cents, 'paid', q.status <> 'accepted',
       'due_cents', case when q.status = 'accepted' then q.total_cents else greatest(app.change_due_cents(q), 0) end,
       'credit_cents', coalesce((select sum(amount_cents) from app.refund_ask where request_id = q.id and change and status = 'waiting'), 0) + coalesce((select sum(c.hand_cents) from app.rental_change c join app.todo t on t.subject = 'change_credit:' || c.id and t.done_at is null where c.request_id = q.id), 0),
-      'plan', q.payment_plan)),
+      'plan', q.payment_plan, 'by_hand', q.status not in ('offered', 'accepted') and q.payment_plan in ('full', 'monthly') and q.payment_id is null)),
     jsonb_build_object('code', 'lister_price_changed', 'to', jsonb_build_array(o.email), 'data', (d - 'note') || jsonb_build_object('first', app.first_name(o.name), 'old_earnings_cents', (b ->> 'earnings')::integer, 'lister_earnings_cents', q.lister_earnings_cents)));
 end $$;
 
 create function app.d_request_change(p jsonb) returns jsonb language plpgsql security definer set search_path = app, pg_temp as $$
 declare q app.rent_request; n app.rent_request; l app.listing; c app.rental_change; i app.instalment; m jsonb; v_today date := (now() at time zone 'America/Toronto')::date; v_start date; v_end date; v_price integer := app.cents_of(p ->> 'price');
-  v_ship integer; v_old integer; v_new integer; v_tell boolean := coalesce((p ->> 'tell')::boolean, true); v_note text := nullif(btrim(left(coalesce(p ->> 'note', ''), 2000)), ''); v_paid boolean; v_days boolean; p0 jsonb; p1 jsonb; v_left integer; v_take integer; v_notices jsonb;
+  v_ship integer; v_old integer; v_new integer; v_tell boolean := coalesce((p ->> 'tell')::boolean, true); v_note text := nullif(btrim(left(coalesce(p ->> 'note', ''), 2000)), ''); v_paid boolean; v_days boolean; p0 jsonb; p1 jsonb; v_left integer; v_take integer; v_notices jsonb; v_parts jsonb;
 begin
   perform app.need_role('admin', 'support', 'trust_safety');
   select * into q from app.rent_request where id = app.uuid_of(p, 'id') for update;
@@ -237,10 +297,10 @@ begin
   if q.status = 'closed' and q.payout_id is not null then raise exception 'This rental was already paid out to the lister. Use a refund instead.' using errcode = 'P0001'; end if;
   if q.company_invoice_id is not null then raise exception 'This rental is on a company invoice that was sent. Agree the difference with the company.' using errcode = 'P0001'; end if;
   if q.cash_received_at is not null then raise exception 'The cash for this rental was already taken. Settle the difference in cash between the renter and the lister.' using errcode = 'P0001'; end if;
-  v_paid := q.status not in ('offered', 'accepted') and q.payment_plan in ('full', 'monthly');
+  v_paid := q.status not in ('offered', 'accepted') and q.payment_plan in ('full', 'monthly') and q.payment_id is not null;  -- confirmed without a payment: what was paid is not known here
   if app.transfer_reported(array[q.number] || coalesce((select array_agg(number) from app.rental_change where request_id = q.id), '{}') || coalesce((select array_agg(k.number) from app.cart_line cl join app.cart_checkout k on k.id = cl.cart_id where cl.request_id = q.id), '{}')) then
     raise exception 'The renter says an e-Transfer for this rental is on its way. Record it on Money first, then change the price.' using errcode = 'P0001'; end if;
-  if v_end <> q.end_date and exists (select 1 from app.rental_extension e join app.payment_customer k on k.party_id = q.renter_id and k.method_id is not null where e.request_id = q.id and e.status = 'accepted') then
+  if v_end <> q.end_date and exists (select 1 from app.rental_extension e join app.payment_customer k on k.party_id = q.renter_id and k.method_id is not null where e.request_id = q.id and e.status = 'accepted' and e.no_card is not true) then
     raise exception 'An extension of this rental is being charged. Wait a few minutes, then change the days.' using errcode = 'P0001'; end if;
 
   -- the rental price: what staff typed, or the agreed price of each day. Add-ons, the tip and the promo stay as agreed.
@@ -294,6 +354,10 @@ begin
       if v_take = i.amount_cents then update app.instalment set status = 'cancelled' where id = i.id; else update app.instalment set amount_cents = amount_cents - v_take where id = i.id; end if;
       update app.rental_change set plan_cents = plan_cents + v_take where id = c.id; v_left := v_left - v_take;
     end loop;
+    -- what the plan took is settled at once; the rest is open
+    v_parts := jsonb_build_object('s', n.subtotal_cents - q.subtotal_cents, 'h', v_ship - q.handoff_cents, 'f', c.fee_cents, 't', c.tax_cents, 'x', n.handoff_tax_cents - q.handoff_tax_cents, 'c', c.commission_cents);
+    perform app.change_put(q.id, v_parts);
+    perform app.change_put(q.id, app.parts_share(v_parts, -(select plan_cents from app.rental_change where id = c.id)), -1);
     perform app.change_credit_sync(q.id, app.me());
   end if;
   insert into app.rent_request_message (request_id, from_role, body, staff_only, author) values (q.id, 'staff', left('Changed: ' || case when v_days then to_char(q.start_date, 'FMMon FMDD') || ' to ' || to_char(q.end_date, 'FMMon FMDD') || ' is now ' || to_char(v_start, 'FMMon FMDD') || ' to ' || to_char(v_end, 'FMMon FMDD') || '. ' else '' end
@@ -348,7 +412,8 @@ begin
   end if;
   return app.rental_offer_answer(app.uuid_of(p, 'id'), app.uuid_of(p, 'account_id'), coalesce((p ->> 'accept')::boolean, false));
 end $$;
-select pg_temp.patch_fn('app.api_request_view(jsonb)', $o$'offer', (select jsonb_build_object('start_date'$o$, $n$'offer', (select jsonb_build_object('id', f.id, 'start_date'$n$);
+select pg_temp.patch_fn('app.api_request_view(jsonb)', $o$and a.status <> 'declined')$o$, $n$and (a.status <> 'declined' or a.change))$n$,
+  $o$'offer', (select jsonb_build_object('start_date'$o$, $n$'offer', (select jsonb_build_object('id', f.id, 'start_date'$n$);
 -- the same request again: an offer that ended, a request that was declined or cancelled
 create function app.api_request_again(p jsonb) returns jsonb language plpgsql security definer set search_path = app, pg_temp as $$
 declare q app.rent_request; l app.listing;
@@ -375,20 +440,25 @@ select pg_temp.patch_fn('app.api_extension_ask(jsonb)', $o$v_quote := app.quote(
   $o$  if not exists (select 1 from app.payment_customer k$o$, $n$  -- days that were taken off and whose money is not back yet: a person puts them back, so they are not billed twice
   if exists (select 1 from app.refund_ask a where a.request_id = q.id and a.change and a.status in ('waiting', 'declined')) or exists (select 1 from app.rental_change c join app.todo t on t.subject = 'change_credit:' || c.id and t.done_at is null where c.request_id = q.id) then
     raise exception 'Money for days taken off this rental has not gone back to you. Send our team a message to add days, so you do not pay for them twice.' using errcode = 'P0001'; end if;
-  if coalesce(p ->> 'cards', 'true') <> 'false' and not exists (select 1 from app.payment_customer k$n$);
+  if coalesce(p ->> 'cards', 'true') <> 'false' and not exists (select 1 from app.payment_customer k$n$,
+  $o$total_cents, currency, status, answered_at)$o$, $n$total_cents, currency, status, no_card, answered_at)$n$,
+  $o$then 'accepted' else 'asked' end, case$o$, $n$then 'accepted' else 'asked' end, coalesce(p ->> 'cards', 'true') = 'false', case$n$);
 select pg_temp.patch_fn('app.api_extension_view(jsonb)', $o$(app.quote(l, q.end_date + 1, o.d, q.units) ->> 'total_cents')$o$, $n$(app.extension_quote(q, l, o.d) ->> 'total_cents')$n$);
 -- a payment that arrived for something already paid or no longer due is matched by a person, never sent back by itself
 create function app.paid_for_nothing(p_ref text, p_payment uuid) returns void language sql security definer set search_path = app, pg_temp as $$
   insert into app.todo (title, priority, source, kind, role, url, subject)
     select p_ref || ' was paid but nothing was open on it. Match the $' || app.dollars(y.captured_cents) || ' or give it back', 1, 'payment', 'paid_for_nothing', 'finance', '/staff/money', 'paid_for_nothing:' || y.id from app.payment y where y.id = p_payment
     on conflict (subject) where done_at is null do nothing $$;
-select pg_temp.patch_fn('app.api_extension_result(jsonb)', $o$  if x.id is null then return$o$, $n$  if x.id is null and p ->> 'payment_id' is not null and not exists (select 1 from app.rental_extension where payment_id = app.uuid_of(p, 'payment_id')) then
+select pg_temp.patch_fn('app.api_extension_result(jsonb)', $o$  select * into x from$o$, $n$  perform 1 from app.rent_request where id = (select request_id from app.rental_extension where id = app.uuid_of(p, 'id')) for update;  -- the rental first (payreq_lock)
+  select * into x from$n$,
+  $o$  if x.id is null then return$o$, $n$  if x.id is null and p ->> 'payment_id' is not null and not exists (select 1 from app.rental_extension where payment_id = app.uuid_of(p, 'payment_id')) then
     perform app.paid_for_nothing((select number from app.rental_extension where id = app.uuid_of(p, 'id')), app.uuid_of(p, 'payment_id')); end if;
   if x.id is null then return$n$,
   $o$  update app.rent_request set end_date = x.new_end,$o$, $n$  update app.rent_request set price_map = app.price_map_cut(l, app.rental_price_map(q), x.old_end) || jsonb_build_array(jsonb_build_object('a', x.old_end + 1, 'b', x.new_end, 'c', (v ->> 'subtotal_cents')::integer)), end_date = x.new_end,$n$,
   $o$  update app.rental_extension set status = 'paid', payment_id = y.id, tried_at = now(), error = null where id = x.id returning * into x;$o$, $n$  q.price_map := app.rental_price_map(q);  -- before this one counts as paid
   update app.rental_extension set status = 'paid', payment_id = y.id, tried_at = now(), error = null where id = x.id returning * into x;$n$,
   $o$app.price_map_cut(l, app.rental_price_map(q), x.old_end)$o$, $n$app.price_map_cut(l, q.price_map, x.old_end)$n$,
+  $o$status = 'failed', tried_at = now(),$o$, $n$status = 'failed', no_card = coalesce(no_card, false), tried_at = now(),$n$,
   $o$'card', y.card_brand || ' ending ' || y.card_last4$o$, $n$'card', coalesce(y.card_brand || ' ending ' || y.card_last4, 'e-Transfer')$n$);
 
 -- ------------------------------------------------------------------ 7. what is still to pay
@@ -396,16 +466,18 @@ select pg_temp.patch_fn('app.api_extension_result(jsonb)', $o$  if x.id is null 
 create function app.owed_request(p_ref text) returns uuid language sql stable security definer set search_path = app, pg_temp as $$
   select case split_part(p_ref, '-', 1) when 'AJM' then (select rent_request_id from app.instalment where number = p_ref) when 'AJE' then (select request_id from app.rental_extension where number = p_ref)
     when 'AJX' then (select request_id from app.claim where number = p_ref) when 'AJD' then (select request_id from app.rental_change where number = p_ref) end $$;
--- the amount that can be paid on it right now; 0 when nothing is
+-- the amount that can be paid on it right now; 0 when nothing is. A month the card refused for good and the rest of a charge stay open
+-- only while Finance's To do is: closing it says that it was settled another way.
+create function app.todo_open(p_subject text) returns boolean language sql stable security definer set search_path = app, pg_temp as $$ select exists (select 1 from app.todo where subject = p_subject and done_at is null) $$;
 create function app.owed_cents(p_ref text) returns bigint language sql stable security definer set search_path = app, pg_temp as $$
   select coalesce(case split_part(p_ref, '-', 1)
-    when 'AJM' then (select i.amount_cents from app.instalment i join app.rent_request q on q.id = i.rent_request_id where i.number = p_ref and i.status in ('due', 'failed') and i.due_on <= (now() at time zone 'America/Toronto')::date and q.status in ('confirmed', 'active', 'returned', 'closed'))
+    when 'AJM' then (select i.amount_cents from app.instalment i join app.rent_request q on q.id = i.rent_request_id where i.number = p_ref and i.status in ('due', 'failed') and (i.tries < coalesce(app.setting_int('instalment_max_tries'), 3) or app.todo_open('instalment:' || i.id)) and i.due_on <= (now() at time zone 'America/Toronto')::date and q.status in ('confirmed', 'active', 'returned', 'closed'))
     -- an extension the card did not pay, or one with no card to charge: while its days can still be added
-    when 'AJE' then (select e.total_cents from app.rental_extension e join app.rent_request q on q.id = e.request_id join app.listing l on l.id = q.listing_id where e.number = p_ref and q.status in ('confirmed', 'active') and e.old_end = q.end_date and e.new_end >= (now() at time zone 'America/Toronto')::date
-        and (e.status = 'failed' or (e.status = 'accepted' and (e.answered_at < now() - interval '15 minutes' or not exists (select 1 from app.payment_customer k where k.party_id = q.renter_id and k.method_id is not null))))
+    when 'AJE' then (select e.total_cents from app.rental_extension e join app.rent_request q on q.id = e.request_id join app.listing l on l.id = q.listing_id where e.number = p_ref and e.no_card is not null and q.status in ('confirmed', 'active') and e.old_end = q.end_date and e.new_end >= (now() at time zone 'America/Toronto')::date
+        and (e.status = 'failed' or (e.status = 'accepted' and (e.no_card or e.answered_at < now() - interval '15 minutes' or not exists (select 1 from app.payment_customer k where k.party_id = q.renter_id and k.method_id is not null))))
         and not exists (select 1 from app.rental_extension o where o.request_id = q.id and o.created_at > e.created_at) and app.units_free(l, e.old_end + 1, e.new_end, null, null, q.id) >= q.units)
     -- a charge: the part that could not be collected, or all of it when there is no hold and no card
-    when 'AJX' then (select case when c.status = 'charged' then greatest(c.approved_cents - c.collected_cents, 0) when c.status = 'approved' and (c.extra_error is not null
+    when 'AJX' then (select case when c.status = 'charged' and app.todo_open('claim-balance:' || c.id) then greatest(c.approved_cents - c.collected_cents, 0) when c.status = 'approved' and app.todo_open('claim-capture:' || c.id) and (c.extra_error is not null
           or (not exists (select 1 from app.payment y where y.id = q.deposit_payment_id and y.status in ('authorized', 'succeeded')) and not exists (select 1 from app.payment_customer k where k.party_id = q.renter_id and k.method_id is not null))) then c.approved_cents end
         from app.claim c join app.rent_request q on q.id = c.request_id where c.number = p_ref)
     when 'AJD' then (select greatest(app.change_due_cents(q), 0) from app.rental_change c join app.rent_request q on q.id = c.request_id where c.number = p_ref and c.settles)
@@ -414,8 +486,9 @@ create function app.owed_rows(p_account uuid, p_request uuid default null) retur
   with q as (select * from app.rent_request where renter_id = p_account and (p_request is null or id = p_request) and status in ('accepted', 'confirmed', 'active', 'returned', 'closed')),
   x as (
     select q.id request_id, q.listing_id, 'rental' kind, q.number ref, q.total_cents::bigint cents, q.currency, null::date due_on, null::text words from q where q.status = 'accepted' and q.end_date >= (now() at time zone 'America/Toronto')::date
-    union all select q.id, q.listing_id, 'cash', q.number, q.total_cents, q.currency, q.start_date, null from q where q.payment_plan = 'pickup' and q.cash_received_at is null and q.status in ('confirmed', 'active', 'returned')
-    union all select q.id, q.listing_id, 'instalment', i.number, app.owed_cents(i.number), q.currency, i.due_on, i.seq::text from q join app.instalment i on i.rent_request_id = q.id and i.status in ('due', 'failed')
+    -- after the pickup the site cannot know: the lister may not have pressed Cash received
+    union all select q.id, q.listing_id, 'cash', q.number, q.total_cents, q.currency, q.start_date, null from q where q.payment_plan = 'pickup' and q.cash_received_at is null and q.status = 'confirmed' and q.start_date >= (now() at time zone 'America/Toronto')::date
+    union all select q.id, q.listing_id, 'instalment', i.number, app.owed_cents(i.number), q.currency, i.due_on, i.seq::text from q join app.instalment i on i.rent_request_id = q.id and i.status in ('due', 'failed') and (i.shown or app.todo_open('instalment:' || i.id))
     union all select q.id, q.listing_id, 'extension', e.number, app.owed_cents(e.number), q.currency, null, to_char(e.new_end, 'YYYY-MM-DD') from q join app.rental_extension e on e.request_id = q.id and e.status in ('accepted', 'failed')
     union all select q.id, q.listing_id, 'charge', c.number, app.owed_cents(c.number), q.currency, null, t.label from q join app.claim c on c.request_id = q.id and c.status in ('approved', 'charged') join app.charge_type t on t.code = c.kind
     union all select q.id, q.listing_id, 'change', d.number, app.owed_cents(d.number), q.currency, null, null from q cross join lateral (select number from app.rental_change where request_id = q.id and settles order by created_at desc limit 1) d
@@ -447,8 +520,21 @@ create function app.api_owed_view(p jsonb) returns jsonb language sql stable sec
 
 select pg_temp.patch_fn('app.api_pay_view(jsonb)', $o$'today_cents', f.amount_cents,$o$, $n$'today_cents', f.amount_cents, 'sent', f.sent_at is not null,$n$);
 
+-- One order for every step that moves money on a rental: the rental first, then its link, then what the link pays for. A price change and
+-- a payment at the same moment wait for each other, and neither can end the other (a deadlock would leave a charged card unrecorded).
+create function app.payreq_lock(p_ref text) returns void language plpgsql security definer set search_path = app, pg_temp as $$
+begin
+  perform 1 from app.rent_request where id in (select id from app.rent_request where number = p_ref union select app.owed_request(p_ref)
+    union select l.request_id from app.cart_line l join app.cart_checkout k on k.id = l.cart_id where k.number = p_ref) order by id for update;
+end $$;
+select pg_temp.patch_fn('app.payment_intent_event(jsonb)', $o$  if found then
+    perform app.payment_record($o$, $n$  if found then
+    perform app.payreq_lock(v_row.reference);
+    perform app.payment_record($n$);
 -- asked again just before the money is taken: a link never takes more than is still owed
-select pg_temp.patch_fn('app.payreq_settle(uuid,jsonb)', $o$  v_done := case r.kind when 'hold'$o$, $n$  if r.reference ~ '^AJ[MEXD]-' and v_status = 'requires_capture' and app.owed_cents(r.reference) < r.amount_cents then
+select pg_temp.patch_fn('app.payreq_settle(uuid,jsonb)', $o$  select * into r from app.payment_request where id = p_id for update;$o$, $n$  perform app.payreq_lock((select reference from app.payment_request where id = p_id));
+  select * into r from app.payment_request where id = p_id for update;$n$,
+  $o$  v_done := case r.kind when 'hold'$o$, $n$  if r.reference ~ '^AJ[MEXD]-' and v_status = 'requires_capture' and app.owed_cents(r.reference) < r.amount_cents then
     update app.payment_request set status = 'canceled' where id = p_id;
     return jsonb_build_object('ok', false, 'reason', 'canceled');
   end if;
@@ -485,7 +571,9 @@ begin
       end if;
       v := jsonb_build_object('notices', app.owed_receipt(q, c.number, y.captured_cents));
     else perform app.paid_for_nothing(new.reference, y.id); end if;
+  elsif q.status = 'cancelled' then perform app.paid_for_nothing(new.reference, y.id);
   else
+    update app.payment_request set parts = app.change_take(q.id, y.captured_cents) where id = new.id;
     -- more than was owed becomes a refund that waits for a person
     perform app.change_credit_sync(q.id, null);
     v := jsonb_build_object('notices', app.owed_receipt(q, new.reference, y.captured_cents));
@@ -506,13 +594,15 @@ select pg_temp.patch_fn('app.api_tick_money(jsonb)', $o$  return jsonb_build_obj
   end loop;
   return jsonb_build_object('notices', v_notices,$n$,
   $o$where i.status in ('due', 'failed') and i.due_on <= v_now::date$o$, $n$where i.status in ('due', 'failed') and i.due_on <= v_now::date and not exists (select 1 from app.payment_request f where f.reference = i.number and f.status = 'open' and f.expires_at > now())$n$);
-select pg_temp.patch_fn('app.api_extensions_due(jsonb)', $o$where e.status = 'accepted' and e.payment_id is null$o$, $n$where e.status = 'accepted' and e.payment_id is null and not exists (select 1 from app.payment_request f where f.reference = e.number and f.status = 'open' and f.expires_at > now())$n$);
+select pg_temp.patch_fn('app.api_extensions_due(jsonb)', $o$where e.status = 'accepted' and e.payment_id is null$o$, $n$where e.status = 'accepted' and e.payment_id is null and e.no_card is not true and not exists (select 1 from app.payment_request f where f.reference = e.number and f.status = 'open' and f.expires_at > now())$n$);
 select pg_temp.patch_fn('app.api_instalment_result(jsonb)', $o$  if i.id is null then return$o$, $n$  if i.id is null and v_ok and not exists (select 1 from app.instalment where payment_id = app.uuid_of(p, 'payment_id')) then
     perform app.paid_for_nothing((select number from app.instalment where id = app.uuid_of(p, 'id')), app.uuid_of(p, 'payment_id')); end if;
   if i.id is null then return$n$,
   $o$'Contact the renter and agree how they pay the balance.'$o$, $n$'The renter can pay it from their rental page. Contact them if they do not.'$n$);
 -- a charge: collecting it closes the renter's own link, and what is left can be paid from the rental page
-select pg_temp.patch_fn('app.d_claim_capture(jsonb)', $o$  select * into q from app.rent_request where id = c.request_id;$o$, $n$  if app.transfer_reported(array[c.number]) then raise exception 'The renter says an e-Transfer for this charge is on its way. Record it on Money instead.' using errcode = 'P0001'; end if;
+select pg_temp.patch_fn('app.d_claim_capture(jsonb)', $o$  select * into c from app.claim$o$, $n$  perform 1 from app.rent_request where id = (select request_id from app.claim where id = app.uuid_of(p, 'id')) for update;
+  select * into c from app.claim$n$,
+  $o$  select * into q from app.rent_request where id = c.request_id;$o$, $n$  if app.transfer_reported(array[c.number]) then raise exception 'The renter says an e-Transfer for this charge is on its way. Record it on Money instead.' using errcode = 'P0001'; end if;
   update app.payment_request set status = 'canceled' where reference = c.number and status = 'open';
   select * into q from app.rent_request where id = c.request_id;$n$,
   $o$'There is no deposit hold and no card on file. Ask the renter to pay from their rental page.'$o$, $n$'There is no deposit hold and no card on file. The renter can pay this from their rental page.'$n$);
@@ -520,7 +610,9 @@ create function app.claim_due_notice(c app.claim) returns jsonb language sql sta
   select jsonb_build_object('code', 'renter_balance_due', 'to', jsonb_build_array(a.email), 'data', jsonb_build_object('first', app.first_name(a.name), 'title', l.title, 'id', q.id, 'number', q.number, 'claim_number', c.number, 'kind_label', t.label, 'approved_cents', c.approved_cents,
       'amount_cents', c.approved_cents - c.collected_cents, 'currency', q.currency, 'reason', c.decision_note))
     from app.rent_request q join app.account a on a.id = q.renter_id join app.listing l on l.id = q.listing_id join app.charge_type t on t.code = c.kind where q.id = c.request_id $$;
-select pg_temp.patch_fn('app.api_claim_captured(jsonb)', $o$    return jsonb_build_object('notices', '[]'::jsonb, 'collected_cents', 0);$o$, $n$    -- told once, however often it is tried
+select pg_temp.patch_fn('app.api_claim_captured(jsonb)', $o$  select * into c from app.claim$o$, $n$  perform 1 from app.rent_request where id = (select request_id from app.claim where id = app.uuid_of(p, 'claim_id')) for update;
+  select * into c from app.claim$n$,
+  $o$    return jsonb_build_object('notices', '[]'::jsonb, 'collected_cents', 0);$o$, $n$    -- told once, however often it is tried
     return jsonb_build_object('notices', case when c.extra_error is null then jsonb_build_array(app.claim_due_notice(c)) else '[]'::jsonb end, 'collected_cents', 0);$n$,
   $o$' could not be collected. Send the renter a pay link'$o$, $n$' could not be collected. The renter can pay it from their rental page'$n$,
   $o$'approved_cents', c.approved_cents, 'currency', q.currency))));$o$, $n$'approved_cents', c.approved_cents, 'currency', q.currency)))
@@ -528,6 +620,8 @@ select pg_temp.patch_fn('app.api_claim_captured(jsonb)', $o$    return jsonb_bui
 
 -- an e-Transfer that names one of these references is recorded for what is owed on it now, link or no link
 select pg_temp.patch_fn('app.d_etransfer_record(jsonb)',
+  $o$  if v_ref like 'AJ-%' then select$o$, $n$  perform app.payreq_lock(v_ref);
+  if v_ref like 'AJ-%' then select$n$,
   $o$  if f.status = 'paid' or exists (select 1 from app.payment where reference = v_ref$o$, $n$  if v_ref ~ '^AJ[MEXD]-' then
     select * into q from app.rent_request where id = app.owed_request(v_ref) for update;
     v_owed := app.owed_cents(v_ref);
@@ -562,11 +656,11 @@ select pg_temp.patch_fn('app.act_as_guard(text,jsonb)', $o$array['pay_begin',$o$
 do $$
 declare f regprocedure;
 begin
-  for f in select p.oid::regprocedure from pg_proc p where p.pronamespace = 'app'::regnamespace and p.proname in ('dollars', 'billed_days', 'rental_price_map', 'price_map_cut', 'price_map_day', 'price_map_cents', 'extension_quote', 'price_parts', 'change_due_cents', 'rental_hand_cents',
-      'change_credit_sync', 'ledger_change_parts', 'transfer_reported', 'change_notices', 'd_request_change', 'd_request_change_send', 'api_request_again', 'paid_for_nothing', 'owed_request', 'owed_cents', 'owed_rows', 'api_owed', 'api_owed_begin', 'api_owed_view', 'owed_paid', 'owed_receipt', 'claim_due_notice') loop
+  for f in select p.oid::regprocedure from pg_proc p where p.pronamespace = 'app'::regnamespace and p.proname in ('dollars', 'billed_days', 'rental_price_map', 'price_map_cut', 'price_map_day', 'price_map_cents', 'extension_quote', 'price_parts', 'change_due_cents', 'rental_hand_cents', 'parts_total', 'parts_share', 'change_put', 'change_take', 'paid_price', 'payreq_lock', 'todo_open',
+      'change_credit_sync', 'change_ledger', 'transfer_reported', 'change_notices', 'd_request_change', 'd_request_change_send', 'api_request_again', 'paid_for_nothing', 'owed_request', 'owed_cents', 'owed_rows', 'api_owed', 'api_owed_begin', 'api_owed_view', 'owed_paid', 'owed_receipt', 'claim_due_notice') loop
     execute format('revoke all on function %s from public, anon, authenticated', f);
     execute format('grant execute on function %s to service_role', f);
   end loop;
 end $$;
 
-update app.schema_marker set version = 194, applied_at = now();
+update app.schema_marker set version = 198, applied_at = now();

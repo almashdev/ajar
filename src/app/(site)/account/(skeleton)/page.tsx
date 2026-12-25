@@ -14,7 +14,7 @@ import { Form } from '@/features/forms/Form';
 import { Doorway } from '@/features/site/CatIcon';
 import { Empty } from '@/features/site/Empty';
 import { Notice } from '@/features/site/parts';
-import { OwedList } from '@/features/pay/OwedList';
+import { Owed } from '@/features/pay/OwedList';
 import { stillToPay } from '@/server/owed';
 import { resendVerify } from '@/server/actions/auth';
 
@@ -51,7 +51,7 @@ export default async function AccountHome({ searchParams }: { searchParams: Prom
       {!sp.lister && a.lister_status === 'pending' ? <Notice>Our team is reviewing your lister profile. Listings go live once it is approved.</Notice> : null}
       {a.lister_status === 'rejected' ? <Notice kind="bad">Your lister profile was not approved. Contact the team if you think this is a mistake.</Notice> : null}
 
-      <OwedList rows={owed} />
+      <Owed rows={owed} />
       <section aria-labelledby="now-h" data-testid="needs-now">
         <h2 id="now-h">Needs you now</h2>
         {now.length ? <ul className="now">{now.map((n) => <li key={n.id} className="hot"><span><b>{n.title}</b><small>{n.detail}</small></span><Link className="btn btn--primary btn--sm sm" href={n.href}>{n.action}</Link></li>)}</ul> : null}
