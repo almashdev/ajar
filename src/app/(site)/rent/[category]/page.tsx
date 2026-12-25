@@ -5,7 +5,7 @@ import { SITE } from '@/lib/site-seo';
 import { boot, search, seoPages } from '@/server/site';
 import { seoCatalogue } from '@/server/seo';
 import { Feed } from '@/features/feed/Feed';
-import { readQuery, type SP } from '@/features/feed/query';
+import { filtered, readQuery, type SP } from '@/features/feed/query';
 import { VizBoard } from '@almash/kit/seo-viz';
 import { searchSection } from '@/features/seo/viz';
 import { allTowns, countIn } from '@/features/shops/match';
@@ -19,7 +19,7 @@ export async function generateMetadata({ params, searchParams }: P) {
   const [{ category }, sp, b] = await Promise.all([params, searchParams, boot()]);
   const c = b.categories.find((x) => x.id === category);
   if (!c) return {};
-  return pageMeta(SITE, { title: `${rentalsOf(c)} near you`, description: fitDescription(`Rent ${c.examples} and more from people nearby on Ajar.`, [c.blurb, 'Sending a request is free.']), path: `/rent/${c.id}`, noindex: !!readQuery(sp).q || !!readQuery(sp).attrs });
+  return pageMeta(SITE, { title: `${rentalsOf(c)} near you`, description: fitDescription(`Rent ${c.examples} and more from people nearby on Ajar.`, [c.blurb, 'Sending a request is free.']), path: `/rent/${c.id}`, noindex: !!readQuery(sp).q || filtered(readQuery(sp)) });
 }
 export default async function CategoryPage({ params, searchParams }: P) {
   const [{ category }, sp, b] = await Promise.all([params, searchParams, boot()]);
@@ -36,7 +36,7 @@ export default async function CategoryPage({ params, searchParams }: P) {
     <div className="wrap wrap--feed">
       <JsonLd trail={trail} path={`/rent/${c.id}`} />
       <Crumbs trail={trail} />
-      <Feed base={`/rent/${c.id}`} boot={b} sr={sr} q={q} fixed={{ category: c.id }} h1={rentalsOf(c)} filters={r.filters}>
+      <Feed base={`/rent/${c.id}`} boot={b} sr={sr} q={q} fixed={{ category: c.id }} h1={rentalsOf(c)}>
         <p>{c.blurb}</p>
         <VizBoard sections={searchSection(r.facts, `Rental facts for ${c.name}`, c.id)} />
         {cat?.items.length ? <nav aria-label={`${c.name} items`}><h2>What people rent</h2><ul className="chips">{cat.items.map((x) => <li key={x.slug}><Link href={`/rent-a/${x.slug}`}>{x.name}</Link></li>)}{cat.total > cat.items.length ? <li><Link href={`/catalogue/${c.id}`}>All {count(cat.total)} items to rent</Link></li> : null}</ul></nav> : null}

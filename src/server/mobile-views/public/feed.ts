@@ -1,20 +1,21 @@
 import type { Block, Field, ViewDoc } from '@almash/kit/native-app/view';
 import { appUrl } from '@/lib/env';
-import { count, day, rentalsOf } from '@/lib/format';
+import { count, day, dayRange, rentalsOf } from '@/lib/format';
 import { todayIso } from '@/lib/dates';
 import { CARS_PATH, CLASSES } from '@/features/cars/pick';
 import { placeOf, priceOf } from '@/features/feed/FeedCard';
 import { DISTANCES, filtered, hrefOf, PER, readQuery, SORTS, type FeedQuery, type Fixed } from '@/features/feed/query';
+import { chipsOf, filtersOf, freeOf, keptAcross, mixed, priceBands, wordOf, NO_FACETS } from '@/features/feed/filters';
 import type { FeedAsk, FeedRow, FeedSource } from '@/features/feed/types';
 import { ASK, awayText, EXAMPLE, rates, readOn, sentWords } from '@/features/item/words';
 import { comingWeekend, kindLabel, kindsOf, kmText, pickShops, townOf, whereOf } from '@/features/shops/match';
 import { countText, stockCard, withItems } from '@/features/shops/stock';
 import { PATH as STAYS } from '@/features/supply/items';
 import { askItem } from '@/server/actions/sourcing';
-import { drawn, paidRow, readFeed, whereNow } from '@/server/feed';
+import { drawn, paidRow, readFacets, readFeed, whereNow } from '@/server/feed';
 import { aroundItem, kmTo, reach, readItem } from '@/server/item';
 import { itemsPage, readShops, readStock } from '@/server/shops';
-import { boot, promoted, search, type Card } from '@/server/site';
+import { boot, promoted, type Card } from '@/server/site';
 import { gone, run, view, type Ctx } from '../registry';
 import { noteBlocks, sendShopNote, sendWanted, SHOPS_CREDIT, townOptions, wantedBlocks } from './shops';
 
@@ -30,25 +31,35 @@ const cards = (rows: FeedRow[], over: { title?: string; more?: { label: string; 
 const quiet = (text: string): Block => ({ t: 'quiet', text });
 const key = (r: FeedRow) => `${r.src}:${r.id}`;
 
+/** The question of a feed, without its town and page. */
+const askOf = (q: FeedQuery, category?: string, src?: FeedSource): FeedAsk => ({ ...(q.q ? { q: q.q } : {}), ...(category ? { category } : {}), ...(src ? { src } : {}), ...(q.km ? { km: q.km } : {}), ...(q.min !== undefined ? { min: q.min * 100 } : {}), ...(q.max !== undefined ? { max: q.max * 100 } : {}),
+  ...(q.sort !== 'near' ? { sort: q.sort } : {}), ...(q.start ? { start: q.start, end: q.end } : {}), ...(q.attrs ? { attrs: q.attrs } : {}) });
+
 interface Opts { /** the website address of this feed */ base: string; q: FeedQuery; fixed?: Fixed; src?: FeedSource; cats?: string[]; /** its own kinds, in place of the categories */ pills?: Array<{ label: string; to: string; on: boolean }>; lead?: string; /** after the search box */ top?: Block[]; /** listings somebody pays to show, besides the category's own */ paid?: Card[] }
 /** Search box, categories, filters and the cards; a later page is only its cards. */
 export async function feedBlocks(c: Ctx, { base, q, fixed = {}, src, cats, pills, lead, top = [], paid = [] }: Opts): Promise<Block[]> {
   const [b, sr] = await Promise.all([boot(), readShops()]), where = await whereNow(sr, b, q.place ?? c.member?.place_id ?? undefined), at = where.place ? { place: where.place } : { lat: where.lat, lng: where.lng };
-  const nth = q.page, ask: FeedAsk = { ...at, ...(q.q ? { q: q.q } : {}), ...(q.category ?? cats ? { category: q.category ?? cats!.join(',') } : {}), ...(src ? { src } : {}), ...(q.km ? { km: q.km } : {}), ...(q.min !== undefined ? { min: q.min * 100 } : {}), ...(q.max !== undefined ? { max: q.max * 100 } : {}),
-    ...(q.sort !== 'near' ? { sort: q.sort } : {}), ...(q.attrs ? { attrs: q.attrs } : {}), page: nth, per: PER };
-  const first = nth === 1, [f, spots] = await Promise.all([readFeed(ask), first && !src ? promoted({ category: q.category, place: q.place, q: q.q }, []) : []]);
+  const nth = q.page, inCat = q.category ?? (src === 'car' ? 'vehicles-trailers' : cats?.join(',')), ask: FeedAsk = { ...at, ...askOf(q, inCat, src), page: nth, per: PER };
+  const first = nth === 1, [f, facets, spots] = await Promise.all([readFeed(ask), first ? readFacets(ask) : NO_FACETS, first && !src ? promoted({ category: q.category, place: q.place, q: q.q }, []) : []]);
   const next = f.more ? { next: hrefOf(base, q, { page: nth + 1 }, fixed) } : {};
   if (!first) return f.rows.length ? cards(f.rows, next) : [quiet('That is everything here.')];
-  const seen = new Set<string>(), rows = [...(f.rows.length ? [...spots, ...paid].slice(0, 4).map(paidRow) : []), ...f.rows].filter((r) => !seen.has(key(r)) && !!seen.add(key(r)));
+  const seen = new Set<string>(), ads = f.rows.length ? [...spots, ...paid].slice(0, 4).map(paidRow) : [], all = [...ads, ...f.rows].filter((r) => !seen.has(key(r)) && !!seen.add(key(r))), rows = q.sort === 'near' ? mixed(all, all.filter((r) => r.sponsored).length) : all;
   // a category keeps the words and the town; the chosen one stands first, those with items before the empty ones
-  const n = new Map(f.cats.map((x) => [x.id, x.n])), catTo = (id?: string) => hrefOf(!id ? (fixed.place ? `/in/${fixed.place}` : '/rent') : fixed.place ? `/rent/${id}/${fixed.place}` : `/rent/${id}`, { ...q, page: 1, attrs: undefined }, {}, { category: id ?? 'all', place: fixed.place });
+  const n = new Map(f.cats.map((x) => [x.id, x.n])), catTo = (id?: string) => hrefOf(!id ? (fixed.place ? `/in/${fixed.place}` : '/rent') : fixed.place ? `/rent/${id}/${fixed.place}` : `/rent/${id}`, { ...q, page: 1, attrs: keptAcross(q.attrs) }, {}, { category: id ?? 'all', place: fixed.place });
   const order = [...b.categories].sort((x, y) => Number(y.id === q.category) - Number(x.id === q.category) || Number(!!n.get(y.id)) - Number(!!n.get(x.id)));
   const chips = pills ?? (src === 'shop' ? [{ label: 'Everything', to: base, on: !q.category }, ...order.filter((x) => n.get(x.id) || x.id === q.category).map((x) => ({ label: x.name, to: `${base}?category=${x.id}`, on: x.id === q.category }))] : [{ label: 'Everything', to: catTo(), on: !q.category }, ...order.map((x) => ({ label: x.name, to: catTo(x.id), on: x.id === q.category }))]);
   // the filters open a screen of their own, which knows the feed it changes
   const plain = src === 'car' || src === 'shop' || cats ? base : '/search', change = hrefOf('/filters', { ...q, page: 1 }), filters = plain === '/search' ? change : `${change}${change.includes('?') ? '&' : '?'}for=${encodeURIComponent(plain)}`;
+  // what is on, each taken off with a tap; then the kinds of the category
+  const go = (over: Partial<FeedQuery>) => hrefOf(base, { ...q, page: 1 }, over, fixed), kinds = q.category ? filtersOf(facets, q.attrs).find((x) => x.key === 'kind')?.options.slice(0, 14) ?? [] : [], free = q.start ? freeOf(facets, q.attrs) : 0;
+  const on = [...(q.start ? [{ label: `${dayRange(q.start, q.end ?? q.start)}: take off`, to: go({ start: undefined, end: undefined }), on: true }] : []), ...(q.min !== undefined || q.max !== undefined ? [{ label: `${q.max === undefined ? `$${count(q.min!)} or more` : q.min === undefined ? `Up to $${count(q.max)}` : `$${count(q.min)} to $${count(q.max)}`}: take off`, to: go({ min: undefined, max: undefined }), on: true }] : []),
+    ...chipsOf(q.attrs, facets.labels).filter((x) => !kinds.some((k) => k.label === x.label)).map((x) => ({ label: `${x.label}: take off`, to: go({ attrs: x.left }), on: true }))];
+  const kindTo = (kind?: string) => { const a = { ...q.attrs }; if (kind) a.kind = kind; else delete a.kind; return go({ attrs: Object.keys(a).length ? a : undefined }); };
   const cheap = q.sort === 'price_asc', cat = b.categories.find((x) => x.id === q.category);
   const out: Block[] = [{ t: 'custom', key: 'search', props: { place: where.place ? { id: where.place, name: where.name } : undefined, q: q.q ?? '', to: hrefOf(plain, { sort: q.sort, page: 1, category: q.category, km: q.km, min: q.min, max: q.max }), area: filters } }, ...top, { t: 'chips', items: chips },
     { t: 'chips', items: [{ label: 'Filters', to: filters, on: filtered({ ...q, sort: 'near' }) }, { label: 'Lowest price first', to: hrefOf(base, q, { page: 1, sort: cheap ? 'near' : 'price_asc' }, fixed), on: cheap }, ...(filtered(q) || q.q ? [{ label: 'Clear', to: hrefOf(base, { sort: 'near', page: 1 }, {}, fixed) }] : [])] },
+    ...(on.length ? [{ t: 'chips', items: on } as Block] : []), ...(kinds.length > 1 && !pills ? [{ t: 'chips', items: [{ label: 'All kinds', to: kindTo(), on: !q.attrs?.kind }, ...kinds.map((k) => ({ label: `${k.label} (${count(k.count)})`, to: kindTo(k.value), on: k.on }))] } as Block] : []),
+    ...(q.start && f.rows.length ? [quiet(`${free ? `${count(free)} ${free === 1 ? 'is' : 'are'} free on ${dayRange(q.start, q.end ?? q.start)}, first here.` : `No listing with a calendar is free on ${dayRange(q.start, q.end ?? q.start)}.`}${f.total > free ? ` The other ${count(f.total - free)} have not told us their days.` : ''}`)] : []),
     ...(lead ? [quiet(lead)] : []), quiet(f.rows.length ? `${count(f.total)}${f.over ? '+' : ''} ${f.total === 1 ? 'result' : 'results'}${q.q ? ` for \u201c${q.q}\u201d` : ''}, near ${where.name}` : q.q ? `Nothing matches \u201c${q.q}\u201d near ${where.name}.` : `Nothing here yet near ${where.name}.`)];
   if (rows.length) out.push(...cards(rows, next));
   else {
@@ -111,16 +122,26 @@ const FEEDS = ['/shops', CARS_PATH, STAYS];
 view({
   route: '/filters', auth: 'public',
   get: async (c): Promise<ViewDoc> => {
-    const [b, sr] = await Promise.all([boot(), readShops()]), q = readQuery(sp(c)), car = c.query.get('for') === CARS_PATH, own = q.category && !c.query.get('for') ? (await search({ category: q.category, per: 1 })).filters ?? [] : [];
+    const [b, sr] = await Promise.all([boot(), readShops()]), q = readQuery(sp(c)), feed = c.query.get('for') ?? '', car = feed === CARS_PATH, where = await whereNow(sr, b, q.place ?? c.member?.place_id ?? undefined);
+    const inCat = q.category ?? (car ? 'vehicles-trailers' : feed === STAYS ? 'stays,boats-watercraft,chauffeur' : undefined), at = where.place ? { place: where.place } : { lat: where.lat, lng: where.lng };
+    const facets = await readFacets({ ...at, ...askOf(q, inCat, car ? 'car' : feed === '/shops' ? 'shop' : undefined) }), own = filtersOf(facets, q.attrs, !!inCat), bands = priceBands(facets, q.attrs, q.min, q.max), band = bands.find((x) => x.on);
     const pick = (id: string, label: string, value: string, options: Array<[string, string]>): Field => ({ id, kind: 'select', label, value, options: options.map(([value, label]) => ({ value, label })) });
     return { title: 'Filters', blocks: [{ t: 'form', id: 'filters', submit: { act: 'show', label: 'Show results', params: { q: q.q ?? '', category: q.category ?? '', for: c.query.get('for') ?? '' } }, fields: [
       { id: 'place', kind: 'select', label: 'Near', value: q.place ?? c.member?.place_id ?? 'toronto', options: townOptions(sr, b.places) },
       ...(car ? [] : [pick('km', 'Distance', q.km ? String(q.km) : '', [['', 'Any distance'], ...DISTANCES.map(([k, l]): [string, string] => [String(k), l])])]),
+      ...(feed ? [] : [{ id: 'start', kind: 'date', label: 'First day (the free ones come first)', value: q.start ?? '' }, { id: 'end', kind: 'date', label: 'Last day', value: q.end ?? '' }] as Field[]),
+      ...(bands.length ? [pick('price', 'Price a day', band ? `${band.min}-${band.max ?? ''}` : '', [['', 'Any price, or type it below'], ...bands.map((x): [string, string] => [`${x.min}-${x.max ?? ''}`, x.count === null ? x.label : `${x.label} (${count(x.count)})`])])] : []),
       { id: 'price_min', kind: 'number', label: 'Lowest price a day ($)', value: q.min === undefined ? '' : String(q.min) }, { id: 'price_max', kind: 'number', label: 'Highest price a day ($)', value: q.max === undefined ? '' : String(q.max) },
       pick('sort', 'Order', q.sort, SORTS),
-      ...own.map((x) => pick(`a_${x.key}`, x.label, q.attrs?.[x.key] ?? '', [['', 'Any'], ...x.values.map((v): [string, string] => [v.value, `${v.value === 'yes' ? 'Yes' : v.value === 'no' ? 'No' : v.value} (${v.count})`])]))] }] };
+      // one choice for each here; several of a kind come from the website's address and stay as they are
+      ...own.map((x) => { const now = q.attrs?.[x.key] ?? '', many = now.includes(','); return pick(`a_${x.key}`, x.label, now, [['', 'Any'], ...(many ? [[now, now.split(',').map((v) => wordOf(x.key, v)).join(', ')] as [string, string]] : []), ...x.options.map((o): [string, string] => [o.value, `${o.label} (${count(o.count)})`])]); })] }] };
   },
-  acts: { show: async (c) => { const to = String(c.body.for ?? ''); return { to: hrefOf(FEEDS.includes(to) ? to : '/search', readQuery(Object.fromEntries(Object.entries(c.body).map(([k, v]) => [k, String(v ?? '')])))) }; } }
+  acts: { show: async (c) => {
+    const to = String(c.body.for ?? ''), said = Object.fromEntries(Object.entries(c.body).map(([k, v]) => [k, String(v ?? '')])), band = /^(\d+)-(\d*)$/.exec(said.price ?? '');
+    // a price from the list counts unless another one is typed below it
+    if (band && !said.price_min && !said.price_max) { said.price_min = band[1] === '0' ? '' : band[1]!; said.price_max = band[2]!; }
+    return { to: hrefOf(FEEDS.includes(to) ? to : '/search', readQuery(said)) };
+  } }
 });
 
 view({
