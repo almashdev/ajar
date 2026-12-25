@@ -132,17 +132,18 @@ test('stays, boats, jet skis and chauffeurs of both sites, and our own feed', as
   const one = (id: string, kind: string, title: string, price: number | null) => ({ id, kind, title, business: 'Sample Marina', town: 'Toronto', region: 'ON', country: 'CA', lat: 43.65, lng: -79.38, price_cents: price, price_unit: price ? 'day' : null, photos: [], url: `https://boook.ca/l/${id}`, claimed: false, updated_at: '2026-12-01T00:00:00Z' });
   await api('feed_save', { home: 'boook', items: [...old, one(`p-${t}`, 'boat', `Pontoon ${t}`, 30000), one(`j-${t}`, 'jet_ski', `Jet ski ${t}`, null)] });
   await page.goto(`/stays-boats-chauffeurs?q=${t}`);
-  await expect(page.getByTestId('supply-list').locator('li')).toHaveCount(3);
-  const boat = page.locator('[data-home=boook]', { hasText: `Pontoon ${t}` });
-  await expect(boat).toContainText('Booked through Boook.ca');
+  const grid = page.getByTestId('results'), cards = grid.locator('.fc');
+  await expect(cards, 'the cabin, the life jackets, the pontoon and the jet ski').toHaveCount(4);
+  await expect(page.locator('main')).toContainText('The others open on Boook.ca');
+  const boat = grid.locator('[data-src=boook]', { hasText: `Pontoon ${t}` });
   await expect(boat.getByRole('link')).toHaveAttribute('href', `https://boook.ca/l/p-${t}`);
-  await expect(page.locator('[data-home=ajar]').getByRole('link')).toHaveAttribute('href', `/listing/${cabin.slug}`);
+  await expect(grid.locator('[data-src=listing]', { hasText: 'Lake cabin' }).getByRole('link')).toHaveAttribute('href', `/listing/${cabin.slug}`);
   await sound(page);
   await page.getByLabel('Kind').getByRole('link', { name: 'Jet skis' }).click();
-  await expect(page.getByTestId('supply-list').locator('li')).toHaveCount(1);
-  await expect(page.getByTestId('supply-list')).toContainText('Ask for the price');
-  for (const p of [`/rent?q=${t}`, `/search?q=${t}`, `/rent/boats-watercraft?q=${t}`]) { await page.goto(p); await expect(page.getByTestId('supply-section'), p).toContainText(`Pontoon ${t}`); await sound(page); }
-  await expect(async () => { await page.goto('/'); await expect(page.getByTestId('supply-section')).toBeVisible({ timeout: 2000 }); }).toPass({ timeout: 80_000 });
+  await expect(grid).toContainText('Ask for price');
+  await expect(grid).not.toContainText(`Pontoon ${t}`);
+  for (const p of [`/rent?q=${t}`, `/search?q=${t}`, `/rent/boats-watercraft?q=${t}`]) { await page.goto(p); await expect(grid, p).toContainText(`Pontoon ${t}`); await sound(page); }
+  await expect(async () => { await page.goto('/'); await expect(grid.locator('[data-src=boook]').first()).toBeVisible({ timeout: 2000 }); }).toPass({ timeout: 80_000 });
   await sound(page);
   const f = await page.request.get('/api/public/supply?v=1'); expect(f.status()).toBe(200);
   const j = await f.json() as { v: number; items: Array<Record<string, unknown>>; next: string | null }, mine = j.items.filter((x) => String(x.title).includes(t));

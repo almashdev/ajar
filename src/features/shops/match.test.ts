@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { alternatives, comingWeekend, countIn, groupShops, kindLabel, kindScore, kindsFor, pickShops, placeOpen, provincesOf, shopIndexable, townAndNear, townByName, type Shop, type ShopsRead } from './match.ts';
+import { comingWeekend, countIn, kindLabel, kindScore, kindsFor, pickShops, placeOpen, provincesOf, shopIndexable, townAndNear, townByName, type Shop, type ShopsRead } from './match.ts';
 
 const kind = (label: string, category_id: string, words: string, narrow = true) => ({ label, category_id, words, narrow });
 const shop = (slug: string, place_id: string, lat: number | null, tags: Array<[string, string]>, over: Partial<Shop> = {}): Shop => ({ slug, name: slug.replaceAll('-', ' '), place_id, place: place_id, area: null, lat, lng: lat === null ? null : -79.4, phone: null, website: null, joined: false, source: 'osm', lastmod: '2026-12-01', items: tags.map(([tag, category_id]) => ({ id: `${slug}-${tag}`, tag, category_id })), ...over });
@@ -37,18 +37,11 @@ test('a town shows its own shops, and the nearest outside when it has few', () =
   assert.equal(pickShops(R, { place: 'toronto' }).at(-1)!.slug, 'nowhere', 'a shop without a position comes last');
   assert.equal(countIn(R, 'toronto'), 4); assert.equal(countIn(R, 'toronto', 'tools'), 1);
 });
-test('groups hold each shop once', () => {
-  const g = groupShops(pickShops(R, { place: 'toronto' }), [{ id: 'tools', name: 'Tools' }, { id: 'party-events', name: 'Party' }, { id: 'outdoor-camping', name: 'Camping' }, { id: 'sports', name: 'Sports' }, { id: 'equipment-hire', name: 'Equipment' }]);
-  assert.equal(g.flatMap((x) => x.shops).length, 4); assert.deepEqual(g.map((x) => x.name), ['Other rental shops'], 'small kinds stand together');
-});
 test('search engines get shops with facts and towns with enough shops', () => {
   assert.equal(shopIndexable(R, R.shops[1]!), true); assert.equal(shopIndexable(R, R.shops[3]!), false);
   const twin = { ...R.shops[1]!, slug: 'big-tools-2' };
   assert.equal(shopIndexable({ ...R, shops: [...R.shops, twin] }, twin), false, 'the second branch with the same line stays out');
   assert.equal(placeOpen(R, 0, 3, 'toronto'), true); assert.equal(placeOpen(R, 0, 3, 'ajax'), false); assert.equal(placeOpen(R, 3, 3, 'ajax'), true);
-});
-test('after a request: other shops with the same thing', () => {
-  assert.deepEqual(names(alternatives(R, R.shops[1]!, 'big-tools-tools')), ['small-tools']);
 });
 test('the coming weekend', () => {
   assert.deepEqual(comingWeekend('2026-12-24'), ['2026-12-26', '2026-12-27']); assert.deepEqual(comingWeekend('2026-12-26'), ['2026-12-26', '2026-12-27']); assert.deepEqual(comingWeekend('2026-12-27'), ['2026-12-27', '2026-12-27']);
@@ -71,9 +64,7 @@ test('a town far from everything, or without a position, still gets shops of its
   const near = townAndNear(C, { place: 'ajax', category: 'party-events' }); assert.equal(near.far, false); assert.deepEqual(names(near.around), ['joes-party']);
   for (const place of ['far-on', 'no-position']) { const t = townAndNear(C, { place }); assert.equal(t.far, true, place); assert.equal(t.here.length, 0); assert.equal(t.around.length, 5, place); assert.ok(t.around.every((s) => ['toronto', 'ajax'].includes(s.place_id))); }
 });
-test('a group counts every shop of its kind, and a kind reads as people say it', () => {
-  const many: ShopsRead = { ...R, shops: Array.from({ length: 5 }, (_, i) => shop(`t${i}`, 'toronto', 43.6, i < 4 ? [['tools', 'tools']] : [['tools', 'tools'], ['bicycle', 'sports']])) };
-  assert.deepEqual(groupShops(pickShops(many, { place: 'toronto' }), [{ id: 'tools', name: 'Tools' }, { id: 'sports', name: 'Sports' }]).map((g) => [g.id, g.shops.length, g.n]), [['tools', 4, 5], [null, 1, 1]]);
+test('a kind reads as people say it', () => {
   const k = (l: string) => kindLabel({ ...R, kinds: { x: kind(l, 'tools', '') } }, 'x');
   assert.deepEqual(['Tent', 'Linens and tableware', 'Heating and cooling', 'Generators and power', 'Scaffolding'].map(k), ['Tents', 'Linens and tableware', 'Heating and cooling', 'Generators and power', 'Scaffolding']);
 });

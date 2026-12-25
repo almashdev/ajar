@@ -35,6 +35,8 @@ for (let i = 0; i < 120; i++) { try { if ((await fetch(`${BASE}/healthz`)).ok) b
 
 // --- seed
 await sql`update app.setting set value = 'false' where key = 'require_lister_approval'`;
+// one lister makes the listings of every test file at both widths: more than the 10 of the Free plan
+await sql`update app.lister_package set listing_limit = 200 where listing_limit < 200`;
 await sql`update app.setting set value = 'false' where key in ('sourcing_on', 'boook_feed_on')`; // no test calls OpenStreetMap or Boook.ca
 // requests are passed on at any hour in the tests
 await sql`update app.setting set value = case key when 'chase_from_hour' then '0'::jsonb else '24'::jsonb end where key in ('chase_from_hour', 'chase_to_hour')`;

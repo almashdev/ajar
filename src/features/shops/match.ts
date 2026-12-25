@@ -146,21 +146,6 @@ export function townGroups(towns: Town[]): Array<{ region: string; towns: Town[]
   return Object.values(PROVINCES).filter((x) => g.has(x)).map((region) => ({ region, towns: g.get(region)!.sort((a, b) => a.name.localeCompare(b.name)) }));
 }
 
-/** Shops grouped by kind of shop (category), the biggest group first; a shop stands in one group only. */
-export function groupShops(list: Picked[], order: Array<{ id: string; name: string }>): Array<{ id: string | null; name: string; shops: Picked[]; /** every shop of the kind, also the ones that stand under another */ n: number }> {
-  const count = (id: string) => list.filter((s) => s.items.some((i) => i.category_id === id)).length;
-  const groups = order.map((c) => ({ ...c, n: count(c.id), shops: [] as Picked[] })).filter((c) => c.n).sort((a, b) => b.n - a.n);
-  for (const s of list) {
-    // the rarest kind says most about a shop, so a tent shop does not hide under tools
-    const g = [...groups].reverse().find((x) => s.items.some((i) => i.category_id === x.id));
-    g?.shops.push({ ...s, ask: s.items.find((i) => i.category_id === g.id)! });
-  }
-  // a heading over one or two shops is noise: the small kinds stand together at the end
-  const big = groups.filter((g) => g.shops.length > 2).map(({ id, name, shops, n }) => ({ id: id as string | null, name, shops, n })).sort((a, b) => b.shops.length - a.shops.length);
-  const rest = groups.filter((g) => g.shops.length && g.shops.length < 3).flatMap((g) => g.shops);
-  return rest.length ? [...big, { id: null, name: 'Other rental shops', shops: rest, n: rest.length }] : big;
-}
-
 /** What a kind is called on a page: "Tents", "Tools", "Formal wear". */
 export const kindLabel = (r: ShopsRead, tag: string): string => { const l = r.kinds[tag]?.label ?? 'Items'; return /(s|gear|wear|tableware|equipment|furniture|scaffolding|cooling|power|yard)$/i.test(l) ? l : `${l}s`; };
 /** What the shop rents, each word once ("Tools" is two kinds in the source). */
@@ -176,16 +161,6 @@ export const shopIndexable = (r: ShopsRead, s: Shop): boolean => shopFacts(r, s)
 /** A town, or a category in a town, has real content when it has enough listings or enough shops. */
 export const placeOpen = (r: ShopsRead, listings: number, min: number, place: string, category?: string): boolean => listings >= min || countIn(r, place, category) >= r.min_shops;
 
-/** Other shops with the same kind of item, the nearest first, for the page after a request was sent. */
-export function alternatives(r: ShopsRead, shop: Shop, item: string, n = 6, category?: string): Picked[] {
-  // a thing from the shop's website is not one of its kinds: its category is the match
-  const kind = shop.items.find((i) => i.id === item) ?? shop.items.find((i) => i.category_id === category), tag = kind?.tag, cat = kind?.category_id ?? category;
-  const near = shop.lat !== null && shop.lng !== null ? { lat: Number(shop.lat), lng: Number(shop.lng) } : pointOf(r, shop.place_id);
-  const list = pickShops(r, { near }).filter((s) => s.slug !== shop.slug);
-  const same = list.filter((s) => s.items.some((i) => i.tag === tag)).map((s) => ({ ...s, ask: s.items.find((i) => i.tag === tag)! }));
-  const alike = list.filter((s) => !same.some((x) => x.slug === s.slug) && s.items.some((i) => i.category_id === cat)).map((s) => ({ ...s, ask: s.items.find((i) => i.category_id === cat)! }));
-  return [...same, ...alike].slice(0, n);
-}
 /** The coming Saturday and Sunday (today and tomorrow on a Saturday, today alone on a Sunday), from "2026-12-24". */
 export function comingWeekend(today: string): [string, string] {
   const d = new Date(`${today}T12:00:00Z`), wd = d.getUTCDay();

@@ -4,13 +4,16 @@ import { notFound } from 'next/navigation';
 import { pageMeta } from '@almash/kit/src/seo/meta.ts';
 import type { Node } from '@almash/kit/src/seo/jsonld.ts';
 import { SITE } from '@/lib/site-seo';
-import { rentalsOf, toE164 } from '@/lib/format';
+import { count, day, rentalsOf } from '@/lib/format';
+import { drawn } from '@/server/feed';
+import { reach } from '@/server/item';
 import { boot } from '@/server/site';
 import { itemsPage, readShops, readStock } from '@/server/shops';
 import { kindLabel, kindsOf, listWords, pickShops, shopIndexable, whereOf, type Shop, type ShopsRead } from '@/features/shops/match';
-import { ShopCards, ShopsCredit } from '@/features/shops/ShopCards';
-import { StockCard, StockNote } from '@/features/shops/StockList';
-import { countText, withItems } from '@/features/shops/stock';
+import { ASK } from '@/features/item/words';
+import { FeedCard } from '@/features/feed/FeedCard';
+import { ShopsCredit } from '@/features/shops/ShopCards';
+import { countText, stockCard, withItems } from '@/features/shops/stock';
 import { Crumbs, JsonLd } from '@/features/site/parts';
 import { fitDescription, fitTitle } from '@/features/seo/copy';
 import { Form } from '@/features/forms/Form';
@@ -35,48 +38,40 @@ const hostOf = (u: string) => { try { return new URL(u).hostname.replace(/^www\.
 export default async function ShopPage({ params, searchParams }: P) {
   const d = await load((await params).slug);
   if (!d) notFound();
-  const { r, s } = d, path = `/shops/${s.slug}`, sp = await searchParams, ip = itemsPage(sp.items);
-  const [b, stock] = await Promise.all([boot(), readStock({ shop: s.slug, page: ip, per: PER })]), pages = Math.ceil(stock.total / PER);
-  const groups = [...new Set(stock.rows.map((x) => x.category_id))].map((id) => ({ id, name: b.categories.find((c) => c.id === id)?.name ?? 'Other items', n: stock.cats?.find((c) => c.id === id)?.n ?? 0, rows: stock.rows.filter((x) => x.category_id === id) }));
-  const tel = toE164(s.phone?.split(/[;,/]/)[0]);
-  const cat = b.categories.find((c) => c.id === s.items[0]!.category_id);
+  const { r, s } = d, path = `/shops/${s.slug}`, sp = await searchParams, ip = itemsPage(sp.items), want = typeof sp.category === 'string' && /^[a-z-]{2,40}$/.test(sp.category) ? sp.category : undefined;
+  const [b, stock] = await Promise.all([boot(), readStock({ shop: s.slug, category: want, page: ip, per: PER })]), pages = Math.ceil(stock.total / PER), at = want ? `${path}?category=${want}` : path;
+  const { site, tel, phone } = reach(s), cat = b.categories.find((c) => c.id === s.items[0]!.category_id), catName = (id: string) => b.categories.find((c) => c.id === id)?.name ?? 'Other items';
+  // what the shop is known for, each its own card with its Ask page: all there is until its website was read
+  const kinds = s.items.map((i) => drawn({ src: 'shop', id: i.id, title: kindLabel(r, i.tag), category_id: i.category_id, tag: i.tag, price: null, unit: null, currency: 'CAD', photo: null, photo_alt: null, place: s.place, region: null, km: null, by: null, by_url: null, url: `/ask/${i.id}`, external: false, rating: null, reviews: 0 }));
+  const rows = stock.rows.map((x) => ({ ...drawn(stockCard(x)), by: null })), cats = stock.cats ?? [];
   const trail = [['Home', '/'], ['Rental shops', '/shops'], [s.place, `/in/${s.place_id}`], [s.name]] as const;
   // shops of the same kinds, the nearest first
   const mine = new Set(s.items.map((i) => i.tag));
-  const near = pickShops(r, { near: s.lat !== null && s.lng !== null ? { lat: Number(s.lat), lng: Number(s.lng) } : null, place: s.lat === null ? s.place_id : undefined })
-    .filter((x) => x.slug !== s.slug && x.items.some((i) => mine.has(i.tag))).map((x) => ({ ...x, ask: x.items.find((i) => mine.has(i.tag))! })).slice(0, 8);
+  const near = pickShops(r, { near: s.lat !== null && s.lng !== null ? { lat: Number(s.lat), lng: Number(s.lng) } : null, place: s.lat === null ? s.place_id : undefined }).filter((x) => x.slug !== s.slug && x.items.some((i) => mine.has(i.tag))).slice(0, 8);
   const node: Node = { '@type': 'LocalBusiness', '@id': `${SITE.origin}${path}#shop`, name: s.name, address: { '@type': 'PostalAddress', addressLocality: s.place, addressCountry: 'CA' }, ...(tel ? { telephone: tel } : {}), ...(s.website ? { url: s.website } : { url: `${SITE.origin}${path}` }),
     ...(s.lat !== null && s.lng !== null ? { geo: { '@type': 'GeoCoordinates', latitude: Number(s.lat), longitude: Number(s.lng) } } : {}) };
   return (
     <div className="wrap">
       <JsonLd trail={trail} path={path} nodes={[node]} />
       <Crumbs trail={trail} />
-      <h1>{s.name}</h1>
-      <p className="muted">Rental shop in {whereOf(s)}. Rents {lower(kindsOf(r, s))}.</p>
-      <div className="lp">
-        <div>
-          {s.joined ? <p className="note ok">This shop is on Ajar and answers requests here.</p> : <p className="note" data-testid="not-joined">This shop has not joined Ajar yet, so an answer is not certain. Ask anyway: our team sees every request and helps you find one.</p>}
-          {stock.rows.length ? <section aria-labelledby="stock-h" data-testid="shop-stock"><h2 id="stock-h">What {s.name} rents</h2>
-            <p className="small muted">{countText(stock)}{pages > 1 ? `, page ${ip} of ${pages}` : ''}</p><StockNote />
-            {groups.map((g) => <div key={g.id}><h3>{g.name} ({g.n})</h3><ul className="shop-cards">{g.rows.map((x) => <StockCard key={x.id} x={x} own />)}</ul></div>)}
-            {pages > 1 ? <nav className="pager" aria-label="Pages of items">{ip > 1 ? <Link className="btn btn--ghost btn--sm ghost sm" href={withItems(path, ip - 1)} rel="prev">Previous items</Link> : null}{ip < pages ? <Link className="btn btn--ghost btn--sm ghost sm" href={withItems(path, ip + 1)} rel="next">More items</Link> : null}</nav> : null}</section> : null}
-          <h2>{stock.rows.length ? 'Ask about something else' : 'Ask for an item'}</h2>
-          <ul className="shop-asks" data-testid="shop-asks">{s.items.map((i) => <li key={i.id}><span><b>{kindLabel(r, i.tag)}</b><span className="small muted">{b.categories.find((c) => c.id === i.category_id)?.name}</span></span><Link className="btn btn--primary btn--sm sm" href={`/ask/${i.id}`} rel="nofollow" aria-label={`Ask about ${kindLabel(r, i.tag).toLowerCase()}`}>Ask</Link></li>)}</ul>
-        </div>
-        <aside className="card" aria-labelledby="reach-h">
-          <h2 id="reach-h" style={{ marginTop: 0 }}>Reach the shop</h2>
-          <dl className="kv links">
-            <dt>Town</dt><dd><Link href={`/in/${s.place_id}`}>{s.place}</Link></dd>
-            {s.area ? <><dt>Area</dt><dd>{s.area}</dd></> : null}
-            {s.phone ? <><dt>Phone</dt><dd>{tel ? <a href={`tel:${tel}`}>{s.phone}</a> : s.phone}</dd></> : null}
-            {s.website ? <><dt>Website</dt><dd><a href={s.website} rel="nofollow noopener" target="_blank" style={{ overflowWrap: 'anywhere' }}>{hostOf(s.website)}</a></dd></> : null}
-          </dl>
-          {!s.phone && !s.website ? <p className="small muted">Open data gives no phone or website for this shop. Ask through Ajar and our team looks into it.</p> : null}
-        </aside>
+      <div className="sp-top">
+        <div><h1>{s.name}</h1>
+          <p className="muted"><Link href={`/in/${s.place_id}`}>{whereOf(s)}</Link>. {listWords(kindsOf(r, s))}.</p>
+          {s.joined ? <p className="small">This shop is on Ajar and answers requests here.</p> : <p className="small muted" data-testid="not-joined">{ASK.closed(s.name)}{site || tel ? ' Contact it directly, or open an item and let our team ask for you.' : ' Open an item and let our team ask for you.'}</p>}</div>
+        {site || tel ? <div className="sp-reach">
+          {site ? <a className="btn btn--primary" href={site} rel="nofollow noopener" target="_blank">{hostOf(site)}</a> : null}
+          {tel ? <a className={`btn ${site ? 'btn--ghost ghost' : 'btn--primary'}`} href={`tel:${tel}`}>Call {phone}</a> : null}</div> : null}
       </div>
-      {near.length ? <section aria-labelledby="near-h"><h2 id="near-h">Similar shops, the nearest first</h2><ShopCards r={r} shops={near} first={8} testId="shops-near" /></section> : null}
-      {cat ? <p className="row"><Link href={`/rent/${cat.id}/${s.place_id}`}>{rentalsOf(cat)} in {s.place}</Link><Link href={`/shops?place=${s.place_id}`}>Every rental shop in {s.place}</Link></p> : null}
-      <details className="card shop-claim" data-form="shop-note" data-start={JSON.stringify({ slug: s.slug, joined: s.joined })}><summary><h2>Is this your business? Claim it, fix it or have it removed</h2></summary>
+      {rows.length ? <section aria-labelledby="stock-h" data-testid="shop-stock"><h2 id="stock-h" className="sr-only">What {s.name} rents</h2>
+        {cats.length > 1 ? <ul className="chips" aria-label="Categories"><li><Link href={path} aria-current={want ? undefined : 'page'} prefetch={false}>All</Link></li>{cats.map((c) => <li key={c.id}><Link href={`${path}?category=${c.id}`} rel="nofollow" aria-current={want === c.id ? 'page' : undefined} prefetch={false}>{catName(c.id)} ({count(c.n)})</Link></li>)}</ul> : null}
+        <p className="small muted" data-testid="stock-note">{countText(stock)}{pages > 1 ? `, page ${ip} of ${pages}` : ''}. Prices are the shop&rsquo;s own, read from its website{stock.read_at ? ` on ${day(stock.read_at)}` : ''}. The shop confirms them.</p>
+        <ul className="fgrid">{rows.map((x, i) => <FeedCard key={x.id} r={x} eager={i < 4} />)}</ul>
+        {pages > 1 ? <nav className="pager" aria-label="Pages of items">{ip > 1 ? <Link className="btn btn--ghost btn--sm ghost sm" href={withItems(at, ip - 1)} rel="prev">Previous items</Link> : null}{ip < pages ? <Link className="btn btn--ghost btn--sm ghost sm" href={withItems(at, ip + 1)} rel="next">More items</Link> : null}</nav> : null}</section> : null}
+      <section aria-labelledby="kinds-h"><h2 id="kinds-h">{rows.length ? 'Ask for something else' : `What ${s.name} rents`}</h2>
+        {rows.length ? <ul className="chips" data-testid="shop-asks">{kinds.map((k) => <li key={k.id}><Link href={k.url} rel="nofollow">{k.title}</Link></li>)}</ul> : <ul className="fgrid" data-testid="shop-asks">{kinds.map((k) => <FeedCard key={k.id} r={k} />)}</ul>}</section>
+      {near.length ? <section aria-labelledby="near-h"><h2 id="near-h">Similar shops nearby</h2><ul className="chips" data-testid="shops-near">{near.map((x) => <li key={x.slug}><Link href={`/shops/${x.slug}`}>{x.name}, {x.place}</Link></li>)}</ul></section> : null}
+      {cat ? <p className="row"><Link href={`/rent/${cat.id}/${s.place_id}`}>{rentalsOf(cat)} in {s.place}</Link><Link href={`/in/${s.place_id}`}>Everything in {s.place}</Link></p> : null}
+      <details id="claim" className="card shop-claim" data-form="shop-note" data-start={JSON.stringify({ slug: s.slug, joined: s.joined })}><summary><h2>Is this your shop? Claim it, or report a problem</h2></summary>
         <p>Claiming is free. You then get requests and answer them on Ajar. If you do not want to be here, we take the shop off.</p>
         <Form action={shopNote} submit="Send to our team" testId="shop-note">
           <input type="hidden" name="slug" value={s.slug} />

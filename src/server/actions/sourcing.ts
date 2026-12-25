@@ -44,7 +44,7 @@ export async function decideOffer(fd: FormData): Promise<Result> {
     return { ok: true, message: r.status === 'answered' ? 'Done. The shop has your yes.' : 'Done. We ask the next one.' };
   } catch (e) { return { ok: false, message: said(e) }; }
 }
-const SAID: Record<string, string> = { stop: 'Stopped. We ask nobody else; the ones we asked can still answer.', cancel: 'Cancelled with everyone we asked.', price_yes: 'Thank you. We ask it now.', price_no: 'We stop here. The ones we asked can still answer.' };
+const SAID: Record<string, string> = { stop: 'Stopped. We ask nobody else; the ones we asked can still answer.', cancel: 'Cancelled.', price_yes: 'Thank you. We ask it now.', price_no: 'We stop here. The ones we asked can still answer.' };
 /** The renter's own hand on a request that is passed on: stop, cancel everywhere, or the answer about a dearer item. */
 export async function chainDo(fd: FormData): Promise<Result> {
   const a = await currentAccount(), act = str(fd, 'do', 20);

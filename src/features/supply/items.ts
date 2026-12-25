@@ -1,6 +1,3 @@
-import { money } from '../../lib/format.ts';
-const per = (u: string) => (u === 'hour' ? 'an hour' : `a ${u}`);
-
 // Stays, boats, jet skis and chauffeurs: the ones posted on Ajar and the ones that live on Boook.ca, in one list. Each opens
 // its own page: here, or on Boook.ca, where its calendar and its booking are.
 export type Kind = 'stay' | 'boat' | 'jet_ski' | 'chauffeur';
@@ -9,11 +6,6 @@ export interface SupplyRead { total: number; kinds: Partial<Record<Kind, number>
 export const NONE: SupplyRead = { total: 0, kinds: {}, towns: [], rows: [] };
 export const PATH = '/stays-boats-chauffeurs';
 export const KINDS: Array<[Kind, string, string]> = [['stay', 'Small stays', 'Small stay'], ['boat', 'Boats', 'Boat'], ['jet_ski', 'Jet skis', 'Jet ski'], ['chauffeur', 'Chauffeurs', 'Chauffeur']];
-export const kindWord = (k: Kind) => KINDS.find((x) => x[0] === k)?.[2] ?? 'Rental';
-/** The kinds a category page shows; null: that category has none. */
-export const kindsOfCategory = (id: string): Kind[] | null => (id === 'stays' ? ['stay'] : id === 'boats-watercraft' ? ['boat', 'jet_ski'] : id === 'chauffeur' ? ['chauffeur'] : null);
-export const priceText = (r: Pick<SupplyRow, 'price_cents' | 'price_unit'>) => (r.price_cents === null ? 'Ask for the price' : `${money(r.price_cents)}${r.price_unit ? ` ${per(r.price_unit)}` : ''}`);
-export const photoUrl = (r: Pick<SupplyRow, 'photo' | 'home'>) => (!r.photo ? null : r.home === 'ajar' ? `/media/${r.photo}` : r.photo);
 export const kindOf = (v: unknown): Kind | undefined => (KINDS.some((k) => k[0] === v) ? (v as Kind) : undefined);
 
 interface Own { id: string; kind: Kind; title: string; business: string; town: string; region: string; country: string; lat: number | null; lng: number | null; price_cents: number | null; price_unit: string; photos: string[]; slug: string; updated_at: string }

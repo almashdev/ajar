@@ -32,7 +32,7 @@ export async function coreUrls(): Promise<{ urls: SitemapUrl[]; categories: stri
         ...b.categories.flatMap((c) => { const x = s.pairs.find((y) => y.category === c.id && y.place === p.id); return placeOpen(sr, x?.count ?? 0, s.min, p.id, c.id) ? [{ path: `/rent/${c.id}/${p.id}`, lastmod: later(x?.lastmod, newest(p.id, c.id)) }] : []; })];
     }),
     ...(stays.total ? [{ path: '/stays-boats-chauffeurs', lastmod: null }] : []),
-    ...(sr.shops.length >= sr.min_shops ? [{ path: '/shops', lastmod: sr.shops.map((x) => x.lastmod).sort().at(-1) ?? null }] : []),
+    ...(sr.shops.length >= sr.min_shops ? ['/shops', '/shops/towns'].map((path) => ({ path, lastmod: sr.shops.map((x) => x.lastmod).sort().at(-1) ?? null })) : []),
     ...sr.shops.filter((x) => shopIndexable(sr, x)).map((x) => ({ path: `/shops/${x.slug}`, lastmod: x.lastmod })),
     ...(cols.length ? [{ path: '/collections', lastmod: cols.map((c) => c.lastmod).sort().at(-1) ?? null }] : []),
     ...cols.map((c) => ({ path: `/collections/${c.slug}`, lastmod: c.lastmod })),

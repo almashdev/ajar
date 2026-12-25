@@ -46,6 +46,7 @@
   "/shop/[handle]": "SiteView",
   "/shops": "SiteView",
   "/shops/[slug]": "SiteView",
+  "/shops/towns": "SiteView",
   "/sign-in": "SiteView",
   "/sign-in/link": "SiteView",
   "/stays-boats-chauffeurs": "SiteView",

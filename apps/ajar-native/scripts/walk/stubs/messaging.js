@@ -1,4 +1,4 @@
 // The walk only: no Firebase in a browser.
 const off = () => () => {};
-const stub = () => ({ registerDeviceForRemoteMessages: async () => {}, getToken: async () => 'walk', onTokenRefresh: off, onMessage: off, onNotificationOpenedApp: off, getInitialNotification: async () => null });
-export default stub;
+export const getMessaging = () => ({}), registerDeviceForRemoteMessages = async () => {}, getToken = async () => 'walk', getInitialNotification = async () => null;
+export const onTokenRefresh = off, onMessage = off, onNotificationOpenedApp = off;

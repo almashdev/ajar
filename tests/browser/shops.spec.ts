@@ -19,22 +19,26 @@ const sound = async (page: Page) => { await pageIsSound(page); await noOverflow(
 
 test('shops show wherever a renter looks, and a boat rental never does', async ({ page }) => {
   test.setTimeout(120_000);
-  for (const [path, name] of [['/', 'Sample'], ['/rent', 'Sample'], ['/rent/tools', 'Sample Tool Library'], ['/rent/tools/toronto', 'Sample Tool Library'], ['/in/toronto', 'Sample'], ['/rent-a/party-tent', 'Sample Party Supply'],
-    ['/search?q=party+tent', 'Sample Party Supply'], ['/search?q=Sample+Bike', 'Sample Bike Co-op'], ['/shops', 'Sample'], ['/shops?place=mississauga', 'Sample Port Credit Tools']] as const) {
+  // in the feed: the real items of a shop; under a town's feed and on the list by town: the shops themselves
+  for (const [path, name] of [['/', 'Sample Party Supply'], ['/rent', 'Sample Party Supply'], ['/rent/party-events/toronto', 'Sample Party Supply'], ['/in/toronto', 'Sample Party Supply'], ['/shops', 'Sample Party Supply'], ['/search?q=frame+tent', 'Sample Party Supply'],
+    ['/rent/tools/toronto', 'Sample Tool Library'], ['/in/mississauga', 'Sample Port Credit Tools'], ['/rent-a/party-tent', 'Sample Party Supply'], ['/shops/towns', 'Sample'], ['/shops/towns?q=Sample+Bike', 'Sample Bike Co-op'], ['/shops/towns?place=mississauga', 'Sample Port Credit Tools']] as const) {
     await test.step(path, async () => {
       expect((await page.goto(path))?.status(), path).toBe(200);
-      await expect(page.locator('.shop-card', { hasText: name }).first()).toBeVisible();
+      await expect(page.locator('.fc, .shop-card, [data-testid=shops] li', { hasText: name }).first()).toBeVisible();
       expect(await page.locator('main').innerHTML(), path).not.toContain('Sample Lake Boats');
       await sound(page);
     });
   }
   await page.goto('/in/toronto');
-  await expect(page.getByText(/\d+ listings?\b.* and [\d,]+ rental shops/).first()).toBeVisible();
+  await expect(page.getByText(/^[\d,]+ results near Toronto$/)).toBeVisible();
   expect((await page.goto('/shops/sample-lake-boats-toronto'))?.status()).toBe(404);
 });
 
 test('shops by province first, then town; a town typed without its province opens; a town with no shop shows some', async ({ page }) => {
   await page.goto('/shops');
+  await page.locator('.feed-foot').getByRole('link', { name: /British Columbia/ }).click();
+  await expect(page).toHaveURL(/\/shops\/towns\?province=BC/);
+  await page.goto('/shops/towns');
   await page.getByTestId('provinces').getByRole('link', { name: /British Columbia/ }).click();
   await expect(page).toHaveURL(/province=BC/);
   await expect(page.getByTestId('towns')).toContainText('Sampleville');
@@ -46,18 +50,18 @@ test('shops by province first, then town; a town typed without its province open
   await page.goto('/in/sampleville');
   await expect(page).toHaveURL(/\/in\/sampleville-bc$/);
   await page.goto('/in/ottawa');
-  await expect(page.getByTestId('shops-around').locator('.shop-card').first()).toBeVisible();
+  await expect(page.getByTestId('shops-around').getByRole('link').first()).toBeVisible();
   await sound(page);
 });
 
 test('the search map shows the shops that have the item, and a shop only once', async ({ page }) => {
-  await page.goto('/search?near=toronto&q=frame+tent');
+  await page.goto('/search?near=toronto&q=frame+tent&view=map');
   const list = page.getByTestId('map-shops');
   await expect(list).toContainText('Sample Party Supply');
   await expect(list.locator('li', { hasText: 'Sample Party Supply' })).toHaveCount(1);
   await expect(page.getByTestId('map').locator('.pin--shop').first()).toBeVisible();
   await sound(page);
-  await page.goto('/search?near=toronto&q=zzqx');
+  await page.goto('/search?near=toronto&q=zzqx&view=map');
   await expect(page.getByTestId('map-shops')).toHaveCount(0);
 });
 
@@ -80,36 +84,72 @@ test('real items of rental shops show by name, with the price the shop states, a
   for (const path of ['/rent', '/rent/party-events', '/rent/party-events/toronto', '/in/toronto', '/search?q=frame+tent', '/search?near=toronto&q=sample+frame+tent', '/in/sampleville-bc', '/rent/party-events/sampleville-bc']) {
     await test.step(path, async () => {
       expect((await page.goto(path))?.status(), path).toBe(200);
-      const card = page.locator('.stock-card').first();
+      const card = page.locator('.fc[data-src=shop]').first();
       await expect(card).toBeVisible();
-      await expect(card).toContainText('not joined yet');
+      await expect(card).toContainText('Example photo');
       await expect(page.getByTestId('stock-note').first()).toContainText('not a quote from Ajar');
       await sound(page);
     });
   }
   await page.goto('/in/sampleville-bc');
   await expect(page).toHaveTitle(/British Columbia/);
-  await expect(page.locator('.stock-card')).toContainText('$300 a day on their site');
+  await expect(page.getByTestId('results').locator('.fc[data-src=shop]', { hasText: 'Sample coast marquee' })).toContainText('$300 a day');
   expect((await page.goto('/search?q=submarine'))?.status()).toBe(200);
-  await expect(page.locator('.stock-card')).toHaveCount(0);
+  await expect(page.getByTestId('results')).toHaveCount(0);
+  await expect(page.getByTestId('feed-near').locator('.fc').first()).toBeVisible();
+});
+
+test('the feed goes on by itself and by its links, keeps its place, and stands where the visitor says', async ({ page, browser }) => {
+  await page.goto('/rent/party-events');
+  const cards = page.getByTestId('results').locator('.fc'), first = await cards.count();
+  expect(first).toBeGreaterThan(20);
+  await page.locator('.feed-end').scrollIntoViewIfNeeded();
+  await expect.poll(() => cards.count()).toBeGreaterThan(first);
+  const names = await cards.evaluateAll((l) => l.map((x) => x.querySelector('a')!.getAttribute('href')));
+  expect(new Set(names).size, 'no card twice').toBe(names.length);
+  // without JavaScript the same pages are links
+  const plain = await browser.newContext({ javaScriptEnabled: false, baseURL: new URL(page.url()).origin }), p = await plain.newPage();
+  await p.goto('/rent/party-events'); await p.locator('.feed-end a').click();
+  await expect(p).toHaveURL(/page=2/); await expect(p.locator('link[rel=canonical]')).toHaveAttribute('href', /\/rent\/party-events$/); await expect(p.locator('.fc').first()).toBeVisible();
+  await plain.close();
+  // another town of Canada, kept for the next page
+  await page.goto('/');
+  await page.locator('details.near summary').click();
+  await page.getByLabel('Town or city').fill('Sampleville');
+  await sound(page);
+  await page.getByRole('button', { name: 'Show this town' }).click();
+  await expect(page.locator('details.near summary')).toContainText('Near Sampleville');
+  await expect(page.getByTestId('results').locator('.fc').first()).toContainText('Sample coast marquee');
+  await page.goto('/rent/party-events');
+  await expect(page.locator('details.near summary')).toContainText('Near Sampleville');
+  // the filters answer at once
+  await page.getByLabel('Sort').selectOption('price_desc');
+  await expect(page).toHaveURL(/sort=price_desc/);
+  await page.locator('.feed-price summary').click(); await page.getByTestId('price-min').fill('100'); await page.getByRole('button', { name: 'Show', exact: true }).click();
+  await expect(page).toHaveURL(/price_min=100/);
+  await sound(page);
+  await page.getByRole('link', { name: 'Clear', exact: true }).click();
+  await expect(page).not.toHaveURL(/price_min|sort/);
 });
 
 test('a shop page groups its items, pages them, and Ask opens on the item', async ({ page }) => {
   await page.goto(SHOP);
   const stock = page.getByTestId('shop-stock');
-  await expect(stock.getByRole('heading', { level: 3, name: /\(\d+\)$/ }).first()).toBeVisible();
-  await expect(stock).toContainText('54 items, page 1 of 2');
+  await expect(stock).toContainText('54 items, page 1 of 2. Prices are the shop');
   await page.getByRole('link', { name: 'More items' }).click();
   await expect(page).toHaveURL(/items=2/);
   await expect(page.locator('meta[name=robots]')).toHaveAttribute('content', /noindex/);
-  await expect(page.locator('.stock-card', { hasText: 'Sample popcorn machine' })).toBeVisible();
+  await expect(page.locator('.fc[data-src=shop]', { hasText: 'Sample popcorn machine' })).toBeVisible();
   await sound(page);
   await page.getByRole('link', { name: 'Previous items' }).click();
-  await expect(page.locator('.stock-card', { hasText: 'Sample frame tent 20x40' })).toBeVisible();
+  await expect(page.locator('.fc[data-src=shop]', { hasText: 'Sample frame tent 20x40' })).toBeVisible();
   await sound(page);
-  await page.locator('.stock-card', { hasText: 'Sample frame tent 20x40' }).getByRole('link', { name: /^Ask about/ }).click();
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Ask about Sample frame tent 20x40');
-  await expect(page.getByTestId('ask-price')).toContainText('$450 a day on their site');
+  await page.locator('.fc[data-src=shop]', { hasText: 'Sample frame tent 20x40' }).getByRole('link').click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Sample frame tent 20x40');
+  await expect(page.getByTestId('ask-price')).toHaveText('$450 a day');
+  await expect(page.getByTestId('example-photo')).toContainText('Example photo, not the exact item');
+  await expect(page.getByTestId('not-joined')).toContainText('does not take requests on Ajar yet');
+  await expect(page.getByTestId('own-items').locator('.fc').first()).toBeVisible();
   await sound(page);
   expect(await page.content()).not.toContain('shop-party@example.test');
 });
@@ -138,7 +178,8 @@ test('asking as a guest: what was typed survives the sign-up, Support gets the T
   await expect(page.getByLabel('Last day')).toHaveValue(day(22));
   await page.getByRole('button', { name: 'Send my request' }).click();
   await expect(page.getByTestId('ask-sent')).toBeVisible();
-  await expect(page.getByTestId('ask-alternatives').locator('.shop-card').first()).toBeVisible();
+  await expect(page.getByTestId('ask-sent')).toContainText('Our team has your request');
+  await expect(page.getByTestId('ask-sent')).not.toContainText('has your request. The shop');
   await sound(page);
   await tick(page);
   const [t] = await sql`select count(*)::int as n from app.todo where done_at is null and created_at > now() - interval '2 minutes' and to_jsonb(todo)::text ilike '%Sample Party Supply%'`;

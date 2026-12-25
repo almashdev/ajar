@@ -6,13 +6,17 @@ import { DateFields } from '@/features/forms/DateFields';
 import { todayIso } from '@/lib/dates';
 import { wantedCreate } from '@/server/actions/wanted';
 import { currentAccount } from '@/server/account';
+import { allTowns, countIn, townGroups } from '@/features/shops/match';
+import { readShops } from '@/server/shops';
 import type { Boot } from '@/server/site';
 
 // "Tell us what you need": the next step on every empty result and on every item page. The request is a quote request of
 // another kind (app.quote_request, kind wanted); the renter hears by email when a matching listing goes live.
 export interface WantedStart { title?: string; category?: string; place?: string; item?: string }
 export async function WantedForm({ boot, start = {}, open = true }: { boot: Boot; start?: WantedStart; /** false: folded behind its heading */ open?: boolean }) {
-  const a = await currentAccount().catch(() => null);
+  const [a, sr] = await Promise.all([currentAccount().catch(() => null), readShops()]);
+  // every town of Canada that Ajar knows, by province: also the ones that have rental shops and no members yet
+  const towns = townGroups(allTowns(sr, boot.places).filter((t) => !t.shopsOnly || countIn(sr, t.id)));
   const body = (
     <>
       <p>We email you when a match is listed near you, and show your request to people who may have one. They never see your name or email.</p>
@@ -22,7 +26,7 @@ export async function WantedForm({ boot, start = {}, open = true }: { boot: Boot
         {start.category ? <input type="hidden" name="category_id" value={start.category} /> : null}
         <div className="grid2">
           <label className="field"><span>What do you need?</span><input type="text" name="title" minLength={2} maxLength={90} required defaultValue={start.title ?? ''} placeholder="Party tent" /></label>
-          <label className="field"><span>Where?</span><select name="place_id" defaultValue={start.place ?? ''}><option value="">Anywhere</option>{boot.places.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select></label>
+          <label className="field"><span>Where?</span><select name="place_id" defaultValue={start.place ?? ''}><option value="">Anywhere</option>{towns.map((g) => <optgroup key={g.region} label={g.region}>{g.towns.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</optgroup>)}</select></label>
         </div>
         <DateFields min={todayIso()} />
         <div className="grid2">

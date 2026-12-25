@@ -15,7 +15,7 @@ if (!existsSync(stamp) || readFileSync(stamp, 'utf8') !== lock) {
   rmSync(join(w, 'node_modules'), { recursive: true, force: true });
   execFileSync('cp', ['-al', join(app, 'node_modules'), join(w, 'node_modules')]);
   cpSync(join(app, 'package.json'), join(w, 'package.json')); cpSync(join(app, 'package-lock.json'), join(w, 'package-lock.json'));
-  execFileSync('npm', ['install', '--no-save', '--no-audit', '--no-fund', '--ignore-scripts', '--legacy-peer-deps', 'react-native-web@0.21.1', 'react-dom@19.1.0', '@expo/metro-runtime@6.1.2'], { cwd: w, stdio: 'inherit' });
+  execFileSync('npm', ['install', '--no-save', '--no-audit', '--no-fund', '--ignore-scripts', '--legacy-peer-deps', 'react-native-web@0.21.1', `react-dom@${JSON.parse(readFileSync(join(app, 'node_modules/react/package.json'), 'utf8')).version}`, '@expo/metro-runtime@6.1.2'], { cwd: w, stdio: 'inherit' });
   writeFileSync(stamp, lock);
 }
 for (const f of ['src', 'App.tsx', 'index.ts', 'tsconfig.json', 'package.json']) { rmSync(join(w, f), { recursive: true, force: true }); cpSync(join(app, f), join(w, f), { recursive: true }); }
