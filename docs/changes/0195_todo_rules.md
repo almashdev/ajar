@@ -8,4 +8,3 @@
 - `db/tests/00_todo_strict.sql` makes the test database refuse a new Admin To do without a written reason.
 - Test: `db/tests/99_todo_rules.sql`.
 - Rollback: put the previous site version back; the table and functions may stay.
-- Migration `0196` brings the guide content that goes with it.
