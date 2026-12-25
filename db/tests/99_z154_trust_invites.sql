@@ -64,9 +64,9 @@ select app.api('token_use', jsonb_build_object('token_hash', pg_temp.tok('ho-h-l
 select test.eq('the card stays only for a rental under way', (select string_agg(customer_id, ',') from app.payment_customer where party_id in (:'h', :'i')), 'cus_ho_h');
 select test.eq('and Support has a To do for it', (select count(*) from app.todo where subject in ('setup:' || :'h', 'setup:' || :'i') and done_at is null)::integer, 1);
 
--- the Almash login: off by default, the same hand-over when on
+-- the Almash login: hidden while the setting is off, the same hand-over when on
 select pg_temp.fill('ho-e@example.test') as e \gset
-select test.eq('the button is off by default', app.api('signin_options'), '{"almash": false}'::jsonb);
+select test.eq('no button while the setting is off', app.api('signin_options'), '{"almash": false}'::jsonb);
 select test.throws('and so is the way in', $$select app.api('almash_signin', '{"email": "ho-e@example.test"}')$$, 'not available');
 update app.setting set value = 'true' where key = 'almash_login_on';
 select test.eq('an Admin turns it on', app.api('signin_options'), '{"almash": true}'::jsonb);

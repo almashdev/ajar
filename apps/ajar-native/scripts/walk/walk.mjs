@@ -4,10 +4,10 @@
 //   3. DATABASE_URL=<the stack's database> node scripts/walk/walk.mjs <repo root> <out folder> [--size phone|ipad|landscape|split|android] [--only regex] [--as role,role] [--dark] [--scale n]
 // It exits 1 when a screen has a script error, an error screen, text outside a Text, cut or overflowing text, no content,
 // "undefined" or a tap target under 40 high. The site must be the test stack: the walk signs in with its made-up people.
-import { createHash, randomBytes } from 'node:crypto';
 import { createRequire } from 'node:module';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { people, ROLES } from './people.mjs';
 import { serve } from './serve.mjs';
 
 const args = process.argv.slice(2), [root, out] = args;
@@ -35,33 +35,7 @@ const only = opt('only') && new RegExp(opt('only')), as = opt('as')?.split(',');
 const jobs = paths.filter((p) => !only || only.test(p)).flatMap((p) => who(p).filter((w) => !as || as.includes(w)).map((w) => [w, p]));
 
 const browser = await chromium.launch(existsSync('/opt/pw-browsers/chromium') ? { executablePath: '/opt/pw-browsers/chromium' } : {});
-const api = async (path, body, token) => (await fetch(`${s.base}/api/m/v1${path}`, { method: 'POST', headers: { 'content-type': 'application/json', ...(token ? { authorization: `Bearer ${token}` } : {}) }, body: JSON.stringify(body) })).json();
-/** The app's own staff sign-in, in a browser: start, the hub's pages, back with a code, exchange. */
-async function staffToken() {
-  const { data } = await api('/auth/staff/start', {});
-  const c = await browser.newContext(), p = await c.newPage();
-  let back = '';
-  p.on('request', (r) => { if (r.url().includes('/app/staff-callback?')) back = r.url(); });
-  await p.goto(data.url); await p.getByRole('button', { name: 'Continue to the app' }).click();
-  await p.waitForURL(/staff-callback/).catch(() => {});
-  await c.close();
-  const r = await api('/auth/staff/exchange', { code: new URL(back).searchParams.get('code'), verifier: data.verifier });
-  return r.data.token;
-}
-// DATABASE_URL is the test stack's own throwaway database: app sessions for its people, an investor and each staff role.
-const sql = createRequire(join(root, 'package.json'))('postgres')(process.env.DATABASE_URL, { max: 1, onnotice: () => {} });
-const tokens = { guest: null };
-for (const who of ['lister', 'renter', 'fresh']) {
-  tokens[who] = randomBytes(32).toString('base64url');
-  await sql`select app.api('session_create', ${sql.json({ account_id: s[who].id, token_hash: createHash('sha256').update(tokens[who]).digest('hex') })})`;
-}
-const ROLES = ['support', 'trust_safety', 'finance', 'marketing'];
-async function investorToken() {
-  const email = 'ina-walk@example.test', link = randomBytes(32).toString('base64url'), [{ id: staff }] = await sql`select id from app.staff limit 1`;
-  await sql`select app.investor('investor_save', ${sql.json({ staff, name: 'Ina Investor', email })})`.catch(() => {});
-  await sql`select app.investor('sign_in_request', ${sql.json({ email, link_sha256: createHash('sha256').update(link).digest('hex'), subject: 's', html: 'h', text: 't' })})`;
-  return (await api(`/v/investor/in/${link}?act=use`, {})).data?.session;
-}
+const { sql, tokens, staffToken, investorToken } = await people(root, s, browser);
 const ctx = {};
 async function context(role) {
   if (role === 'admin' || ROLES.includes(role)) tokens.staff ??= await staffToken();

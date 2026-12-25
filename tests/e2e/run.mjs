@@ -6,7 +6,7 @@
 //   DATABASE_URL=... PORT=3108 node --experimental-strip-types --no-warnings tests/e2e/run.mjs
 import { spawn } from 'node:child_process';
 import { request as httpRequest } from 'node:http';
-import { createHash, randomBytes, randomUUID } from 'node:crypto';
+import { createHash, createHmac, randomBytes, randomUUID } from 'node:crypto';
 import { mkdtempSync, existsSync, cpSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -36,10 +36,11 @@ const hub = await FakeHub.create('hub-test-1');
 const hubSrv = await hub.listen({ staff: ADMIN, redirects: { ajar: `${BASE}/sso/callback` }, customer: CUSTOMER, customerRedirects: { ajar: `${BASE}/account/almash/callback` }, port: HUB_PORT });
 const other = await fakeSites(PORT + 900, 'e2e-car-key');
 if (existsSync('.next/static') && existsSync('.next/standalone')) { cpSync('.next/static', '.next/standalone/.next/static', { recursive: true }); cpSync('public', '.next/standalone/public', { recursive: true }); }
-const app = spawn('node', ['.next/standalone/server.js'], { stdio: ['ignore', 'pipe', 'pipe'], env: { ...process.env, DATABASE_URL: process.env.APP_DATABASE_URL ?? process.env.DATABASE_URL, PORT: String(PORT), HOSTNAME: '127.0.0.1', NODE_ENV: 'production', APP_ENV: 'test', APP_URL: BASE,
+const appEnv = { ...process.env, DATABASE_URL: process.env.APP_DATABASE_URL ?? process.env.DATABASE_URL, PORT: String(PORT), HOSTNAME: '127.0.0.1', NODE_ENV: 'production', APP_ENV: 'test', APP_URL: BASE,
   SESSION_SECRET: randomBytes(32).toString('hex'), TICK_SECRET: TICK, VISITOR_SALT: 'e2e', STORAGE_DIR: mkdtempSync(join(tmpdir(), 'ajar-e2e-')), HUB_INTERNAL_URL: hubSrv.url, HUB_PUBLIC_URL: hubSrv.url, HUB_ISSUER: hub.issuer, BIZ_TO_HUB_KEY_ID: 'ajar-to-hub-test', BIZ_TO_HUB_KEY_SECRET: randomBytes(24).toString('hex'),
   FLEET_BASE: other.url, BOOOK_BASE: other.url, CARS_PARTNER_KEY: 'e2e-car-key', INTERNAL_KEY_ID: KEY.id, INTERNAL_KEY_SECRET: KEY.secret,
-  APP_APPLE_TEAM_ID: 'ABCDE12345', APP_ANDROID_CERT_SHA256: Array.from({ length: 32 }, (_, i) => (i * 7 % 256).toString(16).padStart(2, '0')).join(':') } });
+  APP_APPLE_TEAM_ID: 'ABCDE12345', APP_ANDROID_CERT_SHA256: Array.from({ length: 32 }, (_, i) => (i * 7 % 256).toString(16).padStart(2, '0')).join(':') };
+const app = spawn('node', ['.next/standalone/server.js'], { stdio: ['ignore', 'pipe', 'pipe'], env: appEnv });
 let log = ''; app.stdout.on('data', (d) => { log += d; }); app.stderr.on('data', (d) => { log += d; });
 const stop = async (code) => { app.kill('SIGTERM'); await hubSrv.close(); await other.close(); await sql.end(); if (code) console.log(log.split('\n').slice(-25).join('\n')); console.log(`\ne2e: ${passed} passed, ${failed} failed`); process.exit(code); };
 for (let i = 0; i < 80; i++) { try { if ((await fetch(`${BASE}/healthz`)).ok) break; } catch { /* starting */ } await new Promise((r) => setTimeout(r, 250)); }
@@ -234,7 +235,8 @@ try {
     return { to, flow, r: await fetch(to, { redirect: 'manual', headers: { cookie: flow } }) };
   };
   const at = (r) => { const l = r.headers.get('location') ?? ''; return l.replace(BASE, ''); };
-  ok('the Almash button is off by default and its addresses answer not found', !(await (await get('/sign-in')).text()).includes('almash-sign-in') && (await get('/account/almash/start')).status === 404 && (await get('/account/almash/callback?code=x&state=y')).status === 404);
+  await sql`update app.setting set value = 'false' where key = 'almash_login_on'`; // an Admin turns it off
+  ok('turned off, the Almash button is gone and its addresses answer not found', !(await (await get('/sign-in')).text()).includes('almash-sign-in') && (await get('/account/almash/start')).status === 404 && (await get('/account/almash/callback?code=x&state=y')).status === 404);
   await sql`update app.setting set value = 'true' where key = 'almash_login_on'`;
   ok('the sign-in page offers the Almash login', (await (await get('/sign-in')).text()).includes('data-testid="almash-sign-in"'));
   const alNone = await almashIn(); ok('an address with no account is told so', at(alNone.r) === '/sign-in?almash=no_account', at(alNone.r));
@@ -247,8 +249,6 @@ try {
   ok('a replayed Almash callback opens nothing', at(await fetch(alIn.to, { redirect: 'manual', headers: { cookie: alIn.flow } })) === '/sign-in?almash=expired');
   await sql`update app.account set suspended_at = now(), suspended_reason = 'test' where id = ${alAcc.id}`;
   const alShut = await almashIn(); ok('a suspended account stays closed', at(alShut.r) === '/sign-in?almash=closed' && !alShut.r.headers.getSetCookie().some((c) => /ajar_session=./.test(c)), at(alShut.r));
-
-  await sql`update app.setting set value = 'false' where key = 'almash_login_on'`;
 
   // --- links from emails: opening one changes nothing (mail programs open links), pressing its button does (0154)
   const raw = (kind, account) => { const t = randomBytes(24).toString('base64url'); return sql`insert into app.account_token (token_hash, account_id, kind, expires_at) values (${sha(t)}, ${account}, ${kind}, now() + interval '1 hour')`.then(() => t); };
@@ -855,6 +855,24 @@ try {
   ok('llms.txt is served', (await (await get('/llms.txt')).text()).includes('Ajar'));
   const og = await get('/og?title=Tools%20rentals%20in%20Toronto');
   ok('the share image is a PNG (REQ-090)', og.status === 200 && og.headers.get('content-type') === 'image/png');
+
+  // --- a signed refund and dispute message goes through the real card webhook into the books, once (REQ-057)
+  { const secret = 'e2e-webhook', port = PORT + 700, url = `http://127.0.0.1:${port}`;
+    await sql`insert into app.payment (reference, kind, method, status, amount_cents, captured_cents, intent_id) values ('AJ-E2E-CM', 'charge', 'card', 'succeeded', 9000, 9000, 'int_e2e')`;
+    const pay = spawn('node', ['--import', './tests/fake-airwallex.mjs', '.next/standalone/server.js'], { stdio: ['ignore', 'pipe', 'pipe'], env: { ...appEnv, PORT: String(port), APP_URL: url, PAYMENTS_PROVIDER: 'airwallex', AIRWALLEX_CLIENT_ID: 'e2e', AIRWALLEX_API_KEY: 'e2e', AIRWALLEX_WEBHOOK_SECRET: secret, AIRWALLEX_ENV: 'demo' } });
+    pay.stdout.on('data', (d) => { log += d; }); pay.stderr.on('data', (d) => { log += d; });
+    try {
+      for (let i = 0; i < 80; i++) { try { if ((await fetch(`${url}/healthz`)).ok) break; } catch { /* starting */ } await new Promise((r) => setTimeout(r, 250)); }
+      const send = (name, object, key = secret) => { const raw = JSON.stringify({ id: `evt_${name}`, name, data: { object } }), at = String(Date.now());
+        return fetch(`${url}/api/webhooks/airwallex`, { method: 'POST', headers: { 'content-type': 'application/json', 'x-timestamp': at, 'x-signature': createHmac('sha256', key).update(at + raw).digest('hex') }, body: raw }).then((r) => r.status); };
+      const books = async () => { const [r] = await sql`select refunded_cents::int as refunded, disputed from app.payment where intent_id = 'int_e2e'`; return `${r.refunded}:${r.disputed}`; };
+      const refund = { id: 'rfd_e2e', payment_intent_id: 'int_e2e' }, dispute = { id: 'dsp_e2e', payment_intent_id: 'int_e2e' };
+      ok('a card message with a wrong signature is refused and changes nothing', await send('refund.settled', refund, 'wrong') === 400 && await books() === '0:false', await books());
+      const first = await send('refund.settled', refund), again = await send('refund.settled', refund);
+      ok('a refund message is in the books once', first === 200 && again === 200 && await books() === '4000:false', `${first} ${again} ${await books()}`);
+      const d = await send('payment_dispute.requires_response', dispute);
+      ok('a dispute message marks the payment', d === 200 && await books() === '4000:true', `${d} ${await books()}`);
+    } finally { pay.kill('SIGTERM'); } }
 
   // no soft 404s and no meta-refresh redirects (docs/almash-port/design-rules-reels.md, HTTP status): a missing public
   // page is a real 404 and a redirect is a real 307 with a Location header, never a streamed 200. Run last: a place
