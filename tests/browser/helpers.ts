@@ -22,6 +22,7 @@ export async function signInAs(context: BrowserContext, who: Who): Promise<void>
 export async function signInStaff(page: Page, next = '/staff'): Promise<void> {
   await page.goto(`/sso/start?next=${encodeURIComponent(next)}`);
   await expect(page).toHaveURL(new RegExp(`${next.replace(/[/?]/g, '\\$&')}$`));
+  await readNews(page);
 }
 /** Another role than the Admin: the session cookie stack.mjs sealed for that person (tests/browser/desks.mjs). */
 export async function signInRole(context: BrowserContext, role: keyof State['staff']): Promise<void> {
@@ -41,6 +42,18 @@ export async function pageIsSound(page: Page, opts: { axe?: boolean } = {}): Pro
     const bad = r.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical');
     expect(bad.map((v) => `${v.id}: ${v.nodes[0]?.target.join(' ')}`), 'no serious accessibility problem').toEqual([]);
   }
+}
+/** What's new covers every staff page until it was read to its end (kit 0.60): scroll to the end, press Got it. The button
+ *  comes from the server switched off only while there is something to read, so a person who has read it does not wait. */
+export async function readNews(page: Page): Promise<void> {
+  const d = page.getByTestId('whats-new'), ok = page.getByTestId('whats-new-dismiss');
+  if (!await d.count() || !(await ok.isDisabled() || await d.isVisible())) return;
+  await expect(d).toBeVisible();
+  await page.getByTestId('whats-new-body').evaluate((e) => { e.scrollTop = e.scrollHeight; });
+  const saved = page.waitForResponse((r) => r.request().method() === 'POST' && !!r.request().headers()['next-action']);
+  await ok.click();
+  await expect(d).toBeHidden();
+  await saved;
 }
 export const tick = async (page: Page) => page.request.post('/api/tick?all=1', { headers: { authorization: `Bearer ${state().tick}` } });
 

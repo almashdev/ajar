@@ -107,7 +107,6 @@ test('staff phone a shop that has not joined; the invitations stay off and show 
   await api('item_ask_create', { account_id: r.id, item_id: i!.id, start: day(5), end: day(6) });
   await tick(page);
   await signInStaff(page, '/staff/sourcing');
-  const d = page.getByTestId('whats-new'); if (await d.waitFor({ state: 'visible', timeout: 3000 }).then(() => true, () => false)) await page.keyboard.press('Escape');
   await expect(page.getByTestId('invite-state')).toContainText('Off: nothing is sent');
   await page.getByText('See the email').click();
   await expect(page.getByTestId('invite-preview')).toBeVisible();

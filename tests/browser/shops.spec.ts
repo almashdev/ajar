@@ -13,8 +13,6 @@ test.beforeEach(async ({ context }) => { await context.addInitScript(() => { try
 // every run and width uses its own words and addresses, since they share one database
 const mark = (w: string) => `${w}${test.info().project.name.replace(/\D/g, '')}`;
 const day = (n: number) => new Date(Date.now() + n * 86_400_000).toISOString().slice(0, 10);
-// the What's new window opens by itself on the first staff page
-const closeNews = async (page: Page) => { const d = page.getByTestId('whats-new'); if (await d.waitFor({ state: 'visible', timeout: 3000 }).then(() => true, () => false)) { await page.keyboard.press('Escape'); await expect(d).toBeHidden(); } };
 const sound = async (page: Page) => { await pageIsSound(page); await noOverflow(page); };
 
 test('shops show wherever a renter looks, and a boat rental never does', async ({ page }) => {
@@ -201,7 +199,6 @@ test('"Is this your business?" reaches the staff desk and Admin makes a claim li
   await expect(page.getByText(/A person on our team checks this/)).toBeVisible();
   await context.clearCookies();
   await signInStaff(page, '/staff/sourcing');
-  await closeNews(page);
   const row = page.getByTestId('shop-note-row').filter({ hasText: who });
   await expect(row).toContainText('Sample Sofa Loan');
   await row.getByRole('button', { name: 'Make a claim link' }).click();
