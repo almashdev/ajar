@@ -4,9 +4,11 @@ import { STATUS_WORDS, day, dayRange, money, plural, when } from '@/lib/format';
 import { SALE_WORDS, saleActions, type SaleStatus } from '@/lib/sale';
 import { saleAct } from '@/server/actions/sale';
 import { calendarSet } from '@/server/actions/listing';
+import { wantedStop } from '@/server/actions/wanted';
+import { listYours, type WantedNear } from '@/features/wanted/near';
 import { rfqAccept, rfqClose, rfqCreate, rfqReply } from '@/server/actions/market';
 import { companyInvite, companyJoin, companyList, companyMember, companySave } from '@/server/actions/company';
-import { button, date, form, gone, id, long, me, onWebsite, refuse, run, select, text, toggle, view } from './common';
+import { amount, button, date, form, gone, id, long, me, onWebsite, refuse, run, select, text, toggle, view, only } from './common';
 
 interface O { id: string; number: string; title: string; slug: string; qty: number; total_cents: number; subtotal_cents: number; commission_cents: number; lister_earnings_cents: number; currency: string; status: SaleStatus; final_sale: boolean; return_until: string | null; paid_at: string | null; handed_at: string | null; tracking: string | null; return_reason: string | null; place: string | null; buyer: string; lister: string; messages: Array<{ by: 'buyer' | 'seller'; body: string; at: string }> }
 function order(o: O, side: 'buyer' | 'seller', days: number): Block[] {
@@ -16,7 +18,7 @@ function order(o: O, side: 'buyer' | 'seller', days: number): Block[] {
   return [{ t: 'h3', text: `${o.qty > 1 ? `${o.qty} × ` : ''}${o.title}` }, { t: 'badges', items: [{ text: SALE_WORDS[o.status] }] }, { t: 'kv', rows }, { t: 'button', label: 'See the listing', kind: 'quiet', to: `/listing/${o.slug}` },
     ...(acts.includes('handed') ? [form(`handed-${o.id}`, 'Mark handed over', 'sale', [text('text', 'Note for the buyer (optional)')], p('handed'))] : []),
     ...(acts.includes('return') ? [form(`return-${o.id}`, 'Ask to return it', 'sale', [text('text', 'Why are you sending it back?', '', true)], p('return'))] : []),
-    ...(acts.includes('received') || acts.includes('cancel') ? [onWebsite('Refunding or cancelling a paid order')] : []),
+    ...(acts.includes('received') || acts.includes('cancel') ? [onWebsite('Refunding or cancelling a paid order', '/account/orders')] : []),
     ...o.messages.map((m): Block => ({ t: 'card', blocks: [{ t: 'quiet', text: `${m.by === side ? 'You' : m.by === 'buyer' ? o.buyer : o.lister}, ${when(m.at)}` }, { t: 'p', text: m.body }] })),
     ...(acts.includes('message') ? [form(`message-${o.id}-${o.messages.length}`, 'Send', 'sale', [long('text', `Message the ${side === 'buyer' ? 'seller' : 'buyer'}`, '', true, 'Phone numbers and emails are hidden.')], p('message'))] : []), { t: 'divider' }];
 }
@@ -41,7 +43,7 @@ view({
     return { title: 'My cart', path: '/account/cart', blocks: [
       { t: 'quiet', text: 'Rentals join your cart when the lister accepts your request.' },
       { t: 'list', title: 'Ready to pay', empty: 'Nothing to pay right now.', items: x.ready.map((l) => ({ id: l.id, title: l.title, detail: `From ${l.lister}, ${dayRange(l.start_date, l.end_date)}`, trailing: money(l.total_cents, l.currency), to: `/account/requests/${l.id}` })) },
-      ...(x.ready.length ? [onWebsite('Paying')] : []),
+      ...(x.ready.length ? [onWebsite('Paying', '/account/cart')] : []),
       ...(x.waiting.length ? [{ t: 'list', title: 'Waiting for the lister', items: x.waiting.map((w) => ({ id: w.id, title: w.title, detail: dayRange(w.start_date, w.end_date), to: `/account/requests/${w.id}` })) } as Block] : [])
     ] };
   }
@@ -56,9 +58,9 @@ view({
     return { title: 'My calendar', path: '/account/calendar', blocks: [
       { t: 'list', title: 'Rentals that hold days', empty: 'No rentals hold days right now.', items: x.rentals.map((r) => ({ id: r.id, title: r.title, detail: `${r.number}, ${dayRange(r.start_date, r.end_date)}, ${STATUS_WORDS[r.status] ?? r.status}`, to: `/account/requests/${r.id}` })) },
       { t: 'h2', text: 'Blocked days' }, ...(x.blocks.length ? x.blocks.flatMap((b): Block[] => [{ t: 'p', text: `${b.title}: ${dayRange(b.start_date, b.end_date)}${b.units > 1 ? `, ${b.units} items` : ''}${b.note ? `, ${b.note}` : ''}` }, button(`Unblock ${dayRange(b.start_date, b.end_date)}`, 'set', { what: 'unblock', id: b.id })]) : [{ t: 'quiet', text: 'Nothing is blocked.' } as Block]),
-      form('block', 'Block these days', 'set', [select('listing_id', 'Listing', all, '', true), date('start', 'First day', '', true), date('end', 'Last day', '', true), text('units', 'How many to block', '1', true), text('note', 'Note for me (optional)')], { what: 'block' }),
+      ...(all.length ? [form('block', 'Block these days', 'set', [select('listing_id', 'Listing', all, '', true), date('start', 'First day', '', true), date('end', 'Last day', '', true), amount('units', 'How many to block', '1', true), text('note', 'Note for me (optional)')], { what: 'block' })] : []),
       { t: 'h2', text: 'Closed days' }, ...(x.closed.length ? x.closed.flatMap((d): Block[] => [{ t: 'p', text: `${d.title ?? 'Everything I list'}: ${d.kind === 'weekday' ? `Every ${DAYS[d.weekday ?? 0]}` : d.kind === 'range' ? dayRange(d.start_date ?? '', d.end_date ?? '') : dayRange(d.start_date ?? '', d.start_date ?? '')}${d.note ? `, ${d.note}` : ''}` }, button('Open again', 'set', { what: 'open', id: d.id })]) : [{ t: 'quiet', text: 'No closed days.' } as Block]),
-      form('closed', 'Add closed days', 'set', [select('listing_id', 'For', [['', 'Everything I list'], ...all]), select('kind', 'Closed', [['weekday', 'Every week on a day'], ['date', 'One day'], ['range', 'A range of days']], 'weekday'), select('weekday', 'Weekday (for every week)', DAYS.map((d, i): [string, string] => [String(i), d]), '0'), date('start', 'Day or first day'), date('end', 'Last day (for a range)'), text('note', 'Note (optional)')], { what: 'close' }),
+      form('closed', 'Add closed days', 'set', [select('listing_id', 'For', [['', 'Everything I list'], ...all]), select('kind', 'Closed', [['weekday', 'Every week on a day'], ['date', 'One day'], ['range', 'A range of days']], 'weekday'), ...only('kind', ['weekday'], [select('weekday', 'Weekday', DAYS.map((d, i): [string, string] => [String(i), d]), '0')]), ...only('kind', ['date', 'range'], [date('start', 'Day, or first day')]), ...only('kind', ['range'], [date('end', 'Last day')]), text('note', 'Note (optional)')], { what: 'close' }),
       { t: 'quiet', text: 'Pickups and returns cannot fall on a closed day. Closed days inside a rental are not charged.' }
     ] };
   },
@@ -83,7 +85,7 @@ view({
   acts: { filter: async (c) => ({ to: `/account/history?${new URLSearchParams({ listing: String(c.body.listing ?? ''), order: String(c.body.order ?? '') })}` }) }
 });
 
-interface Mine { id: string; number: string; title: string; quantity: number; start_date: string; end_date: string; status: string; expires_at: string; category: string; invited: number; request_id: string | null; replies: Array<{ id: string; price_cents: number; note: string; status: string; listing: { slug: string; title: string }; lister: string }> }
+interface Mine { id: string; kind: 'quote' | 'wanted'; stop_key: string; budget_cents: number | null; place: string | null; matches: Array<{ title: string; slug: string }>; number: string; title: string; quantity: number; start_date: string; end_date: string; status: string; expires_at: string; category: string; invited: number; request_id: string | null; replies: Array<{ id: string; price_cents: number; note: string; status: string; listing: { slug: string; title: string }; lister: string }> }
 interface Inbox { id: string; number: string; title: string; details: string; quantity: number; start_date: string; end_date: string; delivery: boolean; status: string; category: string; place: string | null; mine: { price_cents: number; note: string; status: string; listing_id: string } | null }
 const Q: Record<string, string> = { open: 'Open', accepted: 'Accepted', closed: 'Closed', expired: 'Closed after 7 days', sent: 'Sent', declined: 'Not chosen' };
 view({
@@ -93,7 +95,7 @@ view({
     const b: Block[] = [{ t: 'quiet', text: 'Need several items, long days or something unusual? Ask once and listers with that kind of item send you a price for the whole rental. Accept one and it becomes a rental at that price.' },
       { t: 'h2', text: 'Ask for quotes' }, form('rfq', 'Send to listers', 'create', [text('title', 'What you need, in a few words', '', true), select('category_id', 'Category', m.categories.map((x): [string, string] => [x.id, x.name]), '', true), select('place_id', 'Pickup area (optional)', [['', 'Anywhere in the GTA'], ...m.places.map((x): [string, string] => [x.id, x.name])]), date('start', 'First day', '', true), date('end', 'Last day'), text('quantity', 'How many', '1'), long('details', 'Details: what for, must-haves (20 characters or more)', '', true), toggle('delivery', 'I would like it delivered', false)]),
       { t: 'h2', text: 'My quote requests' }];
-    for (const q of m.quotes) {
+    for (const q of m.quotes.filter((x) => x.kind === 'quote')) {
       b.push({ t: 'h3', text: q.title }, { t: 'quiet', text: `${q.number}, ${Q[q.status] ?? q.status}, ${q.category}, ${q.quantity}, ${dayRange(q.start_date, q.end_date)}, sent to ${q.invited}${q.status === 'open' ? `, open until ${day(q.expires_at)}` : ''}` });
       if (q.request_id) b.push({ t: 'button', label: 'Open the rental', kind: 'quiet', to: `/account/requests/${q.request_id}` });
       if (!q.replies.length) b.push({ t: 'quiet', text: 'No quotes yet. They arrive here and by email.' });
@@ -101,7 +103,13 @@ view({
         q.status === 'open' && r.status === 'sent' ? button('Accept', 'accept', { id: q.id, reply_id: r.id }, { confirm: `Accept ${money(r.price_cents)} from ${r.lister}? It becomes a rental for you to sign and pay.`, kind: 'primary' }) : { t: 'quiet', text: Q[r.status] ?? r.status }] });
       if (q.status === 'open') b.push(button('Close this request', 'close', { id: q.id }, { confirm: 'Close it? Listers can no longer quote.' }));
     }
-    if (!m.quotes.length) b.push({ t: 'quiet', text: 'No quote requests yet.' });
+    if (!m.quotes.some((x) => x.kind === 'quote')) b.push({ t: 'quiet', text: 'No quote requests yet.' });
+    const wanted = m.quotes.filter((x) => x.kind === 'wanted');
+    if (wanted.length) b.push({ t: 'h2', text: 'What I am looking for' });
+    for (const q of wanted) b.push({ t: 'h3', text: q.title }, { t: 'quiet', text: `${q.number}, ${q.status === 'open' ? 'watching' : q.status === 'expired' ? 'days passed' : 'stopped'}, ${q.place ?? 'anywhere'}, ${dayRange(q.start_date, q.end_date)}${q.budget_cents ? `, up to ${money(q.budget_cents)} a day` : ''}` },
+      ...(q.matches.length ? [{ t: 'chips', items: q.matches.map((x) => ({ label: x.title, to: `/listing/${x.slug}` })) } as Block] : []),
+      ...q.replies.map((r): Block => ({ t: 'card', blocks: [{ t: 'p', text: `${r.lister}: ${money(r.price_cents)}` }, { t: 'quiet', text: `${r.listing.title}. ${r.note ?? ''}` }, ...(q.status === 'open' && r.status === 'sent' ? [button('Accept', 'accept', { id: q.id, reply_id: r.id }, { confirm: `Accept ${money(r.price_cents)} from ${r.lister}? It becomes a rental for you to sign and pay.`, kind: 'primary' as const })] : [])] })),
+      ...(q.status === 'open' ? [button('Stop looking', 'stop', { key: q.stop_key, do: 'stop' })] : []));
     if (ib.quotes.length || ib.listings.length) {
       b.push({ t: 'h2', text: 'Requests sent to me' });
       if (!ib.quotes.length) b.push({ t: 'quiet', text: 'No requests yet.' });
@@ -113,7 +121,20 @@ view({
     }
     return { title: 'Quotes', path: '/account/quotes', blocks: b };
   },
-  acts: { create: run(rfqCreate), accept: run(rfqAccept), close: run(rfqClose), reply: run(rfqReply) }
+  acts: { create: run(rfqCreate), accept: run(rfqAccept), close: run(rfqClose), reply: run(rfqReply), stop: run(wantedStop) }
+});
+
+view({
+  route: '/account/wanted', auth: 'member',
+  get: async (c) => {
+    const w = await api<WantedNear>('wanted_near', { account_id: me(c).id });
+    return { title: 'Wanted near you', path: '/account/wanted', blocks: [
+      { t: 'quiet', text: `${w.place ? `What people within ${w.km} km of ${w.place} want to rent.` : 'What people want to rent. Add your town on your profile to see the ones near you.'} List yours and we tell them the same day.` },
+      ...w.rows.map((q): Block => ({ t: 'card', blocks: [{ t: 'h3', text: `${q.title}${q.quantity > 1 ? ` (${q.quantity})` : ''}` }, { t: 'quiet', text: `${q.place ?? 'Anywhere'}${q.km ? `, about ${q.km} km away` : ''}` }, { t: 'p', text: `${dayRange(q.start_date, q.end_date)}${q.budget_cents ? `, up to ${money(q.budget_cents)} a day` : ''}` }, ...(q.details ? [{ t: 'quiet', text: q.details } as Block] : []),
+        ...(q.invited ? [{ t: 'button', label: 'Send a price', kind: 'quiet', to: '/account/quotes' } as Block] : []), { t: 'button', label: 'List yours', kind: 'primary', to: listYours(q) }] })),
+      ...(w.rows.length ? [] : [{ t: 'quiet', text: 'Nobody near you is looking for something right now.' } as Block, { t: 'button', label: 'List an item anyway', to: '/account/listings/new' } as Block])
+    ] };
+  }
 });
 
 interface Co { name: string; legal_name: string | null; tax_number: string | null; address: string | null; billing_email: string; net_days: number; credit_limit_cents: number; open_cents: number; status: string }

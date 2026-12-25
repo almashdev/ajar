@@ -1,4 +1,6 @@
 import type { Block, Field, Item } from '@almash/kit/native-app/view';
+import { carsFor } from '@/features/cars/CarCards';
+import { carFacts, CARS_PATH } from '@/features/cars/pick';
 import { linkTokenHash, isLinkToken } from '@almash/kit/src/payments/paylink.ts';
 import { api, said } from '@/lib/db/repo';
 import { appUrl } from '@/lib/env';
@@ -8,6 +10,9 @@ import { validUnsub } from '@/server/unsub';
 import { withinLimit } from '@/server/account';
 import { sendLead } from '@/server/actions/lead';
 import { mapSearch } from '@/server/actions/search';
+import { pickShops, pointOf } from '@/features/shops/match';
+import { itemsPage, readShops, readStock } from '@/server/shops';
+import { sendWanted, SHOPS_CREDIT, shopCards, STOCK_HEAD, stockCards, townOptions, wantedBlocks } from './shops';
 import { done, formData, gone, refuse, view, type Ctx } from '../registry';
 
 const media = (key: string) => `${appUrl()}/media/${key}`;
@@ -42,7 +47,35 @@ view({
   acts: { send: sendAppLead('contact', '/contact') }
 });
 
-// Search with a map: the same query as the website, the pins drawn by the app's places block.
+// Report a listing, a person or a message (both stores ask for it in an app where people write to each other). It reaches the
+// team the way the contact form does, with the page it is about, so nothing new has to be watched.
+const ABOUT = /^\/(listing\/[a-z0-9-]{1,120}|account\/requests\/[0-9a-f-]{36})$/;
+const REASONS = ['It looks like a scam', 'It is not allowed or not safe', 'Rude or unwanted messages', 'It is not theirs to rent', 'Something else'];
+view({
+  route: '/report', auth: 'public',
+  get: async (c) => {
+    const about = c.query.get('about') ?? '';
+    if (!ABOUT.test(about)) return gone();
+    return { title: 'Report a problem', path: '/report', blocks: [
+      { t: 'quiet', text: 'Our team reads every report and can hide a listing or suspend an account. The other person is not told who reported it.' },
+      { t: 'form', id: 'report', submit: { act: 'send', label: 'Send the report', params: { about } }, fields: [
+        { id: 'reason', kind: 'select', label: 'What is wrong?', required: true, options: REASONS.map((x) => ({ value: x, label: x })) }, { id: 'message', kind: 'long', label: 'What happened? (optional)' },
+        ...(c.member ? [] : [{ id: 'name', kind: 'text', label: 'Your name', required: true } as Field, { id: 'email', kind: 'email', label: 'Email', required: true } as Field])] },
+      { t: 'quiet', text: 'In danger, or something was stolen? Call the police first, then tell us.' }
+    ] };
+  },
+  acts: {
+    send: async (c) => {
+      const about = String(c.body.about ?? ''), reason = String(c.body.reason ?? '');
+      if (!ABOUT.test(about) || !REASONS.includes(reason)) return refuse('bad_request', 'Choose what is wrong first.');
+      const m = c.member, message = `Report about ${appUrl()}${about}: ${reason}. ${String(c.body.message ?? '').slice(0, 1500)}`.trim();
+      const r = await sendAppLead('contact', about)({ ...c, body: { name: m?.name ?? c.body.name, email: m?.email ?? c.body.email, phone: '', message } });
+      return 'message' in r ? { ...r, message: 'Thank you. Our team looks at it and writes to you if we need more.' } : r;
+    }
+  }
+});
+
+// Search: the same query as the website's map search. Its pins stay on the website: a map in the app needs a Google Maps key.
 view({
   route: '/search', auth: 'public',
   get: async (c) => {
@@ -51,15 +84,22 @@ view({
     const r = await mapSearch({ ...q, sort: q.near ? 'distance' : 'newest' });
     if ('error' in r) return refuse('rate', r.error, 429);
     const select = (id: string, label: string, value: string, all: string, options: Array<{ id: string; name: string }>): Field => ({ id, kind: 'select', label, value, options: [{ value: '', label: all }, ...options.map((o) => ({ value: o.id, label: o.name }))] });
-    const first = r.near ?? r.rows[0]?.area;
+    const sr = await readShops(), near = pointOf(sr, q.near || undefined);
+    const shops = pickShops(sr, { q: q.q || undefined, category: q.category || undefined, near }).filter((x) => !near || (x.km !== null && x.km <= 40));
+    const cars = await carsFor({ q: q.q, category: q.category, gta: !q.near || !!b.places.find((p) => p.id === q.near)?.gta });
+    const ip = itemsPage(c.query.get('items') ?? ''), stock = await readStock({ near, category: q.category || undefined, q: q.q || undefined, page: ip, per: 12 });
+    const more = `/search?${new URLSearchParams([...Object.entries(q).filter(([, v]) => v), ['items', String(ip + 1)]])}`;
     return { title: 'Search rentals', path: '/search', blocks: [
-      { t: 'form', id: 'search', submit: { act: 'find', label: 'Show' }, fields: [{ id: 'q', kind: 'text', label: 'Search', value: q.q }, select('category', 'Category', q.category, 'All categories', b.categories), select('near', 'Near', q.near, 'Anywhere', b.places.filter((p) => p.gta))] },
-      ...(first ? [{ t: 'places', center: { lat: first.lat, lng: first.lng }, zoomKm: 30, markers: r.rows.slice(0, 50).map((x) => ({ lat: x.area.lat, lng: x.area.lng, title: x.title, detail: `${money(x.price_day_cents)} a day, ${x.place}`, to: `/listing/${x.slug}` })) } as Block] : []),
+      { t: 'form', id: 'search', submit: { act: 'find', label: 'Show' }, fields: [{ id: 'q', kind: 'text', label: 'Search', value: q.q }, select('category', 'Category', q.category, 'All categories', b.categories), { id: 'near', kind: 'select', label: 'Near', value: q.near, options: [{ value: '', label: 'Anywhere' }, ...townOptions(sr, b.places)] }] },
       ...r.rows.map((x): Block => ({ t: 'card', to: `/listing/${x.slug}`, blocks: [...(x.photo ? [{ t: 'image', src: media(x.photo.key), alt: x.photo.alt || x.title, ratio: 1.33 } as Block] : []), { t: 'h3', text: x.title }, { t: 'p', text: `${money(x.price_day_cents)} a day` }, { t: 'quiet', text: x.km === null ? x.place : `${x.place}, ${x.km} km` }] })),
-      ...(r.rows.length ? [] : [{ t: 'quiet', text: 'Nothing here yet. Try fewer words or another area.' } as Block])
+      ...(cars.length ? [{ t: 'h2', text: `Cars for rent (${cars.length})` } as Block, ...cars.slice(0, 6).map((x): Block => ({ t: 'card', to: x.book_url, blocks: [...(x.photo ? [{ t: 'image', src: x.photo, alt: x.photo_alt ?? x.name, ratio: 1.33 } as Block] : []), { t: 'h3', text: x.name }, { t: 'p', text: `$${x.daily_cad.toLocaleString('en-CA')} a day` }, { t: 'quiet', text: `${carFacts(x)}. Booked through CarmaCars.ca` }] })), ...(cars.length > 6 ? [{ t: 'button', label: `See all ${cars.length} cars`, kind: 'quiet', to: `${CARS_PATH}${q.q ? `?q=${encodeURIComponent(q.q)}` : ''}` } as Block] : [])] : []),
+      ...(r.rows.length || cars.length ? [] : [{ t: 'quiet', text: stock.rows.length ? 'No member has listed this yet. Rental shops have it.' : shops.length ? 'No member has listed this yet. These rental shops may have it.' : 'Nothing here yet. Try fewer words, or tell us what you need.' } as Block]),
+      ...(stock.rows.length ? [...STOCK_HEAD, ...stockCards(stock), ...(stock.total > ip * 12 ? [{ t: 'button', label: 'More items', kind: 'quiet', to: more } as Block] : [])] : []),
+      ...(shops.length ? [{ t: 'h2', text: `Rental shops (${shops.length})` } as Block, ...shopCards(sr, shops.slice(0, 12)), ...(shops.length > 12 ? [{ t: 'button', label: 'See all rental shops', kind: 'quiet', to: '/shops' } as Block] : []), SHOPS_CREDIT] : []),
+      ...(r.rows.length ? [] : await wantedBlocks({ title: q.q, category: q.category, place: q.near }, !!c.member))
     ] };
   },
-  acts: { find: async (c) => ({ to: `/search?${new URLSearchParams(Object.entries(c.body).flatMap(([k, v]): [string, string][] => (['q', 'category', 'near'].includes(k) && v ? [[k, String(v).slice(0, 80)]] : [])))}` }) }
+  acts: { wanted: sendWanted, find: async (c) => ({ to: `/search?${new URLSearchParams(Object.entries(c.body).flatMap(([k, v]): [string, string][] => (['q', 'category', 'near'].includes(k) && v ? [[k, String(v).slice(0, 80)]] : [])))}` }) }
 });
 
 interface Compared { slug: string; title: string; price_day_cents: number; price_week_cents: number | null; price_hour_cents: number | null; deposit_cents: number; min_days: number; condition: string; place: string; instant_book: boolean; rating: { count: number; average: number | null }; attributes: Record<string, string> }

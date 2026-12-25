@@ -4,12 +4,13 @@ import { pageMeta } from '@almash/kit/src/seo/meta.ts';
 import { faq as faqLd } from '@almash/kit/src/seo/jsonld.ts';
 import { SITE } from '@/lib/site-seo';
 import { money } from '@/lib/format';
-import { seoItem, seoTerms } from '@/server/seo';
+import { seoItem, seoTerms, redirectIfHidden } from '@/server/seo';
 import { JsonLd } from '@/features/site/parts';
 import { rentDayCents, ladder, breakEvenDays } from '@/features/seo/estimate';
 import { itemIndexable } from '@/features/seo/gate';
 import { itemPath, earnPath, SLUG } from '@/features/seo/grammar';
-import { fitTitle, fitDescription } from '@/features/seo/copy';
+import { fitTitle, fitDescription, basisText } from '@/features/seo/copy';
+import { words } from '@/features/seo/words';
 import { Trail } from '@/features/seo/Blocks';
 import { VizBoard, VizFaq } from '@almash/kit/seo-viz';
 import { priceSection } from '@/features/seo/viz';
@@ -28,24 +29,24 @@ async function load(p: P) {
 export async function generateMetadata(p: P) {
   const r = await load(p);
   if (!r) return {};
-  const n = r.d.item.name.toLowerCase();
-  return pageMeta(SITE, { title: fitTitle(`Rent or buy a ${n}?`), description: fitDescription(`Is it cheaper to rent or buy a ${n}? Estimated costs side by side.`, [`Buying costs the same as about ${r.be} days of renting.`]), path: `/rent-vs-buy/${r.d.item.slug}`, noindex: !r.decision.index });
+  const { a } = words(r.d.item.name, r.d.item.kind);
+  return pageMeta(SITE, { title: fitTitle(`Rent or buy ${a}?`), description: fitDescription(`Is it cheaper to rent or buy ${a}? Estimated costs side by side.`, [`Buying costs the same as about ${r.be} days of renting.`]), path: `/rent-vs-buy/${r.d.item.slug}`, noindex: !r.decision.index });
 }
 export default async function RentVsBuy(p: P) {
   const r = await load(p);
-  if (!r) notFound();
-  const { d, terms, day, be } = r, n = d.item.name.toLowerCase(), buy = d.item.buy_cents!;
+  if (!r) { await redirectIfHidden((await p.params).item); notFound(); }
+  const { d, terms, day, be } = r, { a, n, it, many } = words(d.item.name, d.item.kind), buy = d.item.buy_cents!;
   const rows = ladder(day, buy, terms);
   const trail = [['Home', '/'], ['Catalogue', '/catalogue'], [d.category.name, `/catalogue/${d.category.id}`], [d.item.name, itemPath(d.item.slug)], ['Rent or buy']] as const;
-  const qa = [{ question: `When is buying a ${n} cheaper than renting?`, answer: `A new one costs an estimated ${money(buy)}. At an estimated ${money(day)} a day, renting costs the same as buying after about ${be} days, so buy if you will use it for more days than that over its life, and rent if not. Buying also adds storage, upkeep and repairs.` }];
+  const qa = [{ question: `When is buying ${a} cheaper than renting?`, answer: `Buying ${many ? 'them' : 'one'} new costs an estimated ${money(buy)}. At an estimated ${money(day)} a day, renting costs the same as buying after about ${be} days, so buy if you will use ${it} for more days than that, and rent if not. Buying also adds storage, upkeep and repairs.` }];
   return (
     <div className="wrap seo-body">
       <JsonLd trail={trail} path={`/rent-vs-buy/${d.item.slug}`} nodes={[r.decision.index ? faqLd(qa) : null]} />
       <Trail trail={trail} />
-      <h1>Rent or buy a {n}?</h1>
-      <p className="muted">Renting costs an estimated {money(day)} a day. Buying new costs an estimated {money(buy)}. Break-even is about <b data-testid="break-even">{be} days</b> of renting.</p>
+      <h1>Rent or buy {a}?</h1>
+      <p className="lead" data-testid="answer">Rent if you need {it} for fewer than <b data-testid="break-even">{be} days</b>. Renting costs an estimated {money(day)} a day, and buying new an estimated {money(buy)}.</p>
       <VizBoard sections={[
-        priceSection({ day, buy, be, rows, basis: `${d.model!.basis}; the new price is ${d.item.buy_basis.toLowerCase()}`, heading: 'Cost of renting against buying', first: 'If you need it for' }),
+        priceSection({ day, buy, be, rows, basis: basisText(d.model!.basis, d.item.buy_basis), heading: 'Cost of renting against buying', first: 'If you need it for' }),
         { id: 'leaves-out', heading: 'What buying leaves out', icon: 'wrench', paras: ['The purchase price does not include somewhere to store it, repairs, or what it loses in value when you sell it. Renting from a neighbour has none of these; you pay for the days you use it.'] }
       ]} />
       <VizFaq items={qa} />

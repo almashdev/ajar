@@ -35,7 +35,7 @@ Each time CarmaCars ships, the fixes that belong to the shared platform are port
 
 | Item | Here |
 |---|---|
-| Academy: a See it visual in every section (4201) | done: every section (8) ends with a See it lesson: a simple SVG flow, Do and Do not pairs and an icon list, each with alt text, in Ajar colours through the portal tokens. No annotated screen yet: those need webp captures of the running build (150 KB or less, checked by `learn check`). |
+| Academy: a See it visual in every section (4201) | done: every section (8) ends with a See it lesson: a simple SVG flow, Do and Do not pairs and an icon list, each with alt text, in Ajar colours through the portal tokens. The live screens were added on 2026-12-24 (`scripts/academy-shots.mjs`). |
 | Academy jokes per question (owner rule 2026-11-24) | done: the shared pool is gone; 8 of 40 questions have a light wrong answer written for that question (none on money, refunds, trust and safety or privacy). |
 | Monthly check-ins for long rentals (4000 to 4002) | done: migration `0086_checkins_lister_steps.sql` (kit `sql/checkins.sql.tmpl`): a rental of 28 days or more gets a check-in about every 30 days; the renter picks a time on the rental page; the lister looks the item over with them (in person or on a video call), adds two photos or more and answers the checklist; a No or damage gives Trust and safety a To do. Emails in the Ajar theme (renter reminder, follow-up and booked; lister booked and today). Photos are served only to both sides and staff. Staff `/staff/checkins` (Support, Trust and safety; Admin settings). Guides: member, staff. |
 | Lister step pipeline (4510 to 4513) | done: the same migration (kit `sql/steps.sql.tmpl`): one pipeline per listing (lister profile, profile approved, listing details, photos, sent for review, live), the lister emailed on their turn, To dos for Trust and safety, Support called in on a stall. Board `/staff/onboarding` (call scripts, nudge once a day, Admin override), the lister's track on the listing page. Guides: member, staff. |
@@ -60,9 +60,9 @@ Each time CarmaCars ships, the fixes that belong to the shared platform are port
 | Item | Here |
 |---|---|
 | Investor portal: Documents library and What's new for investors (4300, 4301) | done: migration `0081_investor_portal.sql` (kit `sql/investor-portal.sql.tmpl`), `/investor` (sign-in by a one-time emailed link, dashboard, **Documents**, **Updates**), Admin > **Investors** (documents and people), emails in Ajar branding (sign-in link, invitation, New document / New version once per version to every active investor), portal notices, PDFs (under 20 MB, read from their bytes) through 5-minute signed links, decks as https links, versions kept, hide and show. What's new for investors from `src/content/deck-updates.json` with the deny list (no sister business, vendor, cost or build talk). The ready documents (`investor-docs/EJAR/`) are not committed (the repo is public and there is no safe local seed path): an Admin uploads them in the Documents section after deploy. |
-| Monthly check-in visits for long rentals (4000 to 4002) | pending: needs its own pass. The reference build (4000 to 4002: a 575-line migration, four emails, the renter, staff and field screens, guides) is for month-long car rentals; here it becomes a monthly check-in visit on a rental of 28 days or more (the lister or Trust and Safety books it, the renter picks a time, condition photos and a note, reminder and follow-up emails), designed per the definition of done. |
+| Monthly check-in visits for long rentals (4000 to 4002) | done in round 4: `0086_checkins_lister_steps.sql` |
 | Academy: one joke option per question (4200) | done: every quiz question has one funny wrong option (`joke`, its index; `learn check` refuses a question without one), content migration `0083_learn_content.sql`. |
-| Academy: a visual (See it lesson) in every section (4201) | pending: needs screenshots of the live screens (a running build); the scenes already take an image. |
+| Academy: a visual (See it lesson) in every section (4201) | done: visuals in round 4, the live screens on 2026-12-24 (`scripts/academy-shots.mjs`) |
 | Admin connector read tools (3870, 3871) | n/a: no Admin connector in this build. |
 | Every disabled button has a hint (site-wide) | done: every disabled button in `src` says why (one moment while it works, or what to do first); the kit `Act` button takes `disabledHint`. Left to the helper doing them: the card pages, Report a bug and Guide me. The prize games keep their own state. |
 | Every animation at or under 300 ms (site-wide) | done: every UI transition and animation at or under 300 ms, line draws included; ambient loops (spinners, skeleton shimmer, marquees) and the prize games keep their own timing. |
@@ -78,16 +78,16 @@ The kit (vendored, `packages/kit/VENDORED_FROM`) now has: Helcim as the only car
 |---|---|
 | Helcim everywhere, nothing on Stripe | done: `features/pay/HelcimCard.tsx` replaces the Stripe card (rental, cart and purchase pages), no Stripe key in `integrations/payments`, no Stripe origin in `src/proxy.ts` or the app's allowed pages; with no Helcim keys cards are off and the e-Transfer steps show. The old `/api/webhooks/stripe` takes only the fake processor's test events. |
 | Connect payouts become manual e-Transfer Admin To dos | done: listers' payouts are sent by e-Transfer from an Admin To do (`0080_manual_payouts.sql`, `server/jobs/tick.ts`, also while cards are off); My payouts says so and no longer offers a payout account. |
-| Report a bug (base feature, above pop-ups, left-edge tab) | pending: the kit module and its SQL are vendored; the button in the staff and account frames, `/api/bug-report` (kit storage), the Admin inbox page and the bridge row in `app.internal_approvals` are the next pass. |
-| Guide me (engine, button, preference, runs, step files) | pending: the kit engine is vendored; EJAR's step files (lister, renter, staff) and their `data-guide` anchors are the next pass (`docs/guide-me-coverage.md`). |
-| Photo processing pipeline (renders, gate, retries, flags) | pending: the kit pipeline is vendored; next: a migration with `sql/photo-render.sql.tmpl`, queueing on `listing_photo` insert, `app.api_media_access` serving the passed render, the tick job with the image model behind the spend cap, and the flags on the staff photo page. |
+| Report a bug (base feature, above pop-ups, left-edge tab) | done in round 3: `0082_bug_reports_guide_me.sql` |
+| Guide me (engine, button, preference, runs, step files) | done in round 3: `0082_bug_reports_guide_me.sql` |
+| Photo processing pipeline (renders, gate, retries, flags) | done in round 3: `0084_photo_renders.sql` |
 | EJAR lister agreement | pending: needs the owner's text. |
-| Monthly check-in visits (r50 4000) | pending: next pass, adapted where this build has the feature. |
-| Academy: one joke answer per question, a visual in every section (4201) | pending: next pass, adapted where this build has the feature. |
+| Monthly check-in visits (r50 4000) | done in round 4: `0086_checkins_lister_steps.sql` |
+| Academy: one joke answer per question, a visual in every section (4201) | done in rounds 3 and 4 |
 | Admin connector read tools (comms, recordings, ID checks, invoices with HST, signed photo links, payer matching) | pending: next pass, adapted where this build has the feature. |
-| Investor portal: Documents library and What's new for investors (r50-investor-docs 4300, 4301) | pending: the branch was pushed during this round; it needs its own pass (an investor portal where none exists). |
+| Investor portal: Documents library and What's new for investors (r50-investor-docs 4300, 4301) | done in round 3: `0081_investor_portal.sql` |
 | Gallery counts renders toward the phone gate | pending: next pass, adapted where this build has the feature. |
-| Every disabled button has a hint; animations at or under 300 ms (site-wide sweep) | pending: the site-wide sweep (every page) is the next pass; the screens changed here have their hints. |
+| Every disabled button has a hint; animations at or under 300 ms (site-wide sweep) | done in round 3 |
 
 ## 2026-11-24 port (release 50, release 51 booking)
 
@@ -112,7 +112,7 @@ The kit (platform repo `almash-rebuild`, vendored here, patch note in `packages/
 - Types: `src/lib/db/types.ts` regenerated from the migrated schema after the new migration (the schema marker is in it); regenerate it with every migration.
 - Date fields are native inputs, so the portalled-date-picker and typed-day fixes do not apply.
 - Skipped, CarmaCars-only: offers and their hold and pay rules, deposits on cars, fleet and tolls, field jobs, gift cards (3600), the renter e-Transfer wording, RBC specifics, the Cloudflare Worker upload path (BR-3), the connector tools (`stripe_find_payments`, `etransfer_check`) and the CarmaCars notification map (`scripts/notification-map.json`).
-- Not ported yet, needs its own release (per-business design: the roles that report and decide, the payable it settles, the screens, emails and notices, the guides): the **Renter sent an e-Transfer / Check e-Transfer** report flow (3610) and the **Finance dashboard with bank import and matching** (3480). The kit's `app.manual_payment_record` (finance and admin limits) and `payment_unlinked_resolve` (linking a processor payment that no reference knows) already exist in every build that has the kit payments template.
+- Not ported yet, needs its own release (per-business design: the roles that report and decide, the payable it settles, the screens, emails and notices, the guides): the **Renter sent an e-Transfer / Check e-Transfer** report flow (3610) and the **Finance dashboard with bank import and matching** (3480). The kit's `app.manual_payment_record` (finance and admin limits) and `payment_unlinked_resolve` (linking a processor payment that no reference knows) already exist in every build that has the kit payments template. Since then: 3610 is built (0133, 2026-12-24); 3480 waits for a sample bank export.
 
 ## 2026-12-06 crawler watch (CarmaCars REQ-785, kit 0.4.11)
 

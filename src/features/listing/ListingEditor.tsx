@@ -1,9 +1,10 @@
 'use client';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { publishListing, removePhoto, saveListing, saveRentalSettings, updatePhoto, pauseListing, type Mine } from '@/server/actions/listing';
+import { publishListing, removePhoto, coverPhoto, saveListing, saveRentalSettings, updatePhoto, pauseListing, duplicateListing, type Mine } from '@/server/actions/listing';
 import { Form } from '@/features/forms/Form';
 import { resizePhoto } from './resize';
+import { PriceSuggest } from './PriceSuggest';
 import { AddressField } from '@/features/addresses/AddressField';
 import { STATUS_WORDS, REVIEW_WORDS } from '@/lib/format';
 
@@ -22,6 +23,7 @@ export function ListingEditor({ initial, categories, places, maxPhotos, verified
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [missing, setMissing] = useState<string[]>(initial.status === 'draft' ? [] : initial.missing);
   const [busy, setBusy] = useState(false);
+  const [car, setCar] = useState(false);
   const [uploading, setUploading] = useState(0);
   const dirty = useRef<Record<string, string>>({});
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -65,18 +67,26 @@ export function ListingEditor({ initial, categories, places, maxPhotos, verified
     if (!r.ok) { setMsg({ ok: false, text: r.message ?? 'Not removed.' }); return; }
     setL((o) => ({ ...o, photos: o.photos.filter((p) => p.id !== id) }));
   }
+  async function makeCover(id: string) {
+    const first = Math.min(...l.photos.map((p) => p.sort)), r = await coverPhoto(id, first);
+    if (!r.ok) { setMsg({ ok: false, text: r.message ?? 'Not changed.' }); return; }
+    setL((o) => ({ ...o, photos: [...o.photos.filter((p) => p.id === id).map((p) => ({ ...p, sort: first - 1 })), ...o.photos.filter((p) => p.id !== id)] }));
+  }
   async function publish() {
-    setBusy(true); setMsg(null); setMissing([]);
+    setBusy(true); setCar(false); setMsg(null); setMissing([]);
     if (!(await flush())) { setBusy(false); return; }
     const r = await publishListing(l.id);
     setBusy(false);
     if (r.missing?.length) { setMissing(r.missing); return; }
     if (r.ok && r.go) { router.push(r.go); return; }
+    if (r.status === 'car') { setCar(true); setL((o) => ({ ...o, status: 'draft' })); return; }
     if (r.status) setL((o) => ({ ...o, status: r.status! }));
     setMsg({ ok: r.ok, text: r.message ?? '' });
     router.refresh();
   }
   const live = l.status === 'published';
+  // what a draft still needs, kept current by every save; photos are counted here because they upload on their own
+  const toGo = l.status === 'draft' ? l.missing.filter((m) => !(/photo/i.test(m) && l.photos.length > 0)) : [];
   return (
     <div data-testid="listing-editor">
       <p><span className={`badge ${live ? 'ok' : 'warn'}`}>{STATUS_WORDS[l.status] ?? l.status}</span> {l.status === 'review' && l.review_reason ? <span className="small muted">{REVIEW_WORDS[l.review_reason] ?? ''}</span> : null}
@@ -96,17 +106,21 @@ export function ListingEditor({ initial, categories, places, maxPhotos, verified
             <li key={p.id}>
               <img src={`/media/${p.key}`} alt={p.alt || `${v.title || 'Listing'}, photo ${i + 1}`} width={140} height={140} />
               <label className="field"><span className="small">Describe photo {i + 1}</span><input type="text" defaultValue={p.alt} maxLength={160} placeholder={`${v.title || 'Item'}, photo ${i + 1}`} onBlur={(e) => { void updatePhoto(p.id, e.target.value); }} /></label>
+              {i ? <button type="button" className="btn btn--ghost btn--sm ghost sm" onClick={() => void makeCover(p.id)}>Make photo {i + 1} the cover</button> : <span className="small muted">The cover</span>}
               <button type="button" className="btn btn--ghost btn--sm ghost sm" onClick={() => void dropPhoto(p.id)}>Remove photo {i + 1}</button>
             </li>
           ))}
         </ul>
-        <label className="field" style={{ marginTop: 12 }}><span>Add photos{uploading ? ` (uploading ${uploading})` : ''}</span><input type="file" accept="image/jpeg,image/png,image/*" multiple onChange={(e) => { void addPhotos(e.target.files); e.target.value = ''; }} data-testid="photo-input" /><small>JPEG or PNG. Three or more clear photos work best. Up to {maxPhotos}.</small></label>
+        <label className="addphoto" data-busy={uploading > 0 || undefined}><svg viewBox="0 0 48 48" width="40" height="40" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M16 14l3-5h10l3 5h6a4 4 0 0 1 4 4v17a4 4 0 0 1-4 4H10a4 4 0 0 1-4-4V18a4 4 0 0 1 4-4z" /><path d="M24 20v12M18 26h12" /></svg>
+          <span><b aria-live="polite">{uploading ? `Uploading ${uploading === 1 ? '1 photo' : `${uploading} photos`}` : l.photos.length ? 'Add more photos' : 'Take or choose photos'}</b><small>Three or more clear photos work best, up to {maxPhotos}. The first one is the cover.</small></span>
+          <input type="file" aria-label="Add photos" accept="image/jpeg,image/png,image/*" multiple onChange={(e) => { void addPhotos(e.target.files); e.target.value = ''; }} data-testid="photo-input" /></label>
       </fieldset>
       <fieldset><legend>Price</legend><div className="grid2">
         <label className="field"><span>Price per day (CAD)</span><input type="number" inputMode="decimal" min="1" step="0.50" value={v.price_day} onChange={(e) => set('price_day', e.target.value)} /></label>
         <label className="field"><span>Price per week (optional)</span><input type="number" inputMode="decimal" min="1" step="0.50" value={v.price_week} onChange={(e) => set('price_week', e.target.value)} /></label>
         <label className="field"><span>Price per month (optional)</span><input type="number" inputMode="decimal" min="1" step="0.50" value={v.price_month} onChange={(e) => set('price_month', e.target.value)} /><small>Longer rentals are priced in months of 30 days, then weeks, then days, and never cost more than the next period up.</small></label>
-      </div></fieldset>
+      </div>
+        {v.category_id ? <PriceSuggest id={l.id} onUse={(p) => { set('price_day', p.day); set('price_week', p.week); set('price_month', p.month); }} /> : <p className="small muted">Choose a category to see a suggested price.</p>}</fieldset>
       <fieldset><legend>Availability</legend><div className="grid2">
         <label className="field"><span>Available from (optional)</span><input type="date" value={v.available_from} onChange={(e) => set('available_from', e.target.value)} /></label>
         <label className="field"><span>Shortest rental, in days</span><input type="number" inputMode="numeric" min="1" max="30" value={v.min_days} onChange={(e) => set('min_days', e.target.value)} /></label>
@@ -130,7 +144,7 @@ export function ListingEditor({ initial, categories, places, maxPhotos, verified
             <label className="field"><span>How many of this item you have</span><input type="number" inputMode="numeric" name="units" min={1} max={500} defaultValue={Number(l.units ?? 1)} required /></label>
             <label className="field"><span>Alert me when this few are free (optional)</span><input type="number" inputMode="numeric" name="low_units_alert" min={0} max={500} defaultValue={l.low_units_alert === null || l.low_units_alert === undefined ? '' : Number(l.low_units_alert)} /></label>
           </div>
-          <label className="check"><input type="checkbox" role="switch" className="switch" name="instant_book" defaultChecked={Boolean(l.instant_book)} /><span><strong>Instant book</strong><br /><span className="small muted">Renters with a confirmed email who have rented on Ajar before are accepted at once. Everyone else still sends a request.</span></span></label>
+          <label className="check"><input type="checkbox" role="switch" className="switch" name="instant_book" defaultChecked={Boolean(l.instant_book)} /><span><strong>Instant book</strong><br /><span className="small muted">Renters with a confirmed email and a checked ID, or an earlier rental on Ajar, are accepted at once when the days are free. Everyone else still sends a request.</span></span></label>
           <label className="field"><span>Rent by</span><select name="rent_mode" defaultValue={String(l.rent_mode ?? 'daily')}><option value="daily">The day</option><option value="hourly">The hour</option><option value="both">The day or the hour</option></select></label>
           <div className="grid2">
             <label className="field"><span>Price per hour (CAD)</span><input type="number" name="price_hour" min="1" step="0.50" inputMode="decimal" defaultValue={typeof l.price_hour_cents === 'number' ? l.price_hour_cents / 100 : ''} /></label>
@@ -147,16 +161,19 @@ export function ListingEditor({ initial, categories, places, maxPhotos, verified
         <p className="small"><a href="/account/calendar">Block days or set closed days in my calendar</a></p>
       </fieldset>
       <div className="publishbar">
-        <p className="saved" aria-live="polite">{saved}</p>
         {missing.length ? <div className="note bad" role="alert" data-testid="missing"><strong>Still needed before it can go live:</strong><ul className="missing">{missing.map((m) => <li key={m}>{m}</li>)}</ul></div> : null}
+        {car ? <div className="note" role="alert" data-testid="car-note"><p>{REVIEW_WORDS.car}</p><p><a className="btn btn--primary" href="https://carmacars.ca/list-your-car" rel="noopener">List my car on CarmaCars.ca</a></p></div> : null}
         {msg?.text ? <p className={`note ${msg.ok ? 'ok' : 'bad'}`} role={msg.ok ? 'status' : 'alert'}>{msg.text}</p> : null}
-        <div className="row" style={{ marginTop: 8 }}>
+        {toGo.length && !missing.length ? <p className="togo" data-testid="to-go"><b>Still to add:</b> {toGo.slice(0, 2).map((m) => m.replace(/ \(.*\)$/, '')).join(', ')}{toGo.length > 2 ? ` and ${toGo.length - 2} more` : ''}</p> : null}
+        <div className="row">
           <button type="button" className="btn btn--primary amber" onClick={() => void publish()} disabled={busy || uploading > 0} title={busy ? 'One moment: this is still working.' : uploading > 0 ? 'Wait for the photos to finish uploading.' : undefined} data-testid="publish" data-guide="listing-publish">{busy ? 'Checking' : live ? 'Save and check again' : 'Publish'}</button>
           {live ? <Form action={pauseListing} submit="Pause listing" variant="ghost" className=""><input type="hidden" name="id" value={l.id} /><input type="hidden" name="do" value="pause" /></Form> : null}
           {l.status === 'paused' ? <Form action={pauseListing} submit="Make it live again" variant="ghost" className=""><input type="hidden" name="id" value={l.id} /><input type="hidden" name="do" value="resume" /></Form> : null}
-          <Form action={pauseListing} submit="Remove listing" variant="danger" className="" confirm="Remove this listing for good?"><input type="hidden" name="id" value={l.id} /><input type="hidden" name="do" value="archive" /></Form>
+          <span className="saved" aria-live="polite">{saved || (l.status === 'draft' ? 'Saves as you type' : '')}</span>
         </div>
       </div>
+      {l.status !== 'draft' || v.title ? <Form action={duplicateListing} submit="Copy this listing" variant="ghost sm" className="copy" testId="duplicate"><input type="hidden" name="id" value={l.id} /></Form> : null}
+      <Form action={pauseListing} submit="Remove listing" variant="danger sm" className="remove" confirm="Remove this listing for good?"><input type="hidden" name="id" value={l.id} /><input type="hidden" name="do" value="archive" /></Form>
     </div>
   );
 }

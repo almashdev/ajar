@@ -11,14 +11,17 @@ sort: 1
 You sign in through the Almash hub with your own account. Every staff role uses the same portal; an Admin also sees the Admin section.
 
 1. Sign in at the hub when the portal asks. You land on **Today**.
-2. **Today** lists your to-dos. Press **Done** when one is finished or **Snooze a day** to move it.
-3. A number beside a menu item means work is waiting there.
-4. On a phone, open the menu from the top. It closes when you pick a page.
-5. Read this guide, then pass your path in the **Academy**.
+2. **Today** starts with **Needs you now**: what is waiting on your desks, the most urgent first. Press a line to open that desk.
+3. Your to-dos are below it. Press **Take it** to put your name on one, **Done** when it is finished or **Snooze a day** to move it.
+4. A number beside a menu item means work is waiting there. The menu is grouped by job and shows only the pages your role uses.
+5. To find a page fast, type its name in **Find a page** at the top of the menu, or press the / key.
+6. On a phone, open the menu from the top. It closes when you pick a page.
+7. At the foot of the menu, turn the sound for new alerts on or off, and press **Turn on desktop alerts** to hear from the portal while you work in another window.
+8. Read this guide, then pass your path in the **Academy**.
 
 | Menu item | What it is for |
 | --- | --- |
-| **Today** | Your to-dos |
+| **Today** | What waits for you now, then your to-dos |
 | Rent requests | Every request between a renter and a lister |
 | **Which items are free** | Items free on the dates you choose |
 | Listings to review | New and changed listings waiting for a check |
@@ -35,7 +38,9 @@ You sign in through the Almash hub with your own account. Every staff role uses 
 | **Call helper** | Situations and quick answers for the shared line |
 | **Agents** | Ask the agent of your role to do a piece of work |
 | **Book it now** | Set up a rental for a renter who asked by phone or chat; drafts and held days |
-| **Approvals** | Refunds above the Finance limit, for Admin and Finance |
+| **Refund approvals** | Refunds above the Finance limit, for Admin and Finance |
+| **Pickups and returns** | Late items first, then today's and tomorrow's pickups and returns |
+| **Reviews** | What renters wrote; hide one that breaks the rules |
 
 > Good to know: the shared phone line rings everyone. Answer with your own name.
 
@@ -48,7 +53,7 @@ You sign in through the Almash hub with your own account. Every staff role uses 
 2. Read the messages and notes. Add your own with **Add note**.
 3. To speak to someone, press **Call the renter** or **Call the lister**.
 4. If the lister asked you to, press **Accept for the lister** or **Decline for the lister**.
-5. A renter who paid another way: press **Confirm by hand (paid another way)**.
+5. A renter who paid another way: Finance records an e-Transfer on **Money**. Press **Confirm without a payment** only when no money goes through Ajar at all.
 6. On the day, press **Mark picked up**, and when it comes back, **Mark returned**.
 7. When the item is back in good order, press **Release the deposit hold**.
 8. A red box at the top lists other rentals on the same item and days. Check there are enough units before you accept.
@@ -91,9 +96,11 @@ Returned | The item is back; the hold is released.
 1. Open **Money**. Payments, deposit holds and payouts to listers each have a table.
 2. To stop a payout while something is checked, press **Hold**. Press **Lift the hold** when it is clear.
 3. To give money back to a renter, open the rental, press **Refund**, enter the amount and why, and press **Refund to the card**.
-4. Up to the Finance limit the refund goes out within a minute. Above it, it waits on **Approvals** for an Admin other than the person who asked; that Admin presses **Approve** or **Decline**.
+4. Up to the Finance limit the refund goes out within a minute. Above it, it waits on **Refund approvals** for an Admin other than the person who asked; that Admin presses **Approve** or **Decline**.
 5. A cancelled rental's refund follows the cancellation rules by itself.
 6. A card dispute comes as an urgent alert and a to do with its due date; the lister's payout for that rental is held until it ends.
+7. An e-Transfer arrived: open **Record an e-Transfer**, enter the reference, the exact amount and the bank's reference, and press **Record it**. The rental is booked and the lister's share is worked out the same way as for a card. Each bank reference works once.
+8. A payout held by the risk check says why. Only an Admin lifts it, after looking at the account; while an account is suspended nobody can.
 
 > Important: a refund cannot be taken back. Check the request and its messages first.
 
@@ -164,13 +171,46 @@ Listers pay to put a listing first in its category (featured) or in the Sponsore
 
 1. Open **Catalog**. Requests from listers are on top: change the name if needed and press **Approve into the catalog**, or write a reason and press **Decline**. The lister is emailed either way.
 2. Under **Items**, open one to change its details and price band, add or remove stock photos, or take it out of the catalog. Listings made from it keep everything.
-3. Admin and Marketing change the catalog; other roles see it.
+3. Admin and Marketing change the catalog; Support reads it.
 
-## Quote requests {#quotes}
-> blurb: What renters asked listers to price.
+## Requests and quotes {#quotes}
+> blurb: What people could not find, and what renters asked listers to price.
 
-1. Open **Quote requests** to see each request, how many listers got it, the replies and the lowest price.
-2. An accepted one links to its rental. Requests with no replies point to a category that needs more listers.
+1. Open **Requests and quotes**. **Wanted** lists what people could not find: what, where, which days and how many matches we found. We email them by ourselves when a match is listed.
+2. Help by hand: ask a rental shop, or find a lister. Several wants for one thing in one town show where Ajar needs listers. Press **Stop** for spam, or when the person asks.
+3. **Quote requests** shows each request, how many listers got it, the replies and the lowest price. An accepted one links to its rental. Requests with no replies point to a category that needs more listers.
+
+## Notes about rental shops {#shop-notes}
+> blurb: A shop owner wants to claim, fix or remove a shop page.
+
+1. Open **Rental businesses**. **Notes about shops** is on top; each new note is also in **Tasks**.
+2. Check who is asking before you act: call the shop on the phone number of its own website. Nothing on this page emails the shop.
+3. A real owner wants the shop: press **Make a claim link** and send the link to them yourself. It works for 14 days and is shown once.
+4. The owner wants to be left out: press **Take the shop off**. The page and its items are gone at once, and the imports do not bring them back.
+5. **Real items from their websites** counts what the shops show on their own sites. A price there is the shop's, so never quote it as an Ajar price.
+6. Something is wrong: pass the correction on, then press **Close the note**.
+
+## Requests nobody answered {#pass-on}
+> blurb: Ajar asks the next nearest item, and tells you when to phone a shop.
+
+1. A request with no answer goes to the next nearest similar item of a member or a shop that joined, and on again, until someone says yes. The night does not count. The first yes wins, and the others are told it is taken.
+2. A shop that has not joined gets no message of any kind. Open **Rental businesses**: **Shops to phone for a renter** lists the renter's days and the nearest shops with their phone numbers.
+3. Phone the shop, then press **It said yes** or **It said no**. After a yes the renter is emailed at once.
+4. An Admin changes the wait, the waking hours, the distance and the number of steps in **Settings**, group sourcing.
+
+## Shop invitations {#invitations}
+> blurb: What is ready, what is held and what is still missing.
+
+1. **Rental businesses** shows how many shops are ready, held, sent, claimed and removed. An Admin can open **See the email** to read exactly what a shop gets.
+2. A shop is ready only when its own public page shows the address and has no note against commercial email.
+3. Nothing is sent while the switch is off. Before an Admin turns it on: write our mailing address in **Settings** and check the number of emails a day.
+
+## Stays, boats, jet skis and chauffeurs {#stays-boats}
+> blurb: Two sites, one page.
+
+1. Members can post them on Ajar like any item. An Admin or Support approves them first.
+2. The page **Stays, boats and chauffeurs** also shows the ones on Boook.ca. Those open and are booked on Boook.ca, so there is nothing to manage here.
+3. A car is not an Ajar listing. The lister is sent to CarmaCars.ca, and the draft stays with them.
 
 ## Price rules and collections {#pricing}
 > blurb: Ajar price rules, collections, home slides and suggestions.
@@ -185,7 +225,7 @@ Listers pay to put a listing first in its category (featured) or in the Sponsore
 
 1. Open **Reports**. Pick **Sales**, **Listing performance**, **Inventory**, **Listers** or **Members**, choose the dates and press **Show**.
 2. **Download the spreadsheet** gives the same tables in a file for accounting or a meeting.
-3. Finance and Admin open **Wallets** to see who holds credit and to give credit (a gift, money paid back, or a correction). Write the reason the member reads; large amounts are given by an Admin.
+3. Finance and Admin open **Wallets** to see who holds credit and to give credit (a gift, money paid back, or a correction). Write the reason the member reads; large amounts are given by an Admin. **Gift cards** on the same page lists the cards sold; **Cancel the card** stops one nobody has used, and Finance gets a to do to give the money back.
 4. Monthly payments on long rentals are taken from the renter's card by themselves. After three declines, Finance gets a to do and an alert: call the renter and agree how they pay.
 5. A rental paid in cash at pickup shows **Cash at pickup**. If the lister has not pressed **Cash received** by the return, Support gets a to do to ask them.
 
@@ -226,7 +266,7 @@ The agent of your role answers people who wait, works some to-dos and checks a s
 
 | Problem | What to do |
 | --- | --- |
-| A refund says it waits for an Admin | It is above the Finance limit. Another Admin approves it on **Approvals**. |
+| A refund says it waits for an Admin | It is above the Finance limit. Another Admin approves it on **Refund approvals**. |
 | A renter paid but the terms are not signed | Ask them to open the rental and sign; a to do reminds you. |
 | A renter says the item was not there | Open the request, press **Call the lister**, note what was said, and keep the deposit hold until it is clear. |
 | A lister says the item came back damaged | Keep the deposit hold, add a note with what both sides said, and tell an Admin. |
@@ -285,6 +325,14 @@ The agent of your role answers people who wait, works some to-dos and checks a s
 3. When a company pays, **Record the payment**. Every rental on the invoice becomes paid, the company is emailed, and each lister is paid when the rental closes.
 4. Reminders go a few days before the due date, and once when it is overdue, with a to do for Finance. After 15 days overdue the company is put on hold until it pays; paying opens it again by itself. **Put on hold**, **Reopen** and **Close** are there for other reasons.
 
+## Reviews {#reviews}
+> blurb: What renters wrote, and hiding a review that breaks the rules.
+
+1. Open **Reviews**. The newest is first, with the listing, the renter and the lister.
+2. Trust and Safety or Admin: press **Hide** only when a review shows personal details, threatens someone or is not about the rental. **Show again** brings it back.
+
+> Good to know: a low rating is not a reason to hide a review.
+
 ## ID checks {#id-checks}
 > blurb: Checking renters' IDs, viewing images safely, and the 90-day removal.
 
@@ -307,6 +355,7 @@ The agent of your role answers people who wait, works some to-dos and checks a s
 2. The **Risk panel** on an account shows the score, each sign (Watch, Look now, Act), the ID check, card payments, disputes, claims, cancellations, late returns, ratings and copied listings, then a timeline of everything they did.
 3. Trust and Safety and Admin use **Remove as fraud** with a reason. The person is suspended and signed out, every listing comes down and requests not yet paid are cancelled. Paid rentals go to Finance as a to do: tell the other side and decide refunds.
 4. Suspending and lifting a suspension now show on the timeline too.
+5. Payouts to an account with a strong sign, a suspension or a fraud mark are held by themselves, and Trust and Safety gets a to do. The score that holds them is in Settings.
 
 ## Rates and fees admin {#rates}
 > blurb: Defaults, minimums, tax and what a rental pays.
@@ -319,17 +368,17 @@ The agent of your role answers people who wait, works some to-dos and checks a s
 > blurb: Listing calendars shared by iCal, and the map's daily cap.
 
 1. Listers share a private calendar link per listing and read up to five outside calendars (Settings). Busy days read from outside show on the listing as blocks named after the calendar; they are never sent back out.
-2. Admin's **Site health** page shows the map loads today against the daily cap (Settings, maps_daily_cap). Above the cap the search page shows the list only.
+2. Admin's **Site health** page shows the map loads today against the daily cap (change it in Settings, maps group). Above the cap the search page shows the list only.
 3. The map on **Search on a map** shows items or listers; each lister links to their shop.
 
 ## Promo codes, rewards and tips {#promos}
 > blurb: Codes with rules, points, and tips that go to listers.
 
-1. **Promo codes** lists every code with its rules, uses and the amount given away. Marketing and Admin make codes (percent off, amount off, or percent off the service fee) with a start, an end, a smallest number of days or items or amount, a category, a use limit and first rental only, and **Stop** them.
+1. **Promo codes** lists every code with its rules, uses and the amount given away. Marketing and Admin make codes (percent off, amount off, or percent off the service fee) with a start, an end, a smallest number of days or items or amount, a category, a use limit and first rental only, and **Stop** them. **Holidays ahead** plans a code for a public holiday: it starts and stops by itself and shows on the home page while it runs.
 2. Ajar pays every discount. The ledger books it to Promotions and goodwill credit (5020) with the rental's payment; the lister's share never changes.
 3. Reward points (Settings): 1 point for each dollar of a finished rental, 500 points become $5 of wallet credit.
 4. Tips go to the lister in full: no fee, no commission, no tax. A tip at checkout is part of the rental's total; a tip after the rental is its own payment (AJT- numbers). The ledger holds tips in 2200 and moves them to the lister's payable (2000) when the rental closes, journal kind tip.
-5. New categories: Equipment hire, Vehicles and trailers (Admin approves listings), Boats and watercraft (Admin approves listings), Adventure and sports, each with filters.
+5. New categories: Equipment hire, Vehicles and trailers (Admin approves listings), Boats and watercraft (Admin approves listings), Small stays and Chauffeurs (Admin approves listings), Adventure and sports, each with filters.
 
 ## Check-in visits and lister onboarding {#checkins}
 > blurb: Monthly check-in visits on long rentals, and every listing on its way to going live.

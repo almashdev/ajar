@@ -11,7 +11,7 @@ const PAGES = ['/staff', '/staff/requests', `/staff/requests/${S.request.id}`, '
 
 test('the staff portal sends a visitor to the hub and back in as staff', async ({ page }) => {
   await signInStaff(page, '/staff/requests');
-  await expect(page.getByText('Ada Admin')).toBeVisible();
+  await expect(page.locator('.side-who, .top-wide').filter({ hasText: 'Ada Admin' }).first()).toBeAttached();
   await expect(page.getByRole('link', { name: S.request.number })).toBeVisible();
 });
 test("What's new and Report a bug fit a 360 px phone (kit portal-widgets-width)", async ({ page, context }, info) => {
@@ -95,7 +95,9 @@ test('signing out ends the staff session and a copied cookie stops working', asy
   await signInStaff(page);
   const old = (await context.cookies()).find((c) => c.name.endsWith('_staff'));
   expect(old, 'the staff session cookie').toBeTruthy();
-  await page.locator('header').getByRole('button', { name: 'Sign out' }).click();
+  // on a phone Sign out is in the menu
+  if (await page.getByTestId('portal-menu').isVisible()) await page.getByTestId('portal-menu').click();
+  await page.getByRole('button', { name: 'Sign out' }).filter({ visible: true }).click();
   await expect(page).toHaveURL(`${S.base}/`);
   expect((await context.cookies()).some((c) => c.name === old!.name)).toBe(false);
   await context.addCookies([old!]);

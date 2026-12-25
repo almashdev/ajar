@@ -3,6 +3,7 @@ import { storage } from '@/integrations/storage';
 import { kitCall } from '@/server/bug-guide';
 import { currentStaff } from '@/server/staff';
 import { SCHEMA_MARKER } from '@/lib/schema-marker';
+import { appUrl } from '@/lib/env';
 
 // Report a bug (0082; kit bug-report, as the Almash site has it): POST the form a BugReportButton sends (checked and
 // cleaned again here), the pictures kept in kit storage (private, bug-reports/<id>/, key made here). GET ?id=<report>&n=<i>:
@@ -16,8 +17,7 @@ type Shot = { path: string; mime: string; bytes: number; kind: string };
 export async function POST(req: Request) {
   const st = await currentStaff();
   if (!st) return Response.json({ ok: false, message: 'Sign in again.' }, { status: 401, headers: H });
-  const host = req.headers.get('host') ?? 'ejar.rent';
-  const r = await readBugReport(await req.formData().catch(() => null), { origin: `https://${host}`, portals: ['staff'], schema: SCHEMA_MARKER, userAgent: req.headers.get('user-agent') });
+  const r = await readBugReport(await req.formData().catch(() => null), { origin: appUrl(), portals: ['staff'], schema: SCHEMA_MARKER, userAgent: req.headers.get('user-agent') });
   if (!r.ok) return Response.json({ ok: false, message: r.message }, { status: r.status, headers: H });
   try {
     const shots: Shot[] = [];

@@ -104,9 +104,9 @@ How to use this file:
 - Added Done when (Dec 4 audit): each site is live and its full test suite passes.
 
 ### REQ-007 Own branding everywhere; the owner's name never public
-- Status: in progress
+- Status: done in code
 - Proof: email theme in emails/ (if present); public repo hygiene in CLAUDE.md
-- Test: GAP
+- Test: tests/lint/owner-rules.test.mjs (source), tests/e2e/run.mjs (the SEO audit over the running pages), emails/check.mjs (every email)
 - Asked: Nov 20, Nov 29 04:11
 - Owner: "It shouldn't be anywhere public at all. That's unacceptable." (owner name, Nov 29) / every email for a business is written in that business's own branding
 - Rule: Every page and every email (transactional, marketing, staff, partner, hiring) is in Ajar's own branding, logo shown cleanly on every device (BIMI, Apple Branded Mail). The owner's name appears on no public page, structured data, sitemap, PDF or public repo.
@@ -122,9 +122,9 @@ How to use this file:
 - Done when: each tool works in this build for a test person in every staff role it applies to.
 
 ### REQ-009 Growth: Growth operator role, backlinks, ChatGPT profile, social content calendar, holiday promos
-- Status: not started
-- Proof: none yet
-- Test: GAP
+- Status: in progress: holiday codes planned ahead are built (0136); the backlink tracker and the Growth role are in the hub; social accounts and the ChatGPT profile wait for the owner
+- Proof: src/lib/holidays-ahead.ts, /staff/promos
+- Test: db/tests/99_z136_risk_referrals.sql, src/lib/holidays-ahead.test.ts
 - Asked: Nov 18, Nov 20, Nov 29, Nov 30, Dec 2
 - Owner: "This will have to get done across all businesses." (backlinks, Nov 30) / Growth operator: "Roll it out to every Almash business" (Nov 30) / "an auto-generated CONTENT CALENDAR per business, approved by staff before anything goes live" (Nov 20)
 - Rule: Ajar gets a Growth operator portal (marketing, ads, SEO, backlinks, promos, campaigns, reviews), a repeatable backlink and listings tracker, a claimed ChatGPT business profile checked weekly, a monthly social content calendar per channel that staff approve before anything posts, and promos scheduled ahead of every holiday and event.
@@ -222,9 +222,9 @@ How to use this file:
 - Added Done when (Dec 4 audit): the site says Ajar and explains the name.
 
 ### REQ-017 Trust and safety first
-- Status: not started
-- Proof: none yet
-- Test: GAP
+- Status: done in code (Sardine is an owner decision)
+- Proof: db/migrations/0066_risk_panel_rates.sql, db/migrations/0136_risk_referrals_holidays.sql
+- Test: db/tests/99_z136_risk_referrals.sql ("and its payout is blocked")
 - Asked: earlier 2026
 - Owner: fraud prevention is a roadmap priority; Sardine flagged as the most suitable early-stage trust and safety tool
 - Rule: Fraud checks (ID, risk panel, card holds, claims) come before growth features; evaluate Sardine for risk scoring.
@@ -249,9 +249,9 @@ How to use this file:
 - Done when: an e2e test at 360 px shows both with no overflow on each build.
 
 ### REQ-020 Accounting on the sites, no Xero
-- Status: not started
-- Proof: not started
-- Test: to be added with the work
+- Status: done in this build
+- Proof: /staff/accounting, db/migrations/0058_ledger.sql
+- Test: tests/lint/owner-rules.test.mjs, db/tests ledger suites
 - Asked: Nov 16 (recorded Dec 4 from the chat audit)
 - Owner: "Fuck xero, do the accounting locally on the sites."
 - Rule: No Xero or QuickBooks link; each site keeps its own books.
@@ -370,7 +370,7 @@ How to use this file:
 
 ### REQ-029 Every removed page redirects once to its closest live page (platform REQ-101, CarmaCars REQ-858)
 - Status: in progress
-- Proof: src/lib/retired.ts (served set = db 0102 app.seo_geo_places), redirect before render in /where, /rent-a, /lend and /earn; kit 0.32.0 removed-pages
+- Proof: src/lib/retired.ts (served set = db 0102 app.seo_geo_places), redirect before render in /where, /rent-a, /lend and /earn; kit 0.32.0 removed-pages; hidden catalogue items answer one permanent redirect to their category (db/migrations/0130_catalogue_rentable.sql, redirectIfHidden in src/server/seo.ts, tests/browser/catalogue.spec.ts)
 - Test: src/lib/retired.test.ts (foreign city and unpopulated Canadian neighbourhood go to their region, served places stay, no chain)
 - Asked: Dec 11 2026 (owner via the coordinator: "Make sure that's done every single time from now on")
 - Owner: "Make sure that's done every single time from now on"
@@ -393,7 +393,7 @@ How to use this file:
 - Asked: Dec 21 2026 (owner, via the coordinator: "Follow this everywhere", on a post about Google's January 2027 freshness update)
 - Owner: "Follow this everywhere". A date is the day the facts changed, never a stamp; find old pages that still win clicks, fix what changed, answer the next question, then the date moves.
 - Rule: a written page's updated_at moves only when its title, body or search snippet changes. A page with 3 or more clicks in 28 days and no content change for 180 days goes to the rewrite queue as stale.
-- Done when: merged, deployed, and the Search Console rewrite writer is switched on and lists a stale post with the reason "Still clicked, content not changed for 180 days". Open: the rewrite writer and its staff page do not exist in Ajar yet.
+- Done when: merged, deployed, and the Search Console rewrite writer is switched on and lists a stale post with the reason "Still clicked, content not changed for 180 days". The staff page and the writer exist since 0130: /staff/page-refresh lists the page with its reason, the AI writer drafts only when a key is set, a person approves (db/tests/99_seo_rentable.sql, src/features/seo/words.test.ts). Open: deploy, and connect Search Console so the list fills by itself.
 
 ### A cookie jar guessing game (platform REQ-111, CarmaCars REQ-1250)
 - Status: done
@@ -406,7 +406,7 @@ How to use this file:
 
 ### REQ-050 One agent for every staff role (platform REQ-050; builds on REQ-021)
 - Status: in progress
-- Proof: db/migrations/0129_role_agents.sql; docs/agents (rules, briefs and tools for admin, support, trust_safety, finance, marketing); src/app/api/agent/route.ts; src/features/agents/AgentsPage.tsx at /admin/agents and /staff/agents; kit 0.53.0
+- Proof: db/migrations/0147_role_agents.sql; docs/agents (rules, briefs and tools for admin, support, trust_safety, finance, marketing); src/app/api/agent/route.ts; src/features/agents/AgentsPage.tsx at /admin/agents and /staff/agents; kit 0.56.0
 - Test: db/tests/99_role_agents.sql (the kit check, each wait for one role, one item end to end for each role); src/lib/agent-notices.test.ts; tests/e2e/run.mjs
 - Asked: Dec 24 2026 (owner, relayed by the coordinator)
 - Owner: "Make sure you build the agents for every single type of staff, for every single build"
@@ -421,3 +421,12 @@ How to use this file:
 - Owner: "Forget every single rule I've told you about conserving usage. Spawn as many agents as you want and get every single task done that I've ever told you to get done. Finish it all ASAP. I want everything completed and urgently." / "Brainstorm as many things that would make any of the builds better, and do very thorough testing on every single build, and then implement it. And do all of the ideas that I've previously noted, implement them all right now." / "make sure that the apps and websites are all built for every single business."
 - Rule: every page, portal and app screen of Ajar is tested as each kind of person on phone and desktop; every fault found is fixed at its cause with a check; every open Ajar request and noted idea is built; improvements are written down, then built. The standing limits stay: no email to imported businesses, no deletion, purchase or money out without the owner's yes.
 - Done when: every line of the improvements file is live and checked, or names the owner step it waits for.
+
+### REQ-032 Every nearby rental business and what it rents on Ajar, with a free account; every CarmaCars.ca car on Ajar (platform REQ-118)
+- Status: in progress
+- Proof: db/migrations/0140_shop_inventory.sql, 0142_pass_on_leads.sql, 0143_supply_feeds.sql; scripts/sourcing (overture, items); src/features/cars, src/features/shops, src/features/supply; /staff/sourcing
+- Test: db/tests/99_zz_sourcing_chase.sql, scripts/sourcing/pick.test.ts, scripts/sourcing/items.test.ts, src/features/cars/pick.test.ts, src/features/supply/supply.test.ts
+- Asked: Dec 24 2026 20:30, 21:43, 21:44, 21:46, 21:47 and 22:35 UTC (owner)
+- Owner: "The stuff for ajar.rent of you scraping every single nearby rental business and onboarding an inventory to our website and then sending over their account invitation to them and letting them know every time they get a booking. But then every time they don't claim a booking, when it comes in, it gets moved on to the next rental company, should be implemented right now" / "a big emphasis on doing the ajar.rent stuff on every single rental company nearby, and implementing all of their inventory onto the website directly, and then sending them an account link to invite them to make an account ... I would like you to actually have extremely high goals ... absurdly big numbers. I want to have a big competitor to Kijiji. I want to be bigger than Facebook Marketplace." / "Ajar.rent can do every category of rentals, including event rentals, tool rentals, everything. Be extremely thorough as to all the stuff you put on Ajar.rent. Also, for Ajar and Book, make sure that the only vehicles you put are the CarmaCars ones." / "Well, make all of the boat, jet ski, vehicles, chauffeurs, small stays, whatever, available on Ajar through Boook, and then make sure all the vehicles available on Boook only through CarmaCars." / "but allow people to post cars onto Boook and Ajar directly, and then the stuff added there goes to CarmaCars or to Boook through there, and do the same thing for jet skis, vehicles, chauffeur, boats, and small stays as well. So don't force people to go through the respective business, just allow it to be connected." / (22:35 UTC) "on ajar.rent, you haven't put all of the CarmaCars inventory there yet. Please do so ASAP. And I'm still waiting on you to upload all of the local rental companies' inventories on there as well. For everything except for rental cars, obviously."
+- Rule: rental businesses of every category (never cars) come from open data and from their own websites: facts only (name, town, address, public phone and website, item names, listed prices), never photos or text; robots.txt is obeyed. Each one has a free unclaimed account and a removal link. An unanswered request goes to the next nearest match until someone says yes. The only cars are the CarmaCars.ca ones; stays, boats, jet skis and chauffeurs also come from Boook.ca. Members may post any of these directly. No email or text goes to an imported business until the owner's anti-spam check is done.
+- Done when: the live site shows every CarmaCars.ca car, the Ontario businesses and their items, the counts are on /staff/sourcing, and a test request is passed on and answered.

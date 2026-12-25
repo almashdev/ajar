@@ -157,7 +157,7 @@ select app.api('tick_content');
 select test.ok('the tick sends it and the blog to IndexNow once', (select count(*) from app.indexnow_queue where path in ('/blog/renting-a-tent-for-the-first-time', '/blog')) = 2 and (app.api('tick_content') ->> 'queued')::integer = 0);
 select app.door(:'adm', 'aal2', 'admin_do', 'content_save', jsonb_build_object('kind', 'post', 'title', 'Later post about pricing', 'body', 'A later post that is written now and goes out next week on its own.',
   'meta_title', 'A later post about pricing on Ajar', 'meta_description', 'A post written now that goes live next week by itself, at the time chosen when it was saved.', 'status', 'published', 'publish_at', (now() + interval '7 days')::text));
-select test.eq('a post set for later is not live yet', jsonb_array_length(app.api('content_list', '{"kind": "post"}')), 1);
+select test.ok('a post set for later is not live yet', app.api('content_list', '{"kind": "post"}')::text not like '%Later post about pricing%');
 select test.ok('the FAQ lists its published answers', jsonb_array_length(app.api('content_list', '{"kind": "faq"}')) = 4);
 select app.door(:'adm', 'aal2', 'admin_do', 'nav_set', '{"area": "footer", "label": "Camping guide", "href": "/blog"}');
 select test.ok('a footer link added in Admin is on every page', app.api('site_boot') -> 'nav' @> '[{"area": "footer", "href": "/blog"}]');

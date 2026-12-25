@@ -1,0 +1,47 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import type { Block } from '@almash/kit/native-app/view';
+import { adaptBlocks, addMonths, dayText, monthGrid, readDay } from './adapt.ts';
+import { alertPath, appPath } from './alerts.ts';
+import { portalsFor } from './portals.ts';
+
+const keys = (b: Block[]) => adaptBlocks(b).map((x) => (x.t === 'custom' ? x.key : x.t));
+test('photos in a row become one gallery, listing cards one grid', () => {
+  const img = { t: 'image', src: 'a', alt: 'b' } as const;
+  assert.deepEqual(keys([img, img, { t: 'p', text: 'x' }, img]), ['gallery', 'p', 'image']);
+  const card = (n: string): Block => ({ t: 'card', to: `/listing/${n}`, blocks: [img, { t: 'h3', text: n }, { t: 'p', text: '$5 a day' }] });
+  assert.deepEqual(keys([card('a'), card('b')]), ['cards']);
+  assert.deepEqual(keys([{ t: 'card', to: '/x', blocks: [{ t: 'h3', text: 'No picture' }] }]), ['card']);
+  assert.deepEqual(keys([{ t: 'card', to: '/x', blocks: [img, { t: 'button', label: 'Go', to: '/y' }] }]), ['card'], 'a card with its own button stays a card');
+});
+test('forms, lists and wide tables use the phone parts, also inside a card, and keep their anchor', () => {
+  const form: Block = { t: 'form', id: 'f', fields: [{ id: 'd', kind: 'date', label: 'Day' }], submit: { act: 'a', label: 'Go' } };
+  assert.deepEqual(keys([form, { t: 'list', items: [] }, { t: 'table', head: ['a', 'b'], rows: [] }, { t: 'table', head: ['a', 'b', 'c', 'd'], rows: [] }]), ['form', 'rows', 'table', 'records']);
+  const inside = adaptBlocks([{ t: 'panel', id: 'here', blocks: [form] }])[0] as Extract<Block, { t: 'panel' }>;
+  assert.equal(inside.id, 'here');
+  assert.equal(inside.blocks[0]!.t, 'custom');
+  assert.deepEqual(keys([{ ...form, fields: [{ id: 'x', kind: 'file', label: 'PDF', accept: 'application/pdf', maxBytes: 9 }] } as Block]), ['form'], 'the kit draws a form with a file');
+  assert.equal(adaptBlocks([{ ...form, fields: [{ id: 'x', kind: 'file', label: 'PDF', accept: 'application/pdf', maxBytes: 9 }] } as Block])[0]!.t, 'form');
+});
+test('the calendar knows its months', () => {
+  assert.deepEqual(monthGrid(2027, 2).flat().filter(Boolean).length, 28);
+  assert.equal(monthGrid(2027, 1)[0]!.indexOf(1), 5, 'January 1 2027 is a Friday');
+  assert.deepEqual(addMonths(2026, 12, 1), { y: 2027, m: 1 });
+  assert.deepEqual(addMonths(2027, 1, -1), { y: 2026, m: 12 });
+  assert.equal(readDay('2027-02-30'), null);
+  assert.equal(dayText(readDay('2027-02-03')!), '2027-02-03');
+});
+test('an alert or a link opens only pages of this site', () => {
+  assert.equal(appPath('/account/requests/1'), '/account/requests/1');
+  assert.equal(appPath('https://ajar.rent/listing/tent?x=1'), '/listing/tent?x=1');
+  assert.equal(appPath('https://ajar.rent'), '/');
+  for (const bad of ['https://evil.test/a', '//evil.test', 'javascript:alert(1)', 'https://ajar.rent.evil.test/', '', null, 5]) assert.equal(appPath(bad), null, String(bad));
+  assert.equal(alertPath({ data: { url: '/account' } }), '/account');
+  assert.equal(alertPath({ notification: { request: { content: { data: {} }, trigger: { payload: { url: '/account/updates' } } } } }), '/account/updates');
+});
+test('each role sees its own portals, and an Admin without a member account no member page', () => {
+  assert.deepEqual(portalsFor([]).map((p) => p.id), ['site']);
+  assert.deepEqual(portalsFor(['staff', 'admin']).map((p) => p.id), ['staff', 'admin', 'site']);
+  assert.ok(!portalsFor(['staff', 'admin']).flatMap((p) => p.tabs).some((t) => t.path === '/account'));
+  assert.equal(portalsFor(['member'])[0]!.tabs.length, 5);
+});

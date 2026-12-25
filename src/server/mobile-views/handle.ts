@@ -2,7 +2,8 @@ import 'server-only';
 // GET/POST /api/m/v1/v/<path>, GET /api/m/v1/session and staff sign-in (/api/m/v1/auth/staff/*). The bearer token says
 // who is asking: "s." a staff session, "i." an investor session, else a member session. Each is checked the same way as
 // the website's cookie (currentAccount, currentStaff, currentInvestor), inside the app's request context.
-import { said } from '@/lib/db/repo';
+import type { ViewDoc } from '@almash/kit/native-app/view';
+import { api, said } from '@/lib/db/repo';
 import { inApp, type AppCall } from '@/server/app-context';
 import { currentAccount, withinLimit } from '@/server/account';
 import { currentStaff } from '@/server/staff';
@@ -57,7 +58,8 @@ async function answer(req: Request, url: URL, segments: string[], call: AppCall)
   const route = `${req.method} ${segments.join('/')}`;
   const [member, staff, investor] = await Promise.all([call.member ? currentAccount() : null, call.staff ? currentStaff() : null, call.investor ? currentInvestor() : null]);
   if (!(await withinLimit(`m:${req.method === 'GET' ? 'view' : 'act'}`, req.method === 'GET' ? 240 : 40, '1 minute', member?.id ?? staff?.id))) throw new ApiRefusal('rate', 'Too many requests. Wait a moment.', 429);
-  if (route === 'GET session') return { roles: [...(member ? ['member'] : []), ...(staff ? ['staff', staff.role] : []), ...(investor ? ['investor'] : [])] };
+  // `unread` is the count on the app's Updates tab and icon
+  if (route === 'GET session') return { unread: member ? (await api<{ unread: number }>('updates', { account_id: member.id, limit: 1 }).catch(() => ({ unread: 0 }))).unread ?? 0 : 0, roles: [...(member ? ['member'] : []), ...(staff ? ['staff', staff.role] : []), ...(investor ? ['investor'] : [])] };
   if (route === 'POST auth/staff/start') return staffStart();
   if (route === 'POST auth/staff/exchange') return staffExchange(await body(req));
   if (route === 'POST auth/staff/sign-out') return staffSignOut(call.staff);
@@ -79,18 +81,33 @@ async function answer(req: Request, url: URL, segments: string[], call: AppCall)
   return fn(ctx);
 }
 
+/** What a screen shows instead of a bare error line: where to sign in, or where to go from a page that is gone. */
+function errorDoc(code: string, path: string): ViewDoc | undefined {
+  const staff = /^\/(staff|admin)(\/|$)/.test(path), investor = /^\/investor(\/|$)/.test(path);
+  if (code === 'auth') return { title: 'Sign in to open this', blocks: [
+    { t: 'p', text: staff ? 'This page is for the Ajar team.' : investor ? 'This page is for investors.' : 'Your rentals, listings, messages and saved items are in your account.' },
+    { t: 'button', label: staff ? 'Team sign-in' : 'Sign in', kind: 'primary', to: staff ? '/staff-sign-in' : investor ? '/investor/sign-in' : `/sign-in?next=${encodeURIComponent(path)}` },
+    ...(staff || investor ? [] : [{ t: 'button' as const, label: 'Create an account', kind: 'quiet' as const, to: `/create-account?next=${encodeURIComponent(path)}` }]) ] };
+  if (code === 'not_found') return { title: 'That page is not here', blocks: [{ t: 'p', text: 'It may have been taken down, or the link is old.' }, { t: 'button', label: 'Search rentals', kind: 'primary', to: '/search' }, { t: 'button', label: 'Go to the home screen', kind: 'quiet', to: '/' }] };
+  return undefined;
+}
+
 export async function handleViews(req: Request, url: URL, segments: string[]): Promise<Out> {
   const call = readToken(req.headers.get('authorization'));
   // the app keeps a new token, or forgets the old one, from `session` on the answer
   const ok = (data: unknown): Out => ({ status: 200, body: { ok: true, data: call.issued || call.ended ? { ...(data as object), session: call.issued } : data } });
+  const refused = (status: number, code: string, error: string): Out => {
+    const doc = req.method === 'GET' && segments[0] === 'v' ? errorDoc(code, `/${segments.slice(1).join('/')}`) : undefined;
+    return { status, body: { ok: false, code, error, ...(doc ? { doc } : {}) } };
+  };
   return inApp(call, async () => {
     try { return ok(await answer(req, url, segments, call)); }
     catch (e) {
       const digest = String((e as { digest?: unknown })?.digest ?? '');
       // an action that redirects or refuses the page the Next.js way
       if (digest.startsWith('NEXT_REDIRECT')) return ok({ to: digest.split(';')[2] });
-      if (digest.startsWith('NEXT_HTTP_ERROR_FALLBACK;404')) return { status: 404, body: { ok: false, code: 'not_found', error: 'That page does not exist.' } };
-      if (e instanceof ApiRefusal) return { status: e.status, body: { ok: false, code: e.code, error: e.message } };
+      if (digest.startsWith('NEXT_HTTP_ERROR_FALLBACK;404')) return refused(404, 'not_found', 'That page does not exist.');
+      if (e instanceof ApiRefusal) return refused(e.status, e.code, e.message);
       console.error(e);
       return { status: 422, body: { ok: false, code: 'refused', error: said(e) } };
     }

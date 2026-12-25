@@ -1,72 +1,47 @@
-import { zstdDecompressSync } from 'node:zlib';
-import type { AsyncBuffer, FileMetaData } from 'hyparquet';
-import { pickRental, type OverturePlace, type SourceElement } from './pick.ts';
+import { CANADA_BOX, readPlaces, type Box } from '@almash/kit/src/supply/overture.ts';
+import { pickRental, type SourceElement } from './pick.ts';
 
-// Overture Maps places (REQ-030, platform REQ-105): free open data, a new release each month, read from its public
-// bucket with no account. The files are sorted by position, so one area is about 60 MB of the 13 GB: each file's index,
-// then only the parts that touch the box. Licences: CDLA Permissive 2.0, Apache 2.0 (Foursquare) and CC0; the credit
-// line is on the town pages.
-const BUCKET = 'https://overturemaps-us-west-2.s3.us-west-2.amazonaws.com/';
-export interface Box { west: number; south: number; east: number; north: number }
-/** The Greater Toronto Area, a little wide: the database keeps only what is nearest to a GTA town. */
-export const GTA_BOX: Box = { west: -80.2, south: 43.3, east: -78.4, north: 44.5 };
+// Overture Maps places by province and territory (REQ-030, REQ-031). The kit reads the release; this file says which area
+// is which, picks the rental businesses, and works out the towns they stand in. The credit line is on the shop pages.
+export const AREAS: Record<string, Box> = {
+  ON: { west: -95.2, south: 41.6, east: -74.3, north: 56.9 }, QC: { west: -79.8, south: 44.9, east: -57, north: 62.6 }, BC: { west: -139.1, south: 48.2, east: -114, north: 60.1 },
+  AB: { west: -120.1, south: 48.9, east: -109.9, north: 60.1 }, MB: { west: -102.1, south: 48.9, east: -88.9, north: 60.1 }, SK: { west: -110.1, south: 48.9, east: -101.3, north: 60.1 },
+  NS: { west: -66.5, south: 43.3, east: -59.6, north: 47.1 }, NB: { west: -69.1, south: 44.5, east: -63.7, north: 48.1 }, NL: { west: -67.9, south: 46.5, east: -52.5, north: 60.5 },
+  PE: { west: -64.5, south: 45.9, east: -61.9, north: 47.1 }, YT: { west: -141, south: 59.9, east: -123.7, north: 69.7 }, NT: { west: -136.5, south: 59.9, east: -101.9, north: 78.8 }, NU: { west: -120.7, south: 51.6, east: -61, north: 83.2 }
+};
+/** "ON,QC" or "all" to a checked list. */
+export function areasOf(list: string | null | undefined): string[] {
+  const all = Object.keys(AREAS), l = (list ?? '').toUpperCase().split(/[\s,]+/).filter(Boolean);
+  if (l.includes('ALL')) return all;
+  const bad = l.filter((x) => !AREAS[x]);
+  if (bad.length) throw new Error(`no such area: ${bad.join(', ')} (use ${all.join(', ')} or all)`);
+  return [...new Set(l)];
+}
+/** One box around several areas, so the files are read once. */
+export const boxOf = (areas: readonly string[]): Box => (areas.length > 6 ? CANADA_BOX : areas.map((a) => AREAS[a]!).reduce((x, y) => ({ west: Math.min(x.west, y.west), south: Math.min(x.south, y.south), east: Math.max(x.east, y.east), north: Math.max(x.north, y.north) })));
 
-async function get(url: string, headers: Record<string, string> = {}): Promise<Response> {
-  for (let left = 2; ; left--) {
-    try {
-      const r = await fetch(url, { headers, signal: AbortSignal.timeout(30_000) });
-      if (r.ok) return r;
-      throw new Error(`Overture answered ${r.status}`);
-    } catch (e) { if (!left) throw e; }
+/** Every rental business of the areas in one release, the doubtful ones marked not listed. */
+export async function fetchRentals(release: string, areas: readonly string[], readers = 3): Promise<{ places: number; byArea: Record<string, SourceElement[]> }> {
+  const byArea: Record<string, SourceElement[]> = Object.fromEntries(areas.map((a) => [a, []]));
+  const { places } = await readPlaces(release, boxOf(areas), (p) => { const e = pickRental(p); if (e) byArea[e.region]?.push(e); return null; }, { readers });
+  return { places, byArea };
+}
+
+export interface Town { name: string; region: string; lat: number; lng: number; shops: number }
+const plain = (s: string) => s.toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
+const mid = (l: number[]) => [...l].sort((a, b) => a - b)[Math.floor(l.length / 2)]!;
+/** The towns the addresses name, the biggest first, each in the middle of its listed shops. The database decides which get a page. */
+export function townsOf(elements: readonly SourceElement[]): Town[] {
+  const by = new Map<string, { names: Map<string, number>; region: string; at: SourceElement[] }>();
+  for (const e of elements) {
+    const name = (e.tags['addr:city'] ?? '').replace(/\s+/g, ' ').trim();
+    if (!e.listed || !/^\p{L}[\p{L}\p{M}\d .'’()/-]{1,58}$/u.test(name)) continue;
+    const key = `${e.region}|${plain(name)}`, t = by.get(key) ?? { names: new Map(), region: e.region, at: [] };
+    t.names.set(name, (t.names.get(name) ?? 0) + 1); t.at.push(e); by.set(key, t);
   }
+  const score = (n: string) => (n === n.toUpperCase() || n === n.toLowerCase() ? 0 : 1) + (/[^\x20-\x7e]/.test(n) ? 0.5 : 0);
+  return [...by.values()].map((t) => ({ name: [...t.names].sort((a, b) => score(b[0]) - score(a[0]) || b[1] - a[1] || a[0].localeCompare(b[0]))[0]![0], region: t.region, lat: mid(t.at.map((e) => e.lat)), lng: mid(t.at.map((e) => e.lon)), shops: t.at.length }))
+    .sort((a, b) => b.shops - a.shops || a.name.localeCompare(b.name));
 }
-const values = (xml: string, tag: string) => [...xml.matchAll(new RegExp(`<${tag}>([^<]*)</${tag}>`, 'g'))].map((m) => m[1]!);
-
-/** The newest release name, for example 2026-12-16.0. */
-export async function latestRelease(): Promise<string> {
-  const all = values(await (await get(`${BUCKET}?list-type=2&prefix=release/&delimiter=/`)).text(), 'Prefix').map((p) => /^release\/(\d{4}-\d{2}-\d{2}\.\d+)\/$/.exec(p)?.[1]).filter((x) => !!x) as string[];
-  const last = all.sort().at(-1);
-  if (!last) throw new Error('Overture lists no release');
-  return last;
-}
-/** A release that lost over a quarter of the shops now live, or has under 100, is broken: it is not imported. */
-export const looksWhole = (found: number, live: number): boolean => found >= Math.max(100, live * 0.75);
-/** The row ranges whose box touches the area. */
-export function rangesIn(meta: FileMetaData, box: Box): Array<[number, number]> {
-  const out: Array<[number, number]> = []; let at = 0;
-  for (const g of meta.row_groups) {
-    const n = Number(g.num_rows);
-    const stat = (name: string) => g.columns.find((c) => c.meta_data?.path_in_schema.join('.') === `bbox.${name}`)?.meta_data?.statistics;
-    const [x0, x1, y0, y1] = [stat('xmin')?.min_value, stat('xmin')?.max_value, stat('ymin')?.min_value, stat('ymin')?.max_value].map(Number) as [number, number, number, number];
-    if (![x0, x1, y0, y1].every(Number.isFinite)) throw new Error('the Overture files have no position index');
-    if (x1 >= box.west && x0 <= box.east && y1 >= box.south && y0 <= box.north) out.push([at, at + n]);
-    at += n;
-  }
-  return out;
-}
-const COLUMNS = ['id', 'confidence', 'operating_status', 'names', 'taxonomy', 'websites', 'phones', 'emails', 'addresses', 'bbox'];
-
-/** Every rental business of one release inside the box, the doubtful ones marked not listed. */
-export async function fetchOvertureRentals(release: string, box: Box = GTA_BOX): Promise<{ places: number; elements: SourceElement[] }> {
-  const { parquetMetadataAsync, parquetReadObjects } = await import('hyparquet');
-  const xml = await (await get(`${BUCKET}?list-type=2&prefix=release/${release}/theme=places/type=place/`)).text();
-  const sizes = values(xml, 'Size').map(Number);
-  const files = values(xml, 'Key').map((key, i) => ({ key, size: sizes[i]! })).filter((f) => f.key.endsWith('.parquet'));
-  if (!files.length) throw new Error('Overture lists no place files');
-  let places = 0; const elements: SourceElement[] = [];
-  for (const f of files) {
-    const file: AsyncBuffer = { byteLength: f.size, slice: async (start, end) => (await get(BUCKET + f.key.split('/').map(encodeURIComponent).join('/'), { range: `bytes=${start}-${(end ?? f.size) - 1}` })).arrayBuffer() };
-    const metadata = await parquetMetadataAsync(file, { initialFetchSize: 4_000_000 });
-    for (const [rowStart, rowEnd] of rangesIn(metadata, box)) {
-      const rows = await parquetReadObjects({ file, metadata, columns: COLUMNS, rowStart, rowEnd, compressors: { ZSTD: (b) => zstdDecompressSync(b) } }) as Array<Omit<OverturePlace, 'lat' | 'lng'> & { bbox: { xmin: number; ymin: number } }>;
-      for (const r of rows) {
-        const { xmin: lng, ymin: lat } = r.bbox;
-        if (lng < box.west || lng > box.east || lat < box.south || lat > box.north) continue;
-        places++;
-        const e = pickRental({ ...r, lat, lng });
-        if (e) elements.push(e);
-      }
-    }
-  }
-  return { places, elements };
-}
+/** A release that lost over a quarter of the shops now live in an area is broken: that area is not imported. */
+export const looksWhole = (found: number, live: number): boolean => found >= live * 0.75;

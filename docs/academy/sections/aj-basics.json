@@ -86,6 +86,37 @@
               }
             ]
           }
+        },
+        {
+          "caption": "The live screen.",
+          "visual": {
+            "kind": "pic",
+            "heading": "Today",
+            "alt": "The Today page: the menu on the left and the to do list",
+            "src": "/academy/aj-basics.webp",
+            "w": 1100,
+            "h": 760,
+            "pins": [
+              {
+                "n": 1,
+                "x": 1.3,
+                "y": 12.6,
+                "label": "Today: where each day starts"
+              },
+              {
+                "n": 2,
+                "x": 1.3,
+                "y": 18.3,
+                "label": "A number: work waits there"
+              },
+              {
+                "n": 3,
+                "x": 20.5,
+                "y": 14.7,
+                "label": "What needs you now"
+              }
+            ]
+          }
         }
       ]
     }

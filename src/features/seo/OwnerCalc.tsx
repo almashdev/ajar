@@ -5,7 +5,7 @@ import { money } from '@/lib/format';
 
 // The owner earnings calculator (a calculator for any item). The browser does the maths from
 // numbers the page gives it: the day price starts at the estimate, the commission is the live setting. Not a promise.
-export function OwnerCalc({ name, dayCents, buyCents, commissionPercent, liveMedianCents }: { name: string; dayCents: number; buyCents: number | null; commissionPercent: number; liveMedianCents?: number | null }) {
+export function OwnerCalc({ n, dayCents, buyCents, commissionPercent, liveMedianCents }: { n: string; dayCents: number; buyCents: number | null; commissionPercent: number; liveMedianCents?: number | null }) {
   const id = useId();
   const [days, setDays] = useState(START_DAYS);
   const [price, setPrice] = useState(Math.round(dayCents / 100));
@@ -13,7 +13,7 @@ export function OwnerCalc({ name, dayCents, buyCents, commissionPercent, liveMed
   const back = paybackMonths(buyCents, e.netCents);
   return (
     <section className="card" aria-labelledby={`${id}-h`} data-testid="owner-calc" data-calc={`${dayCents},${commissionPercent},${buyCents ?? ''}`}>
-      <h2 id={`${id}-h`}>What could you earn renting out your {name.toLowerCase()}?</h2>
+      <h2 id={`${id}-h`}>What could you earn renting out your {n}?</h2>
       <div className="toolbar">
         <label className="field"><span>Price a day (CAD)</span><input type="number" inputMode="numeric" min={1} max={100000} value={price} onChange={(ev) => setPrice(Math.min(100000, Math.max(0, Number(ev.target.value) || 0)))} data-testid="calc-price" /></label>
         <label className="field"><span>Days rented in a month: {days}</span><input type="range" min={1} max={30} value={days} onChange={(ev) => setDays(Number(ev.target.value))} data-testid="calc-days" /></label>

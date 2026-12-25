@@ -16,6 +16,9 @@
       "scenes": [
         {
           "caption": "Search Console shows searches, pages and index coverage. Search pages need live listings in range to enter the sitemap."
+        },
+        {
+          "caption": "Item catalogue: hide what nobody can rent, set a new price, choose the popular order. Pages to refresh: correct the text, then approve it."
         }
       ]
     },
@@ -84,6 +87,37 @@
               {
                 "icon": "search",
                 "text": "Search Console: searches and pages"
+              }
+            ]
+          }
+        },
+        {
+          "caption": "The live screen.",
+          "visual": {
+            "kind": "pic",
+            "heading": "Leads",
+            "alt": "The Leads page with its numbers and filters",
+            "src": "/academy/aj-marketing.webp",
+            "w": 1100,
+            "h": 760,
+            "pins": [
+              {
+                "n": 1,
+                "x": 27,
+                "y": 24.2,
+                "label": "Start with the new ones"
+              },
+              {
+                "n": 2,
+                "x": 69.1,
+                "y": 24.2,
+                "label": "Where leads come from"
+              },
+              {
+                "n": 3,
+                "x": 21.7,
+                "y": 37.8,
+                "label": "Open a lead to answer it"
               }
             ]
           }

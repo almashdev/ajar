@@ -72,6 +72,8 @@ Source: this repo's email catalogue plus the kit investor emails. Reference: the
 | `staff_digest` | staff | staff |  | yes |
 | `admin_digest` | staff | staff |  | yes |
 | `lister_ad_topup_receipt` | lister | transactional |  | yes |
+| `gift_card_receipt` | renter | transactional |  | yes |
+| `gift_card_received` | person | transactional |  | yes |
 | `lister_featured_receipt` | lister | transactional |  | yes |
 | `lister_feature_ended` | lister | transactional |  | yes |
 | `lister_promo_stopped` | lister | transactional |  | yes |
@@ -109,6 +111,8 @@ Source: this repo's email catalogue plus the kit investor emails. Reference: the
 | `lister_rfq_accepted` | lister | transactional |  | yes |
 | `lister_rfq_closed` | lister | transactional |  | yes |
 | `renter_rfq_expired` | renter | transactional |  | yes |
+| `renter_wanted_saved` | renter | transactional |  | yes |
+| `renter_wanted_match` | renter | transactional |  | yes |
 | `lister_price_rule_team` | lister | transactional |  | yes |
 | `lister_in_collection` | lister | transactional |  | yes |
 | `renter_wallet_credit` | renter | transactional |  | yes |
@@ -174,6 +178,11 @@ Source: this repo's email catalogue plus the kit investor emails. Reference: the
 | `lister_lead_new` | lister | transactional | A renter asks a claimed rental business for an item, or the lead chase asks it (REQ-105) | yes |
 | `renter_request_passed` | renter | transactional | No answer within the wait, so a similar item nearby was asked (REQ-105) | yes |
 | `renter_lead_answered` | renter | transactional | A rental business said yes to the renter's request (REQ-105) | yes |
+| `renter_lead_offer` | renter | transactional | A rental business answered with another price or other days (REQ-031, 0142) | yes |
+| `renter_price_question` | renter | transactional | Only dearer items are left to ask: the renter says yes or no first (REQ-031, 0142) | yes |
+| `renter_none_left` | renter | transactional | Everybody on Ajar nearby was asked and nobody answered; Support phones shops (REQ-031, 0142) | yes |
+| `lister_request_taken` | lister | transactional | Another lister said yes first (REQ-031, 0142) | yes |
+| `lister_offer_decided` | lister | transactional | The renter answered a claimed business's price or days (REQ-031, 0142) | yes |
 | `business_claim_invite` | person | marketing | Free account email to a sourced business; held until an Admin turns sourced_claim_email_on on (REQ-105) | yes |
 | `customer_chat_reply` | customer | transactional | Staff answer a live chat after the visitor left the page and left an email (once per ten minutes) | yes |
 | `rental_team_message` | renter | transactional | The Ajar team (an agent) writes on a rental; goes to the renter, the lister or both (REQ-050) | yes |

@@ -16,8 +16,9 @@ export default defineConfig({
   reporter: process.env.CI ? [['github'], ['list']] : 'list',
   use: { baseURL: `http://127.0.0.1:${PORT}`, ...(process.env.CHROME_PATH ? { launchOptions: { executablePath: process.env.CHROME_PATH } } : {}), trace: 'retain-on-failure', screenshot: 'only-on-failure', reducedMotion: 'reduce' },
   webServer: { command: 'node --experimental-strip-types --no-warnings tests/browser/stack.mjs', url: `http://127.0.0.1:${PORT}/healthz`, reuseExistingServer: false, timeout: 90_000, stdout: 'pipe' },
+  // each width is its own visitor, so the per-visitor limits of one run do not stop the other
   projects: [
-    { name: 'phone-375', use: { browserName: 'chromium', viewport: { width: 375, height: 812 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 } },
-    { name: 'desktop-1440', use: { browserName: 'chromium', viewport: { width: 1440, height: 900 } } }
+    { name: 'phone-375', use: { extraHTTPHeaders: { 'cf-connecting-ip': '198.51.100.1' }, browserName: 'chromium', viewport: { width: 375, height: 812 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 } },
+    { name: 'desktop-1440', use: { extraHTTPHeaders: { 'cf-connecting-ip': '198.51.100.2' }, browserName: 'chromium', viewport: { width: 1440, height: 900 } } }
   ]
 });

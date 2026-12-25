@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { Doorway } from './CatIcon';
 import { money, CONDITIONS } from '@/lib/format';
 import type { Card } from '@/server/site';
 
@@ -8,7 +9,7 @@ export function ListingCard({ c, eager = false }: { c: Card; eager?: boolean }) 
   return (
     <li className={`lcard${c.promoted || c.featured ? ' sponsored' : ''}${c.category_id === 'vehicles-trailers' ? ' drive' : ''}`}>
       <Link href={c.promoted ? `/sp/${c.promoted}` : `/listing/${c.slug}`} {...(c.promoted ? { rel: 'sponsored nofollow', prefetch: false } : {})}>
-        <div className="ph">{c.photo ? <img src={media(c.photo.key)} alt={c.photo.alt || c.title} width={400} height={300} loading={eager ? 'eager' : 'lazy'} decoding="async" /> : null}</div>
+        <div className="ph">{c.photo ? <img src={media(c.photo.key)} alt={c.photo.alt || c.title} width={400} height={300} loading={eager ? 'eager' : 'lazy'} decoding="async" /> : <Doorway id={c.category_id} size={56} />}</div>
         <div className="body">
           {c.promoted || c.featured ? <span className="badge sponsored-mark">{c.featured && !c.promoted ? 'Featured · Sponsored' : 'Sponsored'}</span> : null}
           <h3>{c.title}</h3>

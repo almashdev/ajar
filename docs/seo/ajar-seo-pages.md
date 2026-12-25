@@ -15,10 +15,16 @@ Owner request (Dec 5): a page for every category, every thing to rent, every Can
 | Rent or buy | `/rent-vs-buy/<item>` | enough facts and a purchase estimate |
 | Earn (owner calculator) | `/earn/<item>[/<place>]` | same as item, in a place same as item in place |
 | Places | `/where`, `/where/<country>`, `/where/<country>/<region>`, `/where/<place>` | open and at least `seo_min_listings` live listings in range (hubs: open) |
+| Rental shops | `/shops`, `/shops/<slug>` | the list: always while there is a shop, filtered views noindex; a shop: at least `seo_shop_min_facts` facts (items, area, phone, website, position) |
+| Browse pages | `/in/<place>`, `/rent/<category>/<place>` | enough live listings, or at least `seo_min_shops` rental shops there (REQ-031): the page then has real content |
 
 Rental length is a price table on the item and rent-or-buy pages, not a page. Brand and model are item names and facts, not a page grid (owner, Dec 5). Audiences exist only where they fit the category (students for books, contractors for tools, and so on, see `app.seo_term`).
 
 A page below its gate still answers 200 for people with `noindex, follow` and no canonical, and is in no sitemap. Cities and neighbourhoods exist only in Canada (migration 0092: a table check and the importer both enforce it); every other country has its country page and its states or provinces only. A place outside the `seo_open_countries` setting (Canada only) is always "coming soon", noindex, never in a sitemap.
+
+## Only things a person can rent (0130)
+
+Every row carries `hidden_reason`; null is shown. `app.seo_hide_reason()` decides and a trigger applies it to each insert, so an import needs no extra step. Shopify types, seed items and books show unless they name a weapon or something that is used up. A Wikidata row shows only when it is a type whose own noun, or its parent's, is on the list of rentable things; anything else is hidden as weapon, single, named, historical, not_rentable or unsure. Hidden rows leave the pages, counts, pools and sitemap, and their addresses redirect once to the category. Staff change one item in Item catalogue (`/staff/item-pages`); a weapon never shows. An item page's place cards come from the kit's place data (`src/features/seo/place-cards.ts`): long weekends (Ontario), the city's by-law page (a link, the kit holds no hours), the climate months and the share of apartments.
 
 ## Addressable against indexed
 

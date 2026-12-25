@@ -2,6 +2,7 @@ import 'server-only';
 import { sharedRead } from '@almash/kit/src/db/repo.ts';
 import { headers } from 'next/headers';
 import { api } from '@/lib/db/repo';
+import { lastGood } from '@/lib/last-good';
 import { isBotAgent } from '@/lib/bots';
 
 // What every public page needs: public settings, categories and places with live counts. One read, shared for a
@@ -30,7 +31,7 @@ export async function promoted(p: { category?: string; place?: string; q?: strin
 }
 /** Listings featured on the home page (YP-29). */
 export const featuredHome = () => api<Card[]>('featured_home').catch(() => [] as Card[]);
-export const search = (p: { category?: string; place?: string; q?: string; sort?: string; page?: number; per?: number; attrs?: Record<string, string>; sale?: string; price_min?: string; price_max?: string }) => api<SearchResult>('listing_search', p);
+export const search = (p: { category?: string; place?: string; q?: string; sort?: string; page?: number; per?: number; attrs?: Record<string, string>; sale?: string; price_min?: string; price_max?: string }) => lastGood(`search:${JSON.stringify(p)}`, () => api<SearchResult>('listing_search', p));
 
 export interface SeoPages { min: number; all: { count: number; lastmod: string | null }; categories: Array<{ id: string; count: number; lastmod: string }>; places: Array<{ id: string; count: number; lastmod: string }>;
   pairs: Array<{ category: string; place: string; count: number; lastmod: string }>; listings: Array<{ slug: string; lastmod: string; title: string; photo: string | null }> }
@@ -41,11 +42,13 @@ export const media = (key: string) => `/media/${key}`;
 export interface ContentRow { slug: string; title: string; summary: string; body: string | null; image: string | null; published_at: string; updated_at: string; path: string }
 export interface ContentOne { kind: string; slug: string; title: string; body: string; meta_title: string | null; meta_description: string | null; image: string | null; published_at: string; updated_at: string; path: string }
 export const contentList = (kind: 'page' | 'post' | 'faq') => sharedRead<ContentRow[]>(`content_${kind}`, () => api<ContentRow[]>('content_list', { kind }));
-export const contentGet = (kind: 'page' | 'post', slug: string) => api<ContentOne | null>('content_get', { kind, slug: slug.slice(0, 80) });
+export const contentGet = (kind: 'page' | 'post', slug: string) => lastGood(`content:${kind}:${slug.slice(0, 80)}`, () => api<ContentOne | null>('content_get', { kind, slug: slug.slice(0, 80) }));
 
 /** Collections, the home page slides and the suggestions on a listing page (YP-28). */
 export interface CollectionRow { slug: string; title: string; blurb: string; count: number; lastmod: string; photo: { key: string; alt: string } | null }
 export interface Slide { id: string; title: string; body: string; href: string; photo: { key: string; alt: string } | null }
 export const collections = () => api<CollectionRow[]>('collections').catch(() => [] as CollectionRow[]);
 export const homeSlides = () => api<Slide[]>('home_slides').catch(() => [] as Slide[]);
+/** The promo code running now that Marketing chose to show (0136), or none. */
+export const promoLive = () => api<{ code: string; label: string | null; kind: 'percent' | 'flat' | 'fee_percent'; value: number; expires_at: string } | null>('promo_live').catch(() => null);
 export const listingRecos = (slug: string) => api<Card[]>('listing_recos', { slug }).catch(() => [] as Card[]);

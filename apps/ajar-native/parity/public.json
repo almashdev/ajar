@@ -28,7 +28,7 @@
   "/lend/[item]/[angle]/[[...rest]]": "SiteView",
   "/link-expired": "SiteView",
   "/list-your-items": "SiteView",
-  "/listing/[slug]": "Listing",
+  "/listing/[slug]": "SiteView",
   "/notes": "SiteView",
   "/notes/[slug]": "SiteView",
   "/offline": "none: the app shows its own message when there is no connection",
@@ -44,7 +44,10 @@
   "/review/[id]": "SiteView",
   "/search": "SiteView",
   "/shop/[handle]": "SiteView",
+  "/shops": "SiteView",
+  "/shops/[slug]": "SiteView",
   "/sign-in": "SiteView",
+  "/stays-boats-chauffeurs": "SiteView",
   "/st": "none: white-label store page, served only on a store's own domain and never on ajar.rent",
   "/st/account": "none: white-label store page, served only on a store's own domain and never on ajar.rent",
   "/st/listing/[slug]": "none: white-label store page, served only on a store's own domain and never on ajar.rent",
@@ -56,5 +59,6 @@
   "/unsubscribe": "SiteView",
   "/update-password": "SiteView",
   "/verify-email": "SiteView",
+  "/wanted/stop/[key]": "SiteView",
   "/where/[[...path]]": "SiteView"
 }

@@ -1,0 +1,149 @@
+import { useState } from 'react';
+import { ScrollView, Text, View, useWindowDimensions } from 'react-native';
+import { useLayout } from '@almash/kit/native-app/Layout';
+import type { Item } from '@almash/kit/native-app/view';
+import { Badge, Button, H2, Photo, Pressy, useTheme } from '../ui';
+import { HIT, radius, space, type } from '../theme';
+import { Icon, hasIcon } from '../icons';
+import type { Card } from '../adapt';
+
+type Go = (to: string) => void;
+export const Quiet = ({ children }: { children: string }) => { const { c } = useTheme(); return <Text style={{ color: c.text2, fontSize: type.body, lineHeight: 22, paddingVertical: space.s }}>{children}</Text>; };
+
+/** Rows of a list, in one card: a picture, the words, a coloured state and an arrow when it opens something. */
+export function Rows({ title, items, empty, go }: { title?: string; items: Item[]; empty?: string; go: Go }) {
+  const { c } = useTheme();
+  return (
+    <View style={{ gap: space.s }}>
+      {title ? <H2>{title}</H2> : null}
+      {!items.length ? <Quiet>{empty ?? 'Nothing here yet.'}</Quiet> : (
+        <View style={{ borderRadius: radius.outer, borderWidth: 1, borderColor: c.line, backgroundColor: c.card, overflow: 'hidden' }}>
+          {items.map((x, i) => {
+            const row = (
+              <View style={{ minHeight: HIT + 8, flexDirection: 'row', alignItems: 'center', gap: space.m, paddingHorizontal: space.l, paddingVertical: space.m, borderTopWidth: i ? 1 : 0, borderColor: c.line }}>
+                {x.image ? <View style={{ width: 56 }}><Photo uri={x.image} alt="" ratio={1} /></View> : null}
+                <View style={{ flex: 1, gap: 4 }}>
+                  <Text style={{ color: c.text, fontSize: type.body, fontWeight: '600' }}>{x.title}</Text>
+                  {x.detail ? <Text style={{ color: c.text2, fontSize: type.small, lineHeight: 18 }}>{x.detail}</Text> : null}
+                  {x.badge ? <Badge kind={x.badge.tone ?? 'accent'}>{x.badge.text}</Badge> : null}
+                </View>
+                {x.trailing ? <Text style={{ color: c.text2, fontSize: type.small, flexShrink: 0, maxWidth: '40%', textAlign: 'right' }}>{x.trailing}</Text> : null}
+                {x.to ? <Icon name="next" color={c.text2} size={18} /> : null}
+              </View>);
+            return x.to ? <Pressy key={x.id} role="link" label={[x.title, x.detail, x.badge?.text, x.trailing].filter(Boolean).join('. ')} onPress={() => go(x.to!)}>{row}</Pressy> : <View key={x.id}>{row}</View>;
+          })}
+        </View>)}
+    </View>
+  );
+}
+function CardFace({ x, go, width }: { x: Card; go: Go; width: number | `${number}%` }) {
+  const { c } = useTheme();
+  return (
+    <Pressy role="link" label={[x.title, ...x.lines].join('. ')} onPress={() => go(x.to)} style={{ width }}>
+      <View style={{ gap: 2 }}>
+        {x.image ? <Photo uri={x.image} alt={x.alt ?? x.title} ratio={1.15} /> : <View style={{ aspectRatio: 1.15, borderRadius: radius.inner, backgroundColor: c.surface, alignItems: 'center', justifyContent: 'center' }}><Icon name="bag" color={c.text2} size={32} /></View>}
+        <Text style={{ color: c.text, fontSize: type.body, fontWeight: '600', marginTop: space.xs }}>{x.title}</Text>
+        {x.lines.map((l, i) => <Text key={i} style={{ color: i ? c.text2 : c.text, fontSize: type.small }}>{l}</Text>)}
+      </View>
+    </Pressy>
+  );
+}
+/** Listings: two across on a phone, more on a tablet; `rail` puts them in one row that slides. */
+export function Cards({ title, more, rail, cards, go }: { title?: string; more?: { label: string; to: string }; rail?: boolean; cards: Card[]; go: Go }) {
+  const { cls } = useLayout(), { width } = useWindowDimensions();
+  const across = cls === 'expanded' ? 4 : cls === 'medium' ? 3 : width < 340 ? 1 : 2;
+  return (
+    <View style={{ gap: space.m }}>
+      {title ? <Head title={title} more={more} go={go} /> : null}
+      {rail ? <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -space.l }} contentContainerStyle={{ paddingHorizontal: space.l, gap: space.m }}>{cards.map((x) => <CardFace key={x.to} x={x} go={go} width={168} />)}</ScrollView>
+        : <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginHorizontal: -space.s, rowGap: space.l }}>{cards.map((x, i) => <View key={`${x.to}-${i}`} style={{ width: `${100 / across}%`, paddingHorizontal: space.s }}><CardFace x={x} go={go} width="100%" /></View>)}</View>}
+    </View>
+  );
+}
+export function Head({ title, more, go }: { title: string; more?: { label: string; to: string }; go: Go }) {
+  const { c } = useTheme();
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.m }}>
+      <View style={{ flex: 1 }}><H2>{title}</H2></View>
+      {more ? <Pressy role="link" label={`${more.label}: ${title}`} onPress={() => go(more.to)}><Text style={{ color: c.ink, fontSize: type.body, fontWeight: '600' }}>{more.label}</Text></Pressy> : null}
+    </View>
+  );
+}
+/** Photos to swipe through, one at a time, with the count. */
+export function Gallery({ photos, ratio }: { photos: Array<{ src: string; alt: string }>; ratio: number }) {
+  const { c } = useTheme();
+  const [w, setW] = useState(0), [at, setAt] = useState(0);
+  return (
+    <View onLayout={(e) => setW(e.nativeEvent.layout.width)} style={{ gap: space.s }}>
+      <ScrollView horizontal pagingEnabled showsHorizontalScrollIndicator={false} scrollEventThrottle={32} onScroll={(e) => { if (w) setAt(Math.max(0, Math.min(photos.length - 1, Math.round(e.nativeEvent.contentOffset.x / w)))); }}>
+        {w ? photos.map((p, i) => <View key={i} style={{ width: w }}><Photo uri={p.src} alt={`${p.alt} (${i + 1} of ${photos.length})`} ratio={ratio} /></View>) : null}
+      </ScrollView>
+      <View accessible={false} style={{ flexDirection: 'row', justifyContent: 'center', gap: 6 }}>{photos.slice(0, 12).map((_, i) => <View key={i} style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: i === at ? c.ink : c.line }} />)}</View>
+    </View>
+  );
+}
+/** Filters in one row that slides; the chosen one is filled. */
+export function Chips({ items, go }: { items: Array<{ label: string; to: string; on?: boolean }>; go: Go }) {
+  // a few stay in view, a label longer than the phone wraps inside its button; many slide sideways
+  if (items.length <= 4) return <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.s }}>{items.map((x) => <View key={x.to} style={{ maxWidth: '100%' }}><Button kind={x.on ? 'primary' : 'quiet'} title={x.label} onPress={() => go(x.to)} /></View>)}</View>;
+  return <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -space.l }} contentContainerStyle={{ paddingHorizontal: space.l, gap: space.s }}>{items.map((x) => <Button key={x.to} kind={x.on ? 'primary' : 'quiet'} title={x.label} onPress={() => go(x.to)} />)}</ScrollView>;
+}
+export type Stat = { label: string; value: string; unit?: string; tone?: 'ok' | 'warn' | 'bad' | 'accent' };
+/** Figures in an even grid, two across on a phone. */
+export function Stats({ items }: { items: Stat[] }) {
+  const { c } = useTheme(), { cls } = useLayout();
+  const across = Math.min(items.length, cls === 'compact' ? 2 : 4);
+  return (
+    <View style={{ flexDirection: 'row', flexWrap: 'wrap', margin: -space.xs }}>
+      {items.map((x, i) => (
+        <View key={i} style={{ width: `${100 / across}%`, padding: space.xs }}>
+          <View style={{ flex: 1, padding: space.m, gap: 2, borderRadius: radius.outer, borderWidth: 1, borderColor: c.line, backgroundColor: c.card }}>
+            <Text style={{ fontSize: type.h2, fontWeight: '700', color: x.tone && x.tone !== 'accent' ? c[x.tone] : c.text }}>{x.value}{x.unit ? <Text style={{ fontSize: type.small, fontWeight: '500', color: c.text2 }}> {x.unit}</Text> : null}</Text>
+            <Text style={{ fontSize: type.small, color: c.text2 }}>{x.label}</Text>
+          </View>
+        </View>))}
+    </View>
+  );
+}
+/** A wide table: a card a row on a phone, the table on a tablet. */
+export function Records({ head, rows, right }: { head: string[]; rows: string[][]; right: number[] }) {
+  const { c } = useTheme(), { cls } = useLayout();
+  const line = { borderColor: c.line };
+  if (cls !== 'compact') return (
+    <View style={{ borderWidth: 1, ...line, borderRadius: radius.inner, overflow: 'hidden' }}>
+      {[head, ...rows].map((r, y) => <View key={y} style={{ flexDirection: 'row', backgroundColor: y ? c.card : c.surface, borderTopWidth: y ? 1 : 0, ...line }}>{r.map((x, i) => <Text key={i} style={{ flex: 1, padding: space.m, fontSize: type.small, color: y ? c.text : c.text2, fontWeight: y ? '400' : '700', textAlign: right.includes(i) ? 'right' : 'left' }}>{x}</Text>)}</View>)}
+    </View>);
+  if (!rows.length) return <Quiet>Nothing here yet.</Quiet>;
+  // a row that starts with a code (an account number) is known by the code and the name after it
+  const code = rows.every((r) => /^\d{1,8}$/.test(r[0] ?? '') && r.length > 2), at = code ? 2 : 1;
+  return (
+    <View style={{ borderRadius: radius.outer, borderWidth: 1, ...line, backgroundColor: c.card }}>
+      {rows.map((r, y) => (
+        <View key={y} style={{ padding: space.l, gap: space.xs, borderTopWidth: y ? 1 : 0, ...line }}>
+          <Text style={{ color: c.text, fontSize: type.body, fontWeight: '600' }}>{r.slice(0, at).join(' ')}</Text>
+          {r.slice(at).map((x, i) => (x ? <View key={i} style={{ flexDirection: 'row', justifyContent: 'space-between', gap: space.m }}><Text style={{ color: c.text2, fontSize: type.small, flexShrink: 1 }}>{head[i + at]}</Text><Text style={{ color: c.text, fontSize: type.small, flexShrink: 2, textAlign: 'right' }}>{x}</Text></View> : null))}
+        </View>))}
+    </View>
+  );
+}
+/** The categories with their pictures: the way in for a renter. */
+export function Tiles({ title, items, go }: { title: string; items: Array<{ id: string; label: string; to: string }>; go: Go }) {
+  const { c } = useTheme(), { cls } = useLayout(), [all, setAll] = useState(false);
+  const across = cls === 'expanded' ? 9 : cls === 'medium' ? 6 : 4, first = across * 2;
+  const shown = all || items.length <= first ? items : items.slice(0, first);
+  return (
+    <View style={{ gap: space.m }}>
+      <H2>{title}</H2>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', rowGap: space.m, marginHorizontal: -space.xs }}>
+        {shown.map((x) => (
+          <Pressy key={x.id} role="link" label={x.label} onPress={() => go(x.to)} style={{ width: `${100 / across}%` }}>
+            <View style={{ alignItems: 'center', gap: space.xs, paddingHorizontal: 2 }}>
+              <View style={{ width: 60, height: 60, borderRadius: radius.outer, backgroundColor: c.surface, alignItems: 'center', justifyContent: 'center' }}><Icon name={hasIcon(x.id) ? x.id : 'bag'} color={c.ink} size={28} /></View>
+              <Text maxFontSizeMultiplier={1.3} style={{ color: c.text, fontSize: 12, lineHeight: 15, textAlign: 'center' }}>{x.label}</Text>
+            </View>
+          </Pressy>))}
+      </View>
+      {items.length > first ? <Button kind="quiet" title={all ? 'Show fewer' : `All ${items.length} categories`} onPress={() => setAll(!all)} /> : null}
+    </View>
+  );
+}

@@ -1,21 +1,34 @@
 import type { Block, Field } from '@almash/kit/native-app/view';
 import { actionWords, progressWords, STATE_WORDS, waitsOn, type Track } from '@almash/kit/steps';
 import { api } from '@/lib/db/repo';
-import { REVIEW_WORDS, STATUS_WORDS, when } from '@/lib/format';
+import { money, REVIEW_WORDS, STATUS_WORDS, when } from '@/lib/format';
 import { boot, setting } from '@/server/site';
 import { POST as uploadRoute } from '@/app/api/upload/route';
-import { pauseListing, publishListing, removeFile, removePhoto, saveAttributes, saveListing, saveRentalSettings, updatePhoto, type Mine } from '@/server/actions/listing';
+import { pauseListing, publishListing, removeFile, duplicateListing, importListings, removePhoto, coverPhoto, saveAttributes, saveListing, saveRentalSettings, suggestPrice, updatePhoto, type Mine } from '@/server/actions/listing';
 import { listerCurrency, listingPayOptions } from '@/server/actions/money';
 import { listingSale } from '@/server/actions/sale';
 import { listingHandoffSave } from '@/server/actions/shipping';
 import { addonSave } from '@/server/actions/addons';
 import { icalImportSave, icalLink } from '@/server/actions/ical';
-import { type Ctx, button, date, dollars, done, form, gone, id, long, me, photo, pictures, refuse, run, select, text, toggle, upload, view } from './common';
+import { amount, type Ctx, button, date, dollars, done, form, gone, id, long, me, photo, pictures, refuse, run, select, text, toggle, upload, view } from './common';
 
 view({
   route: '/account/listings/new', auth: 'member',
-  get: async () => ({ title: 'List an item', blocks: [{ t: 'p', text: 'Your listing is saved as a draft while you fill it in.' }, button('Start a listing', 'start', {}, { kind: 'primary' })] }),
-  acts: { start: async (c) => ({ to: `/account/listings/${(await api<{ id: string }>('listing_start', { account_id: me(c).id })).id}` }) }
+  get: async (c) => { const title = (c.query.get('title') ?? '').slice(0, 90), category_id = (c.query.get('category') ?? '').slice(0, 60); return { title: 'List an item', blocks: [{ t: 'p', text: title ? `Your draft starts with "${title}". It is saved while you fill it in.` : 'Your listing is saved as a draft while you fill it in.' }, button('Start a listing', 'start', { title, category_id }, { kind: 'primary' })] }; },
+  acts: { start: async (c) => ({ to: `/account/listings/${(await api<{ id: string }>('listing_start', { account_id: me(c).id, title: String(c.body.title ?? ''), category_id: String(c.body.category_id ?? '') })).id}` }) }
+});
+
+// many drafts at once: the app pastes the cells (the website also takes a file and a set of photos)
+view({
+  route: '/account/listings/import', auth: 'member',
+  get: async () => ({ title: 'Add many items', path: '/account/listings/import', blocks: [{ t: 'p', text: 'Copy the cells from your spreadsheet and paste them here. The first line names the columns: title, category, condition, area, price_day, price_week, units, description.' },
+    form('rows', 'Add these items', 'rows', [long('text', 'Your items', '', true)]), { t: 'quiet', text: 'Each item is saved as a draft. Nothing goes live until you open it and press Publish.' }] }),
+  acts: { rows: async (c) => {
+    const r = await importListings(String(c.body.text ?? ''));
+    if (!r.ok) return refuse('refused', r.message ?? 'That did not work. Try again.', 422);
+    const bad = (r.rows ?? []).filter((x) => !x.ok).map((x) => `Line ${x.row}: ${x.error}`);
+    return { message: `${r.added} ${r.added === 1 ? 'draft' : 'drafts'} added.${bad.length ? ` ${bad.slice(0, 5).join(' ')}` : ''}`, ...(r.added ? { to: '/account' } : {}) };
+  } }
 });
 
 type Attr = { key: string; label: string; kind: string; choices: string[]; required: boolean; value: string | null };
@@ -49,19 +62,19 @@ view({
     }
     const picture = await pictures(l.photos.map((x) => x.key));
     out.push({ t: 'h2', text: 'Photos' }, ...l.photos.flatMap((p, i): Block[] => [{ t: 'image', src: picture(p.key), alt: p.alt || `Photo ${i + 1}`, ratio: 1.33 },
-      form(`alt-${p.id}`, 'Save the description', 'alt', [text('alt', `Describe photo ${i + 1}`, p.alt)], { photo_id: p.id }), button(`Remove photo ${i + 1}`, 'unphoto', { photo_id: p.id }, { confirm: 'Remove this photo?' })]),
+      form(`alt-${p.id}`, 'Save the description', 'alt', [text('alt', `Describe photo ${i + 1}`, p.alt)], { photo_id: p.id }), ...(i ? [button(`Make photo ${i + 1} the cover`, 'cover', { photo_id: p.id, before: String(l.photos[0]!.sort) })] : []), button(`Remove photo ${i + 1}`, 'unphoto', { photo_id: p.id }, { confirm: 'Remove this photo?' })]),
       ...(l.photos.length < maxPhotos ? [photo('Add a photo', 'photo')] : []), { t: 'quiet', text: `Three or more clear photos work best. Up to ${maxPhotos}.` });
     const basics: Field[] = [text('title', 'Title', v.title), select('category_id', 'Category', [['', 'Choose a category'], ...b.categories.map((x): [string, string] => [x.id, x.name])], v.category_id),
       select('condition', 'Condition', [['', 'Choose one'], ['new', 'New'], ['like_new', 'Like new'], ['good', 'Good'], ['well_used', 'Well used']], v.condition), long('description', 'Description', v.description, false, 'Leave phone numbers and emails out.'),
-      text('price_day', `Price per day (${l.currency ?? 'CAD'})`, dollars(v.price_day_cents)), text('price_week', 'Price per week (optional)', dollars(v.price_week_cents)), text('price_month', 'Price per month (optional)', dollars(v.price_month_cents)),
+      amount('price_day', `Price per day (${l.currency ?? 'CAD'})`, dollars(v.price_day_cents)), amount('price_week', 'Price per week (optional)', dollars(v.price_week_cents)), amount('price_month', 'Price per month (optional)', dollars(v.price_month_cents)),
       date('available_from', 'Available from (optional)', v.available_from), text('min_days', 'Shortest rental, in days', s('min_days') || '1'), long('rules', 'Rules for renters (optional)', v.rules),
       select('place_id', 'Area shown on the listing', [['', 'Choose an area'], ...b.places.filter((p) => p.gta || p.id === v.place_id).map((p): [string, string] => [p.id, p.name])], v.place_id),
       text('pickup_address', 'Pickup address (private)', v.pickup_address), text('pickup_postal', 'Postal code (private)', v.pickup_postal)];
-    out.push({ t: 'h2', text: 'Your item' }, form('basics', 'Save', 'save', basics), { t: 'quiet', text: 'Only the area is public. Your renter sees the address once a rental is booked.' });
+    out.push({ t: 'h2', text: 'Your item' }, form('basics', 'Save', 'save', basics), ...(v.category_id ? [form('suggest', 'Show a price', 'suggest', [text('value', 'Suggest a price: what it costs new (CAD)')])] : []), { t: 'quiet', text: 'Only the area is public. Your renter sees the address once a rental is booked.' });
     const hours = (v.open_hours ?? {}) as Record<string, [number, number]>;
-    out.push({ t: 'h2', text: 'Renting options' }, form('rental', 'Save renting options', 'rental', [text('units', 'How many of this item you have', s('units') || '1', true), text('low_units_alert', 'Alert me when this few are free (optional)', v.low_units_alert),
-      toggle('instant_book', 'Instant book: renters who have rented before are accepted at once', v.instant_book), select('rent_mode', 'Rent by', [['daily', 'The day'], ['hourly', 'The hour'], ['both', 'The day or the hour']], s('rent_mode') || 'daily'),
-      text('price_hour', 'Price per hour (CAD)', dollars(v.price_hour_cents)), select('slot_minutes', 'Hourly rentals come in blocks of', [['30', '30 minutes'], ['60', '1 hour'], ['120', '2 hours'], ['180', '3 hours'], ['240', '4 hours']], s('slot_minutes') || '60'),
+    out.push({ t: 'h2', text: 'Renting options' }, form('rental', 'Save renting options', 'rental', [amount('units', 'How many of this item you have', s('units') || '1', true), text('low_units_alert', 'Alert me when this few are free (optional)', v.low_units_alert),
+      toggle('instant_book', 'Instant book: renters with a checked ID or an earlier rental are accepted at once', v.instant_book), select('rent_mode', 'Rent by', [['daily', 'The day'], ['hourly', 'The hour'], ['both', 'The day or the hour']], s('rent_mode') || 'daily'),
+      amount('price_hour', 'Price per hour (CAD)', dollars(v.price_hour_cents)), select('slot_minutes', 'Hourly rentals come in blocks of', [['30', '30 minutes'], ['60', '1 hour'], ['120', '2 hours'], ['180', '3 hours'], ['240', '4 hours']], s('slot_minutes') || '60'),
       ...DAYS.flatMap((d, i): Field[] => { const h = hours[String(i)]; return [toggle(`day_${i}`, `${d}: pickups and returns (hourly)`, h), text(`open_${i}`, `${d} opens`, h ? hhmm(h[0]) : '09:00'), text(`close_${i}`, `${d} closes`, h ? hhmm(h[1]) : '18:00')]; }),
       select('turnaround_days', 'Days held after each return', [0, 1, 2, 3, 4, 5, 6, 7].map((d): [string, string] => [String(d), d === 0 ? 'None' : d === 1 ? '1 day' : `${d} days`]), s('turnaround_days') || '0'),
       long('terms', 'My rental terms (optional)', v.terms)]), { t: 'quiet', text: `Ajar's commission on this listing is ${(Number(v.commission_bps ?? 0) / 100).toFixed(Number(v.commission_bps ?? 0) % 100 ? 1 : 0)} percent of the rental.` },
@@ -76,7 +89,7 @@ view({
     if (addons?.on) {
       const addonForm = (x: Addon | null): Block[] => [{ t: 'h3', text: x ? `${x.name}${x.active ? '' : ' (hidden)'}${x.required ? ' (included)' : ''}` : 'Add an add-on' },
         form(`addon-${x?.id ?? addons.rows.length}`, x ? 'Save add-on' : 'Add it', 'addon', [text('name', 'Name', x?.name, true), text('max_qty', 'Most a renter can add', x?.max_qty ?? 1), text('note', 'Note for renters (optional)', x?.note),
-          text('rental', `Per rental (${addons.currency})`, dollars(x?.rental_cents)), text('hour', 'Per hour', dollars(x?.hour_cents)), text('day', 'Per day', dollars(x?.day_cents)), text('week', 'Per week', dollars(x?.week_cents)), text('month', 'Per month', dollars(x?.month_cents)),
+          amount('rental', `Per rental (${addons.currency})`, dollars(x?.rental_cents)), amount('hour', 'Per hour', dollars(x?.hour_cents)), amount('day', 'Per day', dollars(x?.day_cents)), amount('week', 'Per week', dollars(x?.week_cents)), amount('month', 'Per month', dollars(x?.month_cents)),
           toggle('required', 'Included with every rental', x?.required), ...(x ? [toggle('active', 'Show it on the rent form', x.active)] : [])], x ? { addon_id: x.id } : {}),
         ...(x ? [button(`Remove ${x.name}`, 'addon', { addon_id: x.id, action: 'delete' }, { confirm: 'Remove this add-on?' })] : [])];
       out.push({ t: 'h2', text: 'Add-ons' }, { t: 'quiet', text: `Extras renters can add on the rent form. They join the rental price. Up to ${addons.max}.` }, ...addons.rows.flatMap(addonForm), ...(addons.rows.length < addons.max ? addonForm(null) : []));
@@ -98,6 +111,7 @@ view({
     out.push({ t: 'h2', text: live ? 'Check again' : 'Publish' }, ...(l.status !== 'draft' && l.missing?.length ? [{ t: 'note', tone: 'bad', text: `Still needed: ${l.missing.join(', ')}.` } as Block] : []),
       button(live ? 'Save and check again' : 'Publish', 'publish', {}, { kind: 'primary' }),
       ...(live ? [button('Pause listing', 'pause', { do: 'pause' })] : []), ...(l.status === 'paused' ? [button('Make it live again', 'pause', { do: 'resume' })] : []),
+      button('Copy this listing', 'copy'),
       button('Remove listing', 'pause', { do: 'archive' }, { confirm: 'Remove this listing for good?' }));
     return { title: l.status === 'draft' ? 'List an item' : 'My listing', path: `/account/listings/${lid}`, blocks: out };
   },
@@ -106,10 +120,17 @@ view({
       const r = await saveListing(id(c), Object.fromEntries(Object.entries(c.body).filter(([k]) => FIELDS.includes(k)).map(([k, v]) => [k, String(v)])));
       return r.ok ? { message: 'Saved.', reload: true } : refuse('refused', r.message ?? 'That did not save. Try again.', 422);
     },
+    copy: run(duplicateListing, (fd, c) => fd.set('id', id(c))),
+    suggest: async (c) => {
+      const r = await suggestPrice(id(c), String(c.body.value ?? '')), s = r.price;
+      if (!r.ok || !s) return refuse('refused', r.message ?? 'That did not work. Try again.', 422);
+      return { message: `${s.day_cents ? `${money(s.day_cents)} a day, ${money(s.week_cents!)} a week, ${money(s.month_cents!)} a month. An estimate for this category; you decide.` : 'There is no estimate for this category yet.'}${s.near ? ` The middle price of ${s.near.count} live listings is ${money(s.near.day_cents)} a day.` : ''}` };
+    },
     publish: async (c) => done(await publishListing(id(c))),
     pause: run(pauseListing, (fd, c) => fd.set('id', id(c))),
     photo: upload(uploadRoute, (c) => ({ kind: 'photo', listing: id(c) }), 'Photo added.'),
     alt: async (c) => { const r = await updatePhoto((await ownPhoto(c)).id, String(c.body.alt ?? '')); return r.ok ? { message: 'Saved.' } : refuse('refused', r.message ?? 'Not saved.', 422); },
+    cover: async (c) => { const r = await coverPhoto((await ownPhoto(c)).id, Number(c.body.before) || 0); return r.ok ? { message: 'This is the cover now.', reload: true } : refuse('refused', r.message ?? 'Not changed.', 422); },
     unphoto: async (c) => { const r = await removePhoto((await ownPhoto(c)).id); return r.ok ? { message: 'Removed.', reload: true } : refuse('refused', r.message ?? 'Not removed.', 422); },
     addfile: upload(uploadRoute, (c) => ({ kind: 'file', listing: id(c), label: String(c.body.label ?? '').slice(0, 80) }), 'Added. Renters can download it from the listing page.'),
     unfile: run(removeFile, (fd, c) => { fd.set('id', String(c.body.file_id ?? '')); fd.set('listing_id', id(c)); }),

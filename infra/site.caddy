@@ -44,16 +44,8 @@ api.__DOMAIN__ {
 }
 # api-end
 
-# White label (Zillions only; uncomment in its infra/site.caddy): any other name gets a certificate on demand
-# when http://zillions-web:3000/internal/tls-allowed?domain= answers 200 (the Caddyfile's on_demand_tls).
-# https:// {
-# 	tls {
-# 		on_demand
-# 	}
-# 	import almash_common
-# 	import almash_app zillions-web:3000
-# }
-
-# Ajar stores (0036): the on-demand certificate block for listers' own domains is NOT here. Caddy allows one `https://`
-# catch-all and one global `ask` for the whole server, and they belong to the White label of Zillions. Store hosts need a
-# shared router (tracked in docs/handoff/SHARED_TODO.md); until then *.ajar.rent stores are not served from this file.
+# Ajar stores (0036): a store on its free name (<handle>.__DOMAIN__) is served here with the certificate already on the server.
+# A lister's own domain is served by the host router of the server (almash docs/kit/plans.md), which asks this app.
+*.__DOMAIN__ {
+	import almash_white_label
+}

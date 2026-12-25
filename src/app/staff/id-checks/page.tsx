@@ -19,19 +19,10 @@ export default async function IdChecks() {
   return (<>
     <h1>ID checks</h1>
     <p className="muted">Renters verify their ID once before paying a rental. Check that the photo is clear, the ID is valid and the selfie matches. Images are deleted {d.retention_days} days after the check; each View opens one image for one minute and is logged.</p>
-    <Table label="ID checks" head={['Person', 'ID', 'Sent', 'State', 'Images', 'Removed on', 'Views']} empty="No ID checks yet."
+    <Table label="ID checks" head={['Person', 'ID', 'Sent', 'State', 'Images', ...(can ? ['Decide'] : []), 'Removed on', 'Views']} empty="No ID checks yet."
       rows={d.rows.map((r) => [`${r.name} (${r.email})`, `${KIND[r.doc_kind ?? ''] ?? ''}${r.expires_on ? `, expires ${day(r.expires_on)}` : ''}`, day(r.submitted_at),
         `${STATUS[r.status] ?? r.status}${r.reviewed_at ? ` ${day(r.reviewed_at)}${r.by ? ` by ${r.by}` : ''}` : ''}${r.reason ? `: ${r.reason}` : ''}${r.valid_until ? `, good until ${day(r.valid_until)}` : ''}`,
-        view(r), r.removed_on ? day(r.removed_on) : r.remove_on ? `Planned ${day(r.remove_on)}` : '', String(r.views)])} />
-    {can && d.rows.some((r) => r.status === 'pending') ? <>
-      <h2>Decide</h2>
-      <Do name="id_decide" label="Approve" done="Approved. The renter was emailed and can pay now.">
-        <input type="hidden" name="action" value="approve" />
-        <label className="field"><span>Person</span><select name="id">{d.rows.filter((r) => r.status === 'pending').map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}</select></label></Do>
-      <Do name="id_decide" label="Turn down" done="Turned down. The renter was emailed the reason.">
-        <input type="hidden" name="action" value="reject" />
-        <div className="row"><label className="field"><span>Person</span><select name="id">{d.rows.filter((r) => r.status === 'pending').map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}</select></label>
-          <label className="field"><span>Reason (the renter reads it)</span><input name="reason" required minLength={3} maxLength={300} placeholder="The photo is blurry" /></label></div></Do>
-    </> : null}
+        view(r), ...(can ? [r.status !== 'pending' ? '' : <div key="d" className="row"><Do name="id_decide" values={{ id: r.id, action: 'approve' }} label="Approve" done="Approved. The renter was emailed and can pay now." confirm={`Approve the ID of ${r.name}?`} />
+          <details className="act"><summary className="btn btn--sm danger sm">Turn down</summary><Do name="id_decide" values={{ id: r.id, action: 'reject' }} label="Send to the renter" variant="danger sm" done="Turned down. The renter was emailed the reason."><label className="field"><span>Reason (the renter reads it)</span><input type="text" name="reason" required minLength={3} maxLength={300} placeholder="The photo is blurry" /></label></Do></details></div>] : []), r.removed_on ? day(r.removed_on) : r.remove_on ? `Planned ${day(r.remove_on)}` : '', String(r.views)])} />
   </>);
 }

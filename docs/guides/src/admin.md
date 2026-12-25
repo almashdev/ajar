@@ -12,7 +12,7 @@ As an Admin you see every staff page plus the Admin section. Start at Setup: it 
 
 | Admin page | What it is for |
 | --- | --- |
-| Setup | Owner steps still open |
+| Setup | Owner steps still open, each with where to press; a step closes by itself when the site sees it is done |
 | **Settings** | Fees, limits and wording, without a deploy |
 | **Lister form** | The questions a lister answers |
 | **Categories** | The categories renters browse |
@@ -20,12 +20,12 @@ As an Admin you see every staff page plus the Admin section. Start at Setup: it 
 | **Pages, blog and FAQ** | Pages, blog posts, FAQ answers and the header and footer links |
 | **Rental terms** | The text every renter signs with a rental |
 | **Prize game** | The lead capture game and its prizes |
-| **Payouts** | Verify lister bank accounts and approve each payout |
+| **Payout approvals** | Verify lister bank accounts and approve each payout |
 | **Site health** | Data, email and scheduled jobs |
 | **Self-healing** | What the site fixed by itself, and what needs you |
-| **Agents** | An agent for every staff role: what it did, extra instructions, on or off |
+| **Agents setup** | An agent for every staff role: what it did, extra instructions, on or off |
 | **Team** | Who is on staff and their role |
-| **Audit log** | Every sensitive change, by person |
+| **Audit log** | Every sensitive change in plain words; pick a person under Who |
 | **Academy setup** | Pass mark, the gate, lessons and progress |
 | **Investor deck** | The deck and the investor updates |
 
@@ -53,7 +53,7 @@ As an Admin you see every staff page plus the Admin section. Start at Setup: it 
 
 ## Rental terms and approvals {#terms}
 1. **Rental terms** shows what every renter signs with a rental: Ajar's clauses, then the lister's own terms. The cancellation hours and refund share come from **Settings**.
-2. Refunds above the Finance limit wait on **Approvals**. You cannot approve a refund you asked for; another Admin does.
+2. Refunds above the Finance limit wait on **Refund approvals**. You cannot approve a refund you asked for; another Admin does.
 
 ## Open a member's account {#act-as}
 1. Open the member in **Accounts** and press **Open this account as the member**.
@@ -92,8 +92,24 @@ As an Admin you see every staff page plus the Admin section. Start at Setup: it 
 ## Search Console {#search}
 Admin and Marketing see **Search Console**: searches, pages and index coverage. **Disconnect Search Console** removes the link.
 
+## The item catalogue {#item-pages}
+> blurb: What people can look up on the site, for Admin and Marketing.
+
+1. Open **Item catalogue** and find an item by name, category or state.
+2. Press **Hide it** or **Show it**. Nothing is ever deleted, and a hidden item's address sends visitors to its category. Weapons and ammunition can never be shown.
+3. **Let the rule decide** gives the item back to the rule that checks every import.
+4. Set the new price, and tick popular with an order number to lead the category.
+5. Under **What a day costs, by category**, set the percent of the new price and the lowest day price.
+
+## Pages to refresh {#page-refresh}
+> blurb: Posts and pages that slip in Google or have gone stale.
+
+1. Open **Pages to refresh**. Each line says why the page is there. You can also add a page yourself.
+2. Read what is true today, then correct the text. If an AI writer is set up, **Write a draft** makes a first version from the page and the live settings.
+3. Choose **Approve and publish it now**, then press **Continue**. Until then nothing changes on the site.
+
 ## Payouts {#payouts}
-1. Open **Payouts**. **Bank accounts to verify** lists each account a lister added. Check it with the lister, then press **Verified with the lister**.
+1. Open **Payout approvals**. **Bank accounts to verify** lists each account a lister added. Check it with the lister, then press **Verified with the lister**.
 2. **Payouts to approve** lists each payout whose hold has passed. Press **Approve**. Ajar sends it through Airwallex within a minute. Nothing is sent without your approval.
 3. A lister with no verified account stays on the e-Transfer to do. **Sending** turns Airwallex payouts off for everyone. **Failed payouts** shows what Airwallex refused.
 
@@ -117,7 +133,7 @@ Admin and Marketing see **Search Console**: searches, pages and index coverage. 
 
 An agent does the ordinary work of one staff role. It reads our records, previews every change before it makes it, and gives a person anything about money, access or an upset customer. No agent can move money. The Admin agent only prepares: a person makes the change.
 
-1. Open **Agents**. Each card says what an agent still needs: a key, or the academy sections of its role.
+1. Open **Agents setup**. Each card says what an agent still needs: a key, or the academy sections of its role.
 2. Press **Switch on** when a card says it is ready. Press **Switch off** at any time: it takes no new work.
 3. Open **Extra instructions** to tell an agent something for the time being, such as a pickup place that is closed this week.
 4. To give an agent one task, choose it under **Ask an agent**, say what it should do and press **Ask**.

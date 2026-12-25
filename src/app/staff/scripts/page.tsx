@@ -9,7 +9,7 @@ export default async function Scripts() {
       <h1>Call helper</h1>
       <p className="note">Answer with your own name only, for example "Hi, this is Sam, how can I help?". The line is shared, so wait to hear what the call is about. Trust and Safety takes live rentals (pickups, returns, damage, disputes); Support takes requests, accounts, listings and payment questions.</p>
       <h2>Situations</h2>
-      <div className="grid2">{rows.filter((r) => r.kind === 'situation').map((r) => <div className="card" key={r.code}><h3 style={{ marginTop: 0 }}>{r.title}</h3><ol>{(r.body.steps ?? []).map((s, i) => <li key={i}>{s}</li>)}</ol></div>)}</div>
+      <div className="grid2 wide">{rows.filter((r) => r.kind === 'situation').map((r) => <div className="card" key={r.code}><h3 style={{ marginTop: 0 }}>{r.title}</h3><ol>{(r.body.steps ?? []).map((s, i) => <li key={i}>{s}</li>)}</ol></div>)}</div>
       <h2>Quick answers</h2>
       {rows.filter((r) => r.kind === 'faq').map((r) => <div key={r.code}><h3>{r.title}</h3><p>{r.body.a}</p></div>)}
     </>

@@ -78,7 +78,7 @@
           "visual": {
             "kind": "icons",
             "heading": "Request buttons",
-            "alt": "Mark picked up, Mark returned, Release the deposit hold, Confirm by hand",
+            "alt": "Mark picked up, Mark returned, Release the deposit hold, Confirm without a payment",
             "items": [
               {
                 "icon": "box",
@@ -94,7 +94,32 @@
               },
               {
                 "icon": "check",
-                "text": "Confirm by hand (paid another way)"
+                "text": "Confirm without a payment"
+              }
+            ]
+          }
+        },
+        {
+          "caption": "The live screen.",
+          "visual": {
+            "kind": "pic",
+            "heading": "One rent request",
+            "alt": "A rent request with its days, both people and the buttons",
+            "src": "/academy/aj-requests.webp",
+            "w": 1100,
+            "h": 760,
+            "pins": [
+              {
+                "n": 1,
+                "x": 20.5,
+                "y": 20,
+                "label": "The item and the request number"
+              },
+              {
+                "n": 2,
+                "x": 20.5,
+                "y": 92.5,
+                "label": "Only when the lister asked you to"
               }
             ]
           }
@@ -114,14 +139,14 @@
       "explain": "The hold goes back to the renter."
     },
     {
-      "prompt": "A renter paid another way. What do you press?",
+      "prompt": "The two sides settle it between them and no money goes through Ajar. What do you press?",
       "options": [
         "Mark returned",
         "Accept for the lister",
-        "Confirm by hand (paid another way)"
+        "Confirm without a payment"
       ],
       "answer": 2,
-      "explain": "It records the payment and moves the request on."
+      "explain": "It books the rental with no payment on Ajar. An e-Transfer to Ajar is recorded by Finance on Money instead."
     },
     {
       "prompt": "When may you accept a request for the lister?",

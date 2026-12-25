@@ -39,8 +39,7 @@ export default async function Orders() {
   const a = await requireAccount('/account/orders');
   const d = await api<{ bought: O[]; sold: O[]; handover_days: number }>('sale_mine', { account_id: a.id });
   return (
-    <div className="wrap narrow" style={{ paddingTop: 24 }}>
-      <p><Link href="/account">Back to my account</Link></p>
+    <div className="wrap narrow acct-page">
       <h1>My orders</h1>
       <p className="muted">Items you bought from listers, and items you sold. Sellers hand over within {d.handover_days} days; after that a buyer may cancel for a full refund.</p>
       <h2>Bought</h2>

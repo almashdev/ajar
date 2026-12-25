@@ -1,0 +1,307 @@
+import { createHash } from 'node:crypto';
+import { guardedFetch, type FetchOptions, type Page } from '@almash/kit/src/supply/guarded-fetch.ts';
+import { asksNoMail, pageText, publishedEmail, robotsAllows, stripBlocks } from '@almash/kit/src/supply/site-read.ts';
+import { cleanName, isChrome, isThing, tagOf, unent } from './item-words.ts';
+
+// What a rental shop's own website says it rents (REQ-031). Facts only: the item's name, its kind, the rental price the page
+// states and the address of the page. No photo, no description, no logo: those are the shop's own work. robots.txt is asked
+// before every request, a redirect included; one request at a time with a pause; a page budget, a time limit and size limits.
+// The kit's guarded fetch refuses private addresses. A price is kept only when the page says it is for renting.
+export const ITEMS_AGENT = 'AjarListingsReader/1.0 (+https://ajar.rent/shops)';
+export interface Prices { day?: number; weekend?: number; week?: number; flat?: number }
+export interface SiteItem extends Prices { ref: string; title: string; tag: string; url: string }
+export interface SiteStock { state: 'ok' | 'robots' | 'down' | 'parked' | 'moved'; email: string | null; emailUrl: string | null; noSolicit: boolean; /** the pages themselves say these things are for rent */ rents: boolean; items: SiteItem[]; pages: number }
+interface Found extends Prices { name: string; url: string; /** the page or the product says it is for rent */ rent: boolean; /** from product data or a heading of an item page, not from a list of links */ data: boolean }
+
+const host = (h: string) => h.toLowerCase().replace(/^www\./, '');
+const RENT_PATH = /(^|[/_.-])(rentals?|rent|rent-?alls?|rentable|hire|louer|a-louer|en-location|location-(?!s?\b)\p{L}+|locations?-d\w*)(?=[/_.-]|$)/iu;
+const RENT_TEXT = /(?<!\p{L})(rentals?|for rent|to rent|rent (?:a|an|our|it|the)|for hire|[àa] louer|en location|location (?:de|d'|d’|du|des)\s?\p{L}+)(?!\p{L})/iu;
+const SOLD = /(?<!\p{L})(for sale|used|pre-?owned|buy now only|[àa] vendre|usag[eé]s?|clearance|liquidation|retail only|sales? only)(?!\p{L})/iu;
+
+// ---- prices ----
+const TOKEN = /\$\s?(\d{1,3}(?:[ ,]\d{3})+|\d{1,6})(?:[.,](\d{2}))?(?!\d)|(?<![\d.,])(\d{1,3}(?: \d{3})+|\d{1,6})(?:[.,](\d{2}))?\s?\$|(?<!\p{L})(half[- ]?day|demi-?journ[eé]e|4 ?weeks?|4 semaines|28 ?days?|30 ?days?|months?|monthly|mois|fin de semaine|week[- ]?ends?|week ?days?|(?:1 |one |per |a )?week(?:ly)?|7 ?(?:days?|jours)|(?:1 |une |par )?semaines?|(?:[2-689]|1[0-9]) ?(?:days?|jours|nights?)|24 ?-?(?:hours?|hrs?|h|heures?)|\d{1,2} ?-?(?:hours?|hrs?|h|heures?)|hours?|hourly|hr|heures?|minimum|overnight|nights?|nuits?|(?:1 |one |per |a |each )?(?:additional|extra|suppl\w+) (?:day|jour)|(?:1 |one |per |a )?days?|daily|(?:1 |un |par )?jours?|journ[eé]e)(?!\p{L})/giu;
+type Unit = 'day' | 'weekend' | 'week' | 'other';
+const unitOf = (s: string): Unit => (/half|demi|4 ?w|4 s|28|30|month|mois|additional|extra|suppl|week ?day|minimum/i.test(s) ? 'other' : /fin de semaine|week[- ]?end/i.test(s) ? 'weekend' : /week|semaine|^7/i.test(s) ? 'week' : /^24/.test(s) ? 'day' : /hour|hr|heure|\dh|^\d+ ?-?h|night|nuit/i.test(s) ? 'other' : /^(?:[2-689]|1\d) ?/.test(s) ? 'other' : 'day');
+const SKIP_GAP = /deposit|d[eé]p[oô]t|deliver|livraison|damage|waiver|clean|late|replacement|save|off\b|rabais|additional|extra|over|value|valeur|minimum|retail|sale|buy|purchase|vente|achat|msrp|reg(?:ular)?\b/i;
+const cents = (whole: string, dec?: string) => Number(whole.replace(/[ ,]/g, '')) * 100 + Number(dec ?? 0);
+/** The day, weekend and week prices a short piece of text states, in cents. A price with no time beside it is not one of them. */
+export function pricesIn(text: string): Prices {
+  const t = text.slice(0, 4000).replace(/[\u00a0\u202f]/g, ' ');
+  const toks = [...t.matchAll(TOKEN)].map((m) => (m[5] ? { u: unitOf(m[5]), from: m.index, to: m.index + m[0].length } : { c: cents(m[1] ?? m[3]!, m[2] ?? m[4]), from: m.index, to: m.index + m[0].length })) as Array<{ u?: Unit; c?: number; from: number; to: number }>;
+  const out: Prices = {}, used = new Set<number>();
+  const put = (u: Unit, c: number, before: string) => {
+    if (u === 'other' || SKIP_GAP.test(before)) return;
+    const max = u === 'week' ? 5_000_000 : 2_000_000;
+    if (c >= 100 && c <= max && !(out[u]! <= c)) out[u] = c;
+  };
+  const near = (a: number) => t.slice(Math.max(0, a - 28), a).split(/[.!?;\n|]\s|\d/).at(-1)!;
+  // "$45 / day", "$45 per day": the time belongs to the price before it
+  toks.forEach((k, i) => { const n = toks[i + 1]; if (k.c !== undefined && n?.u && /^\s?(?:\+ ?(?:tax|hst|gst|tx))?\s?(?:cad|cdn)?\s?(?:\/|per\b|par\b|a\b|an\b|la\b|le\b|each\b|\()?\s?$/i.test(t.slice(k.to, n.from)) && (/[/(]|per|par|\ba\b|each/i.test(t.slice(k.to, n.from)) || /^(per|a|par|daily|weekly)/i.test(t.slice(n.from, n.to)))) { put(n.u, k.c, near(k.from)); used.add(i).add(i + 1); } });
+  const rest = toks.filter((_, i) => !used.has(i));
+  if (rest.length > 1) {
+    const unitFirst = rest[0]!.u !== undefined;
+    for (let i = 0; i + 1 < rest.length; i++) {
+      const a = rest[i]!, b = rest[i + 1]!;
+      const [m, u] = unitFirst ? [b, a] : [a, b], gap = t.slice(a.to, b.from);
+      if (m.c === undefined || !u.u || gap.length > 28 || /[!?;]|\.\s/.test(gap)) continue;
+      put(u.u, m.c, unitFirst ? gap : near(a.from)); i++;
+    }
+  }
+  if (out.week && out.day && out.week < out.day) delete out.week;
+  if (out.weekend && out.day && out.weekend < out.day * 0.7) delete out.weekend;
+  if (out.week && out.weekend && out.week < out.weekend * 0.7) delete out.week;
+  return out;
+}
+const hasPrice = (p: Prices) => !!(p.day || p.weekend || p.week || p.flat);
+const flatOf = (c: number): Prices => (c >= 10 && c <= 1_000_000 ? { flat: Math.round(c) } : {});
+/** The one amount in a card with no time beside it ("$2.50"), or nothing when there are several. */
+export function onlyPrice(text: string): Prices { const all = [...text.matchAll(/\$\s?(\d{1,3}(?:,\d{3})+|\d{1,5})(?:\.(\d{2}))?(?!\d)/g)]; return all.length === 1 && !SKIP_GAP.test(text) ? flatOf(cents(all[0]![1]!, all[0]![2])) : {}; }
+
+// ---- one page ----
+const attr = (tag: string, name: string): string | null => { const m = new RegExp(`\\s${name}\\s?=\\s?(?:"([^"]{0,1000})"|'([^']{0,1000})')`, 'i').exec(tag); return m ? unent(m[1] ?? m[2] ?? '') : null; };
+/** The parts of a page between an opening pattern and a closing string, each cut at a size: linear on a hostile page. */
+function parts(html: string, open: RegExp, close: string, max: number, most: number): Array<{ tag: string; body: string }> {
+  const low = html.toLowerCase(), out: Array<{ tag: string; body: string }> = [];
+  open.lastIndex = 0;
+  for (let m = open.exec(html); m && out.length < most; m = open.exec(html)) {
+    const from = m.index + m[0].length, end = low.indexOf(close, from);
+    if (end < 0) break;
+    out.push({ tag: m[0], body: html.slice(from, Math.min(end, from + max)) });
+    open.lastIndex = Math.max(end, from);
+  }
+  return out;
+}
+const isDone = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object';
+const str = (v: unknown): string => (typeof v === 'string' ? v : typeof v === 'number' ? String(v) : Array.isArray(v) ? str(v[0]) : '');
+const same = (u: string, base: URL): string | null => { try { const x = new URL(unent(u), base); x.hash = ''; return /^https?:$/.test(x.protocol) && host(x.hostname) === host(base.hostname) && !x.port && !x.username && x.href.length <= 300 && !/[\s<>"]/.test(x.href) ? x.href : null; } catch { return null; } };
+
+function fromJsonLd(html: string, base: URL): Found[] {
+  const out: Found[] = []; let left = 6000;
+  const visit = (v: unknown, depth: number, here: string): void => {
+    if (left-- <= 0 || depth > 10) return;
+    if (Array.isArray(v)) { v.slice(0, 1000).forEach((x) => visit(x, depth + 1, here)); return; }
+    if (!isDone(v)) return;
+    const type = [v['@type']].flat().map(String).join(' ');
+    if (/\b(Product|IndividualProduct|ProductModel)\b/.test(type)) {
+      const offers = [v.offers].flat().filter(isDone).flatMap((o) => (Array.isArray(o.offers) ? [o, ...o.offers.filter(isDone)] : [o])).slice(0, 20); let p: Prices = {}, rent = false, sold = false;
+      for (const o of offers) {
+        const fn = str(o.businessFunction); if (/LeaseOut/i.test(fn)) rent = true; else if (/Sell/i.test(fn)) sold = true;
+        const spec = [o.priceSpecification].flat().filter(isDone)[0] ?? {};
+        const cur = str(o.priceCurrency) || str(spec.priceCurrency); if (cur && cur !== 'CAD') continue;
+        const n = Number(str(o.price) || str(o.lowPrice) || str(spec.price)); if (!Number.isFinite(n) || n <= 0) continue;
+        const unit = /^(DAY|WEE)$/.exec(str(spec.unitCode).toUpperCase())?.[1] ?? '', words = `${str(spec.unitText)} ${str(o.name)}`;
+        const q = unit === 'DAY' ? { day: Math.round(n * 100) } : unit === 'WEE' ? { week: Math.round(n * 100) } : pricesIn(`$${n.toFixed(2)} / ${words.trim()}`);
+        p = hasPrice(q) ? { ...p, ...q } : hasPrice(p) ? p : flatOf(n * 100);
+      }
+      const url = same(str(v.url) || str(offers[0]?.url) || here, base) ?? here, words = `${str(v.name)} ${str(v.category)} ${url}`;
+      if (!sold && !SOLD.test(words)) out.push({ name: str(v.name), url, ...p, rent: rent || RENT_TEXT.test(words) || RENT_PATH.test(new URL(url).pathname), data: true });
+    }
+    for (const [k, x] of Object.entries(v)) if (isDone(x) && !/^(offers|review|aggregateRating|brand|image|address|author|publisher)$/.test(k)) visit(x, depth + 1, here);
+  };
+  for (const b of parts(html, /<script[^<>]{0,300}ld\+json[^<>]{0,300}>/gi, '</script', 800_000, 20)) { try { visit(JSON.parse(b.body), 0, base.href); } catch { /* not valid JSON */ } }
+  return out;
+}
+const CARD = /<(?:li|div|article)\b[^<>]{0,600}class\s?=\s?["'][^"'<>]{0,600}(?<![\w-])(?:product|product-item|product-card|product-grid-item|grid-product|product-small|rental-item|equipment-item|item-card|w-grid-item)(?![\w-])[^<>]{0,600}>/gi;
+const HEAD = /<h([1-6])\b[^<>]{0,600}>/gi;
+const LINK = /<a\s[^<>]{0,1500}>/gi;
+function cards(html: string, base: URL): Found[] {
+  const at = [...html.matchAll(CARD)].slice(0, 400).map((m) => m.index), out: Found[] = [];
+  at.forEach((from, i) => {
+    const c = html.slice(from, Math.min(at[i + 1] ?? from + 6000, from + 8000));
+    const title = parts(c, /<(?:h[1-6]|a|p|span|div)\b[^<>]{0,400}(?:product__title|product-title|product-name|card__heading|item-title|product_title)[^<>]{0,400}>/gi, '</', 400, 1)[0]?.body || parts(c, new RegExp(HEAD), '</h', 600, 1)[0]?.body || '';
+    const href = (c.match(/<a\s[^<>]{0,1500}>/i) ?? [])[0], url = href ? same(attr(href, 'href') ?? '', base) : null, text = pageText(c).slice(0, 900);
+    const name = pageText(title); if (!name || !url || SOLD.test(`${name} ${url}`) || /(?:^|\s)on sale|sold\b/i.test(text)) return;
+    const p = pricesIn(text);
+    out.push({ name, url, ...(hasPrice(p) ? p : onlyPrice(text.replace(name, ' '))), rent: RENT_TEXT.test(name) || RENT_PATH.test(new URL(url).pathname) || hasPrice(p), data: true });
+  });
+  return out;
+}
+function tables(html: string, base: URL): Found[] {
+  const out: Found[] = [];
+  for (const t of parts(html, /<table\b[^<>]{0,600}>/gi, '</table', 300_000, 40)) {
+    let cols: Array<Unit | null> = [];
+    for (const r of t.body.split(/<tr\b/i).slice(1, 800)) {
+      const cells = r.split(/<t[dh]\b[^<>]{0,400}>/i).slice(1, 14).map((c) => pageText(c.slice(0, 1200)));
+      if (!cells.length) continue;
+      const money = cells.map((c) => /\$|^\s*\d{1,5}(?:[.,]\d{2})?\s*$/.test(c));
+      if (!money.some(Boolean) || !cells.some((c, i) => !money[i] && c.length > 2)) {
+        const h = cells.map((c) => { const u = c.length < 40 ? [...c.matchAll(TOKEN)].find((m) => m[5])?.[5] : undefined; return u ? unitOf(u) : null; });
+        if (h.some(Boolean)) { cols = h; continue; }
+      }
+      const i = cells.findIndex((c, k) => !money[k] && /\p{L}{3}/u.test(c)); if (i < 0) continue;
+      const p: Prices = {};
+      cells.forEach((c, k) => {
+        if (k === i) return;
+        const u = cols[k]; if (u && u !== 'other') { const m = /\$?\s?(\d{1,3}(?:,\d{3})+|\d{1,6})(?:\.(\d{2}))?/.exec(c), v = m ? cents(m[1]!, m[2]) : 0; if (v >= 100 && v <= 5_000_000) p[u] = v; } else if (!u) for (const [x, v] of Object.entries(pricesIn(c)) as Array<['day', number]>) p[x] ??= v;
+      });
+      if (!hasPrice(p)) Object.assign(p, pricesIn(cells.join(' | ')));
+      if (p.day && p.week && p.week < p.day) delete p.week;
+      if (hasPrice(p)) out.push({ name: cells[i]!.slice(0, 160), url: base.href, ...p, rent: true, data: false });
+    }
+  }
+  return out;
+}
+/** Headings and links of a rental list, each with the price that stands under it. */
+function lists(html: string, base: URL, rentPage: boolean): Found[] {
+  const out: Found[] = [], heads = [...html.matchAll(HEAD)].slice(0, 400), low = html.toLowerCase();
+  heads.forEach((m, i) => {
+    const from = m.index + m[0].length, end = low.indexOf('</h', from); if (end < 0 || end - from > 1200 || m[1] === '1') return;
+    const inner = html.slice(from, end), name = pageText(inner), text = pageText(html.slice(end, Math.min(heads[i + 1]?.index ?? end + 2500, end + 2500))).slice(0, 500), p = pricesIn(text);
+    const link = same(attr((inner.match(/<a\s[^<>]{0,1500}>/i) ?? [''])[0], 'href') ?? '', base);
+    if (name && (hasPrice(p) || (rentPage && link))) out.push({ name, url: link ?? base.href, ...p, rent: rentPage || hasPrice(p), data: false });
+  });
+  if (rentPage) for (const l of parts(html, new RegExp(LINK), '</a', 900, 600)) {
+    const url = same(attr(l.tag, 'href') ?? '', base), name = pageText(l.body);
+    if (url && name.length >= 4 && name.length <= 90 && url !== base.href && new URL(url).pathname.split('/').filter(Boolean).length >= 2 && RENT_PATH.test(new URL(url).pathname)) out.push({ name, url, rent: true, data: false, ...pricesIn('') });
+  }
+  return out;
+}
+const ITEM_PATH = /\/(?:products?|rental-items?|rental-products?|items?|equipments?|inventory|rentals?|tools?|produits?|product-page|equipements?|catalog(?:ue)?|location-\p{L}+)\/(?:[^/]+\/)*[^/]+\/?$/iu;
+/** Everything a page names: `rentPage` when its address, title or main heading says rental. */
+export function itemsOnPage(html: string, url: string): Found[] {
+  const base = new URL(url), clean = stripBlocks(html), title = pageText(parts(html, /<title\b[^<>]{0,200}>/gi, '</title', 400, 1)[0]?.body ?? ''), h1 = pageText(parts(clean, /<h1\b[^<>]{0,600}>/gi, '</h1', 1000, 1)[0]?.body ?? '');
+  const rentPage = (RENT_PATH.test(base.pathname) || RENT_TEXT.test(h1) || (base.pathname !== '/' && RENT_TEXT.test(title))) && !SOLD.test(`${h1} ${base.pathname}`);
+  const ld = fromJsonLd(html, base).map((x) => ({ ...x, rent: x.rent || rentPage })), out: Found[] = [...ld, ...cards(clean, base).map((x) => ({ ...x, rent: x.rent || rentPage })), ...tables(clean, base), ...lists(clean, base, rentPage)];
+  // the page of one item: its main heading, and the prices beside it
+  if (h1 && ITEM_PATH.test(base.pathname) && !SOLD.test(`${h1} ${base.pathname}`)) {
+    const at = clean.toLowerCase().indexOf('</h1'), text = pageText(clean.slice(Math.max(0, at), at + 12_000)).slice(0, 1500), p = pricesIn(text);
+    out.push({ name: h1, url: base.href, ...p, rent: rentPage || hasPrice(p), data: true });
+  }
+  return out;
+}
+
+// ---- shop software that lists its products as data on a public address ----
+/** Shopify: /products.json. A variant called "1 day" or "Weekend" carries that price. */
+export function fromShopify(body: string, base: URL): Found[] {
+  let j: { products?: unknown[] }; try { j = JSON.parse(body) as typeof j; } catch { return []; }
+  return (Array.isArray(j.products) ? j.products : []).slice(0, 250).filter(isDone).flatMap((p) => {
+    const words = `${str(p.title)} ${str(p.product_type)} ${[p.tags].flat().map(str).join(' ')} ${str(p.handle)}`;
+    const url = same(`/products/${encodeURIComponent(str(p.handle))}`, base); if (!url || SOLD.test(words)) return [];
+    const variants = (Array.isArray(p.variants) ? p.variants : []).filter(isDone).slice(0, 60);
+    let q: Prices = {}; for (const v of variants) { const n = Number(str(v.price)); if (n > 0) for (const [k, c] of Object.entries(pricesIn(`$${n.toFixed(2)} per ${str(v.title)}`)) as Array<['day', number]>) if (!(q[k]! <= c)) q[k] = c; }
+    const timed = hasPrice(q); if (!timed) q = flatOf(Math.min(...variants.map((v) => Number(str(v.price)) * 100).filter((n) => n > 0), 1e12));
+    return [{ name: str(p.title), url, ...q, rent: timed || RENT_TEXT.test(words) || RENT_PATH.test(str(p.handle)) || /\brentals?\b/i.test(words), data: true }];
+  });
+}
+/** WooCommerce: /wp-json/wc/store/v1/products. */
+export function fromWoo(body: string, base: URL): Found[] {
+  let j: unknown; try { j = JSON.parse(body); } catch { return []; }
+  return (Array.isArray(j) ? j : []).slice(0, 100).filter(isDone).flatMap((p) => {
+    const url = same(str(p.permalink), base), cats = (Array.isArray(p.categories) ? p.categories : []).filter(isDone).map((c) => `${str(c.name)} ${str(c.link)}`).join(' '), words = `${str(p.name)} ${cats} ${url ?? ''}`;
+    if (!url || SOLD.test(words) || p.on_sale === true) return [];
+    const pr = isDone(p.prices) ? p.prices : {}, n = Number(str(pr.price)) / 10 ** Number(str(pr.currency_minor_unit) || '2'), timed = pricesIn(pageText(str(p.price_html)));
+    const money = str(pr.currency_code) && str(pr.currency_code) !== 'CAD' ? {} : hasPrice(timed) ? timed : n > 0 ? flatOf(n * 100) : {};
+    return [{ name: str(p.name), url, ...money, rent: hasPrice(timed) || RENT_TEXT.test(words) || RENT_PATH.test(new URL(url).pathname), data: true }];
+  });
+}
+
+// ---- the walk ----
+const NEVER = /\.(pdf|jpe?g|png|gif|webp|svg|docx?|xlsx?|zip|mp4|css|js|xml|gz|ico|webmanifest)$|\/(blogs?|news|nouvelles|cart|panier|checkout|account|my-account|mon-compte|login|register|wp-admin|wp-login|wp-content|cdn-cgi|feed|tag|author|search|recherche|privacy\S*|terms\S*|polic(?:y|ies)\S*|careers?|jobs|emplois|faqs?|gallery|galerie|testimonials?|reviews?|financing|used\S*|for-sale|sales?|parts|service|services|wish-?list|compare|cookie\S*|sitemap|members?|calendar|events?\/\d)(\/|$)|add-to-cart|[?&](?:orderby|filter|sort|add|remove|action|share|replytocom)\S*=/i;
+const GOOD: Array<[RegExp, number]> = [[/price|pricing|rates?\b|tarifs?|prix/i, 5], [RENT_PATH, 5], [/product-category|collections|categor|catalog|inventory|equipment|equipement|products?\b|produits?|tools?\b|outils?|tents?|chairs?|tables?|linens?|party|bounc|audio|shop\b|store\b|boutique/i, 3]];
+const score = (u: string): number => { const x = new URL(u), p = x.pathname, d = p.split('/').filter(Boolean).length; return GOOD.reduce((n, [re, s]) => n + (re.test(p) ? s : 0), 0) - d * 0.6 - (x.search ? 1 : 0) - (/\/page\/\d+|\bpage=\d+/i.test(p + x.search) ? 0.5 : 0); };
+const PARKED = /(this|the) domain (name )?(is|may be) (for sale|available)|buy this domain|domain (is )?parked|parked (free|domain)|website coming soon|account (has been )?suspended|hugedomains|sedo domain/i;
+const CLOSED = 'User-agent: *\nDisallow: /\n# no answer';
+const key = (s: string) => s.toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
+const slugName = (u: string): string => { const s = decodeURIComponent(new URL(u).pathname.split('/').filter(Boolean).at(-1) ?? '').replace(/\.\w{2,5}$/, '').replace(/[-_+]+/g, ' ').replace(/\s\d{4,}$/, '').trim(); return s.split(' ').length >= 2 ? s : ''; };
+export interface ReadOptions { agent?: string; fetchPage?: (u: string, o: FetchOptions) => Promise<Page>; pauseMs?: number; maxPages?: number; maxItems?: number; maxMs?: number }
+
+/** Reads one shop's site. `shop.name` and `shop.kinds` come from the map; `fetchPage` is injected so tests need no network. */
+export async function readStock(url: string, shop: { name: string; kinds: string[] }, o: ReadOptions = {}): Promise<SiteStock> {
+  const agent = o.agent ?? ITEMS_AGENT, get = o.fetchPage ?? guardedFetch, maxPages = o.maxPages ?? 30, maxItems = o.maxItems ?? 400, until = Date.now() + (o.maxMs ?? 180_000);
+  const out: SiteStock = { state: 'down', email: null, emailUrl: null, noSolicit: false, rents: false, items: [], pages: 0 };
+  const rules = new Map<string, Promise<string>>(); let refused = false, pause = o.pauseMs ?? 700, asked = 0;
+  // no answer from robots.txt means: do not read. A site that has none allows it.
+  const robotsOf = (origin: string): Promise<string> => {
+    const seen = rules.get(origin); if (seen) return seen;
+    if (rules.size >= 4) return Promise.resolve(CLOSED);
+    const r = get(`${origin}/robots.txt`, { userAgent: agent, maxBytes: 100_000, accept: 'text/plain', anyType: true })
+      .then((x) => (x.status === 200 ? (/^\s*</.test(x.body) ? '' : x.body) : x.status >= 400 && x.status < 500 && x.status !== 429 ? '' : CLOSED), () => CLOSED);
+    rules.set(origin, r); return r;
+  };
+  const allow = async (u: URL): Promise<boolean> => { const ok = robotsAllows(await robotsOf(u.origin), agent, u.pathname + u.search); if (!ok) refused = true; return ok; };
+  const read = async (u: string, more: Partial<FetchOptions> = {}): Promise<Page> => {
+    if (!(await allow(new URL(u)))) throw new Error('refused: robots.txt');
+    if (asked++) await new Promise((ok) => setTimeout(ok, pause));
+    out.pages++;
+    return get(u, { userAgent: agent, allow, ...more });
+  };
+  let front: Page, home: URL; const first = new URL(url);
+  try { front = await read(url); home = new URL(front.url); } catch { return refused && (await robotsOf(first.origin)) !== CLOSED ? { ...out, state: 'robots' } : out; }
+  if (host(home.hostname) !== host(first.hostname) && host(home.hostname).split('.')[0] !== host(first.hostname).split('.')[0]) return { ...out, state: 'moved' };
+  if (front.status !== 200 || !front.body) return [401, 403, 429].includes(front.status) ? { ...out, state: 'robots' } : out;
+  const text = pageText(front.body);
+  if (PARKED.test(text.slice(0, 3000)) && text.length < 6000) return { ...out, state: 'parked' };
+  const robots = await robotsOf(home.origin), wait = Number(/^\s*crawl-delay\s*:\s*(\d{1,4})/im.exec(robots)?.[1] ?? 0);
+  if (wait) pause = Math.max(pause, Math.min(wait, 30) * 1000);
+
+  // a shop whose name says rentals and nothing of selling: what it lists is for rent
+  const pure = /\b(rentals?|rent|rent-?alls?|hire)\b|(?<!\p{L})(location|louer?|lou[eé]s?)(?!\p{L})/iu.test(shop.name) && !/\b(sales?|vente|supply|supplies|repairs?|shop|store|boutique|dealer|parts|contracting)\b/iu.test(shop.name);
+  const found: Found[] = [], seen = new Set<string>([front.url]), queue = new Map<string, number>(), productUrls = new Set<string>(); let texts = text.slice(0, 200_000);
+  const add = (raw: string | null, base: URL, bonus = 0) => {
+    const u = raw ? same(raw, base) : null; if (!u || NEVER.test(new URL(u).pathname + new URL(u).search) || seen.has(u)) return;
+    if (ITEM_PATH.test(new URL(u).pathname)) productUrls.add(u);
+    const s = score(u) + bonus; if (s > 0.5 && queue.size < 5000 && !(queue.get(u)! >= s)) queue.set(u, s);
+  };
+  const links = (html: string, base: URL) => { for (const m of [...stripBlocks(html).matchAll(LINK)].slice(0, 1500)) add(attr(m[0], 'href'), base); };
+  const take = (html: string, u: string) => { if (found.length < 4000) found.push(...itemsOnPage(html, u)); };
+  const contact = (html: string, t: string, u: string) => { if (!out.email) { const e = publishedEmail(html, t, home.hostname); if (e) { out.email = e; out.emailUrl = u.slice(0, 300); } } if (asksNoMail(t)) out.noSolicit = true; };
+  take(front.body, front.url); links(front.body, home); contact(front.body, text, front.url);
+
+  // the shop software's own list first: a hundred products in one polite request
+  const data = async (path: string, pages: number, parse: (b: string, base: URL) => Found[], full: number) => {
+    let n = 0;
+    for (let i = 1; i <= pages && Date.now() < until; i++) {
+      let p: Page; try { p = await read(new URL(`${path}page=${i}`, home).href, { accept: 'application/json', anyType: true, maxBytes: 6_000_000 }); } catch { break; }
+      const got = p.status === 200 ? parse(p.body, home) : []; found.push(...got); n += got.length;
+      if (got.length < full) break;
+    }
+    return n;
+  };
+  let listed = 0;
+  if (/cdn\.shopify\.com|Shopify\.(theme|shop)/.test(front.body)) listed = await data('/products.json?limit=250&', 3, fromShopify, 200);
+  else if (/woocommerce/i.test(front.body)) listed = await data('/wp-json/wc/store/v1/products?per_page=100&', 5, fromWoo, 100);
+
+  // then the site map, and the pages that look like rental lists, price lists and items, best first
+  if (listed < 20) {
+    const maps = [...robots.matchAll(/^\s*sitemap\s*:\s*(\S{8,300})/gim)].map((m) => same(m[1]!, home)).filter((x): x is string => !!x).slice(0, 3), todo = maps.length ? maps : [new URL('/sitemap.xml', home).href];
+    for (let i = 0; i < todo.length && i < 6 && Date.now() < until; i++) {
+      let p: Page; try { p = await read(todo[i]!, { accept: 'application/xml,text/xml', anyType: true, maxBytes: 3_000_000 }); } catch { continue; }
+      if (p.status !== 200) continue;
+      const locs = [...p.body.matchAll(/<loc>\s*(?:<!\[CDATA\[)?\s*([^<\s\]]{8,400})/gi)].slice(0, 20_000).map((m) => m[1]!);
+      if (/<sitemapindex/i.test(p.body)) todo.push(...locs.map((l) => same(l, home)).filter((x): x is string => !!x && !/post-|blog|news|image|video|author|tag|\.gz$/i.test(x)).sort((a, b) => Number(/product|rental|equip|item|categ|collection/i.test(b)) - Number(/product|rental|equip|item|categ|collection/i.test(a))).slice(0, 5));
+      else locs.forEach((l) => add(l, home, 0.3));
+    }
+  }
+  const reach = [...stripBlocks(front.body).matchAll(LINK)].map((m) => attr(m[0], 'href') ?? '').find((h) => /contact|joindre/i.test(h) && same(h, home));
+  if (!out.email && reach) { try { const u = same(reach, home)!; seen.add(u); const p = await read(u); if (p.status === 200) { const t = pageText(p.body); contact(p.body, t, p.url); } } catch { /* no contact page */ } }
+  while (out.pages < maxPages && Date.now() < until && queue.size) {
+    let best = '', top = -1; for (const [u, s] of queue) if (s > top) { best = u; top = s; }
+    queue.delete(best); if (seen.has(best)) continue; seen.add(best);
+    let p: Page; try { p = await read(best); } catch { continue; }
+    if (p.status === 429 || p.status === 503) break;
+    if (p.status !== 200 || !p.body || host(new URL(p.url).hostname) !== host(home.hostname)) continue;
+    seen.add(p.url); take(p.body, p.url); links(p.body, new URL(p.url));
+    const t = pageText(p.body); contact(p.body, t, p.url); if (texts.length < 600_000) texts += ` ${t.slice(0, 40_000)}`;
+  }
+  // item pages the budget did not reach are named by their address, when the address itself says it is an item to rent
+  for (const u of productUrls) if (!seen.has(u) && found.length < 6000) { const n = slugName(u); if (n && (pure || RENT_PATH.test(new URL(u).pathname))) found.push({ name: n, url: u, rent: RENT_PATH.test(new URL(u).pathname), data: false }); }
+
+  const best = new Map<string, SiteItem & { n: number }>(); let proof = 0;
+  for (const f of found) {
+    if (!f.rent && !pure) continue;
+    const title = cleanName(f.name.slice(0, 400)); if (!title || !isThing(title)) continue;
+    const known = tagOf(title, shop.kinds); if (!known && (!f.data || isChrome(title))) continue;
+    if (!f.data && isChrome(title) && title.split(' ').length < 3) continue;
+    const tag = known ?? shop.kinds.find((k) => k !== 'general') ?? 'general', k = key(title); if (k.length < 3) continue;
+    // an amount with no time beside it is a rental price only when the item itself says rental
+    const flat = !f.day && !f.weekend && !f.week && f.flat && (pure || f.rent) ? { flat: f.flat } : {};
+    const was = best.get(k), price: Prices = { ...(f.day ? { day: f.day } : {}), ...(f.weekend ? { weekend: f.weekend } : {}), ...(f.week ? { week: f.week } : {}), ...flat };
+    if (f.rent) proof++;
+    if (!was) { if (best.size < maxItems * 3) best.set(k, { ref: createHash('sha256').update(k).digest('hex').slice(0, 20), title, tag, url: f.url, ...price, n: best.size }); }
+    else if (hasPrice(price) && !hasPrice(was)) Object.assign(was, price, { url: f.url });
+  }
+  // the priced ones first, then in the order of the site
+  out.items = [...best.values()].sort((a, b) => Number(hasPrice(b)) - Number(hasPrice(a)) || a.n - b.n).slice(0, maxItems).map(({ n: _n, ...x }) => { if ((x.day || x.weekend || x.week) && x.flat) delete x.flat; return x; });
+  out.rents = proof >= 3 || (pure && RENT_TEXT.test(texts)); out.state = 'ok';
+  return out;
+}

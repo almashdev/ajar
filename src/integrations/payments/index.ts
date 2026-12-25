@@ -22,6 +22,12 @@ export function payments(): CardSetup {
     onRefused: cardRefusedAlert(payDb, { email: (n) => sendEmail('card_payment_refused', n.to, { title: n.title, detail: n.detail, url: n.url }) }) }));
   return g.__ajarPayments;
 }
+/** The card processor for a charge or a hold on the card on file, in the currency of the rental (the kit's flows name none,
+ *  so the processor would take Canadian dollars). */
+export function cardIn(currency: string) {
+  const a = payments().adapter;
+  return { ...a, chargeOffSession: (r: Parameters<typeof a.chargeOffSession>[0]) => a.chargeOffSession({ ...r, currency }) };
+}
 /** Cards can be taken now (a real or test processor, not off). */
 export const paymentsReady = (): boolean => { try { return payments().provider !== 'off'; } catch { return false; } };
 /** The Airwallex adapter, only when Airwallex is the card processor (its confirm and webhook routes). */

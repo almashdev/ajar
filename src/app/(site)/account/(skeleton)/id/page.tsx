@@ -1,4 +1,3 @@
-import Link from 'next/link';
 import { privateMeta } from '@/features/account/AuthShell';
 import { api } from '@/lib/db/repo';
 import { day } from '@/lib/format';
@@ -18,8 +17,7 @@ export default async function MyId() {
   const c = s.current;
   const open = !c || c.status === 'draft' || c.status === 'rejected' || (c.status === 'approved' && !s.ok);
   return (
-    <div className="wrap narrow" style={{ paddingTop: 24 }}>
-      <p><Link href="/account">Back to my account</Link></p>
+    <div className="wrap narrow acct-page">
       <h1>My ID</h1>
       <p>Renters verify their ID once before paying a rental, so listers know who has their things. Our team checks it; the lister never sees it. We keep the images {s.retention_days} days after the check, then delete them for good.</p>
       {c?.status === 'approved' && s.ok ? <p className="note ok" data-testid="id-state">Your ID is verified until {day(c.valid_until)}.{c.removed_on ? ` The images were removed on ${day(c.removed_on)}.` : c.remove_on ? ` The images are removed on ${day(c.remove_on)}.` : ''}</p> : null}

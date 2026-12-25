@@ -7,6 +7,7 @@ import { GET as media } from '@/app/media/[...key]/route';
 import { GET as document } from '@/app/(site)/account/(skeleton)/documents/[id]/route';
 import { GET as labels } from '@/app/(site)/account/(skeleton)/labels/labels.pdf/route';
 import { GET as statement } from '@/app/(site)/account/(skeleton)/payouts/statement.csv/route';
+import { GET as earnings } from '@/app/(site)/account/(skeleton)/earnings/earnings.csv/route';
 import { GET as privacyZip } from '@/app/(site)/account/(skeleton)/privacy/[id]/download.zip/route';
 import { GET as calendar } from '@/app/(site)/account/requests/[id]/calendar.ics/route';
 import { GET as claimKit } from '@/app/(site)/account/requests/[id]/claim/[claim]/kit/route';
@@ -30,6 +31,7 @@ export async function GET(req: Request): Promise<Response> {
     if (seg[2] === 'documents') return document(inner, params({ id: seg[3]! }));
     if (seg[2] === 'labels') return labels(inner);
     if (seg[2] === 'payouts') return statement();
+    if (seg[2] === 'earnings') return earnings(inner);
     if (seg[2] === 'privacy') return privacyZip(inner, params({ id: seg[3]! }));
     if (seg[4] === 'calendar.ics') return calendar(inner, params({ id: seg[3]! }));
     return claimKit(inner, params({ id: seg[3]!, claim: seg[5]! }));

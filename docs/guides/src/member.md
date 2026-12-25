@@ -9,7 +9,7 @@ sort: 12
 > blurb: One account to rent and to list.
 
 1. Create your account and confirm your email.
-2. Open **My account**. From there you reach your listings, your rent requests, your calendar, your payouts and your **Updates**.
+2. Open **My account**. **Needs you now** lists what waits for you: a request to answer, a rental to pay, a pickup or a return. The menu has five groups: **Renting**, **Lending**, **My shop**, **Money** and **Settings**. On a phone it is at the top right of every account page. The lending groups appear once you are a lister.
 3. To rent, press **Browse rentals**. To earn, press **List an item**.
 
 > Good to know: the other side sees your first name only. Keep every message on Ajar.
@@ -17,7 +17,7 @@ sort: 12
 > Good to know: Ajar is the marketplace; owners rent their own items. Each rental is between the renter and the lister. Ajar runs the site, the payments and the rental terms, and does not own, deliver or insure the items.
 
 ## Rent an item {#rent}
-1. Open a listing and choose the days (or the hours, when the lister rents by the hour).
+1. Open a listing and choose the days (or the hours, when the lister rents by the hour). One tap on **Tomorrow**, **This weekend**, **Next weekend** or **A week** fills both days. The full price, with the service fee, shows before you send.
 2. Write a message to the lister and press **Send rent request**. On an instant-book listing choose **Book instantly** (accepted at once) or **Request to book** (the lister answers), then press the button with the same words.
 3. When the lister accepts, press **Sign and pay**. Read the rental terms, type your full name, tick the box and press **Sign and continue to payment**. Then pay by card on the same page. A deposit hold may be placed on your card the morning of pickup and is released after the return.
 4. If the lister offers other days or another price, press **Accept the offer**, or **Cancel my request**.
@@ -25,18 +25,20 @@ sort: 12
 6. When a few more days reach the lister's weekly price, the price shows a tip: press **Add days** to move the last day. An email with Apple's Hide My Email may not get our messages: use your real address.
 
 ## List an item {#list}
-1. Press **Set up my lister profile** and finish it. Our team approves it.
+1. Press **Start lending** in **My account** and finish your lister profile. Our team approves it.
 2. Press **List an item**. Fill the basics, the price per day, the pickup area and the photos.
 3. The form saves as you type. Press **Publish**. If something is missing, the form lists it; fix it and press **Save and check again**.
 4. Open **My payouts** and add your Canadian bank account under **Payout account**. We keep the number encrypted. Our team checks the account with you; until then we pay you by e-Transfer.
-5. Your listing shows your commission rate. **My payouts** lists every paid rental with the rental price, the Ajar commission and what you keep. Press **Download my statement (spreadsheet)** for your records.
+5. Not sure what to ask? Open **Suggest a price**, write what the item costs new and press **Show a price**. You get a price for a day, a week and a month to start from; you decide.
+6. To list a similar item, open a listing and press **Copy this listing**. To add many at once, open **Add many items** and choose a spreadsheet or your photos: each one becomes a draft you check and publish.
+7. Your listing shows your commission rate. **My payouts** lists every paid rental with the rental price, the Ajar commission and what you keep. Press **Download my statement (spreadsheet)** for your records. **My earnings** shows each month and has a year summary to download for your taxes.
 
 ## Cancel a rental {#cancel}
 > blurb: What comes back and when.
 
-1. Open the rental from **My account**.
+1. Open the rental from **My account**. The top of the page shows where the rental is and the one next step.
 2. Before it is confirmed, press **Cancel my request**. Nothing was charged.
-3. Once it is confirmed, press **Cancel this rental**. The page shows what comes back to your card before you confirm: all of it when you cancel 48 hours or more before the pickup day, half of the rental price after that (the service fee is kept). Press **Cancel the rental**.
+3. Once it is confirmed, press **Cancel this rental**. The page shows what comes back to your card before you confirm: all of it when you cancel 48 hours or more before the pickup day, half of the rental price after that, with any tip or delivery price (the service fee is kept). Credit you used goes back to your wallet. Press **Cancel the rental**.
 4. A lister who cannot do a confirmed rental presses **I cannot do this rental**, writes why and presses **Cancel the rental**. The renter gets everything back.
 
 > Good to know: the hours and the share that comes back are Ajar's settings and are always shown on the page before you confirm.
@@ -50,6 +52,22 @@ sort: 12
 1. Press **Updates** on **My account**. Every email we send you about rentals, listings and payments is listed there too, newest first.
 2. Urgent ones, like a cancelled rental or a declined card, also come by text to the phone on your profile.
 
+## When nobody answers {#pass-on}
+> blurb: We ask the next nearest one for you.
+
+1. No answer within the hour? We ask the next nearest similar item for the same days, and email you each time. The night does not count.
+2. Open **Leads** in My account to see who was asked and what they said. The first yes wins, and the others are told it is taken.
+3. Is the next one dearer than your first choice? We ask you first. Press **Yes, ask it** or **No, stop here**.
+4. Press **Stop asking others** to wait for the ones already asked, or **Cancel my request** to close it with everyone.
+
+## Your leads {#leads}
+> blurb: Every request for your items, with one tap to answer.
+
+1. **Leads** shows each request, what it could earn you and your usual answer time.
+2. Press **Yes** or **Not available**, or open **Suggest a price or other days**.
+3. **Items to finish** lists what still needs a price or photos. Renters can book a finished item right away.
+4. New requests come by email and as a phone alert. Answer soon: the first yes wins.
+
 ## Answer a rent request {#answer}
 1. Open the request under Requests for my items.
 2. Press **Accept** or **Decline**, or offer other days or another price and press **Send the offer**.
@@ -62,7 +80,7 @@ sort: 12
 3. Under Files for renters, type a name, then **Choose a file**: a manual, a set-up guide or a size chart, as a PDF, JPEG or PNG up to 15 MB. Renters download it from the listing page. **Remove** takes it off.
 
 ## Your shop page {#shop}
-1. Once your lister profile is approved, press **My shop page**.
+1. Once your lister profile is approved, press **Shop page** under **My shop**.
 2. Choose your shop address, name, introduction and area, then press **Open my shop**. Later changes: **Save my shop**.
 3. Add a logo and a banner. Your shop lists every live item and your reviews, and goes live with your first live listing.
 
@@ -71,7 +89,7 @@ sort: 12
 ## Promote your listings {#promote}
 > blurb: Featured places and promoted listings, always marked Sponsored.
 
-1. Open **My account** and press **Promote my listings**.
+1. Open **My account** and press **Promote** under **My shop**.
 2. To come first in your category for a few days, choose a listing and a package under **Feature a listing**, choose to pay by card or from your ad balance, and press **Feature it**.
 3. To show in the Sponsored places above search results and pay only per click, add money with **Top up by card**. Then choose a listing, a bid per click, a daily cap and, if you like, a total budget, and press **Promote it**.
 4. Each promotion shows how often it was shown, the clicks and what it cost, by day. Press **Pause**, **Show it again** or **End this promotion** at any time.
@@ -117,7 +135,7 @@ sort: 12
 > blurb: A checklist and photos, at both ends of the rental.
 
 1. On the day, open the rental and press **Pickup check** (or **Return check**). Scanning the item's label opens the same page.
-2. Mark each item **Fine** or **Not fine**, add a note if needed, and add a photo wherever the list says photo needed.
+2. Take the photos first: tap each item that says photo needed (the others are optional). They save at once. Then mark each item **Fine** or **Not fine** and add a note if needed.
 3. Press **Finish the pickup check**. When the lister finishes it, the rental shows as out (or returned). Both of you can do your own check, and each can read the other's.
 
 > Good to know: photos are seen only by the two of you and Ajar's Trust and Safety team.
@@ -147,7 +165,7 @@ Each listing page shows **Your steps to go live**: every step, whose turn it is 
 
 1. Open **Item labels** and press **Print all labels (PDF)**. Stick each label on its item.
 2. At pickup and return, press **Scan a label** (or use the phone's camera app) to open that rental's check.
-3. Open **My checklists** to write your own list for a category: one item per line, and end a line with (photo) to ask for a photo. Choose which list each listing uses.
+3. Open **My checklists** to write your own list for a category: one item per line, and end a line with (photo) to ask for a photo. Choose which list each listing uses: choosing saves it.
 
 ## Reviews both ways {#reviews}
 > blurb: Renters rate the item; listers rate the renter.
@@ -171,6 +189,15 @@ Each listing page shows **Your steps to go live**: every step, whose turn it is 
 2. Prices arrive by email and in a table on the same page. Press **Accept** on the one you like: it becomes a rental at that price, ready for you to sign and pay.
 3. A request stays open 7 days. Press **Close this request** if you no longer need it.
 4. Listers: requests sent to you are under **Requests sent to me**. Choose the listing, write your price for the whole rental and press **Send my quote**. You can change it until the renter decides.
+
+## Rental shops and what you need {#wanted}
+> blurb: Ask a rental shop, or let us tell you when an item is listed.
+
+1. **Rental shops** in the menu lists shops near you. Open one to see what it rents and how to reach it. **Ask** sends your days and your words; it is free and books nothing. Most shops have not joined Ajar yet, so an answer is not certain, and our team sees every request.
+2. **Items from rental shops** in search and on the category and town pages come from the shops' own websites, with the price the shop states and the day we read it. The shop confirms the price and your dates. Press **Ask** on the item you want.
+3. Found nothing? Fill in **Tell us what you need** under the results. We email you when a match is listed near you. Every email has a link that stops it, and **Quotes** in your account shows what you are looking for.
+4. Listers: **Wanted near you** in your account shows what people nearby want, never who asked. Press **List yours** and the name and category are filled in.
+5. A shop on Ajar is yours? Open its page and press **Is this your business?** to claim it, correct it or have it removed. After a claim, each item of your website waits as a draft listing: check it, add photos and publish it.
 
 ## Your pricing {#pricing}
 > blurb: Busy-day prices, discounts and early-booking deals.
@@ -196,6 +223,8 @@ Each listing page shows **Your steps to go live**: every step, whose turn it is 
 2. A rental of a month or more can be paid **Monthly by card**: the first payment today, then one every 30 days from the same card. We email you a few days before each one.
 3. If the lister allows it, choose **Cash at pickup**. You sign the terms and save a card (nothing is charged; it covers the deposit hold), then pay the lister in cash. You get a receipt by email when they confirm it.
 4. Your **Wallet** holds credit from refunds and from our team. It is used first when you pay by card, and it never expires. On the wallet page you choose whether refunds go back to your card or into the wallet.
+5. When card payments are paused, the pay page shows the e-Transfer steps. Send the exact amount with the reference in the message, then press **I sent it**. Your rental is booked when our team records it.
+6. **Gift cards**: add a code to put its whole value in your wallet, or buy a card for someone. They get the code by email on the day you choose, and it does not expire.
 
 ## Cash at pickup for listers {#cash}
 > blurb: Let renters pay you in cash, and how Ajar's share is settled.

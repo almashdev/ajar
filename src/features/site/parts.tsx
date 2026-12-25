@@ -2,6 +2,7 @@ import { biggestPlaces } from '@/lib/big-places';
 import Link from 'next/link';
 import { SiteMenu } from '@almash/kit/site-menu';
 import { MENU } from '@/features/site/menu';
+import { FootGroup } from '@/features/site/FootGroup';
 import { InstallApp } from '@/features/site/InstallApp';
 import { headers } from 'next/headers';
 import { graph, jsonLdScript, organization, website, breadcrumbs, type Node, type Trail } from '@almash/kit/src/seo/jsonld.ts';
@@ -15,7 +16,7 @@ export function Header({ account, nav = [] }: { account: Account | null; nav?: N
     <header className="top">
       <div className="wrap">
         <Link href="/" className="brand" aria-label="Ajar home"><img src="/brand/ajar-mark.svg" alt="" width={34} height={34} /><img src="/brand/ajar-type.svg" alt="" width={52} height={26} className="brand-type" /></Link>
-        <nav className="nav" aria-label="Main">
+        <nav className="nav" aria-label="Site">
           <div className="nav-bar"><SiteMenu items={MENU} /></div>
           <details className="nav-phone"><summary>Menu</summary><div className="nav-phone__panel"><SiteMenu items={MENU} variant="stack" /></div></details>
           {nav.filter((n) => n.area === 'header').map((n) => <Link key={n.href + n.label} href={n.href}>{n.label}</Link>)}
@@ -32,14 +33,14 @@ export function Footer({ boot }: { boot: Boot }) {
     <footer className="foot">
       <div className="wrap">
         <div className="cols">
-          <div><h2>Rent</h2><ul>{boot.categories.map((c) => <li key={c.id}><Link href={`/rent/${c.id}`}>{c.name} rentals</Link></li>)}</ul></div>
-          <div><h2>Places</h2><ul>{biggestPlaces(boot.places, 8).map((p) => <li key={p.id}><Link href={`/in/${p.id}`}>Rentals in {p.name}</Link></li>)}</ul></div>
-          <div><h2>Ajar</h2><ul>
+          <FootGroup title="Rent"><ul>{boot.categories.map((c) => <li key={c.id}><Link href={`/rent/${c.id}`}>{c.name} rentals</Link></li>)}</ul></FootGroup>
+          <FootGroup title="Places"><ul>{biggestPlaces(boot.places, 8).map((p) => <li key={p.id}><Link href={`/in/${p.id}`}>Rentals in {p.name}</Link></li>)}</ul></FootGroup>
+          <FootGroup title="Ajar"><ul>
             <li><Link href="/about">About Ajar</Link></li><li><Link href="/how-it-works">How Ajar works</Link></li><li><Link href="/cancellation-policy">Cancellations</Link></li><li><Link href="/list-your-items">Earn by listing your items</Link></li>
-            <li><Link href="/trust-and-safety">Trust and safety</Link></li><li><Link href="/faq">Questions and answers</Link></li><li><Link href="/guide">Member guide</Link></li><li><Link href="/blog">The Ajar blog</Link></li><li><Link href="/catalogue">Everything to rent</Link></li><li><Link href="/where">Where Ajar is open</Link></li><li><Link href="/search">Search on a map</Link></li><li><Link href="/buy">Buy from listers</Link></li><li><Link href="/careers">Careers at Ajar</Link></li><li><Link href="/contact">Contact the team</Link></li>
-          </ul></div>
-          <div><h2>Legal</h2><ul><li><Link href="/terms">Terms of use</Link></li><li><Link href="/privacy">Privacy policy</Link></li><li><Link href="/notes">Notes</Link></li>
-            {(boot.nav ?? []).filter((n) => n.area === 'footer').map((n) => <li key={n.href + n.label}><Link href={n.href}>{n.label}</Link></li>)}</ul>
+            <li><Link href="/trust-and-safety">Trust and safety</Link></li><li><Link href="/faq">Questions and answers</Link></li><li><Link href="/guide">Member guide</Link></li><li><Link href="/blog">The Ajar blog</Link></li><li><Link href="/notes">Notes on how Ajar works</Link></li><li><Link href="/catalogue">Catalogue</Link></li><li><Link href="/shops">Rental shops</Link></li><li><Link href="/where">Where Ajar is open</Link></li><li><Link href="/search">Search on a map</Link></li><li><Link href="/buy">Buy from listers</Link></li><li><Link href="/careers">Careers at Ajar</Link></li><li><Link href="/contact">Contact the team</Link></li>
+          </ul></FootGroup>
+          <div><FootGroup title="Legal"><ul><li><Link href="/terms">Terms of use</Link></li><li><Link href="/privacy">Privacy policy</Link></li>
+            {(boot.nav ?? []).filter((n) => n.area === 'footer').map((n) => <li key={n.href + n.label}><Link href={n.href}>{n.label}</Link></li>)}</ul></FootGroup>
             <InstallApp />
             {line ? <p style={{ marginTop: 14 }}><a href={`tel:${line}`}>Call us</a> or <a href={`sms:${line}`}>text us</a></p> : null}</div>
         </div>

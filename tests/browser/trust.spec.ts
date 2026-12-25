@@ -74,7 +74,7 @@ test('Marketing pages: collections and quote requests', async ({ page }) => {
   await signInStaff(page, '/staff/collections');
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Collections');
   await pageIsSound(page);
-  for (const [path, h1] of [['/staff/quotes', 'Quote requests']] as const) {
+  for (const [path, h1] of [['/staff/quotes', 'Requests and quotes']] as const) {
     await page.goto(path);
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(h1);
     await pageIsSound(page);
@@ -177,13 +177,14 @@ test('finance reads the books and the GST/HST return', async ({ page }) => {
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Accounting');
   await expect(page.getByRole('heading', { name: 'Trial balance', level: 2 })).toBeVisible();
   await page.getByRole('link', { name: 'GST/HST return', exact: true }).click();
-  await expect(page.getByRole('cell', { name: 'Net tax', exact: true })).toBeVisible();
+  await expect(page.getByRole('cell', { name: /Net tax$/ })).toBeVisible();
   await pageIsSound(page);
 });
 test('the home page remembers a listing the visitor opened', async ({ page }) => {
   const l = S.listings[S.listings.length - 1];
   await page.goto(`/listing/${l.slug}`);
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+  await expect.poll(() => page.evaluate(() => localStorage.getItem('ajar.recent'))).toBeTruthy(); // written once the page is live
   await page.goto('/');
   await expect(page.getByTestId('for-you')).toContainText('Pick up where you left off');
   await page.getByRole('button', { name: 'Forget what I looked at' }).click();

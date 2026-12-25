@@ -18,8 +18,7 @@ export default async function MyStore() {
   const [m, t] = await Promise.all([api<M>('store_mine', { account_id: a.id }), api<{ terms: string }>('lister_terms', { account_id: a.id })]);
   const s = m.shop;
   return (
-    <div className="wrap narrow" style={{ paddingTop: 24 }}>
-      <p><Link href="/account">Back to my account</Link></p>
+    <div className="wrap narrow acct-page">
       <h1>My store</h1>
       <p className="muted">Your own rental website with your name, logo and colour, showing only your items. Renters book and pay on it, and it never shows the marketplace. Free on {m.root}; on your own domain for {money(m.price_cents)} a month.</p>
       <section className="card stack" aria-labelledby="terms-h" data-testid="store-terms-form">

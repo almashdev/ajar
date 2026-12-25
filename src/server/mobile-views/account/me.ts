@@ -1,14 +1,19 @@
 import type { Block } from '@almash/kit/native-app/view';
 import { api } from '@/lib/db/repo';
-import { day, dayRange, money, when } from '@/lib/format';
+import { appUrl } from '@/lib/env';
+import { day, dayRange, money, plural, when } from '@/lib/format';
 import { POST as uploadRoute } from '@/app/api/upload/route';
 import { open as openLabel } from '@/app/u/[code]/route';
 import { idSubmit } from '@/server/actions/id';
 import { walletPref } from '@/server/actions/money';
 import { redeemPoints } from '@/server/actions/promo';
 import { savedAlerts, toggleSaved } from '@/server/actions/trust';
-import { answerLead } from '@/server/actions/sourcing';
-import { button, date, form, me, photo, run, select, text, upload, view } from './common';
+import { useGiftCard } from '@/server/actions/sponsored';
+import { giftState, type GiftCards } from '@/features/listing/gift-cards';
+import { answerLead, chainDo, decideOffer, finishItem } from '@/server/actions/sourcing';
+import { answerRequest, offerRequest } from '@/server/actions/request';
+import { earnWord, minutesWord, nextLine, offerWord, STATE, stepWord, TO_ME, type Chain, type LeadsRead, type Step } from '@/features/leads/leads';
+import { button, date, form, me, onWebsite, photo, run, select, text, upload, view } from './common';
 
 view({
   route: '/account/id', auth: 'member',
@@ -32,7 +37,7 @@ view({
   acts: { front: upload(uploadRoute, () => ({ kind: 'id', side: 'front' }), 'Added.'), selfie: upload(uploadRoute, () => ({ kind: 'id', side: 'selfie' }), 'Added.'), send: run(idSubmit) }
 });
 
-const KIND: Record<string, string> = { refund: 'Refund', gift: 'Credit from our team', reimbursement: 'Paid back', spent: 'Spent on a rental', returned: 'Back from a cancelled rental', adjust: 'Correction' };
+const KIND: Record<string, string> = { refund: 'Refund', gift: 'Credit from our team', reimbursement: 'Paid back', spent: 'Spent on a rental', returned: 'Back from a cancelled rental', adjust: 'Correction', gift_card: 'Gift card' };
 view({
   route: '/account/wallet', auth: 'member',
   get: async (c) => {
@@ -40,6 +45,7 @@ view({
     return { title: 'My wallet', path: '/account/wallet', blocks: [
       { t: 'stats', items: [{ label: 'Credit', value: money(w.balance_cents) }] },
       { t: 'quiet', text: w.on ? 'Credit is used first when you pay for a rental, and it does not expire.' : 'Wallet credit is paused on Ajar for now. Your balance is kept.' },
+      { t: 'button', label: 'Gift cards', kind: 'quiet', to: '/account/gift-cards' },
       { t: 'h2', text: 'Where refunds go' }, form('refund', 'Save', 'pref', [select('refund_to', 'Refunds go', [['card', 'Back to my card (a few business days)'], ['wallet', 'Into my wallet (at once)']], w.refund_to)]),
       { t: 'list', title: 'Every movement', empty: 'No credit yet.', items: w.entries.map((e) => ({ id: e.id, title: `${KIND[e.kind] ?? e.kind}${e.number ? `: ${e.number}` : ''}`, detail: `${day(e.at)}. ${e.note}`, trailing: `${e.amount_cents > 0 ? '+' : ''}${money(e.amount_cents)}`, ...(e.request_id ? { to: `/account/requests/${e.request_id}` } : {}) })) }
     ] };
@@ -48,15 +54,31 @@ view({
 });
 
 view({
+  route: '/account/gift-cards', auth: 'member',
+  get: async (c) => {
+    const g = await api<GiftCards>('gift_cards', { account_id: me(c).id });
+    return { title: 'Gift cards', path: '/account/gift-cards', blocks: [
+      { t: 'h2', text: 'Add a code' }, { t: 'quiet', text: `Its whole value goes into your wallet. Your wallet holds ${money(g.balance_cents)}.` },
+      form('use', 'Add it to my wallet', 'use', [text('code', 'Gift card code', (c.query.get('code') ?? '').slice(0, 24), true)]),
+      ...(g.on ? [onWebsite('Buying a gift card')] : []),
+      { t: 'list', title: 'Cards I bought', empty: 'None yet.', items: g.bought.map((x) => ({ id: x.id, title: `${money(x.amount_cents)} for ${x.for}`, detail: `${giftState(x)}. Code ${x.code}` })) }
+    ] };
+  },
+  acts: { use: run(useGiftCard) }
+});
+
+view({
   route: '/account/discounts', auth: 'member',
   get: async (c) => {
-    const m = await api<{ rewards_on: boolean; saved_cents: number; points: { balance: number; per_dollar: number; redeem_points: number; redeem_cents: number }; codes: Array<{ code: string; label: string; expires_at: string | null; used: boolean; live: boolean }> }>('my_discounts', { account_id: me(c).id });
+    const m = await api<{ referral?: { code: string; friend_cents: number; member_cents: number; min_cents: number; joined: number; credited: number } | null; rewards_on: boolean; saved_cents: number; points: { balance: number; per_dollar: number; redeem_points: number; redeem_cents: number }; codes: Array<{ code: string; label: string; expires_at: string | null; used: boolean; live: boolean }> }>('my_discounts', { account_id: me(c).id });
     const p = m.points;
     return { title: 'My discounts', path: '/account/discounts', blocks: [
       { t: 'quiet', text: `Enter a code on the rent form, under Promo code. Codes have saved you ${money(m.saved_cents)} so far.` },
       { t: 'list', title: 'My codes', empty: 'No codes yet. Codes come from games on the site and from Ajar’s emails.', items: m.codes.map((x) => ({ id: x.code, title: x.code, detail: `${x.label}${x.used ? ' (used)' : !x.live ? ' (expired)' : x.expires_at ? `, until ${day(x.expires_at)}` : ''}` })) },
       ...(m.rewards_on ? [{ t: 'h2', text: 'Reward points' } as Block, { t: 'p', text: `You have ${p.balance} points. You earn ${p.per_dollar} for each dollar of every finished rental. ${p.redeem_points} points become ${money(p.redeem_cents)} of wallet credit.` } as Block,
-        p.balance >= p.redeem_points ? button(`Turn ${p.redeem_points} points into ${money(p.redeem_cents)}`, 'redeem', {}, { kind: 'primary' }) : { t: 'quiet', text: `${p.redeem_points - p.balance} more points to your next credit.` } as Block] : [])
+        p.balance >= p.redeem_points ? button(`Turn ${p.redeem_points} points into ${money(p.redeem_cents)}`, 'redeem', {}, { kind: 'primary' }) : { t: 'quiet', text: `${p.redeem_points - p.balance} more points to your next credit.` } as Block] : []),
+      ...(m.referral ? [{ t: 'h2', text: 'Bring a friend' } as Block, { t: 'p', text: `Your friend gets ${money(m.referral.friend_cents)} off a first rental of ${money(m.referral.min_cents)} or more. When that rental is finished, you get ${money(m.referral.member_cents)} in your wallet.` } as Block,
+        { t: 'p', text: `Your link: ${appUrl()}/create-account?ref=${m.referral.code}` } as Block, { t: 'quiet', text: `${m.referral.joined} joined with your link, ${m.referral.credited} finished a first rental.` } as Block] : [])
     ] };
   },
   acts: { redeem: run(redeemPoints) }
@@ -78,25 +100,43 @@ view({
   acts: { alerts: run(savedAlerts), remove: run(toggleSaved) }
 });
 
-interface Lead { id: string; status: string; hop?: number; title: string; start_date: string; end_date: string; renter_first?: string; message?: string | null; note?: string | null; created_at: string; request_id: string | null; can_answer?: boolean }
-const WORD: Record<string, string> = { open: 'Waiting', answered: 'Answered', declined: 'Not available', moved: 'Passed on', closed: 'Closed', expired: 'Expired' };
+const stepLine = (x: Step) => `${x.title}: ${stepWord(x)}${x.note ? `. “${x.note}”` : ''}`;
+/** One request of the renter with each step, the question about a dearer item, a shop's offer, and the ways to stop. */
+const chainCard = (x: Chain): Block => ({ t: 'card', blocks: [
+  { t: 'h3', text: x.title }, { t: 'quiet', text: `${when(x.created_at)}, ${dayRange(x.start_date, x.end_date)}` }, { t: 'p', text: STATE[x.state] }, { t: 'bullets', items: x.steps.map(stepLine) },
+  ...x.steps.flatMap((s): Block[] => [
+    ...(s.item_id && s.status === 'talking' ? [{ t: 'p', text: `Their offer: ${offerWord(s)}` } as Block, button('Accept', 'decide', { id: s.id, accept: 'true' }), button('No, ask the next one', 'decide', { id: s.id, accept: 'false' })] : []),
+    ...(s.item_id && s.status === 'answered' && s.shop ? [{ t: 'button', label: 'See the shop’s phone and address', to: `/shops/${s.shop}` } as Block] : []),
+    ...(s.request_id && ['answered', 'talking'].includes(s.status) ? [{ t: 'button', label: 'Open the rental', kind: 'quiet', to: `/account/requests/${s.request_id}` } as Block] : [])]),
+  ...(x.price ? [{ t: 'p', text: `The next nearest is ${x.price.title} at ${money(x.price.cents, x.price.currency)} a day. Your first choice was ${money(x.price.was_cents, x.price.currency)}. May we ask it?` } as Block,
+    button('Yes, ask it', 'chain', { chain_id: x.chain_id, do: 'price_yes' }), button('No, stop here', 'chain', { chain_id: x.chain_id, do: 'price_no' })] : []),
+  ...(nextLine(x) ? [{ t: 'quiet', text: nextLine(x)! } as Block] : []),
+  ...(x.open && x.passing && !x.stopped && x.state !== 'ended' ? [button('Stop asking others', 'chain', { chain_id: x.chain_id, do: 'stop' })] : []),
+  ...(x.open ? [button('Cancel my request', 'chain', { chain_id: x.chain_id, do: 'cancel' }, { confirm: 'Cancel this request with everyone we asked?' })] : [])
+] });
 view({
   route: '/account/leads', auth: 'member',
   get: async (c) => {
-    const l = await api<{ business: { name: string; items: number } | null; to_me: Lead[]; from_me: Lead[] }>('leads_mine', { account_id: me(c).id });
+    const l = await api<LeadsRead>('leads_mine', { account_id: me(c).id }), s = l.summary, lister = l.to_me.length > 0 || l.finish.length > 0 || !!l.business;
     return { title: 'Leads', path: '/account/leads', blocks: [
-      ...(c.query.get('sent') ? [{ t: 'note', tone: 'ok', text: 'Sent. Every answer shows on this page.' } as Block] : []),
-      ...(l.business ? [{ t: 'quiet', text: `${l.business.name}: ${l.business.items} kinds of item on Ajar.` } as Block] : []),
+      ...(l.business ? [{ t: 'quiet', text: `${l.business.name}: ${plural(l.business.items, 'kind')} of item on Ajar.` } as Block] : []),
+      ...(lister ? [{ t: 'stats', items: [{ label: 'Waiting for you', value: String(s.waiting) }, { label: 'They could earn you', value: s.waiting && s.could_earn_cents ? earnWord(s.could_earn_cents, s.about, s.currency)! : 'Nothing yet' }, { label: 'You said yes to', value: String(s.answered) }, { label: 'Your usual answer time', value: minutesWord(s.minutes) }] } as Block,
+        { t: 'button', label: 'Choose your alerts', kind: 'quiet', to: '/account/notifications' } as Block] : []),
       { t: 'h2', text: 'Requests for your items' },
-      ...(l.to_me.length ? l.to_me.map((x): Block => ({ t: 'card', blocks: [
-        { t: 'h3', text: x.title }, { t: 'quiet', text: `${when(x.created_at)}, ${WORD[x.status] ?? x.status}` }, { t: 'p', text: `${x.renter_first}, ${dayRange(x.start_date, x.end_date)}${x.message ? `: ${x.message}` : ''}` },
+      ...(l.to_me.length ? l.to_me.map((x): Block => { const e = earnWord(x.earn_cents, x.about, s.currency), ask = x.kind === 'ask'; return { t: 'card', blocks: [
+        { t: 'h3', text: x.title }, { t: 'quiet', text: `${when(x.created_at)}, ${TO_ME[x.status] ?? x.status}` }, { t: 'p', text: `${x.renter_first}, ${dayRange(x.start_date, x.end_date)}${e ? `, ${x.about ? 'similar items earn ' : 'you earn '}${e}` : ''}${x.message ? `: ${x.message}` : ''}` },
         ...(x.request_id ? [{ t: 'button', label: 'Open the rental', kind: 'quiet', to: `/account/requests/${x.request_id}` } as Block] : []),
-        ...(x.can_answer ? [form(`lead-${x.id}`, 'Yes, I can', 'answer', [text('note', 'Note to the renter (optional)', '', false, 'Phone numbers and emails are hidden.')], { id: x.id, action: 'yes' }), button('Not available', 'answer', { id: x.id, action: 'no' })] : [])
-      ] })) : [{ t: 'quiet', text: 'No requests yet. They appear here as soon as a renter asks.' } as Block]),
-      { t: 'list', title: 'What you asked for', empty: 'Nothing yet.', items: l.from_me.map((x) => ({ id: x.id, title: x.title, detail: `${x.hop ? `Step ${x.hop + 1}` : 'First ask'}, ${WORD[x.status] ?? x.status}, ${dayRange(x.start_date, x.end_date)}${x.note ? `: ${x.note}` : ''}`, ...(x.request_id ? { to: `/account/requests/${x.request_id}` } : {}) })) }
+        ...(x.can_answer ? [button('Yes', ask ? 'answer' : 'request', { id: x.id, action: ask ? 'yes' : 'accept' }), button('Not available', ask ? 'answer' : 'request', { id: x.id, action: ask ? 'no' : 'decline' }),
+          form(`lead-${x.id}`, 'Send my offer', ask ? 'answer' : 'offer', [text('price', 'Your price for all the days ($)'), date('start', 'First day', x.start_date), date('end', 'Last day', x.end_date), text('note', 'Note to the renter (optional)', '', false, 'Phone numbers and emails are hidden.')], { id: x.id, ...(ask ? { action: 'offer' } : {}) })] : [])
+      ] }; }) : [{ t: 'quiet', text: 'No requests yet. They appear here as soon as a renter asks.' } as Block]),
+      ...(l.finish.length ? [{ t: 'h2', text: 'Items to finish' } as Block, { t: 'quiet', text: 'With a price and photos, renters can book an item right away.' } as Block, ...l.finish.slice(0, 20).map((f): Block => ({ t: 'card', blocks: [
+        { t: 'h3', text: f.title }, ...(f.needs.length ? [{ t: 'quiet', text: `Still needs: ${f.needs.map((n) => n.replace(/ \(.*\)$/, '').toLowerCase()).join(', ')}` } as Block] : []),
+        f.listing_id ? { t: 'button', label: 'Finish it', kind: 'quiet', to: `/account/listings/${f.listing_id}` } : button('Add price and photos', 'finish', { item_id: f.item_id ?? '' })] }))] : []),
+      { t: 'h2', text: 'What you asked for' },
+      ...(l.from_me.length ? l.from_me.map(chainCard) : [{ t: 'quiet', text: 'Nothing yet.' } as Block, { t: 'button', label: 'Browse rentals', to: '/rent' } as Block])
     ] };
   },
-  acts: { answer: run(answerLead) }
+  acts: { answer: run(answerLead), request: run(answerRequest), offer: run(offerRequest), decide: run(decideOffer), chain: run(chainDo), finish: run(finishItem) }
 });
 
 view({

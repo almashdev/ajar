@@ -30,7 +30,7 @@ export async function createAccount(fd: FormData): Promise<Result> {
   if (bad) return { ok: false, message: bad };
   if (pw) return { ok: false, message: pw };
   try {
-    const { id } = await api<{ id: string }>('account_register', { email, name, password_hash: await hashPassword(password) });
+    const { id } = await api<{ id: string }>('account_register', { email, name, password_hash: await hashPassword(password), ref: str(fd, 'ref', 20) });
     await startSession(id);
     // one confirmation email: it welcomes and verifies in one
     await sendEmail('account_created', email, { ...(await storeMailBrand()), first: name.split(' ')[0], token: await mintToken(id, 'verify', 3 * 24 * 60) });
@@ -76,7 +76,7 @@ export async function updatePassword(fd: FormData): Promise<Result> {
     await api('password_set', { account_id, password_hash: await hashPassword(String(fd.get('password'))) });
     await startSession(account_id);
     const who = await currentAccount();
-    if (who) await sendEmail('account_security_notice', who.email, { ...(await storeMailBrand()), first: who.first, at: new Date().toUTCString() });
+    if (who) await sendEmail('account_security_notice', who.email, { ...(await storeMailBrand()), first: who.first, at: new Date().toISOString() });
     return { ok: true, go: '/account' };
   } catch (e) { return { ok: false, message: said(e) }; }
 }

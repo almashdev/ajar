@@ -84,7 +84,7 @@ select test.ok('a coming soon place never gets a comparison in the sitemap', app
 select test.ok('the sitemap never lists a pair twice or against itself', not exists (select 1 from jsonb_array_elements(app.api('seo_sitemap', '{"kind": "vsplace"}')) x where x ->> 'item' >= x ->> 'other'));
 update app.setting set value = '"core"' where key = 'seo_scope';
 select test.eq('core scope holds the comparison grid back', app.api('seo_sitemap', '{"kind": "vsplace"}')::text, '[]');
-select test.ok('an id, a count or a group name is not a fact a reader learns', app.seo_fact_count(row('x', 'tools', 'type', 'X', null, null, '', '{"wikidata_id": "Q1", "sitelinks": 40, "group": "drill", "also_called": ["a", "b"]}'::jsonb, false, 'x', null, null, now(), 0, null)::app.seo_item) = 3);
+select test.ok('an id, a count or a group name is not a fact a reader learns', app.seo_fact_count(row('x', 'tools', 'type', 'X', null, null, '', '{"wikidata_id": "Q1", "sitelinks": 40, "group": "drill", "also_called": ["a", "b"]}'::jsonb, false, 'x', null, null, now(), 0, null, null, null, null)::app.seo_item) = 3);
 
 -- /lend: the supply family for people who post items
 select test.eq('four angles a pool item', (app.seo_addressable() ->> 'lend_pages')::bigint, 4 * (select count(*) from app.seo_item where vs_rank <= 500));

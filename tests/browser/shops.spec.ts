@@ -1,0 +1,183 @@
+import postgres from 'postgres';
+import { test, expect, type Page } from '@playwright/test';
+import { noOverflow, pageIsSound, signInAs, signInStaff, state, tick } from './helpers';
+
+// Rental shops from open data (REQ-031): they are found wherever a renter looks, the ask flow keeps what a guest typed
+// through sign-up, a note about a shop reaches staff, nothing is ever sent to a shop, and a wanted request finds its
+// match, stops with one click and shows up for listers nearby.
+const S = state();
+const SHOP = '/shops/sample-party-supply-toronto';
+const sql = postgres(process.env.DATABASE_URL!, { max: 1, onnotice: () => {} });
+test.afterAll(async () => { await sql.end(); });
+test.beforeEach(async ({ context }) => { await context.addInitScript(() => { try { localStorage.setItem('ajar.game', JSON.stringify({ claimedAt: Date.now() })); } catch { /* no storage */ } }); });
+// every run and width uses its own words and addresses, since they share one database
+const mark = (w: string) => `${w}${test.info().project.name.replace(/\D/g, '')}`;
+const day = (n: number) => new Date(Date.now() + n * 86_400_000).toISOString().slice(0, 10);
+// the What's new window opens by itself on the first staff page
+const closeNews = async (page: Page) => { const d = page.getByTestId('whats-new'); if (await d.waitFor({ state: 'visible', timeout: 3000 }).then(() => true, () => false)) { await page.keyboard.press('Escape'); await expect(d).toBeHidden(); } };
+const sound = async (page: Page) => { await pageIsSound(page); await noOverflow(page); };
+
+test('shops show wherever a renter looks, and a boat rental never does', async ({ page }) => {
+  test.setTimeout(120_000);
+  for (const [path, name] of [['/', 'Sample'], ['/rent', 'Sample'], ['/rent/tools', 'Sample Tool Library'], ['/rent/tools/toronto', 'Sample Tool Library'], ['/in/toronto', 'Sample'], ['/rent-a/party-tent', 'Sample Party Supply'],
+    ['/search?q=party+tent', 'Sample Party Supply'], ['/search?q=Sample+Bike', 'Sample Bike Co-op'], ['/shops', 'Sample'], ['/shops?place=mississauga', 'Sample Port Credit Tools']] as const) {
+    await test.step(path, async () => {
+      expect((await page.goto(path))?.status(), path).toBe(200);
+      await expect(page.locator('.shop-card', { hasText: name }).first()).toBeVisible();
+      expect(await page.locator('main').innerHTML(), path).not.toContain('Sample Lake Boats');
+      await sound(page);
+    });
+  }
+  await page.goto('/in/toronto');
+  await expect(page.getByText(/\d+ listings? and \d+ rental shops/).first()).toBeVisible();
+  expect((await page.goto('/shops/sample-lake-boats-toronto'))?.status()).toBe(404);
+});
+
+test('a shop page: the facts, one honest line, the credit, no email', async ({ page }) => {
+  await page.goto(SHOP);
+  await sound(page);
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Sample Party Supply');
+  await expect(page.getByTestId('not-joined')).toBeVisible();
+  await expect(page.getByTestId('shops-credit').first()).toContainText('OpenStreetMap');
+  await expect(page.getByRole('link', { name: 'party.example.test' })).toHaveAttribute('rel', /nofollow/);
+  await expect(page.locator('link[rel=canonical]')).toHaveAttribute('href', new RegExp(`${SHOP}$`));
+  expect(await page.content()).not.toContain('shop-party@example.test');
+  const ld = await page.locator('script[type="application/ld+json"]').allTextContents();
+  expect(ld.join('')).toContain('"LocalBusiness"');
+  expect(ld.join('')).not.toContain('aggregateRating');
+});
+
+test('real items of rental shops show by name, with the price the shop states, and are never sold as ours', async ({ page }) => {
+  test.setTimeout(120_000);
+  for (const path of ['/rent', '/rent/party-events', '/rent/party-events/toronto', '/in/toronto', '/search?q=frame+tent', '/search?near=toronto&q=sample+frame+tent', '/in/sampleville-bc', '/rent/party-events/sampleville-bc']) {
+    await test.step(path, async () => {
+      expect((await page.goto(path))?.status(), path).toBe(200);
+      const card = page.locator('.stock-card').first();
+      await expect(card).toBeVisible();
+      await expect(card).toContainText('not joined yet');
+      await expect(page.getByTestId('stock-note').first()).toContainText('not a quote from Ajar');
+      await sound(page);
+    });
+  }
+  await page.goto('/in/sampleville-bc');
+  await expect(page).toHaveTitle(/British Columbia/);
+  await expect(page.locator('.stock-card')).toContainText('$300 a day on their site');
+  expect((await page.goto('/search?q=submarine'))?.status()).toBe(200);
+  await expect(page.locator('.stock-card')).toHaveCount(0);
+});
+
+test('a shop page groups its items, pages them, and Ask opens on the item', async ({ page }) => {
+  await page.goto(SHOP);
+  const stock = page.getByTestId('shop-stock');
+  await expect(stock.getByRole('heading', { level: 3, name: /\(\d+\)$/ }).first()).toBeVisible();
+  await expect(stock).toContainText('54 items, page 1 of 2');
+  await page.getByRole('link', { name: 'More items' }).click();
+  await expect(page).toHaveURL(/items=2/);
+  await expect(page.locator('meta[name=robots]')).toHaveAttribute('content', /noindex/);
+  await expect(page.locator('.stock-card', { hasText: 'Sample popcorn machine' })).toBeVisible();
+  await sound(page);
+  await page.getByRole('link', { name: 'Previous items' }).click();
+  await expect(page.locator('.stock-card', { hasText: 'Sample frame tent 20x40' })).toBeVisible();
+  await sound(page);
+  await page.locator('.stock-card', { hasText: 'Sample frame tent 20x40' }).getByRole('link', { name: /^Ask about/ }).click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Ask about Sample frame tent 20x40');
+  await expect(page.getByTestId('ask-price')).toContainText('$450 a day on their site');
+  await sound(page);
+  expect(await page.content()).not.toContain('shop-party@example.test');
+});
+
+test('asking as a guest: what was typed survives the sign-up, Support gets the To do, the shop gets nothing', async ({ page }) => {
+  test.setTimeout(90_000);
+  await page.goto(SHOP);
+  await page.getByTestId('shop-asks').getByRole('link').first().click();
+  await expect(page).toHaveURL(/\/ask\//);
+  await sound(page);
+  await page.getByLabel('First day').fill(day(20));
+  await page.getByLabel('Last day').fill(day(22));
+  await page.getByLabel(/What do you need/).fill('Two tents for forty people');
+  await page.getByRole('button', { name: 'Sign in and send' }).click();
+  await expect(page).toHaveURL(/\/sign-in\?next=/);
+  await page.getByRole('link', { name: 'Create an account' }).click();
+  const email = `${mark('asker')}-${Date.now()}@example.test`;
+  const form = page.locator('main form').first();
+  await form.getByLabel(/name/i).first().fill('Ada Asker');
+  await form.locator('input[type=email]').fill(email);
+  await form.locator('input[type=password]').fill('a long enough pass phrase 7');
+  await form.getByRole('button', { name: 'Create my account' }).click();
+  await expect(page).toHaveURL(/\/ask\/[0-9a-f-]{36}$/);
+  await expect(page.getByLabel(/What do you need/)).toHaveValue('Two tents for forty people');
+  await expect(page.getByLabel('First day')).toHaveValue(day(20));
+  await expect(page.getByLabel('Last day')).toHaveValue(day(22));
+  await page.getByRole('button', { name: 'Send my request' }).click();
+  await expect(page.getByTestId('ask-sent')).toBeVisible();
+  await expect(page.getByTestId('ask-alternatives').locator('.shop-card').first()).toBeVisible();
+  await sound(page);
+  await tick(page);
+  const [t] = await sql`select count(*)::int as n from app.todo where done_at is null and created_at > now() - interval '2 minutes' and to_jsonb(todo)::text ilike '%Sample Party Supply%'`;
+  expect(t!.n, 'Support has a To do').toBeGreaterThan(0);
+  const [m] = await sql`select count(*)::int as n from app.notification_outbox where to_jsonb(notification_outbox)::text ilike '%shop-party@example.test%'`;
+  expect(m!.n, 'nothing is sent to the shop').toBe(0);
+});
+
+test('"Is this your business?" reaches the staff desk and Admin makes a claim link by hand', async ({ page, context }) => {
+  const who = `${mark('Olive Owner ')}`;
+  await page.goto('/shops/sample-sofa-loan-toronto');
+  await page.locator('details.shop-claim summary').click();
+  const f = page.getByTestId('shop-note');
+  await f.getByLabel('What can we do?').selectOption('claim');
+  await f.getByLabel('Your name').fill(who);
+  await f.getByLabel('Your email').fill(`${mark('owner')}@example.test`);
+  await sound(page);
+  await f.getByRole('button', { name: 'Send to our team' }).click();
+  await expect(page.getByText(/A person on our team checks this/)).toBeVisible();
+  await context.clearCookies();
+  await signInStaff(page, '/staff/sourcing');
+  await closeNews(page);
+  const row = page.getByTestId('shop-note-row').filter({ hasText: who });
+  await expect(row).toContainText('Sample Sofa Loan');
+  await row.getByRole('button', { name: 'Make a claim link' }).click();
+  await expect(row.getByText(/\/claim\/[0-9a-f]{64}/)).toBeVisible();
+  await sound(page);
+  await tick(page);
+  const [m] = await sql`select count(*)::int as n from app.notification_outbox where to_jsonb(notification_outbox)::text ilike '%claim/%'`;
+  expect(m!.n, 'the link is not emailed by itself').toBe(0);
+  await row.getByRole('button', { name: 'Close the note' }).click();
+});
+
+test('wanted: a guest asks, a lister nearby sees it without a name and lists it, the stop link works', async ({ page, context }) => {
+  test.setTimeout(90_000);
+  const what = mark('Kayak rack '), email = `${mark('wanter')}-${Date.now()}@example.test`;
+  await page.goto(`/search?q=${encodeURIComponent('zzqx kayak rack')}`);
+  const f = page.getByTestId('wanted-form');
+  await expect(f).toBeVisible();
+  await sound(page);
+  await f.getByLabel('What do you need?').fill(what);
+  await f.getByLabel('Where?').selectOption('toronto');
+  await f.getByLabel('First day').fill(day(30));
+  await expect(f.getByLabel('Last day')).toHaveValue(day(30));
+  await f.getByLabel(/Most you want to pay/).fill('40');
+  await f.getByLabel('Your email').fill(email);
+  await f.getByRole('button', { name: 'Tell me when one is listed' }).click();
+  await expect(page.getByText(/Saved\. We email you when a match is listed/)).toBeVisible();
+  const [q] = await sql`select stop_key, number from app.quote_request where contact_email = ${email}`;
+  expect(q, 'the request is stored').toBeTruthy();
+
+  await signInAs(context, S.lister);
+  await page.goto('/account/wanted');
+  await sound(page);
+  const card = page.getByTestId('wanted-near').locator('li', { hasText: what });
+  await expect(card).toContainText('$40');
+  expect(await page.locator('main').innerText()).not.toContain(email);
+  await card.getByRole('link', { name: /List yours/ }).click();
+  await expect(page.locator(`input[value="${what}"]`).first()).toBeVisible();
+
+  await context.clearCookies();
+  await page.goto(`/wanted/stop/${q!.stop_key}`);
+  await sound(page);
+  await page.getByRole('button', { name: 'Stop the emails' }).click();
+  await expect(page.getByRole('button', { name: 'Start again' })).toBeVisible();
+  expect((await sql`select status from app.quote_request where number = ${q!.number}`)[0]!.status).not.toBe('open');
+  await signInStaff(page, '/staff/quotes');
+  await expect(page.getByText(what).first()).toBeVisible();
+  await sound(page);
+});

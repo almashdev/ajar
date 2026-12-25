@@ -19,8 +19,7 @@ export default async function Catalog({ searchParams }: SP) {
   const approved = a.lister_status === 'approved';
   const band = (i: Item) => (i.price_low_cents ? `${money(i.price_low_cents)}${i.price_high_cents && i.price_high_cents !== i.price_low_cents ? ` to ${money(i.price_high_cents)}` : ''} a day` : 'Price is yours to set');
   return (
-    <div className="wrap" style={{ paddingTop: 24 }}>
-      <p><Link href="/account">Back to my account</Link></p>
+    <div className="wrap acct-page">
       <h1>List from the catalog</h1>
       <p>Pick a common item and your listing starts with its name, details, a typical price and stock photos. Change anything before you publish, and add photos of your own item: renters trust real photos most.</p>
       <form className="searchbar" method="get" role="search" aria-label="Search the catalog">

@@ -1,4 +1,3 @@
-import Link from 'next/link';
 import { privateMeta } from '@/features/account/AuthShell';
 import { api } from '@/lib/db/repo';
 import { money } from '@/lib/format';
@@ -33,8 +32,7 @@ export default async function Shipping() {
   const a = await requireAccount('/account/shipping');
   const { rows: list, currency: cur } = await api<{ rows: P[]; currency: string }>('ship_profiles', { account_id: a.id });
   return (
-    <div className="wrap narrow" style={{ paddingTop: 24 }}>
-      <p><Link href="/account">Back to my account</Link></p>
+    <div className="wrap narrow acct-page">
       <h1>My shipping</h1>
       <p>Ship items to renters who cannot pick up. Make a profile for each way you ship, then choose it on a listing with the packed weight. Renters see the fee and the days it takes before they send a request; the whole fee is yours.</p>
       <p className="small muted">Ship so it arrives by the first rental day. Requests that start sooner than a profile&rsquo;s days to arrive cannot choose shipping. Add the tracking number on the rental once it is on its way; we email it to the renter.</p>
