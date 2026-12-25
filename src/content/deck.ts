@@ -27,7 +27,6 @@ export const deck: Deck = {
     ] },
     { kind: 'figures', title: 'Supply on the site', figures: [
       { label: 'Rental shops listed in Canada', value: '2,649', source: 'Count of the live site, Dec 25, 2026' },
-      { label: 'Items read from the websites of shops in Ontario', value: '44,717', source: 'Count of the live site, Dec 25, 2026' },
       { label: 'Cars from CarmaCars.ca', value: '156', source: 'Count of the live site, Dec 25, 2026' }
     ], note: 'These shops are listed from open maps and have not joined Ajar. They get nothing from Ajar, and each can claim its page or have it removed. Cars are booked on CarmaCars.ca.' },
     { kind: 'points', title: 'Built for trust', points: [
@@ -41,7 +40,7 @@ export const deck: Deck = {
     { kind: 'figures', title: 'Revenue model', figures: [
       { label: 'Renter service fee', value: '10% of the rental subtotal', source: 'Setting renter_fee_percent, db/migrations/0007_settings_catalogue.sql' },
       { label: 'Lister commission', value: '10% of the rental subtotal', source: 'Setting lister_commission_percent, db/migrations/0007_settings_catalogue.sql' }
-    ], note: 'Both are settings an Admin can change. Average rental value and volume: to confirm.' },
+    ], note: 'Both are settings an Admin can change. Listers can also pay to feature a listing, to promote it per click or for a monthly plan. Average rental value and volume: to confirm.' },
     { kind: 'figures', title: 'Search reach', figures: [
       { label: 'Main pages in the sitemap', value: '3,230', source: 'Sitemap of ajar.rent, read Dec 25, 2026 (docs/seo/keywords.md)' },
       { label: 'Item pages in the sitemap', value: '2,227', source: 'Sitemap of ajar.rent, read Dec 25, 2026 (docs/seo/keywords.md)' }
@@ -60,7 +59,7 @@ export const deck: Deck = {
     { kind: 'points', title: 'Roadmap', points: [
       'The iOS and Android apps are built. Next: the App Store and Google Play.',
       'Invitations to rental shops to claim their page. They are ready and not turned on.',
-      'A photo studio for listers, and Arabic beside English.',
+      'A fuller photo studio for listers, and Arabic beside English.',
       'More channels, protection products and field staff.'
     ], note: 'From docs/handoff/BUILD_PLAN.md, releases R1A to R5, and what is built on Dec 25, 2026.' },
     { kind: 'text', title: 'The ask', body: 'The amount, its use and the terms are to confirm with the owner before this deck is shared.' },

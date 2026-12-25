@@ -37,6 +37,7 @@ As an Admin you see every staff page plus the Admin section. Start at Setup: it 
 2. The renter service fee and the lister commission are settings, in percent of the rental subtotal.
 3. Every change is in the **Audit log**.
 4. The **Leads** group in Settings turns on or off the leads from unsent forms, the email to finish a form and the phone box on photos. It also sets the waiting times, the number of free photos and **Skip for now**.
+5. Two switches in Settings are worth knowing: the Almash account button on the sign-in page, and the photos of a shop's own website on its items.
 
 ## Categories and the lister form {#catalogue}
 1. Open **Categories**, change a name, blurb or examples and press **Save**.

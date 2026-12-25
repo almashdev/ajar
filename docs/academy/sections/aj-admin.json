@@ -141,14 +141,14 @@
             "pins": [
               {
                 "n": 1,
-                "x": 79.3,
-                "y": 45.4,
+                "x": 75.8,
+                "y": 45.3,
                 "label": "Change the value"
               },
               {
                 "n": 2,
-                "x": 79.3,
-                "y": 52.6,
+                "x": 88.7,
+                "y": 45.4,
                 "label": "Save: the audit log keeps the old value"
               }
             ]
