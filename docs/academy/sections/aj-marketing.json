@@ -23,6 +23,39 @@
       ]
     },
     {
+      "title": "Leads worth a call",
+      "scenes": [
+        {
+          "caption": "Leads come from forms, from calls, from forms that a person began and did not send, and from people who left a number.",
+          "points": [
+            "Answer soon: ask what they need and when",
+            "Offer one next step",
+            "Stop when they ask us to stop"
+          ]
+        },
+        {
+          "caption": "Dashboard on Leads shows where people come from and what became of them."
+        }
+      ]
+    },
+    {
+      "title": "See, write and invite",
+      "scenes": [
+        {
+          "caption": "Lens on Visitors shows where people click and get stuck. It keeps only visitors who said yes to analytics, and never what they type."
+        },
+        {
+          "caption": "Social plan writes next month's posts. You read each one, change it, approve it and post it yourself.",
+          "points": [
+            "Never add a number or a review that is not on our pages"
+          ]
+        },
+        {
+          "caption": "Rental businesses shows which shop invitations are ready. No invitation goes out until an Admin turns them on."
+        }
+      ]
+    },
+    {
       "title": "See it",
       "scenes": [
         {
@@ -179,6 +212,16 @@
       ],
       "answer": 1,
       "explain": "Reviews come only from real rentals."
+    },
+    {
+      "prompt": "What does Lens keep of a visitor who said no to analytics?",
+      "options": [
+        "Only their clicks",
+        "Their town and name",
+        "Nothing"
+      ],
+      "answer": 2,
+      "explain": "Only visitors who said yes are recorded."
     }
   ]
 }

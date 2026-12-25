@@ -4,6 +4,20 @@ import type { DeckUpdate } from '@almash/kit/learn';
 // docs/releases are for the people who build it (file names, version numbers).
 // investor-news.test.ts keeps build words and other companies' names out.
 export const investorNews: DeckUpdate[] = [
+  { id: 'p2026-12-25', title: 'One marketplace for everything to rent', date: '2026-12-25', summary: 'Items of people and of rental shops, cars, stays and boats in one list.', points: [
+    'The home page shows everything to rent near a visitor in one list, nearest first, with filters.',
+    'An item page tells a renter more: the rates, the days and who rents it out.',
+    'On December 25, 2,649 rental shops of Canada were listed, and 44,717 items were read from the websites of shops in Ontario.',
+    'A person who shows interest and does not finish can become a lead for the team to help.',
+    'Members can block each other, and forbidden items are refused.',
+    'Each notice to a member can reach the phone, and members choose which ones do.'] },
+  { id: 'p2026-12-24', title: 'More supply, and more ways to say yes', date: '2026-12-24', summary: 'Rental shops, wanted requests and tools for listers.', points: [
+    'A request that nobody answers goes to the next nearest similar item until someone says yes.',
+    'A person who finds nothing says what they need, and hears when it is listed.',
+    'Listers copy a listing, add many at once and get a suggestion for the day rate.',
+    'Members can buy and use gift cards.',
+    'A payout to a risky account is held by itself until an Admin has looked.',
+    'The team sees a live map of visitors, leads and rentals.'] },
   { id: 'r50', title: 'A team that runs itself', date: '2026-12-22', summary: 'Less daily work for the team, clearer steps for listers.', points: [
     'Payouts to listers are prepared by the site and approved by a person before any money moves.',
     'Long rentals get a monthly check-in, so a problem is found early.',

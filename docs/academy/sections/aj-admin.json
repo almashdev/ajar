@@ -20,6 +20,43 @@
       ]
     },
     {
+      "title": "What is on and what is off",
+      "scenes": [
+        {
+          "caption": "Some things are ready and wait for your decision. Look at each before you turn it on.",
+          "points": [
+            "Invitations to rental shops",
+            "Bring a friend, which gives money away",
+            "Each agent, after its training"
+          ]
+        },
+        {
+          "caption": "An agent is switched on in Agents setup when its card says that it is ready.",
+          "points": [
+            "No agent moves money",
+            "Extra instructions tell it something for the time being",
+            "A to do that needs a person has the facts"
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Lists that arrive by themselves",
+      "scenes": [
+        {
+          "caption": "The cars of CarmaCars.ca and the items of Boook.ca are read every few minutes. Site health has a line for each list. When a list stops or suddenly shrinks you get an alert, and our pages keep the last good one."
+        }
+      ]
+    },
+    {
+      "title": "Payouts that wait for you",
+      "scenes": [
+        {
+          "caption": "Nothing is sent without your approval. Payout approvals lists new payouts, bank accounts to verify and payouts that did not go. Look in Airwallex before you cancel one that was tried."
+        }
+      ]
+    },
+    {
       "title": "See it",
       "scenes": [
         {
@@ -172,6 +209,16 @@
       "answer": 3,
       "explain": "Turn games on or off and set prizes.",
       "joke": 1
+    },
+    {
+      "prompt": "The list of cars suddenly has half the cars. What do our pages do?",
+      "options": [
+        "Show an empty page",
+        "Keep the last good list and alert an Admin",
+        "Remove every car"
+      ],
+      "answer": 1,
+      "explain": "A list that shrinks at once is held until it stays the same for a while."
     }
   ]
 }
