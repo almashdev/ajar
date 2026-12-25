@@ -146,6 +146,8 @@ details.act { display: inline-block; } details.act summary { list-style: none; c
 .game { width: min(420px, calc(100vw - 2rem)); }
 .game .box { background: var(--paper); border-radius: 18px; padding: 22px; width: 100%; max-height: min(92vh, calc(100vh - 6rem)); max-height: min(92dvh, calc(100dvh - 6rem)); overflow: auto; overscroll-behavior: contain; position: relative; border-top: 6px solid var(--amber); box-shadow: 0 12px 40px #0004; }
 .game .x { position: sticky; float: right; z-index: 2; top: -14px; margin: -14px -12px 0 -32px; border: 0; background: transparent; font-size: 1.6rem; line-height: 1; cursor: pointer; color: var(--ink); min-width: 44px; min-height: 44px; }
+/* a phone held sideways: the window uses the whole height, and its button stays in sight while the game scrolls behind it */
+@media (max-height: 480px) { .game .box { max-height: calc(100vh - 2rem); max-height: calc(100dvh - 2rem); padding: 12px 22px; scroll-padding-bottom: 72px; } .game [data-testid="game-action"], .game .form > .btn { position: sticky; bottom: 0; z-index: 2; } }
 /* address suggestions */
 .addr { position: relative; } .addr label { font-weight: 600; }
 .addr-list { list-style: none; margin: 2px 0 0; padding: 4px; position: absolute; z-index: 5; left: 0; right: 0; top: 100%; background: var(--card); border: 1px solid var(--line-strong); border-radius: 10px; box-shadow: var(--shadow); }

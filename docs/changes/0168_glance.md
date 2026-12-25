@@ -7,6 +7,7 @@
 - `docs/notifications/map.json` says which page each notification opens. `scripts/check-all.sh` checks it.
 - Pages work on phones from 2020 on: browser list, a few older-browser fallbacks, a `vh` line before each `dvh`.
 - Small faults: the item pages count the items of rental shops and no longer say that nothing is listed; the footer and the account pages leave room for the corner buttons; the "Example picture" label wraps with large text; the prize game fits a phone held sideways.
+- The agents' rules are seeded again, unchanged: the kit's generator now writes the site's address into the seed. No agent is switched on or off.
 - Test: `db/tests/99_zzzzzzzzzz_glance.sql`, `src/features/mobile/glance-view.test.ts`, `apps/ajar-native/src/glance.test.ts` and the widget steps in `tests/e2e/run.mjs`.
 - Needs version 1.1.0 of the app. Older versions keep working and never get a card.
 - Undo: switch the job off by removing it from the tick; the tables hold no member content.
