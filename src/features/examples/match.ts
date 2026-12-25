@@ -44,12 +44,19 @@ export const plainKind = (title: string): string | null => { const k = byWords(d
 /** The same number for the same id, spread evenly (FNV-1a). */
 export function hash(id: string): number { let h = 0x811c9dc5; for (let i = 0; i < id.length; i++) h = Math.imul(h ^ id.charCodeAt(i), 0x01000193) >>> 0; return h; }
 
-const PHOTOS = kindsOf(photos as ExampleEntry[]);
+// one list of kinds: a photo stands in for the drawing of its own kind only, so a library that knows chairs and not tables
+// never shows a chair for "Folding table with chairs"
+const withPhotos = (list: ExampleEntry[]): Kind[] => { const own = kindsOf(list); return [...own, ...drawn.filter((d) => !own.some((k) => k.kind === d.kind))]; };
+const fileOf = (kind: string, file: string) => (file.startsWith('/') ? file : `/examples/${file.includes('/') ? '' : `${kind}/`}${file.replace(/^(?:public\/)?examples\//, '')}`);
+const smallOf = (src: string) => src.replace(/\.webp$/, '-s.webp');
+const KINDS = withPhotos(photos as ExampleEntry[]);
+/** Every photo of the library with who made it, for /photo-credits. */
+export const photoCredits = (library: ExampleEntry[] = photos as ExampleEntry[]) => library.flatMap((e) => e.files.map((x) => ({ kind: nameOf(e.kind), small: smallOf(fileOf(e.kind, x.file)), author: x.author ?? '', licence: x.licence ?? '', source: x.source ?? null })));
 export function examplePhoto(row: Row, library: ExampleEntry[] | null = null): Example | null {
-  const k = pick(library ? kindsOf(library) : PHOTOS, row) ?? pick(drawn, row);
+  const k = pick(library ? withPhotos(library) : KINDS, row);
   if (!k) return null;
   const alt = `An example of the kind: ${nameOf(k.kind)}`;
   if (!k.files) { const f = `/examples/drawn/${k.kind}-${(hash(row.id) % 3) + 1}`; return { src: `${f}.svg`, small: `${f}.webp`, alt, credit: null }; }
-  const x = k.files[hash(row.id) % k.files.length]!, src = x.file.startsWith('/') ? x.file : `/examples/${x.file.includes('/') ? '' : `${k.kind}/`}${x.file.replace(/^(?:public\/)?examples\//, '')}`;
-  return { src, small: src.replace(/\.webp$/, '-s.webp'), alt, credit: x.author || x.licence ? { text: [x.author, x.licence].filter(Boolean).join(', '), url: x.source ?? null } : null };
+  const x = k.files[hash(row.id) % k.files.length]!, src = fileOf(k.kind, x.file);
+  return { src, small: smallOf(src), alt, credit: x.author || x.licence ? { text: [x.author, x.licence].filter(Boolean).join(', '), url: x.source ?? null } : null };
 }
