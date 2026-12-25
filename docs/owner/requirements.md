@@ -438,4 +438,4 @@ How to use this file:
 - Asked: Dec 25 2026 (owner)
 - Owner: "Make sure all future cars are automatically being added via and api or something and that works for between boook and ajar too"
 - Rule: a new, changed or removed car or listing shows here without a person or a visitor. An outage of the other site empties nothing, Admin is told when a list stops, and nothing shows twice. A member's car goes to CarmaCars.ca only after they agree.
-- Done when: live, both lines on Site health show a read of the last 10 minutes, and CARS_CHANNEL_KEY is set.
+- Done when: live, both lines on Site health show a read of the last 10 minutes, and CARS_PARTNER_KEY is set.

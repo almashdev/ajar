@@ -44,11 +44,11 @@ export async function readCars(): Promise<Car[]> {
 }
 
 // A car a member posts here (0143, 0149): once they agree it goes to CarmaCars.ca with their contact details, and its state comes back.
-export const carChannelOn = () => !!env('CARS_CHANNEL_KEY');
+export const carChannelOn = () => !!env('CARS_PARTNER_KEY');
 const STATES = new Set(['received', 'in_review', 'live', 'closed']);
 interface Due { send: Array<{ ref: string } & Record<string, unknown>>; check: string[] }
 export async function sendCars(): Promise<unknown> {
-  const key = env('CARS_CHANNEL_KEY');
+  const key = env('CARS_PARTNER_KEY');
   if (!key) return { off: true };
   const call = async (query: string, body?: unknown): Promise<string> => {
     const r = await fetch(`${base()}/api/channel/v1/cars${query}`, { method: body ? 'POST' : 'GET', cache: 'no-store', redirect: 'error', signal: AbortSignal.timeout(10_000),
