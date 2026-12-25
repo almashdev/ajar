@@ -14,9 +14,14 @@ test('photos after the free ones ask for a number, with a way out', async ({ pag
   expect((await new AxeBuilder({ page }).include('.akpb').analyze()).violations).toEqual([]);
   await page.keyboard.press('Escape');
   await expect(box).toHaveCount(0); await expect(all).toBeFocused();
+  // the gallery that asks the window first is held back the same way
+  const opens = () => page.evaluate(() => [0, 1].map((index) => window.dispatchEvent(new CustomEvent('ajar:photo', { cancelable: true, detail: { index, total: 2 } }))));
+  expect(await opens()).toEqual([true, false]);
+  await expect(box).toBeVisible(); await page.keyboard.press('Escape'); await expect(box).toHaveCount(0);
   await all.click(); await expect(box.getByRole('checkbox')).not.toBeChecked();
   await box.getByLabel('Mobile number').fill('12'); await box.getByRole('button', { name: 'Continue' }).click();
   await expect(box.getByRole('alert')).toHaveText('Enter your number with the area code.');
   await box.getByRole('button', { name: 'Skip for now' }).click();
   await expect(box).toHaveCount(0); await expect(all).toHaveCount(0);
+  expect(await opens()).toEqual([true, true]);
 });
