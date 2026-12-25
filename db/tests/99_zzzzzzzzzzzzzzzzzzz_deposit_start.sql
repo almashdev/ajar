@@ -78,6 +78,11 @@ begin;
 commit;
 update app.rent_request set start_at = null, end_at = null, hours = null, deposit_tries = 3 where id = :'r1';
 
+begin;
+  update app.rent_request set start_date = pg_temp.d(-1), deposit_tries = 0, deposit_error = null, deposit_tried_at = null where id = :'r1' and pg_temp.d(-1) >= '2026-12-24';
+  select test.ok('one that was paid a day late still gets its hold', pg_temp.due(:'r1') is not null);
+rollback;
+
 -- ---------------------------------------------------------------- the renter's own button
 select test.throws('only the renter places the hold', format($$select app.api('hold_begin', '{"account_id": "%s", "id": "%s", "how": "same"}')$$, :'lister', :'r1'), 'not found');
 select test.eq('the same card: one hold to ask, although the tries are used up', app.api('hold_begin', jsonb_build_object('account_id', :'renter', 'id', :'r1', 'how', 'same')) ->> 'number', (select number from app.rent_request where id = :'r1'));
@@ -114,8 +119,37 @@ select test.throws('a deposit is never raised above what the renter agreed to', 
 select test.throws('Support does not change a deposit', format($$select app.door(%L, 'aal2', 'staff_do', 'deposit_change', '{"id": "%s", "amount": "20", "reason": "Costly item"}')$$, :'sup', :'r1'), 'role cannot');
 select app.door(:'fin', 'aal2', 'staff_do', 'deposit_change', jsonb_build_object('id', :'r1', 'amount', '20', 'reason', 'A regular renter'));
 select test.ok('a lower deposit replaces the hold, doubled again for the debit card', (pg_temp.renew(:'r1') ->> 'changed')::boolean and (pg_temp.renew(:'r1') ->> 'amount_cents')::integer = 4000);
-select app.api('hold_renewed', jsonb_build_object('id', :'r1', 'ok', false, 'error', 'Declined', 'amount_cents', 4000));
-select test.ok('refused: the old hold and its amount stay', (select deposit_cents = 10000 and deposit_payment_id = :'h2' from app.rent_request where id = :'r1') and exists (select from app.todo where subject = 'rehold:' || :'r1' and title like 'The changed deposit%' and done_at is null));
+select app.api('hold_renewed', jsonb_build_object('id', :'r1', 'ok', false, 'changed', true, 'error', 'Declined', 'amount_cents', 4000));
+select test.ok('refused: the old hold and its amount stay', (select deposit_cents = 10000 and deposit_doubled and deposit_payment_id = :'h2' from app.rent_request where id = :'r1') and exists (select from app.todo where subject = 'rehold:' || :'r1' and title like 'The changed deposit%' and done_at is null));
+select app.door(:'fin', 'aal2', 'staff_do', 'deposit_change', jsonb_build_object('id', :'r1', 'amount', '20', 'reason', 'A regular renter'));
+select test.ok('the same lower deposit again is asked at once, with a new key', (pg_temp.renew(:'r1') ->> 'key') like '%:4000' and (pg_temp.renew(:'r1') ->> 'key') not like '%:0:4000');
+select app.api('hold_renewed', jsonb_build_object('id', :'r1', 'ok', false, 'changed', true, 'error', 'Declined', 'amount_cents', 6000));
+select test.eq('a refusal of an older change does not undo the newer one', (select deposit_cents from app.rent_request where id = :'r1'), 2000);
+select app.api('hold_renewed', jsonb_build_object('id', :'r1', 'ok', false, 'changed', true, 'error', 'Declined', 'amount_cents', 4000));
+update app.payment set capture_before = now() + interval '20 hours' where id = :'h2';
+update app.todo set done_at = now() where subject = 'rehold:' || :'r1' and done_at is null;
+do $$ declare v uuid := (select id from app.rent_request where deposit_payment_id = (select id from app.payment where intent_id = 'pi_ds_h2')); begin
+  for i in 1 .. 5 loop
+    update app.rent_request set deposit_renew_tried_at = now() - interval '7 hours' where id = v;
+    if pg_temp.renew(v) is null then raise exception 'try % was not asked', i; end if;
+    perform app.api('hold_renewed', jsonb_build_object('id', v, 'ok', false, 'error', 'Declined', 'amount_cents', 10000));
+    if i = 1 then update app.todo set done_at = now() where subject = 'rehold:' || v and done_at is null; end if;
+  end loop;
+  update app.rent_request set deposit_renew_tried_at = now() - interval '7 hours' where id = v;
+end $$;
+select test.ok('a card that keeps refusing is asked five times, and Finance hears it once', pg_temp.renew(:'r1') is null and not exists (select from app.todo where subject = 'rehold:' || :'r1' and done_at is null));
+begin;
+  update app.payment set capture_before = now() - interval '1 minute' where id = :'h2';
+  select app.api('holds_renew', '{}');
+  select test.ok('a hold the bank let go while the item is out is over, and the job asks for a new one', app.api('hold_drops', '{}') @> '["pi_ds_h2"]' and (select status from app.payment where id = :'h2') = 'canceled' and app.hold_state(:'r1') ->> 'state' <> 'done' and (pg_temp.due(:'r1') ->> 'amount_cents')::integer = 10000);
+rollback;
+begin;
+  update app.rent_request set status = 'closed', deposit_renew_tries = 0 where id = :'r1';
+  update app.payment set capture_before = now() - interval '3 days' where id = :'h2';
+  select test.ok('one that ended days ago on a closed rental is not taken again', pg_temp.renew(:'r1') is null);
+rollback;
+update app.payment set capture_before = now() + interval '20 days' where id = :'h2';
+update app.rent_request set deposit_renew_tries = 0, deposit_renew_tried_at = null where id = :'r1';
 select test.ok('a hold that could not be let go is kept in a list until it is', app.api('hold_drops', '{"ref": "pi_ds_old"}') @> '["pi_ds_old"]' and not app.api('hold_drops', '{"ref": "pi_ds_old", "done": true}') @> '["pi_ds_old"]');
 
 -- ---------------------------------------------------------------- what a deposit waits for
@@ -144,7 +178,7 @@ select (app.tick_watch((pg_temp.d(0) + time '12:00') at time zone 'America/Toron
 select test.ok('Finance is asked to read it', exists (select from app.todo where source = 'watch:deposit:' || :'r1' and role = 'finance' and done_at is null));
 select app.door(:'tru', 'aal2', 'staff_do', 'deposit_clear', jsonb_build_object('id', :'r1', 'source', :'src', 'reason', 'It was old, see the pickup check'));
 select test.ok('once it is read, the hold goes back by itself', exists (select from jsonb_array_elements(app.api('tick_money') -> 'releases') e where e ->> 'id' = :'r1'));
-select app.tick_watch((pg_temp.d(0) + time '12:10') at time zone 'America/Toronto');
+select app.tick_watch((pg_temp.d(0) + time '12:15') at time zone 'America/Toronto');
 select test.ok('and the To do closes', not exists (select from app.todo where source = 'watch:deposit:' || :'r1' and done_at is null));
 insert into app.claim (request_id, kind, amount_cents, description) select :'r1', 'damage', 1000, 'A string holder is broken';
 select test.throws('an open claim stops everybody, an Admin too', format($$select app.door(%L, 'aal2', 'staff_do', 'deposit_release', '{"id": "%s", "reason": "The lister agreed it was old"}')$$, :'adm', :'r1'), 'still open');
@@ -211,6 +245,16 @@ select test.ok('an answer ends it, and "I''m here too" opens no second one', not
 insert into app.phone_call (id, thread_id, direction, started_at, missed) select 'ds-call-' || n, t.id, 'in', pg_temp.at(1, '10:00') + n * interval '5 minutes', true from app.phone_thread t, generate_series(1, 2) n where t.phone = '+15550100771';
 select app.tick_watch(pg_temp.at(1, '10:11'));
 select test.ok('two missed calls count too', exists (select from app.watch_open where kind = 'here' and key = :'r2' || ':pickup:renter'));
+-- one renter with two pickups on one day: words that name no rental, and calls, count for one of them
+begin;
+  select pg_temp.rental(:'lister', :'renter', 'Floor harp', 1, 3) as r7 \gset
+  update app.rent_request set status = 'confirmed', signed_at = now(), paid_at = now() where id = :'r7';
+  select app.tick_watch(pg_temp.at(1, '10:12'));
+  select test.eq('two missed calls open one line, not one for each rental', (select count(*)::integer from app.watch_open where kind = 'here'), 1);
+  insert into app.phone_message (id, thread_id, direction, at, body) select 'ds-text-2', id, 'in', pg_temp.at(1, '10:13'), 'I''m here, ' || (select number from app.rent_request where id = :'r7') from app.phone_thread where phone = '+15550100771';
+  select app.tick_watch(pg_temp.at(1, '10:14'));
+  select test.ok('a text that names one opens that one', exists (select from app.watch_open where kind = 'here' and key = :'r7' || ':pickup:renter'));
+rollback;
 -- a pickup nobody recorded
 select app.tick_watch(pg_temp.at(1, '16:00')) as w8 \gset
 select test.eq('six hours after the start the lister is asked', pg_temp.codes(:'w8'::jsonb, :'r2'), 'lister_check_missing:dslister');
@@ -219,6 +263,13 @@ select test.eq('again the next day', pg_temp.codes(app.tick_watch(pg_temp.at(2, 
 select test.ok('our team is not asked yet', not exists (select from app.watch_open where kind = 'records' and key like :'r2' || '%'));
 select app.tick_watch(pg_temp.at(3, '10:00')) as w9 \gset
 select test.ok('on the third day Trust and Safety takes over, and the lister hears no more', exists (select from app.todo where source = 'watch:records:' || :'r2' || ':pickup' and role = 'trust_safety' and done_at is null) and pg_temp.codes(:'w9'::jsonb, :'r2') = '');
+begin;
+  update app.rent_request set status = 'closed', returned_at = pg_temp.at(12, '09:30'), closed_at = pg_temp.at(12, '09:40'), picked_up_at = pg_temp.at(1, '09:00') where id = :'r2';
+  select app.tick_watch(pg_temp.at(12, '10:05'));
+  select test.ok('a check that is still missing stays with our team when the rental goes on', exists (select from app.todo where source = 'watch:records:' || :'r2' || ':pickup' and done_at is null and detail like '%in order at the pickup%'));
+  select app.tick_watch(pg_temp.at(20, '10:05'));
+  select test.ok('for a week', not exists (select from app.watch_open where kind = 'records' and key like :'r2' || '%'));
+rollback;
 update app.rent_request set status = 'cancelled' where id in (:'r2', :'r3');
 select app.tick_watch(pg_temp.at(3, '10:01'));
 select test.ok('it closes when it is sorted out', not exists (select from app.watch_open where kind = 'records' and key like :'r2' || '%'));
@@ -235,6 +286,11 @@ select replace(:'renter', '-', '') as rid \gset
 select app.api('id_add', jsonb_build_object('account_id', :'renter', 'side', 'front', 'key', 'id/' || :'rid' || '/f1.jpg', 'content_type', 'image/jpeg'));
 select app.api('id_add', jsonb_build_object('account_id', :'renter', 'side', 'selfie', 'key', 'id/' || :'rid' || '/s1.jpg', 'content_type', 'image/jpeg'));
 select test.throws('an ID that ends before the rental does is told so, with both days', format($$select app.api('id_submit', '{"account_id": "%s", "doc_kind": "passport", "expires_on": "%s"}')$$, :'renter', pg_temp.d(5)), 'before your rental ends on');
+begin;
+  select pg_temp.rental(:'lister', :'renter', 'Bass sax', 30, 33);
+  select app.api('id_submit', jsonb_build_object('account_id', :'renter', 'doc_kind', 'passport', 'expires_on', pg_temp.d(20)));
+  select test.ok('an ID that is good for the next rental is taken, although a later one needs a newer', exists (select from app.id_check where account_id = :'renter' and status = 'pending'));
+rollback;
 select app.api('id_submit', jsonb_build_object('account_id', :'renter', 'doc_kind', 'passport', 'expires_on', pg_temp.d(500)));
 select id as i1 from app.id_check where account_id = :'renter' and status = 'pending' \gset
 select test.throws('staff pick what is wrong', format($$select app.door(%L, 'aal2', 'staff_do', 'id_decide', '{"id": "%s", "action": "reject", "code": "wrong_one"}')$$, :'tru', :'i1'), 'Pick what is wrong');

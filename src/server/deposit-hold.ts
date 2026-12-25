@@ -44,7 +44,7 @@ export async function renewHolds(): Promise<number> {
     const r = await renewHold(adapter, await payDb(), { reference: h.number, partyId: h.party_id, card: { customerId: h.customer_id, paymentMethodId: h.method_id }, amountCents: h.amount_cents, extendedHold: true, holdKey: h.key, oldIntentId: h.intent_id });
     await keepDrop(seen.undropped);
     const outage = !r.ok && (seen.outage || r.reason === 'not_recorded');
-    await api('hold_renewed', { id: h.id, ok: r.ok, amount_cents: h.amount_cents, ...(r.ok ? {} : { error: r.message, outage, fresh: outage && seen.voided }) });
+    await api('hold_renewed', { id: h.id, ok: r.ok, changed: h.changed, amount_cents: h.amount_cents, ...(r.ok ? {} : { error: r.message, outage, fresh: outage && seen.voided }) });
   }
   return due.length;
 }

@@ -2802,6 +2802,8 @@ export interface RentRequest {
   deposit_card_at: string | null;
   deposit_agreed_cents: number | null;
   deposit_renew_tried_at: string | null;
+  deposit_renew_tries: number;
+  deposit_was_doubled: boolean | null;
 }
 
 export interface RentRequestMessage {

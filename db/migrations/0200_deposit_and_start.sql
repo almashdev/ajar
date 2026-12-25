@@ -193,8 +193,12 @@ alter table app.rent_request
   add column deposit_told_at timestamptz,
   add column deposit_card_at timestamptz,
   add column deposit_agreed_cents integer check (deposit_agreed_cents >= 0),
-  add column deposit_renew_tried_at timestamptz;
+  add column deposit_renew_tried_at timestamptz,
+  add column deposit_renew_tries integer not null default 0 check (deposit_renew_tries >= 0),
+  add column deposit_was_doubled boolean;
 comment on column app.rent_request.deposit_agreed_cents is 'The deposit the renter agreed to, kept when staff lower it.';
+comment on column app.rent_request.deposit_was_doubled is 'While a changed deposit waits for its new hold: whether the hold in place is the doubled one of a debit card.';
+create index chat_conversation_email on app.chat_conversation (lower(email));
 alter table app.payment_request drop constraint payment_request_plan_check;
 alter table app.payment_request add constraint payment_request_plan_check check (plan = any (array['full', 'monthly', 'pickup', 'invoice', 'deposit']));
 
@@ -228,7 +232,8 @@ language sql stable security definer set search_path = app, pg_temp as $$
     and not exists (select from app.payment h where h.reference = q.number and h.kind = 'hold' and h.status = 'authorized')
     and (p_request is not null or (
       case when w.lapsed then y.updated_at >= '2026-12-24' and coalesce(q.end_at, (q.end_date + 1)::timestamp at time zone 'America/Toronto') > now()
-        when q.start_at is null then q.start_date = app.toronto_today() and now() >= w.opens
+        -- one that was paid late gets it while the item is out
+        when q.start_at is null then q.start_date >= '2026-12-24' and app.toronto_today() between q.start_date and q.end_date and now() >= w.opens
         else now() >= w.opens and q.start_at > now() - interval '1 hour' end
       -- one that was made and could not be read or written down waits a quarter of an hour
       and ((q.deposit_error is null and (q.deposit_tried_at is null or w.lapsed or q.deposit_card_at > q.deposit_tried_at or q.deposit_tried_at <= now() - interval '15 minutes'))
@@ -251,7 +256,7 @@ language sql stable security definer set search_path = app, pg_temp as $$
 -- A hold that is in place joins its rental in the same step as the payment, so a run that stops half way loses nothing.
 create function app.deposit_placed() returns trigger language plpgsql security definer set search_path = app, pg_temp as $$
 begin
-  update app.rent_request q set deposit_payment_id = new.id, deposit_tried_at = now(), deposit_error = null, deposit_tries = 0, deposit_told_at = null, deposit_renew_tried_at = null, deposit_released_at = null,
+  update app.rent_request q set deposit_payment_id = new.id, deposit_tried_at = now(), deposit_error = null, deposit_tries = 0, deposit_told_at = null, deposit_renew_tried_at = null, deposit_renew_tries = 0, deposit_was_doubled = null, deposit_released_at = null,
       deposit_doubled = case when new.amount_cents > q.deposit_cents then true when new.amount_cents < q.deposit_cents then false else q.deposit_doubled end, deposit_cents = new.amount_cents::integer
     where q.number = new.reference and q.deposit_payment_id is distinct from new.id and q.deposit_cents > 0;
   update app.todo t set done_at = now() from app.rent_request q where q.number = new.reference and t.subject in ('deposit:' || q.id, 'rehold:' || q.id) and t.done_at is null;
@@ -328,20 +333,28 @@ language sql stable security definer set search_path = app, pg_temp as $$
   select coalesce((select case when app.hold_state(q.id) ->> 'state' in ('soon', 'needed') then app.hold_due(q.id) -> 0 end
     from app.payment_request f join app.rent_request q on q.number = f.reference where f.token_sha256 = p ->> 'token_sha256' and f.plan = 'deposit' and f.status = 'paid'), jsonb_build_object('nothing', true)) $$;
 
--- Holds to take again: before the bank lets one go, or because the deposit was changed. The new hold comes first.
+-- Holds to take again: before the bank lets one go, or because the deposit was changed. The new hold comes first. One the bank
+-- let go while the rental is booked or out is over: hold_due asks for a new one like the first.
 create function app.api_holds_renew(p jsonb) returns jsonb
-language sql stable security definer set search_path = app, pg_temp as $$
-  select coalesce(jsonb_agg(jsonb_build_object('id', q.id, 'number', q.number, 'party_id', q.renter_id, 'intent_id', y.intent_id, 'currency', lower(q.currency), 'customer_id', c.customer_id, 'method_id', c.method_id, 'changed', w.changed,
+language plpgsql security definer set search_path = app, pg_temp as $$
+begin
+  -- let go at the card processor too, in case it still stands there
+  insert into app.hold_drop (ref) select y.intent_id from app.rent_request q join app.payment y on y.id = q.deposit_payment_id
+    where y.kind = 'hold' and y.status = 'authorized' and y.capture_before < now() and y.intent_id is not null and q.status in ('confirmed', 'active') and q.deposit_released_at is null on conflict do nothing;
+  update app.payment y set status = 'canceled', updated_at = now() from app.rent_request q
+    where y.kind = 'hold' and y.status = 'authorized' and y.capture_before < now() and q.deposit_payment_id = y.id and q.status in ('confirmed', 'active') and q.deposit_released_at is null;
+  return (select coalesce(jsonb_agg(jsonb_build_object('id', q.id, 'number', q.number, 'party_id', q.renter_id, 'intent_id', y.intent_id, 'currency', lower(q.currency), 'customer_id', c.customer_id, 'method_id', c.method_id, 'changed', w.changed,
       'amount_cents', w.cents, 'key', 'renew:' || y.id || ':' || coalesce(extract(epoch from q.deposit_renew_tried_at)::bigint, 0) || ':' || w.cents)), '[]'::jsonb)
   from app.rent_request q join app.payment y on y.id = q.deposit_payment_id join app.payment_customer c on c.party_id = q.renter_id
   cross join lateral (select q.status in ('confirmed', 'active') and q.deposit_cents <> y.amount_cents as changed) x
   cross join lateral (select x.changed, case when x.changed then app.deposit_hold_cents(q.deposit_cents, c.card_funding) else y.amount_cents::integer end as cents) w
   where y.kind = 'hold' and y.status = 'authorized' and y.intent_id is not null and q.deposit_released_at is null and q.status in ('confirmed', 'active', 'returned', 'closed') and c.method_id is not null
-    and q.end_date > app.toronto_today() - 60 and (w.changed or y.capture_before <= now() + interval '1 day')
-    and (q.deposit_renew_tried_at is null or q.deposit_renew_tried_at <= now() - interval '6 hours') $$;
+    and q.end_date > app.toronto_today() - 60 and (w.changed or y.capture_before between now() - interval '1 day' and now() + interval '1 day')
+    and q.deposit_renew_tries < app.setting_num('deposit_hold_tries', 5, 1, 20) and (q.deposit_renew_tried_at is null or q.deposit_renew_tried_at <= now() - interval '6 hours'));
+end $$;
 create function app.api_hold_renewed(p jsonb) returns jsonb
 language plpgsql security definer set search_path = app, pg_temp as $$
-declare v app.rent_request; y app.payment; v_want integer := (p ->> 'amount_cents')::integer;
+declare v app.rent_request; y app.payment; v_changed boolean := coalesce((p ->> 'changed')::boolean, false);
 begin
   select * into v from app.rent_request where id = app.uuid_of(p, 'id') for update;
   select * into y from app.payment where id = v.deposit_payment_id;
@@ -352,10 +365,17 @@ begin
     return jsonb_build_object('ok', false, 'outage', true);
   end if;
   if y.status is distinct from 'authorized' then return jsonb_build_object('ok', false); end if;
-  update app.rent_request set deposit_renew_tried_at = now(), deposit_cents = y.amount_cents::integer where id = v.id;
+  -- the deposit was changed again while the card was asked: that amount is asked next
+  if v_changed and app.deposit_hold_cents(v.deposit_cents, (select card_funding from app.payment_customer where party_id = v.renter_id)) is distinct from (p ->> 'amount_cents')::integer then return jsonb_build_object('ok', false); end if;
+  -- a changed deposit goes back to the hold in place, and that one keeps all its tries
+  update app.rent_request set deposit_renew_tried_at = now(), deposit_renew_tries = case when v_changed then 0 else deposit_renew_tries + 1 end,
+      deposit_cents = case when v_changed then y.amount_cents::integer else deposit_cents end, deposit_doubled = case when v_changed then coalesce(deposit_was_doubled, deposit_doubled) else deposit_doubled end,
+      deposit_was_doubled = case when v_changed then null else deposit_was_doubled end where id = v.id;
+  -- said once: a To do that Finance closed does not come back with the next try
+  if not v_changed and v.deposit_renew_tries > 0 then return jsonb_build_object('ok', false); end if;
   insert into app.todo (title, priority, source, kind, role, url, subject, detail)
-    values (case when v_want <> y.amount_cents then 'The changed deposit on ' || v.number || ' could not be held' else 'The deposit hold on ' || v.number || ' could not be renewed' end, 1, 'payment', 'deposit_failed', 'finance', '/staff/requests/' || v.id, 'rehold:' || v.id,
-      case when v_want <> y.amount_cents then 'The card refused the new hold. The old one is still there, and the deposit is back at its amount. Agree with the renter what happens next.'
+    values (case when v_changed then 'The changed deposit on ' || v.number || ' could not be held' else 'The deposit hold on ' || v.number || ' could not be renewed' end, 1, 'payment', 'deposit_failed', 'finance', '/staff/requests/' || v.id, 'rehold:' || v.id,
+      case when v_changed then 'The card refused the new hold. The old one is still there, and the deposit is back at its amount. Agree with the renter what happens next.'
         else 'The card refused a new hold. The old one ends ' || coalesce(to_char(y.capture_before at time zone 'America/Toronto', 'FMMonth FMDD'), 'soon') || '. It is tried again every 6 hours until then.' end)
     on conflict (subject) where done_at is null do nothing;
   perform app.live_bump(array['money', 'requests']);
@@ -374,7 +394,9 @@ begin
   if v_cents > v_agreed then raise exception 'The renter agreed to a deposit of %. A higher one needs a new rental.', to_char(v_agreed / 100.0, 'FM999,990.00') using errcode = 'P0001'; end if;
   if v_cents = app.deposit_base(v) then raise exception 'That is the deposit already.' using errcode = 'P0001'; end if;
   if length(coalesce(v_why, '')) < 5 then raise exception 'Write why the deposit changes.' using errcode = 'P0001'; end if;
-  update app.rent_request set deposit_agreed_cents = v_agreed, deposit_cents = v_cents, deposit_doubled = false, deposit_renew_tried_at = null where id = v.id;
+  update app.rent_request set deposit_agreed_cents = v_agreed, deposit_cents = v_cents, deposit_doubled = false, deposit_was_doubled = coalesce(v.deposit_was_doubled, v.deposit_doubled),
+      -- asked at once, with a key the card processor has not seen
+      deposit_renew_tried_at = now() - interval '6 hours', deposit_renew_tries = 0 where id = v.id;
   perform app.act('request', left('Deposit of ' || v.number || ' changed to ' || to_char(v_cents / 100.0, 'FM999,990.00') || ': ' || v_why, 300), '/staff/requests/' || v.id, 'changed', 'rent_request', v.id::text);
   perform app.live_bump(array['money', 'requests']);
   return jsonb_build_object('id', v.id);
@@ -414,20 +436,20 @@ create function app.is_robot(p_staff uuid) returns boolean
 language sql stable security definer set search_path = app, pg_temp as $$ select exists (select from app.staff s where s.id = p_staff and s.email like '%agents.invalid') $$;
 
 -- Everything the two sides and our team said about a rental outside its own thread: the chat (by email) and the texts (by
--- phone). What a lister says counts only when it names the rental or it is the lister's one rental that is out: a lister has many.
-create function app.rental_talk(p_request uuid, p_from timestamptz, p_to timestamptz) returns table (source text, at timestamptz, side text, ours boolean, body text)
+-- phone). sure: it was said in this rental's thread or names its number. What a lister says counts only when it names the rental or it is the lister's one rental that is out: a lister has many.
+create function app.rental_talk(p_request uuid, p_from timestamptz, p_to timestamptz) returns table (source text, at timestamptz, side text, ours boolean, body text, sure boolean)
 language sql stable security definer set search_path = app, pg_temp as $$
   with q as (select * from app.rent_request where id = p_request),
   who as (
     select 'renter' as side, a.email, a.phone, true as whole, q.number from q join app.account a on a.id = q.renter_id
     union all select 'lister', a.email, a.phone, (select count(*) = 1 from app.rent_request o where o.lister_id = q.lister_id and (o.id = q.id or (o.status in ('confirmed', 'active', 'returned') and o.start_date <= app.toronto_today() + 1))), q.number
       from q join app.account a on a.id = q.lister_id)
-  select 'thread:' || m.id, m.at, case m.from_role when 'staff' then 'renter' else m.from_role end, m.from_role = 'staff', m.body
+  select 'thread:' || m.id, m.at, case m.from_role when 'staff' then 'renter' else m.from_role end, m.from_role = 'staff', m.body, true
     from app.rent_request_message m where m.request_id = p_request and m.at between p_from and p_to and (m.from_role in ('renter', 'lister') or (m.from_role = 'staff' and not app.is_robot(m.author)))
-  union all select 'chat:' || m.id, m.at, w.side, m.sender = 'staff', m.body
+  union all select 'chat:' || m.id, m.at, w.side, m.sender = 'staff', m.body, position(w.number in m.body) > 0
     from who w join app.chat_conversation c on lower(c.email) = w.email join app.chat_message m on m.conversation_id = c.id
     where m.at between p_from and p_to and (m.sender = 'visitor' or (m.sender = 'staff' and not app.is_robot(m.staff_id))) and (w.whole or position(w.number in m.body) > 0)
-  union all select 'text:' || m.id, m.at, w.side, m.direction = 'out', m.body
+  union all select 'text:' || m.id, m.at, w.side, m.direction = 'out', m.body, position(w.number in m.body) > 0
     from who w join app.phone_thread t on t.phone = w.phone join app.phone_message m on m.thread_id = t.id
     where m.at between p_from and p_to and (m.direction = 'in' or (m.sent_by is not null and not app.is_robot(m.sent_by))) and (w.whole or position(w.number in m.body) > 0) $$;
 
@@ -573,7 +595,7 @@ select pg_temp.patch_fn('app.d_id_decide(jsonb)'::regprocedure, $o$else left(btr
 select pg_temp.patch_fn('app.d_id_decide(jsonb)'::regprocedure, $o$'reason', left(btrim(coalesce(p ->> 'reason', '')), 300),$o$, $n$'reason', case when v_ok then '' else left(v_why, 300) end, 'rental_id', app.id_rental(a.id),$n$);
 select pg_temp.patch_fn('app.d_id_checks(jsonb)'::regprocedure, $o$  select jsonb_build_object('retention_days',$o$, $n$  select jsonb_build_object('fixes', (select coalesce(jsonb_agg(jsonb_build_object('code', e ->> 'code', 'label', e ->> 'label')), '[]'::jsonb) from jsonb_array_elements(app.setting('id_fixes')) e), 'retention_days',$n$);
 select pg_temp.patch_fn('app.d_id_checks(jsonb)'::regprocedure, $o$'reason', c.reason,$o$, $n$'reason', c.reason,
-      'needed_until', (select max(q.end_date) from app.rent_request q where q.renter_id = c.account_id and q.status in ('accepted', 'confirmed', 'active')),$n$);
+      'needed_until', (select min(q.end_date) from app.rent_request q where q.renter_id = c.account_id and q.status in ('accepted', 'confirmed', 'active') and q.end_date >= app.toronto_today()),$n$);
 -- the photo that was good stays: only the other one is asked for again
 create function app.id_keeps(p_code text) returns text language sql immutable set search_path = app, pg_temp as $$
   select case when p_code in ('blurry', 'cut_off') then 'selfie' when p_code in ('selfie_unclear', 'selfie_no_id') then 'front' end $$;
@@ -590,7 +612,8 @@ select pg_temp.patch_fn('app.api_id_add(jsonb)'::regprocedure, $o$  if c.id is n
     end if;
   end if;$n$);
 select pg_temp.patch_fn('app.api_id_submit(jsonb)'::regprocedure, $o$c app.id_check; v_exp date;$o$, $n$c app.id_check; v_exp date; v_end date;$n$);
-select pg_temp.patch_fn('app.api_id_submit(jsonb)'::regprocedure, $o$  update app.id_check set status = 'pending'$o$, $n$  select max(end_date) into v_end from app.rent_request where renter_id = v_me and status in ('accepted', 'confirmed', 'active');
+select pg_temp.patch_fn('app.api_id_submit(jsonb)'::regprocedure, $o$  update app.id_check set status = 'pending'$o$, $n$  -- the first rental that needs it: a later one asks for a newer ID when it is paid
+  select min(end_date) into v_end from app.rent_request where renter_id = v_me and status in ('accepted', 'confirmed', 'active') and end_date >= app.toronto_today();
   if v_exp < v_end then raise exception 'This ID runs out on %, before your rental ends on %. Use one that is valid until then.', to_char(v_exp, 'FMMonth FMDD, YYYY'), to_char(v_end, 'FMMonth FMDD, YYYY') using errcode = 'P0001'; end if;
   update app.id_check set status = 'pending'$n$);
 -- short: the approved ID runs out before a rental ends, so a new one is asked for while the old one still counts
@@ -683,17 +706,19 @@ begin
   end loop;
 
   -- somebody says they are there, or calls twice in an hour, and nobody has answered: every 10 minutes
-  select coalesce(jsonb_agg(to_jsonb(h)), '[]'::jsonb) into v_hr from (
-    select x.id, x.number, m.what, s.side, y.said, case s.side when 'renter' then x.lister_id else x.renter_id end as other
+  -- words that name no rental, and calls, count for the pickup or return closest to when they were said: one person can have several
+  select coalesce(jsonb_agg(to_jsonb(h)) filter (where h.sure or h.n = 1), '[]'::jsonb) into v_hr from (
+    select x.id, x.number, m.what, s.side, y.said, y.sure, row_number() over (partition by p.who order by y.sure desc, abs(extract(epoch from m.at - y.at)), x.id, m.what) as n, case s.side when 'renter' then x.lister_id else x.renter_id end as other
     from app.rent_request x
     cross join lateral (values ('pickup', app.rental_starts(x), x.status in ('accepted', 'confirmed')), ('return', coalesce(x.end_at, (x.end_date + time '12:00') at time zone 'America/Toronto'), x.status = 'active')) m (what, at, live)
     cross join lateral (select case when x.start_at is null then date_trunc('day', m.at at time zone 'America/Toronto') at time zone 'America/Toronto' + interval '6 hours' else m.at - interval '2 hours' end as a,
         case when x.start_at is null then date_trunc('day', m.at at time zone 'America/Toronto') at time zone 'America/Toronto' + interval '24 hours' else m.at + interval '6 hours' end as b) w
     cross join lateral (values ('renter'), ('lister')) s (side)
+    cross join lateral (select case s.side when 'renter' then x.renter_id else x.lister_id end as who) p
     cross join lateral (
-      select t.said from (
-        select z.at, case when z.source like 'text:%' then 'They texted: ' else 'They wrote: ' end || left(z.body, 160) as said from app.rental_talk(x.id, w.a, p_now) z where z.side = s.side and not z.ours and app.says_here(z.body)
-        union all select l.started_at, 'They called twice and nobody answered.' from app.account a join app.phone_thread h on h.phone = a.phone join app.phone_call l on l.thread_id = h.id
+      select t.said, t.sure, t.at from (
+        select z.at, z.sure, case when z.source like 'text:%' then 'They texted: ' else 'They wrote: ' end || left(z.body, 160) as said from app.rental_talk(x.id, w.a, p_now) z where z.side = s.side and not z.ours and app.says_here(z.body)
+        union all select l.started_at, false, 'They called twice and nobody answered.' from app.account a join app.phone_thread h on h.phone = a.phone join app.phone_call l on l.thread_id = h.id
           where a.id = case s.side when 'renter' then x.renter_id else x.lister_id end and l.direction = 'in' and l.missed and l.started_at between w.a and p_now
             and exists (select from app.phone_call l2 where l2.thread_id = l.thread_id and l2.id <> l.id and l2.direction = 'in' and l2.missed and l2.started_at between greatest(l.started_at - interval '1 hour', w.a) and l.started_at)) t
       -- answered: the other side or our team wrote after it, or a call was taken or made
@@ -719,33 +744,40 @@ begin
 
   -- a pickup or return check nobody did: the lister is asked once a day for two days, then our team
   select coalesce(jsonb_agg(to_jsonb(h)), '[]'::jsonb) into v_rr from (
-    select x.id, x.number, m.what, m.since from app.rent_request x
+    select x.id, x.number, m.what, m.since, x.status in ('returned', 'closed') and (m.what = 'pickup' or x.status = 'closed') as late from app.rent_request x
     cross join lateral (
       select 'pickup' as what, app.rental_starts(x) as since where x.status = 'confirmed' and app.rental_starts(x) < p_now - interval '6 hours'
       union all select 'pickup', x.picked_up_at where x.status = 'active' and x.picked_up_at < p_now - interval '3 hours' and not exists (select from app.handover h where h.request_id = x.id and h.stage = 'pickup' and h.by_role = 'lister' and h.completed_at is not null)
-      union all select 'return', x.returned_at where x.status = 'returned' and x.returned_at < p_now - interval '3 hours' and not exists (select from app.handover h where h.request_id = x.id and h.stage = 'return' and h.by_role = 'lister' and h.completed_at is not null)) m
+      union all select 'return', x.returned_at where x.status = 'returned' and x.returned_at < p_now - interval '3 hours' and not exists (select from app.handover h where h.request_id = x.id and h.stage = 'return' and h.by_role = 'lister' and h.completed_at is not null)
+      -- the rental went on without the check: our To do stays a week, so a person still asks
+      union all select o.what, o.since from (values ('pickup', x.picked_up_at), ('return', x.returned_at)) o (what, since)
+        where x.status in ('returned', 'closed') and (o.what = 'pickup' or x.status = 'closed') and o.since is not null and coalesce(x.returned_at, x.closed_at) > p_now - interval '7 days' and exists (select from app.watch_open w where w.kind = 'records' and w.key = x.id || ':' || o.what)
+          and not exists (select from app.handover h where h.request_id = x.id and h.stage = o.what and h.by_role = 'lister' and h.completed_at is not null)) m
     -- nothing from before these rules went live is asked for
     where m.since >= '2026-12-24 05:00Z' and x.handoff <> 'shipping') h;
   if v_day then
-    for r in select * from jsonb_to_recordset(v_rr) y(id uuid, what text) loop
+    for r in select * from jsonb_to_recordset(v_rr) y(id uuid, what text, late boolean) where not late loop
       insert into app.rental_chase as g (request_id, what, last_at) values (r.id, r.what, p_now)
         on conflict (request_id, what) do update set n = g.n + 1, last_at = p_now where g.n < 2 and g.last_at <= p_now - interval '20 hours';
       if found then select * into q from app.rent_request where id = r.id; v_notices := v_notices || app.rental_note('lister_check_missing', q, q.lister_id, jsonb_build_object('what', r.what, 'started', q.status <> 'confirmed')); end if;
     end loop;
   end if;
   select coalesce(jsonb_agg(jsonb_build_object('key', r2.id || ':' || r2.what, 'code', 'rental_records_missing', 'role', 'trust_safety', 'url', '/staff/requests/' || r2.id, 'title', 'The ' || r2.what || ' of ' || r2.number || ' is not recorded',
-      'detail', 'The lister was asked twice. Ask them if ' || case r2.what when 'pickup' then 'the item was picked up, and to do the pickup check.' else 'the item came back in order, and to do the return check before the rental closes.' end, 'every', 1440, 'max', 5, 'priority', 2, 'quiet', not v_day)), '[]'::jsonb) into v_rec
-  from jsonb_to_recordset(v_rr) r2(id uuid, number text, what text) where exists (select from app.watch_open o where o.kind = 'records' and o.key = r2.id || ':' || r2.what)
+      'detail', 'The lister was asked twice. Ask them if ' || case when r2.late then 'the item was in order at the ' || r2.what || ', and write their answer on the rental before the deposit goes back.' else case r2.what when 'pickup' then 'the item was picked up, and to do the pickup check.' else 'the item came back in order, and to do the return check before the rental closes.' end end, 'every', 1440, 'max', 5, 'priority', 2, 'quiet', not v_day)), '[]'::jsonb) into v_rec
+  from jsonb_to_recordset(v_rr) r2(id uuid, number text, what text, late boolean) where exists (select from app.watch_open o where o.kind = 'records' and o.key = r2.id || ':' || r2.what)
     -- a return closes after two days, so our team hears it a day after the first ask
     or (v_day and exists (select from app.rental_chase g where g.request_id = r2.id and g.what = r2.what and g.n >= 2 and g.last_at <= p_now - case r2.what when 'return' then interval '1 hour' else interval '20 hours' end));
   perform app.watch_sync('records', v_rec, p_now);
 
-  -- a deposit that waits only for a person to read something: Finance, once a day
+  -- a deposit that waits only for a person to read something: Finance, once a day. Read each quarter
+  -- of an hour: it goes through everything both sides wrote
+  if extract(minute from p_now)::integer % 15 = 0 then
   select coalesce(jsonb_agg(jsonb_build_object('key', d.id, 'code', 'deposit_words_read', 'role', 'finance', 'url', '/staff/requests/' || d.id || '#deposit', 'title', 'Read before the deposit of ' || d.number || ' goes back',
       'detail', left('Is it damage to charge? ' || (d.b -> 0 ->> 'label') || coalesce(': ' || (d.b -> 0 ->> 'text'), '') || '.', 400), 'every', 1440, 'max', 5, 'priority', 2, 'quiet', not v_day)), '[]'::jsonb) into v_dep
   from (select x.id, x.number, app.deposit_blockers(x.id) as b from app.rent_request x join app.payment y on y.id = x.deposit_payment_id where x.status = 'closed' and x.deposit_released_at is null and y.status = 'authorized') d
   where d.b <> '[]'::jsonb and not exists (select from jsonb_array_elements(d.b) e where e ->> 'source' is null);
   perform app.watch_sync('deposit', v_dep, p_now);
+  end if;
 
   -- an ID that was turned down and not sent again: a day after the last word, three times at most, while a rental waits for it
   if v_day then
@@ -755,7 +787,7 @@ begin
       v_notices := v_notices || (select jsonb_build_object('code', 'id_check_rejected', 'to', jsonb_build_array(a.email), 'data', jsonb_build_object('first', app.first_name(a.name), 'reason', c.reason, 'rental_id', c.rental, 'again', true)) from app.account a where a.id = c.account_id);
     end loop;
   end if;
-  return jsonb_build_object('notices', v_notices, 'start', jsonb_array_length(v_start), 'here', jsonb_array_length(v_here), 'records', jsonb_array_length(v_rec), 'deposit', jsonb_array_length(v_dep));
+  return jsonb_build_object('notices', v_notices, 'start', jsonb_array_length(v_start), 'here', jsonb_array_length(v_here), 'records', jsonb_array_length(v_rec), 'deposit', coalesce(jsonb_array_length(v_dep), 0));
 end $$;
 create function app.api_tick_watch(p jsonb) returns jsonb
 language sql security definer set search_path = app, pg_temp as $$ select app.tick_watch(coalesce((p ->> 'now')::timestamptz, now())) $$;
