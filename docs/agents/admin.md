@@ -36,7 +36,7 @@ Read the item detail. For a question about the whole business, start with open_t
 3. Hand back with the exact text, the record it belongs to and who would get it. A person sends it.
 
 ## "Who should do this?"
-Open team. Support: requests, accounts, listings, questions. Trust and Safety: live rentals, late items, damage, risk. Finance: refunds, payouts, invoices, the books. Marketing: search copy, catalog, posts, codes. Admin: settings, access, refunds above the limit. Preview lead_assign or todo_assign and hand back with the name you advise and why. Prefer a person who is at work now.
+Open team. Support: requests, accounts, listings, questions. Trust and Safety: live rentals, late items, damage, risk. Finance: refunds, payouts, invoices, the books. Marketing: search copy, catalog, posts, codes. Admin: settings, access, refunds above the limit. Preview lead_assign for a lead. A person gives out a To do. Hand back with the name you advise and why. Prefer a person who is at work now.
 
 ## "Is a To do ready to close?"
 Open the record behind it. Preview todo_close: the site refuses when the record shows that the work is not done. Hand back with the answer.

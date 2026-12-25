@@ -63,7 +63,8 @@ select app.api('map_search', '{"bounds": {"s": 49.1, "n": 49.5, "w": -123.5, "e"
 select test.ok('shops with items stand on the map', exists (select 1 from jsonb_array_elements(:'m0'::jsonb -> 'shops') s where s ->> 'name' = 'Sample Peak Tool Rentals' and (s ->> 'items')::integer > 0 and s #>> '{item,title}' is not null));
 select test.eq('by words: the shop that has it, with the item', (select string_agg((s ->> 'name') || ': ' || (s #>> '{item,title}'), ', ') from jsonb_array_elements(app.api('map_search', '{"q": "hammer drill", "bounds": {"s": 49.1, "n": 49.5, "w": -123.5, "e": -122.8}}') -> 'shops') s), 'Sample Peak Tool Rentals: Hammer drill');
 select test.eq('a part of the map without shops has none', app.api('map_search', '{"bounds": {"s": 60, "n": 61, "w": -100, "e": -99}}') -> 'shops', '[]'::jsonb);
-select test.ok('no email or phone on the map', not :'m0' ~ '(example\.test|555)');
+-- a phone as stored (+1 and ten digits) or as written: a bare 555 also stands in random ids and failed by chance
+select test.ok('no email or phone on the map', not :'m0' ~ '(example\.test|\+1\d{10}|\(?555\)?[ .-]+\d{3}[ .-]+\d{4})');
 
 -- the import and the places
 select app.api('source_import', '{"place_id": "toronto", "region": "BC", "source": "overture", "data": {"elements": [
