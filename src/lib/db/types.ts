@@ -1072,6 +1072,7 @@ export interface GlancePhone {
   opened_at: string;
   created_at: string;
   session_hash: string | null;
+  was: string | null;
 }
 
 export interface GlanceSend {

@@ -64,6 +64,7 @@ select test.eq('another website starts with none', (select photos::text from app
 
 -- which websites are due: an older reader reads once more
 create function pg_temp.due() returns text language sql as $$ select string_agg((x ->> 'site') || ' ' || (x ->> 'photos'), ', ' order by x ->> 'site') from jsonb_array_elements(app.source_sites_due('{"region": "NL", "limit": 1000}') -> 'sites') x where x ->> 'site' like '%tents.example.test' $$;
+update app.setting set value = '3' where key = 'sourcing_reader';
 select test.eq('read by this reader: not due', pg_temp.due(), null);
 update app.setting set value = '4' where key = 'sourcing_reader';
 select test.eq('a newer reader reads every website once more', pg_temp.due(), 'tents.example.test true');
@@ -85,7 +86,7 @@ select pg_temp.save('{one,two}', jsonb_build_array(pg_temp.shot('aa', '["https:/
 select test.eq('a later read never brings them back', (select count(*) from app.source_item where business_id in (pg_temp.id('one'), pg_temp.id('two')) and photos <> '{}'), 0::bigint);
 update app.setting set value = '5' where key = 'sourcing_reader';
 select test.eq('and the reader is told not to look', pg_temp.due(), 'tents.example.test false');
-update app.setting set value = '3' where key = 'sourcing_reader';
+update app.setting set value = '4' where key = 'sourcing_reader';
 
 -- the claim link, a visitor's note, and a shop's own account
 update app.source_business set website = 'https://third.example.test/', claim_token_hash = app.token_hash('photo-claim'), claim_token_expires_at = now() + interval '1 day' where source_ref = 'photo-other';
