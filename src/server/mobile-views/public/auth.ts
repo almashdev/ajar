@@ -6,7 +6,12 @@ import { boot } from '@/server/site';
 import { withinLimit } from '@/server/account';
 import { becomeLister, confirmEmail, createAccount, sendLink, signIn, signInByLink, updatePassword } from '@/server/actions/auth';
 import { answerByToken, reviewRental } from '@/server/actions/request';
-import { claimBusiness, removeBusiness, removePhotos } from '@/server/actions/sourcing';
+import { claimWords, DOC_MAX, PASSWORD_MIN, STEP_TITLE, stepLine } from '@almash/kit/claim';
+import { claimAgain, claimDoc, claimEnter, claimSave, claimStart, claimStop } from '@/server/actions/claim';
+import { claimSteps, claimView } from '@/server/claim';
+import { removeBusiness, removePhotos } from '@/server/actions/sourcing';
+import { readShops } from '@/server/shops';
+import { whereOf } from '@/features/shops/match';
 import { PHOTOS_OFF } from '@/features/sourcing/words';
 import type { ListerField } from '@/features/account/ListerForm';
 import { caught, done, formData, gone, refuse, run, view, type Ctx } from '../registry';
@@ -118,13 +123,51 @@ view({
   acts: { answer: run(answerByToken) }
 });
 
+// "Claim this business" (REQ-112): the same steps as the website. The secret of the steps is in the address of the screen, for one day.
+const W = claimWords('Ajar');
+view({
+  route: '/claim', auth: 'public',
+  get: async (c) => {
+    const slug = c.query.get('shop') ?? '', key = c.query.get('k') ?? '', s = (await readShops()).shops.find((x) => x.slug === slug);
+    if (!s) return gone();
+    if (s.joined) return { title: `${s.name} is on Ajar`, blocks: [{ t: 'p', text: 'This shop has an owner on Ajar. Is it yours? Sign in, or write to us if you think this is wrong.' }, { t: 'button', label: 'Sign in', to: withNext('/sign-in', '/account/leads') }, { t: 'button', label: 'Contact the team', kind: 'quiet', to: '/contact' }] };
+    if (key) return { title: W.startTitle(s.name), blocks: [{ t: 'note', tone: 'ok', text: W.answer }, { t: 'h2', text: W.docTitle }, { t: 'p', text: W.docLead },
+      { t: 'form', id: 'claim-doc', submit: { act: 'doc', label: W.docSend, params: { key } }, fields: [{ id: 'doc', kind: 'file', label: W.doc, accept: '*/*', maxBytes: DOC_MAX, required: true }] }] };
+    return { title: W.startTitle(s.name), path: `/claim?shop=${slug}`, blocks: [{ t: 'quiet', text: whereOf(s) }, { t: 'p', text: W.startLead },
+      { t: 'form', id: 'claim-start', submit: { act: 'start', label: W.send, params: { slug } }, fields: [{ id: 'email', kind: 'email', label: W.email, hint: W.emailHint, required: true }, { id: 'name', kind: 'text', label: W.name, required: true }] }] };
+  },
+  acts: {
+    start: async (c) => { const r = await claimStart(formData(c.body)); return done(r.ok ? { ok: true, go: `/claim?shop=${encodeURIComponent(String(c.body.slug ?? ''))}&k=${r.key}` } : r); },
+    doc: async (c) => ({ ...done(await claimDoc(formData(c.body))), reload: false })
+  }
+});
+view({
+  route: '/claim/setup', auth: 'public',
+  get: async (c) => {
+    const session = c.query.get('s') ?? '', s = await claimSteps(session);
+    if (!s) return { title: 'These steps are closed', blocks: [{ t: 'p', text: 'Open the link in our email again: what you filled in is saved. If the account is open already, sign in.' }, { t: 'button', label: 'Sign in', to: withNext('/sign-in', '/account/leads') }] };
+    const at = c.query.get('edit') ? 'details' : s.step, d = s.details, params = { session, step: at };
+    const fields: Field[] = at === 'details' ? [{ id: 'name', kind: 'text', label: W.yourName, value: d.name ?? '', required: true }, { id: 'business', kind: 'text', label: W.businessName, value: d.business ?? s.business, required: true }, { id: 'phone', kind: 'text', label: W.phone, value: d.phone ?? '' }, { id: 'about', kind: 'long', label: W.about, value: d.about ?? '' }]
+      : at === 'password' ? [{ id: 'password', kind: 'password', label: `${W.password} (at least ${PASSWORD_MIN} characters)`, required: true }]
+      : [{ id: 'agree', kind: 'switch', label: W.agree }, { id: 'signed', kind: 'text', label: W.sign, required: true }];
+    return { title: s.business, blocks: [{ t: 'quiet', text: `${stepLine(s, at)}. ${STEP_TITLE[at]}. ${W.signInWith} ${s.email}.` },
+      ...(at === 'terms' ? s.terms.body.split('\n\n').map((text): Block => ({ t: 'p', text })) : []),
+      { t: 'form', id: `claim-${at}`, submit: { act: 'save', label: at === 'terms' ? W.finish : W.next, params: at === 'terms' ? { ...params, sha256: s.terms.sha256 } : params }, fields },
+      ...(at === 'details' ? [] : [{ t: 'button', label: W.back, kind: 'quiet', to: `/claim/setup?s=${session}&edit=1` } as Block]), { t: 'quiet', text: W.saved }] };
+  },
+  acts: { save: run(claimSave) }
+});
 view({
   route: '/claim/:token', auth: 'public',
   get: async (c) => {
     const token = c.params.token ?? '', done = c.query.get('done');
     if (done === 'removed') return { title: 'Done', blocks: [{ t: 'p', text: 'The business is removed from Ajar and we will not write again.' }] };
-    if (done === 'stays') return { title: 'Done', blocks: [{ t: 'p', text: 'We will not send this address another invitation. The business has an Ajar account, so it stays.' }, { t: 'button', label: 'Sign in to take its items down', to: withNext('/sign-in', '/account/listings') }] };
+    if (done === 'stays') return { title: 'Done', blocks: [{ t: 'p', text: 'We will not send this address another invitation. The business has an Ajar account, so it stays.' }, { t: 'button', label: 'Sign in to take its items down', to: withNext('/sign-in', '/account') }] };
     if (done === 'photos') return { title: 'Done', blocks: [{ t: 'p', text: PHOTOS_OFF }] };
+    if (c.query.get('stop')) return { title: W.stop, blocks: [{ t: 'p', text: 'Press the button and we stop writing to you about this business.' }, { t: 'button', label: 'Stop these emails', act: { act: 'stop', label: 'Stop these emails', params: { token } } }] };
+    const plain = !c.query.get('remove') && !c.query.get('do'), v = await claimView(token);
+    if (plain && v?.state === 'done') return { title: W.doneTitle, blocks: [{ t: 'p', text: `${v.business} has its account on Ajar.` }, { t: 'button', label: 'Sign in to open it', to: withNext('/sign-in', '/account/leads') }] };
+    if (plain && v?.state === 'again') return { title: v.business, blocks: [{ t: 'p', text: W.againLead(v.mail) }, { t: 'button', label: W.again, act: { act: 'again', label: W.again, params: { token } } }] };
     const b = await api<{ business: string; place: string; items: string[]; stock: number; can_claim: boolean; photos: boolean } | null>('source_claim_peek', { token });
     if (b?.can_claim) await api('source_claim_seen', { token }).catch(() => null); // a person opened it: the app has no link scanners
     if (!b) return { title: 'This link is no longer active', blocks: [{ t: 'p', text: 'The link was already used, has expired, or the business was removed.' }, { t: 'button', label: 'Sign in to see your leads', to: withNext('/sign-in', '/account/leads') }, { t: 'button', label: 'Contact the team', kind: 'quiet', to: '/contact' }] };
@@ -132,12 +175,12 @@ view({
     return { title: `${b.business} on Ajar`, blocks: [
       { t: 'p', text: `Renters in ${b.place} can ask for your items. The account and the leads are free.` },
       { t: 'p', text: `What renters see: ${b.items.join(', ')}. ${b.stock ? `We make a draft listing from each of the ${b.stock} items on your website. Only you see the drafts: check them, add photos and publish the ones you want.` : 'Add prices and photos after you sign in.'}` },
-      { t: 'button', label: 'Claim my free account', kind: 'primary', act: { act: 'claim', label: 'Claim my free account', params: { token } } },
+      ...(b.can_claim && v?.state === 'open' ? [{ t: 'p', text: W.openLead } as const, { t: 'button', label: v.started ? W.goOn : W.open, kind: 'primary', act: { act: 'claim', label: v.started ? W.goOn : W.open, params: { token } } } as const] : []),
       ...(b.photos ? [{ t: 'p', text: 'The photos on your page are loaded from your own website.' } as const, { t: 'button', label: 'Remove my photos', kind: 'quiet', act: { act: 'photos', label: 'Remove my photos', confirm: `We take the photos of ${b.business} off Ajar at once and never show them again. The business stays.`, params: { token } } } as const] : []),
       { t: 'button', label: remove.label, kind: 'quiet', act: remove }
     ] };
   },
-  acts: { claim: run(claimBusiness), photos: run(removePhotos), remove: run(removeBusiness) }
+  acts: { claim: run(claimEnter), again: run(claimAgain), stop: run(claimStop), photos: run(removePhotos), remove: run(removeBusiness) }
 });
 
 view({

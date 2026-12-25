@@ -1,5 +1,5 @@
 import type { OverturePlace } from '@almash/kit/src/supply/overture.ts';
-import { ownSite, regionOf } from '@almash/kit/src/supply/kinds.ts';
+import { ownSite, plainSite, regionOf } from '@almash/kit/src/supply/kinds.ts';
 export type { OverturePlace } from '@almash/kit/src/supply/overture.ts';
 
 // Which Overture Maps places are rental businesses, and what they rent (REQ-030, REQ-031), in English and French. The
@@ -130,7 +130,7 @@ export function pickRental(p: OverturePlace): SourceElement | null {
   const maybe = !says && !RENTAL_KIND.has(kind) && (MAYBE_KIND.test(kind) ? named.some((t) => MAYBE_TAG.has(t) || (t === 'party' && kind === 'party_supply_store')) : named.some((t) => t === 'bouncy' || t === 'photo_booth')) && !TRADE.test(name);
   if (!says && !RENTAL_KIND.has(kind) && !maybe && !trade && !always) return null;
   if (!says && kind === 'rental_service' && !named.length) return null;
-  const phone = p.phones?.[0], website = own ?? p.websites?.[0], email = p.emails?.[0];
+  const phone = p.phones?.[0], website = own ?? p.websites?.map(plainSite).find(Boolean), email = p.emails?.[0];
   if (!says && !own && !named.length) return null;
   const tags = named.length ? named : [BY_KIND[kind] ?? (says ? 'general' : ask?.[0] ?? 'general')];
   // listed only when the name says it rents and what (or it is a shop of goods), or its category is one item kind and the name agrees

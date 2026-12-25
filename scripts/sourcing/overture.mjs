@@ -6,6 +6,7 @@
 // Prints counts only: no business name, address, phone or email (the log is public).
 import postgres from 'postgres';
 import { latestRelease } from '@almash/kit/src/supply/overture.ts';
+import { readMark } from '@almash/kit/src/supply/kinds.ts';
 import { areasOf, fetchRentals, looksWhole, townsOf } from './places.ts';
 const sql = postgres(process.env.DATABASE_URL, { max: 1, onnotice: () => {}, connection: { statement_timeout: 300_000 } });
 const call = async (fn, p) => (await sql`select ${sql('app.' + fn)}(${sql.json(p)}::jsonb) as v`)[0].v;
@@ -13,9 +14,10 @@ async function run() {
   // the Admin setting is the off switch, for the timer too
   const plan = await call('source_areas', {});
   if (!plan.on) return { off: true };
-  const release = await latestRelease();
+  // what is remembered is the release and the rules it was read with: better rules read it once more
+  const release = await latestRelease(), mark = readMark(release);
   const wanted = areasOf(process.env.AREAS || plan.areas);
-  const due = wanted.filter((a) => process.env.FORCE === '1' || plan.done[a]?.release !== release);
+  const due = wanted.filter((a) => process.env.FORCE === '1' || plan.done[a]?.release !== mark);
   if (!due.length) return { release, unchanged: true };
   const { places, byArea } = await fetchRentals(release, due);
   const out = {}; let failed = 0;
@@ -30,7 +32,7 @@ async function run() {
       const r = await call('source_import', { place_id: 'toronto', region: a, source: 'overture', data: { elements: els.slice(i, i + 200) } });
       for (const [k, v] of Object.entries(r)) sum[k] = (sum[k] ?? 0) + v;
     }
-    const end = await call('source_area_done', { region: a, release, refs: els.map((e) => `overture/${e.id}`) });
+    const end = await call('source_area_done', { region: a, release: mark, refs: els.map((e) => `overture/${e.id}`) });
     out[a] = { found: els.length, listed, new: sum.new, twins: sum.twins, gone: end.gone, live: end.live };
   }
   const [t] = await sql`select count(*) filter (where listed)::int as listed, count(*) filter (where not listed)::int as hidden from app.source_business`;

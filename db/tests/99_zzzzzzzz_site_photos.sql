@@ -4,7 +4,7 @@ select test.suite('photos of a shop''s own website');
 insert into app.place (id, name, region, lat, lng, gta, active, shop_town, official_name, tier, area, csd_type) values ('photoville', 'Photoville', 'NL', 47.0, -53.0, false, true, false, 'Photoville', 'single', 'NL', 'Town');
 create function pg_temp.id(p text) returns uuid language sql as $$ select id from app.source_business where source_ref = 'photo-' || p $$;
 create function pg_temp.shot(p_ref text, p_photos jsonb, p_more jsonb default '{}') returns jsonb language sql as $$ select jsonb_build_object('ref', 'photoitem' || p_ref, 'title', 'Sample photo tent ' || p_ref, 'tag', 'party', 'day', 5000, 'url', 'https://tents.example.test/' || p_ref, 'photos', p_photos, 'photo_url', 'https://tents.example.test/gallery/' || p_ref) || p_more $$;
-create function pg_temp.save(p_ids text[], p_items jsonb, p_more jsonb default '{}') returns jsonb language sql as $$ select app.source_site_save(jsonb_build_object('ids', (select jsonb_agg(pg_temp.id(x)) from unnest(p_ids) x), 'state', 'ok', 'reader', 3, 'items', p_items) || p_more) $$;
+create function pg_temp.save(p_ids text[], p_items jsonb, p_more jsonb default '{}') returns jsonb language sql as $$ select app.source_site_save(jsonb_build_object('ids', (select jsonb_agg(pg_temp.id(x)) from unnest(p_ids) x), 'state', 'ok', 'reader', 4, 'items', p_items) || p_more) $$;
 create function pg_temp.row(p_ref text) returns jsonb language sql as $$ select r from jsonb_array_elements(app.api('feed', '{"place": "photoville", "km": 40, "per": 48}') -> 'rows') r where r ->> 'title' = 'Sample photo tent ' || p_ref $$;
 create function pg_temp.item(p_shop text, p_ref text) returns uuid language sql as $$ select id from app.source_item where business_id = pg_temp.id(p_shop) and ref = 'photoitem' || p_ref $$;
 select test.mk_account('photo-shop') as sa \gset
@@ -64,11 +64,11 @@ select test.eq('another website starts with none', (select photos::text from app
 
 -- which websites are due: an older reader reads once more
 create function pg_temp.due() returns text language sql as $$ select string_agg((x ->> 'site') || ' ' || (x ->> 'photos'), ', ' order by x ->> 'site') from jsonb_array_elements(app.source_sites_due('{"region": "NL", "limit": 1000}') -> 'sites') x where x ->> 'site' like '%tents.example.test' $$;
-update app.setting set value = '3' where key = 'sourcing_reader';
-select test.eq('read by this reader: not due', pg_temp.due(), null);
 update app.setting set value = '4' where key = 'sourcing_reader';
+select test.eq('read by this reader: not due', pg_temp.due(), null);
+update app.setting set value = '5' where key = 'sourcing_reader';
 select test.eq('a newer reader reads every website once more', pg_temp.due(), 'tents.example.test true');
-select pg_temp.save('{one,two}', '[]', '{"state": "down", "reader": 4}');
+select pg_temp.save('{one,two}', '[]', '{"state": "down", "reader": 5}');
 select test.eq('also one that does not answer is not asked again at once', pg_temp.due(), null);
 
 -- "Remove my photos"
@@ -84,9 +84,9 @@ select test.eq('pressing again is fine', app.api('source_photos_off', jsonb_buil
 select test.eq('it is written down once', (select count(*) from app.activity where object_id = pg_temp.id('one')::text and verb = 'photos_off'), 1::bigint);
 select pg_temp.save('{one,two}', jsonb_build_array(pg_temp.shot('aa', '["https://cdn.example.test/new.jpg"]')));
 select test.eq('a later read never brings them back', (select count(*) from app.source_item where business_id in (pg_temp.id('one'), pg_temp.id('two')) and photos <> '{}'), 0::bigint);
-update app.setting set value = '5' where key = 'sourcing_reader';
+update app.setting set value = '6' where key = 'sourcing_reader';
 select test.eq('and the reader is told not to look', pg_temp.due(), 'tents.example.test false');
-update app.setting set value = '4' where key = 'sourcing_reader';
+update app.setting set value = '5' where key = 'sourcing_reader';
 
 -- the claim link, a visitor's note, and a shop's own account
 update app.source_business set website = 'https://third.example.test/', claim_token_hash = app.token_hash('photo-claim'), claim_token_expires_at = now() + interval '1 day' where source_ref = 'photo-other';

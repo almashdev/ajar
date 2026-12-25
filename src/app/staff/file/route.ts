@@ -1,5 +1,5 @@
 import { sha256 } from '@almash/kit/src/auth/crypto.ts';
-import { api } from '@/lib/db/repo';
+import { api, door } from '@/lib/db/repo';
 import { kitCall } from '@/server/bug-guide';
 import { storage } from '@/integrations/storage';
 import { fileStaff } from '@/server/mobile-views/staff/files';
@@ -39,6 +39,13 @@ export async function GET(req: Request) {
     if (!/^[A-Za-z0-9_-]{16,200}$/.test(token)) return no('Not found', 404);
     const r = await api<{ ok: boolean; key?: string; content_type?: string }>('id_view_open', { token_sha256: sha256(token), staff_id: s.id });
     return r.ok && r.key ? send(r.key, r.content_type) : no('This link has expired. Press View again.', 410);
+  }
+  if (kind === 'claim') {
+    const id = q.get('id') ?? '';
+    if (!/^[0-9a-f-]{36}$/.test(id)) return no('Not found', 404);
+    // the door checks the role and writes the view in the audit log
+    const d = await door<{ key: string; type: string } | null>(s.id, 'staff_do', 'shop_claim_doc', { id }).catch(() => null);
+    return d ? send(d.key, d.type) : no('Not found', 404);
   }
   return no('Not found', 404);
 }

@@ -187,6 +187,10 @@ Source: this repo's email catalogue plus the kit investor emails. Reference: the
 | `renter_none_left` | renter | transactional | Somebody on Ajar was asked, nobody said yes and nobody is left; Support contacts shops (never sent when nobody was asked) (REQ-031, 0142) | yes |
 | `lister_request_taken` | lister | transactional | Another lister said yes first (REQ-031, 0142) | yes |
 | `lister_offer_decided` | lister | transactional | The renter answered a claimed business's price or days (REQ-031, 0142) | yes |
+| `shop_claim_link` | person | transactional | The link a business asked for to claim its page (REQ-112); only to an address that proves the business | yes |
+| `shop_claim_reminder` | person | transactional | An unfinished claim, day 2, 5 and 10 (settings, group sourcing); stops on claim, stop or remove (REQ-112) | yes |
+| `shop_claim_refused` | person | transactional | Staff could not confirm a claim (REQ-112) | yes |
+| `shop_claim_told` | person | transactional | To the address on the website when another address of the same domain claimed the page (REQ-112) | yes |
 | `business_claim_invite` | person | marketing | Free account email to a sourced business; held until an Admin turns sourced_claim_email_on on (REQ-105) | yes |
 | `customer_chat_reply` | customer | transactional | Staff answer a live chat after the visitor left the page and left an email (once per ten minutes) | yes |
 | `rental_team_message` | renter | transactional | The Ajar team (an agent) writes on a rental; goes to the renter, the lister or both (REQ-050) | yes |

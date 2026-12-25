@@ -227,12 +227,22 @@ Listers pay to put a listing first in its category (featured) or in the Sponsore
 2. Help by hand: ask a rental shop, or find a lister. Several wants for one thing in one town show where Ajar needs listers. Press **Stop** for spam, or when the person asks.
 3. **Quote requests** shows each request, how many listers got it, the replies and the lowest price. An accepted one links to its rental. Requests with no replies point to a category that needs more listers.
 
+## Claims of rental shops {#shop-claims}
+> blurb: A shop takes over its page. What to check, and what never to do.
+
+1. **Claim this business** on a shop page sends a link by itself when the address stands on the shop's own website, or is at the same domain. You do nothing. **Rental businesses**, part **Claims**, shows each claim and which proof was used.
+2. A claim that says **Needs a check** waits for you, and is in **Tasks**. Find the phone number on the website of the shop, call it and ask. Never call a number the person gives you: it proves nothing. If the claim says that its website changed after we listed it, do not use the number there: take one from a business registry or another place this person cannot edit. Write who answered, then press **I called the business: send the link**.
+3. Did they send a document? Press **Open the document**. It must show the name of the shop. Each time it is opened is written down, and it is deleted 30 days after the answer.
+4. Not theirs, or not sure: press **Refuse**. They read only that we could not confirm it, and that address gets no link for 30 days. Other claims of the page wait for you in that time.
+5. We remind them on day 2, 5 and 10. After that you get a task to help them finish.
+6. A wrong person got a page? Tell an Admin at once. **Undo this claim** takes the page back, removes what that person entered, suspends the account and holds its money. Support gets a task with the renters to tell and the money to decide on. From then on every claim of the page waits for a check. If the person has deleted the account, the page is free already: the Admin presses **This claim was wrong**.
+
 ## Notes about rental shops {#shop-notes}
-> blurb: A shop owner wants to claim, fix or remove a shop page.
+> blurb: A shop owner wants to fix or remove a shop page.
 
 1. Open **Rental businesses**. **Notes about shops** is on top; each new note is also in **Tasks**.
-2. Check who is asking before you act: call the shop on the phone number of its own website. Nothing on this page emails the shop.
-3. A real owner wants the shop: press **Make a claim link** and send the link to them yourself. It works for 14 days and is shown once.
+2. Check who is asking before you act: call the shop on the phone number of its own website. Only the claim link goes out by email.
+3. An older note asks to claim the shop: call the shop, press **Send the claim link** and write who answered. The link goes to the address in the note by email and works for 7 days. You never see it, because whoever opens it signs in as the shop. New claims are under **Claims**.
 4. The owner wants to be left out: press **Take the shop off**. The page and its items are gone at once, and the imports do not bring them back. Only the pictures should go: press **Take the photos off**. The shop stays.
 5. **Real items from their websites** counts what the shops show on their own sites. A price there is the shop's, so never quote it as an Ajar price.
 6. Something is wrong: pass the correction on, then press **Close the note**.

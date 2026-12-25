@@ -98,6 +98,11 @@ test('robots.txt: a site that says no is not read, a redirect is asked about too
 });
 test('a site that asks for no mail says so, and a moved name is nobody’s word', async () => {
   assert.equal((await read({ '/': page('x', '<p>No unsolicited emails please. info@example-tents.test</p>') })).noSolicit, true);
+  // an address proves a claim only when no visitor of the website can have written it
+  const link = '<p>Email <a href="mailto:tents@gmail.com">tents@gmail.com</a></p>';
+  assert.equal((await read({ '/': page('x', link) })).emailSure, true);
+  assert.equal((await read({ '/': page('x', `<ol class="commentlist"><li>${link}</li></ol>`) })).emailSure, false);
+  assert.equal((await read({ '/': page('x', '<p>Email tents@gmail.com</p>') })).emailSure, false);
   const r = await readStock(`${O}/`, { name: 'A', kinds: [] }, { pauseMs: 0, fetchPage: async (u) => ({ url: u.endsWith('robots.txt') ? u : 'https://another.example.org/', status: u.endsWith('robots.txt') ? 404 : 200, type: '', body: page('x', '') }) });
   assert.equal(r.state, 'moved');
 });
