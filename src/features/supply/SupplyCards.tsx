@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { count } from '@/lib/format';
 import { Doorway } from '@/features/site/CatIcon';
 import { kindWord, PATH, photoUrl, priceText, type SupplyRead, type SupplyRow } from './items';
 
@@ -22,8 +23,8 @@ export function SupplySection({ r, title, more = PATH, id = 'supply-h' }: { r: S
   return (
     <section aria-labelledby={id} data-testid="supply-section">
       <h2 id={id}>{title}</h2>
-      <ul className="cards">{r.rows.map((x) => <SupplyCard key={`${x.home}-${x.id}`} r={x} />)}</ul>
-      {r.total > r.rows.length ? <p style={{ marginTop: 16 }}><Link className="btn btn--ghost ghost" href={more}>See all {r.total}</Link></p> : null}
+      <ul className="cards two">{r.rows.map((x) => <SupplyCard key={`${x.home}-${x.id}`} r={x} />)}</ul>
+      {r.total > r.rows.length ? <p style={{ marginTop: 16 }}><Link className="btn btn--ghost ghost" href={more}>See all {count(r.total)}</Link></p> : null}
     </section>
   );
 }

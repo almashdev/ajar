@@ -1,7 +1,7 @@
 import type { Block, Item, ViewDoc } from '@almash/kit/native-app/view';
 import { api } from '@/lib/db/repo';
 import { appUrl } from '@/lib/env';
-import { STATUS_WORDS, dayRange, money } from '@/lib/format';
+import { STATUS_WORDS, dayRange, dayWord, money } from '@/lib/format';
 import { homeForYou } from '@/server/actions/home';
 import { boot, collections, featuredHome, search, type Card } from '@/server/site';
 import { carsFor } from '@/features/cars/CarCards';
@@ -22,7 +22,7 @@ function waiting(rows: Req[], words: Record<string, string>): Array<Item & { ord
     badge: ['new', 'offered', 'accepted', 'needs_info'].includes(r.status) ? { text: 'Your turn', tone: 'warn' as const } : { text: STATUS_WORDS[r.status] ?? r.status, tone: 'ok' as const }, order: FIRST.indexOf(r.status) }));
 }
 const cards = (rows: Card[]) => rows.map((c) => ({ to: c.promoted ? `/sp/${c.promoted}` : `/listing/${c.slug}`, title: c.title, ...(c.photo ? { image: `${appUrl()}/media/${c.photo.key}`, alt: c.photo.alt || c.title } : {}),
-  lines: [c.sale_mode === 'sell' && c.sale_price_cents ? `${money(c.sale_price_cents, c.currency ?? 'CAD')} to buy` : `${money(c.price_day_cents, c.currency ?? 'CAD')} a day`, c.place, ...(c.promoted || c.featured ? ['Sponsored'] : [])] }));
+  lines: [c.sale_mode === 'sell' && c.sale_price_cents ? `${money(c.sale_price_cents, c.currency ?? 'CAD')} to buy` : `${money(c.price_day_cents, c.currency ?? 'CAD')} a ${dayWord(c.category_id)}`, c.place, ...(c.promoted || c.featured ? ['Sponsored'] : [])] }));
 
 view({
   route: '/', auth: 'public',

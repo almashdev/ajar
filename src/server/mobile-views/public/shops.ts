@@ -4,7 +4,7 @@ import { boot } from '@/server/site';
 import { readShops } from '@/server/shops';
 import { withinLimit } from '@/server/account';
 import { shopNote, wantedCreate, wantedStop } from '@/server/actions/wanted';
-import { allTowns, countIn, kindLabel, kindsOf, kmText, townGroups, whereOf, type Picked, type ShopsRead } from '@/features/shops/match';
+import { allTowns, countIn, kindLabel, kindsOf, kmText, provinceOf, provincesOf, townGroups, whereOf, type Picked, type ShopsRead } from '@/features/shops/match';
 import { fromLine, placeLine, priceLine, STOCK_NOTE, type Stock } from '@/features/shops/stock';
 import { done, formData, gone, refuse, run, view, type Ctx } from '../registry';
 
@@ -36,8 +36,12 @@ export const townOptions = (r: ShopsRead, places: Array<{ id: string; name: stri
 export async function shopSearchForm(c: Ctx): Promise<Block> {
   const [b, r] = await Promise.all([boot(), readShops()]);
   const cats = new Set(r.shops.flatMap((x) => x.items.map((i) => i.category_id)));
+  // as on the website: the province first, then a town of it
+  const towns = allTowns(r, b.places).filter((t) => countIn(r, t.id)), provinces = provincesOf(r, towns), place = towns.find((t) => t.id === c.query.get('place'))?.id;
+  const province = provinces.find((p) => p.code === (c.query.get('province') || (place && provinceOf(r, place))));
   return { t: 'form', id: 'shops', submit: { act: 'shops', label: 'Show' }, fields: [{ id: 'q', kind: 'text', label: 'Item or shop name', value: c.query.get('q') ?? '' },
-    { id: 'place', kind: 'select', label: 'Town', value: c.query.get('place') ?? '', options: [{ value: '', label: 'Every town' }, ...townOptions(r, b.places.filter((p) => countIn(r, p.id)))] },
+    { id: 'province', kind: 'select', label: 'Province', value: province?.code ?? '', options: [{ value: '', label: 'All of Canada' }, ...provinces.map((p) => ({ value: p.code, label: `${p.name} (${p.shops})` }))] },
+    ...(province ? [{ id: 'place', kind: 'select' as const, label: 'Town', value: place ?? '', options: [{ value: '', label: `All of ${province.name}` }, ...towns.filter((t) => provinceOf(r, t.id) === province.code).sort((a, z) => a.name.localeCompare(z.name)).map((t) => ({ value: t.id, label: `${t.name} (${countIn(r, t.id)})` }))] }] : []),
     { id: 'category', kind: 'select', label: 'What it rents', value: c.query.get('category') ?? '', options: [{ value: '', label: 'Everything' }, ...b.categories.filter((x) => cats.has(x.id)).map((x) => ({ value: x.id, label: x.name }))] }] };
 }
 /** Shops as cards, for the screens the app builds itself (search, after a request). */

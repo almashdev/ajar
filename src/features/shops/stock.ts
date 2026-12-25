@@ -1,4 +1,4 @@
-import { day, money } from '@/lib/format';
+import { count, day, money } from '@/lib/format';
 import { kmText } from './match';
 
 // The real items of rental shops, read from each shop's own website: a name, the price the shop states, the page and the day
@@ -14,8 +14,11 @@ export const priceText = (x: Prices): string => (x.day ? `${money(x.day)} a day`
 /** "$45 a day on their site, Dec 24, 2026" */
 export const priceLine = (x: Prices & { read_at: string }): string => { const p = priceText(x); return p ? `${p} on their site, ${day(x.read_at)}` : 'No price on their site: ask for it'; };
 export const fromLine = (x: Pick<StockRow, 'shop' | 'joined'>): string => `From ${x.shop}, ${x.joined ? 'on Ajar' : 'not joined yet'}`;
+export const readLine = (x: Pick<StockRow, 'read_at'>): string => `on their site, ${day(x.read_at)}`;
 export const placeLine = (x: Pick<StockRow, 'place' | 'km'>): string => `${x.place}${x.km !== null ? `, ${kmText(x.km)}` : ''}`;
-export const countText = (s: Pick<Stock, 'total' | 'more'>): string => `${s.more ? 'More than ' : ''}${s.total.toLocaleString('en-CA')} ${s.total === 1 ? 'item' : 'items'}`;
+/** "page 2 of 5"; the pages end at 84, so a longer list gives no last page. */
+export const pageText = (page: number, total: number, per: number): string => { const n = Math.ceil(total / per); return n > 84 ? `page ${page}` : `page ${page} of ${n}`; };
+export const countText = (s: Pick<Stock, 'total' | 'more'>): string => `${s.more ? 'More than ' : ''}${count(s.total)} ${s.total === 1 ? 'item' : 'items'}`;
 export const STOCK_NOTE = 'Read from each shop\u2019s own website. Prices are the shop\u2019s, not a quote from Ajar, and can change. The shop confirms the price and your dates.';
 /** The same address with the page of shop items in it. */
 export const withItems = (href: string, n: number): string => (n > 1 ? `${href}${href.includes('?') ? '&' : '?'}items=${n}` : href);

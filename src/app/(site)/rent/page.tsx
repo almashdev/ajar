@@ -34,7 +34,7 @@ export default async function RentPage({ searchParams }: { searchParams: SP }) {
       <RegionNotice />
       <ul className="chips" aria-label="Categories">{b.categories.map((c) => <li key={c.id}><Link href={`/rent/${c.id}`}>{c.name}</Link></li>)}</ul>
       <Facts r={r} where="all listings" />
-      <Browse base="/rent" boot={b} q={q} r={r} shopCount={shops.length} carCount={cars.length} stockCount={stock.total}
+      <Browse base="/rent" boot={b} q={q} r={r} shopCount={shops.length} carCount={cars.length} stockCount={stock.total} boookCount={stays.total}
         shops={<><CarRow cars={cars} q={q.q} /><SupplySection r={stays} title="Stays, boats, jet skis and chauffeurs on Boook.ca" more={q.q ? `${PATH}?q=${encodeURIComponent(q.q)}` : PATH} /><StockSection s={stock} title={q.q ? `“${q.q}” from rental shops` : 'Items from rental shops'} page={ip} href={(n) => withItems(href('/rent', q, {}, {}), n)} />
           <ShopSection r={sr} title={q.q ? `Rental shops for “${q.q}”` : 'Rental shops you can ask'} shops={shops} all="/shops" /></>} />
     </div>

@@ -24,6 +24,10 @@ const one = (w: string) => (w.length > 3 && !w.endsWith('ss') ? w.replace(/s$/, 
 const norm = (s: string) => s.split(' ').filter(Boolean).map(one).join(' ');
 const phrasesOf = (k: Kind) => [...k.words.split(','), k.label].map((w) => norm(clean(w))).filter(Boolean);
 
+// a search by words looks at every shop: its name is made ready once for as long as the list is held
+const nameKeys = new WeakMap<Shop, string>();
+const nameKey = (s: Shop): string => { let k = nameKeys.get(s); if (k === undefined) nameKeys.set(s, k = norm(clean(s.name))); return k; };
+
 /** How well a kind answers what somebody typed: 3 the thing itself, 2 a longer or shorter name of it, 1 mentioned, 0 no. */
 export function kindScore(k: Kind, text: string): number {
   const t = norm(head(text));
@@ -43,19 +47,21 @@ export function kindsFor(r: ShopsRead, texts: string[]): Set<string> {
   return new Set(top ? scores.filter(([, s]) => s === top).map(([tag]) => tag) : []);
 }
 
-export interface Pick { category?: string; place?: string; /** what a person typed: a thing or a shop name */ q?: string; /** an item of the catalogue: its names, and its category for a "may have it" match */ item?: { names: string[]; category: string }; near?: Point | null }
+export interface Pick { category?: string; place?: string; /** a province by its code: QC */ province?: string; /** what a person typed: a thing or a shop name */ q?: string; /** an item of the catalogue: its names, and its category for a "may have it" match */ item?: { names: string[]; category: string }; near?: Point | null }
 /** The shops that fit, the sure ones first, then the nearest, then by name. Without a place the order moves through the towns. */
 export function pickShops(r: ShopsRead, p: Pick): Picked[] {
   const near = p.near ?? pointOf(r, p.place);
   const q = p.q?.trim() ? norm(clean(p.q)) : '';
+  const from = p.province && !p.place ? p.province : null;
   const kinds = q ? kindsFor(r, [p.q!]) : p.item ? kindsFor(r, p.item.names) : null;
   const out: Picked[] = [];
   for (const s of r.shops) {
     if (p.place && !p.near && s.place_id !== p.place) continue;
+    if (from && provinceOf(r, s.place_id) !== from) continue;
     let items = p.category ? s.items.filter((i) => i.category_id === p.category) : s.items;
     let sure = true;
     if (kinds) {
-      const named = q.length >= 3 && norm(clean(s.name)).split(' ').some((_, i, w) => w.slice(i).join(' ').startsWith(q));
+      const named = q.length >= 3 && ` ${nameKey(s)}`.includes(` ${q}`);
       const hit = items.filter((i) => kinds.has(i.tag));
       // the one thing itself before a broad kind that may include it: a tent before party supplies
       if (hit.length) items = hit.sort((a, b) => Number(r.kinds[b.tag]!.narrow) - Number(r.kinds[a.tag]!.narrow));
@@ -72,18 +78,22 @@ export function pickShops(r: ShopsRead, p: Pick): Picked[] {
 /** One shop of each town in turn, so a page for everywhere does not open with one town's shops. */
 function spread(list: Picked[]): Picked[] {
   const towns = new Map<string, Picked[]>();
-  for (const s of list) { const k = `${s.sure ? 0 : 1}${s.place_id}`; towns.set(k, [...(towns.get(k) ?? []), s]); }
+  for (const s of list) { const k = `${s.sure ? 0 : 1}${s.place_id}`, l = towns.get(k); if (l) l.push(s); else towns.set(k, [s]); }
   const big = [...towns.entries()].sort((a, b) => a[0].charCodeAt(0) - b[0].charCodeAt(0) || b[1].length - a[1].length).map(([, v]) => v);
   const sure = big.filter((v) => v[0]!.sure), rest = big.filter((v) => !v[0]!.sure);
-  const deal = (rows: Picked[][]) => { const o: Picked[] = []; for (let i = 0; o.length < rows.reduce((n, x) => n + x.length, 0); i++) for (const x of rows) if (x[i]) o.push(x[i]!); return o; };
+  const deal = (rows: Picked[][]) => { const o: Picked[] = [], all = rows.reduce((n, x) => n + x.length, 0); for (let i = 0; o.length < all; i++) for (const x of rows) if (x[i]) o.push(x[i]!); return o; };
   return [...deal(sure), ...deal(rest)];
 }
 
-/** Shops in the town, and when there are few of them the nearest ones outside it (within `km`). */
-export function townAndNear(r: ShopsRead, p: Pick & { place: string }, few = 3, km = 40): { here: Picked[]; around: Picked[] } {
+/** Shops in the town, and when there are few of them the nearest ones outside it: within `km`, or within a day's drive when
+ *  there is none that close. A town without a position, or far from everything, gets shops of its province (`far`). */
+export function townAndNear(r: ShopsRead, p: Pick & { place: string }, few = 3, km = 40): { here: Picked[]; around: Picked[]; far: boolean } {
   const here = pickShops(r, p), at = pointOf(r, p.place);
-  if (here.length >= few || !at) return { here, around: [] };
-  return { here, around: pickShops(r, { ...p, place: undefined, near: at }).filter((s) => s.place_id !== p.place && s.km !== null && s.km <= km).slice(0, 12) };
+  if (here.length >= few) return { here, around: [], far: false };
+  const out = at ? pickShops(r, { ...p, place: undefined, near: at }).filter((s) => s.place_id !== p.place && s.km !== null) : [];
+  const close = out.filter((s) => s.km! <= km), around = (close.length ? close : out.filter((s) => s.km! <= 250)).slice(0, 12);
+  if (around.length || here.length) return { here, around, far: false };
+  return { here, around: pickShops(r, { ...p, place: undefined, province: provinceOf(r, p.place) }).slice(0, 12), far: true };
 }
 /** Shops around any point (a neighbourhood or a small town that has no page of its own under /in). */
 export const shopsAround = (r: ShopsRead, at: Point, km: number, p: Omit<Pick, 'near' | 'place'> = {}): Picked[] => pickShops(r, { ...p, near: at }).filter((s) => s.km !== null && s.km <= km);
@@ -103,6 +113,19 @@ function tally(r: ShopsRead): Tally {
     tallies.set(r, t);
   }
   return t;
+}
+/** The province of a town, by its code. Members' places are all in Ontario; every other town comes with its province. */
+export const provinceOf = (r: ShopsRead, place: string): string => r.towns?.[place]?.[1] ?? 'ON';
+/** The provinces that have shops, with how many shops and towns each has, in the usual order. */
+export function provincesOf(r: ShopsRead, towns: Array<{ id: string }>): Array<{ code: string; name: string; shops: number; towns: number }> {
+  const m = new Map<string, { shops: number; towns: number }>();
+  for (const t of towns) { const n = countIn(r, t.id); if (!n) continue; const k = provinceOf(r, t.id), x = m.get(k) ?? { shops: 0, towns: 0 }; m.set(k, { shops: x.shops + n, towns: x.towns + 1 }); }
+  return Object.entries(PROVINCES).filter(([code]) => m.has(code)).map(([code, name]) => ({ code, name, ...m.get(code)! }));
+}
+/** The full id of a town somebody typed without its province ("montreal" is montreal-qc), when only one town has that name. */
+export function townByName(r: ShopsRead, name: string): string | undefined {
+  const l = /^[a-z][a-z0-9-]{1,48}$/.test(name) ? Object.keys(r.towns ?? {}).filter((id) => id.replace(/-[a-z]{2}$/, '') === name) : [];
+  return l.length === 1 ? l[0] : undefined;
 }
 /** Live shops in a town, and in a category of it. */
 export const countIn = (r: ShopsRead, place: string, category?: string): number => tally(r).n.get(category ? `${place}|${category}` : place) ?? 0;
@@ -124,7 +147,7 @@ export function townGroups(towns: Town[]): Array<{ region: string; towns: Town[]
 }
 
 /** Shops grouped by kind of shop (category), the biggest group first; a shop stands in one group only. */
-export function groupShops(list: Picked[], order: Array<{ id: string; name: string }>): Array<{ id: string | null; name: string; shops: Picked[] }> {
+export function groupShops(list: Picked[], order: Array<{ id: string; name: string }>): Array<{ id: string | null; name: string; shops: Picked[]; /** every shop of the kind, also the ones that stand under another */ n: number }> {
   const count = (id: string) => list.filter((s) => s.items.some((i) => i.category_id === id)).length;
   const groups = order.map((c) => ({ ...c, n: count(c.id), shops: [] as Picked[] })).filter((c) => c.n).sort((a, b) => b.n - a.n);
   for (const s of list) {
@@ -133,13 +156,13 @@ export function groupShops(list: Picked[], order: Array<{ id: string; name: stri
     g?.shops.push({ ...s, ask: s.items.find((i) => i.category_id === g.id)! });
   }
   // a heading over one or two shops is noise: the small kinds stand together at the end
-  const big = groups.filter((g) => g.shops.length > 2).map(({ id, name, shops }) => ({ id: id as string | null, name, shops })).sort((a, b) => b.shops.length - a.shops.length);
+  const big = groups.filter((g) => g.shops.length > 2).map(({ id, name, shops, n }) => ({ id: id as string | null, name, shops, n })).sort((a, b) => b.shops.length - a.shops.length);
   const rest = groups.filter((g) => g.shops.length && g.shops.length < 3).flatMap((g) => g.shops);
-  return rest.length ? [...big, { id: null, name: 'Other rental shops', shops: rest }] : big;
+  return rest.length ? [...big, { id: null, name: 'Other rental shops', shops: rest, n: rest.length }] : big;
 }
 
 /** What a kind is called on a page: "Tents", "Tools", "Formal wear". */
-export const kindLabel = (r: ShopsRead, tag: string): string => { const l = r.kinds[tag]?.label ?? 'Items'; return /(s|gear|wear|equipment|furniture)$/i.test(l) ? l : `${l}s`; };
+export const kindLabel = (r: ShopsRead, tag: string): string => { const l = r.kinds[tag]?.label ?? 'Items'; return /(s|gear|wear|tableware|equipment|furniture|scaffolding|cooling|power|yard)$/i.test(l) ? l : `${l}s`; };
 /** What the shop rents, each word once ("Tools" is two kinds in the source). */
 export const kindsOf = (r: ShopsRead, s: Shop): string[] => [...new Set(s.items.map((i) => kindLabel(r, i.tag)))];
 export const listWords = (w: string[]): string => (w.length < 2 ? (w[0] ?? '') : `${w.slice(0, -1).join(', ')} and ${w.at(-1)}`);

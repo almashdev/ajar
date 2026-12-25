@@ -1,6 +1,6 @@
 import type { Block, ViewDoc } from '@almash/kit/native-app/view';
 import { appUrl, env } from '@/lib/env';
-import { money } from '@/lib/format';
+import { money, rentalsOf } from '@/lib/format';
 import { boot, setting } from '@/server/site';
 import { MENU } from '@/features/site/menu';
 import { earned, paybackMonths } from '@/features/seo/estimate';
@@ -51,7 +51,7 @@ async function get(route: string, c: Ctx): Promise<ViewDoc> {
 const acts = {
   send: sendAppLead('lister', '/list-your-items'),
   wanted: sendWanted, note: sendShopNote,
-  shops: async (c: Ctx) => ({ to: `/shops?${new URLSearchParams(Object.entries(c.body).flatMap(([k, v]): [string, string][] => (['q', 'place', 'category'].includes(k) && v ? [[k, String(v).slice(0, 80)]] : [])))}` }),
+  shops: async (c: Ctx) => ({ to: `/shops?${new URLSearchParams(Object.entries(c.body).flatMap(([k, v]): [string, string][] => (['q', 'province', 'place', 'category'].includes(k) && v ? [[k, String(v).slice(0, 80)]] : [])))}` }),
   earn: async (c: Ctx) => {
     const n = (k: string) => Math.max(0, Number(c.body[k]) || 0);
     const e = earned({ daysPerMonth: n('days'), dayCents: Math.min(100_000, n('price')) * 100, commissionPercent: Math.min(100, n('commission')) });
@@ -75,7 +75,7 @@ view({
         { t: 'button', label: 'Chat with us', kind: 'quiet', to: '/chat' },
         { t: 'button', label: 'Settings on this phone', kind: 'quiet', to: '/device' },
         ...(menu.length ? [{ t: 'h2', text: 'Browse' } as Block, rows(menu)] : []),
-        { t: 'h2', text: 'Rent' }, rows(b.categories.map((x): [string, string] => [`${x.name} rentals`, `/rent/${x.id}`])),
+        { t: 'h2', text: 'Rent' }, rows(b.categories.map((x): [string, string] => [rentalsOf(x), `/rent/${x.id}`])),
         { t: 'h2', text: 'Places' }, rows(b.places.filter((p) => p.gta).slice(0, 8).map((p): [string, string] => [`Rentals in ${p.name}`, `/in/${p.id}`])),
         { t: 'h2', text: 'Ajar' }, rows([['About Ajar', '/about'], ['How Ajar works', '/how-it-works'], ['Cancellations', '/cancellation-policy'], ['Earn by listing your items', '/list-your-items'], ['Trust and safety', '/trust-and-safety'], ['Questions and answers', '/faq'], ['Member guide', '/guide'], ['The Ajar blog', '/blog'], ['Notes on how Ajar works', '/notes'], ['Catalogue', '/catalogue'], ['Rental shops', '/shops'], ['Where Ajar is open', '/where'], ['Search rentals', '/search'], ['Compare rentals', '/compare'], ['Buy from listers', '/buy'], ['Careers at Ajar', '/careers'], ['Contact the team', '/contact']]),
         { t: 'h2', text: 'Legal' }, rows([['Terms of use', '/terms'], ['Privacy policy', '/privacy'], ...(b.nav ?? []).filter((n) => n.area === 'footer').map((n): [string, string] => [n.label, n.href])]),

@@ -29,8 +29,25 @@ test('shops show wherever a renter looks, and a boat rental never does', async (
     });
   }
   await page.goto('/in/toronto');
-  await expect(page.getByText(/\d+ listings? and \d+ rental shops/).first()).toBeVisible();
+  await expect(page.getByText(/\d+ listings?\b.* and [\d,]+ rental shops/).first()).toBeVisible();
   expect((await page.goto('/shops/sample-lake-boats-toronto'))?.status()).toBe(404);
+});
+
+test('shops by province first, then town; a town typed without its province opens; a town with no shop shows some', async ({ page }) => {
+  await page.goto('/shops');
+  await page.getByTestId('provinces').getByRole('link', { name: /British Columbia/ }).click();
+  await expect(page).toHaveURL(/province=BC/);
+  await expect(page.getByTestId('towns')).toContainText('Sampleville');
+  await expect(page.getByTestId('towns')).not.toContainText('Toronto');
+  await sound(page);
+  await page.getByTestId('towns').getByRole('link', { name: /Sampleville/ }).click();
+  await expect(page).toHaveURL(/place=sampleville-bc/);
+  await expect(page.locator('.shop-card').first()).toBeVisible();
+  await page.goto('/in/sampleville');
+  await expect(page).toHaveURL(/\/in\/sampleville-bc$/);
+  await page.goto('/in/ottawa');
+  await expect(page.getByTestId('shops-around').locator('.shop-card').first()).toBeVisible();
+  await sound(page);
 });
 
 test('a shop page: the facts, one honest line, the credit, no email', async ({ page }) => {

@@ -21,7 +21,13 @@ export const REVIEW_WORDS: Record<string, string> = {
   car: 'This is a car. Cars are listed on CarmaCars.ca: add it there as an owner, and it goes live after their team approves it. Your draft stays here.',
   price_check: 'The price is higher than usual, so our team is taking a look.'
 };
-export const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
+/** A count for people: 3,094. */
+export const count = (n: number): string => n.toLocaleString('en-CA');
+export const plural = (n: number, one: string, many = `${one}s`) => `${count(n)} ${n === 1 ? one : many}`;
+/** What a price is for: a stay costs so much a night, everything else a day. */
+export const dayWord = (category: string | null | undefined): 'night' | 'day' => (category === 'stays' ? 'night' : 'day');
+/** "Tools rentals", but "Small stays" and "Chauffeurs", which are not things somebody rents out. */
+export const rentalsOf = (c: { id: string; name: string }): string => (c.id === 'stays' || c.id === 'chauffeur' ? c.name : `${c.name} rentals`);
 /** A phone number as typed, to E.164 (North America default). Null when it cannot be one. */
 export function toE164(raw: string | null | undefined): string | null {
   const s = (raw ?? '').trim(); if (!s) return null;

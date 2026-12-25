@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { alternatives, comingWeekend, countIn, groupShops, kindScore, kindsFor, pickShops, placeOpen, shopIndexable, townAndNear, type Shop, type ShopsRead } from './match.ts';
+import { alternatives, comingWeekend, countIn, groupShops, kindLabel, kindScore, kindsFor, pickShops, placeOpen, provincesOf, shopIndexable, townAndNear, townByName, type Shop, type ShopsRead } from './match.ts';
 
 const kind = (label: string, category_id: string, words: string, narrow = true) => ({ label, category_id, words, narrow });
 const shop = (slug: string, place_id: string, lat: number | null, tags: Array<[string, string]>, over: Partial<Shop> = {}): Shop => ({ slug, name: slug.replaceAll('-', ' '), place_id, place: place_id, area: null, lat, lng: lat === null ? null : -79.4, phone: null, website: null, joined: false, source: 'osm', lastmod: '2026-12-01', items: tags.map(([tag, category_id]) => ({ id: `${slug}-${tag}`, tag, category_id })), ...over });
@@ -52,4 +52,28 @@ test('after a request: other shops with the same thing', () => {
 });
 test('the coming weekend', () => {
   assert.deepEqual(comingWeekend('2026-12-24'), ['2026-12-26', '2026-12-27']); assert.deepEqual(comingWeekend('2026-12-26'), ['2026-12-26', '2026-12-27']); assert.deepEqual(comingWeekend('2026-12-27'), ['2026-12-27', '2026-12-27']);
+});
+
+// towns outside the member list come with their province
+const C: ShopsRead = { ...R, places: { ...R.places, 'montreal-qc': [45.5, -73.57], 'laval-qc': [45.6, -73.75], 'far-on': [51, -90] }, towns: { 'montreal-qc': ['Montreal', 'QC'], 'laval-qc': ['Laval', 'QC'], 'windsor-ns': ['Windsor', 'NS'], 'windsor-qc': ['Windsor', 'QC'] },
+  shops: [...R.shops, shop('location-a', 'montreal-qc', 45.5, [['tools', 'tools']]), shop('location-b', 'montreal-qc', 45.51, [['tools', 'tools']]), shop('location-c', 'laval-qc', 45.6, [['party', 'party-events']])] };
+test('a province: its shops only, and the list of provinces with shops and towns', () => {
+  assert.deepEqual(names(pickShops(C, { province: 'QC' })).sort(), ['location-a', 'location-b', 'location-c']);
+  assert.deepEqual(names(pickShops(C, { province: 'QC', category: 'party-events' })), ['location-c']);
+  assert.deepEqual(names(pickShops(C, { province: 'ON', place: 'laval-qc' })), ['location-c'], 'a chosen town says more than a province');
+  const ids = ['toronto', 'ajax', ...Object.keys(C.towns!)].map((id) => ({ id }));
+  assert.deepEqual(provincesOf(C, ids), [{ code: 'ON', name: 'Ontario', shops: 5, towns: 2 }, { code: 'QC', name: 'Quebec', shops: 3, towns: 2 }]);
+});
+test('a town typed without its province is found when only one has the name', () => {
+  assert.equal(townByName(C, 'montreal'), 'montreal-qc'); assert.equal(townByName(C, 'windsor'), undefined); assert.equal(townByName(C, 'nowhere'), undefined); assert.equal(townByName(C, "x';--"), undefined);
+});
+test('a town far from everything, or without a position, still gets shops of its province', () => {
+  const near = townAndNear(C, { place: 'ajax', category: 'party-events' }); assert.equal(near.far, false); assert.deepEqual(names(near.around), ['joes-party']);
+  for (const place of ['far-on', 'no-position']) { const t = townAndNear(C, { place }); assert.equal(t.far, true, place); assert.equal(t.here.length, 0); assert.equal(t.around.length, 5, place); assert.ok(t.around.every((s) => ['toronto', 'ajax'].includes(s.place_id))); }
+});
+test('a group counts every shop of its kind, and a kind reads as people say it', () => {
+  const many: ShopsRead = { ...R, shops: Array.from({ length: 5 }, (_, i) => shop(`t${i}`, 'toronto', 43.6, i < 4 ? [['tools', 'tools']] : [['tools', 'tools'], ['bicycle', 'sports']])) };
+  assert.deepEqual(groupShops(pickShops(many, { place: 'toronto' }), [{ id: 'tools', name: 'Tools' }, { id: 'sports', name: 'Sports' }]).map((g) => [g.id, g.shops.length, g.n]), [['tools', 4, 5], [null, 1, 1]]);
+  const k = (l: string) => kindLabel({ ...R, kinds: { x: kind(l, 'tools', '') } }, 'x');
+  assert.deepEqual(['Tent', 'Linens and tableware', 'Heating and cooling', 'Generators and power', 'Scaffolding'].map(k), ['Tents', 'Linens and tableware', 'Heating and cooling', 'Generators and power', 'Scaffolding']);
 });

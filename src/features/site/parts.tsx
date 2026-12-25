@@ -1,5 +1,6 @@
 import { biggestPlaces } from '@/lib/big-places';
 import Link from 'next/link';
+import { rentalsOf } from '@/lib/format';
 import { SiteMenu } from '@almash/kit/site-menu';
 import { MENU } from '@/features/site/menu';
 import { FootGroup } from '@/features/site/FootGroup';
@@ -33,7 +34,7 @@ export function Footer({ boot }: { boot: Boot }) {
     <footer className="foot">
       <div className="wrap">
         <div className="cols">
-          <FootGroup title="Rent"><ul>{boot.categories.map((c) => <li key={c.id}><Link href={`/rent/${c.id}`}>{c.name} rentals</Link></li>)}</ul></FootGroup>
+          <FootGroup title="Rent"><ul>{boot.categories.map((c) => <li key={c.id}><Link href={`/rent/${c.id}`}>{rentalsOf(c)}</Link></li>)}</ul></FootGroup>
           <FootGroup title="Places"><ul>{biggestPlaces(boot.places, 8).map((p) => <li key={p.id}><Link href={`/in/${p.id}`}>Rentals in {p.name}</Link></li>)}</ul></FootGroup>
           <FootGroup title="Ajar"><ul>
             <li><Link href="/about">About Ajar</Link></li><li><Link href="/how-it-works">How Ajar works</Link></li><li><Link href="/cancellation-policy">Cancellations</Link></li><li><Link href="/list-your-items">Earn by listing your items</Link></li>

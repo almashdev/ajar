@@ -4,7 +4,7 @@ import { notFound } from 'next/navigation';
 import { pageMeta } from '@almash/kit/src/seo/meta.ts';
 import type { Node } from '@almash/kit/src/seo/jsonld.ts';
 import { SITE } from '@/lib/site-seo';
-import { toE164 } from '@/lib/format';
+import { rentalsOf, toE164 } from '@/lib/format';
 import { boot } from '@/server/site';
 import { itemsPage, readShops, readStock } from '@/server/shops';
 import { kindLabel, kindsOf, listWords, pickShops, shopIndexable, whereOf, type Shop, type ShopsRead } from '@/features/shops/match';
@@ -44,7 +44,7 @@ export default async function ShopPage({ params, searchParams }: P) {
   // shops of the same kinds, the nearest first
   const mine = new Set(s.items.map((i) => i.tag));
   const near = pickShops(r, { near: s.lat !== null && s.lng !== null ? { lat: Number(s.lat), lng: Number(s.lng) } : null, place: s.lat === null ? s.place_id : undefined })
-    .filter((x) => x.slug !== s.slug && x.items.some((i) => mine.has(i.tag))).map((x) => ({ ...x, ask: x.items.find((i) => mine.has(i.tag))! })).slice(0, 6);
+    .filter((x) => x.slug !== s.slug && x.items.some((i) => mine.has(i.tag))).map((x) => ({ ...x, ask: x.items.find((i) => mine.has(i.tag))! })).slice(0, 8);
   const node: Node = { '@type': 'LocalBusiness', '@id': `${SITE.origin}${path}#shop`, name: s.name, address: { '@type': 'PostalAddress', addressLocality: s.place, addressCountry: 'CA' }, ...(tel ? { telephone: tel } : {}), ...(s.website ? { url: s.website } : { url: `${SITE.origin}${path}` }),
     ...(s.lat !== null && s.lng !== null ? { geo: { '@type': 'GeoCoordinates', latitude: Number(s.lat), longitude: Number(s.lng) } } : {}) };
   return (
@@ -74,8 +74,8 @@ export default async function ShopPage({ params, searchParams }: P) {
           {!s.phone && !s.website ? <p className="small muted">Open data gives no phone or website for this shop. Ask through Ajar and our team looks into it.</p> : null}
         </aside>
       </div>
-      {near.length ? <section aria-labelledby="near-h"><h2 id="near-h">Similar shops nearby</h2><ShopCards r={r} shops={near} first={6} testId="shops-near" /></section> : null}
-      {cat ? <p className="row"><Link href={`/rent/${cat.id}/${s.place_id}`}>{cat.name} rentals in {s.place}</Link><Link href={`/shops?place=${s.place_id}`}>Every rental shop in {s.place}</Link></p> : null}
+      {near.length ? <section aria-labelledby="near-h"><h2 id="near-h">Similar shops, the nearest first</h2><ShopCards r={r} shops={near} first={8} testId="shops-near" /></section> : null}
+      {cat ? <p className="row"><Link href={`/rent/${cat.id}/${s.place_id}`}>{rentalsOf(cat)} in {s.place}</Link><Link href={`/shops?place=${s.place_id}`}>Every rental shop in {s.place}</Link></p> : null}
       <details className="card shop-claim" data-form="shop-note" data-start={JSON.stringify({ slug: s.slug, joined: s.joined })}><summary><h2>Is this your business? Claim it, fix it or have it removed</h2></summary>
         <p>Claiming is free. You then get requests and answer them on Ajar. If you do not want to be here, we take the shop off.</p>
         <Form action={shopNote} submit="Send to our team" testId="shop-note">
