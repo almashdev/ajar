@@ -34,6 +34,8 @@ export const perDay = (cents: number | null | undefined, category?: string | nul
 /** "Tools rentals", but "Small stays" and "Chauffeurs", which are not things somebody rents out. */
 export const rentalsOf = (c: { id: string; name: string }): string => (c.id === 'stays' || c.id === 'chauffeur' ? c.name : `${c.name} rentals`);
 /** A phone number as typed, to E.164 (North America default). Null when it cannot be one. */
+/** A phone number as people read it: 1 416 555 0101. A number from another country stays as it is. */
+export const sayPhone = (e164: string): string => e164.replace(/^\+1(\d{3})(\d{3})(\d{4})$/, '1 $1 $2 $3');
 export function toE164(raw: string | null | undefined): string | null {
   const s = (raw ?? '').trim(); if (!s) return null;
   const d = s.replace(/[^\d+]/g, '');

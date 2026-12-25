@@ -11,6 +11,11 @@ test('an address becomes a question, and a question the same address', () => {
   assert.deepEqual(readQuery(Object.fromEntries(new URL(hrefOf('/rent', q), 'https://ajar.rent').searchParams)), q);
   assert.equal(hrefOf('/rent/tools', { sort: 'near', page: 1, category: 'tools' }, {}, { category: 'tools' }), '/rent/tools', 'what the page decides stays out of the address');
 });
+test('another category in the panel drops the filters of the last one', () => {
+  const sp = { was: 'tools', a_kind: 'Drills', a_who: 'person' };
+  assert.deepEqual(readQuery({ ...sp, category: 'party-events' }).attrs, { who: 'person' }); assert.deepEqual(readQuery(sp).attrs, { who: 'person' });
+  assert.deepEqual(readQuery({ ...sp, category: 'tools' }).attrs, { kind: 'Drills', who: 'person' });
+});
 test('nonsense in an address is left out, an old one still works', () => {
   assert.deepEqual(readQuery({ category: "x'y", place: '../a', price_min: '-4', km: '7', sort: 'zz', page: '-9' }), { sort: 'near', page: 1 });
   assert.equal(readQuery({ sort: 'newest' }).sort, 'new'); assert.equal(readQuery({ page: '9999' }).page, 60);

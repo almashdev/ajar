@@ -1,11 +1,13 @@
 'use client';
 import { useEffect, useState } from 'react';
+import { usePhoneBox } from '@almash/kit/leads/gate';
 import { shortDate } from '@/lib/dates';
 import { addMonths, dayState, monthDays, monthName, pick, within, type Calendar, type DaysChosen } from './calendar';
 import { onDays, sayDays } from './days';
 
 // The days an item is free: two months beside each other on a wide screen, one on a phone. A press chooses days and the rent form
 // beside it takes them (and the other way round). `cal` is null for an item of a shop: we do not know its calendar and say so.
+const OPEN_MONTHS = 3;
 const WEEK = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'];
 const WORD = { past: 'not open', booked: 'taken', closed: 'free, no pickup or return', free: 'free' } as const;
 export function AvailabilityCalendar({ cal, today, from = null, minDays = 1, unit = 'day', choose = true }: { cal: Calendar; today: string; from?: string | null; minDays?: number; unit?: string; /** a press fills the rent form */ choose?: boolean }) {
@@ -13,6 +15,9 @@ export function AvailabilityCalendar({ cal, today, from = null, minDays = 1, uni
   const [ym, setYm] = useState(from && from > today && from.slice(0, 7) <= last ? from.slice(0, 7) : first);
   const [sel, setSel] = useState<DaysChosen>({ start: '', end: '' });
   const [said, setSaid] = useState('');
+  // the first months are open to everyone; a later one asks a visitor for a number once (a member is never asked)
+  const { ask, box } = usePhoneBox();
+  const later = () => { const to = addMonths(ym, 1), go = () => setYm(to); if (choose && to >= addMonths(first, OPEN_MONTHS)) ask('dates', go); else go(); };
   useEffect(() => onDays((d) => { setSel(d); if (d.start >= today && d.start <= cal.until) setYm(d.start.slice(0, 7)); }), [today, cal.until]);
   const press = (d: string) => {
     const next = pick(d, sel, cal, minDays);
@@ -35,10 +40,11 @@ export function AvailabilityCalendar({ cal, today, from = null, minDays = 1, uni
     </div>);
   return (
     <div className="cal" data-testid="calendar">
-      <div className="cal-nav"><button type="button" aria-label="Earlier month" disabled={ym <= first} onClick={() => setYm(addMonths(ym, -1))}><Arrow left /></button><button type="button" aria-label="Later month" disabled={ym >= last} onClick={() => setYm(addMonths(ym, 1))}><Arrow /></button></div>
+      <div className="cal-nav"><button type="button" aria-label="Earlier month" disabled={ym <= first} onClick={() => setYm(addMonths(ym, -1))}><Arrow left /></button><button type="button" aria-label="Later month" disabled={ym >= last} onClick={later}><Arrow /></button></div>
       <div className="cal-ms">{month(ym, false)}{ym < last ? month(addMonths(ym, 1), true) : null}</div>
       <p className="cal-key small muted"><span><i className="k-free" />Free</span><span><i className="k-booked" />Taken</span>{cal.closed.length ? <span><i className="k-closed" />No pickup or return</span> : null}{minDays > 1 ? <span>At least {minDays} {unit}s</span> : null}</p>
       <p className="small cal-said" role="status">{said || (choose ? `Choose the first and the last ${unit} here, and see the full price at once.` : '')}{sel.end ? <> <a href="#rent">See the full price</a></> : null}</p>
+      {box}
     </div>
   );
 }

@@ -1,4 +1,5 @@
 import { todayIso } from '../../lib/dates.ts';
+import { keptAcross } from './filters.ts';
 import type { FeedAsk } from './types.ts';
 
 // What the address of a feed page asks for, and back. Pure: the pages, the "more" route and the tests use it.
@@ -24,7 +25,9 @@ export function readQuery(sp: SP, fixed: Fixed = {}): FeedQuery {
   put('q', get('q').slice(0, 80)); put('category', fixed.category ?? id('category')); put('place', fixed.place ?? id('place'));
   put('km', DISTANCES.some(([k]) => k === km) ? km : undefined); put('min', dollars('price_min')); put('max', dollars('price_max'));
   const days = daysOf(get('start'), get('end')); if (days) [out.start, out.end] = days;
-  if (Object.keys(attrs).length) out.attrs = attrs;
+  // another category chosen in the panel: the filters of the last one (`was`) go
+  const kept = id('was') && id('was') !== out.category ? keptAcross(attrs) : Object.keys(attrs).length ? attrs : undefined;
+  if (kept) out.attrs = kept;
   return out;
 }
 const ISO = /^20\d{2}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/;

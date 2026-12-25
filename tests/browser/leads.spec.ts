@@ -22,6 +22,17 @@ test('photos after the free ones ask for a number, with a way out', async ({ pag
   await box.getByLabel('Mobile number').fill('12'); await box.getByRole('button', { name: 'Continue' }).click();
   await expect(box.getByRole('alert')).toHaveText('Enter your number with the area code.');
   await box.getByRole('button', { name: 'Skip for now' }).click();
-  await expect(box).toHaveCount(0); await next.click(); await expect(count).toHaveText('2 of 2');
+  await expect(box).toHaveCount(0); await expect(count).toHaveText('2 of 2');
   expect(await opens()).toEqual([true, true]);
+});
+test('the first months are open to everyone, a later one asks once', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('ajar-cookie-choice', 'essential'));
+  await page.goto(`/listing/${state().listings[1]!.slug}`);
+  const cal = page.getByTestId('calendar'), later = cal.getByRole('button', { name: 'Later month' }), month = cal.locator('h3').first(), box = page.getByTestId('phone-box');
+  await later.click(); await later.click(); await expect(box).toHaveCount(0);
+  const third = await month.textContent();
+  await later.click(); await expect(box).toBeVisible(); await page.keyboard.press('Escape');
+  await expect(box).toHaveCount(0); await expect(month).toHaveText(third!);
+  await later.click(); await box.getByRole('button', { name: 'Skip for now' }).click();
+  await expect(month).not.toHaveText(third!); await later.click(); await expect(box).toHaveCount(0);
 });

@@ -14,12 +14,16 @@ const lon2x = (lng: number, z: number) => ((lng + 180) / 360) * TILE * 2 ** z;
 const lat2y = (lat: number, z: number) => { const r = (lat * Math.PI) / 180; return ((1 - Math.log(Math.tan(r) + 1 / Math.cos(r)) / Math.PI) / 2) * TILE * 2 ** z; };
 const x2lon = (x: number, z: number) => (x / (TILE * 2 ** z)) * 360 - 180;
 const y2lat = (y: number, z: number) => { const n = Math.PI - (2 * Math.PI * y) / (TILE * 2 ** z); return (180 / Math.PI) * Math.atan(0.5 * (Math.exp(n) - Math.exp(-n))); };
-/** Shops whose pins would lie on each other share one pin that zooms in on them. */
+/** Shops whose pins would lie on each other share one pin that zooms in on them; at the closest zoom they stand above each other. */
 function shopPins(list: MapShop[], z: number): Array<{ x: number; y: number; at: MapShop[] }> {
   const out: Array<{ x: number; y: number; at: MapShop[] }> = [];
   for (const s of list) {
-    const x = lon2x(s.lng, z), y = lat2y(s.lat, z), g = z < 16 ? out.find((o) => Math.abs(o.x - x) < 70 && Math.abs(o.y - y) < 26) : undefined;
-    if (g) g.at.push(s); else out.push({ x, y, at: [s] });
+    const x = lon2x(s.lng, z), near = (y: number) => out.find((o) => Math.abs(o.x - x) < 90 && Math.abs(o.y - y) < 36);
+    let y = lat2y(s.lat, z);
+    const g = near(y);
+    if (g && z < 16) { g.at.push(s); continue; }
+    for (let o = g; o; o = near(y)) y = o.y - 36;
+    out.push({ x, y, at: [s] });
   }
   return out;
 }
@@ -106,7 +110,7 @@ export function MapSearch({ initial, query, tiles, problem = null, shops = 0 }: 
           <span className="muted small">{x.items ? <>{x.item.title}{x.item.day ? `, ${money(x.item.day)} a day on their site` : ''}{x.items > 1 ? ` and ${plural(x.items - 1, 'more item')}` : ''}</> : `${x.item.title}. Ask what they have.`}</span></li>)}</ul></> : null}
         {listers.length ? <><h2 className="small">Listers on this map</h2><ul className="row" data-testid="map-listers">{listers.map((x) => <li key={x.handle}><Link href={`/shop/${x.handle}`}>{x.name}</Link> <span className="muted small">({x.count} {x.count === 1 ? 'item' : 'items'}, {x.area.name})</span></li>)}</ul></> : null}
       </section>
-      {mapOn === false ? <p className="note small">The map is resting for today. The list shows every match.</p> : mapOn ? (
+      {mapOn === false ? <div className="map"><p className="map-down">The map is resting for today. The list shows every match.</p></div> : mapOn ? (
         <div className="map" ref={box} role="application" aria-label="Map of listings. Drag to move, use the buttons to zoom." data-testid="map"
           onPointerDown={(e) => { (e.target as HTMLElement).setPointerCapture?.(e.pointerId); drag.current = { x: e.clientX, y: e.clientY, cx, cy }; }}
           onPointerMove={(e) => { const d = drag.current; if (!d) return; setMoved(true); setView((v) => ({ ...v, lng: x2lon(d.cx - (e.clientX - d.x), v.z), lat: y2lat(d.cy - (e.clientY - d.y), v.z) })); }}

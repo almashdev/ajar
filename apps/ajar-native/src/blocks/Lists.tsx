@@ -105,7 +105,8 @@ export function Gallery({ photos, ratio, go }: { photos: Array<{ src: string; al
   // a listing's photos after the free ones ask for a phone number once (src/leads.ts)
   const box = useBox(!!path?.startsWith('/listing/')), strip = useRef<ScrollViewInstance>(null), gated = !!box && !free;
   const seen = (i: number) => {
-    if (gated && !asking && photoLocked(i, photos.length, box.rules)) { setAsking(true); boxCount('shown'); }
+    // only on the way forward: closing the box slides back over the same photo
+    if (gated && !asking && i > at && photoLocked(i, photos.length, box.rules)) { setAsking(true); boxCount('shown'); }
     setAt(i);
   };
   const back = () => { setAsking(false); if (box) strip.current?.scrollTo({ x: w * (Math.max(1, Math.floor(box.rules.free)) - 1), animated: true }); };

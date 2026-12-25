@@ -4,17 +4,17 @@ import { Arrow } from './AvailabilityCalendar';
 
 // The photos of an item: swipe or press the arrows, small pictures below, and the whole screen on a press. Every photo is in the
 // page itself, so a search engine sees them all. Before another photo opens the window gets "ajar:photo"; a listener that calls
-// preventDefault() keeps the photo closed (the phone number box uses it).
+// preventDefault() keeps the photo closed (the phone number box uses it) and calls `retry` when it may open after all.
 export interface GalleryPhoto { src: string; alt: string }
 export const PHOTO_EVENT = 'ajar:photo';
-const mayOpen = (index: number, total: number) => window.dispatchEvent(new CustomEvent(PHOTO_EVENT, { cancelable: true, detail: { index, total } }));
+const mayOpen = (index: number, total: number, retry: () => void) => window.dispatchEvent(new CustomEvent(PHOTO_EVENT, { cancelable: true, detail: { index, total, retry } }));
 export function Gallery({ photos, title, children }: { photos: GalleryPhoto[]; title: string; children?: React.ReactNode }) {
   const [at, setAt] = useState(0), [open, setOpen] = useState(false);
   const row = useRef<HTMLDivElement>(null), full = useRef<HTMLDialogElement>(null), seen = useRef(0), n = photos.length;
   const go = (i: number) => {
     const to = Math.max(0, Math.min(n - 1, i));
-    if (to === at || !mayOpen(to, n)) return;
-    seen.current = to; setAt(to); row.current?.scrollTo({ left: to * row.current.clientWidth, behavior: 'smooth' });
+    const show = () => { seen.current = to; setAt(to); row.current?.scrollTo({ left: to * row.current.clientWidth, behavior: 'smooth' }); };
+    if (to !== at && mayOpen(to, n, show)) show();
   };
   // a swipe moves the row by itself: the counter follows, and the gate may send it back
   useEffect(() => {
@@ -22,7 +22,8 @@ export function Gallery({ photos, title, children }: { photos: GalleryPhoto[]; t
     let t: ReturnType<typeof setTimeout> | undefined;
     const on = () => { clearTimeout(t); t = setTimeout(() => {
       const i = Math.round(el.scrollLeft / Math.max(1, el.clientWidth)); if (i === seen.current) return;
-      if (mayOpen(i, n)) { seen.current = i; setAt(i); } else el.scrollTo({ left: seen.current * el.clientWidth });
+      const show = () => { seen.current = i; setAt(i); };
+      if (mayOpen(i, n, () => { show(); el.scrollTo({ left: i * el.clientWidth, behavior: 'smooth' }); })) show(); else el.scrollTo({ left: seen.current * el.clientWidth });
     }, 90); };
     el.addEventListener('scroll', on, { passive: true }); return () => { clearTimeout(t); el.removeEventListener('scroll', on); };
   }, [n]);
@@ -33,7 +34,7 @@ export function Gallery({ photos, title, children }: { photos: GalleryPhoto[]; t
     <figure className="gal" data-testid="gallery" data-count={n}>
       <div className="gal-main">
         <div className="gal-row" ref={row}>{photos.map((p, i) => (
-          <button type="button" className="gal-slide" key={p.src} aria-label={`Photo ${i + 1} of ${n}, whole screen`} tabIndex={i === at ? 0 : -1} onClick={() => { if (mayOpen(i, n)) setOpen(true); }}>
+          <button type="button" className="gal-slide" key={p.src} aria-label={`Photo ${i + 1} of ${n}, whole screen`} tabIndex={i === at ? 0 : -1} onClick={() => { if (mayOpen(i, n, () => setOpen(true))) setOpen(true); }}>
             <img src={p.src} alt={p.alt || `${title}, photo ${i + 1}`} width={1200} height={900} loading={i ? 'lazy' : 'eager'} fetchPriority={i ? undefined : 'high'} decoding="async" /></button>))}</div>
         {n > 1 ? <><button type="button" className="gal-arrow gal-arrow--l" aria-label="Photo before" disabled={at === 0} onClick={() => go(at - 1)}><Arrow left /></button>
           <button type="button" className="gal-arrow gal-arrow--r" aria-label="Next photo" disabled={at === n - 1} onClick={() => go(at + 1)}><Arrow /></button>

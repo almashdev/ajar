@@ -82,17 +82,19 @@ export function RentForm({ slug, today, units, mode, slot, hours, instant, steps
   const [tip, setTip] = useState({ choice: 'none', amount: '' });
   const [code, setCode] = useState('');
   const [off, setOff] = useState<{ ok: boolean; cents?: number; label?: string; message?: string } | null>(null);
+  // the days as they are now: two fields can change before the next render (a kept form that is filled again)
+  const now = useRef({ start: '', end: '' });
   const seq = useRef(0), box = useRef<HTMLDivElement>(null);
   // days typed before the page was ready to listen (a slow phone, a browser that refills the form) are kept
   useEffect(() => {
     const el = (n: string) => box.current?.querySelector<HTMLInputElement>(`[name=${n}]`)?.value ?? '';
     const start = el('start'), end = el('end'); if (!start && !end) return;
-    const t = setTimeout(() => setV((o) => ({ ...o, start: o.start || start, end: o.end || end })), 0); return () => clearTimeout(t);
+    const t = setTimeout(() => { now.current = { start: now.current.start || start, end: now.current.end || end }; setV((o) => ({ ...o, start: o.start || start, end: o.end || end })); }, 0); return () => clearTimeout(t);
   }, []);
   const set = (k: string, val: string) => setV((o) => ({ ...o, [k]: val }));
   // the calendar on the page and this form choose the same days
-  const days = (start: string, end: string) => { setV((o) => ({ ...o, start, end })); sayDays({ start, end }); };
-  useEffect(() => onDays((d) => { setBy((b) => (mode === 'hourly' ? b : 'day')); setV((o) => (o.start === d.start && o.end === d.end ? o : { ...o, start: d.start, end: d.end })); }), [mode]);
+  const days = (start: string, end: string) => { now.current = { start, end }; setV((o) => ({ ...o, start, end })); sayDays({ start, end }); };
+  useEffect(() => onDays((d) => { now.current = { start: d.start, end: d.end }; setBy((b) => (mode === 'hourly' ? b : 'day')); setV((o) => (o.start === d.start && o.end === d.end ? o : { ...o, start: d.start, end: d.end })); }), [mode]);
   const open = v.start ? hours[String(new Date(`${v.start}T12:00:00`).getDay())] : undefined;
   const starts = open ? Array.from({ length: Math.max(0, Math.floor((open[1] - open[0]) / slot)) }, (_, i) => open[0] + i * slot) : [];
   const startM = v.start_time ? Number(v.start_time.slice(0, 2)) * 60 + Number(v.start_time.slice(3)) : null;
@@ -121,8 +123,8 @@ export function RentForm({ slug, today, units, mode, slot, hours, instant, steps
       {by === 'day' ? (
         <><div className="quick" role="group" aria-label="Quick choice of days">{quickDays({ today, minDays, from, booked, closed }).map((d) => <button key={d.label} type="button" aria-pressed={v.start === d.start && v.end === d.end} onClick={() => days(d.start, d.end)}>{d.label}</button>)}</div>
         <div className="grid2" ref={box}>
-          <label className="field"><span>{nights ? 'First night' : 'First day'}</span><input type="date" name="start" min={from && from > today ? from : today} required value={v.start} onChange={(e) => { const s = e.target.value; days(s, s && (!v.end || v.end < s) ? addDays(s, minDays - 1) : v.end); }} /></label>
-          <label className="field"><span>{nights ? 'Last night' : 'Last day'}</span><input type="date" name="end" min={v.start || today} required value={v.end} onChange={(e) => days(v.start, e.target.value)} /></label>
+          <label className="field"><span>{nights ? 'First night' : 'First day'}</span><input type="date" name="start" min={from && from > today ? from : today} required value={v.start} onChange={(e) => { const s = e.target.value, last = now.current.end; days(s, s && (!last || last < s) ? addDays(s, minDays - 1) : last); }} /></label>
+          <label className="field"><span>{nights ? 'Last night' : 'Last day'}</span><input type="date" name="end" min={v.start || today} required value={v.end} onChange={(e) => days(now.current.start, e.target.value)} /></label>
         </div></>
       ) : (
         <>

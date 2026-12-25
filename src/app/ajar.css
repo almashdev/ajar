@@ -144,7 +144,7 @@ details.act { display: inline-block; } details.act summary { list-style: none; c
 /* prize game */
 /* the game is a card at the bottom left (REQ-091); position comes from @almash/kit/ui/float.css via data-ak-card */
 .game { width: min(420px, calc(100vw - 2rem)); }
-.game .box { background: var(--paper); border-radius: 18px; padding: 22px; width: 100%; max-height: min(92vh, calc(100dvh - 6rem)); overflow: auto; position: relative; border-top: 6px solid var(--amber); box-shadow: 0 12px 40px #0004; }
+.game .box { background: var(--paper); border-radius: 18px; padding: 22px; width: 100%; max-height: min(92vh, calc(100dvh - 6rem)); overflow: auto; overscroll-behavior: contain; position: relative; border-top: 6px solid var(--amber); box-shadow: 0 12px 40px #0004; }
 .game .x { position: absolute; top: 8px; right: 10px; border: 0; background: transparent; font-size: 1.6rem; line-height: 1; cursor: pointer; color: var(--ink); min-width: 44px; min-height: 44px; }
 /* address suggestions */
 .addr { position: relative; } .addr label { font-weight: 600; }
@@ -563,7 +563,7 @@ summary.an-h { display: flex; align-items: center; justify-content: space-betwee
 
 /* one thing at the bottom of the screen at a time: the cookie notice first, then a page's own bar with the chat above it;
    GameGate waits for both (launcher places come from the kit's float.css) */
-@media (max-width: 899.98px) { body:has(.rentbar) [data-ak-float] { margin-bottom: 68px; } body:has(.publishbar) [data-ak-float] { margin-bottom: 84px; } body:has(.rentbar) .foot { padding-bottom: 96px; } body:has(.ckbar) [data-ak-float], body:has(.ckbar) .rentbar { visibility: hidden; } body:has(.ckbar) .publishbar { bottom: 112px; } }
+@media (max-width: 899.98px) { body:has(.rentbar) [data-ak-float] { margin-bottom: 68px; } body:has(.publishbar) [data-ak-float] { margin-bottom: 84px; } .foot { padding-bottom: 92px; } body:has(.rentbar) .foot { padding-bottom: 156px; } body:has(.ckbar) [data-ak-float], body:has(.ckbar) .rentbar { visibility: hidden; } body:has(.ckbar) .publishbar { bottom: 112px; } }
 .lp-top .row + .row, .lp-top form + .row { margin-top: 12px; } .mapsearch .cards { margin-top: 14px; } .acts { align-items: flex-start; } .acct .row > .field { flex: 1 1 190px; min-width: 0; }
 .foot { box-shadow: 0 50dvh 0 50dvh var(--ink); }
 .gd ol:has(> li > .gd-n) { list-style: none; margin-left: 0; padding-left: 0; } .gd ol > li:has(> .gd-n) { position: relative; padding-left: 34px; margin-bottom: 12px; } .gd ol > li > .gd-n { position: absolute; left: 0; top: 1px; }
@@ -620,8 +620,8 @@ dialog.aknew .akbr-float { top: auto; bottom: max(16px, env(safe-area-inset-bott
 .feed-count { margin: 12px 0 10px; font: 500 .9rem var(--ff-text); letter-spacing: 0; color: var(--text-2); overflow-wrap: anywhere; }
 /* the filters: a sheet on a phone, a wide box on a computer; what is on stands under the line */
 .ff-n { display: inline-grid; place-items: center; min-width: 22px; height: 22px; padding: 0 6px; border-radius: 999px; background: var(--jade); color: #fff; font-size: .78rem; }
-.ff-panel { position: fixed; z-index: 45; inset: auto 0 0 0; max-height: 88dvh; display: flex; flex-direction: column; border-radius: 18px 18px 0 0; background: var(--card); box-shadow: 0 0 0 100vmax rgb(18 50 43 / 0.45); white-space: normal; }
-.ff:not([open]) > .ff-panel { display: none; }
+.ff-panel { position: fixed; z-index: 45; inset: auto 0 0 0; max-height: 88dvh; display: flex; flex-direction: column; border-radius: 18px 18px 0 0; background: var(--card); white-space: normal; }
+.ff:not([open]) > .ff-panel { display: none; } .ff[open]::before { content: ""; position: fixed; z-index: 44; inset: 0; background: rgb(18 50 43 / 0.45); }
 .ff-head, .ff-foot { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 16px; border-bottom: 1px solid var(--line); } .ff-head h2 { margin: 0; font-size: 1.12rem; }
 .ff-foot { border: 0; border-top: 1px solid var(--line); padding-bottom: max(12px, env(safe-area-inset-bottom)); } .ff-foot .btn { flex: 1; min-height: 48px; }
 .ff-body { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 0 16px; }
@@ -665,7 +665,7 @@ body:has(.wrap--feed) :is(.top, .foot) > .wrap { max-width: 90rem; }
   .feed-side a[aria-current] { background: var(--jade-soft); color: var(--ink); font-weight: 700; } .feed-pills, .feed-strip { margin: 12px 0 0; padding: 0; } .feed-main { padding-top: 0; }
   .feed-bar { margin: 12px 0 0; padding: 2px 0; overflow: visible; flex-wrap: wrap; } .feed-filters { flex-wrap: wrap; } .feed-bar summary, .feed-filters select, .feed-clear { min-height: 44px; }
   @media (hover: hover) { .feed-side a:not([aria-current]):hover { background: var(--surface); } }
-  .ff { position: static; } .ff-panel { position: absolute; inset: auto; z-index: 15; width: min(820px, calc(100vw - 330px)); max-height: min(640px, calc(100dvh - 240px)); margin-top: 8px; border: 1px solid var(--line); border-radius: var(--r); box-shadow: 0 18px 50px rgb(18 50 43 / 0.2); }
+  .ff { position: static; } .ff[open]::before { display: none; } .ff-panel { position: absolute; inset: auto; z-index: 15; width: min(820px, calc(100vw - 330px)); max-height: min(640px, calc(100dvh - 240px)); margin-top: 8px; border: 1px solid var(--line); border-radius: var(--r); box-shadow: 0 18px 50px rgb(18 50 43 / 0.2); }
   .ff-body { display: block; columns: 2; column-gap: 28px; } .ff-g { break-inside: avoid; } .ff-foot { justify-content: flex-end; } .ff-foot .btn { flex: none; } body:has(.ff[open]) { overflow: visible; }
 }
 @media (min-width: 1200px) { .fgrid:not(.list) { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 24px 14px; } .feed--wide .fgrid:not(.list) { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
