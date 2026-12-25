@@ -5,6 +5,7 @@ import { STATUS_WORDS, dayRange } from '@/lib/format';
 import { requireAccount } from '@/server/account';
 import { Form } from '@/features/forms/Form';
 import { calendarSet } from '@/server/actions/listing';
+import { todayIso } from '@/lib/dates';
 
 // The lister's calendar: rentals that hold days, days blocked for a listing, and closed days (a date, a range or a
 // weekday) for one listing or for everything they list. Pickups and returns cannot fall on a closed day.
@@ -15,11 +16,10 @@ interface Cal { listings: Array<{ id: string; title: string; units: number; stat
 export default async function Calendar() {
   const a = await requireAccount('/account/calendar');
   const c = await api<Cal>('calendar_mine', { account_id: a.id });
-  const today = new Date().toISOString().slice(0, 10);
+  const today = todayIso();
   const pick = <label className="field"><span>Listing</span><select name="listing_id" required defaultValue="">{<option value="">Choose a listing</option>}{c.listings.map((l) => <option key={l.id} value={l.id}>{l.title || 'Untitled draft'}</option>)}</select></label>;
   return (
-    <div className="wrap narrow" style={{ paddingTop: 24 }}>
-      <p><Link href="/account">Back to my account</Link></p>
+    <div className="wrap narrow acct-page">
       <h1>My calendar</h1>
       <h2>Rentals that hold days</h2>
       {c.rentals.length ? <ul className="plain stack">{c.rentals.map((r) => <li key={r.id}><Link href={`/account/requests/${r.id}`}>{r.number}</Link> · {r.title} · {dayRange(r.start_date, r.end_date)}{r.units > 1 ? ` · ${r.units} items` : ''} · {STATUS_WORDS[r.status] ?? r.status}</li>)}</ul> : <p className="muted">No rentals hold days right now.</p>}

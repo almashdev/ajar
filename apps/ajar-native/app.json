@@ -4,7 +4,7 @@
     "slug": "ajar",
     "scheme": "ajar",
     "version": "1.0.0",
-    "orientation": "portrait",
+    "orientation": "default",
     "icon": "../ajar/assets/icon-only.png",
     "userInterfaceStyle": "automatic",
     "splash": {
@@ -40,7 +40,9 @@
       ],
       "blockedPermissions": [
         "android.permission.RECORD_AUDIO",
-        "android.permission.READ_EXTERNAL_STORAGE"
+        "android.permission.READ_EXTERNAL_STORAGE",
+        "android.permission.WRITE_EXTERNAL_STORAGE",
+        "android.permission.SYSTEM_ALERT_WINDOW"
       ],
       "intentFilters": [
         {
@@ -130,6 +132,11 @@
             {
               "scheme": "https",
               "host": "ajar.rent",
+              "pathPrefix": "/shops"
+            },
+            {
+              "scheme": "https",
+              "host": "ajar.rent",
               "pathPrefix": "/review"
             },
             {
@@ -146,6 +153,56 @@
               "scheme": "https",
               "host": "ajar.rent",
               "pathPrefix": "/app"
+            },
+            {
+              "scheme": "https",
+              "host": "ajar.rent",
+              "pathPrefix": "/shop"
+            },
+            {
+              "scheme": "https",
+              "host": "ajar.rent",
+              "pathPrefix": "/compare"
+            },
+            {
+              "scheme": "https",
+              "host": "ajar.rent",
+              "pathPrefix": "/become-a-lister"
+            },
+            {
+              "scheme": "https",
+              "host": "ajar.rent",
+              "pathPrefix": "/link-expired"
+            },
+            {
+              "scheme": "https",
+              "host": "ajar.rent",
+              "pathPrefix": "/buy"
+            },
+            {
+              "scheme": "https",
+              "host": "ajar.rent",
+              "pathPrefix": "/staff"
+            },
+            {
+              "scheme": "https",
+              "host": "ajar.rent",
+              "pathPrefix": "/blog"
+            },
+            {
+              "scheme": "https",
+              "host": "ajar.rent",
+              "pathPrefix": "/guide"
+            },
+            {
+              "scheme": "https",
+              "host": "ajar.rent",
+              "pathPrefix": "/how-it-works"
+            },
+            {
+              "scheme": "https",
+              "host": "ajar.rent",
+              "pathPrefix": "/collections"
             }
           ],
           "category": [
@@ -164,7 +221,10 @@
         {
           "ios": {
             "useFrameworks": "static",
-            "forceStaticLinking": ["RNFBApp", "RNFBMessaging"]
+            "forceStaticLinking": [
+              "RNFBApp",
+              "RNFBMessaging"
+            ]
           }
         }
       ],
@@ -180,7 +240,9 @@
       [
         "expo-notifications",
         {
-          "color": "#12322B"
+          "icon": "../ajar/assets/notification/drawable-xxxhdpi/ic_stat_ajar.png",
+          "color": "#12322B",
+          "defaultChannel": "alerts"
         }
       ],
       [

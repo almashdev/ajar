@@ -1,0 +1,63 @@
+// The main jobs of the app, done with taps in Chromium against the test stack: join and send a rent request, answer it as
+// the lister, keep a place in a tab, lose the connection. Run after build.mjs, with the site up and walk.mjs's server:
+//   DATABASE_URL=<the stack's database> node scripts/walk/flows.mjs <repo root> <out folder>
+import { randomBytes, createHash } from 'node:crypto';
+import { createRequire } from 'node:module';
+import { existsSync, mkdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { serve } from './serve.mjs';
+
+const [root, out] = process.argv.slice(2);
+mkdirSync(out, { recursive: true });
+const { chromium } = createRequire(join(root, 'package.json'))('@playwright/test');
+const sql = createRequire(join(root, 'package.json'))('postgres')(process.env.DATABASE_URL, { max: 1, onnotice: () => {} });
+const s = JSON.parse(readFileSync(join(root, 'tests/browser/.state.json'), 'utf8'));
+const { base, close } = serve(s.base);
+const browser = await chromium.launch(existsSync('/opt/pw-browsers/chromium') ? { executablePath: '/opt/pw-browsers/chromium' } : {});
+let bad = 0, n = 0;
+const errs = [];
+const page = async (token) => {
+  const c = await browser.newContext({ baseURL: base, viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, reducedMotion: 'reduce' });
+  if (token) await c.addInitScript((t) => { if (!localStorage.getItem('ajar.token')) localStorage.setItem('ajar.token', t); }, token);
+  const p = await c.newPage();
+  p.setDefaultTimeout(8000);
+  p.on('pageerror', (e) => errs.push(String(e)));
+  return p;
+};
+const ok = async (name, p, fn) => {
+  try { await fn(); console.log(`ok   ${name}`); } catch (e) { bad++; console.log(`FAIL ${name}\n     ${String(e).split('\n').slice(0, 6).join('\n     ')}`); }
+  await p.screenshot({ path: join(out, `${String(++n).padStart(2, '0')}-${name.replace(/[^a-z0-9]+/gi, '-').toLowerCase().slice(0, 50)}.png`) });
+};
+// the words a person sees: tabs and earlier screens that stay loaded are not on the screen
+const see = (p, t) => p.getByText(t).filter({ visible: true }).first().waitFor();
+const tap = async (p, role, name) => { const b = p.getByRole(role, { name }).filter({ visible: true }).last(); await b.waitFor(); await b.click(); };
+const day = (k) => { const d = new Date(Date.now() + k * 86400000); return { m: d.toLocaleString('en-CA', { month: 'long' }), d: d.getDate(), later: (d.getFullYear() * 12 + d.getMonth()) - (new Date().getFullYear() * 12 + new Date().getMonth()) }; };
+const pick = async (p, label, k) => { const t = day(k); await tap(p, 'button', new RegExp(`^${label}`)); for (let i = 0; i < t.later; i++) await tap(p, 'button', 'Month after'); await tap(p, 'button', new RegExp(`^${t.m} ${t.d}$`)); };
+
+const g = await page(), email = `walk-${randomBytes(4).toString('hex')}@example.test`;
+await g.goto('/');
+await ok('search from the home screen', g, async () => { await g.getByLabel('What do you need?').first().fill('tent'); await tap(g, 'button', 'Search rentals'); await tap(g, 'link', /Four person camping tent/); await see(g, 'Choose your days'); });
+await ok('choose days on a calendar and see the price', g, async () => { await pick(g, 'First day', 40); await pick(g, 'Last day', 41); await tap(g, 'button', 'See the price'); await see(g, 'Service fee'); });
+await ok('join on the way, and come back to the item', g, async () => {
+  await tap(g, 'button', 'Sign in to send your request'); await tap(g, 'button', 'New here? Create an account');
+  await g.getByLabel('Your name').fill('Wanda Walker'); await g.getByLabel('Email', { exact: true }).last().fill(email); await g.getByLabel('Password (at least 10 characters)').fill('a long walk 42');
+  await tap(g, 'button', 'Create my account'); await see(g, 'Message to the lister');
+});
+await ok('send the rent request', g, async () => { await g.getByLabel('Message to the lister').last().fill('For a weekend at the lake.'); await tap(g, 'button', /^Send/); await see(g, /Request AJ-|Confirm your email|email/i); });
+await ok('back never returns to the sign-in form', g, async () => { for (let i = 0; i < 8 && !(await g.getByRole('tab', { name: 'My Ajar' }).filter({ visible: true }).count()); i++) { if (await g.getByRole('button', { name: 'Create my account' }).filter({ visible: true }).count()) throw new Error('the form came back'); await g.getByRole('link', { name: 'Go back' }).filter({ visible: true }).last().click(); await g.waitForTimeout(400); } await tap(g, 'tab', 'My Ajar'); await see(g, 'Hi Wanda'); });
+
+const token = randomBytes(32).toString('base64url');
+await sql`select app.api('session_create', ${sql.json({ account_id: s.lister.id, token_hash: createHash('sha256').update(token).digest('hex') })})`;
+const l = await page(token);
+await l.goto('/');
+await ok('a lister sees the request first', l, async () => { await see(l, 'Waiting for you'); await see(l, 'Your turn'); });
+await ok('a tab keeps what was typed', l, async () => { await tap(l, 'tab', 'Search'); await l.getByRole('textbox', { name: 'Search', exact: true }).filter({ visible: true }).first().fill('ladder'); await tap(l, 'tab', 'Home'); await tap(l, 'tab', 'Search'); if ((await l.getByRole('textbox', { name: 'Search', exact: true }).filter({ visible: true }).first().inputValue()) !== 'ladder') throw new Error('the words are gone'); await tap(l, 'tab', 'Home'); });
+await ok('accept with one tap', l, async () => { await tap(l, 'link', /Ravi wants to rent it/); await tap(l, 'button', 'Accept'); await see(l, /confirmed as soon as the renter pays/); });
+await ok('home is up to date after going back', l, async () => { await l.getByRole('link', { name: 'Go back' }).last().click(); await l.getByText(/Ravi wants to rent it/).first().waitFor({ state: 'detached' }); });
+await ok('a long choice opens a list with search', l, async () => { await tap(l, 'tab', 'Search'); await tap(l, 'button', /^Category/); await l.getByLabel('Find').fill('music'); await tap(l, 'button', 'Music gear'); await see(l, 'Music gear'); });
+await ok('no connection says so and offers to try again', l, async () => { await l.context().setOffline(true); await tap(l, 'tab', 'Updates'); await see(l, /No connection/); await l.context().setOffline(false); await tap(l, 'button', 'Try again'); await see(l, 'Everything we emailed you about your rentals, listings and payments.'); });
+await ok('sign out leaves no member screen', l, async () => { await tap(l, 'tab', 'More'); await tap(l, 'button', 'Sign out'); await l.getByRole('tab', { name: 'My Ajar' }).waitFor({ state: 'detached' }); await tap(l, 'tab', 'Earn'); });
+await browser.close(); close(); await sql.end();
+if (errs.length) { bad += errs.length; console.log(`script errors:\n  ${errs.join('\n  ')}`); }
+console.log(bad ? `${bad} failed` : 'every flow works');
+process.exit(bad ? 1 : 0);

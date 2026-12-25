@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { plainWords } from '@/features/staff/words';
 import { asStaff, requireStaff } from '@/server/staff';
 import { Do, Table } from '@/features/staff/ui';
 import { day, money } from '@/lib/format';
@@ -22,9 +23,9 @@ export default async function Sales({ searchParams }: { searchParams: Promise<{ 
     <p className="row">{FILTERS.map(([k, l]) => <Link key={k} className={`btn btn--primary btn--sm sm ${k === status ? '' : 'ghost'}`} href={k ? `/staff/sales?status=${k}` : '/staff/sales'}>{l}</Link>)}</p>
     <Table label="Sales" head={['Order', 'Item', 'Status', 'Paid', 'Total', 'Seller keeps', 'Buyer', 'Seller', 'Returns', 'Refunds']} empty="No orders yet."
       rows={d.rows.map((r) => [r.number, `${r.qty > 1 ? `${r.qty} × ` : ''}${r.title}`, SALE_WORDS[r.status] ?? r.status, r.paid_at ? day(r.paid_at) : '', money(r.total_cents, r.currency), money(r.lister_earnings_cents, r.currency), r.buyer_email, r.seller_email,
-        r.final_sale ? 'Final sale' : r.return_until ? `Until ${day(r.return_until)}` : '', r.refunds.map((f) => `${money(f.amount_cents, r.currency)} ${f.status}`).join(', ')])} />
+        r.final_sale ? 'Final sale' : r.return_until ? `Until ${day(r.return_until)}` : '', r.refunds.map((f) => `${money(f.amount_cents, r.currency)}: ${plainWords(f.status).toLowerCase()}`).join(', ')])} />
     {can && settle.length ? <><h2>Settle an order</h2>
-      <Do name="sale_resolve" label="Save" done="Saved. The buyer has been told when a refund was made.">
+      <Do name="sale_resolve" label="Save" confirm="Settle this order now? A refund goes back to the buyer's card." done="Saved. The buyer has been told when a refund was made.">
         <div className="row"><label className="field"><span>Order</span><select name="id">{settle.map((r) => <option key={r.id} value={r.id}>{r.number}: {SALE_WORDS[r.status]}</option>)}</select></label>
           <label className="field"><span>Do</span><select name="what"><option value="refund">Refund in full</option><option value="close">Close as final (item kept)</option></select></label>
           <label className="check"><input type="checkbox" name="restock" /> <span>Put the item back in stock</span></label></div>

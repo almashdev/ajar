@@ -1,0 +1,26 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { nextStep, trackAt } from './next.ts';
+import { quickDays } from './quick.ts';
+
+const x = { other: 'Lena', ends: 'Jan 6, 2027', total: '$40', reviewed: false };
+test('every open status says whose turn it is, and only one side has it', () => {
+  for (const s of ['new', 'needs_info', 'offered', 'accepted']) assert.notEqual(nextStep('lister', s, x)!.mine, nextStep('renter', s, x)!.mine, s);
+  for (const s of ['new', 'needs_info', 'offered', 'accepted', 'confirmed', 'active', 'returned', 'closed']) for (const side of ['lister', 'renter'] as const) { const n = nextStep(side, s, x)!; assert.ok(n.title && n.body); assert.equal(!!n.to, !!n.label); }
+  for (const s of ['declined', 'cancelled', 'expired', 'disputed']) { assert.equal(nextStep('renter', s, x), null); assert.equal(trackAt(s), null); }
+  assert.equal(nextStep('renter', 'closed', { ...x, reviewed: true }), null);
+});
+test('a renter whose ID is not checked is sent there first, before the payment', () => {
+  assert.equal(nextStep('renter', 'accepted', { ...x, id: 'do' })!.to, '/account/id');
+  assert.equal(nextStep('renter', 'accepted', { ...x, id: 'wait' })!.mine, false);
+  assert.equal(nextStep('renter', 'accepted', x)!.to, '#pay');
+  assert.equal(nextStep('renter', 'new', { ...x, id: 'do' })!.to, '/account/id');
+});
+test('quick days: weekends, the shortest rental, booked days and the first free day', () => {
+  const wed = '2027-01-06', q = (o: Partial<Parameters<typeof quickDays>[0]> = {}) => quickDays({ today: wed, minDays: 1, from: null, booked: [], ...o });
+  assert.deepEqual(q().map((d) => [d.label, d.start, d.end]), [['Tomorrow', '2027-01-07', '2027-01-07'], ['This weekend', '2027-01-09', '2027-01-10'], ['Next weekend', '2027-01-16', '2027-01-17'], ['A week', '2027-01-07', '2027-01-13']]);
+  assert.equal(q({ minDays: 3 }).find((d) => d.label === 'This weekend')!.end, '2027-01-11');
+  assert.deepEqual(q({ booked: [{ from: '2027-01-10', to: '2027-01-12' }] }).map((d) => d.label), ['Tomorrow', 'Next weekend']);
+  assert.deepEqual(q({ from: '2027-01-12' }).map((d) => d.label), ['Next weekend']);
+  assert.equal(quickDays({ today: '2027-01-10', minDays: 1, from: null, booked: [] }).find((d) => d.label === 'This weekend'), undefined);
+});

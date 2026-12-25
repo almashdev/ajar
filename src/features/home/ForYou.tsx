@@ -38,7 +38,7 @@ export function ForYou() {
   if (!rails.length) return null;
   const forget = () => { try { localStorage.removeItem(RECENT_KEY); localStorage.removeItem(PLACE_KEY); } catch { /* nothing to clear */ } setRails((r) => r.filter((x) => x.id === 'saved')); };
   return (
-    <section aria-label="For you" data-testid="for-you">
+    <section className="foryou" aria-label="For you" data-testid="for-you">
       {rails.map((r) => <div key={r.id} data-rail={r.id}>
         <h2>{TITLE[r.id] ?? r.title}</h2>
         <ul className="cards">{r.rows.map((c) => <ListingCard key={c.id} c={c} />)}</ul>

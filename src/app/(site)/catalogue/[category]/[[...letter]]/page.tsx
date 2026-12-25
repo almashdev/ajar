@@ -6,6 +6,7 @@ import { SITE } from '@/lib/site-seo';
 import { boot } from '@/server/site';
 import { seoCatalogue } from '@/server/seo';
 import { letterOf } from '@/features/seo/grammar';
+import { fitDescription, fitTitle } from '@/features/seo/copy';
 import { Crumbs, JsonLd } from '@/features/site/parts';
 
 // A category's catalogue. The first page is the hub (indexed); a letter or a later page is only navigation (noindex).
@@ -24,7 +25,7 @@ export async function generateMetadata(p: P) {
   const r = await load(p);
   if (!r) return {};
   const hub = !r.L && r.page === 1 && r.d.total > 0;
-  return pageMeta(SITE, { title: `${r.c.name} to rent: the catalogue${r.L ? `, ${r.L}` : ''}`, description: `${r.c.blurb} Browse ${r.d.total} ${r.c.name.toLowerCase()} items with estimated rental prices on Ajar.`.slice(0, 158), path: `/catalogue/${r.c.id}${r.L ? `/${r.L.toLowerCase()}` : ''}`, noindex: !hub });
+  return pageMeta(SITE, { title: fitTitle(`${r.c.name} to rent: the catalogue${r.L ? `, ${r.L}` : ''}`), description: fitDescription(r.c.blurb, [`Browse ${r.d.total.toLocaleString('en-CA')} kinds of things to rent, with estimated day prices.`]), path: `/catalogue/${r.c.id}${r.L ? `/${r.L.toLowerCase()}` : ''}`, noindex: !hub });
 }
 export default async function CategoryCatalogue(p: P) {
   const r = await load(p);
@@ -40,7 +41,7 @@ export default async function CategoryCatalogue(p: P) {
       <h1>{c.name} to rent{L ? `: ${L}` : ''}</h1>
       <p className="muted">{c.blurb} <Link href={`/rent/${c.id}`}>See live {c.name.toLowerCase()} listings</Link>.</p>
       {d.letters.length > 1 ? <nav aria-label="Items by first letter"><ul className="chips">{d.letters.map((x) => <li key={x.letter}><Link href={`/catalogue/${c.id}/${x.letter.toLowerCase()}`}>{x.letter} ({x.n})</Link></li>)}</ul></nav> : null}
-      <VizBoard sections={[{ id: 'items', heading: `${c.name} items`, icon: 'box', paras: [pages > 1 ? `Page ${page} of ${pages}.` : ''].filter(Boolean), stats: [{ value: String(d.total), label: d.total === 1 ? 'item' : 'items', icon: 'box' }, ...(d.letters.length > 1 ? [{ value: String(d.letters.length), label: 'first letters', icon: 'tag' }] : [])] }]} />
+      <VizBoard sections={[{ id: 'items', heading: L ? `Starting with ${L}` : `All ${c.name.toLowerCase()}`, icon: 'box', paras: [pages > 1 ? `Page ${page} of ${pages}.` : ''].filter(Boolean), stats: [{ value: d.total.toLocaleString('en-CA'), label: d.total === 1 ? 'kind of thing to rent' : 'kinds of things to rent', icon: 'box' }] }]} />
       <ul className="chips" data-testid="catalogue-items">{d.items.map((x) => <li key={x.slug}><Link href={`/rent-a/${x.slug}`}>{x.name}</Link></li>)}</ul>
       {pages > 1 ? <nav className="pager" aria-label="Pages">
         {page > 1 ? <Link className="btn btn--ghost btn--sm ghost sm" href={`${base}?page=${page - 1}`} rel="prev">Previous page</Link> : null}

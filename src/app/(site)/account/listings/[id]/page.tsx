@@ -1,4 +1,4 @@
-import type { Track } from '@almash/kit/steps';
+import { progressWords, type Track } from '@almash/kit/steps';
 import { ListerSteps } from '@/features/steps/ListerSteps';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
@@ -25,8 +25,8 @@ type LFile = { id: string; key: string; label: string; type: string; bytes: numb
 // The single-page listing form (YP-03): basics, photos, price, availability, rules, pickup area.
 export const metadata = privateMeta('My listing');
 export const dynamic = 'force-dynamic';
-export default async function EditListing({ params }: { params: Promise<{ id: string }> }) {
-  const { id } = await params;
+export default async function EditListing({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ photos?: string }> }) {
+  const [{ id }, sp] = await Promise.all([params, searchParams]);
   const a = await requireAccount(`/account/listings/${id}`);
   if (!/^[0-9a-f-]{36}$/.test(id)) notFound();
   const steps = await api<Track | null>('lister_steps', { account_id: a.id, id }).catch(() => null);
@@ -36,10 +36,10 @@ export default async function EditListing({ params }: { params: Promise<{ id: st
   if (!l) notFound();
   const attrs = (l.attributes ?? []) as Attr[], files = (l.files ?? []) as LFile[];
   return (
-    <div className="wrap narrow" style={{ paddingTop: 24 }}>
-      <p><Link href="/account">Back to my account</Link></p>
+    <div className="wrap narrow acct-page">
       <h1>{l.status === 'draft' ? 'List an item' : 'My listing'}</h1>
-      {steps && steps.stage ? <section className="card" aria-label="Your steps to go live"><h2 style={{ marginTop: 0 }}>Your steps to go live</h2><ListerSteps t={steps} viewer="owner" /></section> : null}
+      {sp.photos === 'missing' ? <p className="note">This is a copy. Some photos could not be copied: add them again below.</p> : null}
+      {steps && steps.stage ? <details className="card golive"><summary>Your steps to go live<small>{progressWords(steps)}</small></summary><ListerSteps t={steps} viewer="owner" /></details> : null}
       <ListingEditor initial={l} categories={b.categories.map((c) => [c.id, c.name])} places={b.places.map((p) => [p.id, p.name])} maxPhotos={setting(b, 'listing_max_photos', 12)} verified={a.verified} />
       {attrs.length ? (
         <section className="card stack" style={{ marginTop: 16 }} aria-labelledby="attr-h" data-testid="attr-form">

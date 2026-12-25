@@ -13,9 +13,8 @@ const EMPTY: Overview = { requests_new: 0, requests_accepted: 0, listings_review
 export const metadata = { title: 'Ajar staff', robots: { index: false, follow: false } };
 export const dynamic = 'force-dynamic';
 export default async function StaffLayout({ children }: { children: React.ReactNode }) {
-  const staff = await requireStaff('/staff');
   // the academy gate (off unless an Admin turns it on): until their path is passed, only the academy and the guide open
-  const path = (await headers()).get('x-path') ?? '/staff';
+  const path = (await headers()).get('x-path') ?? '/staff', staff = await requireStaff(path);
   if (!gateAllows(path, LEARN) && (await learn.gate(staff.id).catch(() => null))?.blocked) redirect(LEARN.academy);
   // the menu counts never take the portal down (release 46 port: per-section fallbacks)
   const [o, t] = await Promise.all([settle(asStaff<Overview>('staff_read', 'overview'), EMPTY, 'menu counts'),

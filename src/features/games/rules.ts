@@ -12,6 +12,8 @@ export const GAMES: GameKind[] = ['wheel', 'doors', 'scratch', 'blackjack', 'cup
 export const CLAIM_REST_DAYS = 30;
 export const SAVED_DAYS = 14;
 export const gameDay = (now: number) => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(now));
+/** Today's date in Toronto, the clock every rental day uses. */
+export const todayToronto = () => gameDay(Date.now());
 export const shownToday = (m: GameMemory, now: number) => (m.day === gameDay(now) ? m.shows ?? 0 : 0);
 export const countShown = (m: GameMemory, now: number): GameMemory => ({ ...m, day: gameDay(now), shows: shownToday(m, now) + 1 });
 export const savedPrize = (m: GameMemory, now: number) => (m.won && !(m.claimedAt && m.claimedAt >= m.won.at) && now - m.won.at < SAVED_DAYS * 86_400_000 ? m.won : null);

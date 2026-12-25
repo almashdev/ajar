@@ -2,6 +2,7 @@ import type { Block, Field } from '@almash/kit/native-app/view';
 import { api } from '@/lib/db/repo';
 import { day, money, plural, when } from '@/lib/format';
 import { boot } from '@/server/site';
+import { MONTHS, total, type Earnings } from '@/features/listing/earnings';
 import { KIND_WORDS, ruleSays, type Rule } from '@/features/market/RuleFields';
 import { POST as uploadRoute } from '@/app/api/upload/route';
 import { saveShop } from '@/server/actions/listing';
@@ -12,7 +13,7 @@ import { savePromo } from '@/server/actions/sponsored';
 import { catalogRequest, catalogUse, priceRuleSave } from '@/server/actions/market';
 import { shipProfileSave } from '@/server/actions/shipping';
 import { checklistSave, listingChecklist } from '@/server/actions/trust';
-import { button, date, dollars, download, file, form, long, me, onWebsite, photo, pictures, run, select, text, toggle, upload, view } from './common';
+import { amount, button, date, dollars, download, file, form, long, me, onWebsite, photo, pictures, run, select, text, toggle, upload, view, only } from './common';
 
 view({
   route: '/account/payouts', auth: 'member',
@@ -24,10 +25,26 @@ view({
       { t: 'stats', items: [{ label: 'pending', value: money(b.pending_cents) }, { label: 'available', value: money(b.available_cents) }, { label: 'withdrawn', value: money(b.withdrawn_cents) }, ...(b.tips_cents ? [{ label: 'in tips, all yours', value: money(b.tips_cents) }] : []), ...(b.fees_owed_cents ? [{ label: 'owed from cash rentals', value: money(b.fees_owed_cents) }] : [])] },
       { t: 'quiet', text: `Pending is money from paid rentals that are not finished yet. It becomes available when a rental closes, after the return window.${b.auto ? ' Available money is paid out by itself.' : ''}${b.min_cents ? ` The smallest withdrawal is ${money(b.min_cents)}.` : ''}${b.min_days ? ` One withdrawal every ${b.min_days} days.` : ''}` },
       { t: 'p', text: bank ? `${bank.holder}, account ending ${bank.last4}. ${bank.verified ? 'Verified.' : 'Our team is checking it.'}` : 'No bank account added. Payouts go by Interac e-Transfer to the email on your account.' },
-      onWebsite('Withdrawing money or changing your bank account'),
+      onWebsite('Withdrawing money or changing your bank account', '/account/payouts'),
       download('Download my statement (spreadsheet)', '/account/payouts/statement.csv', 'ajar-statement.csv'),
+      { t: 'button', label: 'My earnings by month', kind: 'quiet', to: '/account/earnings' },
       { t: 'list', title: 'Rentals', empty: 'No paid rentals yet.', items: b.rows.map((r) => ({ id: r.number, title: r.title, detail: `${r.number}, ended ${day(r.end_date)}, rental ${money(r.rental_cents)}, commission ${money(r.commission_cents)}, ${STATE[r.state] ?? r.state}`, trailing: money(r.earnings_cents), to: `/account/requests/${r.id}` })) }
     ] };
+  },
+  acts: { file }
+});
+
+view({
+  route: '/account/earnings', auth: 'member',
+  get: async (c) => {
+    const y = c.query.get('year') ?? '';
+    const e = await api<Earnings>('earnings', { account_id: me(c).id, year: /^20\d\d$/.test(y) ? y : '' });
+    const cur = [e.currency, ...new Set(e.months.map((m) => m.currency).filter((x) => x !== e.currency))];
+    return { title: `My earnings in ${e.year}`, path: '/account/earnings', blocks: [
+      ...(e.years.length > 1 ? e.years.filter((x) => x !== e.year).map((x): Block => ({ t: 'button', label: `See ${x}`, kind: 'quiet', to: `/account/earnings?year=${x}` })) : []),
+      ...cur.flatMap((k): Block[] => [{ t: 'stats', items: [{ label: `you kept (${k})`, value: money(total(e, k, 'net_cents'), k) }, { label: 'Ajar commission', value: money(total(e, k, 'commission_cents'), k) }, { label: 'of it tips', value: money(total(e, k, 'tips_cents'), k) }] },
+        { t: 'list', empty: `Nothing earned in ${e.year} yet. A rental counts in the month it closes.`, items: e.months.filter((m) => m.currency === k).map((m) => ({ id: `${k}-${m.month}`, title: MONTHS[m.month - 1]!, detail: `${plural(m.items, 'item')}, ${money(m.gross_cents, k)} less ${money(m.commission_cents, k)} commission`, trailing: money(m.net_cents, k) })) }]),
+      ...(e.rows.length ? [download(`Download ${e.year} for my taxes`, `/account/earnings/earnings.csv?year=${e.year}`, `ajar-earnings-${e.year}.csv`)] : []) ] };
   },
   acts: { file }
 });
@@ -66,7 +83,7 @@ view({
       if (s.custom_domain) b.push({ t: 'h3', text: `Connect ${s.custom_domain}` }, { t: 'p', text: `Status: ${s.domain_status}. Add these two DNS records where you bought the domain.` }, { t: 'code', text: `CNAME ${s.custom_domain} ${m.cname_target}`, copy: true }, { t: 'code', text: `TXT _ajar-verify.${s.custom_domain} ${s.domain_token}`, copy: true });
       b.push({ t: 'h2', text: 'Own-domain plan' });
       if (m.plan) b.push({ t: 'p', text: `${m.plan.status === 'past_due' ? 'Payment failed' : m.plan.cancel_at_period_end ? 'Cancelled' : 'On'}: ${money(m.plan.price_cents)} a month, ${m.plan.cancel_at_period_end ? 'ends' : 'renews'} ${day(m.plan.period_end)}` },
-        ...(m.plan.status === 'past_due' ? [onWebsite('Paying a failed renewal')] : []), button(m.plan.cancel_at_period_end ? 'Keep my plan' : 'Cancel my plan', 'plan', { product: 'store_domain', undo: String(m.plan.cancel_at_period_end) }, m.plan.cancel_at_period_end ? {} : { confirm: 'Cancel? Your store goes back to its free address at the end of the paid month.' }));
+        ...(m.plan.status === 'past_due' ? [onWebsite('Paying a failed renewal', '/account/plan')] : []), button(m.plan.cancel_at_period_end ? 'Keep my plan' : 'Cancel my plan', 'plan', { product: 'store_domain', undo: String(m.plan.cancel_at_period_end) }, m.plan.cancel_at_period_end ? {} : { confirm: 'Cancel? Your store goes back to its free address at the end of the paid month.' }));
       else b.push({ t: 'quiet', text: 'You do not have the own-domain plan.' });
     }
     return { title: 'My store', path: '/account/store', blocks: b };
@@ -86,7 +103,7 @@ view({
         ...(p.granted ? [] : [button(p.cancel_at_period_end ? 'Keep my plan' : 'Cancel my plan', 'plan', { product: p.product, undo: String(p.cancel_at_period_end) }, p.cancel_at_period_end ? {} : { confirm: 'Cancel? You move to Free at the end of the paid month. Your listings all stay live.' })])] : []),
       { t: 'h2', text: 'Plans' }, ...m.packages.map((k): Block => ({ t: 'card', blocks: [{ t: 'h3', text: `${k.name}${m.current.id === k.id ? ' (your plan)' : ''}` }, { t: 'p', text: k.price_cents ? `${money(k.price_cents)} a month` : 'Free' }, { t: 'quiet', text: k.blurb },
         { t: 'bullets', items: [k.listing_limit ? `Up to ${k.listing_limit} listings` : 'No listing limit', k.commission_off_bps ? `${k.commission_off_bps / 100} points off your commission` : 'The usual commission', k.featured_days ? `${k.featured_days} featured days a month` : 'Featuring paid per package'] }] })),
-      onWebsite('Buying a plan'),
+      onWebsite('Buying a plan', '/account/plan'),
       ...(m.featured_left > 0 && m.live_listings.length ? [{ t: 'h2', text: 'Use your featured days' } as Block, form('feature', 'Feature it', 'feature', [select('listing_id', 'Listing', m.live_listings.map((l): [string, string] => [l.id, l.title]), '', true), text('days', 'Days', String(Math.min(7, m.featured_left)), true)])] : [])
     ] };
   },
@@ -101,9 +118,9 @@ view({
     const STATUS: Record<string, string> = { active: 'Showing', paused: 'Paused', out_of_budget: 'Stopped: out of money', ended: 'Ended', waiting: 'Starts soon', cancelled: 'Stopped by Ajar' };
     const KIND: Record<string, string> = { topup: 'Top-up', featured: 'Featured placement', grant: 'Credit from Ajar', refund: 'Correction', click: 'Clicks' };
     const free = m.listings.filter((l) => !m.campaigns.some((x) => x.listing_id === l.id));
-    const fields = (x?: Camp): Field[] => [text('bid', `Bid per click (CAD, ${money(m.min_cpc_cents)} to ${money(m.max_cpc_cents)})`, x ? dollars(x.bid_cents) : dollars(Math.max(m.min_cpc_cents, 50)), true), text('daily_cap', 'Daily cap (CAD)', x ? dollars(x.daily_cap_cents) : dollars(Math.max(500, m.min_daily_cents)), true), text('budget', 'Total budget (CAD, optional)', x?.budget_cents ? dollars(x.budget_cents) : '')];
+    const fields = (x?: Camp): Field[] => [amount('bid', `Bid per click (CAD, ${money(m.min_cpc_cents)} to ${money(m.max_cpc_cents)})`, x ? dollars(x.bid_cents) : dollars(Math.max(m.min_cpc_cents, 50)), true), amount('daily_cap', 'Daily cap (CAD)', x ? dollars(x.daily_cap_cents) : dollars(Math.max(500, m.min_daily_cents)), true), amount('budget', 'Total budget (CAD, optional)', x?.budget_cents ? dollars(x.budget_cents) : '')];
     const b: Block[] = [{ t: 'quiet', text: 'Paid places are always marked Sponsored to renters, and you only pay for what you choose.' }, ...(m.on ? [] : [{ t: 'note', tone: 'warn', text: 'Sponsored listings are switched off right now.' } as Block]),
-      { t: 'stats', items: [{ label: 'ad balance to spend', value: money(m.balance_cents) }] }, onWebsite('Topping up the balance or buying a featured place'),
+      { t: 'stats', items: [{ label: 'ad balance to spend', value: money(m.balance_cents) }] }, onWebsite('Topping up the balance or buying a featured place', '/account/promote'),
       { t: 'list', title: 'Featured placements', empty: 'None yet.', items: m.features.map((f) => ({ id: f.id, title: f.title, detail: `${f.placement === 'home' ? 'Home page and category' : 'Top of its category'}, ${day(f.starts_at)} to ${day(f.ends_at)}, ${STATUS[f.status] ?? f.status}` })) },
       { t: 'h2', text: 'Promoted listings, pay per click' }];
     for (const x of m.campaigns) {
@@ -129,8 +146,8 @@ view({
       { t: 'h2', text: 'My rules' }, ...(m.mine.length ? m.mine.flatMap((r): Block[] => [{ t: 'p', text: `${r.name} (${KIND_WORDS[r.kind]}): ${ruleSays(r)}` }, button(`Remove ${r.name}`, 'rule', { id: r.id, remove: 'true' }, { confirm: 'Remove this rule?' })]) : [{ t: 'quiet', text: 'No rules yet.' } as Block]),
       { t: 'h3', text: 'Add a rule' }, form('rule', 'Save the rule', 'rule', [text('name', 'Name', '', true), select('kind', 'Kind', Object.entries(KIND_WORDS), 'season', true), text('percent', 'Change in percent (a minus is a discount)', '', true),
         select('listing_id', 'Listing', [['', 'All my listings (or a category below)'], ...m.listings.map((l): [string, string] => [l.id, l.title])]), select('category_id', 'Category', [['', 'Every category'], ...m.categories.map((x): [string, string] => [x.id, x.name])]),
-        date('start_date', 'For dates: first day'), date('end_date', 'For dates: last day'), ...['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'].map((d, i) => toggle(`wd_${i}`, `For days of the week: ${d}`, false)),
-        text('lead_min_days', 'For lead time: from this many days ahead'), text('lead_max_days', 'To this many days ahead')]),
+        ...only('kind', ['season'], [date('start_date', 'First day'), date('end_date', 'Last day')]), ...only('kind', ['weekday'], ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'].map((d, i) => toggle(`wd_${i}`, d, false))),
+        ...only('kind', ['lead'], [amount('lead_min_days', 'From this many days ahead'), amount('lead_max_days', 'To this many days ahead')])]),
       ...(m.team.length ? [{ t: 'h2', text: 'Ajar rules for your categories' } as Block, { t: 'bullets', items: m.team.map((r) => `${r.name}: ${ruleSays(r)}`) } as Block] : [])
     ] };
   },
@@ -139,9 +156,9 @@ view({
 });
 
 interface P { id: string; name: string; kind: 'flat' | 'weight' | 'carrier'; flat_cents: number | null; weight_table: Array<{ up_to_kg: number; cents: number }>; carrier: string | null; base_cents: number | null; per_kg_cents: number | null; lead_days: number; regions: string[]; both_ways: boolean; listings: number }
-const shipFields = (p?: P): Field[] => [text('name', 'Name', p?.name, true), select('kind', 'Priced', [['flat', 'One flat fee'], ['weight', 'By weight (table)'], ['carrier', 'Carrier rate (base plus per kilo)']], p?.kind ?? 'flat'), text('lead_days', 'Days to arrive', p?.lead_days ?? 2),
-  text('flat', 'Flat fee', dollars(p?.flat_cents)), text('carrier', 'Carrier name', p?.carrier), text('base', 'Carrier base fee', dollars(p?.base_cents)), text('per_kg', 'Per kilo', dollars(p?.per_kg_cents)),
-  ...[1, 2, 3, 4, 5].flatMap((i) => { const w = p?.weight_table[i - 1]; return [text(`w${i}`, `Weight row ${i}: up to kg`, w?.up_to_kg), text(`p${i}`, `Weight row ${i}: fee`, dollars(w?.cents))]; }),
+const shipFields = (p?: P): Field[] => [text('name', 'Name', p?.name, true), select('kind', 'Priced', [['flat', 'One flat fee'], ['weight', 'By weight (table)'], ['carrier', 'Carrier rate (base plus per kilo)']], p?.kind ?? 'flat'), amount('lead_days', 'Days to arrive', p?.lead_days ?? 2),
+  ...only('kind', ['flat'], [amount('flat', 'Flat fee', dollars(p?.flat_cents))]), ...only('kind', ['carrier'], [text('carrier', 'Carrier name', p?.carrier), amount('base', 'Carrier base fee', dollars(p?.base_cents)), amount('per_kg', 'Per kilo', dollars(p?.per_kg_cents))]),
+  ...only('kind', ['weight'], [1, 2, 3, 4, 5].flatMap((i) => { const w = p?.weight_table[i - 1]; return [amount(`w${i}`, `Weight row ${i}: up to kg`, w?.up_to_kg), amount(`p${i}`, `Weight row ${i}: fee`, dollars(w?.cents))]; })),
   text('regions', 'Ships to provinces (blank: all of Canada)', p?.regions.join(', ')), toggle('both_ways', 'The fee covers the return parcel too', p?.both_ways ?? true)];
 view({
   route: '/account/shipping', auth: 'member',

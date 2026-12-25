@@ -2,12 +2,11 @@ import Link from 'next/link';
 import { Form } from '@/features/forms/Form';
 import { termsAck } from '@/server/actions/prefs';
 import { staffDo } from '@/server/actions/staff';
+import type { DataCheck } from './now';
 
-// Two things every signed-in page can show. The terms notice: a pop-up with one button, logged when pressed. The data
-// checks: what is missing or wrong on the account, each with the place to fix it; a blocking one stays until fixed, a
-// warning sits quietly above the page.
+// The terms notice every signed-in page can show (a pop-up with one button, logged when pressed), and the account's data
+// checks in full for the account home (CheckLine is the one line other pages show).
 export interface TermsNoticeData { id: number; title: string; summary: string; url: string }
-export interface DataCheck { code: string; level: 'block' | 'warn'; title: string; body: string; fix_url: string; fix_label: string }
 
 export function TermsNotice({ notice, staff = false }: { notice: TermsNoticeData | null; staff?: boolean }) {
   if (!notice) return null;
@@ -25,17 +24,15 @@ export function TermsNotice({ notice, staff = false }: { notice: TermsNoticeData
   );
 }
 
-export function DataChecks({ checks, path }: { checks: DataCheck[]; path: string }) {
-  // a check never covers the page that fixes it
-  const open = checks.filter((c) => !path.startsWith(c.fix_url));
-  if (!open.length) return null;
+/** The open checks in full, on the account home: what is missing, why, and the place to fix it. */
+export function DataChecks({ checks }: { checks: DataCheck[] }) {
   return (
-    <div className="wrap checks" role="region" aria-label="Things to fix on your account" data-testid="data-checks">
-      {open.map((c) => (
-        <div key={c.code} className={`note ${c.level === 'block' ? 'bad' : 'warn'} check-row`} role={c.level === 'block' ? 'alert' : 'status'}>
-          <div><strong>{c.title}</strong>{c.level === 'block' ? <span className="badge bad" style={{ marginLeft: 8 }}>Needed</span> : null}<br /><span>{c.body}</span></div>
-          <Link className="btn btn--primary btn--sm sm" href={c.fix_url}>{c.fix_label}</Link>
-        </div>))}
-    </div>
+    <ul className="now" id="to-fix" aria-label="Things to finish on your account" data-testid="data-checks">
+      {checks.map((c) => (
+        <li key={c.code} className={c.level === 'block' ? 'need' : undefined}>
+          <span><b>{c.title}{c.level === 'block' ? <> <span className="badge bad">Needed</span></> : null}</b><small>{c.body}</small></span>
+          <Link className="btn btn--ghost btn--sm ghost sm" href={c.fix_url}>{c.fix_label}</Link>
+        </li>))}
+    </ul>
   );
 }

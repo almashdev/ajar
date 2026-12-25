@@ -2,6 +2,7 @@ import 'server-only';
 import type { Act, ActResult, Block, Field, Item, Tone, ViewDoc } from '@almash/kit/native-app/view';
 import { gateAllows } from '@almash/kit/learn';
 import { AREA } from '@/features/staff/areas';
+import { roleOpens, shutWords } from '@/features/staff/menu';
 import { learn, LEARN } from '@/features/learn/server';
 import { appUrl } from '@/lib/env';
 import { staffDo } from '@/server/actions/staff';
@@ -14,20 +15,25 @@ export type Get = (c: Ctx) => Promise<ViewDoc>;
 export type Acts = Record<string, (c: Ctx) => Promise<ActResult>>;
 export const may = (c: Ctx, ...roles: string[]) => roles.includes(c.staff!.role);
 
+/** What the app leaves to the website gets a button that opens that page there, under the line that says so. */
+function onSite(d: ViewDoc, path: string): ViewDoc {
+  const i = d.blocks.findIndex((b) => b.t === 'note' && /\bon the website\b/.test(b.text));
+  return i < 0 ? d : { ...d, blocks: [...d.blocks.slice(0, i + 1), link('Open this page on ajar.rent', `${appUrl()}${path}`), ...d.blocks.slice(i + 1)] };
+}
 /** One staff or Admin page. The website's rules, applied to the read and to every write: the roles whose menu shows the
- *  page, the Admin's per-person "no access", and the academy gate. The database checks the role again on each call. */
+ *  page (features/staff/menu.ts; `roles` narrows it further), the Admin's per-person "no access", and the academy gate. The database checks the role again on each call. */
 export function page(o: { route: string; admin?: boolean; roles?: string[]; get: Get; acts?: Acts }) {
   const menu = o.route.replace(/\/:.*$/, '');
   const stop = async (c: Ctx): Promise<'gate' | null> => {
-    if (o.roles && !may(c, ...o.roles)) return refuse('refused', 'Your role does not open this page.', 403);
+    if ((o.roles && !may(c, ...o.roles)) || !roleOpens(c.staff!.role, menu)) return refuse('refused', shutWords(menu, c.staff!.role), 403);
     const area = AREA[menu];
-    if (area && (await staffPerms())[area] === 'none') return refuse('refused', 'Your access does not include this page.', 403);
+    if (area && (await staffPerms())[area] === 'none') return refuse('refused', shutWords(menu, c.staff!.role), 403);
     if (!o.admin && !gateAllows(o.route, LEARN) && (await learn.gate(c.staff!.id).catch(() => null))?.blocked) return 'gate';
     return null;
   };
   view({
     route: o.route, auth: o.admin ? 'admin' : 'staff',
-    get: async (c) => ((await stop(c)) ? { title: 'Academy first', blocks: [note('warn', 'Pass your academy path to open the rest of the portal.'), link('Open the academy', LEARN.academy)] } : { path: c.path, ...(await o.get(c)) }),
+    get: async (c) => ((await stop(c)) ? { title: 'Academy first', blocks: [note('warn', 'Pass your academy path to open the rest of the portal.'), link('Open the academy', LEARN.academy)] } : onSite({ path: c.path, ...(await o.get(c)) }, c.path)),
     ...(o.acts ? { acts: Object.fromEntries(Object.entries(o.acts).map(([k, f]) => [k, async (c: Ctx) => ((await stop(c)) ? refuse('refused', 'Pass your academy path first.', 403) : f(c))])) } : {})
   });
 }

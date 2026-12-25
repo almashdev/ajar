@@ -1,6 +1,6 @@
 import type { Block, Item } from '@almash/kit/native-app/view';
 import { api } from '@/lib/db/repo';
-import { STATUS_WORDS, REVIEW_WORDS, day, dayRange, money, when } from '@/lib/format';
+import { STATUS_WORDS, REVIEW_WORDS, day, dayRange, endSentence, money, when } from '@/lib/format';
 import { boot } from '@/server/site';
 import { resendVerify, saveProfile, signOut } from '@/server/actions/auth';
 import { accountDeletion } from '@/server/actions/push';
@@ -37,10 +37,10 @@ view({
         detail: [l.price_day_cents ? `${money(l.price_day_cents)} a day` : '', saves[l.id] ? `Saved by ${saves[l.id]} ${saves[l.id] === 1 ? 'renter' : 'renters'}` : '', l.status === 'review' && l.review_reason ? REVIEW_WORDS[l.review_reason] ?? '' : '', l.status === 'rejected' ? l.review_reason ?? '' : ''].filter(Boolean).join('. ') })) },
       requests('Requests for my items', home.received, 'No requests yet. They arrive here and by email.'),
       requests('My rent requests', home.sent, 'You have not asked to rent anything yet.'),
-      { t: 'list', title: 'Renting out', items: links([['My calendar', '/account/calendar'], ['My payouts', '/account/payouts'], ['Rental history', '/account/history'],
+      { t: 'list', title: 'Renting out', items: links([['My calendar', '/account/calendar'], ['My payouts', '/account/payouts'], ['My earnings', '/account/earnings'], ['Add many items', '/account/listings/import'], ['Rental history', '/account/history'],
         ...(lister ? [['Promote my listings', '/account/promote'], ['My store', '/account/store'], ['My plan', '/account/plan'], ['My shop page', '/account/shop'], ['My checklists', '/account/checklists'], ['List from the catalog', '/account/catalog'], ['My pricing', '/account/pricing'], ['My shipping', '/account/shipping'], ['Item labels', '/account/labels'], ['Scan a label', '/account/scan']] as Array<[string, string]> : []),
         [a.lister_status === 'none' ? 'Set up my lister profile' : 'My lister profile', '/become-a-lister']]) },
-      { t: 'list', title: 'My account', items: links([['My profile', '/account/profile'], ['My ID', '/account/id'], ['Wallet', '/account/wallet'], ['My discounts', '/account/discounts'], ['Quotes', '/account/quotes'], ['Business account', '/account/company'], ['Notifications', '/account/notifications'], ['My privacy and deleting my account', '/account/privacy']]) },
+      { t: 'list', title: 'My account', items: links([['My profile', '/account/profile'], ['My ID', '/account/id'], ['Wallet', '/account/wallet'], ['Gift cards', '/account/gift-cards'], ['My discounts', '/account/discounts'], ['Quotes', '/account/quotes'], ['Wanted near you', '/account/wanted'], ['Business account', '/account/company'], ['Notifications', '/account/notifications'], ['My privacy and deleting my account', '/account/privacy']]) },
       button('Sign out', 'out'));
     return { title: `Hi ${a.first}`, path: '/account', blocks };
   },
@@ -53,7 +53,7 @@ view({
     const u = await api<{ rows: Array<{ id: string; title: string; body: string | null; url: string | null; at: string; new: boolean }> }>('updates', { account_id: me(c).id, limit: 50, mark_read: true });
     return { title: 'Updates', path: '/account/updates', blocks: [
       { t: 'quiet', text: 'Everything we emailed you about your rentals, listings and payments.' },
-      { t: 'list', empty: 'No updates yet. They appear here as soon as something happens on your account.', items: u.rows.map((x) => ({ id: x.id, title: x.title, detail: [when(x.at), x.body].filter(Boolean).join('. '), ...(x.new ? { badge: { text: 'New', tone: 'accent' as const } } : {}), ...(x.url ? { to: x.url } : {}) })) }
+      { t: 'list', empty: 'No updates yet. They appear here as soon as something happens on your account.', items: u.rows.map((x) => ({ id: x.id, title: x.title, detail: `${endSentence(when(x.at))}${x.body ? ` ${x.body}` : ''}`, ...(x.new ? { badge: { text: 'New', tone: 'accent' as const } } : {}), ...(x.url ? { to: x.url } : {}) })) }
     ] };
   }
 });

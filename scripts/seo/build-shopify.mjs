@@ -6,6 +6,7 @@
 //   node scripts/seo/build-shopify.mjs --in taxonomy.json [--stats]
 import { readFileSync, writeFileSync } from 'node:fs';
 import { gzipSync } from 'node:zlib';
+import { cleanName } from './clean-name.mjs';
 const rest = process.argv.slice(2);
 const arg = (k, d) => { const i = rest.indexOf(`--${k}`); return i >= 0 ? rest[i + 1] : d; };
 const src = JSON.parse(readFileSync(arg('in') ?? (console.error('--in taxonomy.json'), process.exit(2)), 'utf8'));
@@ -44,10 +45,10 @@ for (const c of cats) {
   const parts = c.full_name.split(' > ');
   if (parts.slice(1).some((p) => DENY_PATH.test(p)) && !/Party Supplies|Musical Instrument Accessories/.test('')) { skipped++; continue; }
   if (DENY_NAME.test(c.name)) { skipped++; continue; }
-  const name = singular(c.name);
-  let slug = slugOf(name);
+  const cut = singular(c.name), name = cleanName(cut);
+  let slug = slugOf(cut); // from the uncorrected word: an address never changes when a name is repaired
   if (slug.length < 3) continue;
-  if (items.has(slug)) slug = slugOf(`${name} ${parts[parts.length - 2]}`);
+  if (items.has(slug)) slug = slugOf(`${cut} ${parts[parts.length - 2]}`);
   if (items.has(slug)) continue;
   const options = [];
   for (const a of c.attributes ?? []) {

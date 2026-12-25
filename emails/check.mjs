@@ -17,10 +17,11 @@ for (const e of cat.emails) {
   const all = `${r.subject}\n${r.html}\n${r.text}`;
   for (const m of FOREIGN_MARKS) if (all.includes(m)) problems.push(`${e.code}: carries another brand's mark (${m})`);
   if (privateName(all)) problems.push(`${e.code}: names an owner (REQ-181)`);
-  if (!r.html.includes('ajar-wordmark.png') || !r.html.includes(BRAND.colors.accent) || !r.html.includes(BRAND.colors.ink)) problems.push(`${e.code}: not in the Ajar theme`);
+  if (!r.html.includes('ajar-wordmark-mail.png') || !r.html.includes(BRAND.colors.accent) || !r.html.includes(BRAND.colors.ink)) problems.push(`${e.code}: not in the Ajar theme`);
   if (!r.html.includes(BRAND.legal) || !r.text.includes(BRAND.legal)) problems.push(`${e.code}: legal line missing`);
   if (all.includes(String.fromCharCode(0x2014)) || all.includes(String.fromCharCode(0x2013))) problems.push(`${e.code}: long dash`);
   if (/undefined|NaN|\[object/.test(all)) problems.push(`${e.code}: an unfilled value`);
+  if (/[a-z]\.\.(?!\.)|\$ |GMT|\d{4}-\d{2}-\d{2}T/.test(`${r.subject}\n${r.text}`)) problems.push(`${e.code}: a double full stop, or a date or amount as the computer writes it`);
   if (r.category !== e.category) problems.push(`${e.code}: category ${r.category}, catalogue says ${e.category}`);
   if (r.category === 'marketing' && !r.unsubscribe_url) problems.push(`${e.code}: marketing without unsubscribe`);
   if (r.subject.length < 8 || r.subject.length > 90) problems.push(`${e.code}: subject length`);

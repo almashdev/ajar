@@ -27,6 +27,12 @@ export const longWhen = (iso: string | number | Date | null | undefined): string
 export const shortDate = (iso: string | number | Date | null | undefined): string => { const p = iso == null ? null : parts(iso); return p ? `${SHORT[p.m - 1]} ${p.d}, ${p.y}` : ''; };
 /** "2026-11-14", today in Toronto */
 export const todayIso = (now: Date = new Date()): string => { const p = parts(now)!; return `${p.y}-${String(p.m).padStart(2, '0')}-${String(p.d).padStart(2, '0')}`; };
+/** Minutes between Toronto and UTC at a moment: -300 in winter, -240 in summer. */
+export function torontoOffsetMinutes(at: Date = new Date()): number {
+  const name = new Intl.DateTimeFormat('en-CA', { timeZone: TZ, timeZoneName: 'longOffset' }).formatToParts(at).find((p) => p.type === 'timeZoneName')?.value ?? '';
+  const m = /GMT([+-])(\d{2}):(\d{2})/.exec(name);
+  return m ? (m[1] === '-' ? -1 : 1) * (Number(m[2]) * 60 + Number(m[3])) : 0;
+}
 /** A "YYYY-MM-DDTHH:MM" picked in Toronto time (a datetime-local field) as an ISO instant, summer or winter. */
 export function torontoLocalToIso(local: string): string | null {
   if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(local)) return null;

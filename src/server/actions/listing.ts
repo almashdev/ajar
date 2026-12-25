@@ -1,10 +1,12 @@
 'use server';
 import { api, said } from '@/lib/db/repo';
 import { REVIEW_WORDS } from '@/lib/format';
-import { currentAccount } from '@/server/account';
+import { currentAccount, withinLimit } from '@/server/account';
+import { boot, setting } from '@/server/site';
 import { sendEmail } from '@/server/mail';
 import { storage } from '@/integrations/storage';
 import type { Result } from '@/features/forms/Form';
+import { listingRows, titleFromFile } from '@/lib/csv';
 
 // The lister's own listing: autosave, photos, publish, pause.
 const FIELDS = ['title', 'category_id', 'place_id', 'condition', 'description', 'rules', 'price_day', 'price_week', 'price_month', 'min_days', 'available_from', 'pickup_address', 'pickup_postal'] as const;
@@ -22,6 +24,7 @@ export async function publishListing(id: string): Promise<Result & { status?: st
   try {
     const r = await api<{ status: string; missing: string[]; reason?: string; slug?: string; staff: string[]; title: string }>('listing_submit', { account_id: a.id, id });
     if (r.missing.length) return { ok: false, missing: r.missing, status: r.status };
+    if (r.reason === 'car') return { ok: false, status: 'car', message: REVIEW_WORDS.car };
     if (r.status === 'published') { await sendEmail('listing_published', a.email, { title: r.title, slug: r.slug }); return { ok: true, go: `/listing/${r.slug}?new=1`, status: r.status }; }
     await sendEmail('listing_in_review', a.email, { title: r.title, id, reason_words: REVIEW_WORDS[r.reason ?? ''] });
     await sendEmail('staff_listing_ready_for_review', r.staff, { title: r.title, reason: (r.reason ?? 'review').replace(/_/g, ' ') });
@@ -32,6 +35,12 @@ export async function updatePhoto(id: string, alt: string): Promise<{ ok: boolea
   const a = await currentAccount();
   if (!a) return { ok: false, message: 'Sign in to continue.' };
   try { await api('photo_update', { account_id: a.id, id, alt }); return { ok: true }; } catch (e) { return { ok: false, message: said(e) }; }
+}
+/** The cover is the photo with the lowest order: this one goes before every other. */
+export async function coverPhoto(id: string, before: number): Promise<{ ok: boolean; message?: string }> {
+  const a = await currentAccount();
+  if (!a) return { ok: false, message: 'Sign in to continue.' };
+  try { await api('photo_update', { account_id: a.id, id, sort: Math.trunc(before) - 1 }); return { ok: true }; } catch (e) { return { ok: false, message: said(e) }; }
 }
 export async function removePhoto(id: string): Promise<{ ok: boolean; message?: string }> {
   const a = await currentAccount();
@@ -97,4 +106,53 @@ export async function saveShop(fd: FormData): Promise<Result> {
     const r = await api<{ handle: string }>('shop_save', { account_id: a.id, handle: String(fd.get('handle') ?? ''), name: String(fd.get('name') ?? ''), bio: String(fd.get('bio') ?? '').slice(0, 1500), place_id: String(fd.get('place_id') ?? '') });
     return { ok: true, message: `Saved. Your shop is at ajar.rent/shop/${r.handle}.`, go: '/account/shop' };
   } catch (e) { return { ok: false, message: said(e) }; }
+}
+
+/** A copy of my listing as a new draft: the facts in the database, then its photos (each copy owns its own files). */
+export async function duplicateListing(fd: FormData): Promise<Result> {
+  const a = await currentAccount();
+  if (!a) return { ok: false, message: 'Sign in to continue.' };
+  if (!(await withinLimit('listing-duplicate', 30, '1 hour', a.id))) return { ok: false, message: 'That is a lot of copies. Wait a while and try again.' };
+  try {
+    const d = await api<{ id: string; photos: Array<{ key: string; alt: string }> }>('listing_duplicate', { account_id: a.id, id: String(fd.get('id') ?? '') });
+    let lost = 0;
+    for (const p of d.photos) {
+      const f = await storage().get(p.key).catch(() => null);
+      if (!f) { lost++; continue; }
+      const key = `listing/${d.id.replace(/-/g, '')}/${crypto.randomUUID().replace(/-/g, '')}.${p.key.split('.').pop()}`;
+      try {
+        await storage().put(key, f.body, f.contentType);
+        const n = await api<{ id: string }>('photo_add', { account_id: a.id, listing_id: d.id, key, content_type: f.contentType, bytes: f.body.length });
+        if (p.alt) await api('photo_update', { account_id: a.id, id: n.id, alt: p.alt });
+      } catch { lost++; await storage().delete(key).catch(() => null); }
+    }
+    return { ok: true, go: `/account/listings/${d.id}${lost ? '?photos=missing' : ''}` };
+  } catch (e) { return { ok: false, message: said(e) }; }
+}
+export interface ImportResult { ok: boolean; message?: string; added?: number; unknown?: string[]; rows?: Array<{ row: number; ok: boolean; id?: string; title: string; error?: string }> }
+/** Many drafts from a spreadsheet (a CSV file or pasted cells). A bad line says why and never stops the others. */
+export async function importListings(text: string): Promise<ImportResult> {
+  const a = await currentAccount();
+  if (!a) return { ok: false, message: 'Sign in to continue.' };
+  if (!(await withinLimit('listing-import', 20, '1 hour', a.id))) return { ok: false, message: 'Too many tries. Wait a while.' };
+  const p = listingRows(String(text).slice(0, 400_000), setting(await boot(), 'listing_import_max', 100));
+  if (p.error) return { ok: false, message: p.error };
+  try { return { ok: true, unknown: p.unknown, ...(await api<{ added: number; rows: ImportResult['rows'] }>('listings_import', { account_id: a.id, rows: p.rows })) }; } catch (e) { return { ok: false, message: said(e) }; }
+}
+/** One draft for one photo of a set; the browser then uploads the photo to it. `stop` says no other one can be added. */
+export async function startFromPhoto(name: string): Promise<{ ok: boolean; id?: string; title?: string; message?: string; stop?: boolean }> {
+  const a = await currentAccount();
+  if (!a) return { ok: false, message: 'Sign in to continue.', stop: true };
+  if (!(await withinLimit('listing-photo-set', 200, '1 hour', a.id))) return { ok: false, message: 'That is a lot of items. Wait a while.', stop: true };
+  try {
+    const r = await api<{ rows: Array<{ ok: boolean; id?: string; title: string; error?: string }> }>('listings_import', { account_id: a.id, rows: [{ title: titleFromFile(String(name).slice(0, 200)) || 'New item' }] });
+    const x = r.rows[0]!;
+    return x.ok ? { ok: true, id: x.id, title: x.title } : { ok: false, message: x.error, stop: /plan holds/.test(x.error ?? '') };
+  } catch (e) { return { ok: false, message: said(e), stop: true }; }
+}
+export interface Suggested { day_cents: number | null; week_cents: number | null; month_cents: number | null; near: { count: number; day_cents: number } | null }
+export async function suggestPrice(id: string, value: string): Promise<{ ok: boolean; message?: string; price?: Suggested }> {
+  const a = await currentAccount();
+  if (!a) return { ok: false, message: 'Sign in to continue.' };
+  try { return { ok: true, price: await api<Suggested>('price_suggest', { account_id: a.id, id, value: String(value).slice(0, 12) }) }; } catch (e) { return { ok: false, message: said(e) }; }
 }

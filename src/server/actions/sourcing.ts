@@ -20,7 +20,7 @@ export async function askItem(fd: FormData): Promise<Result> {
   try {
     const r = await api<{ id: string; notices: Notices }>('item_ask_create', { account_id: a.id, item_id: item, start, end, message: str(fd, 'message', 2000) });
     await sendAll(r.notices);
-    return { ok: true, go: '/account/leads?sent=1' };
+    return { ok: true, go: `/ask/${item}?sent=1` };
   } catch (e) { return { ok: false, message: said(e) }; }
 }
 
@@ -28,10 +28,36 @@ export async function answerLead(fd: FormData): Promise<Result> {
   const a = await currentAccount();
   if (!a) return { ok: false, message: 'Sign in to continue.' };
   try {
-    const r = await api<{ status: string; notices: Notices }>('item_ask_answer', { account_id: a.id, id: str(fd, 'id', 40), action: fd.get('action') === 'no' ? 'no' : 'yes', note: str(fd, 'note', 2000) });
+    const r = await api<{ status: string; notices: Notices }>('item_ask_answer', { account_id: a.id, id: str(fd, 'id', 40), action: str(fd, 'action', 10), note: str(fd, 'note', 2000), price: str(fd, 'price', 20), start: str(fd, 'start', 10), end: str(fd, 'end', 10) });
     await sendAll(r.notices);
-    return { ok: true, message: r.status === 'answered' ? 'Sent. The renter has your answer.' : 'Done. The renter is offered another item.' };
+    return { ok: true, message: r.status === 'answered' ? 'Sent. The renter has your yes, and everyone else is told it is taken.' : r.status === 'talking' ? 'Sent. The renter says yes or no to your offer.' : 'Done. We ask someone else for the renter.' };
   } catch (e) { return { ok: false, message: said(e) }; }
+}
+
+/** The renter answers a shop's price or days. */
+export async function decideOffer(fd: FormData): Promise<Result> {
+  const a = await currentAccount();
+  if (!a) return { ok: false, message: 'Sign in to continue.' };
+  try {
+    const r = await api<{ status: string; notices: Notices }>('item_ask_decide', { account_id: a.id, id: str(fd, 'id', 40), accept: fd.get('accept') === 'true' });
+    await sendAll(r.notices);
+    return { ok: true, message: r.status === 'answered' ? 'Done. The shop has your yes.' : 'Done. We ask the next one.' };
+  } catch (e) { return { ok: false, message: said(e) }; }
+}
+const SAID: Record<string, string> = { stop: 'Stopped. We ask nobody else; the ones we asked can still answer.', cancel: 'Cancelled with everyone we asked.', price_yes: 'Thank you. We ask it now.', price_no: 'We stop here. The ones we asked can still answer.' };
+/** The renter's own hand on a request that is passed on: stop, cancel everywhere, or the answer about a dearer item. */
+export async function chainDo(fd: FormData): Promise<Result> {
+  const a = await currentAccount(), act = str(fd, 'do', 20);
+  if (!a) return { ok: false, message: 'Sign in to continue.' };
+  try { await api('ask_chain_do', { account_id: a.id, chain_id: str(fd, 'chain_id', 40), do: act }); return { ok: true, message: SAID[act] ?? 'Done.' }; }
+  catch (e) { return { ok: false, message: said(e) }; }
+}
+/** An item of a claimed shop becomes a listing draft with its name, category and town filled in. */
+export async function finishItem(fd: FormData): Promise<Result> {
+  const a = await currentAccount();
+  if (!a) return { ok: false, message: 'Sign in to continue.' };
+  try { return { ok: true, go: `/account/listings/${(await api<{ id: string }>('lead_item_start', { account_id: a.id, item_id: str(fd, 'item_id', 40) })).id}` }; }
+  catch (e) { return { ok: false, message: said(e) }; }
 }
 
 /** Claim: the email that carried the link is confirmed, then the business chooses a password. */

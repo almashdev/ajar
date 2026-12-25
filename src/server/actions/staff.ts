@@ -5,19 +5,20 @@ import { captureHold, chargeCardOnFile, releaseHold } from '@almash/kit/src/paym
 import { api, Refusal, said } from '@/lib/db/repo';
 import { sendLeadEmail, type LeadEmailResult } from '@almash/kit/email';
 import { investorDeps } from '@/server/investor';
-import { payDb, payments } from '@/integrations/payments';
+import { cardIn, payDb, payments } from '@/integrations/payments';
 import { asStaff, currentStaff } from '@/server/staff';
 import { storage } from '@/integrations/storage';
 import { sendAll, sendEmail } from '@/server/mail';
 import { randomToken, sha256 } from '@almash/kit/src/auth/crypto.ts';
 import type { Result } from '@/features/forms/Form';
 import { afterCancel } from '@/server/cancel-mail';
+import { SITE } from '@/lib/site-seo';
 import { torontoLocalToIso } from '@/lib/dates';
 
 // Staff and Admin actions. Each one is a name on the door's allow-list; the database checks the role again.
 const WRITES: Record<string, DoorCall> = {
   request_answer: 'ops_do', request_confirm: 'ops_do', listing_decide: 'ops_do', lister_decide: 'ops_do', account_suspend: 'ops_do', order_note: 'staff_do',
-  lead_assign: 'staff_do', lead_status: 'staff_do', lead_note: 'staff_do', todo_close: 'staff_do', todo_snooze: 'staff_do', alert_read: 'staff_do',
+  lead_assign: 'staff_do', lead_status: 'staff_do', lead_note: 'staff_do', todo_close: 'staff_do', todo_snooze: 'staff_do', todo_assign: 'staff_do', alert_read: 'staff_do',
   setting_set: 'admin_do', lister_field_set: 'admin_do', category_set: 'admin_do', owner_step_done: 'admin_do', prize_set: 'admin_do', game_kind_set: 'admin_do', gsc_disconnect: 'admin_do', listing_seo_set: 'staff_do', request_mark: 'ops_do', commission_set: 'staff_do', closed_day_set: 'admin_do', review_hide: 'staff_do', refund_ask: 'staff_do', refund_decide: 'admin_do', deposit_release: 'staff_do', payout_hold: 'staff_do',
   rental_cancel: 'ops_do', hold_set: 'staff_do', draft_close: 'staff_do', attribute_set: 'admin_do', content_save: 'admin_do', nav_set: 'admin_do',
   // R3: these screens sent names that were missing here, so their buttons answered "not available" (fixed)
@@ -25,15 +26,21 @@ const WRITES: Record<string, DoorCall> = {
   permission_set: 'admin_do', privacy_decide: 'staff_do', claim_decide: 'staff_do', claim_capture: 'staff_do', checklist_save: 'staff_do',
   catalog_save: 'staff_do', catalog_decide: 'staff_do', catalog_photo_remove: 'staff_do', price_rule_save: 'staff_do', collection_save: 'staff_do', slide_save: 'staff_do', reco_save: 'staff_do',
   promo_save: 'staff_do', account_fraud: 'staff_do', fees_default_set: 'staff_do', tax_rule_set: 'staff_do',
-  wallet_credit: 'staff_do', fx_set: 'staff_do', sale_resolve: 'staff_do', checkout_step_save: 'admin_do', checkout_step_move: 'admin_do', ledger_entry: 'staff_do', ledger_period: 'staff_do', company_decide: 'staff_do', company_paid: 'staff_do', id_decide: 'staff_do', id_view: 'staff_do',
+  wallet_credit: 'staff_do', gift_card_void: 'staff_do', fx_set: 'staff_do', sale_resolve: 'staff_do', checkout_step_save: 'admin_do', checkout_step_move: 'admin_do', ledger_entry: 'staff_do', ledger_period: 'staff_do', company_decide: 'staff_do', company_paid: 'staff_do', id_decide: 'staff_do', id_view: 'staff_do',
   // R48: charges, the terms notice, the social plan, duplicate leads
   terms_ack: 'staff_do', terms_publish: 'admin_do', social_decide: 'staff_do', lead_merge: 'staff_do',
   // R4: check-in visits on long rentals, the lister step pipeline (0086)
   checkin: 'staff_do', checkin_settings: 'admin_do', lister_nudge: 'staff_do', lister_step_override: 'admin_do',
   // REQ-088: lister payouts through Airwallex (0104)
   payout_bank_verify: 'admin_do', payout_approve: 'admin_do', payout_switch: 'admin_do',
+  // an e-Transfer that arrived while cards are off (0133)
+  etransfer_record: 'staff_do',
+  // REQ-031: notes about a rental shop, wanted requests (0129)
+  shop_note_do: 'staff_do', lead_call: 'staff_do', wanted_close: 'staff_do',
   // REQ-029: data checks (0113)
-  data_check_answer: 'staff_do', data_check_remind: 'staff_do'
+  data_check_answer: 'staff_do', data_check_remind: 'staff_do',
+  // the item catalogue and the pages to refresh (0130)
+  item_page_set: 'staff_do', item_model_set: 'staff_do', page_refresh_do: 'staff_do'
 };
 type Notice = { code: string; to: string[]; data: Record<string, unknown> };
 const BOOL = new Set(['approve', 'on', 'requires_approval', 'active', 'remove', 'hide', 'hold', 'required', 'is_filter']);
@@ -64,6 +71,9 @@ export async function staffDo(fd: FormData): Promise<Result> {
     const r = await asStaff<Record<string, unknown>>(call, name, p);
     revalidatePath('/', 'layout');   // the public pages kept for five minutes show the save at once
     if (name === 'id_view') return { ok: true, message: 'Opening the image (the link works for one minute).', go: `/staff/id/${token}` };
+    // the claim link is shown once to the staff member, who sends it by hand; no email leaves by itself
+    if (name === 'lead_call') { await sendAll(r.notices as Notice[]); return { ok: true, message: p.answer === 'yes' ? 'Saved. The renter has the good news, and everyone else is told it is taken.' : 'Saved. Try the next shop on the list.' }; }
+    if (name === 'shop_note_do') return { ok: true, message: r.token ? `Send this link to ${String(r.email)} yourself. It works for 14 days and is shown only now: ${SITE.origin}/claim/${String(r.token)}` : p.do === 'remove' ? 'The shop is off Ajar.' : 'Closed.' };
     if (name === 'catalog_photo_remove' && typeof r.key === 'string') await storage().delete(r.key).catch(() => null);
     // money actions: the database decides who may and how much, then the payment provider is asked, then the ledger records its answer
     // refunds: the database approves within the Finance limit at once (the tick sends it) or asks another Admin
@@ -74,12 +84,12 @@ export async function staffDo(fd: FormData): Promise<Result> {
     // an approved claim: the amount comes from the deposit hold (the rest is let go), then the ledger and the renter's email
     if (name === 'claim_capture') {
       const hold = Number(r.amount_cents ?? 0); const extra = Number(r.extra_cents ?? 0);
-      if (hold > 0) await captureHold(payments().adapter, await payDb(), String(r.intent_id), hold);
+      if (hold > 0 && r.intent_id) await captureHold(payments().adapter, await payDb(), String(r.intent_id), hold);
       // the part the hold does not cover is charged to the card on file under the charge's own number
       let extraId: string | null = null; let extraError: string | null = null;
       if (extra > 0) {
-        const x = await chargeCardOnFile(payments().adapter, await payDb(), { reference: String(r.number), partyId: String(r.party_id), card: { customerId: String(r.customer_id), paymentMethodId: String(r.method_id) },
-          parts: [{ part: 'charge', openCents: extra }], description: `Ajar charge ${String(r.number)}`, chargeKey: `claim:${String(r.claim_id)}` });
+        const x = await chargeCardOnFile(cardIn(String(r.currency)), await payDb(), { reference: String(r.number), partyId: String(r.party_id), card: { customerId: String(r.customer_id), paymentMethodId: String(r.method_id) },
+          parts: [{ part: 'charge', openCents: extra }], description: `Ajar charge ${String(r.number)}`, chargeKey: `claim:${String(r.claim_id)}:${String(r.try)}` });
         if (x.ok) extraId = x.paymentId; else extraError = x.message;
       }
       const done = await api<{ notices: Notice[]; collected_cents: number }>('claim_captured', { claim_id: r.claim_id, hold_cents: hold, extra_payment_id: extraId, extra_error: extraError });
@@ -88,7 +98,7 @@ export async function staffDo(fd: FormData): Promise<Result> {
       return { ok: true, message: extraError ? 'The deposit hold was collected. The card on file was declined for the rest: Finance has a task to send a pay link.' : 'Collected. The renter and the lister were emailed.' };
     }
     if (name === 'refund_decide') return { ok: true, message: r.status === 'approved' ? 'Approved. The refund goes to the card within a minute.' : 'Declined. The person who asked can see it on the rental.' };
-    if (name === 'rental_cancel') { await afterCancel(r as Parameters<typeof afterCancel>[0]); return { ok: true, message: 'Cancelled. The renter and the lister were emailed, and the refund is on its way.' }; }
+    if (name === 'rental_cancel') { await afterCancel(r as Parameters<typeof afterCancel>[0]); return { ok: true, message: r.refund_waiting ? 'Cancelled. The renter and the lister were emailed. The refund is above the Finance limit: another Admin approves it.' : 'Cancelled. The renter and the lister were emailed, and the refund is on its way.' }; }
     if (name === 'deposit_release') {
       await releaseHold(payments().adapter, await payDb(), String(r.intent_id));
       const d = await api<{ notice?: { code: string; to: string[]; data: Record<string, unknown> } }>('deposit_result', { id: r.id, released: true });

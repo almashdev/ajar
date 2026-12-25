@@ -42,7 +42,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   );
   return (
     <html lang="en-CA">
-      <head><DomGuard />{/* inside the store app: mark <html> before the first paint, so web-only parts never flash */}
+      <head><link rel="preload" href="/fonts/outfit-latin.woff2" as="font" type="font/woff2" crossOrigin="anonymous" /><DomGuard />{/* inside the store app: mark <html> before the first paint, so web-only parts never flash */}
         <script nonce={nonce} dangerouslySetInnerHTML={{ __html: SHELL_MARK_SCRIPT }} /></head>
       <body>
         <StaleBuildListener />

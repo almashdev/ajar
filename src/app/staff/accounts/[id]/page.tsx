@@ -1,4 +1,5 @@
 import { CallButton } from '@/features/staff/CallButton';
+import { LISTER_STATE, LISTER_TYPE, plainWords, sayState } from '@/features/staff/words';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { asStaff, currentStaff } from '@/server/staff';
@@ -18,6 +19,7 @@ interface Acc { id: string; name: string; email: string; phone: string | null; v
   listings: Array<{ id: string; title: string; slug: string | null; status: string }>; requests: Array<{ id: string; number: string; status: string; as: string; created_at: string }> }
 export default async function AccountDetail({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
+  if (!/^[0-9a-f-]{36}$/.test(id)) notFound();
   const [a, me, risk, dc] = await Promise.all([asStaff<Acc | null>('staff_read', 'account', { id }), currentStaff(), asStaff<Risk | null>('staff_read', 'account_risk', { id }).catch(() => null), asStaff<{ issues: unknown }>('staff_read', 'data_checks', { id }).catch(() => ({ issues: [] }))]);
   if (!a) notFound();
   const may = me?.role === 'admin' || me?.role === 'trust_safety';
@@ -28,17 +30,17 @@ export default async function AccountDetail({ params }: { params: Promise<{ id: 
       <h1>{a.name}</h1>
       <StaffDataChecks issues={dc.issues} who={a.name} id={a.id} />
       <div className="card"><dl className="kv"><dt>Email</dt><dd>{a.email} ({a.verified ? 'confirmed' : 'not confirmed'})</dd><dt>Phone</dt><dd>{a.phone ? <>{a.phone} <CallButton kind="account" id={a.id} /></> : 'None'}</dd>
-        <dt>Lister</dt><dd>{a.lister_status}{a.lister_type ? `, ${a.lister_type}` : ''}</dd>{Object.entries(a.lister_answers).map(([k, v]) => <span key={k} style={{ display: 'contents' }}><dt>{k.replace(/_/g, ' ')}</dt><dd>{v}</dd></span>)}
+        <dt>Lister</dt><dd>{sayState(LISTER_STATE, a.lister_status)}{a.lister_type ? `: ${sayState(LISTER_TYPE, a.lister_type)}` : ''}</dd>{Object.entries(a.lister_answers).map(([k, v]) => <span key={k} style={{ display: 'contents' }}><dt>{plainWords(k)}</dt><dd>{v}</dd></span>)}
         <dt>Joined</dt><dd>{when(a.created_at)}</dd>{a.suspended ? <><dt>Suspended</dt><dd>{a.suspended_reason}</dd></> : null}</dl></div>
       {may ? <div className="card" style={{ marginTop: 14, maxWidth: 560 }}>{a.suspended
-        ? <Do name="account_suspend" values={{ id: a.id, on: 'false' }} label="Lift the suspension" done="The account can sign in again." />
+        ? <Do name="account_suspend" values={{ id: a.id, on: 'false' }} label="Lift the suspension" confirm="Let this person sign in again?" done="The account can sign in again." />
         : <Do name="account_suspend" values={{ id: a.id, on: 'true' }} label="Suspend account" variant="danger sm" confirm="Suspend this account? It is signed out at once." done="Suspended and signed out."><label className="field"><span>Reason</span><input type="text" name="reason" required maxLength={200} /></label></Do>}</div> : null}
       {risk ? <section className="card stack" style={{ marginTop: 14 }} aria-labelledby="risk-h" data-testid="risk-panel">
         <h2 id="risk-h" style={{ marginTop: 0 }}>Risk panel</h2>
         <p className="small muted">Score {risk.score}: the sum of the signs below (Watch 1, Look now 2, Act 3).</p>
         {risk.fraud_at ? <p className="note bad">Removed as fraud on {when(risk.fraud_at)}.</p> : null}
         {risk.flags.length ? <ul>{risk.flags.map((f) => <li key={f.code}><strong>{LEVEL[f.level]}</strong>: {f.text}</li>)}</ul> : <p className="muted">No warning signs.</p>}
-        <dl className="kv"><dt>Account age</dt><dd>{risk.age_days} {risk.age_days === 1 ? 'day' : 'days'}</dd><dt>ID</dt><dd>{risk.id ? `${risk.id.status}${risk.id.valid_until ? `, good until ${risk.id.valid_until}` : ''}` : 'Not sent'}</dd>
+        <dl className="kv"><dt>Account age</dt><dd>{risk.age_days} {risk.age_days === 1 ? 'day' : 'days'}</dd><dt>ID</dt><dd>{risk.id ? `${plainWords(risk.id.status)}${risk.id.valid_until ? `, good until ${risk.id.valid_until}` : ''}` : 'Not sent'}</dd>
           <dt>Card payments</dt><dd>{risk.payments.paid} paid ({money(risk.payments.paid_cents)}), {risk.payments.failed} failed, {money(risk.payments.refunded_cents)} refunded</dd>
           <dt>Disputes and claims</dt><dd>{risk.disputes} disputes, {risk.claims} claims</dd><dt>Cancelled by them</dt><dd>{risk.cancelled}</dd><dt>Late returns</dt><dd>{risk.late}</dd>
           <dt>Rated by listers</dt><dd>{risk.rating.count ? `${risk.rating.average} of 5 from ${risk.rating.count}` : 'No ratings yet'}</dd><dt>Copied listings</dt><dd>{risk.duplicates}</dd></dl>
@@ -56,7 +58,7 @@ export default async function AccountDetail({ params }: { params: Promise<{ id: 
       <h2>Listings</h2>
       <Table head={['Listing', 'Status']} rows={a.listings.map((l) => [l.slug ? <Link key="l" href={`/listing/${l.slug}`}>{l.title}</Link> : l.title || 'Untitled draft', STATUS_WORDS[l.status] ?? l.status])} empty="No listings." />
       <h2>Rent requests</h2>
-      <Table head={['Request', 'As', 'Status', 'Sent']} rows={a.requests.map((r) => [<Link key="r" href={`/staff/requests/${r.id}`}>{r.number}</Link>, r.as, STATUS_WORDS[r.status] ?? r.status, when(r.created_at)])} empty="No requests." />
+      <Table head={['Request', 'As', 'Status', 'Sent']} rows={a.requests.map((r) => [<Link key="r" href={`/staff/requests/${r.id}`}>{r.number}</Link>, plainWords(r.as), STATUS_WORDS[r.status] ?? r.status, when(r.created_at)])} empty="No requests." />
     </>
   );
 }

@@ -5,7 +5,9 @@ import AxeBuilder from '@axe-core/playwright';
 // What the specs share: the seeded state, signing in as a seeded account (its session cookie) or as staff (through
 // the fake hub, as a person would), and the page checks every page must pass at both widths.
 export interface Who { id: string; email: string; token: string }
-export interface State { base: string; hub: string; lister: Who; renter: Who; fresh: Who; listings: Array<{ id: string; title: string; slug: string; price: number }>; draft: string; request: { id: string; number: string }; tick: string }
+export interface State { base: string; hub: string; lister: Who; renter: Who; fresh: Who; listings: Array<{ id: string; title: string; slug: string; price: number }>; draft: string; request: { id: string; number: string }; tick: string;
+  staff: Record<'support' | 'trust_safety' | 'finance' | 'marketing', { id: string; name: string; cookie: { name: string; value: string } }>;
+  desks: { investor: string; claim: string; refund: string | null; dana: string; noor: string; pete: string; flag: string; rentals: Record<'waiting' | 'accepted' | 'pickup' | 'late' | 'out' | 'back' | 'damaged' | 'collect' | 'big' | 'disputed', { id: string; number: string }> } }
 export const state = (): State => JSON.parse(readFileSync(new URL('./.state.json', import.meta.url), 'utf8')) as State;
 
 export async function signInAs(context: BrowserContext, who: Who): Promise<void> {
@@ -15,9 +17,17 @@ export async function signInStaff(page: Page, next = '/staff'): Promise<void> {
   await page.goto(`/sso/start?next=${encodeURIComponent(next)}`);
   await expect(page).toHaveURL(new RegExp(`${next.replace(/[/?]/g, '\\$&')}$`));
 }
+/** Another role than the Admin: the session cookie stack.mjs sealed for that person (tests/browser/desks.mjs). */
+export async function signInRole(context: BrowserContext, role: keyof State['staff']): Promise<void> {
+  await context.addCookies([{ ...state().staff[role].cookie, url: state().base.replace('http:', 'https:'), httpOnly: true, secure: true, sameSite: 'Lax' }]);
+}
+export async function signInInvestor(context: BrowserContext): Promise<void> {
+  for (const name of ['ajar-investor', '__Host-ajar-investor']) await context.addCookies([{ name, value: state().desks.investor, url: state().base.replace('http:', 'https:'), httpOnly: true, secure: true, sameSite: 'Lax' }]);
+}
 /** One h1, no sideways scroll at this width, nothing serious for a screen reader or a keyboard. */
 export async function pageIsSound(page: Page, opts: { axe?: boolean } = {}): Promise<void> {
   await expect(page.locator('h1')).toHaveCount(1);
+  await expect(page).toHaveTitle(/\S/); // the title of a streamed page can arrive just after its heading
   const wide = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   expect(wide, 'the page does not scroll sideways').toBeLessThanOrEqual(1);
   if (opts.axe !== false) {
@@ -55,7 +65,9 @@ export async function panelFits(page: Page, panel: ReturnType<Page['locator']>):
 }
 /** Release 46 port: each label in the row stays inside its own button or link (it wraps). */
 export async function labelsInButtons(page: Page, row: string): Promise<void> {
-  const out = await page.evaluate((sel) => [...document.querySelectorAll(`${sel} a, ${sel} button`)].filter((b) => (b as HTMLElement).offsetParent).map((b) => {
+  const out = await page.evaluate((sel) => [...document.querySelectorAll(`${sel} a, ${sel} button`)].filter((b) => (b as HTMLElement).offsetParent)
+    // a label kept for screen readers only (an icon button on a phone) is clipped on purpose
+    .filter((b) => ![...b.querySelectorAll('span')].some((x) => getComputedStyle(x).clipPath === 'inset(50%)')).map((b) => {
     const r = b.getBoundingClientRect(); const range = document.createRange(); range.selectNodeContents(b); const t = range.getBoundingClientRect();
     return t.width > 1 && (t.left < r.left - 0.5 || t.right > r.right + 0.5 || r.right > window.innerWidth + 0.5) ? `"${(b.textContent ?? '').trim()}"` : null;
   }).filter(Boolean), row);

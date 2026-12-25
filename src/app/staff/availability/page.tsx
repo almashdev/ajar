@@ -1,6 +1,6 @@
 import { todayIso } from '@/lib/dates';
 import Link from 'next/link';
-import { asStaff } from '@/server/staff';
+import { asStaff, requireStaff } from '@/server/staff';
 import { said } from '@/lib/db/repo';
 import { Table } from '@/features/staff/ui';
 import { day, money } from '@/lib/format';
@@ -13,6 +13,7 @@ const WHY: Record<string, string> = { booked: 'Booked', blocked: 'Blocked by the
 const today = () => todayIso();
 
 export default async function Availability({ searchParams }: { searchParams: Promise<{ from?: string; to?: string; category?: string; max_day?: string }> }) {
+  await requireStaff('/staff/availability');
   const sp = await searchParams;
   const from = /^\d{4}-\d{2}-\d{2}$/.test(sp.from ?? '') ? sp.from! : today();
   const to = /^\d{4}-\d{2}-\d{2}$/.test(sp.to ?? '') ? sp.to! : from;

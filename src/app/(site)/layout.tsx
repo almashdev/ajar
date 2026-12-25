@@ -21,7 +21,7 @@ export default async function SiteLayout({ children }: { children: React.ReactNo
     if (!store) notFound();
     return <StoreChrome store={store} account={acc}>{children}</StoreChrome>;
   }
-  const [b, account] = await Promise.all([boot(), currentAccount()]);
+  const [b, account] = await Promise.all([boot(), currentAccount().catch(() => null)]); // a public page still opens; an account page asks again and says so
   const cfg = (b.settings.game_cfg ?? { on: false }) as { on: boolean; pages: number; seconds: number; exit: boolean };
   return (
     <>

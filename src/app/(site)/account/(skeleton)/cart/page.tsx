@@ -17,8 +17,7 @@ export default async function Cart() {
   const c = await api<C>('cart', { account_id: a.id });
   const groups = [...new Set(c.ready.map((l) => l.currency))].map((cur) => ({ cur, lines: c.ready.filter((l) => l.currency === cur) }));
   return (
-    <div className="wrap narrow" style={{ paddingTop: 24 }}>
-      <p><Link href="/account">Back to my account</Link></p>
+    <div className="wrap narrow acct-page">
       <h1>My cart</h1>
       <p className="muted">Rentals join your cart when the lister accepts your request. Pay for them all at once, even from different listers: you sign each rental&rsquo;s terms, then pay one total. Each rental keeps its own deposit hold and cancellation rules.</p>
       {!c.on ? <p className="note">Paying several rentals together is paused. Pay each from its own rental page.</p> : null}

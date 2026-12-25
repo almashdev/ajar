@@ -22,27 +22,29 @@ export default async function CheckPage({ params, searchParams }: P) {
   const stage = sp.stage === 'return' ? 'return' : 'pickup';
   let h: H;
   try { h = await api<H>('handover_get', { account_id: a.id, id, stage, unit: sp.unit ?? '' }); }
-  catch (e) { return <div className="wrap narrow" style={{ paddingTop: 24 }}><p><Link href={`/account/requests/${id}`}>Back to the rental</Link></p><h1>{STAGE[stage]} check</h1><Notice kind="bad">{said(e)}</Notice></div>; }
+  catch (e) { return <div className="wrap narrow acct-page"><p><Link href={`/account/requests/${id}`}>Back to the rental</Link></p><h1>{STAGE[stage]} check</h1><Notice kind="bad">{said(e)}</Notice></div>; }
   const m = h.mine; const done = !!m.completed_at;
   return (
-    <div className="wrap narrow" style={{ paddingTop: 24 }}>
+    <div className="wrap narrow acct-page">
       <p><Link href={`/account/requests/${id}`}>Back to rental {h.number}</Link></p>
       <h1>{STAGE[stage]} check: {h.title}</h1>
       <p className="muted">Checklist: {m.checklist}. {m.by_role === 'lister' ? `Finishing it marks the item as ${stage === 'pickup' ? 'picked up' : 'returned'}.` : 'Your own record of the item, kept with the rental.'} Photos are seen only by the two of you and our Trust and Safety team.</p>
+      {!done ? <section className="card stack" aria-labelledby="ph-h" style={{ marginBottom: 20 }}><h2 id="ph-h" style={{ marginTop: 0 }}>1. Take the photos</h2><p className="small muted">They save at once. Take them together, before the item changes hands.</p>
+        <div className="shots">{m.items.map((it, i) => <CheckPhoto key={i} request={id} stage={stage} item={i} label={it.label} needed={it.photo} have={m.photos.filter((ph) => ph.item === i).length} />)}</div></section> : null}
+      {!done ? <h2>2. Tick what you see</h2> : null}
       {done ? <Results c={m} title="Your check (complete)" /> : (
         <Form action={handoverSave} submit={`Finish the ${stage} check`} busyText="Saving" testId="handover-form">
           <input type="hidden" name="id" value={id} /><input type="hidden" name="stage" value={stage} /><input type="hidden" name="complete" value="true" />
           {m.items.map((it, i) => (
             <fieldset key={i} className="card stack" style={{ marginBottom: 12 }}>
-              <legend>{it.label}{it.photo ? ' (photo needed)' : ''}</legend>
+              <legend>{it.label}</legend>
               {h.pickup ? <p className="small muted">At pickup: {h.pickup.results[i]?.ok === false ? `not fine${h.pickup.results[i]?.note ? `, ${h.pickup.results[i].note}` : ''}` : 'fine'}</p> : null}
-              <div className="row"><label><input type="radio" name={`ok_${i}`} value="yes" defaultChecked={m.results[i]?.ok === true} required /> Fine</label>
-                <label><input type="radio" name={`ok_${i}`} value="no" defaultChecked={m.results[i]?.ok === false} /> Not fine</label></div>
+              <div className="row"><label className="check"><input type="radio" name={`ok_${i}`} value="yes" defaultChecked={m.results[i]?.ok === true} required /> <span>Fine</span></label>
+                <label className="check"><input type="radio" name={`ok_${i}`} value="no" defaultChecked={m.results[i]?.ok === false} /> <span>Not fine</span></label></div>
               <label className="field"><span>Note (optional)</span><input name={`note_${i}`} maxLength={300} defaultValue={m.results[i]?.note ?? ''} /></label>
               {m.photos.filter((ph) => ph.item === i).map((ph) => <img key={ph.key} src={media(ph.key)} alt={`${it.label}, photo`} width={120} height={90} style={{ objectFit: 'cover' }} />)}
             </fieldset>))}
         </Form>)}
-      {!done ? <><h2>Photos</h2><div className="stack">{m.items.map((it, i) => <CheckPhoto key={i} request={id} stage={stage} item={i} label={it.label} />)}</div></> : null}
       {h.other ? <><h2>The other side&rsquo;s check</h2><Results c={h.other} /></> : null}
     </div>
   );

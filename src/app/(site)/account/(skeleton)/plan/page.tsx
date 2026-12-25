@@ -1,4 +1,3 @@
-import Link from 'next/link';
 import { privateMeta } from '@/features/account/AuthShell';
 import { api } from '@/lib/db/repo';
 import { day, money } from '@/lib/format';
@@ -16,8 +15,7 @@ export default async function MyPlan() {
   const a = await requireAccount('/account/plan');
   const m = await api<M>('plan_mine', { account_id: a.id });
   return (
-    <div className="wrap narrow" style={{ paddingTop: 24 }}>
-      <p><Link href="/account">Back to my account</Link></p>
+    <div className="wrap narrow acct-page">
       <h1>My plan</h1>
       <p data-testid="plan-now">You are on <strong>{m.current.name}</strong>: {m.listings} of {m.current.listing_limit ?? 'unlimited'} listings used{m.current.commission_off_bps ? `, ${m.current.commission_off_bps / 100} points off your commission` : ''}{m.current.featured_days ? `, ${m.featured_left} featured days left this month` : ''}.</p>
       {m.plan ? <div className="card stack">

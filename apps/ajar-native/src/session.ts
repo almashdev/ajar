@@ -31,6 +31,10 @@ export const views: typeof client = {
 };
 /** A form with a picked file or photo, as multipart with the same token. */
 export const upload = createUpload({ base: extra.apiBase ?? 'https://ajar.rent/api/m/v1', getToken, headers: () => ({ 'x-ajar-build': String(extra.build ?? 1) }) });
+/** Who was signed in last, for a start with no signal. Not a secret and not a right: the server checks every request. */
+const ROLES = 'ajar.roles';
+export const lastRoles = async (): Promise<string[]> => ((await SecureStore.getItemAsync(ROLES)) ?? '').split(',').filter(Boolean);
+export const saveRoles = (r: string[]) => SecureStore.setItemAsync(ROLES, r.join(','));
 export const platform: 'ios' | 'android' = Platform.OS === 'android' ? 'android' : 'ios';
 
 /** Face ID or fingerprint unlock, when the member turned it on in Settings. */

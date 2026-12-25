@@ -16,18 +16,17 @@ export default async function History({ searchParams }: { searchParams: Promise<
   const a = await requireAccount('/account/history');
   const sp = await searchParams;
   const listing = /^[0-9a-f-]{36}$/.test(sp.listing ?? '') ? sp.listing! : '';
-  const order = sp.order === 'newest' ? 'newest' : 'oldest';
+  const order = sp.order === 'oldest' ? 'oldest' : 'newest';
   const page = Math.max(1, Math.min(1000, Number(sp.page) || 1));
   const h = await api<H>('rental_history', { account_id: a.id, ...(listing ? { listing_id: listing } : {}), order, page });
   const q = (o: Record<string, string>) => `/account/history?${new URLSearchParams({ ...(listing ? { listing } : {}), order, ...o })}`;
   return (
-    <div className="wrap narrow" style={{ paddingTop: 24 }}>
-      <p><Link href="/account">Back to my account</Link></p>
+    <div className="wrap narrow acct-page">
       <h1>Rental history</h1>
       <ul className="stats" data-testid="history-totals"><li><strong>{h.count}</strong> rentals</li><li><strong>{h.days}</strong> rental days</li><li><strong>{money(h.earnings_cents)}</strong> you earn</li></ul>
       <form className="form row" method="get" aria-label="Filter">
         <label className="field"><span>Listing</span><select name="listing" defaultValue={listing}><option value="">All listings</option>{h.listings.map((l) => <option key={l.id} value={l.id}>{l.title}</option>)}</select></label>
-        <label className="field"><span>Order</span><select name="order" defaultValue={order}><option value="oldest">Oldest first</option><option value="newest">Newest first</option></select></label>
+        <label className="field"><span>Order</span><select name="order" defaultValue={order}><option value="newest">Newest first</option><option value="oldest">Oldest first</option></select></label>
         <button className="btn btn--primary btn--sm sm">Show</button>
       </form>
       {h.rows.length ? <div className="scroll" tabIndex={0} role="region" aria-label="Rental history"><table className="tbl"><thead><tr><th scope="col">Rental</th><th scope="col">Item</th><th scope="col">Pickup</th><th scope="col">Return</th><th scope="col">Days</th><th scope="col">Status</th><th scope="col">You earn</th></tr></thead><tbody>

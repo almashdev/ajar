@@ -15,8 +15,7 @@ export default async function MyShop() {
   const a = await requireAccount('/account/shop');
   const [s, b] = await Promise.all([api<Mine>('shop_mine', { account_id: a.id }), boot()]);
   return (
-    <div className="wrap narrow" style={{ paddingTop: 24 }}>
-      <p><Link href="/account">Back to my account</Link></p>
+    <div className="wrap narrow acct-page">
       <h1>My shop page</h1>
       <p className="muted">One page with your name, a short introduction, the area you rent from, every item you list and your reviews. It never shows your phone, email or address.</p>
       {!s.approved ? <p className="note">Your shop opens once your lister profile is approved.</p> : null}

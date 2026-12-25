@@ -5,12 +5,12 @@ import { adminDigest, type DigestLine } from '@almash/kit/src/email/admin-digest
 import { runOutbox, sesSender, type OutboxRow, type Senders } from '@almash/kit/src/email/outbox.ts';
 import { sesConfig } from '@almash/kit/src/email/ses.ts';
 import { runGscSyncNow } from '@almash/kit/src/seo/gsc-google.ts';
-import type { Begin } from '@almash/kit/src/seo/gsc-sync.ts';
+import { setWrittenPattern, type Begin } from '@almash/kit/src/seo/gsc-sync.ts';
 import { gscConfig, gscFetch, gscMode } from '@/integrations/gsc';
 import { pushSender } from '@/integrations/push';
 import type { FcmDue } from '@almash/kit/push';
 import { chargeCardOnFile, holdCardOnFile, queueManualPayouts, releaseHold, runPayouts } from '@almash/kit/src/payments/flows.ts';
-import { payDb, payments, paymentsReady } from '@/integrations/payments';
+import { cardIn, payDb, payments, paymentsReady } from '@/integrations/payments';
 import { sendAirwallexPayouts } from '@/server/payouts';
 import { api, repo } from '@/lib/db/repo';
 import { runPhotoRenders } from '@almash/kit/photos';
@@ -24,7 +24,10 @@ import { documents, esign } from '@/integrations/esign';
 import { hubConfigured, hubPost } from '@/integrations/hub';
 import { fetchRates } from '@/integrations/fx';
 import { runNotes } from '../notes';
+import { readBoook } from '@/server/supply';
 import { parseFeed } from '@/lib/ical';
+import { readPublicText } from '@/server/public-fetch';
+import { todayIso, torontoOffsetMinutes } from '@/lib/dates';
 import { fetchRentalBusinesses } from '@/integrations/osm/overpass';
 
 // The minute tick (called by the server's scheduler with the shared secret): database upkeep and alerts, the email
@@ -33,15 +36,11 @@ import { fetchRentalBusinesses } from '@/integrations/osm/overpass';
 interface Due { rows: OutboxRow[]; suppressed: string[]; ses_today: number; resend_today: number; from_name: string; from_address: string; ses_cap: number; resend_cap: number }
 
 // Calendar sync (rows 66 and 68): read other sites' feeds of a listing and turn their busy days into blocks. Only
-// public https addresses (no IP literals or local names), 10 seconds and 1 MB at most per feed.
+// public https addresses, 10 seconds and 1 MB at most per feed (src/server/public-fetch.ts).
 async function readFeed(url: string) {
-  const u = new URL(url);
-  if (u.protocol !== 'https:' || /^[0-9.]+$|:|^localhost$|\.(local|internal|localhost|lan)$/.test(u.hostname)) throw new Error('This address cannot be read.');
-  const res = await fetch(u, { signal: AbortSignal.timeout(10_000), headers: { accept: 'text/calendar' } });
-  if (!res.ok) throw new Error(`The other site answered ${res.status}.`);
-  const text = (await res.text()).slice(0, 1_000_000);
+  const text = await readPublicText(url, 'text/calendar');
   if (!text.includes('BEGIN:VCALENDAR')) throw new Error('That link is not a calendar (.ics) feed.');
-  return parseFeed(text);
+  return parseFeed(text, todayIso());
 }
 async function ical(): Promise<unknown> {
   const due = await api<Array<{ id: string; url: string }>>('ical_due', { limit: 10 });
@@ -69,7 +68,7 @@ async function outbox(): Promise<unknown> {
   const outcomes = [];
   for (const [name, rows] of groups) outcomes.push(...(await runOutbox(rows, `${name.replace(/[<>"]/g, '')} <${due.from_address}>`, senders, {
     now, suppressed: new Set(due.suppressed), sesUsedToday: due.ses_today, sesDailyCap: due.ses_cap, sesEnabled: true,
-    quiet: { from: 21, until: 8, offsetMinutes: -300 }, batch: 25
+    quiet: { from: 21, until: 8, offsetMinutes: torontoOffsetMinutes() }, batch: 25
   })));
   await api('outbox_result', { results: outcomes.map((o) => o.status === 'sent' ? { id: o.id, status: 'sent', provider: o.provider, message_id: o.messageId }
     : o.status === 'retry' ? { id: o.id, status: 'retry', error: o.error, delay_s: Math.round((o.retryAt - now) / 1000) }
@@ -102,6 +101,8 @@ async function indexNow(): Promise<unknown> {
 }
 
 type Notices = { notices: Array<{ code: string; to: string[]; data: Record<string, unknown> }> };
+// the pages a person writes in Admin: the only ones the sync may put on the refresh list (0130)
+setWrittenPattern(/^\/(blog|pages)\/[a-z0-9][a-z0-9-]*$/);
 /** The day's Search Console sync, when the database says it is due (connected, not done today). */
 async function searchConsole(): Promise<unknown> {
   const mode = gscMode();
@@ -127,11 +128,11 @@ async function members(): Promise<unknown> {
 }
 /** Extensions: asks nobody answered lapse; accepted ones are charged to the card on file and the rental's last day moves. */
 async function extensions(): Promise<unknown> {
-  const d = await api<Notices & { charges: Array<{ id: string; number: string; party_id: string; amount_cents: number; customer_id: string; method_id: string }> }>('extensions_due');
+  const d = await api<Notices & { charges: Array<{ id: string; number: string; party_id: string; amount_cents: number; currency: string; customer_id: string; method_id: string }> }>('extensions_due');
   await sendAll(d.notices);
   if (!paymentsReady()) return { lapsed: d.notices.length, held: true };
   for (const c of d.charges) {
-    const x = await chargeCardOnFile(payments().adapter, await payDb(), { reference: c.number, partyId: c.party_id, card: { customerId: c.customer_id, paymentMethodId: c.method_id },
+    const x = await chargeCardOnFile(cardIn(c.currency), await payDb(), { reference: c.number, partyId: c.party_id, card: { customerId: c.customer_id, paymentMethodId: c.method_id },
       parts: [{ part: 'extension', openCents: c.amount_cents }], description: `Ajar rental extension ${c.number}`, chargeKey: `extension:${c.id}` });
     await sendAll((await api<Notices>('extension_result', x.ok ? { id: c.id, payment_id: x.paymentId } : { id: c.id, error: x.message })).notices);
   }
@@ -139,23 +140,27 @@ async function extensions(): Promise<unknown> {
 }
 /** Money: receipts, deposit holds the morning of pickup, holds given back after a closed rental, payouts to listers. */
 async function money(): Promise<unknown> {
-  const m = await api<Notices & { holds: Array<{ id: string; number: string; party_id: string; amount_cents: number; customer_id: string; method_id: string }>; releases: Array<{ id: string; number: string; intent_id: string }>;
-    instalments: Array<{ id: string; number: string; seq: number; party_id: string; amount_cents: number; customer_id: string; method_id: string }> }>('tick_money');
+  const m = await api<Notices & { holds: Array<{ id: string; number: string; party_id: string; amount_cents: number; currency: string; try: number; customer_id: string; method_id: string }>; releases: Array<{ id: string; number: string; intent_id: string }>;
+    instalments: Array<{ id: string; number: string; seq: number; party_id: string; amount_cents: number; currency: string; try: number; customer_id: string; method_id: string }> }>('tick_money');
   for (const n of m.notices) await sendEmail(n.code, n.to, n.data);
   await sendAll((await api<Notices>('tip_notices')).notices);
+  await sendAll((await api<Notices>('gift_cards_due')).notices);
+  await api('referrals_due');
   // payouts due become Admin To dos even while cards are off (they are sent by e-Transfer either way)
   if (!paymentsReady()) { const d = await payDb(); await sendAirwallexPayouts(d); await queueManualPayouts(d); return { held: true }; }
   const { adapter } = payments(); const db = await payDb();
   const one = async (r: { notice?: { code: string; to: string[]; data: Record<string, unknown> } }) => { if (r.notice) await sendEmail(r.notice.code, r.notice.to, r.notice.data); };
+  // the key of each charge or hold is the try the database counted: a run that stopped half way repeats the same key and takes
+  // nothing twice, and a new try after a decline asks the bank again
   for (const h of m.holds) {
-    const r = await holdCardOnFile(adapter, db, { reference: h.number, partyId: h.party_id, card: { customerId: h.customer_id, paymentMethodId: h.method_id }, amountCents: h.amount_cents, extendedHold: true, holdKey: `${h.id}:${new Date().toISOString().slice(0, 10)}` });
+    const r = await holdCardOnFile(cardIn(h.currency), db, { reference: h.number, partyId: h.party_id, card: { customerId: h.customer_id, paymentMethodId: h.method_id }, amountCents: h.amount_cents, extendedHold: true, holdKey: `${h.id}:${h.try}` });
     await one(await api('deposit_result', r.ok ? { id: h.id, payment_id: r.paymentId } : { id: h.id, error: r.message }));
   }
   // monthly payments (YP-31) due today on the card the renter paid with; the database records each answer and decides
   // when Finance takes over
   for (const i of m.instalments) {
-    const x = await chargeCardOnFile(adapter, db, { reference: i.number, partyId: i.party_id, card: { customerId: i.customer_id, paymentMethodId: i.method_id },
-      parts: [{ part: `instalment ${i.seq}`, openCents: i.amount_cents }], description: `Ajar rental ${i.number}, payment ${i.seq}`, chargeKey: `instalment:${i.id}:${new Date().toISOString().slice(0, 10)}` });
+    const x = await chargeCardOnFile(cardIn(i.currency), db, { reference: i.number, partyId: i.party_id, card: { customerId: i.customer_id, paymentMethodId: i.method_id },
+      parts: [{ part: `instalment ${i.seq}`, openCents: i.amount_cents }], description: `Ajar rental ${i.number}, payment ${i.seq}`, chargeKey: `instalment:${i.id}:${i.try}` });
     await sendAll((await api<Notices>('instalment_result', x.ok ? { id: i.id, payment_id: x.paymentId } : { id: i.id, error: x.message })).notices);
   }
   for (const x of m.releases) { try { await releaseHold(adapter, db, x.intent_id); await one(await api('deposit_result', { id: x.id, released: true })); } catch { /* tried again at the next tick */ } }
@@ -245,14 +250,14 @@ async function market(): Promise<unknown> {
 /** Monthly plans (a store on its own domain, lister plans): end what is due to end, renew the rest from the card on
  *  file (the kit payments), each once a day at most; a failed renewal leaves the plan working for the grace days. */
 async function plans(): Promise<unknown> {
-  const r = await api<Notices & { due: Array<{ id: string; account_id: string; product: string; amount_cents: number; customer_id: string | null; method_id: string | null }> }>('plans_due');
+  const r = await api<Notices & { due: Array<{ id: string; account_id: string; product: string; amount_cents: number; period_end: string; try: number; customer_id: string | null; method_id: string | null }> }>('plans_due');
   await sendAll(r.notices);
   let renewed = 0;
   for (const d of r.due) {
     let res: { ok: boolean; paymentId?: string; message?: string } = { ok: false, message: 'There is no card on file.' };
     if (d.customer_id && d.method_id && paymentsReady()) {
       const x = await chargeCardOnFile(payments().adapter, await payDb(), { reference: `PLAN-${d.id.slice(0, 8)}-${new Date().toISOString().slice(0, 7)}`, partyId: d.account_id, card: { customerId: d.customer_id, paymentMethodId: d.method_id },
-        parts: [{ part: 'plan', openCents: d.amount_cents }], description: 'Monthly plan', chargeKey: `plan:${d.id}:${new Date().toISOString().slice(0, 10)}` });
+        parts: [{ part: 'plan', openCents: d.amount_cents }], description: 'Monthly plan', chargeKey: `plan:${d.id}:${d.period_end}:${d.try}` });
       res = x.ok ? { ok: true, paymentId: x.paymentId } : { ok: false, message: x.message };
     } else if (!paymentsReady()) continue;
     const out = await api<{ notice: Notices['notices'][number] | null }>('plan_renewed', { id: d.id, ok: res.ok, payment_id: res.paymentId ?? null, error: res.message ?? null });
@@ -340,6 +345,12 @@ async function sourcing(): Promise<unknown> {
   return { imported, released: rel.notices.length, held: rel.held };
 }
 
+/** Admin, Setup: the steps this server's own keys already prove are ticked, and open again if a key goes away. */
+async function ownerSteps() {
+  const has = (...k: string[]) => k.every((x) => !!env(x));
+  return api('owner_steps_seen', { state: { airwallex: has('AIRWALLEX_CLIENT_ID', 'AIRWALLEX_API_KEY', 'AIRWALLEX_WEBHOOK_SECRET'), turnstile: has('TURNSTILE_SECRET', 'NEXT_PUBLIC_TURNSTILE_SITE_KEY'), indexnow: has('INDEXNOW_KEY'), firebase: has('FCM_SERVICE_ACCOUNT') } });
+}
+
 export const JOBS: Job[] = [
   { name: 'upkeep', every: 1, run: upkeep },
   { name: 'outbox', every: 1, run: outbox },
@@ -353,6 +364,7 @@ export const JOBS: Job[] = [
   { name: 'signals', every: 5, run: () => api('tick_signals') },
   { name: 'search_console', every: 30, run: searchConsole },
   { name: 'health', every: 5, run: health },
+  { name: 'owner_steps', every: 15, run: ownerSteps },
   { name: 'refunds', every: 1, run: refunds },
   { name: 'texts', every: 1, run: texts },
   { name: 'signed_copies', every: 1, run: signedCopies },
@@ -374,6 +386,7 @@ export const JOBS: Job[] = [
   // REQ-108 (0110): a message with no reply in 10 minutes opens one To do
   { name: 'reply_watch', every: 1, run: async () => (await repo()).rpc('reply_watch', {}, { schema: 'app', context: { job: 'reply_watch' } }) },
   { name: 'lead_chase', every: 1, run: chase },
+  { name: 'boook_feed', every: 30, run: () => readBoook() },
   { name: 'sourcing', every: 10, run: sourcing }
 ];
 
@@ -396,7 +409,7 @@ export async function runTick(now = new Date(), all = false) {
   const out = await tickWithHeal(all ? JOBS.map((j) => ({ ...j, every: 1 })) : JOBS, {
     report: (r) => api<string[]>('heal_tick_report', { jobs: r.map((x) => ({ name: x.name, ok: x.ok, error: x.error })) }),
     heal: () => api('job_heal')
-  }, now, -300);
+  }, now, torontoOffsetMinutes(now));
   await api('job_report', { jobs: out.map((j) => ({ name: j.name, ok: j.ok, error: j.error })) }).catch(() => undefined);
   return out;
 }

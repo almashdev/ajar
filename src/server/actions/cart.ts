@@ -18,7 +18,8 @@ export async function payCart(fd: FormData): Promise<Result> {
     const token = newLinkToken();
     const ids = fd.getAll('ids').map(String).filter((x) => /^[0-9a-f-]{36}$/.test(x));
     const b = await api<Begin>('cart_begin', { account_id: a.id, currency: String(fd.get('currency') ?? ''), ids, token_sha256: await linkTokenHash(token) });
-    const { adapter } = payments(); const db = await payDb();
+    const { adapter, provider } = payments(); const db = await payDb();
+    if (provider === 'off') return { ok: true, go: `/pay/${token}` }; // cards off: the link opens with the e-Transfer steps
     const customerId = await ensureCustomer(adapter, db, b.party, b.customer_id);
     // authorized first and captured when it settles; the card is kept on file for each rental's deposit hold
     const intent = await adapter.createIntent({ amountCents: b.amount_cents, currency: b.currency, customerId, capture: 'manual', saveCard: true, description: `Ajar ${b.title} (${b.reference})`,

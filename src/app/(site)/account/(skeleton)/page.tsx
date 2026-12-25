@@ -1,56 +1,85 @@
 import Link from 'next/link';
 import { MemberGuide } from '@/features/guide-me/Help';
 import { privateMeta } from '@/features/account/AuthShell';
+import { AccountMenu } from '@/features/account/AccountNav';
+import { DataChecks } from '@/features/account/Notices';
+import { needsNow, type Req } from '@/features/account/now';
 import { api } from '@/lib/db/repo';
-import { STATUS_WORDS, REVIEW_WORDS, dayRange, money } from '@/lib/format';
+import { todayToronto } from '@/features/games/rules';
+import { STATUS_WORDS, REVIEW_WORDS, dayRange, money, plural } from '@/lib/format';
 import { requireAccount } from '@/server/account';
+import { accountChecks, unreadUpdates } from '@/server/account-state';
 import { media, type Card } from '@/server/site';
 import { Form } from '@/features/forms/Form';
+import { Doorway } from '@/features/site/CatIcon';
+import { Empty } from '@/features/site/Empty';
 import { Notice } from '@/features/site/parts';
-import { resendVerify, signOut } from '@/server/actions/auth';
+import { resendVerify } from '@/server/actions/auth';
 
+// The account home: what needs you now, then your rentals, then your listings, then everything else in groups. A person
+// who only rents sees no lister tools, just one invitation to lend.
 export const metadata = privateMeta('My account');
-interface Req { id: string; number: string; status: string; start_date: string; end_date: string; subtotal_cents: number; currency: string; title: string; other_first: string }
-const tone = (s: string) => (['published', 'confirmed', 'accepted'].includes(s) ? 'ok' : ['declined', 'rejected', 'cancelled', 'expired'].includes(s) ? 'bad' : 'warn');
-function Requests({ rows, who }: { rows: Req[]; who: string }) {
+const tone = (s: string) => (['published', 'confirmed', 'accepted', 'active'].includes(s) ? 'ok' : ['declined', 'rejected', 'cancelled', 'expired'].includes(s) ? 'bad' : 'warn');
+const SHOW = 5;
+function Requests({ rows, mine }: { rows: Req[]; mine: boolean }) {
+  const row = (r: Req) => (
+    <li key={r.id}><span className="rq-t"><b>{r.title}</b><small>{mine ? 'From' : 'For'} {r.other_first} · {dayRange(r.start_date, r.end_date)} · {money(r.subtotal_cents, r.currency)}</small></span>
+      <span className={`badge ${tone(r.status)}`}>{STATUS_WORDS[r.status] ?? r.status}</span><Link href={`/account/requests/${r.id}`} data-guide="my-request-open">{r.number}</Link></li>);
   return (
-    <div className="scroll" tabIndex={0} role="region" aria-label="Requests"><table className="tbl"><thead><tr><th>Request</th><th>Item</th><th>{who}</th><th>Days</th><th>Rental</th><th>Status</th></tr></thead><tbody>
-      {rows.map((r) => <tr key={r.id}><td><Link href={`/account/requests/${r.id}`} data-guide="my-request-open">{r.number}</Link></td><td>{r.title}</td><td>{r.other_first}</td><td>{dayRange(r.start_date, r.end_date)}</td><td>{money(r.subtotal_cents, r.currency)}</td><td><span className={`badge ${tone(r.status)}`}>{STATUS_WORDS[r.status] ?? r.status}</span></td></tr>)}
-    </tbody></table></div>
+    <>
+      <ul className="rq">{rows.slice(0, SHOW).map(row)}</ul>
+      {rows.length > SHOW ? <details className="more"><summary>Show {rows.length - SHOW} more</summary><ul className="rq">{rows.slice(SHOW).map(row)}</ul></details> : null}
+    </>
   );
 }
 export default async function AccountHome({ searchParams }: { searchParams: Promise<{ welcome?: string; lister?: string }> }) {
   const [a, sp] = await Promise.all([requireAccount('/account'), searchParams]);
-  const [home, upd, saves] = await Promise.all([api<{ listings: Array<Card & { review_reason: string | null }>; received: Req[]; sent: Req[] }>('account_home', { account_id: a.id }),
-    api<{ unread: number }>('updates', { account_id: a.id, limit: 1 }), api<Record<string, number>>('saved_counts', { account_id: a.id })]);
+  const [home, unread, saves, checks] = await Promise.all([api<{ listings: Array<Card & { review_reason: string | null }>; received: Req[]; sent: Req[] }>('account_home', { account_id: a.id }),
+    unreadUpdates(a.id), api<Record<string, number>>('saved_counts', { account_id: a.id }), accountChecks(a.id)]);
+  const lends = a.lister_status !== 'none' || home.listings.length > 0;
+  const now = needsNow(home.received, home.sent, todayToronto());
+  const live = home.listings.filter((l) => l.status === 'published').length;
   return (
-    <div className="wrap" style={{ paddingTop: 24 }}>
-      <div className="row" style={{ justifyContent: 'space-between' }}><h1 style={{ margin: 0 }}>Hi {a.first}</h1>
-        <div className="row"><Link className="btn btn--ghost btn--sm ghost sm" href="/account/updates" data-testid="updates-link">Updates{upd.unread ? <span className="count">{upd.unread}</span> : null}</Link><Link className="btn btn--ghost btn--sm ghost sm" href="/account/leads">Leads</Link><Link className="btn btn--ghost btn--sm ghost sm" href="/account/saved">Saved</Link><Link className="btn btn--ghost btn--sm ghost sm" href="/account/company">Business account</Link><Link className="btn btn--ghost btn--sm ghost sm" href="/account/id">My ID</Link><Link className="btn btn--ghost btn--sm ghost sm" href="/account/quotes">Quotes</Link><Link className="btn btn--ghost btn--sm ghost sm" href="/account/wallet">Wallet</Link><Link className="btn btn--ghost btn--sm ghost sm" href="/account/discounts">My discounts</Link><Link className="btn btn--ghost btn--sm ghost sm" href="/account/orders">Orders</Link><Link className="btn btn--ghost btn--sm ghost sm" href="/account/cart">Cart</Link><Link className="btn btn--ghost btn--sm ghost sm" href="/account/profile">My profile</Link><Link className="btn btn--ghost btn--sm ghost sm" href="/account/privacy">My privacy</Link><MemberGuide /><Form action={signOut} submit="Sign out" variant="ghost sm" className="" /></div></div>
+    <div className="wrap acct-page">
+      <div className="acct-head"><h1>Hi {a.first}</h1>
+        <div className="row"><Link className="btn btn--ghost btn--sm ghost sm" href="/account/updates" data-testid="updates-link">Updates{unread ? <span className="count">{unread}</span> : null}</Link><MemberGuide /></div></div>
       {sp.welcome ? <Notice kind="ok">Welcome to Ajar. We sent an email to {a.email}: press the button in it to confirm your address.</Notice> : null}
       {sp.lister ? <Notice kind="ok">{a.lister_status === 'approved' ? 'Your lister profile is active.' : 'Thanks. Our team is reviewing your lister profile. You can add items now.'}</Notice> : null}
-      {!a.verified ? <div className="note" style={{ marginTop: 14 }}><p>Confirm your email to publish listings. Check your inbox for the email from Ajar.</p><Form action={resendVerify} submit="Send the email again" variant="ghost sm" className="" /></div> : null}
-      {a.lister_status === 'pending' ? <Notice>Our team is reviewing your lister profile. Listings go live once it is approved.</Notice> : null}
+      {!sp.lister && a.lister_status === 'pending' ? <Notice>Our team is reviewing your lister profile. Listings go live once it is approved.</Notice> : null}
       {a.lister_status === 'rejected' ? <Notice kind="bad">Your lister profile was not approved. Contact the team if you think this is a mistake.</Notice> : null}
 
-      <h2>My listings</h2>
-      <p className="row"><Link className="btn btn--primary amber" href="/account/listings/new" data-guide="list-item">List an item</Link><Link className="btn btn--ghost ghost" href="/account/calendar">My calendar</Link><Link className="btn btn--ghost ghost" href="/account/payouts">My payouts</Link>{a.lister_status === 'approved' ? <Link className="btn btn--ghost ghost" href="/account/promote">Promote my listings</Link> : null}{a.lister_status === 'approved' ? <Link className="btn btn--ghost ghost" href="/account/store">My store</Link> : null}{a.lister_status === 'approved' ? <Link className="btn btn--ghost ghost" href="/account/plan">My plan</Link> : null}<Link className="btn btn--ghost ghost" href="/account/history">Rental history</Link>{a.lister_status === 'approved' ? <Link className="btn btn--ghost ghost" href="/account/shop">My shop page</Link> : null}{a.lister_status === 'approved' ? <><Link className="btn btn--ghost ghost" href="/account/checklists">My checklists</Link><Link className="btn btn--ghost ghost" href="/account/catalog">List from the catalog</Link><Link className="btn btn--ghost ghost" href="/account/pricing">My pricing</Link><Link className="btn btn--ghost ghost" href="/account/shipping">My shipping</Link><Link className="btn btn--ghost ghost" href="/account/labels">Item labels</Link><Link className="btn btn--ghost ghost" href="/account/scan">Scan a label</Link></> : null}{a.lister_status === 'none' ? <Link className="btn btn--ghost ghost" href="/become-a-lister">Set up my lister profile</Link> : <Link href="/become-a-lister">My lister profile</Link>}</p>
-      {home.listings.length ? (
-        <ul className="cards list" style={{ marginTop: 14 }}>
-          {home.listings.map((l) => (
-            <li className="lcard" key={l.id}><Link href={`/account/listings/${l.id}`}>
-              <div className="ph">{l.photo ? <img src={media(l.photo.key)} alt="" width={132} height={132} loading="lazy" /> : null}</div>
-              <div className="body"><h3>{l.title || 'Untitled draft'}</h3><span><span className={`badge ${tone(l.status)}`}>{STATUS_WORDS[l.status] ?? l.status}</span> {l.price_day_cents ? <span className="price">{money(l.price_day_cents)} <small>a day</small></span> : null}</span>
-                {saves[l.id] ? <span className="small muted">Saved by {saves[l.id]} {saves[l.id] === 1 ? 'renter' : 'renters'}</span> : null}{l.status === 'review' && l.review_reason ? <span className="small muted">{REVIEW_WORDS[l.review_reason] ?? ''}</span> : null}{l.status === 'rejected' ? <span className="small muted">{l.review_reason}</span> : null}</div>
-            </Link></li>
-          ))}
-        </ul>
-      ) : <p className="muted">Nothing listed yet. Your first listing takes a few minutes.</p>}
+      <section aria-labelledby="now-h" data-testid="needs-now">
+        <h2 id="now-h">Needs you now</h2>
+        {now.length ? <ul className="now">{now.map((n) => <li key={n.id} className="hot"><span><b>{n.title}</b><small>{n.detail}</small></span><Link className="btn btn--primary btn--sm sm" href={n.href}>{n.action}</Link></li>)}</ul> : null}
+        {!a.verified ? <ul className="now"><li className="need"><span><b>Confirm your email</b><small>Press the button in the email from Ajar at {a.email}. You need it to publish a listing.</small></span><Form action={resendVerify} submit="Send it again" variant="ghost sm" className="" /></li></ul> : null}
+        {checks.length ? <DataChecks checks={checks} /> : null}
+        {!now.length && !checks.length && a.verified ? <p className="all-clear"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>All clear. Nothing is waiting for you.</p> : null}
+      </section>
 
-      <h2>Requests for my items</h2>
-      {home.received.length ? <Requests rows={home.received} who="Renter" /> : <p className="muted">No requests yet. They arrive here and by email.</p>}
-      <h2>My rent requests</h2>
-      {home.sent.length ? <Requests rows={home.sent} who="Lister" /> : <p className="muted">You have not asked to rent anything yet. <Link href="/rent">Browse rentals</Link>.</p>}
+      {lends ? <section aria-labelledby="in-h"><h2 id="in-h">Requests for my items</h2>
+        {home.received.length ? <Requests rows={home.received} mine={false} /> : <p className="muted">No requests yet. They arrive here and by email.</p>}</section> : null}
+      <section aria-labelledby="out-h"><h2 id="out-h">My rent requests</h2>
+        {home.sent.length ? <Requests rows={home.sent} mine /> : lends ? <p className="muted">You have not asked to rent anything yet. <Link href="/rent">Browse rentals</Link>.</p>
+          : <Empty title="Nothing rented yet" action={<Link className="btn btn--primary" href="/rent">Browse rentals</Link>}><p>Find something nearby, pick your days and ask. Sending a request is free.</p></Empty>}</section>
+
+      {lends ? <section aria-labelledby="mine-h">
+        <div className="sec-head"><h2 id="mine-h">My listings{home.listings.length ? <small>{live} live of {home.listings.length}</small> : null}</h2><Link className="btn btn--primary btn--sm amber sm" href="/account/listings/new" data-guide="list-item">List an item</Link></div>
+        {home.listings.length ? (
+          <ul className="mine">
+            {home.listings.map((l) => (
+              <li key={l.id}><Link href={`/account/listings/${l.id}`}>
+                <span className="ph">{l.photo ? <img src={media(l.photo.key)} alt="" width={72} height={72} loading="lazy" /> : <Doorway id={l.category_id} size={36} />}</span>
+                <span className="mine-t"><b>{l.title || 'Untitled draft'}</b>
+                  <small>{[l.price_day_cents ? `${money(l.price_day_cents, l.currency ?? 'CAD')} a day` : 'No price yet', saves[l.id] ? `saved by ${plural(saves[l.id]!, 'renter')}` : ''].filter(Boolean).join(' · ')}</small>
+                  {l.status === 'review' && l.review_reason ? <small>{REVIEW_WORDS[l.review_reason] ?? ''}</small> : null}{l.status === 'rejected' ? <small>{l.review_reason}</small> : null}</span>
+                <span className={`badge ${tone(l.status)}`}>{STATUS_WORDS[l.status] ?? l.status}</span>
+              </Link></li>
+            ))}
+          </ul>
+        ) : <Empty title="Nothing listed yet"><p>Your first listing takes a few minutes from your phone.</p></Empty>}
+      </section> : <section className="band" aria-labelledby="lend-h"><h2 id="lend-h">Own something that sits unused?</h2><p>List it in a few minutes. You set the price and say yes or no to every request.</p>
+        <p className="row"><Link className="btn btn--primary amber" href="/account/listings/new" data-guide="list-item">List an item</Link><Link href="/list-your-items">See what it could earn</Link></p></section>}
+      <AccountMenu status={a.lister_status} unread={unread} />
     </div>
   );
 }

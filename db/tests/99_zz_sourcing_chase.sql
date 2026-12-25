@@ -46,7 +46,7 @@ select app.api('source_import', jsonb_build_object('place_id', 'toronto', 'sourc
   {"type": "node", "id": 9222, "lat": 43.65, "lon": -79.38, "tags": {"name": "Sample Cycle Shop", "shop": "bicycle", "service:bicycle:rental": "yes"}},
   {"type": "node", "id": 9223, "lat": 43.65, "lon": -79.38, "tags": {"name": "Sample Rent All", "shop": "rental"}},
   {"type": "node", "id": 9224, "lat": 43.65, "lon": -79.38, "tags": {"name": "Sample Car Rentals", "shop": "rental"}}]}'::jsonb));
-select test.eq('docks and car rentals stay out, real shops come in', (select string_agg(b.source_ref || ' ' || i.title, ', ' order by b.source_ref) from app.source_business b join app.source_item i on i.business_id = b.id where b.source_ref ~ '^node/922'), 'node/9222 Bike rental, node/9223 General rental');
+select test.eq('docks and car rentals stay out, real shops come in', (select string_agg(b.source_ref || ' ' || i.title, ', ' order by b.source_ref) from app.source_business b join app.source_item i on i.business_id = b.id where b.source_ref ~ '^node/922'), 'node/9222 Bike rental, node/9223 General equipment rental');
 select i.id as hid from app.source_item i join app.source_business b on b.id = i.business_id where b.source_ref = 'node/9223' \gset
 update app.source_business set listed = false where source_ref = 'node/9223';
 select test.eq('a hidden entry is on no page', jsonb_array_length(app.api('source_items', jsonb_build_object('item_id', :'hid'))), 0);
@@ -107,76 +107,174 @@ select test.eq('with sending off, releasing sends nothing', jsonb_array_length(a
 select test.eq('and nothing addressed to a business is in the outbox', (select count(*) from app.notification_outbox o where o.to_address in (select email from app.source_business where email is not null)), 0::bigint);
 select test.eq('the place shows its rental businesses', jsonb_array_length(app.api('source_items', '{"place_id": "ottawa"}')), 8);
 
--- a renter asks the first business for a kayak; nobody answers
+-- 0142: the pass on is on, and reaches only people who are on Ajar. No message of any kind is ever queued to a shop that has not claimed.
+create function pg_temp.told(p_ref text) returns bigint language sql as $$
+  select (select count(*) from app.notification_outbox o where o.status <> 'suppressed' and o.to_address in (a.email, b.email)) + (select count(*) from app.account_update u where u.account_id = a.id) + (select count(*) from app.text_outbox t where t.account_id = a.id or t.to_phone = b.phone)
+       + (select count(*) from app.push_outbox x join app.push_device d on d.id = x.device_id where d.account_id = a.id) + (select count(*) from app.notify_digest_item g where g.account_id = a.id)
+    from app.source_business b join app.account a on a.id = b.account_id where b.source_ref = p_ref $$;
+create function pg_temp.told_any() returns bigint language sql as $$ select coalesce(sum(pg_temp.told(source_ref)), 0) from app.source_business where claimed_at is null and source_ref <> 'node/9001x' $$;
+delete from app.notification_outbox where app.is_placeholder_email(to_address);
+delete from app.account_update u using app.source_business b where b.account_id = u.account_id and b.claimed_at is null;
+-- even with a phone for alerts on the account, nothing is queued
+insert into app.push_device (account_id, token, platform) select account_id, 'tok-unclaimed-shop-9001-long', 'android' from app.source_business where source_ref = 'node/9001';
+select test.ok('the pass on is turned on by the release', app.setting_bool('chase_on'));
+-- the requests other test files sent are older than the switch, so they stay where they are
+update app.setting set updated_at = now() where key = 'chase_on';
+select test.eq('while the shop emails stay off', app.setting_bool('sourced_claim_email_on'), false);
+-- waking hours: a wait that starts in the evening ends the next morning
+select test.eq('an hour asked at 20:30 ends at 8:30', app.waking_add('2026-07-06 20:30 America/Toronto', 60), '2026-07-07 08:30 America/Toronto'::timestamptz);
+select test.eq('a request at 3 am starts at 8', app.waking_add('2026-07-06 03:00 America/Toronto', 60), '2026-07-06 09:00 America/Toronto'::timestamptz);
+select test.eq('by day it is a plain hour', app.waking_add('2026-07-06 12:00 America/Toronto', 60), '2026-07-06 13:00 America/Toronto'::timestamptz);
+update app.setting set value = '0' where key = 'chase_from_hour'; update app.setting set value = '24' where key = 'chase_to_hour';
+
 select test.mk_account('Rhea') as rhea \gset
 select i.id as kayak1 from app.source_item i join app.source_business b on b.id = i.business_id where b.source_ref = 'node/9001' and i.tag = 'kayak' \gset
-select app.api('item_ask_create', jsonb_build_object('account_id', :'rhea', 'item_id', :'kayak1', 'start', current_date + 7, 'end', current_date + 8, 'message', 'Two days on the river, call 613-555-0142')) as ask \gset
-select test.eq('an unclaimed business is not emailed', jsonb_array_length(:'ask'::jsonb -> 'notices'), 0);
-select test.ok('Support gets a To do, because nobody at the business sees it yet', exists (select 1 from app.todo where subject = 'ask:' || (:'ask'::jsonb ->> 'id') and role = 'support'));
-select test.ok('the ask page knows the business has not joined', not (app.api('source_items', jsonb_build_object('item_id', :'kayak1')) #>> '{0,joined}')::boolean);
-select test.ok('it sees the request on its leads page', exists (select 1 from app.account_update u join app.source_business b on b.account_id = u.account_id where b.source_ref = 'node/9001' and u.code = 'lister_lead_new'));
-select test.ok('the message is masked', (select message from app.item_ask where id = (:'ask'::jsonb ->> 'id')::uuid) not like '%0142%');
-select test.eq('the business dashboard lists the lead', jsonb_array_length(app.api('leads_mine', jsonb_build_object('account_id', (select account_id from app.source_business where source_ref = 'node/9001'))) -> 'to_me'), 1);
-select test.throws('the same days twice are refused', format($$select app.api('item_ask_create', '{"account_id": "%s", "item_id": "%s", "start": "%s", "end": "%s"}')$$, :'rhea', :'kayak1', current_date + 7, current_date + 7), 'already asked');
-select test.eq('the chase is off by default: nothing moves', (app.item_ask_chase(now() + interval '6 hours') ->> 'passed')::integer, 0);
-update app.setting set value = 'true', updated_at = now() where key = 'chase_on';
-select app.item_ask_chase(now()) as c0 \gset
-select test.eq('before the wait nothing moves', (select count(*) from app.item_ask where chain_id = (:'ask'::jsonb ->> 'id')::uuid), 1::bigint);
-
--- a priced Ottawa kayak listing joins the region: the chase asks it first (closest, and it can be booked)
+-- a priced Ottawa kayak listing of a member, and a dearer one
 select test.mk_account('Kip') as kip \gset
-update app.account set lister_status = 'approved', lister_type = 'individual' where id = :'kip';
+select test.mk_account('Dora') as dora \gset
+update app.account set lister_status = 'approved', lister_type = 'individual' where id in (:'kip', :'dora');
 select test.mk_listing(:'kip', 'Sit on top kayak with paddle', 3, 'boats-watercraft', 'ottawa', '40') as kl \gset
 update app.listing set status = 'published', published_at = now(), slug = 'sit-on-top-kayak-ottawa' where id = :'kl';
-select app.item_ask_chase(now() + interval '61 minutes') as c1 \gset
-select test.ok('after the wait a similar item is asked', (select count(*) from app.item_ask where chain_id = (:'ask'::jsonb ->> 'id')::uuid) = 2);
-select test.ok('it is the priced listing, as a real rent request', (select request_id is not null and listing_id = :'kl'::uuid from app.item_ask where chain_id = (:'ask'::jsonb ->> 'id')::uuid and hop = 1));
+
+select app.api('item_ask_create', jsonb_build_object('account_id', :'rhea', 'item_id', :'kayak1', 'start', current_date + 7, 'end', current_date + 8, 'message', 'Two days on the river, call 613-555-0142')) as ask \gset
+select :'ask'::jsonb ->> 'id' as chain \gset
+select test.eq('an unclaimed business is not emailed', jsonb_array_length(:'ask'::jsonb -> 'notices'), 0);
+select test.ok('Support gets a To do to phone it', exists (select 1 from app.todo where subject = 'ask:' || :'chain' and role = 'support'));
+select test.ok('staff see the shop and its phone for this renter', (select jsonb_array_length(c -> 'shops') > 0 from jsonb_array_elements(app.chase_counts() -> 'calls') c where c ->> 'chain_id' = :'chain') is not null);
+select test.ok('the message is masked', (select message from app.item_ask where id = :'chain'::uuid) not like '%0142%');
+select test.throws('the same days twice are refused', format($$select app.api('item_ask_create', '{"account_id": "%s", "item_id": "%s", "start": "%s", "end": "%s"}')$$, :'rhea', :'kayak1', current_date + 7, current_date + 7), 'already asked');
+select app.item_ask_chase(now()) as c1 \gset
+select test.ok('a member with the item is asked at once, as a real rent request', (select request_id is not null and listing_id = :'kl'::uuid from app.item_ask where chain_id = :'chain'::uuid and hop = 1));
 select test.ok('its lister gets the usual new request email', exists (select 1 from jsonb_array_elements(:'c1'::jsonb -> 'notices') n where n ->> 'code' = 'lister_rent_request_new' and n #>> '{to,0}' = 'kip@example.test'));
 select test.ok('the renter is told who was asked', exists (select 1 from jsonb_array_elements(:'c1'::jsonb -> 'notices') n where n ->> 'code' = 'renter_request_passed' and n #>> '{to,0}' = 'rhea@example.test'));
-select test.eq('the first ask is marked passed', (select status from app.item_ask where id = (:'ask'::jsonb ->> 'id')::uuid), 'passed');
+select app.item_ask_chase(now() + interval '30 minutes');
+select test.eq('before the wait nothing moves', (select count(*) from app.item_ask where chain_id = :'chain'::uuid), 2::bigint);
+select app.item_ask_chase(now() + interval '61 minutes') as c2 \gset
+select test.eq('unclaimed shops are never a step: with nobody left the chain ends', (:'c2'::jsonb ->> 'none_left')::integer, 1);
+select test.ok('the renter hears it and Support has the To do', :'c2' like '%renter_none_left%' and exists (select 1 from app.todo where subject = 'chase:' || :'chain' and done_at is null));
+select test.eq('it ends once, not each minute', (app.item_ask_chase(now() + interval '62 minutes') ->> 'none_left')::integer, 0);
+select test.eq('nothing of any kind was queued to an unclaimed shop', pg_temp.told_any(), 0::bigint);
+select test.eq('nor is one named in a notice', (select count(*) from app.source_business b, app.account a where a.id = b.account_id and b.claimed_at is null and (position(coalesce(b.email, '-none-') in :'c1' || :'c2') > 0 or position(a.email in :'c1' || :'c2') > 0)), 0::bigint);
 
--- nobody answers again: the next closest business, then the next
-select app.item_ask_chase(now() + interval '122 minutes') as c2 \gset
-select test.eq('step two asks the closest other business', (select b.source_ref from app.item_ask a join app.source_item i on i.id = a.item_id join app.source_business b on b.id = i.business_id where a.chain_id = (:'ask'::jsonb ->> 'id')::uuid and a.hop = 2), 'node/9002');
-select app.item_ask_chase(now() + interval '183 minutes') as c3 \gset
-select test.eq('step three asks the next one', (select b.source_ref from app.item_ask a join app.source_item i on i.id = a.item_id join app.source_business b on b.id = i.business_id where a.chain_id = (:'ask'::jsonb ->> 'id')::uuid and a.hop = 3), 'way/9003');
-select test.eq('a business is never asked twice in one chain', (select count(*) from (select lister_id from app.item_ask where chain_id = (:'ask'::jsonb ->> 'id')::uuid group by lister_id having count(*) > 1) d), 0::bigint);
-select test.eq('the renter sees every step', jsonb_array_length(app.api('leads_mine', jsonb_build_object('account_id', :'rhea')) -> 'from_me'), 4);
+-- staff phoned the shop next door: it said yes, the renter hears, the member is told it is taken
+select i.id as shop2 from app.source_item i join app.source_business b on b.id = i.business_id where b.source_ref = 'node/9002' and i.category_id = 'boats-watercraft' limit 1 \gset
+select app.door(test.mk_staff('Phia', 'support'), 'aal2', 'staff_do', 'lead_call', jsonb_build_object('chain_id', :'chain', 'item_id', :'shop2', 'answer', 'yes', 'note', 'Pick up at nine')) as call \gset
+select test.eq('the renter gets the yes', :'call'::jsonb #>> '{notices,0,to,0}', 'rhea@example.test');
+select test.ok('the open rent request to the member is closed as taken', (select a.status = 'taken' and q.status = 'cancelled' from app.item_ask a join app.rent_request q on q.id = a.request_id where a.chain_id = :'chain'::uuid and a.hop = 1));
+select test.ok('the To dos are done', not exists (select 1 from app.todo where subject in ('chase:' || :'chain', 'ask:' || :'chain') and done_at is null));
+select app.item_ask_chase(now() + interval '2 hours') as c3 \gset
+select test.ok('the member is told once that it is taken', exists (select 1 from jsonb_array_elements(:'c3'::jsonb -> 'notices') n where n ->> 'code' = 'lister_request_taken' and n #>> '{to,0}' = 'kip@example.test') and app.item_ask_chase(now() + interval '2 hours')::text not like '%lister_request_taken%');
+select test.eq('the unclaimed shops still got nothing', pg_temp.told_any(), 0::bigint);
 
--- the Admin turns sending on (after the legal check): the held emails go out with a claim link
+-- invitations: ready only with the public page the address stands on, and no note against it; capped a day; the sender has an address
 update app.setting set value = 'true' where key = 'sourced_claim_email_on';
+select test.eq('without our mailing address nothing goes', app.api('source_claim_release') ->> 'stopped', 'the mailing address is empty');
+update app.setting set value = '"100 Sample Street, Toronto, Ontario M5V 0A0"' where key = 'invite_mail_address';
+select test.eq('an address from the map alone is not ready', jsonb_array_length(app.api('source_claim_release') -> 'notices'), 0);
+select app.source_mail_fact(b.id, c.to_email, 'https://shop.example.test/contact', false) from app.source_claim_mail c join app.source_business b on b.id = c.business_id where b.place_id = 'ottawa';
+select app.source_mail_fact(id, email, 'https://shop.example.test/contact', true) from app.source_business where email = 'bikes@example.test';
+select test.ok('a page that says no commercial email holds it', app.invite_counts() -> 'why' @> '[{"why": "the page asks for no commercial email"}]' and (app.invite_counts() ->> 'ready')::integer = 2);
+update app.setting set value = '1' where key = 'invite_daily_cap';
+select app.api('source_claim_release') as rel1 \gset
+select test.eq('the day cap holds', jsonb_array_length(:'rel1'::jsonb -> 'notices') + jsonb_array_length(app.api('source_claim_release') -> 'notices'), 1);
+update app.setting set value = '25' where key = 'invite_daily_cap';
+select app.source_mail_fact(id, email, 'https://shop.example.test/contact', false) from app.source_business where email = 'bikes@example.test';
 select app.api('source_claim_release') as rel \gset
-select test.eq('the held claim emails are released', jsonb_array_length(:'rel'::jsonb -> 'notices'), 3);
+select test.eq('the rest go', jsonb_array_length(:'rel'::jsonb -> 'notices'), 2);
 select test.eq('as the free account email', :'rel'::jsonb #>> '{notices,0,code}', 'business_claim_invite');
-select n #>> '{data,token}' as boats_token from jsonb_array_elements(:'rel'::jsonb -> 'notices') n where n #>> '{to,0}' = 'boats@example.test' \gset
-select n #>> '{data,token}' as bikes_token from jsonb_array_elements(:'rel'::jsonb -> 'notices') n where n #>> '{to,0}' = 'bikes@example.test' \gset
+select (:'rel1'::jsonb -> 'notices') || (:'rel'::jsonb -> 'notices') as rels \gset
+select n #>> '{data,token}' as boats_token, n #>> '{data,remove}' as boats_remove from jsonb_array_elements(:'rels'::jsonb) n where n #>> '{to,0}' = 'boats@example.test' \gset
+select n #>> '{data,token}' as bikes_token, n #>> '{data,remove}' as bikes_remove from jsonb_array_elements(:'rels'::jsonb) n where n #>> '{to,0}' = 'bikes@example.test' \gset
 update app.setting set value = 'false' where key = 'sourced_claim_email_on';
 -- the open map shows another address after the link went out: the claim still belongs to the inbox that got the link
 update app.source_business set email = 'someone-else@example.test' where source_ref = 'way/9003';
 select test.eq('the claim page names the business', app.api('source_claim_peek', jsonb_build_object('token', :'boats_token')) ->> 'business', 'Sample Boat Rentals');
+select test.ok('the removal link opens the page but cannot claim', (app.api('source_claim_peek', jsonb_build_object('token', :'boats_remove')) ->> 'can_claim') = 'false');
+select test.throws('and is no way in', format($$select app.api('source_claim', '{"token": "%s"}')$$, :'boats_remove'), 'expired');
 select test.ok('claiming confirms the email', (app.api('source_claim', jsonb_build_object('token', :'boats_token')) ->> 'account_id') = (select account_id::text from app.source_business where source_ref = 'way/9003'));
 select test.throws('the claim link works once', format($$select app.api('source_claim', '{"token": "%s"}')$$, :'boats_token'), 'expired');
-select test.ok('and the claim page no longer opens', app.api('source_claim_peek', jsonb_build_object('token', :'boats_token')) is null or app.api('source_claim_peek', jsonb_build_object('token', :'boats_token')) = 'null'::jsonb);
 select test.eq('from now on it signs in with its own email', (select a.email from app.source_business b join app.account a on a.id = b.account_id where b.source_ref = 'way/9003'), 'boats@example.test');
 select test.ok('the account is claimed and verified', (select b.claimed_at is not null and a.email_verified_at is not null from app.source_business b join app.account a on a.id = b.account_id where b.source_ref = 'way/9003'));
+select account_id as boats_acc from app.source_business where source_ref = 'way/9003' \gset
 
--- the claimed business answers yes: the chase stops and the renter hears
-select (select account_id from app.source_business where source_ref = 'way/9003') as boats_acc, (select id from app.item_ask where chain_id = (:'ask'::jsonb ->> 'id')::uuid and hop = 3) as ask3 \gset
-select app.api('item_ask_answer', jsonb_build_object('account_id', :'boats_acc'::uuid, 'id', :'ask3'::uuid, 'action', 'yes', 'note', 'Free those days, see you at the dock.')) as ans \gset
-select test.eq('the renter is told the business answered', :'ans'::jsonb #>> '{notices,0,code}', 'renter_lead_answered');
-select app.item_ask_chase(now() + interval '6 hours') as c4 \gset
-select test.eq('the chase stops once somebody answers: no fifth step', (select max(hop) from app.item_ask where chain_id = (:'ask'::jsonb ->> 'id')::uuid), 3);
-
--- a claimed business is emailed for each new request
+-- a member's own listing: first ask at 40 a day; the claimed shop is next; a dearer listing only with the renter's yes
 select test.mk_account('Ivo') as ivo \gset
+select test.mk_listing(:'dora', 'Two person sea kayak', 3, 'boats-watercraft', 'ottawa', '95') as dl \gset
+update app.listing set status = 'published', published_at = now(), slug = 'two-person-sea-kayak-ottawa' where id = :'dl';
+select app.rental_create(jsonb_build_object('slug', 'sit-on-top-kayak-ottawa', 'account_id', :'ivo', 'start', current_date + 20, 'end', current_date + 21, 'how', 'request')) ->> 'id' as ireq \gset
+select app.item_ask_chase(now() + interval '1 minute');
+select test.eq('the chain starts with the request itself', (select base_cents from app.ask_chain where chain_id = :'ireq'::uuid), 4000::bigint);
+select app.item_ask_chase(now() + interval '62 minutes') as d1 \gset
+select test.eq('the claimed shop is asked next and emailed', (select n #>> '{to,0}' from jsonb_array_elements(:'d1'::jsonb -> 'notices') n where n ->> 'code' = 'lister_lead_new'), 'boats@example.test');
+select app.item_ask_chase(now() + interval '123 minutes') as d2 \gset
+select test.ok('only a dearer one is left: the renter is asked first, nobody else', :'d2' like '%renter_price_question%' and (select max(hop) from app.item_ask where chain_id = :'ireq'::uuid) = 1);
+select test.eq('the question waits, it is not sent again', jsonb_array_length(app.item_ask_chase(now() + interval '4 hours') -> 'notices'), 0);
+select test.throws('another person cannot answer it', format($$select app.api('ask_chain_do', '{"account_id": "%s", "chain_id": "%s", "do": "price_yes"}')$$, :'rhea', :'ireq'), 'not found');
+select test.eq('the renter sees the question', (select c ->> 'state' from jsonb_array_elements(app.api('leads_mine', jsonb_build_object('account_id', :'ivo')) -> 'from_me') c where c ->> 'chain_id' = :'ireq'), 'price');
+select app.api('ask_chain_do', jsonb_build_object('account_id', :'ivo', 'chain_id', :'ireq', 'do', 'price_yes'));
+select app.item_ask_chase(now() + interval '4 hours');
+select test.eq('after the yes the dearer one is asked', (select listing_id from app.item_ask where chain_id = :'ireq'::uuid and hop = 2), :'dl'::uuid);
+
+-- the shop's page: its request with what it could earn, another price, the renter's answer
+select app.api('leads_mine', jsonb_build_object('account_id', :'boats_acc')) as lp \gset
+select test.ok('the lead page shows the request, about what it could earn and the items to finish', (:'lp'::jsonb #>> '{summary,waiting}')::integer = 1 and (:'lp'::jsonb #>> '{summary,could_earn_cents}')::bigint > 0 and jsonb_array_length(:'lp'::jsonb -> 'finish') > 0);
+select id as ask3 from app.item_ask where chain_id = :'ireq'::uuid and hop = 1 \gset
+select test.throws('an offer needs a price or days', format($$select app.api('item_ask_answer', '{"account_id": "%s", "id": "%s", "action": "offer"}')$$, :'boats_acc', :'ask3'), 'Write a price');
+select app.api('item_ask_answer', jsonb_build_object('account_id', :'boats_acc', 'id', :'ask3', 'action', 'offer', 'price', '70')) as off \gset
+select test.eq('the renter gets the offer', :'off'::jsonb #>> '{notices,0,code}', 'renter_lead_offer');
+select app.item_ask_chase(now() + interval '9 hours');
+select test.eq('an open offer pauses the chain', (select max(hop) from app.item_ask where chain_id = :'ireq'::uuid), 2);
+select app.api('item_ask_decide', jsonb_build_object('account_id', :'ivo', 'id', :'ask3', 'accept', true)) as dec \gset
+select test.eq('the shop hears the yes', :'dec'::jsonb #>> '{notices,0,code}', 'lister_offer_decided');
+select test.eq('and both rent requests are closed as taken', (select string_agg(a.status || '/' || q.status, ',') from app.item_ask a join app.rent_request q on q.id = a.request_id where a.chain_id = :'ireq'::uuid), 'taken/cancelled,taken/cancelled');
+select app.item_ask_chase(now() + interval '6 hours');
+select test.eq('the chain stops once somebody answers', (select max(hop) from app.item_ask where chain_id = :'ireq'::uuid), 2);
+
+-- first yes wins between two listers: the late yes is refused in plain words
+select app.rental_create(jsonb_build_object('slug', 'sit-on-top-kayak-ottawa', 'account_id', :'ivo', 'start', current_date + 30, 'end', current_date + 31, 'how', 'request')) ->> 'id' as r1 \gset
+select app.item_ask_chase(now() + interval '1 minute');
+update app.ask_chain set any_price = true where chain_id = :'r1'::uuid;
+select app.item_ask_chase(now() + interval '62 minutes'); select app.item_ask_chase(now() + interval '123 minutes');
+select id as r1shop from app.item_ask where chain_id = :'r1'::uuid and item_id is not null \gset
+select app.rent_request_answer(:'r1'::uuid, 'lister', :'kip'::uuid, 'accept');
+select test.eq('the first lister still wins after the request was passed on', (select string_agg(status, ',' order by hop) from app.item_ask where chain_id = :'r1'::uuid), 'answered,taken,taken');
+select test.throws('a later yes is refused in plain words', format($$select app.api('item_ask_answer', '{"account_id": "%s", "id": "%s", "action": "yes"}')$$, :'boats_acc', :'r1shop'), 'Another lister said yes first');
+-- the renter stops it
+select app.rental_create(jsonb_build_object('slug', 'sit-on-top-kayak-ottawa', 'account_id', :'rhea', 'start', current_date + 40, 'end', current_date + 41, 'how', 'request')) ->> 'id' as r2 \gset
+select app.item_ask_chase(now() + interval '1 minute');
+select app.api('ask_chain_do', jsonb_build_object('account_id', :'rhea', 'chain_id', :'r2', 'do', 'stop'));
+select app.item_ask_chase(now() + interval '3 hours');
+select test.eq('stopped: nobody else is asked and the first request stays', (select count(*) || '/' || min(status) from app.item_ask where chain_id = :'r2'::uuid), '1/waiting');
+select app.api('ask_chain_do', jsonb_build_object('account_id', :'rhea', 'chain_id', :'r2', 'do', 'cancel'));
+select test.eq('cancel everywhere closes the request', (select status from app.rent_request where id = :'r2'::uuid), 'cancelled');
+-- at night nothing moves
+update app.setting set value = '8' where key = 'chase_from_hour'; update app.setting set value = '21' where key = 'chase_to_hour';
+select app.rental_create(jsonb_build_object('slug', 'sit-on-top-kayak-ottawa', 'account_id', :'rhea', 'start', current_date + 50, 'end', current_date + 51, 'how', 'request')) ->> 'id' as r3 \gset
+select app.item_ask_chase(((current_date + 1)::timestamp + interval '3 hours') at time zone 'America/Toronto');
+select test.eq('at 3 am nobody is asked', (select count(*) from app.item_ask where chain_id = :'r3'::uuid), 1::bigint);
+select app.item_ask_chase(((current_date + 1)::timestamp + interval '10 hours') at time zone 'America/Toronto');
+select test.eq('in the morning the next one is', (select count(*) from app.item_ask where chain_id = :'r3'::uuid), 2::bigint);
+update app.setting set value = '0' where key = 'chase_from_hour'; update app.setting set value = '24' where key = 'chase_to_hour';
+
+-- finish an item: one draft, found again
+select i.id as fin from app.source_item i where i.business_id = (select id from app.source_business where source_ref = 'way/9003') order by i.tag limit 1 \gset
+select app.api('lead_item_start', jsonb_build_object('account_id', :'boats_acc', 'item_id', :'fin')) ->> 'id' as draft \gset
+select test.ok('an item becomes a draft with its name and town', (select l.title <> '' and l.category_id is not null and l.place_id = 'ottawa' and l.status = 'draft' from app.listing l where l.id = :'draft'::uuid));
+select test.eq('pressed twice it is the same draft', app.api('lead_item_start', jsonb_build_object('account_id', :'boats_acc', 'item_id', :'fin')) ->> 'id', (select listing_id::text from app.source_item where id = :'fin'));
+select test.throws('another account cannot', format($$select app.api('lead_item_start', '{"account_id": "%s", "item_id": "%s"}')$$, :'rhea', :'fin'), 'not found');
+
+-- a claimed business is emailed for each new request, and its phone alert is queued once
+insert into app.push_device (account_id, token, platform) values (:'boats_acc', 'tok-claimed-shop-9003-long', 'android');
 select i.id as boat3 from app.source_item i join app.source_business b on b.id = i.business_id where b.source_ref = 'way/9003' and i.tag = 'boat' \gset
 select test.eq('a claimed business gets the new request email', app.api('item_ask_create', jsonb_build_object('account_id', :'ivo', 'item_id', :'boat3', 'start', current_date + 9, 'end', current_date + 9)) #>> '{notices,0,code}', 'lister_lead_new');
+select test.eq('and a phone alert', (select count(*) from app.push_outbox x join app.push_device d on d.id = x.device_id where d.account_id = :'boats_acc' and x.payload ->> 'title' like 'New request: %'), 1::bigint);
 
--- a business asks to be removed: its items leave the site and its address is suppressed
-select test.eq('no claim email is left held', (app.source_claim_release() ->> 'held')::integer, 0);
+-- a business asks to be removed with the link that never expires: its items leave the site and its address is suppressed
 select i.id as bike_item from app.source_item i join app.source_business b on b.id = i.business_id where b.email = 'bikes@example.test' order by i.tag limit 1 \gset
 select app.api('item_ask_create', jsonb_build_object('account_id', :'ivo', 'item_id', :'bike_item', 'start', current_date + 10, 'end', current_date + 10)) as bask \gset
-select test.eq('a business can remove itself', app.api('source_opt_out', jsonb_build_object('token', :'bikes_token')) ->> 'ok', 'true');
+update app.source_business set claim_token_expires_at = now() - interval '1 day' where email = 'bikes@example.test';
+select test.eq('a business can remove itself, also after the claim link expired', app.api('source_opt_out', jsonb_build_object('token', :'bikes_remove')) ->> 'ok', 'true');
+select test.eq('and pressing it again is fine', app.api('source_opt_out', jsonb_build_object('token', :'bikes_remove')) ->> 'ok', 'true');
 select test.eq('its items leave the place page', jsonb_array_length(app.api('source_items', '{"place_id": "ottawa"}')), 7);
 select test.eq('a renter waiting on it is passed on, not left waiting', (select status from app.item_ask where id = (:'bask'::jsonb ->> 'id')::uuid), 'declined');
 select app.item_ask_chase(now() + interval '7 hours') as c5 \gset
@@ -190,9 +288,12 @@ select app.api('source_import', jsonb_build_object('place_id', 'ottawa', 'source
   '{"elements": [{"type": "node", "id": 9100, "lat": 45.42, "lon": -75.69, "tags": {"name": "Sample Kip Paddles", "shop": "rental", "rental": "kayak", "email": "kip@example.test"}}]}'::jsonb)) as kipimp \gset
 select test.ok('a member address gets a new unclaimed account', (select b.account_id <> :'kip'::uuid and b.claimed_at is null from app.source_business b where b.source_ref = 'node/9100'));
 update app.setting set value = 'true' where key = 'sourced_claim_email_on';
+select app.source_mail_fact(b.id, b.email, 'https://paddles.example.test/', false) from app.source_business b where b.source_ref = 'node/9100';
 select n #>> '{data,token}' as kip_token from jsonb_array_elements(app.api('source_claim_release') -> 'notices') n where n #>> '{to,0}' = 'kip@example.test' \gset
 update app.setting set value = 'false' where key = 'sourced_claim_email_on';
 select test.eq('a claim from that inbox joins the business to the member', app.api('source_claim', jsonb_build_object('token', :'kip_token')) ->> 'account_id', :'kip');
+
+update app.setting set value = '""' where key = 'invite_mail_address';
 
 -- a business that gains a public email on a later import has it on record, and its account stays on the placeholder until it claims
 select app.api('source_import', jsonb_build_object('place_id', 'ottawa', 'source', 'fixture', 'data',

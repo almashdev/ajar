@@ -11,6 +11,7 @@ import { payWithTestCard, settlePayment, signRentalTerms } from '@/server/action
 import { prepareContent, CONSENT_TEXT, type Block } from '@almash/kit/src/esign/content.ts';
 import { esign } from '@/integrations/esign';
 import { AirwallexCard } from '@/features/pay/AirwallexCard';
+import { Protection } from '@/features/listing/Protection';
 import { ETransferPay } from '@/features/pay/ETransferPay';
 import { PurchasePay, type PurchaseView } from '@/features/pay/PurchasePay';
 import { CartPay, type CartView } from '@/features/pay/CartPay';
@@ -72,6 +73,7 @@ export default async function Pay({ params, searchParams }: { params: Promise<{ 
           {setup ? <><dt>Paying</dt><dd>{billed ? `${total} on your company's next monthly invoice.` : `${total} in cash to the lister at pickup.`} Saving a card here charges nothing.</dd></> : <><dt>Today</dt><dd data-testid="today">{today}</dd></>}
           {v.deposit_cents ? <><dt>Deposit hold</dt><dd>{money(v.deposit_cents, v.currency)}, held on this card the morning of pickup and released after the return. It is a hold, never a charge, unless a damage claim is approved.</dd></> : null}
         </dl>
+        {f.status === 'open' ? <Protection cents={v.deposit_cents} currency={v.currency} /> : null}
       </div>
       {f.status === 'paid' ? (
         <div className="note ok" role="status" data-testid="paid"><p><strong>{setup ? 'Card saved.' : `Paid: ${today}.`}</strong> Rental {v.number} is confirmed{billed ? `; ${total} goes on your company's invoice` : setup ? `; pay ${total} in cash at pickup` : ''}. A receipt is on its way by email, and the lister has been told.</p><p><Link className="btn btn--primary" href={`/account/requests/${v.request_id}`}>Open my rental</Link></p></div>
@@ -95,15 +97,15 @@ export default async function Pay({ params, searchParams }: { params: Promise<{ 
           <div className="card stack"><p className="small">By paying you agree to the <Link href="/terms">{brand === 'Ajar' ? 'Ajar terms' : 'rental terms'}</Link>: you return the item on time and in the condition you got it, and you are responsible for loss or damage while you have it.</p>
             {/* both sets of terms are always named, so the renter knows when the lister added none */}
             <p className="small"><strong>The lister's own terms</strong></p>{v.lister_terms ? <p className="small" style={{ whiteSpace: 'pre-line' }}>{v.lister_terms}</p> : <p className="small muted">The lister has added no terms of their own.</p>}</div>
-          <h2>{ready.signed ? (setup ? 'Step 2 of 2: save a card' : 'Step 2 of 2: pay by card') : 'Card'}</h2>
+          <h2>{ready.signed ? (setup ? 'Step 2 of 2: save a card' : provider === 'off' ? 'Step 2 of 2: pay by e-Transfer' : 'Step 2 of 2: pay by card') : 'Card'}</h2>
           {mode === 'fake' ? (
             <div className="card"><Form action={payWithTestCard} submit={setup ? 'Save card and book' : `Pay ${today}`} busyText="Paying" testId="pay-form"><input type="hidden" name="token" value={token} />
               <label className="field"><span>Test card</span><select name="card" defaultValue="4242424242424242"><option value="4242424242424242">Visa, approved</option><option value="4000000000000002">Declined</option><option value="4000000000009995">Not enough funds</option></select><small>Test mode: no real card is charged.</small></label></Form></div>
           ) : provider === 'airwallex' && intent?.clientSecret ? (
             <div className="card"><AirwallexCard checkoutToken={intent.clientSecret} token={token} total={today} setup={setup} /></div>
-          ) : provider === 'off' ? <ETransferPay reference={v.number} amountCents={v.today_cents} currency={v.currency} what="your rental" />
+          ) : provider === 'off' ? <ETransferPay token={token} reference={v.number} amountCents={v.today_cents} currency={v.currency} what="your rental" />
           : <p className="note bad" role="alert">The card form could not be shown. Reload the page in a moment.</p>}
-          <p className="small muted">Your card details go straight to our payment provider. {brand === 'Ajar' ? 'Ajar never sees' : 'This site never sees'} or stores the card number.</p>
+          {provider === 'off' ? null : <p className="small muted">Your card details go straight to our payment provider. {brand === 'Ajar' ? 'Ajar never sees' : 'This site never sees'} or stores the card number.</p>}
         </>
       )}
     </div>

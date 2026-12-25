@@ -1,24 +1,26 @@
 'use client';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
+import { Doorway } from '@/features/site/CatIcon';
 import { mapLoad, mapSearch, type MapLister, type MapResult, type MapRow } from '@/server/actions/search';
 
 // The map beside the list: map tiles drawn as images (no script from a map provider), one pin per listing at its
 // area's centre, the list following the map. Drag to move, the buttons or the wheel to zoom. When the day's map cap
 // is reached the page shows the list only.
 const TILE = 256;
+const MOST = 100; // as many as app.api_map_search answers with
 const lon2x = (lng: number, z: number) => ((lng + 180) / 360) * TILE * 2 ** z;
 const lat2y = (lat: number, z: number) => { const r = (lat * Math.PI) / 180; return ((1 - Math.log(Math.tan(r) + 1 / Math.cos(r)) / Math.PI) / 2) * TILE * 2 ** z; };
 const x2lon = (x: number, z: number) => (x / (TILE * 2 ** z)) * 360 - 180;
 const y2lat = (y: number, z: number) => { const n = Math.PI - (2 * Math.PI * y) / (TILE * 2 ** z); return (180 / Math.PI) * Math.atan(0.5 * (Math.exp(n) - Math.exp(-n))); };
 const money = (c: number) => `$${(c / 100).toFixed(c % 100 ? 2 : 0)}`;
 
-export function MapSearch({ initial, query, tiles }: { initial: MapResult; query: { category?: string; q?: string; near?: string; sort?: string }; tiles: string }) {
+export function MapSearch({ initial, query, tiles, problem = null, shops = 0 }: { /** rental shops shown under the map */ shops?: number; initial: MapResult; problem?: string | null; query: { category?: string; q?: string; near?: string; sort?: string }; tiles: string }) {
   const [rows, setRows] = useState<MapRow[]>(initial.rows);
   const [listers, setListers] = useState<MapLister[]>(initial.listers ?? []);
   const [pins, setPins] = useState<'items' | 'listers'>('items');
   const [mapOn, setMapOn] = useState<boolean | null>(null);
-  const [msg, setMsg] = useState<string | null>(null);
+  const [msg, setMsg] = useState<string | null>(problem);
   const [sort, setSort] = useState(query.sort === 'distance' ? 'distance' : 'newest');
   const [me, setMe] = useState<{ lat: number; lng: number } | null>(null);
   const box = useRef<HTMLDivElement>(null);
@@ -28,6 +30,7 @@ export function MapSearch({ initial, query, tiles }: { initial: MapResult; query
   const drag = useRef<{ x: number; y: number; cx: number; cy: number } | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [moved, setMoved] = useState(false);
+  const [tilesDown, setTilesDown] = useState(false);
 
   useEffect(() => { void mapLoad().then(setMapOn); }, []);
   useEffect(() => {
@@ -66,14 +69,14 @@ export function MapSearch({ initial, query, tiles }: { initial: MapResult; query
     for (let tx = Math.floor(left / TILE); tx <= Math.floor((left + size.w) / TILE); tx++)
       for (let ty = Math.max(0, Math.floor(top / TILE)); ty <= Math.min(n - 1, Math.floor((top + size.h) / TILE)); ty++) {
         const wx = ((tx % n) + n) % n;
-        tilesShown.push(<img key={`${view.z}/${tx}/${ty}`} alt="" src={tiles.replace('{z}', String(view.z)).replace('{x}', String(wx)).replace('{y}', String(ty))} style={{ left: tx * TILE - left, top: ty * TILE - top }} draggable={false} loading="lazy" />);
+        tilesShown.push(<img key={`${view.z}/${tx}/${ty}`} alt="" src={tiles.replace('{z}', String(view.z)).replace('{x}', String(wx)).replace('{y}', String(ty))} style={{ left: tx * TILE - left, top: ty * TILE - top }} draggable={false} onError={(e) => { e.currentTarget.style.visibility = 'hidden'; setTilesDown(true); }} onLoad={() => setTilesDown(false)} />);
       }
   }
   return (
     <div className="mapsearch">
       <section aria-labelledby="list-h">
         <div className="row" style={{ justifyContent: 'space-between' }}>
-          <h2 id="list-h" style={{ margin: 0 }}>{rows.length} {rows.length === 1 ? 'listing' : 'listings'}{mapOn && moved ? ' in this part of the map' : ''}</h2>
+          <h2 id="list-h" style={{ margin: 0 }}>{rows.length >= MOST ? `The ${sort === 'distance' ? 'nearest' : 'newest'} ${MOST} listings` : `${rows.length} ${rows.length === 1 ? 'listing' : 'listings'}`}{mapOn && moved ? ' in this part of the map' : ''}</h2>
           <div className="row">
             <label className="field" style={{ margin: 0 }}><select aria-label="Sort" value={sort} data-testid="map-sort" onChange={(e) => { setSort(e.target.value); void load({ sort: e.target.value, near: query.near, ...(me ?? {}), bounds: moved ? bounds : null }); }}>
               <option value="newest">Newest first</option><option value="distance">Nearest first</option></select></label>
@@ -85,10 +88,10 @@ export function MapSearch({ initial, query, tiles }: { initial: MapResult; query
         {sort === 'distance' && !me && !query.near ? <p className="small muted">Choose a place above or use your location to sort by distance.</p> : null}
         <ul className="cards list" data-testid="map-results" aria-live="polite">{rows.map((c) => (
           <li className="lcard" key={c.id}><Link href={`/listing/${c.slug}`}>
-            <div className="ph">{c.photo ? <img src={`/media/${c.photo.key}`} alt={c.photo.alt || c.title} width={132} height={132} loading="lazy" /> : null}</div>
+            <div className="ph">{c.photo ? <img src={`/media/${c.photo.key}`} alt={c.photo.alt || c.title} width={132} height={132} loading="lazy" /> : <Doorway id={null} size={44} />}</div>
             <div className="body"><h3>{c.title}</h3><span className="price">{money(c.price_day_cents)} <small>a day</small></span><span className="muted small">{c.area.name}{c.km !== null ? ` · about ${c.km} km away` : ''}</span></div>
           </Link></li>))}</ul>
-        {!rows.length ? <p className="muted">Nothing here yet. Move the map or zoom out to see more.</p> : null}
+        {!rows.length && !msg ? <p className="muted" style={{ marginTop: 12 }}>{shops ? `No member has listed this here yet. ${shops === 1 ? 'A rental shop' : `${shops} rental shops`} below may have it.` : 'Nothing here yet. Move the map, zoom out, or tell us what you need below.'}</p> : null}
         {listers.length ? <><h2 className="small">Listers on this map</h2><ul className="row" data-testid="map-listers">{listers.map((x) => <li key={x.handle}><Link href={`/shop/${x.handle}`}>{x.name}</Link> <span className="muted small">({x.count} {x.count === 1 ? 'item' : 'items'}, {x.area.name})</span></li>)}</ul></> : null}
       </section>
       {mapOn === false ? <p className="note small">The map is resting for today. The list shows every match.</p> : mapOn ? (
@@ -102,7 +105,8 @@ export function MapSearch({ initial, query, tiles }: { initial: MapResult; query
           {pins === 'listers' ? listers.map((x) => <Link key={x.handle} className="pin" href={`/shop/${x.handle}`} style={{ left: lon2x(x.area.lng, view.z) - left, top: lat2y(x.area.lat, view.z) - top }} title={`${x.name}, ${x.count} items`}>{x.name.slice(0, 14)}</Link>) : null}
           {pins === 'items' && rows.map((c) => <Link key={c.id} className="pin" href={`/listing/${c.slug}`} style={{ left: lon2x(c.area.lng, view.z) - left, top: lat2y(c.area.lat, view.z) - top }} title={`${c.title}, ${c.area.name}`}>{money(c.price_day_cents)}</Link>)}
           <div className="zoom"><button type="button" aria-label="Zoom in" onClick={() => zoom(1)}>+</button><button type="button" aria-label="Zoom out" onClick={() => zoom(-1)}>-</button></div>
-          <span className="attr">Map data from OpenStreetMap contributors. Pins show the area, never an address.</span>
+          {tilesDown ? <p className="map-down" role="status">The map pictures are not loading. The pins and the list still work.</p> : null}
+          <span className="attr">&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>. Pins show the area, never an address.</span>
         </div>
       ) : <div className="map" aria-hidden="true" />}
     </div>

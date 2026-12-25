@@ -1,5 +1,16 @@
-Ajar is a peer-to-peer marketplace in Ontario, Canada for renting everyday items (tools, cameras, camping and party gear) between neighbours. People list items, others send rent requests with dates, and the lister answers. Rentals are real-world services, so in-app purchase does not apply.
+Ajar is a peer-to-peer marketplace in Canada for renting everyday items (tools, cameras, camping and party gear) between neighbours. People list items, others send rent requests with dates, and the lister answers. Rentals are real-world goods and services used outside the app, so in-app purchase does not apply. Payment is made on our website, never in the app.
 
-Native features to try: Explore (browse and open a listing), Rentals and Updates, phone alerts (Settings, Turn alerts on, Send a test alert), face or fingerprint unlock (Settings, App lock) and account deletion (Settings, Delete my account).
+Signing in: open More, then Sign in or create an account, and use the demo account in the sign-in fields of this submission. The demo account is one ordinary member with a published sample listing and a rent request, all made up. Browsing and search need no account.
 
-A demo account for the review goes in the stores' sign-in fields at submission. Export compliance: the app uses only standard HTTPS (the build sets ITSAppUsesNonExemptEncryption to false).
+What to try:
+1. Home shows what waits for the person, search, the categories and items nearby. Search, More and the categories work signed out.
+2. Open a listing, choose the days on the calendar, press See the price, then send a rent request.
+3. My Ajar holds rentals, listings, messages and payouts. Start a listing there and add a photo with the camera.
+4. More, Settings on this phone: phone alerts (turning them on sends a test alert) and the lock with Face ID or a fingerprint.
+5. Delete the account: More, Settings on this phone, My data and deleting my account.
+
+People who write and list: every new lister and listing passes checks or a person before it is shown. Phone numbers and emails typed in messages and listings are hidden. Every listing and every rental has a Report button that reaches our team, who can hide a listing or suspend an account.
+
+The same app has a staff portal for our own team behind the company sign-in with a second step. Members never see it, and the review does not need it.
+
+Export compliance: the app uses only standard HTTPS (the build sets ITSAppUsesNonExemptEncryption to false). The app has no advertising and does not track people across other apps or websites.

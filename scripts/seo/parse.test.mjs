@@ -58,3 +58,9 @@ test('wikidata subclasses become type rows with rank, parent and other names, an
   assert.deepEqual([out[0].rank, out[0].facts.group, out[0].facts.also_called], [40, 'drill', ['rotary hammer', 'percussion drill']]);
   assert.equal(out[0].facts.wikidata_id, 'Q1');
 });
+
+test('names the taxonomy loader cut wrongly are repaired, and right ones are left alone', async () => {
+  const { cleanName } = await import('./clean-name.mjs');
+  for (const [a, b] of [['Golf Sho', 'Golf Shoe'], ['Touring Cano', 'Touring Canoe'], ['Camping Stof', 'Camping Stove'], ['City Buse', 'City Bus'], ['Fishing Maps & Chart', 'Fishing Maps & Charts'], ['Scrims, Skirts & Facade', 'Scrims, Skirts & Facades'], ['Bowling Towels & Shammy', 'Bowling Towels & Shammies'],
+    ['DVD & VCR Combo Player', 'DVD & VCR Combo Player'], ['Masonry & Tile Saw', 'Masonry & Tile Saw'], ['Air Compressor', 'Air Compressor'], ['Live Insects & Larvae', 'Live Insects & Larvae']]) assert.equal(cleanName(a), b);
+});

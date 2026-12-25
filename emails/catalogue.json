@@ -2,7 +2,9 @@
  "brand": "Ajar",
  "sample": {
   "first": "Sam",
-  "at": "Sat, 05 Dec 2026 23:00:00 GMT",
+  "at": "2026-12-05T23:00:00.000Z",
+  "key": "00000000-0000-4000-8000-000000000002",
+  "fits": [{ "title": "Party tent, 10 by 20", "slug": "party-tent-abc123", "price_cents": 6000, "place": "Toronto" }],
   "renter_first": "Rae",
   "lister_first": "Omar",
   "name": "Sam",
@@ -100,6 +102,8 @@
   "tries": 3,
   "fee_cents": 975,
   "wallet_cents": 1500,
+  "card_cents": 3000,
+  "hold_cents": 5000,
   "plan": "monthly",
   "months": 2,
   "from": "CAD",
@@ -510,6 +514,16 @@
    "category": "transactional"
   },
   {
+   "code": "gift_card_receipt",
+   "to": "renter",
+   "category": "transactional"
+  },
+  {
+   "code": "gift_card_received",
+   "to": "person",
+   "category": "transactional"
+  },
+  {
    "code": "lister_feature_ended",
    "to": "lister",
    "category": "transactional"
@@ -686,6 +700,16 @@
   },
   {
    "code": "renter_rfq_expired",
+   "to": "renter",
+   "category": "transactional"
+  },
+  {
+   "code": "renter_wanted_saved",
+   "to": "renter",
+   "category": "transactional"
+  },
+  {
+   "code": "renter_wanted_match",
    "to": "renter",
    "category": "transactional"
   },
@@ -1018,6 +1042,31 @@
    "code": "business_claim_invite",
    "to": "person",
    "category": "marketing"
+  },
+  {
+   "code": "renter_lead_offer",
+   "to": "renter",
+   "category": "transactional"
+  },
+  {
+   "code": "renter_price_question",
+   "to": "renter",
+   "category": "transactional"
+  },
+  {
+   "code": "renter_none_left",
+   "to": "renter",
+   "category": "transactional"
+  },
+  {
+   "code": "lister_request_taken",
+   "to": "lister",
+   "category": "transactional"
+  },
+  {
+   "code": "lister_offer_decided",
+   "to": "lister",
+   "category": "transactional"
   }
  ]
 }

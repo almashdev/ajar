@@ -59,3 +59,11 @@ test('fields carry the mobile attributes', () => {
   }
   assert.deepEqual(bad, []);
 });
+
+test('every text-like field is styled, with or without a type', () => {
+  // an <input> with no type matches no [type=...] selector, so the field rule names what it is not, never what it is
+  assert.match(css, /input:where\(:not\(\[type=checkbox\], \[type=radio\], \[type=range\], \[type=file\]/);
+  assert.deepEqual(lines.filter((l) => /^\s*input\[type=(text|email|tel|number|search)\][^{]*\{[^}]*(min-height|padding|width)/.test(l.text)).map((l) => l.n), []);
+  assert.match(css, /input\[type=range\] \{[^}]*min-height: 44px/);
+  assert.match(css, /input\[type=file\] \{[^}]*min-height: 46px/);
+});

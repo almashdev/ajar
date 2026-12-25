@@ -30,11 +30,12 @@ const ok = (name, cond, detail = '') => { if (cond) passed++; else { failed++; c
 // --- fake hub and the app
 try { await fetch(`${BASE}/healthz`, { signal: AbortSignal.timeout(1500) }); console.log(`Something already answers on ${BASE}. Stop it first.`); process.exit(1); } catch { /* free, as it should be */ }
 const ADMIN = { id: '00000000-0000-4000-8000-0000000000a1', email: 'ada@example.test', name: 'Ada Admin', role: 'admin' };
+const CUSTOMER = { id: '00000000-0000-4000-8000-0000000000c1', email: 'almash@example.test', name: 'Alma Customer' };
 const hub = await FakeHub.create('hub-test-1');
-const hubSrv = await hub.listen({ staff: ADMIN, redirects: { ajar: `${BASE}/sso/callback` }, port: HUB_PORT });
+const hubSrv = await hub.listen({ staff: ADMIN, redirects: { ajar: `${BASE}/sso/callback` }, customer: CUSTOMER, customerRedirects: { ajar: `${BASE}/account/almash/callback` }, port: HUB_PORT });
 if (existsSync('.next/static') && existsSync('.next/standalone')) { cpSync('.next/static', '.next/standalone/.next/static', { recursive: true }); cpSync('public', '.next/standalone/public', { recursive: true }); }
 const app = spawn('node', ['.next/standalone/server.js'], { stdio: ['ignore', 'pipe', 'pipe'], env: { ...process.env, DATABASE_URL: process.env.APP_DATABASE_URL ?? process.env.DATABASE_URL, PORT: String(PORT), HOSTNAME: '127.0.0.1', NODE_ENV: 'production', APP_ENV: 'test', APP_URL: BASE,
-  SESSION_SECRET: randomBytes(32).toString('hex'), TICK_SECRET: TICK, VISITOR_SALT: 'e2e', STORAGE_DIR: mkdtempSync(join(tmpdir(), 'ajar-e2e-')), HUB_INTERNAL_URL: hubSrv.url, HUB_PUBLIC_URL: hubSrv.url, HUB_ISSUER: hub.issuer,
+  SESSION_SECRET: randomBytes(32).toString('hex'), TICK_SECRET: TICK, VISITOR_SALT: 'e2e', STORAGE_DIR: mkdtempSync(join(tmpdir(), 'ajar-e2e-')), HUB_INTERNAL_URL: hubSrv.url, HUB_PUBLIC_URL: hubSrv.url, HUB_ISSUER: hub.issuer, BIZ_TO_HUB_KEY_ID: 'ajar-to-hub-test', BIZ_TO_HUB_KEY_SECRET: randomBytes(24).toString('hex'),
   INTERNAL_KEY_ID: KEY.id, INTERNAL_KEY_SECRET: KEY.secret,
   APP_APPLE_TEAM_ID: 'ABCDE12345', APP_ANDROID_CERT_SHA256: Array.from({ length: 32 }, (_, i) => (i * 7 % 256).toString(16).padStart(2, '0')).join(':') } });
 let log = ''; app.stdout.on('data', (d) => { log += d; }); app.stderr.on('data', (d) => { log += d; });
@@ -76,7 +77,7 @@ try {
     return { id, cookie: `ajar_session=${token}` };
   };
   await sql`update app.setting set value = 'false' where key = 'require_lister_approval'`;
-  await sql`update app.setting set value = 'false' where key = 'sourcing_on'`; // no test calls OpenStreetMap
+  await sql`update app.setting set value = 'false' where key in ('sourcing_on', 'boook_feed_on')`; // no test calls OpenStreetMap or Boook.ca
   const tag = randomBytes(3).toString('hex');
   const lister = await mk(`lister-${tag}@example.test`, 'Lena Lister'), renter = await mk(`renter-${tag}@example.test`, 'Ravi Renter');
   await sql`update app.account set phone = '+14165550142' where id = ${lister.id}`;
@@ -224,6 +225,25 @@ try {
   ok('a callback without the state cookie is refused', (await fetch(auth.headers.get('location'), { redirect: 'manual' })).status === 403);
   const queuePage = await get('/staff/requests', { cookie: staffCookie }); const queueHtml = await queuePage.text();
   ok('staff see the request in the queue', queuePage.status === 200 && queueHtml.includes(req.number), String(queuePage.status));
+  // --- one Almash login for customers (REQ-114): no account, an account somebody else made, a closed one, a store host
+  const almashIn = async () => {
+    const s = await get('/account/almash/start?next=/account/saved'), flow = (s.headers.get('set-cookie') ?? '').split(';')[0];
+    const a = await fetch(s.headers.get('location'), { redirect: 'manual' }), to = a.headers.get('location');
+    return { to, flow, r: await fetch(to, { redirect: 'manual', headers: { cookie: flow } }) };
+  };
+  const at = (r) => { const l = r.headers.get('location') ?? ''; return l.replace(BASE, ''); };
+  ok('the sign-in page offers the Almash login', (await (await get('/sign-in')).text()).includes('data-testid="almash-sign-in"'));
+  const alNone = await almashIn(); ok('an address with no account is told so', at(alNone.r) === '/sign-in?almash=no_account', at(alNone.r));
+  ok('and the page says it in words', (await (await get('/sign-in?almash=no_account')).text()).includes('There is no account here for that email address yet.'));
+  const alAcc = await api('account_register', { email: CUSTOMER.email, name: 'Alma Customer', password_hash: 'somebody-elses' });
+  const alIn = await almashIn(), alCookie = (alIn.r.headers.getSetCookie().find((c) => /ajar_session=/.test(c)) ?? '').split(';')[0];
+  ok('a proven address opens its account and goes on to the page asked for', at(alIn.r) === '/account/saved' && alCookie.length > 30, at(alIn.r));
+  ok('the session works', (await get('/account/saved', { cookie: alCookie })).status === 200);
+  ok('the password somebody else set is gone', (await sql`select password_hash is null and email_verified_at is not null as ok from app.account where id = ${alAcc.id}`)[0].ok);
+  ok('a replayed Almash callback opens nothing', at(await fetch(alIn.to, { redirect: 'manual', headers: { cookie: alIn.flow } })) === '/sign-in?almash=expired');
+  await sql`update app.account set suspended_at = now(), suspended_reason = 'test' where id = ${alAcc.id}`;
+  const alShut = await almashIn(); ok('a suspended account stays closed', at(alShut.r) === '/sign-in?almash=closed' && !alShut.r.headers.getSetCookie().some((c) => /ajar_session=./.test(c)), at(alShut.r));
+
   // --- Search Console with the fake adapter: an Admin connects, the tick syncs, Marketing and Admin read the figures
   const gs = await get('/api/google/search-console/start', { cookie: staffCookie });
   const gsCookie = (gs.headers.get('set-cookie') ?? '').split(';')[0];
@@ -421,7 +441,7 @@ try {
 
   // --- unsubscribe, the game, robots, sitemap, llms, og
   // --- the hot-visitor alert: interest from the first-party beacon
-  for (const kind of ['contact_click', 'contact_click', 'contact_click', 'form_started', 'browse', 'search']) await fetch(`${BASE}/api/track`, { method: 'POST', headers: { 'content-type': 'application/json', origin: BASE, 'user-agent': 'e2e hot visitor', 'x-forwarded-for': '203.0.113.77' }, body: JSON.stringify({ kind, path: `/listing/${sub.slug}` }) });
+  for (const kind of ['contact_click', 'contact_click', 'contact_click', 'form_started', 'browse', 'search']) await fetch(`${BASE}/api/track`, { method: 'POST', headers: { 'content-type': 'application/json', origin: BASE, 'user-agent': 'e2e hot visitor', 'cf-connecting-ip': '203.0.113.77' }, body: JSON.stringify({ kind, path: `/listing/${sub.slug}` }) });
   await tickAll();
   ok('a visitor who turns hot raises one alert for staff', (await sql`select count(*)::int n from app.alert where code = 'hot_visitor' and staff_id = ${ADMIN.id}`)[0].n === 1);
   const visR = await get('/staff/visitors', { cookie: staffCookie }); const visHtml = await visR.text();
@@ -441,7 +461,7 @@ try {
   // --- the app's view documents (REQ-094): every public screen, sign-up, sign-in, a rent request and staff sign-in
   {
     const m = async (method, path, { token, body, ip = '198.51.100.20' } = {}) => {
-      const r = await fetch(`${BASE}/api/m/v1/${path}`, { method, redirect: 'manual', headers: { 'x-ajar-build': '1', 'x-forwarded-for': ip, ...(token ? { authorization: `Bearer ${token}` } : {}), ...(body ? { 'content-type': 'application/json' } : {}) }, body: body ? JSON.stringify(body) : undefined });
+      const r = await fetch(`${BASE}/api/m/v1/${path}`, { method, redirect: 'manual', headers: { 'x-ajar-build': '1', 'cf-connecting-ip': ip, ...(token ? { authorization: `Bearer ${token}` } : {}), ...(body ? { 'content-type': 'application/json' } : {}) }, body: body ? JSON.stringify(body) : undefined });
       const j = await r.json().catch(() => ({}));
       return { status: r.status, ...j };
     };
@@ -452,7 +472,7 @@ try {
       ok(`app view ${p} has blocks`, r.status === 200 && r.ok && (r.data?.blocks?.length ?? 0) > 0, `${r.status} ${JSON.stringify(r).slice(0, 200)}`);
     }
     const front = await open('');
-    ok('the app home has the search form and the site heading', front.status === 200 && front.data.blocks[0]?.id === 'find' && front.data.blocks.length > 3, `${front.status} ${JSON.stringify(front).slice(0, 200)}`);
+    ok('the app home starts with the search box and has the categories', front.status === 200 && front.data.blocks[0]?.key === 'search' && front.data.blocks.some((b) => b.key === 'tiles' && b.props.items.length > 3), `${front.status} ${JSON.stringify(front).slice(0, 200)}`);
     for (const p of ['/listing/no-such-listing-here', '/no-such-view', '/pages/no-such-page', '/ask/not-an-id']) ok(`app view ${p} is missing`, (await open(p)).status === 404);
     ok('the app never reads a portal page without its session', (await open('/account/orders')).status === 401 && (await open('/staff')).status === 401 && (await open('/admin/settings')).status === 401);
     ok('an app view path cannot walk off its route', (await open('/where/..%2F..%2Fhealthz')).status === 404 && (await open('/where/%252e%252e')).status === 404);
@@ -484,6 +504,12 @@ try {
 
     const enquiry = await act('/contact', 'send', { name: 'Avery Appuser', email, message: 'A question from the app.' });
     ok('a message to the team is sent from the app', enquiry.status === 200 && (await sql`select 1 from app.lead where email = ${email}`).length === 1, JSON.stringify(enquiry));
+    const about = `/listing/${sub.slug}`, report = (v) => act(`/report?about=${encodeURIComponent(about)}`, 'send', { about, reason: 'Something else', message: 'The photo shows another item.', name: 'Avery', email: `report-${tag}@example.test`, ...v });
+    ok('a report form needs a listing or a rental', (await open('/report?about=https%3A%2F%2Fevil.test')).status === 404 && (await open(`/report?about=${encodeURIComponent(about)}`)).status === 200 && (await report({ about: '//evil.test' })).status !== 200);
+    const told = await report({});
+    ok('a report about a listing reaches the team', told.status === 200 && (await sql`select message from app.lead where email = ${`report-${tag}@example.test`}`)[0]?.message.includes(about), JSON.stringify(told));
+    const web = await fetch(`${BASE}/api/app-links/open?to=${encodeURIComponent('/account/cart')}`), off = await fetch(`${BASE}/api/app-links/open?to=${encodeURIComponent('//evil.test')}`);
+    ok('the app opens a website page in the browser, on this site only', web.status === 200 && (await web.text()).includes('url=/account/cart') && off.status === 404);
     const found = await act('/search', 'find', { q: 'drill' });
     ok('search opens with the words', found.data?.to === '/search?q=drill', JSON.stringify(found));
     const out = await act('/more', 'out', {}, { token });
@@ -519,7 +545,7 @@ try {
     const requestId = String(sent.data?.to ?? '').split('/').pop();
     const staffPages = ['', '/menu', '/tasks', '/alerts', '/activity', '/unanswered', '/inbox', '/live', '/requests', `/requests/${requestId}`, '/availability', '/book', '/deposits', '/quotes', '/checkins', '/claims', '/checklists', '/chat',
       '/accounts', `/accounts/${renter.id}`, '/leads', '/listers', '/data-checks', '/id-checks', '/risk', '/privacy', '/onboarding', '/bug-reports', '/listings', `/listings?id=${listing}`, '/listings/renders', '/catalog', '/pricing', '/collections', '/stores', '/sponsored', '/plans', '/promos',
-      '/money', '/approvals', '/wallet', '/sales', '/currencies', '/accounting', '/reports', '/companies', '/fees', '/sourcing', '/search-console', '/social', '/visitors', '/scripts', '/guide', '/academy'].map((x) => `/staff${x}`);
+      '/money', '/approvals', '/wallet', '/sales', '/currencies', '/accounting', '/reports', '/companies', '/fees', '/sourcing', '/search-console', '/item-pages', '/item-pages?slug=pressure-washer', '/page-refresh', '/social', '/visitors', '/scripts', '/guide', '/academy'].map((x) => `/staff${x}`);
     const adminPages = ['', '/settings', '/lister-fields', '/categories', '/attributes', '/content', '/rental-terms', '/terms', '/checkout-steps', '/game', '/payouts', '/health', '/self-healing', '/reply-channels', '/lens', '/team', '/access', '/audit', '/academy', '/deck', '/investors'].map((x) => `/admin${x}`);
     // every page, then every screen one tap further (rows, chips and buttons that open a staff or Admin view)
     const further = new Set();
@@ -596,7 +622,7 @@ try {
     ok('a file link reads only the listed paths', (await act('/account/payouts', 'file', { path: '/staff', name: 'x' }, L)).status === 400 && (await fetchFile((await act('/account/payouts', 'file', { path: '/media/listing/../../staff', name: 'x' }, L)).data?.file?.url ?? `${BASE}/api/m/v1/file`)).status === 403);
     const shot = new FormData(); shot.append('file', new Blob([jpeg(3000)], { type: 'image/jpeg' }), 'photo.jpg');
     const before = (await sql`select count(*)::int n from app.listing_photo where listing_id = ${listing}`)[0].n;
-    const added = await fetch(`${BASE}/api/m/v1/v/account/listings/${listing}?act=photo`, { method: 'POST', body: shot, headers: { authorization: `Bearer ${listerToken}`, 'x-ajar-build': '1', 'x-forwarded-for': L.ip } });
+    const added = await fetch(`${BASE}/api/m/v1/v/account/listings/${listing}?act=photo`, { method: 'POST', body: shot, headers: { authorization: `Bearer ${listerToken}`, 'x-ajar-build': '1', 'cf-connecting-ip': L.ip } });
     ok('a listing photo uploads from the app', added.status === 200 && (await sql`select count(*)::int n from app.listing_photo where listing_id = ${listing}`)[0].n === before + 1, `${added.status} ${(await added.text()).slice(0, 200)}`);
 
     // the investor portal in the app: sign in by the emailed link, documents, a PDF link, sign out; and /sp
