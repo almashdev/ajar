@@ -177,6 +177,9 @@ select test.eq('without our mailing address nothing goes', app.api('source_claim
 update app.setting set value = '"100 Sample Street, Toronto, Ontario M5V 0A0"' where key = 'invite_mail_address';
 select test.eq('an address from the map alone is not ready', jsonb_array_length(app.api('source_claim_release') -> 'notices'), 0);
 select app.source_mail_fact(b.id, c.to_email, 'https://shop.example.test/contact', false) from app.source_claim_mail c join app.source_business b on b.id = c.business_id where b.place_id = 'ottawa';
+update app.source_claim_mail m set page_sure = page_email from app.source_business b where b.id = m.business_id and b.place_id = 'ottawa'; -- 0200: the shop wrote it there itself, at its own website
+update app.source_business set website = 'https://s' || left(md5(id::text), 8) || '.example.test/' where place_id = 'ottawa' and email is not null;
+update app.source_business set site_first = true where place_id = 'ottawa' and email is not null;
 select app.source_mail_fact(id, email, 'https://shop.example.test/contact', true) from app.source_business where email = 'bikes@example.test';
 select test.ok('a page that says no commercial email holds it', app.invite_counts() -> 'why' @> '[{"why": "the page asks for no commercial email"}]' and (app.invite_counts() ->> 'ready')::integer = 2);
 update app.setting set value = '1' where key = 'invite_daily_cap';
@@ -292,10 +295,11 @@ select test.eq('the staff page counts the import', (app.door(test.mk_staff('Sam'
 select app.api('source_import', jsonb_build_object('place_id', 'ottawa', 'source', 'fixture', 'data',
   '{"elements": [{"type": "node", "id": 9100, "lat": 45.42, "lon": -75.69, "tags": {"name": "Sample Kip Paddles", "shop": "rental", "rental": "kayak", "email": "kip@example.test"}}]}'::jsonb)) as kipimp \gset
 select test.ok('a member address gets a new unclaimed account', (select b.account_id <> :'kip'::uuid and b.claimed_at is null from app.source_business b where b.source_ref = 'node/9100'));
-update app.setting set value = 'true' where key = 'sourced_claim_email_on';
 select app.source_mail_fact(b.id, b.email, 'https://paddles.example.test/', false) from app.source_business b where b.source_ref = 'node/9100';
-select n #>> '{data,token}' as kip_token from jsonb_array_elements(app.api('source_claim_release') -> 'notices') n where n #>> '{to,0}' = 'kip@example.test' \gset
-update app.setting set value = 'false' where key = 'sourced_claim_email_on';
+select test.ok('a person''s address gets no invitation (0200)', app.invite_block(m) is not null) from app.source_claim_mail m join app.source_business b on b.id = m.business_id where b.source_ref = 'node/9100';
+-- the link the team made after a call
+select 'kip-raw-token-0200' as kip_token \gset
+update app.source_business set claim_token_hash = app.token_hash(:'kip_token'), claim_token_expires_at = now() + interval '1 day' where source_ref = 'node/9100';
 select test.eq('a claim from that inbox joins the business to the member', app.api('source_claim', jsonb_build_object('token', :'kip_token')) ->> 'account_id', :'kip');
 
 update app.setting set value = '""' where key in ('invite_mail_address', 'mail_events_at');
