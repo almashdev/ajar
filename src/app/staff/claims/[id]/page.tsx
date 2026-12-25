@@ -6,7 +6,7 @@ import { money } from '@/lib/format';
 import { Results, type Check } from '@/features/handover/Results';
 import { CLAIM_KIND as KIND, CLAIM_STATE as STATE } from '@/features/handover/words';
 import { Evidence, type Ev } from '@/features/handover/Evidence';
-import { EvidenceUpload } from '@/features/handover/EvidenceUpload';
+import { EvidenceUpload } from '@/features/uploads/parts';
 
 // One claim: both photo sets side by side, the lister's words and the renter's answer; decide, then collect.
 interface C { id: string; number: string; request_id: string; title: string; kind: string; status: string; amount_cents: number; approved_cents: number | null; description: string; renter_note: string | null; decision_note: string | null;
@@ -28,7 +28,7 @@ export default async function ClaimPage({ params }: { params: Promise<{ id: stri
     {c.decision_note ? <><h2>Decision</h2><p>{c.decision_note}{c.approved_cents ? ` (${money(c.approved_cents, c.currency)})` : ''}</p></> : null}
     <Evidence items={c.evidence} missing={c.status === 'open' ? c.missing : []} />
     {(c.status === 'open' || c.status === 'approved') && (st.role === 'admin' || st.role === 'trust_safety') && rentalsWrite ? <details><summary>Add evidence for the team</summary><div style={{ marginTop: 10 }}>
-      <EvidenceUpload claim={c.id} staff kinds={[['upload', 'A photo or document'], ['return_photo', 'Stands in for the return check photo'], ['pickup_photo', 'Stands in for the pickup check photo'], ['document', 'The ticket, invoice or report']]} /></div></details> : null}
+      <EvidenceUpload claim={c.id} queue="staff" kinds={[['upload', 'A photo or document'], ['return_photo', 'Stands in for the return check photo'], ['pickup_photo', 'Stands in for the pickup check photo'], ['document', 'The ticket, invoice or report']]} /></div></details> : null}
     {st.role === 'support' ? null : <p><a className="btn btn--ghost btn--sm ghost sm" href={`/staff/claims/${c.id}/kit`}>Download the dispute kit (PDF, with payment facts)</a></p>}
     {c.extra_error ? <p className="note bad">The card on file was not charged: {c.extra_error}</p> : null}
     <h2>Pickup and return, side by side</h2>

@@ -72,5 +72,8 @@ export async function seedDesks(sql, api) {
   await sql`insert into app.investor_session (token_sha256, investor_id, expires_at) values (${createHash('sha256').update(session).digest('hex')}, ${inv}, now() + interval '1 day')`;
   const [{ id: plan }] = await sql`insert into app.investor_library_item (kind, title, current_version) values ('business_plan', 'Business plan for the first year in Ontario', 1) returning id`;
   await sql`insert into app.investor_library_version (item_id, version, file_kind, bytes, size_bytes, sha256, note) values (${plan}, 1, 'pdf', ${pdf}, ${pdf.length}, ${createHash('sha256').update(pdf).digest('hex')}, 'First version')`;
-  return { investor: session, claim, refund: ask.id ?? null, dana, noor, pete, flag, rentals: { waiting, accepted, pickup, late, out, back, damaged, collect, big, disputed } };
+  // the renter of these rentals signs in for the upload test
+  const noorToken = randomBytes(24).toString('hex');
+  await api('session_create', { account_id: noor, token_hash: createHash('sha256').update(noorToken).digest('hex') });
+  return { noorToken, investor: session, claim, refund: ask.id ?? null, dana, noor, pete, flag, rentals: { waiting, accepted, pickup, late, out, back, damaged, collect, big, disputed } };
 }

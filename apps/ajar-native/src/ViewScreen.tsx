@@ -1,10 +1,11 @@
-import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { AppState, KeyboardAvoidingView, View, type HostInstance } from 'react-native';
 import { useIsFocused } from '@react-navigation/native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { ViewScreen as KitViewScreen } from '@almash/kit/native-app/ViewScreen';
 import type { ViewDoc } from '@almash/kit/native-app/view';
-import { upload, views } from './session';
+import { views } from './session';
+import { PageOf, sendForm, uploads } from './uploads';
 import { go } from './nav';
 import { adapt } from './adapt';
 import { PagePath } from './leads';
@@ -39,6 +40,9 @@ export function ViewScreen({ path }: { path: string }) {
     const s = AppState.addEventListener('change', (a) => { if (a === 'background') left = Date.now(); else if (a === 'active' && left && Date.now() - left > AWAY_MS) { left = 0; if (was.current) setAgain({}); } });
     return () => s.remove();
   }, []);
+  // photos or a form sent behind the person have arrived: the page in front is read again
+  useEffect(() => uploads.onSaved(() => { if (was.current) setAgain({}); }), []);
+  const bare = path.split(/[?#]/)[0]!, page = useMemo(() => ({ path: bare, again: () => setAgain({}) }), [bare]);
   const box = useRef<HostInstance>(null);
   const [top, setTop] = useState(0);
   const measure = useCallback(() => box.current?.measureInWindow((_x, y) => setTop(y || 0)), []);
@@ -46,7 +50,7 @@ export function ViewScreen({ path }: { path: string }) {
     <SafeAreaView edges={SIDES} style={{ flex: 1 }}>
       <View ref={box} onLayout={measure} style={{ flex: 1 }}>
         <KeyboardAvoidingView behavior="padding" keyboardVerticalOffset={top} style={{ flex: 1 }}>
-          <PagePath.Provider value={path.split('?')[0]}><KitViewScreen path={path} extra={again} views={pages} go={go} upload={upload} custom={blocks} /></PagePath.Provider>
+          <PagePath.Provider value={path.split('?')[0]}><PageOf.Provider value={page}><KitViewScreen path={path} extra={again} views={pages} go={go} upload={sendForm as never} custom={blocks} /></PageOf.Provider></PagePath.Provider>
         </KeyboardAvoidingView>
       </View>
     </SafeAreaView>

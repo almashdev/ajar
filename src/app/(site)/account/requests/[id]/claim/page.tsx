@@ -8,7 +8,7 @@ import { Form } from '@/features/forms/Form';
 import { Results, type Check } from '@/features/handover/Results';
 import { CLAIM_KIND as KIND } from '@/features/handover/words';
 import { Evidence, type Ev } from '@/features/handover/Evidence';
-import { EvidenceUpload } from '@/features/handover/EvidenceUpload';
+import { EvidenceUpload } from '@/features/uploads/parts';
 import { claimAnswer, claimNote, claimOpen, claimWithdraw } from '@/server/actions/trust';
 
 // Charges: the lister opens one of the types that apply to the item's category, with its evidence (check photos and

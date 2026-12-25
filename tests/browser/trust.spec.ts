@@ -162,11 +162,14 @@ test('a new member adds their ID for checking', async ({ page, context }) => {
   await page.goto('/account/id');
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('My ID');
   if (await page.getByTestId('id-submit').isVisible()) {
-    const jpg = Buffer.alloc(3000, 7); Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0, 16, 0x4a, 0x46, 0x49, 0x46, 0]).copy(jpg); jpg[2998] = 0xff; jpg[2999] = 0xd9;
-    await page.getByTestId('id-front').locator('input[type=file]').setInputFiles({ name: 'id.jpg', mimeType: 'image/jpeg', buffer: jpg });
-    await expect(page.getByTestId('id-front')).toContainText('added');
-    await page.getByTestId('id-selfie').locator('input[type=file]').setInputFiles({ name: 'me.jpg', mimeType: 'image/jpeg', buffer: jpg });
-    await expect(page.getByTestId('id-selfie')).toContainText('added');
+    const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64');
+    await expect(page.getByTestId('id-front').getByRole('button', { name: 'Choose a photo' })).toBeEnabled();
+    await page.getByTestId('id-front-input').setInputFiles({ name: 'id.png', mimeType: 'image/png', buffer: png });
+    await expect(page.getByTestId('id-front')).toContainText('Added');
+    // the selfie is still on its way when the form is sent: it goes by itself
+    await page.getByTestId('id-selfie-input').setInputFiles({ name: 'me.png', mimeType: 'image/png', buffer: png });
+    // an ID never touches the device's own storage
+    expect(await page.evaluate(async () => JSON.stringify(await new Promise((ok) => { const r = indexedDB.open('ajar-uploads'); r.onsuccess = () => { const q = r.result.transaction('rows').objectStore('rows').getAll(); q.onsuccess = () => ok(q.result); }; })))).toBe('[]');
     await page.getByTestId('id-submit').getByRole('button', { name: 'Send for checking' }).click();
   }
   await expect(page.getByTestId('id-state')).toContainText('being checked');

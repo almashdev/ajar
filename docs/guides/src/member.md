@@ -50,7 +50,7 @@ sort: 12
 
 ## List an item {#list}
 1. Press **Start lending** in **My account** and finish your lister profile. Our team approves it.
-2. Press **List an item**. Fill the basics, the price per day, the pickup area and the photos.
+2. Press **List an item**. Fill the basics, the price per day, the pickup area and the photos. Choose as many photos as you like at once: they are sent while you fill in the rest, and also after you open another page.
 3. The form saves as you type. Press **Publish**. If something is missing, the form lists it; fix it and press **Save and check again**.
 4. Open **My payouts** and add your Canadian bank account under **Payout account**. We keep the number encrypted. Our team checks the account with you; until then we pay you by e-Transfer.
 5. Not sure what to ask? Open **Suggest a price**, write what the item costs new and press **Show a price**. You get a price for a day, a week and a month to start from; you decide.
@@ -191,8 +191,8 @@ sort: 12
 > blurb: A checklist and photos, at both ends of the rental.
 
 1. On the day, open the rental and press **Pickup check** (or **Return check**). Scanning the item's label opens the same page.
-2. Take the photos first: tap each item that says photo needed (the others are optional). They save at once. Then mark each item **Fine** or **Not fine** and add a note if needed.
-3. Press **Finish the pickup check**. When the lister finishes it, the rental shows as out (or returned). Both of you can do your own check, and each can read the other's.
+2. Take the photos first: each item that says photo needed must have one (the others are optional). Press **Choose photos** to add many from your phone at once, or **Take a photo**. Then mark each item **Fine** or **Not fine** and add a note if needed.
+3. Press **Finish the pickup check**. You do not wait for the photos: if some are still being sent, the check finishes by itself when the last one is in, and a line at the bottom of the page says so. When the lister finishes it, the rental shows as out (or returned). Both of you can do your own check, and each can read the other's.
 
 > Good to know: photos are seen only by the two of you and Ajar's Trust and Safety team.
 
@@ -201,7 +201,7 @@ sort: 12
 
 1. On a rental of 28 days or more, the lister looks the item over with the renter about once a month, in person or on a video call. It takes about 15 minutes and costs nothing.
 2. Renters: we email you a few days before. On the rental page, under Monthly check-in visit, pick a time and press **Book this time**. To move it, pick another and press **Change the time**.
-3. Listers: on the day, add at least two photos with **Add a photo of the item**, answer each checklist line Yes or No, and press **The check-in visit is done**. A No or damage goes to our Trust and safety team.
+3. Listers: on the day, add at least two photos under **Photos of the item** (choose many at once), answer each checklist line Yes or No, and press **The check-in visit is done**. A No or damage goes to our Trust and safety team.
 
 ## Your steps to go live {#steps}
 > blurb: What your listing still needs, one step at a time.
@@ -212,7 +212,7 @@ Each listing page shows **Your steps to go live**: every step, whose turn it is 
 > blurb: When something is damaged, missing or late.
 
 1. Listers: open the rental and press **Claims** while the item is out or within the return window.
-2. Choose what happened, write the amount and describe it, then press **Send the charge**. For late days the usual amount is filled in for you.
+2. Choose what happened, write the amount and describe it, then press **Send the charge**. For late days the usual amount is filled in for you. Add your photos and papers to the charge, many at once: they are sent while you carry on.
 3. Renters: you get an email. Open the claim, tell us your side and press **Send my answer**.
 4. Trust and Safety compare both checks side by side and decide. An approved amount comes from the deposit hold; the rest of the hold is let go.
 
@@ -384,7 +384,7 @@ Each listing page shows **Your steps to go live**: every step, whose turn it is 
 ## Verifying your ID {#id}
 > blurb: A one-time ID check before you pay a rental.
 
-1. Before your first payment, open **My ID** (or **Verify my ID** on the rental page). Add a photo of your driver's licence, passport or ID card, and a selfie holding the same ID.
+1. Before your first payment, open **My ID** (or **Verify my ID** on the rental page). Add a photo of your driver's licence, passport or ID card, and a selfie holding the same ID. These photos are never kept on your device: keep the page open until they are sent.
 2. Choose the kind of ID and its expiry date, then **Send for checking**. Our team checks it within a few hours and emails you. You can pay as soon as it is approved.
 3. An approved ID is good for two years, or until the ID expires if that is sooner.
 4. Listers never see your ID. We delete the images 90 days after the check; your account keeps only the decision and the date the images were removed.

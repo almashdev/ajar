@@ -11,6 +11,7 @@ import { currentInvestor } from '@/server/investor';
 import { ApiRefusal, find, type Ctx } from './index';
 import { staffExchange, staffSignOut, staffStart } from './staff-signin';
 import { badSegment } from './staff/rules';
+import { uploadKey } from '@/server/uploads';
 import { glanceCard, glanceOpen } from '@/server/glance';
 import { alertSeen } from '@/server/alert-seen';
 
@@ -59,9 +60,11 @@ const signIn = () => new ApiRefusal('auth', 'Sign in to continue.', 401);
 async function answer(req: Request, url: URL, segments: string[], call: AppCall): Promise<unknown> {
   const route = `${req.method} ${segments.join('/')}`;
   const [member, staff, investor] = await Promise.all([call.member ? currentAccount() : null, call.staff ? currentStaff() : null, call.investor ? currentInvestor() : null]);
-  if (!(await withinLimit(`m:${req.method === 'GET' ? 'view' : 'act'}`, req.method === 'GET' ? 240 : 40, '1 minute', member?.id ?? staff?.id))) throw new ApiRefusal('rate', 'Too many requests. Wait a moment.', 429);
-  // `unread` is the count on the app's Updates tab and icon
-  if (route === 'GET session') return { unread: member ? (await api<{ unread: number }>('updates', { account_id: member.id, limit: 1 }).catch(() => ({ unread: 0 }))).unread ?? 0 : 0, roles: [...(member ? ['member'] : []), ...(staff ? ['staff', staff.role] : []), ...(investor ? ['investor'] : [])] };
+  // a pick of many photos is one request a photo: files have their own count, so they never use up that of the buttons
+  const kind = req.method === 'GET' ? 'view' : (member || staff) && uploadKey(req.headers) ? 'file' : 'act';
+  if (!(await withinLimit(`m:${kind}`, kind === 'act' ? 40 : 240, '1 minute', member?.id ?? staff?.id))) throw new ApiRefusal('rate', 'Too many requests. Wait a moment.', 429);
+  // `unread` is the count on the app's Updates tab and icon; `id` says whose files wait on this phone (kit uploads)
+  if (route === 'GET session') return { id: member?.id ?? staff?.id ?? null, unread: member ? (await api<{ unread: number }>('updates', { account_id: member.id, limit: 1 }).catch(() => ({ unread: 0 }))).unread ?? 0 : 0, roles: [...(member ? ['member'] : []), ...(staff ? ['staff', staff.role] : []), ...(investor ? ['investor'] : [])] };
   if (route === 'POST auth/staff/start') return staffStart();
   if (route === 'POST auth/staff/exchange') return staffExchange(await body(req));
   if (route === 'POST auth/staff/sign-out') return staffSignOut(call.staff);

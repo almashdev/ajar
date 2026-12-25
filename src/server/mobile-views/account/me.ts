@@ -4,7 +4,7 @@ import { appUrl } from '@/lib/env';
 import { day, dayRange, money, plural, when, perDay } from '@/lib/format';
 import { POST as uploadRoute } from '@/app/api/upload/route';
 import { open as openLabel } from '@/app/u/[code]/route';
-import { idSubmit } from '@/server/actions/id';
+import { sendId } from '@/server/handover';
 import { walletPref } from '@/server/actions/money';
 import { redeemPoints } from '@/server/actions/promo';
 import { savedAlerts, toggleSaved } from '@/server/actions/trust';
@@ -13,7 +13,7 @@ import { giftState, type GiftCards } from '@/features/listing/gift-cards';
 import { answerLead, chainDo, decideOffer, finishItem } from '@/server/actions/sourcing';
 import { answerRequest, offerRequest } from '@/server/actions/request';
 import { earnWord, minutesWord, nextLine, offerWord, STATE, stepWord, TO_ME, type Chain, type LeadsRead, type Step } from '@/features/leads/leads';
-import { button, date, form, me, onWebsite, photo, run, select, text, upload, view } from './common';
+import { button, date, finish, form, me, onWebsite, photo, run, select, text, upload, view, waits } from './common';
 
 view({
   route: '/account/id', auth: 'member',
@@ -28,13 +28,14 @@ view({
       ...(x?.status === 'pending' ? [{ t: 'note', tone: 'accent', text: `Your ID is being checked, sent ${day(x.submitted_at)}. We email you when it is done.` } as Block] : []),
       ...(x?.status === 'rejected' ? [{ t: 'note', tone: 'bad', text: `Your last ID was turned down: ${x.reason}. Add a new one below.` } as Block] : []),
       ...(open ? [{ t: 'h2', text: 'Add your ID' } as Block,
-        photo(`Photo of your ID${draft && x.front ? ' (added, take again to replace)' : ''}`, 'front'),
-        ...(s.selfie ? [photo(`A selfie holding the same ID${draft && x.selfie ? ' (added)' : ''}`, 'selfie', {}, { front: true })] : []),
-        form('id', 'Send for checking', 'send', [select('doc_kind', 'Kind of ID', [['drivers_licence', "Driver's licence"], ['passport', 'Passport'], ['id_card', 'ID card']], 'drivers_licence'), date('expires_on', 'Expiry date (as on the ID)')]),
+        photo(`Photo of your ID${draft && x.front ? ' (added, take again to replace)' : ''}`, 'front', { side: 'front' }, { group: 'id', max: 1, saved: draft && x.front, hold: true, by: 'side', keep: false }),
+        ...(s.selfie ? [photo(`A selfie holding the same ID${draft && x.selfie ? ' (added)' : ''}`, 'selfie', { side: 'selfie' }, { group: 'id', max: 1, saved: draft && x.selfie, hold: true, by: 'side', keep: false, front: true })] : []),
+        waits(form('id', 'Send for checking', 'send', [select('doc_kind', 'Kind of ID', [['drivers_licence', "Driver's licence"], ['passport', 'Passport'], ['id_card', 'ID card']], 'drivers_licence'), date('expires_on', 'Expiry date (as on the ID)')]), { group: 'id', label: 'Your ID', href: '/account/id', keep: false, needs: [{ of: 'front', have: draft && x.front ? 1 : 0, min: 1, words: 'a photo of your ID' },
+          ...(s.selfie ? [{ of: 'selfie', have: draft && x.selfie ? 1 : 0, min: 1, words: 'a selfie holding your ID' }] : [])] }),
         { t: 'quiet', text: 'Use a clear photo with all four corners. The selfie shows your face and the same ID.' } as Block] : [])
     ] };
   },
-  acts: { front: upload(uploadRoute, () => ({ kind: 'id', side: 'front' }), 'Added.'), selfie: upload(uploadRoute, () => ({ kind: 'id', side: 'selfie' }), 'Added.'), send: run(idSubmit) }
+  acts: { front: upload(uploadRoute, () => ({ kind: 'id', side: 'front' }), 'Added.'), selfie: upload(uploadRoute, () => ({ kind: 'id', side: 'selfie' }), 'Added.'), send: finish('id', sendId) }
 });
 
 const KIND: Record<string, string> = { refund: 'Refund', gift: 'Credit from our team', reimbursement: 'Paid back', spent: 'Spent on a rental', returned: 'Back from a cancelled rental', adjust: 'Correction', gift_card: 'Gift card' };

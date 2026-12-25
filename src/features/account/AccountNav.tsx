@@ -2,8 +2,7 @@
 import { useEffect, useRef } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { signOut } from '@/server/actions/auth';
-import { Form } from '@/features/forms/Form';
+import { SignOut } from '@/features/uploads/leave';
 import { accountNav, currentItem, type ListerStatus } from './nav';
 
 // The account menu. Wide screens: a quiet column beside every account page. Phones: one bar under the header with the way
@@ -15,7 +14,7 @@ export function AccountNav({ status, unread }: { status: ListerStatus; unread: n
   const list = (
     <>
       {groups.map((g) => <details key={g.title + path} className="an-g" open={cur ? g.items.includes(cur) : g.title === 'Renting' || g.title === 'Lending'}><summary className="an-h">{g.title}</summary><ul>{g.items.map((x) => <li key={x.href}><Link href={x.href} prefetch={false} aria-current={cur?.href === x.href ? 'page' : undefined}>{x.label}{x.href === '/account/updates' && unread ? <span className="count">{unread}</span> : null}</Link></li>)}</ul></details>)}
-      <Form action={signOut} submit="Sign out" variant="ghost sm" className="an-out" />
+      <SignOut variant="ghost sm" className="an-out" />
     </>);
   return (
     <>
@@ -32,7 +31,7 @@ export function AccountMenu({ status, unread }: { status: ListerStatus; unread: 
   return (
     <section className="an-menu" aria-label="Everything in your account">
       {accountNav(status).map((g) => <div key={g.title} className="an-g"><h2>{g.title}</h2><ul>{g.items.map((x) => <li key={x.href}><Link href={x.href} prefetch={false}><span><b>{x.label}</b><small>{x.hint}</small></span>{x.href === '/account/updates' && unread ? <span className="count">{unread}</span> : null}</Link></li>)}</ul></div>)}
-      <Form action={signOut} submit="Sign out" variant="ghost" className="" />
+      <SignOut variant="ghost" className="" />
     </section>
   );
 }

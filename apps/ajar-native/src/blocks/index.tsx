@@ -10,7 +10,7 @@ import { Cards, Chips, Gallery, Records, Rows, Stats, Tiles, type Stat } from '.
 // server names the second group directly (src/server/mobile-views in the site).
 export const blocks: CustomBlocks = {
   ...photoBlocks,
-  form: (p, x) => { const b = p.form as Extract<Block, { t: 'form' }>; return <Form key={`${b.id}:${b.submit.act}`} b={b} run={x.run} busy={x.busy} />; },
+  form: (p, x) => { const b = p.form as Extract<Block, { t: 'form' }>; return <Form key={`${b.id}:${b.submit.act}`} b={b} run={x.run} busy={x.busy} go={x.go} />; },
   rows: (p, { go }) => <Rows {...(p as { title?: string; items: Item[]; empty?: string })} go={go} />,
   gallery: (p, { go }) => <Gallery {...(p as { photos: Array<{ src: string; alt: string }>; ratio: number })} go={go} />,
   chips: (p, { go }) => <Chips {...(p as { items: Array<{ label: string; to: string; on?: boolean }> })} go={go} />,

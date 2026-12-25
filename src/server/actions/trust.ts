@@ -2,6 +2,7 @@
 import { api, said } from '@/lib/db/repo';
 import { currentAccount, withinLimit } from '@/server/account';
 import { sendAll } from '@/server/mail';
+import { finishVisit, saveCheck } from '@/server/handover';
 import type { Result } from '@/features/forms/Form';
 
 type Notices = { notices: Array<{ code: string; to: string[]; data: Record<string, unknown> }> };
@@ -56,15 +57,7 @@ export async function savedAlerts(fd: FormData): Promise<Result> {
 export async function handoverSave(fd: FormData): Promise<Result> {
   const a = await currentAccount();
   if (!a) return SIGN_IN;
-  const results: Record<string, { ok: boolean; note: string }> = {};
-  for (const [k, v] of fd.entries()) { const m = /^ok_(\d+)$/.exec(k)?.[1]; if (m) results[m] = { ok: v === 'yes', note: String(fd.get(`note_${m}`) ?? '') }; }
-  try {
-    await api('handover_save', { account_id: a.id, id: String(fd.get('id') ?? ''), stage: String(fd.get('stage') ?? ''), results });
-    if (fd.get('complete') !== 'true') return { ok: true, message: 'Saved.' };
-    const r = await api<Notices & { findings: string[]; status: string }>('handover_complete', { account_id: a.id, id: String(fd.get('id') ?? ''), stage: String(fd.get('stage') ?? '') });
-    await sendAll(r.notices);
-    return { ok: true, go: `/account/requests/${String(fd.get('id'))}?check=${r.findings.length ? 'findings' : 'done'}` };
-  } catch (e) { return { ok: false, message: said(e) }; }
+  try { return await saveCheck(a, fd); } catch (e) { return { ok: false, message: said(e) }; }
 }
 export async function claimOpen(fd: FormData): Promise<Result> {
   const a = await currentAccount();
@@ -140,10 +133,5 @@ export async function checkinPick(fd: FormData): Promise<Result> {
 export async function checkinComplete(fd: FormData): Promise<Result> {
   const a = await currentAccount();
   if (!a) return SIGN_IN;
-  try {
-    const items = fd.getAll('item').map(String);
-    await api('checkin_complete', { account_id: a.id, id: String(fd.get('id') ?? ''), checklist: Object.fromEntries(items.map((i) => [i, fd.get(`ok:${i}`) === 'yes'])),
-      damage_found: fd.get('damage') === 'on', notes: String(fd.get('notes') ?? '') });
-    return { ok: true, message: 'Saved. Thank you: the renter and our team can see it on the rental.' };
-  } catch (e) { return { ok: false, message: said(e) }; }
+  try { return await finishVisit(a, fd); } catch (e) { return { ok: false, message: said(e) }; }
 }

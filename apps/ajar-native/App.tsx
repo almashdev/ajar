@@ -20,6 +20,10 @@ import { screenFor } from './src/routes';
 import { appPath } from './src/alerts';
 import { ViewScreen } from './src/ViewScreen';
 import { Shell } from './src/Shell';
+import { UploadTray } from '@almash/kit/native-app/upload-parts';
+import { useLayout } from '@almash/kit/native-app/Layout';
+import { setPerson, uploads } from './src/uploads';
+import { HIT } from './src/theme';
 
 type Stack = { Portals: undefined; View: { path: string } };
 const S = createNativeStackNavigator<Stack>();
@@ -34,14 +38,16 @@ const linking: LinkingOptions<Stack> = {
 type Who = { roles: string[]; unread: number; people: number };
 
 function Main({ who }: { who: Who }) {
-  const { c, dark } = useTheme();
+  const { c, dark } = useTheme(), { cls } = useLayout(), [tabs, setTabs] = useState(true);
   const base = dark ? DarkTheme : DefaultTheme;
   return (
-    <NavigationContainer ref={navRef} onReady={navReady} linking={linking} theme={{ ...base, colors: { ...base.colors, primary: c.ink, background: c.bg, card: c.bg, text: c.text, border: c.line } }}>
+    <NavigationContainer ref={navRef} onReady={() => { setTabs(navRef.getCurrentRoute()?.name !== 'View'); navReady(); }} onStateChange={() => setTabs(navRef.getCurrentRoute()?.name !== 'View')} linking={linking} theme={{ ...base, colors: { ...base.colors, primary: c.ink, background: c.bg, card: c.bg, text: c.text, border: c.line } }}>
       <S.Navigator screenOptions={{ headerShadowVisible: false }}>
         <S.Screen name="Portals" options={{ headerShown: false, title: 'Ajar' }}>{() => <Shell {...who} />}</S.Screen>
         <S.Screen name="View" options={{ title: '', headerBackTitle: 'Back' }}>{({ route }) => { const C = screenFor(route.params.path) ?? ViewScreen; return <ScreenGuard><C path={route.params.path} /></ScreenGuard>; }}</S.Screen>
       </S.Navigator>
+      {/* photos on their way, over every screen; src/uploads.ts knows whose they are */}
+      <UploadTray box={uploads} user={undefined} open={go} bottom={tabs && cls === 'compact' ? HIT + 8 : 0} />
     </NavigationContainer>
   );
 }
@@ -58,10 +64,12 @@ function Root() {
     const m = await api.meta();
     if (!m.ok && m.code === 'update_app') return setState('update');
     let roles: string[] = [], unread = 0;
-    if (await getToken()) {
-      const s = await views.get<{ roles: string[]; unread?: number }>('/session');
-      if (s.ok) { roles = s.data.roles; unread = s.data.unread ?? 0; if (!roles.length) await setToken(null); /* ended or expired */ }
+    const t = await getToken();
+    if (t) {
+      const s = await views.get<{ id?: string | null; roles: string[]; unread?: number }>('/session');
+      if (s.ok) { roles = s.data.roles; unread = s.data.unread ?? 0; if (!roles.length && t === (await getToken())) await setToken(null, true); /* ended or expired */ }
       else roles = await lastRoles();
+      if (roles.length) await setPerson(t, s.ok ? s.data.id ?? null : undefined);
       if (roles.includes('member') || roles.includes('staff')) refreshAlerts().catch(() => {});
     }
     read.current = true;

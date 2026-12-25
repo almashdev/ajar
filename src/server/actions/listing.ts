@@ -8,7 +8,7 @@ import { storage } from '@/integrations/storage';
 import { CAR_AGREE, type CarState } from '@/features/cars/pick';
 import { carChannelOn } from '@/server/cars';
 import type { Result } from '@/features/forms/Form';
-import { listingRows, titleFromFile } from '@/lib/csv';
+import { listingRows } from '@/lib/csv';
 
 // The lister's own listing: autosave, photos, publish, pause.
 const FIELDS = ['title', 'category_id', 'place_id', 'condition', 'description', 'included', 'rules', 'price_day', 'price_week', 'price_month', 'min_days', 'available_from', 'pickup_address', 'pickup_postal'] as const;
@@ -149,17 +149,6 @@ export async function importListings(text: string): Promise<ImportResult> {
   const p = listingRows(String(text).slice(0, 400_000), setting(await boot(), 'listing_import_max', 100));
   if (p.error) return { ok: false, message: p.error };
   try { return { ok: true, unknown: p.unknown, ...(await api<{ added: number; rows: ImportResult['rows'] }>('listings_import', { account_id: a.id, rows: p.rows })) }; } catch (e) { return { ok: false, message: said(e) }; }
-}
-/** One draft for one photo of a set; the browser then uploads the photo to it. `stop` says no other one can be added. */
-export async function startFromPhoto(name: string): Promise<{ ok: boolean; id?: string; title?: string; message?: string; stop?: boolean }> {
-  const a = await currentAccount();
-  if (!a) return { ok: false, message: 'Sign in to continue.', stop: true };
-  if (!(await withinLimit('listing-photo-set', 200, '1 hour', a.id))) return { ok: false, message: 'That is a lot of items. Wait a while.', stop: true };
-  try {
-    const r = await api<{ rows: Array<{ ok: boolean; id?: string; title: string; error?: string }> }>('listings_import', { account_id: a.id, rows: [{ title: titleFromFile(String(name).slice(0, 200)) || 'New item' }] });
-    const x = r.rows[0]!;
-    return x.ok ? { ok: true, id: x.id, title: x.title } : { ok: false, message: x.error, stop: /plan holds/.test(x.error ?? '') };
-  } catch (e) { return { ok: false, message: said(e), stop: true }; }
 }
 export interface Suggested { day_cents: number | null; week_cents: number | null; month_cents: number | null; near: { count: number; day_cents: number } | null }
 export async function suggestPrice(id: string, value: string): Promise<{ ok: boolean; message?: string; price?: Suggested }> {

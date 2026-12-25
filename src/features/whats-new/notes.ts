@@ -7,6 +7,14 @@ export const notesFor = (role: string): StaffNote[] => STAFF_NOTES.filter((n) =>
 
 // What staff see once after a release (newest by date). Add a note when a release changes what staff do; the release name is unique.
 export const STAFF_NOTES: StaffNote[] = [
+  { release: 'p2026-12-25h', date: '2026-12-25', summary: 'Photos go up many at a time, while you carry on.',
+    items: [
+      'Members choose many photos at once from their phone for a listing, a pickup or return check, a check-in visit and a charge, on the website and in the app.',
+      'Photos are sent in the background. A check that was finished while photos were on their way finishes by itself when the last one is in. Until then it does not count as finished.',
+      'Trust and Safety: evidence for a charge takes many photos and PDFs at once.',
+      'ID photos are never kept on the device of the renter.',
+      'In the app this needs the next version from the store. Older versions work as before.'
+    ] },
   { release: 'p2026-12-25g', date: '2026-12-25', summary: 'A number in the menu goes away once the thing is opened.',
     items: [
       'An alert is read when you open it or the page it is about, on every device. Your colleagues still have theirs.',
