@@ -59,7 +59,7 @@ export default async function ShopPage({ params, searchParams }: P) {
           <p className="muted"><Link href={`/in/${s.place_id}`}>{whereOf(s)}</Link>. {listWords(kindsOf(r, s))}.</p>
           {s.joined ? <p className="small">This shop is on Ajar and answers requests here.</p> : <p className="small muted" data-testid="not-joined">{ASK.closed(s.name)}{site || tel ? ' Contact it directly, or open an item and let our team ask for you.' : ' Open an item and let our team ask for you.'}</p>}</div>
         {site || tel ? <div className="sp-reach">
-          {site ? <a className="btn btn--primary" href={site} rel="nofollow noopener" target="_blank" aria-label={`Website of ${s.name}`}>{hostOf(site)}</a> : null}
+          {site ? <a className="btn btn--primary" href={site} rel="nofollow noopener" target="_blank">{hostOf(site)}</a> : null}
           {tel ? <a className={`btn ${site ? 'btn--ghost ghost' : 'btn--primary'}`} href={`tel:${tel}`}>Call {phone}</a> : null}</div> : null}
       </div>
       {rows.length ? <section aria-labelledby="stock-h" data-testid="shop-stock"><h2 id="stock-h" className="sr-only">What {s.name} rents</h2>
