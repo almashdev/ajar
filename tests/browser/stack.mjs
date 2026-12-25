@@ -17,12 +17,13 @@ const sql = postgres(process.env.DATABASE_URL, { max: 2, onnotice: () => {} });
 const api = async (name, p = {}) => (await sql`select app.api(${name}, ${sql.json(p)}) as r`)[0].r;
 const sha = (s) => createHash('sha256').update(s).digest('hex');
 const ADMIN = { id: '00000000-0000-4000-8000-0000000000a1', email: 'ada@example.test', name: 'Ada Admin', role: 'admin' };
+const CUSTOMER = { id: '00000000-0000-4000-8000-0000000000c1', email: 'almash@example.test', name: 'Alma Customer' };
 const hub = await FakeHub.create('hub-test-1');
-const hubSrv = await hub.listen({ staff: ADMIN, redirects: { ajar: `${BASE}/sso/callback` }, port: HUB_PORT });
+const hubSrv = await hub.listen({ staff: ADMIN, redirects: { ajar: `${BASE}/sso/callback` }, customer: CUSTOMER, customerRedirects: { ajar: `${BASE}/account/almash/callback` }, port: HUB_PORT });
 if (existsSync('.next/static') && existsSync('.next/standalone')) { cpSync('.next/static', '.next/standalone/.next/static', { recursive: true }); cpSync('public', '.next/standalone/public', { recursive: true }); }
 const TICK = randomBytes(16).toString('hex'), SESSION_SECRET = randomBytes(32).toString('hex');
 const app = spawn('node', ['.next/standalone/server.js'], { stdio: 'inherit', env: { ...process.env, DATABASE_URL: process.env.APP_DATABASE_URL ?? process.env.DATABASE_URL, PORT: String(PORT), HOSTNAME: '127.0.0.1', NODE_ENV: 'production', APP_ENV: 'test', APP_URL: BASE,
-  SESSION_SECRET, TICK_SECRET: TICK, VISITOR_SALT: 'browser', STORAGE_DIR: mkdtempSync(join(tmpdir(), 'ajar-browser-')), HUB_INTERNAL_URL: hubSrv.url, HUB_PUBLIC_URL: hubSrv.url, HUB_ISSUER: hub.issuer,
+  SESSION_SECRET, TICK_SECRET: TICK, VISITOR_SALT: 'browser', STORAGE_DIR: mkdtempSync(join(tmpdir(), 'ajar-browser-')), HUB_INTERNAL_URL: hubSrv.url, HUB_PUBLIC_URL: hubSrv.url, HUB_ISSUER: hub.issuer, BIZ_TO_HUB_KEY_ID: 'ajar-to-hub-test', BIZ_TO_HUB_KEY_SECRET: randomBytes(24).toString('hex'),
   INTERNAL_KEY_ID: 'hub-to-ajar-test', INTERNAL_KEY_SECRET: randomBytes(24).toString('hex') } });
 const stop = async () => { app.kill('SIGTERM'); await hubSrv.close().catch(() => {}); await sql.end().catch(() => {}); process.exit(0); };
 process.on('SIGTERM', stop); process.on('SIGINT', stop);

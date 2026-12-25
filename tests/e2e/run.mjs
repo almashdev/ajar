@@ -30,11 +30,12 @@ const ok = (name, cond, detail = '') => { if (cond) passed++; else { failed++; c
 // --- fake hub and the app
 try { await fetch(`${BASE}/healthz`, { signal: AbortSignal.timeout(1500) }); console.log(`Something already answers on ${BASE}. Stop it first.`); process.exit(1); } catch { /* free, as it should be */ }
 const ADMIN = { id: '00000000-0000-4000-8000-0000000000a1', email: 'ada@example.test', name: 'Ada Admin', role: 'admin' };
+const CUSTOMER = { id: '00000000-0000-4000-8000-0000000000c1', email: 'almash@example.test', name: 'Alma Customer' };
 const hub = await FakeHub.create('hub-test-1');
-const hubSrv = await hub.listen({ staff: ADMIN, redirects: { ajar: `${BASE}/sso/callback` }, port: HUB_PORT });
+const hubSrv = await hub.listen({ staff: ADMIN, redirects: { ajar: `${BASE}/sso/callback` }, customer: CUSTOMER, customerRedirects: { ajar: `${BASE}/account/almash/callback` }, port: HUB_PORT });
 if (existsSync('.next/static') && existsSync('.next/standalone')) { cpSync('.next/static', '.next/standalone/.next/static', { recursive: true }); cpSync('public', '.next/standalone/public', { recursive: true }); }
 const app = spawn('node', ['.next/standalone/server.js'], { stdio: ['ignore', 'pipe', 'pipe'], env: { ...process.env, DATABASE_URL: process.env.APP_DATABASE_URL ?? process.env.DATABASE_URL, PORT: String(PORT), HOSTNAME: '127.0.0.1', NODE_ENV: 'production', APP_ENV: 'test', APP_URL: BASE,
-  SESSION_SECRET: randomBytes(32).toString('hex'), TICK_SECRET: TICK, VISITOR_SALT: 'e2e', STORAGE_DIR: mkdtempSync(join(tmpdir(), 'ajar-e2e-')), HUB_INTERNAL_URL: hubSrv.url, HUB_PUBLIC_URL: hubSrv.url, HUB_ISSUER: hub.issuer,
+  SESSION_SECRET: randomBytes(32).toString('hex'), TICK_SECRET: TICK, VISITOR_SALT: 'e2e', STORAGE_DIR: mkdtempSync(join(tmpdir(), 'ajar-e2e-')), HUB_INTERNAL_URL: hubSrv.url, HUB_PUBLIC_URL: hubSrv.url, HUB_ISSUER: hub.issuer, BIZ_TO_HUB_KEY_ID: 'ajar-to-hub-test', BIZ_TO_HUB_KEY_SECRET: randomBytes(24).toString('hex'),
   INTERNAL_KEY_ID: KEY.id, INTERNAL_KEY_SECRET: KEY.secret,
   APP_APPLE_TEAM_ID: 'ABCDE12345', APP_ANDROID_CERT_SHA256: Array.from({ length: 32 }, (_, i) => (i * 7 % 256).toString(16).padStart(2, '0')).join(':') } });
 let log = ''; app.stdout.on('data', (d) => { log += d; }); app.stderr.on('data', (d) => { log += d; });
@@ -224,6 +225,25 @@ try {
   ok('a callback without the state cookie is refused', (await fetch(auth.headers.get('location'), { redirect: 'manual' })).status === 403);
   const queuePage = await get('/staff/requests', { cookie: staffCookie }); const queueHtml = await queuePage.text();
   ok('staff see the request in the queue', queuePage.status === 200 && queueHtml.includes(req.number), String(queuePage.status));
+  // --- one Almash login for customers (REQ-114): no account, an account somebody else made, a closed one, a store host
+  const almashIn = async () => {
+    const s = await get('/account/almash/start?next=/account/saved'), flow = (s.headers.get('set-cookie') ?? '').split(';')[0];
+    const a = await fetch(s.headers.get('location'), { redirect: 'manual' }), to = a.headers.get('location');
+    return { to, flow, r: await fetch(to, { redirect: 'manual', headers: { cookie: flow } }) };
+  };
+  const at = (r) => { const l = r.headers.get('location') ?? ''; return l.replace(BASE, ''); };
+  ok('the sign-in page offers the Almash login', (await (await get('/sign-in')).text()).includes('data-testid="almash-sign-in"'));
+  const alNone = await almashIn(); ok('an address with no account is told so', at(alNone.r) === '/sign-in?almash=no_account', at(alNone.r));
+  ok('and the page says it in words', (await (await get('/sign-in?almash=no_account')).text()).includes('There is no account here for that email address yet.'));
+  const alAcc = await api('account_register', { email: CUSTOMER.email, name: 'Alma Customer', password_hash: 'somebody-elses' });
+  const alIn = await almashIn(), alCookie = (alIn.r.headers.getSetCookie().find((c) => /ajar_session=/.test(c)) ?? '').split(';')[0];
+  ok('a proven address opens its account and goes on to the page asked for', at(alIn.r) === '/account/saved' && alCookie.length > 30, at(alIn.r));
+  ok('the session works', (await get('/account/saved', { cookie: alCookie })).status === 200);
+  ok('the password somebody else set is gone', (await sql`select password_hash is null and email_verified_at is not null as ok from app.account where id = ${alAcc.id}`)[0].ok);
+  ok('a replayed Almash callback opens nothing', at(await fetch(alIn.to, { redirect: 'manual', headers: { cookie: alIn.flow } })) === '/sign-in?almash=expired');
+  await sql`update app.account set suspended_at = now(), suspended_reason = 'test' where id = ${alAcc.id}`;
+  const alShut = await almashIn(); ok('a suspended account stays closed', at(alShut.r) === '/sign-in?almash=closed' && !alShut.r.headers.getSetCookie().some((c) => /ajar_session=./.test(c)), at(alShut.r));
+
   // --- Search Console with the fake adapter: an Admin connects, the tick syncs, Marketing and Admin read the figures
   const gs = await get('/api/google/search-console/start', { cookie: staffCookie });
   const gsCookie = (gs.headers.get('set-cookie') ?? '').split(';')[0];
