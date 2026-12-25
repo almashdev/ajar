@@ -165,6 +165,11 @@ test('a new member adds their ID for checking', async ({ page, context }) => {
     // two real pictures: one nobody can read is asked for again at once
     const [front, selfie] = await Promise.all([idPicture(1), idPicture(2)]);
     await expect(page.getByTestId('id-front').getByRole('button', { name: 'Choose a photo' })).toBeEnabled();
+    const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64');
+    await page.getByTestId('id-front-input').setInputFiles({ name: 'id.png', mimeType: 'image/png', buffer: png });
+    // a picture nobody can read is asked for again at once, with the reason (0198)
+    await expect(page.getByTestId('id-front')).toContainText('too small to read');
+    await page.getByTestId('id-front').getByRole('button', { name: /^Remove/ }).click();
     await page.getByTestId('id-front-input').setInputFiles({ name: 'id.jpg', mimeType: 'image/jpeg', buffer: front });
     await expect(page.getByTestId('id-front')).toContainText('Added');
     // the selfie is still on its way when the form is sent: it goes by itself

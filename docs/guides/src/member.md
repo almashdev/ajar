@@ -391,7 +391,7 @@ Each listing page shows **Your steps to go live**: every step, whose turn it is 
 ## Verifying your ID {#id}
 > blurb: A one-time ID check before you pay a rental.
 
-1. Before your first payment, open **My ID** (or **Verify my ID** on the rental page). Add a photo of your driver's licence, passport or ID card, and a selfie holding the same ID. These photos are never kept on your device: keep the page open until they are sent.
+1. Before your first payment, open **My ID** (or **Verify my ID** on the rental page). Add a photo of your driver's licence, passport or ID card, and a selfie holding the same ID. These photos are never kept on your device: keep the page open until they are sent. A photo that is too dark, blurred or small is not taken: the page says what is wrong, and you take another one.
 2. Choose the kind of ID and its expiry date, then **Send for checking**. Our team checks it within a few hours and emails you. You can pay as soon as it is approved.
 3. If something is wrong, we say exactly what, and ask only for the picture that needs to be taken again. The button in our email opens the page.
 4. An approved ID is good for two years, or until the ID expires if that is sooner. It has to be valid until your rental ends; if it is not, **My ID** asks for a new one.

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Linking } from 'react-native';
 import * as SecureStore from 'expo-secure-store';
-import { Button, H1, Note, P, Screen, success } from '../ui';
+import { Button, Note, P, Screen, success } from '../ui';
 import { setToken, views } from '../session';
 import { goHome } from '../nav';
 import { sessionChanged } from '../changes';
@@ -53,7 +53,6 @@ export function StaffSignIn({ path }: { path?: string }) {
 
   return (
     <Screen>
-      <H1>Team sign-in</H1>
       <P quiet>The team signs in through the Almash hub with two-step sign-in.</P>
       {msg ? <Note kind={msg.kind}>{msg.text}</Note> : null}
       <Button title="Sign in with the Almash hub" onPress={start} busy={busy} />

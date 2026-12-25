@@ -31,7 +31,9 @@ export const liveMap = {
   /** GET of /api/staff/live-map */
   async GET(req: Request): Promise<Response> {
     const res = await map.GET(req), s = res.ok ? await currentStaff() : null;
-    return s ? new Response(JSON.stringify(forRole((await res.json()) as LiveData, s.role)), { status: 200, headers: res.headers }) : res;
+    if (!s) return res;
+    const d = (await res.json()) as Partial<LiveData>;   // the small answer (?now=1) has no pins and no links
+    return new Response(JSON.stringify(d.pins ? forRole(d as LiveData, s.role) : d), { status: 200, headers: res.headers });
   },
   /** the same answer for the page's first paint and the phone app; null when it cannot be read now */
   async first(): Promise<LiveData | null> {

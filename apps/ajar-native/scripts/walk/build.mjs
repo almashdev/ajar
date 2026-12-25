@@ -26,4 +26,4 @@ delete cfg.expo.ios.googleServicesFile; delete cfg.expo.android.googleServicesFi
 cfg.expo.plugins = []; cfg.expo.web = { bundler: 'metro', output: 'single' };
 cfg.expo.extra.apiBase = `http://127.0.0.1:${Number(port) + 100}/api/m/v1`;
 writeFileSync(join(w, 'app.json'), JSON.stringify(cfg, null, 2));
-execFileSync('npx', ['expo', 'export', '--platform', 'web', '--output-dir', join(work, 'dist')], { cwd: w, stdio: 'inherit', env: { ...process.env, CI: '1', EXPO_NO_TELEMETRY: '1' } });
+execFileSync('npx', ['expo', 'export', '--platform', 'web', '--clear', '--output-dir', join(work, 'dist')], { cwd: w, stdio: 'inherit', env: { ...process.env, CI: '1', EXPO_NO_TELEMETRY: '1' } });
