@@ -117,7 +117,7 @@ begin
   -- The order. An item at a cost of r or less is not farther than r and not deeper than r / 4 in its shop, so a small circle is
   -- tried first: with enough shop items inside it, nothing outside it can be on the page.
   v_cand := replace(replace(replace((select string_agg('(' || b || ')', ' union all ') from unnest(v_from) b), '/*bseq*/', case when v_sort = 'new' then 'row_number() over (order by f.updated_at desc)' else '0' end), '/*at*/', case when v_sort = 'new' then 'i.created_at' else 'null::timestamptz' end), '/*lateral*/',
-    case when v_sort = 'near' then ' cross join lateral (select i.* from app.source_item i where i.business_id = sh.id and ' || v_items || ' order by i.loose, (i.rate_cents is null), i.seq, i.id limit least($14, ceil($17 / 4) + 2)) i' else ' join app.source_item i on i.business_id = sh.id where ' || v_items end);
+    case when v_sort = 'near' then ' cross join lateral (select i.* from app.source_item i where i.business_id = sh.id and i.category_id = any ($15) and ' || v_items || ' order by i.loose, (i.rate_cents is null), i.seq, i.id limit least($14, ceil($17 / 4) + 2)) i' else ' join app.source_item i on i.business_id = sh.id where ' || v_items end);
   if v_sort = 'near' then
     v_nr := case when v_total > 3 * v_need and coalesce(v_src, 'shop') = 'shop' and v_attrs is null and not coalesce(v_cats <@ array['stays', 'boats-watercraft', 'chauffeur'], false) then array[12, 30, 60, 30000] else array[30000] end;
     v_order := $q$, t as (select c.*, row_number() over (partition by c.src, c.seller order by c.loose, (c.rate is null), $q$ || case when v_q is not null then $q$(select -ts_rank(i.words, $5, 1) from app.source_item i where c.src = 'shop' and i.id = c.id::uuid), $q$ else '' end || $q$ c.at desc nulls last, c.seq, c.id) as turn from cand c where c.cat = any ($15)),
@@ -154,7 +154,7 @@ begin
     execute v_sql into v_rows using v_lat, v_lng, v_place, k, v_q, v_min, v_max, v_active, v_blocked, v_like, v_named, v_routed, v_attrs, v_need, coalesce(v_cats, v_active), v_per, r;
     exit when r >= 30000 or (v_rows ->> 'sure')::integer >= v_need;
   end loop;
-  return jsonb_build_object('rows', coalesce(v_rows -> 'rows', '[]'::jsonb), 'more', v_total > v_need and v_need < 60 * v_per, 'total', v_total, 'over', false, 'cats', v_count, 'km', k);
+  return jsonb_build_object('rows', coalesce(nullif(v_rows -> 'rows', 'null'::jsonb), '[]'::jsonb), 'more', v_total > v_need and v_need < 60 * v_per, 'total', v_total, 'over', false, 'cats', v_count, 'km', k);
 end $$;
 
 insert into app.api_allow (name) values ('feed');

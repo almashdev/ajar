@@ -478,7 +478,7 @@ try {
   other.cars = [car(1, { daily_cad: 999 }), ...other.cars.slice(1, 5), car(7)];
   const reads = other.reads; ok('a visitor does not make the site read the other one', await carsNow() === 'CC-T1,CC-T2,CC-T3,CC-T4,CC-T5,CC-T6' && other.reads === reads);
   await tickAll();
-  ok('after the tick a new car, a new price and a removed car show at once', await carsNow() === 'CC-T1,CC-T2,CC-T3,CC-T4,CC-T5,CC-T7' && (await (await get('/cars-for-rent')).text()).replace(/<!-- -->/g, '').includes('$999 a day'), await carsNow());
+  ok('after the tick a new car, a new price and a removed car show at once', await carsNow() === 'CC-T1,CC-T2,CC-T3,CC-T4,CC-T5,CC-T7' && (await (await get('/cars-for-rent')).text()).replace(/<!-- -->|<\/?small>/g, '').includes('$999 a day'), await carsNow());
   ok('Admin sees what the last read changed', (await healthNow()).split('Cars from CarmaCars.ca: 6 shown; last good read ')[1]?.split('</li>')[0].includes('1 added, 1 changed, 1 removed'), (await healthNow()).match(/data-testid="feeds".{0,400}/)?.[0]);
   other.down = true; await tickAll();
   ok('the list stays when the other site is down, and Admin sees the failed try', await carsNow() === 'CC-T1,CC-T2,CC-T3,CC-T4,CC-T5,CC-T7' && (await healthNow()).includes('last try failed: the car list answered 503'));
@@ -575,8 +575,8 @@ try {
     ok('a report about a listing reaches the team', told.status === 200 && (await sql`select message from app.lead where email = ${`report-${tag}@example.test`}`)[0]?.message.includes(about), JSON.stringify(told));
     const web = await fetch(`${BASE}/api/app-links/open?to=${encodeURIComponent('/account/cart')}`), off = await fetch(`${BASE}/api/app-links/open?to=${encodeURIComponent('//evil.test')}`);
     ok('the app opens a website page in the browser, on this site only', web.status === 200 && (await web.text()).includes('url=/account/cart') && off.status === 404);
-    const found = await act('/search', 'find', { q: 'drill' });
-    ok('search opens with the words', found.data?.to === '/search?q=drill', JSON.stringify(found));
+    const found = await act('/filters', 'show', { q: 'drill', place: 'toronto', km: '25', price_max: '90', sort: 'price_asc' });
+    ok('the filters open the search with the words', found.data?.to === '/search?q=drill&place=toronto&price_max=90&km=25&sort=price_asc', JSON.stringify(found));
     const out = await act('/more', 'out', {}, { token });
     ok('sign out ends the session', out.status === 200 && out.data.session === null && !(await m('GET', 'session', { token })).data.roles.includes('member'), JSON.stringify(out));
 

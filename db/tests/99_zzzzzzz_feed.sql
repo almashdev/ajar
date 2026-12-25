@@ -56,5 +56,7 @@ update app.account set suspended_at = now() where id = :'li';
 select test.ok('nor is one of a suspended member shown', pg_temp.t() not like '%tile saw%');
 select test.ok('cars come from the car list and open on their own site', not exists (select 1 from jsonb_array_elements(app.api('feed', '{"src": "car"}') -> 'rows') r where r ->> 'src' <> 'car' or not (r ->> 'external')::boolean));
 select test.ok('a town with shops only can be named in "Tell us what you need"', (app.api('wanted_create', jsonb_build_object('title', 'Canoe', 'email', 'canoe-feed@example.test', 'place_id', 'feedport', 'start', (now() at time zone 'America/Toronto')::date + 5)) ->> 'number') is not null);
+insert into app.source_item (business_id, tag, title, category_id, ref, price_day_cents, seq) select id, 'kitchen', 'Feed popcorn machine', 'kitchen-appliances', 'feeditem99', 2500, 99 from app.source_business where source_ref = 'feed1';
+select test.eq('an item of a category is found however deep it stands in a big shop', (select string_agg(r ->> 'title', ',') from jsonb_array_elements(pg_temp.f('{"category": "kitchen-appliances", "per": 1}') -> 'rows') r), 'Feed popcorn machine');
 select test.throws('visitors never call it themselves', $$set local role anon; select app.api_feed('{}')$$, 'permission denied');
 reset role;
