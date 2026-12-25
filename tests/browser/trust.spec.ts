@@ -201,9 +201,10 @@ test('an ID that was turned down asks only for the picture that was wrong', asyn
 test('Trust and Safety turns an ID down with the exact fix, and clears a message before a deposit goes back', async ({ page, context }, info) => {
   await signInRole(context, 'trust_safety');
   await page.goto('/staff/id-checks'); await readNews(page);
-  const flora = page.getByRole('row', { name: /Flora Flagged/ });
-  await flora.getByText('Turn down', { exact: true }).click();
-  await expect(flora.getByLabel('What is wrong').locator('option', { hasText: 'Blurry or too dark' })).toHaveCount(1);
+  // any ID that waits: the desks test may have approved Flora's by now
+  const waiting = page.getByRole('row').filter({ has: page.getByText('Turn down', { exact: true }) }).first();
+  await waiting.getByText('Turn down', { exact: true }).click();
+  await expect(waiting.getByLabel('What is wrong').locator('option', { hasText: 'Blurry or too dark' })).toHaveCount(1);
   await pageIsSound(page);
   await page.goto(`/staff/requests/${S.desks.scratched[Number(info.project.name.includes('1440'))]!.id}#deposit`);
   const waits = page.getByTestId('deposit-waits');
