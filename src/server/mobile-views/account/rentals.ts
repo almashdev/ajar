@@ -4,7 +4,12 @@ import { STATUS_WORDS, dayRange, endSentence, money, plural, when, day } from '@
 import { POST as uploadRoute } from '@/app/api/upload/route';
 import { POST as evidenceRoute } from '@/app/api/evidence/route';
 import { CLAIM_KIND } from '@/features/handover/words';
-import { answerOffer, answerRequest, cancelRequest, markRental, offerRequest, replyRequest, reviewRental } from '@/server/actions/request';
+import { moneyLines, type Money } from '@/features/pay/RentalMoney';
+import { isOver } from '@/features/rentals/next';
+import { stillToPay } from '@/server/owed';
+import { owedBlocks } from './owed';
+import { todayToronto } from '@/features/games/rules';
+import { answerOffer, answerRequest, askAgain, cancelRequest, markRental, offerRequest, replyRequest, reviewRental } from '@/server/actions/request';
 import { blockOf } from '@/server/blocks';
 import { requestShip } from '@/server/actions/shipping';
 import { tipSet } from '@/server/actions/tips';
@@ -14,14 +19,12 @@ import { button, date, download, file, finish, form, gone, id, long, me, onWebsi
 
 interface R { id: string; number: string; status: string; start_date: string; end_date: string; days: number; billable_days: number | null; units: number; hours: string | null; start_at: string | null; subtotal_cents: number; currency: string; title: string; slug: string;
   other_first: string; other_verified: boolean; pickup_area?: string; instant: boolean; renter_fee_cents?: number; tax_cents?: number; total_cents?: number; deposit_cents?: number; commission_cents?: number; commission_bps?: number; lister_earnings_cents?: number }
-interface View { role: 'lister' | 'renter'; request: R; offer: { start_date: string; end_date: string; subtotal_cents: number; note: string | null; expires_at: string } | null; review: { id: string; rating: number; body: string; reply: string | null } | null;
+interface View { role: 'lister' | 'renter'; request: R; offer: { id: string; start_date: string; end_date: string; subtotal_cents: number; note: string | null; expires_at: string } | null; review: { id: string; rating: number; body: string; reply: string | null } | null;
   messages: Array<{ from: string; body: string; at: string }>; answers?: Array<{ label: string; value: string }>; addons?: Array<{ id: string; name: string; qty: number; cents: number }>; discount?: { code: string; cents: number } | null;
   tip?: { on: boolean; percents: number[]; checkout_cents: number; percent: number | null; after: Array<{ number: string; cents: number; paid_at: string }>; can_add: boolean };
   handoff?: { method: string; address: string | null; postal: string | null; km: number | null; cents: number; lead_days: number | null; tracking: string | null; shipped_at: string | null } | null;
   terms: { signed_at: string | null; document_id: string | null; cancelled_by: string | null; cancel_reason: string | null; cancelled_at: string | null; booked_by_team: boolean } | null;
   cancel: { full: boolean; hours: number; percent: number; refund_cents: number } | null; refunds: Array<{ amount_cents: number; status: string }> }
-interface Money { role: string; status: string; plan: string; wallet_cents: number; cash_received_at: string | null; total_cents: number | null; currency: string; fee_cents: number | null;
-  company: { name: string; invoice?: string | null; due_on?: string | null; invoice_status?: string | null } | null; instalments: Array<{ seq: number; due_on: string; amount_cents: number; status: string }> }
 interface RS { listing_review: { status: string } | null; renter_review: { status: string; rating: number | null } | null; renter_rating: { count: number; average: number | null } | null; blind_days: number }
 interface Ext { role: 'lister' | 'renter'; end_date: string; can_ask: boolean; late?: Array<{ end: string; total_cents: number; currency: string }> | null; extensions: Array<{ id: string; number: string; new_end: string; days: number; total_cents: number; lister_earnings_cents: number; currency: string; status: string; error: string | null }> }
 interface Checkin { role: 'lister' | 'renter'; settings: { interval_days: number; checklist: string[]; photo_min: number; place_text: string }; visits: Array<{ status: string; done_at: string | null; damage_found: boolean | null }>;
@@ -29,30 +32,36 @@ interface Checkin { role: 'lister' | 'renter'; settings: { interval_days: number
 const WHO: Record<string, string> = { renter: 'the renter', lister: 'the lister', staff: 'the support team' };
 const TALK = ['new', 'needs_info', 'offered', 'accepted', 'confirmed', 'active', 'returned'];
 const EXT: Record<string, string> = { asked: 'Waiting for the lister', accepted: 'Agreed, being charged', declined: 'Declined', lapsed: 'Not answered in time', paid: 'Extended', failed: 'The card was not charged', cancelled: 'Withdrawn' };
-const INST: Record<string, string> = { due: 'Due', paid: 'Paid', failed: 'Declined, tried again', cancelled: 'Not needed' };
+const INST: Record<string, string> = { due: 'Due', paid: 'Paid', failed: 'Declined', cancelled: 'Not needed' };
 const STARS: Array<[string, string]> = [5, 4, 3, 2, 1].map((n) => [String(n), `${n} of 5`]);
 
 view({
   route: '/account/requests/:id', auth: 'member',
   get: async (c) => {
     const a = me(c), rid = id(c);
-    const [blk, v, rs, m, ext, ci] = await Promise.all([blockOf(a.id, { request_id: rid }), api<View | null>('request_view', { account_id: a.id, id: rid }), api<RS | null>('review_state', { account_id: a.id, id: rid }), api<Money | null>('rental_money', { account_id: a.id, id: rid }),
-      api<Ext | null>('extension_view', { account_id: a.id, id: rid }).catch(() => null), api<Checkin | null>('checkin_view', { account_id: a.id, id: rid }).catch(() => null)]);
+    const [blk, v, rs, m, ext, ci, owed] = await Promise.all([blockOf(a.id, { request_id: rid }), api<View | null>('request_view', { account_id: a.id, id: rid }), api<RS | null>('review_state', { account_id: a.id, id: rid }), api<Money | null>('rental_money', { account_id: a.id, id: rid }),
+      api<Ext | null>('extension_view', { account_id: a.id, id: rid }).catch(() => null), api<Checkin | null>('checkin_view', { account_id: a.id, id: rid }).catch(() => null), stillToPay(a.id, rid)]);
     if (!v) return gone();
     const r = v.request, open = r.status === 'new' || r.status === 'needs_info', renter = v.role === 'renter', $ = (n: number) => money(n, r.currency), rid_ = { id: r.id };
     const b: Block[] = [];
     if (c.query.get('sent')) b.push({ t: 'note', tone: 'ok', text: 'Sent. The lister has been asked, and you will get an email with the answer.' });
     b.push({ t: 'badges', items: [{ text: STATUS_WORDS[r.status] ?? r.status }] });
+    const past = isOver(r.status, v.offer?.expires_at, r.end_date, todayToronto());
+    b.push(...owedBlocks(owed, `/account/requests/${r.id}`));
+    // nothing ends without a next step: the same request again, or other days
+    if (renter && (past || ['expired', 'declined', 'cancelled'].includes(r.status))) b.push({ t: 'panel', title: r.status === 'cancelled' ? 'This rental is cancelled' : r.status === 'declined' ? 'This request ended with a no' : r.status === 'accepted' ? 'The days of this rental have passed' : 'This offer has expired', blocks: [{ t: 'p', text: 'Do you still need the item?' },
+      ...(r.status !== 'accepted' && r.start_date >= todayToronto() ? [button(`Ask again for ${dayRange(r.start_date, r.end_date)}`, 'again', rid_, { kind: 'primary' })] : []), { t: 'button', label: 'Choose new days', kind: 'quiet', to: `/listing/${r.slug}` }] });
     const rows: [string, string][] = [['Item', r.title], [renter ? 'Lister' : 'Renter', `${r.other_first}${r.other_verified ? ' (email confirmed)' : ''}`],
       [r.hours ? 'When' : 'Days', r.hours && r.start_at ? `${when(r.start_at)}, ${plural(Number(r.hours), 'hour')}` : `${dayRange(r.start_date, r.end_date)} (${plural(r.billable_days ?? r.days, 'day')})${r.units > 1 ? `, ${r.units} items` : ''}`], ['Rental', $(r.subtotal_cents)]];
     if (renter) rows.push(['Service fee', $(r.renter_fee_cents ?? 0)], ...(r.tax_cents ? [['Tax', $(r.tax_cents)] as [string, string]] : []), ['Total', $(r.total_cents ?? r.subtotal_cents)], ...(r.deposit_cents ? [['Deposit hold (returned)', $(r.deposit_cents)] as [string, string]] : []));
     else rows.push([`Ajar commission (${((r.commission_bps ?? 0) / 100).toFixed((r.commission_bps ?? 0) % 100 ? 1 : 0)}%)`, $(r.commission_cents ?? 0)], ['You keep', $(r.lister_earnings_cents ?? r.subtotal_cents)]);
     if (r.pickup_area) rows.push(['Pickup area', r.pickup_area]);
     b.push({ t: 'kv', rows }, { t: 'button', label: 'See the listing', kind: 'quiet', to: `/listing/${r.slug}` });
-    if (r.status === 'accepted') b.push(renter ? onWebsite('Signing the rental terms and paying', `/account/requests/${r.id}`) : { t: 'note', tone: 'accent', text: 'Accepted. The rental is confirmed as soon as the renter pays.' });
+    if (r.status === 'accepted' && !past) b.push(renter ? onWebsite('Signing the rental terms and paying', `/account/requests/${r.id}`) : { t: 'note', tone: 'accent', text: 'Accepted. The rental is confirmed as soon as the renter pays.' });
     if (v.terms?.signed_at) b.push({ t: 'quiet', text: `Rental terms signed ${when(v.terms.signed_at)}.${v.terms.document_id ? '' : ' The signed copy is being made.'}` }, ...(v.terms.document_id ? [download('Download the signed copy', `/account/documents/${v.terms.document_id}`, 'ajar-rental-terms.pdf')] : []));
     if (r.status === 'cancelled' && v.terms?.cancelled_by) b.push({ t: 'note', tone: 'warn', text: `Cancelled by ${WHO[v.terms.cancelled_by] ?? v.terms.cancelled_by}${v.terms.cancelled_at ? ` ${when(v.terms.cancelled_at)}` : ''}.${v.terms.cancel_reason ? ` "${v.terms.cancel_reason}"` : ''}` });
-    for (const x of v.refunds ?? []) b.push({ t: 'quiet', text: `Refund of ${$(x.amount_cents)}: ${x.status === 'done' ? 'sent to your card' : x.status === 'failed' ? 'our team is looking into it' : 'on its way'}.` });
+    for (const x of v.refunds ?? []) b.push({ t: 'quiet', text: `Refund of ${$(x.amount_cents)}: ${x.status === 'done' ? 'sent to your card' : x.status === 'failed' ? 'our team is looking into it' : x.status === 'waiting' ? 'our team checks it first' : 'on its way'}.` });
+    if (m) for (const x of moneyLines(m)) b.push({ t: 'quiet', text: x });
     if (m && ['confirmed', 'active', 'returned', 'closed', 'cancelled'].includes(m.status)) {
       if (m.wallet_cents) b.push({ t: 'quiet', text: `${money(m.wallet_cents, m.currency)} was paid from ${m.role === 'renter' ? 'your' : "the renter's"} wallet credit.` });
       if (m.plan === 'pickup') b.push({ t: 'quiet', text: m.cash_received_at ? `Paid in cash at pickup, confirmed ${day(m.cash_received_at)}.` : `Paid in cash at pickup: ${money(m.total_cents ?? 0, m.currency)}.` });
@@ -63,9 +72,10 @@ view({
     if (r.status === 'confirmed') b.push({ t: 'note', tone: 'ok', text: 'This rental is confirmed. Use the messages to agree on the pickup time.' }, download('Add it to my calendar', `/account/requests/${r.id}/calendar.ics`, `ajar-${r.number}.ics`));
     if (r.status === 'active') b.push({ t: 'note', tone: 'ok', text: renter ? `The item is out. Return it by the end of ${dayRange(r.end_date, r.end_date)}.` : 'The item is out. Mark it returned when you have it back.' });
     if (r.status === 'returned') b.push({ t: 'note', tone: 'ok', text: 'Returned. The rental closes after the return window, then the review opens.' });
-    if (v.offer && r.status === 'offered') {
+    if (v.offer && r.status === 'offered' && !(past && renter)) {
       b.push({ t: 'panel', title: renter ? 'The lister made you an offer' : 'Your offer is with the renter', blocks: [{ t: 'p', text: `${dayRange(v.offer.start_date, v.offer.end_date)} for ${$(v.offer.subtotal_cents)}${renter ? ` (total ${$(r.total_cents ?? 0)} with the service fee and tax)` : ''}. It waits until ${endSentence(when(v.offer.expires_at))}` }, ...(v.offer.note ? [{ t: 'quiet', text: v.offer.note } as Block] : []),
-        ...(renter ? [button('Accept the offer', 'offer_answer', { id: r.id, accept: 'true' }, { kind: 'primary' }), button('Decline', 'offer_answer', { id: r.id, accept: 'false' })] : [])] });
+        ...(renter ? [button('Accept the offer', 'offer_answer', { id: r.id, offer_id: v.offer.id, accept: 'true' }, { kind: 'primary' }), button('Decline', 'offer_answer', { id: r.id, accept: 'false' })] : [])] });
+      if (!renter) b.push({ t: 'h3', text: 'Change the offer' }, form('offer', 'Send the new offer', 'offer', [date('start', 'First day', r.start_date), date('end', 'Last day', r.end_date), amount('price', 'Price for the whole rental (empty keeps the price a day)'), long('note', 'Note to the renter (optional)', v.offer.note ?? '')], rid_));
     }
     if (!renter && r.status === 'confirmed') b.push(button('Mark as picked up', 'mark', { id: r.id, what: 'picked_up' }, { kind: 'primary' }));
     if (!renter && r.status === 'active') b.push(button('Mark as returned', 'mark', { id: r.id, what: 'returned' }, { kind: 'primary' }));
@@ -127,7 +137,7 @@ view({
   acts: {
     offer_answer: run(answerOffer), mark: run(markRental), review: run(reviewRental), rate: run(rateRenter),
     extension: async (c) => (c.body.accept === 'false' ? run(extensionAnswer)(c) : refuse('refused', 'Agree to an extension on the website: the card is charged.', 403)),
-    ship: run(requestShip), message: run(replyRequest), answer: run(answerRequest), offer: run(offerRequest), cancel: run(cancelRequest), block: run(memberBlock), file,
+    ship: run(requestShip), message: run(replyRequest), answer: run(answerRequest), offer: run(offerRequest), cancel: run(cancelRequest), again: run(askAgain), block: run(memberBlock), file,
     // a tip after the rental is a card payment, which the app does not take
     tip: async (c) => {
       const v = await api<View | null>('request_view', { account_id: me(c).id, id: id(c) });

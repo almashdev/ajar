@@ -42,7 +42,7 @@ sort: 12
 1. Open a listing and choose the days (or the hours, when the lister rents by the hour). One tap on **Tomorrow**, **This weekend**, **Next weekend** or **A week** fills both days. The full price, with the service fee, shows before you send.
 2. Write a message to the lister and press **Send rent request**. On an instant-book listing choose **Book instantly** (accepted at once) or **Request to book** (the lister answers), then press the button with the same words.
 3. When the lister accepts, press **Sign and pay**. Read the rental terms, type your full name, tick the box and press **Sign and continue to payment**. Then pay by card on the same page. A deposit hold may be placed on your card the morning of pickup and is released after the return.
-4. If the lister offers other days or another price, press **Accept the offer**, or **Cancel my request**.
+4. If the lister offers other days or another price, press **Accept the offer** or **Decline**. The lister can change the offer while it waits: you get an email, and only the last offer counts. A request that ended without a rental has **Ask again**.
 5. On the day, press **Mark as picked up**. After the rental, leave a review and press **Send my review**.
 6. When a few more days reach the lister's weekly price, the price shows a tip: press **Add days** to move the last day. An email with Apple's Hide My Email may not get our messages: use your real address.
 7. The listing shows its free days, all prices, what is included, the pickup area and who rents it out. Press a first and a last day in **Free days** to fill the form. Under **Questions**, ask the lister: the answer stands there for everyone, without your name. Our team can hide a question that breaks the rules.
@@ -105,8 +105,9 @@ sort: 12
 ## Answer a rent request {#answer}
 1. Open the request under Requests for my items.
 2. Press **Accept** or **Decline**, or offer other days or another price and press **Send the offer**.
-3. Ask a question with **Ask the renter**. Reply with **Send message**.
-4. When the item comes back, press **Mark as returned**.
+3. To change an offer that waits, press **Change the offer**, then **Send the new offer**. The offer before it no longer counts.
+4. Ask a question with **Ask the renter**. Reply with **Send message**.
+5. When the item comes back, press **Mark as returned**.
 
 ## Files and details on a listing {#files}
 1. Open the listing from **My account**.
@@ -281,7 +282,10 @@ Each listing page shows **Your steps to go live**: every step, whose turn it is 
 3. If the lister allows it, choose **Cash at pickup**. You sign the terms and save a card (nothing is charged; it covers the deposit hold), then pay the lister in cash. You get a receipt by email when they confirm it.
 4. Your **Wallet** holds credit from refunds and from our team. It is used first when you pay by card, and it never expires. On the wallet page you choose whether refunds go back to your card or into the wallet.
 5. When card payments are paused, the pay page shows the e-Transfer steps. Send the exact amount with the reference in the message, then press **I sent it**. Your rental is booked when our team records it.
-6. **Gift cards**: add a code to put its whole value in your wallet, or buy a card for someone. They get the code by email on the day you choose, and it does not expire.
+6. **Still to pay** on **My account** and on the rental lists what is open: an offer you accepted, extra days, a monthly payment, a charge, or the rest after a change. Each line has its own **Pay** button. Pressing **Pay** again is safe: the link before it closes, and you never pay twice.
+7. When our team changes the days or the price of a paid rental, a higher price puts the rest under **Still to pay**. A lower price is given back after our team approves it.
+8. Extra days cost the price a day you booked at. Each day is charged once.
+9. **Gift cards**: add a code to put its whole value in your wallet, or buy a card for someone. They get the code by email on the day you choose, and it does not expire.
 
 ## Cash at pickup for listers {#cash}
 > blurb: Let renters pay you in cash, and how Ajar's share is settled.
@@ -322,6 +326,7 @@ Each listing page shows **Your steps to go live**: every step, whose turn it is 
 | Problem | What to do |
 | --- | --- |
 | **Publish** says something is missing | Fill each item in the list, then press **Save and check again**. |
+| A payment did not go through | Open **My account** and press **Pay** beside it under **Still to pay**. |
 | You cannot pay | Check the card details and try again. If it still fails, contact the team. |
 | The card does not show on the pay page | Sign the rental terms first: type your full name exactly as shown and tick the box. |
 | The card window stays empty, or the page is old | Press the button on the page to load the form again. The link in our email still works later, and you are never charged twice. |

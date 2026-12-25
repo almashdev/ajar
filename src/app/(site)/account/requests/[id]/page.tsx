@@ -6,11 +6,14 @@ import { requireAccount } from '@/server/account';
 import { Form } from '@/features/forms/Form';
 import { BlockMember } from '@/features/account/BlockMember';
 import { RentalNext } from '@/features/rentals/RentalNext';
-import { nextStep } from '@/features/rentals/next';
+import { isOver, nextStep } from '@/features/rentals/next';
 import { Notice } from '@/features/site/parts';
 import { MoneyFacts, PayChoice, rentalMoney } from '@/features/pay/RentalMoney';
 import { rateRenter } from '@/server/actions/trust';
-import { answerOffer, answerRequest, cancelRental, cancelRequest, markRental, offerRequest, replyRequest, reviewRental } from '@/server/actions/request';
+import { OwedList } from '@/features/pay/OwedList';
+import { stillToPay } from '@/server/owed';
+import { todayToronto } from '@/features/games/rules';
+import { answerOffer, answerRequest, askAgain, cancelRental, cancelRequest, markRental, offerRequest, replyRequest, reviewRental } from '@/server/actions/request';
 
 // My request page: the renter and the lister each see their own view. Neither view carries the other's contact details.
 import { brandedMeta } from '@/server/store';
@@ -22,7 +25,7 @@ export const generateMetadata = brandedMeta('Rent request');
 export const dynamic = 'force-dynamic';
 interface R { id: string; number: string; status: string; start_date: string; end_date: string; days: number; billable_days: number | null; units: number; hours: string | null; start_at: string | null; subtotal_cents: number; currency: string; title: string; slug: string;
   other_first: string; other_verified: boolean; pickup_area?: string; instant: boolean; renter_fee_cents?: number; tax_cents?: number; total_cents?: number; deposit_cents?: number; commission_cents?: number; commission_bps?: number; lister_earnings_cents?: number }
-interface View { role: 'lister' | 'renter'; request: R; offer: { start_date: string; end_date: string; subtotal_cents: number; note: string | null; expires_at: string } | null; review: { id: string; rating: number; body: string; reply: string | null } | null;
+interface View { role: 'lister' | 'renter'; request: R; offer: { id: string; start_date: string; end_date: string; subtotal_cents: number; note: string | null; expires_at: string } | null; review: { id: string; rating: number; body: string; reply: string | null } | null;
   messages: Array<{ from: string; body: string; at: string }>; answers?: Array<{ label: string; value: string }>; addons?: Array<{ id: string; name: string; qty: number; cents: number }>; addons_cents?: number; discount?: { code: string; cents: number } | null;
   tip?: { on: boolean; percents: number[]; checkout_cents: number; percent: number | null; after: Array<{ number: string; cents: number; paid_at: string }>; can_add: boolean };
   handoff?: { method: 'pickup' | 'delivery' | 'shipping'; address: string | null; postal: string | null; km: number | null; cents: number; lead_days: number | null; tracking: string | null; shipped_at: string | null } | null;
@@ -36,21 +39,39 @@ const TALK = ['new', 'needs_info', 'offered', 'accepted', 'confirmed', 'active',
 // Extensions: the renter asks to keep the item longer, the lister answers, the card on file is charged
 interface Ext { role: 'lister' | 'renter'; on: boolean; end_date: string; can_ask: boolean; late?: Array<{ end: string; days: number; total_cents: number; currency: string }> | null; extensions: Array<{ id: string; number: string; old_end: string; new_end: string; days: number; total_cents: number; lister_earnings_cents: number; currency: string; status: string; error: string | null }> }
 const EXT_STATE: Record<string, string> = { asked: 'Waiting for the lister', accepted: 'Agreed, being charged', declined: 'Declined', lapsed: 'Not answered in time', paid: 'Extended', failed: 'The card was not charged', cancelled: 'Withdrawn' };
-export default async function RequestPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ sent?: string; check?: string }> }) {
+/** Other days or another price: the first offer, or the next version of the one that is out. */
+function OfferForm({ r, price, note, submit }: { r: R; price?: number; note?: string | null; submit: string }) {
+  return (
+    <Form action={offerRequest} submit={submit} testId="offer-form"><input type="hidden" name="id" value={r.id} />
+      <div className="grid2"><label className="field"><span>First day</span><input type="date" name="start" defaultValue={r.start_date} /></label><label className="field"><span>Last day</span><input type="date" name="end" defaultValue={r.end_date} /></label></div>
+      <label className="field"><span>Price for the whole rental (CAD, optional)</span><input type="number" name="price" min="1" step="0.50" inputMode="decimal" />{price ? <small>Now {money(price, r.currency)}. Empty keeps the price a day.</small> : null}</label>
+      <label className="field"><span>Note to the renter (optional)</span><textarea name="note" maxLength={2000} defaultValue={note ?? ''} /></label></Form>
+  );
+}
+export default async function RequestPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ sent?: string; check?: string; paid?: string }> }) {
   const [{ id }, sp] = await Promise.all([params, searchParams]);
   const a = await requireAccount(`/account/requests/${id}`);
   if (!/^[0-9a-f-]{36}$/.test(id)) notFound();
-  const [v, rs, money_, ext, ci] = await Promise.all([api<View | null>('request_view', { account_id: a.id, id }), api<RS | null>('review_state', { account_id: a.id, id }), rentalMoney(a.id, id), api<Ext | null>('extension_view', { account_id: a.id, id }).catch(() => null), api<CheckinView | null>('checkin_view', { account_id: a.id, id }).catch(() => null)]);
+  const [v, rs, money_, ext, ci, owed] = await Promise.all([api<View | null>('request_view', { account_id: a.id, id }), api<RS | null>('review_state', { account_id: a.id, id }), rentalMoney(a.id, id), api<Ext | null>('extension_view', { account_id: a.id, id }).catch(() => null), api<CheckinView | null>('checkin_view', { account_id: a.id, id }).catch(() => null), stillToPay(a.id, id)]);
   if (!v) notFound();
   const r = v.request, open = r.status === 'new' || r.status === 'needs_info';
+  // an offer past its time and an accepted rental whose days are over have ended, also before the next clean-up marks them
+  const past = isOver(r.status, v.offer?.expires_at, r.end_date, todayToronto());
+  const ended = v.role === 'renter' && (past || ['expired', 'declined', 'cancelled'].includes(r.status)), sameDays = r.start_date >= todayToronto() && r.status !== 'accepted';
+  const toPay = owed.filter((o) => !o.how).reduce((n, o) => n + o.cents, 0);
   const next = nextStep(v.role, r.status, { other: r.other_first, ends: dayRange(r.end_date, r.end_date), total: money(r.total_cents ?? r.subtotal_cents, r.currency), reviewed: v.role === 'renter' ? !!v.review || rs?.listing_review?.status === 'waiting' : !!rs?.renter_review,
-    id: money_?.id?.on && !money_.id.ok ? (money_.id.current?.status === 'pending' ? 'wait' : 'do') : null });
+    id: money_?.id?.on && !money_.id.ok ? (money_.id.current?.status === 'pending' ? 'wait' : 'do') : null, owed: toPay ? money(toPay, r.currency) : null, past });
   return (
     <div className="wrap narrow acct-page">
       <h1>{r.title}</h1>
       <p className="row rq-head"><span className="badge">{STATUS_WORDS[r.status] ?? r.status}</span><span className="small muted">{r.number}</span></p>
       {sp.sent && r.status === 'new' ? <Notice kind="ok">Sent. The lister has been asked, and you will get an email with the answer.</Notice> : null}
+      {sp.paid && !owed.length ? <Notice kind="ok">Nothing is left to pay here. What was paid is listed below.</Notice> : null}
       <RentalNext status={r.status} next={next} />
+      <OwedList rows={owed} />
+      {ended ? <div className="card stack" id="again" data-testid="again" style={{ margin: '16px 0' }}>
+        {sameDays ? <Form action={askAgain} submit={`Ask again for ${r.hours && r.start_at ? when(r.start_at) : dayRange(r.start_date, r.end_date)}`} variant="amber" className="" busyText="Asking"><input type="hidden" name="id" value={r.id} /></Form> : null}
+        <p className="small">{sameDays ? 'It sends the same request at today\'s price. ' : ''}<Link href={`/listing/${r.slug}`}>Choose new days</Link> or <Link href="/rent">find another item</Link>.</p></div> : null}
       <div className="card stack">
         <dl className="kv">
           <dt>Item</dt><dd><Link href={`/listing/${r.slug}`}>{r.title}</Link></dd>
@@ -62,18 +83,19 @@ export default async function RequestPage({ params, searchParams }: { params: Pr
             : <><dt>Ajar commission ({((r.commission_bps ?? 0) / 100).toFixed(r.commission_bps && r.commission_bps % 100 ? 1 : 0)}%)</dt><dd>{money(r.commission_cents ?? 0, r.currency)}</dd><dt><strong>You keep</strong></dt><dd><strong>{money(r.lister_earnings_cents ?? r.subtotal_cents, r.currency)}</strong></dd></>}
           {v.pickup?.address ? <><dt>Pickup address</dt><dd>{v.pickup.address}{v.pickup.postal ? `, ${v.pickup.postal}` : ''}</dd></> : r.pickup_area ? <><dt>Pickup area</dt><dd>{r.pickup_area}</dd></> : null}
         </dl>
-        {r.status === 'accepted' && v.role === 'renter' ? <div className="note" id="pay" data-testid="pay-now"><p><strong>{v.terms?.booked_by_team ? 'Our support team set this up for you.' : r.instant ? 'Booked.' : 'The lister said yes.'}</strong> Sign the rental terms and pay {money(r.total_cents ?? r.subtotal_cents, r.currency)} on one page to confirm your rental.</p>{money_ ? <PayChoice id={r.id} m={money_} /> : null}</div> : null}
+        {r.status === 'accepted' && v.role === 'renter' && !past ? <div className="note" id="pay" data-testid="pay-now"><p><strong>{v.terms?.booked_by_team ? 'Our support team set this up for you.' : r.instant ? 'Booked.' : 'The lister said yes.'}</strong> Sign the rental terms and pay {money(r.total_cents ?? r.subtotal_cents, r.currency)} on one page to confirm your rental.</p>{money_ ? <PayChoice id={r.id} m={money_} /> : null}</div> : null}
         {v.terms?.signed_at ? <p className="small" data-testid="signed-terms">Rental terms signed {endSentence(when(v.terms.signed_at))} {v.terms.document_id ? <a href={`/account/documents/${v.terms.document_id}`}>Download the signed copy</a> : 'The signed copy is being made and will be here in a minute.'}</p> : null}
         {r.status === 'cancelled' && v.terms?.cancelled_by ? <p className="note">Cancelled by {WHO[v.terms.cancelled_by] ?? v.terms.cancelled_by}{v.terms.cancelled_at ? ` ${when(v.terms.cancelled_at)}` : ''}.{v.terms.cancel_reason ? ` "${v.terms.cancel_reason}"` : ''}</p> : null}
-        {v.refunds?.length ? <p className="small">{v.refunds.map((x, i) => <span key={i}>Refund of {money(x.amount_cents, r.currency)}: {x.status === 'done' ? 'sent to your card' : x.status === 'failed' ? 'our team is looking into it' : 'on its way'}. </span>)}</p> : null}
+        {v.refunds?.length ? <p className="small">{v.refunds.map((x, i) => <span key={i}>Refund of {money(x.amount_cents, r.currency)}: {x.status === 'done' ? 'sent to your card' : x.status === 'failed' ? 'our team is looking into it' : x.status === 'waiting' ? 'our team checks it first' : 'on its way'}. </span>)}</p> : null}
         {money_ ? <MoneyFacts id={r.id} m={money_} /> : null}
         {r.status === 'confirmed' ? <p className="small"><a href={`/account/requests/${r.id}/calendar.ics`} download>Add it to my calendar</a></p> : null}
-        {v.offer && r.status === 'offered' ? (
+        {v.offer && r.status === 'offered' && !(past && v.role === 'renter') ? (
           <div className="note" id="offer" data-testid="offer">
             <p><strong>{v.role === 'renter' ? 'The lister made you an offer' : 'Your offer is with the renter'}</strong>: {dayRange(v.offer.start_date, v.offer.end_date)} for {money(v.offer.subtotal_cents, r.currency)}{v.role === 'renter' ? ` (total ${money(r.total_cents ?? 0, r.currency)} with the service fee and tax)` : ''}. It waits until {endSentence(when(v.offer.expires_at))}</p>
             {v.offer.note ? <p style={{ whiteSpace: 'pre-line' }}>{v.offer.note}</p> : null}
-            {v.role === 'renter' ? <div className="row"><Form action={answerOffer} submit="Accept the offer" className="" testId="offer-accept"><input type="hidden" name="id" value={r.id} /><input type="hidden" name="accept" value="true" /></Form>
-              <Form action={answerOffer} submit="Decline" variant="ghost" className=""><input type="hidden" name="id" value={r.id} /><input type="hidden" name="accept" value="false" /></Form></div> : null}
+            {v.role === 'renter' ? <div className="row"><Form action={answerOffer} submit="Accept the offer" className="" testId="offer-accept"><input type="hidden" name="id" value={r.id} /><input type="hidden" name="offer_id" value={v.offer.id} /><input type="hidden" name="accept" value="true" /></Form>
+              <Form action={answerOffer} submit="Decline" variant="ghost" className=""><input type="hidden" name="id" value={r.id} /><input type="hidden" name="accept" value="false" /></Form></div>
+              : <details className="act"><summary className="btn btn--ghost ghost">Change the offer</summary><OfferForm r={r} price={v.offer.subtotal_cents} note={v.offer.note} submit="Send the new offer" /></details>}
           </div>
         ) : null}
         {sp.check ? <Notice kind="ok">{sp.check === 'findings' ? 'Check saved. Something was not fine at the return: you can open a claim within the return window.' : 'Check saved. The other side was emailed.'}</Notice> : null}
@@ -90,10 +112,7 @@ export default async function RequestPage({ params, searchParams }: { params: Pr
           <h2 style={{ marginTop: 0 }}>Your answer</h2>
           <Form action={answerRequest} submit="Accept" variant="amber" className="" testId="accept"><input type="hidden" name="id" value={r.id} /><input type="hidden" name="action" value="accept" /></Form>
           <div className="row acts">{!r.hours ? <details className="act"><summary className="btn btn--ghost ghost">Offer other days or another price</summary>
-            <Form action={offerRequest} submit="Send the offer" testId="offer-form"><input type="hidden" name="id" value={r.id} />
-              <div className="grid2"><label className="field"><span>First day</span><input type="date" name="start" defaultValue={r.start_date} /></label><label className="field"><span>Last day</span><input type="date" name="end" defaultValue={r.end_date} /></label></div>
-              <label className="field"><span>Price for the whole rental (CAD, optional)</span><input type="number" name="price" min="1" step="0.50" inputMode="decimal" /></label>
-              <label className="field"><span>Note to the renter (optional)</span><textarea name="note" maxLength={2000} /></label></Form></details> : null}
+            <OfferForm r={r} submit="Send the offer" /></details> : null}
           <details className="act"><summary className="btn btn--ghost ghost">Ask a question first</summary><Form action={answerRequest} submit="Ask the renter"><input type="hidden" name="id" value={r.id} /><input type="hidden" name="action" value="needs_info" /><label className="field"><span>A question for the renter</span><textarea name="note" maxLength={2000} required /></label></Form></details></div>
           <Form action={answerRequest} submit="Decline" variant="danger" confirm="Decline this request?"><input type="hidden" name="id" value={r.id} /><input type="hidden" name="action" value="decline" /></Form>
         </div>
@@ -124,7 +143,7 @@ export default async function RequestPage({ params, searchParams }: { params: Pr
           <div className="row">{ext.late.map((o) => <Form key={o.end} action={extensionAsk} submit={`Until ${dayRange(o.end, o.end)}: ${money(o.total_cents, o.currency)}`} variant="sm" className="" busyText="Asking"><input type="hidden" name="id" value={r.id} /><input type="hidden" name="end" value={o.end} /></Form>)}</div></div> : null}
         {ext.can_ask ? <Form action={extensionAsk} submit="Ask to extend" busyText="Asking" testId="ext-form"><input type="hidden" name="id" value={r.id} />
           <label className="field"><span>New last day (now {dayRange(ext.end_date, ext.end_date)})</span><input type="date" name="end" min={ext.end_date} required /></label>
-          <p className="small muted">The extra days cost the same daily price, with the usual fees. Nothing is charged until the lister agrees; then your card on file is charged and you get a receipt.</p></Form> : null}
+          <p className="small muted">The extra days cost the price a day you booked at, with the usual fees. Nothing is charged until the lister agrees; then your card on file is charged and you get a receipt.</p></Form> : null}
       </section> : null}
       {v.handoff && v.handoff.method !== 'pickup' ? <div className="card stack" data-testid="handoff-view"><h2 style={{ marginTop: 0 }}>{v.handoff.method === 'shipping' ? 'Shipping' : 'Delivery'}</h2>
         <dl className="kv"><dt>To</dt><dd>{v.handoff.address}{v.handoff.postal ? `, ${v.handoff.postal}` : ''}</dd>

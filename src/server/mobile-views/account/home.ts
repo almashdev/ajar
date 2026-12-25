@@ -6,6 +6,8 @@ import { resendVerify, saveProfile, signOut } from '@/server/actions/auth';
 import { accountDeletion } from '@/server/actions/push';
 import { birthdaySet, notifySave, termsAck } from '@/server/actions/prefs';
 import { memberBlock, privacyAsk, privacyWithdraw } from '@/server/actions/trust';
+import { stillToPay } from '@/server/owed';
+import { owedBlocks } from './owed';
 import { button, download, file, form, long, me, run, select, text, toggle, view } from './common';
 
 export const tone = (s: string) => (['published', 'confirmed', 'accepted'].includes(s) ? 'ok' as const : ['declined', 'rejected', 'cancelled', 'expired'].includes(s) ? 'bad' as const : 'warn' as const);
@@ -18,13 +20,13 @@ view({
   route: '/account', auth: 'member',
   get: async (c) => {
     const a = me(c);
-    const [home, upd, saves, terms, checks] = await Promise.all([
+    const [home, upd, saves, terms, checks, owed] = await Promise.all([
       api<{ listings: Array<{ id: string; title: string; status: string; category_id: string | null; price_day_cents: number; review_reason: string | null }>; received: Req[]; sent: Req[] }>('account_home', { account_id: a.id }),
       api<{ unread: number }>('updates', { account_id: a.id, limit: 1 }), api<Record<string, number>>('saved_counts', { account_id: a.id }),
       api<{ notice: { id: number; title: string; summary: string; url: string } | null }>('terms_pending', { account_id: a.id }).catch(() => ({ notice: null })),
-      api<{ checks: Array<{ code: string; level: string; title: string; body: string; fix_url: string; fix_label: string }> }>('data_checks', { account_id: a.id }).catch(() => ({ checks: [] }))]);
+      api<{ checks: Array<{ code: string; level: string; title: string; body: string; fix_url: string; fix_label: string }> }>('data_checks', { account_id: a.id }).catch(() => ({ checks: [] })), stillToPay(a.id)]);
     const lister = a.lister_status === 'approved';
-    const blocks: Block[] = [];
+    const blocks: Block[] = owedBlocks(owed, '/account');
     for (const d of checks.checks) blocks.push({ t: 'panel', tone: d.level === 'block' ? 'bad' : 'warn', title: d.title, blocks: [{ t: 'p', text: d.body }, { t: 'button', label: d.fix_label, to: d.fix_url, kind: 'quiet' }] });
     if (terms.notice) blocks.push({ t: 'panel', title: terms.notice.title, blocks: [{ t: 'p', text: terms.notice.summary }, { t: 'button', label: 'Read the changes', kind: 'quiet', to: terms.notice.url }, button('Got it', 'terms', { id: terms.notice.id }, { kind: 'primary' })] });
     if (!a.verified) blocks.push({ t: 'note', tone: 'warn', text: 'Confirm your email to publish listings. Check your inbox for the email from Ajar.' }, button('Send the email again', 'verify'));

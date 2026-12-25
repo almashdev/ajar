@@ -16,6 +16,7 @@ import type { Result } from '@/features/forms/Form';
 import { afterCancel } from '@/server/cancel-mail';
 import { SITE } from '@/lib/site-seo';
 import { forgetGood } from '@/lib/last-good';
+import { money } from '@/lib/format';
 import { torontoLocalToIso } from '@/lib/dates';
 
 // Staff and Admin actions. Each one is a name on the door's allow-list; the database checks the role again.
@@ -23,7 +24,7 @@ const WRITES: Record<string, DoorCall> = {
   request_answer: 'ops_do', request_confirm: 'ops_do', listing_decide: 'ops_do', lister_decide: 'ops_do', account_suspend: 'ops_do', order_note: 'staff_do',
   lead_take: 'staff_do', lead_give_back: 'staff_do', lead_outcome: 'staff_do', lead_assign: 'staff_do', lead_status: 'staff_do', lead_note: 'staff_do', todo_close: 'staff_do', todo_snooze: 'staff_do', todo_assign: 'staff_do', alert_read: 'staff_do',
   setting_set: 'admin_do', lister_field_set: 'admin_do', category_set: 'admin_do', owner_step_done: 'admin_do', prize_set: 'admin_do', game_kind_set: 'admin_do', gsc_disconnect: 'admin_do', listing_seo_set: 'staff_do', request_mark: 'ops_do', commission_set: 'staff_do', closed_day_set: 'admin_do', review_hide: 'staff_do', question_hide: 'staff_do', refund_ask: 'staff_do', refund_decide: 'admin_do', deposit_release: 'staff_do', payout_hold: 'staff_do',
-  rental_cancel: 'ops_do', hold_set: 'staff_do', draft_close: 'staff_do', attribute_set: 'admin_do', content_save: 'admin_do', nav_set: 'admin_do',
+  rental_cancel: 'ops_do', request_change: 'ops_do', request_change_send: 'ops_do', hold_set: 'staff_do', draft_close: 'staff_do', attribute_set: 'admin_do', content_save: 'admin_do', nav_set: 'admin_do',
   // R3: these screens sent names that were missing here, so their buttons answered "not available" (fixed)
   feature_grant: 'staff_do', feature_package_set: 'admin_do', plan_grant: 'admin_do', lister_package_set: 'admin_do', sponsored_stop: 'staff_do', store_set: 'staff_do', ad_credit: 'staff_do',
   permission_set: 'admin_do', privacy_decide: 'staff_do', claim_decide: 'staff_do', claim_capture: 'staff_do', checklist_save: 'staff_do',
@@ -68,6 +69,8 @@ export async function staffDo(fd: FormData): Promise<Result> {
     if (name === 'checkin' && p.op === 'complete') { const items = fd.getAll('item').map(String); p.checklist = Object.fromEntries(items.map((i) => [i, fd.get(`ok:${i}`) === 'yes'])); p.damage_found = fd.get('damage') === 'on'; for (const k of Object.keys(p)) if (k.startsWith('ok:') || k === 'item' || k === 'damage') delete p[k]; }
     if (name === 'checkin_settings') { p.enabled = fd.get('enabled') === 'on'; p.checklist = String(fd.get('checklist') ?? '').split('\n').map((x) => x.trim()).filter(Boolean); }
     if (name === 'price_rule_save') p.weekdays = fd.getAll('weekdays').map(String).join(',');
+    // an unticked box is not sent: no tick means nobody is emailed
+    if (name === 'request_change') p.tell = fd.get('tell') === 'on';
     if (name === 'todo_snooze') p.until = new Date(Date.now() + Number(p.days ?? 1) * 86_400_000).toISOString();
     if (name === 'content_save') p.publish_at = torontoLocalToIso(String(p.publish_at ?? '')) ?? '';
     if (name === 'category_set' && p.deposit !== undefined) { p.deposit_cents = Math.round(Number(p.deposit) * 100); delete p.deposit; }
@@ -103,8 +106,8 @@ export async function staffDo(fd: FormData): Promise<Result> {
       }
       const done = await api<{ notices: Notice[]; collected_cents: number }>('claim_captured', { claim_id: r.claim_id, hold_cents: hold, extra_payment_id: extraId, extra_error: extraError });
       await sendAll(done.notices);
-      if (!done.collected_cents) return { ok: false, message: `Nothing was collected: ${extraError ?? 'the card on file was not charged'}. Send the renter a pay link.` };
-      return { ok: true, message: extraError ? 'The deposit hold was collected. The card on file was declined for the rest: Finance has a task to send a pay link.' : 'Collected. The renter and the lister were emailed.' };
+      if (!done.collected_cents) return { ok: false, message: `Nothing was collected: ${extraError ?? 'the card on file was not charged'}. The renter can pay it from their rental page.` };
+      return { ok: true, message: extraError ? 'The deposit hold was collected. The card on file was declined for the rest: the renter was emailed and can pay it from their rental page.' : 'Collected. The renter and the lister were emailed.' };
     }
     if (name === 'refund_decide') return { ok: true, message: r.status === 'approved' ? 'Approved. The refund goes to the card within a minute.' : 'Declined. The person who asked can see it on the rental.' };
     if (name === 'rental_cancel') { await afterCancel(r as Parameters<typeof afterCancel>[0]); return { ok: true, message: r.refund_waiting ? 'Cancelled. The renter and the lister were emailed. The refund is above the Finance limit: another Admin approves it.' : 'Cancelled. The renter and the lister were emailed, and the refund is on its way.' }; }
@@ -116,6 +119,7 @@ export async function staffDo(fd: FormData): Promise<Result> {
     }
     // the emails that follow a staff decision, in the Ajar theme
     if (Array.isArray(r.notices)) await sendAll((r.notices as Notice[]).map((x) => (token && x.code === 'account_privacy_export_ready' ? { ...x, data: { ...x.data, token } } : x)));
+    if (name === 'request_change') return { ok: true, message: `Saved. The new total is ${money(Number(r.total_cents), String(r.currency))}.${Number(r.due_cents) > 0 ? ` The renter still owes ${money(Number(r.due_cents), String(r.currency))}.` : ''} ${r.told ? 'The renter and the lister were emailed.' : 'Nobody was emailed.'}` };
     if (name === 'listing_decide') await sendEmail(r.status === 'published' ? 'listing_published' : 'listing_not_approved', String(r.email), r);
     if (name === 'lister_decide' && r.status === 'approved') await sendEmail('lister_approved', String(r.email), { first: String(r.name).split(' ')[0], published: r.published });
     if (name === 'request_confirm') await sendEmail('rent_request_confirmed', String(r.renter_email), r);

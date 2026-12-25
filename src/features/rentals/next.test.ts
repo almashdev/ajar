@@ -7,7 +7,8 @@ const x = { other: 'Lena', ends: 'Jan 6, 2027', total: '$40', reviewed: false };
 test('every open status says whose turn it is, and only one side has it', () => {
   for (const s of ['new', 'needs_info', 'offered', 'accepted']) assert.notEqual(nextStep('lister', s, x)!.mine, nextStep('renter', s, x)!.mine, s);
   for (const s of ['new', 'needs_info', 'offered', 'accepted', 'confirmed', 'active', 'returned', 'closed']) for (const side of ['lister', 'renter'] as const) { const n = nextStep(side, s, x)!; assert.ok(n.title && n.body); assert.equal(!!n.to, !!n.label); }
-  for (const s of ['declined', 'cancelled', 'expired', 'disputed']) { assert.equal(nextStep('renter', s, x), null); assert.equal(trackAt(s), null); }
+  assert.equal(nextStep('renter', 'disputed', x), null);
+  for (const s of ['declined', 'cancelled', 'expired', 'disputed']) { assert.equal(nextStep('lister', s, x), null); assert.equal(trackAt(s), null); }
   assert.equal(nextStep('renter', 'closed', { ...x, reviewed: true }), null);
 });
 test('a renter whose ID is not checked is sent there first, before the payment', () => {
@@ -15,6 +16,12 @@ test('a renter whose ID is not checked is sent there first, before the payment',
   assert.equal(nextStep('renter', 'accepted', { ...x, id: 'wait' })!.mine, false);
   assert.equal(nextStep('renter', 'accepted', x)!.to, '#pay');
   assert.equal(nextStep('renter', 'new', { ...x, id: 'do' })!.to, '/account/id');
+});
+test('nothing ends without a next step for the renter: ask again, choose new days, or pay what is left', () => {
+  for (const s of ['declined', 'cancelled', 'expired']) assert.equal(nextStep('renter', s, x)!.to, '#again', s);
+  for (const s of ['offered', 'accepted']) { assert.equal(nextStep('renter', s, { ...x, past: true })!.to, '#again', s); assert.notEqual(nextStep('renter', s, x)!.to, '#again', s); }
+  for (const s of ['confirmed', 'active', 'returned', 'closed']) { const n = nextStep('renter', s, { ...x, owed: '$12' })!; assert.equal(n.to, '#owed', s); assert.match(n.title, /\$12/); }
+  assert.notEqual(nextStep('lister', 'active', { ...x, owed: '$12' })?.to, '#owed');
 });
 test('quick days: weekends, the shortest rental, booked days and the first free day', () => {
   const wed = '2027-01-06', q = (o: Partial<Parameters<typeof quickDays>[0]> = {}) => quickDays({ today: wed, minDays: 1, from: null, booked: [], ...o });

@@ -6,10 +6,12 @@ import { asStaff, currentStaff, mayChange } from '@/server/staff';
 import { settle } from '@/lib/settle';
 import { Do, Contact } from '@/features/staff/ui';
 import { STATUS_WORDS, dayRange, money, plural, when } from '@/lib/format';
+import { owedRows, type OwedRaw } from '@/features/pay/owed';
 import type { StaffRequest } from '../page';
 
 interface More { answers?: Array<{ label: string; value: string }>; conflicts: Array<{ id: string; number: string; status: string; start_date: string; end_date: string; units: number }>; units: number; free: number; signed_at: string | null; document_id: string | null; booked_by: string | null; book_now_reason: string | null;
   cancelled_at: string | null; cancelled_by: string | null; cancel_reason: string | null; paid_cents: number; refund_left_cents: number | null; card_payment_id: string | null;
+  owed: OwedRaw[]; rental_cents: number; handoff: string; handoff_cents: number; offer_expires_at: string | null; untold: boolean;
   refunds: Array<{ id: string; amount_cents: number; reason: string; status: string; asked_by: string; decided_by: string | null; error: string | null; created_at: string }> }
 const REFUND: Record<string, string> = { waiting: 'Waiting for an Admin', approved: 'Approved, sending', sending: 'Sending', done: 'Refunded', declined: 'Declined', failed: 'Failed at the provider' };
 export default async function RequestDetail({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ booked?: string }> }) {
@@ -20,6 +22,7 @@ export default async function RequestDetail({ params, searchParams }: { params: 
   const money_ = (me?.role === 'admin' || me?.role === 'finance') && payWrite;
   const ops = ['admin', 'support', 'trust_safety'].includes(me?.role ?? '') && rentWrite, release = money_ && r.deposit_state === 'authorized' && ['returned', 'closed', 'cancelled'].includes(r.status);
   const open = ops && (r.status === 'new' || r.status === 'needs_info');
+  const canChange = ops && m && ['offered', 'accepted', 'confirmed', 'active', 'returned', 'closed'].includes(r.status);
   return (
     <>
       <p><Link href="/staff/requests">All rent requests</Link></p>
@@ -38,15 +41,25 @@ export default async function RequestDetail({ params, searchParams }: { params: 
         {m.answers?.map((x, i) => <div key={`a${i}`} style={{ display: 'contents' }}><dt>{x.label}</dt><dd>{x.value}</dd></div>)}
         {m.booked_by ? <><dt>Booked by</dt><dd>{m.booked_by}: {m.book_now_reason}</dd></> : null}
         {m.cancelled_at ? <><dt>Cancelled</dt><dd>{when(m.cancelled_at)} by the {m.cancelled_by === 'staff' ? 'team' : m.cancelled_by}{m.cancel_reason ? `: ${m.cancel_reason}` : ''}</dd></> : null}
+        {m.offer_expires_at ? <><dt>Offer</dt><dd>With the renter until {when(m.offer_expires_at)}</dd></> : null}
+        {m.owed.length ? <><dt>Still to pay</dt><dd data-testid="staff-owed">{owedRows(m.owed).map((o) => <span key={o.key} style={{ display: 'block' }}>{money(o.cents, o.currency)} ({o.key}): {o.note}{o.overdue ? ' Overdue.' : ''}{m.owed.find((x) => x.reference === o.key)?.sent ? ' The renter says an e-Transfer is on its way.' : ''}</span>)}</dd></> : null}
         {m.refunds.length ? <><dt>Refunds</dt><dd>{m.refunds.map((x) => <span key={x.id} style={{ display: 'block' }}>{money(x.amount_cents, r.currency)}, {REFUND[x.status] ?? x.status} ({x.asked_by}{x.decided_by ? `, decided by ${x.decided_by}` : ''}): {x.reason}{x.error ? `. ${x.error}` : ''}</span>)}</dd></> : null}
       </dl></div> : null}
       <h2>Actions</h2>
-      <div className="row">
+      <div className="row" style={{ alignItems: 'flex-start' }}>
         {open ? <Do name="request_answer" values={{ id: r.id, action: 'accept' }} label="Accept for the lister" confirm="Accept this request for the lister?" /> : null}
         {open ? <Do name="request_answer" values={{ id: r.id, action: 'decline' }} label="Decline for the lister" variant="danger sm" confirm="Decline this request?" /> : null}
         {release ? <Do name="deposit_release" values={{ id: r.id }} label="Release the deposit hold" confirm="Release the deposit hold?" /> : null}
         {ops && r.status === 'confirmed' ? <Do name="request_mark" guide="request-picked-up" values={{ id: r.id, what: 'picked_up' }} label="Mark picked up" done="Marked as picked up." /> : null}
         {ops && r.status === 'active' ? <Do name="request_mark" guide="request-returned" values={{ id: r.id, what: 'returned' }} label="Mark returned" done="Marked as returned." /> : null}
+        {canChange ? <details className="act"><summary className="btn btn--ghost btn--sm ghost sm" data-guide="request-change">Change the days or the price</summary><Do name="request_change" values={{ id: r.id }} label="Save the change">
+          {r.hours ? null : <div className="grid2"><label className="field"><span>First day</span><input type="date" name="start" defaultValue={r.start_date} /></label><label className="field"><span>Last day</span><input type="date" name="end" defaultValue={r.end_date} /></label></div>}
+          <label className="field"><span>Price for the whole rental, before fees (now {money(m.rental_cents, r.currency)})</span><input type="number" inputMode="decimal" name="price" min="1" step="0.01" /><small>Empty keeps the agreed price a day. Add-ons, the tip and the promo stay as they are.</small></label>
+          {m.handoff !== 'pickup' ? <label className="field"><span>Delivery (now {money(m.handoff_cents, r.currency)})</span><input type="number" inputMode="decimal" name="delivery" min="0" step="0.01" /></label> : null}
+          <label className="check"><input type="checkbox" name="tell" defaultChecked /> <span>Tell the renter and the lister by email</span></label>
+          <p className="small muted">{r.status === 'offered' ? 'This sends the next version of the offer. The one before it no longer counts.' : r.status === 'accepted' ? 'The renter signs and pays the new total. An older payment link closes.' : 'More to pay shows on the renter\'s page with a Pay button. Less to pay becomes one refund that waits on Refund approvals.'}</p>
+          <label className="field" style={{ marginBottom: 48 }}><span>Message to the renter (it is in the email and on their page)</span><textarea name="note" maxLength={2000} /></label></Do></details> : null}
+        {canChange && m.untold ? <Do name="request_change_send" values={{ id: r.id }} label="Email the last change" done="Sent to the renter and the lister." /> : null}
         {money_ && m?.card_payment_id && (m.refund_left_cents ?? 0) > 0 ? <details className="act"><summary className="btn btn--ghost btn--sm ghost sm">Refund</summary><Do name="refund_ask" values={{ id: r.id }} label="Refund to the card" variant="danger sm" confirm="Refund this amount to the renter's card?" done="Done.">
           <label className="field"><span>Amount (CAD), up to {money(m.refund_left_cents ?? 0, r.currency)}</span><input type="number" inputMode="decimal" name="amount" min="0.01" step="0.01" max={(m.refund_left_cents ?? 0) / 100} required /></label>
           <label className="field"><span>Why (the renter does not see this)</span><input type="text" name="reason" minLength={3} maxLength={500} required /></label>
