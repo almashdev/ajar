@@ -33,8 +33,8 @@ export async function claimDoc(fd: FormData): Promise<ClaimAnswer> {
 export async function claimEnter(fd: FormData): Promise<ClaimAnswer> {
   if (!(await withinLimit('claim', 10, '15 minutes'))) return TOO_MANY;
   try {
-    const r = await api<{ ok: boolean; session?: string }>('shop_claim_enter', { token: str(fd, 'token'), hours: appCall() ? 24 : STEP_HOURS });
-    if (!r.ok || !r.session) return { ok: true, message: W.taken };
+    const r = await api<{ ok: boolean; check?: boolean; session?: string }>('shop_claim_enter', { token: str(fd, 'token'), hours: appCall() ? 24 : STEP_HOURS });
+    if (!r.ok || !r.session) return { ok: true, message: r.check ? W.check : W.taken };
     if (appCall()) return { ok: true, go: `/claim/setup?s=${r.session}` };
     await setClaimCookie(r.session);
     return { ok: true, go: '/claim/setup' };

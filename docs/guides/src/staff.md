@@ -231,11 +231,11 @@ Listers pay to put a listing first in its category (featured) or in the Sponsore
 > blurb: A shop takes over its page. What to check, and what never to do.
 
 1. **Claim this business** on a shop page sends a link by itself when the address stands on the shop's own website, or is at the same domain. You do nothing. **Rental businesses**, part **Claims**, shows each claim and which proof was used.
-2. A claim that says **Needs a check** waits for you, and is in **Tasks**. Find the phone number on the website of the shop, call it and ask. Never call a number the person gives you: it proves nothing. Write who answered, then press **I called the business: send the link**.
+2. A claim that says **Needs a check** waits for you, and is in **Tasks**. Find the phone number on the website of the shop, call it and ask. Never call a number the person gives you: it proves nothing. If the claim says that its website changed after we listed it, do not use the number there: take one from a business registry or another place this person cannot edit. Write who answered, then press **I called the business: send the link**.
 3. Did they send a document? Press **Open the document**. It must show the name of the shop. Each time it is opened is written down, and it is deleted 30 days after the answer.
-4. Not theirs, or not sure: press **Refuse**. They read only that we could not confirm it.
+4. Not theirs, or not sure: press **Refuse**. They read only that we could not confirm it, and that address gets no link for 30 days. Other claims of the page wait for you in that time.
 5. We remind them on day 2, 5 and 10. After that you get a task to help them finish.
-6. A wrong person got a page? Tell an Admin at once. **Undo this claim** takes the page back and removes what that person entered.
+6. A wrong person got a page? Tell an Admin at once. **Undo this claim** takes the page back, removes what that person entered, suspends the account and holds its money. Support gets a task with the renters to tell and the money to decide on. From then on every claim of the page waits for a check. If the person has deleted the account, the page is free already: the Admin presses **This claim was wrong**.
 
 ## Notes about rental shops {#shop-notes}
 > blurb: A shop owner wants to fix or remove a shop page.

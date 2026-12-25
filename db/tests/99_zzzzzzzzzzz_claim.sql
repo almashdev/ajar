@@ -37,7 +37,22 @@ select test.eq('each of them is a To do for Support', (select count(*) from app.
 insert into app.source_business (source, source_ref, name, place_id, account_id, listed, slug, website) select 'fixture', 'claim-oak2', 'Oak North', 'claimville', account_id, true, 'claim-oak2', 'https://www.oak.example.test/north' from app.source_business where id = pg_temp.id('oak');
 select test.ok('a website of two shops proves neither', pg_temp.start('oak', 'pat@oak.example.test') -> 'send' = 'null');
 update app.source_business set website = 'https://new-elm.example.test/' where id = pg_temp.id('elm');
-select test.ok('a website address that changed this month proves nothing', pg_temp.start('elm', 'pat@new-elm.example.test') -> 'send' = 'null');
+select test.ok('a website that changed after the first listing proves nothing, whenever that was', pg_temp.start('elm', 'pat@new-elm.example.test') -> 'send' = 'null' and (select not site_first from app.source_business where id = pg_temp.id('elm')));
+select test.ok('and nobody there is invited', app.invite_block(jsonb_populate_record(null::app.source_claim_mail, jsonb_build_object('business_id', pg_temp.id('elm'), 'to_email', 'pat@new-elm.example.test'))) = 'the website changed after the shop was listed');
+-- an address that hides another host behind an @: one reader of hosts for the change, the sharing and the proof
+select pg_temp.shop('bay', 'https://bay.example.test/', null);
+update app.source_business set website = 'https://bay.example.test:x@evil.example.test/' where id = pg_temp.id('bay');
+select test.ok('a website with a name before an @ proves nothing, for either of its two hosts', pg_temp.start('bay', 'thief@evil.example.test') -> 'send' = 'null' and pg_temp.start('bay', 'pat@bay.example.test') -> 'send' = 'null' and (select not site_first from app.source_business where id = pg_temp.id('bay')));
+select app.api('source_import', jsonb_build_object('place_id', 'claimville', 'source', 'fixture', 'data', jsonb_build_object('elements', jsonb_build_array(
+  jsonb_build_object('type', 'node', 'id', 'claimbad', 'lat', 48.2, 'lon', -54.2, 'tags', jsonb_build_object('name', 'Sample Dock Tents', 'shop', 'rental', 'rental', 'party', 'website', 'https://dock.example.test:x@evil.example.test/')),
+  jsonb_build_object('type', 'node', 'id', 'claimgood', 'lat', 48.4, 'lon', -54.4, 'tags', jsonb_build_object('name', 'Sample Hill Tents', 'shop', 'rental', 'rental', 'party', 'website', 'https://hill.example.test/'))))));
+select test.eq('and the import does not take it in', (select string_agg(coalesce(website, 'none'), ' ' order by source_ref) from app.source_business where source_ref in ('node/claimbad', 'node/claimgood')), 'none https://hill.example.test/');
+-- the address the website shows is read again and again, also after an invitation
+select pg_temp.shop('yew', 'https://yew.example.test/', 'old.yew' || '@gmail.com');
+update app.source_claim_mail set status = 'queued', invited_at = now() where business_id = pg_temp.id('yew');
+select test.ok('an address the website shows is a proof', app.biz_claim_auto(pg_temp.id('yew'), 'old.yew' || '@gmail.com') = 'site_email');
+select app.source_site_save(jsonb_build_object('ids', jsonb_build_array(pg_temp.id('yew')), 'state', 'ok', 'items', '[]'::jsonb));
+select test.ok('and no longer when the website dropped it', app.biz_claim_auto(pg_temp.id('yew'), 'old.yew' || '@gmail.com') is null);
 update app.source_business set site_state = 'down' where id = pg_temp.id('fir');
 select test.ok('nor does a website we could not read', pg_temp.start('fir', 'pat@fir.example.test') -> 'send' = 'null');
 update app.source_business set site_state = 'ok' where id = pg_temp.id('fir');
@@ -60,7 +75,11 @@ select test.ok('the page has an owner now: nobody else gets a link, and the open
 select test.eq('and their To dos closed', (select count(*) from app.todo t join app.biz_claim c on t.subject = 'shop-claim:' || c.id where c.business_id = pg_temp.id('pine') and t.done_at is null), 0::bigint);
 
 -- it was the wrong person
-insert into app.listing (account_id, status, title, category_id, place_id, slug) select :'owner', 'published', 'A wrong listing', category_id, 'claimville', 'a-wrong-listing' from app.source_tag where tag = 'party';
+insert into app.listing (account_id, status, title, category_id, place_id, slug) select :'owner', 'published', 'A wrong listing', category_id, 'claimville', 'a-wrong-listing' from app.source_tag where tag = 'party' returning id as wrong \gset
+-- a rental that closed and is not paid out, and one whose payout waits
+insert into app.payment (kind, status, amount_cents, currency, reference, party_id) values ('charge', 'succeeded', 9000, 'cad', 'CLAIM-1', :'renter') returning id as pay1 \gset
+insert into app.rent_request (listing_id, renter_id, lister_id, start_date, end_date, price_day_cents, subtotal_cents, total_cents, currency, status, lister_earnings_cents, payment_id, paid_at, closed_at) values (:'wrong', :'renter', :'owner', current_date - 5, current_date - 4, 4500, 9000, 9000, 'CAD', 'closed', 8000, :'pay1', now(), now()) returning id as rent1 \gset
+insert into app.payout (party_id, reference, amount_cents, eligible_at, status) values (:'owner', 'CLAIM-2', 7000, now(), 'pending') returning id as out2 \gset
 select app.api('session_create', jsonb_build_object('account_id', :'owner', 'token_hash', 'claim-thief'));
 insert into app.shop (account_id, handle, name) values (:'owner', 'wrong-shop', 'Wrong shop');
 insert into app.payout_bank (party_id, account_holder, institution_no, transit_no, account_no, account_last4) values (:'owner', 'Sample', '000', '00000', '0000000', '0000');
@@ -74,11 +93,18 @@ select app.door(:'adm', 'aal2', 'staff_do', 'shop_claim_do', jsonb_build_object(
 select test.ok('the page is free again, with its old name and phone', (select claimed_at is null and name = 'Pine Rentals' and phone = '555-555-0100' and account_id <> :'owner' from app.source_business where id = pg_temp.id('pine')));
 select test.ok('what the wrong person entered is off', not exists (select 1 from app.listing where account_id = :'owner' and status <> 'archived') and not exists (select 1 from app.shop where account_id = :'owner') and not exists (select 1 from app.payout_bank where party_id = :'owner' and is_current));
 select test.ok('that person is signed out and has no way back', not exists (select 1 from app.account_session where account_id = :'owner') and (select password_hash is null and email_verified_at is null and lister_status = 'none' from app.account where id = :'owner'));
+select test.ok('the money that waited is held, and none of it goes to that person', (select status = 'held' and approved_at is null from app.payout where id = :'out2') and :'u1'::jsonb #>> '{cleaned,owed}' = '1' and :'u1'::jsonb #>> '{cleaned,owed_cents}' = '8000' and :'u1'::jsonb #>> '{cleaned,held}' = '1');
+select test.throws('the account is suspended and draws nothing', format('select app.lister_withdraw(%L)', :'owner'), 'closed');
+select test.ok('nor after somebody opens it again: the rental is with Ajar support', (select suspended_at is not null from app.account where id = :'owner') and app.api('request_view', jsonb_build_object('account_id', :'owner', 'id', :'rent1')) is null
+  and (select a.email = 'keeper' || '@sourced.ajar.rent' and a.suspended_at is not null from app.rent_request q join app.account a on a.id = q.lister_id where q.id = :'rent1'));
+select test.ok('Support is told how much waits', exists (select 1 from app.todo where subject = 'shop-claim-undone:' || :'c1' and detail like '%1 closed and not paid out ($80.00), 1 payouts on hold%'));
 select test.ok('and sees no request', app.api('leads_mine', jsonb_build_object('account_id', :'owner')) -> 'to_me' = '[]');
 select test.ok('the request waits for the real owner, without the wrong answer', (select status = 'waiting' and note is null and offer_cents is null and lister_id <> :'owner' from app.item_ask where id = :'ask'));
 select test.ok('the undo is in the log', exists (select 1 from app.audit_log where action = 'shop_claim.undo' and subject = :'c1'));
 select test.ok('the same address needs a person now', pg_temp.start('pine', :'free') -> 'send' = 'null');
-select pg_temp.finish(pg_temp.enter(pg_temp.start('pine', 'pat@pine.example.test') #>> '{send,token}')) ->> 'account_id' as real \gset
+select test.ok('and so does every other one of that shop', pg_temp.start('pine', 'pat@pine.example.test') -> 'send' = 'null');
+select app.door(:'sup', 'aal2', 'staff_do', 'shop_claim_do', jsonb_build_object('id', (select id from app.biz_claim where business_id = pg_temp.id('pine') and email = 'pat@pine.example.test' and status = 'check'), 'do', 'call', 'note', 'Pat answered at the number in the registry')) #>> '{send,token}' as t5 \gset
+select pg_temp.finish(pg_temp.enter(:'t5')) ->> 'account_id' as real \gset
 select test.ok('the real owner claims it, and the request is there', app.api('leads_mine', jsonb_build_object('account_id', :'real')) #>> '{to_me,0,id}' = :'ask');
 
 -- a person who is a member already keeps the password, and an undo keeps the member's own things
@@ -89,7 +115,7 @@ select test.eq('no password is asked of a member who has one', app.api('shop_cla
 select pg_temp.finish(:'s2') ->> 'account_id' as kim2 \gset
 select test.ok('the member has the shop', :'kim' = :'kim2' and (select password_hash = 'kim-password' and name = 'Kim Sample' and lister_status = 'approved' from app.account where id = :'kim'));
 select app.door(:'adm', 'aal2', 'staff_do', 'shop_claim_do', jsonb_build_object('id', (select id from app.biz_claim where business_id = pg_temp.id('fir') and status = 'done'), 'do', 'undo', 'note', 'Wrong branch'));
-select test.ok('after the undo the member has the account of before', (select password_hash = 'kim-password' and lister_status = 'none' and bio is null from app.account where id = :'kim') and (select status = 'draft' from app.listing where id = :'drill') and (select status = 'archived' from app.listing where account_id = :'kim' and title = 'Sample claim tent'));
+select test.ok('after the undo the member has the account of before, suspended until staff looked', (select password_hash = 'kim-password' and suspended_at is not null and lister_status = 'none' and bio is null from app.account where id = :'kim') and (select status = 'draft' from app.listing where id = :'drill') and (select status = 'archived' from app.listing where account_id = :'kim' and title = 'Sample claim tent'));
 
 -- an address typed into the sign-up form by a stranger is no password for the owner's shop
 insert into app.account (email, name, password_hash) values ('pat@oak.example.test', 'Stranger', 'stranger-password') returning id as squat \gset
@@ -115,9 +141,34 @@ select pg_temp.shop('ash', 'https://ash.example.test/', 'hello@ash.example.test'
 update app.source_business set claim_token_hash = app.token_hash('ash-invite'), claim_token_expires_at = now() + interval '30 days' where id = pg_temp.id('ash');
 update app.source_claim_mail set status = 'queued', invited_at = now() where business_id = pg_temp.id('ash');
 select test.eq('its page opens', app.api('shop_claim_view', '{"token": "ash-invite"}') ->> 'state', 'open');
+update app.source_business set site_first = false where id = pg_temp.id('ash');
+select test.throws('after the website changed the site of before this release does not open it', $$select app.source_claim('{"token": "ash-invite"}')$$, 'checks this page first');
+update app.source_business set site_first = true where id = pg_temp.id('ash');
 select pg_temp.finish(pg_temp.enter('ash-invite'));
 select test.ok('and it ends in the account of that inbox', (select c.proof = 'invite' and c.via = 'invite' and a.email = 'hello@ash.example.test' from app.biz_claim c join app.account a on a.id = c.account_id where c.business_id = pg_temp.id('ash')));
 select test.ok('the server role reads none of it by itself', not has_table_privilege('service_role', 'app.biz_claim', 'select') and not has_table_privilege('service_role', 'app.biz_claim_link', 'select') and not has_function_privilege('service_role', 'app.biz_claim_attach(uuid)', 'execute'));
+select pg_temp.shop('ivy', 'https://ivy.example.test/', 'hello@ivy.example.test');
+update app.source_business set claim_token_hash = app.token_hash('ivy-invite'), claim_token_expires_at = now() + interval '30 days', website = 'https://ivy-evil.example.test/' where id = pg_temp.id('ivy');
+update app.source_claim_mail set status = 'queued', invited_at = now() where business_id = pg_temp.id('ivy');
+select test.eq('an invitation of before the website changed opens nothing by itself', app.api('shop_claim_enter', '{"token": "ivy-invite"}') ->> 'check', 'true');
+-- which shops of before this release keep the automatic link: the statement of the migration itself
+\set mark `sed -n '/^update app.source_business b set site_first = false/,/;$/p' db/migrations/*_claim_business.sql`
+update app.source_region set last_run_at = '2026-12-10 12:00Z' where place_id = 'claimville';
+insert into app.source_area (region, release, last_run_at) values ('NL', '2026-12-16.0', '2026-12-23 12:00Z') on conflict (region) do update set release = excluded.release;
+select pg_temp.shop('was' || x, 'https://was-' || x || '.example.test/', null) from unnest(array['same', 'late', 'osm', 'osmlate']) x;
+update app.source_business set source = 'overture', imported_at = case source_ref when 'claim-wassame' then timestamptz '2026-12-22 12:00Z' else '2026-12-17 12:00Z' end where source_ref in ('claim-wassame', 'claim-waslate');
+begin;
+:mark
+select test.eq('one that came in after the release that was read last does, one that came in before does not', (select string_agg(site_first::text, ' ' order by source_ref) from app.source_business where source_ref in ('claim-wassame', 'claim-waslate')), 'false true');
+commit;
+insert into app.source_region (place_id, last_run_at) values ('claimville', '2026-12-20 12:00Z') on conflict (place_id) do update set last_run_at = excluded.last_run_at;
+update app.source_business set source = 'osm', imported_at = case source_ref when 'claim-wasosm' then timestamptz '2026-12-20 12:00Z' else '2026-12-19 12:00Z' end where source_ref in ('claim-wasosm', 'claim-wasosmlate');
+:mark
+select test.eq('nor one that a later run of the live map may have changed', (select string_agg(site_first::text, ' ' order by source_ref) from app.source_business where source_ref in ('claim-wasosm', 'claim-wasosmlate')), 'true false');
 -- a member deletes the account: the claim keeps nothing about the person
+select id as c9 from app.biz_claim where business_id = pg_temp.id('pine') and status = 'done' \gset
 select app.account_erase(:'real');
-select test.ok('deleted: no name and no address stay on the claim', not exists (select 1 from app.biz_claim where email = 'pat@pine.example.test' or (account_id = :'real' and (terms_name is not null or before is not null))));
+select test.ok('deleted: the page is free again, as it was', (select claimed_at is null and account_id <> :'real' and name = 'Pine Rentals' and listed from app.source_business where id = pg_temp.id('pine')));
+select app.door(:'adm', 'aal2', 'staff_do', 'shop_claim_do', jsonb_build_object('id', :'c9', 'do', 'undo', 'note', 'It was wrong after all'));
+select test.ok('and it can still be marked as wrong', (select status = 'undone' from app.biz_claim where id = :'c9'));
+select test.ok('deleted: no name and no address stay on the claim', not exists (select 1 from app.biz_claim where email = 'pat@pine.example.test' or (account_id = :'real' and (terms_name is not null or before ? 'member'))));

@@ -409,6 +409,7 @@ export interface BizClaim {
   todo_at: string | null;
   why: string | null;
   handled_by: string | null;
+  by_staff: boolean;
   created_at: string;
   updated_at: string;
   done_at: string | null;
@@ -3174,7 +3175,7 @@ export interface SourceBusiness {
   stock_n: number;
   photos_off: boolean;
   site_reader: number;
-  site_changed_at: string | null;
+  site_first: boolean;
 }
 
 export interface SourceClaimMail {
