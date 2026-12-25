@@ -47,7 +47,7 @@ export function Form({ b, run, busy }: { b: FormBlock & { capture?: string; star
           {grouped && !(all[i - 1] && part(all[i - 1]!) === head) ? <Text accessibilityRole="header" style={{ color: c.text, fontSize: type.body, fontWeight: '700', marginTop: space.s }}>{head}</Text> : null}
           <View style={{ minHeight: HIT, flexDirection: 'row', alignItems: 'center', gap: space.m }}>
             <Text style={{ flex: 1, color: grouped ? c.text2 : c.text, fontSize: type.body }}>{grouped ? say.charAt(0).toUpperCase() + say.slice(1) : say}</Text>
-            <Switch value={!!v[f.id]} onValueChange={set(f.id)} accessibilityLabel={f.label} trackColor={{ true: c.ink, false: c.surface }} thumbColor="#FFFFFF" {...({ activeThumbColor: '#FFFFFF' } as object)} />
+            <Switch style={{ alignSelf: 'center' }} value={!!v[f.id]} onValueChange={set(f.id)} accessibilityLabel={f.label} trackColor={{ true: c.ink, false: c.surface }} thumbColor="#FFFFFF" {...({ activeThumbColor: '#FFFFFF' } as object)} />
           </View>
         </View>);
     }
