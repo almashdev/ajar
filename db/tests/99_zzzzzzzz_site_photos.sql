@@ -54,7 +54,7 @@ update app.source_item set read_at = now() - interval '1 day' where business_id 
 select pg_temp.save('{one,two}', jsonb_build_array(pg_temp.shot('aa', '["https://cdn.example.test/new.jpg"]')));
 select test.eq('a good read replaces them, and an item that is gone keeps none', (select string_agg(photos::text, ' ' order by ref) from app.source_item where business_id = pg_temp.id('one') and ref in ('photoitemaa', 'photoitembb')), '{https://cdn.example.test/new.jpg} {}');
 select pg_temp.save('{one,two}', '[]');
-select test.ok('a website that shows nothing to rent keeps no photo; the item waits', (select photos = '{}' and gone_at is null from app.source_item where id = pg_temp.item('one', 'aa')));
+select test.ok('a website that shows nothing to rent keeps no photo and no item', (select photos = '{}' and gone_at is not null from app.source_item where id = pg_temp.item('one', 'aa')));
 select pg_temp.save('{one,two}', jsonb_build_array(pg_temp.shot('aa', '["https://cdn.example.test/new.jpg"]')));
 select pg_temp.save('{one,two}', '[]', '{"state": "robots"}');
 select test.eq('a website that says no loses them at once', (select count(*) from app.source_item where business_id in (pg_temp.id('one'), pg_temp.id('two')) and photos <> '{}'), 0::bigint);
