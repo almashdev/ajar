@@ -57,7 +57,7 @@ You sign in through the Almash hub with your own account. Every staff role uses 
 ## Who is waiting {#waiting}
 > blurb: Unanswered, Messages and Live chat.
 
-1. **Unanswered** lists rent requests nobody answered, messages with no reply for an hour and new leads nobody owns. The longest wait is first. Open one and answer it there.
+1. **Unanswered** lists rent requests nobody answered, messages with no reply for an hour and new leads nobody owns. The longest wait is first. Open one and answer it there. **Also:** on a To do means that the same person has more than one thing waiting. Do them all in one contact, then press **Done**.
 2. **Messages** lists what renters and listers wrote on a rent request, newest first. **Needs a reply** means that one of them wrote last.
 3. **Live chat** is for Support. The assistant answers first. Press **Take this chat** when a person is needed, and **Hand back** when the assistant can go on.
 4. A visitor who left the page and gave an email gets your answer by email.
