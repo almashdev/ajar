@@ -71,7 +71,7 @@ test('a shop page: the facts, one honest line, the credit, no email', async ({ p
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Sample Party Supply');
   await expect(page.getByTestId('not-joined')).toBeVisible();
   await expect(page.getByTestId('shops-credit').first()).toContainText('OpenStreetMap');
-  await expect(page.getByRole('link', { name: 'party.example.test' })).toHaveAttribute('rel', /nofollow/);
+  await expect(page.getByRole('link', { name: 'party.example.test' }).first()).toHaveAttribute('rel', /nofollow/);
   await expect(page.locator('link[rel=canonical]')).toHaveAttribute('href', new RegExp(`${SHOP}$`));
   expect(await page.content()).not.toContain('shop-party@example.test');
   const ld = await page.locator('script[type="application/ld+json"]').allTextContents();
