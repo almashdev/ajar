@@ -36,7 +36,8 @@ export default async function CategoryPage({ params, searchParams }: P) {
     <div className="wrap wrap--feed">
       <JsonLd trail={trail} path={`/rent/${c.id}`} />
       <Crumbs trail={trail} />
-      <Feed base={`/rent/${c.id}`} boot={b} sr={sr} q={q} fixed={{ category: c.id }} h1={rentalsOf(c)} lead={c.blurb} filters={r.filters}>
+      <Feed base={`/rent/${c.id}`} boot={b} sr={sr} q={q} fixed={{ category: c.id }} h1={rentalsOf(c)} filters={r.filters}>
+        <p>{c.blurb}</p>
         <VizBoard sections={searchSection(r.facts, `Rental facts for ${c.name}`, c.id)} />
         {cat?.items.length ? <nav aria-label={`${c.name} items`}><h2>What people rent</h2><ul className="chips">{cat.items.map((x) => <li key={x.slug}><Link href={`/rent-a/${x.slug}`}>{x.name}</Link></li>)}{cat.total > cat.items.length ? <li><Link href={`/catalogue/${c.id}`}>All {count(cat.total)} items to rent</Link></li> : null}</ul></nav> : null}
         {here.length ? <><h2>{rentalsOf(c)} by area</h2><ul className="chips">{here.map((p) => <li key={p.place}><Link href={`/rent/${c.id}/${p.place}`}><span className="sr-only">{rentalsOf(c)} in </span>{name(p.place)}</Link></li>)}</ul></> : null}
