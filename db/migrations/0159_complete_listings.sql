@@ -115,6 +115,12 @@ select pg_temp.patch_fn('app.api_listing_get(jsonb)'::regprocedure, $a$app.ratin
     'booked', (select$a$, $b$app.rating_of(null, a.id)) || app.lister_facts(a.id),
     'lister_items', (select coalesce(jsonb_agg(app.listing_card(x)), '[]'::jsonb) from (select * from app.listing x where x.status = 'published' and x.account_id = l.account_id and x.id <> l.id order by (x.category_id = l.category_id) desc, x.published_at desc limit 8) x),
     'booked', (select$b$);
+select pg_temp.patch_fn('app.api_listing_get(jsonb)'::regprocedure, $a$'label', c.label, 'value', x.value)$a$, $b$'label', c.label, 'value', app.mask_contact(x.value))$b$);
+-- a member's questions are in the copy of their data and go with the account
+select pg_temp.patch_fn('app.privacy_export(uuid)'::regprocedure, $a$    'made_at', now())$a$, $b$    'questions', (select coalesce(jsonb_agg(jsonb_build_object('listing', l.title, 'question', q.body, 'at', q.created_at) order by q.created_at), '[]'::jsonb) from app.listing_question q join app.listing l on l.id = q.listing_id where q.asker_id = p_account),
+    'made_at', now())$b$);
+select pg_temp.patch_fn('app.account_erase(uuid)'::regprocedure, $a$  delete from app.saved_listing where$a$, $b$  delete from app.listing_question where asker_id = p_account;
+  delete from app.saved_listing where$b$);
 -- similar items: a full row, and none that already stands under "More from this lister"
 select pg_temp.patch_fn('app.api_listing_get(jsonb)'::regprocedure, $a$x.category_id = l.category_id and x.id <> l.id order by (x.place_id = l.place_id) desc, x.published_at desc limit 4)$a$,
   $b$x.category_id = l.category_id and x.id <> l.id order by (x.account_id = l.account_id), (x.place_id = l.place_id) desc, x.published_at desc limit 8)$b$);

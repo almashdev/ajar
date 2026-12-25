@@ -6,6 +6,9 @@ select test.eq('a refund made at the processor is in the books', (select refunde
 select app.refund_event('{"refund_id": "rf_cm1", "status": "failed", "amount": 4000, "intent_id": "int_cm1", "failure_reason": "closed account"}');
 select app.refund_event('{"refund_id": "rf_cm1", "status": "failed", "amount": 4000, "intent_id": "int_cm1", "failure_reason": "closed account"}');
 select test.eq('a refund the bank sends back leaves the books and asks Finance once', (select refunded_cents || ':' || (select count(*) from app.todo where kind = 'refund_returned' and role = 'finance' and done_at is null) from app.payment where id = :'pay'), '4000:1');
+select app.refund_event('{"refund_id": "rf_cm2", "status": "pending", "amount": 1000, "intent_id": "int_cm1"}');
+select app.refund_event('{"refund_id": "rf_cm2", "status": "failed", "amount": 1000, "intent_id": "int_cm1"}'); select app.refund_event('{"refund_id": "rf_cm2", "status": "failed", "amount": 1000, "intent_id": "int_cm1"}');
+select test.eq('a refund on its way that then fails asks Finance once too', (select count(*) from app.todo where kind = 'refund_returned' and title like 'A refund on AJ-CM1 was not paid out%' and done_at is null), 2::bigint);
 select app.dispute_event('{"dispute_id": "dp_other", "status": "needs_response", "amount": 100, "intent_id": "int_of_another_site"}');
 select test.eq('a dispute of another site is not ours', (select count(*) from app.payment_dispute where dispute_id = 'dp_other') + (select count(*) from app.todo where subject = 'dispute:dp_other'), 0::bigint);
 select app.dispute_event('{"dispute_id": "dp_cm1", "status": "needs_response", "amount": 9000, "intent_id": "int_cm1"}');

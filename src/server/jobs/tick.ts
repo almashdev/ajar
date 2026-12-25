@@ -59,9 +59,9 @@ async function ical(): Promise<unknown> {
 
 /** Unsent forms become leads, claims without contact end, follow-ups turn into To dos, and one email helps to finish a form (0160). */
 async function leadFollow(): Promise<unknown> {
-  const r = await api<{ staff: string[]; new: Array<{ id: string; form: string }>; finish: Array<{ to: string; name: string | null; form: string; about: string | null }>; todos: number; freed: number; won: number }>('lead_follow');
+  const r = await api<{ staff: string[]; new: Array<{ id: string; form: string }>; finish: Array<{ to: string; form: string; about: string | null }>; todos: number; freed: number; won: number }>('lead_follow');
   for (const l of r.new) await sendEmail('staff_lead_new', r.staff, { id: l.id, what: `${(FORM_WORDS[l.form] ?? 'a form').toLowerCase()} not sent` });
-  for (const f of r.finish) await sendEmail('renter_finish_request', f.to, { form: f.form, name: f.name, path: finishPath(f.form, f.about), unsubscribe: unsubscribeUrl(f.to) });
+  for (const f of r.finish) await sendEmail('renter_finish_request', f.to, { form: f.form, path: finishPath(f.form, f.about), unsubscribe: unsubscribeUrl(f.to) });
   return { new: r.new.length, emails: r.finish.length, todos: r.todos, freed: r.freed, won: r.won };
 }
 

@@ -44,7 +44,8 @@ view({
     send: sendAppLead('contact', '/contact'),
     // what every form and gallery of the app asks for: the phone box's rules, a contact typed and not sent, a number given
     box: async (c) => ({ pass: !!c.member, rules: boxRules(await boot()), words: gateWords('Ajar') }) as object,
-    lead: async (c) => { const r = await appLead(c.body); return r.status >= 400 ? refuse(r.status === 429 ? 'rate' : 'bad_request', String(r.body.message ?? 'That did not work. Try again.'), r.status) : {}; }
+    // the app has no cookie notice, so an unsent form is kept only for a member who has marketing messages on
+    lead: async (c) => { if (c.body.op === 'typed' && !c.member?.marketing_email) return {}; const r = await appLead(c.body); return r.status >= 400 ? refuse(r.status === 429 ? 'rate' : 'bad_request', String(r.body.message ?? 'That did not work. Try again.'), r.status) : {}; }
   }
 });
 
