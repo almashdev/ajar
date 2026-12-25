@@ -64,9 +64,9 @@ export default async function Promote() {
               <label className="field"><span>Daily cap (CAD)</span><input type="number" inputMode="numeric" name="daily_cap" min={m.min_daily_cents / 100} step="1" defaultValue={d2(c.daily_cap_cents)} required /></label>
               <label className="field"><span>Total budget (CAD, optional)</span><input type="number" inputMode="numeric" name="budget" min="1" step="1" defaultValue={c.budget_cents ? d2(c.budget_cents) : ''} /></label>
             </div></Form>
-          <p className="row">{c.status === 'active' ? <Form action={savePromo} submit="Pause" variant="ghost sm" className=""><input type="hidden" name="what" value="pause" /><input type="hidden" name="id" value={c.id} /></Form>
+          <div className="row">{c.status === 'active' ? <Form action={savePromo} submit="Pause" variant="ghost sm" className=""><input type="hidden" name="what" value="pause" /><input type="hidden" name="id" value={c.id} /></Form>
             : <Form action={savePromo} submit="Show it again" variant="ghost sm" className=""><input type="hidden" name="what" value="resume" /><input type="hidden" name="id" value={c.id} /></Form>}
-            <Form action={savePromo} submit="End this promotion" variant="ghost sm" className="" confirm="End this promotion? Your balance stays yours."><input type="hidden" name="what" value="end" /><input type="hidden" name="id" value={c.id} /></Form></p>
+            <Form action={savePromo} submit="End this promotion" variant="ghost sm" className="" confirm="End this promotion? Your balance stays yours."><input type="hidden" name="what" value="end" /><input type="hidden" name="id" value={c.id} /></Form></div>
         </div>
       ))}
       {free.length ? <div className="card"><h3 style={{ marginTop: 0 }}>Promote a listing</h3><Form action={savePromo} submit="Promote it" busyText="Saving" testId="promo-new">

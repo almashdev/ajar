@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { plainWords } from '@/features/staff/words';
 import { asStaff, requireStaff } from '@/server/staff';
 import { Do, Table } from '@/features/staff/ui';
-import { dayRange, when } from '@/lib/format';
+import { dayRange, when, sayPhone } from '@/lib/format';
 import { inviteRows, inviteState, whoWord, type Invites, type Passed } from '@/features/leads/staff';
 import { renderEmail } from '@/emails/templates';
 import { SITE } from '@/lib/site-seo';
@@ -39,7 +39,7 @@ export default async function Sourcing() {
       <p className="small muted">These renters asked a shop that has not joined, or everyone on Ajar was asked. Phone the nearest shop, then press what it said: the renter is told at once.</p>
       {q.calls.length ? <div className="stack">{q.calls.map((c) => <section key={c.chain_id} className="card stack" data-testid="lead-call"><h4 style={{ margin: 0 }}>{c.title}, {dayRange(c.start_date, c.end_date)}</h4>
         <p className="small muted">{c.renter_first} asked {when(c.created_at)}{c.message ? `: ${c.message}` : ''}</p>
-        {c.shops.length ? c.shops.map((s) => <div key={s.item_id} className="row"><span>{whoWord(s)} {s.phone ? <a href={`tel:${s.phone.replace(/[^+0-9]/g, '')}`}>{s.phone}</a> : null}</span>
+        {c.shops.length ? c.shops.map((s) => <div key={s.item_id} className="row"><span>{whoWord(s)} {s.phone ? <a href={`tel:${s.phone.replace(/[^+0-9]/g, '')}`}>{sayPhone(s.phone)}</a> : null}</span>
           <Do name="lead_call" values={{ chain_id: c.chain_id, item_id: s.item_id, answer: 'yes' }} label="It said yes" confirm={`Tell ${c.renter_first} that ${s.name} said yes?`} /><Do name="lead_call" values={{ chain_id: c.chain_id, item_id: s.item_id, answer: 'no' }} label="It said no" variant="ghost sm" /></div>) : <p className="small">No shop nearby has a phone number on record.</p>}</section>)}</div> : <p className="muted">Nobody to phone.</p>}
       <h2>Invitations</h2>
       <p data-testid="invite-state">{inviteState(v)}</p>
@@ -50,7 +50,7 @@ export default async function Sourcing() {
       <div className="stack">{d.notes.map((n) => <section key={n.id} className="card stack" data-testid="shop-note-row">
         <h3 style={{ margin: 0 }}>{n.business} <span className={`badge ${n.status === 'open' ? 'warn' : ''}`}>{NOTE[n.status] ?? n.status}</span></h3>
         <p className="small muted">{ASK[n.kind]} · {n.place} · {when(n.created_at)}</p>
-        <p>{n.name}, <a href={`mailto:${n.email}`} style={{ overflowWrap: 'anywhere' }}>{n.email}</a>{n.phone ? <> · shop phone {n.phone}</> : null}{n.message ? <><br />{n.message}</> : null}</p>
+        <p>{n.name}, <a href={`mailto:${n.email}`} style={{ overflowWrap: 'anywhere' }}>{n.email}</a>{n.phone ? <> · shop phone {sayPhone(n.phone)}</> : null}{n.message ? <><br />{n.message}</> : null}</p>
         {n.status === 'open' || (n.status === 'linked' && !n.claimed) ? <div className="row">
           {n.kind === 'claim' && !n.claimed ? <Do name="shop_note_do" values={{ id: n.id, do: 'link' }} label={n.status === 'linked' ? 'Make a new claim link' : 'Make a claim link'} /> : null}
           <Do name="shop_note_do" values={{ id: n.id, do: 'remove' }} label="Take the shop off" variant="ghost sm" confirm={`Take ${n.business} off Ajar? The imports will not bring it back.`} />

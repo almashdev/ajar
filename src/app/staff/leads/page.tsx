@@ -2,7 +2,7 @@ import Link from 'next/link';
 import { LEAD_STATE, sayState } from '@/features/staff/words';
 import { asStaff, requireStaff } from '@/server/staff';
 import { Do, Table } from '@/features/staff/ui';
-import { when } from '@/lib/format';
+import { when, sayPhone } from '@/lib/format';
 import { LeadDashboard } from '@almash/kit/lead-dashboard/view';
 import { rangeOf, type LeadDashboardData } from '@almash/kit/lead-dashboard';
 import '@almash/kit/lead-dashboard/lead-dashboard.css';
@@ -38,7 +38,7 @@ export default async function Leads({ searchParams }: { searchParams: Promise<{ 
           l.owner_id ? null : <Do key="t" name="lead_take" values={{ id: l.id }} label="Take it" />])} />
       {dup.rows.length ? <section className="card stack" style={{ marginTop: 16 }} data-testid="lead-duplicates"><h2 style={{ marginTop: 0 }}>Possible duplicates ({dup.rows.length})</h2>
         <p className="small muted">The same email or phone number came in more than once. Merging keeps the first lead with the notes, details and sources of both.</p>
-        <ul className="thread">{dup.rows.map((d) => <li key={d.other.id}><small>Same {d.same}: {d.same === 'email' ? d.keep.email : d.keep.phone}</small>
+        <ul className="thread">{dup.rows.map((d) => <li key={d.other.id}><small>Same {d.same}: {d.same === 'email' ? d.keep.email : sayPhone(d.keep.phone ?? '')}</small>
           <p><Link href={`/staff/leads/${d.keep.id}`}>{d.keep.name ?? 'No name'}</Link> ({d.keep.source.replace(/_/g, ' ')}, {when(d.keep.created_at)}) and <Link href={`/staff/leads/${d.other.id}`}>{d.other.name ?? 'No name'}</Link> ({d.other.source.replace(/_/g, ' ')}, {when(d.other.created_at)})</p>
           <Do name="lead_merge" values={{ keep: d.keep.id, other: d.other.id }} label="Merge into the first" confirm="Merge these two leads? The later one is closed as merged." done="Merged." /></li>)}</ul></section> : null}
     </>

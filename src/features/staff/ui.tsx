@@ -1,3 +1,4 @@
+import { sayPhone } from '@/lib/format';
 import { isValidElement } from 'react';
 import Link from 'next/link';
 import { StaffHelp } from '@/features/guide-me/Help';
@@ -68,5 +69,5 @@ export function Table({ head, rows, empty = 'Nothing here right now.', label = '
   })}</tr>)}</tbody></table></div>;
 }
 export const Contact = ({ p }: { p: { name: string; email: string; phone: string | null }; line?: string }) => (
-  <span>{p.name}<br /><span className="small muted">{p.email}{p.phone ? <> · {p.phone}</> : null}</span></span>
+  <span>{p.name}<br /><span className="small muted">{p.email}{p.phone ? <> · {sayPhone(p.phone)}</> : null}</span></span>
 );

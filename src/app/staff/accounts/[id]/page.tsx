@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { asStaff, currentStaff } from '@/server/staff';
 import { Do, Table } from '@/features/staff/ui';
-import { STATUS_WORDS, when } from '@/lib/format';
+import { STATUS_WORDS, when, sayPhone } from '@/lib/format';
 import { Form } from '@/features/forms/Form';
 import { startActAs } from '@/server/actions/act-as';
 import { money } from '@/lib/format';
@@ -29,7 +29,7 @@ export default async function AccountDetail({ params }: { params: Promise<{ id: 
       <p><Link href="/staff/accounts">All accounts</Link></p>
       <h1>{a.name}</h1>
       <StaffDataChecks issues={dc.issues} who={a.name} id={a.id} />
-      <div className="card"><dl className="kv"><dt>Email</dt><dd>{a.email} ({a.verified ? 'confirmed' : 'not confirmed'})</dd><dt>Phone</dt><dd>{a.phone ? <>{a.phone} <CallButton kind="account" id={a.id} /></> : 'None'}</dd>
+      <div className="card"><dl className="kv"><dt>Email</dt><dd>{a.email} ({a.verified ? 'confirmed' : 'not confirmed'})</dd><dt>Phone</dt><dd>{a.phone ? <>{sayPhone(a.phone)} <CallButton kind="account" id={a.id} /></> : 'None'}</dd>
         <dt>Lister</dt><dd>{sayState(LISTER_STATE, a.lister_status)}{a.lister_type ? `: ${sayState(LISTER_TYPE, a.lister_type)}` : ''}</dd>{Object.entries(a.lister_answers).map(([k, v]) => <span key={k} style={{ display: 'contents' }}><dt>{plainWords(k)}</dt><dd>{v}</dd></span>)}
         <dt>Joined</dt><dd>{when(a.created_at)}</dd>{a.suspended ? <><dt>Suspended</dt><dd>{a.suspended_reason}</dd></> : null}</dl></div>
       {may ? <div className="card" style={{ marginTop: 14, maxWidth: 560 }}>{a.suspended
