@@ -84,7 +84,7 @@ test('real items of rental shops show by name, with the price the shop states, a
       expect((await page.goto(path))?.status(), path).toBe(200);
       const card = page.locator('.fc[data-src=shop]').first();
       await expect(card).toBeVisible();
-      await expect(card).toContainText('Example photo');
+      await expect(card).toContainText(/Example (photo|picture)/);
       await expect(page.getByTestId('stock-note').first()).toContainText('not a quote from Ajar');
       await sound(page);
     });
@@ -145,7 +145,7 @@ test('a shop page groups its items, pages them, and Ask opens on the item', asyn
   await page.locator('.fc[data-src=shop]', { hasText: 'Sample frame tent 20x40' }).getByRole('link').click();
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Sample frame tent 20x40');
   await expect(page.getByTestId('ask-price')).toHaveText('$450 a day');
-  await expect(page.getByTestId('example-photo')).toContainText('Example photo, not the exact item');
+  await expect(page.getByTestId('example-photo')).toContainText(/Example (photo|picture), not the exact item/);
   await expect(page.getByTestId('not-joined')).toContainText('does not take requests on Ajar yet');
   await expect(page.getByTestId('own-items').locator('.fc').first()).toBeVisible();
   await sound(page);

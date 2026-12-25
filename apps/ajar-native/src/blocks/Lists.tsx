@@ -6,7 +6,7 @@ import type { Item, ViewDoc } from '@almash/kit/native-app/view';
 import { Badge, Button, H2, Photo, Pressy, useTheme } from '../ui';
 import { HIT, radius, space, type } from '../theme';
 import { Icon, hasIcon } from '../icons';
-import { once, pageOf, type Card } from '../adapt';
+import { across as columns, once, pageOf, type Card } from '../adapt';
 import { views } from '../session';
 
 type Go = (to: string) => void;
@@ -76,12 +76,11 @@ function useFeed(first: Card[], start?: string) {
 /** Listings: two across on a phone, more on a tablet; `rail` puts them in one row that slides, `next` is the page after these. */
 export function Cards({ title, more, rail, cards: first, next, go }: { title?: string; more?: { label: string; to: string }; rail?: boolean; cards: Card[]; next?: string; go: Go }) {
   const { cards, end, state, auto, more: further, load } = useFeed(first, next);
-  const { cls } = useLayout(), { width } = useWindowDimensions();
-  const across = cls === 'expanded' ? 4 : cls === 'medium' ? 3 : width < 340 ? 1 : 2;
+  const { cls } = useLayout(), { width, fontScale } = useWindowDimensions(), across = columns(cls, width, fontScale);
   return (
     <View style={{ gap: space.m }}>
       {title ? <Head title={title} more={more} go={go} /> : null}
-      {rail ? <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -space.l }} contentContainerStyle={{ paddingHorizontal: space.l, gap: space.m }}>{cards.map((x) => <CardFace key={x.to} x={x} go={go} width={168} />)}</ScrollView>
+      {rail ? <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -space.l }} contentContainerStyle={{ paddingHorizontal: space.l, gap: space.m }}>{cards.map((x) => <CardFace key={x.to} x={x} go={go} width={Math.min(280, Math.round(168 * Math.max(1, fontScale)))} />)}</ScrollView>
         : <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginHorizontal: -space.s, rowGap: space.l }}>{cards.map((x, i) => <View key={`${x.to}-${i}`} style={{ width: `${100 / across}%`, paddingHorizontal: space.s }}><CardFace x={x} go={go} width="100%" /></View>)}</View>}
       {next ? <View ref={end} collapsable={false} style={{ minHeight: 1 }}>{state === 'busy' || auto ? <Quiet>Loading more</Quiet> : further ? <Button kind="quiet" title={state === 'failed' ? 'That did not load. Try again' : 'Show more'} onPress={() => void load()} /> : null}</View> : null}
     </View>
