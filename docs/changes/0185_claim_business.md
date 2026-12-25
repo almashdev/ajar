@@ -20,6 +20,7 @@
 - A deleted account gives the page back as it was, and the claim can still be undone.
 - `source_claim` stays for the image before this one only; remove it in a later release.
 - There is no code by phone: the shared line sends texts signed by a person, and most published numbers are landlines.
+- Before the deploy: a kit version that holds `claim` (0.72.0 and 0.72.1 do not), and the website reader of the server's sourcing job at version 5 (`infra/jobs/ajar` in the platform repository). This migration sets `sourcing_reader` to 5: an older job would read every website again on each run.
 
 ## For Support
 - Rental businesses has a new part, Claims: who asks for a shop page, and the proof.
