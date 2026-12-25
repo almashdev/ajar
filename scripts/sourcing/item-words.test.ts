@@ -27,6 +27,11 @@ test('"indoor / light commercial" of an inflatables shop is not a lamp', () => {
   assert.deepEqual([read('Indoor Light'), read('Indoor Light', ['bouncy', 'party']), read('Light Commercial / Indoor', ['bouncy'])], [null, null, null]);
   assert.deepEqual([tagOf('Indoor Light', ['bouncy']), tagOf('Indoor Light', ['av']), read('Indoor Light', ['av'])], [null, 'av', 'Indoor Light']);
 });
+test('a word with two meanings is a tool only in a shop that rents tools', () => {
+  assert.deepEqual([tagOf('Red Diamond', ['formalwear']), tagOf('Laser Cube 1.2W', ['av']), tagOf('Impact light stand', ['camera'])].includes('tools'), false);
+  assert.deepEqual([tagOf('Laser level', ['party']), tagOf('Diamond core drill', ['tools']), tagOf('Impact driver', ['tools']), tagOf('Pipe clamp', ['tools'])], ['tools', 'tools', 'tools', 'tools']);
+  refused(['Adjustable power levels - Yes']);
+});
 test('codes, prices, notices, open ends and shouting are taken off', () => {
   const want: Record<string, string> = { 'Bike for': 'Bike', 'Rent a Scissor Lift': 'Scissor Lift', 'Rental of Folding Chairs - White': 'Folding Chairs - White', 'NEW! Round Table': 'Round Table', 'Folding Table (copy)': 'Folding Table', 'Tent Rental - 20x40': 'Tent 20x40', 'SKU: TB-102 Folding Table': 'Folding Table', '10045 - Folding Chair': 'Folding Chair', 'Folding Chair $2.50 each': 'Folding Chair',
     'Projector $45-$60 / day + tax': 'Projector', 'Scissor lift - SOLD OUT': 'Scissor lift', 'Folding Chair Folding Chair': 'Folding Chair', 'STIHL TS420 CUT-OFF SAW': 'Stihl TS420 cut-off saw', 'FOLDING Table (White)': 'Folding Table (White)', 'Heavy duty folding table whi...': 'Heavy duty folding table', 'Drill<br': 'Drill', "Location d'une chaise haute": 'Chaise haute', 'À louer : tondeuse': 'Tondeuse', 'Tente 10x20 à louer': 'Tente 10x20', 'Perceuse 25 $ par jour': 'Perceuse' };

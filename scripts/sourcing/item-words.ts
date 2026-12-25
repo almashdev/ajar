@@ -197,10 +197,14 @@ const HEADING = /(?<!\p{L})(?:packages|collections?|catalog(?:ue)?s?|selections?
  *  sentences, colours and words that say nothing are not. `kinds`: what the shop is known for, for a word with two meanings. */
 export function isThing(name: string, kinds: readonly string[] = []): boolean {
   const s = name.replace(FOR, ' item ').replace(FINE, ' item ').replace(/\b\d+\s*-?\s*(?:rooms?|horse(?:power)?)\b/gi, ' ');
-  if (NOT_WHOLE.test(name) || SLOGAN.test(name) || SAYS.test(name) || JUNK.test(s) || /https?:|www\.|@|\.(?:com|ca|jpe?g|png)\b|\d{3}[-. ]\d{3}[-. ]\d{4}/i.test(name) || /[!?]$/.test(name)) return false;
+  if (/\s[-:]\s*(?:yes|no|oui|non)$/i.test(name) || NOT_WHOLE.test(name) || SLOGAN.test(name) || SAYS.test(name) || JUNK.test(s) || /https?:|www\.|@|\.(?:com|ca|jpe?g|png)\b|\d{3}[-. ]\d{3}[-. ]\d{4}/i.test(name) || /[!?]$/.test(name)) return false;
   if (/^(?:img|dscn?|image|photo|screenshot|pxl)[\s\d.-]*(?:jpe?g|png|webp)?$/i.test(name) || HEADING.test(name) && !/(?:dj|pa|av|sound|rescue|camera|audio|exercise|playground) equipment$/i.test(name) || usedUp(name)) return false;
   return name.split(' ').length <= 14 && saysWhat(name, kinds);
 }
+const TOOL_SHOP = new Set(['tools', 'equipment', 'garden', 'power', 'scaffold']);
+const LOOSE = /\b(?:diamonds?|impact|lasers?|clamps?|cutters?|levels?|magnets?|press(?:es)?|punch(?:es)?|pins?|files?|torch(?:es)?|breakers?|routers?|jaws?)\b/gi;
+/** Is it still a tool once the words with a second meaning are taken out? */
+const tagsTool = (name: string): boolean => { const s = name.replace(LOOSE, ' '); if (/\blaser levels?\b/i.test(name)) return true; return THING.some((re, n) => KIND[n] === 'tools' && re.test(s)); };
 /** The kind of item a name is, or null when no word says it. `shop`: the kinds the shop is known for, for a name that says nothing. */
 export function tagOf(name: string, shop: readonly string[] = []): string | null {
   const i = THING.findIndex((re) => re.test(name));
@@ -212,6 +216,11 @@ export function tagOf(name: string, shop: readonly string[] = []): string | null
   if (tag === 'kitchen' && /\bcoolers?\b/i.test(name) && shop.includes('camping')) tag = 'camping';
   // "Indoor / light commercial" is how a shop sorts its inflatables, not a lamp
   if (tag === 'av' && /^(?:indoor|outdoor|commercial|residential)[\s,/&-]+light$|^light[\s/-]+(?:commercial|duty|residential)$/i.test(name) && (!shop.includes('av') || shop.includes('bouncy'))) tag = null;
+  // a word that means a tool only in a shop that rents tools: "Red Diamond" is a gown, "Laser cube" a stage light, "Impact stand" a camera stand
+  if (tag === 'tools' && shop.length && !shop.some((k) => TOOL_SHOP.has(k)) && !tagsTool(name)) {
+    const rest = THING.findIndex((re, n) => KIND[n] !== 'tools' && re.test(name));
+    tag = /\blasers?\b/i.test(name) && !/\blevels?\b/i.test(name) ? (/\btag\b/i.test(name) ? 'game' : 'av') : rest >= 0 && !(KIND[rest] === 'party' && (shop.includes('camera') || shop.includes('av'))) ? KIND[rest]! : shop[0]!;
+  }
   if (/\b(?:baby|infant|toddler) (?:bouncers?|walkers?|jumpers?)\b/i.test(name)) tag = 'kids';
   return tag;
 }
