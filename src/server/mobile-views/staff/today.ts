@@ -6,6 +6,7 @@ import { AREA } from '@/features/staff/areas';
 import { dayRange, when } from '@/lib/format';
 import { countOf, menuFor, roleOpens } from '@/features/staff/menu';
 import { isMine, nowLines } from '@/features/staff/today';
+import { plainWords } from '@/features/staff/words';
 import { button, chips, dos, h2, link, list, may, page, q, quiet } from './kit';
 
 interface Todo { id: string; title: string; kind: string; priority: number; url: string | null; role: string | null; created_at: string; assignee_id: string | null; assignee: string | null }
@@ -94,7 +95,7 @@ page({
   get: async () => {
     const rows = await asStaff<Array<{ id: string; number: string; listing: string; last_from: string; last_body: string; at: string; messages: number; needs_reply: boolean }>>('staff_read', 'inbox');
     return { title: 'Messages', live: 60, blocks: [quiet('Conversations between renters and listers on a rent request, newest first. Open one to reply.'),
-      list(rows.map((m) => ({ id: m.id, title: `${m.number}: ${m.listing}`, detail: `${m.last_from}: ${m.last_body} · ${m.messages} ${m.messages === 1 ? 'message' : 'messages'} · ${when(m.at)}`, to: `/staff/requests/${m.id}`, ...(m.needs_reply ? { badge: { text: 'Needs a reply', tone: 'warn' as const } } : {}) })), 'No messages yet.')] };
+      list(rows.map((m) => ({ id: m.id, title: `${m.number}: ${m.listing}`, detail: `${plainWords(m.last_from)}: ${m.last_body} · ${m.messages} ${m.messages === 1 ? 'message' : 'messages'} · ${when(m.at)}`, to: `/staff/requests/${m.id}`, ...(m.needs_reply ? { badge: { text: 'Needs a reply', tone: 'warn' as const } } : {}) })), 'No messages yet.')] };
   }
 });
 

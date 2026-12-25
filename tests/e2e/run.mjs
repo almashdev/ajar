@@ -105,7 +105,7 @@ try {
   ok('a file with the wrong extension is refused', wrong.status === 422 && /not a photo/.test(wrongJ.message));
   ok('an upload without a session is refused', (await up(jpeg(2000), '')).status === 401);
   ok('another account cannot add a photo to this listing', (await up(jpeg(2000), renter.cookie)).status === 422);
-  // --- photos sent behind the person (0189): one key stores one photo, and another account never reaches it
+  // --- photos sent behind the person (0191): one key stores one photo, and another account never reaches it
   {
     const { id: mine } = await api('listing_start', { account_id: lister.id }), sent = { 'idempotency-key': randomUUID() };
     const one = (cookie, extra = sent) => fetch(`${BASE}/api/upload?kind=photo&listing=${mine}&picked=5`, { method: 'POST', body: jpeg(3000), headers: { cookie, origin: BASE, ...extra } });

@@ -1,4 +1,4 @@
--- 0189: photos sent behind the person. A key stores once (the kit's own test); photos keep the order they were picked in.
+-- 0191: photos sent behind the person. A key stores once (the kit's own test); photos keep the order they were picked in.
 \ir ../../node_modules/@almash/kit/src/sql/tests/46_uploads.sql
 select test.suite('uploads');
 select app.api('account_register', '{"email": "upl@example.test", "name": "Uma Photos", "password_hash": "x"}') ->> 'id' as a \gset

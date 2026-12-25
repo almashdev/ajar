@@ -36,6 +36,9 @@ test('an opened chat counts for nobody, an opened alert not for the person who o
   await expect.poll(() => count(ada, '/staff/alerts')).toBe(before.ada);
   expect(await count(sam, '/staff/alerts')).toBe(before.sam + 1);
   await sam.goto('/staff/listers');
+  // the page counts as seen after about a second on screen: its own menu drops then
+  await expect(sam.locator('.side a[href="/staff/alerts"] .count')).toHaveCount(before.sam ? 1 : 0);
+  if (before.sam) await expect(sam.locator('.side a[href="/staff/alerts"] .count')).toHaveText(String(before.sam));
   await expect.poll(() => count(sam, '/staff/alerts')).toBe(before.sam);
   await sql.end(); await sam.context().close(); await adaPhone.context().close();
 });
