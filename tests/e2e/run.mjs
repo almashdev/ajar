@@ -15,6 +15,7 @@ import { FakeHub } from '@almash/kit/src/sso/fake-hub.ts';
 import { signRequest } from '@almash/kit/src/internal/sign.ts';
 import { runAudit } from '@almash/kit/src/seo/audit.ts';
 import { signTestWebhook } from '@almash/kit/src/payments/stripe.ts';
+import { car, fakeSites } from '../fake-sites.mjs';
 import { contract } from '../../scripts/contract.mjs';
 
 const PORT = Number(process.env.PORT ?? 3108), HUB_PORT = PORT + 800;
@@ -33,13 +34,14 @@ const ADMIN = { id: '00000000-0000-4000-8000-0000000000a1', email: 'ada@example.
 const CUSTOMER = { id: '00000000-0000-4000-8000-0000000000c1', email: 'almash@example.test', name: 'Alma Customer' };
 const hub = await FakeHub.create('hub-test-1');
 const hubSrv = await hub.listen({ staff: ADMIN, redirects: { ajar: `${BASE}/sso/callback` }, customer: CUSTOMER, customerRedirects: { ajar: `${BASE}/account/almash/callback` }, port: HUB_PORT });
+const other = await fakeSites(PORT + 900, 'e2e-car-key');
 if (existsSync('.next/static') && existsSync('.next/standalone')) { cpSync('.next/static', '.next/standalone/.next/static', { recursive: true }); cpSync('public', '.next/standalone/public', { recursive: true }); }
 const app = spawn('node', ['.next/standalone/server.js'], { stdio: ['ignore', 'pipe', 'pipe'], env: { ...process.env, DATABASE_URL: process.env.APP_DATABASE_URL ?? process.env.DATABASE_URL, PORT: String(PORT), HOSTNAME: '127.0.0.1', NODE_ENV: 'production', APP_ENV: 'test', APP_URL: BASE,
   SESSION_SECRET: randomBytes(32).toString('hex'), TICK_SECRET: TICK, VISITOR_SALT: 'e2e', STORAGE_DIR: mkdtempSync(join(tmpdir(), 'ajar-e2e-')), HUB_INTERNAL_URL: hubSrv.url, HUB_PUBLIC_URL: hubSrv.url, HUB_ISSUER: hub.issuer, BIZ_TO_HUB_KEY_ID: 'ajar-to-hub-test', BIZ_TO_HUB_KEY_SECRET: randomBytes(24).toString('hex'),
-  INTERNAL_KEY_ID: KEY.id, INTERNAL_KEY_SECRET: KEY.secret,
+  FLEET_BASE: other.url, BOOOK_BASE: other.url, CARS_CHANNEL_KEY: 'e2e-car-key', INTERNAL_KEY_ID: KEY.id, INTERNAL_KEY_SECRET: KEY.secret,
   APP_APPLE_TEAM_ID: 'ABCDE12345', APP_ANDROID_CERT_SHA256: Array.from({ length: 32 }, (_, i) => (i * 7 % 256).toString(16).padStart(2, '0')).join(':') } });
 let log = ''; app.stdout.on('data', (d) => { log += d; }); app.stderr.on('data', (d) => { log += d; });
-const stop = async (code) => { app.kill('SIGTERM'); await hubSrv.close(); await sql.end(); if (code) console.log(log.split('\n').slice(-25).join('\n')); console.log(`\ne2e: ${passed} passed, ${failed} failed`); process.exit(code); };
+const stop = async (code) => { app.kill('SIGTERM'); await hubSrv.close(); await other.close(); await sql.end(); if (code) console.log(log.split('\n').slice(-25).join('\n')); console.log(`\ne2e: ${passed} passed, ${failed} failed`); process.exit(code); };
 for (let i = 0; i < 80; i++) { try { if ((await fetch(`${BASE}/healthz`)).ok) break; } catch { /* starting */ } await new Promise((r) => setTimeout(r, 250)); }
 
 try {
@@ -469,6 +471,39 @@ try {
   ok('an unassigned lead raises an alert for staff', (await sql`select 1 from app.alert where code = 'lead_unassigned' and url = ${'/staff/leads/' + lead.id}`).length >= 1);
   ok('the tick queued staff email in the outbox', (await sql`select count(*)::int n from app.notification_outbox`)[0].n >= 0);
 
+  // --- cars and listings arrive by themselves (0149): the tick saves the lists, pages show a change at once, and an outage empties nothing
+  const carsNow = async () => { const h = await (await get('/cars-for-rent')).text(); return [...h.matchAll(/data-car="([^"]+)"/g)].map((m) => m[1]).sort().join(); };
+  const healthNow = async () => (await (await get('/admin/health', { cookie: staffCookie })).text()).replace(/<!-- -->/g, '');
+  ok('every car of the list shows', await carsNow() === 'CC-T1,CC-T2,CC-T3,CC-T4,CC-T5,CC-T6', await carsNow());
+  other.cars = [car(1, { daily_cad: 999 }), ...other.cars.slice(1, 5), car(7)];
+  const reads = other.reads; ok('a visitor does not make the site read the other one', await carsNow() === 'CC-T1,CC-T2,CC-T3,CC-T4,CC-T5,CC-T6' && other.reads === reads);
+  await tickAll();
+  ok('after the tick a new car, a new price and a removed car show at once', await carsNow() === 'CC-T1,CC-T2,CC-T3,CC-T4,CC-T5,CC-T7' && (await (await get('/cars-for-rent')).text()).replace(/<!-- -->/g, '').includes('$999 a day'), await carsNow());
+  ok('Admin sees what the last read changed', (await healthNow()).split('Cars from CarmaCars.ca: 6 shown; last good read ')[1]?.split('</li>')[0].includes('1 added, 1 changed, 1 removed'), (await healthNow()).match(/data-testid="feeds".{0,400}/)?.[0]);
+  other.down = true; await tickAll();
+  ok('the list stays when the other site is down, and Admin sees the failed try', await carsNow() === 'CC-T1,CC-T2,CC-T3,CC-T4,CC-T5,CC-T7' && (await healthNow()).includes('last try failed: the car list answered 503'));
+  other.down = false; const all6 = other.cars; other.cars = all6.slice(0, 2); await tickAll();
+  const heldAlerts = () => sql`select read_at from app.alert where code = 'site_health' and body like 'The car list from CarmaCars.ca fell%' and staff_id = ${ADMIN.id}`;
+  ok('a list that fell to under half is held and told once', (await carsNow()).split(',').length === 6 && (await healthNow()).includes('fell to under half') && (await heldAlerts()).length === 1);
+  other.cars = all6; await tickAll();
+  ok('the alert closes when the list is whole again', !(await healthNow()).includes('fell to under half') && (await heldAlerts())[0].read_at !== null);
+  other.cars = [car(1), ...all6.slice(1)]; // a changed car drops the shared copies, the settings among them
+  await sql`update app.setting set value = 'true' where key = 'boook_feed_on'`; await tickAll();
+  ok('the Boook.ca list is read too', (await (await get('/stays-boats-chauffeurs?q=lodge')).text()).includes('https://boook.ca/l/1'), await healthNow().then((h) => h.match(/Listings from Boook.{0,200}/)?.[0]));
+  await sql`update app.setting set value = 'false' where key = 'boook_feed_on'`;
+  // --- a member's car goes to CarmaCars.ca once they agree
+  const { id: mycar } = await api('listing_start', { account_id: lister.id });
+  await api('listing_save', { account_id: lister.id, id: mycar, fields: { title: '2021 Honda Civic', category_id: 'vehicles-trailers', place_id: 'toronto', price_day: '60', description: 'Clean and small.' } });
+  const carPage = async () => (await get(`/account/listings/${mycar}`, { cookie: lister.cookie })).text();
+  ok('the listing page asks before a contact detail goes out', (await carPage()).includes('I agree that Ajar sends this car and my name, email address and phone number to CarmaCars.ca'));
+  await tickAll(); ok('nothing is sent before the member agrees', other.posts.length === 0);
+  await api('car_agree', { account_id: lister.id, id: mycar, on: true, text: 'I agree that Ajar sends this car and my details to the car site.' });
+  await tickAll(); await tickAll(); const post = other.posts[0];
+  ok('the car is sent once, with the owner and what they agreed to', other.posts.length === 1 && other.refused === 0 && post.ref === mycar && post.owner.email === `lister-${tag}@example.test` && post.town === 'Toronto' && post.url === `${BASE}/account/listings/${mycar}` && /I agree/.test(post.agreed_text) && !!post.agreed_at, JSON.stringify(post));
+  ok('the member sees that it arrived', (await carPage()).includes('CarmaCars.ca has your car.'));
+  other.state = 'live'; await sql`update app.car_sent set checked_at = now() - interval '1 hour'`; await tickAll();
+  ok('and that it is live, while Ajar shows it from the car list alone', (await carPage()).includes('Your car is live on CarmaCars.ca') && (await sql`select status from app.listing where id = ${mycar}`)[0].status === 'draft');
+
   // --- unsubscribe, the game, robots, sitemap, llms, og
   // --- the hot-visitor alert: interest from the first-party beacon
   for (const kind of ['contact_click', 'contact_click', 'contact_click', 'form_started', 'browse', 'search']) await fetch(`${BASE}/api/track`, { method: 'POST', headers: { 'content-type': 'application/json', origin: BASE, 'user-agent': 'e2e hot visitor', 'cf-connecting-ip': '203.0.113.77' }, body: JSON.stringify({ kind, path: `/listing/${sub.slug}` }) });
@@ -622,6 +657,14 @@ try {
     const listerToken = randomBytes(32).toString('base64url');
     await api('session_create', { account_id: lister.id, token_hash: sha(listerToken) });
     const L = { token: listerToken, ip: '198.51.100.31' }, R = { token: rentToken, ip: '198.51.100.32' };
+    // the same car rules as the website (0149): the state of a car that was sent, and the question before one goes
+    ok('the app shows that a car is live on CarmaCars.ca', JSON.stringify(await open(`/account/listings/${mycar}`, L)).includes('Your car is live on CarmaCars.ca'));
+    const { id: car2 } = await api('listing_start', { account_id: lister.id });
+    await api('listing_save', { account_id: lister.id, id: car2, fields: { title: '2022 Toyota Corolla', category_id: 'vehicles-trailers', place_id: 'toronto' } });
+    ok('the app asks before a car is sent', JSON.stringify(await open(`/account/listings/${car2}`, L)).includes('my name, email address and phone number to CarmaCars.ca'));
+    const agreed = await act(`/account/listings/${car2}`, 'car', {}, L);
+    ok('one tap agrees, and it is kept', agreed.status === 200 && JSON.stringify(await open(`/account/listings/${car2}`, L)).includes('on its way to CarmaCars.ca'), JSON.stringify(agreed));
+    ok('and it can be taken back before it goes', (await act(`/account/listings/${car2}`, 'car', { do: 'undo' }, L)).status === 200 && (await sql`select count(*)::int n from app.car_sent where listing_id = ${car2}`)[0].n === 0);
     const rid = String(sent.data?.to ?? '').split('/')[3]?.split('?')[0];
     for (const p of ['', '/updates', '/notifications', '/profile', '/privacy', '/id', '/wallet', '/discounts', '/saved', '/leads', '/scan', '/orders', '/cart', '/calendar', '/history', '/quotes', '/company', '/company/join', '/listings/new', `/listings/${listing}`, '/shop', '/store', '/plan', '/promote', '/pricing', '/shipping', '/checklists', '/catalog', '/labels', '/payouts', `/requests/${rid}`, `/requests/${rid}/check?stage=pickup`, `/requests/${rid}/claim`]) {
       const r = await open(`/account${p}`, L);

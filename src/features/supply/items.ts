@@ -22,3 +22,12 @@ export const feedItem = (r: Own, origin: string) => ({
   price_unit: r.price_cents === null ? null : r.price_unit, photos: r.photos.map((k) => `${origin}/media/${k}`), url: `${origin}/listing/${r.slug}`, home: 'ajar' as const, claimed: true, updated_at: new Date(r.updated_at).toISOString()
 });
 export type OwnFeed = { items: Own[]; next: string | null };
+
+// The two lists the tick reads (0151), one line each on the site health page of the website and the app.
+export interface FeedState { home: 'cars' | 'boook'; on: boolean; read_at: string | null; items: number; told: number; change_at: string | null; added: number; changed: number; removed: number; error: string | null }
+export function feedLine(f: FeedState, at: (iso: string) => string): string {
+  const name = f.home === 'cars' ? 'Cars from CarmaCars.ca' : 'Listings from Boook.ca';
+  if (!f.on) return `${name}: reading is switched off.`;
+  const change = f.change_at ? `last change ${at(f.change_at)} (${f.added} added, ${f.changed} changed, ${f.removed} removed)` : 'no change yet';
+  return `${name}: ${f.items} shown${f.told !== f.items ? `, the list says ${f.told}` : ''}; last good read ${f.read_at ? at(f.read_at) : 'never'}; ${change}${f.error ? `; last try failed: ${f.error}` : ''}`;
+}

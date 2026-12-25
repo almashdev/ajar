@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import type { FetchOptions, Page } from '@almash/kit/src/supply/guarded-fetch.ts';
 import { cleanName, isThing, tagOf } from './item-words.ts';
-import { ITEMS_AGENT, fromShopify, itemsOnPage, onlyPrice, pricesIn, readStock } from './items.ts';
+import { ITEMS_AGENT, fromShopify, itemsOnPage, likelyPrice, onlyPrice, pricesIn, readStock } from './items.ts';
 
 // made-up shops on .test addresses: what the reader takes from each kind of site, and what it leaves alone
 const O = 'https://example-tents.test', page = (title: string, body: string) => `<!doctype html><html><head><title>${title}</title></head><body>${body}</body></html>`;
@@ -105,4 +105,17 @@ test('a hostile page is read in time and gives nothing harmful', async () => {
   assert.ok(Date.now() - at < 15_000, `${Date.now() - at} ms`);
   const r = await read({ '/': page('Rentals', '<a href="/rentals/">r</a>'), '/rentals/': page('Rentals', '<h3><a href="javascript:alert(1)">Folding tent</a></h3><p>$20/day</p><h3>Table &lt;img src=x onerror=alert(1)&gt;</h3><p>$5/day</p><h3><a href="http://127.0.0.1/rentals/t">Metal chair</a></h3><p>$3/day</p>') });
   for (const i of r.items) { assert.doesNotMatch(i.title, /[<>]/); assert.ok(i.url.startsWith(`${O}/`), i.url); }
+});
+
+test('a price that holds another charge, and a stand-in of $1, are not the price of the item', () => {
+  const p = (x: Parameters<typeof likelyPrice>[0]) => { likelyPrice(x); const { tag: _t, low: _l, ...r } = x; return r; };
+  assert.deepEqual(p({ tag: 'party', low: 700, weekend: 25_700 }), { flat: 700 });
+  assert.deepEqual(p({ tag: 'bouncy', low: 25_000, day: 25_000, weekend: 39_500, week: 90_000 }), { day: 25_000, weekend: 39_500, week: 90_000 });
+  assert.deepEqual(p({ tag: 'bouncy', low: Infinity, weekend: 39_500 }), { weekend: 39_500 });
+  assert.deepEqual(p({ tag: 'medical', low: 100, flat: 100 }), {});
+  assert.deepEqual(p({ tag: 'linen', low: 60, flat: 60 }), { flat: 60 });
+});
+test('a slogan is not an item', () => {
+  for (const n of ["Let's get the party started", 'Why choose party rentals', 'Your wedding tables', 'Pourquoi nos tentes']) assert.equal(isThing(n), false, n);
+  for (const n of ['Folding table', 'Water slide', 'Needle scaler', 'Bookcase', 'Getaway tent']) assert.equal(isThing(n), true, n);
 });
