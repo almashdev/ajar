@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { ASK, awayText, EXAMPLE, rates, readOn, sentWords } from '@/features/item/words';
+import { ASK, awayText, exampleNote, rates, readOn, sentWords } from '@/features/item/words';
 import { FeedCard } from '@/features/feed/FeedCard';
 import type { FeedRow } from '@/features/feed/types';
 import { DateFields } from '@/features/forms/DateFields';
@@ -49,7 +49,7 @@ export default async function ItemPage({ params, searchParams }: P) {
     <div className="wrap">
       <Crumbs trail={[['Home', '/'], [x.category, `/rent/${x.category_id}`], [x.place, `/rent/${x.category_id}/${x.place_id}`], [title]]} />
       <div className="ip">
-        <figure className="ip-ph">{picture ? <><img src={picture.src} alt={picture.alt} width={1200} height={900} fetchPriority="high" /><figcaption data-testid="example-photo"><b>{EXAMPLE}</b>{picture.credit ? <small>{picture.credit.url ? <a href={picture.credit.url} rel="noopener nofollow" target="_blank">{picture.credit.text}</a> : picture.credit.text}</small> : null}</figcaption></> : null}</figure>
+        <figure className="ip-ph">{picture ? <><img src={picture.src} alt={picture.alt} width={1200} height={900} fetchPriority="high" /><figcaption data-testid="example-photo"><b>{exampleNote(picture.src)}</b>{picture.credit ? <small>{picture.credit.url ? <a href={picture.credit.url} rel="noopener nofollow" target="_blank">{picture.credit.text}</a> : picture.credit.text}</small> : null}</figcaption></> : null}</figure>
         <div className="ip-side">
           <h1>{title}</h1>
           <p className="ip-price" data-testid="ask-price"><b>{main[0]}</b>{main[1] ? ` ${main[1]}` : ''}</p>

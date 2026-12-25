@@ -3,7 +3,7 @@ import { DRAWN, FALL } from './drawn.ts';
 
 // The example picture of an item that has none of its own (Dec 25: "If they don't have pics then give it photos"). A photo of
 // data/examples.json comes first; without one, Ajar's own drawing. Among several, the item's id chooses, so a feed varies and
-// an item keeps its picture. Never shown as the exact item: every place that draws one says "Example photo".
+// an item keeps its picture. Never shown as the exact item: every place that draws one says "Example photo", or "Example picture" under a drawing.
 export interface ExampleFile { file: string; source?: string; licence?: string; author?: string }
 export interface ExampleEntry { kind: string; words?: string[]; files: ExampleFile[] }
 export interface Example { src: string; /** 600 px wide; never an SVG, so the phone app can show it */ small: string; alt: string; credit: { text: string; url: string | null } | null }

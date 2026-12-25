@@ -33,7 +33,7 @@ for (const [slug, x] of Object.entries(SHOTS)) {
   if (only.length && !only.includes(slug)) continue;
   await page.goto(x.url, { waitUntil: 'networkidle' });
   const news = page.getByRole('button', { name: 'Got it' });
-  if (await news.isVisible().catch(() => false)) { await news.click(); await page.waitForTimeout(400); }
+  if (await news.isVisible().catch(() => false)) { await page.getByTestId('whats-new-body').evaluate((e) => { e.scrollTop = e.scrollHeight; }); await news.click(); await page.waitForTimeout(400); }
   const pins = [];
   for (const [sel, label] of x.pins) {
     const b = await page.locator(sel).first().boundingBox({ timeout: 2000 }).catch(() => null);

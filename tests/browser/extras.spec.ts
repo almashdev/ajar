@@ -48,7 +48,6 @@ test('a lister pastes two items and gets two drafts; earnings and the new pages 
 test('Marketing plans a holiday code; a code running now shows on the home page', async ({ page, viewport }) => {
   await signInStaff(page, '/staff/promos');
   await pageIsSound(page);
-  const got = page.getByRole('button', { name: 'Got it' }); if (await got.isVisible().catch(() => false)) await got.click();
   const h = page.locator('details').filter({ hasText: /^(?!.*\(made\)).*Plan / }).nth(1);
   await h.locator('summary').click();
   const code = `HOME${viewport?.width}`, today = new Date(Date.now() - 86_400_000).toISOString().slice(0, 10);

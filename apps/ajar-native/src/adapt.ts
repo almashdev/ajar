@@ -4,7 +4,7 @@
 import type { Block, Item, ViewDoc } from '@almash/kit/native-app/view';
 
 /** `price` makes it a card of the marketplace: a square picture, the price first and bold, then the name on two lines. */
-export type Card = { to: string; image?: string; alt?: string; title: string; lines: string[]; price?: string; unit?: string; /** a word on the picture: "Example photo" */ tag?: string };
+export type Card = { to: string; image?: string; alt?: string; title: string; lines: string[]; price?: string; unit?: string; /** words on the picture: "Example picture" */ tag?: string };
 /** The cards of one page of a feed, and where the next page is: what `next` of a `cards` block answers. */
 export function pageOf(d: ViewDoc): { cards: Card[]; next?: string } {
   for (const b of d.blocks) if (b.t === 'custom' && b.key === 'cards' && Array.isArray(b.props?.cards)) return { cards: b.props.cards as Card[], ...(typeof b.props.next === 'string' ? { next: b.props.next } : {}) };
@@ -64,6 +64,12 @@ export function adaptBlocks(blocks: Block[]): Block[] {
   return out;
 }
 export const adapt = (d: ViewDoc): ViewDoc => ({ ...d, blocks: adaptBlocks(d.blocks) });
+
+/** How many cards stand side by side: fewer when the person chose large text, so a name and a price keep whole words. */
+export function across(cls: string, width: number, fontScale = 1): number {
+  const n = cls === 'expanded' ? 4 : cls === 'medium' ? 3 : width < 340 ? 1 : 2;
+  return Math.max(1, n - (fontScale >= 1.3 ? 1 : 0) - (fontScale >= 2 ? 1 : 0));
+}
 
 // Calendar days as plain "2026-12-24" text, never a Date with a time zone.
 export type Day = { y: number; m: number; d: number };

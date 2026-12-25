@@ -24,6 +24,35 @@
       ]
     },
     {
+      "title": "Blocking and data checks",
+      "scenes": [
+        {
+          "caption": "Members can block each other on a request, a listing or a shop.",
+          "points": [
+            "They get no more requests, offers or messages from each other",
+            "The other person is not told, and neither do we",
+            "A booked rental goes on: pass on what each side needs"
+          ]
+        },
+        {
+          "caption": "Data checks lists accounts with a detail to fix.",
+          "points": [
+            "Email the member what to fix: one email a day at most",
+            "It is correct needs your reason",
+            "Must fix cannot be put off"
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Payouts held for risk",
+      "scenes": [
+        {
+          "caption": "A payout to an account with strong warning signs, a suspension or a fraud mark is held by itself, and you get a to do. Look at the Risk panel, write what you found and tell an Admin: only an Admin lifts the hold."
+        }
+      ]
+    },
+    {
       "title": "See it",
       "scenes": [
         {
@@ -176,6 +205,16 @@
       ],
       "answer": 1,
       "explain": "It is on their account page."
+    },
+    {
+      "prompt": "A member asks who blocked them. What do you say?",
+      "options": [
+        "The name of the person",
+        "That we do not share what other members choose",
+        "That it was a mistake"
+      ],
+      "answer": 1,
+      "explain": "The other person is not told. Keep it that way."
     }
   ]
 }

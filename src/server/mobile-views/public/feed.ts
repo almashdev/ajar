@@ -6,7 +6,7 @@ import { CARS_PATH, CLASSES } from '@/features/cars/pick';
 import { placeOf, priceOf } from '@/features/feed/FeedCard';
 import { DISTANCES, filtered, hrefOf, PER, readQuery, SORTS, type FeedQuery, type Fixed } from '@/features/feed/query';
 import type { FeedAsk, FeedRow, FeedSource } from '@/features/feed/types';
-import { ASK, awayText, EXAMPLE, rates, readOn, sentWords } from '@/features/item/words';
+import { ASK, awayText, exampleNote, exampleTag, rates, readOn, sentWords } from '@/features/item/words';
 import { comingWeekend, kindLabel, kindsOf, kmText, pickShops, townOf, whereOf } from '@/features/shops/match';
 import { countText, stockCard, withItems } from '@/features/shops/stock';
 import { PATH as STAYS } from '@/features/supply/items';
@@ -24,7 +24,7 @@ const abs = (src: string) => (src.startsWith('/') ? appUrl() + src : src);
 export const feedCard = (r: FeedRow) => {
   const [price, unit] = priceOf(r);
   return { to: r.url, title: r.title, price, unit, lines: [placeOf(r), [r.by, r.rating && r.reviews ? `${Number(r.rating).toFixed(1)} of 5 (${count(r.reviews)})` : null].filter(Boolean).join(', ')].filter(Boolean),
-    ...(r.img ? { image: abs(r.img.src), alt: r.img.alt } : {}), ...(r.sponsored ? { tag: 'Sponsored' } : r.img?.example ? { tag: 'Example photo' } : {}) };
+    ...(r.img ? { image: abs(r.img.src), alt: r.img.alt } : {}), ...(r.sponsored ? { tag: 'Sponsored' } : r.img?.example ? { tag: exampleTag(r.img.src) } : {}) };
 };
 const cards = (rows: FeedRow[], over: { title?: string; more?: { label: string; to: string }; next?: string } = {}): Block[] => (rows.length ? [{ t: 'custom', key: 'cards', props: { ...over, cards: rows.map(feedCard) } }] : []);
 const quiet = (text: string): Block => ({ t: 'quiet', text });
@@ -137,7 +137,7 @@ view({
     }
     const here = await whereNow(r, b, c.member?.place_id ?? undefined), km = kmTo(d, here), { main, others } = rates(x), days = comingWeekend(todayIso());
     return { title, blocks: [
-      ...(picture ? [{ t: 'image', src: abs(picture.src.endsWith('.svg') ? picture.small : picture.src), alt: picture.alt, ratio: 4 / 3 } as Block, quiet(`${EXAMPLE}.${picture.credit ? ` ${picture.credit.text}` : ''}`)] : []),
+      ...(picture ? [{ t: 'image', src: abs(picture.src.endsWith('.svg') ? picture.small : picture.src), alt: picture.alt, ratio: 4 / 3 } as Block, quiet(`${exampleNote(picture.src)}.${picture.credit ? ` ${picture.credit.text}` : ''}`)] : []),
       { t: 'h2', text: main.filter(Boolean).join(' ') }, ...(others.length ? [{ t: 'p', text: others.join(', ') } as Block] : []), ...(x.real ? [quiet(readOn(x, x.business))] : []),
       { t: 'list', items: [{ id: 'shop', title: x.business, detail: `${shop ? whereOf(shop) : x.place}${awayText(km, here, x.place)}${x.joined ? '. On Ajar' : ''}`, to: `/shops/${x.slug}` }] },
       ...(closed ? [quiet(ASK.closed(x.business))] : []), ...contact,

@@ -2,6 +2,7 @@
 // into the kit's view blocks, so no word is copied: a copy change on the site reaches the app. Forms, menus and scripts
 // are left out; a page that needs a form has its own view (src/server/mobile-views/public). Pure, runs under node --test.
 import type { Block, ViewDoc } from '@almash/kit/native-app/view';
+import { START_DAYS } from '../seo/estimate.ts';
 
 type Node = { tag: string; a: Record<string, string>; kids: Array<Node | string> };
 const VOID = new Set(['br', 'hr', 'img', 'input', 'meta', 'link', 'source', 'wbr', 'col', 'area', 'base']);
@@ -110,7 +111,7 @@ function list(n: Node, origin: string): Block[] {
   // the cards of the marketplace (src/features/feed/FeedCard.tsx): the app's own picture cards
   if (has(n, 'fgrid')) {
     const cards = items.flatMap((li) => {
-      const a = find(li, 'a'), to = a && appHref(a.a.href, origin), part = (c: string) => { const x = a && elements(a).find((k) => has(k, c)); return x ? squash(text(x)) : ''; }, unit = a && find(a, 'small'), img = a && find(a, 'img'), pic = img ? image(img, origin)[0] : undefined, tag = a && /Example photo|Sponsored/.exec(text(a))?.[0];
+      const a = find(li, 'a'), to = a && appHref(a.a.href, origin), part = (c: string) => { const x = a && elements(a).find((k) => has(k, c)); return x ? squash(text(x)) : ''; }, unit = a && find(a, 'small'), img = a && find(a, 'img'), pic = img ? image(img, origin)[0] : undefined, tag = a && /Example (?:photo|picture)|Sponsored/.exec(text(a))?.[0];
       return a && to ? [{ to, title: part('fc-title'), price: part('fc-price').replace(unit ? squash(text(unit)) : '', '').trim(), ...(unit ? { unit: squash(text(unit)) } : {}), lines: [part('fc-where'), part('fc-by')].filter(Boolean), ...(pic?.t === 'image' ? { image: pic.src, alt: pic.alt } : {}), ...(tag ? { tag } : {}) }] : [];
     });
     return cards.length ? [{ t: 'custom', key: 'cards', props: { cards } }] : [];
@@ -127,7 +128,7 @@ function list(n: Node, origin: string): Block[] {
   if (has(n, 'facts')) return [{ t: 'stats', items: items.map((li) => { const b = elements(li).find((k) => k.tag === 'b'); return { value: squash(b ? text(b) : ''), label: squash(li.kids.filter((k) => k !== b).map(text).reduce(join, '')) }; }) }];
   if (has(n, 'steps')) return [{ t: 'steps', items: items.map((li) => { const b = elements(li).find((k) => k.tag === 'b' || k.tag === 'strong'); return b ? { title: squash(text(b)), text: squash(li.kids.filter((k) => k !== b).map(text).reduce(join, '')) } : { title: squash(text(li)) }; }) }];
   // the site's tiles: each item is one link with a bold name and a line about it
-  const tiles = items.map((li) => { const k = elements(li), a = k.length === 1 && k[0]!.tag === 'a' ? k[0]! : null, b = a && elements(a).find((x) => x.tag === 'b' || x.tag === 'strong'), to = a && appHref(a.a.href, origin); return a && b && to && !hasBlock(a) ? { id: to, to, title: squash(text(b)), detail: squash(a.kids.filter((x) => x !== b).map(text).join(' ')) } : null; });
+  const tiles = items.map((li) => { const k = elements(li), a = k.length === 1 && k[0]!.tag === 'a' ? k[0]! : null, words = a && (elements(a).find((x) => has(x, 'tile-text')) ?? a), b = words && elements(words).find((x) => x.tag === 'b' || x.tag === 'strong'), to = a && appHref(a.a.href, origin); return words && b && to && !hasBlock(a) ? { id: to, to, title: squash(text(b)), detail: squash(words.kids.filter((x) => x !== b).map(text).join(' ')) } : null; });
   if (tiles.every((x) => x !== null)) return [{ t: 'list', items: tiles.map((x) => (x.detail ? x : { id: x.id, to: x.to, title: x.title })) }];
   if (links.every((a) => a && appHref(a.a.href, origin))) return [{ t: 'list', items: links.map((a) => ({ id: a!.a.href!, to: appHref(a!.a.href, origin)!, title: squash(text(a!)) })) }];
   // the site's figures (the kit's stat tiles)
@@ -193,7 +194,7 @@ function element(n: Node, origin: string): Block[] {
       if (n.a['data-form']) return [formSpot(n)];
       // the earnings calculator: its inputs are dropped, so a form asks for them and the server does the same sum
       const calc = /^(\d+),(\d+(?:\.\d+)?),(\d*)$/.exec(n.a['data-calc'] ?? '');
-      if (calc) return [{ t: 'card', blocks: [...blocks(n.kids, origin), { t: 'form', id: 'earn', fields: [{ id: 'price', kind: 'number', label: 'Price a day (CAD)', value: String(Math.round(Number(calc[1]) / 100)), required: true }, { id: 'days', kind: 'number', label: 'Days rented in a month', value: '8', required: true }], submit: { act: 'earn', label: 'Work it out', params: { commission: Number(calc[2]), buy: Number(calc[3] || 0) } } }] }];
+      if (calc) return [{ t: 'card', blocks: [...blocks(n.kids, origin), { t: 'form', id: 'earn', fields: [{ id: 'price', kind: 'number', label: 'Price a day (CAD)', value: String(Math.round(Number(calc[1]) / 100)), required: true }, { id: 'days', kind: 'number', label: 'Days rented in a month', value: String(START_DAYS), required: true }], submit: { act: 'earn', label: 'Work it out', params: { commission: Number(calc[2]), buy: Number(calc[3] || 0) } } }] }];
       if (has(n, 'badge')) { const s = squash(text(n)); return s ? [{ t: 'badges', items: [{ text: s }] }] : []; }
       const inner = hasBlock(n) || elements(n).some((k) => k.tag === 'a' && has(k, 'btn')) ? blocks(n.kids, origin, quiet) : paragraph(n.kids, origin, quiet);
       if (!inner.length) return [];

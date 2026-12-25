@@ -13,8 +13,6 @@ test.beforeEach(async ({ context }) => { await context.addInitScript(() => { try
 // every run and width uses its own words and addresses, since they share one database
 const mark = (w: string) => `${w}${test.info().project.name.replace(/\D/g, '')}`;
 const day = (n: number) => new Date(Date.now() + n * 86_400_000).toISOString().slice(0, 10);
-// the What's new window opens by itself on the first staff page
-const closeNews = async (page: Page) => { const d = page.getByTestId('whats-new'); if (await d.waitFor({ state: 'visible', timeout: 3000 }).then(() => true, () => false)) { await page.keyboard.press('Escape'); await expect(d).toBeHidden(); } };
 const sound = async (page: Page) => { await pageIsSound(page); await noOverflow(page); };
 
 test('shops show wherever a renter looks, and a boat rental never does', async ({ page }) => {
@@ -86,7 +84,7 @@ test('real items of rental shops show by name, with the price the shop states, a
       expect((await page.goto(path))?.status(), path).toBe(200);
       const card = page.locator('.fc[data-src=shop]').first();
       await expect(card).toBeVisible();
-      await expect(card).toContainText('Example photo');
+      await expect(card).toContainText(/Example (photo|picture)/);
       await expect(page.getByTestId('stock-note').first()).toContainText('not a quote from Ajar');
       await sound(page);
     });
@@ -147,7 +145,7 @@ test('a shop page groups its items, pages them, and Ask opens on the item', asyn
   await page.locator('.fc[data-src=shop]', { hasText: 'Sample frame tent 20x40' }).getByRole('link').click();
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Sample frame tent 20x40');
   await expect(page.getByTestId('ask-price')).toHaveText('$450 a day');
-  await expect(page.getByTestId('example-photo')).toContainText('Example photo, not the exact item');
+  await expect(page.getByTestId('example-photo')).toContainText(/Example (photo|picture), not the exact item/);
   await expect(page.getByTestId('not-joined')).toContainText('does not take requests on Ajar yet');
   await expect(page.getByTestId('own-items').locator('.fc').first()).toBeVisible();
   await sound(page);
@@ -201,7 +199,6 @@ test('"Is this your business?" reaches the staff desk and Admin makes a claim li
   await expect(page.getByText(/A person on our team checks this/)).toBeVisible();
   await context.clearCookies();
   await signInStaff(page, '/staff/sourcing');
-  await closeNews(page);
   const row = page.getByTestId('shop-note-row').filter({ hasText: who });
   await expect(row).toContainText('Sample Sofa Loan');
   await row.getByRole('button', { name: 'Make a claim link' }).click();

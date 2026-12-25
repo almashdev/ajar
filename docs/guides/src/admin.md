@@ -27,6 +27,9 @@ As an Admin you see every staff page plus the Admin section. Start at Setup: it 
 | **Team** | Who is on staff and their role |
 | **Audit log** | Every sensitive change in plain words; pick a person under Who |
 | **Academy setup** | Pass mark, the gate, lessons and progress |
+| **Terms notices** | Tell members or staff that the terms changed |
+| **Lens** | Where people click and get stuck on the public pages |
+| **Investors** | Who opens the investor portal, and its documents |
 | **Investor deck** | The deck and the investor updates |
 
 ## Change a setting {#settings}
@@ -54,6 +57,13 @@ As an Admin you see every staff page plus the Admin section. Start at Setup: it 
 ## Rental terms and approvals {#terms}
 1. **Rental terms** shows what every renter signs with a rental: Ajar's clauses, then the lister's own terms. The cancellation hours and refund share come from **Settings**.
 2. Refunds above the Finance limit wait on **Refund approvals**. You cannot approve a refund you asked for; another Admin does.
+
+## Terms notices {#terms-notices}
+> blurb: Tell people that the terms changed.
+
+1. Change the text first. Then open **Terms notices**, say what changed in a sentence or two and choose who it is for.
+2. Press **Publish the notice**. Each person sees it once and confirms it. It cannot be taken back.
+3. The list shows how many people confirmed each notice.
 
 ## Open a member's account {#act-as}
 1. Open the member in **Accounts** and press **Open this account as the member**.
@@ -108,6 +118,21 @@ Admin and Marketing see **Search Console**: searches, pages and index coverage. 
 2. Read what is true today, then correct the text. If an AI writer is set up, **Write a draft** makes a first version from the page and the live settings.
 3. Choose **Approve and publish it now**, then press **Continue**. Until then nothing changes on the site.
 
+## Lens {#lens}
+> blurb: What people do on the public pages, and what Lens keeps.
+
+1. Open **Lens**. **Overview** shows where people get stuck and where visits came from. **Recordings** plays a visit back, and **Heat maps** shows the clicks on a page.
+2. **Live** lists visitors on the site now. **Watch page** shows what one of them sees. Each time is in the audit log.
+3. **Settings** in Lens turns it on or off and sets how many visits are recorded and how many days they stay.
+
+> Good to know: only visitors who said yes to analytics are recorded. What a person types is never kept.
+
+## Investors {#investors}
+> blurb: The investor portal and its documents.
+
+1. Open **Investors** to add a person, send their sign-in link and add documents.
+2. Only Admins see investor records. An investor sees the documents and the updates, and nothing about members.
+
 ## Payouts {#payouts}
 1. Open **Payout approvals**. **Bank accounts to verify** lists each account a lister added. Check it with the lister, then press **Verified with the lister**.
 2. **Payouts to approve** lists each payout whose hold has passed. Press **Approve**. Ajar sends it through Airwallex within a minute. Nothing is sent without your approval.
@@ -118,6 +143,7 @@ Admin and Marketing see **Search Console**: searches, pages and index coverage. 
 ## Site health {#health}
 1. Open **Site health**. Data, Email and Jobs each show their state.
 2. A job that keeps failing raises an alert. Fix the cause, then check the page again.
+3. The cars of CarmaCars.ca and the items of Boook.ca are read every few minutes. Each list has a line here. When a list stops, or is suddenly half its size, you get an alert and our pages keep the last good list.
 
 ## Self-healing {#self-healing}
 1. Open **Self-healing**. **Needs you** lists each problem no fix cleared, with what was tried.

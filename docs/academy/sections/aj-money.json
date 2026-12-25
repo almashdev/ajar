@@ -20,6 +20,33 @@
       ]
     },
     {
+      "title": "Gift cards and credit",
+      "scenes": [
+        {
+          "caption": "Members buy gift cards, and the code puts the whole value in one wallet. Wallets lists the cards. Cancel only a card that nobody has used, then give the money back from the to do."
+        },
+        {
+          "caption": "Wallet credit is used first when a renter pays by card. A cancelled rental gives back every payment made for it."
+        }
+      ]
+    },
+    {
+      "title": "Payouts that stop",
+      "scenes": [
+        {
+          "caption": "A payout can stop for a good reason.",
+          "points": [
+            "Held by the risk check: only an Admin lifts it",
+            "A claim is open: it waits for the decision",
+            "It did not go: an Admin sees it on Payout approvals"
+          ]
+        },
+        {
+          "caption": "An e-Transfer arrived: record the exact amount and the bank reference on Money. Each reference works once."
+        }
+      ]
+    },
+    {
       "title": "See it",
       "scenes": [
         {
@@ -168,6 +195,16 @@
       ],
       "answer": 1,
       "explain": "Each payout has its state."
+    },
+    {
+      "prompt": "The risk check holds a payout. Who lifts it?",
+      "options": [
+        "Finance",
+        "The lister",
+        "An Admin, after looking at the account"
+      ],
+      "answer": 2,
+      "explain": "While the account is suspended nobody can lift it."
     }
   ]
 }

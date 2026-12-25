@@ -31,7 +31,15 @@ You sign in through the Almash hub with your own account. Every staff role uses 
 | **Sponsored listings** | Featured and promoted listings, their numbers, ad credit and packages |
 | **Stores** | Listers' own stores, their own domains and plans |
 | **Plans** | Who is on a paid plan, the monthly total, and the lister plans |
-| Leads | Messages from the contact form and missed calls |
+| **Unanswered** | Everyone who waits for us, the longest wait first |
+| **Live chat** | Visitors who write on the website, for Support |
+| **Messages** | What renters and listers wrote on a rent request |
+| **Deposits** | Deposit holds still on a card, and holds that failed |
+| **Data checks** | Accounts with a detail to fix |
+| **Rental businesses** | Shops from open maps, their items and the renters to phone for |
+| Leads | People who wrote, called or left their contact, and what to do next |
+| **Social plan** | Next month's posts, for Marketing |
+| **Bug reports** | What you reported and where it stands |
 | Alerts | What changed that you should know |
 | **Accounts** | Members, their listings and their requests |
 | **Visitors** | The Live map: who is on the site now, today and in the last 7 days, with leads and rentals |
@@ -45,6 +53,27 @@ You sign in through the Almash hub with your own account. Every staff role uses 
 > Good to know: the shared phone line rings everyone. Answer with your own name.
 
 > Good to know: Ajar is the marketplace; owners rent their own items. We help both sides and run the payments, but we never promise that we own, deliver, inspect or insure an item, and we do not run anyone's rentals for them.
+
+## Who is waiting {#waiting}
+> blurb: Unanswered, Messages and Live chat.
+
+1. **Unanswered** lists rent requests nobody answered, messages with no reply for an hour and new leads nobody owns. The longest wait is first. Open one and answer it there.
+2. **Messages** lists what renters and listers wrote on a rent request, newest first. **Needs a reply** means that one of them wrote last.
+3. **Live chat** is for Support. The assistant answers first. Press **Take this chat** when a person is needed, and **Hand back** when the assistant can go on.
+4. A visitor who left the page and gave an email gets your answer by email.
+
+> Good to know: a name or a rental number in a chat is only what the visitor typed. Ask them to sign in before you talk about their rental.
+
+## One marketplace {#marketplace}
+> blurb: What renters see, and where each item comes from.
+
+1. Everything to rent stands in one list, nearest first: members' listings, items of rental shops, cars from CarmaCars.ca, and stays, boats and chauffeurs from Boook.ca. Filters narrow the list.
+2. A member's listing is booked and paid on Ajar.
+3. A rental shop's item shows the price of the shop's own website. The shop confirms it. An item with no price says **Ask for price**.
+4. A car opens on CarmaCars.ca, and a Boook.ca item on Boook.ca. They are booked and paid there, so send questions about those bookings to that site.
+5. **Example picture** or **Example photo** means that it shows the kind of item, not the exact one.
+
+> Watch out: never promise a price, a date or a delivery that the page does not show. Say that the shop or the lister confirms it.
 
 ## Rent requests {#requests}
 > blurb: Help a renter and a lister agree, hand over and return.
@@ -104,6 +133,13 @@ Returned | The item is back; the hold is released.
 
 > Important: a refund cannot be taken back. Check the request and its messages first.
 
+## Deposits {#deposits}
+> blurb: Holds on renters' cards.
+
+1. Open **Deposits**. A hold is not money we received.
+2. **Ready to release** means that the item is back and no claim is open. Finance opens the request and releases the hold.
+3. **Hold failed** means that the card refused it. Open the request and contact the renter before pickup.
+
 ## Fees {#fees}
 > blurb: The renter fee and the lister commission.
 
@@ -140,6 +176,15 @@ Listers pay to put a listing first in its category (featured) or in the Sponsore
 1. Open **Accounts** and press **Search** after typing a name or email.
 2. Open the account to see its listings and rent requests.
 3. For a serious breach of the rules, press **Suspend account**. The member is signed out at once. **Lift the suspension** gives access back.
+4. Members can block each other. They no longer get requests, offers or messages from each other, and the other person is not told. A rental that is already booked goes on: pass on what each side needs to know, and do not say that someone was blocked.
+
+## Data checks {#data-checks}
+> blurb: Accounts with a detail that is missing or wrong.
+
+1. Open **Data checks**. Each account shows what is wrong: a missing detail, an ID that expired, a bank account in another name, or a pickup address in another province.
+2. Press **Email the member what to fix**. It lists every detail in one email, at most once a day.
+3. For a warning, **Remind me later** puts it off for a day. When the detail is right as it is, write why and press **It is correct**.
+4. **Must fix** cannot be put off: the member has to correct it.
 
 ## Privacy requests {#privacy}
 > blurb: Copies of data and account deletions, within 30 days.
@@ -195,8 +240,9 @@ Listers pay to put a listing first in its category (featured) or in the Sponsore
 
 1. A request with no answer goes to the next nearest similar item of a member or a shop that joined, and on again, until someone says yes. The night does not count. The first yes wins, and the others are told it is taken.
 2. A shop that has not joined gets no message of any kind. Open **Rental businesses**: **Shops to phone for a renter** lists the renter's days and the nearest shops with their phone numbers.
-3. Phone the shop, then press **It said yes** or **It said no**. After a yes the renter is emailed at once.
-4. An Admin changes the wait, the waking hours, the distance and the number of steps in **Settings**, group sourcing.
+3. The renter reads the truth on every page and in every email: a person on our team contacts that shop. Never say that a shop has a request when nobody has called it.
+4. Phone the shop, then press **It said yes** or **It said no**. After a yes the renter is emailed at once.
+5. An Admin changes the wait, the waking hours, the distance and the number of steps in **Settings**, group sourcing.
 
 ## Shop invitations {#invitations}
 > blurb: What is ready, what is held and what is still missing.
@@ -239,17 +285,51 @@ Listers pay to put a listing first in its category (featured) or in the Sponsore
 5. The renter's answers show on the rental page in staff, for the lister and for the renter.
 
 ## Leads {#leads}
-> blurb: Contact messages and missed calls.
+> blurb: Everyone who may want to rent or list, and the next step.
 
 1. Open Leads. Press **Take it** on a new one.
 2. Reply, then write what happened and press **Add note**.
 3. Set the status and press **Save status**. An Admin can **Assign** a lead to someone.
-4. Press **Dashboard** at the top of Leads to see where leads come from and what became of them: today, 7, 30 or 90 days, or all time. Everyone but Trust and safety has it.
+4. A person who typed a contact into a form and did not send it can become a lead too, and so can a person who left a phone number to see photos. They did not ask for a call: start with help, not with a sale.
+5. Answer soon, say who you are, ask what they need and when, and offer the next step: the item page, a rent request or a call back.
+6. Stop when a person asks us to stop, and write it in a note.
+7. The same person twice shows in a list of possible duplicates. Press **Merge into the first**: the notes and sources of both stay.
+8. Press **Dashboard** at the top of Leads to see where leads come from and what became of them: today, 7, 30 or 90 days, or all time. Everyone but Trust and safety has it.
 
 ## Alerts and reports {#alerts}
 1. Open Alerts. Press **Mark read** on one or **Mark all as read**.
 2. Alerts about the same person sit on one card. A hot visitor shows a score and why.
 3. **Activity** shows recent events across the site.
+
+## Report a bug {#bugs}
+> blurb: Tell an Admin what went wrong.
+
+1. Press **Report a bug** in the bar at the top. Say what happened; a picture of the page goes with it.
+2. **Bug reports** lists what you sent and where it stands.
+
+## What's new {#whats-new}
+> blurb: Read each change once.
+
+After a release, **What's new** opens by itself. Read it to its end, then press **Got it**. Open it again from the bar at the top at any time.
+
+## Social plan {#social}
+> blurb: For Marketing: next month's posts, written for you to check.
+
+1. Open **Social plan**. Next month's posts are written on one day of each month, and you get an alert and a to do when they are ready.
+2. Read each post. Change the words and press **Save the edit**, or press **Write it again** for another version.
+3. Press **Approve** on a good one and **Do not use** on the others.
+4. Post each approved one yourself at its time. Then press **Mark as posted** and paste the link.
+
+> Good to know: Ajar does not post by itself. Never add a price, a number or a review that is not on our pages.
+
+## Lens {#lens}
+> blurb: For Marketing: where people click and get stuck on the public pages.
+
+1. Open **Visitors** and scroll to **Lens**. **Overview** shows where people get stuck and where visits came from, with AI answers by name.
+2. **Recordings** plays a visit back. **Heat maps** shows where people click and how far they read, for each page and screen size.
+3. **Live** shows a visitor who is on the site now. Press **Watch page**. Each time is in the audit log.
+
+> Good to know: Lens keeps only visitors who said yes to analytics. It never keeps what they type, and it never shows the pages of signed-in people.
 
 ## Agents {#agents}
 > blurb: The agent of your role helps with ordinary work.
