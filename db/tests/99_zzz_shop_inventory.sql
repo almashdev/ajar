@@ -78,6 +78,12 @@ select test.eq('no answer keeps the items', (select stock_n from app.source_busi
 update app.source_item set read_at = now() - interval '1 day' where business_id = :'b2';
 select app.source_site_save(jsonb_build_object('ids', jsonb_build_array(:'b2'), 'state', 'ok', 'reader', 4, 'items', '[{"ref": "bbbbbbbb01", "title": "Hammer drill", "tag": "tools", "day": 4500, "url": "https://peak-tools.test/drill"}]'::jsonb));
 select test.eq('gone is hidden and kept, the price is the new one', (select string_agg(title || ' ' || (gone_at is null) || ' ' || price_day_cents, ', ' order by ref) from app.source_item where business_id = :'b2' and ref is not null), 'Hammer drill true 4500, Party tent 10x10 false 9000');
+begin;
+update app.source_item set read_at = now() - interval '1 day' where business_id = :'b2';
+select app.source_site_save(jsonb_build_object('ids', jsonb_build_array(:'b2'), 'state', 'ok', 'reader', 4, 'items', '[]'::jsonb));
+select set_config('t.n', (select stock_n || ' ' || count(i.id) filter (where i.gone_at is null) from app.source_business b left join app.source_item i on i.business_id = b.id and i.ref is not null where b.id = :'b2' group by b.stock_n), false) as empty_n \gset
+rollback;
+select test.eq('a read that finds nothing to rent leaves no items', :'empty_n', '0 0');
 
 -- the owner claims: drafts to start with, nothing published, and no import or reading changes the shop again
 update app.source_business set claim_token_hash = app.token_hash('stock-claim'), claim_token_expires_at = now() + interval '1 day' where id = :'b1';

@@ -1,4 +1,4 @@
--- 0180 platform REQ-112: a business takes over its own page (kit sql/claim.sql.tmpl). The link goes to the address its own
+-- 0183 platform REQ-112: a business takes over its own page (kit sql/claim.sql.tmpl). The link goes to the address its own
 -- website shows, or to one at exactly that domain; anybody else is checked by a person. Then details, a password, the terms,
 -- and the account is open with the earlier requests in it. A wrong claim is undone by an Admin, with all that came in since.
 create function pg_temp.patch_fn(p_sig regprocedure, p_old text, p_new text) returns void language plpgsql as $$
@@ -649,4 +649,4 @@ do $$ declare f regprocedure; begin
 end $$;
 revoke all on app.biz_claim, app.biz_claim_link, app.biz_claim_terms from service_role;
 
-update app.schema_marker set version = 180, applied_at = now();
+update app.schema_marker set version = 183, applied_at = now();

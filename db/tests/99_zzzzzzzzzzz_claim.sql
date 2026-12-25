@@ -1,4 +1,4 @@
--- 0180 (platform REQ-112): a business takes over its page by itself: who may, what a stranger never gets, the account that opens,
+-- 0183 (platform REQ-112): a business takes over its page by itself: who may, what a stranger never gets, the account that opens,
 -- and the undo. The rules of every brand are tested in the kit (sql/tests/47_claim.sql); here Ajar's side of them.
 select test.suite('claim a business');
 insert into app.place (id, name, region, lat, lng, gta, active, shop_town, official_name, tier, area, csd_type) values ('claimville', 'Claimville', 'NL', 48.0, -54.0, false, true, false, 'Claimville', 'single', 'NL', 'Town');

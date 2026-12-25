@@ -5,6 +5,13 @@ import { Said } from '@almash/kit/ui/said';
 import { KeepForm, forgetKept } from '@almash/kit/forms/keep';
 import { CaptureForm, captureSent } from '@almash/kit/leads/capture';
 
+// A field's own name, as the person reads it above or beside the box.
+function labelOf(el: HTMLInputElement): string {
+  const label = el.labels?.[0];
+  const words = label?.querySelector(':scope > span')?.textContent || label?.textContent || el.getAttribute('aria-label') || el.placeholder || el.name;
+  return words.replace(/\s+/g, ' ').trim();
+}
+
 // One form behaviour for the whole site: send to a server action, keep what was typed, show the answer in plain
 // words beside the send button, and list what is missing.
 export type Result = { ok: boolean; message?: string; go?: string; missing?: string[] };
@@ -14,13 +21,15 @@ export function Form({ action, children, submit, className = 'form', busyText = 
 }) {
   const [res, setRes] = useState<Result | null>(null);
   const [busy, setBusy] = useState(false);
+  const [need, setNeed] = useState<string[]>([]); // what the browser would not send, listed beside the button
   const router = useRouter();
   const portal = /^\/(staff|admin|account)(\/|$)/.test(usePathname() ?? ''); // a public form keeps its answer on the page
   const ref = useRef<HTMLFormElement>(null);
+  const invalid = () => setNeed([...new Set(Array.from(ref.current?.querySelectorAll<HTMLInputElement>('input:invalid, select:invalid, textarea:invalid') ?? [], labelOf))]);
   async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     if (confirm && !window.confirm(confirm)) return;
-    setBusy(true); setRes(null);
+    setBusy(true); setRes(null); setNeed([]);
     let r: Result;
     try { r = await action(new FormData(e.currentTarget)); } catch { r = { ok: false, message: 'That did not work. Check your connection and try again.' }; }
     setBusy(false);
@@ -32,12 +41,13 @@ export function Form({ action, children, submit, className = 'form', busyText = 
     if (r.ok) router.refresh();
   }
   return (
-    <form ref={ref} className={className} onSubmit={onSubmit} data-testid={testId} data-signal={signal} noValidate={false}>
+    <form ref={ref} className={className} onSubmit={onSubmit} onInvalidCapture={invalid} onChange={need.length ? invalid : undefined} data-testid={testId} data-signal={signal} noValidate={false}>
       {keep ? <KeepForm name={keep} /> : null}
       {capture ? <CaptureForm form={capture} about={about} started={started} /> : null}
       {children}
       {res?.message && res.ok && portal ? <Said text={res.message} at={res} className="note ok" /> : res?.message ? <p className={`note ${res.ok ? 'ok' : 'bad'}`} role={res.ok ? 'status' : 'alert'}>{res.message}</p> : null}
       {res?.missing?.length ? <div className="note bad" role="alert"><strong>Still needed:</strong><ul className="missing">{res.missing.map((m) => <li key={m}>{m}</li>)}</ul></div> : null}
+      {need.length ? <div className="note bad" role="alert" data-testid="form-needs"><strong>Still needed:</strong><ul className="missing">{need.map((m) => <li key={m}>{m}</li>)}</ul></div> : null}
       <div><button className={`btn btn--primary ${variant}${res?.ok ? ' done-flash' : ''}`} data-guide={guide} disabled={busy} title={busy ? 'One moment: this is still working.' : undefined} aria-busy={busy}>{busy ? busyText : submit}</button></div>
     </form>
   );

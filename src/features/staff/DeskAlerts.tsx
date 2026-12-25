@@ -1,5 +1,5 @@
 'use client';
-import { useEffect, useRef, useSyncExternalStore } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { useRouter } from 'next/navigation';
 import { AlertSound, MuteButton, rose } from '@almash/kit/fx';
 
@@ -10,7 +10,7 @@ const permission = () => (typeof Notification === 'undefined' ? NONE : Notificat
 let tell: (() => void) | null = null;
 const watch = (f: () => void) => { tell = f; return () => { tell = null; }; };
 export function DeskAlerts({ count }: { count: number }) {
-  const state = useSyncExternalStore(watch, permission, () => NONE), prev = useRef<number | null>(null), router = useRouter();
+  const state = useSyncExternalStore(watch, permission, () => NONE), prev = useRef<number | null>(null), router = useRouter(), [asked, setAsked] = useState(false);
   useEffect(() => {
     if (rose(prev.current, count) && document.visibilityState === 'hidden' && permission() === 'granted') {
       try {
@@ -22,7 +22,8 @@ export function DeskAlerts({ count }: { count: number }) {
   }, [count, router]);
   return (
     <div className="side-alerts"><AlertSound count={count} /><MuteButton /><span>Sound for new alerts</span>
-      {state === 'default' ? <button type="button" onClick={() => void Notification.requestPermission().then(() => tell?.())} data-testid="desk-alerts-on">Turn on desktop alerts</button> : null}
+      {state === 'default' ? <button type="button" onClick={() => void Notification.requestPermission().then(() => { setAsked(true); tell?.(); })} data-testid="desk-alerts-on">Turn on desktop alerts</button> : null}
+      {state === 'denied' || (asked && state === 'default') ? <span role="status">Desktop alerts stay off until this browser allows notifications for this site.</span> : null}
       {state === 'granted' ? <span>Desktop alerts are on.</span> : null}
     </div>
   );

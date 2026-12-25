@@ -8,7 +8,7 @@ import { appUrl } from '@/lib/env';
 import { storage } from '@/integrations/storage';
 import { sendEmail } from '@/server/mail';
 
-// A business takes over its page (kit claim, REQ-112). The database decides who may (0180). The steps have their own secret in a
+// A business takes over its page (kit claim, REQ-112). The database decides who may (0183). The steps have their own secret in a
 // cookie that scripts cannot read: it opens the steps and nothing else, no account is signed in before the last one.
 const secure = () => appUrl().startsWith('https://');
 const COOKIE = () => (secure() ? '__Host-ajar_claim' : 'ajar_claim');
