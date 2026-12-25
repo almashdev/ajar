@@ -3,8 +3,9 @@ import { cache } from 'react';
 import { api } from '@/lib/db/repo';
 import { toE164 } from '@/lib/format';
 import { examplePhoto, plainKind } from '@/features/examples/match';
+import type { Where } from '@/features/feed/near';
 import type { FeedRow } from '@/features/feed/types';
-import { kindLabel, type Shop } from '@/features/shops/match';
+import { kindLabel, kmBetween, type Shop } from '@/features/shops/match';
 import { stockCard } from '@/features/shops/stock';
 import { drawn, readFeed } from './feed';
 import { readShops, readStock } from './shops';
@@ -22,6 +23,12 @@ export const readItem = cache(async (id: string) => {
 export function reach(shop: Shop | undefined, page: string | null = null): { site: string | null; tel: string | null; phone: string | null } {
   const tel = toE164(shop?.phone?.split(/[;,/]/)[0]);
   return { site: page ?? shop?.website ?? null, tel, phone: tel ? shop!.phone : null };
+}
+/** How far the shop is from where the visitor looks; null when that is not known. */
+export function kmTo({ r, shop }: NonNullable<Awaited<ReturnType<typeof readItem>>>, here: Where): number | null {
+  const p = here.place ? r.places[here.place] : null, from = here.lat !== undefined && here.lng !== undefined ? { lat: here.lat, lng: here.lng } : p ? { lat: Number(p[0]), lng: Number(p[1]) } : null;
+  const km = from && shop && shop.lat !== null && shop.lng !== null ? kmBetween(from, { lat: Number(shop.lat), lng: Number(shop.lng) }) : null;
+  return km !== null && km >= 1 ? km : null;
 }
 const byShop = (r: FeedRow): FeedRow => ({ ...r, by: null });
 /** The shop's other items, those of the same category first, and the same kind of thing at other shops, the nearest first. */

@@ -6,12 +6,7 @@ import { boot } from '@/server/site';
 import { tokenHash, withinLimit } from '@/server/account';
 import { becomeLister, createAccount, sendLink, signIn, updatePassword } from '@/server/actions/auth';
 import { answerByToken, reviewRental } from '@/server/actions/request';
-import { askItem, claimBusiness, removeBusiness } from '@/server/actions/sourcing';
-import { alternatives, comingWeekend, kindLabel, whereOf } from '@/features/shops/match';
-import { priceLine, priceText } from '@/features/shops/stock';
-import { readShops } from '@/server/shops';
-import { todayIso } from '@/lib/dates';
-import { shopCards } from './shops';
+import { claimBusiness, removeBusiness } from '@/server/actions/sourcing';
 import type { ListerField } from '@/features/account/ListerForm';
 import { done, formData, gone, refuse, run, view, type Ctx } from '../registry';
 
@@ -109,36 +104,6 @@ view({
     ] };
   },
   acts: { answer: run(answerByToken) }
-});
-
-view({
-  route: '/ask/:item', auth: 'public',
-  get: async (c) => {
-    const item = c.params.item ?? '';
-    if (!/^[0-9a-f-]{36}$/.test(item)) return gone();
-    const [[x], r] = await Promise.all([api<Array<{ id: string; title: string; business: string; slug: string; place: string; place_id: string; category_id: string; joined: boolean; chase: boolean; real: boolean; day: number | null; weekend: number | null; week: number | null; flat: number | null; read_at: string }>>('source_items', { item_id: item }), readShops()]);
-    if (!x) return gone();
-    const shop = r.shops.find((s) => s.slug === x.slug), tag = shop?.items.find((i) => i.id === x.id)?.tag, what = tag ? kindLabel(r, tag).toLowerCase() : (x.real ? x.title : x.title.toLowerCase());
-    if (c.query.get('sent')) {
-      const more = shop ? alternatives(r, shop, x.id, 6, x.category_id) : [];
-      return { title: 'Your request is in', blocks: [
-        { t: 'note', tone: 'ok', text: `You asked ${x.business} about ${what}. ${x.joined ? 'The shop has your request and answers on Ajar.' : 'The shop has not joined Ajar yet, so our support team phones it for you.'} We email you as soon as there is news.` },
-        { t: 'button', label: 'See my requests', kind: 'primary', to: '/account/leads' },
-        ...(more.length ? [{ t: 'h2', text: 'Ask another shop too' } as Block, { t: 'quiet', text: 'Asking two or three gives you a better chance. It is free.' } as Block, ...shopCards(r, more)] : [])
-      ] };
-    }
-    const days = comingWeekend(todayIso());
-    return { title: `Ask about ${what}`, blocks: [
-      { t: 'button', label: x.business, kind: 'quiet', to: `/shops/${x.slug}` },
-      { t: 'p', text: `${shop ? whereOf(shop) : x.place}. ${x.joined ? 'This shop is on Ajar and answers here.' : 'This shop has not joined Ajar yet, so an answer is not certain. Our support team sees your request.'}${x.chase ? (x.joined ? ' If nobody has answered within the hour (we skip the night), we ask the next nearest similar item. The first yes wins, and you can stop it.' : ' In the day we also ask people on Ajar nearby with a similar item. The first yes wins, and you can stop it.') : ''}` },
-      ...(x.real && priceText(x) ? [{ t: 'p', text: `${priceLine(x)}. This is the shop\u2019s own price. The shop confirms it with your dates.` } as Block] : []),
-      ...(c.member
-        ? [{ t: 'form', id: 'ask', submit: { act: 'ask', label: 'Send my request', params: { item_id: x.id } }, fields: [{ id: 'start', kind: 'date', label: 'First day', required: true, value: days[0] }, { id: 'end', kind: 'date', label: 'Last day', required: true, value: days[1] }, { id: 'message', kind: 'long', label: 'What do you need? (optional)', hint: 'Phone numbers and emails are hidden.' }] } as Block, { t: 'quiet', text: 'We put in the coming weekend. Change it to your days. Sending is free and books nothing.' } as Block]
-        : [{ t: 'button', label: 'Sign in to ask', kind: 'primary', to: withNext('/sign-in', `/ask/${x.id}`) } as Block]),
-      { t: 'button', label: `More to rent in ${x.place}`, kind: 'quiet', to: `/in/${x.place_id}` }
-    ] };
-  },
-  acts: { ask: run(askItem) }
 });
 
 view({

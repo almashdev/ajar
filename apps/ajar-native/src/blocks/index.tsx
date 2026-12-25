@@ -16,8 +16,8 @@ export const blocks: CustomBlocks = {
   chips: (p, { go }) => <Chips {...(p as { items: Array<{ label: string; to: string; on?: boolean }> })} go={go} />,
   stats: (p) => <Stats {...(p as { items: Stat[] })} />,
   records: (p) => <Records {...(p as { head: string[]; rows: string[][]; right: number[] })} />,
-  cards: (p, { go }) => <Cards {...(p as { cards: Card[]; title?: string; rail?: boolean; more?: { label: string; to: string } })} go={go} />,
-  search: (p, { go }) => <SearchBox {...(p as { place?: { id: string; name: string } })} go={go} />,
+  cards: (p, { go }) => <Cards key={String(p.next ?? '')} {...(p as { cards: Card[]; title?: string; rail?: boolean; more?: { label: string; to: string }; next?: string })} go={go} />,
+  search: (p, { go }) => <SearchBox key={String(p.q ?? '')} {...(p as { place?: { id: string; name: string }; q?: string; to?: string; area?: string })} go={go} />,
   actions: (p, x) => <Actions items={p.items as Action[]} go={x.go} run={x.run} />,
   tiles: (p, { go }) => <Tiles {...(p as { title: string; items: Array<{ id: string; label: string; to: string }> })} go={go} />
 };

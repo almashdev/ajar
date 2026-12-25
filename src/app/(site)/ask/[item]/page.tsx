@@ -6,13 +6,13 @@ import type { FeedRow } from '@/features/feed/types';
 import { DateFields } from '@/features/forms/DateFields';
 import { Form } from '@/features/forms/Form';
 import { DropDraft, KeepDraft } from '@/features/forms/KeepDraft';
-import { comingWeekend, kmBetween, kmText, whereOf } from '@/features/shops/match';
+import { comingWeekend, kmText, whereOf } from '@/features/shops/match';
 import { Crumbs } from '@/features/site/parts';
 import { todayIso } from '@/lib/dates';
 import { currentAccount } from '@/server/account';
 import { askItem } from '@/server/actions/sourcing';
 import { whereNow } from '@/server/feed';
-import { aroundItem, readItem } from '@/server/item';
+import { aroundItem, kmTo, readItem } from '@/server/item';
 import { boot } from '@/server/site';
 
 // One item of a rental shop, laid out as an item of a marketplace: picture, price, where, the shop, and more like it. The
@@ -31,8 +31,7 @@ export default async function ItemPage({ params, searchParams }: P) {
   const [{ item }, sp] = await Promise.all([params, searchParams]), d = await readItem(item);
   if (!d) notFound();
   const { x, r, shop, title, picture, site, tel, phone } = d, [me, b, { own, similar }] = await Promise.all([currentAccount(), boot(), aroundItem(d)]);
-  const here = await whereNow(r, b), from = here.lat !== undefined && here.lng !== undefined ? { lat: here.lat, lng: here.lng } : here.place && r.places[here.place] ? { lat: Number(r.places[here.place]![0]), lng: Number(r.places[here.place]![1]) } : null;
-  const km = from && shop && shop.lat !== null && shop.lng !== null ? kmBetween(from, { lat: Number(shop.lat), lng: Number(shop.lng) }) : null;
+  const here = await whereNow(r, b), km = kmTo(d, here);
   const { main, others } = rates(x), days = comingWeekend(todayIso()), [sentHead, sentText] = sentWords(x);
   const grids = <><Grid id="own-items" title={`More from ${x.business}`} rows={own} more={{ href: `/shops/${x.slug}`, label: 'See all' }} /><Grid id="similar-items" title="Similar items nearby" rows={similar} more={{ href: `/rent/${x.category_id}/${x.place_id}`, label: 'See all' }} /></>;
   const contact = <>
@@ -56,7 +55,7 @@ export default async function ItemPage({ params, searchParams }: P) {
           <p className="ip-price" data-testid="ask-price"><b>{main[0]}</b>{main[1] ? ` ${main[1]}` : ''}</p>
           {others.length ? <p className="ip-rates">{others.map((o) => <span key={o}>{o}</span>)}</p> : null}
           {x.real ? <p className="small muted">{readOn(x, x.business)}</p> : null}
-          <p className="ip-where"><Link href={`/in/${x.place_id}`}>{shop ? whereOf(shop) : x.place}</Link>{km !== null && km >= 1 ? <span className="muted">, {kmText(km)} from {here.me ? 'you' : here.name}</span> : null}</p>
+          <p className="ip-where"><Link href={`/in/${x.place_id}`}>{shop ? whereOf(shop) : x.place}</Link>{km !== null ? <span className="muted">, {kmText(km)} from {here.me ? 'you' : here.name}</span> : null}</p>
           <section className="card ip-shop" aria-label="The shop" data-testid="ask-shop">
             <p><Link href={`/shops/${x.slug}`}><b>{x.business}</b></Link>{x.joined ? <span className="small muted">On Ajar</span> : <span className="small muted" data-testid="not-joined">{ASK.closed(x.business)}</span>}</p>
             {site || tel ? <div className="ip-reach">{contact}</div> : null}

@@ -1,11 +1,13 @@
-import { useState } from 'react';
-import { ScrollView, Text, View, useWindowDimensions } from 'react-native';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { ScrollView, Text, View, useWindowDimensions, type HostInstance } from 'react-native';
+import { useIsFocused } from '@react-navigation/native';
 import { useLayout } from '@almash/kit/native-app/Layout';
-import type { Item } from '@almash/kit/native-app/view';
+import type { Item, ViewDoc } from '@almash/kit/native-app/view';
 import { Badge, Button, H2, Photo, Pressy, useTheme } from '../ui';
 import { HIT, radius, space, type } from '../theme';
 import { Icon, hasIcon } from '../icons';
-import type { Card } from '../adapt';
+import { once, pageOf, type Card } from '../adapt';
+import { views } from '../session';
 
 type Go = (to: string) => void;
 export const Quiet = ({ children }: { children: string }) => { const { c } = useTheme(); return <Text style={{ color: c.text2, fontSize: type.body, lineHeight: 22, paddingVertical: space.s }}>{children}</Text>; };
@@ -37,19 +39,43 @@ export function Rows({ title, items, empty, go }: { title?: string; items: Item[
   );
 }
 function CardFace({ x, go, width }: { x: Card; go: Go; width: number | `${number}%` }) {
-  const { c } = useTheme();
+  const { c } = useTheme(), shape = x.price ? 1 : 1.15;
   return (
-    <Pressy role="link" label={[x.title, ...x.lines].join('. ')} onPress={() => go(x.to)} style={{ width }}>
+    <Pressy role="link" label={[x.price && [x.price, x.unit].filter(Boolean).join(' '), x.title, ...x.lines, x.tag].filter(Boolean).join('. ')} onPress={() => go(x.to)} style={{ width }}>
       <View style={{ gap: 2 }}>
-        {x.image ? <Photo uri={x.image} alt={x.alt ?? x.title} ratio={1.15} /> : <View style={{ aspectRatio: 1.15, borderRadius: radius.inner, backgroundColor: c.surface, alignItems: 'center', justifyContent: 'center' }}><Icon name="bag" color={c.text2} size={32} /></View>}
-        <Text style={{ color: c.text, fontSize: type.body, fontWeight: '600', marginTop: space.xs }}>{x.title}</Text>
-        {x.lines.map((l, i) => <Text key={i} style={{ color: i ? c.text2 : c.text, fontSize: type.small }}>{l}</Text>)}
+        <View>{x.image ? <Photo uri={x.image} alt={x.alt ?? x.title} ratio={shape} /> : <View style={{ aspectRatio: shape, borderRadius: radius.inner, backgroundColor: c.surface, alignItems: 'center', justifyContent: 'center' }}><Icon name="bag" color={c.text2} size={32} /></View>}
+          {x.tag ? <Text maxFontSizeMultiplier={1.2} style={{ position: 'absolute', left: space.xs, bottom: space.xs, overflow: 'hidden', borderRadius: 4, paddingHorizontal: 6, paddingVertical: 2, fontSize: 11, backgroundColor: c.card, color: c.text2 }}>{x.tag}</Text> : null}</View>
+        {x.price ? <Text style={{ color: c.text, fontSize: type.body, fontWeight: '700', marginTop: space.xs }}>{x.price}{x.unit ? <Text style={{ fontSize: type.small, fontWeight: '400', color: c.text2 }}> {x.unit}</Text> : null}</Text> : null}
+        <Text numberOfLines={x.price ? 2 : undefined} style={x.price ? { color: c.text, fontSize: type.small, lineHeight: 18 } : { color: c.text, fontSize: type.body, fontWeight: '600', marginTop: space.xs }}>{x.title}</Text>
+        {x.lines.map((l, i) => <Text key={i} numberOfLines={x.price ? 1 : undefined} style={{ color: i || x.price ? c.text2 : c.text, fontSize: x.price ? 12 : type.small }}>{l}</Text>)}
       </View>
     </Pressy>
   );
 }
-/** Listings: two across on a phone, more on a tablet; `rail` puts them in one row that slides. */
-export function Cards({ title, more, rail, cards, go }: { title?: string; more?: { label: string; to: string }; rail?: boolean; cards: Card[]; go: Go }) {
+/** Pages of a feed that load by themselves while the person scrolls; after that, a button, so what stands below can be reached. */
+const BY_ITSELF = 4, LOOK_MS = 400;
+function useFeed(first: Card[], start?: string) {
+  const [got, setGot] = useState<{ cards: Card[]; next?: string; pages: number }>({ cards: [], next: start, pages: 0 }), [state, setState] = useState<'' | 'busy' | 'failed'>('');
+  const busy = useRef(false), end = useRef<HostInstance>(null), { height } = useWindowDimensions(), focused = useIsFocused();
+  const load = useCallback(async () => {
+    if (busy.current || !got.next) return;
+    busy.current = true; setState('busy');
+    const r = await views.get<ViewDoc>(got.next), p = r.ok ? pageOf(r.data) : null;
+    if (p) setGot((x) => ({ cards: [...x.cards, ...p.cards], next: p.next, pages: x.pages + 1 }));
+    setState(p ? '' : 'failed'); busy.current = false;
+  }, [got.next]);
+  const auto = !!got.next && got.pages < BY_ITSELF && state === '' && focused;
+  // the screen's list belongs to the kit and tells no scroll position, so the end of the cards is asked where it stands
+  useEffect(() => {
+    if (!auto) return;
+    const t = setInterval(() => end.current?.measureInWindow((_x, y, w) => { if (w > 0 && y < height * 2) void load(); }), LOOK_MS);
+    return () => clearInterval(t);
+  }, [auto, height, load]);
+  return { cards: got.cards.length ? once([...first, ...got.cards]) : first, end, state, auto, more: !!got.next, load };
+}
+/** Listings: two across on a phone, more on a tablet; `rail` puts them in one row that slides, `next` is the page after these. */
+export function Cards({ title, more, rail, cards: first, next, go }: { title?: string; more?: { label: string; to: string }; rail?: boolean; cards: Card[]; next?: string; go: Go }) {
+  const { cards, ...feed } = useFeed(first, next);
   const { cls } = useLayout(), { width } = useWindowDimensions();
   const across = cls === 'expanded' ? 4 : cls === 'medium' ? 3 : width < 340 ? 1 : 2;
   return (
@@ -57,6 +83,7 @@ export function Cards({ title, more, rail, cards, go }: { title?: string; more?:
       {title ? <Head title={title} more={more} go={go} /> : null}
       {rail ? <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -space.l }} contentContainerStyle={{ paddingHorizontal: space.l, gap: space.m }}>{cards.map((x) => <CardFace key={x.to} x={x} go={go} width={168} />)}</ScrollView>
         : <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginHorizontal: -space.s, rowGap: space.l }}>{cards.map((x, i) => <View key={`${x.to}-${i}`} style={{ width: `${100 / across}%`, paddingHorizontal: space.s }}><CardFace x={x} go={go} width="100%" /></View>)}</View>}
+      {next ? <View ref={feed.end} collapsable={false} style={{ minHeight: 1 }}>{feed.state === 'busy' || feed.auto ? <Quiet>Loading more</Quiet> : feed.more ? <Button kind="quiet" title={feed.state === 'failed' ? 'That did not load. Try again' : 'Show more'} onPress={() => void feed.load()} /> : null}</View> : null}
     </View>
   );
 }
