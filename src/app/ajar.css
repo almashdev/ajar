@@ -124,6 +124,8 @@ ol.steps > li > b { display: block; font-family: var(--ff-display); color: var(-
 .publishbar { position: sticky; bottom: 0; background: var(--paper); border-top: 1px solid var(--line); padding: 12px 0; margin-top: 20px; }
 .saved { font-size: .85rem; color: var(--text-2); min-height: 1.3em; }
 fieldset { min-width: 0; border: 1px solid var(--line); border-radius: var(--r); padding: 18px; margin: 0 0 16px; background: var(--card); } legend { font: 700 1.1rem var(--ff-display); color: var(--ink); padding: 0 8px; }
+/* The title stands inside the white box, not across its edge: a floated legend is a plain block (or grid item) of the fieldset. */
+:where(fieldset:not(.earn-pick, .ff-g)) > legend { float: left; width: 100%; padding: 0 0 8px; } :where(fieldset:not(.earn-pick, .ff-g) > legend) + * { clear: both; }
 
 /* tables (account and staff) */
 .tbl { width: 100%; border-collapse: collapse; background: var(--card); border: 1px solid var(--line); border-radius: var(--r); overflow: hidden; }
