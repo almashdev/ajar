@@ -30,4 +30,5 @@ How it was tested: every page as a visitor, renter, lister and each staff role a
 | Copy a listing, add many items, price suggestion, earnings by month, answer badges, extra days in one tap | built (0134) |
 | Payouts held on signs of fraud | built (0136) |
 | Free account invitations to the imported shops | built, off: waits for the anti-spam check, a mailing address and a sending subdomain |
-| Photo order by drag, a calendar on the listing page, members blocking each other, shop items on the map | next |
+| Choose the cover photo of a listing | built |
+| Members blocking each other, shop items on the map | next |

@@ -79,3 +79,8 @@ select app.api('earnings', jsonb_build_object('account_id', :'l', 'year', '2025'
 select test.ok('the month adds up: rental less commission plus tip is what they keep', :'e'::jsonb -> 'months' = '[{"month": 3, "items": 1, "currency": "CAD", "net_cents": 7500, "tips_cents": 500, "gross_cents": 8500, "commission_cents": 1500}]'::jsonb, :'e');
 select test.ok('the year is on the list', :'e'::jsonb -> 'years' @> '[2025]');
 select test.eq('another member sees nothing of it', jsonb_array_length(app.api('earnings', jsonb_build_object('account_id', :'r', 'year', '2025')) -> 'rows'), 0);
+
+-- the cover photo: the one with the lowest order comes first (the listing editor's "Make it the cover")
+insert into app.listing_photo (listing_id, sort, storage_key, content_type, bytes) values (:'lid', 90, 'listing/lt/cover-a.jpg', 'image/jpeg', 10), (:'lid', 91, 'listing/lt/cover-b.jpg', 'image/jpeg', 10);
+select app.api('photo_update', jsonb_build_object('account_id', (select account_id from app.listing where id = :'lid'), 'id', (select id from app.listing_photo where storage_key = 'listing/lt/cover-b.jpg'), 'sort', -5));
+select test.eq('the chosen photo is the cover', app.api('listing_get', jsonb_build_object('slug', (select slug from app.listing where id = :'lid'), 'account_id', (select account_id from app.listing where id = :'lid'))) -> 'photos' -> 0 ->> 'key', 'listing/lt/cover-b.jpg');

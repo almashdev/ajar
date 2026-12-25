@@ -1,7 +1,7 @@
 'use client';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { publishListing, removePhoto, saveListing, saveRentalSettings, updatePhoto, pauseListing, duplicateListing, type Mine } from '@/server/actions/listing';
+import { publishListing, removePhoto, coverPhoto, saveListing, saveRentalSettings, updatePhoto, pauseListing, duplicateListing, type Mine } from '@/server/actions/listing';
 import { Form } from '@/features/forms/Form';
 import { resizePhoto } from './resize';
 import { PriceSuggest } from './PriceSuggest';
@@ -67,6 +67,11 @@ export function ListingEditor({ initial, categories, places, maxPhotos, verified
     if (!r.ok) { setMsg({ ok: false, text: r.message ?? 'Not removed.' }); return; }
     setL((o) => ({ ...o, photos: o.photos.filter((p) => p.id !== id) }));
   }
+  async function makeCover(id: string) {
+    const first = Math.min(...l.photos.map((p) => p.sort)), r = await coverPhoto(id, first);
+    if (!r.ok) { setMsg({ ok: false, text: r.message ?? 'Not changed.' }); return; }
+    setL((o) => ({ ...o, photos: [...o.photos.filter((p) => p.id === id).map((p) => ({ ...p, sort: first - 1 })), ...o.photos.filter((p) => p.id !== id)] }));
+  }
   async function publish() {
     setBusy(true); setCar(false); setMsg(null); setMissing([]);
     if (!(await flush())) { setBusy(false); return; }
@@ -101,6 +106,7 @@ export function ListingEditor({ initial, categories, places, maxPhotos, verified
             <li key={p.id}>
               <img src={`/media/${p.key}`} alt={p.alt || `${v.title || 'Listing'}, photo ${i + 1}`} width={140} height={140} />
               <label className="field"><span className="small">Describe photo {i + 1}</span><input type="text" defaultValue={p.alt} maxLength={160} placeholder={`${v.title || 'Item'}, photo ${i + 1}`} onBlur={(e) => { void updatePhoto(p.id, e.target.value); }} /></label>
+              {i ? <button type="button" className="btn btn--ghost btn--sm ghost sm" onClick={() => void makeCover(p.id)}>Make photo {i + 1} the cover</button> : <span className="small muted">The cover</span>}
               <button type="button" className="btn btn--ghost btn--sm ghost sm" onClick={() => void dropPhoto(p.id)}>Remove photo {i + 1}</button>
             </li>
           ))}

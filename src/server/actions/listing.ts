@@ -36,6 +36,12 @@ export async function updatePhoto(id: string, alt: string): Promise<{ ok: boolea
   if (!a) return { ok: false, message: 'Sign in to continue.' };
   try { await api('photo_update', { account_id: a.id, id, alt }); return { ok: true }; } catch (e) { return { ok: false, message: said(e) }; }
 }
+/** The cover is the photo with the lowest order: this one goes before every other. */
+export async function coverPhoto(id: string, before: number): Promise<{ ok: boolean; message?: string }> {
+  const a = await currentAccount();
+  if (!a) return { ok: false, message: 'Sign in to continue.' };
+  try { await api('photo_update', { account_id: a.id, id, sort: Math.trunc(before) - 1 }); return { ok: true }; } catch (e) { return { ok: false, message: said(e) }; }
+}
 export async function removePhoto(id: string): Promise<{ ok: boolean; message?: string }> {
   const a = await currentAccount();
   if (!a) return { ok: false, message: 'Sign in to continue.' };
