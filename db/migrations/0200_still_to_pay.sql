@@ -1,4 +1,4 @@
--- 0199 (almash REQ-112): what the customer owes. Everything open has a way to pay it (a monthly payment the card refused, an
+-- 0200 (almash REQ-112): what the customer owes. Everything open has a way to pay it (a monthly payment the card refused, an
 -- extension, a charge after the rental, a dearer price), and the amount is always the one worked out here at that moment.
 -- An offer can be changed while it is out, a rental after it is accepted or paid. A dearer change is a balance; a cheaper one
 -- is one refund that waits for a person. Days of an extension are billed once, at the price a day the rental was booked at.
@@ -170,7 +170,14 @@ begin
 end $$;
 revoke all on function app.refund_add(uuid, bigint, text, uuid, boolean) from public, anon, authenticated;
 grant execute on function app.refund_add(uuid, bigint, text, uuid, boolean) to service_role;
-select pg_temp.patch_fn('app.d_refund_decide(jsonb)', $o$  select * into a from app.refund_ask where id = app.uuid_of(p, 'id') for update;$o$, $n$  -- the rental first, as everywhere: a change of the price at this moment waits
+-- who may not approve it: the one who asked, and for a changed price everyone who ever lowered the price of this paid rental
+create function app.refund_mine(a app.refund_ask) returns boolean language sql stable security definer set search_path = app, pg_temp as $$
+  select a.asked_by is not distinct from app.me() or (a.change and exists (select 1 from app.rental_change where request_id = a.request_id and settles and delta_cents < 0 and by_staff = app.me())) $$;
+-- a cancellation leaves out money that already waits here: declining it would keep that money, so the reason says so
+select pg_temp.patch_fn('app.d_approvals(jsonb)', $o$'mine', a.asked_by = app.me()$o$, $n$'mine', app.refund_mine(a)$n$,
+  $o$'reason', a.reason,$o$, $n$'reason', a.reason || case when q.cancelled_at > a.created_at then '. The rental was cancelled after this was asked, and the cancellation refund does not include this money.' else '' end,$n$);
+select pg_temp.patch_fn('app.d_refund_decide(jsonb)', $o$if a.asked_by = app.me() then raise exception 'You asked for this refund, so$o$, $n$if app.refund_mine(a) then raise exception 'You asked for this refund or lowered the price, so$n$,
+  $o$  select * into a from app.refund_ask where id = app.uuid_of(p, 'id') for update;$o$, $n$  -- the rental first, as everywhere: a change of the price at this moment waits
   perform 1 from app.rent_request where id = (select request_id from app.refund_ask where id = app.uuid_of(p, 'id')) for update;
   select * into a from app.refund_ask where id = app.uuid_of(p, 'id') for update;$n$,
   $o$  update app.todo set done_at = now() where subject = 'refund:' || a.id and done_at is null;$o$, $n$  if not v_approve then perform app.change_put(a.request_id, a.parts); end if;
@@ -238,7 +245,31 @@ select pg_temp.patch_fn('app.ledger_parts(text,text)', $o$  elsif p_ref like 'AJ
     return (select coalesce(app.change_ledger((select f.parts from app.payment_request f where f.reference = p_ref and f.status = 'paid' order by f.settled_at desc limit 1), q2.lister_id), app.ledger_rental_parts(q2))
       from app.rental_change c join app.rent_request q2 on q2.id = c.request_id where c.number = p_ref);
   elsif p_ref like 'AJT-%' then$n$);
-select pg_temp.patch_fn('app.ledger_refund(app.payment)', $o$  v_amt := app.ledger_base(x.amount_cents$o$, $n$  v_parts := coalesce((select (select jsonb_agg(case when e ->> 'a' like '40%' then e || '{"a": "4900"}' else e end) from jsonb_array_elements(app.change_ledger(a.parts, q.lister_id)) e)
+-- After a cancellation of a changed rental the books go back to what is kept: the lister's part, the fees and the tax that were not
+-- given back, and a price cut whose refund was declined (unallocated). Each refund takes its share of what is still too much. Null: not such a rental (a cart is booked as a whole).
+create function app.ledger_left(q app.rent_request, p_cents bigint) returns jsonb language plpgsql stable security definer set search_path = app, pg_temp as $$
+declare v jsonb; v_sum bigint; v_day date := (q.cancelled_at at time zone 'America/Toronto')::date; v_keep boolean := coalesce(q.lister_earnings_cents, 0) + coalesce(q.commission_cents, 0) > 0;
+begin
+  if q.cancelled_at is null or not exists (select 1 from app.rental_change where request_id = q.id and settles) or exists (select 1 from app.cart_checkout where payment_id = q.payment_id) then return null; end if;
+  q := app.paid_price(q);
+  select jsonb_agg(jsonb_build_object('a', a, 'party', case when a in ('2000', '2200') then q.lister_id end, 'cents', c)), sum(c) into v, v_sum from (
+    select a, sum(c)::bigint c from (
+      select case when l.account_code like '40%' then '4900' else l.account_code end a, l.credit_cents - l.debit_cents c from app.journal j join app.journal_line l on l.journal_id = j.id
+        where j.ref in (select q.number union all select number from app.rental_extension where request_id = q.id union all select number from app.instalment where rent_request_id = q.id union all select number from app.rental_change where request_id = q.id)
+          and j.memo !~ '^(Deposit hold|Wallet (gift|reimbursement|adjust))' and j.kind in ('payment', 'refund', 'wallet') and l.account_code not in ('1000', '1010', '2300', '5000')
+      union all select k.a, -app.ledger_base(k.c, q.currency, v_day) from (values ('2000', q.lister_earnings_cents), ('4900', q.renter_fee_cents + q.commission_cents), ('2100', q.tax_cents - q.handoff_tax_cents), ('5020', -q.discount_cents), ('2400', greatest(-app.parts_total(q.change_open), 0))) k (a, c) where v_keep) x group by a) y where c <> 0;
+  -- never more than what is too much: a rest is a fee that was given back
+  if coalesce(v_sum, 0) < p_cents then v := coalesce(v, '[]') || jsonb_build_array(jsonb_build_object('a', '4900', 'cents', p_cents - coalesce(v_sum, 0))); end if;
+  return v;
+end $$;
+-- credit that went back for a changed price is split like the change, as money to a card is
+select pg_temp.patch_fn('app.ledger_wallet(app.wallet_entry)', $o$  if w.kind = 'spent' and v_parts$o$, $n$  if w.kind in ('returned', 'refund') and q.id is not null then
+    v_parts := coalesce(app.ledger_left(q, v_amt), app.change_ledger((select parts from app.refund_ask where id = w.refund_ask_id and change), q.lister_id), v_parts); end if;
+  if w.kind = 'spent' and v_parts$n$);
+select pg_temp.patch_fn('app.ledger_refund(app.payment)', $o$  return app.ledger_post('refund:'$o$, $n$  v_parts := coalesce((select app.ledger_left(q, v_amt) from app.refund_ask a join app.rent_request q on q.id = a.request_id
+    where a.refund_id = x.refund_id or (a.payment_id = x.parent_id and a.status = 'sending' and a.amount_cents = x.amount_cents) limit 1), v_parts);
+  return app.ledger_post('refund:'$n$,
+  $o$  v_amt := app.ledger_base(x.amount_cents$o$, $n$  v_parts := coalesce((select (select jsonb_agg(case when e ->> 'a' like '40%' then e || '{"a": "4900"}' else e end) from jsonb_array_elements(app.change_ledger(a.parts, q.lister_id)) e)
     from app.refund_ask a join app.rent_request q on q.id = a.request_id where a.change and (a.refund_id = x.refund_id or (a.payment_id = x.parent_id and a.status = 'sending' and a.amount_cents = x.amount_cents)) limit 1), v_parts);
   v_amt := app.ledger_base(x.amount_cents$n$,
   $o$app.ledger_cancel_parts(q)$o$, $n$app.ledger_cancel_parts(app.paid_price(q))$n$);
@@ -443,6 +474,15 @@ select pg_temp.patch_fn('app.api_extension_ask(jsonb)', $o$v_quote := app.quote(
   if coalesce(p ->> 'cards', 'true') <> 'false' and not exists (select 1 from app.payment_customer k$n$,
   $o$total_cents, currency, status, answered_at)$o$, $n$total_cents, currency, status, no_card, answered_at)$n$,
   $o$then 'accepted' else 'asked' end, case$o$, $n$then 'accepted' else 'asked' end, coalesce(p ->> 'cards', 'true') = 'false', case$n$);
+-- extra days agreed while cards are off wait for the renter's e-Transfer: until it is on its way the renter can take them back, or ask for other days
+select pg_temp.patch_fn('app.extension_json(app.rental_extension)', $o$'error', x.error,$o$, $n$'error', x.error, 'can_withdraw', x.status = 'asked' or (x.status = 'accepted' and coalesce(x.no_card, false)),$n$);
+select pg_temp.patch_fn('app.api_extension_answer(jsonb)', $o$  select e.* into x$o$, $n$  perform 1 from app.rent_request where id = (select request_id from app.rental_extension where id = app.uuid_of(p, 'extension_id')) for update;  -- the rental first (payreq_lock)
+  select e.* into x$n$,
+  $o$and e.status = 'asked' and$o$, $n$and (e.status = 'asked' or (e.status = 'accepted' and e.no_card and q2.renter_id = app.uuid_of(p, 'account_id'))) and$n$,
+  $o$  if v_who = 'renter' then$o$, $n$  if v_who = 'renter' then
+    if app.transfer_reported(array[x.number]) then raise exception 'You told us your e-Transfer for these days is on its way. Send our team a message to change them.' using errcode = 'P0001'; end if;
+    update app.payment_request set status = 'canceled' where reference = x.number and status = 'open';
+    if x.status = 'accepted' then perform app.push_notify(q.lister_id, null, 'bookings', 'Extra days withdrawn', l.title || ': the renter took back the extra days. The rental ends as agreed.', '/account/requests/' || q.id, 'request-' || q.number); end if;$n$);
 select pg_temp.patch_fn('app.api_extension_view(jsonb)', $o$(app.quote(l, q.end_date + 1, o.d, q.units) ->> 'total_cents')$o$, $n$(app.extension_quote(q, l, o.d) ->> 'total_cents')$n$);
 -- a payment that arrived for something already paid or no longer due is matched by a person, never sent back by itself
 create function app.paid_for_nothing(p_ref text, p_payment uuid) returns void language sql security definer set search_path = app, pg_temp as $$
@@ -595,7 +635,9 @@ select pg_temp.patch_fn('app.api_tick_money(jsonb)', $o$  return jsonb_build_obj
   return jsonb_build_object('notices', v_notices,$n$,
   $o$where i.status in ('due', 'failed') and i.due_on <= v_now::date$o$, $n$where i.status in ('due', 'failed') and i.due_on <= v_now::date and not exists (select 1 from app.payment_request f where f.reference = i.number and f.status = 'open' and f.expires_at > now())$n$);
 select pg_temp.patch_fn('app.api_extensions_due(jsonb)', $o$where e.status = 'accepted' and e.payment_id is null$o$, $n$where e.status = 'accepted' and e.payment_id is null and e.no_card is not true and not exists (select 1 from app.payment_request f where f.reference = e.number and f.status = 'open' and f.expires_at > now())$n$);
-select pg_temp.patch_fn('app.api_instalment_result(jsonb)', $o$  if i.id is null then return$o$, $n$  if i.id is null and v_ok and not exists (select 1 from app.instalment where payment_id = app.uuid_of(p, 'payment_id')) then
+-- a card that was declined today shows the month at once, also one that was due before this came
+select pg_temp.patch_fn('app.api_instalment_result(jsonb)', $o$tried_at = now(), status =$o$, $n$tried_at = now(), shown = case when v_ok then shown else true end, status =$n$,
+  $o$  if i.id is null then return$o$, $n$  if i.id is null and v_ok and not exists (select 1 from app.instalment where payment_id = app.uuid_of(p, 'payment_id')) then
     perform app.paid_for_nothing((select number from app.instalment where id = app.uuid_of(p, 'id')), app.uuid_of(p, 'payment_id')); end if;
   if i.id is null then return$n$,
   $o$'Contact the renter and agree how they pay the balance.'$o$, $n$'The renter can pay it from their rental page. Contact them if they do not.'$n$);
@@ -657,10 +699,10 @@ do $$
 declare f regprocedure;
 begin
   for f in select p.oid::regprocedure from pg_proc p where p.pronamespace = 'app'::regnamespace and p.proname in ('dollars', 'billed_days', 'rental_price_map', 'price_map_cut', 'price_map_day', 'price_map_cents', 'extension_quote', 'price_parts', 'change_due_cents', 'rental_hand_cents', 'parts_total', 'parts_share', 'change_put', 'change_take', 'paid_price', 'payreq_lock', 'todo_open',
-      'change_credit_sync', 'change_ledger', 'transfer_reported', 'change_notices', 'd_request_change', 'd_request_change_send', 'api_request_again', 'paid_for_nothing', 'owed_request', 'owed_cents', 'owed_rows', 'api_owed', 'api_owed_begin', 'api_owed_view', 'owed_paid', 'owed_receipt', 'claim_due_notice') loop
+      'change_credit_sync', 'change_ledger', 'ledger_left', 'refund_mine', 'transfer_reported', 'change_notices', 'd_request_change', 'd_request_change_send', 'api_request_again', 'paid_for_nothing', 'owed_request', 'owed_cents', 'owed_rows', 'api_owed', 'api_owed_begin', 'api_owed_view', 'owed_paid', 'owed_receipt', 'claim_due_notice') loop
     execute format('revoke all on function %s from public, anon, authenticated', f);
     execute format('grant execute on function %s to service_role', f);
   end loop;
 end $$;
 
-update app.schema_marker set version = 199, applied_at = now();
+update app.schema_marker set version = 200, applied_at = now();

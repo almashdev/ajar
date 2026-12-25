@@ -52,8 +52,8 @@
       "kind": "chapter",
       "title": "Rental terms and approvals",
       "blurb": "",
-      "body_md": "1. **Rental terms** shows what every renter signs with a rental: Ajar's clauses, then the lister's own terms. The cancellation hours and refund share come from **Settings**.\n2. Refunds above the Finance limit wait on **Refund approvals**. You cannot approve a refund you asked for; another Admin does.",
-      "html": "<div class=\"gd-stepblock\"><ol class=\"gd-ol\"><li><span class=\"gd-n\" aria-hidden=\"true\">1</span><div class=\"gd-t\"><b class=\"gd-ui\">Rental terms</b> shows what every renter signs with a rental: Ajar&#39;s clauses, then the lister&#39;s own terms. The cancellation hours and refund share come from <b class=\"gd-ui\">Settings</b>.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">2</span><div class=\"gd-t\">Refunds above the Finance limit wait on <b class=\"gd-ui\">Refund approvals</b>. You cannot approve a refund you asked for; another Admin does.</div></li></ol></div>"
+      "body_md": "1. **Rental terms** shows what every renter signs with a rental: Ajar's clauses, then the lister's own terms. The cancellation hours and refund share come from **Settings**.\n2. Refunds above the Finance limit wait on **Refund approvals**. You cannot approve a refund you asked for, or one that follows from a price you lowered; another Admin does.",
+      "html": "<div class=\"gd-stepblock\"><ol class=\"gd-ol\"><li><span class=\"gd-n\" aria-hidden=\"true\">1</span><div class=\"gd-t\"><b class=\"gd-ui\">Rental terms</b> shows what every renter signs with a rental: Ajar&#39;s clauses, then the lister&#39;s own terms. The cancellation hours and refund share come from <b class=\"gd-ui\">Settings</b>.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">2</span><div class=\"gd-t\">Refunds above the Finance limit wait on <b class=\"gd-ui\">Refund approvals</b>. You cannot approve a refund you asked for, or one that follows from a price you lowered; another Admin does.</div></li></ol></div>"
     },
     {
       "slug": "terms-notices",

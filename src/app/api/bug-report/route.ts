@@ -1,37 +1,16 @@
-import { readBugReport, bugShotKey } from '@almash/kit/src/bug-report/server.ts';
 import { storage } from '@/integrations/storage';
+import { bugReport } from '@/server/bug-report';
 import { kitCall } from '@/server/bug-guide';
 import { currentStaff } from '@/server/staff';
-import { SCHEMA_MARKER } from '@/lib/schema-marker';
-import { appUrl } from '@/lib/env';
 
-// Report a bug (0082; kit bug-report, as the Almash site has it): POST the form a BugReportButton sends (checked and
-// cleaned again here), the pictures kept in kit storage (private, bug-reports/<id>/, key made here). GET ?id=<report>&n=<i>:
-// one picture, for its reporter or an Admin (the database decides who may read the report). Never cached.
+// Report a bug (0082, REQ-112): POST a report or one of its pictures (src/server/bug-report.ts). GET ?id=<report>&n=<i>: one
+// picture, for its reporter or an Admin (the database decides who may read the report). Never cached.
 export const dynamic = 'force-dynamic';
 const H = { 'cache-control': 'private, no-store' };
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
-const words = (e: unknown, d: string) => (e instanceof Error ? e.message.replace(/^.*?ERROR:\s*/, '') : d);
-type Shot = { path: string; mime: string; bytes: number; kind: string };
+type Shot = { path: string; mime: string };
 
-export async function POST(req: Request) {
-  const st = await currentStaff();
-  if (!st) return Response.json({ ok: false, message: 'Sign in again.' }, { status: 401, headers: H });
-  const r = await readBugReport(await req.formData().catch(() => null), { origin: appUrl(), portals: ['staff'], schema: SCHEMA_MARKER, userAgent: req.headers.get('user-agent') });
-  if (!r.ok) return Response.json({ ok: false, message: r.message }, { status: r.status, headers: H });
-  try {
-    const shots: Shot[] = [];
-    for (const s of r.shots) {
-      const path = bugShotKey(r.report.id, s.ext);
-      await storage().put(path, s.bytes, s.mime);
-      shots.push({ path, mime: s.mime, bytes: s.bytes.length, kind: s.kind });
-    }
-    const out = await kitCall<{ id: string; number: string }>('bug_report_create', { p_by: st.id, p: { ...r.report, portal: 'staff', screenshots: shots } });
-    return Response.json({ ok: true, data: out }, { headers: H });
-  } catch (e) {
-    return Response.json({ ok: false, message: words(e, 'The report was not sent.') }, { status: 400, headers: H });
-  }
-}
+export const POST = (req: Request) => bugReport(req);
 
 export async function GET(req: Request) {
   const q = new URL(req.url).searchParams;

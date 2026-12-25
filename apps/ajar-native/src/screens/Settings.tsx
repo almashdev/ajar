@@ -5,7 +5,7 @@ import { go } from '../nav';
 import { api, biometricOn, getToken, setBiometric, setToken } from '../session';
 import { alertsOn, turnOffAlerts, turnOnAlerts } from '../push';
 import { sessionChanged } from '../changes';
-import { Button, Card, H1, Note, P, Screen, useTheme } from '../ui';
+import { Button, Card, Note, P, Screen, useTheme } from '../ui';
 import { HIT, space, type } from '../theme';
 import { Rows } from '../blocks/Lists';
 
@@ -34,7 +34,6 @@ export function Settings(_: { path?: string }) {
     </View>);
   return (
     <Screen>
-      <H1>Settings on this device</H1>
       {signedIn || team ? <Card>
         {line('Phone alerts', 'Requests, offers, pickups, messages and payouts. Turning them on sends a test alert.', alerts, alertSwitch)}
         {line('Lock with Face ID or fingerprint', 'Asks again after five minutes away.', bio, lockSwitch)}

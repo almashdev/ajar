@@ -58,7 +58,7 @@ As an Admin you see every staff page plus the Admin section. Start at Setup: it 
 
 ## Rental terms and approvals {#terms}
 1. **Rental terms** shows what every renter signs with a rental: Ajar's clauses, then the lister's own terms. The cancellation hours and refund share come from **Settings**.
-2. Refunds above the Finance limit wait on **Refund approvals**. You cannot approve a refund you asked for; another Admin does.
+2. Refunds above the Finance limit wait on **Refund approvals**. You cannot approve a refund you asked for, or one that follows from a price you lowered; another Admin does.
 
 ## Terms notices {#terms-notices}
 > blurb: Tell people that the terms changed.

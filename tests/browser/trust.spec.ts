@@ -1,4 +1,6 @@
 import { test, expect } from '@playwright/test';
+import { readFileSync } from 'node:fs';
+import sharp from 'sharp';
 import { pageIsSound, signInAs, signInStaff, state } from './helpers';
 
 // R3 trust builds at both widths: saving a listing (YP-22), the privacy page (YP-19), the team access page (YP-18).
@@ -165,9 +167,15 @@ test('a new member adds their ID for checking', async ({ page, context }) => {
     const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64');
     await expect(page.getByTestId('id-front').getByRole('button', { name: 'Choose a photo' })).toBeEnabled();
     await page.getByTestId('id-front-input').setInputFiles({ name: 'id.png', mimeType: 'image/png', buffer: png });
+    // a picture nobody can read is asked for again at once, with the reason (0198)
+    await expect(page.getByTestId('id-front')).toContainText('too small to read');
+    await page.getByTestId('id-front').getByRole('button', { name: /^Remove/ }).click();
+    const photo = readFileSync('tests/browser/photo.jpg'), words = Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="800">${Array.from({ length: 16 }, (_, i) => `<text x="20" y="${40 + i * 48}" font-size="34">Sample card, line ${i}, 0123456789 not a real ID</text>`).join('')}</svg>`);
+    const readable = (turned: boolean) => sharp(photo).flop(turned).resize(1200, 800).composite([{ input: words }]).jpeg().toBuffer();
+    await page.getByTestId('id-front-input').setInputFiles({ name: 'id.jpg', mimeType: 'image/jpeg', buffer: await readable(false) });
     await expect(page.getByTestId('id-front')).toContainText('Added');
     // the selfie is still on its way when the form is sent: it goes by itself
-    await page.getByTestId('id-selfie-input').setInputFiles({ name: 'me.png', mimeType: 'image/png', buffer: png });
+    await page.getByTestId('id-selfie-input').setInputFiles({ name: 'me.jpg', mimeType: 'image/jpeg', buffer: await readable(true) });
     // an ID never touches the device's own storage
     expect(await page.evaluate(async () => JSON.stringify(await new Promise((ok) => { const r = indexedDB.open('ajar-uploads'); r.onsuccess = () => { const q = r.result.transaction('rows').objectStore('rows').getAll(); q.onsuccess = () => ok(q.result); }; })))).toBe('[]');
     await page.getByTestId('id-submit').getByRole('button', { name: 'Send for checking' }).click();

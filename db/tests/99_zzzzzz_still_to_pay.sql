@@ -1,4 +1,4 @@
--- 0199 what the customer owes (REQ-112): changed offers and rentals, the balance and the credit, extensions billed once,
+-- 0200 what the customer owes (REQ-112): changed offers and rentals, the balance and the credit, extensions billed once,
 -- what is still to pay and paying it.
 select test.suite('still to pay');
 update app.setting set value = 'false' where key in ('id_check_on', 'require_lister_approval', 'payout_auto', 'rental_terms_required', 'skip_closed_days');
@@ -11,6 +11,7 @@ update app.account set email_verified_at = now() where id in (:'l', :'r', :'z');
 select test.mk_staff('SpFin', 'finance') as fin \gset
 select test.mk_staff('SpAdm', 'admin') as adm \gset
 select test.mk_staff('SpSup', 'support') as sup \gset
+select test.mk_staff('SpAdmTwo', 'admin') as adm2 \gset
 create function pg_temp.d(n integer) returns date language sql as $$ select (now() at time zone 'America/Toronto')::date + n $$;
 create function pg_temp.ask(l uuid, r uuid, p_title text, p_day integer, p_days integer) returns uuid language plpgsql as $$
 declare v uuid; s text; begin
@@ -117,7 +118,11 @@ select id as ra1 from app.refund_ask where request_id = :'a' and status = 'waiti
 select test.throws('the Admin who changed the price does not approve its refund', format($$select app.door(%L, 'aal2', 'admin_do', 'refund_decide', jsonb_build_object('id', %L, 'approve', true))$$, :'adm', :'ra1'), 'another Admin approves');
 select pg_temp.change(:'sup', :'a', '{"price": "250"}');
 select test.throws('an approval is for the amount that was seen: after another change it is refused', format($$select app.door(%L, 'aal2', 'admin_do', 'refund_decide', jsonb_build_object('id', %L, 'approve', true))$$, :'adm', :'ra1'), 'not waiting');
-select app.door(:'adm', 'aal2', 'admin_do', 'refund_decide', jsonb_build_object('id', id, 'approve', true)) from app.refund_ask where request_id = :'a' and status = 'waiting';
+select test.eq('Support asked for it now, not the Admin', (select asked_by from app.refund_ask where request_id = :'a' and status = 'waiting'), :'sup'::uuid);
+select test.throws('the Admin who lowered it first is refused, also when someone else lowered it last', format($$select app.door(%L, 'aal2', 'admin_do', 'refund_decide', jsonb_build_object('id', (select id from app.refund_ask where request_id = %L and status = 'waiting'), 'approve', true))$$, :'adm', :'a'), 'lowered the price, so another Admin');
+select test.ok('Refund approvals says so to that Admin, and offers it to another', (select (e ->> 'mine')::boolean from jsonb_array_elements(app.door(:'adm', 'aal2', 'staff_read', 'approvals', '{}') -> 'refunds') e where e ->> 'request_id' = :'a')
+  and not (select (e ->> 'mine')::boolean from jsonb_array_elements(app.door(:'adm2', 'aal2', 'staff_read', 'approvals', '{}') -> 'refunds') e where e ->> 'request_id' = :'a'));
+select app.door(:'adm2', 'aal2', 'admin_do', 'refund_decide', jsonb_build_object('id', id, 'approve', true)) from app.refund_ask where request_id = :'a' and status = 'waiting';
 select test.ok('approved: it goes out once and the balance is even', pg_temp.due(:'a') = 0 and pg_temp.credit(:'a') = 0 and (select sum(amount_cents) from app.refund_ask where request_id = :'a' and status = 'approved') = :t1 - (pg_temp.q(:'a')).total_cents);
 select pg_temp.change(:'adm', :'a', '{"price": "260"}');
 select test.eq('after the money went back, the old price is a balance again', pg_temp.due(:'a'), :t1 - (:t1 - (select sum(amount_cents) from app.refund_ask where request_id = :'a' and change and status = 'approved')));
@@ -192,7 +197,9 @@ update app.instalment set tries = 0 where number = :'im';
 update app.todo set done_at = now() where subject = 'instalment:' || :'imid';
 update app.instalment set shown = null where number = :'im';
 select test.eq('a month that was due before this came is not shown as owed: it may have been settled by hand', jsonb_array_length(pg_temp.owed(:'r', :'m')), 0);
-update app.instalment set shown = true where number = :'im';
+select app.api('instalment_result', jsonb_build_object('id', :'imid', 'error', 'The card was declined.')) as imr \gset
+select test.ok('the card is declined today: the email says to pay on the page, and the page shows it at once', :'imr'::jsonb #>> '{notices,0,code}' = 'renter_instalment_failed' and pg_temp.owed(:'r', :'m') #>> '{0,reference}' = :'im');
+update app.instalment set tries = 0 where number = :'im';
 insert into app.payment_customer (party_id, customer_id, method_id) values (:'r', 'cus_sp', 'pm_sp') on conflict (party_id) do update set method_id = 'pm_sp';
 select pg_temp.begin(:'im', :'r', 'sp21') as b21 \gset
 select test.ok('the card on file is not charged while the renter pays', not app.api('tick_money') -> 'instalments' @> jsonb_build_array(jsonb_build_object('number', (pg_temp.q(:'m')).number)));
@@ -288,6 +295,20 @@ select pg_temp.pay(:'nc', :'r', 'sp54');
 select app.api('extension_ask', jsonb_build_object('account_id', :'r', 'id', :'nc', 'end', pg_temp.d(23), 'cards', false)) #>> '{extension,id}' as nce \gset
 select app.api('extension_answer', jsonb_build_object('account_id', :'l', 'extension_id', :'nce', 'accept', true));
 select test.ok('shown at once, and the card on file is left alone', pg_temp.owed(:'r', :'nc') #>> '{0,kind}' = 'extension' and not app.api('extensions_due') -> 'charges' @> jsonb_build_array(jsonb_build_object('id', :'nce')));
+select number as ncn from app.rental_extension where id = :'nce' \gset
+select test.throws('the lister cannot take back what they agreed to', format($$select app.api('extension_answer', jsonb_build_object('account_id', %L, 'extension_id', %L))$$, :'l', :'nce'), 'already answered');
+select app.api('owed_begin', jsonb_build_object('account_id', :'r', 'reference', :'ncn', 'token_sha256', pg_temp.h('sp55')));
+select app.api('etransfer_sent', jsonb_build_object('token_sha256', pg_temp.h('sp55')));
+select test.throws('not while the e-Transfer for them is on its way', format($$select app.api('extension_answer', jsonb_build_object('account_id', %L, 'extension_id', %L))$$, :'r', :'nce'), 'on its way');
+update app.payment_request set sent_at = null where reference = :'ncn';
+select app.api('extension_answer', jsonb_build_object('account_id', :'r', 'extension_id', :'nce')) as ncw \gset
+select test.ok('the renter takes back extra days they have not paid: nothing is owed and the link is closed', :'ncw'::jsonb #>> '{extension,status}' = 'cancelled' and jsonb_array_length(pg_temp.owed(:'r', :'nc')) = 0 and (select status from app.payment_request where reference = :'ncn') = 'canceled');
+select app.api('extension_ask', jsonb_build_object('account_id', :'r', 'id', :'nc', 'end', pg_temp.d(22), 'cards', false)) as nc2 \gset
+select test.ok('and asks for other days', :'nc2'::jsonb #>> '{extension,status}' = 'asked' and (:'nc2'::jsonb #>> '{extension,can_withdraw}')::boolean);
+select app.api('extension_answer', jsonb_build_object('account_id', :'l', 'extension_id', :'nc2'::jsonb #>> '{extension,id}', 'accept', true));
+update app.rental_extension set no_card = false where id = (:'nc2'::jsonb #>> '{extension,id}')::uuid;
+select test.throws('extra days that a card is being charged for are not taken back', format($$select app.api('extension_answer', jsonb_build_object('account_id', %L, 'extension_id', %L))$$, :'r', :'nc2'::jsonb #>> '{extension,id}'), 'already answered');
+update app.rental_extension set status = 'cancelled' where id = (:'nc2'::jsonb #>> '{extension,id}')::uuid;
 update app.rental_extension set status = 'failed', no_card = null where id = :'nce';
 select test.eq('extra days refused before this came are not shown as owed', jsonb_array_length(pg_temp.owed(:'r', :'nc')), 0);
 
@@ -318,7 +339,48 @@ select test.ok('the delivery is the lister''s: no fee, no commission, no tax mov
   and not exists (select 1 from app.journal j join app.journal_line n on n.journal_id = j.id join app.payment y on j.source_key = 'pay:' || y.id where y.reference = pg_temp.adj(:'lb') and n.account_code in ('4000', '4010', '2100')) and pg_temp.open(:'lb') = 0);
 select test.eq('what is open equals the balance on every rental with no refund waiting', (select count(*) from app.rent_request q where q.change_open is not null and q.status <> 'cancelled' and app.parts_total(q.change_open) <> app.change_due_cents(q) + coalesce((select sum(amount_cents) from app.refund_ask a where a.request_id = q.id and a.change and a.status = 'waiting'), 0)), 0::bigint);
 
--- ---------- a payment and a price change at the same moment: both lock the rental first (two sessions: docs/changes/0199_still_to_pay.md)
+-- cancelled after mixed changes: the books end at what the lister keeps, whatever order the refunds go out in
+create function pg_temp.post(q uuid) returns void language plpgsql as $$ declare e jsonb; begin
+  perform app.ledger_payment(y) from app.payment y where y.kind = 'charge' and y.status = 'succeeded' and y.id in (select payment_id from app.rental_charges(pg_temp.q(q)));
+  for e in select jsonb_array_elements(app.api('refunds_due')) loop
+    perform app.refund_event(jsonb_build_object('refund_id', 're_' || (e ->> 'id'), 'intent_id', e ->> 'intent_id', 'amount', (e ->> 'amount_cents')::bigint, 'status', 'succeeded'));
+    perform app.api('refund_result', jsonb_build_object('id', e ->> 'id', 'ok', true, 'refund_id', 're_' || (e ->> 'id')));
+  end loop;
+  perform app.ledger_refund(y) from app.payment y where y.kind = 'refund' and y.refund_id in (select refund_id from app.refund_ask where request_id = q); end $$;
+create function pg_temp.book(q uuid, p text) returns bigint language sql as $$ select coalesce(sum(n.credit_cents - n.debit_cents), 0)::bigint from app.journal j join app.journal_line n on n.journal_id = j.id
+  where n.account_code like p and j.ref in (select number from app.rent_request where id = q union all select number from app.rental_change where request_id = q) $$;
+create function pg_temp.mixed(p_l uuid, p_r uuid, s uuid, a uuid, k text, p_day integer) returns uuid language plpgsql as $$ declare v uuid; begin
+  v := pg_temp.rental(p_l, p_r, 'Mixed changes', p_day, 4);
+  update app.rent_request set handoff = 'delivery', handoff_address = '1 Test St', handoff_postal = 'M5V 1A1' where id = v;
+  perform pg_temp.pay(v, p_r, k); perform pg_temp.change(s, v, '{"price": "90"}');
+  perform app.door(a, 'aal2', 'admin_do', 'refund_decide', jsonb_build_object('id', id, 'approve', true)) from app.refund_ask where request_id = v and status = 'waiting';
+  perform pg_temp.post(v); perform pg_temp.change(s, v, '{"delivery": "80"}');
+  perform pg_temp.pi(pg_temp.begin(pg_temp.adj(v), p_r, k || 'b'), k || 'b', 'succeeded');
+  perform pg_temp.change(s, v, '{"delivery": "20", "price": "60"}'); return v; end $$;
+select pg_temp.mixed(:'l', :'r', :'sup', :'adm', 'sp62', 20) as mx \gset
+select app.rental_cancel(:'mx', 'lister', :'l', 'The item broke.');
+select test.ok('Refund approvals says the rental was cancelled after this refund was asked', (select e ->> 'reason' like '%went down after it was paid. The rental was cancelled after this was asked, and the cancellation refund does not include this money.' from jsonb_array_elements(app.door(:'adm', 'aal2', 'staff_read', 'approvals', '{}') -> 'refunds') e where e ->> 'request_id' = :'mx' limit 1)
+  and not exists (select 1 from jsonb_array_elements(app.door(:'adm', 'aal2', 'staff_read', 'approvals', '{}') -> 'refunds') e where e ->> 'request_id' <> :'mx' and e ->> 'reason' like '%was cancelled after%' and (select status from app.rent_request where id = (e ->> 'request_id')::uuid) <> 'cancelled'));
+select app.door(:'adm', 'aal2', 'admin_do', 'refund_decide', jsonb_build_object('id', id, 'approve', true)) from app.refund_ask where request_id = :'mx' and status = 'waiting';
+select pg_temp.post(:'mx');
+select test.ok('all of it went back: nothing is left for the lister, the fees or the tax', pg_temp.book(:'mx', '2000') = 0 and pg_temp.book(:'mx', '2100') = 0 and pg_temp.book(:'mx', '4%') = 0, concat_ws(' ', pg_temp.book(:'mx', '2000'), pg_temp.book(:'mx', '2100'), pg_temp.book(:'mx', '4%')));
+select pg_temp.mixed(:'l', :'r', :'sup', :'adm', 'sp63', 1) as my \gset
+select app.rental_cancel(:'my', 'renter', :'r', null);
+select app.door(:'adm', 'aal2', 'admin_do', 'refund_decide', jsonb_build_object('id', id, 'approve', true)) from app.refund_ask where request_id = :'my' and status = 'waiting';
+select pg_temp.post(:'my');
+select test.ok('cancelled late: the books say what the lister earns', (pg_temp.q(:'my')).lister_earnings_cents > 0 and abs(pg_temp.book(:'my', '2000') - (pg_temp.q(:'my')).lister_earnings_cents) <= 1, pg_temp.book(:'my', '2000') || ' and ' || (pg_temp.q(:'my')).lister_earnings_cents);
+-- a refund of a price cut that goes back as credit is split like the cut
+select pg_temp.rental(:'l', :'r', 'Credit case', 20, 4) as wc \gset
+update app.rent_request set handoff = 'delivery', handoff_address = '1 Test St', handoff_postal = 'M5V 1A1' where id = :'wc';
+select pg_temp.pay(:'wc', :'r', 'sp64');
+select pg_temp.change(:'sup', :'wc', '{"delivery": "60"}');
+select pg_temp.pi(pg_temp.begin(pg_temp.adj(:'wc'), :'r', 'sp65'), 'sp65', 'succeeded');
+select pg_temp.change(:'sup', :'wc', '{"delivery": "0"}');
+select app.wallet_add(:'r', amount_cents, 'refund', 'Refund as credit', :'wc', id) from app.refund_ask where request_id = :'wc' and status = 'waiting';
+select app.ledger_wallet(w) from app.wallet_entry w where w.rent_request_id = :'wc';
+select test.eq('credit for a delivery taken off comes from the lister alone', (select sum(n.debit_cents - n.credit_cents) from app.journal j join app.journal_line n on n.journal_id = j.id join app.wallet_entry w on j.source_key = 'wallet:' || w.id where w.rent_request_id = :'wc' and n.account_code = '2000')::bigint, 6000::bigint);
+
+-- ---------- a payment and a price change at the same moment: both lock the rental first (two sessions: docs/changes/0200_still_to_pay.md)
 select pg_temp.rental(:'l', :'r', 'Patch bay', 20, 2) as lk \gset
 select pg_temp.pay(:'lk', :'r', 'sp70');
 select pg_temp.change(:'sup', :'lk', '{"price": "150"}');

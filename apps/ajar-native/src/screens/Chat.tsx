@@ -4,7 +4,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import * as SecureStore from 'expo-secure-store';
 import { randomUUID } from 'expo-crypto';
 import Constants from 'expo-constants';
-import { Button, Card, Field, H1, Note, P, useTheme } from '../ui';
+import { Button, Card, Field, Note, P, useTheme } from '../ui';
 import { HIT, radius, space, type } from '../theme';
 
 // The website's live chat as a screen: the same /api/chat requests; the conversation's secret is kept on this phone.
@@ -75,7 +75,6 @@ export function Chat(_: { path?: string }) {
       <View ref={box} onLayout={() => box.current?.measureInWindow((_x, y) => setTop(y || 0))} style={{ flex: 1 }}>
         <KeyboardAvoidingView behavior="padding" keyboardVerticalOffset={top} style={{ flex: 1, width: '100%', maxWidth: 720, alignSelf: 'center' }}>
           <ScrollView ref={list} style={{ flex: 1 }} keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: space.l, gap: space.m }} onContentSizeChange={() => list.current?.scrollToEnd({ animated: true })}>
-            <H1>Chat with us</H1>
             {msgs.length === 0 ? <P quiet>Ask how renting works or about an item, or ask for a person.</P> : null}
             {msgs.map((m) => {
               const mine = m.sender === 'visitor';

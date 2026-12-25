@@ -236,6 +236,9 @@ page({
   acts: dos('lister_nudge', 'lister_step_override')
 });
 
+// The form itself is a screen of the app, for its pictures (apps/ajar-native/src/screens/BugReport.tsx): only an app from before it asks here.
+page({ route: '/staff/bug-reports/new', get: async () => ({ title: 'Report a bug', blocks: [p('This form is in the newest version of the app. On the website, Report a bug is at the top of every team page.')] }) });
+
 // ---- bug reports: an Admin sees every report and sets its status; staff see their own (the database decides)
 type Bug = { id: string; number: string; status: keyof typeof BUG_STATUS_LABEL; severity: keyof typeof BUG_SEVERITY_LABEL; page_path: string; happened: string; created_at: string; reporter: { name: string } | null; expected?: string | null; steps?: string | null; context?: Record<string, unknown>; client_logs?: Array<{ at: string; kind: string; msg: string; status?: number }>; screenshots?: Array<{ path: string }>; admin_notes?: string | null; fixed_in?: string | null };
 page({
@@ -254,7 +257,7 @@ page({
         ...(may(c, 'admin') ? [form('status', 'save', 'Save', [select('status', 'Status', Object.entries(BUG_STATUS_LABEL), b.status), long('note', 'Notes', b.admin_notes), text('fixed_in', 'Fixed in', b.fixed_in)], { id: b.id })] : [])] };
     }
     const r = await kitCall<{ reports: Bug[] }>('bug_reports_read', { p_by: c.staff!.id, p: {} });
-    return { title: 'Bug reports', blocks: [list(r.reports.map((b) => ({ id: b.id, title: `${b.number}: ${b.happened.slice(0, 80)}`, detail: `${BUG_SEVERITY_LABEL[b.severity]} · ${when(b.created_at)}`, badge: { text: BUG_STATUS_LABEL[b.status] }, to: `/staff/bug-reports?id=${b.id}` })), 'No bug reports yet.')] };
+    return { title: 'Bug reports', blocks: [{ t: 'button', label: 'Report a bug', kind: 'primary', to: '/staff/bug-reports/new' }, list(r.reports.map((b) => ({ id: b.id, title: `${b.number}: ${b.happened.slice(0, 80)}`, detail: `${BUG_SEVERITY_LABEL[b.severity]} · ${when(b.created_at)}`, badge: { text: BUG_STATUS_LABEL[b.status] }, to: `/staff/bug-reports?id=${b.id}` })), 'No bug reports yet.')] };
   },
   acts: { save: async (c: Ctx) => {
     if (!may(c, 'admin')) return refuse('refused', 'Only an Admin sets a report\'s status.', 403);
