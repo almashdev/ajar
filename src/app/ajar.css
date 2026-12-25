@@ -587,3 +587,4 @@ summary.an-h { display: flex; align-items: center; justify-content: space-betwee
 main > nav.row + form.row { margin-top: 14px; }
 /* the What's new sheet on a phone: its bug button sits at the foot beside "Got it", never on the words */
 dialog.aknew .akbr-float { top: auto; bottom: max(16px, env(safe-area-inset-bottom)); }
+.grid2.wide { grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr)); }
