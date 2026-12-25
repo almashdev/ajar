@@ -477,10 +477,10 @@ input[type=file] { width: 100%; min-height: 46px; padding: 6px; border: 1.5px da
 input::file-selector-button { min-height: 34px; margin-right: 12px; padding: 4px 14px; border: 0; border-radius: 8px; background: var(--jade-soft); color: var(--jade-2); font: 600 .95rem var(--ff-text); cursor: pointer; }
 input[type=date], input[type=time] { appearance: none; min-width: 0; }
 select:where(:not([multiple])) { appearance: none; padding-right: 38px; text-overflow: ellipsis; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%2312322B' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3.5 6l4.5 4.5L12.5 6'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 12px center; }
-summary { cursor: pointer; } details.card > summary, .card > details > summary { min-height: 44px; display: flex; align-items: center; gap: 10px; font-weight: 600; color: var(--ink); list-style: none; }
-details.card > summary::-webkit-details-marker, .card > details > summary::-webkit-details-marker { display: none; }
-details.card > summary::after, .card > details > summary::after { content: ""; flex: none; width: 9px; height: 9px; margin: -4px 4px 0 auto; border: solid currentColor; border-width: 0 2.2px 2.2px 0; transform: rotate(45deg); transition: transform var(--t-2) var(--ease); }
-details.card[open] > summary::after, .card > details[open] > summary::after { transform: translateY(4px) rotate(225deg); }
+summary { cursor: pointer; } details.card > summary, .card > details:not(.act) > summary { min-height: 44px; display: flex; align-items: center; gap: 10px; font-weight: 600; color: var(--ink); list-style: none; }
+details.card > summary::-webkit-details-marker, .card > details:not(.act) > summary::-webkit-details-marker { display: none; }
+details.card > summary::after, .card > details:not(.act) > summary::after { content: ""; flex: none; width: 9px; height: 9px; margin: -4px 4px 0 auto; border: solid currentColor; border-width: 0 2.2px 2.2px 0; transform: rotate(45deg); transition: transform var(--t-2) var(--ease); }
+details.card[open] > summary::after, .card > details[open]:not(.act) > summary::after { transform: translateY(4px) rotate(225deg); }
 details.card { padding-block: 8px; } details.card[open] { padding-bottom: 20px; } details.card > summary + * { margin-top: 10px; }
 main > .card + .card, main > details.card + details.card, .wrap > .card + .card, .wrap > .card + .note, .wrap > details.card + details.card { margin-top: 14px; }
 
@@ -729,3 +729,20 @@ body:has(.wrap--feed) :is(.top, .foot) > .wrap { max-width: 90rem; }
 .lead-filters .field { margin: 0; } .tbl .btn.sm { white-space: nowrap; }
 /* the open filters keep their button free */
 @media (max-width: 899.98px) { body:has(.ff[open]) .ckbar-chip { display: none; } }
+/* one spacing rule for blocks that follow each other (REQ-116): a card's first and last lines bring no margin of their
+   own, and nothing sits glued to a card or a form */
+.card > :first-child, .card > input[type=hidden]:first-child + * { margin-top: 0; }
+.card > :last-child { margin-bottom: 0; }
+:is(.main, .wrap, .seo-body) > .card + :is(p, div, section, ul, form, details) { margin-top: 14px; }
+:is(.main, .wrap, .seo-body) > .note + .grid2, :is(.main, .wrap) > form + :is(p, form), :is(.main, .wrap) > details + .btn { margin-top: 14px; }
+details.act[open] > summary + * { margin-top: 10px; }
+/* a list card with no link around it lies on its side like the rest: picture beside the words */
+.cards.list .lcard:not(:has(> a)) { flex-direction: row; align-items: flex-start; } .cards.list .lcard:not(:has(> a)) .body { flex: 1; min-width: 0; }
+/* tiles of one row are one height, and links that stand alone are tall enough to tap */
+.statgrid > li { display: grid; }
+.crumbs a, table[data-cards] td > a:only-child { display: inline-block; padding-block: 3px; }
+span.stack { display: inline-flex; flex-direction: column; align-items: flex-start; }
+.seo-body > .vz-faq { margin-block: 24px; }
+:is(.main, .wrap) > :is(ul, .grid2, .tiles) + p { margin-top: 14px; }
+:is(.main, .wrap) > :is(section, details) + :is(details, p) { margin-top: 14px; }
+:is(.main, .wrap) > form.form + form.form { margin-top: 28px; }
