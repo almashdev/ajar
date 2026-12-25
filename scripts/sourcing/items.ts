@@ -191,6 +191,8 @@ export function itemsOnPage(html: string, url: string): Found[] {
 }
 
 // ---- shop software that lists its products as data on a public address ----
+/** The time a variant's name states. A colour ("Rainy Day") is not one, and "24H" beside "28H" or "32H" is the holes of a wheel hub. */
+const termOf = (title: string, all: string): string => title.replace(/(?<!\p{L})(?!(?:full|single|one|per|first|rental|each|a|business)\s)\p{L}+[\s_-]days?(?!\p{L})/giu, ' ').replace(/\b24 ?h\b/gi, (m) => (/\b(?:28|32|36) ?h\b/i.test(all) ? ' ' : m));
 /** Shopify: /products.json. A variant called "1 day" or "Weekend" carries that price. */
 export function fromShopify(body: string, base: URL): Found[] {
   let j: { products?: unknown[] }; try { j = JSON.parse(body) as typeof j; } catch { return []; }
@@ -198,7 +200,8 @@ export function fromShopify(body: string, base: URL): Found[] {
     const words = `${str(p.title)} ${str(p.product_type)} ${[p.tags].flat().map(str).join(' ')} ${str(p.handle)}`;
     const url = same(`/products/${encodeURIComponent(str(p.handle))}`, base); if (!url || SOLD.test(words)) return [];
     const variants = (Array.isArray(p.variants) ? p.variants : []).filter(isDone).slice(0, 60);
-    let q: Prices = {}; for (const v of variants) { const n = Number(str(v.price)); if (n > 0) for (const [k, c] of Object.entries(pricesIn(`$${n.toFixed(2)} per ${str(v.title)}`)) as Array<['day', number]>) if (!(q[k]! <= c)) q[k] = c; }
+    const all = variants.map((v) => str(v.title)).join(' | ');
+    let q: Prices = {}; for (const v of variants) { const n = Number(str(v.price)); if (n > 0) for (const [k, c] of Object.entries(pricesIn(`$${n.toFixed(2)} per ${termOf(str(v.title), all)}`)) as Array<['day', number]>) if (!(q[k]! <= c)) q[k] = c; }
     const timed = hasPrice(q); if (!timed) q = flatOf(Math.min(...variants.map((v) => Number(str(v.price)) * 100).filter((n) => n > 0), 1e12));
     return [{ name: str(p.title), url, ...q, rent: timed || RENT_TEXT.test(words) || RENT_PATH.test(str(p.handle)) || /\brentals?\b/i.test(words), data: true, photos: dataPhotos(p.images, base, str(p.title)), photoPage: url }];
   });
@@ -284,7 +287,7 @@ export async function readStock(url: string, shop: { name: string; kinds: string
   else if (/woocommerce/i.test(front.body)) { woo = true; listed = await data('/wp-json/wc/store/v1/products?per_page=100&', 5, fromWoo, 100); }
   // The shop's own list is its word on each product. A shop named for rentals can sell on its website and rent from another page:
   // nothing in the list says rental, the prices end like a store's, and the menu has one "Rentals" page. Then the list is for sale.
-  const list = found.slice(before), store = list.filter((f) => f.flat && [99, 95, 49].includes(f.flat % 100)).length, unsaid = new Set(list.filter((f) => !f.rent).map((f) => f.url)), nameOf = (f: Found) => key(cleanName(f.name.slice(0, 400)) ?? ''), rented = new Set(list.filter((f) => f.rent).map(nameOf)), forSale = new Set(list.filter((f) => !f.rent).map(nameOf).filter((n) => !rented.has(n)));
+  const whole = listed > 0 && listed % 100 !== 0, list = found.slice(before), store = list.filter((f) => f.flat && [99, 95, 49].includes(f.flat % 100)).length, unsaid = new Set(list.filter((f) => !f.rent).map((f) => f.url)), nameOf = (f: Found) => key(cleanName(f.name.slice(0, 400)) ?? ''), rented = new Set(list.filter((f) => f.rent).map(nameOf)), forSale = new Set(list.filter((f) => !f.rent).map(nameOf).filter((n) => !rented.has(n)));
   if (pure && list.length >= 20 && list.length - unsaid.size < list.length * 0.05 && store >= list.length * 0.4
     && parts(stripBlocks(front.body), new RegExp(LINK), '</a', 400, 600).some((l) => { const u = same(attr(l.tag, 'href') ?? '', home); return !!u && /^(?:our )?rentals?(?: (?:department|services?|info(?:rmation)?))?$/i.test(pageText(l.body)) && !/^\/(?:collections|product|shop)/i.test(new URL(u).pathname); })) pure = false;
 
@@ -313,11 +316,15 @@ export async function readStock(url: string, shop: { name: string; kinds: string
   // item pages the budget did not reach are named by their address, when the address itself says it is an item to rent
   for (const u of productUrls) if (!seen.has(u) && found.length < 6000) { const n = slugName(u); if (n && (pure || RENT_PATH.test(new URL(u).pathname))) found.push({ name: n, url: u, rent: RENT_PATH.test(new URL(u).pathname), data: false }); }
 
+  // A shop whose list cannot be read, or not to its end: an amount with no time beside it, on a page that only mentions rentals, is
+  // a store's price unless the item's own address says rental.
+  const stores = new Set(woo && !pure && !whole ? found.filter((f) => f.byPage && f.flat && !f.day && !f.weekend && !f.week && !RENT_PATH.test(new URL(f.url).pathname)).flatMap((f) => [f.url, nameOf(f)]) : []);
   const best = new Map<string, Omit<SiteItem, 'photos' | 'photo_url'> & { n: number; low: number; shots: Photo[]; page: string | null }>(); let proof = 0;
   for (const f of found) {
     if (!f.rent && !pure) continue;
     // a product beside the rentals ("you may also like") that the shop's own list does not call a rental is for sale
     if (!pure && f.byPage && (woo || f.byPage === 'words') && (unsaid.has(f.url) || forSale.has(nameOf(f)))) continue;
+    if (f.byPage && (stores.has(f.url) || stores.has(nameOf(f)))) continue;
     const title = cleanName(f.name.slice(0, 400)); if (!title || !isThing(title, shop.kinds)) continue;
     const known = tagOf(title, shop.kinds); if (!known && (!f.data || isChrome(title))) continue;
     if (!f.data && isChrome(title) && title.split(' ').length < 3) continue;
