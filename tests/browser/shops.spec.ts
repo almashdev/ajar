@@ -250,3 +250,53 @@ test('wanted: a guest asks, a lister nearby sees it without a name and lists it,
   await expect(page.getByText(what).first()).toBeVisible();
   await sound(page);
 });
+
+// a green picture of any size, in place of the shop's website
+const PIC = Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="900" height="600"><rect width="900" height="600" fill="#2f7d5b"/><text x="20" y="580" font-size="40" fill="#fff">Sample Coast Party</text></svg>');
+test('the photos of a shop\u2019s own website: with a credit, all on the item page, the example when they fail, off with one press', async ({ page, browser }) => {
+  test.setTimeout(120_000);
+  const at = (n: number) => `https://coast.example.test/photos/${n}.jpg`, asked: Array<string | undefined> = [];
+  const [i] = await sql`update app.source_item i set photos = ${[1, 2, 3, 4].map(at)}, photo_url = 'https://coast.example.test/marquee' from app.source_business b where b.id = i.business_id and i.title = 'Sample coast marquee' returning i.id, b.id as shop, b.slug`;
+  await sql`update app.source_business set photos_off = false, claim_token_hash = app.token_hash('photo-token'), claim_token_expires_at = now() + interval '1 day' where id = ${i!.shop}`;
+  let down = false;
+  await page.route('https://coast.example.test/**', async (r) => { asked.push((await r.request().allHeaders()).referer); return down || r.request().url().endsWith('/2.jpg') ? r.abort() : r.fulfill({ contentType: 'image/svg+xml', body: PIC }); });
+  const card = page.locator('.fc[data-src=shop]', { hasText: 'Sample coast marquee' }).first();
+  await page.goto('/in/sampleville-bc');
+  await expect(card.locator('img')).toHaveAttribute('src', at(1));
+  await expect(card).toContainText('Sample Coast Party'); await expect(card).not.toContainText('Example photo');
+  await sound(page);
+  await page.goto(`/shops/${i!.slug}`);
+  await expect(card).toContainText('Photo: Sample Coast Party');
+  await page.goto(`/ask/${i!.id}`);
+  const shown = page.getByTestId('site-photos');
+  await expect(shown.locator('.ip-thumbs a'), 'the one that fails is left out').toHaveCount(2);
+  await expect(shown.locator('figcaption').getByRole('link', { name: 'Sample Coast Party' })).toHaveAttribute('href', 'https://coast.example.test/marquee');
+  await expect(shown.getByRole('link', { name: /Remove them/ })).toHaveAttribute('href', /#claim$/);
+  await sound(page);
+  // by keyboard: it opens large, goes on, and closes back to where it was
+  await shown.locator('.ip-big a').focus(); await page.keyboard.press('Enter');
+  const large = page.getByRole('dialog', { name: /Photos of/ });
+  await expect(large).toContainText('1 of 3'); await page.keyboard.press('ArrowRight'); await expect(large).toContainText('2 of 3'); await expect(large.locator('img')).toHaveAttribute('src', at(3));
+  await expect(large.locator('img')).toHaveCSS('object-fit', 'contain');
+  await sound(page);
+  await page.keyboard.press('Escape'); await expect(large).toBeHidden(); await expect(shown.locator('.ip-big a')).toBeFocused();
+  expect(asked.length).toBeGreaterThan(0); expect(asked.every((x) => x === `${S.base}/`), 'the shop sees who asks').toBe(true);
+  // nothing loads: a labelled example, never a broken picture
+  down = true;
+  await page.reload(); await expect(page.getByTestId('example-photo')).toContainText('Example photo, not the exact item');
+  await page.goto('/in/sampleville-bc'); await expect(card).toContainText('Example photo'); await expect(card.locator('img')).toHaveAttribute('src', /^\/examples\//);
+  // the photo and its credit are in the page itself
+  const plain = await browser.newContext({ javaScriptEnabled: false, baseURL: S.base }), p = await plain.newPage();
+  await p.route('https://coast.example.test/**', (r) => r.abort());
+  await p.goto(`/ask/${i!.id}`); await expect(p.locator('.ip-big img')).toHaveAttribute('src', at(1)); await expect(p.getByTestId('site-photos')).toContainText('Photo: Sample Coast Party');
+  await plain.close();
+  // three choices, and one press takes them off
+  await page.goto('/claim/photo-token');
+  await expect(page.getByRole('button', { name: 'Claim my free account' })).toBeVisible(); await expect(page.getByRole('link', { name: 'Remove my business' })).toBeVisible();
+  await sound(page);
+  await page.goto('/claim/photo-token?do=photos'); await sound(page);
+  await page.getByRole('button', { name: 'Remove my photos' }).click();
+  await expect(page.getByText(/are off Ajar/).first()).toBeVisible();
+  await page.goto(`/ask/${i!.id}`); await expect(page.getByTestId('example-photo')).toBeVisible(); await expect(page.getByTestId('site-photos')).toHaveCount(0);
+  expect((await sql`select photos_off, opted_out_at from app.source_business where id = ${i!.shop}`)[0]).toMatchObject({ photos_off: true, opted_out_at: null });
+});

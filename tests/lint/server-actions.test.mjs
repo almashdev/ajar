@@ -10,7 +10,7 @@ const walk = (dir) => readdirSync(dir).flatMap((f) => { const p = join(dir, f); 
 const files = walk(new URL('../../src', import.meta.url).pathname).map((p) => ({ p: p.replace(/^.*\/src\//, 'src/'), text: readFileSync(p, 'utf8') })).filter((f) => /^['"]use server['"]/.test(f.text));
 const WHO = /\b(currentAccount|currentStaff|requireStaff|requireAdmin|requireAccount|requireInvestorAdmin|asStaff|who|run|change|allowed|me|staffOnly)\(/;
 // no session needed: signing in and out, one-time links, public prices and search
-const VISITOR = new Set(['createAccount', 'signIn', 'sendLink', 'updatePassword', 'answerByToken', 'priceFor', 'handoffQuote', 'mapSearch', 'mapLoad', 'sendLead', 'claimBusiness', 'removeBusiness', 'settlePayment', 'etransferSent', 'wantedStop', 'shopNote', 'confirmEmail', 'signInByLink', 'claimSeen']);
+const VISITOR = new Set(['createAccount', 'signIn', 'sendLink', 'updatePassword', 'answerByToken', 'priceFor', 'handoffQuote', 'mapSearch', 'mapLoad', 'sendLead', 'claimBusiness', 'removeBusiness', 'removePhotos', 'settlePayment', 'etransferSent', 'wantedStop', 'shopNote', 'confirmEmail', 'signInByLink', 'claimSeen']);
 const FREE = new Set(['signOut', 'signOutNow', 'showCurrency', 'endActAs', 'payWithTestCard', 'topUpAds', 'buyGiftCard', 'buyFeatured', 'startStorePlan', 'startListerPlan', 'usePlanFeatured']); // own session or cookie only, or they pass the form to a checked action
 const fns = files.flatMap((f) => f.text.split(/^export async function /m).slice(1).map((x) => ({ p: f.p, name: /^\w+/.exec(x)[0], body: x })));
 

@@ -6,7 +6,8 @@ import { boot } from '@/server/site';
 import { withinLimit } from '@/server/account';
 import { becomeLister, confirmEmail, createAccount, sendLink, signIn, signInByLink, updatePassword } from '@/server/actions/auth';
 import { answerByToken, reviewRental } from '@/server/actions/request';
-import { claimBusiness, removeBusiness } from '@/server/actions/sourcing';
+import { claimBusiness, removeBusiness, removePhotos } from '@/server/actions/sourcing';
+import { PHOTOS_OFF } from '@/features/sourcing/words';
 import type { ListerField } from '@/features/account/ListerForm';
 import { done, formData, gone, refuse, run, view, type Ctx } from '../registry';
 
@@ -123,7 +124,8 @@ view({
     const token = c.params.token ?? '', done = c.query.get('done');
     if (done === 'removed') return { title: 'Done', blocks: [{ t: 'p', text: 'The business is removed from Ajar and we will not write again.' }] };
     if (done === 'stays') return { title: 'Done', blocks: [{ t: 'p', text: 'We will not send this address another invitation. The business has an Ajar account, so it stays.' }, { t: 'button', label: 'Sign in to take its items down', to: withNext('/sign-in', '/account/listings') }] };
-    const b = await api<{ business: string; place: string; items: string[]; stock: number; can_claim: boolean } | null>('source_claim_peek', { token });
+    if (done === 'photos') return { title: 'Done', blocks: [{ t: 'p', text: PHOTOS_OFF }] };
+    const b = await api<{ business: string; place: string; items: string[]; stock: number; can_claim: boolean; photos: boolean } | null>('source_claim_peek', { token });
     if (b?.can_claim) await api('source_claim_seen', { token }).catch(() => null); // a person opened it: the app has no link scanners
     if (!b) return { title: 'This link is no longer active', blocks: [{ t: 'p', text: 'The link was already used, has expired, or the business was removed.' }, { t: 'button', label: 'Sign in to see your leads', to: withNext('/sign-in', '/account/leads') }, { t: 'button', label: 'Contact the team', kind: 'quiet', to: '/contact' }] };
     const remove = { act: 'remove', label: 'Remove my business from Ajar', kind: 'danger' as const, confirm: `We take ${b.business} and its items off Ajar and never email it again.`, params: { token } };
@@ -131,10 +133,11 @@ view({
       { t: 'p', text: `Renters in ${b.place} can ask for your items. The account and the leads are free.` },
       { t: 'p', text: `What renters see: ${b.items.join(', ')}. ${b.stock ? `We make a draft listing from each of the ${b.stock} items on your website. Only you see the drafts: check them, add photos and publish the ones you want.` : 'Add prices and photos after you sign in.'}` },
       { t: 'button', label: 'Claim my free account', kind: 'primary', act: { act: 'claim', label: 'Claim my free account', params: { token } } },
+      ...(b.photos ? [{ t: 'p', text: 'The photos on your page are loaded from your own website.' } as const, { t: 'button', label: 'Remove my photos', kind: 'quiet', act: { act: 'photos', label: 'Remove my photos', confirm: `We take the photos of ${b.business} off Ajar at once and never show them again. The business stays.`, params: { token } } } as const] : []),
       { t: 'button', label: remove.label, kind: 'quiet', act: remove }
     ] };
   },
-  acts: { claim: run(claimBusiness), remove: run(removeBusiness) }
+  acts: { claim: run(claimBusiness), photos: run(removePhotos), remove: run(removeBusiness) }
 });
 
 view({
