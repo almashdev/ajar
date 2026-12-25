@@ -7,7 +7,7 @@ import { Turnstile } from '@/features/forms/Turnstile';
 // its site key is set.
 export function LeadForm({ form, path, cta = 'Send message', ask = 'How can we help?' }: { form: string; path: string; cta?: string; ask?: string }) {
   return (
-    <Form action={sendLead} submit={cta} testId={`lead-${form}`} keep={`lead-${form}`}>
+    <Form action={sendLead} submit={cta} testId={`lead-${form}`} keep={`lead-${form}`} capture={form}>
       <input type="hidden" name="form" value={form} /><input type="hidden" name="path" value={path} />
       <div className="hp" aria-hidden="true"><label>Website<input type="text" name="website" tabIndex={-1} autoComplete="off" /></label></div>
       <div className="grid2">
@@ -17,7 +17,7 @@ export function LeadForm({ form, path, cta = 'Send message', ask = 'How can we h
       <label className="field"><span>Mobile number</span><input type="tel" name="phone" autoComplete="tel" /><small>Leave an email or a number, whichever you prefer.</small></label>
       <label className="field"><span>{ask}</span><textarea name="message" maxLength={2000} /></label>
       <Turnstile />
-      <p className="small muted">We use this to reply and to send Ajar news now and then. Unsubscribe with one click. See the <a href="/privacy">privacy policy</a>.</p>
+      <p className="small muted">We use this to reply and to send Ajar news now and then. If you stop before you send it, we keep the contact you typed so we can help. Unsubscribe with one click. See the <a href="/privacy">privacy policy</a>.</p>
     </Form>
   );
 }

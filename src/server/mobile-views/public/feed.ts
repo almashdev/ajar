@@ -15,7 +15,7 @@ import { drawn, paidRow, readFeed, whereNow } from '@/server/feed';
 import { aroundItem, kmTo, reach, readItem } from '@/server/item';
 import { itemsPage, readShops, readStock } from '@/server/shops';
 import { boot, promoted, search, type Card } from '@/server/site';
-import { gone, run, view, type Ctx } from '../registry';
+import { caught, gone, run, view, type Ctx } from '../registry';
 import { noteBlocks, sendShopNote, sendWanted, SHOPS_CREDIT, townOptions, wantedBlocks } from './shops';
 
 // The marketplace in the phone app: the website's feed (src/features/feed) as picture cards, price first. The app asks for the
@@ -142,7 +142,7 @@ view({
       { t: 'list', items: [{ id: 'shop', title: x.business, detail: `${shop ? whereOf(shop) : x.place}${awayText(km, here, x.place)}${x.joined ? '. On Ajar' : ''}`, to: `/shops/${x.slug}` }] },
       ...(closed ? [quiet(ASK.closed(x.business))] : []), ...contact,
       { t: 'h2', text: x.joined ? `Ask ${x.business}` : contact.length ? ASK.team : 'Let our team ask for you' }, quiet(x.joined ? ASK.shopNote : ASK.teamNote(x.business)),
-      ...(c.member ? [{ t: 'form', id: 'ask', submit: { act: 'ask', label: 'Send my request', params: { item_id: x.id } }, fields: [{ id: 'start', kind: 'date', label: 'First day', required: true, value: days[0] }, { id: 'end', kind: 'date', label: 'Last day', required: true, value: days[1] }, { id: 'message', kind: 'long', label: 'What do you need? (optional)' }] } as Block]
+      ...(c.member ? [caught({ t: 'form', id: 'ask', submit: { act: 'ask', label: 'Send my request', params: { item_id: x.id } }, fields: [{ id: 'start', kind: 'date', label: 'First day', required: true, value: days[0] }, { id: 'end', kind: 'date', label: 'Last day', required: true, value: days[1] }, { id: 'message', kind: 'long', label: 'What do you need? (optional)' }] }, 'item_ask', true)]
         : [{ t: 'button', label: 'Sign in to ask', kind: closed && contact.length ? 'quiet' : 'primary', to: `/sign-in?next=${encodeURIComponent(`/ask/${x.id}`)}` } as Block]),
       ...cards(own, { title: `More from ${x.business}`, more: { label: 'See all', to: `/shops/${x.slug}` } }), ...like
     ] };

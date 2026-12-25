@@ -12,7 +12,7 @@ export const blocks: CustomBlocks = {
   ...photoBlocks,
   form: (p, x) => { const b = p.form as Extract<Block, { t: 'form' }>; return <Form key={`${b.id}:${b.submit.act}`} b={b} run={x.run} busy={x.busy} />; },
   rows: (p, { go }) => <Rows {...(p as { title?: string; items: Item[]; empty?: string })} go={go} />,
-  gallery: (p) => <Gallery {...(p as { photos: Array<{ src: string; alt: string }>; ratio: number })} />,
+  gallery: (p, { go }) => <Gallery {...(p as { photos: Array<{ src: string; alt: string }>; ratio: number })} go={go} />,
   chips: (p, { go }) => <Chips {...(p as { items: Array<{ label: string; to: string; on?: boolean }> })} go={go} />,
   stats: (p) => <Stats {...(p as { items: Stat[] })} />,
   records: (p) => <Records {...(p as { head: string[]; rows: string[][]; right: number[] })} />,

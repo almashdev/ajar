@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { ScrollView, Text, View, useWindowDimensions, type HostInstance } from 'react-native';
+import { useCallback, useContext, useEffect, useRef, useState } from 'react';
+import { ScrollView, Text, View, useWindowDimensions, type HostInstance, type ScrollViewInstance } from 'react-native';
 import { useIsFocused } from '@react-navigation/native';
 import { useLayout } from '@almash/kit/native-app/Layout';
 import type { Item, ViewDoc } from '@almash/kit/native-app/view';
@@ -8,6 +8,9 @@ import { HIT, radius, space, type } from '../theme';
 import { Icon, hasIcon } from '../icons';
 import { once, pageOf, type Card } from '../adapt';
 import { views } from '../session';
+import { photoLocked } from '@almash/kit/leads';
+import { PhoneBox } from '@almash/kit/native-app/PhoneBox';
+import { PagePath, boxCount, boxPhone, useBox } from '../leads';
 
 type Go = (to: string) => void;
 export const Quiet = ({ children }: { children: string }) => { const { c } = useTheme(); return <Text style={{ color: c.text2, fontSize: type.body, lineHeight: 22, paddingVertical: space.s }}>{children}</Text>; };
@@ -97,15 +100,24 @@ export function Head({ title, more, go }: { title: string; more?: { label: strin
   );
 }
 /** Photos to swipe through, one at a time, with the count. */
-export function Gallery({ photos, ratio }: { photos: Array<{ src: string; alt: string }>; ratio: number }) {
-  const { c } = useTheme();
-  const [w, setW] = useState(0), [at, setAt] = useState(0);
+export function Gallery({ photos, ratio, go }: { photos: Array<{ src: string; alt: string }>; ratio: number; go: Go }) {
+  const { c } = useTheme(), path = useContext(PagePath);
+  const [w, setW] = useState(0), [at, setAt] = useState(0), [asking, setAsking] = useState(false), [free, setFree] = useState(false);
+  // a listing's photos after the free ones ask for a phone number once (src/leads.ts)
+  const box = useBox(!!path?.startsWith('/listing/')), strip = useRef<ScrollViewInstance>(null), gated = !!box && !free;
+  const seen = (i: number) => {
+    if (gated && !asking && photoLocked(i, photos.length, box.rules)) { setAsking(true); boxCount('shown'); }
+    setAt(i);
+  };
+  const back = () => { setAsking(false); if (box) strip.current?.scrollTo({ x: w * (Math.max(1, Math.floor(box.rules.free)) - 1), animated: true }); };
   return (
     <View onLayout={(e) => setW(e.nativeEvent.layout.width)} style={{ gap: space.s }}>
-      <ScrollView horizontal pagingEnabled showsHorizontalScrollIndicator={false} scrollEventThrottle={32} onScroll={(e) => { if (w) setAt(Math.max(0, Math.min(photos.length - 1, Math.round(e.nativeEvent.contentOffset.x / w)))); }}>
-        {w ? photos.map((p, i) => <View key={i} style={{ width: w }}><Photo uri={p.src} alt={`${p.alt} (${i + 1} of ${photos.length})`} ratio={ratio} /></View>) : null}
+      <ScrollView horizontal pagingEnabled showsHorizontalScrollIndicator={false} scrollEventThrottle={32} onScroll={(e) => { if (w) seen(Math.max(0, Math.min(photos.length - 1, Math.round(e.nativeEvent.contentOffset.x / w)))); }} ref={strip}>
+        {w ? photos.map((p, i) => <View key={i} style={{ width: w }}>{gated && photoLocked(i, photos.length, box.rules) ? <View style={{ aspectRatio: ratio, backgroundColor: c.surface, borderRadius: radius.outer }} /> : <Photo uri={p.src} alt={`${p.alt} (${i + 1} of ${photos.length})`} ratio={ratio} />}</View>) : null}
       </ScrollView>
       <View accessible={false} style={{ flexDirection: 'row', justifyContent: 'center', gap: 6 }}>{photos.slice(0, 12).map((_, i) => <View key={i} style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: i === at ? c.ink : c.line }} />)}</View>
+      {box ? <PhoneBox open={asking} kind="photos" words={box.words} onPhone={async (phone, offers) => { const no = await boxPhone(phone, offers, path); if (!no) { setFree(true); setAsking(false); } return no; }}
+        {...(box.rules.skip ? { onSkip: () => { boxCount('skipped'); setFree(true); setAsking(false); } } : {})} onSignIn={() => { back(); go(`/sign-in?next=${encodeURIComponent(path!)}`); }} onClose={() => { boxCount('closed'); back(); }} /> : null}
     </View>
   );
 }

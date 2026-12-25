@@ -3,7 +3,7 @@
 // Views run inside the app's request context (src/server/app-context.ts), so the website's own server functions and
 // actions know who is asking. How to add an area: docs/apps/native-parity.md.
 import { createRegistry, type ViewDef as KitViewDef } from '@almash/kit/native-app/view-registry';
-import type { ActResult } from '@almash/kit/native-app/view';
+import type { ActResult, Block } from '@almash/kit/native-app/view';
 import type { Result } from '@/features/forms/Form';
 import type { Account } from '@/server/account';
 import type { Staff } from '@/server/staff';
@@ -48,5 +48,7 @@ export function done(r: Result): ActResult {
   if (!r.ok) return refuse('refused', r.missing?.length ? `Still needed: ${r.missing.join(', ')}.` : r.message ?? 'That did not work. Try again.', 422);
   return { message: r.message, to: r.go, reload: !r.go };
 }
+/** A form of the app whose unsent contact becomes a lead: its name in features/leads/names.ts (kit leads, almash REQ-123). */
+export const caught = (b: Block, capture: string, started = false): Block => { const more: object = { capture, started }; return { ...b, ...more }; };
 /** A view act that is a website action. */
 export const run = (action: (fd: FormData) => Promise<Result>) => async (c: Ctx): Promise<ActResult> => done(await action(formData(c.body)));

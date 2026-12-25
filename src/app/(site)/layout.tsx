@@ -12,6 +12,8 @@ import { endActAs } from '@/server/actions/act-as';
 import { when } from '@/lib/format';
 import { notFound } from 'next/navigation';
 import { currentStore, storeHost } from '@/server/store';
+import { Leads } from '@/features/leads/Setup';
+import { boxRules } from '@/server/leads';
 import { StoreChrome } from '@/features/store/Chrome';
 
 // The public site: header, footer, the first-party beacon and the prize game.
@@ -25,6 +27,7 @@ export default async function SiteLayout({ children }: { children: React.ReactNo
   const cfg = (b.settings.game_cfg ?? { on: false }) as { on: boolean; pages: number; seconds: number; exit: boolean };
   return (
     <>
+      <Leads rules={boxRules(b)} />
       {account?.acting ? <div className="acting" role="status" data-testid="acting"><div className="wrap"><span><strong>{account.acting.staff_name}</strong> (Admin) is acting as <strong>{account.name}</strong> until {when(account.acting.expires_at)}. Every change is logged. Payments, payouts and passwords are read-only.</span>
         <Form action={endActAs} submit="Stop acting" variant="ghost sm" className="" /></div></div> : null}
       <Header account={account} nav={b.nav} />

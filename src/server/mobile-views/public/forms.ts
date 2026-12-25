@@ -6,12 +6,14 @@ import { CONDITIONS, dayRange, money, perDay, plural, dayWord } from '@/lib/form
 import { boot, setting } from '@/server/site';
 import { validUnsub } from '@/server/unsub';
 import { withinLimit } from '@/server/account';
+import { gateWords } from '@almash/kit/leads';
+import { appLead, boxRules } from '@/server/leads';
 import { sendLead } from '@/server/actions/lead';
-import { done, formData, gone, refuse, view, type Ctx } from '../registry';
+import { caught, done, formData, gone, refuse, view, type Ctx } from '../registry';
 
 const media = (key: string) => `${appUrl()}/media/${key}`;
 
-export const leadForm = (cta: string, ask: string): Block => ({
+export const leadForm = (cta: string, ask: string, name = 'contact'): Block => caught({
   t: 'form', id: 'lead', submit: { act: 'send', label: cta },
   fields: [
     { id: 'name', kind: 'text', label: 'Your name', required: true },
@@ -19,7 +21,7 @@ export const leadForm = (cta: string, ask: string): Block => ({
     { id: 'phone', kind: 'text', label: 'Mobile number', hint: 'Leave an email or a number, whichever you prefer.' },
     { id: 'message', kind: 'long', label: ask }
   ]
-});
+}, name);
 /** The website's lead action. The app has no robot check, so it has its own limits: per address and over all apps. */
 export const sendAppLead = (form: string, path: string) => async (c: Ctx) => {
   if (!(await withinLimit('app-lead', 5, '1 hour')) || !(await withinLimit('app-lead-all', 100, '1 hour', 'all'))) return refuse('rate', 'Too many messages just now. Wait a while and try again.', 429);
@@ -38,7 +40,12 @@ view({
       { t: 'quiet', text: 'About a live rental, a pickup or a return? Say so in your message and it goes to our Trust and Safety team first.' }
     ] };
   },
-  acts: { send: sendAppLead('contact', '/contact') }
+  acts: {
+    send: sendAppLead('contact', '/contact'),
+    // what every form and gallery of the app asks for: the phone box's rules, a contact typed and not sent, a number given
+    box: async (c) => ({ pass: !!c.member, rules: boxRules(await boot()), words: gateWords('Ajar') }) as object,
+    lead: async (c) => { const r = await appLead(c.body); return r.status >= 400 ? refuse(r.status === 429 ? 'rate' : 'bad_request', String(r.body.message ?? 'That did not work. Try again.'), r.status) : {}; }
+  }
 });
 
 // Report a listing, a person or a message (both stores ask for it in an app where people write to each other). It reaches the

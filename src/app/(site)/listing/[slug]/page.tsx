@@ -17,6 +17,7 @@ import { Crumbs, JsonLd, ListingCard, Notice } from '@/features/site/parts';
 import { todayToronto } from '@/features/games/rules';
 import { RentBar } from '@/features/rentals/RentBar';
 import { Doorway } from '@/features/site/CatIcon';
+import { Photos } from '@/features/leads/Photos';
 import { RentForm } from '@/features/rentals/RentForm';
 import { RememberView } from '@/features/home/ForYou';
 import { ShareButton } from '@/features/app-shell/ShareButton';
@@ -69,7 +70,7 @@ export default async function ListingPage({ params, searchParams }: P) {
       {!live ? <Notice>Only you can see this page. Status: {STATUS_WORDS[l.status] ?? l.status}.</Notice> : null}
       <div className="lp">
         <div className="lp-top">
-          <div className="gallery">{l.photos.length ? null : <span className="no-photo"><Doorway id={l.category_id} size={96} /></span>}{l.photos.map((p, i) => <img key={p.key} src={media(p.key)} alt={p.alt || `${l.title}, photo ${i + 1}`} width={i ? 300 : 900} height={i ? 300 : 675} loading={i ? 'lazy' : 'eager'} />)}</div>
+          <Photos photos={l.photos.map((p, i) => ({ src: media(p.key), alt: p.alt || `${l.title}, photo ${i + 1}` }))} open={l.mine || !live}>{l.photos.length ? null : <span className="no-photo"><Doorway id={l.category_id} size={96} /></span>}</Photos>
           <h1 style={{ marginTop: 18 }}>{l.title}</h1>
           {live ? <div className="row"><ShareButton title={l.title} path={`/listing/${l.slug}`} /><CompareButton slug={l.slug} />{l.mine ? null : <Form action={toggleSaved} submit={l.saved ? 'Saved' : 'Save'} variant="ghost sm" className="" busyText="Saving" testId="save-listing"><input type="hidden" name="slug" value={l.slug} /></Form>}
             {l.team_list === false ? <Form action={companyList} submit="Add to my team's list" variant="ghost sm" className="" busyText="Adding" testId="team-list"><input type="hidden" name="listing_id" value={l.id} /></Form> : null}

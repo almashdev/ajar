@@ -106,7 +106,7 @@ export function RentForm({ slug, today, units, mode, slot, hours, instant, steps
     return () => clearTimeout(t);
   }, [slug, by, code, v.start, v.end, v.units, v.hours, sel]);
   return (
-    <Form action={sendRequest} submit={instant && how === 'instant' ? 'Book instantly' : instant ? 'Request to book' : 'Send rent request'} busyText="Sending" testId="request-form" signal="form_started" keep={`rent-${slug}`}>
+    <Form action={sendRequest} submit={instant && how === 'instant' ? 'Book instantly' : instant ? 'Request to book' : 'Send rent request'} busyText="Sending" testId="request-form" signal="form_started" keep={`rent-${slug}`} capture="rent_request" started about={`/listing/${slug}`}>
       <input type="hidden" name="slug" value={slug} />
       {/* r50 (3900): the renter chooses; Book instantly still needs a confirmed email, and a checked ID or an earlier rental (else it goes as a request) */}
       {instant ? <fieldset className="field" data-testid="book-choice"><legend>How do you want to book?</legend>

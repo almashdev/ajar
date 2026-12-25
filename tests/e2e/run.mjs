@@ -6,7 +6,7 @@
 //   DATABASE_URL=... PORT=3108 node --experimental-strip-types --no-warnings tests/e2e/run.mjs
 import { spawn } from 'node:child_process';
 import { request as httpRequest } from 'node:http';
-import { createHash, randomBytes } from 'node:crypto';
+import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import { mkdtempSync, existsSync, cpSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -519,6 +519,24 @@ try {
   await sql`update app.lead set created_at = now() - interval '30 minutes' where id = ${lead.id}`;
   await tickAll();
   ok('an unassigned lead raises an alert for staff', (await sql`select 1 from app.alert where code = 'lead_unassigned' and url = ${'/staff/leads/' + lead.id}`).length >= 1);
+  // --- unsent forms and the phone box (0160)
+  const mark = randomUUID(), typedAs = `typed-${tag}@example.test`;
+  const leads = (body, headers = {}) => fetch(`${BASE}/api/leads`, { method: 'POST', headers: { 'content-type': 'application/json', origin: BASE, 'user-agent': 'Mozilla/5.0 (Macintosh) Safari/605.1', ...headers }, body: JSON.stringify({ mark, page: '/contact', ...body }) });
+  ok('a contact typed into a form is kept', (await leads({ op: 'typed', form: 'contact', name: 'Tess Typed', email: typedAs })).status === 204 && (await sql`select about from app.lead_capture where email = ${typedAs}`)[0]?.about === '/contact');
+  await leads({ op: 'typed', form: 'made_up', email: `no-${tag}@example.test` }); await leads({ op: 'typed', form: 'wanted', email: `staff-${tag}@example.test` }, { cookie: staffCookie });
+  ok('an unknown form and our own staff are not', (await sql`select 1 from app.lead_capture where email in (${`no-${tag}@example.test`}, ${`staff-${tag}@example.test`})`).length === 0);
+  ok('another site cannot write a lead', (await leads({ op: 'typed', form: 'contact', email: typedAs }, { origin: 'https://evil.test' })).status === 403);
+  await sql`update app.lead_capture set typed_at = now() - interval '2 hours', created_at = now() - interval '2 hours' where email = ${typedAs}`;
+  await tickAll(); await tickAll();
+  const [unsent] = await sql`select id, source, account_id from app.lead where email = ${typedAs}`;
+  ok('two hours later it is a lead, with no account opened', unsent?.source === 'unfinished_form' && !unsent.account_id && (await sql`select 1 from app.account where email = ${typedAs}`).length === 0);
+  const [mail] = await sql`select count(*)::int n, max(html) html from app.notification_outbox where template = 'renter_finish_request' and to_address = ${typedAs}`;
+  ok('one email helps to finish it, with an unsubscribe link', mail.n === 1 && mail.html.includes('/contact') && mail.html.includes('/unsubscribe?e='), JSON.stringify(mail).slice(0, 200));
+  ok('a wrong number is refused in plain words', (await (await leads({ op: 'phone', kind: 'photos', phone: '12' })).json()).message === 'Enter your number with the area code.');
+  ok('a number in the phone box is a lead at once', (await (await leads({ op: 'phone', kind: 'photos', phone: '(416) 555-0163', page: `/listing/${sub.slug}` })).json()).ok === true && (await sql`select path from app.lead where phone = '+14165550163' and source = 'phone_box'`)[0]?.path === `/listing/${sub.slug}`);
+  const leadsHtml = (await (await get('/staff/leads?source=unfinished_form', { cookie: staffCookie })).text()).replace(/<!-- -->/g, '');
+  ok('the Leads desk says how they came in and filters by it', leadsHtml.includes('Contact form, not sent') && !leadsHtml.includes('Phone box on the photos</td>'));
+  ok('every photo stays in the page for people and search engines', ((await (await get(`/listing/${sub.slug}`)).text()).match(/class="gallery".*?<\/div>/s)?.[0].match(/<img /g) ?? []).length === 3);
   ok('the tick queued staff email in the outbox', (await sql`select count(*)::int n from app.notification_outbox`)[0].n >= 0);
 
   // --- cars and listings arrive by themselves (0149): the tick saves the lists, pages show a change at once, and an outage empties nothing
@@ -621,6 +639,10 @@ try {
     ok('a message to the team is sent from the app', enquiry.status === 200 && (await sql`select 1 from app.lead where email = ${email}`).length === 1, JSON.stringify(enquiry));
     const about = `/listing/${sub.slug}`, report = (v) => act(`/report?about=${encodeURIComponent(about)}`, 'send', { about, reason: 'Something else', message: 'The photo shows another item.', name: 'Avery', email: `report-${tag}@example.test`, ...v });
     ok('a report form needs a listing or a rental', (await open('/report?about=https%3A%2F%2Fevil.test')).status === 404 && (await open(`/report?about=${encodeURIComponent(about)}`)).status === 200 && (await report({ about: '//evil.test' })).status !== 200);
+    const phoneMark = randomUUID(), box = await act('/contact', 'box', {});
+    ok('the app reads the rules of the phone box', box.status === 200 && box.data.pass === false && box.data.rules.free === 4, JSON.stringify(box));
+    ok('a number given in the app is a lead', (await act('/contact', 'lead', { mark: phoneMark, op: 'phone', kind: 'photos', phone: '4165550164', about })).status === 200 && (await sql`select path from app.lead where phone = '+14165550164'`)[0]?.path === about);
+    ok('a contact form of the app says it may be kept', (await open('/contact')).data.blocks.some((b) => b.t === 'form' && b.capture === 'contact'));
     const told = await report({});
     ok('a report about a listing reaches the team', told.status === 200 && (await sql`select message from app.lead where email = ${`report-${tag}@example.test`}`)[0]?.message.includes(about), JSON.stringify(told));
     const web = await fetch(`${BASE}/api/app-links/open?to=${encodeURIComponent('/account/cart')}`), off = await fetch(`${BASE}/api/app-links/open?to=${encodeURIComponent('//evil.test')}`);
