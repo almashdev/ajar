@@ -730,7 +730,7 @@ try {
       ok('a card that runs is written down', (await m('POST', 'glance/card', { token: rentToken, body: { token: phone.token, key: 'pickup:0b9c1f7e-6f5f-4c52-8d2f-5d9f0b7a1c11', activity: 'a1', live: null } })).data?.ok === true);
       ok('a card nobody could have is refused', (await m('POST', 'glance/card', { token: rentToken, body: { token: phone.token, key: 'x', activity: 'a1' } })).status === 400);
       const team = await m('POST', 'glance', { token: staffToken, body: { ...phone, token: `${phone.token}-staff` } });
-      ok('a team member sees the counts of the day and no card', team.data?.view?.board?.title === 'Ajar today' && team.data.view.live.length === 0, JSON.stringify(team).slice(0, 300));
+      ok('a team member sees the counts of the day and no card', team.data?.view?.board?.title === 'Ajar today' && team.data.view.live.length === 0 && team.data.view.more?.some((x) => x.name === 'New requests'), JSON.stringify(team).slice(0, 300));
       ok('a team member\'s phone gets alerts too', (await m('POST', 'push', { token: staffToken, body: { token: `${phone.token}-staff`, platform: 'ios', device: 'iPhone' } })).status === 200);
       ok('a phone with no alert address is refused', (await m('POST', 'push', { token: staffToken, body: { token: 'short' } })).status === 400);
       const gone = await m('POST', 'glance', { body: phone });

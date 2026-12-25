@@ -1,5 +1,5 @@
 import { isoDay } from '@almash/kit/time';
-import { safeGlance, sayer, timeWords, type Board, type BoardRow, type GlanceIcon, type GlanceLook, type GlanceTone, type GlanceView, type Live, type Vocab } from '@almash/kit/glance';
+import { safeGlance, sayer, timeWords, type Board, type BoardChoice, type BoardRow, type GlanceIcon, type GlanceLook, type GlanceTone, type GlanceView, type Live, type Vocab } from '@almash/kit/glance';
 
 // What the phone shows outside the app (REQ-120): the widget, and the Lock Screen and Dynamic Island card of a pickup and a
 // return, from the facts of app.glance_facts (0168). A Lock Screen is public, so every text is one of these phrases with a
@@ -11,7 +11,9 @@ const say = {
   pickupToday: 'Pickup today', deliveryToday: 'Delivery today', handoverToday: 'Hand-over today', returnToday: 'Return today', backToday: 'Coming back today',
   at: '{ref} at {time}', dueNow: 'Due now', today: 'Today',
   offer: 'Offer to answer', question: 'Question to answer', pay: 'Sign and pay', newRequest: 'New request', forYou: 'Waiting for you', none: 'No other rentals booked',
-  handovers: 'pickups and returns', oneHandover: 'pickup or return', lateReturns: 'Late returns', requests: 'New requests', chats: 'Chats waiting', ids: 'IDs to check', claims: 'Claims to decide', collect: 'Claims to collect', refunds: 'Refunds to approve', leads: 'New leads', noneWaiting: 'Nothing is waiting'
+  handovers: 'pickups and returns', oneHandover: 'pickup or return', lateReturns: 'Late returns', requests: 'New requests', chats: 'Chats waiting', ids: 'IDs to check', claims: 'Claims to decide', collect: 'Claims to collect', refunds: 'Refunds to approve', leads: 'New leads', noneWaiting: 'Nothing is waiting',
+  // Edit Widget, Show: the other boards of the same person; and the note in the corner
+  outNow: 'Out now', comingUp: 'Coming up', noneOut: 'Nothing is out', noneBooked: 'Nothing is booked', nLate: '{n} late', nWaiting: '{n} waiting'
 } as const;
 export const VOCAB: Vocab = { phrases: say };
 const t = sayer(VOCAB);
@@ -33,6 +35,9 @@ const page = (r: { id: string }) => `/account/requests/${r.id}`;
 /** The clock on the day itself, else the day. Noon UTC is the same date in Toronto. */
 const when = (r: GlanceRental, now: number) => { const day = clock.day(r.at ?? `${r.day}T12:00:00Z`, now); return day === say.today && r.at ? clock.clock(r.at) : day; };
 
+/** The note in the corner: what needs somebody and is not what the board says first already. */
+const chip = (late: number, waiting: number): Pick<Board, 'chip'> => (late > 0 ? { chip: { text: t('nLate', { n: late }), tone: 'bad' } } : waiting > 0 ? { chip: { text: t('nWaiting', { n: waiting }), tone: 'warn' } } : {});
+
 /** The card of a rental on its pickup day or its return day. A timed one from three hours before to five hours after; any other one between 9 a.m. and 8 p.m. */
 function card(r: GlanceRental, now: number): Live | null {
   if (r.handoff === 'shipping') return null; // a parcel: nobody meets, and the carrier has the time
@@ -47,25 +52,38 @@ function card(r: GlanceRental, now: number): Live | null {
   };
 }
 
-function member(f: Extract<GlanceFacts, { kind: 'member' }>, now: number): { board: Board | null; live: Live[] } {
+function member(f: Extract<GlanceFacts, { kind: 'member' }>, now: number): { board: Board | null; more: BoardChoice[]; live: Live[] } {
   const live = f.rentals.map((r) => card(r, now)).filter((l) => l !== null);
   const what = (r: GlanceRental) => (r.status === 'active' ? say.giveBack : r.handoff === 'delivery' ? say.delivery : r.handoff === 'shipping' ? say.shipping : say.pickup);
   const row = (r: GlanceRental): BoardRow => ({ title: t('rental', { ref: r.number }), note: isLate(r, now) ? say.overdue : what(r), time: when(r, now), icon: r.status === 'active' ? 'box' : 'key', tone: isLate(r, now) ? 'bad' : 'quiet', path: page(r), ...photo(r) });
   const ask = { new: say.newRequest, offered: say.offer, needs_info: say.question, accepted: say.pay } as Record<string, string>;
   const asks = f.asks.map((a): BoardRow => ({ title: t('request', { ref: a.number }), note: ask[a.status] ?? say.forYou, time: '', icon: a.status === 'accepted' ? 'done' : 'alert', tone: 'warn', path: page(a), ...photo(a) }));
-  const [first, ...rest] = f.rentals;
-  if (!first && !asks.length) return { board: null, live };
+  if (!f.rentals.length && !asks.length) return { board: null, more: [], live };
   const label = (r: GlanceRental) => (r.status === 'active' ? (r.side === 'renter' ? say.returnDue : say.comesBack)
     : r.side === 'lister' ? (r.handoff === 'shipping' ? say.nextShipment : say.nextHandover) : r.handoff === 'delivery' ? say.nextDelivery : r.handoff === 'shipping' ? say.nextArrival : say.nextPickup);
   const soon = (r: GlanceRental) => (r.at && Date.parse(r.at) > now && Date.parse(r.at) - now < 12 * HOUR ? r.at : null);
-  const lead: Board['lead'] = !first ? { value: String(asks.length), label: say.forYou, icon: 'alert', tone: 'warn', until: null, path: asks.length === 1 ? asks[0]!.path : '/account', ...(asks.length === 1 ? photo(f.asks[0]!) : {}) }
-    : isLate(first, now) ? { value: say.late, label: say.overdue, icon: 'alert', tone: 'bad', until: null, path: page(first), ...photo(first) }
-      : { value: when(first, now), label: label(first), icon: first.status === 'active' ? 'box' : 'key', tone: 'brand', until: soon(first), path: page(first), ...photo(first) };
-  // the first rental, then what waits for this person, then the later rentals
-  return { board: { title: say.myRentals, path: '/account', lead, rows: [...(first ? [row(first)] : []), ...asks, ...rest.map(row)].slice(0, 3), nothing: say.none }, live };
+  const late = f.rentals.filter((r) => isLate(r, now)).length;
+  const board = (title: string, rentals: GlanceRental[], waits: BoardRow[], nothing: string): Board => {
+    const [first, ...rest] = rentals, over = !!first && isLate(first, now);
+    const lead: Board['lead'] = first && over ? { value: say.late, label: say.overdue, icon: 'alert', tone: 'bad', until: null, path: page(first), ...photo(first) }
+      : first ? { value: when(first, now), label: label(first), icon: first.status === 'active' ? 'box' : 'key', tone: 'brand', until: soon(first), path: page(first), ...photo(first) }
+        : waits.length ? { value: String(waits.length), label: say.forYou, icon: 'alert', tone: 'warn', until: null, path: waits.length === 1 ? waits[0]!.path : '/account', ...(waits.length === 1 ? photo(f.asks[0]!) : {}) }
+          : { value: '0', label: title, icon: 'done', tone: 'brand', until: null, path: '/account' };
+    // the first rental, then what waits for this person, then the later rentals
+    return { title, path: '/account', lead, rows: [...(first ? [row(first)] : []), ...waits, ...rest.map(row)].slice(0, 3), nothing, ...chip(over && late === 1 ? 0 : late, first || !waits.length ? asks.length : 0) };
+  };
+  return {
+    board: board(say.myRentals, f.rentals, asks, say.none),
+    more: [
+      { name: say.forYou, board: board(say.forYou, [], asks, say.noneWaiting) },
+      { name: say.outNow, board: board(say.outNow, f.rentals.filter((r) => r.status === 'active'), [], say.noneOut) },
+      { name: say.comingUp, board: board(say.comingUp, f.rentals.filter((r) => r.status === 'confirmed'), [], say.noneBooked) }
+    ],
+    live
+  };
 }
 
-function staff(f: Extract<GlanceFacts, { kind: 'staff' }>): { board: Board; live: Live[] } {
+function staff(f: Extract<GlanceFacts, { kind: 'staff' }>): { board: Board; more: BoardChoice[]; live: Live[] } {
   const S = 'support', T = 'trust_safety', F = 'finance', M = 'marketing';
   // the same desks as Today in the portal (src/features/staff/today.ts), what is most pressing first
   const lines: Array<[n: number, title: string, icon: GlanceIcon, tone: GlanceTone, path: string, area: string, roles: string[]]> = [
@@ -80,17 +98,24 @@ function staff(f: Extract<GlanceFacts, { kind: 'staff' }>): { board: Board; live
   ];
   const n = (x: number) => String(Math.min(x, 9999));
   const mine = (area: string, roles: string[]) => !f.off.includes(area) && (f.role === 'admin' || roles.includes(f.role));
-  const rows = lines.filter(([count, , , , , area, roles]) => count > 0 && mine(area, roles)).map(([count, title, icon, tone, path]): BoardRow => ({ title, note: '', time: n(count), icon, tone, path }));
+  const line = ([count, title, icon, tone, path]: (typeof lines)[number]): BoardRow => ({ title, note: '', time: n(count), icon, tone, path });
+  const desks = lines.filter(([, , , , , area, roles]) => mine(area, roles)), rows = desks.filter(([count]) => count > 0).map(line);
+  const board = (lead: Board['lead'], first?: BoardRow): Board => {
+    const rest = rows.filter((r) => r.title !== first?.title), has = (title: string, count: number) => (rest.some((r) => r.title === title) ? count : 0);
+    return { title: say.team, path: '/staff', lead, rows: rest.slice(0, 3), nothing: say.noneWaiting, ...chip(has(say.lateReturns, f.late), has(say.chats, f.chats)) };
+  };
+  const led = (r: BoardRow) => board({ value: r.time, label: r.title, icon: r.icon, tone: r.time === '0' ? 'brand' : r.tone, until: null, path: r.path }, r);
   // the day's pickups and returns lead for the desk that has them; for another desk the most pressing line does
-  const top = mine('rentals', [S]) ? null : rows.shift();
-  const lead: Board['lead'] = mine('rentals', [S]) ? { value: n(f.handovers), label: f.handovers === 1 ? say.oneHandover : say.handovers, icon: 'calendar', tone: 'brand', until: null, path: '/staff' }
-    : top ? { value: top.time, label: top.title, icon: top.icon, tone: top.tone, until: null, path: top.path } : { value: '0', label: say.noneWaiting, icon: 'done', tone: 'brand', until: null, path: '/staff' };
-  return { board: { title: say.team, path: '/staff', lead, rows: rows.slice(0, 3), nothing: say.noneWaiting }, live: [] };
+  const first = mine('rentals', [S]) ? board({ value: n(f.handovers), label: f.handovers === 1 ? say.oneHandover : say.handovers, icon: 'calendar', tone: 'brand', until: null, path: '/staff' })
+    : rows[0] ? led(rows[0]) : board({ value: '0', label: say.noneWaiting, icon: 'done', tone: 'brand', until: null, path: '/staff' });
+  // any desk of this person can lead instead; six fit, so an Admin's list leaves out the two that Finance and Marketing look after
+  const picks = f.role === 'admin' ? desks.filter(([, title]) => title !== say.collect && title !== say.leads) : desks;
+  return { board: first, more: picks.length > 1 ? picks.map((l) => ({ name: l[1], board: led(line(l)) })) : [], live: [] };
 }
 
 /** The phone's view of one person, with everything that may not be on a Lock Screen taken out. */
 export function glanceView(f: GlanceFacts, now = Date.now()): { view: GlanceView; refused: string[] } {
-  const v = f.kind === 'member' ? member(f, now) : f.kind === 'staff' ? staff(f) : { board: null, live: [] };
+  const v = f.kind === 'member' ? member(f, now) : f.kind === 'staff' ? staff(f) : { board: null, more: [], live: [] };
   return safeGlance({ at: new Date(now).toISOString(), ...v }, VOCAB);
 }
 

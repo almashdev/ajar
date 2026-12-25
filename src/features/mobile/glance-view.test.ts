@@ -38,7 +38,7 @@ test('the widget: the next rental, then what waits for the person', () => {
   const late = mine([rental({ status: 'active', day: '2026-06-09', at: null })]).board!;
   assert.deepEqual([late.lead.value, late.rows[0]!.note, late.rows[0]!.tone], ['Late', 'Return is late', 'bad']);
   assert.equal(mine([]).board, null);
-  assert.deepEqual(see({ kind: 'none' }), { at: new Date(NOW).toISOString(), board: null, live: [] });
+  assert.deepEqual(see({ kind: 'none' }), { at: new Date(NOW).toISOString(), board: null, more: [], live: [] });
 });
 test('staff: what waits for the role, without an area turned off, and no card', () => {
   const f = (role: string, off: string[] = []): GlanceFacts => ({ kind: 'staff', role, off, handovers: 6, late: 1, requests: 3, chats: 2, ids: 4, claims: 5, collect: 2, refunds: 1, leads: 7 });
@@ -53,10 +53,34 @@ test('staff: what waits for the role, without an area turned off, and no card', 
   assert.equal(lead({ ...f('marketing'), leads: 0 } as GlanceFacts), 'Nothing is waiting 0');
   assert.deepEqual(see(f('admin')).live, []);
 });
+test('Edit Widget, Show: the person picks another of their own boards, and an empty one says so', () => {
+  const v = mine([rental({ status: 'active', day: '2026-06-09', at: null }), rental({ id: 'r2', number: 'AJ-10005', day: '2026-06-12', at: null })], [{ id: 'a', number: 'AJ-10002', status: 'new' }]);
+  assert.deepEqual(v.more!.map((m) => [m.name, m.board.lead.value, m.board.rows.map((r) => r.title)]), [
+    ['Waiting for you', '1', ['Request AJ-10002']], ['Out now', 'Late', ['Rental AJ-10001']], ['Coming up', 'Fri, Jun 12', ['Rental AJ-10005']]]);
+  const idle = mine([], [{ id: 'a', number: 'AJ-10002', status: 'new' }]).more!;
+  assert.deepEqual([idle[1]!.board.lead.value, idle[1]!.board.nothing, idle[1]!.board.rows.length], ['0', 'Nothing is out', 0]);
+  assert.deepEqual(mine([]).more, []);
+  const f = (role: string, off: string[] = []): GlanceFacts => ({ kind: 'staff', role, off, handovers: 6, late: 0, requests: 3, chats: 2, ids: 0, claims: 5, collect: 2, refunds: 1, leads: 7 });
+  const names = (x: GlanceFacts) => see(x).more!.map((m) => `${m.name} ${m.board.lead.value}`);
+  assert.deepEqual(names(f('admin')), ['Late returns 0', 'Chats waiting 2', 'Claims to decide 5', 'IDs to check 0', 'Refunds to approve 1', 'New requests 3']);
+  assert.deepEqual(names(f('support')), ['Late returns 0', 'Chats waiting 2', 'New requests 3', 'New leads 7']);
+  assert.deepEqual(names(f('support', ['rentals'])), [], 'one desk left is no choice');
+  assert.deepEqual([names(f('finance')), names(f('marketing'))], [[], []]);
+  assert.deepEqual(see(f('admin')).more![1]!.board.rows.map((r) => r.title), ['Claims to decide', 'Refunds to approve', 'Claims to collect']);
+});
+test('the corner says what needs somebody, and never repeats what the board leads with', () => {
+  const out = (n: number) => rental({ id: `o${n}`, number: `AJ-1001${n}`, status: 'active', day: '2026-06-09', at: null }), ask = { id: 'a', number: 'AJ-10002', status: 'new' };
+  assert.deepEqual(mine([out(1), out(2)], [ask]).board!.chip, { text: '2 late', tone: 'bad' });
+  assert.deepEqual(mine([out(1)], [ask]).board!.chip, { text: '1 waiting', tone: 'warn' });
+  assert.deepEqual([mine([out(1)]).board!.chip, mine([], [ask]).board!.chip, mine([rental()]).board!.chip], [undefined, undefined, undefined]);
+  assert.deepEqual(mine([out(1)], [ask]).more![0]!.board.chip, { text: '1 late', tone: 'bad' }, 'seen from the board of requests too');
+  const f = (role: string, late: number): GlanceFacts => ({ kind: 'staff', role, off: [], handovers: 6, late, requests: 3, chats: 2, ids: 4, claims: 5, collect: 2, refunds: 1, leads: 7 });
+  assert.deepEqual([see(f('admin', 3)).board!.chip?.text, see(f('admin', 0)).board!.chip?.text, see(f('trust_safety', 3)).board!.chip, see(f('finance', 3)).board!.chip], ['3 late', '2 waiting', undefined, undefined]);
+});
 test('free words never reach a Lock Screen', () => {
   const r = glanceView({ kind: 'member', rentals: [rental({ number: '12 Example Street' })], asks: [] }, NOW);
   assert.ok(!JSON.stringify(r.view).includes('Example Street')); assert.ok(r.refused.length > 0);
-  for (const p of Object.values(VOCAB.phrases)) assert.equal(textProblem(p.replace('{ref}', 'AJ-10001').replace('{time}', '9:30 a.m.'), VOCAB), null, p);
+  for (const p of Object.values(VOCAB.phrases)) assert.equal(textProblem(p.replace('{ref}', 'AJ-10001').replace('{time}', '9:30 a.m.').replace('{n}', '2'), VOCAB), null, p);
 });
 test('reads only what a phone may say', () => {
   const token = 'a'.repeat(40);
