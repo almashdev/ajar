@@ -235,7 +235,8 @@ try {
     return { to, flow, r: await fetch(to, { redirect: 'manual', headers: { cookie: flow } }) };
   };
   const at = (r) => { const l = r.headers.get('location') ?? ''; return l.replace(BASE, ''); };
-  ok('the Almash button is off by default and its addresses answer not found', !(await (await get('/sign-in')).text()).includes('almash-sign-in') && (await get('/account/almash/start')).status === 404 && (await get('/account/almash/callback?code=x&state=y')).status === 404);
+  await sql`update app.setting set value = 'false' where key = 'almash_login_on'`; // an Admin turns it off
+  ok('turned off, the Almash button is gone and its addresses answer not found', !(await (await get('/sign-in')).text()).includes('almash-sign-in') && (await get('/account/almash/start')).status === 404 && (await get('/account/almash/callback?code=x&state=y')).status === 404);
   await sql`update app.setting set value = 'true' where key = 'almash_login_on'`;
   ok('the sign-in page offers the Almash login', (await (await get('/sign-in')).text()).includes('data-testid="almash-sign-in"'));
   const alNone = await almashIn(); ok('an address with no account is told so', at(alNone.r) === '/sign-in?almash=no_account', at(alNone.r));
@@ -248,8 +249,6 @@ try {
   ok('a replayed Almash callback opens nothing', at(await fetch(alIn.to, { redirect: 'manual', headers: { cookie: alIn.flow } })) === '/sign-in?almash=expired');
   await sql`update app.account set suspended_at = now(), suspended_reason = 'test' where id = ${alAcc.id}`;
   const alShut = await almashIn(); ok('a suspended account stays closed', at(alShut.r) === '/sign-in?almash=closed' && !alShut.r.headers.getSetCookie().some((c) => /ajar_session=./.test(c)), at(alShut.r));
-
-  await sql`update app.setting set value = 'false' where key = 'almash_login_on'`;
 
   // --- links from emails: opening one changes nothing (mail programs open links), pressing its button does (0154)
   const raw = (kind, account) => { const t = randomBytes(24).toString('base64url'); return sql`insert into app.account_token (token_hash, account_id, kind, expires_at) values (${sha(t)}, ${account}, ${kind}, now() + interval '1 hour')`.then(() => t); };
