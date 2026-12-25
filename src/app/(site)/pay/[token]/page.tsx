@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { isLinkToken, linkTokenHash } from '@almash/kit/src/payments/paylink.ts';
-import { payLinkFacts } from '@almash/kit/src/payments/flows.ts';
+import { payLinkFacts, payLinkNow } from '@almash/kit/src/payments/flows.ts';
 import { api } from '@/lib/db/repo';
 import { env } from '@/lib/env';
 import { dayRange, money, plural, when } from '@/lib/format';
@@ -31,6 +31,10 @@ export default async function Pay({ params, searchParams }: { params: Promise<{ 
   if (!f) notFound();
   // back from the bank's own check (3-D Secure): read the payment again
   if (sp.back && f.status === 'open') { await settlePayment(token); f = (await payLinkFacts(db, token)) ?? f; }
+  // the card form, opened again when it was over, so a page opened hours later still takes the payment; one that went
+  // through while nobody looked is booked here
+  const now = await payLinkNow(payments().adapter, db, token, f, () => settlePayment(token));
+  f = now.facts;
   const v = await api<V | null>('pay_view', { token_sha256: await linkTokenHash(token) });
   if (!v) {
     // not a rental: something a lister buys from Ajar (sponsored listings, store and lister plans)
@@ -41,16 +45,15 @@ export default async function Pay({ params, searchParams }: { params: Promise<{ 
       // or a cart: rentals from several listers paid together (YP-37)
       const cv = await api<CartView | null>('cart_view', { token_sha256: h });
       if (!cv) notFound();
-      return <CartPay token={token} status={f.status} intentId={f.intent_id} cv={cv} />;
+      return <CartPay token={token} status={f.status} now={now} cv={cv} />;
     }
-    return <PurchasePay token={token} status={f.status} intentId={f.intent_id} pv={pv} />;
+    return <PurchasePay token={token} status={f.status} now={now} pv={pv} />;
   }
-  const { adapter, mode, provider } = payments();
+  const { mode, provider } = payments();
   const brand = await brandName();
   const total = money(v.total_cents, v.currency);
   // what this link takes today: the whole rental, the first monthly payment, or nothing (cash at pickup, card saved)
   const today = money(v.today_cents, v.currency), setup = v.plan === 'pickup' || v.plan === 'invoice', billed = v.plan === 'invoice';
-  const intent = f.status === 'open' && f.intent_id ? await adapter.retrieveIntent(f.intent_id).catch(() => null) : null;
   // the rental terms come first: the card shows only once they are signed (rental_terms_required)
   const ready = f.status === 'open' ? await api<{ signed: boolean; document_id: string | null }>('pay_ready', { token_sha256: await linkTokenHash(token) }) : { signed: true, document_id: null };
   let terms: { blocks: Block[]; sha: string; signer: string } | null = null;
@@ -101,8 +104,9 @@ export default async function Pay({ params, searchParams }: { params: Promise<{ 
           {mode === 'fake' ? (
             <div className="card"><Form action={payWithTestCard} submit={setup ? 'Save card and book' : `Pay ${today}`} busyText="Paying" testId="pay-form"><input type="hidden" name="token" value={token} />
               <label className="field"><span>Test card</span><select name="card" defaultValue="4242424242424242"><option value="4242424242424242">Visa, approved</option><option value="4000000000000002">Declined</option><option value="4000000000009995">Not enough funds</option></select><small>Test mode: no real card is charged.</small></label></Form></div>
-          ) : provider === 'airwallex' && intent?.clientSecret ? (
-            <div className="card"><AirwallexCard checkoutToken={intent.clientSecret} token={token} total={today} setup={setup} /></div>
+          ) : now.checking ? <p className="note" role="status">Your payment is being checked. Please do not pay again. We email you when it is done.</p>
+          : provider === 'airwallex' && now.intent?.clientSecret ? (
+            <div className="card"><AirwallexCard checkoutToken={now.intent.clientSecret} token={token} total={today} setup={setup} /></div>
           ) : provider === 'off' ? <ETransferPay token={token} reference={v.number} amountCents={v.today_cents} currency={v.currency} what="your rental" />
           : <p className="note bad" role="alert">The card form could not be shown. Reload the page in a moment.</p>}
           {provider === 'off' ? null : <p className="small muted">Your card details go straight to our payment provider. {brand === 'Ajar' ? 'Ajar never sees' : 'This site never sees'} or stores the card number.</p>}

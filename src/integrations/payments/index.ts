@@ -16,10 +16,11 @@ import { sendEmail } from '@/server/mail';
 // for every route, so it lives on globalThis).
 const g = globalThis as unknown as { __ajarPayments?: CardSetup };
 export async function payDb(): Promise<PaymentsDb> { return paymentsDb(await repo()); }
+/** A payment that will not open, or a card form that did not open for the payer: one alert and one To do for each payment, and the Admins' email. */
+export const cardRefused = cardRefusedAlert(payDb, { email: (n) => sendEmail('card_payment_refused', n.to, { title: n.title, detail: n.detail, url: n.url }) });
 export function payments(): CardSetup {
   g.__ajarPayments ??= cardSetupFromEnv({ PAYMENTS_PROVIDER: isProd() && env('PAYMENTS_PROVIDER') === 'fake' ? 'off' : env('PAYMENTS_PROVIDER'), AIRWALLEX_CLIENT_ID: env('AIRWALLEX_CLIENT_ID'), AIRWALLEX_API_KEY: env('AIRWALLEX_API_KEY'), AIRWALLEX_WEBHOOK_SECRET: env('AIRWALLEX_WEBHOOK_SECRET'), AIRWALLEX_ENV: env('AIRWALLEX_ENV'), ALMASH_ENV: isProd() ? 'production' : 'test' },
-  (c) => airwallexAdapter(airwallexApi(c), { env: c.env, descriptor: 'AJAR', brand: 'Ajar', customerPrefix: 'AJ',
-    onRefused: cardRefusedAlert(payDb, { email: (n) => sendEmail('card_payment_refused', n.to, { title: n.title, detail: n.detail, url: n.url }) }) }));
+  (c) => airwallexAdapter(airwallexApi(c), { env: c.env, descriptor: 'AJAR', brand: 'Ajar', customerPrefix: 'AJ', onRefused: cardRefused }));
   return g.__ajarPayments;
 }
 /** The card processor for a charge or a hold on the card on file, in the currency of the rental (the kit's flows name none,
