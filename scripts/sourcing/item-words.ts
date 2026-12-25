@@ -70,10 +70,12 @@ export function cleanName(raw: string): string | null {
   s = s.charAt(0).toUpperCase() + s.slice(1);
   return s.length < 3 ? null : s;
 }
+// a slogan or a question on a page, not a thing: "Why choose us", "Let's get the party started"
+const SLOGAN = /^(?:why|let'?s|how|what|when|where|who|our|about|we|you|your|welcome|thank|choose|looking|need|want|ready|make|making|get|discover|explore|planning|perfect|bring|book|call|pourquoi|comment|nos|notre|votre|vos|bienvenue|d[eé]couvrez|besoin)(?![\p{L}\p{N}])/iu;
 /** Is this name a thing somebody can rent? Vehicles, boats, rooms, services, fees and used-up goods are not. */
 export function isThing(name: string): boolean {
   const s = name.replace(FINE, ' item ').replace(/\b\d+\s*-?\s*(?:rooms?|horse(?:power)?)\b/gi, ' ');
-  if (NOT_WHOLE.test(name) || JUNK.test(s) || /https?:|www\.|@|\.(?:com|ca|jpe?g|png)\b|\d{3}[-. ]\d{3}[-. ]\d{4}/i.test(name) || /[!?]$/.test(name)) return false;
+  if (NOT_WHOLE.test(name) || SLOGAN.test(name) || JUNK.test(s) || /https?:|www\.|@|\.(?:com|ca|jpe?g|png)\b|\d{3}[-. ]\d{3}[-. ]\d{4}/i.test(name) || /[!?]$/.test(name)) return false;
   return name.split(' ').length <= 14;
 }
 /** The kind of item a name is, or null when no word says it. `shop`: the kinds the shop is known for, for a name that says nothing. */

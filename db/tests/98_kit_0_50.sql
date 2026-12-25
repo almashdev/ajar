@@ -8,6 +8,7 @@ select test.mk_staff('K5 Sup', 'support') as sup \gset
 
 -- payouts: what fits in the wallet goes, a refund behind one stops it and is told, a failed transfer gets a new request id
 select app.api('account_register', '{"email": "k5lister@example.test", "name": "Kay Five", "password_hash": "x"}') ->> 'id' as pl \gset
+update app.account set email_verified_at = now() where id = :'pl';
 select app.api('bank_save', jsonb_build_object('account_id', :'pl', 'account_holder', 'Kay Five', 'institution_no', '004', 'transit_no', '12345', 'account_no', 'v1.aaa.bbb', 'account_last4', '4567'));
 select app.door(:'adm', 'aal2', 'admin_do', 'payout_bank_verify', jsonb_build_object('id', (select id from app.payout_bank where party_id = :'pl')));
 insert into app.payment (id, reference, kind, status, amount_cents, captured_cents, refunded_cents) values ('00000000-0000-4000-8000-0000000050b1', 'K5-3', 'charge', 'succeeded', 500, 500, 500);

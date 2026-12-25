@@ -25,6 +25,7 @@ import { hubConfigured, hubPost } from '@/integrations/hub';
 import { fetchRates } from '@/integrations/fx';
 import { runNotes } from '../notes';
 import { readBoook } from '@/server/supply';
+import { saveCars, sendCars } from '@/server/cars';
 import { parseFeed } from '@/lib/ical';
 import { readPublicText } from '@/server/public-fetch';
 import { todayIso, torontoOffsetMinutes } from '@/lib/dates';
@@ -62,11 +63,11 @@ async function outbox(): Promise<unknown> {
   // no provider configured (local runs, before the owner's email step): leave the queue as it is
   if (!senders.ses) return { held: due.rows.length };
   const now = Date.now();
-  // rows are sent in groups by sender name: Ajar's own, and each store's name for its renters' emails
+  // rows are sent in groups by sender: Ajar's own, each store's name for its renters' emails, and the invitations' own address
   const groups = new Map<string, OutboxRow[]>();
-  for (const r of due.rows as Array<OutboxRow & { fromName?: string | null }>) { const k = r.fromName ?? due.from_name; groups.set(k, [...(groups.get(k) ?? []), r]); }
+  for (const r of due.rows as Array<OutboxRow & { fromName?: string | null; fromAddress?: string | null }>) { const k = `${(r.fromName ?? due.from_name).replace(/[<>"]/g, '')} <${r.fromAddress ?? due.from_address}>`; groups.set(k, [...(groups.get(k) ?? []), r]); }
   const outcomes = [];
-  for (const [name, rows] of groups) outcomes.push(...(await runOutbox(rows, `${name.replace(/[<>"]/g, '')} <${due.from_address}>`, senders, {
+  for (const [from, rows] of groups) outcomes.push(...(await runOutbox(rows, from, senders, {
     now, suppressed: new Set(due.suppressed), sesUsedToday: due.ses_today, sesDailyCap: due.ses_cap, sesEnabled: true,
     quiet: { from: 21, until: 8, offsetMinutes: torontoOffsetMinutes() }, batch: 25
   })));
@@ -365,6 +366,9 @@ export const JOBS: Job[] = [
   { name: 'chat_auto_close', every: 5, run: async () => (await repo()).rpc('job_chat_auto_close', {}, { schema: 'app', context: { job: 'chat_auto_close' } }) },
   { name: 'signals', every: 5, run: () => api('tick_signals') },
   { name: 'search_console', every: 30, run: searchConsole },
+  // before health: a list that stopped, or came back, is told in the same run (0149)
+  { name: 'cars_feed', every: 5, run: saveCars },
+  { name: 'boook_feed', every: 5, run: readBoook },
   { name: 'health', every: 5, run: health },
   { name: 'owner_steps', every: 15, run: ownerSteps },
   { name: 'refunds', every: 1, run: refunds },
@@ -388,7 +392,7 @@ export const JOBS: Job[] = [
   // REQ-108 (0110): a message with no reply in 10 minutes opens one To do
   { name: 'reply_watch', every: 1, run: async () => (await repo()).rpc('reply_watch', {}, { schema: 'app', context: { job: 'reply_watch' } }) },
   { name: 'lead_chase', every: 1, run: chase },
-  { name: 'boook_feed', every: 30, run: () => readBoook() },
+  { name: 'cars_send', every: 5, run: sendCars },
   { name: 'sourcing', every: 10, run: sourcing }
 ];
 

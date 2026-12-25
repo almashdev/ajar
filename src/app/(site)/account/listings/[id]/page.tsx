@@ -5,6 +5,7 @@ import { notFound } from 'next/navigation';
 import { privateMeta } from '@/features/account/AuthShell';
 import { api } from '@/lib/db/repo';
 import { requireAccount } from '@/server/account';
+import { carChannelOn } from '@/server/cars';
 import { boot, setting } from '@/server/site';
 import { ListingEditor } from '@/features/listing/ListingEditor';
 import { removeFile, saveAttributes, type Mine } from '@/server/actions/listing';
@@ -40,7 +41,7 @@ export default async function EditListing({ params, searchParams }: { params: Pr
       <h1>{l.status === 'draft' ? 'List an item' : 'My listing'}</h1>
       {sp.photos === 'missing' ? <p className="note">This is a copy. Some photos could not be copied: add them again below.</p> : null}
       {steps && steps.stage ? <details className="card golive"><summary>Your steps to go live<small>{progressWords(steps)}</small></summary><ListerSteps t={steps} viewer="owner" /></details> : null}
-      <ListingEditor initial={l} categories={b.categories.map((c) => [c.id, c.name])} places={b.places.map((p) => [p.id, p.name])} maxPhotos={setting(b, 'listing_max_photos', 12)} verified={a.verified} />
+      <ListingEditor initial={l} categories={b.categories.map((c) => [c.id, c.name])} places={b.places.map((p) => [p.id, p.name])} maxPhotos={setting(b, 'listing_max_photos', 12)} verified={a.verified} canSend={carChannelOn()} />
       {attrs.length ? (
         <section className="card stack" style={{ marginTop: 16 }} aria-labelledby="attr-h" data-testid="attr-form">
           <h2 id="attr-h" style={{ marginTop: 0 }}>Details for this category</h2>

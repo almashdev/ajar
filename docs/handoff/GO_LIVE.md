@@ -70,8 +70,9 @@ Server env file `/opt/almash/env/ajar.env` (names in `.env.example`). Nothing is
 | `STORAGE_DIR` or `STORAGE_ENDPOINT`, `STORAGE_BUCKET`, `STORAGE_ACCESS_KEY_ID`, `STORAGE_SECRET_ACCESS_KEY` | Private file store (photos, evidence, dispute kits) | Claude: storage started |
 | `HUB_INTERNAL_URL`, `HUB_PUBLIC_URL`, `HUB_ISSUER`, `SSO_AUDIENCE` (`ajar`) | The hub and staff sign-in | Hub live, step 2 |
 | `INTERNAL_KEY_ID`, `INTERNAL_KEY_SECRET`, `BIZ_TO_HUB_KEY_ID`, `BIZ_TO_HUB_KEY_SECRET` | Keys each way with the hub | Step 2 |
-| `TURNSTILE_SECRET`, `NEXT_PUBLIC_TURNSTILE_SITE_KEY` | Bot check on public forms; in production a form is refused without them. The site key is read at run time | Step 1 |
+| `TURNSTILE_SECRET`, `NEXT_PUBLIC_TURNSTILE_SITE_KEY` | Bot check on public forms; without both, forms take requests from our own pages only. The site key is read at run time | Step 1 |
 | `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_REGION` (`ca-central-1`), `SES_CONFIGURATION_SET` | Email | Step 4 |
+| `SES_EVENTS_TOPIC_ARN` | The Amazon SNS topic that sends SES bounces and complaints to `/api/webhooks/ses` (shop invitations wait for it) | Claude, with step 4 |
 | `PAYMENTS_PROVIDER` (`stripe`), `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY` | Cards, holds, charges, payouts. The publishable key is read at run time | Step 3 |
 
 ### Optional (each feature hides its button or waits in its queue until set)

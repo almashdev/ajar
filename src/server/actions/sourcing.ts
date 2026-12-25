@@ -44,7 +44,7 @@ export async function decideOffer(fd: FormData): Promise<Result> {
     return { ok: true, message: r.status === 'answered' ? 'Done. The shop has your yes.' : 'Done. We ask the next one.' };
   } catch (e) { return { ok: false, message: said(e) }; }
 }
-const SAID: Record<string, string> = { stop: 'Stopped. We ask nobody else; the ones we asked can still answer.', cancel: 'Cancelled with everyone we asked.', price_yes: 'Thank you. We ask it now.', price_no: 'We stop here. The ones we asked can still answer.' };
+const SAID: Record<string, string> = { stop: 'Stopped. We ask nobody else; the ones we asked can still answer.', cancel: 'Cancelled.', price_yes: 'Thank you. We ask it now.', price_no: 'We stop here. The ones we asked can still answer.' };
 /** The renter's own hand on a request that is passed on: stop, cancel everywhere, or the answer about a dearer item. */
 export async function chainDo(fd: FormData): Promise<Result> {
   const a = await currentAccount(), act = str(fd, 'do', 20);
@@ -60,6 +60,11 @@ export async function finishItem(fd: FormData): Promise<Result> {
   catch (e) { return { ok: false, message: said(e) }; }
 }
 
+/** The claim page is open in a browser (counted once for the invitation; a mail program that only fetches the link does not count). */
+export async function claimSeen(token: string): Promise<void> {
+  if (typeof token === 'string' && token.length < 200 && (await withinLimit('claim-seen', 30, '15 minutes'))) await api('source_claim_seen', { token }).catch(() => null);
+}
+
 /** Claim: the email that carried the link is confirmed, then the business chooses a password. */
 export async function claimBusiness(fd: FormData): Promise<Result> {
   if (!(await withinLimit('claim', 10, '15 minutes'))) return { ok: false, message: 'Too many tries. Wait a few minutes.' };
@@ -70,9 +75,12 @@ export async function claimBusiness(fd: FormData): Promise<Result> {
   } catch (e) { return { ok: false, message: said(e) }; }
 }
 
+const STAYS = 'Done. We will not send this address another invitation. The business has an Ajar account, so it stays: sign in to take its items down.';
 export async function removeBusiness(fd: FormData): Promise<Result> {
   if (!(await withinLimit('claim', 10, '15 minutes'))) return { ok: false, message: 'Too many tries. Wait a few minutes.' };
-  try { await api('source_opt_out', { token: str(fd, 'token', 200) }); }
-  catch (e) { return { ok: false, message: said(e) }; }
-  return { ok: true, message: 'Done. The business is removed from Ajar and we will not write again.' };
+  const token = str(fd, 'token', 200);
+  try {
+    const r = await api<{ stays?: boolean }>('source_opt_out', { token });
+    return { ok: true, message: r.stays ? STAYS : 'Done. The business is removed from Ajar and we will not write again.', go: `/claim/${encodeURIComponent(token)}?done=${r.stays ? 'stays' : 'removed'}` };
+  } catch (e) { return { ok: false, message: said(e) }; }
 }

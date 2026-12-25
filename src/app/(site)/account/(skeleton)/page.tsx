@@ -6,7 +6,7 @@ import { DataChecks } from '@/features/account/Notices';
 import { needsNow, type Req } from '@/features/account/now';
 import { api } from '@/lib/db/repo';
 import { todayToronto } from '@/features/games/rules';
-import { STATUS_WORDS, REVIEW_WORDS, dayRange, money, plural } from '@/lib/format';
+import { STATUS_WORDS, REVIEW_WORDS, dayRange, money, plural, perDay } from '@/lib/format';
 import { requireAccount } from '@/server/account';
 import { accountChecks, unreadUpdates } from '@/server/account-state';
 import { media, type Card } from '@/server/site';
@@ -70,7 +70,7 @@ export default async function AccountHome({ searchParams }: { searchParams: Prom
               <li key={l.id}><Link href={`/account/listings/${l.id}`}>
                 <span className="ph">{l.photo ? <img src={media(l.photo.key)} alt="" width={72} height={72} loading="lazy" /> : <Doorway id={l.category_id} size={36} />}</span>
                 <span className="mine-t"><b>{l.title || 'Untitled draft'}</b>
-                  <small>{[l.price_day_cents ? `${money(l.price_day_cents, l.currency ?? 'CAD')} a day` : 'No price yet', saves[l.id] ? `saved by ${plural(saves[l.id]!, 'renter')}` : ''].filter(Boolean).join(' · ')}</small>
+                  <small>{[l.price_day_cents ? perDay(l.price_day_cents, l.category_id, l.currency ?? 'CAD') : 'No price yet', saves[l.id] ? `saved by ${plural(saves[l.id]!, 'renter')}` : ''].filter(Boolean).join(' · ')}</small>
                   {l.status === 'review' && l.review_reason ? <small>{REVIEW_WORDS[l.review_reason] ?? ''}</small> : null}{l.status === 'rejected' ? <small>{l.review_reason}</small> : null}</span>
                 <span className={`badge ${tone(l.status)}`}>{STATUS_WORDS[l.status] ?? l.status}</span>
               </Link></li>

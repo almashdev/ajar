@@ -5,9 +5,10 @@ import { POST as uploadRoute } from '@/app/api/upload/route';
 import { POST as evidenceRoute } from '@/app/api/evidence/route';
 import { CLAIM_KIND } from '@/features/handover/words';
 import { answerOffer, answerRequest, cancelRequest, markRental, offerRequest, replyRequest, reviewRental } from '@/server/actions/request';
+import { blockOf } from '@/server/blocks';
 import { requestShip } from '@/server/actions/shipping';
 import { tipSet } from '@/server/actions/tips';
-import { checkinComplete, checkinPick, claimAnswer, claimNote, claimOpen, claimWithdraw, extensionAnswer, handoverSave, rateRenter } from '@/server/actions/trust';
+import { checkinComplete, checkinPick, claimAnswer, claimNote, claimOpen, claimWithdraw, extensionAnswer, handoverSave, memberBlock, rateRenter } from '@/server/actions/trust';
 import { button, date, download, file, form, gone, id, long, me, onWebsite, photo, pictures, refuse, run, select, text, toggle, upload, view, amount, only } from './common';
 
 interface R { id: string; number: string; status: string; start_date: string; end_date: string; days: number; billable_days: number | null; units: number; hours: string | null; start_at: string | null; subtotal_cents: number; currency: string; title: string; slug: string;
@@ -34,7 +35,7 @@ view({
   route: '/account/requests/:id', auth: 'member',
   get: async (c) => {
     const a = me(c), rid = id(c);
-    const [v, rs, m, ext, ci] = await Promise.all([api<View | null>('request_view', { account_id: a.id, id: rid }), api<RS | null>('review_state', { account_id: a.id, id: rid }), api<Money | null>('rental_money', { account_id: a.id, id: rid }),
+    const [blk, v, rs, m, ext, ci] = await Promise.all([blockOf(a.id, { request_id: rid }), api<View | null>('request_view', { account_id: a.id, id: rid }), api<RS | null>('review_state', { account_id: a.id, id: rid }), api<Money | null>('rental_money', { account_id: a.id, id: rid }),
       api<Ext | null>('extension_view', { account_id: a.id, id: rid }).catch(() => null), api<Checkin | null>('checkin_view', { account_id: a.id, id: rid }).catch(() => null)]);
     if (!v) return gone();
     const r = v.request, open = r.status === 'new' || r.status === 'needs_info', renter = v.role === 'renter', $ = (n: number) => money(n, r.currency), rid_ = { id: r.id };
@@ -118,13 +119,14 @@ view({
     if (TALK.includes(r.status)) b.push(form(`message-${v.messages.length}`, 'Send message', 'message', [long('body', `Message to the ${renter ? 'lister' : 'renter'}`, '', true)], rid_));
     if (r.status === 'confirmed') b.push(onWebsite(renter ? 'Cancelling a paid rental (it refunds you)' : 'Cancelling a paid rental (it refunds the renter)', `/account/requests/${r.id}`));
     if (renter && (open || r.status === 'accepted' || r.status === 'offered')) b.push(button('Cancel my request', 'cancel', rid_, { confirm: 'Cancel this request?' }));
-    b.push({ t: 'button', label: `Report the ${renter ? 'lister' : 'renter'} or a message`, kind: 'quiet', to: `/report?about=${encodeURIComponent(`/account/requests/${r.id}`)}` });
+    b.push({ t: 'button', label: `Report the ${renter ? 'lister' : 'renter'} or a message`, kind: 'quiet', to: `/report?about=${encodeURIComponent(`/account/requests/${r.id}`)}` },
+      blk ? button(`Unblock this ${renter ? 'lister' : 'renter'}`, 'block', { undo: blk.id }) : button(`Block this ${renter ? 'lister' : 'renter'}`, 'block', { request_id: r.id }, { confirm: 'You stop getting requests and messages from each other. They are not told. Undo it any time under My privacy.' }));
     return { title: `Request ${r.number}`, path: `/account/requests/${r.id}`, blocks: b };
   },
   acts: {
     offer_answer: run(answerOffer), mark: run(markRental), review: run(reviewRental), rate: run(rateRenter),
     extension: async (c) => (c.body.accept === 'false' ? run(extensionAnswer)(c) : refuse('refused', 'Agree to an extension on the website: the card is charged.', 403)),
-    ship: run(requestShip), message: run(replyRequest), answer: run(answerRequest), offer: run(offerRequest), cancel: run(cancelRequest), file,
+    ship: run(requestShip), message: run(replyRequest), answer: run(answerRequest), offer: run(offerRequest), cancel: run(cancelRequest), block: run(memberBlock), file,
     // a tip after the rental is a card payment, which the app does not take
     tip: async (c) => {
       const v = await api<View | null>('request_view', { account_id: me(c).id, id: id(c) });

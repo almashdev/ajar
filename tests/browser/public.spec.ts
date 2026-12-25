@@ -29,27 +29,29 @@ test('the about page explains both meanings of the name', async ({ page }) => {
 test('browse: list view is remembered across a reload and keeps the sort', async ({ page }) => {
   await page.goto('/rent/tools?sort=price_asc');
   await page.getByRole('button', { name: /list/i }).click();
-  await expect(page.locator('ul.cards')).toHaveClass(/list/);
+  await expect(page.locator('#results')).toHaveClass(/list/);
   await page.reload();
-  await expect(page.locator('ul.cards')).toHaveClass(/list/);
+  await expect(page.locator('#results')).toHaveClass(/list/);
   await expect(page).toHaveURL(/sort=price_asc/);
 });
 test('browse: each sort orders the first page', async ({ page }) => {
-  const titles = async () => page.locator('ul.cards h3').allTextContents();
+  const titles = async () => page.locator('#results h3').allTextContents();
   await page.goto('/rent/tools?sort=price_asc');
   expect((await titles())[0]).toContain('Extension ladder');
   await page.goto('/rent/tools?sort=price_desc');
   expect((await titles())[0]).toContain('Pressure washer');
-  // the default sort is newest first: the seeded tools come in reverse order of listing (other specs add newer
-  // tools listings to the same database, so the count is not fixed)
-  await page.goto('/rent/tools');
+  // newest first: the seeded tools come in reverse order of listing (other specs add newer tools listings to the same
+  // database, so the count is not fixed); the default is nearest first
+  await page.goto('/rent/tools?sort=new');
   const newest = await titles();
   const at = (t: string) => newest.findIndex((x) => x.includes(t));
   expect(at('Pressure washer')).toBeGreaterThanOrEqual(0);
   expect(at('Pressure washer')).toBeLessThan(at('Extension ladder'));
   expect(at('Extension ladder')).toBeLessThan(at('Cordless drill'));
-  await page.goto('/rent/tools?sort=newest');
+  await page.goto('/rent/tools?sort=newest'); // the word an old link has
   expect(await titles()).toEqual(newest);
+  await page.goto('/rent/tools');
+  await expect(page.getByLabel('Sort')).toHaveValue('near');
 });
 test('a listing page: price, first name only, area only, photos with alt text, Product markup', async ({ page }) => {
   await page.goto(`/listing/${S.listings[0]!.slug}`);

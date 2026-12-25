@@ -107,8 +107,16 @@ const image = (n: Node, origin: string): Block[] => {
 function list(n: Node, origin: string): Block[] {
   const items = elements(n).filter((x) => x.tag === 'li');
   if (!items.length) return [];
+  // the cards of the marketplace (src/features/feed/FeedCard.tsx): the app's own picture cards
+  if (has(n, 'fgrid')) {
+    const cards = items.flatMap((li) => {
+      const a = find(li, 'a'), to = a && appHref(a.a.href, origin), part = (c: string) => { const x = a && elements(a).find((k) => has(k, c)); return x ? squash(text(x)) : ''; }, unit = a && find(a, 'small'), img = a && find(a, 'img'), pic = img ? image(img, origin)[0] : undefined, tag = a && /Example photo|Sponsored/.exec(text(a))?.[0];
+      return a && to ? [{ to, title: part('fc-title'), price: part('fc-price').replace(unit ? squash(text(unit)) : '', '').trim(), ...(unit ? { unit: squash(text(unit)) } : {}), lines: [part('fc-where'), part('fc-by')].filter(Boolean), ...(pic?.t === 'image' ? { image: pic.src, alt: pic.alt } : {}), ...(tag ? { tag } : {}) }] : [];
+    });
+    return cards.length ? [{ t: 'custom', key: 'cards', props: { cards } }] : [];
+  }
   // a rental shop: a card that opens the shop, with its Ask button inside
-  if (has(n, 'shop-cards') || has(n, 'shop-asks')) return items.map((li) => { const h = find(li, 'h3'), a = h && find(h, 'a'), to = a && appHref(a.a.href, origin); return { t: 'card', blocks: blocks(li.kids, origin), ...(to ? { to } : {}) }; });
+  if (has(n, 'shop-cards')) return items.map((li) => { const h = find(li, 'h3'), a = h && find(h, 'a'), to = a && appHref(a.a.href, origin); return { t: 'card', blocks: blocks(li.kids, origin), ...(to ? { to } : {}) }; });
   // links on their own: the page's contents (places on the same page, nothing to open) are left out, others become rows
   const links = items.map((li) => { const k = elements(li); return k.length === 1 && k[0]!.tag === 'a' && !hasBlock(li) && squash(text(li)) === squash(text(k[0]!)) ? k[0]! : null; });
   if (links.every((a) => a?.a.href?.startsWith('#'))) return [];

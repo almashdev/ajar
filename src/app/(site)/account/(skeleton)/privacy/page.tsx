@@ -4,7 +4,7 @@ import { api } from '@/lib/db/repo';
 import { day } from '@/lib/format';
 import { requireAccount } from '@/server/account';
 import { Form } from '@/features/forms/Form';
-import { privacyAsk, privacyWithdraw } from '@/server/actions/trust';
+import { memberBlock, privacyAsk, privacyWithdraw } from '@/server/actions/trust';
 
 // My privacy (YP-19): ask for a copy of my data or for deletion, see where each request is, download the copy.
 export const metadata = privateMeta('My privacy');
@@ -12,7 +12,7 @@ interface R { id: string; kind: 'export' | 'delete'; status: string; due_at: str
 const STATE: Record<string, string> = { open: 'Being prepared', done: 'Done', declined: 'Declined', withdrawn: 'Withdrawn' };
 export default async function MyPrivacy({ searchParams }: { searchParams: Promise<{ t?: string }> }) {
   const [a, sp] = await Promise.all([requireAccount('/account/privacy'), searchParams]);
-  const m = await api<{ requests: R[]; open_rentals: number }>('privacy_mine', { account_id: a.id });
+  const [m, blocks] = await Promise.all([api<{ requests: R[]; open_rentals: number }>('privacy_mine', { account_id: a.id }), api<Array<{ id: string; first: string; shop: string | null; at: string }>>('member_blocks', { account_id: a.id })]);
   const open = (k: string) => m.requests.some((r) => r.kind === k && r.status === 'open');
   return (
     <div className="wrap narrow acct-page">
@@ -25,6 +25,10 @@ export default async function MyPrivacy({ searchParams }: { searchParams: Promis
           {open('delete') ? <p className="badge">Asked</p> : <Form action={privacyAsk} submit="Ask to delete my account" variant="ghost" busyText="Asking" confirm="Ask to delete your account? You can withdraw until it is done." testId="privacy-delete">
             <input type="hidden" name="kind" value="delete" /><label className="field"><span>Anything you want us to know (optional)</span><input name="note" maxLength={500} /></label></Form>}</div>
       </div>
+      <h2 id="blocked">Members I blocked</h2>
+      {blocks.length ? <ul className="thread" data-testid="blocked">{blocks.map((x) => <li key={x.id} className="row" style={{ justifyContent: 'space-between' }}><span>{x.shop ?? x.first} <small className="muted">since {day(x.at)}</small></span>
+        <Form action={memberBlock} submit="Unblock" variant="ghost sm" className=""><input type="hidden" name="undo" value={x.id} /></Form></li>)}</ul>
+        : <p className="muted">Nobody. You can block a member on the page of a rent request, a listing or a shop.</p>}
       <h2>My requests</h2>
       {m.requests.length ? <ul className="thread" data-testid="privacy-requests">{m.requests.map((r) => (
         <li key={r.id}><small>{r.kind === 'export' ? 'Copy of my data' : 'Delete my account'} · asked {day(r.created_at)} · {STATE[r.status] ?? r.status}{r.status === 'open' ? `, due by ${day(r.due_at)}` : ''}</small>

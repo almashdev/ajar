@@ -1,17 +1,12 @@
 import type { Block, Field, ViewDoc } from '@almash/kit/native-app/view';
 import { safeNext } from '@almash/kit/src/security/safe-next.ts';
-import { api, said } from '@/lib/db/repo';
+import { api } from '@/lib/db/repo';
 import { dayRange, money, plural } from '@/lib/format';
 import { boot } from '@/server/site';
-import { tokenHash, withinLimit } from '@/server/account';
-import { becomeLister, createAccount, sendLink, signIn, updatePassword } from '@/server/actions/auth';
+import { withinLimit } from '@/server/account';
+import { becomeLister, confirmEmail, createAccount, sendLink, signIn, signInByLink, updatePassword } from '@/server/actions/auth';
 import { answerByToken, reviewRental } from '@/server/actions/request';
-import { askItem, claimBusiness, removeBusiness } from '@/server/actions/sourcing';
-import { alternatives, comingWeekend, kindLabel, whereOf } from '@/features/shops/match';
-import { priceLine, priceText } from '@/features/shops/stock';
-import { readShops } from '@/server/shops';
-import { todayIso } from '@/lib/dates';
-import { shopCards } from './shops';
+import { claimBusiness, removeBusiness } from '@/server/actions/sourcing';
 import type { ListerField } from '@/features/account/ListerForm';
 import { done, formData, gone, refuse, run, view, type Ctx } from '../registry';
 
@@ -81,14 +76,25 @@ view({
 
 view({
   route: '/verify-email', auth: 'public',
-  get: async (c) => {
-    let ok = false, message = '';
-    try { await api('token_use', { token_hash: tokenHash(c.query.get('token') ?? ''), kind: 'verify' }); ok = true; } catch (e) { message = said(e); }
-    return { title: ok ? 'Your email is confirmed' : 'That link did not work', blocks: [
-      ok ? { t: 'note', tone: 'ok', text: 'Thank you. You can publish listings and send rent requests now.' } : { t: 'note', tone: 'bad', text: `${message} You can send a new link from your account.` },
-      { t: 'button', label: 'Open my account', kind: 'primary', to: '/account' }, { t: 'button', label: 'Browse rentals', kind: 'quiet', to: '/rent' }
-    ] };
-  }
+  get: async (c) => ({ title: 'Confirm your email', blocks: [
+    ...(c.member ? [{ t: 'quiet' as const, text: 'Press the button and your email address is confirmed.' }] : [
+      { t: 'quiet' as const, text: 'Sign in with the password you chose, then confirm. Everything you entered stays.' },
+      { t: 'button' as const, label: 'Sign in and confirm', kind: 'primary' as const, to: withNext('/sign-in', `/verify-email?token=${encodeURIComponent(c.query.get('token') ?? '')}`) },
+      { t: 'quiet' as const, text: 'No password? Confirm without it and choose a new one. The account then starts fresh: the phone number, bank account and other details entered before are taken out.' }]),
+    { t: 'button', label: 'Confirm my email', kind: c.member ? 'primary' : 'quiet', act: { act: 'confirm', label: 'Confirm my email', params: { token: c.query.get('token') ?? '' } } },
+    { t: 'button', label: 'Open my account', kind: 'quiet', to: '/account' }, { t: 'button', label: 'Browse rentals', kind: 'quiet', to: '/rent' }
+  ] }),
+  acts: { confirm: async (c) => { const r = await confirmEmail(formData(c.body)); return { ...done(r), reload: false }; } }
+});
+
+view({
+  route: '/sign-in/link', auth: 'public',
+  get: async (c) => ({ title: 'Sign in', blocks: [
+    { t: 'quiet', text: 'Press the button to finish signing in on this phone.' },
+    { t: 'button', label: 'Sign me in', kind: 'primary', act: { act: 'use', label: 'Sign me in', params: { token: c.query.get('token') ?? '' } } },
+    { t: 'button', label: 'Ask for a new link', kind: 'quiet', to: '/sign-in' }
+  ] }),
+  acts: { use: run(signInByLink) }
 });
 
 view({ route: '/answer/done', auth: 'public', get: async () => ({ title: 'Your answer is sent', blocks: [{ t: 'note', tone: 'ok', text: 'Thank you. The renter has been told by email.' }, { t: 'button', label: 'Open my account', to: '/account' }] }) });
@@ -112,40 +118,13 @@ view({
 });
 
 view({
-  route: '/ask/:item', auth: 'public',
-  get: async (c) => {
-    const item = c.params.item ?? '';
-    if (!/^[0-9a-f-]{36}$/.test(item)) return gone();
-    const [[x], r] = await Promise.all([api<Array<{ id: string; title: string; business: string; slug: string; place: string; place_id: string; category_id: string; joined: boolean; chase: boolean; real: boolean; day: number | null; weekend: number | null; week: number | null; flat: number | null; read_at: string }>>('source_items', { item_id: item }), readShops()]);
-    if (!x) return gone();
-    const shop = r.shops.find((s) => s.slug === x.slug), tag = shop?.items.find((i) => i.id === x.id)?.tag, what = tag ? kindLabel(r, tag).toLowerCase() : (x.real ? x.title : x.title.toLowerCase());
-    if (c.query.get('sent')) {
-      const more = shop ? alternatives(r, shop, x.id, 6, x.category_id) : [];
-      return { title: 'Your request is in', blocks: [
-        { t: 'note', tone: 'ok', text: `You asked ${x.business} about ${what}. ${x.joined ? 'The shop has your request and answers on Ajar.' : 'The shop has not joined Ajar yet, so our support team phones it for you.'} We email you as soon as there is news.` },
-        { t: 'button', label: 'See my requests', kind: 'primary', to: '/account/leads' },
-        ...(more.length ? [{ t: 'h2', text: 'Ask another shop too' } as Block, { t: 'quiet', text: 'Asking two or three gives you a better chance. It is free.' } as Block, ...shopCards(r, more)] : [])
-      ] };
-    }
-    const days = comingWeekend(todayIso());
-    return { title: `Ask about ${what}`, blocks: [
-      { t: 'button', label: x.business, kind: 'quiet', to: `/shops/${x.slug}` },
-      { t: 'p', text: `${shop ? whereOf(shop) : x.place}. ${x.joined ? 'This shop is on Ajar and answers here.' : 'This shop has not joined Ajar yet, so an answer is not certain. Our support team sees your request.'}${x.chase ? (x.joined ? ' If nobody has answered within the hour (we skip the night), we ask the next nearest similar item. The first yes wins, and you can stop it.' : ' In the day we also ask people on Ajar nearby with a similar item. The first yes wins, and you can stop it.') : ''}` },
-      ...(x.real && priceText(x) ? [{ t: 'p', text: `${priceLine(x)}. This is the shop\u2019s own price. The shop confirms it with your dates.` } as Block] : []),
-      ...(c.member
-        ? [{ t: 'form', id: 'ask', submit: { act: 'ask', label: 'Send my request', params: { item_id: x.id } }, fields: [{ id: 'start', kind: 'date', label: 'First day', required: true, value: days[0] }, { id: 'end', kind: 'date', label: 'Last day', required: true, value: days[1] }, { id: 'message', kind: 'long', label: 'What do you need? (optional)', hint: 'Phone numbers and emails are hidden.' }] } as Block, { t: 'quiet', text: 'We put in the coming weekend. Change it to your days. Sending is free and books nothing.' } as Block]
-        : [{ t: 'button', label: 'Sign in to ask', kind: 'primary', to: withNext('/sign-in', `/ask/${x.id}`) } as Block]),
-      { t: 'button', label: `More to rent in ${x.place}`, kind: 'quiet', to: `/in/${x.place_id}` }
-    ] };
-  },
-  acts: { ask: run(askItem) }
-});
-
-view({
   route: '/claim/:token', auth: 'public',
   get: async (c) => {
-    const token = c.params.token ?? '';
+    const token = c.params.token ?? '', done = c.query.get('done');
+    if (done === 'removed') return { title: 'Done', blocks: [{ t: 'p', text: 'The business is removed from Ajar and we will not write again.' }] };
+    if (done === 'stays') return { title: 'Done', blocks: [{ t: 'p', text: 'We will not send this address another invitation. The business has an Ajar account, so it stays.' }, { t: 'button', label: 'Sign in to take its items down', to: withNext('/sign-in', '/account/listings') }] };
     const b = await api<{ business: string; place: string; items: string[]; stock: number; can_claim: boolean } | null>('source_claim_peek', { token });
+    if (b?.can_claim) await api('source_claim_seen', { token }).catch(() => null); // a person opened it: the app has no link scanners
     if (!b) return { title: 'This link is no longer active', blocks: [{ t: 'p', text: 'The link was already used, has expired, or the business was removed.' }, { t: 'button', label: 'Sign in to see your leads', to: withNext('/sign-in', '/account/leads') }, { t: 'button', label: 'Contact the team', kind: 'quiet', to: '/contact' }] };
     const remove = { act: 'remove', label: 'Remove my business from Ajar', kind: 'danger' as const, confirm: `We take ${b.business} and its items off Ajar and never email it again.`, params: { token } };
     return { title: `${b.business} on Ajar`, blocks: [

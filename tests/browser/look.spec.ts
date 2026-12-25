@@ -78,14 +78,16 @@ test('the footer: short groups on a phone, and every link is in the page either 
   await page.locator('footer').getByRole('button', { name: 'Ajar' }).click();
   await expect(link).toBeVisible();
 });
-test('the home page: the door hero, drawn categories and what an item can earn', async ({ page }) => {
+test('the drawn categories and what an item can earn stand on the listing page, not on the home page', async ({ page }) => {
   await page.goto('/list-your-items');
   await expect(page.getByTestId('earn-calc')).toBeVisible();
   const net = page.getByTestId('earn-net'), before = await net.innerText();
   await page.getByTestId('earn-calc').getByRole('slider').press('End');
   await expect(net).not.toHaveText(before);
-  await page.goto('/');
   await expect(page.locator('.tiles .tile svg').first()).toBeVisible();
+  await page.goto('/');
+  await expect(page.getByTestId('results').locator('.fc img').first()).toBeVisible();
+  await expect(page.locator('main').getByTestId('earn-calc')).toHaveCount(0);
   await pageIsSound(page);
 });
 test('choosing a checklist saves it', async ({ page, context }) => {

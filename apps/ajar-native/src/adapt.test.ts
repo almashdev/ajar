@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import type { Block } from '@almash/kit/native-app/view';
-import { adaptBlocks, addMonths, dayText, monthGrid, readDay } from './adapt.ts';
+import { adaptBlocks, addMonths, dayText, monthGrid, once, pageOf, readDay } from './adapt.ts';
 import { alertPath, appPath } from './alerts.ts';
 import { portalsFor } from './portals.ts';
 
@@ -13,6 +13,13 @@ test('photos in a row become one gallery, listing cards one grid', () => {
   assert.deepEqual(keys([card('a'), card('b')]), ['cards']);
   assert.deepEqual(keys([{ t: 'card', to: '/x', blocks: [{ t: 'h3', text: 'No picture' }] }]), ['card']);
   assert.deepEqual(keys([{ t: 'card', to: '/x', blocks: [img, { t: 'button', label: 'Go', to: '/y' }] }]), ['card'], 'a card with its own button stays a card');
+});
+test('the next page of a feed gives its cards and where the one after it is', () => {
+  const card = { to: '/ask/1', title: 'Tent', price: '$45', unit: 'a day', lines: ['Mississauga, 12 km'] }, page = (next?: string): Block[] => [{ t: 'quiet', text: 'x' }, { t: 'custom', key: 'cards', props: { cards: [card], ...(next ? { next } : {}) } }];
+  assert.deepEqual(pageOf({ title: 'a', blocks: page('/rent?page=3') }), { cards: [card], next: '/rent?page=3' });
+  assert.equal(pageOf({ title: 'a', blocks: page() }).next, undefined, 'the last page ends the feed');
+  assert.deepEqual(pageOf({ title: 'a', blocks: [{ t: 'quiet', text: 'That is everything here.' }] }), { cards: [] });
+  assert.equal(once([card, { ...card }, { ...card, to: '/ask/2' }]).length, 2);
 });
 test('forms, lists and wide tables use the phone parts, also inside a card, and keep their anchor', () => {
   const form: Block = { t: 'form', id: 'f', fields: [{ id: 'd', kind: 'date', label: 'Day' }], submit: { act: 'a', label: 'Go' } };

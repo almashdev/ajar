@@ -136,7 +136,7 @@ export function RentForm({ slug, today, units, mode, slot, hours, instant, steps
         {q && 'error' in q ? <p className="note bad">{q.error}</p> : null}
         {q && !('error' in q) ? (
           <dl className="kv quote">
-            <dt>Rental{q.billable_days ? ` (${q.billable_days} ${q.billable_days === 1 ? 'day' : 'days'}${q.units > 1 ? `, ${q.units} items` : ''})` : q.hours ? ` (${q.hours} ${Number(q.hours) === 1 ? 'hour' : 'hours'})` : ''}</dt><dd>{money(q.rental_cents ?? q.subtotal_cents, q.currency)}</dd>
+            <dt>Rental{q.billable_days ? ` (${q.billable_days} ${nights ? (q.billable_days === 1 ? 'night' : 'nights') : q.billable_days === 1 ? 'day' : 'days'}${q.units > 1 ? `, ${q.units} items` : ''})` : q.hours ? ` (${q.hours} ${Number(q.hours) === 1 ? 'hour' : 'hours'})` : ''}</dt><dd>{money(q.rental_cents ?? q.subtotal_cents, q.currency)}</dd>
             {q.addons?.map((x) => <Fragment key={x.id}><dt>{x.name}{x.qty > 1 ? ` x ${x.qty}` : ''}</dt><dd>{money(x.cents, q.currency)}</dd></Fragment>)}
             <dt>Service fee</dt><dd>{money(q.renter_fee_cents, q.currency)}</dd>
             {q.tax_cents ? <><dt>Tax</dt><dd>{money(q.tax_cents, q.currency)}</dd></> : null}

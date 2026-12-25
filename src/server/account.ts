@@ -73,7 +73,7 @@ export const tokenHash = sha256;
 export async function visitorKey(): Promise<string> {
   const h = await headers();
   const ip = clientIp(h);
-  return (await addressKey(ip, env('VISITOR_SALT') ?? 'dev-salt')) ?? 'unknown';
+  return (await addressKey(ip, env('VISITOR_SALT') ?? env('SESSION_SECRET') ?? 'dev-salt')) ?? 'unknown';
 }
 /** True when the caller is within the limit for this action. */
 export async function withinLimit(action: string, max: number, window: string, who?: string): Promise<boolean> {

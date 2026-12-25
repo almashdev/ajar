@@ -1,10 +1,12 @@
 import type { Block, Field } from '@almash/kit/native-app/view';
 import { actionWords, progressWords, STATE_WORDS, waitsOn, type Track } from '@almash/kit/steps';
 import { api } from '@/lib/db/repo';
-import { money, REVIEW_WORDS, STATUS_WORDS, when } from '@/lib/format';
+import { money, REVIEW_WORDS, STATUS_WORDS, when, dayWord } from '@/lib/format';
 import { boot, setting } from '@/server/site';
 import { POST as uploadRoute } from '@/app/api/upload/route';
-import { pauseListing, publishListing, removeFile, duplicateListing, importListings, removePhoto, coverPhoto, saveAttributes, saveListing, saveRentalSettings, suggestPrice, updatePhoto, type Mine } from '@/server/actions/listing';
+import { pauseListing, publishListing, removeFile, duplicateListing, importListings, removePhoto, coverPhoto, saveAttributes, saveListing, saveRentalSettings, sendCar, suggestPrice, updatePhoto, type Mine } from '@/server/actions/listing';
+import { CAR_AGREE, CAR_STATE } from '@/features/cars/pick';
+import { carChannelOn } from '@/server/cars';
 import { listerCurrency, listingPayOptions } from '@/server/actions/money';
 import { listingSale } from '@/server/actions/sale';
 import { listingHandoffSave } from '@/server/actions/shipping';
@@ -66,8 +68,8 @@ view({
       ...(l.photos.length < maxPhotos ? [photo('Add a photo', 'photo')] : []), { t: 'quiet', text: `Three or more clear photos work best. Up to ${maxPhotos}.` });
     const basics: Field[] = [text('title', 'Title', v.title), select('category_id', 'Category', [['', 'Choose a category'], ...b.categories.map((x): [string, string] => [x.id, x.name])], v.category_id),
       select('condition', 'Condition', [['', 'Choose one'], ['new', 'New'], ['like_new', 'Like new'], ['good', 'Good'], ['well_used', 'Well used']], v.condition), long('description', 'Description', v.description, false, 'Leave phone numbers and emails out.'),
-      amount('price_day', `Price per day (${l.currency ?? 'CAD'})`, dollars(v.price_day_cents)), amount('price_week', 'Price per week (optional)', dollars(v.price_week_cents)), amount('price_month', 'Price per month (optional)', dollars(v.price_month_cents)),
-      date('available_from', 'Available from (optional)', v.available_from), text('min_days', 'Shortest rental, in days', s('min_days') || '1'), long('rules', 'Rules for renters (optional)', v.rules),
+      amount('price_day', `Price per ${dayWord(String(v.category_id ?? ''))} (${l.currency ?? 'CAD'})`, dollars(v.price_day_cents)), amount('price_week', 'Price per week (optional)', dollars(v.price_week_cents)), amount('price_month', 'Price per month (optional)', dollars(v.price_month_cents)),
+      date('available_from', 'Available from (optional)', v.available_from), text('min_days', v.category_id === 'stays' ? 'Shortest stay, in nights' : 'Shortest rental, in days', s('min_days') || '1'), long('rules', 'Rules for renters (optional)', v.rules),
       select('place_id', 'Area shown on the listing', [['', 'Choose an area'], ...b.places.filter((p) => p.gta || p.id === v.place_id).map((p): [string, string] => [p.id, p.name])], v.place_id),
       text('pickup_address', 'Pickup address (private)', v.pickup_address), text('pickup_postal', 'Postal code (private)', v.pickup_postal)];
     out.push({ t: 'h2', text: 'Your item' }, form('basics', 'Save', 'save', basics), ...(v.category_id ? [form('suggest', 'Show a price', 'suggest', [text('value', 'Suggest a price: what it costs new (CAD)')])] : []), { t: 'quiet', text: 'Only the area is public. Your renter sees the address once a rental is booked.' });
@@ -108,6 +110,8 @@ view({
       form('sale', 'Save', 'sale', [select('sale_mode', 'This item is', [['rent', 'For rent only'], ['both', 'For rent and for sale'], ['sell', 'For sale only']], s('sale_mode') || 'rent'), text('sale_price', `Sale price (${l.currency})`, v.sale_price_cents ? String(Number(v.sale_price_cents) / 100) : ''), text('sale_qty', 'How many to sell', s('sale_qty') || '1'),
         toggle('clearance', 'Clearance: show the old price, final sale', v.clearance), text('sale_was', 'Old price for clearance (optional)', v.sale_was_cents ? String(Number(v.sale_was_cents) / 100) : '')]), { t: 'button', label: 'My orders and sales', kind: 'quiet', to: '/account/orders' });
     if ((l.currencies?.length ?? 0) > 1) out.push({ t: 'h2', text: 'Your currency' }, form('cur', 'Save', 'currency', [select('currency', 'Currency', (l.currencies ?? []).map((x): [string, string] => [x, x]), l.currency)]));
+    if (l.car) out.push({ t: 'note', tone: l.car.status === 'live' ? 'ok' : 'accent', text: CAR_STATE[l.car.status] }, ...(l.car.can_undo && l.car.status === 'waiting' ? [button('Take it back', 'car', { do: 'undo' })] : []));
+    else if (l.is_car) out.push({ t: 'note', tone: 'accent', text: (carChannelOn() ? REVIEW_WORDS.car_send : REVIEW_WORDS.car) ?? '' }, ...(carChannelOn() ? [{ t: 'quiet', text: CAR_AGREE } as Block, button('I agree, send my car', 'car', {}, { kind: 'primary' })] : []));
     out.push({ t: 'h2', text: live ? 'Check again' : 'Publish' }, ...(l.status !== 'draft' && l.missing?.length ? [{ t: 'note', tone: 'bad', text: `Still needed: ${l.missing.join(', ')}.` } as Block] : []),
       button(live ? 'Save and check again' : 'Publish', 'publish', {}, { kind: 'primary' }),
       ...(live ? [button('Pause listing', 'pause', { do: 'pause' })] : []), ...(l.status === 'paused' ? [button('Make it live again', 'pause', { do: 'resume' })] : []),
@@ -126,6 +130,7 @@ view({
       if (!r.ok || !s) return refuse('refused', r.message ?? 'That did not work. Try again.', 422);
       return { message: `${s.day_cents ? `${money(s.day_cents)} a day, ${money(s.week_cents!)} a week, ${money(s.month_cents!)} a month. An estimate for this category; you decide.` : 'There is no estimate for this category yet.'}${s.near ? ` The middle price of ${s.near.count} live listings is ${money(s.near.day_cents)} a day.` : ''}` };
     },
+    car: run(sendCar, (fd, c) => fd.set('id', id(c))),
     publish: async (c) => done(await publishListing(id(c))),
     pause: run(pauseListing, (fd, c) => fd.set('id', id(c))),
     photo: upload(uploadRoute, (c) => ({ kind: 'photo', listing: id(c) }), 'Photo added.'),

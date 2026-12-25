@@ -1,5 +1,7 @@
+import { legalLine } from '@/emails/brand';
 import { biggestPlaces } from '@/lib/big-places';
 import Link from 'next/link';
+import { rentalsOf } from '@/lib/format';
 import { SiteMenu } from '@almash/kit/site-menu';
 import { MENU } from '@/features/site/menu';
 import { FootGroup } from '@/features/site/FootGroup';
@@ -33,18 +35,18 @@ export function Footer({ boot }: { boot: Boot }) {
     <footer className="foot">
       <div className="wrap">
         <div className="cols">
-          <FootGroup title="Rent"><ul>{boot.categories.map((c) => <li key={c.id}><Link href={`/rent/${c.id}`}>{c.name} rentals</Link></li>)}</ul></FootGroup>
+          <FootGroup title="Rent"><ul>{boot.categories.map((c) => <li key={c.id}><Link href={`/rent/${c.id}`}>{rentalsOf(c)}</Link></li>)}</ul></FootGroup>
           <FootGroup title="Places"><ul>{biggestPlaces(boot.places, 8).map((p) => <li key={p.id}><Link href={`/in/${p.id}`}>Rentals in {p.name}</Link></li>)}</ul></FootGroup>
           <FootGroup title="Ajar"><ul>
             <li><Link href="/about">About Ajar</Link></li><li><Link href="/how-it-works">How Ajar works</Link></li><li><Link href="/cancellation-policy">Cancellations</Link></li><li><Link href="/list-your-items">Earn by listing your items</Link></li>
-            <li><Link href="/trust-and-safety">Trust and safety</Link></li><li><Link href="/faq">Questions and answers</Link></li><li><Link href="/guide">Member guide</Link></li><li><Link href="/blog">The Ajar blog</Link></li><li><Link href="/notes">Notes on how Ajar works</Link></li><li><Link href="/catalogue">Catalogue</Link></li><li><Link href="/shops">Rental shops</Link></li><li><Link href="/where">Where Ajar is open</Link></li><li><Link href="/search">Search on a map</Link></li><li><Link href="/buy">Buy from listers</Link></li><li><Link href="/careers">Careers at Ajar</Link></li><li><Link href="/contact">Contact the team</Link></li>
+            <li><Link href="/trust-and-safety">Trust and safety</Link></li><li><Link href="/faq">Questions and answers</Link></li><li><Link href="/guide">Member guide</Link></li><li><Link href="/blog">The Ajar blog</Link></li><li><Link href="/notes">Notes on how Ajar works</Link></li><li><Link href="/catalogue">Catalogue</Link></li><li><Link href="/shops">Rental shops</Link></li><li><Link href="/shops/towns">Shops by town</Link></li><li><Link href="/where">Where Ajar is open</Link></li><li><Link href="/search">Search on a map</Link></li><li><Link href="/buy">Buy from listers</Link></li><li><Link href="/careers">Careers at Ajar</Link></li><li><Link href="/contact">Contact the team</Link></li>
           </ul></FootGroup>
           <div><FootGroup title="Legal"><ul><li><Link href="/terms">Terms of use</Link></li><li><Link href="/privacy">Privacy policy</Link></li>
             {(boot.nav ?? []).filter((n) => n.area === 'footer').map((n) => <li key={n.href + n.label}><Link href={n.href}>{n.label}</Link></li>)}</ul></FootGroup>
             <InstallApp />
             {line ? <p style={{ marginTop: 14 }}><a href={`tel:${line}`}>Call us</a> or <a href={`sms:${line}`}>text us</a></p> : null}</div>
         </div>
-        <p className="fine">{TAGLINE}<br />Ajar is a brand of Almash Corp, Toronto, Ontario. Prices in Canadian dollars.</p>
+        <p className="fine">{TAGLINE}<br />{legalLine(String(boot.settings.invite_mail_address ?? ''))} Prices in Canadian dollars.</p>
       </div>
     </footer>
   );

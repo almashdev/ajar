@@ -1,6 +1,6 @@
 import type { Block, ViewDoc } from '@almash/kit/native-app/view';
 import { appUrl, env } from '@/lib/env';
-import { money } from '@/lib/format';
+import { money, rentalsOf } from '@/lib/format';
 import { boot, setting } from '@/server/site';
 import { MENU } from '@/features/site/menu';
 import { earned, paybackMonths } from '@/features/seo/estimate';
@@ -37,12 +37,12 @@ async function read(c: Ctx, path = c.path, hops = 0): Promise<ViewDoc> {
 
 const spots = async (list: Block[], member: boolean): Promise<Block[]> => (await Promise.all(list.map(async (x): Promise<Block[]> => (x.t === 'card' ? [{ ...x, blocks: await spots(x.blocks, member) }]
   : x.t !== 'custom' || x.key !== FORM_SPOT ? [x] : x.props?.form === 'wanted' ? wantedBlocks(x.props, member) : noteBlocks(x.props ?? {}))))).flat();
-/** What a page's forms become: the listing enquiry and the earnings calculator. The home screen is home.ts. */
+/** What a page's forms become: the listing enquiry and the earnings calculator. The marketplace screens are feed.ts. */
 async function get(route: string, c: Ctx): Promise<ViewDoc> {
   const d = await read(c);
   // a form of the site is drawn by the app where the page has it
   d.blocks = await spots(d.blocks, !!c.member);
-  if (route === '/shops') return { ...d, blocks: [await shopSearchForm(c), ...d.blocks] };
+  if (route === '/shops/towns') return { ...d, blocks: [await shopSearchForm(c), ...d.blocks] };
   if (route === '/list-your-items') return { ...d, blocks: [...d.blocks, leadForm('Ask about listing', 'What would you like to list?')] };
   // the guide is one long page on the website; in the app it is its topics, each its own screen
   if (route === '/guide') { const topics = d.blocks.filter((b) => b.t === 'list' && b.items.some((x) => x.to?.startsWith('/guide/'))); return topics.length ? { ...d, blocks: [{ t: 'quiet', text: 'List an item, rent one and manage your rentals. Open a topic.' }, ...topics] } : d; }
@@ -51,7 +51,7 @@ async function get(route: string, c: Ctx): Promise<ViewDoc> {
 const acts = {
   send: sendAppLead('lister', '/list-your-items'),
   wanted: sendWanted, note: sendShopNote,
-  shops: async (c: Ctx) => ({ to: `/shops?${new URLSearchParams(Object.entries(c.body).flatMap(([k, v]): [string, string][] => (['q', 'place', 'category'].includes(k) && v ? [[k, String(v).slice(0, 80)]] : [])))}` }),
+  shops: async (c: Ctx) => ({ to: `/shops/towns?${new URLSearchParams(Object.entries(c.body).flatMap(([k, v]): [string, string][] => (['q', 'province', 'place', 'category'].includes(k) && v ? [[k, String(v).slice(0, 80)]] : [])))}` }),
   earn: async (c: Ctx) => {
     const n = (k: string) => Math.max(0, Number(c.body[k]) || 0);
     const e = earned({ daysPerMonth: n('days'), dayCents: Math.min(100_000, n('price')) * 100, commissionPercent: Math.min(100, n('commission')) });
@@ -59,7 +59,7 @@ const acts = {
     return { message: `You keep ${money(e.netCents)} a month and ${money(e.yearCents)} over a year (income ${money(e.grossCents)}, Ajar commission ${money(e.feeCents)}).${back ? ` About ${back} ${back === 1 ? 'month' : 'months'} to earn back a typical new price.` : ''} An estimate, not a promise.`, reload: false };
   }
 };
-for (const route of READER_ROUTES) if (route !== '/') view({ route, auth: 'public', get: (c) => get(route, c), acts });
+for (const route of READER_ROUTES) view({ route, auth: 'public', get: (c) => get(route, c), acts });
 
 // The website's header and footer as one screen: the app's "More" tab (not a website page).
 view({
@@ -75,9 +75,9 @@ view({
         { t: 'button', label: 'Chat with us', kind: 'quiet', to: '/chat' },
         { t: 'button', label: 'Settings on this phone', kind: 'quiet', to: '/device' },
         ...(menu.length ? [{ t: 'h2', text: 'Browse' } as Block, rows(menu)] : []),
-        { t: 'h2', text: 'Rent' }, rows(b.categories.map((x): [string, string] => [`${x.name} rentals`, `/rent/${x.id}`])),
+        { t: 'h2', text: 'Rent' }, rows(b.categories.map((x): [string, string] => [rentalsOf(x), `/rent/${x.id}`])),
         { t: 'h2', text: 'Places' }, rows(b.places.filter((p) => p.gta).slice(0, 8).map((p): [string, string] => [`Rentals in ${p.name}`, `/in/${p.id}`])),
-        { t: 'h2', text: 'Ajar' }, rows([['About Ajar', '/about'], ['How Ajar works', '/how-it-works'], ['Cancellations', '/cancellation-policy'], ['Earn by listing your items', '/list-your-items'], ['Trust and safety', '/trust-and-safety'], ['Questions and answers', '/faq'], ['Member guide', '/guide'], ['The Ajar blog', '/blog'], ['Notes on how Ajar works', '/notes'], ['Catalogue', '/catalogue'], ['Rental shops', '/shops'], ['Where Ajar is open', '/where'], ['Search rentals', '/search'], ['Compare rentals', '/compare'], ['Buy from listers', '/buy'], ['Careers at Ajar', '/careers'], ['Contact the team', '/contact']]),
+        { t: 'h2', text: 'Ajar' }, rows([['About Ajar', '/about'], ['How Ajar works', '/how-it-works'], ['Cancellations', '/cancellation-policy'], ['Earn by listing your items', '/list-your-items'], ['Trust and safety', '/trust-and-safety'], ['Questions and answers', '/faq'], ['Member guide', '/guide'], ['The Ajar blog', '/blog'], ['Notes on how Ajar works', '/notes'], ['Catalogue', '/catalogue'], ['Rental shops', '/shops'], ['Rental shops by town', '/shops/towns'], ['Where Ajar is open', '/where'], ['Search rentals', '/search'], ['Compare rentals', '/compare'], ['Buy from listers', '/buy'], ['Careers at Ajar', '/careers'], ['Contact the team', '/contact']]),
         { t: 'h2', text: 'Legal' }, rows([['Terms of use', '/terms'], ['Privacy policy', '/privacy'], ...(b.nav ?? []).filter((n) => n.area === 'footer').map((n): [string, string] => [n.label, n.href])]),
         ...(line ? [{ t: 'button', label: 'Call us', kind: 'quiet', to: `tel:${line}` } as Block, { t: 'button', label: 'Text us', kind: 'quiet', to: `sms:${line}` } as Block] : []),
         { t: 'button', label: 'Team sign-in', kind: 'quiet', to: '/staff-sign-in' }

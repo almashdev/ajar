@@ -132,17 +132,18 @@ test('stays, boats, jet skis and chauffeurs of both sites, and our own feed', as
   const one = (id: string, kind: string, title: string, price: number | null) => ({ id, kind, title, business: 'Sample Marina', town: 'Toronto', region: 'ON', country: 'CA', lat: 43.65, lng: -79.38, price_cents: price, price_unit: price ? 'day' : null, photos: [], url: `https://boook.ca/l/${id}`, claimed: false, updated_at: '2026-12-01T00:00:00Z' });
   await api('feed_save', { home: 'boook', items: [...old, one(`p-${t}`, 'boat', `Pontoon ${t}`, 30000), one(`j-${t}`, 'jet_ski', `Jet ski ${t}`, null)] });
   await page.goto(`/stays-boats-chauffeurs?q=${t}`);
-  await expect(page.getByTestId('supply-list').locator('li')).toHaveCount(3);
-  const boat = page.locator('[data-home=boook]', { hasText: `Pontoon ${t}` });
-  await expect(boat).toContainText('Booked through Boook.ca');
+  const grid = page.getByTestId('results'), cards = grid.locator('.fc');
+  await expect(cards, 'the cabin, the life jackets, the pontoon and the jet ski').toHaveCount(4);
+  await expect(page.locator('main')).toContainText('The others open on Boook.ca');
+  const boat = grid.locator('[data-src=boook]', { hasText: `Pontoon ${t}` });
   await expect(boat.getByRole('link')).toHaveAttribute('href', `https://boook.ca/l/p-${t}`);
-  await expect(page.locator('[data-home=ajar]').getByRole('link')).toHaveAttribute('href', `/listing/${cabin.slug}`);
+  await expect(grid.locator('[data-src=listing]', { hasText: 'Lake cabin' }).getByRole('link')).toHaveAttribute('href', `/listing/${cabin.slug}`);
   await sound(page);
   await page.getByLabel('Kind').getByRole('link', { name: 'Jet skis' }).click();
-  await expect(page.getByTestId('supply-list').locator('li')).toHaveCount(1);
-  await expect(page.getByTestId('supply-list')).toContainText('Ask for the price');
-  for (const p of [`/rent?q=${t}`, `/search?q=${t}`, `/rent/boats-watercraft?q=${t}`]) { await page.goto(p); await expect(page.getByTestId('supply-section'), p).toContainText(`Pontoon ${t}`); await sound(page); }
-  await expect(async () => { await page.goto('/'); await expect(page.getByTestId('supply-section')).toBeVisible({ timeout: 2000 }); }).toPass({ timeout: 80_000 });
+  await expect(grid).toContainText('Ask for price');
+  await expect(grid).not.toContainText(`Pontoon ${t}`);
+  for (const p of [`/rent?q=${t}`, `/search?q=${t}`, `/rent/boats-watercraft?q=${t}`]) { await page.goto(p); await expect(grid, p).toContainText(`Pontoon ${t}`); await sound(page); }
+  await expect(async () => { await page.goto('/'); await expect(grid.locator('[data-src=boook]').first()).toBeVisible({ timeout: 2000 }); }).toPass({ timeout: 80_000 });
   await sound(page);
   const f = await page.request.get('/api/public/supply?v=1'); expect(f.status()).toBe(200);
   const j = await f.json() as { v: number; items: Array<Record<string, unknown>>; next: string | null }, mine = j.items.filter((x) => String(x.title).includes(t));
@@ -161,4 +162,52 @@ test('a car is not published here: the lister is sent to the owner page', async 
   await noOverflow(page);
   const [s] = await sql`select status from app.listing where id = ${l.id}`;
   expect(s!.status).toBe('draft');
+  if (!(await page.getByTestId('car-agree').count())) return; // a car list of another server: nothing is sent from here
+  await expect(page.getByTestId('car-agree')).toContainText('my name, email address and phone number');
+  await page.getByTestId('car-agree').getByRole('button').click();
+  await expect(page.getByTestId('car-state')).toContainText('on its way to CarmaCars.ca');
+  await noOverflow(page); await sound(page);
+  const [a] = await sql`select agreed_text from app.car_sent where listing_id = ${l.id}`;
+  expect(a!.agreed_text).toContain('I agree that Ajar sends this car');
+  await page.getByTestId('car-state').getByRole('button').click();
+  await expect(page.getByTestId('car-note')).toBeVisible();
+});
+
+test('a forbidden thing is refused with a plain reason; a night for a stay', async ({ page }) => {
+  const o = await member('Fay'), l = await listing(o, 'Hunting rifle with scope', '60', 'sports', 'toronto', false);
+  await as(page, o); await page.goto(`/account/listings/${l.id}`);
+  await page.getByTestId('publish').click();
+  await expect(page.getByText(/The title says "rifle"\. Ajar does not allow weapons/)).toBeVisible();
+  await sound(page);
+  expect((await sql`select status from app.listing where id = ${l.id}`)[0]!.status).toBe('draft');
+  const s = await listing(o, `Sample cabin ${tag()}`, '80', 'stays', 'toronto');
+  await page.goto(`/account/listings/${s.id}`);
+  await expect(page.getByText('Price per night (CAD)')).toBeVisible();
+  for (const path of [`/listing/${s.slug}`, '/account', '/rent/stays']) { await page.goto(path); await expect(page.locator('main')).toContainText(/\$80(\.00)?\s*a night/); }
+});
+
+test('members block each other: no request, no message, no notice, and an undo', async ({ page }) => {
+  const o = await member('Bea'), r = await member('Rob'), l = await listing(o, `Sample keyboard ${tag()}`, '25');
+  const q = await api<{ id: string }>('request_create', { slug: l.slug, account_id: r.id, start: day(8), end: day(9) });
+  await as(page, o); await page.goto(`/account/requests/${q.id}`);
+  const b = page.getByTestId('block-member');
+  await b.locator('summary').click();
+  await sound(page);
+  await b.getByRole('button', { name: 'Block this renter' }).click();
+  await expect(page.getByText(/Blocked\. Rob cannot ask/).first()).toBeVisible();
+  await expect(b).toContainText('You blocked this renter');
+  await expect(b.getByRole('button', { name: 'Unblock' })).toBeVisible();
+  await as(page, r); await page.goto(`/account/requests/${q.id}`);
+  await expect(page.locator('main')).not.toContainText(/blocked/i);
+  await page.getByTestId('message-form').getByRole('textbox').fill('Hello there');
+  await page.getByTestId('message-form').getByRole('button', { name: 'Send message' }).click();
+  await expect(page.getByText(/closed to new messages/)).toBeVisible();
+  const mail = await sql`select count(*)::int as n from app.notification_outbox where to_jsonb(notification_outbox)::text ilike ${`%${r.email}%`} and to_jsonb(notification_outbox)::text ilike '%block%'`;
+  expect(mail[0]!.n).toBe(0);
+  await as(page, o); await page.goto('/account/privacy');
+  await sound(page);
+  await expect(page.getByTestId('blocked')).toContainText('Rob');
+  await page.getByTestId('blocked').getByRole('button', { name: 'Unblock' }).click();
+  await expect(page.getByTestId('blocked')).toHaveCount(0);
+  expect((await sql`select count(*)::int as n from app.member_block where blocker_id = ${o.id}`)[0]!.n).toBe(0);
 });

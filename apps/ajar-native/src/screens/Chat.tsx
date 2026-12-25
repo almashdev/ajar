@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { KeyboardAvoidingView, ScrollView, Text, TextInput, View } from 'react-native';
+import { KeyboardAvoidingView, ScrollView, Text, TextInput, View, type ScrollViewInstance, type HostInstance } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import * as SecureStore from 'expo-secure-store';
 import { randomUUID } from 'expo-crypto';
@@ -32,9 +32,9 @@ export function Chat(_: { path?: string }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const { c } = useTheme();
-  const box = useRef<View>(null), [top, setTop] = useState(0);
+  const box = useRef<HostInstance>(null), [top, setTop] = useState(0);
   const last = useRef(0);
-  const list = useRef<ScrollView>(null);
+  const list = useRef<ScrollViewInstance>(null);
 
   const merge = useCallback((a: Answer) => {
     if (!a.ok) { if (a.error === 'not_found') { void SecureStore.deleteItemAsync(KEY); setToken(null); setMsgs([]); last.current = 0; } return; }

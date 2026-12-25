@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { asStaff, requireStaff } from '@/server/staff';
 import { said } from '@/lib/db/repo';
 import { Table } from '@/features/staff/ui';
-import { day, money } from '@/lib/format';
+import { day, money, perDay } from '@/lib/format';
 
 // Which items are free (ported in shape from the reference platform's release 44 availability view): pick a pickup and a
 // return; every live listing says Free or Not free with the reason and when it is free next for the same length. The
@@ -32,7 +32,7 @@ export default async function Availability({ searchParams }: { searchParams: Pro
       </form>
       {problem ? <p className="note bad" role="alert">{problem}</p> : <p className="small muted" data-testid="availability-count">{free} of {rows.length} live listings are free from {day(from)} to {day(to)}.</p>}
       <Table head={['Listing', 'Price a day', 'Free', 'Why not', 'Free next']} empty="No live listings match."
-        rows={rows.map((r) => [<Link key="l" href={`/listing/${r.slug}`}>{r.title}</Link>, money(r.price_day_cents), r.free ? `Free (${r.free_units} of ${r.units})` : 'Not free',
+        rows={rows.map((r) => [<Link key="l" href={`/listing/${r.slug}`}>{r.title}</Link>, r.category === 'stays' ? perDay(r.price_day_cents, r.category) : money(r.price_day_cents), r.free ? `Free (${r.free_units} of ${r.units})` : 'Not free',
           r.reason ? WHY[r.reason] ?? r.reason : '', r.next_free ? day(r.next_free) : r.free ? '' : 'Not in the next 90 days'])} />
     </>
   );
