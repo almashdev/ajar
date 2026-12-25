@@ -640,16 +640,17 @@ begin
     end if;
     if app.biz_claim_opt('on') is distinct from 'true' or app.biz_claim_quiet(c.email) then continue; end if;
     v_past := (select count(*) from unnest(v_days) d where c.remind_from <= p_now - make_interval(days => d));
-    if v_past > c.reminders then
+    -- a link nobody opened gets no second email: a stranger may have typed the address. A person looks instead
+    if v_past > c.reminders and c.status = 'proven' then
       if v_hour not between 9 and 17 or jsonb_array_length(v_mails) >= 50 or exists (select 1 from app.biz_claim x where x.email = c.email and x.last_mail_at > p_now - interval '23 hours') then continue; end if;
       -- days that passed while nothing ran are not made up for: one email, not three
       update app.biz_claim set reminders = v_past where id = c.id;
       v_mails := v_mails || (app.biz_claim_send(c.id, 'remind', interval '14 days') || jsonb_build_object('n', v_past, 'last', v_past = cardinality(v_days)));
       update app.biz_claim set last_mail_at = p_now where id = c.id;
-    elsif c.todo_at is null and v_past = cardinality(v_days) and c.last_mail_at < p_now - interval '1 day' then
+    elsif c.todo_at is null and (v_past = cardinality(v_days) or c.status = 'sent') and c.last_mail_at < p_now - interval '1 day' then
       v_text := case when c.status = 'proven' then case when c.details_at is null then 'They still have to confirm their details.' else 'Their details are in. What is left is ' || case when app.biz_claim_password(c.email) and c.password_hash is null then 'a password and ' else '' end || 'the terms.' end else 'They never opened the link.' end;
       update app.biz_claim set todo_at = p_now where id = c.id;
-      perform app.biz_claim_todo(c.id, 'Help finish a claim: ' || b.name, c.email || ' started ' || to_char(c.created_at at time zone 'America/Toronto', 'FMMon FMDD') || ' and got ' || c.reminders || ' reminders. ' || v_text);
+      perform app.biz_claim_todo(c.id, 'Help finish a claim: ' || b.name, c.email || ' started ' || to_char(c.created_at at time zone 'America/Toronto', 'FMMon FMDD') || case when c.status = 'proven' then ' and got ' || c.reminders || ' reminders. ' else '. ' end || v_text);
     end if;
   end loop;
   -- a document is kept 30 days after the answer
