@@ -11,6 +11,7 @@ test('a listing has photos, prices, a calendar, the lister and its facts, and a 
   const gal = page.getByTestId('gallery');
   await expect(gal.locator('.gal-count')).toHaveText('1 of 2');
   await gal.getByRole('button', { name: 'Next photo' }).first().click();
+  await page.getByTestId('phone-box').getByRole('button', { name: 'Skip for now' }).click(); // the photo then opens by itself
   await expect(gal.locator('.gal-count')).toHaveText('2 of 2');
   for (const name of ['Who you rent from', 'Questions to']) await expect(page.getByRole('heading', { name })).toBeVisible();
   const cal = page.getByTestId('calendar'), rent = page.locator('#rent');

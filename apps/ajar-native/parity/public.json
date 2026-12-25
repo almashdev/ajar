@@ -35,6 +35,7 @@
   "/offline": "none: the app shows its own message when there is no connection",
   "/pages/[slug]": "SiteView",
   "/pay/[token]": "SiteView",
+  "/photo-credits": "SiteView",
   "/privacy": "SiteView",
   "/rent": "SiteView",
   "/rent-a/[item]/[[...rest]]": "SiteView",
