@@ -450,7 +450,7 @@ details.card > summary h2 { display: inline; margin: 0; font-size: 1.15rem; }
 .ip-side { display: grid; gap: 10px; } .ip-side > p { margin: 0; } .ip-side h1 { margin: 0; font-size: clamp(1.4rem, 1.1rem + 1.2vw, 1.9rem); overflow-wrap: anywhere; }
 .ip-price { font-size: 1.25rem; } .ip-price b { font-size: 1.6rem; color: var(--ink); } .ip-rates { display: flex; flex-wrap: wrap; gap: 4px 16px; }
 .ip-side .card { padding: 16px; margin: 4px 0 0; } .ip-shop p { margin: 0; display: grid; gap: 2px; overflow-wrap: anywhere; } .ip-shop p a { display: inline-flex; align-items: center; min-height: 32px; font-size: 1.05rem; }
-.ip-reach { display: grid; gap: 8px; margin-top: 12px; } .ip-reach .btn { width: 100%; justify-content: center; text-align: center; }
+.ip-shop .ip-wrong a { font-size: .875rem; color: inherit; } .ip-reach { display: grid; gap: 8px; margin-top: 12px; } .ip-reach .btn { width: 100%; justify-content: center; text-align: center; }
 .ip-ask h2 { margin: 0 0 4px; font-size: 1.1rem; } .ip-ask > p { margin: 0 0 12px; } .ip-ask form .btn { width: 100%; }
 .ip-more { margin-top: 32px; } .ip-head { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; } .ip-head h2 { margin: 0 0 12px; font-size: 1.25rem; min-width: 0; overflow-wrap: anywhere; } .ip-head a { flex: none; display: inline-flex; align-items: center; min-height: 44px; font-weight: 600; }
 .ip-sent { padding-top: 24px; }

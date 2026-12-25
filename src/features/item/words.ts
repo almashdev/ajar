@@ -1,4 +1,4 @@
-import { day, money } from '../../lib/format.ts';
+import { count, day, money } from '../../lib/format.ts';
 
 // What an item page says about its price and about a request, the same on the website and in the phone app. A visitor is never
 // told that a shop has a request it does not have: a shop that has not joined gets nothing from Ajar.
@@ -9,6 +9,8 @@ export function rates(x: Rates): { main: [string, string]; others: string[] } {
   return { main: all[0] ?? ['Ask for price', ''], others: all.slice(1).map((a) => a.join(' ')) };
 }
 export const readOn = (x: Rates & { read_at: string }, shop: string) => (rates(x).main[1] ? `The price on ${shop}\u2019s own website on ${day(x.read_at)}. The shop confirms it.` : `${shop} names no price on its website.`);
+/** "12 km from you", "12 km from Mississauga"; nothing inside the visitor's own town. */
+export const awayText = (km: number | null, here: { name: string; me: boolean }, place: string): string => (km === null || (!here.me && here.name === place) ? '' : `, ${km < 1 ? 'under 1' : count(Math.round(km))} km from ${here.me ? 'you' : here.name}`);
 export const EXAMPLE = 'Example photo, not the exact item';
 export const ASK = { closed: (shop: string) => `${shop} does not take requests on Ajar yet.`, team: 'Or let our team ask for you', teamNote: (shop: string) => `A person on our team contacts ${shop} and emails you the answer. Free, and it books nothing.`, shopNote: 'The shop answers here. Free, and it books nothing.' };
 /** After sending: the heading and what happens now. */

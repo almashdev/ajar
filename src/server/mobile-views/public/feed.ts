@@ -6,7 +6,7 @@ import { CARS_PATH, CLASSES } from '@/features/cars/pick';
 import { placeOf, priceOf } from '@/features/feed/FeedCard';
 import { DISTANCES, filtered, hrefOf, PER, readQuery, SORTS, type FeedQuery, type Fixed } from '@/features/feed/query';
 import type { FeedAsk, FeedRow, FeedSource } from '@/features/feed/types';
-import { ASK, EXAMPLE, rates, readOn, sentWords } from '@/features/item/words';
+import { ASK, awayText, EXAMPLE, rates, readOn, sentWords } from '@/features/item/words';
 import { comingWeekend, kindLabel, kindsOf, kmText, pickShops, townOf, whereOf } from '@/features/shops/match';
 import { countText, stockCard, withItems } from '@/features/shops/stock';
 import { PATH as STAYS } from '@/features/supply/items';
@@ -139,7 +139,7 @@ view({
     return { title, blocks: [
       ...(picture ? [{ t: 'image', src: abs(picture.src.endsWith('.svg') ? picture.small : picture.src), alt: picture.alt, ratio: 4 / 3 } as Block, quiet(`${EXAMPLE}.${picture.credit ? ` ${picture.credit.text}` : ''}`)] : []),
       { t: 'h2', text: main.filter(Boolean).join(' ') }, ...(others.length ? [{ t: 'p', text: others.join(', ') } as Block] : []), ...(x.real ? [quiet(readOn(x, x.business))] : []),
-      { t: 'list', items: [{ id: 'shop', title: x.business, detail: `${shop ? whereOf(shop) : x.place}${km !== null ? `, ${kmText(km)} from ${here.name}` : ''}${x.joined ? '. On Ajar' : ''}`, to: `/shops/${x.slug}` }] },
+      { t: 'list', items: [{ id: 'shop', title: x.business, detail: `${shop ? whereOf(shop) : x.place}${awayText(km, here, x.place)}${x.joined ? '. On Ajar' : ''}`, to: `/shops/${x.slug}` }] },
       ...(closed ? [quiet(ASK.closed(x.business))] : []), ...contact,
       { t: 'h2', text: x.joined ? `Ask ${x.business}` : contact.length ? ASK.team : 'Let our team ask for you' }, quiet(x.joined ? ASK.shopNote : ASK.teamNote(x.business)),
       ...(c.member ? [{ t: 'form', id: 'ask', submit: { act: 'ask', label: 'Send my request', params: { item_id: x.id } }, fields: [{ id: 'start', kind: 'date', label: 'First day', required: true, value: days[0] }, { id: 'end', kind: 'date', label: 'Last day', required: true, value: days[1] }, { id: 'message', kind: 'long', label: 'What do you need? (optional)' }] } as Block]

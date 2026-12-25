@@ -1,12 +1,12 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { ASK, EXAMPLE, rates, readOn, sentWords } from '@/features/item/words';
+import { ASK, awayText, EXAMPLE, rates, readOn, sentWords } from '@/features/item/words';
 import { FeedCard } from '@/features/feed/FeedCard';
 import type { FeedRow } from '@/features/feed/types';
 import { DateFields } from '@/features/forms/DateFields';
 import { Form } from '@/features/forms/Form';
 import { DropDraft, KeepDraft } from '@/features/forms/KeepDraft';
-import { comingWeekend, kmText, whereOf } from '@/features/shops/match';
+import { comingWeekend, whereOf } from '@/features/shops/match';
 import { Crumbs } from '@/features/site/parts';
 import { todayIso } from '@/lib/dates';
 import { currentAccount } from '@/server/account';
@@ -55,11 +55,11 @@ export default async function ItemPage({ params, searchParams }: P) {
           <p className="ip-price" data-testid="ask-price"><b>{main[0]}</b>{main[1] ? ` ${main[1]}` : ''}</p>
           {others.length ? <p className="ip-rates">{others.map((o) => <span key={o}>{o}</span>)}</p> : null}
           {x.real ? <p className="small muted">{readOn(x, x.business)}</p> : null}
-          <p className="ip-where"><Link href={`/in/${x.place_id}`}>{shop ? whereOf(shop) : x.place}</Link>{km !== null ? <span className="muted">, {kmText(km)} from {here.me ? 'you' : here.name}</span> : null}</p>
+          <p className="ip-where"><Link href={`/in/${x.place_id}`}>{shop ? whereOf(shop) : x.place}</Link><span className="muted">{awayText(km, here, x.place)}</span></p>
           <section className="card ip-shop" aria-label="The shop" data-testid="ask-shop">
             <p><Link href={`/shops/${x.slug}`}><b>{x.business}</b></Link>{x.joined ? <span className="small muted">On Ajar</span> : <span className="small muted" data-testid="not-joined">{ASK.closed(x.business)}</span>}</p>
             {site || tel ? <div className="ip-reach">{contact}</div> : null}
-            <p className="small"><Link href={`/shops/${x.slug}#claim`} rel="nofollow">Your shop, or something wrong here?</Link></p>
+            <p className="small muted ip-wrong"><Link href={`/shops/${x.slug}#claim`} rel="nofollow">Your shop, or something wrong here?</Link></p>
           </section>
           <section className="card ip-ask" aria-labelledby="ask-h">
             <h2 id="ask-h">{x.joined ? `Ask ${x.business}` : site || tel ? ASK.team : 'Let our team ask for you'}</h2>
