@@ -226,6 +226,9 @@ export interface AgentCall {
   state: string;
   answer: string | null;
   at: string;
+  opens: string[];
+  people: string[];
+  figures: string[];
 }
 
 export interface AgentItem {
@@ -268,6 +271,7 @@ export interface AgentSetting {
   rules: string;
   banned: string | null;
   swept_at: string | null;
+  sites: string[];
 }
 
 export interface AgentTool {
