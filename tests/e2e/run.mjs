@@ -420,7 +420,7 @@ try {
   for (const side of ['front', 'selfie']) {
     const send = () => fetch(`${BASE}/api/upload?kind=id&side=${side}`, { method: 'POST', body: idImg, headers: { cookie: lister.cookie, origin: BASE, 'content-type': 'application/octet-stream' } });
     const first = await send(), said = await first.json();
-    ok(`an ID ${side} nobody can read is asked for again at once`, first.status === 422 && /Take a new one/.test(said.message), `${first.status} ${said.message}`);
+    ok(`an ID ${side} nobody can read is asked for again at once`, first.status === 422 && (side === 'front' ? /Take a new one/ : /the same photo as the other one/).test(said.message), `${first.status} ${said.message}`);
     const up = await send();
     ok(`the next ID ${side} goes to a person`, up.status === 200, String(up.status));
   }
