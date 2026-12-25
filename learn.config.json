@@ -29,7 +29,7 @@
     "node_modules/@almash/kit/src/lens",
     "node_modules/@almash/kit/src/social"
   ],
-  "ignoreLabels": [],
+  "ignoreLabels": ["Take the next lead"],
   "sql": {
     "staffTable": "app.staff",
     "staffActive": "s.active",

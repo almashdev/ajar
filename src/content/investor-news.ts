@@ -6,9 +6,9 @@ import type { DeckUpdate } from '@almash/kit/learn';
 export const investorNews: DeckUpdate[] = [
   { id: 'p2026-12-25', title: 'One marketplace for everything to rent', date: '2026-12-25', summary: 'Items of people and of rental shops, cars, stays and boats in one list.', points: [
     'The home page shows everything to rent near a visitor in one list, nearest first, with filters.',
-    'An item page tells a renter more: the rates, the days and who rents it out.',
+    'A member\'s listing shows its rates, free days and who rents it out. A shop\'s item shows what the shop publishes, and says what to ask.',
     'On December 25, 2,649 rental shops of Canada were listed, and 44,717 items were read from the websites of shops in Ontario.',
-    'A person who shows interest and does not finish can become a lead for the team to help.',
+    'A person who does not finish a form, or leaves a number to see more photos, becomes a lead for the team to help.',
     'Members can block each other, and forbidden items are refused.',
     'Each notice to a member can reach the phone, and members choose which ones do.'] },
   { id: 'p2026-12-24', title: 'More supply, and more ways to say yes', date: '2026-12-24', summary: 'Rental shops, wanted requests and tools for listers.', points: [

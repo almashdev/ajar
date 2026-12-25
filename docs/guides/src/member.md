@@ -21,11 +21,11 @@ sort: 12
 
 1. Open **Browse rentals**, or type what you need in the search box. Everything stands in one list, nearest first: items of people, rental shops, cars, stays and boats.
 2. Press **Change** beside the town to look somewhere else, or press **Use my location**.
-3. Narrow the list with the category and the filters, such as price and distance. **Clear** takes the filters off.
-4. **Ask for price** means that the shop names no price. Ask, and it tells you.
+3. Press **Filters** to choose your days, price, distance, kind and more, then press **Show results**. With days chosen, listings that are free come first. Press a filter above the list to take it off, or **Clear** to take off everything.
+4. **Ask for price** means that the shop names no price. Send a request: the shop answers here, or our team contacts it and emails you.
 5. A car opens on CarmaCars.ca, and some stays, boats and chauffeurs open on Boook.ca. You book and pay on that site.
 
-> Good to know: if you leave your phone number or email on a page, our team may contact you to help with that request. Tell us to stop at any time.
+> Good to know: if you type your contact into a form and do not send it, our team may help you finish, and you may get one email with a link. We may ask for your mobile number before you see more photos of a listing. Sign in, and we do not ask.
 
 ## Rent an item {#rent}
 1. Open a listing and choose the days (or the hours, when the lister rents by the hour). One tap on **Tomorrow**, **This weekend**, **Next weekend** or **A week** fills both days. The full price, with the service fee, shows before you send.
@@ -34,6 +34,7 @@ sort: 12
 4. If the lister offers other days or another price, press **Accept the offer**, or **Cancel my request**.
 5. On the day, press **Mark as picked up**. After the rental, leave a review and press **Send my review**.
 6. When a few more days reach the lister's weekly price, the price shows a tip: press **Add days** to move the last day. An email with Apple's Hide My Email may not get our messages: use your real address.
+7. The listing shows its free days, all prices, what is included, the pickup area and who rents it out. Press a first and a last day in **Free days** to fill the form. Under **Questions**, ask the lister: the answer stands there for everyone, without your name.
 
 ## List an item {#list}
 1. Press **Start lending** in **My account** and finish your lister profile. Our team approves it.
@@ -85,8 +86,9 @@ sort: 12
 1. Add clear photos of your own item: the whole thing, the parts that come with it, and any mark or wear.
 2. Set a price for a day, and for a week if you rent longer. Say what the deposit is.
 3. Keep **My calendar** up to date. A renter asks sooner when the free days are right.
-4. Fill in the details of your category, what comes with the item, how pickup works and your rules.
+4. Fill in **What is included**, one thing a line, the details of your category and your rules. The bar at the top shows what renters still look for.
 5. Finish your profile: your first name, your area and your ID check.
+6. Answer **Questions from renters** on your listing page. Your answer stands on the listing for everyone. Press **Take it away** to remove a question.
 
 ## Answer a rent request {#answer}
 1. Open the request under Requests for my items.
