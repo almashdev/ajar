@@ -17,7 +17,11 @@ export function Photo({ onFail, alt, ...img }: Omit<ImgHTMLAttributes<HTMLImageE
     if (!fail.current || !x || x.naturalWidth) return;
     if (!x.complete) {
       let t: ReturnType<typeof setTimeout> | undefined;
-      const start = () => { t ??= setTimeout(() => { if (!x.naturalWidth) fail.current?.(); }, WAIT_MS); };
+      const start = () => { t ??= setTimeout(() => {
+        if (x.naturalWidth) return;
+        x.removeAttribute('src');   // stops the request: a picture taken off the page still holds the end of loading up
+        fail.current?.();
+      }, WAIT_MS); };
       if (x.loading !== 'lazy') { start(); return () => clearTimeout(t); }
       const near = new IntersectionObserver(([e]) => { if (e?.isIntersecting) start(); });
       near.observe(x);
