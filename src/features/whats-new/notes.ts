@@ -2,6 +2,13 @@ import type { ReleaseNote } from '@almash/kit/whatsnew';
 
 // What staff see once after a release (newest by date). Add a note when a release changes what staff do; the release name is unique.
 export const STAFF_NOTES: ReleaseNote[] = [
+  { release: 'p2026-12-24b', date: '2026-12-24', summary: 'Visitors now opens with a Live map: who is on the site, on a street map.',
+    items: [
+      'Visitors shows a street map of who is on the site now, today and in the last 7 days, with leads and rentals. It is for Admin, Support and Marketing, and it is in the app too.',
+      'Press a pin or a line in the list to see the page a person reads and open the lead or the rental.',
+      'Admin: Payout approvals lists each payout that did not go, with Release and Cancel the payout.',
+      'A payout that was on hold and is released is asked for again, and closing an old e-Transfer to-do no longer marks a tried payout as sent.'
+    ] },
   { release: 'p2026-12-24', date: '2026-12-24', summary: 'Your menu shows your job only, and Today starts with what is waiting.',
     items: [
       'The menu is grouped by job. Type a name in Find a page, or press the / key, to jump to it.',

@@ -1,8 +1,10 @@
 import 'server-only';
-import type { Block } from '@almash/kit/native-app/view';
+import type { Block, MapDot } from '@almash/kit/native-app/view';
 import { SOCIAL_EMPTY, SOCIAL_INTRO, STATE_WORDS, ACTION_WORDS, channelName, dayName, formatName, monthName, planSummary, postActions, type SocialPlan } from '@almash/kit/social';
 import { asStaff, requireStaff } from '@/server/staff';
 import { lensStaff } from '@/server/lens';
+import { liveMap } from '@/server/live-map';
+import { CANADA, type LiveData } from '@almash/kit/live-map';
 import { learn, LEARN } from '@/features/learn/server';
 import { learnQuiz, learnSeen } from '@/features/learn/actions';
 import { pageToDoc } from '@/features/mobile/page-reader';
@@ -124,12 +126,25 @@ export async function lensBlocks(): Promise<Block[]> {
     list((rec?.rows ?? []).map((x) => ({ id: String(x.view), title: x.path, detail: `${when(x.at)} · ${x.device} · ${x.seconds} s · depth ${x.depth}% · ${x.rage} rage, ${x.dead} dead · ${x.channel}` })), 'No recordings.', 'Recent visits'),
     note('accent', 'Replays, heat maps and watching a live visitor are on the website.')];
 }
+/** The Live map: the street map where the app has it, and one dot a country where it does not. */
+function mapBlocks(d: LiveData | null): Block[] {
+  if (!d) return [note('warn', 'The map could not be read now. Pull down to try again.')];
+  const by = new Map<string, MapDot & { n: number }>();
+  for (const x of d.pins) if (x.kind === 'visitor' && x.country && x.lat !== null && x.lng !== null) {
+    const o = by.get(x.country) ?? { code: x.country, name: new Intl.DisplayNames(['en'], { type: 'region' }).of(x.country) ?? x.country, x: 0, y: 0, r: 0, live: 0, day: 0, hot: 0, n: 0 };
+    o.x += (x.lng + 180) * 2; o.y += (90 - x.lat) * 2; o.n++; o.live += x.live ? 1 : 0; o.day += Date.parse(x.at ?? '') > Date.now() - 86_400_000 ? 1 : 0;
+    by.set(x.country, o);
+  }
+  const dots: MapDot[] = [...by.values()].map(({ n, ...o }) => ({ ...o, x: Math.round(o.x / n), y: Math.round(o.y / n), r: Math.min(20, 5 + Math.round(Math.sqrt(n) * 2)) }));
+  return [{ t: 'stats', items: [{ label: 'Now', value: String(d.live_now) }, { label: 'Today', value: String(d.today) }, { label: '7 days', value: String(d.days.reduce((n, x) => n + x.n, 0)) }] },
+    { t: 'map', w: 720, h: 360, alt: `${d.live_now} on the site now, ${d.today} today`, dots, live: { site: appUrl(), home: [...CANADA], area: 'Canada', data: d } }];
+}
 page({
   route: '/staff/visitors',
   get: async (c) => {
-    const rows = await asStaff<Array<{ visitor: string; pages: number; last_at: string; last_path: string; came_from: string | null; kinds: string[]; score: number; level: string }>>('staff_read', 'visitors');
-    return { title: 'Visitors, last 24 hours', live: 60, blocks: [quiet('From our own first-party beacon. A visitor is a code that changes every day, never an address.'),
-      list(rows.map((v) => ({ id: v.visitor, title: `${v.visitor} · ${v.last_path}`, detail: `${v.pages} pages · ${when(v.last_at)} · ${v.came_from ? new URL(v.came_from).host : 'Direct'} · ${v.kinds.filter((k) => k !== 'page_view').join(', ') || 'Browsing'}`, badge: { text: `${v.level === 'hot' ? 'Hot' : v.level === 'warm' ? 'Warm' : 'Browsing'} ${v.score}`, tone: v.level === 'hot' ? 'warn' as const : v.level === 'warm' ? 'ok' as const : 'accent' as const } })), 'No visits recorded in the last day.'),
+    const [d, rows] = await Promise.all([liveMap.first(), asStaff<Array<{ visitor: string; pages: number; last_at: string; last_path: string; came_from: string | null; kinds: string[]; score: number; level: string }>>('staff_read', 'visitors')]);
+    return { title: 'Visitors', live: 30, blocks: [...mapBlocks(d), quiet('A visitor is a code that changes every day, never an address.'),
+      list(rows.map((v) => ({ id: v.visitor, title: `${v.visitor} · ${v.last_path}`, detail: `${v.pages} pages · ${when(v.last_at)} · ${v.came_from ? new URL(v.came_from).host : 'Direct'} · ${v.kinds.filter((k) => k !== 'page_view').join(', ') || 'Browsing'}`, badge: { text: `${v.level === 'hot' ? 'Hot' : v.level === 'warm' ? 'Warm' : 'Browsing'} ${v.score}`, tone: v.level === 'hot' ? 'warn' as const : v.level === 'warm' ? 'ok' as const : 'accent' as const } })), 'No visits recorded in the last day.', 'Last 24 hours, by interest'),
       ...(may(c, 'admin', 'marketing') ? await lensBlocks() : [])] };
   }
 });

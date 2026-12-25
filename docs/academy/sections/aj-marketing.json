@@ -7,7 +7,7 @@
       "title": "Visitors and leads",
       "scenes": [
         {
-          "caption": "Visitors shows the last 24 hours. Leads come from the contact form and missed calls: Take it, reply, Add note, Save status."
+          "caption": "Visitors shows who is on the site now on a map, and the last 24 hours by interest. Leads come from the contact form and missed calls: Take it, reply, Add note, Save status."
         }
       ]
     },
@@ -74,11 +74,11 @@
           "visual": {
             "kind": "icons",
             "heading": "Marketing tools",
-            "alt": "Visitors for the last day, Leads for forms and missed calls, Search Console for searches",
+            "alt": "Visitors on a live map, Leads for forms and missed calls, Search Console for searches",
             "items": [
               {
                 "icon": "eye",
-                "text": "Visitors: the last 24 hours"
+                "text": "Visitors: the live map"
               },
               {
                 "icon": "mail",

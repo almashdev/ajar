@@ -403,7 +403,8 @@ body:has(.nav-phone[open]) .game { display: none; }
 @media (max-width: 899.98px) {
   .top-staff .wrap { flex-wrap: nowrap; min-height: 56px; gap: 8px; } .top-staff .nav { flex-wrap: nowrap; gap: 6px; } .top-staff .top-wide { display: none; }
   .top-staff .nav .btn { width: 44px; height: 44px; min-height: 44px; padding: 0; font-size: 0; gap: 0; } .top-staff .nav .row { flex-wrap: nowrap; } .top-staff .nav .btn svg { width: 20px; height: 20px; }
-  .top-staff [data-testid="whats-new-link"]::before { content: ""; width: 20px; height: 20px; background: currentColor; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3l2.2 5.6L20 11l-5.8 2.4L12 19l-2.2-5.6L4 11l5.8-2.4zM19 17v4M17 19h4'/%3E%3C/svg%3E") center / contain no-repeat; }
+  /* the icon wins over the kit's button sheen, which also draws on ::before */
+  .top-staff .nav .btn[data-testid="whats-new-link"]::before { content: ""; position: static; inset: auto; z-index: auto; opacity: 1; border-radius: 0; width: 20px; height: 20px; background: currentColor; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3l2.2 5.6L20 11l-5.8 2.4L12 19l-2.2-5.6L4 11l5.8-2.4zM19 17v4M17 19h4'/%3E%3C/svg%3E") center / contain no-repeat; }
   .portal .side:not(.is-open) { padding: 8px 16px; } .portal .side.is-open { inset: 57px 0 0 0; } .portal .side a { min-height: 44px; align-items: center; }
   .main .scroll { overflow: visible; }
   .main table[data-cards], .main table[data-cards] tbody { display: block; background: none; border: 0; overflow: visible; width: 100%; min-width: 0; }
@@ -588,3 +589,5 @@ main > nav.row + form.row { margin-top: 14px; }
 /* the What's new sheet on a phone: its bug button sits at the foot beside "Got it", never on the words */
 dialog.aknew .akbr-float { top: auto; bottom: max(16px, env(safe-area-inset-bottom)); }
 .grid2.wide { grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr)); }
+/* the Live map's list on a phone: the whole line is read, not cut */
+@media (max-width: 767.98px) { .portal .lm .lm-row :is(b, small) { white-space: normal; overflow: visible; overflow-wrap: anywhere; } }
