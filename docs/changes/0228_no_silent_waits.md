@@ -20,6 +20,9 @@ Now (0228):
 - The lister's pickup check offers the photos and answers of the last return (never its notes): "This is accurate", or take your own. A copied photo keeps its day.
 - Photo words follow the title. A caller is the account that confirmed the number.
 - Site health shows when each job last did work. IndexNow, deposit releases, refunds, texts, old pictures, exchange rates and notes report a failed step. A note subject that fails rests a day. Once a day the card page is checked for unknown scripts and missing protections.
+- An account and a rental say when no email reaches a person (it bounced, or they marked us as spam), so staff call or text.
+- Kit 0.104.2: a text box no longer jumps when you leave it. With "reduce motion" on, the next press missed.
+- A cart no longer gets the picture of a wheelbarrow.
 - Phones: the listing editor, category tiles, member tables, compare, setup cards and list selects fit from 320 px. The app's Visitors words and switches match the website.
 
 Test: `db/tests/99_zzzzzzzzzzzzzzzzzzzzzzz_no_silent_waits.sql`, `src/features/pay/page-faults.test.ts`, `src/server/jobs/did.test.ts`.
