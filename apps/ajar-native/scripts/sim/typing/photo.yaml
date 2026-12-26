@@ -2,6 +2,8 @@
 appId: rent.ajar.app
 ---
 - launchApp: { stopApp: true }
+# a link that arrives while the app is still starting is not opened, so the first page comes first
+- extendedWaitUntil: { visible: Rent it nearby, timeout: 60000 }
 - openLink: ajar://${LISTING}
 - extendedWaitUntil: { visible: My listing, timeout: 30000 }
 - scrollUntilVisible: { element: Choose photos, timeout: 60000, speed: 40 }
@@ -9,6 +11,10 @@ appId: rent.ajar.app
 - extendedWaitUntil: { visible: 'Photo, .*', timeout: 30000 }
 - takeScreenshot: photo-library
 - tapOn: { text: 'Photo, .*', index: 0 }
-- tapOn: Add
+# the picker's button is a tick with no word on it: by its name where the phone gives one, else by its place
+- tapOn: { text: 'Add|Done|Confirm', optional: true }
+- runFlow:
+    when: { visible: 'Photo, .*' }
+    commands: [{ tapOn: { point: '${TICK}' } }]
 - extendedWaitUntil: { visible: Describe photo 3, timeout: 60000 }
 - takeScreenshot: photo-in-the-listing

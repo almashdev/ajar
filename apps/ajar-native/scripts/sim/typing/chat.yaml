@@ -2,8 +2,10 @@
 appId: rent.ajar.app
 ---
 - launchApp: { stopApp: true }
+# a link that arrives while the app is still starting is not opened, so the first page comes first
+- extendedWaitUntil: { visible: Rent it nearby, timeout: 60000 }
 - openLink: ajar://chat
-- extendedWaitUntil: { visible: Write a message, timeout: 30000 }
+- extendedWaitUntil: { visible: Write a message, timeout: 60000 }
 - tapOn: Write a message
 - inputText: Can I rent a drill for two days?
 - takeScreenshot: typing-chat
