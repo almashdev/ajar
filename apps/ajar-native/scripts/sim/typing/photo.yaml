@@ -1,0 +1,14 @@
+# One photo from the phone's own library through the listing form. The workflow then counts the listing's photos in the database.
+appId: rent.ajar.app
+---
+- launchApp: { stopApp: true }
+- openLink: ajar://${LISTING}
+- extendedWaitUntil: { visible: My listing, timeout: 30000 }
+- scrollUntilVisible: { element: Choose photos, timeout: 60000, speed: 40 }
+- tapOn: Choose photos
+- extendedWaitUntil: { visible: 'Photo, .*', timeout: 30000 }
+- takeScreenshot: photo-library
+- tapOn: { text: 'Photo, .*', index: 0 }
+- tapOn: Add
+- extendedWaitUntil: { visible: Describe photo 3, timeout: 60000 }
+- takeScreenshot: photo-in-the-listing
