@@ -7,6 +7,13 @@ export const notesFor = (role: string): StaffNote[] => STAFF_NOTES.filter((n) =>
 
 // What staff see once after a release (newest by date). Add a note when a release changes what staff do; the release name is unique.
 export const STAFF_NOTES: StaffNote[] = [
+  { release: 'p2026-12-26-price-check', date: '2026-12-26', summary: 'A price far below the agreed one is checked before it goes out.',
+    items: [
+      'Support and Trust and Safety: a rental price more than 30 percent below the agreed one needs an Admin.',
+      'Support: so does a rental booked by phone at more than 30 percent below the price of the listing.',
+      'A lister who offers far below their own listing is asked once whether the price is right.',
+      'Admins: change the percent in Settings.'
+    ] },
   { release: 'p2026-12-26-follow-up', date: '2026-12-26', summary: 'See and undo what an agent changed.',
     items: [
       'Admins: Agents setup lists each change an agent made, with what it was before and Undo.',

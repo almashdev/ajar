@@ -94,6 +94,7 @@ export async function offerRequest(fd: FormData): Promise<Result> {
   if (!a) return { ok: false, message: 'Sign in to continue.' };
   try {
     const r = await api<Record<string, unknown>>('request_offer', { account_id: a.id, id: String(fd.get('id')), start: String(fd.get('start') ?? ''), end: String(fd.get('end') ?? ''), price: String(fd.get('price') ?? ''), note: String(fd.get('note') ?? '') });
+    if (r.check) return { ok: false, message: String(r.check) };   // far below the listing: asked once, sent the second time
     await sendEmail('rent_offer_ready', String(r.renter_email), r);
     return { ok: true, message: r.changed ? 'The renter has your new offer. The one before it no longer counts.' : 'Your offer was sent to the renter.' };
   } catch (e) { return { ok: false, message: said(e) }; }

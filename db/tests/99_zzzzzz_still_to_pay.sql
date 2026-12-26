@@ -1,6 +1,8 @@
 -- 0204 what the customer owes (REQ-112): changed offers and rentals, the balance and the credit, extensions billed once,
 -- what is still to pay and paying it.
 select test.suite('still to pay');
+-- the limit on what staff take off alone has its own test (price_guard)
+update app.setting set value = '100' where key = 'price_drop_max_pct';
 update app.setting set value = 'false' where key in ('id_check_on', 'require_lister_approval', 'payout_auto', 'rental_terms_required', 'skip_closed_days');
 update app.setting set value = '90' where key = 'request_max_days';
 update app.setting set value = 'true' where key in ('wallet_on', 'pay_at_pickup_on', 'extensions_on', 'instalments_on');
@@ -419,3 +421,4 @@ select test.eq('extra days cost today''s price when it is lower than the booked 
 insert into app.payout (party_id, reference, amount_cents, currency, eligible_at) select lister_id, 'AJP-sptest', lister_earnings_cents, lower(currency), now() from app.rent_request where id = :'a' returning id as po \gset
 update app.rent_request set status = 'closed', payout_id = :'po' where id = :'a';
 select test.throws('a rental already paid out to the lister keeps its price', format($$select pg_temp.change(%L, %L, '{"price": "240"}')$$, :'adm', :'a'), 'already paid out');
+update app.setting set value = '30' where key = 'price_drop_max_pct';
