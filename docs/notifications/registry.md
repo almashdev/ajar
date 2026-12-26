@@ -185,7 +185,7 @@ Source: this repo's email catalogue plus the kit investor emails. Reference: the
 | `lister_step_your_turn` | lister | transactional |  | yes |
 | `lister_step_nudge` | lister | transactional |  | yes |
 | `lister_lead_new` | lister | transactional | A renter asks a claimed rental business for an item, or the lead chase asks it (REQ-105) | yes |
-| `lister_interest` | lister | transactional | Somebody looked at a claimed business's item for a while or left a request unsent; at most once a day (REQ-051, 0232) | yes |
+| `lister_interest` | lister | transactional | Somebody looked at a claimed business's item for a while or left a request unsent; at most once a day (REQ-051, 0233) | yes |
 | `lister_question_new` | lister | transactional | A member asks a question on a listing (REQ-122, 0159) | yes |
 | `renter_question_answered` | renter | transactional | The lister answers a question for the first time (REQ-122, 0159) | yes |
 | `renter_ask_team` | renter | transactional | A renter asked a shop that has not joined: our team contacts it (REQ-031, 0156) | yes |
@@ -206,6 +206,7 @@ Source: this repo's email catalogue plus the kit investor emails. Reference: the
 | `document_withdrawn` | person | transactional | Staff withdraw a document somebody had signed: to those who signed (REQ-112) | yes |
 | `staff_document_signed` | staff | staff | Everyone has signed: to the staff member who made it (REQ-112) | yes |
 | `business_claim_invite` | person | marketing | Free account email to a sourced business; held until an Admin turns sourced_claim_email_on on (REQ-105) | yes |
+| `customer_chat_waiting` | customer | transactional | A question in the live chat waited 3 hours (setting) with no answer: once for that wait, in the day | yes |
 | `customer_chat_reply` | customer | transactional | Staff answer a live chat after the visitor left the page and left an email (once per ten minutes) | yes |
 | `rental_team_message` | renter | transactional | The Ajar team (an agent) writes on a rental; goes to the renter, the lister or both (REQ-050) | yes |
 | `customer_lead_reply` | customer | transactional | The Ajar team (an agent) answers a question from a site form (REQ-050) | yes |

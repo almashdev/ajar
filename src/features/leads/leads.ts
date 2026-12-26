@@ -6,7 +6,7 @@ export interface Ask { id: string; kind: 'ask' | 'request'; status: string; titl
 export interface Step { id: string; status: string; hop: number; title: string; note: string | null; created_at: string; request_id: string | null; item_id: string | null; shop: string | null; joined: boolean; offer_cents: number | null; offer_start: string | null; offer_end: string | null; currency: string }
 export interface Chain { chain_id: string; created_at: string; title: string; start_date: string; end_date: string; state: 'answered' | 'talking' | 'price' | 'stopped' | 'ended' | 'asking'; open: boolean; stopped: boolean; passing: boolean; price: { title: string; slug: string; cents: number; category_id: string | null; was_cents: number; currency: string } | null; steps: Step[] }
 export interface Finish { item_id: string | null; listing_id: string | null; title: string; needs: string[] }
-/** 0232: somebody looked for a while or left a request unsent. Nothing about who. */
+/** 0233: somebody looked for a while or left a request unsent. Nothing about who. */
 export interface Interest { id: string; item: string; stage: 'unfinished' | 'look'; at: string }
 export const INTEREST = { unfinished: 'Started a request, did not send it', look: 'Looked for a while' };
 export interface LeadsRead { interest: Interest[]; business: { name: string; slug: string; claimed: boolean; items: number } | null; summary: { waiting: number; answered: number; missed: number; could_earn_cents: number; about: boolean; currency: string; minutes: number | null }; finish: Finish[]; to_me: Ask[]; from_me: Chain[] }

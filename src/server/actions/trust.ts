@@ -2,7 +2,7 @@
 import { api, said } from '@/lib/db/repo';
 import { currentAccount, withinLimit } from '@/server/account';
 import { sendAll } from '@/server/mail';
-import { finishVisit, saveCheck } from '@/server/handover';
+import { finishVisit, saveCheck, useLastReturn as fromLastReturn } from '@/server/handover';
 import { payments } from '@/integrations/payments';
 import type { Result } from '@/features/forms/Form';
 
@@ -59,6 +59,11 @@ export async function handoverSave(fd: FormData): Promise<Result> {
   const a = await currentAccount();
   if (!a) return SIGN_IN;
   try { return await saveCheck(a, fd); } catch (e) { return { ok: false, message: said(e) }; }
+}
+export async function handoverFromLast(fd: FormData): Promise<Result> {
+  const a = await currentAccount();
+  if (!a) return SIGN_IN;
+  try { return await fromLastReturn(a, fd); } catch (e) { return { ok: false, message: said(e) }; }
 }
 export async function claimOpen(fd: FormData): Promise<Result> {
   const a = await currentAccount();

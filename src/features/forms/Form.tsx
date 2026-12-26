@@ -2,6 +2,7 @@
 import { useRef, useState } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
 import { Said } from '@almash/kit/ui/said';
+import { showPill } from '@almash/kit/ui/pill';
 import { KeepForm, forgetKept } from '@almash/kit/forms/keep';
 import { CaptureForm, captureSent } from '@almash/kit/leads/capture';
 
@@ -36,6 +37,8 @@ export function Form({ action, children, submit, className = 'form', busyText = 
     if (r.ok && keep) forgetKept(keep);
     if (r.ok && capture && !r.go?.startsWith('/sign-in')) captureSent(capture);
     if (r.ok && r.go && /^https:\/\//.test(r.go)) { window.location.assign(r.go); return; }
+    // this form is gone on the page it leads to, so its answer goes to the pill
+    if (r.ok && r.go && r.message && portal) showPill({ message: r.message });
     if (r.ok && r.go) { router.push(r.go); router.refresh(); return; }
     setRes(r);
     if (r.ok) router.refresh();

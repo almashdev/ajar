@@ -196,6 +196,7 @@
   "document_withdrawn": {"roles": ["member"], "channels": ["email"], "surfaces": [], "opens": null, "why": "it only tells them, there is nothing to open"},
   "staff_document_signed": {"roles": ["admin", "support", "trust_safety", "finance", "marketing"], "channels": ["email"], "surfaces": [], "opens": "/staff/documents/:id"},
   "business_claim_invite": {"roles": ["member"], "channels": ["email"], "surfaces": [], "opens": null, "why": "an offer by email only, with an unsubscribe link"},
+  "customer_chat_waiting": {"roles": ["member"], "channels": ["email", "inbox"], "surfaces": ["badge"], "opens": "/account/updates", "why": "the person left the chat; one email says we have the question"},
   "customer_chat_reply": {"roles": ["member"], "channels": ["email", "push", "inbox"], "surfaces": ["alert", "badge"], "opens": "/account/updates"},
   "rental_team_message": {"roles": ["renter"], "channels": ["email", "push", "inbox"], "surfaces": ["alert", "badge"], "opens": "/account/requests/:id"},
   "customer_lead_reply": {"roles": ["member"], "channels": ["email", "inbox"], "surfaces": [], "opens": null, "why": "answered by email: the person may have no account"},

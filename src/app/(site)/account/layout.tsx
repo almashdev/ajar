@@ -10,6 +10,7 @@ import { settle } from '@/lib/settle';
 import { TermsNotice, type TermsNoticeData } from '@/features/account/Notices';
 import { AccountNav } from '@/features/account/AccountNav';
 import { CheckLine } from '@/features/account/CheckLine';
+import { TableCards } from '@/features/staff/TableCards';
 
 // Every account page: the sign-in gate, the account menu, one line for anything unfinished, and the terms notice (one click,
 // logged). The gate runs here, above the account skeleton's Suspense boundary, so a signed-out visitor gets a real 307 (never a
@@ -28,7 +29,7 @@ export default async function AccountLayout({ children }: { children: React.Reac
     <div className="acct">
       <AccountNav status={a.lister_status} unread={unread} />
       <div className="acct-main"><CheckLine checks={checks} />{children}</div>
-      {notice}<KeepPlace />
+      {notice}<KeepPlace /><TableCards />
     </div>
   );
 }

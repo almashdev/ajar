@@ -1,4 +1,4 @@
--- 0232 REQ-051: long looks and unsent requests are leads, and a claimed business hears of them, never of who (kit supplier-leads).
+-- 0233 REQ-051: long looks and unsent requests are leads, and a claimed business hears of them, never of who (kit supplier-leads).
 create function pg_temp.patch_fn(p_sig regprocedure, p_old text, p_new text) returns void language plpgsql as $$
 declare d text := pg_get_functiondef(p_sig);
 begin
@@ -305,4 +305,4 @@ do $$ declare f regprocedure; begin
   end loop;
 end $$;
 
-update app.schema_marker set version = 232, applied_at = now();
+update app.schema_marker set version = 233, applied_at = now();

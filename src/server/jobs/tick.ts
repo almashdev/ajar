@@ -31,6 +31,8 @@ import { finishPath, FORM_WORDS } from '@/features/leads/names';
 import { unsubscribeUrl } from '@/server/unsub';
 import { runGreetings, type GreetingRow } from '@almash/kit/greetings/model';
 import { runNotes } from '../notes';
+import { watchPayPage } from '@/server/page-watch';
+import { didOf } from './did';
 import { readBoook } from '@/server/supply';
 import { saveCars, sendCars } from '@/server/cars';
 import { parseFeed } from '@/lib/ical';
@@ -98,7 +100,7 @@ async function outbox(): Promise<unknown> {
   })));
   await api('outbox_result', { results: outcomes.map((o) => o.status === 'sent' ? { id: o.id, status: 'sent', provider: o.provider, message_id: o.messageId }
     : o.status === 'retry' ? { id: o.id, status: 'retry', error: o.error, delay_s: Math.round((o.retryAt - now) / 1000) }
-    : o.status === 'failed' ? { id: o.id, status: 'failed', error: o.error } : o.status === 'suppressed' ? { id: o.id, status: 'suppressed' } : { id: o.id, status: 'later', delay_s: 300 }) });
+    : o.status === 'failed' ? { id: o.id, status: 'failed', error: o.error } : o.status === 'suppressed' ? { id: o.id, status: 'suppressed' } : { id: o.id, status: 'later', delay_s: 300, error: `held: ${o.reason}` }) });
   return { sent: outcomes.filter((o) => o.status === 'sent').length };
 }
 
@@ -113,16 +115,20 @@ async function indexNow(): Promise<unknown> {
   const due = await api<{ rows: Array<{ id: number; path: string }> }>('indexnow_due');
   if (!due.rows.length) return { n: 0 };
   const key = env('INDEXNOW_KEY');
-  let outcome = 'no key';
+  let outcome = 'no key', refused = 0;
   if (key && appUrl().startsWith('https://')) {
     const host = new URL(appUrl()).host;
     try {
       const res = await fetch('https://api.indexnow.org/indexnow', { method: 'POST', headers: { 'content-type': 'application/json' }, signal: AbortSignal.timeout(8000),
         body: JSON.stringify({ host, key, keyLocation: `${appUrl()}/indexnow-key.txt`, urlList: [...new Set(due.rows.map((r) => `${appUrl()}${r.path}`))] }) });
       outcome = `sent ${res.status}`;
-    } catch { return { n: 0, retry: true }; }
+      // busy or down: the pages stay on the list for the next run. A refusal is written down, and the failed job says so
+      if (res.status === 429 || res.status >= 500) throw new Error(`IndexNow answered ${res.status}`);
+      if (!res.ok) refused = res.status;
+    } catch (e) { throw new Error(e instanceof Error && e.message.startsWith('IndexNow') ? e.message : 'IndexNow was not reached'); }
   }
   await api('indexnow_done', { ids: due.rows.map((r) => r.id), outcome });
+  if (refused) throw new Error(`IndexNow refused our pages: ${refused}`);
   return { n: due.rows.length, outcome };
 }
 
@@ -191,7 +197,8 @@ async function money(): Promise<unknown> {
       parts: [{ part: `instalment ${i.seq}`, openCents: i.amount_cents }], description: `Ajar rental ${i.number}, payment ${i.seq}`, chargeKey: `instalment:${i.id}:${i.try}` });
     await sendAll((await api<Notices>('instalment_result', x.ok ? { id: i.id, payment_id: x.paymentId } : { id: i.id, error: x.message })).notices);
   }
-  for (const x of m.releases) { try { await giveBack(x.id, x.intent_id); } catch { /* tried again at the next tick */ } }
+  let kept = 0; // a hold that did not go back is tried again at the next tick, and the run says so
+  for (const x of m.releases) { try { await giveBack(x.id, x.intent_id); } catch { kept++; } }
   // after the releases, so a hold that goes back is not taken again first
   // (one that breaks never stops the payouts below: the run is marked failed at the end)
   const renewed = await renewHolds().then(async (n) => { await dropHolds(); return n; }).catch((e: unknown) => { console.error(`holds were not renewed: ${e instanceof Error ? e.name : 'error'}`); return null; });
@@ -205,6 +212,7 @@ async function money(): Promise<unknown> {
   for (const n of sent.notices) await sendEmail(n.code, n.to, n.data);
   if (run.failed) throw new Error('payouts');
   if (renewed === null) throw new Error('holds');
+  if (kept) throw new Error(`${kept} deposit holds did not go back`);
   return { holds: m.holds.length, renewed, releases: m.releases.length, instalments: m.instalments.length, payouts: run.sent };
 }
 /** Approved refunds (within the Finance limit, approved by a second Admin, or given by the cancellation rules) go to the
@@ -213,7 +221,7 @@ async function refunds(): Promise<unknown> {
   if (!paymentsReady()) return { held: true };
   const due = await api<Array<{ id: string; amount_cents: number; intent_id: string | null; charge_id: string | null; reference: string; key: string }>>('refunds_due');
   const { adapter } = payments(); const db = await payDb();
-  let sent = 0;
+  let sent = 0, missed = 0;
   for (const r of due) {
     try {
       const f = await adapter.refund({ paymentIntentId: r.intent_id, chargeId: r.charge_id, amountCents: r.amount_cents, idempotencyKey: r.key, metadata: { reference: r.reference, refund_ask: r.id } });
@@ -221,8 +229,9 @@ async function refunds(): Promise<unknown> {
       const x = await api<{ notice?: { code: string; to: string[]; data: Record<string, unknown> } }>('refund_result', { id: r.id, ok: f.status !== 'failed', refund_id: f.id, error: f.failureReason ?? null });
       if (x.notice) await sendEmail(x.notice.code, x.notice.to, x.notice.data);
       sent += f.status === 'failed' ? 0 : 1;
-    } catch (e) { await api('refund_result', { id: r.id, retry: true, error: e instanceof Error ? e.message.slice(0, 200) : 'not reached' }); }
+    } catch (e) { await api('refund_result', { id: r.id, retry: true, error: e instanceof Error ? e.message.slice(0, 200) : 'not reached' }); missed++; }
   }
+  if (missed) throw new Error(`${missed} refunds did not reach the bank`);
   return { sent };
 }
 /** Urgent texts go out on the shared line through the hub, which keeps quiet hours and STOP for every business. Without
@@ -239,6 +248,7 @@ async function texts(): Promise<unknown> {
     } catch (e) { outcomes.push({ id: t.id, status: 'retry', error: e instanceof Error ? e.message.slice(0, 120) : 'hub not reached' }); }
   }
   await api('text_result', { outcomes });
+  if (outcomes.every((o) => o.status !== 'sent' && o.error !== 'quiet_hours')) throw new Error(`no text went out: ${outcomes[0]!.error ?? 'no reason'}`);
   return { sent: outcomes.filter((o) => o.status === 'sent').length };
 }
 /** Signed rental terms: the PDF with its certificate is made after the signature (nobody waits for it), then both sides are told. */
@@ -264,13 +274,14 @@ async function trust(): Promise<unknown> {
   const r = await api<Notices>('tick_trust'); await sendAll(r.notices);
   // ID images past the keeping period are deleted for good; the check keeps its decision and the date they went
   const due = await api<Array<{ id: string; keys: string[] }>>('id_purge_due');
-  const done: string[] = [];
-  for (const c of due) { try { for (const k of c.keys) await storage().delete(k); done.push(c.id); } catch { /* the next run tries again */ } }
+  const done: string[] = []; let stuck = 0;
+  for (const c of due) { try { for (const k of c.keys) await storage().delete(k); done.push(c.id); } catch { stuck++; /* the next run tries again */ } }
   const p = done.length ? await api<{ purged: number }>('id_purged', { ids: done }) : { purged: 0 };
   // pictures of a bug report that was never sent: the file first, then its row
   const gone: string[] = [];
-  for (const k of await api<string[]>('bug_shots_due')) { try { await storage().delete(k); gone.push(k); } catch { /* the next run tries again */ } }
+  for (const k of await api<string[]>('bug_shots_due')) { try { await storage().delete(k); gone.push(k); } catch { stuck++; /* the next run tries again */ } }
   if (gone.length) await api('bug_shots_gone', { keys: gone });
+  if (stuck) throw new Error(`${stuck} old pictures could not be removed`);
   return { notices: r.notices.length, ids_removed: p.purged, bug_pictures_removed: gone.length };
 }
 /** Sponsored listings: receipts for top-ups and featured placements, features that ended, promotions out of money. */
@@ -324,7 +335,8 @@ async function rates(): Promise<unknown> {
   if (due.due) { try { got = await fetchRates(due.base, due.currencies); } catch { failed = true; } }
   const r = await api<Notices & { saved: number }>('fx_save', { rates: got });
   await sendAll(r.notices);
-  return { saved: r.saved, failed };
+  if (failed) throw new Error('the exchange rates were not read');
+  return { saved: r.saved };
 }
 /** The ledger: every money event since the last run is posted as a balanced journal entry (each once, whatever runs
  *  twice), and on the 1st Finance gets last month's statement. Accounting lives in Ajar; nothing leaves the server. */
@@ -396,11 +408,21 @@ async function ownerSteps() {
   return api('owner_steps_seen', { state: { airwallex: has('AIRWALLEX_CLIENT_ID', 'AIRWALLEX_API_KEY', 'AIRWALLEX_WEBHOOK_SECRET'), turnstile: has('TURNSTILE_SECRET', 'NEXT_PUBLIC_TURNSTILE_SITE_KEY'), indexnow: has('INDEXNOW_KEY'), firebase: has('FCM_SERVICE_ACCOUNT') } });
 }
 
-export const JOBS: Job[] = [
+/** Nobody waits without an answer (0229): a chat with no answer for hours is told again, and an ID that waits. An email about a moment that has
+ *  passed stops before the outbox sends it. */
+async function waits(): Promise<unknown> {
+  const l = await api<{ late: number }>('mail_late'), c = await api<Notices & { alerted: number }>('chat_hold_due'), i = await api<{ chased: number }>('id_chase');
+  await sendAll(c.notices);
+  return { late: l.late, alerted: c.alerted, chased: i.chased };
+}
+
+const JOB_LIST: Job[] = [
   { name: 'upkeep', every: 1, run: upkeep },
   // before the outbox, every minute of every day: a greeting still held from an earlier day is stopped here, never sent late
   { name: 'greetings', every: 1, run: greetings },
+  { name: 'waits', every: 1, run: waits },
   { name: 'outbox', every: 1, run: outbox },
+  { name: 'page_watch', every: 1440, run: watchPayPage },
   { name: 'notes', every: 60, run: () => runNotes() },
   { name: 'lens', every: 60, run: async () => { await (await repo()).rpc('lens_housekeeping', {}, { schema: 'app', context: { lens: 'housekeeping' } }); } },
   // the Live map keeps a visit 8 days (0147)
@@ -449,6 +471,9 @@ export const JOBS: Job[] = [
   { name: 'sign_check', every: 1440, run: () => signDocs.check() },
   { name: 'sourcing', every: 10, run: sourcing }
 ];
+// what each job did in its last run, for Site health: "it ran" and "it did something" are two things (0229)
+const did = new Map<string, number>();
+export const JOBS: Job[] = JOB_LIST.map((j) => ({ ...j, run: async (now) => { did.delete(j.name); const v = await j.run(now); did.set(j.name, didOf(v)); return v; } }));
 
 /** The Admin's daily email (kit sql/admin-email-quiet.sql.tmpl): one per Admin with lines waiting, from 07:00 Toronto,
  *  rendered in the Ajar theme (template admin_digest, which the gate always lets through). */
@@ -470,6 +495,6 @@ export async function runTick(now = new Date(), all = false) {
     report: (r) => api<string[]>('heal_tick_report', { jobs: r.map((x) => ({ name: x.name, ok: x.ok, error: x.error })) }),
     heal: () => api('job_heal')
   }, now, torontoOffsetMinutes(now), 'ajar');
-  await api('job_report', { jobs: out.map((j) => ({ name: j.name, ok: j.ok, error: j.error })) }).catch(() => undefined);
+  await api('job_report', { jobs: out.map((j) => ({ name: j.name, ok: j.ok, error: j.error, did: did.get(j.name) ?? 0 })) }).catch(() => undefined);
   return out;
 }

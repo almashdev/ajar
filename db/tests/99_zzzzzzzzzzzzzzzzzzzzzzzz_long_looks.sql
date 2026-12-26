@@ -1,4 +1,4 @@
--- 0232 REQ-051: a long look and an unsent request are leads; a claimed business hears of them, never of who.
+-- 0233 REQ-051: a long look and an unsent request are leads; a claimed business hears of them, never of who.
 select test.mk_account('LouLooker') as lou \gset
 select i.id as item, i.business_id as biz from app.source_item i join app.shop_open_item o on o.item_id = i.id join app.source_business b on b.id = i.business_id where b.claimed_at is null order by i.id desc limit 1 \gset
 select test.eq('a shop item page is known by its path', (select item_id::text from app.biz_about('/ask/' || :'item' || '?x=1')), :'item');
