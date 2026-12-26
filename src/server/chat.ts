@@ -67,10 +67,10 @@ async function ajarChat(): Promise<BrandChat> {
       const here = ask.place ? null : await whereNow(shops, b);
       const near = here?.place ? { place: here.place } : here?.lat ? { lat: here.lat, lng: here.lng } : {}, read = (q?: string) => readFeed({ ...ask, ...near, ...(q ? { q } : {}), per: 24 });
       let { rows } = await read();
-      if (!rows.length && ask.q?.includes(' ')) ({ rows } = await read(ask.q.split(' ').join(' or ')));   // "a drill or a ladder"
+      if (!rows.length && ask.q?.includes(' ') && /\bor\b|\band\b|,/i.test(text)) ({ rows } = await read(ask.q.split(' ').join(' or ')));   // "a drill or a ladder"
       const cards = rows.filter((r) => !r.external && r.url.startsWith('/')).map((r) => {
-        const [price, unit] = priceOf(r), photo = [r.img?.src, r.img?.fallback?.src].find((x) => x?.startsWith('/'));
-        return { id: r.id, name: r.title, meta: placeOf(r), price: unit ? `${price} ${unit}` : price, href: r.url, ...(photo ? { photo } : {}) };
+        const [price, unit] = priceOf(r), own = !!r.img?.src.startsWith('/'), photo = own ? r.img?.src : r.img?.fallback?.src.startsWith('/') ? r.img.fallback.src : undefined;
+        return { id: r.id, name: r.title, meta: [placeOf(r), photo && (!own || r.img?.example) ? 'example photo' : ''].filter(Boolean).join(', '), price: unit ? `${price} ${unit}` : price, href: r.url, ...(photo ? { photo } : {}) };
       });
       const left = cards.filter((c) => !passed.includes(c.id));
       return cards.length ? { cards: left.length ? left : cards, reply: ask.q ? 'This is what I found. View shows the details, or ask us about one.' : 'These are close to you. View shows the details, or ask us about one.' } : null;

@@ -9,3 +9,9 @@ select test.eq('another chat was not shown them', app.chat_taste_set(:'other', '
 select test.eq('the assistant hears both', (app.chat_visitor_message(:'tok', 'what else?') -> 'tastes')::text, '{"liked": ["one"], "passed": ["two"]}');
 select test.eq('taken back', app.chat_taste_set(:'tok', '{"item": "two", "liked": null}') ->> 'passed', '[]');
 select test.eq('no browser role calls it', has_function_privilege('anon', 'app.chat_taste_set(text, jsonb)', 'execute') or has_function_privilege('authenticated', 'app.chat_taste_set(text, jsonb)', 'execute'), false);
+
+-- One email leaves once: a run takes its rows, and one it could not send comes back after five minutes.
+insert into app.notification_outbox (to_address, subject, html, body_text, category, send_after) values ('one-send@example.test', 'One send', '<p>x</p>', 'x', 'transactional', now() - interval '20 days');
+select test.eq('a run takes the waiting email', (select count(*)::text from jsonb_array_elements(app.api('outbox_due', '{"limit": 25}') -> 'rows') r where r ->> 'subject' = 'One send'), '1');
+select test.eq('the next run does not get it too', (select count(*)::text from jsonb_array_elements(app.api('outbox_due', '{"limit": 25}') -> 'rows') r where r ->> 'subject' = 'One send'), '0');
+select test.ok('it comes back after five minutes', (select status = 'queued' and send_after between now() + interval '4 minutes' and now() + interval '6 minutes' from app.notification_outbox where subject = 'One send'));
