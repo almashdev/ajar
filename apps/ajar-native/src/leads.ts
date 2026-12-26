@@ -39,6 +39,18 @@ export async function boxPhone(phone: string, offers: boolean, about?: string): 
   return null;
 }
 
+/** The screen of one item stayed open for 90 seconds (kit supplier-leads): a phone we can already reach becomes a lead. */
+export function useLook(path: string): void {
+  useEffect(() => {
+    if (!/^\/(ask|listing)\/[^/]+$/.test(path)) return;
+    const t = setTimeout(() => void (async () => {
+      const have = await SecureStore.getItemAsync(MARK);
+      if (have || (await getToken())) await send({ op: 'look', about: path });
+    })().catch(() => undefined), 90_000);
+    return () => clearTimeout(t);
+  }, [path]);
+}
+
 const last = new Map<string, string>();
 /** A field was left: a complete name, email or number is kept, nothing else that was typed. */
 export function typed(form: string, v: Record<string, unknown>, about: string | undefined, started: boolean): void {

@@ -92,6 +92,7 @@ sort: 12
 2. Press **Yes** or **Not available**, or open **Suggest a price or other days**.
 3. **Items to finish** lists what still needs a price or photos. Renters can book a finished item right away.
 4. New requests come by email and as a phone alert. Answer soon: the first yes wins.
+5. **Interest in your items** lists what somebody looked at for a while, or started to request. It never says who.
 
 ## A listing that gets requests {#complete}
 > blurb: What renters look for before they ask.

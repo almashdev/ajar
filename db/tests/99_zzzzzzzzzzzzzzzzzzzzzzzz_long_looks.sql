@@ -1,0 +1,27 @@
+-- 0232 REQ-051: a long look and an unsent request are leads; a claimed business hears of them, never of who.
+select test.mk_account('LouLooker') as lou \gset
+select i.id as item, i.business_id as biz from app.source_item i join app.shop_open_item o on o.item_id = i.id join app.source_business b on b.id = i.business_id where b.claimed_at is null order by i.id desc limit 1 \gset
+select test.eq('a shop item page is known by its path', (select item_id::text from app.biz_about('/ask/' || :'item' || '?x=1')), :'item');
+select test.eq('other pages are not an item', (select count(*) from app.biz_about('/rent')), 0::bigint);
+select test.eq('a stranger who looks is not a lead', app.api('lead_look', jsonb_build_object('browser', gen_random_uuid(), 'about', '/ask/' || :'item')) ->> 'ok', 'false');
+select test.eq('a signed in person who looks is', app.api('lead_look', jsonb_build_object('browser', gen_random_uuid(), 'account_id', :'lou', 'about', '/ask/' || :'item')) ->> 'ok', 'true');
+select test.eq('once, however often they look', app.api('lead_look', jsonb_build_object('browser', gen_random_uuid(), 'account_id', :'lou', 'about', '/ask/' || :'item')) ->> 'ok', 'false');
+select test.eq('the team reads it as a lead', (select count(*) from app.lead where form = 'long_look' and account_id = :'lou'), 1::bigint);
+select test.eq('a shop that has not joined is not emailed', jsonb_array_length(app.api('lead_interest_due', '{}') -> 'notices'), 0);
+-- the shop claims its page: the next news is emailed, once a day, and listed, with nothing about the person
+select test.mk_account('SamShop') as owner \gset
+update app.source_business set account_id = :'owner', claimed_at = now() where id = :'biz';
+update app.biz_lead set told_at = null, at = now() - interval '1 hour' where business_id = :'biz';
+delete from app.biz_told where business_id = :'biz';
+select app.api('lead_interest_due', '{}') as due \gset
+select test.eq('the claimed shop is emailed', :'due'::jsonb #>> '{notices,0,code}', 'lister_interest');
+select test.ok('with nothing about the person', :'due' !~* 'loulooker');
+select test.eq('not again the same day', jsonb_array_length(app.api('lead_interest_due', '{}') -> 'notices'), 0);
+select app.leads_mine(jsonb_build_object('account_id', :'owner')) -> 'interest' as seen \gset
+select test.ok('its page lists the look', :'seen'::jsonb @> '[{"stage": "look"}]');
+select test.ok('and nothing about the person', :'seen' !~* 'loulooker|@|\+1');
+-- a request ends the earlier interest
+select app.api('item_ask_create', jsonb_build_object('item_id', :'item', 'account_id', :'lou', 'phone', '+16135550177', 'start', current_date + 60, 'end', current_date + 61)) ->> 'id' as ask \gset
+select test.eq('a sent request replaces the look', (select string_agg(stage, ',') from app.biz_lead where item_id = :'item'), 'request');
+select app.account_erase(:'lou');
+select test.eq('an erased account is nobody''s news', (select count(*) from app.biz_lead where item_id = :'item'), 0::bigint);

@@ -369,6 +369,12 @@ async function chase(): Promise<unknown> {
   await sendAll(r.notices);
   return { passed: r.passed, none_left: r.none_left };
 }
+/** REQ-051: a claimed business hears, at most once a day, that somebody looked or started a request: never who. */
+async function interest(): Promise<unknown> {
+  const r = await api<Notices>('lead_interest_due');
+  await sendAll(r.notices);
+  return { sent: r.notices.length };
+}
 /** REQ-105: one place's rental businesses from OpenStreetMap when the import is on (Admin setting sourcing_on), then the
  *  free account emails: they stay held while sourced_claim_email_on is off (owner decision Dec 18), so nothing is sent. Five in each
  *  run of ten minutes: 200 a day are spread over the office hours. */
@@ -403,6 +409,7 @@ export const JOBS: Job[] = [
   { name: 'push', every: 1, run: push },
   { name: 'glance', every: 1, run: runGlance },
   { name: 'rentals', every: 5, run: rentals },
+  { name: 'lead_interest', every: 30, run: interest },
   { name: 'money', every: 5, run: money },
   { name: 'rental_watch', every: 1, run: rentalWatch },
   { name: 'chat_auto_close', every: 5, run: async () => (await repo()).rpc('job_chat_auto_close', {}, { schema: 'app', context: { job: 'chat_auto_close' } }) },
