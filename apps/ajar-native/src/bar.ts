@@ -6,10 +6,10 @@ import { split } from './path';
 
 /** What the buttons of the bar do for this person (kit native-app/bar): which screen has which is src/bar-map.ts. On a tab the
  *  tabs below already lead to the account and the updates, so only a person who is not signed in gets a button for it there. */
-export function barFor({ roles, unread }: { roles: string[]; unread: number }): BarConfig {
+export function barFor({ roles, unread, phone }: { roles: string[]; unread: number; phone: string | null }): BarConfig {
   const member = roles.includes('member'), team = roles.includes('staff'), known = member || team || roles.includes('investor');
   return {
-    map: BAR, back: () => navRef.goBack(), canGoBack: () => navRef.isReady() && navRef.canGoBack(), home: goHome,
+    map: BAR, phone, back: () => navRef.goBack(), canGoBack: () => navRef.isReady() && navRef.canGoBack(), home: goHome,
     buttons: (at) => {
       const tab = 'tab' in at, path = tab ? '/' : split(at.path).path;
       const to = (label: string, href: string, more: Partial<BarItem> = {}): BarItem => ({ label, onPress: () => go(href), ...more });
