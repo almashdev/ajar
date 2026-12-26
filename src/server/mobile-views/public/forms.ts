@@ -118,6 +118,9 @@ view({
   }
 });
 
+// a document is read and signed on the website: the emailed links open in the phone's browser too
+view({ route: '/sign/:token', auth: 'public', get: async () => ({ title: 'Sign a document', blocks: [{ t: 'note', tone: 'accent', text: 'To read and sign, open the link from your email in your phone’s browser.' }] }) });
+
 view({
   route: '/unsubscribe', auth: 'public',
   get: async (c) => {

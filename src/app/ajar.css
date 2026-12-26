@@ -733,6 +733,8 @@ body:has(.wrap--feed) :is(.top, .foot) > .wrap { max-width: 90rem; }
 .akpb { --akpb-surface: var(--card); --akpb-ink: var(--ink); --akpb-line: var(--text-2); --akpb-soft: var(--surface); --akpb-muted: var(--text-2); --akpb-bad: var(--bad); --akpb-accent: var(--jade); --akpb-on-accent: #fff; --akpb-radius: var(--r); --akpb-field: 12px; --akpb-focus: var(--focus); font-family: var(--ff-text); }
 /* the kit's claim pages (kit claim, REQ-112) */
 :root { --clm-accent: var(--jade); --clm-on: #fff; --clm-ink: var(--ink); --clm-muted: var(--text-2); --clm-line: var(--line); --clm-line-strong: var(--text-2); --clm-soft: var(--surface); --clm-radius: var(--r); }
+/* the kit's documents to sign (REQ-112) */
+:root { --sd-accent: var(--jade); --sd-on: #fff; --sd-ink: var(--ink); --sd-muted: var(--text-2); --sd-line: var(--line); --sd-strong: var(--text-2); --sd-card: var(--card); --sd-input: var(--card); --sd-soft: var(--surface); --sd-bad: var(--bad); --sd-radius: var(--r); --sd-radius-in: 12px; --sd-focus: var(--focus); } .portal { --sd-top: 64px; }
 .lead-filters { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; align-items: end; margin: 12px 0 16px; }
 .lead-filters .field { margin: 0; } .tbl .btn.sm { white-space: nowrap; }
 /* the open filters keep their button free */
