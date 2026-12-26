@@ -145,7 +145,7 @@ Admin and Marketing see **Search Console**: searches, pages and index coverage. 
 5. A payout that was tried shows its request id. Look for that id in Airwallex before you cancel, then tick the box. For a transfer Airwallex did not approve, cancel it in Airwallex first, then tick the box.
 
 ## Site health {#health}
-1. Open **Site health**. Data, Email and Jobs each show their state.
+1. Open **Site health**. Data, Email and Jobs each show their state. For each job, **Last did work** is when it last sent, saved or changed something: a job can run well and have nothing to do.
 2. A job that keeps failing raises an alert. Fix the cause, then check the page again.
 3. The cars of CarmaCars.ca and the items of Boook.ca are read every few minutes. Each list has a line here. When a list stops, or is suddenly half its size, you get an alert and our pages keep the last good list.
 

@@ -1,4 +1,4 @@
--- 0230 REQ-051: a shop's photo is served from our own address, so no page, app or data shows the shop's web address.
+-- 0231 REQ-051: a shop's photo is served from our own address, so no page, app or data shows the shop's web address.
 -- Test: db/tests/99_zzzzzzzzzzzzzzzzzzzzzzz_request_through_us.sql
 create function pg_temp.patch_fn(p_sig regprocedure, p_old text, p_new text) returns void language plpgsql as $$
 declare d text := pg_get_functiondef(p_sig);
@@ -36,4 +36,4 @@ select pg_temp.patch_fn('app.api_feed(jsonb)'::regprocedure, $o$case when (selec
 select pg_temp.patch_fn('app.api_supply_items(jsonb)'::regprocedure, $o$case when f.photo_from is null or (select app.setting_bool('source_site_photos')) then f.photos ->> 0 end$o$, $n$app.partner_photo(f.photos, f.photo_from)$n$);
 
 comment on column app.source_item.photos is 'Addresses of the photos of this item on the shop''s own website. Pages show them from our own address; only a smaller cached copy is kept, for a short while';
-update app.schema_marker set version = 230, applied_at = now();
+update app.schema_marker set version = 231, applied_at = now();

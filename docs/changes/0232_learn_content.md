@@ -1,4 +1,4 @@
-# 0231 Guide content for shop photos
+# 0232 Guide content for shop photos
 
 - The member guide says Ajar shows a shop's photos itself, with its name (REQ-051).
 

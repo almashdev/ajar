@@ -4,6 +4,7 @@ import { api, said } from '@/lib/db/repo';
 import { STATUS_WORDS, dayRange, endSentence, money, plural, when, day } from '@/lib/format';
 import { POST as uploadRoute } from '@/app/api/upload/route';
 import { POST as evidenceRoute } from '@/app/api/evidence/route';
+import type { LastReturn } from '@/features/handover/Results';
 import { CLAIM_KIND } from '@/features/handover/words';
 import { moneyLines, type Money } from '@/features/pay/RentalMoney';
 import { isOver } from '@/features/rentals/next';
@@ -15,7 +16,7 @@ import { blockOf } from '@/server/blocks';
 import { requestShip } from '@/server/actions/shipping';
 import { tipSet } from '@/server/actions/tips';
 import { checkinPick, claimAnswer, claimNote, claimOpen, claimWithdraw, extensionAnswer, memberBlock, rateRenter } from '@/server/actions/trust';
-import { finishVisit, saveCheck } from '@/server/handover';
+import { finishVisit, saveCheck, useLastReturn as fromLastReturn } from '@/server/handover';
 import { appUrl } from '@/lib/env';
 import { holdButtons, holdWords, type Ready } from '@/features/rentals/deposit';
 import { readyBlocks } from '../ready';
@@ -182,17 +183,19 @@ view({
   get: async (c) => {
     const rid = id(c), stage = c.query.get('stage') === 'return' ? 'return' : 'pickup';
     const back: Block = { t: 'button', label: 'Back to the rental', kind: 'quiet', to: `/account/requests/${rid}` };
-    let h: { mine: Check; other: Check | null; pickup: Check | null; number: string; title: string };
+    let h: { mine: Check; last: LastReturn | null; other: Check | null; pickup: Check | null; number: string; title: string };
     try { h = await api('handover_get', { account_id: me(c).id, id: rid, stage, unit: c.query.get('unit') ?? '' }); }
     catch (e) { return { title: `${STAGE[stage]} check`, blocks: [{ t: 'note', tone: 'bad', text: said(e) }, back] }; }
     const m = h.mine;
-    const picture = await pictures([...m.photos, ...(h.other?.photos ?? [])].map((p) => p.key));
+    const picture = await pictures([...m.photos, ...(h.other?.photos ?? []), ...(h.last?.photos ?? [])].map((p) => p.key));
     const b: Block[] = [{ t: 'quiet', text: `Checklist: ${m.checklist}. ${m.by_role === 'lister' ? `Finishing it marks the item as ${stage === 'pickup' ? 'picked up' : 'returned'}.` : 'Your own record of the item, kept with the rental.'} Photos are seen only by the two of you and our Trust and Safety team.` }];
     const ready = stage === 'pickup' && !m.completed_at ? await api<Ready | null>('rental_ready', { account_id: me(c).id, id: rid }).catch(() => null) : null;
     if (ready) b.push(...readyBlocks(ready.lines, 'the pickup'));
     if (m.completed_at) b.push(...results(m, 'Your check (complete)', picture));
     else {
       const group = `check:${rid}:${stage}`;
+      if (h.last && !m.photos.length) b.push({ t: 'card', blocks: [{ t: 'h3', text: 'Still like at the last return?' }, { t: 'quiet', text: `Your check of ${when(h.last.at)}. If the item still looks like this, use these photos and answers. If not, take your own below.` },
+        ...h.last.photos.map((p): Block => ({ t: 'image', src: picture(p.key), alt: `${m.items[p.item]?.label ?? 'The item'}, at the last return`, ratio: 1.33 })), button('This is accurate', 'last')] });
       b.push({ t: 'h2', text: 'Photos' }, ...m.items.flatMap((it, i): Block[] => [...m.photos.filter((p) => p.item === i).map((p): Block => ({ t: 'image', src: picture(p.key), alt: `${it.label}, photo`, ratio: 1.33 })), photo(`Photos: ${it.label}${it.photo ? ' (needed)' : ''}`, 'photo', { item: String(i), stage }, { group, max: 60, already: m.photos.length, keys: m.photos.map((p) => p.key), hold: true, by: 'item' })]));
       const fields: Field[] = m.items.flatMap((it, i) => {
         const before = h.pickup ? (h.pickup.results[i]?.ok === false ? `not fine${h.pickup.results[i]?.note ? `, ${h.pickup.results[i]!.note}` : ''}` : 'fine') : '';
@@ -204,7 +207,7 @@ view({
     if (h.other) b.push(...results(h.other, 'The other side’s check', picture));
     return { title: `${STAGE[stage]} check: ${h.title}`, blocks: [...b, back] };
   },
-  acts: { save: finish('check', saveCheck, (fd, c) => fd.set('id', id(c))), photo: upload(uploadRoute, (c) => ({ kind: 'handover', request: id(c), stage: String(c.body.stage ?? ''), item: String(c.body.item ?? '0') }), 'Photo added.') }
+  acts: { last: finish('check-last', fromLastReturn, (fd, c) => fd.set('id', id(c))), save: finish('check', saveCheck, (fd, c) => fd.set('id', id(c))), photo: upload(uploadRoute, (c) => ({ kind: 'handover', request: id(c), stage: String(c.body.stage ?? ''), item: String(c.body.item ?? '0') }), 'Photo added.') }
 });
 
 interface Claim { id: string; number: string; kind: string; kind_label: string | null; status: string; amount_cents: number; approved_cents: number | null; description: string; renter_note: string | null; decision_note: string | null; answer_by: string | null; created_at: string; missing: string[];

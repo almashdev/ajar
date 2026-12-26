@@ -1,5 +1,7 @@
 -- R1A: phone alerts and the account deletion request of the store apps.
 select test.suite('apps and push');
+-- the suite runs at any hour: the night rule for phone alerts (0229) has its own test
+update app.setting set value = '0' where key in ('push_night_from', 'push_night_until');
 select app.api('account_register', '{"email": "pushlister@example.test", "name": "Lina Lister", "password_hash": "x"}') ->> 'id' as lister \gset
 select app.api('account_register', '{"email": "pushrenter@example.test", "name": "Rami Renter", "password_hash": "x"}') ->> 'id' as renter \gset
 update app.account set email_verified_at = now(), lister_status = 'approved' where id in (:'lister', :'renter');
