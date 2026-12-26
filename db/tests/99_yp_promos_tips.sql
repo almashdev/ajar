@@ -116,6 +116,14 @@ select app.api('unsubscribe', '{"email": "back-greet@example.test"}');
 select app.api('profile_update', jsonb_build_object('account_id', :'back', 'name', 'Bea Back', 'marketing_email', 'true'));
 select test.eq('off as it ships', (select enabled from app.greeting_settings), false);
 update app.greeting_settings set enabled = true;
+-- a text STOP also stops marketing email (REQ-132): until the hub sent the list, no greeting
+select test.eq('greetings wait for the STOP list', app.greeting_open('2027-05-24 11:00 America/Toronto'), 'waiting for the STOP list');
+select pg_temp.member('stopmember') as stopm \gset
+update app.account set phone = '+14165550151' where id = :'stopm';
+insert into app.lead (name, email, phone, source, form) values ('Lee Lead', 'stoplead-greet@example.test', '+14165550152', 'test', 'contact');
+select app.api('text_stops_set', '{"numbers": ["+14165550151", "+14165550152"]}');
+select test.ok('a member and a lead who texted STOP get no marketing email', not app.email_may_send('StopMember-greet@example.test ', 'marketing') and not app.email_may_send('stoplead-greet@example.test', 'marketing'));
+select test.ok('email about a rental still goes', app.email_may_send('stopmember-greet@example.test', 'transactional'));
 select app.greeting_open('2027-05-24 11:00 America/Toronto');
 select test.eq('greeted: who said yes, not who owes, disputes, left, works here or never said yes', (select string_agg(email, ' ' order by email) from app.greeting_send), 'back-greet@example.test gina-greet@example.test');
 select app.greeting_next(20, '2027-05-24 11:01 America/Toronto') as sent \gset
@@ -159,4 +167,6 @@ select pg_temp.held('2026-01-01 17:00 America/Toronto');
 select app.api('greeting_open');
 select test.ok('stopped without a mailing address too, and nothing opens', pg_temp.held_now() = 'holiday_greeting suppressed, renter_finish_request queued' and not exists (select 1 from app.greeting_run where on_date <> (now() at time zone 'America/Toronto')::date));
 delete from app.notification_outbox where to_address = 'held-greet@example.test';
+select app.api('text_stops_set', '{"numbers": []}');
+select test.ok('START ends it', app.email_may_send('stopmember-greet@example.test', 'marketing'));
 delete from app.greeting_run;
