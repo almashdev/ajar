@@ -50,7 +50,7 @@ export async function seedDesks(sql, api) {
   // an ID with one thing to fix, one person for each width
   const fix = [];
   for (const i of [0, 1]) {
-    const id = await member(`fix${i}@example.test`, 'Fern Fixer', null), token = randomBytes(24).toString('hex');
+    const id = await member(`fix${i}@example.test`, i ? 'Fay Fixer' : 'Fern Fixer', null), token = randomBytes(24).toString('hex');
     await api('session_create', { account_id: id, token_hash: createHash('sha256').update(token).digest('hex') });
     await sql`insert into app.id_check (account_id, status, doc_kind, submitted_at, reviewed_at, front_key, selfie_key, front_type, selfie_type, code, reason) values (${id}, 'rejected', 'passport', now() - interval '5 hours', now(), ${`id/test/f${i}.jpg`}, ${`id/test/s${i}.jpg`}, 'image/jpeg', 'image/jpeg', 'blurry', 'The photo of your ID is blurry or too dark to read. Take the photo again.')`;
     fix.push({ id, email: `fix${i}@example.test`, token });
