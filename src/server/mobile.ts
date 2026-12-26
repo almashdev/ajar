@@ -78,7 +78,7 @@ const key = (r: MobileRoute) => `${r.method} ${r.path}`;
 export async function handleMobile(req: Request, segments: string[]): Promise<Response> {
   const url = new URL(req.url);
   // the view documents, the session's roles, the widget and card, this phone's alerts, the Live map, bug reports and staff sign-in (REQ-094, REQ-112, REQ-120)
-  if (['v', 'session', 'glance', 'push', 'live-map', 'bug-report'].includes(segments[0]!) || (segments[0] === 'auth' && segments[1] === 'staff')) {
+  if (['v', 'session', 'glance', 'push', 'live-map', 'bug-report', 'voice'].includes(segments[0]!) || (segments[0] === 'auth' && segments[1] === 'staff')) {
     const old = Number(req.headers.get('x-ajar-build') ?? '0');
     if (old && old < MOBILE_MIN_BUILD) return fail('update_app', 'Update Ajar to keep going.', 426);
     const r = await handleViews(req, url, segments);

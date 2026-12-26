@@ -7,6 +7,12 @@ export const notesFor = (role: string): StaffNote[] => STAFF_NOTES.filter((n) =>
 
 // What staff see once after a release (newest by date). Add a note when a release changes what staff do; the release name is unique.
 export const STAFF_NOTES: StaffNote[] = [
+  { release: 'p2026-12-26-app-voice', date: '2026-12-26', summary: 'Say it instead of typing it, and members open their rentals with no signal in the app.',
+    items: [
+      'In the app, press Speak instead of typing under a long box, or Fill by voice on a long form. Read the words before you save. This needs the next version from the store.',
+      'A member opens a rental, a listing or the calendar again with no signal. A line says when it was loaded. Money, ID and chat wait for a signal.',
+      'A renter of a paid rental has Directions to the pickup area on the rental.'
+    ] },
   { release: 'p2026-12-25-still-to-pay', date: '2026-12-25', summary: 'Renters see what is still to pay, and staff can change a rental after it is agreed.',
     items: [
       'My account, the rental and the app list everything a renter has open under Still to pay, each with its own Pay button. The older link closes when they press Pay again.',

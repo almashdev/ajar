@@ -29,7 +29,8 @@ Data is encrypted on the way (HTTPS). People can ask for deletion in the app and
 | Payment details | No. Paying is on the website, with the payment provider | No | |
 | Location from the phone | No. The person picks an area | No | |
 | Device token for alerts (App Store: Device ID) | Yes, when alerts are on | Yes | App functions |
-| Contacts, browsing history, health, microphone | No | No | |
+| Voice (App Store: Audio data) | Only when the person presses Speak or Fill by voice. The clip becomes text and is deleted at once | No | App functions |
+| Contacts, browsing history, health | No | No | |
 
 ## Age rating questionnaire
 
