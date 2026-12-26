@@ -7,6 +7,7 @@ on:
     inputs:
       devices: { description: 'JSON list of iphone, ipad, duo', type: string, default: '["iphone","ipad"]' }
       only: { description: 'Roles with commas, empty for all: guest,renter,lister,investor,admin,support,trust_safety,finance,marketing', type: string, default: '' }
+      mac: { description: 'macos-26, or macos-26-intel when no macos-26 is free (slower); the iPhone Duo always takes xcode-27', type: string, default: macos-26 }
 permissions: { contents: read }
 env: { MAESTRO: 2.13.0 } # types and taps on a Simulator, which Apple's own tool cannot
 jobs:
@@ -24,8 +25,8 @@ jobs:
   build:
     # an app built with an Xcode before 27.1 stands as a small phone in the middle of an opened iPhone Duo. macos-26 has Xcode 26.6;
     # the Xcode 26.3 of macos-15 cannot build expo-modules-jsi
-    runs-on: ${{ contains(inputs.devices, 'duo') && 'xcode-27' || 'macos-26' }}
-    timeout-minutes: 90
+    runs-on: ${{ contains(inputs.devices, 'duo') && 'xcode-27' || inputs.mac || 'macos-26' }}
+    timeout-minutes: 150
     steps:
       - uses: actions/checkout@v4
         with: { persist-credentials: false }
@@ -68,7 +69,7 @@ jobs:
           WS=$(ls -d *.xcworkspace | head -1)
           # signed for this Mac only (identity "-"): without any signature the keychain refuses the demo sign-in
           xcodebuild -workspace "$WS" -scheme "${WS%.xcworkspace}" -configuration Release -sdk iphonesimulator \
-            -destination "generic/platform=iOS Simulator" -derivedDataPath build ARCHS=arm64 ONLY_ACTIVE_ARCH=NO CODE_SIGN_IDENTITY=- CODE_SIGNING_REQUIRED=NO CLANG_ALLOW_NON_MODULAR_INCLUDES_IN_FRAMEWORK_MODULES=YES CLANG_ENABLE_EXPLICIT_MODULES=NO SWIFT_ENABLE_EXPLICIT_MODULES=NO > build.log 2>&1 || { grep -E "error:|\*\* BUILD" build.log | sort -u | head -40; exit 1; }
+            -destination "generic/platform=iOS Simulator" -derivedDataPath build ARCHS="$(uname -m)" ONLY_ACTIVE_ARCH=NO CODE_SIGN_IDENTITY=- CODE_SIGNING_REQUIRED=NO CLANG_ALLOW_NON_MODULAR_INCLUDES_IN_FRAMEWORK_MODULES=YES CLANG_ENABLE_EXPLICIT_MODULES=NO SWIFT_ENABLE_EXPLICIT_MODULES=NO > build.log 2>&1 || { grep -E "error:|\*\* BUILD" build.log | sort -u | head -40; exit 1; }
           APP=$(ls -d "$PWD"/build/Build/Products/Release-iphonesimulator/*.app | head -1)
           test -d "$APP"
           tar -czf "$RUNNER_TEMP/parts/app.tgz" -C "$(dirname "$APP")" "$(basename "$APP")"
@@ -78,8 +79,8 @@ jobs:
   # on another Mac than the build: a build beside a Simulator's first start stands still
   look:
     needs: [steps, build]
-    runs-on: ${{ matrix.device == 'duo' && 'xcode-27' || 'macos-26' }} # only Xcode 27.1 has the iPhone Duo
-    timeout-minutes: 120
+    runs-on: ${{ matrix.device == 'duo' && 'xcode-27' || inputs.mac || 'macos-26' }} # only Xcode 27.1 has the iPhone Duo
+    timeout-minutes: 180
     strategy:
       fail-fast: false
       matrix: { device: '${{ fromJSON(inputs.devices || ''["iphone","ipad"]'') }}' }
