@@ -9,7 +9,7 @@ import { cleanName, isChrome, isThing, tagOf, unent } from './item-words.ts';
 // before every request, a redirect included; one request at a time with a pause; a page budget, a time limit and size limits.
 // The kit's guarded fetch refuses private addresses. A price is kept only when the page says it is for renting.
 /** Goes up when the reader learns more; Ajar's setting sourcing_reader is the same number, so every site is read once more. */
-export const ITEMS_READER = 5;
+export const ITEMS_READER = 6;
 export const ITEMS_AGENT = 'AjarListingsReader/1.0 (+https://ajar.rent/shops)';
 export interface Prices { day?: number; weekend?: number; week?: number; flat?: number }
 export interface SiteItem extends Prices { ref: string; title: string; tag: string; url: string; /** its photos on the shop's own website, and the page they stand on */ photos: string[]; photo_url: string | null }

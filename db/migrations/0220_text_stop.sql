@@ -126,4 +126,4 @@ select pg_temp.patch_fn('app.invite_block(app.source_claim_mail)'::regprocedure,
 -- text STOP. The credit itself stays in the account.
 select pg_temp.patch_fn('app.notification_outbox_guard()'::regprocedure, $o$not app.email_may_send(new.to_address, new.category)$o$,
   $n$not app.email_may_send(new.to_address, case when new.template = 'account_birthday_credit' then 'marketing' else new.category end)$n$);
-update app.schema_marker set version = 218, applied_at = now();
+update app.schema_marker set version = 220, applied_at = now();

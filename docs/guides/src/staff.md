@@ -287,8 +287,8 @@ Listers pay to put a listing first in its category (featured) or in the Sponsore
 > blurb: What is ready, what is held and what is still missing.
 
 1. **Rental businesses** shows how many shops are ready, held, sent, claimed and removed. An Admin can open **See the email** to read exactly what a shop gets.
-2. A shop is ready only when its own public page shows the address and has no note against commercial email. **With their turn today** is the part that can get its invitation now: each shop has 30 days in every 120, so that Ajar and Boook.ca never write to one business close together.
-3. Nothing is sent while the switch is off. Before an Admin turns it on: write our mailing address in **Settings** and check the number of emails a day.
+2. A shop is ready only when its own public page shows the address and has no note against commercial email. **With their turn today** is the part that can get its invitation now: a shop that Boook.ca lists too has 30 days in every 120, so that the two sites never write to one business close together.
+3. Nothing is sent while the switch is off. Before an Admin turns it on: write our mailing address in **Settings** and check the number of emails a day. It starts at 25 and doubles after each day with invitations, up to 200, between 9 am and 5 pm. Too many returned emails or complaints turn the switch off, and an Admin gets a To do.
 
 ## Stays, boats, jet skis and chauffeurs {#stays-boats}
 > blurb: Two sites, one page.

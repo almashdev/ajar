@@ -1,0 +1,22 @@
+#!/usr/bin/env bash
+# Types in the real app on the booted Simulator, sends one photo and opens a page again with the site gone (REQ-120). Runs after the kit's sim-look.mjs, which leaves the
+# app installed and the Simulator on. Every part runs, also after a fault; the pictures go beside the tour's.
+#   KIND=iphone|ipad|duo DUOCTL=<path> DATABASE_URL=<the demo stack's database> bash apps/ajar-native/scripts/sim/typing/run.sh <picture folder>
+set -uo pipefail
+here="$(cd "$(dirname "$0")" && pwd)"; mkdir -p "$1"; out="$(cd "$1" && pwd)"; bad=0
+who() { curl -fsS "http://127.0.0.1:3403/__person?who=$1" > /dev/null; }
+listing="$(curl -fsS http://127.0.0.1:3403/__people | node -pe 'JSON.parse(require("fs").readFileSync(0,"utf8")).lister.find((p) => p.includes("listings/"))')"
+photos() { psql "$DATABASE_URL" -Atqc "select count(*) from app.listing_photo where listing_id = '${listing##*/}' and status = 'ready'"; }
+flow() { (cd "$out" && maestro test --no-ansi -e LISTING="$listing" "$here/$1.yaml") || { echo "::error::$KIND: $1 stopped"; xcrun simctl io booted screenshot "$out/$1-stopped.png"; bad=1; }; }
+xcrun simctl ui booted appearance light
+if [ "$KIND" = duo ]; then
+  python3 "$DUOCTL" -d "$(xcrun simctl list devices booted -j | node -pe 'Object.values(JSON.parse(require("fs").readFileSync(0,"utf8")).devices).flat()[0].udid')" open; sleep 3
+fi
+who guest; flow chat; who lister; flow form
+before="$(photos)"; flow photo; after="$(photos)"
+echo "photos of the listing: $before before, $after after"; [ "$after" -eq $((before + 1)) ] || { echo "::error::$KIND: the photo did not arrive"; bad=1; }
+broken="$(psql "$DATABASE_URL" -Atqc "select path || ': ' || left(message, 200) from app.site_error where kind = 'crash' order by path")"
+[ -z "$broken" ] || { echo "$broken"; echo "::error::$KIND: pages that did not open, in the tour or here (above)"; bad=1; }
+# the calendar is opened once more with the site, then the site goes away and it opens from what the phone kept
+xcrun simctl openurl booted ajar://account/calendar; sleep 8; kill $(lsof -tiTCP:3108 -sTCP:LISTEN); flow offline
+exit $bad

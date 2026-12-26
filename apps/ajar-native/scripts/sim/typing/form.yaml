@@ -1,0 +1,15 @@
+# The lowest text field of the longest form: the keyboard is up in the pictures, and the field and its words must show above it.
+appId: rent.ajar.app
+---
+- launchApp: { stopApp: true }
+- openLink: ajar://${LISTING}
+- extendedWaitUntil: { visible: My listing, timeout: 30000 }
+# the name stands over the field and is also the field's own label, so the second one is the field
+- scrollUntilVisible: { element: { text: 'My rental terms \(optional\)', index: 1 }, timeout: 120000, speed: 70 }
+- tapOn: { text: 'My rental terms \(optional\)', index: 1 }
+- inputText: Bring it back clean and dry
+- takeScreenshot: typing-form-long-field
+- scrollUntilVisible: { element: { text: 'Old price for clearance \(optional\)', index: 1 }, timeout: 180000, speed: 70 }
+- tapOn: { text: 'Old price for clearance \(optional\)', index: 1 }
+- inputText: '120'
+- takeScreenshot: typing-form-lowest-field

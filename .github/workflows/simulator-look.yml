@@ -1,14 +1,26 @@
 name: simulator-look
 # The real app on the iPhone and iPad Simulator, signed in as every role (REQ-120): a picture of each main screen and a video
-# per role. It talks only to a demo stack of made-up people on the same Mac, never to the live site, and has no secrets.
+# per role, then typing in a long form and the chat, and one photo through a listing. It talks only to a demo stack of made-up people on the same Mac, never to the live site, and has no secrets.
 # Run by hand only: Macs are scarce at GitHub, and joining main into a branch must not take one. Pictures and videos: the look-<device> artifacts.
 on:
   workflow_dispatch:
     inputs:
-      devices: { description: 'JSON list of iphone, ipad', type: string, default: '["iphone","ipad"]' }
+      devices: { description: 'JSON list of iphone, ipad, duo', type: string, default: '["iphone","ipad"]' }
       only: { description: 'Roles with commas, empty for all: guest,renter,lister,investor,admin,support,trust_safety,finance,marketing', type: string, default: '' }
 permissions: { contents: read }
+env: { MAESTRO: 2.13.0 } # types and taps on a Simulator, which Apple's own tool cannot
 jobs:
+  steps: # a slip in the typing steps shows here in a minute, not after an hour on a Mac
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - name: The typing steps can be read
+        run: |
+          curl -fsSL -o maestro.zip "https://github.com/mobile-dev-inc/maestro/releases/download/cli-$MAESTRO/maestro.zip" && unzip -q maestro.zip -d "$RUNNER_TEMP"
+          for f in apps/ajar-native/scripts/sim/typing/*.yaml; do "$RUNNER_TEMP/maestro/bin/maestro" check-syntax "$f"; done
   build:
     runs-on: macos-26 # its Xcode is 26.6; the Xcode 26.3 of macos-15 cannot build expo-modules-jsi
     timeout-minutes: 90
@@ -63,8 +75,8 @@ jobs:
 
   # on another Mac than the build: a build beside a Simulator's first start stands still
   look:
-    needs: build
-    runs-on: macos-26 # its Xcode is 26.6; the Xcode 26.3 of macos-15 cannot build expo-modules-jsi
+    needs: [steps, build]
+    runs-on: ${{ matrix.device == 'duo' && 'xcode-27' || 'macos-26' }} # only Xcode 27.1 has the iPhone Duo
     timeout-minutes: 120
     strategy:
       fail-fast: false
@@ -78,6 +90,10 @@ jobs:
         run: sudo xcode-select -s "$(ls -d /Applications/Xcode*.app | sort -V | tail -1)" && xcodebuild -version
       - uses: actions/download-artifact@v4
         with: { name: parts, path: parts }
+      # someone else's tool (MIT), pinned as in almash native-shots.yml; this workflow has no secrets
+      - uses: actions/checkout@v4
+        if: matrix.device == 'duo'
+        with: { repository: skarol/duoctl, ref: c6ff3e961a9858fb061907448e702d7d1617dc4a, path: duoctl, persist-credentials: false }
       - name: The demo stack
         run: |
           HOMEBREW_NO_AUTO_UPDATE=1 brew install postgresql@17
@@ -92,8 +108,17 @@ jobs:
           for i in $(seq 1 60); do curl -fsS http://127.0.0.1:3403/__people >/dev/null 2>&1 && exit 0; sleep 5; done
           cat stack.log; exit 1
       - name: Every main screen of every role
-        env: { ONLY: '${{ inputs.only }}', KIND: '${{ matrix.device }}' }
+        env: { ONLY: '${{ inputs.only }}', KIND: '${{ matrix.device }}', DUOCTL: '${{ github.workspace }}/duoctl/bin/duoctl' }
         run: node node_modules/@almash/kit/bin/sim-look.mjs --kind "$KIND" --app "$(ls -d parts/*.app | head -1)" --bundle rent.ajar.app --scheme ajar --demo http://127.0.0.1:3403 --out look ${ONLY:+--only "$ONLY"}
+      - uses: actions/setup-java@v4
+        if: always()
+        with: { distribution: temurin, java-version: 17 }
+      - name: Typing, and one photo
+        if: always()
+        env: { KIND: '${{ matrix.device }}', DUOCTL: '${{ github.workspace }}/duoctl/bin/duoctl', DATABASE_URL: 'postgres://postgres@127.0.0.1:55408/ajar_sim', MAESTRO_CLI_NO_ANALYTICS: '1' }
+        run: |
+          curl -fsSL -o maestro.zip "https://github.com/mobile-dev-inc/maestro/releases/download/cli-$MAESTRO/maestro.zip" && unzip -q maestro.zip -d "$RUNNER_TEMP"
+          PATH="$RUNNER_TEMP/maestro/bin:$(brew --prefix postgresql@17)/bin:$PATH" bash apps/ajar-native/scripts/sim/typing/run.sh look
       - name: What went wrong
         if: failure()
         run: tail -40 stack.log; for f in $(ls -t ~/Library/Logs/DiagnosticReports/*.ips 2>/dev/null | head -3); do echo "== $f"; head -c 3000 "$f"; done

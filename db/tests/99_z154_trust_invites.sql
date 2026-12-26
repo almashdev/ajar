@@ -127,13 +127,23 @@ select test.ok('the invitation settings stay private', app.api('site_boot') #> '
 select pg_get_functiondef('app.invite_turn(text,boolean,date)'::regprocedure) as real_turn \gset
 create or replace function app.invite_turn(p_email text, p_second boolean, p_day date) returns boolean language sql immutable set search_path = app, pg_temp as 'select true'; -- 0209: every day is a turn here
 -- the warm-up
-create or replace function pg_temp.first_day(d integer) returns integer language plpgsql as $$ declare r integer; begin
-  update app.source_claim_mail set invited_at = now() - make_interval(days => d) where business_id = pg_temp.shop(2); r := app.invite_room_today(); update app.source_claim_mail set invited_at = null where business_id = pg_temp.shop(2); return r; end $$;
+update app.setting set value = case key when 'invite_from_hour' then '0' else '24' end::jsonb where key in ('invite_from_hour', 'invite_to_hour');
 update app.source_claim_mail set invited_at = null where invited_at is not null and business_id not in (select pg_temp.shop(n) from generate_series(1, 8) n);
-select test.eq('the start is 10 a day and stays there (0200)', app.invite_room_today(), 10);
-update app.setting set value = case key when 'invite_daily_cap' then '300' else '25' end::jsonb where key in ('invite_daily_cap', 'invite_warm_start');
-select test.eq('25 a day, doubled every 5 days, never above the limit', array[app.invite_room_today(), pg_temp.first_day(4), pg_temp.first_day(5), pg_temp.first_day(10), pg_temp.first_day(15), pg_temp.first_day(40)], array[25, 25, 50, 100, 200, 300]);
+create temp table sent_kept as select business_id, sent_at from app.source_claim_mail where sent_at is not null; update app.source_claim_mail set sent_at = null where sent_at is not null;
+select test.eq('25 on the first day (0218)', app.invite_room_today(), 25);
+update app.source_claim_mail set sent_at = now() where business_id = pg_temp.shop(2);
+select test.eq('today itself changes nothing', app.invite_room_today(), 25);
+update app.source_claim_mail set sent_at = now() - interval '20 days' where business_id in (pg_temp.shop(2), pg_temp.shop(3));
+select test.eq('50 after one day with invitations, however long ago', app.invite_room_today(), 50);
+update app.source_claim_mail set sent_at = now() - interval '9 days' where business_id = pg_temp.shop(3);
+select test.eq('100 after two', app.invite_room_today(), 100);
+update app.source_claim_mail set sent_at = now() - interval '5 days' where business_id = pg_temp.shop(4); update app.source_claim_mail set sent_at = now() - interval '4 days' where business_id = pg_temp.shop(5);
+select test.eq('and never above the limit', app.invite_room_today(), 200);
+update app.source_claim_mail m set sent_at = (select sent_at from sent_kept k where k.business_id = m.business_id) where m.sent_at is not null or exists (select 1 from sent_kept k where k.business_id = m.business_id);
 update app.setting set value = '2' where key = 'invite_warm_start';
+update app.setting set value = '0' where key = 'invite_to_hour';
+select test.eq('outside the hours nothing goes out (0218)', app.api('source_claim_release') ->> 'stopped', 'outside the hours for invitations');
+update app.setting set value = '24' where key = 'invite_to_hour';
 select app.api('source_claim_release') as r1 \gset
 select test.eq('today''s number holds, also when the job runs again', jsonb_array_length(:'r1'::jsonb -> 'notices') || '/' || jsonb_array_length(app.api('source_claim_release') -> 'notices'), '2/0');
 select test.ok('an invitation carries the address and the contact', :'r1'::jsonb #>> '{notices,0,data,address}' like '100 Sample%' and :'r1'::jsonb #>> '{notices,0,data,contact}' = (app.setting('support_email') #>> '{}'));
@@ -156,6 +166,16 @@ update app.setting set value = 'true', updated_at = now() where key = 'sourced_c
 update app.notification_outbox set status = 'sent' where status = 'queued' and template is distinct from 'business_claim_invite';
 select test.ok('switched on, it is due', pg_temp.due() >= 1);
 update app.notification_outbox set status = 'queued' where template = 'business_claim_invite';
+-- 0218: not sent on its day, so never: held again, and it may be released again
+create temp table late as select id, to_address, status, created_at from app.notification_outbox where template = 'business_claim_invite' and to_address = 'info-inv3@example.test';
+create temp table late_mail as select business_id, status, released_at, invited_at from app.source_claim_mail where to_email = 'info-inv3@example.test' and invited_at is not null;
+update app.notification_outbox set created_at = now() - interval '1 day' where id in (select id from late);
+select test.ok('yesterday''s is not due today', not exists (select 1 from jsonb_array_elements(app.api('outbox_due', '{"limit": 1000}') -> 'rows') r where (r ->> 'id')::uuid in (select id from late)));
+select app.invite_take_back();
+select test.eq('it is held again and its email is closed', (select m.status || ' ' || (m.invited_at is null) || ' ' || o.status from app.source_claim_mail m, late_mail l, app.notification_outbox o, late where m.business_id = l.business_id and o.id = late.id), 'held true suppressed');
+select test.eq('today''s stay in the queue', (select count(*) from app.source_claim_mail where status = 'queued' and invited_at is not null and to_email in ('info-inv1@example.test', 'info-inv6@example.test')), 2::bigint);
+update app.notification_outbox o set status = l.status, created_at = l.created_at from late l where l.id = o.id;
+update app.source_claim_mail m set status = l.status, released_at = l.released_at, invited_at = l.invited_at from late_mail l where l.business_id = m.business_id;
 select app.api('outbox_result', jsonb_build_object('results', (select jsonb_agg(jsonb_build_object('id', id, 'status', 'sent', 'provider', 'ses', 'message_id', 'm-' || id)) from app.notification_outbox where template = 'business_claim_invite' and to_address like 'info-inv_@example.test')));
 select test.eq('and counted as sent', (app.invite_counts() ->> 'sent')::integer, 4);
 
@@ -171,11 +191,22 @@ select app.api('mail_event', '{"events": [{"kind": "bounce", "email": "INFO-INV6
 select test.eq('Admin sees every number', (select string_agg((app.invite_counts() ->> k), ',' order by o) from unnest(array['sent', 'opened', 'claimed', 'unsubscribed', 'bounced', 'complained']) with ordinality x(k, o)), '4,1,1,1,1,0');
 select test.ok('an address that bounced gets no more email', exists (select 1 from app.email_suppression where address = 'info-inv6@example.test'));
 select test.eq('one bounce does not stop it', (:'e1'::jsonb ->> 'n') || coalesce(:'e1'::jsonb ->> 'stopped', ''), '1');
-update app.source_claim_mail set sent_at = now(), bounced_at = now() where business_id in (pg_temp.shop(2), pg_temp.shop(4));
-select test.eq('three in the last 100 do not either', app.invite_stop(), null);
+update app.source_claim_mail set sent_at = now(), bounced_at = now() where business_id = pg_temp.shop(2);
+select test.eq('two do not either, however few were sent (0218)', app.invite_stop(), null);
 update app.source_claim_mail set sent_at = now(), bounced_at = now() where business_id = pg_temp.shop(5);
-select test.ok('more than three do', app.invite_stop() like 'more than 3%');
-select test.eq('the next run turns the switch off and says why', app.api('source_claim_release') ->> 'stopped', 'more than 3 of the last 100 invitations came back');
+select test.ok('three of a few do', app.invite_stop() like 'more than 3 in 100%');
+insert into app.account (email, name, place_id, lister_status, lister_type, marketing_email) select 'stop-' || n || '@sourced.example.test', 'stop-' || n, 'ottawa', 'approved', 'business', false from generate_series(1, 100) n;
+insert into app.source_business (source, source_ref, name, place_id, account_id, listed, slug) select 'fixture', a.name, a.name, 'ottawa', a.id, false, a.name from app.account a where a.email like 'stop-%@sourced.example.test';
+insert into app.source_claim_mail (business_id, to_email, status, sent_at) select id, source_ref || '@example.test', 'queued', now() - interval '1 minute' from app.source_business where source_ref like 'stop-%';
+update app.setting set updated_at = now() - interval '5 minutes' where key = 'sourced_claim_email_on';
+select test.eq('three of 100 do not (0218)', app.invite_stop(), null);
+update app.source_claim_mail set bounced_at = now() where business_id in (select id from app.source_business where source_ref in ('stop-1', 'stop-2'));
+update app.source_claim_mail set sent_at = now() - interval '2 hours' where bounced_at is not null and sent_at is not null;
+update app.setting set updated_at = now() - interval '3 hours' where key = 'sourced_claim_email_on';
+select test.ok('those that came back late count too', app.invite_stop() like 'more than 3 in 100%');
+update app.setting set updated_at = now() - interval '1 minute' where key = 'sourced_claim_email_on';
+delete from app.source_business where source_ref like 'stop-%'; delete from app.account where email like 'stop-%@sourced.example.test';
+select test.eq('the next run turns the switch off and says why', app.api('source_claim_release') ->> 'stopped', 'more than 3 in 100 invitations came back');
 select test.eq('it is off', app.setting('sourced_claim_email_on') #>> '{}', 'false');
 select test.ok('with a To do for the Admin', exists (select 1 from app.todo where subject = 'invite-stop' and done_at is null and role = 'admin'));
 select pg_sleep(0.01); update app.setting set value = 'true', updated_at = clock_timestamp() where key = 'sourced_claim_email_on';
