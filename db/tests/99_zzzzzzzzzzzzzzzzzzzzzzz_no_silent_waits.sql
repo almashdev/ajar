@@ -102,3 +102,4 @@ select test.eq('a number belongs to who confirmed it', app.api_int_customer('{"p
 select app.api('job_report', '{"jobs": [{"name": "wait_job", "ok": true, "did": 4}]}'); select app.api('job_report', '{"jobs": [{"name": "wait_job", "ok": true, "did": 0}]}');
 select test.ok('it ran and did nothing, and the day it did something stays', (select did = 0 and last_did_at is not null and last_ok_at is not null from app.job_run where name = 'wait_job'));
 select test.eq('words made from the title are not stored', (select count(*)::integer from app.listing_photo where alt ~ ', photo \d+$'), 0);
+select test.ok('every social caption opens with words people search for', (select bool_and(app.social_compose(i, 'facebook', date '2027-01-01') ->> 'caption' ~* '^(rent |rentals in |make money renting|how to rent|rental pickup)') from generate_series(0, 23) i));

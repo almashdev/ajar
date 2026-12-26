@@ -22,6 +22,7 @@ Now (0228):
 - Site health shows when each job last did work. IndexNow, deposit releases, refunds, texts, old pictures, exchange rates and notes report a failed step. A note subject that fails rests a day. Once a day the card page is checked for unknown scripts and missing protections.
 - An account and a rental say when no email reaches a person (it bounced, or they marked us as spam), so staff call or text.
 - Kit 0.104.2: a text box no longer jumps when you leave it. With "reduce motion" on, the next press missed.
+- A social caption opens with the words people search for ("Rent tools near you", "Rentals in Toronto").
 - A cart no longer gets the picture of a wheelbarrow.
 - Phones: the listing editor, category tiles, member tables, compare, setup cards and list selects fit from 320 px. The app's Visitors words and switches match the website.
 
