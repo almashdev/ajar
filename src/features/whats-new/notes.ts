@@ -7,6 +7,13 @@ export const notesFor = (role: string): StaffNote[] => STAFF_NOTES.filter((n) =>
 
 // What staff see once after a release (newest by date). Add a note when a release changes what staff do; the release name is unique.
 export const STAFF_NOTES: StaffNote[] = [
+  { release: 'p2026-12-25-greetings', date: '2026-12-25', roles: ['admin', 'support', 'marketing', 'finance'], summary: 'Members get a greeting on each holiday, with a small code and points.',
+    items: [
+      'Promo codes has a new part, Holiday greetings: every holiday with its words, its next day and how many people the last one reached.',
+      'The gift is 5% off, up to $50, for 14 days, and 100 reward points. A code works once for each person. Ajar pays the discount.',
+      'Only members who agreed to marketing email get it. Not someone who owes money or has an open claim or dispute.',
+      'Admins change the words, the days and the gift there. Nothing goes out until our mailing address is in Settings.'
+    ] },
   { release: 'p2026-12-25-still-to-pay', date: '2026-12-25', summary: 'Renters see what is still to pay, and staff can change a rental after it is agreed.',
     items: [
       'My account, the rental and the app list everything a renter has open under Still to pay, each with its own Pay button. The older link closes when they press Pay again.',

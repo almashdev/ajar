@@ -431,6 +431,15 @@ How to use this file:
 - Rule: rental businesses of every category (never cars) come from open data and from their own websites: facts only (name, town, address, public phone and website, item names, listed prices), never photos or text; robots.txt is obeyed. Each one has a free unclaimed account and a removal link. An unanswered request goes to the next nearest match until someone says yes. The only cars are the CarmaCars.ca ones; stays, boats, jet skis and chauffeurs also come from Boook.ca. Members may post any of these directly. No email or text goes to an imported business until the owner's anti-spam check is done.
 - Done when: the live site shows every CarmaCars.ca car, the Ontario businesses and their items, the counts are on /staff/sourcing, and a test request is passed on and answered.
 
+### A greeting on every holiday, with a small discount and points (platform REQ-132)
+- Status: in progress
+- Proof: db/migrations/0207_holiday_greetings.sql; the job greetings in src/server/jobs/tick.ts; the email holiday_greeting; Promo codes, Holiday greetings (src/app/staff/promos/page.tsx); kit 0.85.0
+- Test: db/tests/99_yp_promos_tips.sql (the cap, once a person, one code a rental, points once, who is greeted, nothing without a mailing address); tests/e2e/run.mjs (the whole way from the tick to the outbox)
+- Asked: Dec 25 2026 (owner)
+- Owner: "Send an email blast on every holiday that says Merry Christmas or Happy New Year, stuff like that, and offers them a small discount, as well as points on their profile." / "Implement that across all businesses and for all holidays."
+- Rule: on each holiday every member who agreed to marketing email gets one greeting, never late: a promo code with a cap (5% off, up to $50, 14 days, once a person, one code a rental) and 100 reward points. A day of remembrance has the words only. Nothing goes without our mailing address, to someone who unsubscribed, owes money or has an open claim or dispute. An Admin changes the words, the days and the gift.
+- Done when: live, the mailing address is in Settings, and Promo codes, Holiday greetings shows a holiday with the number of people it reached.
+
 ### New cars and listings arrive by themselves, on Ajar and Boook (Dec 25)
 - Status: in progress
 - Proof: db/migrations/0149_feed_sync.sql, src/server/cars.ts, src/server/supply.ts, src/server/jobs/tick.ts (cars_feed, boook_feed, cars_send)

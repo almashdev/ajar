@@ -501,10 +501,11 @@ The agent of your role answers people who wait, works some to-dos and checks a s
 > blurb: Codes with rules, points, and tips that go to listers.
 
 1. **Promo codes** lists every code with its rules, uses and the amount given away. Marketing and Admin make codes (percent off, amount off, or percent off the service fee) with a start, an end, a smallest number of days or items or amount, a category, a use limit and first rental only, and **Stop** them. **Holidays ahead** plans a code for a public holiday: it starts and stops by itself and shows on the home page while it runs.
-2. Ajar pays every discount. The ledger books it to Promotions and goodwill credit (5020) with the rental's payment; the lister's share never changes.
-3. Reward points (Settings): 1 point for each dollar of a finished rental, 500 points become $5 of wallet credit.
-4. Tips go to the lister in full: no fee, no commission, no tax. A tip at checkout is part of the rental's total; a tip after the rental is its own payment (AJT- numbers). The ledger holds tips in 2200 and moves them to the lister's payable (2000) when the rental closes, journal kind tip.
-5. New categories: Equipment hire, Vehicles and trailers (Admin approves listings), Boats and watercraft (Admin approves listings), Small stays and Chauffeurs (Admin approves listings), Adventure and sports, each with filters.
+2. **Holiday greetings**, on the same page, shows the email members get on each holiday: its words, its next day and how many people the last one reached. Admin changes the gift, the words and the days there. Only members who agreed to marketing email get one, and nothing is sent while our mailing address in Settings is empty.
+3. Ajar pays every discount. The ledger books it to Promotions and goodwill credit (5020) with the rental's payment; the lister's share never changes.
+4. Reward points (Settings): 1 point for each dollar of a finished rental, 500 points become $5 of wallet credit.
+5. Tips go to the lister in full: no fee, no commission, no tax. A tip at checkout is part of the rental's total; a tip after the rental is its own payment (AJT- numbers). The ledger holds tips in 2200 and moves them to the lister's payable (2000) when the rental closes, journal kind tip.
+6. New categories: Equipment hire, Vehicles and trailers (Admin approves listings), Boats and watercraft (Admin approves listings), Small stays and Chauffeurs (Admin approves listings), Adventure and sports, each with filters.
 
 ## Check-in visits and lister onboarding {#checkins}
 > blurb: Monthly check-in visits on long rentals, and every listing on its way to going live.
