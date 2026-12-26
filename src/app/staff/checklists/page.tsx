@@ -15,7 +15,7 @@ export default async function Checklists() {
     <label className="field"><span>Items, one per line; end a line with (photo) to ask for a photo</span><textarea name="items" rows={6} required defaultValue={c ? c.items.map((i) => `${i.label}${i.photo ? ' (photo)' : ''}`).join('\n') : ''} /></label></>);
   return (<>
     <h1>Checklists</h1>
-    <p className="muted">Used at every pickup and return. A listing uses its lister&rsquo;s choice, else the lister&rsquo;s own for the category, else ours for the category, else the general one. Listers have made {d.listers} of their own.</p>
+    <p className="muted">Used at every pickup and return when the lister has no checklist of their own. Listers have made {d.listers}.</p>
     {d.team.map((c) => <section key={c.id} className="card stack"><h2 style={{ margin: 0 }}>{c.name} <span className="small muted">{cat(c.category_id)}</span></h2>
       {edit ? <><Do name="checklist_save" values={{ id: c.id }} label="Save" done="Saved.">{fields(c)}</Do>{c.category_id ? <Do name="checklist_save" values={{ id: c.id, remove: 'true' }} label="Remove" variant="ghost sm" confirm="Remove this checklist?" done="Removed." /> : null}</>
         : <ul>{c.items.map((i, n) => <li key={n}>{i.label}{i.photo ? ' (photo)' : ''}</li>)}</ul>}</section>)}

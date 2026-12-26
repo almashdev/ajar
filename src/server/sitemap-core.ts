@@ -3,17 +3,17 @@ import type { SitemapUrl } from '@almash/kit/src/seo/sitemap.ts';
 import { SITE } from '@/lib/site-seo';
 import { api } from '@/lib/db/repo';
 import { boot, collections, seoPages, media } from '@/server/site';
-import { allTowns, countIn, placeOpen, shopIndexable } from '@/features/shops/match';
+import { allTowns } from '@/features/shops/match';
 import { readShops } from '@/server/shops';
 import { supplyItems } from '@/server/supply';
 import { learn } from '@/features/learn/server';
 import { publishedNotes } from '@/server/notes';
 import { NOTES_PATH } from '@/features/notes/config';
 
-// Static pages, every category, and the places and category-in-place pages that pass the inventory gate (at least the
-// setting's number of live listings, Boook.ca items or rental shops), the shop pages with enough facts, and every live listing. lastmod is the newest change to the listings on the page.
+// Static pages, every category and its catalogue, every town and every category in it, every rental shop and every live listing (almash
+// REQ-134: nothing is held back for having little on it). lastmod is the newest change to the listings on the page.
 const STATIC = ['/', '/rent', '/cars-for-rent', '/list-your-items', '/list-your-items/stays-and-boats', '/how-it-works', '/cancellation-policy', '/about', '/trust-and-safety', '/faq', '/guide', '/blog', '/search', '/buy', '/contact', '/careers', '/terms', '/privacy'];
-export async function coreUrls(): Promise<{ urls: SitemapUrl[]; categories: string[] }> {
+export async function coreUrls(): Promise<SitemapUrl[]> {
   const notes = await publishedNotes();
   const [b, s, cols, shops, content, guide, sr, stays] = await Promise.all([boot(), seoPages(), collections(), api<Array<{ handle: string; lastmod: string }>>('shop_pages').catch(() => []), api<Array<{ path: string; lastmod: string }>>('content_pages').catch(() => []), learn.publicGuide('member').catch(() => null), readShops(), supplyItems({ per: 8 })]);
   // a page of shops changed when its newest shop did
@@ -24,16 +24,16 @@ export async function coreUrls(): Promise<{ urls: SitemapUrl[]; categories: stri
   const cat = new Map(s.categories.map((c) => [c.id, c.lastmod]));
   const urls: SitemapUrl[] = [
     ...STATIC.map((path) => ({ path, lastmod: path === '/' || path === '/rent' ? s.all.lastmod : null })),
-    ...b.categories.map((c) => ({ path: `/rent/${c.id}`, lastmod: cat.get(c.id) ?? null })),
+    ...['/catalogue', '/where'].map((path) => ({ path, lastmod: null })),
+    ...b.categories.flatMap((c) => [{ path: `/rent/${c.id}`, lastmod: cat.get(c.id) ?? null }, { path: `/catalogue/${c.id}`, lastmod: null }]),
     ...allTowns(sr, b.places).flatMap((p) => {
       const l = s.places.find((x) => x.id === p.id);
-      if (!l && !countIn(sr, p.id)) return [];
-      return [...(placeOpen(sr, l?.count ?? 0, s.min, p.id) ? [{ path: `/in/${p.id}`, lastmod: later(l?.lastmod, newest(p.id)) }] : []),
-        ...b.categories.flatMap((c) => { const x = s.pairs.find((y) => y.category === c.id && y.place === p.id); return placeOpen(sr, x?.count ?? 0, s.min, p.id, c.id) ? [{ path: `/rent/${c.id}/${p.id}`, lastmod: later(x?.lastmod, newest(p.id, c.id)) }] : []; })];
+      return [{ path: `/in/${p.id}`, lastmod: later(l?.lastmod, newest(p.id)) },
+        ...b.categories.map((c) => { const x = s.pairs.find((y) => y.category === c.id && y.place === p.id); return { path: `/rent/${c.id}/${p.id}`, lastmod: later(x?.lastmod, newest(p.id, c.id)) }; })];
     }),
     ...(stays.total ? [{ path: '/stays-boats-chauffeurs', lastmod: null }] : []),
-    ...(sr.shops.length >= sr.min_shops ? ['/shops', '/shops/towns'].map((path) => ({ path, lastmod: sr.shops.map((x) => x.lastmod).sort().at(-1) ?? null })) : []),
-    ...sr.shops.filter((x) => shopIndexable(sr, x)).map((x) => ({ path: `/shops/${x.slug}`, lastmod: x.lastmod })),
+    ...['/shops', '/shops/towns'].map((path) => ({ path, lastmod: sr.shops.map((x) => x.lastmod).sort().at(-1) ?? null })),
+    ...sr.shops.map((x) => ({ path: `/shops/${x.slug}`, lastmod: x.lastmod })),
     ...(cols.length ? [{ path: '/collections', lastmod: cols.map((c) => c.lastmod).sort().at(-1) ?? null }] : []),
     ...cols.map((c) => ({ path: `/collections/${c.slug}`, lastmod: c.lastmod })),
     ...shops.map((x) => ({ path: `/shop/${x.handle}`, lastmod: x.lastmod })),
@@ -42,5 +42,5 @@ export async function coreUrls(): Promise<{ urls: SitemapUrl[]; categories: stri
     ...(guide?.sections ?? []).map((x) => ({ path: `/guide/${x.slug}`, lastmod: null })),
     ...s.listings.map((l) => ({ path: `/listing/${l.slug}`, lastmod: l.lastmod, images: l.photo ? [{ loc: `${SITE.origin}${media(l.photo)}`, title: l.title }] : undefined }))
   ];
-  return { urls, categories: b.categories.map((c) => c.id) };
+  return urls;
 }

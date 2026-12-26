@@ -2,21 +2,21 @@ import Link from 'next/link';
 import { cache } from 'react';
 import { notFound } from 'next/navigation';
 import { redirectIfRetired } from '@almash/kit/src/seo/removed-pages-next.ts';
-import { retiredSlug } from '@/lib/retired';
+import { namesOf, retiredSlug } from '@/lib/retired';
 import { pageMeta } from '@almash/kit/src/seo/meta.ts';
 import { faq as faqLd } from '@almash/kit/src/seo/jsonld.ts';
 import type { Trail } from '@almash/kit/src/seo/jsonld.ts';
 import { SITE } from '@/lib/site-seo';
 import { money } from '@/lib/format';
 import { boot } from '@/server/site';
-import { foundPages } from '@/server/found';
 import { seoItem, seoTerms, redirectIfHidden } from '@/server/seo';
 import { JsonLd } from '@/features/site/parts';
 import { OwnerCalc } from '@/features/seo/OwnerCalc';
 import { rentDayCents, ladder } from '@/features/seo/estimate';
-import { lendIndexable } from '@/features/seo/gate';
+import { inPool } from '@/features/seo/gate';
+import { lendTitle } from '@/features/seo/titles';
 import { isLendAngle, lendPath, parseLendRest, itemPath, earnPath, SLUG, LEND_ANGLES, type LendAngle } from '@/features/seo/grammar';
-import { fitTitle, fitDescription, basisText } from '@/features/seo/copy';
+import { fitDescription, basisText } from '@/features/seo/copy';
 import { words } from '@/features/seo/words';
 import { placeCards } from '@/features/seo/place-cards';
 import { VizBoard, VizFaq } from '@almash/kit/seo-viz';
@@ -35,12 +35,10 @@ const SOURCE_OF: Record<string, RegExp> = { 'long-weekends': /holidays/, noise: 
 const load = cache(async (item: string, angle: string, rest: string[] | undefined) => {
   const r = parseLendRest(rest);
   if (!r || !SLUG.test(item) || !isLendAngle(angle)) return null;
-  const [d, b, terms] = await Promise.all([seoItem(item, r.place), boot(), seoTerms()]);
+  const [d, terms] = await Promise.all([seoItem(item, r.place), seoTerms()]);
   if (!d || !d.model || d.item.kind === 'book') return null;
-  const ctx = { factCount: d.item.fact_count, minFacts: d.min_facts, popular: d.item.popular, categoryLive: b.categories.find((c) => c.id === d.item.category_id)?.count ?? 0, minListings: d.min_listings, rank: d.item.vs_rank, pool: d.lend_pool };
-  if (ctx.rank === null || ctx.rank > ctx.pool) return null; // the supply pages exist only for the best-ranked items of a category
-  const decision = lendIndexable({ ...ctx, ...(d.place ? { place: { open: d.place.open && d.place.indexable, live: d.live.count } } : {}) });
-  return { d, angle, decision, terms, day: rentDayCents(d.item.buy_cents, d.model) };
+  if (!inPool(d.item.vs_rank, d.lend_pool)) return null; // the supply pages exist only for the best-ranked items of a category
+  return { d, angle, terms, day: rentDayCents(d.item.buy_cents, d.model) };
 });
 const where = (r: NonNullable<Awaited<ReturnType<typeof load>>>) => (r.d.place ? ` in ${r.d.place.name}` : '');
 
@@ -51,7 +49,7 @@ export async function generateMetadata({ params }: P) {
   const { a: one } = words(r.d.item.name, r.d.item.kind), a = ANGLE[r.angle as LendAngle];
   const extras = [r.day ? `Estimated ${money(r.day)} a day.` : '', r.d.live.count ? `${r.d.live.count} live ${r.d.live.count === 1 ? 'listing' : 'listings'} nearby.` : '', 'Listing is free.'].filter(Boolean);
   const path = lendPath(item, r.angle as LendAngle, r.d.place?.slug);
-  return pageMeta(SITE, { title: fitTitle(`${a.title(one)}${where(r)}`), description: fitDescription(`${a.lead(one)}${where(r) ? ` In ${r.d.place!.name}.` : ''}`, extras), path, noindex: !r.decision.index && !((!r.d.place || r.d.place.open) && await foundPages.has(path)) });
+  return pageMeta(SITE, { title: lendTitle(r.d.item, r.angle as LendAngle, r.d.place && namesOf(r.d.place)), rawTitle: true, description: fitDescription(`${a.lead(one)}${where(r) ? ` In ${r.d.place!.name}.` : ''}`, extras), path });
 }
 
 export default async function Lend({ params }: P) {
@@ -82,7 +80,7 @@ export default async function Lend({ params }: P) {
   const cards = { sections: shown, sources: shown.length ? all.sources.filter((x) => shown.some((y) => SOURCE_OF[y.id]?.test(x.name))) : [] };
   return (
     <div className="wrap seo-body">
-      <JsonLd trail={trail} path={path} nodes={[r.decision.index ? faqLd(qa) : null]} />
+      <JsonLd trail={trail} path={path} nodes={[faqLd(qa)]} />
       <Crumb trail={trail} />
       <h1>{a.h1(one)}{place ? ` in ${place.name}` : ''}</h1>
       <p className="lead" data-testid="answer">{day ? `Listing is free, and ${one} rents for an estimated ${money(day)} a day.` : `Listing ${one} is free.`} You set the price and decide who rents {it}.</p>

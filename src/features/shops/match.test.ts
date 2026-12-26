@@ -1,11 +1,11 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { comingWeekend, countIn, kindLabel, kindScore, kindsFor, pickShops, placeOpen, provincesOf, shopIndexable, townAndNear, townByName, type Shop, type ShopsRead } from './match.ts';
+import { comingWeekend, countIn, kindLabel, kindScore, kindsFor, pickShops, provincesOf, townAndNear, townByName, type Shop, type ShopsRead } from './match.ts';
 
 const kind = (label: string, category_id: string, words: string, narrow = true) => ({ label, category_id, words, narrow });
 const shop = (slug: string, place_id: string, lat: number | null, tags: Array<[string, string]>, over: Partial<Shop> = {}): Shop => ({ slug, name: slug.replaceAll('-', ' '), place_id, place: place_id, area: null, lat, lng: lat === null ? null : -79.4, phone: null, website: null, joined: false, source: 'osm', lastmod: '2026-12-01', items: tags.map(([tag, category_id]) => ({ id: `${slug}-${tag}`, tag, category_id })), ...over });
 const R: ShopsRead = {
-  min_shops: 3, min_facts: 4, places: { toronto: [43.65, -79.4], ajax: [43.85, -79.4] },
+  places: { toronto: [43.65, -79.4], ajax: [43.85, -79.4] },
   kinds: { party: kind('Party supplies', 'party-events', 'party, party tent, table, tables, chair', false), tent: kind('Tent', 'outdoor-camping', 'tent, tents, marquee'), tools: kind('Tools', 'tools', 'tool, drill, saw, tile saw', false), bicycle: kind('Bike', 'sports', 'bike, bicycle, mountain bike'), general: kind('General equipment', 'equipment-hire', '', false) },
   shops: [shop('joes-party', 'toronto', 43.66, [['party', 'party-events'], ['tent', 'outdoor-camping']]), shop('big-tools', 'toronto', 43.7, [['tools', 'tools']], { phone: '5', website: 'https://x.test', area: 'Annex' }),
     shop('small-tools', 'ajax', 43.86, [['tools', 'tools']]), shop('bikes', 'toronto', 43.6, [['bicycle', 'sports']]), shop('nowhere', 'toronto', null, [['general', 'equipment-hire']])]
@@ -36,12 +36,6 @@ test('a town shows its own shops, and the nearest outside when it has few', () =
   assert.deepEqual(names(t.here), ['small-tools']); assert.deepEqual(names(t.around), ['big-tools']); assert.ok(t.around[0]!.km! > 10 && t.around[0]!.km! < 25);
   assert.equal(pickShops(R, { place: 'toronto' }).at(-1)!.slug, 'nowhere', 'a shop without a position comes last');
   assert.equal(countIn(R, 'toronto'), 4); assert.equal(countIn(R, 'toronto', 'tools'), 1);
-});
-test('search engines get shops with facts and towns with enough shops', () => {
-  assert.equal(shopIndexable(R, R.shops[1]!), true); assert.equal(shopIndexable(R, R.shops[3]!), false);
-  const twin = { ...R.shops[1]!, slug: 'big-tools-2' };
-  assert.equal(shopIndexable({ ...R, shops: [...R.shops, twin] }, twin), false, 'the second branch with the same line stays out');
-  assert.equal(placeOpen(R, 0, 3, 'toronto'), true); assert.equal(placeOpen(R, 0, 3, 'ajax'), false); assert.equal(placeOpen(R, 3, 3, 'ajax'), true);
 });
 test('the coming weekend', () => {
   assert.deepEqual(comingWeekend('2026-12-24'), ['2026-12-26', '2026-12-27']); assert.deepEqual(comingWeekend('2026-12-26'), ['2026-12-26', '2026-12-27']); assert.deepEqual(comingWeekend('2026-12-27'), ['2026-12-27', '2026-12-27']);

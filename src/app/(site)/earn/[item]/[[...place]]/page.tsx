@@ -1,15 +1,14 @@
 import { notFound } from 'next/navigation';
 import { redirectIfRetired } from '@almash/kit/src/seo/removed-pages-next.ts';
-import { retiredSlug } from '@/lib/retired';
+import { namesOf, retiredSlug } from '@/lib/retired';
 import { pageMeta } from '@almash/kit/src/seo/meta.ts';
 import { SITE } from '@/lib/site-seo';
 import { money } from '@/lib/format';
 import { seoItem, redirectIfHidden } from '@/server/seo';
-import { foundPages } from '@/server/found';
 import { JsonLd } from '@/features/site/parts';
 import { OwnerCalc } from '@/features/seo/OwnerCalc';
 import { rentDayCents, earned, START_DAYS } from '@/features/seo/estimate';
-import { itemIndexable, itemInPlace } from '@/features/seo/gate';
+import { earnTitle } from '@/features/seo/titles';
 import { earnPath, itemPath, SLUG } from '@/features/seo/grammar';
 import { fitTitle, fitDescription, basisText, type QA } from '@/features/seo/copy';
 import { words } from '@/features/seo/words';
@@ -20,25 +19,22 @@ import { VizBoard, VizFaq } from '@almash/kit/seo-viz';
 import { itemSection, priceSection, liveSection } from '@/features/seo/viz';
 import { boot } from '@/server/site';
 
-// What an owner can earn listing one of these (the supply side). Indexed with the same facts gate as the item page; in
-// a place it also needs real demand there (live listings in range, so there are renters looking).
+// What an owner can earn listing one of these (the supply side). Every one is offered to
+// search (almash REQ-134).
 type P = { params: Promise<{ item: string; place?: string[] }> };
 async function load(p: P) {
   const { item, place } = await p.params;
   if (!SLUG.test(item) || (place && (place.length !== 1 || !SLUG.test(place[0]!)))) return null;
-  const [d, b] = await Promise.all([seoItem(item, place?.[0]), boot()]);
+  const d = await seoItem(item, place?.[0]);
   if (!d || !d.model) return null;
-  const ctx = { factCount: d.item.fact_count, minFacts: d.min_facts, popular: d.item.popular, categoryLive: b.categories.find((c) => c.id === d.item.category_id)?.count ?? 0, minListings: d.min_listings };
-  const decision = d.place ? itemInPlace({ ...ctx, placeOpen: d.place.open && d.place.indexable, placeLive: d.live.count }) : itemIndexable(ctx);
-  return { d, decision, day: rentDayCents(d.item.buy_cents, d.model) };
+  return { d, day: rentDayCents(d.item.buy_cents, d.model) };
 }
 export async function generateMetadata(p: P) {
   const r = await load(p);
   if (!r) return {};
   const { n } = words(r.d.item.name, r.d.item.kind), at = r.d.place ? ` in ${r.d.place.name}` : '';
   const path = earnPath(r.d.item.slug, r.d.place?.slug);
-  return pageMeta(SITE, { title: fitTitle(`Earn from renting out your ${n}${at}`), description: fitDescription(`See what you could earn renting out your ${n}${at} on Ajar.`, [r.day ? `Estimated ${money(r.day)} a day.` : '', 'Listing is free and you set the price.']),
-    path, noindex: !r.decision.index && !((!r.d.place || r.d.place.open) && await foundPages.has(path)) });
+  return pageMeta(SITE, { title: earnTitle(r.d.item, r.d.place && namesOf(r.d.place)), rawTitle: true, description: fitDescription(`See what you could earn renting out your ${n}${at} on Ajar.`, [r.day ? `Estimated ${money(r.day)} a day.` : '', 'Listing is free and you set the price.']), path });
 }
 export default async function Earn(p: P) {
   const { item, place } = await p.params;
@@ -56,7 +52,7 @@ export default async function Earn(p: P) {
   const trail = [['Home', '/'], ['Catalogue', '/catalogue'], [d.category.name, `/catalogue/${d.category.id}`], [n, itemPath(d.item.slug)], ['Earn']] as const;
   return (
     <div className="wrap seo-body">
-      <JsonLd trail={trail} path={`/earn/${d.item.slug}${d.place ? `/${d.place.slug}` : ''}`} nodes={[r.decision.index ? faqLd(qa) : null]} />
+      <JsonLd trail={trail} path={`/earn/${d.item.slug}${d.place ? `/${d.place.slug}` : ''}`} nodes={[faqLd(qa)]} />
       <Trail trail={trail} />
       <h1>Earn from renting out your {w.n}{d.place ? ` in ${d.place.name}` : ''}</h1>
       {day && six ? <p className="lead" data-testid="answer">Rented out {START_DAYS} days a month at an estimated {money(day)} a day, {w.a} would leave you about {money(six.netCents)} a month after commission.</p> : null}

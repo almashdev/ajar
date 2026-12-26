@@ -9,7 +9,7 @@ import { letterOf } from '@/features/seo/grammar';
 import { fitDescription, fitTitle } from '@/features/seo/copy';
 import { Crumbs, JsonLd } from '@/features/site/parts';
 
-// A category's catalogue. The first page is the hub (indexed); a letter or a later page is only navigation (noindex).
+// A category's catalogue. The hub and each letter are offered to search; a later page (?page=) is only navigation (noindex).
 const PER = 100;
 type P = { params: Promise<{ category: string; letter?: string[] }>; searchParams: Promise<Record<string, string | string[] | undefined>> };
 async function load(p: P) {
@@ -24,19 +24,20 @@ async function load(p: P) {
 export async function generateMetadata(p: P) {
   const r = await load(p);
   if (!r) return {};
-  const hub = !r.L && r.page === 1 && r.d.total > 0;
-  return pageMeta(SITE, { title: fitTitle(`${r.c.name} to rent: the catalogue${r.L ? `, ${r.L}` : ''}`), description: fitDescription(r.c.blurb, [`Browse ${r.d.total.toLocaleString('en-CA')} kinds of things to rent, with estimated day prices.`]), path: `/catalogue/${r.c.id}${r.L ? `/${r.L.toLowerCase()}` : ''}`, noindex: !hub });
+  if (r.L && !r.d.total) return {};
+  const hub = r.page === 1;
+  return pageMeta(SITE, { title: r.L ? fitTitle(`${r.c.name} to rent, letter ${r.L}`) : fitTitle(`${r.c.name} to rent: the catalogue`), description: fitDescription(r.c.blurb, [`Browse ${r.d.total.toLocaleString('en-CA')} kinds of things to rent, with estimated day prices.`]), path: `/catalogue/${r.c.id}${r.L ? `/${r.L.toLowerCase()}` : ''}`, noindex: !hub });
 }
 export default async function CategoryCatalogue(p: P) {
   const r = await load(p);
-  if (!r) notFound();
+  if (!r || (r.L && !r.d.total)) notFound(); // a letter no item starts with
   const { c, L, page, d } = r;
-  const trail = [['Home', '/'], ['Catalogue', '/catalogue'], [c.name]] as const;
+  const trail = [['Home', '/'], ['Catalogue', '/catalogue'], ...(L ? [[c.name, `/catalogue/${c.id}`] as const, [L] as const] : [[c.name] as const])] as const;
   const base = `/catalogue/${c.id}${L ? `/${L.toLowerCase()}` : ''}`;
   const pages = Math.max(1, Math.ceil(d.total / PER));
   return (
     <div className="wrap seo-body">
-      <JsonLd trail={trail} path={`/catalogue/${c.id}`} />
+      <JsonLd trail={trail} path={base} />
       <Crumbs trail={trail} />
       <h1>{c.name} to rent{L ? `: ${L}` : ''}</h1>
       <p className="muted">{c.blurb} <Link href={`/rent/${c.id}`}>See live {c.name.toLowerCase()} listings</Link>.</p>

@@ -1,4 +1,4 @@
-import { clientErrorKind } from '@almash/kit/src/client-error/index.ts';
+import { clientErrorKind, withPart } from '@almash/kit/src/client-error/index.ts';
 import { maskPersonal } from '@almash/kit/security';
 import { pageField } from '@almash/kit/track';
 import { api } from '@/lib/db/repo';
@@ -17,9 +17,10 @@ export async function POST(req: Request) {
     if (raw.length > MAX) return done;
     const b = JSON.parse(raw) as { message?: unknown; path?: unknown; stack?: unknown; digest?: unknown };
     if (typeof b?.message !== 'string' || !b.message.trim()) return done;
-    if (clientErrorKind({ message: b.message, stack: typeof b.stack === 'string' ? b.stack : null, origin: appUrl() }) !== 'crash') return done;
+    const stack = typeof b.stack === 'string' ? b.stack : null;
+    if (clientErrorKind({ message: b.message, stack, origin: appUrl() }) !== 'crash') return done;
     if (!(await withinLimit('client_error', 20, '1 hour'))) return done;
-    await api('site_error_log', { kind: 'crash', path: pageField(b.path) || '/', message: maskPersonal(b.message).slice(0, 500), digest: typeof b.digest === 'string' ? b.digest.slice(0, 100) : undefined });
+    await api('site_error_log', { kind: 'crash', path: pageField(b.path) || '/', message: withPart(maskPersonal(b.message), stack, appUrl()), digest: typeof b.digest === 'string' ? b.digest.slice(0, 100) : undefined });
   } catch { /* never an error for the visitor */ }
   return done;
 }

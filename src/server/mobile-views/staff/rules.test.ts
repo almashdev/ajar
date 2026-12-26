@@ -21,7 +21,7 @@ test('file names are safe', () => {
 test('settings that move money are website only', () => {
   for (const k of ['payout_auto', 'refund_admin_above_cents', 'wallet_credit_limit_cents', 'ledger_on', 'cancel_late_refund_percent', 'cancel_full_refund_hours', 'claim_finance_limit_cents', 'deposit_debit_percent', 'deposit_hold_days', 'late_fee_percent', 'renter_fee_min_cents', 'commission_min_cents', 'instalments_on', 'sale_return_days', 'pay_link_hours', 'a_new_setting'])
     assert.ok(websiteOnlySetting(k), k);
-  for (const k of ['digest_hour', 'brand_name', 'seo_scope', 'listing_max_photos']) assert.ok(!websiteOnlySetting(k), k);
+  for (const k of ['digest_hour', 'brand_name', 'seo_min_listings', 'listing_max_photos']) assert.ok(!websiteOnlySetting(k), k);
   assert.ok(websiteOnlySetting('listing_max_price_day_cents'));
 });
 

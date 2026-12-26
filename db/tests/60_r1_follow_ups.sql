@@ -59,12 +59,11 @@ select test.ok('connected: the day''s sync is due, with a stand-in token for the
 select test.eq('not tried twice within the hour', app.api('gsc_begin', '{"fake": true}') ->> 'due', 'false');
 select test.ok('without the fake flag there is no token to hand out', app.api('gsc_begin', '{"force": true}') ->> 'refresh_token' is null);
 select app.api('gsc_finish', '{"ok": true, "property": "sc-domain:ajar.rent", "window_start": "2026-10-10", "window_end": "2026-11-06", "totals": {"clicks": 12, "impressions": 340, "ctr": 0.035, "position": 9.5},
-  "pages": [{"path": "/rent/tools", "clicks": 7, "impressions": 200, "ctr": 0.035, "position": 8.2}, {"path": "/", "clicks": 5, "impressions": 140, "ctr": 0.036, "position": 11}, {"path": "/earn/found-in-search", "clicks": 0, "impressions": 5, "ctr": 0, "position": 20}, {"path": "/earn/hardly-seen", "clicks": 0, "impressions": 4, "ctr": 0, "position": 3}],
+  "pages": [{"path": "/rent/tools", "clicks": 7, "impressions": 200, "ctr": 0.035, "position": 8.2}, {"path": "/", "clicks": 5, "impressions": 140, "ctr": 0.036, "position": 11}],
   "rows": [{"path": "/rent/tools", "query": "rent a drill toronto", "clicks": 4, "impressions": 90, "ctr": 0.04, "position": 7.1}],
   "inspected": [{"path": "/rent/tools", "state": "Submitted and indexed", "bucket": "indexed", "sitemap": "sitemap.xml", "last_crawl": "2026-11-01T00:00:00Z"}], "sitemap": {"path": "https://ajar.rent/sitemap.xml", "ok": true, "error": null}, "warning": null}');
 select app.door(:'mo', 'aal2', 'staff_read', 'search_console') as sc \gset
 select test.ok('Marketing reads the figures', (:'sc'::jsonb ->> 'clicks')::integer = 12 and :'sc'::jsonb #>> '{pages,0,path}' = '/rent/tools' and :'sc'::jsonb #>> '{queries,0,query}' = 'rent a drill toronto' and (:'sc'::jsonb #>> '{coverage,indexed}')::integer = 1);
-select test.eq('pages people found are remembered: a click, or 5 showings at place 20 or better (0207)', app.api('seo_earned_paths', '{}'), '["/rent/tools", "/", "/earn/found-in-search"]'::jsonb);
 select test.eq('done for today', app.api('gsc_begin', '{"force": true}') ->> 'due', 'false');
 select test.throws('Support does not read Search Console', format($$select app.door(%L, 'aal2', 'staff_read', 'search_console')$$, :'sam'), 'role cannot');
 select test.ok('connecting ticked the owner step', (select done_at is not null from app.owner_step where code = 'search_console'));

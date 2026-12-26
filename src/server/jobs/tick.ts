@@ -28,6 +28,7 @@ import { hubConfigured, hubPost } from '@/integrations/hub';
 import { fetchRates } from '@/integrations/fx';
 import { finishPath, FORM_WORDS } from '@/features/leads/names';
 import { unsubscribeUrl } from '@/server/unsub';
+import { runGreetings, type GreetingRow } from '@almash/kit/greetings/model';
 import { runNotes } from '../notes';
 import { readBoook } from '@/server/supply';
 import { saveCars, sendCars } from '@/server/cars';
@@ -66,6 +67,16 @@ async function leadFollow(): Promise<unknown> {
   for (const l of r.new) await sendEmail('staff_lead_new', r.staff, { id: l.id, what: `${(FORM_WORDS[l.form] ?? 'a form').toLowerCase()} not sent` });
   for (const f of r.finish) await sendEmail('renter_finish_request', f.to, { form: f.form, path: finishPath(f.form, f.about), unsubscribe: unsubscribeUrl(f.to) });
   return { new: r.new.length, emails: r.finish.length, todos: r.todos, freed: r.freed, won: r.won };
+}
+
+/** REQ-132: a greeting on every holiday. Without a mailing address the database opens nothing. */
+async function greetings(): Promise<unknown> {
+  const o = await api<{ state: string; address: string }>('greeting_open');
+  if (!o.address) return { held: o.state };
+  return runGreetings({ open: async () => o.state, next: (limit) => api<GreetingRow[]>('greeting_next', { limit }), queue: async (row, w) => {
+    const m = renderEmail('holiday_greeting', { greeting: w.subject, hello: w.hello, greeting_text: w.message, gift: w.code, gift_points: w.points, unsubscribe: unsubscribeUrl(row.email) }, appUrl(), null, o.address);
+    return api<boolean>('greeting_queue', { run: row.run_id, email: row.email, subject: m.subject, html: m.html, text: m.text, unsubscribe: m.unsubscribe_url });
+  } }, 15);
 }
 
 async function outbox(): Promise<unknown> {
@@ -379,6 +390,8 @@ async function ownerSteps() {
 
 export const JOBS: Job[] = [
   { name: 'upkeep', every: 1, run: upkeep },
+  // before the outbox, every minute of every day: a greeting still held from an earlier day is stopped here, never sent late
+  { name: 'greetings', every: 1, run: greetings },
   { name: 'outbox', every: 1, run: outbox },
   { name: 'notes', every: 60, run: () => runNotes() },
   { name: 'lens', every: 60, run: async () => { await (await repo()).rpc('lens_housekeeping', {}, { schema: 'app', context: { lens: 'housekeeping' } }); } },
@@ -444,7 +457,7 @@ export async function runTick(now = new Date(), all = false) {
   const out = await tickWithHeal(all ? JOBS.map((j) => ({ ...j, every: 1 })) : JOBS, {
     report: (r) => api<string[]>('heal_tick_report', { jobs: r.map((x) => ({ name: x.name, ok: x.ok, error: x.error })) }),
     heal: () => api('job_heal')
-  }, now, torontoOffsetMinutes(now));
+  }, now, torontoOffsetMinutes(now), 'ajar');
   await api('job_report', { jobs: out.map((j) => ({ name: j.name, ok: j.ok, error: j.error })) }).catch(() => undefined);
   return out;
 }

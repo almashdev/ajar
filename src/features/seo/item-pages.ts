@@ -1,6 +1,6 @@
 // The staff item catalogue (migration 0130): its shapes and words, shared by the website screen and the phone app's view.
 export interface ItemPageRow { slug: string; name: string; category_id: string; source: string; buy_cents: number | null; popular: boolean; popular_sort: number | null; hidden_reason: string | null }
-export interface ItemPageOne extends ItemPageRow { kind: string; source_url: string | null; buy_basis: string; staff_choice: 'show' | 'hide' | null; group: string | null; fact_count: number; min_facts: number }
+export interface ItemPageOne extends ItemPageRow { kind: string; source_url: string | null; buy_basis: string; staff_choice: 'show' | 'hide' | null; group: string | null; fact_count: number }
 export interface ItemPageCategory { id: string; name: string; shown: number; hidden: number; rent_day_pct: number | null; min_day_cents: number | null; basis: string | null }
 export interface ItemPages { one: ItemPageOne | null; total: number; page: number; rows: ItemPageRow[]; reasons: Record<string, number>; categories: ItemPageCategory[] }
 export const PER = 50;

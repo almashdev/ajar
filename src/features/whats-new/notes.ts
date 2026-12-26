@@ -7,10 +7,25 @@ export const notesFor = (role: string): StaffNote[] => STAFF_NOTES.filter((n) =>
 
 // What staff see once after a release (newest by date). Add a note when a release changes what staff do; the release name is unique.
 export const STAFF_NOTES: StaffNote[] = [
-  { release: 'p2026-12-26-search-pages', date: '2026-12-26', summary: 'Pages people find in Google stay in Google.',
+  { release: 'p2026-12-26-lists', date: '2026-12-26', summary: 'Find, filter and sort every list, and search everything from the menu.',
     items: [
-      'A public page that Google showed to somebody in the last weeks stays open to search and stays in the sitemap, even when its item has few listings today.',
-      'Earnings pages and rent or buy pages say more about the item itself, and repeat less text from page to page.'
+      'A list with 8 rows or more has a box to find a row, filters such as Status, and the order. The site remembers your order on every device.',
+      'The box at the top of the menu finds people and numbers too: type a name, a rental number or the end of a phone number.',
+      'A long list opens with 50 rows. Press Show more for the rest.',
+      'What\'s new no longer opens over an offer, a payment or a pickup check. The Guide me card is one line when you leave its page.'
+    ] },
+  { release: 'p2026-12-26-app-voice', date: '2026-12-26', summary: 'Say it instead of typing it, and members open their rentals with no signal in the app.',
+    items: [
+      'In the app, press Speak instead of typing under a long box, or Fill by voice on a long form. Read the words before you save. This needs the next version from the store.',
+      'A member opens a rental, a listing or the calendar again with no signal. A line says when it was loaded. Money, ID and chat wait for a signal.',
+      'A renter of a paid rental has Directions to the pickup area on the rental.'
+    ] },
+  { release: 'p2026-12-25-greetings', date: '2026-12-25', roles: ['admin', 'support', 'marketing', 'finance'], summary: 'Members get a greeting on each holiday, with a small code and points.',
+    items: [
+      'Promo codes has a new part, Holiday greetings: every holiday with its words, its next day and how many people the last one reached.',
+      'The gift is 5% off, up to $50, for 14 days, and 100 reward points. A code works once for each person. Ajar pays the discount.',
+      'Only members who agreed to marketing email get it. Not someone who owes money or has an open claim or dispute.',
+      'Admins change the words, the days and the gift there. Nothing goes out until our mailing address is in Settings.'
     ] },
   { release: 'p2026-12-25-still-to-pay', date: '2026-12-25', summary: 'Renters see what is still to pay, and staff can change a rental after it is agreed.',
     items: [

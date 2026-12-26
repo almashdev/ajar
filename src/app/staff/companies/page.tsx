@@ -16,7 +16,7 @@ export default async function Companies() {
   const open = d.invoices.filter((i) => i.status === 'open');
   return (<>
     <h1>Business accounts</h1>
-    <p className="muted">Companies rent on one monthly invoice issued on the 1st, due after their net days, inside a credit limit. Listers are paid once the invoice is paid. A company 15 days overdue is put on hold until it pays.</p>
+    <p className="muted">One invoice a month, issued on the 1st. A company 15 days overdue is on hold until it pays.</p>
     <Table label="Companies" head={['Company', 'Owner', 'Tax number', 'Team', 'State', 'Terms', 'Unpaid', 'Since']} empty="No business accounts yet."
       rows={d.rows.map((c) => [`${c.name}${c.legal_name ? ` (${c.legal_name})` : ''}`, c.owner ?? '', c.tax_number ?? '', String(c.members), `${STATUS[c.status] ?? c.status}${c.note ? `: ${c.note}` : ''}`,
         `Net ${c.net_days}, limit ${money(c.credit_limit_cents)}`, `${money(c.open_cents)}${c.to_invoice ? `, ${c.to_invoice} to invoice` : ''}`, day(c.created_at)])} />

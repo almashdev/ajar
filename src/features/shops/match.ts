@@ -3,8 +3,8 @@
 export interface ShopItem { id: string; tag: string; category_id: string }
 export interface Shop { slug: string; name: string; place_id: string; place: string; area: string | null; lat: number | null; lng: number | null; phone: string | null; website: string | null; joined: boolean; source: string; lastmod: string; items: ShopItem[]; /** how many real items its own website shows */ stock?: number }
 export interface Kind { label: string; words: string; narrow: boolean; category_id: string }
-export interface ShopsRead { min_shops: number; min_facts: number; kinds: Record<string, Kind>; places: Record<string, [number, number]>; /** towns that have shops and no members' listings: name and province */ towns?: Record<string, [string, string]>; shops: Shop[] }
-export const NO_SHOPS: ShopsRead = { min_shops: 3, min_facts: 4, kinds: {}, places: {}, shops: [] };
+export interface ShopsRead { kinds: Record<string, Kind>; places: Record<string, [number, number]>; /** towns that have shops and no members' listings: name and province */ towns?: Record<string, [string, string]>; shops: Shop[] }
+export const NO_SHOPS: ShopsRead = { kinds: {}, places: {}, shops: [] };
 
 /** A shop on a page: how far it is when the page has a place, and the kind of item its Ask button is about. */
 export interface Picked extends Shop { km: number | null; ask: ShopItem; sure: boolean }
@@ -98,17 +98,15 @@ export function townAndNear(r: ShopsRead, p: Pick & { place: string }, few = 3, 
 /** Shops around any point (a neighbourhood or a small town that has no page of its own under /in). */
 export const shopsAround = (r: ShopsRead, at: Point, km: number, p: Omit<Pick, 'near' | 'place'> = {}): Picked[] => pickShops(r, { ...p, near: at }).filter((s) => s.km !== null && s.km <= km);
 
-// counts and twins are asked for by every town and shop page and thousands of times by the sitemap: worked out once for a read
-interface Tally { n: Map<string, number>; first: Map<string, string> }
+// counts are asked for by every town and shop page and thousands of times by the sitemap: worked out once for a read
+interface Tally { n: Map<string, number> }
 const tallies = new WeakMap<ShopsRead, Tally>();
-const lineOf = (s: Shop) => `${s.name.toLowerCase()}|${whereOf(s)}`;
 function tally(r: ShopsRead): Tally {
   let t = tallies.get(r);
   if (!t) {
-    t = { n: new Map(), first: new Map() };
+    t = { n: new Map() };
     for (const s of r.shops) {
       for (const k of [s.place_id, ...new Set(s.items.map((i) => `${s.place_id}|${i.category_id}`))]) t.n.set(k, (t.n.get(k) ?? 0) + 1);
-      const l = lineOf(s), f = t.first.get(l); if (f === undefined || s.slug < f) t.first.set(l, s.slug);
     }
     tallies.set(r, t);
   }
@@ -154,12 +152,6 @@ export const listWords = (w: string[]): string => (w.length < 2 ? (w[0] ?? '') :
 export const whereOf = (s: Shop): string => (s.area && s.area !== s.place ? `${s.area}, ${s.place}` : s.place);
 export const kmText = (km: number): string => (km < 1 ? 'less than 1 km away' : `${Math.round(km)} km away`);
 
-/** The facts a visitor cannot get from a sibling page: town, area, website, phone and each kind it rents. */
-export const shopFacts = (r: ShopsRead, s: Shop): number => 1 + (s.area ? 1 : 0) + (s.website ? 1 : 0) + (s.phone ? 1 : 0) + kindsOf(r, s).length;
-/** A shop page may stand in search: enough facts, and not a second branch with the same name and place line. */
-export const shopIndexable = (r: ShopsRead, s: Shop): boolean => shopFacts(r, s) >= r.min_facts && tally(r).first.get(lineOf(s)) === s.slug;
-/** A town, or a category in a town, has real content when it has enough listings or enough shops. */
-export const placeOpen = (r: ShopsRead, listings: number, min: number, place: string, category?: string): boolean => listings >= min || countIn(r, place, category) >= r.min_shops;
 
 /** The coming Saturday and Sunday (today and tomorrow on a Saturday, today alone on a Sunday), from "2026-12-24". */
 export function comingWeekend(today: string): [string, string] {

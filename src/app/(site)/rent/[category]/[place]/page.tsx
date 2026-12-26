@@ -4,28 +4,25 @@ import { pageMeta } from '@almash/kit/src/seo/meta.ts';
 import { faq as faqLd } from '@almash/kit/src/seo/jsonld.ts';
 import { SITE } from '@/lib/site-seo';
 import { dayWord, money, rentalsOf } from '@/lib/format';
-import { foundPages } from '@/server/found';
 import { boot, search, seoPages } from '@/server/site';
 import { Feed } from '@/features/feed/Feed';
 import { filtered, readQuery, type SP } from '@/features/feed/query';
 import { ShopLinks } from '@/features/feed/ShopLinks';
-import { allTowns, countIn, placeOpen, townAndNear, townByName, townOf } from '@/features/shops/match';
+import { allTowns, countIn, townAndNear, townByName, townOf } from '@/features/shops/match';
 import { readShops } from '@/server/shops';
 import { Crumbs, JsonLd, itemList } from '@/features/site/parts';
 import { VizBoard, VizFaq } from '@almash/kit/seo-viz';
 import { searchSection } from '@/features/seo/viz';
-import { clip, fitDescription, fitTitle } from '@/features/seo/copy';
+import { clip, fitDescription, pickTitle } from '@/features/seo/copy';
 
-// Category in place (SEO_PAGES family AJ2). The page is built from the live inventory. Quality gate: it is indexable
-// only with at least the setting's number of live listings (3) or of rental shops (3); below that it is noindex and out of the
-// sitemap. The items start with the town's own and go on with the nearest around it.
+// Category in place (SEO_PAGES family AJ2). The page is built from the live inventory and is offered to
+// search in every town (almash REQ-134). The items start with the town's own and go on with the nearest around it.
 type P = { params: Promise<{ category: string; place: string }>; searchParams: Promise<SP> };
 async function load(p: P) {
   const [{ category, place }, sp, b, seo, sr] = await Promise.all([p.params, p.searchParams, boot(), seoPages(), readShops()]);
   const c = b.categories.find((x) => x.id === category), pl = townOf(sr, b.places, place);
   if (!c || !pl) return null;
-  const pair = seo.pairs.find((x) => x.category === c.id && x.place === pl.id);
-  return { c, pl, sp, b, seo, sr, count: pair?.count ?? 0, gate: placeOpen(sr, pair?.count ?? 0, seo.min, pl.id, c.id) };
+  return { c, pl, sp, b, seo, sr };
 }
 const describe = ({ c, pl, sr }: NonNullable<Awaited<ReturnType<typeof load>>>) => {
   const n = countIn(sr, pl.id, c.id);
@@ -34,7 +31,7 @@ const describe = ({ c, pl, sr }: NonNullable<Awaited<ReturnType<typeof load>>>) 
 export async function generateMetadata(p: P) {
   const d = await load(p);
   if (!d) return {};
-  return pageMeta(SITE, { title: fitTitle(`${rentalsOf(d.c)} in ${d.pl.name}`), description: fitDescription(describe(d), []), path: `/rent/${d.c.id}/${d.pl.id}`, noindex: (!d.gate && !(await foundPages.has(`/rent/${d.c.id}/${d.pl.id}`))) || !!readQuery(d.sp).q || filtered(readQuery(d.sp)) });
+  return pageMeta(SITE, { title: pickTitle([`${rentalsOf(d.c)} in ${d.pl.name}, ${d.pl.region}`, `${rentalsOf(d.c)} in ${d.pl.name}`]), description: fitDescription(describe(d), []), path: `/rent/${d.c.id}/${d.pl.id}`, noindex: !!readQuery(d.sp).q || filtered(readQuery(d.sp)) });
 }
 export default async function CategoryPlacePage(p: P) {
   const d = await load(p);
@@ -57,7 +54,7 @@ export default async function CategoryPlacePage(p: P) {
   const nameOf = (id: string) => towns.find((x) => x.id === id)?.name ?? id;
   return (
     <div className="wrap wrap--feed">
-      <JsonLd trail={trail} path={path} nodes={[d.gate && r.rows.length ? itemList(`${rentalsOf(c)} in ${pl.name}`, r.rows) : null, d.gate ? faqLd(qa) : null]} />
+      <JsonLd trail={trail} path={path} nodes={[r.rows.length ? itemList(`${rentalsOf(c)} in ${pl.name}`, r.rows) : null, faqLd(qa)]} />
       <Crumbs trail={trail} />
       <Feed base={path} boot={b} sr={sr} q={q} fixed={{ category: c.id, place: pl.id }} h1={<>{rentalsOf(c)} in {pl.name}</>}>
         <p>{c.blurb} Pick up in {pl.name} from {pl.shopsOnly ? 'a rental shop' : 'a person or a small business'} nearby.</p>

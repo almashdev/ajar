@@ -1,29 +1,27 @@
 import Link from 'next/link';
 import { redirectIfRetired } from '@almash/kit/src/seo/removed-pages-next.ts';
-import { retiredSlug } from '@/lib/retired';
+import { namesOf, retiredSlug } from '@/lib/retired';
 import { notFound } from 'next/navigation';
 import { cache } from 'react';
 import { pageMeta } from '@almash/kit/src/seo/meta.ts';
 import { SITE } from '@/lib/site-seo';
 import { money } from '@/lib/format';
-import { foundPages } from '@/server/found';
 import { seoGeo, seoCatalogue, type PlaceData, type RegionList, type CountryData, type CountriesData } from '@/server/seo';
 import { whereSlug, itemPath, letterOf } from '@/features/seo/grammar';
-import { itemInPlace } from '@/features/seo/gate';
+import { whereTitle } from '@/features/seo/titles';
 import { ShopSection } from '@/features/shops/ShopCards';
 import { shopsAround } from '@/features/shops/match';
 import { readShops } from '@/server/shops';
-import { fitTitle, fitDescription } from '@/features/seo/copy';
+import { fitDescription } from '@/features/seo/copy';
 import { Crumbs, JsonLd } from '@/features/site/parts';
-import { PlaceSources, Related } from '@/features/seo/Blocks';
+import { PlaceSources } from '@/features/seo/Blocks';
 import { placeCards } from '@/features/seo/place-cards';
 import { VizBoard, type VizSection } from '@almash/kit/seo-viz';
 import { liveSection } from '@/features/seo/viz';
 import { placeSections } from '@/features/seo/place-sections';
 
 // Places: /where (countries) and /where/<slug> for a country, region, city or neighbourhood (the shared world-places
-// slugs). Canada is open; every other country, state or province is shown as coming soon, never indexed, never in a
-// sitemap. A place page is indexed only when real listings are in range.
+// slugs). Canada is open; every other country, state or province says it is coming soon. Every place is offered to search (almash REQ-134).
 const PER = 120;
 type P = { params: Promise<{ path?: string[] }>; searchParams: Promise<Record<string, string | string[] | undefined>> };
 const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
@@ -35,19 +33,18 @@ const load = cache(async (path: string[] | undefined, q: Record<string, string |
   const d = await seoGeo(slug ? { slug, letter, limit: PER, offset: (page - 1) * PER } : {});
   if (!d) return null;
   if (d.kind === 'countries') return { d, noindex: false, letter, page };
-  if (d.kind === 'country') return { d, noindex: !d.open, letter, page };
-  if (d.kind === 'region') return { d, noindex: !d.open || !!letter || page > 1 || d.total === 0, letter, page };
-  const gate = itemInPlace({ factCount: 1, minFacts: 1, popular: true, categoryLive: 1, minListings: d.min_listings, placeOpen: d.open && d.indexable, placeLive: d.live?.count ?? 0 });
-  return { d, noindex: !gate.index && !(d.open && await foundPages.has(`/where/${d.place.slug}`)), letter, page };
+  if (d.kind === 'country') return { d, noindex: false, letter, page };
+  if (d.kind === 'region') return { d, noindex: !!letter || page > 1, letter, page };
+  return { d, noindex: false, letter, page };
 });
 export async function generateMetadata(p: P) {
   const r = await load((await p.params).path, await p.searchParams);
   if (!r) return {};
   const d = r.d;
   if (d.kind === 'countries') return pageMeta(SITE, { title: 'Where you can rent on Ajar', description: 'Ajar started in the Greater Toronto Area. Find your city or neighbourhood in Canada, and see the countries where Ajar is coming soon.', path: '/where' });
-  if (d.kind === 'country') return pageMeta(SITE, { title: fitTitle(`Rent anything in ${d.country.name}${d.open ? '' : ': coming soon'}`), description: fitDescription(d.open ? `Rent tools, cameras, camping gear and more from people nearby in ${d.country.name}.` : `Ajar is coming soon to ${d.country.name}. See where it is open now.`, ['Browse every region.']), path: `/where/${d.country.slug}`, noindex: r.noindex });
-  if (d.kind === 'region') return pageMeta(SITE, { title: fitTitle(`Rent anything in ${d.region.name}${d.open ? '' : ': coming soon'}`), description: fitDescription(d.open ? `Cities and neighbourhoods in ${d.region.name} where you can rent from people nearby.` : `Ajar is coming soon to ${d.region.name}.`, ['Find your neighbourhood.']), path: `/where/${d.region.slug}`, noindex: r.noindex });
-  return pageMeta(SITE, { title: fitTitle(`Rent anything in ${d.place.name}${d.open ? '' : ': coming soon'}`), description: fitDescription(d.open ? `Rent tools, cameras, camping gear and more in ${d.place.name}${d.place.region ? `, ${d.place.region}` : ''} from people nearby.` : `Ajar is coming soon to ${d.place.name}${d.place.region ? `, ${d.place.region}` : ''}.`, [d.live?.count ? `${d.live.count} live listings nearby.` : '']), path: `/where/${d.place.slug}`, noindex: r.noindex });
+  if (d.kind === 'country') return pageMeta(SITE, { title: whereTitle(namesOf(d.country)), rawTitle: true, description: fitDescription(d.open ? `Rent tools, cameras, camping gear and more from people nearby in ${d.country.name}.` : `Ajar is coming soon to ${d.country.name}. See where it is open now.`, ['Browse every region.']), path: `/where/${d.country.slug}`, noindex: r.noindex });
+  if (d.kind === 'region') return pageMeta(SITE, { title: whereTitle(namesOf(d.region)), rawTitle: true, description: fitDescription(d.open ? `Cities and neighbourhoods in ${d.region.name} where you can rent from people nearby.` : `Ajar is coming soon to ${d.region.name}.`, ['Find your neighbourhood.']), path: `/where/${d.region.slug}`, noindex: r.noindex });
+  return pageMeta(SITE, { title: whereTitle(namesOf(d.place)), rawTitle: true, description: fitDescription(d.open ? `Rent tools, cameras, camping gear and more in ${d.place.name}${d.place.region ? `, ${d.place.region}` : ''} from people nearby.` : `Ajar is coming soon to ${d.place.name}${d.place.region ? `, ${d.place.region}` : ''}.`, [d.live?.count ? `${d.live.count} live listings nearby.` : '']), path: `/where/${d.place.slug}`, noindex: r.noindex });
 }
 const Soon = ({ name }: { name: string }) => <p className="note warn" data-testid="coming-soon"><b>Coming soon.</b> Ajar is not open in {name} yet. You can list your items now to be ready when we open, and we will tell you the day it does.</p>;
 
@@ -115,7 +112,7 @@ export default async function Where(p: P) {
         ...(d.live ? [liveSection({ heading: `Live listings within ${d.km} km of ${pl.name}`, live: d.live, where: `within ${d.km} km of ${pl.name}`, min: d.min_listings })] : []),
         ...(gated.length ? [{ id: 'rent-near', heading: `What people rent near ${pl.name}`, icon: 'box', paras: [],
           chart: { caption: 'Live listings by category', bars: gated.map((c) => ({ label: c.name, value: c.live.count, text: `${c.live.count} from ${money(c.live.min_cents)} a day` })) },
-          links: [...gated.map((c) => ({ href: `/catalogue/${c.id}`, label: c.name })), ...items.flatMap((l) => l.items.filter((x) => x.popular && x.fact_count >= l.min_facts).slice(0, 4)).map((x) => ({ href: itemPath(x.slug, { kind: 'place', place: pl.slug }), label: `${x.name} rental in ${pl.name}` }))] } satisfies VizSection] : []),
+          links: [...gated.map((c) => ({ href: `/catalogue/${c.id}`, label: c.name })), ...items.flatMap((l) => l.items.filter((x) => x.popular).slice(0, 4)).map((x) => ({ href: itemPath(x.slug, { kind: 'place', place: pl.slug }), label: `${x.name} rental in ${pl.name}` }))] } satisfies VizSection] : []),
         ...cards.sections,
         ...board.sections,
         ...(pl.population ? [{ id: 'place', heading: `About ${pl.name}`, icon: 'building', paras: [], stats: [{ value: pl.population.toLocaleString('en-CA'), label: 'population, about', icon: 'users' }] } satisfies VizSection] : [])
@@ -123,7 +120,6 @@ export default async function Where(p: P) {
       <ShopSection r={sr} title={`Rental shops within ${d.km} km of ${pl.name}`} shops={shops} all="/shops" />
       <PlaceSources sources={cards.sections.length || board.sections.length ? sources : []} />
       <p className="row"><Link className="btn btn--primary amber" href="/list-your-items">List your items{d.open ? '' : ' to be first when we open'}</Link><Link className="btn btn--ghost ghost" href="/catalogue">Browse the catalogue</Link></p>
-      {d.nearby.length && d.open && r.noindex ? <Related title={`Near ${pl.name}`} links={d.nearby.map((n) => ({ href: `/where/${n.slug}`, label: `${n.name} (${n.km} km)` }))} /> : null}
     </div>
   );
 }

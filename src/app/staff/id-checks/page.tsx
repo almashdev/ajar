@@ -18,7 +18,7 @@ export default async function IdChecks() {
     <span className="row">{r.front ? <Do name="id_view" label="View" values={{ id: r.id, side: 'front' }} /> : null}{r.selfie ? <Do name="id_view" label="View selfie" values={{ id: r.id, side: 'selfie' }} /> : null}</span>);
   return (<>
     <h1>ID checks</h1>
-    <p className="muted">Renters verify their ID once before paying a rental. Check that the photo is clear, the ID is valid and the selfie matches. Images are deleted {d.retention_days} days after the check; each View opens one image for one minute and is logged.</p>
+    <p className="muted">Is the photo clear, the ID valid and the selfie the same person? Images are deleted {d.retention_days} days after the check. Each View is logged.</p>
     <Table label="ID checks" head={['Person', 'ID', 'Sent', 'State', 'Images', ...(can ? ['Decide'] : []), 'Removed on', 'Views']} empty="No ID checks yet."
       rows={d.rows.map((r) => [`${r.name} (${r.email})`, `${KIND[r.doc_kind ?? ''] ?? ''}${r.expires_on ? `, expires ${day(r.expires_on)}` : ''}${r.status === 'pending' && r.needed_until ? `. Needed until ${day(r.needed_until)}${r.expires_on && r.expires_on < r.needed_until ? ': it runs out before that' : ''}` : ''}`, day(r.submitted_at),
         `${STATUS[r.status] ?? r.status}${r.reviewed_at ? ` ${day(r.reviewed_at)}${r.by ? ` by ${r.by}` : ''}` : ''}${r.reason ? `: ${r.reason}` : ''}${r.valid_until ? `, good until ${day(r.valid_until)}` : ''}`,
