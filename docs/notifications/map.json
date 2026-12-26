@@ -2,6 +2,7 @@
  "app": "apps/ajar-native",
  "events": {
   "renter_finish_request": {"roles": ["member"], "channels": ["email"], "surfaces": [], "opens": null, "why": "an offer by email only, with an unsubscribe link"},
+  "holiday_greeting": {"roles": ["member"], "channels": ["email"], "surfaces": [], "opens": null, "why": "a marketing email on a holiday, with an unsubscribe link"},
   "account_created": {"roles": ["member"], "channels": ["email", "inbox"], "surfaces": [], "opens": "/verify-email"},
   "account_password_reset": {"roles": ["member"], "channels": ["email", "inbox"], "surfaces": [], "opens": "/update-password"},
   "account_sign_in_link": {"roles": ["member"], "channels": ["email", "inbox"], "surfaces": [], "opens": "/sign-in/link"},
