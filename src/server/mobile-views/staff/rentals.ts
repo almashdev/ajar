@@ -15,6 +15,9 @@ import { EV_KIND, EV_NEED, EV_SOURCE, type Ev } from '@/features/handover/Eviden
 import { STAGE, type Check } from '@/features/handover/Results';
 import { STATUS_WORDS, day, dayRange, money, plural, when, perDay } from '@/lib/format';
 import { todayIso } from '@/lib/dates';
+import type { ReadyLine } from '@almash/kit/ready/model';
+import { waitLine, type Hold, type HoldWait } from '@/features/rentals/deposit';
+import { readyBlocks } from '../ready';
 import type { StaffRequest } from '@/app/staff/requests/page';
 import { done, formData, gone, refuse, type Ctx } from '../registry';
 import { button, card, chips, date, dos, download, email, find, form, h2, idOf, image, kv, link, list, long, may, mediaUrl, note, p, page, q, quiet, req, select, staffDoIn, text, to, toggle, UUID } from './kit';
@@ -41,7 +44,7 @@ page({
   acts: { find: find('/staff/requests', ['status', 'q']), csv: (c) => download(c, `/staff/requests/export.csv?${new URLSearchParams({ status: String(c.body.status ?? ''), q: String(c.body.q ?? '') })}`, 'ajar-rentals.csv', 'text/csv') }
 });
 
-interface More { answers?: Array<{ label: string; value: string }>; conflicts: Array<{ id: string; number: string; status: string; start_date: string; end_date: string; units: number }>; units: number; free: number; signed_at: string | null; booked_by: string | null; book_now_reason: string | null;
+interface More { ready?: ReadyLine[] | null; hold?: Hold | null; hold_waits?: HoldWait[] | null; answers?: Array<{ label: string; value: string }>; conflicts: Array<{ id: string; number: string; status: string; start_date: string; end_date: string; units: number }>; units: number; free: number; signed_at: string | null; booked_by: string | null; book_now_reason: string | null;
   cancelled_at: string | null; cancelled_by: string | null; cancel_reason: string | null; refunds: Array<{ id: string; amount_cents: number; reason: string; status: string; asked_by: string; decided_by: string | null; error: string | null }> }
 const REFUND: Record<string, string> = { waiting: 'Waiting for an Admin', approved: 'Approved, sending', sending: 'Sending', done: 'Refunded', declined: 'Declined', failed: 'Failed at the provider' };
 page({
@@ -59,6 +62,9 @@ page({
       kv([['Status', STATUS_WORDS[r.status] ?? r.status], ['Item', r.title], ['Days', `${dayRange(r.start_date, r.end_date)} (${plural(r.days, 'day')})`], ['Rental', money(r.subtotal_cents, cur)], ['Renter pays', money(r.total_cents ?? r.subtotal_cents, cur)],
         ['Lister keeps', money(r.lister_earnings_cents ?? r.subtotal_cents, cur)], ...(r.deposit_cents ? [['Deposit hold', money(r.deposit_cents, cur)] as [string, string]] : []), ['Payment', `${pay}${r.deposit_state ? ` · deposit ${r.deposit_state}` : r.deposit_error ? ` · deposit failed: ${r.deposit_error}` : ''}${r.payout_state ? ` · payout ${r.payout_state}` : ''}`], ['Sent', when(r.created_at)]]),
       link('See the listing', `/listing/${r.slug}`),
+      ...(m?.ready ? readyBlocks(m.ready, 'the pickup') : []),
+      ...(m?.hold && m.hold.state !== 'done' ? [note(m.hold.state === 'needed' ? 'warn' : 'accent', m.hold.refused ? `The card refused the deposit hold of ${money(m.hold.amount_cents, cur)}. The renter can use another card on their rental page.` : m.hold.state === 'needed' ? `The deposit hold of ${money(m.hold.amount_cents, cur)} is not placed.` : `The deposit hold of ${money(m.hold.amount_cents, cur)} is placed by itself.`)] : []),
+      ...(m?.hold_waits?.length ? [h2('The deposit waits'), ...m.hold_waits.map((w, i) => card([p(waitLine(w)), w.source && may(c, 'admin', 'finance', 'trust_safety') ? form(`clear-${i}`, 'deposit_clear', 'Not damage to charge', [text('reason', 'Why this is not damage to charge', '', req)], { id, source: w.source }) : null]))] : []),
       person('Renter', r.renter, 'renter'), person('Lister', r.lister, 'lister'),
       quiet('Never read one side\'s phone or email to the other. Pass messages on.'),
       ...(m ? [kv([['Rental terms', m.signed_at ? `Signed ${when(m.signed_at)}` : 'Not signed'], ...(m.answers ?? []).map((x): [string, string] => [x.label, x.value]), ...(m.booked_by ? [['Booked by', `${m.booked_by}: ${m.book_now_reason}`] as [string, string]] : []),
@@ -73,7 +79,7 @@ page({
       form('note', 'order_note', 'Add note', [long('text', 'Staff note (never shown to customers)', '', req)], { id })
     ] };
   },
-  acts: { ...dos('request_answer', 'request_mark', 'order_note'), call: callAct }
+  acts: { ...dos('request_answer', 'request_mark', 'order_note', 'deposit_clear'), call: callAct }
 });
 
 // ---- which items are free
@@ -130,10 +136,10 @@ page({
 page({
   route: '/staff/deposits',
   get: async () => {
-    const rows = await asStaff<Array<{ id: string; number: string; status: string; end_date: string; listing: string; deposit_cents: number; deposit_error: string | null; ready: boolean; open_claims: number }>>('staff_read', 'deposits');
-    return { title: 'Deposits', blocks: [quiet('A hold is not money received. A ready one is released from the request on the website.'),
-      list(rows.map((d) => ({ id: d.id, title: `${d.number}: ${d.listing}`, detail: `Last day ${day(d.end_date)} · hold ${money(d.deposit_cents)}${d.open_claims ? ` · ${plural(d.open_claims, 'open claim')}` : ''}`, to: `/staff/requests/${d.id}`,
-        badge: d.deposit_error ? { text: 'Hold failed', tone: 'bad' as const } : d.ready && !d.open_claims ? { text: 'Ready to release', tone: 'ok' as const } : { text: d.status === 'active' ? 'Still out' : 'Waiting' } })), 'No deposit holds are open.')] };
+    const rows = await asStaff<Array<{ id: string; number: string; status: string; end_date: string; listing: string; deposit_cents: number; deposit_error: string | null; ready: boolean; open_claims: number; waits: HoldWait[] }>>('staff_read', 'deposits');
+    return { title: 'Deposits', blocks: [quiet('A hold is not money received. It goes back by itself after a rental closes, unless something is still open.'),
+      list(rows.map((d) => ({ id: d.id, title: `${d.number}: ${d.listing}`, detail: `Last day ${day(d.end_date)} · hold ${money(d.deposit_cents)}${d.waits.length ? ` · ${[...new Set(d.waits.map((w) => w.label))].join(', ')}` : ''}`, to: `/staff/requests/${d.id}`,
+        badge: d.deposit_error ? { text: 'Hold refused', tone: 'bad' as const } : d.waits.length ? { text: 'Waits', tone: 'warn' as const } : d.ready && !d.open_claims ? { text: 'Ready to release', tone: 'ok' as const } : { text: d.status === 'active' ? 'Still out' : 'Waiting' } })), 'No deposit holds are open.')] };
   }
 });
 

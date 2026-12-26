@@ -26,7 +26,7 @@ export async function sendEmail(code: string, to: string | string[] | null | und
     await api('notify', { rows: list.map((addr) => ({ from_name: brand?.name ?? null, to: addr, subject: r.subject, html: r.html, text: r.text, category: r.category, unsubscribe_url: r.unsubscribe_url, code, note: r.note, link: r.link, sms: r.sms })) });
   } catch (e) { console.error(`email ${code} was not queued: ${e instanceof Error ? e.name : 'error'}`); }
 }
-type Notice = { code: string; to: string[]; data: Record<string, unknown> };
+export type Notice = { code: string; to: string[]; data: Record<string, unknown> };
 /** Every notice a database call handed back, in order. */
 export async function sendAll(notices: readonly Notice[] | null | undefined): Promise<number> {
   for (const n of notices ?? []) await sendEmail(n.code, n.to, n.data);

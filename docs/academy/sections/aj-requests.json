@@ -112,7 +112,7 @@
       "title": "Deposits",
       "scenes": [
         {
-          "caption": "A hold is not money received. Ready to release means that the item is back and no claim is open. Hold failed means that the card refused it: contact the renter before pickup."
+          "caption": "A hold is not money received. It goes back by itself after the rental closes. Waits means that something is still open: read it on the request. Hold refused means that the card said no: it is tried again, and the renter can use another card."
         }
       ]
     },

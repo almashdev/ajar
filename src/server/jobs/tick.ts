@@ -11,8 +11,9 @@ import { gscConfig, gscFetch, gscMode } from '@/integrations/gsc';
 import { pushSender } from '@/integrations/push';
 import { runGlance } from '@/server/glance';
 import { phoneAlertsRefused, type FcmDue } from '@almash/kit/push';
-import { chargeCardOnFile, holdCardOnFile, queueManualPayouts, releaseHold, runPayouts } from '@almash/kit/src/payments/flows.ts';
+import { chargeCardOnFile, queueManualPayouts, runPayouts } from '@almash/kit/src/payments/flows.ts';
 import { cardIn, payDb, payments, paymentsReady } from '@/integrations/payments';
+import { dropHolds, giveBack, placeHold, renewHolds, type HoldDue } from '@/server/deposit-hold';
 import { sendAirwallexPayouts } from '@/server/payouts';
 import { api, repo } from '@/lib/db/repo';
 import { runPhotoRenders } from '@almash/kit/photos';
@@ -133,6 +134,12 @@ async function rentals(): Promise<unknown> {
   await sendAll([...c.notices, ...l.notices]);
   return { notices: r.notices.length + c.notices.length + l.notices.length };
 }
+/** Rentals that start soon and are not ready, people who wait at the door, checks nobody did, IDs not sent again (0201). */
+async function rentalWatch(): Promise<unknown> {
+  const { notices, ...open } = await api<Notices & Record<string, number>>('tick_watch');
+  await sendAll(notices as unknown as Notices['notices']);
+  return { notices: (notices as unknown as unknown[]).length, ...open };
+}
 /** Members: the daily or weekly summary of notices that waited, the birthday credit, next month's social plan. */
 async function members(): Promise<unknown> {
   const [d, b, s] = [await api<Notices>('notify_digest_due'), await api<Notices>('birthday_credits'), await api<Notices & { created: number }>('social_generate')];
@@ -153,7 +160,7 @@ async function extensions(): Promise<unknown> {
 }
 /** Money: receipts, deposit holds the morning of pickup, holds given back after a closed rental, payouts to listers. */
 async function money(): Promise<unknown> {
-  const m = await api<Notices & { holds: Array<{ id: string; number: string; party_id: string; amount_cents: number; currency: string; try: number; customer_id: string; method_id: string }>; releases: Array<{ id: string; number: string; intent_id: string }>;
+  const m = await api<Notices & { holds: HoldDue[]; releases: Array<{ id: string; number: string; intent_id: string }>;
     instalments: Array<{ id: string; number: string; seq: number; party_id: string; amount_cents: number; currency: string; try: number; customer_id: string; method_id: string }> }>('tick_money');
   for (const n of m.notices) await sendEmail(n.code, n.to, n.data);
   await sendAll((await api<Notices>('tip_notices')).notices);
@@ -162,13 +169,9 @@ async function money(): Promise<unknown> {
   // payouts due become Admin To dos even while cards are off (they are sent by e-Transfer either way)
   if (!paymentsReady()) { const d = await payDb(); await sendAirwallexPayouts(d); await queueManualPayouts(d); return { held: true }; }
   const { adapter } = payments(); const db = await payDb();
-  const one = async (r: { notice?: { code: string; to: string[]; data: Record<string, unknown> } }) => { if (r.notice) await sendEmail(r.notice.code, r.notice.to, r.notice.data); };
   // the key of each charge or hold is the try the database counted: a run that stopped half way repeats the same key and takes
   // nothing twice, and a new try after a decline asks the bank again
-  for (const h of m.holds) {
-    const r = await holdCardOnFile(cardIn(h.currency), db, { reference: h.number, partyId: h.party_id, card: { customerId: h.customer_id, paymentMethodId: h.method_id }, amountCents: h.amount_cents, extendedHold: true, holdKey: `${h.id}:${h.try}` });
-    await one(await api('deposit_result', r.ok ? { id: h.id, payment_id: r.paymentId } : { id: h.id, error: r.message }));
-  }
+  for (const h of m.holds) await placeHold(h);
   // monthly payments (YP-31) due today on the card the renter paid with; the database records each answer and decides
   // when Finance takes over
   for (const i of m.instalments) {
@@ -176,7 +179,10 @@ async function money(): Promise<unknown> {
       parts: [{ part: `instalment ${i.seq}`, openCents: i.amount_cents }], description: `Ajar rental ${i.number}, payment ${i.seq}`, chargeKey: `instalment:${i.id}:${i.try}` });
     await sendAll((await api<Notices>('instalment_result', x.ok ? { id: i.id, payment_id: x.paymentId } : { id: i.id, error: x.message })).notices);
   }
-  for (const x of m.releases) { try { await releaseHold(adapter, db, x.intent_id); await one(await api('deposit_result', { id: x.id, released: true })); } catch { /* tried again at the next tick */ } }
+  for (const x of m.releases) { try { await giveBack(x.id, x.intent_id); } catch { /* tried again at the next tick */ } }
+  // after the releases, so a hold that goes back is not taken again first
+  // (one that breaks never stops the payouts below: the run is marked failed at the end)
+  const renewed = await renewHolds().then(async (n) => { await dropHolds(); return n; }).catch((e: unknown) => { console.error(`holds were not renewed: ${e instanceof Error ? e.name : 'error'}`); return null; });
   // owner rule 2026-11-24: no card processor runs payouts, so every payout due becomes an Admin To do (send the e-Transfer, mark it
   // done: kit sql/manual-payout.sql.tmpl); the fake processor (tests) still pays out by itself
   // approved payouts to a lister's verified bank account go through Airwallex (REQ-088); the rest wait for the manual To do
@@ -186,7 +192,8 @@ async function money(): Promise<unknown> {
   const sent = await api<{ notices: Array<{ code: string; to: string[]; data: Record<string, unknown> }> }>('payout_notices');
   for (const n of sent.notices) await sendEmail(n.code, n.to, n.data);
   if (run.failed) throw new Error('payouts');
-  return { holds: m.holds.length, releases: m.releases.length, instalments: m.instalments.length, payouts: run.sent };
+  if (renewed === null) throw new Error('holds');
+  return { holds: m.holds.length, renewed, releases: m.releases.length, instalments: m.instalments.length, payouts: run.sent };
 }
 /** Approved refunds (within the Finance limit, approved by a second Admin, or given by the cancellation rules) go to the
  *  payment provider here, each once; the provider's answer is recorded and the renter is emailed. */
@@ -378,6 +385,7 @@ export const JOBS: Job[] = [
   { name: 'glance', every: 1, run: runGlance },
   { name: 'rentals', every: 5, run: rentals },
   { name: 'money', every: 5, run: money },
+  { name: 'rental_watch', every: 1, run: rentalWatch },
   { name: 'chat_auto_close', every: 5, run: async () => (await repo()).rpc('job_chat_auto_close', {}, { schema: 'app', context: { job: 'chat_auto_close' } }) },
   { name: 'signals', every: 5, run: () => api('tick_signals') },
   { name: 'search_console', every: 30, run: searchConsole },

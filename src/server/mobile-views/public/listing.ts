@@ -7,7 +7,7 @@ import { protectionLines } from '@/features/listing/protection-words';
 import type { Block, Field, ViewDoc } from '@almash/kit/native-app/view';
 import { api } from '@/lib/db/repo';
 import { appUrl } from '@/lib/env';
-import { CONDITIONS, STATUS_WORDS, day, money, perDay } from '@/lib/format';
+import { CONDITIONS, STATUS_WORDS, day, dayRange, money, perDay } from '@/lib/format';
 import { blockOf } from '@/server/blocks';
 import { boot, setting } from '@/server/site';
 import { priceFor, sendRequest, type Quote } from '@/server/actions/request';
@@ -35,12 +35,15 @@ const media = (key: string) => `${appUrl()}/media/${key}`;
 const near = (title: string, list: Near[]): Block[] => (list?.length ? [{ t: 'list', title, items: list.map((r) => ({ id: r.slug, title: r.title, detail: `${perDay(r.price_day_cents, r.category_id)}, ${r.place}`, to: `/listing/${r.slug}` })) }] : []);
 const WHEN = ['start', 'end', 'units', 'start_time', 'hours'] as const;
 
-function quoteBlocks(q: Quote | null): Block[] {
+function quoteBlocks(q: Quote | null, slug: string, start: string, end: string, units: number): Block[] {
   if (!q) return [];
   if ('error' in q) return [{ t: 'note', tone: 'bad', text: q.error }];
   const rows: [string, string][] = [['Rental', money(q.rental_cents ?? q.subtotal_cents, q.currency)], ...(q.addons ?? []).map((x): [string, string] => [x.name, money(x.cents, q.currency)]), ['Service fee', money(q.renter_fee_cents, q.currency)],
     ...(q.tax_cents ? [['Tax', money(q.tax_cents, q.currency)] as [string, string]] : []), ['Total', money(q.total_cents, q.currency)], ...(q.deposit_cents ? [['Deposit hold (returned)', money(q.deposit_cents, q.currency)] as [string, string]] : [])];
-  return [{ t: 'kv', rows }];
+  const taken = q.free_units < units;
+  return [{ t: 'kv', rows }, ...(taken ? [{ t: 'note', tone: 'bad', text: q.free_units > 0 ? `Only ${q.free_units} free on those days.` : 'Those days are already booked.' } as Block] : []),
+    ...(q.near?.length ? [{ t: 'h3', text: 'The nearest free days' } as Block, { t: 'chips', items: q.near.map((n) => ({ label: dayRange(n.start, n.end), to: `/listing/${slug}?start=${n.start}&end=${n.end}${units > 1 ? `&units=${units}` : ''}` })) } as Block] : []),
+    ...(q.like?.length ? [{ t: 'list', title: 'Free on your days', items: q.like.map((x) => ({ id: x.slug, title: x.title, detail: perDay(x.price_day_cents), to: `/listing/${x.slug}?start=${start}&end=${end}` })) } as Block] : [])];
 }
 
 async function requestBlocks(l: Listing, c: Ctx): Promise<Block[]> {
@@ -56,7 +59,7 @@ async function requestBlocks(l: Listing, c: Ctx): Promise<Block[]> {
   out.push({ t: 'form', id: 'when', fields: dates, submit: { act: 'price', label: 'See the price', ...(hourly ? { params: { by: 'hour' } } : {}) } });
   if (!chosen) return out;
   const q = await priceFor({ slug: l.slug, start: v.start, end: hourly ? v.start : v.end, units: v.units || '1', hours: hourly ? v.hours : '' });
-  out.push(...quoteBlocks(q));
+  out.push(...quoteBlocks(q, l.slug, v.start, v.end, Number(v.units) || 1));
   if (!q || 'error' in q) return out;
   if (!c.member) return [...out, { t: 'button', label: 'Sign in to send your request', kind: 'primary', to: `/sign-in?next=${encodeURIComponent(`/listing/${l.slug}?${c.query}`)}` }];
   const b = await boot();

@@ -1,7 +1,7 @@
 import type { Block } from '@almash/kit/native-app/view';
 import { api } from '@/lib/db/repo';
 import { appUrl } from '@/lib/env';
-import { day, dayRange, money, plural, when, perDay } from '@/lib/format';
+import { day, endSentence, dayRange, money, plural, when, perDay } from '@/lib/format';
 import { POST as uploadRoute } from '@/app/api/upload/route';
 import { open as openLabel } from '@/app/u/[code]/route';
 import { sendId } from '@/server/handover';
@@ -18,20 +18,23 @@ import { button, date, finish, form, me, onWebsite, photo, run, select, text, up
 view({
   route: '/account/id', auth: 'member',
   get: async (c) => {
-    const s = await api<{ ok: boolean; selfie: boolean; retention_days: number; current: { status: string; front: boolean; selfie: boolean; submitted_at: string | null; reason: string | null; valid_until: string | null } | null }>('id_mine', { account_id: me(c).id });
+    const s = await api<{ ok: boolean; selfie: boolean; retention_days: number; short: { rental_ends: string } | null; rental_id: string | null; current: { keeps: 'front' | 'selfie' | null; doc_kind: string | null; expires_on: string | null; status: string; front: boolean; selfie: boolean; submitted_at: string | null; reason: string | null; valid_until: string | null } | null }>('id_mine', { account_id: me(c).id });
     const x = s.current;
-    const open = !x || x.status === 'draft' || x.status === 'rejected' || (x.status === 'approved' && !s.ok);
-    const draft = x?.status === 'draft';
+    const open = !x || x.status === 'draft' || x.status === 'rejected' || (x.status === 'approved' && (!s.ok || !!s.short));
+    // only the picture that was wrong is asked for again
+    const saved = (side: 'front' | 'selfie') => !!x && ((x.status === 'draft' && x[side]) || (x.status === 'rejected' && x.keeps === side)), kept = x?.keeps || x?.status === 'draft' ? x : null;
     return { title: 'My ID', path: '/account/id', blocks: [
       { t: 'p', text: `Renters verify their ID once before paying a rental, so listers know who has their things. Our team checks it; the lister never sees it. We keep the images ${s.retention_days} days after the check, then delete them for good.` },
       ...(x?.status === 'approved' && s.ok ? [{ t: 'note', tone: 'ok', text: `Your ID is verified until ${day(x.valid_until)}.` } as Block] : []),
+      ...(x?.status === 'approved' && s.ok && s.rental_id && !s.short ? [{ t: 'button', label: 'Go on with my rental', kind: 'primary', to: `/account/requests/${s.rental_id}` } as Block] : []),
+      ...(s.short && x?.status !== 'pending' ? [{ t: 'note', tone: 'bad', text: `Your rental ends on ${day(s.short.rental_ends)}, and your ID runs out before that. Add an ID that is valid until then.` } as Block] : []),
       ...(x?.status === 'pending' ? [{ t: 'note', tone: 'accent', text: `Your ID is being checked, sent ${day(x.submitted_at)}. We email you when it is done.` } as Block] : []),
-      ...(x?.status === 'rejected' ? [{ t: 'note', tone: 'bad', text: `Your last ID was turned down: ${x.reason}. Add a new one below.` } as Block] : []),
-      ...(open ? [{ t: 'h2', text: 'Add your ID' } as Block,
-        photo(`Photo of your ID${draft && x.front ? ' (added, take again to replace)' : ''}`, 'front', { side: 'front' }, { group: 'id', max: 1, saved: draft && x.front, hold: true, by: 'side', keep: false }),
-        ...(s.selfie ? [photo(`A selfie holding the same ID${draft && x.selfie ? ' (added)' : ''}`, 'selfie', { side: 'selfie' }, { group: 'id', max: 1, saved: draft && x.selfie, hold: true, by: 'side', keep: false, front: true })] : []),
-        waits(form('id', 'Send for checking', 'send', [select('doc_kind', 'Kind of ID', [['drivers_licence', "Driver's licence"], ['passport', 'Passport'], ['id_card', 'ID card']], 'drivers_licence'), date('expires_on', 'Expiry date (as on the ID)')]), { group: 'id', label: 'Your ID', href: '/account/id', keep: false, needs: [{ of: 'front', have: draft && x.front ? 1 : 0, min: 1, words: 'a photo of your ID' },
-          ...(s.selfie ? [{ of: 'selfie', have: draft && x.selfie ? 1 : 0, min: 1, words: 'a selfie holding your ID' }] : [])] }),
+      ...(x?.status === 'rejected' ? [{ t: 'note', tone: 'bad', text: `${endSentence(x.reason ?? 'We could not verify your ID')} ${x.keeps ? `Your ${x.keeps === 'front' ? 'photo of the ID' : 'selfie'} was fine, so we need only the other picture.` : 'Add it again below.'}` } as Block] : []),
+      ...(open ? [{ t: 'h2', text: x?.keeps ? 'One picture is left' : 'Add your ID' } as Block,
+        photo(`Photo of your ID${saved('front') ? ' (added, take again to replace)' : ''}`, 'front', { side: 'front' }, { group: 'id', max: 1, saved: saved('front'), hold: true, by: 'side', keep: false }),
+        ...(s.selfie ? [photo(`A selfie holding the same ID${saved('selfie') ? ' (added)' : ''}`, 'selfie', { side: 'selfie' }, { group: 'id', max: 1, saved: saved('selfie'), hold: true, by: 'side', keep: false, front: true })] : []),
+        waits(form('id', 'Send for checking', 'send', [select('doc_kind', 'Kind of ID', [['drivers_licence', "Driver's licence"], ['passport', 'Passport'], ['id_card', 'ID card']], kept?.doc_kind ?? 'drivers_licence'), date('expires_on', 'Expiry date (as on the ID)', kept?.expires_on ?? '')]), { group: 'id', label: 'Your ID', href: '/account/id', keep: false, needs: [{ of: 'front', have: saved('front') ? 1 : 0, min: 1, words: 'a photo of your ID' },
+          ...(s.selfie ? [{ of: 'selfie', have: saved('selfie') ? 1 : 0, min: 1, words: 'a selfie holding your ID' }] : [])] }),
         { t: 'quiet', text: 'Use a clear photo with all four corners. The selfie shows your face and the same ID.' } as Block] : [])
     ] };
   },

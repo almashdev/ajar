@@ -2,7 +2,7 @@
 import { Fragment, useEffect, useRef, useState } from 'react';
 import { Form } from '@/features/forms/Form';
 import { priceFor, sendRequest, type Quote } from '@/server/actions/request';
-import { money } from '@/lib/format';
+import { dayRange, money } from '@/lib/format';
 import { handoffQuote } from '@/server/actions/shipping';
 import { promoCheck } from '@/server/actions/promo';
 import { upsell } from '@almash/kit/upsell';
@@ -85,12 +85,14 @@ export function RentForm({ slug, today, units, mode, slot, hours, instant, steps
   // the days as they are now: two fields can change before the next render (a kept form that is filled again)
   const now = useRef({ start: '', end: '' });
   const seq = useRef(0), box = useRef<HTMLDivElement>(null);
-  // days typed before the page was ready to listen (a slow phone, a browser that refills the form) are kept
+  // days typed before the page was ready to listen (a slow phone, a browser that refills the form) are kept; a link can bring its days
   useEffect(() => {
     const el = (n: string) => box.current?.querySelector<HTMLInputElement>(`[name=${n}]`)?.value ?? '';
-    const start = el('start'), end = el('end'); if (!start && !end) return;
-    const t = setTimeout(() => { now.current = { start: now.current.start || start, end: now.current.end || end }; setV((o) => ({ ...o, start: o.start || start, end: o.end || end })); }, 0); return () => clearTimeout(t);
-  }, []);
+    const link = new URLSearchParams(window.location.search), from_ = link.get('start') ?? '', to_ = link.get('end') ?? '';
+    const linked = mode !== 'hourly' && /^\d{4}-\d\d-\d\d$/.test(from_) && /^\d{4}-\d\d-\d\d$/.test(to_) && from_ >= today && to_ >= from_;
+    const start = el('start') || (linked ? from_ : ''), end = el('end') || (linked ? to_ : ''); if (!start && !end) return;
+    const t = setTimeout(() => { if (linked) sayDays({ start, end }); now.current = { start: now.current.start || start, end: now.current.end || end }; setV((o) => ({ ...o, start: o.start || start, end: o.end || end })); }, 0); return () => clearTimeout(t);
+  }, [mode, today]);
   const set = (k: string, val: string) => setV((o) => ({ ...o, [k]: val }));
   // the calendar on the page and this form choose the same days
   const days = (start: string, end: string) => { now.current = { start, end }; setV((o) => ({ ...o, start, end })); sayDays({ start, end }); };
@@ -158,6 +160,10 @@ export function RentForm({ slug, today, units, mode, slot, hours, instant, steps
         {q && !('error' in q) && q.price_adjust_percent ? <p className="small muted" data-testid="price-adjust">Includes {q.price_adjust_percent > 0 ? 'busy-day pricing' : 'a discount'} for these days ({q.price_adjust_percent > 0 ? '+' : ''}{q.price_adjust_percent}%).</p> : null}
         {q && !('error' in q) && q.closed.length && q.billable_days !== null && q.billable_days < q.days ? <p className="small muted">Closed days in between are not charged.</p> : null}
         {q && !('error' in q) && q.free_units < Number(v.units || 1) ? <p className="note bad">{units > 1 ? `Only ${q.free_units} free on those days.` : 'Those days are already booked.'}</p> : null}
+        {q && !('error' in q) && by === 'day' && q.near?.length ? <div className="stack" data-testid="near-days"><p className="small"><strong>The nearest free days</strong></p>
+          <div className="quick" role="group" aria-label="The nearest free days">{q.near.map((n) => <button key={n.start} type="button" onClick={() => days(n.start, n.end)}>{dayRange(n.start, n.end)}</button>)}</div></div> : null}
+        {q && !('error' in q) && q.like?.length ? <div className="stack" data-testid="like-items"><p className="small"><strong>Free on your days</strong></p>
+          <ul className="small">{q.like.map((x) => <li key={x.slug}><a href={`/listing/${x.slug}?start=${v.start}&end=${v.end}`}>{x.title}</a>, {money(x.price_day_cents, x.currency)} a {nights ? 'night' : 'day'}</li>)}</ul></div> : null}
       </div>
       {addons.length ? <AddonsField list={addons} by={by} sel={sel} setSel={setSel} currency={q && !('error' in q) ? q.currency : currency} /> : null}
       {handoff && (handoff.delivery || handoff.shipping) ? <HandoffField slug={slug} h={handoff} units={v.units} currency={q && !('error' in q) ? q.currency : currency} /> : null}
