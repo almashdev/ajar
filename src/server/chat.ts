@@ -1,10 +1,11 @@
 import 'server-only';
-import { knownAnswer, rulesAgent, type BrandChat, type StaffDb, type VisitorDeps } from '@almash/kit/chat';
+import { codeThenAi, siteAnswer, type BrandChat, type StaffDb, type VisitorDeps } from '@almash/kit/chat';
 import { cleanLead, dedupeKey } from '@almash/kit/src/track/leads.ts';
 import { api, repo } from '@/lib/db/repo';
 import { env } from '@/lib/env';
 import { visitorKey, withinLimit } from '@/server/account';
 import { sendEmail } from '@/server/mail';
+import { siteAi } from '@/server/site-ai';
 import { boot } from '@/server/site';
 import { chatAsk } from '@/features/chat/ask';
 import { ESCALATE, FAQS, HOLD } from '@/features/chat/topics';
@@ -13,7 +14,7 @@ import { allTowns } from '@/features/shops/match';
 import { readFeed, whereNow } from '@/server/feed';
 import { readShops } from '@/server/shops';
 
-// Live chat on ajar.rent (kit chat, migration 0094). The assistant runs in plain code (kit rulesAgent, REQ-086): no model. It
+// Live chat on ajar.rent (kit chat, migration 0094). The assistant runs in plain code first (kit rulesAgent, REQ-086), then on the website's AI (site-ai.ts, REQ-142). It
 // answers from the facts below, never states a price or a fee (each listing and the checkout show them), and hands over
 // to a person for anything else. A chat that leaves contact details becomes a lead, the same way the contact form does.
 type J = Record<string, unknown>;
@@ -39,7 +40,7 @@ export const staffDb: StaffDb = {
   away: async (m) => { if (await withinLimit(m.once, 1, '1 hour', 'mail')) await sendEmail('customer_chat_reply', m.email, { name: m.name, message: m.body }); }
 };
 
-async function ajarChat(): Promise<BrandChat> {
+export async function ajarChat(): Promise<BrandChat> {
   const b = await boot();
   const categories = b.categories.map((c) => c.name);
   return {
@@ -92,15 +93,15 @@ async function ajarChat(): Promise<BrandChat> {
   };
 }
 
-/** The visitor route's dependencies: the assistant answers from the facts and FAQ in plain code (no model). */
+/** The visitor route's dependencies: the assistant answers from the facts and FAQ in plain code, then through the website's AI. */
 export async function visitorDeps(): Promise<VisitorDeps> {
   const brand = await ajarChat();
   return {
     db: chatDb,
     choices: () => ['What can I rent?', 'How does it work?', 'What does it cost to list an item?'],
     greeting: () => 'Hi, this is the Ajar assistant. Ask how renting works or about an item, or ask for a person.',
-    answer: async (st, text) => rulesAgent(brand, { history: st.history, text, liked: st.liked, passed: st.passed, page: st.page, item: st.item, name: st.name, email: st.email, phone: st.phone }),
+    answer: async (st, text) => codeThenAi(brand, siteAi(), { history: st.history, text, liked: st.liked, passed: st.passed, page: st.page, item: st.item, name: st.name, email: st.email, phone: st.phone }),
     // while the chat waits for a person: a question the FAQ answers is answered at once
-    known: (st, text) => knownAnswer(brand, { history: st.history, text })
+    known: (st, text) => siteAnswer(brand, siteAi(), { text, history: st.history, waits: true })
   };
 }

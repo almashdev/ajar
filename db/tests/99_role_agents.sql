@@ -45,8 +45,8 @@ select test.eq('a question from a form waits for Support only', pg_temp.waits('l
 select test.ok('the detail names the record and the tool', (select detail from app._agent_work('support') where ref like 'lead:' || test.id('ra:lead') || '@%') ~ ('with lead, id ' || test.id('ra:lead')));
 update app.rent_request_message set body = 'Thanks!' where request_id = test.id('ra:talk');
 select test.eq('a thank you needs no answer', pg_temp.waits('rental:' || test.id('ra:talk')), 'nobody');
-update app.rent_request_message set body = 'Where do I sign the terms?', at = now() - interval '15 days' where request_id = test.id('ra:talk');
-select test.eq('nor does a wait of over 14 days', pg_temp.waits('rental:' || test.id('ra:talk')), 'nobody');
+update app.rent_request_message set body = 'Where do I sign the terms?', at = now() - interval '61 days' where request_id = test.id('ra:talk');
+select test.eq('nor does a wait of over 60 days', pg_temp.waits('rental:' || test.id('ra:talk')), 'nobody');
 update app.rent_request_message set at = now() - interval '3 hours' where request_id = test.id('ra:talk');
 
 insert into app.chat_conversation (id, status) values (test.id('ra:bye'), 'waiting');
