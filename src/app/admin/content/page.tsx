@@ -28,7 +28,7 @@ function Editor({ c, kind }: { c?: One; kind: string }) {
 export default async function Content({ searchParams }: { searchParams: Promise<{ id?: string; new?: string }> }) {
   const sp = await searchParams;
   const d = await asStaff<{ rows: Row[]; one: One | null; nav: Nav[] }>('admin_read', 'content', { id: sp.id && /^[0-9a-f-]{36}$/.test(sp.id) ? sp.id : null });
-  const newKind = sp.new && KIND[sp.new] ? sp.new : null;
+  const newKind = typeof sp.new === 'string' && Object.hasOwn(KIND, sp.new) ? sp.new : null;
   return (
     <>
       <h1>Pages, blog and FAQ</h1>

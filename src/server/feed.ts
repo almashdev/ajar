@@ -24,11 +24,12 @@ export async function readFeed(ask: FeedAsk): Promise<FeedRead> {
 }
 // the counts of the filters are the same for a minute, and for every visitor but one who blocked somebody (a count tells nothing)
 const facets = new Map<string, { at: number; value: Promise<FacetRead> }>();
-/** What the filters of this feed can offer: app.api_feed with `facets`. The same question whatever the order or the page. */
+/** What the filters of this feed can offer: app.api_feed with `facets`. The same question whatever the order or the page. A search
+ *  with no word in it ("how to", ".") is answered with no counts at all. */
 export function readFacets(ask: FeedAsk): Promise<FacetRead> {
   const p = facetAsk(ask), key = JSON.stringify(p), old = facets.get(key);
   if (old && Date.now() - old.at < 60_000) return old.value;
-  const value = lastGood(`facets:${key}`, () => api<FacetRead>('feed', p)).catch(() => { facets.delete(key); return NO_FACETS; });
+  const value = lastGood(`facets:${key}`, async () => ({ ...NO_FACETS, ...await api<Partial<FacetRead>>('feed', p) })).catch(() => { facets.delete(key); return NO_FACETS; });
   facets.set(key, { at: Date.now(), value }); if (facets.size > 200) facets.delete(facets.keys().next().value!);
   return value;
 }
