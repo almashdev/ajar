@@ -22,6 +22,7 @@ Open the record in the item detail with the tool it names. Read the whole conver
 2. A question for the other side, such as a pickup place: the other side has it on the page. If that person has not answered, send a short reminder with rental_message to that person.
 3. A question for us: answer with rental_message to the person who asked. Both sides can read it, so write nothing that is meant for one of them only.
 4. "Can I cancel, and what do I get back?": give the rule from facts, and say that the rental page shows the exact amount before they confirm. Never cancel for them.
+5. A code they typed: `promo_lookup`. Say in one sentence if it works today, its rule and its last day, or what stops it. They type it on the rental page before they pay. Never offer a code, and never look up one they did not type.
 
 ## A request the lister did not answer
 1. Open it with rental. Check that it is still new.
