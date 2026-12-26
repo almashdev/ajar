@@ -1,5 +1,6 @@
 // The real rental shops from open data (REQ-030), chosen for a page. The database hands over every open shop once a
 // minute (server/shops.ts); everything here is plain filtering, so a page needs no query of its own.
+import { clip } from '../seo/copy.ts';
 export interface ShopItem { id: string; tag: string; category_id: string }
 export interface Shop { slug: string; name: string; place_id: string; place: string; area: string | null; lat: number | null; lng: number | null; phone: string | null; website: string | null; joined: boolean; source: string; lastmod: string; items: ShopItem[]; /** how many real items its own website shows */ stock?: number }
 export interface Kind { label: string; words: string; narrow: boolean; category_id: string }
@@ -150,6 +151,15 @@ export const kindLabel = (r: ShopsRead, tag: string): string => { const l = r.ki
 export const kindsOf = (r: ShopsRead, s: Shop): string[] => [...new Set(s.items.map((i) => kindLabel(r, i.tag)))];
 export const listWords = (w: string[]): string => (w.length < 2 ? (w[0] ?? '') : `${w.slice(0, -1).join(', ')} and ${w.at(-1)}`);
 export const whereOf = (s: Shop): string => (s.area && s.area !== s.place ? `${s.area}, ${s.place}` : s.place);
+/** The title of a shop's page, and " (branch 2)" where another shop would read the same: two pages with one title are one page to a reader.
+ *  Two branches of a chain say their part of town first. The order is by address, so a branch keeps its number. */
+export function shopTitle(shops: readonly Shop[], s: Shop): { title: string; branch: string } {
+  const name = (x: Shop) => x.name.toLowerCase(), chain = (x: Shop) => shops.filter((y) => name(y) === name(x) && y.place_id === x.place_id).length > 1;
+  const base = (x: Shop, n = 52) => clip(`${x.name}${name(x).includes('rent') ? '' : ' rentals'}, ${chain(x) ? whereOf(x) : x.place}`, n);
+  const first = name(s).slice(0, 12), mine = base(s), same = shops.filter((x) => name(x).startsWith(first) && base(x) === mine).map((x) => x.slug).sort();
+  const branch = same.length < 2 ? '' : ` (branch ${same.indexOf(s.slug) + 1})`;
+  return { title: `${base(s, 52 - branch.length)}${branch}`, branch };
+}
 export const kmText = (km: number): string => (km < 1 ? 'less than 1 km away' : `${Math.round(km)} km away`);
 
 

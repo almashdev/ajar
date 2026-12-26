@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { comingWeekend, countIn, kindLabel, kindScore, kindsFor, pickShops, provincesOf, townAndNear, townByName, type Shop, type ShopsRead } from './match.ts';
+import { comingWeekend, countIn, kindLabel, kindScore, kindsFor, pickShops, provincesOf, shopTitle, townAndNear, townByName, type Shop, type ShopsRead } from './match.ts';
 
 const kind = (label: string, category_id: string, words: string, narrow = true) => ({ label, category_id, words, narrow });
 const shop = (slug: string, place_id: string, lat: number | null, tags: Array<[string, string]>, over: Partial<Shop> = {}): Shop => ({ slug, name: slug.replaceAll('-', ' '), place_id, place: place_id, area: null, lat, lng: lat === null ? null : -79.4, phone: null, website: null, joined: false, source: 'osm', lastmod: '2026-12-01', items: tags.map(([tag, category_id]) => ({ id: `${slug}-${tag}`, tag, category_id })), ...over });
@@ -61,4 +61,12 @@ test('a town far from everything, or without a position, still gets shops of its
 test('a kind reads as people say it', () => {
   const k = (l: string) => kindLabel({ ...R, kinds: { x: kind(l, 'tools', '') } }, 'x');
   assert.deepEqual(['Tent', 'Linens and tableware', 'Heating and cooling', 'Generators and power', 'Scaffolding'].map(k), ['Tents', 'Linens and tableware', 'Heating and cooling', 'Generators and power', 'Scaffolding']);
+});
+test('no two shops share a title: branches say their part of town, then a number', () => {
+  const tag: Array<[string, string]> = [['tent', 'party-events']], at = (slug: string, over: Partial<Shop>) => shop(slug, 'toronto', 43.7, tag, { place: 'Toronto', ...over });
+  const all = [at('a', { name: 'Tool Barn', area: 'Leslieville' }), at('b', { name: 'Tool Barn', area: 'Leslieville' }), at('c', { name: 'Tool Barn', area: 'The Annex' }), at('d', { name: 'Party Rentals Plus' }),
+    at('e', { name: 'The Extraordinarily Long Winded Scaffolding and Lift Company', area: 'Leslieville' }), at('f', { name: 'The Extraordinarily Long Winded Scaffolding and Lift Company', area: 'The Annex' })];
+  const t = all.map((s) => shopTitle(all, s).title);
+  assert.equal(new Set(t).size, all.length, t.join('\n')); assert.ok(t.every((x) => x.length <= 52));
+  assert.deepEqual(t.slice(0, 4), ['Tool Barn rentals, Leslieville, Toronto (branch 1)', 'Tool Barn rentals, Leslieville, Toronto (branch 2)', 'Tool Barn rentals, The Annex, Toronto', 'Party Rentals Plus, Toronto']);
 });
