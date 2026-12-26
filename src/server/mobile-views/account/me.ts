@@ -12,7 +12,7 @@ import { useGiftCard } from '@/server/actions/sponsored';
 import { giftState, type GiftCards } from '@/features/listing/gift-cards';
 import { answerLead, chainDo, decideOffer, finishItem } from '@/server/actions/sourcing';
 import { answerRequest, offerRequest } from '@/server/actions/request';
-import { earnWord, minutesWord, nextLine, offerWord, STATE, stepWord, TO_ME, type Chain, type LeadsRead, type Step } from '@/features/leads/leads';
+import { earnWord, minutesWord, nextLine, offerWord, STATE, stepWord, INTEREST, TO_ME, type Chain, type LeadsRead, type Step } from '@/features/leads/leads';
 import { button, date, finish, form, me, onWebsite, photo, run, select, text, upload, view, waits } from './common';
 
 view({
@@ -133,6 +133,8 @@ view({
         ...(x.can_answer ? [button('Yes', ask ? 'answer' : 'request', { id: x.id, action: ask ? 'yes' : 'accept' }), button('Not available', ask ? 'answer' : 'request', { id: x.id, action: ask ? 'no' : 'decline' }),
           form(`lead-${x.id}`, 'Send my offer', ask ? 'answer' : 'offer', [text('price', 'Your price for all the days ($)'), date('start', 'First day', x.start_date), date('end', 'Last day', x.end_date), text('note', 'Note to the renter (optional)', '', false, 'Phone numbers and emails are hidden.')], { id: x.id, ...(ask ? { action: 'offer' } : {}) })] : [])
       ] }; }) : [{ t: 'quiet', text: 'No requests yet. They appear here as soon as a renter asks.' } as Block]),
+      ...(l.interest.length ? [{ t: 'h2', text: 'Interest in your items' } as Block, { t: 'quiet', text: 'No request yet. We do not say who it was.' } as Block,
+        ...l.interest.slice(0, 20).map((x): Block => ({ t: 'card', blocks: [{ t: 'h3', text: x.item }, { t: 'quiet', text: `${when(x.at)}, ${INTEREST[x.stage]}` }] }))] : []),
       ...(l.finish.length ? [{ t: 'h2', text: 'Items to finish' } as Block, { t: 'quiet', text: 'With a price and photos, renters can book an item right away.' } as Block, ...l.finish.slice(0, 20).map((f): Block => ({ t: 'card', blocks: [
         { t: 'h3', text: f.title }, ...(f.needs.length ? [{ t: 'quiet', text: `Still needs: ${f.needs.map((n) => n.replace(/ \(.*\)$/, '').toLowerCase()).join(', ')}` } as Block] : []),
         f.listing_id ? { t: 'button', label: 'Finish it', kind: 'quiet', to: `/account/listings/${f.listing_id}` } : button('Add price and photos', 'finish', { item_id: f.item_id ?? '' })] }))] : []),

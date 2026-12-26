@@ -123,6 +123,10 @@ export const TEMPLATES: Record<string, Make> = {
   lister_lead_new: (d, o) => ({ subject: `New request for your ${s(d, 'title')}`, preheader: `${s(d, 'renter_first')} wants to rent it.`, heading: `${s(d, 'renter_first')} wants to rent your item`,
     blocks: [{ kind: 'facts', rows: [['Item', s(d, 'title')], ['Days', dayRange(s(d, 'start_date'), s(d, 'end_date'))]] }, ...(d.message ? [{ kind: 'quote', text: s(d, 'message') } as Block] : []),
       btn('Answer on my leads page', `${o}/account/leads`), small('Answer soon, so the renter can plan around it.')] }),
+  // 0233: somebody looked for a while, or started a request and did not send it. Never who.
+  lister_interest: (d, o) => ({ subject: 'Somebody is interested in your item', preheader: 'No request yet.', heading: 'Your items are being looked at',
+    blocks: [p(`Hi ${s(d, 'first')}, somebody spent time on these items, or started a request and did not send it:`), ...(Array.isArray(d.items) ? d.items : []).slice(0, 8).map((x) => p(String(x))),
+      p('Nothing is booked. A price and clear photos help a renter send the request.'), btn('See my leads', `${o}/account/leads`)] }),
   // 0159: a question on a listing and its answer
   lister_question_new: (d, o) => ({ subject: `A question about ${s(d, 'title')}`, preheader: `${s(d, 'asker_first')} asked something.`, heading: `${s(d, 'asker_first')} has a question`,
     blocks: [{ kind: 'quote', text: s(d, 'question') }, btn('Answer on my listing', `${o}/account/listings/${s(d, 'listing_id')}#questions`), small('Your answer stands on the listing, so the next renter finds it too. You can also take the question away.')] }),
