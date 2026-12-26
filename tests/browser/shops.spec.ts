@@ -100,7 +100,7 @@ test('real items of rental shops show by name, with the price the shop states, a
       const card = page.locator('.fc[data-src=shop]').first();
       await expect(card).toBeVisible();
       await expect(card).toContainText(/Example (photo|picture)/);
-      await expect(page.getByTestId('stock-note').first()).toContainText('not a quote from Ajar');
+      await expect(page.getByTestId('stock-note').first()).toContainText('Prices can change.');
       await sound(page);
     });
   }
@@ -155,10 +155,10 @@ test('the feed goes on by itself and by its links, keeps its place, and stands w
   await expect(page).not.toHaveURL(/a_tent/); await expect(page).toHaveURL(/a_kind=/);
 });
 
-test('a shop page groups its items, pages them, and Ask opens on the item', async ({ page }) => {
+test('a shop page groups its items, pages them, and a card opens on the item', async ({ page }) => {
   await page.goto(SHOP);
   const stock = page.getByTestId('shop-stock');
-  await expect(stock).toContainText('54 items, page 1 of 2. Prices are the shop');
+  await expect(stock).toContainText('54 items, page 1 of 2. Prices can change.');
   await page.getByRole('link', { name: 'More items' }).click();
   await expect(page).toHaveURL(/items=2/);
   await expect(page.locator('meta[name=robots]')).toHaveAttribute('content', /noindex/);
