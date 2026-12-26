@@ -439,8 +439,9 @@ Each listing page shows **Your steps to go live**: every step, whose turn it is 
 1. Type a code under **Promo code (optional)** on the rent form. The saving shows in the price before you send; if the code cannot be used, the form says why (expired, too short a rental, too few items).
 2. **My discounts** lists codes sent to you, what codes have saved you and your reward points.
 3. Every finished rental earns points for each dollar of its price. Turn them into wallet credit from **My discounts**; the credit is used on your next rental.
-4. Ajar pays every discount: the lister always gets their full share.
-5. When **Bring a friend** shows there, copy your link and send it. Your friend gets money off a first rental, and you get credit in your wallet when that rental is finished.
+4. On holidays Ajar may email you a greeting with a code and some points, if you get our news and offers. The points are in your balance at once. You switch these emails off in **My profile** or with the link in the email.
+5. Ajar pays every discount: the lister always gets their full share.
+6. When **Bring a friend** shows there, copy your link and send it. Your friend gets money off a first rental, and you get credit in your wallet when that rental is finished.
 
 ## Installing Ajar {#install}
 > blurb: Ajar on your home screen.

@@ -1,4 +1,4 @@
--- 0207 (platform REQ-112): one search over the desks a person may open, and each person's sort of a list.
+-- 0209 (platform REQ-112): one search over the desks a person may open, and each person's sort of a list.
 select test.suite('desk_search');
 select test.mk_staff('FindSup', 'support') as sup, test.mk_staff('FindFin', 'finance') as fin, test.mk_staff('FindMkt', 'marketing') as mkt, test.mk_staff('FindAdm', 'admin') as adm \gset
 select test.mk_account('zebra-lookup') as who \gset
