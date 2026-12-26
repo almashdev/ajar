@@ -7,7 +7,7 @@ here="$(cd "$(dirname "$0")" && pwd)"; mkdir -p "$1"; out="$(cd "$1" && pwd)"; b
 who() { curl -fsS "http://127.0.0.1:3403/__person?who=$1" > /dev/null; }
 listing="$(curl -fsS http://127.0.0.1:3403/__people | node -pe 'JSON.parse(require("fs").readFileSync(0,"utf8")).lister.find((p) => p.includes("listings/"))')"
 photos() { psql "$DATABASE_URL" -Atqc "select count(*) from app.listing_photo where listing_id = '${listing##*/}' and status = 'ready'"; }
-flow() { (cd "$out" && maestro test --no-ansi -e LISTING="$listing" "$here/$1.yaml") || { echo "::error::$KIND: $1 stopped"; xcrun simctl io booted screenshot "$out/$1-stopped.png"; bad=1; }; }
+flow() { (cd "$out" && maestro test --no-ansi -e LISTING="$listing" "$here/$1.yaml") || { echo "::error::$KIND: $1 stopped"; xcrun simctl io booted screenshot "$out/$1-stopped.png"; maestro hierarchy > "$out/$1-stopped.json" 2>/dev/null; bad=1; }; }
 xcrun simctl ui booted appearance light
 if [ "$KIND" = duo ]; then
   python3 "$DUOCTL" -d "$(xcrun simctl list devices booted -j | node -pe 'Object.values(JSON.parse(require("fs").readFileSync(0,"utf8")).devices).flat()[0].udid')" open; sleep 3
