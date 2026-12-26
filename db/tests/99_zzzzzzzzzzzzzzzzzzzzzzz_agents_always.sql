@@ -91,3 +91,20 @@ drop table aa_left;
 -- "we have passed your question on" says it too (a real answer of Dec 26)
 select test.ok('a person must act after: ' || x, app._agent_says_person(x)) from unnest(array['A late arrival at 21:00 is decided by our team, so we have passed your question on.', 'I have passed your questions along.', 'I''ve asked our team about the crib.', 'We are passing this on to the owner.', 'We''ve passed on your question.', 'Your question has been passed on to our team.', 'I have let the team know.', 'I have flagged this for our team.', 'I am checking with our team.', 'I''ve asked the owner.', 'I will pass this on.']) x;
 select test.ok('nobody waits after: ' || x, not app._agent_says_person(x)) from unnest(array['Our team writes the price after seeing the details, and the quote is free.', 'Once you send your dates, we have passed that on in a minute.', 'We have sent it to your email on Monday.', 'The keys are passed on at check-in.', 'We asked our team to always wear shoe covers.', 'We are handing it over at check-in.', 'We passed them on to you with no markup.', 'We have shared this link to our pricing page.']) x;
+
+-- A closed chat ends its To do unless the visitor left an address, and a chat an agent holds closes after a week
+insert into app.chat_conversation (id, status, closed_at, closed_reason, assigned_to, created_at, last_message_at, visitor_seen_at, email)
+  select x.id::uuid, x.status, case when x.status = 'closed' then now() end, case when x.status = 'closed' then case when x.email is null then 'staff' else 'follow_up' end end, (select id from app.staff where email like '%agents.invalid' limit 1), now() - x.age, now() - x.age, now() - x.age, x.email
+    from (values ('00000000-0000-4000-8000-00000000e001', 'closed', interval '1 hour', null), ('00000000-0000-4000-8000-00000000e002', 'human', interval '6 days', null),
+                 ('00000000-0000-4000-8000-00000000e003', 'human', interval '8 days', null), ('00000000-0000-4000-8000-00000000e004', 'human', interval '8 days', 'held@example.test'), ('00000000-0000-4000-8000-00000000e005', 'closed', interval '1 hour', 'left@example.test')) x(id, status, age, email);
+insert into app.agent_item (role, source, source_ref, kind, title, status, created_at, finished_at, outcome)
+  select 'support', 'inbox', 'chat:' || id || '@1', 'chat', 'A chat', 'handed_back', now() - interval '30 minutes', now() - interval '25 minutes', 'For a person.' from app.chat_conversation where id::text like '00000000-0000-4000-8000-00000000e00%';
+insert into app.agent_call (item_id, tool, hash, state) select id, 'chat_reply', 'x', 'done' from app.agent_item where source_ref like 'chat:00000000-0000-4000-8000-00000000e00%';
+insert into app.todo (title, source, kind, role) select 'A chat', 'agent_handback:support:' || split_part(source_ref, '@', 1), 'agent_handback', 'support' from app.agent_item where source_ref like 'chat:00000000-0000-4000-8000-00000000e00%';
+select app._agent_handbacks_tick();
+select test.eq('the To do of a closed chat is done, not of one whose visitor waits for an email', (select string_agg(right(source, 1), '' order by source) from app.todo where source like 'agent_handback:support:chat:00000000-0000-4000-8000-00000000e00%' and done_at is null), '2345');
+select app.job_chat_auto_close();
+select test.eq('a week without the visitor closes it', (select string_agg(right(id::text, 1) || ' ' || closed_reason, ', ' order by id) from app.chat_conversation where id in ('00000000-0000-4000-8000-00000000e003', '00000000-0000-4000-8000-00000000e004') and status = 'closed'), '3 visitor_left, 4 follow_up');
+select test.eq('six days do not', (select status from app.chat_conversation where id = '00000000-0000-4000-8000-00000000e002'), 'human');
+select app._agent_handbacks_tick();
+select test.eq('and only the To do nobody can answer ends', (select string_agg(right(source, 1), '' order by source) from app.todo where source like 'agent_handback:support:chat:00000000-0000-4000-8000-00000000e00%' and done_at is null), '245');
