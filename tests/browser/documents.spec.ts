@@ -55,7 +55,7 @@ test('a PDF is sent to two people, both sign, and everyone gets the signed copy'
   expect(first).not.toBe(second);
   expect((await sql`select url from app.account_update where account_id = ${S.renter.id} and code = 'document_to_sign'`).map((x) => x.url)).toEqual(expect.arrayContaining([null]));
   const one = await guest(browser);
-  await one.goto(first);
+  expect((await one.goto(first))?.headers()['content-security-policy'], 'a scan packed as JPEG 2000 draws').toContain("'wasm-unsafe-eval'");
   await expect(one.getByRole('heading', { level: 1 })).toHaveText(title);
   await drawn(one, 2);
   await sound(one);
