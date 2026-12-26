@@ -1,4 +1,4 @@
-# 0203 A greeting on every holiday (platform REQ-132)
+# 0204 A greeting on every holiday (platform REQ-132)
 
 - From the shared kit (almash `docs/changes/kit-0.85.0.md`): 25 holidays with their words and days to the end of 2036, and one email a person on the day, between 10:00 and 18:00 Toronto time, never late.
 - The code is a promo code of 0069: 5% off, up to $50 (the new `app.promo_code.max_off_cents`), for 14 days, once for each person. A rental holds one code. Ajar pays the discount (5020).

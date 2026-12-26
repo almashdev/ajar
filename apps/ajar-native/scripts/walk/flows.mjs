@@ -5,6 +5,7 @@ import { randomBytes, createHash } from 'node:crypto';
 import { createRequire } from 'node:module';
 import { existsSync, mkdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { people } from './people.mjs';
 import { serve } from './serve.mjs';
 
 const [root, out, work] = process.argv.slice(2);
@@ -82,6 +83,24 @@ await ok('the check is finished once they are in', r, async () => {
   const [h] = await sql`select completed_at from app.handover where request_id = ${rid} and stage = 'pickup' and completed_at is not null`;
   if (!h || (await kept()) !== picks) throw new Error(`finished ${!!h}, ${await kept()} of ${picks} photos`);
 });
+// REQ-112: the bar at the top, the Live map that asks by itself, and a bug report with its pictures behind it
+const team = await people(root, s, browser), t = await page(await team.staffToken());
+await t.goto('/');
+await ok('the bar switches between the portals', t, async () => { await tap(t, 'button', /^Switch portal/); await tap(t, 'menuitem', 'Admin'); await tap(t, 'tab', 'Health'); await tap(t, 'button', /^Switch portal/); await tap(t, 'menuitem', 'Team'); await tap(t, 'tab', 'Requests'); });
+await ok('the search under the title finds a request', t, async () => { const f = t.getByLabel('Search', { exact: true }).filter({ visible: true }).last(); await f.fill('no such rental'); await f.press('Enter'); await see(t, 'Nothing here right now.'); await f.fill(''); await f.press('Enter'); await see(t, /^AJ-/); });
+await ok('someone who opens the site shows on the map by themselves', t, async () => {
+  await tap(t, 'tab', 'Menu'); await tap(t, 'link', 'Visitors'); await see(t, /^0 on the site now/);
+  await sql`select app.visit_seen(${sql.json({ session: 'walk-session-1', visitor: 'walk-visitor-1', event: 'page', path: '/rent/tools', lat: '43.70', lng: '-79.42', city: 'Toronto', region: 'ON', country: 'CA', device: 'phone' })})`;
+  await t.getByText(/^1 on the site now/).first().waitFor({ timeout: 25000 });
+});
+await ok('a bug report goes with many pictures', t, async () => {
+  await tap(t, 'button', 'Report a bug');
+  await t.getByLabel('What happened?').fill('The map stays empty after I open it from the menu.'); await tap(t, 'button', 'Annoying');
+  const [c] = await Promise.all([t.waitForEvent('filechooser'), tap(t, 'button', 'Add pictures')]); await c.setFiles([photo, photo, photo]);
+  await t.getByRole('button', { name: /^Remove photo/ }).nth(2).waitFor(); await tap(t, 'button', 'Send report'); await see(t, /^Thank you/);
+  for (let i = 0; ; i++) { const [b] = await sql`select jsonb_array_length(to_jsonb(b) -> 'screenshots') n, page_path from app.bug_report b where happened like 'The map stays empty%'`; if (b?.n === 3 && b.page_path === '/staff/visitors') break; if (i > 30) throw new Error(`the report has ${JSON.stringify(b)}`); await t.waitForTimeout(500); }
+});
+await team.sql.end();
 await browser.close(); close(); await sql.end();
 if (errs.length) { bad += errs.length; console.log(`script errors:\n  ${errs.join('\n  ')}`); }
 console.log(bad ? `${bad} failed` : 'every flow works');

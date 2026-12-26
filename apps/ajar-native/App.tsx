@@ -37,7 +37,7 @@ const linking: LinkingOptions<Stack> = {
     return { routes: path === '/' || path === '/app' ? [{ name: 'Portals' }] : [{ name: 'Portals' }, { name: 'View', params: { path } }] };
   }
 };
-type Who = { roles: string[]; unread: number; people: number };
+type Who = { roles: string[]; unread: number; people: number; /** the site's phone line, where it has one */ phone: string | null };
 
 function Main({ who }: { who: Who }) {
   const { c, dark } = useTheme(), { cls } = useLayout(), [tabs, setTabs] = useState(true);
@@ -46,7 +46,7 @@ function Main({ who }: { who: Who }) {
     <BarProvider bar={barFor(who)}>
     <NavigationContainer ref={navRef} onReady={() => { setTabs(navRef.getCurrentRoute()?.name !== 'View'); navReady(); }} onStateChange={() => setTabs(navRef.getCurrentRoute()?.name !== 'View')} linking={linking} theme={{ ...base, colors: { ...base.colors, primary: c.ink, background: c.bg, card: c.bg, text: c.text, border: c.line } }}>
       <S.Navigator screenOptions={{ headerShadowVisible: false }}>
-        <S.Screen name="Portals" options={{ headerShown: false, title: 'Ajar' }}>{() => <Shell {...who} />}</S.Screen>
+        <S.Screen name="Portals" options={{ headerShown: false, title: 'Ajar' }}>{() => <Shell roles={who.roles} unread={who.unread} people={who.people} />}</S.Screen>
         <S.Screen name="View" options={{ headerShown: false, title: '' }}>{({ route }) => { const { path } = route.params, own = screenFor(path), C = own?.[0] ?? ViewScreen; return <BarFrame at={{ path }} title={own?.[1]}><ScreenGuard><C path={path} /></ScreenGuard></BarFrame>; }}</S.Screen>
       </S.Navigator>
       {/* photos on their way, over every screen; src/uploads.ts knows whose they are */}
@@ -61,7 +61,7 @@ function Root() {
   const { c } = useTheme();
   const [state, setState] = useState<'loading' | 'update' | 'ready'>('loading');
   const [locked, setLocked] = useState(false);
-  const [who, setWho] = useState<Who>({ roles: [], unread: 0, people: 0 });
+  const [who, setWho] = useState<Who>({ roles: [], unread: 0, people: 0, phone: null });
   const read = useRef(false);
   /** Who is signed in, from the server. With no signal the app keeps the last answer: each screen then says it is offline. */
   const check = useCallback(async (changed: boolean) => {
@@ -79,7 +79,7 @@ function Root() {
     read.current = true;
     await saveRoles(roles);
     setBadge(unread);
-    setWho((w) => ({ roles: w.roles.join() === roles.join() ? w.roles : roles, unread, people: w.people + (changed ? 1 : 0) }));
+    setWho((w) => ({ roles: w.roles.join() === roles.join() ? w.roles : roles, unread, people: w.people + (changed ? 1 : 0), phone: m.ok ? m.data.phone ?? null : w.phone }));
     sessionSettled();
     setState('ready');
   }, []);

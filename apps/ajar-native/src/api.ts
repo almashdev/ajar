@@ -8,7 +8,7 @@ export type Answer<T> = { ok: true; data: T } | ApiError;
 export interface Me { id: string; name: string; first: string; email: string; verified: boolean; lister_status: string; unread: number; terms_notice: { id: number; title: string; summary: string; url: string } | null; data_checks: Array<{ code: string; level: 'block' | 'warn'; title: string; body: string; fix_url: string; fix_label: string }> }
 export interface Row { id: string; slug: string; title: string; price_day_cents: number; place: string; photo: { key: string; alt: string } | null; km: number | null }
 export interface Update { id: string; title: string; body: string | null; url: string | null; at: string; new: boolean }
-export interface Meta { version: number; min_build: number; site: string; help: string; privacy: string; terms: string; delete_account: string }
+export interface Meta { /** the line people call, where the site has one (a site before Dec 25 does not say) */ phone?: string | null; version: number; min_build: number; site: string; help: string; privacy: string; terms: string; delete_account: string }
 
 type Fetch = (url: string, init: { method: string; headers: Record<string, string>; body?: string }) => Promise<{ status: number; json: () => Promise<unknown> }>;
 

@@ -10,12 +10,17 @@ const investor: BarPlan = { lead: ['portals'], main: ['primary'], more: ['page',
 const open: BarPlan = { main: ['primary', 'share', 'search', 'alerts'], more: ['page', 'account', 'help'] };
 const own: BarPlan = { main: ['primary', 'alerts', 'help'], more: ['page', 'search', 'account', 'device'] };
 const desk: BarPlan = { main: ['primary', 'alerts', 'bug'], more: ['page', 'help', 'device'] };
+/** A page about one or two people: Call first. The site gives the button, and only where it has a phone line. */
+const person: BarPlan = { main: ['callthem', 'primary', 'alerts', 'bug'], more: desk.more! };
+/** A page of questions: our own line, where there is one. */
+const ask: BarPlan = { main: ['call', 'help'], more: ['page', 'search', 'alerts', 'account'] };
 const bare: BarPlan = { main: [], more: ['help'] };
 
 export const BAR: BarMap = {
   site, staff: team, admin: team, investor,
   '/*': open, '/search': { main: ['primary', 'alerts'], more: ['page', 'account', 'help'] }, '/account/*': own, '/compare': own, '/device': { main: [], more: ['alerts', 'account', 'help'] }, '/chat': { main: [], more: ['search', 'account'] },
-  '/staff/*': desk, '/admin/*': desk, '/staff/bug-reports/new': { main: ['alerts'], more: ['help', 'device'] },
+  '/contact': ask, '/faq': ask,
+  '/staff/*': desk, '/staff/leads/[id]': person, '/staff/accounts/[id]': person, '/staff/requests/[id]': person, '/admin/*': desk, '/staff/bug-reports/new': { main: ['alerts'], more: ['help', 'device'] },
   '/investor/*': { main: ['primary'], more: ['page', 'device'] },
   '/sign-in': bare, '/create-account': bare, '/reset-password': bare, '/update-password': bare, '/verify-email': bare, '/staff-sign-in': bare, '/app/staff-callback': bare, '/investor/sign-in': bare
 };

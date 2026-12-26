@@ -408,4 +408,4 @@ update app.greeting_settings set enabled = true;
 alter table app.reward_gift enable row level security;
 revoke all on app.reward_gift, app.greeting_holiday, app.greeting_date, app.greeting_settings, app.greeting_run, app.greeting_send from public, anon, authenticated, service_role;
 revoke all on function app.api_greeting_open(jsonb), app.api_greeting_next(jsonb), app.api_greeting_queue(jsonb), app.d_greetings(jsonb), app.d_greeting_save(jsonb) from public, anon, authenticated;
-update app.schema_marker set version = 203, applied_at = now();
+update app.schema_marker set version = 204, applied_at = now();
