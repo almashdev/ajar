@@ -2,10 +2,10 @@
 appId: rent.ajar.app
 ---
 - launchApp: { stopApp: true }
-# a link that arrives while the app is still starting is not opened, so the first page comes first (its items: the tool cannot read the title of an open Duo)
+# a link that arrives while the app is still starting is not opened, so the first page comes first (words on the page, never its title: the tool cannot read the title of an open Duo)
 - extendedWaitUntil: { visible: '.* a day\. .*', timeout: 90000 }
 - openLink: ajar://${LISTING}
-- extendedWaitUntil: { visible: My listing, timeout: 30000 }
+- extendedWaitUntil: { visible: Listing details, timeout: 60000 }
 # the name stands over the field and is also the field's own label, so the second one is the field
 - scrollUntilVisible: { element: { text: 'My rental terms \(optional\)', index: 1 }, timeout: 120000, speed: 70 }
 - tapOn: { text: 'My rental terms \(optional\)', index: 1 }
@@ -15,7 +15,7 @@ appId: rent.ajar.app
 - launchApp: { stopApp: true }
 - extendedWaitUntil: { visible: '.* a day\. .*', timeout: 90000 }
 - openLink: ajar://${LISTING}
-- extendedWaitUntil: { visible: My listing, timeout: 30000 }
+- extendedWaitUntil: { visible: Listing details, timeout: 60000 }
 - scrollUntilVisible: { element: { text: 'Old price for clearance \(optional\)', index: 1 }, timeout: 180000, speed: 70, centerElement: true }
 - tapOn: { text: 'Old price for clearance \(optional\)', index: 1 }
 - inputText: '120'
