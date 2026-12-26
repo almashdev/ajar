@@ -26,7 +26,7 @@ import { fileName } from './rules';
 
 export const call = (c: Ctx, kind: string, id: string, side = '', label = 'Call'): Block => button(label, 'call', { kind, id, side }, { quiet: true });
 /** The same call as a button of the app's bar, for the one or two people a page is about. The page keeps its own button. */
-export const barCall = (kind: string, id: string, side = '', key = 'callthem', label = 'Call'): BarButton => ({ key, label, act: { act: 'call', label, params: { kind, id, side } } });
+export const barCall = (kind: string, id: string, side = '', label = 'Call'): BarButton => ({ key: 'callthem', label, act: { act: 'call', label, params: { kind, id, side } } });
 export const callAct = async (c: Ctx): Promise<ActResult> => done(await callOnSharedLine(formData({ kind: c.body.kind, id: c.body.id, side: c.body.side })));
 
 // ---- rent requests
@@ -57,7 +57,7 @@ page({
     const cur = r.currency, open = r.status === 'new' || r.status === 'needs_info';
     const pay = r.paid_at ? `Paid by card ${when(r.paid_at)}` : r.payment_mode === 'manual' ? 'Confirmed by hand' : r.payment_mode === 'pickup' ? 'Cash at pickup' : r.status === 'accepted' ? 'Waiting for the renter to pay' : 'Not yet';
     const person = (who: string, x: StaffRequest['renter'], side: string): Block => card([{ t: 'h3', text: who }, p(x.name), quiet([x.email, x.phone].filter(Boolean).join(' · ')), link('Account', `/staff/accounts/${x.id}`), x.phone ? call(c, 'request', r.id, side, `Call the ${side}`) : null]);
-    return { title: `Request ${r.number}`, live: 60, bar: [...(r.renter.phone ? [barCall('request', r.id, 'renter', 'callthem', 'Call the renter')] : []), ...(r.lister.phone ? [barCall('request', r.id, 'lister', 'calllister', 'Call the lister')] : [])], blocks: [
+    return { title: `Request ${r.number}`, live: 60, bar: [...(r.renter.phone ? [barCall('request', r.id, 'renter', 'Call the renter')] : []), ...(r.lister.phone ? [barCall('request', r.id, 'lister', 'Call the lister')] : [])], blocks: [
       ...(c.query.get('booked') ? [note('ok', 'Booked for the renter. They were emailed to sign the rental terms and pay.')] : []),
       ...(m?.conflicts.length ? [note('bad', `Other rentals on the same days (${plural(m.units, 'unit')}, ${m.free} free): ${m.conflicts.map((x) => `${x.number} ${STATUS_WORDS[x.status] ?? x.status}`).join(', ')}`), list(m.conflicts.map((x) => ({ id: x.id, title: x.number, detail: dayRange(x.start_date, x.end_date), to: `/staff/requests/${x.id}` })))] : []),
       kv([['Status', STATUS_WORDS[r.status] ?? r.status], ['Item', r.title], ['Days', `${dayRange(r.start_date, r.end_date)} (${plural(r.days, 'day')})`], ['Rental', money(r.subtotal_cents, cur)], ['Renter pays', money(r.total_cents ?? r.subtotal_cents, cur)],
