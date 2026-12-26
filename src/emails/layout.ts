@@ -1,3 +1,4 @@
+import { CONTENT_END, CONTENT_START } from '@almash/kit/email';
 import { BRAND, legalLine } from './brand.ts';
 
 // The wordmark sits on its own cream plate: mail apps that force a dark page would hide its dark letters.
@@ -40,8 +41,8 @@ export function render(d: EmailDoc, origin: string, store?: StoreBrand | null): 
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px">
 <tr><td style="padding:0 0 12px"><a href="${esc(origin)}" style="text-decoration:none"><img src="${esc(origin)}/brand/ajar-wordmark-mail.png" width="102" height="48" alt="Ajar" style="display:block;border:0"></a></td></tr>
 <tr><td style="background:${c.card};border:1px solid ${c.line};border-top:5px solid ${c.accent};border-radius:14px;padding:26px 24px">
-<h1 style="margin:0 0 6px;font:700 24px/1.25 ${BRAND.font};color:${c.ink}">${esc(d.heading)}</h1>
-${d.blocks.map(block).join('\n')}
+${CONTENT_START}<h1 style="margin:0 0 6px;font:700 24px/1.25 ${BRAND.font};color:${c.ink}">${esc(d.heading)}</h1>
+${d.blocks.map(block).join('\n')}${CONTENT_END}
 <p style="margin:22px 0 0;font:15px ${BRAND.bodyFont};color:${c.text}">The Ajar team</p>
 </td></tr>
 <tr><td style="padding:18px 6px;font:12px/1.6 ${BRAND.bodyFont};color:${c.muted}">${footer.join('<br>')}<br><a href="${esc(origin)}" style="color:${c.muted}">${BRAND.domain}</a></td></tr>
@@ -58,8 +59,8 @@ function renderStore(d: EmailDoc, s: StoreBrand): Rendered {
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px">
 <tr><td style="padding:0 4px 16px;font:700 22px ${BRAND.bodyFont};color:${accent}"><a href="${esc(s.origin)}" style="text-decoration:none;color:${accent}">${name}</a></td></tr>
 <tr><td style="background:#FFFFFF;border:1px solid #E4E4E0;border-top:5px solid ${accent};border-radius:14px;padding:26px 24px">
-<h1 style="margin:0 0 6px;font:700 24px/1.25 ${BRAND.bodyFont};color:#1F2A27">${esc(d.heading)}</h1>
-${d.blocks.map(block).join('\n')}
+${CONTENT_START}<h1 style="margin:0 0 6px;font:700 24px/1.25 ${BRAND.bodyFont};color:#1F2A27">${esc(d.heading)}</h1>
+${d.blocks.map(block).join('\n')}${CONTENT_END}
 <p style="margin:22px 0 0;font:15px ${BRAND.bodyFont};color:#1F2A27">${name}</p>
 </td></tr>
 <tr><td style="padding:18px 6px;font:12px/1.6 ${BRAND.bodyFont};color:#5F6B67">You get this because of your account or rental with ${name}.<br><a href="${esc(s.origin)}" style="color:#5F6B67">${esc(s.origin.replace(/^https:\/\//, ''))}</a></td></tr>

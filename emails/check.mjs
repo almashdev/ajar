@@ -5,6 +5,7 @@
 import { readFileSync, mkdirSync, writeFileSync } from 'node:fs';
 import { TEMPLATES, renderEmail } from '../src/emails/templates.ts';
 import { BRAND, FOREIGN_MARKS, legalLine } from '../src/emails/brand.ts';
+import { joinDue } from '@almash/kit/email';
 import { privateName } from '@almash/kit/src/seo/private-names.ts';
 
 const cat = JSON.parse(readFileSync(new URL('./catalogue.json', import.meta.url), 'utf8'));
@@ -41,5 +42,10 @@ for (const e of cat.emails.filter((x) => /^(renter_|rent_request_(received|accep
   if (/Ajar|ajar-wordmark|Almash/.test(all.replace(/https:\/\/sams-party\.ajar\.rent/g, ''))) problems.push(`${e.code}: a store email names Ajar`);
   if (!all.includes(store.name)) problems.push(`${e.code}: a store email does not carry the store's name`);
 }
+// emails that are due together arrive as one, in Ajar's look; sign-in, money and papers never do (REQ-136)
+const mail = (code, brand) => { const r = renderEmail(code, cat.sample, brand?.origin ?? 'https://ajar.rent', brand); return { to: 'sam@example.test', attempts: 0, ...r }; };
+const one = joinDue([mail('rent_request_received'), mail('rent_request_accepted'), mail('account_sign_in_link'), mail('renter_payment_receipt')]);
+if (one.length !== 3 || one[0].of.length !== 2 || one[0].row.html.split('ajar-wordmark-mail.png').length !== 2 || one[0].row.html.split('</h1>').length !== 3) problems.push('two emails that are due together are not one email');
+if (joinDue([mail('rent_request_received'), mail('rent_request_accepted', store)]).length !== 2) problems.push('a store email is joined with one of ours');
 if (problems.length) { console.log(problems.join('\n')); console.log(`EMAIL CHECK FAILED: ${problems.length}`); process.exit(1); }
 console.log(`emails ok: ${cat.emails.length} templates in the Ajar theme`);

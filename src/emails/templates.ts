@@ -1,4 +1,5 @@
 import { render, type Block, type EmailDoc, type Rendered, type StoreBrand } from './layout.ts';
+import { markTogether } from '@almash/kit/email';
 import { SIGN_MAILS, signMailWords, type SignMailCode } from '@almash/kit/sign-docs';
 import { endSentence, money, day, dayRange, dayWord, perDay, plural, when } from '../lib/format.ts';
 
@@ -602,6 +603,8 @@ export interface Notice { note: string; link: string | null; sms: string | null 
 export type MailBrand = StoreBrand;
 /** On a store, every mention of the marketplace becomes the store's name (the store never shows Ajar). */
 const rebrand = (t: string, name: string) => t.replace(/Ajar's team|the Ajar team|Ajar team/g, 'our support team').replace(/\bAjar\b/g, name);
+/** Emails to one person that are due in the same minute go as one (kit email/combine); money, sign-in, papers and late notices never. */
+const together = (code: string, r: Rendered): Rendered => ({ ...r, html: markTogether(r.html, code, r.category) });
 /** `address`: our mailing address for the footer (src/server/mail.ts reads it from Settings). */
 export function renderEmail(code: string, data: D, origin: string, brand?: MailBrand | null, address?: string): Rendered & Notice {
   const make = TEMPLATES[code];
@@ -614,7 +617,7 @@ export function renderEmail(code: string, data: D, origin: string, brand?: MailB
     const name = brand.name.replace(/[<>&"]/g, '');
     const b = { ...d, subject: rebrand(d.subject, name), heading: rebrand(d.heading, name), preheader: rebrand(d.preheader, name), blocks: d.blocks.map((x) => ({ ...x, ...(x.text ? { text: rebrand(x.text, name) } : {}), ...(x.rows ? { rows: x.rows.map(([k, v]) => [rebrand(k, name), rebrand(v, name)] as [string, string]) } : {}) })) };
     const sms = URGENT_TEXT[code]?.(data, o, link);
-    return { ...render({ ...b, category: b.category ?? 'transactional' }, o, brand), note: b.preheader, link, sms: sms ? rebrand(sms, name) : null };
+    return { ...together(code, render({ ...b, category: b.category ?? 'transactional' }, o, brand)), note: b.preheader, link, sms: sms ? rebrand(sms, name) : null };
   }
-  return { ...render({ address, ...d, category: d.category ?? 'transactional' }, o), note: d.preheader, link, sms: URGENT_TEXT[code]?.(data, o, link) ?? null };
+  return { ...together(code, render({ address, ...d, category: d.category ?? 'transactional' }, o)), note: d.preheader, link, sms: URGENT_TEXT[code]?.(data, o, link) ?? null };
 }
