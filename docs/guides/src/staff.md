@@ -91,6 +91,9 @@ You sign in through the Almash hub with your own account. Every staff role uses 
 9. The request shows whether the rental terms are signed; staff can open the signed copy.
 10. To cancel a confirmed rental, press **Cancel the rental**, write why (both sides read it) and press **Cancel and refund**. Leave the refund empty to give back everything paid.
 11. **Good to go** or **Not yet** shows for an accepted or booked rental: the signed terms, the payment, the ID until the last day, the deposit and the address. It lists only what is missing and who has to do it. Read it before you tell anybody to come.
+12. To change a rental, press **Change the days or the price**, fill what changes, write the message to the renter and press **Save the change**. Before payment the renter signs and pays the new total, and the older payment link closes. After payment a higher price goes under **Still to pay**, and a lower one makes one refund that waits on **Refund approvals** for an Admin who did not change the price. Money that was not paid by card goes back through a Finance to do. The lister's share follows.
+13. To save a change without an email, untick **Tell the renter and the lister by email**. Press **Email the last change** when they may know.
+14. **Still to pay** on the request lists what the renter has open.
 
 ### The last day before a start
 1. A rental that starts within 24 hours and is not ready makes one urgent To do and an alert, for Support (terms or payment) or for Trust and Safety (ID or deposit). From two hours before the start the alert comes back every 10 minutes. It closes by itself when everything is done.
@@ -134,7 +137,7 @@ Returned | The item is back; the hold is released.
 2. To stop a payout while something is checked, press **Hold**. Press **Lift the hold** when it is clear.
 3. To give money back to a renter, open the rental, press **Refund**, enter the amount and why, and press **Refund to the card**.
 4. Up to the Finance limit the refund goes out within a minute. Above it, it waits on **Refund approvals** for an Admin other than the person who asked; that Admin presses **Approve** or **Decline**.
-5. A cancelled rental's refund follows the cancellation rules by itself.
+5. A cancelled rental's refund follows the cancellation rules by itself. A refund for a cheaper change follows later changes until an Admin answers it: there is one, never two.
 6. A card dispute comes as an urgent alert and a to do with its due date; the lister's payout for that rental is held until it ends.
 7. An e-Transfer arrived: open **Record an e-Transfer**, enter the reference, the exact amount and the bank's reference, and press **Record it**. The rental is booked and the lister's share is worked out the same way as for a card. Each bank reference works once.
 8. A payout held by the risk check says why. Only an Admin lifts it, after looking at the account; while an account is suspended nobody can.
@@ -215,7 +218,7 @@ Listers pay to put a listing first in its category (featured) or in the Sponsore
 1. Open **Claims**. Each open claim waits for a decision; the rental and its deposit hold wait with it.
 2. Open a claim to see the lister's words, the renter's answer and the pickup and return checks side by side.
 3. Trust and Safety or Admin: write the reason both sides will read, then press **Approve** (with the amount) or **Decline**. A charge cannot be approved while a kind of evidence it needs is missing: the pickup and return photos and the timeline are gathered by themselves, anything else becomes a Trust and Safety task. Add your own photos and PDFs under **Evidence**, many at once: they are sent while you carry on.
-4. Finance or Admin: press **Collect the charge** on an approved claim. It comes from the deposit hold first, then from the renter's card on file. Above the Finance limit, an Admin collects it.
+4. Finance or Admin: press **Collect the charge** on an approved claim. It comes from the deposit hold first, then from the renter's card on file. When the card pays only a part or declines, the rest is under **Still to pay** for the renter until Finance closes its to do. Above the Finance limit, an Admin collects it.
 5. Late returns: the renter is reminded 2 hours after the end, and a to do is made after 24 hours. Call the renter and note the call.
 
 ## Checklists {#checklists}
@@ -295,7 +298,7 @@ Listers pay to put a listing first in its category (featured) or in the Sponsore
 1. Open **Reports**. Pick **Sales**, **Listing performance**, **Inventory**, **Listers** or **Members**, choose the dates and press **Show**.
 2. **Download the spreadsheet** gives the same tables in a file for accounting or a meeting.
 3. Finance and Admin open **Wallets** to see who holds credit and to give credit (a gift, money paid back, or a correction). Write the reason the member reads; large amounts are given by an Admin. **Gift cards** on the same page lists the cards sold; **Cancel the card** stops one nobody has used, and Finance gets a to do to give the money back.
-4. Monthly payments on long rentals are taken from the renter's card by themselves. After three declines, Finance gets a to do and an alert: call the renter and agree how they pay.
+4. Monthly payments on long rentals are taken from the renter's card by themselves. After a decline the renter can pay it under **Still to pay**. After three declines, Finance gets a to do and an alert: call the renter and agree how they pay. Closing the to do takes the month off the renter's list.
 5. A rental paid in cash at pickup shows **Cash at pickup**. If the lister has not pressed **Cash received** by the return, Support gets a to do to ask them.
 
 ## Currencies and checkout steps {#currencies}
@@ -463,6 +466,19 @@ The agent of your role answers people who wait, works some to-dos and checks a s
 4. The words "Needed until" show the last day of the renter's rentals. An ID that runs out before that day is not enough: ask for another one.
 5. A renter who does not send it again is reminded once a day, three times at most, while a rental waits for it
 6. Images are deleted for good 90 days after the check (Settings), along with uploads never sent. The row then shows the date they were removed; the decision stays.
+
+## Documents to sign {#documents}
+> blurb: Send any PDF to one or more people, and get the signed copy with its certificate.
+
+1. Open **Documents to sign**. Pick the PDF (up to 15 MB and 60 pages), give it a title that the signer understands, and name up to 10 people. Start to type a name to find a member or a rental business; for anybody else, type the full name and the email.
+2. Press **Upload and find the places**. The page marks what is to be filled in: names, dates, boxes and signatures. Check each one. Drag a place to move it, and choose who fills it in. Fill in the places that are **ours** yourself: they are printed on the PDF before it goes out.
+3. Write in **What we must do once it is signed** what your desk does next. It becomes a to do at that moment.
+4. Press **Send to be signed**. Each person gets an email with a private link. They read the PDF, fill in their places, agree and sign, typed or drawn, on a phone or a computer. A link works for 14 days (Settings).
+5. The page of the document shows who opened it and who signed. **Send a reminder** sends a new email, once a day at most. **Copy the link** is for a person who does not find the email: give it to that person only, because it opens the document.
+6. When everyone has signed, each person and you get the signed PDF by email. Its last page is the certificate: who signed, when and how. Download it on the page of the document.
+7. A document that was sent does not change. Nobody signed yet: **Withdraw it**, then **Change it and send again**. Somebody signed: write why, and that person is told. Everyone signed: it stays. For a longer period or new terms, press **Make a new one from it**. The first one stays valid for its own period.
+
+> Good to know: Support and Trust and Safety share one desk; Finance and Marketing each have their own; an Admin sees every document. A rental's own agreement stays on the rental. This page is for every other paper.
 
 ## Add-ons and turnaround {#addons}
 > blurb: Extras on a rental and days held between trips.

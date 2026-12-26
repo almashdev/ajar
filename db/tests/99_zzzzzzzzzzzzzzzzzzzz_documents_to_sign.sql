@@ -1,4 +1,4 @@
--- 0208: documents to sign. The rules and the evidence are the kit's own test; here is what Ajar adds: who sees what, whom each role
+-- Documents to sign. The rules and the evidence are the kit's own test; here is what Ajar adds: who sees what, whom each role
 -- may pick, the limits of Settings, and what happens when an account is deleted.
 select test.suite('documents_to_sign');
 select test.mk_staff('Sue Sign', 'support') as sup, test.mk_staff('Tom Sign', 'trust_safety') as tru, test.mk_staff('Fay Sign', 'finance') as fin, test.mk_staff('Moe Sign', 'marketing') as mar, test.mk_staff('Ann Sign', 'admin') as adm \gset

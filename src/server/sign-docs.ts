@@ -8,7 +8,7 @@ import { appUrl, env } from '@/lib/env';
 import { clientIp } from '@/lib/identity';
 import { sendEmail } from '@/server/mail';
 
-// Documents to sign (kit sign-docs, 0208, REQ-112). The database decides who sees what; the kit moves the PDFs, makes the signed
+// Documents to sign (kit sign-docs, REQ-112). The database decides who sees what; the kit moves the PDFs, makes the signed
 // copy and answers the requests.
 export const signDocs = createSignDocs<{ id: string }>({
   door: (staff, kind, name, p) => door(staff.id, kind, name, p),

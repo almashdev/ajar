@@ -254,7 +254,7 @@ create function app.sign_signer_json(s app.sign_doc_signer, d app.sign_doc) retu
   select jsonb_build_object('id', s.id, 'place', s.place, 'name', s.name, 'email', s.email, 'party_kind', s.party_kind, 'party_id', s.party_id, 'opened_at', s.opened_at, 'signed_at', s.signed_at, 'told_at', s.told_at, 'told_count', s.told_count,
     'link_until', s.link_until, 'ended', d.status = 'sent' and s.signed_at is null and s.link_until <= now(),
     -- one email a day at most, except for a link that ended or an email that did not go out
-    'can_remind', d.status = 'sent' and s.signed_at is null and s.email <> 'deleted@example.invalid' and (s.told_at is null or (s.told_at at time zone 'America/Toronto')::date < (now() at time zone 'America/Toronto')::date or s.link_until <= now()) and s.told_count < 10) $$;
+    'can_remind', d.status = 'sent' and s.signed_at is null and s.email <> 'deleted@example.test' and (s.told_at is null or (s.told_at at time zone 'America/Toronto')::date < (now() at time zone 'America/Toronto')::date or s.link_until <= now()) and s.told_count < 10) $$;
 create function app.sign_docs_list(p jsonb, p_role text) returns jsonb language sql stable security definer set search_path = app, pg_temp as $$
   select coalesce(jsonb_agg(x order by at desc), '[]') from (
     select d.created_at as at, jsonb_build_object('id', d.id, 'number', d.number, 'title', d.title, 'state', app.sign_doc_state(d), 'created_at', d.created_at, 'sent_at', d.sent_at, 'signed_at', d.signed_at, 'withdrawn_at', d.withdrawn_at, 'filed', d.filed_at is not null,
@@ -407,7 +407,7 @@ begin
   if d.updated_at is distinct from (p ->> 'updated_at')::timestamptz then raise exception 'Someone changed this document just now. Look at it again, then send it.' using errcode = 'P0001'; end if;
   perform app.sign_fields_check(d.fields, d.pages, (select count(*)::integer from app.sign_doc_signer where doc_id = d.id));
   for s in select * from app.sign_doc_signer where doc_id = d.id order by place loop
-    if s.email = 'deleted@example.invalid' then raise exception 'Somebody on the list deleted their account. Name another person.' using errcode = 'P0001'; end if;
+    if s.email = 'deleted@example.test' then raise exception 'Somebody on the list deleted their account. Name another person.' using errcode = 'P0001'; end if;
     if not exists (select 1 from jsonb_array_elements(d.fields) f where f ->> 'kind' = 'signature' and coalesce((f ->> 'n')::integer, 0) = s.place) then raise exception 'Add a place for the signature of %.', s.name using errcode = 'P0001'; end if;
   end loop;
   if exists (select 1 from jsonb_array_elements(d.fields) f where f ->> 'who' = 'us' and f ->> 'kind' = 'text' and btrim(coalesce(f ->> 'value', '')) = '') then raise exception 'Fill in the places that are ours, or give them to a signer.' using errcode = 'P0001'; end if;
@@ -422,7 +422,7 @@ declare d app.sign_doc := app.sign_doc_get(p ->> 'id', p_role); n app.sign_doc; 
   v_mail jsonb; v_any boolean := exists (select 1 from app.sign_doc_signature g where g.doc_id = d.id);
 begin
   -- its PDFs are on their way out (sign_files_due), so nothing new is made from it
-  if v_what in ('reopen', 'copy') and d.status = 'withdrawn' and not v_any and exists (select 1 from app.sign_doc_signer x where x.doc_id = d.id and x.email = 'deleted@example.invalid') then
+  if v_what in ('reopen', 'copy') and d.status = 'withdrawn' and not v_any and exists (select 1 from app.sign_doc_signer x where x.doc_id = d.id and x.email = 'deleted@example.test') then
     raise exception 'The person deleted their account, so this document is closed. Upload it again for somebody else.' using errcode = 'P0001';
   end if;
   if v_what = 'remind' then
@@ -608,7 +608,7 @@ declare d app.sign_doc; v_any boolean;
 begin
   for d in select x.* from app.sign_doc x where x.status <> 'signed' and exists (select 1 from app.sign_doc_signer s where s.doc_id = x.id and s.party_kind = p_kind and s.party_id = p_id and s.signed_at is null) for update loop
     v_any := exists (select 1 from app.sign_doc_signature g where g.doc_id = d.id);
-    update app.sign_doc_signer set name = 'Deleted account ' || place, email = 'deleted@example.invalid', party_kind = 'other', party_id = null, link_hashes = '{}', link_until = least(link_until, now()) where doc_id = d.id and signed_at is null and party_kind = p_kind and party_id = p_id;
+    update app.sign_doc_signer set name = 'Deleted account ' || place, email = 'deleted@example.test', party_kind = 'other', party_id = null, link_hashes = '{}', link_until = least(link_until, now()) where doc_id = d.id and signed_at is null and party_kind = p_kind and party_id = p_id;
     if v_any then
       if d.status = 'sent' then perform app.sign_doc_todo(d.id, d.number || ': somebody who still had to sign deleted their account. Withdraw it, or make a new one from it.', d.desk); end if;
       continue;
@@ -620,7 +620,7 @@ begin
 end $$;
 /* PDFs of those documents, when nobody signed and no document that stays uses the file: the tick deletes them, then says so */
 create function app.sign_files_due() returns jsonb language sql stable security definer set search_path = app, pg_temp as $$
-  with due as (select x.* from app.sign_doc x where x.status = 'withdrawn' and x.files_gone_at is null and exists (select 1 from app.sign_doc_signer s where s.doc_id = x.id and s.email = 'deleted@example.invalid')
+  with due as (select x.* from app.sign_doc x where x.status = 'withdrawn' and x.files_gone_at is null and exists (select 1 from app.sign_doc_signer s where s.doc_id = x.id and s.email = 'deleted@example.test')
     and not exists (select 1 from app.sign_doc_signature g where g.doc_id = x.id))
   select coalesce(jsonb_agg(jsonb_build_object('id', d.id, 'keys', (select coalesce(jsonb_agg(k), '[]') from unnest(array[d.file_key, d.sent_key] || d.old_keys) k where k is not null
     and not exists (select 1 from app.sign_doc o where o.files_gone_at is null and k = any (array[o.file_key, o.sent_key] || o.old_keys) and o.id not in (select id from due))))), '[]')
