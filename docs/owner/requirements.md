@@ -468,8 +468,8 @@ How to use this file:
 
 ### REQ-052 A request is a few short steps: dates, details, done
 - Status: in progress
-- Proof: none yet
-- Test: GAP
+- Proof: website live Dec 26 2:12 PM Toronto (schema 0247): old /ask link lands on /request, steps looked at at 375 wide, pictures sent to the owner. Still to do: look at the app screens on a phone.
+- Test: tests/browser/shops.spec.ts, tests/browser/flow.spec.ts, src/lib/dates.test.ts (a pickup that has passed)
 - Asked: Dec 26 2026 17:06 UTC (owner)
 - Owner: "the process for book in a jar still strongly suggests them to contact the business directly and not book through us, which is not the right way to do this. And it makes it seem like we're asking them about the item that's available for rent. Instead, it should just be a request, a simple request for the item on the dates and their information with steps, just like Karma Cars. And then, after that, in the back end, we do everything. You don't have to give customers an information overload. That's just annoying. And it defeats our business model."
 - Rule: a renter requests an item in short steps (dates, their details, done), built once in the kit. No page, button, message, email or app screen words it as a question about availability, suggests contacting the business, or explains how it works behind the scenes. One short line after sending.
