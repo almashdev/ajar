@@ -103,3 +103,5 @@ select app.api('job_report', '{"jobs": [{"name": "wait_job", "ok": true, "did": 
 select test.ok('it ran and did nothing, and the day it did something stays', (select did = 0 and last_did_at is not null and last_ok_at is not null from app.job_run where name = 'wait_job'));
 select test.eq('words made from the title are not stored', (select count(*)::integer from app.listing_photo where alt ~ ', photo \d+$'), 0);
 select test.ok('every social caption opens with words people search for', (select bool_and(app.social_compose(i, 'facebook', date '2027-01-01') ->> 'caption' ~* '^(rent |rentals in |make money renting|how to rent|rental pickup)') from generate_series(0, 23) i));
+select test.ok('a city in a caption is one with things to rent, or near Toronto', (select bool_and(coalesce((select g.gta or exists (select 1 from app.listing l where l.place_id = g.id and l.status = 'published') or exists (select 1 from app.source_business b where b.place_id = g.id and b.stock_n > 0) from app.place g where '/in/' || g.id = x ->> 'path'), true))
+  from (select app.social_compose(i, 'facebook', date '2027-01-01') as x from generate_series(1, 45, 4) i) z));

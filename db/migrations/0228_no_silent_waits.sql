@@ -220,5 +220,9 @@ select pg_temp.patch_fn('app.social_compose(integer, text, date)'::regprocedure,
 select pg_temp.patch_fn('app.social_compose(integer, text, date)'::regprocedure, 'How renting on Ajar works: find it,', 'How to rent tools, cameras and party gear near you: find it on Ajar,');
 select pg_temp.patch_fn('app.social_compose(integer, text, date)'::regprocedure, 'Both sides check the item with photos', 'Rent safely from people near you: both sides check the item with photos');
 select pg_temp.patch_fn('app.social_compose(integer, text, date)'::regprocedure, 'Pickup tip: go through the checklist', 'Rental pickup checklist: go through it');
+-- The cities of the captions: those with the most to rent. They were ordered by a population nothing fills in, so the plan named Armstrong and Atikokan.
+select pg_temp.patch_fn('app.social_compose(integer, text, date)'::regprocedure, $o$jsonb_build_object('id', id, 'name', name) order by population desc nulls last), '[]') into v_places from (select * from app.place where active and tier = 'single' order by population desc nulls last limit 12) z;$o$,
+  $n$jsonb_build_object('id', id, 'name', name) order by n desc, gta desc, id = 'toronto' desc, id), '[]') into v_places from (select g.id, g.name, g.gta, (select coalesce(sum(b.stock_n), 0) from app.source_business b where b.place_id = g.id and b.listed) + (select count(*) from app.listing l where l.place_id = g.id and l.status = 'published') as n
+        from app.place g where g.active and g.tier in ('single', 'lower') order by n desc, g.gta desc, g.id = 'toronto' desc, g.id limit 12) z;$n$);
 
 update app.schema_marker set version = 228, applied_at = now();
