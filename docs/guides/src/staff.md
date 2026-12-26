@@ -481,6 +481,19 @@ The agent of your role answers people who wait, works some to-dos and checks a s
 5. A renter who does not send it again is reminded once a day, three times at most, while a rental waits for it
 6. Images are deleted for good 90 days after the check (Settings), along with uploads never sent. The row then shows the date they were removed; the decision stays.
 
+## Documents to sign {#documents}
+> blurb: Send any PDF to one or more people, and get the signed copy with its certificate.
+
+1. Open **Documents to sign**. Pick the PDF (up to 15 MB and 60 pages), give it a title that the signer understands, and name up to 10 people. Start to type a name to find a member or a rental business; for anybody else, type the full name and the email.
+2. Press **Upload and find the places**. The page marks what is to be filled in: names, dates, boxes and signatures. Check each one. Drag a place to move it, and choose who fills it in. Fill in the places that are **ours** yourself: they are printed on the PDF before it goes out.
+3. Write in **What we must do once it is signed** what your desk does next. It becomes a to do at that moment.
+4. Press **Send to be signed**. Each person gets an email with a private link. They read the PDF, fill in their places, agree and sign, typed or drawn, on a phone or a computer. A link works for 14 days (Settings).
+5. The page of the document shows who opened it and who signed. **Send a reminder** sends a new email, once a day at most. **Copy the link** is for a person who does not find the email: give it to that person only, because it opens the document.
+6. When everyone has signed, each person and you get the signed PDF by email. Its last page is the certificate: who signed, when and how. Download it on the page of the document.
+7. A document that was sent does not change. Nobody signed yet: **Withdraw it**, then **Change it and send again**. Somebody signed: write why, and that person is told. Everyone signed: it stays. For a longer period or new terms, press **Make a new one from it**. The first one stays valid for its own period.
+
+> Good to know: Support and Trust and Safety share one desk; Finance and Marketing each have their own; an Admin sees every document. A rental's own agreement stays on the rental. This page is for every other paper.
+
 ## Add-ons and turnaround {#addons}
 > blurb: Extras on a rental and days held between trips.
 

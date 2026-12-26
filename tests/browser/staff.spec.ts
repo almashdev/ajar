@@ -7,7 +7,7 @@ import { pageIsSound, signInRole, signInStaff, state, tick } from './helpers';
 // a role), and the screens added after the first release work: the games table, Search Console with the test
 // adapter, site health and a listing's search copy.
 const S = state();
-const PAGES = ['/staff', '/staff/requests', `/staff/requests/${S.request.id}`, '/staff/listings', '/staff/listings?status=published', '/staff/listers', '/staff/leads', '/staff/alerts', '/staff/accounts', `/staff/accounts/${S.lister.id}`, '/staff/visitors', '/staff/activity',
+const PAGES = ['/staff', '/staff/requests', `/staff/requests/${S.request.id}`, '/staff/listings', '/staff/listings?status=published', '/staff/listers', '/staff/leads', '/staff/alerts', '/staff/accounts', `/staff/accounts/${S.lister.id}`, '/staff/visitors', '/staff/activity', '/staff/documents',
   '/staff/scripts', '/staff/search-console', '/admin', '/admin/settings', '/admin/lister-fields', '/admin/categories', '/admin/attributes', '/admin/content', '/admin/rental-terms', '/staff/book', '/staff/approvals', '/admin/game', '/admin/health', '/admin/team', '/admin/agents', '/staff/agents', '/admin/audit'];
 
 test('the staff portal sends a visitor to the hub and back in as staff', async ({ page }) => {

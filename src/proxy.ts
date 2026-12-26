@@ -6,7 +6,7 @@ import { isStoreHost, storeHostName, storePath } from '@/lib/hosts';
 
 // Before every page and route: the bot shield (scrapers refused, crawlers kept out of portals and off query views),
 // the cross-site write guard, and the security headers with a per-request nonce CSP.
-const { shield } = createShield({ portalSegments: [...DEFAULT_PORTAL_SEGMENTS, 'verify-email', 'answer', 'unsubscribe', 'pay', 'app', 'sp', 'u'], queryViewPattern: /^\/(rent|in|listing)(\/|$)/ });
+const { shield } = createShield({ portalSegments: [...DEFAULT_PORTAL_SEGMENTS, 'verify-email', 'answer', 'unsubscribe', 'pay', 'sign', 'app', 'sp', 'u'], queryViewPattern: /^\/(rent|in|listing)(\/|$)/ });
 
 export function proxy(req: NextRequest) {
   const { pathname } = req.nextUrl;
@@ -33,7 +33,9 @@ export function proxy(req: NextRequest) {
   const dev = process.env.NODE_ENV === 'development';
   const reqHeaders = new Headers(req.headers);
   const out = new Headers();
-  const { nonce } = applySecurity(out, { turnstile: true, ...cardCsp(pathname), upgrade: !dev && req.nextUrl.protocol === 'https:' });
+  // the PDF pages: pdf.js reads some scanned pictures (JPEG 2000) with WebAssembly. Without it such a page shows blank.
+  const wasm = /^\/(sign|staff\/documents|vendor\/pdfjs)\//.test(pathname);
+  const { nonce } = applySecurity(out, { turnstile: true, wasm, ...cardCsp(pathname), upgrade: !dev && req.nextUrl.protocol === 'https:' });
   if (dev) out.set('Content-Security-Policy', out.get('Content-Security-Policy')!.replace("script-src ", "script-src 'unsafe-eval' "));
   reqHeaders.set('x-nonce', nonce);
   reqHeaders.set('content-security-policy', out.get('Content-Security-Policy')!);

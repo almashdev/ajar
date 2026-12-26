@@ -1,4 +1,4 @@
--- 0091 SEO catalogue: items, places, terms, the live-listing facts, and the lists every sitemap file is worked out from (0214).
+-- 0091 SEO catalogue: items, places, terms, the live-listing facts, and the lists every sitemap file is worked out from (0216).
 select test.suite('seo_catalogue');
 select test.ok('the starter catalogue is loaded in every new category', (select count(distinct category_id) from app.seo_item) >= 17);
 select test.ok('every category has an estimate model', not exists (select 1 from app.category c where not exists (select 1 from app.seo_category_model m where m.category_id = c.id)));
@@ -39,7 +39,7 @@ do $$ declare l uuid := (select id from app.account where email = 'seolister@exa
       values (l, 'published', 'seo-gate-' || i, 'Gate test washer ' || i, 'tools', 'seo-testville', 'good', 'A clean washer for the gate test, ready to go.', (array[3500, 4000, 4500])[i], now());
   end loop; end $$;
 select test.eq('the live read gives the real median', (app.api('seo_item', '{"slug": "pressure-washer", "place": "canada-ontario-test-annex"}') #>> '{live,median_cents}')::integer, 4000);
--- 0214 (almash REQ-134, the owner: "offering every single page"): nothing is held back for being thin, far away or without a listing
+-- 0216 (almash REQ-134, the owner: "offering every single page"): nothing is held back for being thin, far away or without a listing
 select app.api('seo_lists', '{}') as lists \gset
 select test.eq('every item a visitor can open is offered', jsonb_array_length(:'lists'::jsonb -> 'items'), (select count(*)::integer from app.seo_item where hidden_reason is null));
 select test.ok('an item with few facts too', :'lists'::jsonb -> 'items' @> '[["jigsaw", "tools"]]');

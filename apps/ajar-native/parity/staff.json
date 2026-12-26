@@ -24,6 +24,8 @@
   "/staff/currencies": "SiteView",
   "/staff/data-checks": "SiteView",
   "/staff/deposits": "SiteView",
+  "/staff/documents": "SiteView",
+  "/staff/documents/[id]": "SiteView",
   "/staff/fees": "SiteView",
   "/staff/guide": "SiteView",
   "/staff/id-checks": "SiteView",

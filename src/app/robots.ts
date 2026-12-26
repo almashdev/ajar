@@ -6,7 +6,7 @@ import { seoParts } from '@/server/seo-sitemap';
 // Sign-in, portals, /api and /internal are closed; staging is closed entirely. No crawler is named, refused or paced (the owner). (The kit's robotsTxt has the same rules;
 // this is the Next metadata form of them.)
 export const dynamic = 'force-dynamic';
-const PRIVATE = ['/account', '/investor', '/staff', '/admin', '/api/', '/internal/', '/sso/', '/sign-in', '/create-account', '/reset-password', '/update-password', '/verify-email', '/become-a-lister', '/answer/', '/unsubscribe', '/u/', '/cal/', '/media/listing/*/private'];
+const PRIVATE = ['/account', '/investor', '/staff', '/admin', '/api/', '/internal/', '/sso/', '/sign-in', '/create-account', '/reset-password', '/update-password', '/verify-email', '/become-a-lister', '/answer/', '/sign/', '/unsubscribe', '/u/', '/cal/', '/media/listing/*/private'];
 export default async function robots(): Promise<MetadataRoute.Robots> {
   if (process.env.APP_ENV === 'staging') return { rules: [{ userAgent: '*', disallow: '/' }] };
   // every index is named; when the lists cannot be read the first one is, and it leads to the strongest files

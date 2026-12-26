@@ -31,7 +31,8 @@
     "node_modules/@almash/kit/src/lens",
     "node_modules/@almash/kit/src/social",
     "node_modules/@almash/kit/src/claim",
-    "node_modules/@almash/kit/src/native-app/rn"
+    "node_modules/@almash/kit/src/native-app/rn",
+    "node_modules/@almash/kit/src/sign-docs"
   ],
   "ignoreLabels": ["Take the next lead"],
   "sql": {
