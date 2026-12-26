@@ -173,6 +173,7 @@
   "/staff/requests/[id]": "SiteView",
   "/staff/reviews": "SiteView",
   "/staff/risk": "SiteView",
+  "/staff/search": "SiteView",
   "/staff/sales": "SiteView",
   "/staff/scripts": "SiteView",
   "/staff/search-console": "SiteView",
