@@ -11,7 +11,7 @@
     "test": "node --test --experimental-strip-types --no-warnings src/*.test.ts"
   },
   "dependencies": {
-    "@almash/kit": "github:almashdev/almash#kit-v0.93.1",
+    "@almash/kit": "github:almashdev/almash#kit-v0.95.1",
     "@expo/ui": "~58.1.2",
     "@maplibre/maplibre-react-native": "^11.5.2",
     "@react-native-firebase/app": "^27.1.1",
@@ -47,5 +47,14 @@
   "devDependencies": {
     "@types/react": "~19.3.0",
     "typescript": "5.9.3"
+  },
+  "expo": {
+    "autolinking": {
+      "ios": {
+        "buildFromSource": [
+          "react-native-screens"
+        ]
+      }
+    }
   }
 }
