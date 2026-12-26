@@ -31,7 +31,7 @@ Everything here is under Almash Inc., never another brand's account. Claude neve
 ## Build and submit (Claude, once the steps above are done)
 
 1. Replace the icon files (`apps/ajar/assets/icon-only.png`, `apps/ajar/assets/splash.png`, `apps/ajar/assets/icon-foreground.png`, `apps/ajar/assets/icon-background.png`) with the final artwork if it changed (icon 1024 pixels square, splash 2732).
-2. Run the workflow `apps-native` (Actions, Run workflow, platform `all`). It runs `eas build --profile production`.
+2. Run the workflow `apps-native` (Actions, Run workflow, platform `all`). It runs `eas build --profile production`. The iPhone build uses Xcode 27.1 (`image` in `eas.json`): an older Xcode makes an app that does not fill an opened iPhone Duo.
 3. Store pack: everything to paste or upload is in `apps/ajar-native/store` (checked by `node node_modules/@almash/kit/bin/native-store-check.mjs`): the listing words, the icon and graphics without transparency, the pictures for iPhone 6.9 inch, iPad 13 inch and an Android phone (`store/screenshots`), the review notes, and the privacy, data safety and age answers (`store/console_answers.md`). Run the workflow again with Submit ticked: it sends the build to App Store Connect (TestFlight) and the Google Play internal track. Before the first iPhone submit, put the app's number from App Store Connect (App Information, Apple ID) in `eas.json` as `ascAppId`. Moving it to review and production release stays a click in each console.
    Each new upload needs a higher `buildNumber` and `versionCode` (and `extra.build`) in `app.json`.
 4. After approval, check on a real phone: sign in, turn alerts on (the test alert arrives), tap a link from an email (it opens the app), delete the account from Settings.
