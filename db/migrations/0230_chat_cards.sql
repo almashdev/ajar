@@ -57,7 +57,7 @@ select pg_temp.patch_fn('app.chat_visitor_message(text, text)'::regprocedure,
   $new$    'tastes', app.chat_tastes_json(c.id), 'name', c.name, 'email', c.email,$new$);
 select pg_temp.patch_fn('app.chat_thread(uuid, jsonb)'::regprocedure,
   $old$'item', c.item, 'lead_ref', c.lead_ref,$old$,
-  $new$'item', c.item, 'tastes', (select coalesce(jsonb_agg(jsonb_build_object('name', t.name, 'liked', t.liked) order by t.at desc), '[]'::jsonb) from app.chat_taste t where t.conversation_id = c.id), 'lead_ref', c.lead_ref,$new$);
+  $new$'item', c.item, 'email_stopped', exists (select 1 from app.email_suppression s where s.address = lower(c.email) and s.reason in ('bounce', 'complaint')), 'tastes', (select coalesce(jsonb_agg(jsonb_build_object('name', t.name, 'liked', t.liked) order by t.at desc), '[]'::jsonb) from app.chat_taste t where t.conversation_id = c.id), 'lead_ref', c.lead_ref,$new$);
 
 -- One email leaves once: the minute job and a form in the same second both read the waiting emails and could send one twice.
 -- A run now takes its rows. A row it could not send comes back after five minutes.
