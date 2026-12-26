@@ -7,6 +7,12 @@ export const notesFor = (role: string): StaffNote[] => STAFF_NOTES.filter((n) =>
 
 // What staff see once after a release (newest by date). Add a note when a release changes what staff do; the release name is unique.
 export const STAFF_NOTES: StaffNote[] = [
+  { release: 'p2026-12-25-app-search', date: '2026-12-25', summary: 'Search and Call are at the top of the app, and a bug report takes many pictures at once.',
+    items: [
+      'In the app, Accounts, Leads and Rent requests have a search field under the title. This needs the next version from the store.',
+      'A lead, an account and a rent request have Call at the top in the app, over the shared line.',
+      'Report a bug takes many pictures at once, on the website and in the app. Send it and carry on: it goes by itself when its pictures are in.'
+    ] },
   { release: 'p2026-12-25j', date: '2026-12-25', summary: 'Good to go before a start, and deposits that wait for a person.',
     items: [
       'A request says Good to go or Not yet, with only what is missing. The pickup check of both sides says it too, without private details of the other.',

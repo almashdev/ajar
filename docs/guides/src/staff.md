@@ -332,8 +332,10 @@ Listers pay to put a listing first in its category (featured) or in the Sponsore
 ## Report a bug {#bugs}
 > blurb: Tell an Admin what went wrong.
 
-1. Press **Report a bug** in the bar at the top. Say what happened; a picture of the page goes with it.
-2. **Bug reports** lists what you sent and where it stands.
+1. Press **Report a bug** in the bar at the top. Say what happened; a picture of the page goes with it. Add up to six pictures, many at once.
+2. Send the report at once. Pictures that are still on their way go by themselves, and the report follows them. You can carry on with your work.
+3. In the app, **Report a bug** is at the top of every team page: a button, or a line in the menu at the right.
+4. **Bug reports** lists what you sent and where it stands.
 
 ## What's new {#whats-new}
 > blurb: Read each change once.
@@ -429,7 +431,7 @@ The agent of your role answers people who wait, works some to-dos and checks a s
 > blurb: Who is on the site now, on a street map, with the week's leads and rentals.
 
 1. Open **Visitors**. The map shows Canada. Press **World** or **Globe** to see everyone, and + or a pinch to zoom in.
-2. A pulsing dot is a person on the site now. Grey dots were here in the last 7 days. Leads, and rentals and sales, have their own colours. Press a button above the map to show or hide each kind.
+2. A pulsing dot is a person on the site now. It appears, moves and goes within a few seconds. Grey dots were here in the last 7 days. Leads, and rentals and sales, have their own colours. Press a button above the map to show or hide each kind.
 3. Press a pin, or its line under **People**, to read the page, the time on the site and where they came from. A lead or a rental opens from there when your role opens that page.
 4. The table below lists the last 24 hours by interest. Call a hot visitor's lead first.
 

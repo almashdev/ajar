@@ -1,4 +1,5 @@
 import { execFileSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
 import { test, expect } from '@playwright/test';
 import { pageIsSound, signInRole, signInStaff, state, tick } from './helpers';
 
@@ -25,6 +26,26 @@ test("What's new and Report a bug fit a 360 px phone (kit portal-widgets-width)"
     const x = e as { stdout?: string; stderr?: string };
     throw new Error(`portal-widgets-width failed:\n${x.stdout ?? ''}${x.stderr ?? ''}`);
   }
+});
+test('a bug report takes many pictures at once and follows them by itself (REQ-112)', async ({ page }) => {
+  await signInStaff(page, '/staff/alerts');
+  let open: () => void = () => {};
+  const gate = new Promise<void>((ok) => { open = ok; });
+  // the pictures wait; the report comes after them
+  await page.route('**/api/bug-report', async (x) => { if (/name="shot"/.test(x.request().postDataBuffer()?.toString('latin1') ?? '')) await gate; await x.continue(); });
+  await page.getByRole('button', { name: 'Report a bug' }).filter({ visible: true }).first().click();
+  const form = page.getByRole('dialog').last();
+  await form.locator('input[type=file]').first().setInputFiles([1, 2, 3].map((k) => ({ name: `p${k}.jpg`, mimeType: 'image/jpeg', buffer: readFileSync(new URL('./photo.jpg', import.meta.url)) })));
+  const what = `The alerts stay after I read them (${test.info().project.name}).`;
+  await form.getByLabel(/What happened/).fill(what);
+  await form.getByText(/annoying/i).first().click();
+  if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/bug-${test.info().project.name}.png` });
+  await form.getByRole('button', { name: /^Send/ }).click();
+  await expect(form.getByRole('heading', { name: /on its way/ })).toBeVisible();
+  open();
+  await expect(async () => { await page.goto('/staff/bug-reports'); await expect(page.getByText(what)).toBeVisible({ timeout: 1000 }); }).toPass({ timeout: 25_000 });
+  await page.getByRole('row').filter({ hasText: what }).getByRole('link').first().click();
+  await expect.poll(() => page.locator('img[src*="/api/bug-report?id="]').count()).toBeGreaterThanOrEqual(3);
 });
 test('every staff and Admin page opens and is sound', async ({ page }) => {
   // a crawl of every page with axe on each: its time grows with the page list, so the limit does too

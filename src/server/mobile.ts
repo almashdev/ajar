@@ -5,6 +5,7 @@ import { api, said } from '@/lib/db/repo';
 import { appUrl } from '@/lib/env';
 import { verifyPassword } from '@/lib/auth/password';
 import { withinLimit } from '@/server/account';
+import { boot, setting } from '@/server/site';
 import { bearerToken, matchRoute, MOBILE_API_VERSION, MOBILE_MIN_BUILD, readNotify, readSearch, readSignIn, type MobileAnswer, type MobileRoute } from '@/features/mobile/contract';
 import type { Account } from '@/server/account';
 import { handleViews } from '@/server/mobile-views/handle';
@@ -27,7 +28,7 @@ async function body(req: Request): Promise<unknown> {
 type Ctx = { req: Request; url: URL; id: string | null; member: Account | null; token: string | null };
 type Handler = (c: Ctx) => Promise<Response>;
 const HANDLERS: Record<string, Handler> = {
-  'GET /meta': async () => json({ ok: true, data: { version: MOBILE_API_VERSION, min_build: MOBILE_MIN_BUILD, site: appUrl(), help: `${appUrl()}/help`, privacy: `${appUrl()}/privacy`, terms: `${appUrl()}/terms`, delete_account: `${appUrl()}/account/privacy` } }),
+  'GET /meta': async () => json({ ok: true, data: { phone: setting(await boot(), 'shared_line_e164', '') || null, version: MOBILE_API_VERSION, min_build: MOBILE_MIN_BUILD, site: appUrl(), help: `${appUrl()}/help`, privacy: `${appUrl()}/privacy`, terms: `${appUrl()}/terms`, delete_account: `${appUrl()}/account/privacy` } }),
   'POST /auth/sign-in': async ({ req }) => {
     const r = readSignIn(await body(req));
     if (!r.ok) return fail('bad_request', r.message, 400);

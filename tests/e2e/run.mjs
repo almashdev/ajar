@@ -732,6 +732,14 @@ try {
       ok('the report follows with its picture, once', told.status === 200 && !!told.data?.number && again.data?.number === told.data.number && (await sql`select jsonb_array_length(screenshots) n from app.bug_report where happened like 'The list of rentals stays empty%'`).map((x) => x.n).join() === '1', JSON.stringify(told));
       ok('a member cannot send one', (await bug({ report }, rentToken)).status === 401);
     }
+    // REQ-112: a list has its search under the title, and a page about a person has Call in the bar
+    {
+      const rows = (r) => (r.data?.blocks ?? []).filter((b) => b.t === 'list').flatMap((b) => b.items);
+      for (const p of ['/staff/accounts', '/staff/leads', '/staff/requests']) { const all = await open(p, st), none = await open(`${p}?q=no-such-words-here`, st); ok(`${p} is searched under its title`, all.data?.search === true && none.data?.search === true && rows(none).length === 0, JSON.stringify(none).slice(0, 300)); }
+      const about = (await open(`/staff/requests/${requestId}`, st)).data;
+      ok('Call in the bar and Call on the page are for the same people', about?.bar?.length === [...JSON.stringify(about?.blocks).matchAll(/"act":"call"/g)].length, JSON.stringify(about?.bar));
+      ok('the site says whether it has a phone line', 'phone' in ((await m('GET', 'meta')).data ?? {}));
+    }
     const adminPages = ['', '/settings', '/lister-fields', '/categories', '/attributes', '/content', '/rental-terms', '/terms', '/checkout-steps', '/game', '/payouts', '/health', '/self-healing', '/reply-channels', '/agents', '/lens', '/team', '/access', '/audit', '/academy', '/deck', '/investors'].map((x) => `/admin${x}`);
     // every page, then every screen one tap further (rows, chips and buttons that open a staff or Admin view)
     const further = new Set();
