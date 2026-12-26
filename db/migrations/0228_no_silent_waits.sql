@@ -40,6 +40,7 @@ update app.todo t set done_at = now() where t.done_at is null and t.source like 
 -- 3. After some hours the team hears it again, and the person gets one email that says we have the question (in the day, never at night).
 alter table app.chat_conversation add column held_at timestamptz;
 -- the waits of before today are on the team's list already: nobody gets a note about an old question
+-- locks-ok: a small table (a few hundred chats), the file runs in under two seconds
 update app.chat_conversation set held_at = now() where status in ('waiting', 'human');
 create function app.api_chat_hold_due(p jsonb) returns jsonb
 language plpgsql security definer set search_path = app, pg_temp as $$
@@ -89,6 +90,9 @@ select pg_temp.patch_fn('app.api_tick_health(jsonb)'::regprocedure,
 
 -- 6. "Only a person writes to this customer": staff set it on the account. The site and the agents then send no reminders, news, texts or
 -- phone alerts to them. Sign-in, legal, money, request, message and booking notices still go, and every notice stays on their account page.
+-- why no email reaches an address at all, so staff call or text instead of "the person was emailed"
+create function app.email_stopped(p_address text) returns text language sql stable security definer set search_path = app, pg_temp as $$
+  select reason from app.email_suppression where address = lower(btrim(p_address)) and reason in ('bounce', 'complaint') $$;
 alter table app.account add column person_only_at timestamptz, add column person_only_why text check (length(person_only_why) <= 300);
 create function app.d_account_person_only(p jsonb) returns jsonb
 language plpgsql security definer set search_path = app, pg_temp as $$
@@ -102,7 +106,8 @@ begin
   return jsonb_build_object('ok', true);
 end $$;
 insert into app.door_allow (call, name) values ('staff_do', 'account_person_only');
-select pg_temp.patch_fn('app.d_account(jsonb)'::regprocedure, $o$'suspended_reason', a.suspended_reason,$o$, $n$'suspended_reason', a.suspended_reason, 'person_only', a.person_only_at is not null, 'person_only_why', a.person_only_why,$n$);
+select pg_temp.patch_fn('app.d_account(jsonb)'::regprocedure, $o$'suspended_reason', a.suspended_reason,$o$, $n$'suspended_reason', a.suspended_reason, 'person_only', a.person_only_at is not null, 'person_only_why', a.person_only_why, 'email_stopped', app.email_stopped(a.email),$n$);
+select pg_temp.patch_fn('app.d_request(jsonb)'::regprocedure, $o$jsonb_build_object('messages', $o$, $n$jsonb_build_object('email_stopped', jsonb_strip_nulls(jsonb_build_object('renter', (select app.email_stopped(a.email) from app.account a where a.id = q.renter_id), 'lister', (select app.email_stopped(a.email) from app.account a where a.id = q.lister_id))), 'messages', $n$);
 select pg_temp.patch_fn('app.notify_plan(uuid, text)'::regprocedure, $o$  select * into f from app.notify_pref$o$,
   $n$  if v_type in ('reminders', 'news', 'reviews', 'listings') and exists (select 1 from app.account where id = p_account and person_only_at is not null) then
     return jsonb_build_object('type', v_type, 'locked', false, 'email', false, 'push', false, 'text', false, 'digest', false, 'hold_until', null);
@@ -199,7 +204,7 @@ select pg_temp.patch_fn('app.d_site_health(jsonb)'::regprocedure, $o$'last_error
 
 insert into app.api_allow (name) values ('chat_hold_due'), ('mail_late'), ('id_chase');
 do $$ declare f regprocedure; begin
-  foreach f in array array['app.api_chat_hold_due(jsonb)', 'app.api_mail_late(jsonb)', 'app.d_account_person_only(jsonb)', 'app.push_night_until(uuid)', 'app.id_waiting_alert(app.id_check, boolean)', 'app.api_id_chase(jsonb)', 'app.handover_last(app.handover)']::regprocedure[] loop
+  foreach f in array array['app.api_chat_hold_due(jsonb)', 'app.api_mail_late(jsonb)', 'app.d_account_person_only(jsonb)', 'app.email_stopped(text)', 'app.push_night_until(uuid)', 'app.id_waiting_alert(app.id_check, boolean)', 'app.api_id_chase(jsonb)', 'app.handover_last(app.handover)']::regprocedure[] loop
     execute format('revoke all on function %s from public, anon, authenticated', f); execute format('grant execute on function %s to service_role', f);
   end loop;
 end $$;

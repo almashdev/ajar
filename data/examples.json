@@ -1204,6 +1204,22 @@
     ]
   },
   {
+    "kind": "wheelbarrow",
+    "words": [
+      "wheelbarrow",
+      "wheel barrow",
+      "brouette"
+    ],
+    "files": [
+      {
+        "file": "hand-truck/2.webp",
+        "source": "https://commons.wikimedia.org/wiki/File:Carretilla_Truper.jpg",
+        "licence": "CC BY 4.0",
+        "author": "Mark Gasoline"
+      }
+    ]
+  },
+  {
     "kind": "hand-truck",
     "files": [
       {
@@ -1211,12 +1227,6 @@
         "source": "https://commons.wikimedia.org/wiki/File:Carregador_mala.JPG",
         "licence": "CC BY 3.0",
         "author": "Andrevruas"
-      },
-      {
-        "file": "hand-truck/2.webp",
-        "source": "https://commons.wikimedia.org/wiki/File:Carretilla_Truper.jpg",
-        "licence": "CC BY 4.0",
-        "author": "Mark Gasoline"
       }
     ]
   },

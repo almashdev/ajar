@@ -85,7 +85,7 @@ export const DRAWN: Record<string, string> = {
   'snow-blower': 'snowblower, snow thrower, snow plow, souffleuse, souffleuse a neige',
   'leaf-blower': 'backpack blower, souffleur, souffleur a feuilles',
   'hot-tub': 'spa, jacuzzi, whirlpool, bain tourbillon',
-  'hand-truck': 'dolly, appliance dolly, moving dolly, piano dolly, furniture dolly, cart, utility cart, stair climber, wheelbarrow, trolley, diable, chariot, brouette',
+  'hand-truck': 'dolly, appliance dolly, moving dolly, piano dolly, furniture dolly, cart, utility cart, stair climber, trolley, diable, chariot',
   'moving-blanket': 'blanket, furniture pad, moving pad, strap, ratchet strap, tarp, couverture, bache, sangle',
   'moving-boxes': 'moving box, box, packing box, wardrobe box, tote, moving kit, crate, boite',
   'pallet-jack': 'pallet truck, pump truck, pallet, transpalette',

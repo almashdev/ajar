@@ -55,6 +55,11 @@ select test.eq('both stand on their page', (select count(*)::integer from app.ac
 select test.ok('a yes to their request still reaches them', (app.notify_plan(:'po', 'rent_request_accepted') ->> 'email')::boolean);
 select test.eq('and no marketing', app.email_may_send(:'pomail', 'marketing'), false);
 select app.door(:'sup', 'aal2', 'staff_do', 'account_person_only', jsonb_build_object('id', :'po', 'on', false));
+-- staff see that no email reaches a person
+select test.eq('an address that works says nothing', app.door(:'sup', 'aal2', 'staff_read', 'account', jsonb_build_object('id', :'po')) ->> 'email_stopped', null);
+insert into app.email_suppression (address, reason) select lower(email), 'bounce' from app.account where id = :'po';
+select test.eq('an address that bounced is named on the account', app.door(:'sup', 'aal2', 'staff_read', 'account', jsonb_build_object('id', :'po')) ->> 'email_stopped', 'bounce');
+delete from app.email_suppression where address = (select lower(email) from app.account where id = :'po');
 select test.eq('it can be undone', (app.notify_plan(:'po', 'rental_pickup_soon') ->> 'email')::boolean, true);
 -- ---- the agents' words
 select test.ok('no promise of money or free days, no "nobody is here", no "wait to sign"', (select bool_and(x ~* s.banned) from app.agent_setting s, unnest(array['We will give you two free days.', 'We can refund you today.', 'I''ll add a credit.', 'We have paused your charge.', 'Nobody is here right now.', 'Please wait to sign.', 'Do not pay yet.', 'Hold off on signing for now.']) x));

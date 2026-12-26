@@ -10,7 +10,7 @@ import { STATUS_WORDS, day, money, plural, when } from '@/lib/format';
 import { gone, refuse, type Ctx } from '../registry';
 import { AGAIN, gateTotals, heldLine, HOWS, LOST, lostWord, nextLine, RESULTS, sourceWords, type GateDay } from '@almash/kit/leads';
 import { AGE, FORM_WORDS, HOW_IN, SORT, WHOSE } from '@/features/leads/names';
-import { LEAD_STATE, sayState } from '@/features/staff/words';
+import { EMAIL_STOPPED, LEAD_STATE, sayState } from '@/features/staff/words';
 import { STATE_WORD, stateLine, type DocRow, type DocView } from '@almash/kit/sign-docs';
 import { SIGN_WORDS } from '@/features/documents/words';
 import { signDocs } from '@/server/sign-docs';
@@ -40,7 +40,7 @@ page({
 interface Risk { score: number; age_days: number; fraud_at: string | null; flags: Array<{ code: string; level: number; text: string }>; id: { status: string; valid_until: string | null } | null;
   payments: { paid: number; failed: number; paid_cents: number; refunded_cents: number }; disputes: number; claims: number; cancelled: number; late: number; rating: { count: number; average: number | null }; duplicates: number; timeline: Array<{ at: string; what: string; url?: string }> }
 const LEVEL = ['', 'Watch', 'Look now', 'Act'];
-interface Acc { id: string; name: string; email: string; phone: string | null; verified: boolean; lister_status: string; lister_type: string | null; lister_answers: Record<string, string>; suspended: boolean; suspended_reason: string | null; person_only: boolean; person_only_why: string | null; created_at: string;
+interface Acc { id: string; name: string; email: string; phone: string | null; verified: boolean; lister_status: string; lister_type: string | null; lister_answers: Record<string, string>; suspended: boolean; suspended_reason: string | null; person_only: boolean; person_only_why: string | null; email_stopped: string | null; created_at: string;
   listings: Array<{ id: string; title: string; slug: string | null; status: string }>; requests: Array<{ id: string; number: string; status: string; as: string; created_at: string }> }
 page({
   route: '/staff/accounts/:id',
@@ -53,6 +53,7 @@ page({
     return { title: a.name, ...(a.phone ? { bar: [barCall('account', a.id)] } : {}), blocks: [
       ...(issues.length ? [h2('Data checks'), ...issues, remind(a.id)] : []),
       kv([['Email', `${a.email} (${a.verified ? 'confirmed' : 'not confirmed'})`], ['Phone', a.phone ?? 'None'], ['Lister', `${a.lister_status}${a.lister_type ? `, ${a.lister_type}` : ''}`], ...Object.entries(a.lister_answers).map(([k, v]): [string, string] => [k.replace(/_/g, ' '), v]), ['Joined', when(a.created_at)], ...(a.suspended ? [['Suspended', a.suspended_reason ?? ''] as [string, string]] : [])]),
+      ...(a.email_stopped ? [note('warn', EMAIL_STOPPED[a.email_stopped]!)] : []),
       ...(a.phone ? [call(c, 'account', a.id)] : []),
       ...(act ? [a.suspended ? button('Lift the suspension', 'account_suspend', { id, on: 'false' }) : form('suspend', 'account_suspend', 'Suspend account', [text('reason', 'Reason', '', req)], { id, on: 'true' }, 'Suspend this account? It is signed out at once.')] : []),
       ...(act || may(c, 'support') ? a.person_only ? [note('warn', `Only a person writes to this customer. ${a.person_only_why ?? ''}`.trim()), button('Let the site write again', 'account_person_only', { id, on: 'false' })]
