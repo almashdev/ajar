@@ -1,11 +1,12 @@
 import 'server-only';
-import { codeThenAi, siteAnswer, type BrandChat, type StaffDb, type VisitorDeps } from '@almash/kit/chat';
+import { codeThenAi, percentsIn, siteAnswer, type BrandChat, type StaffDb, type VisitorDeps } from '@almash/kit/chat';
 import { cleanLead, dedupeKey } from '@almash/kit/src/track/leads.ts';
 import { api, repo } from '@/lib/db/repo';
 import { env } from '@/lib/env';
 import { visitorKey, withinLimit } from '@/server/account';
 import { sendEmail } from '@/server/mail';
 import { siteAi } from '@/server/site-ai';
+import { faqItems } from '@/server/faq';
 import { boot } from '@/server/site';
 import { chatAsk } from '@/features/chat/ask';
 import { ESCALATE, FAQS, HOLD } from '@/features/chat/topics';
@@ -15,7 +16,7 @@ import { readFeed, whereNow } from '@/server/feed';
 import { readShops } from '@/server/shops';
 
 // Live chat on ajar.rent (kit chat, migration 0094). The assistant runs in plain code first (kit rulesAgent, REQ-086), then on the website's AI (site-ai.ts, REQ-142). It
-// answers from the facts below, never states a price or a fee (each listing and the checkout show them), and hands over
+// answers from the facts below and the site's FAQ, never states an item's price (each listing and the checkout show it), and hands over
 // to a person for anything else. A chat that leaves contact details becomes a lead, the same way the contact form does.
 type J = Record<string, unknown>;
 const call = async <T,>(fn: string, args: Record<string, unknown>): Promise<T> => (await repo()).rpc<T>(fn, args, { schema: 'app', context: { chat: fn } });
@@ -41,21 +42,22 @@ export const staffDb: StaffDb = {
 };
 
 export async function ajarChat(): Promise<BrandChat> {
-  const b = await boot();
+  const [b, faq] = await Promise.all([boot(), faqItems()]);
   const categories = b.categories.map((c) => c.name);
   return {
     brand: 'Ajar',
     about: 'the assistant in the live chat of ajar.rent, a marketplace where people rent items from each other: listers list items, renters send rent requests.',
     facts: () => [
       `Item categories: ${categories.join(', ') || 'listed on the Catalogue page (/catalogue)'}.`,
-      'Prices and fees: never state a price, a fee or a deposit. Each listing shows its price and deposit, and the checkout shows the total before anyone pays.',
+      'Never state the price or the deposit of an item. Each listing shows its price and deposit, and the checkout shows the total before anyone pays.',
       'How renting works: find an item, send a rent request (free), the lister answers, then the renter signs the rental terms and pays by card, picks the item up and returns it. The steps are on /how-it-works.',
       'Cancellations: the rules are on /cancellation-policy.',
       'Safety: people are verified, the item is photographed at handover and a card hold covers damage. See /trust-and-safety.',
       'Listing an item is free: see /list-your-items. It takes a few minutes from a phone. Ajar keeps a commission only when the lister earns.',
-      'A person on the team can answer anything else: in this chat or from the Contact page (/contact).'
+      'A person on the team can answer anything else: in this chat or from the Contact page (/contact).',
+      ...faq.map((x) => `Q: ${x.question} A: ${x.answer}`)
     ].join('\n'),
-    allowed: () => ({ cents: [], percents: [] }),
+    allowed: () => ({ cents: [], percents: percentsIn(faq.map((x) => x.answer).join(' ')) }),
     neverSay: ['guarantee', 'discount', 'free delivery'],
     // Instant reply (REQ-103): an insurance, damage or payment question reads a fixed answer at once, then a person replies.
     escalate: ESCALATE, hold: HOLD,

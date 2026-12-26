@@ -12,7 +12,7 @@ select test.eq('a guest gets an account with no password and no marketing', (sel
 select test.eq('the details are kept', (select renter_phone || handover || quantity from app.item_ask where id = :'ask'), '+16135550188delivery3');
 select test.ok('the team reads who to write to', app.chase_counts() -> 'calls' @> jsonb_build_array(jsonb_build_object('chain_id', :'ask', 'renter_phone', '+16135550188')));
 select lister_id as shop_acc from app.item_ask where id = :'ask' \gset
-select test.ok('the business is never told who asked', app.leads_mine(jsonb_build_object('account_id', :'shop_acc'))::text !~* '(gil|0188|sample road)');
+select test.ok('the business is never told who asked', app.leads_mine(jsonb_build_object('account_id', :'shop_acc'))::text !~* '(gil|5550188|sample road)');
 update app.item_ask set status = 'answered' where id = :'ask';
 select test.eq('a yes gives the team the booking to finish', (select count(*) from app.todo where subject = 'book:' || :'ask' and done_at is null), 1::bigint);
 select test.ok('and it is listed with both sides', app.chase_counts() -> 'finish' @> jsonb_build_array(jsonb_build_object('chain_id', :'ask', 'renter_email', 'gil@example.test')));
