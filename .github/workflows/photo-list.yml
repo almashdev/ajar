@@ -1,0 +1,17 @@
+# Temporary, on this branch only: collects freely licensed photo candidates to look at (REQ-129)
+name: photo-list
+on:
+  push:
+    branches: ['claude/example-photo-list-dec26']
+permissions: { contents: read }
+jobs:
+  collect:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 330
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 -I get.py
+        working-directory: .github/photo-list
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: photos, path: .github/photo-list/out, retention-days: 3 }
