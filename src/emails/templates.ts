@@ -192,6 +192,12 @@ export const TEMPLATES: Record<string, Make> = {
   // one email in all about a form that was not sent (almash REQ-123); the form and the page are the person's own
   renter_finish_request: (d, o) => ({ category: 'marketing', unsubscribeUrl: s(d, 'unsubscribe'), subject: d.form === 'signup' ? 'Finish your account' : 'Finish what you started', preheader: 'It takes about a minute.', heading: d.form === 'signup' ? 'Your account is almost ready' : 'You did not send your form',
     blocks: [p(`Hi, you started ${({ rent_request: 'a rent request', item_ask: 'a question to a rental shop', wanted: 'a request for an item', signup: 'an account', lister: 'a question about listing' } as Record<string, string>)[s(d, 'form')] ?? 'a message to our team'} and it did not reach us yet.`), btn('Finish it now', `${o}${s(d, 'path') || '/contact'}`), small('Changed your mind? Do nothing: we do not write about it again.')] }),
+  // a greeting on a holiday (REQ-132): the words are written in Admin; the code and the points show only when this person has them
+  holiday_greeting: (d, o) => { const g = d.gift && typeof d.gift === 'object' ? d.gift as { code: string; saves: string; until: string } : null, pts = s(d, 'gift_points');
+    return { category: 'marketing', unsubscribeUrl: s(d, 'unsubscribe'), subject: s(d, 'greeting'), preheader: g ? `A small gift inside: ${g.saves}.` : pts ? `A small gift: ${pts}.` : 'From everyone at Ajar.', heading: s(d, 'greeting'),
+      blocks: [p(s(d, 'hello')), p(s(d, 'greeting_text')), ...(pts ? [p(`We added ${pts} to your rewards as a gift.`)] : []),
+        ...(g ? [p('This code is for your next rental:'), { kind: 'facts', rows: [['Code', g.code], ['You save', g.saves], ['Works until', g.until]] } as Block] : []),
+        btn(g ? 'Find something to rent' : 'Visit Ajar', g ? `${o}/rent` : o), ...(g ? [small('Type it under Promo code on the rent form. It comes off the rental price, works once for each person, and is not added to another code.')] : [])] }; },
   staff_site_health: (d, o) => ({ category: 'staff', subject: `Ajar site health: ${s(d, 'problem')}`, preheader: 'A check failed.', heading: 'A site check failed',
     blocks: [{ kind: 'facts', rows: [['Check', s(d, 'problem')], ['Since', s(d, 'since')]] }, btn('Open site health', `${o}/admin/health`)] }),
   lister_booking_new: (d, o) => ({ subject: `Booked: ${s(d, 'title')}`, preheader: 'Instant book accepted a rental for you.', heading: 'You have a new booking',

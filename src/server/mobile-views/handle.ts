@@ -15,6 +15,7 @@ import { uploadKey } from '@/server/uploads';
 import { glanceCard, glanceOpen } from '@/server/glance';
 import { alertSeen } from '@/server/alert-seen';
 import { liveMap } from '@/server/live-map';
+import { appVoice, MAX_VOICE_BYTES, VOICE_DAILY_CAP } from '@almash/kit/dictation';
 import { bugReport } from '@/server/bug-report';
 
 const MAX_JSON = 64 * 1024, MAX_UPLOAD = 12 * 1024 * 1024, MAX_BUG = 32 * 1024 * 1024;
@@ -128,8 +129,18 @@ function errorDoc(code: string, path: string): ViewDoc | undefined {
   return undefined;
 }
 
+/** Speak instead of typing, for a member or the team: the clip becomes words and is thrown away. */
+const MEMBER_CLIPS = 20;
+async function voice(req: Request, call: AppCall): Promise<Out> {
+  const [m, s] = await Promise.all([call.member ? currentAccount() : null, call.staff ? currentStaff() : null]);
+  // a signed-in person's clip, read only up to the largest one
+  const clip = req.method === 'POST' && (m || s) ? new Request(req.url, { method: 'POST', headers: { 'content-type': req.headers.get('content-type') ?? '' }, body: new Uint8Array(await capped(req, MAX_VOICE_BYTES + 64 * 1024)) }) : req;
+  return appVoice(clip, { who: m?.id ?? s?.id ?? null, within: (id) => withinLimit('voice', s ? VOICE_DAILY_CAP : MEMBER_CLIPS, '1 day', id), env: process.env });
+}
+
 export async function handleViews(req: Request, url: URL, segments: string[]): Promise<Out> {
   const call = readToken(req.headers.get('authorization'));
+  if (segments[0] === 'voice' && segments.length === 1) return inApp(call, () => voice(req, call).catch((e): Out => { if (e instanceof ApiRefusal) return { status: e.status, body: { ok: false, code: e.code, error: e.message } }; throw e; }));
   // the app keeps a new token, or forgets the old one, from `session` on the answer
   const ok = (data: unknown): Out => ({ status: 200, body: { ok: true, data: call.issued || call.ended ? { ...(data as object), session: call.issued } : data } });
   const refused = (status: number, code: string, error: string): Out => {

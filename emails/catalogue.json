@@ -2,6 +2,11 @@
  "brand": "Ajar",
  "sample": {
   "photos": true,
+  "greeting": "Happy Thanksgiving",
+  "greeting_text": "We are thankful for you. We wish you a full table and a good long weekend.",
+  "hello": "Hi Sam,",
+  "gift": { "code": "THANKSGIVINGGIFT27", "saves": "5% off, up to $50", "until": "Mon, Oct 25, 2027" },
+  "gift_points": "100 points",
   "first": "Sam",
   "address": "100 Sample Street, Toronto, Ontario M5V 0A0",
   "contact": "questions@example.test",
@@ -347,6 +352,11 @@
    "code": "staff_lead_new",
    "to": "staff",
    "category": "staff"
+  },
+  {
+   "code": "holiday_greeting",
+   "to": "person",
+   "category": "marketing"
   },
   {
    "code": "renter_finish_request",

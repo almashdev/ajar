@@ -50,6 +50,7 @@
     "eslint": "^9.39.5",
     "eslint-config-next": "16.4.6",
     "hyparquet": "1.35.3",
+    "pdfjs-dist": "4.10.38",
     "typescript": "^5.9.3"
   },
   "browserslist": [

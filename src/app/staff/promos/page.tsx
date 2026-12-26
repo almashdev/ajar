@@ -1,4 +1,9 @@
-import { asStaff, requireStaff } from '@/server/staff';
+import '@almash/kit/greetings/greetings.css';
+import Link from 'next/link';
+import { GreetingsAdmin } from '@almash/kit/greetings';
+import type { GreetingList } from '@almash/kit/greetings/model';
+import { asStaff, mayChange, requireStaff } from '@/server/staff';
+import { saveGreeting } from '@/server/actions/greetings';
 import { Do, Table } from '@/features/staff/ui';
 import { boot } from '@/server/site';
 import { holidaysAhead } from '@/lib/holidays-ahead';
@@ -7,18 +12,34 @@ import { day, money } from '@/lib/format';
 // Promo codes (row 100): Marketing and Admin make codes with rules and stop them; everyone sees how they are used.
 // Ajar pays every discount; the ledger books it to Promotions and goodwill credit.
 type Row = { code: string; kind: 'percent' | 'flat' | 'fee_percent'; value: number; label: string | null; active: boolean; expires_at: string | null; starts_at: string | null; min_days: number | null; announce: boolean; min_units: number | null;
-  min_subtotal_cents: number | null; category_id: string | null; max_uses: number | null; uses: number; first_rental: boolean; discount_cents: number };
+  min_subtotal_cents: number | null; category_id: string | null; max_uses: number | null; max_off_cents: number | null; uses: number; first_rental: boolean; discount_cents: number };
 const what = (r: Row) => r.kind === 'flat' ? `${money(r.value)} off` : r.kind === 'percent' ? `${r.value}% off` : `${r.value}% off the service fee`;
-const rules = (r: Row) => [r.min_days ? `${r.min_days}+ days` : '', r.min_units ? `${r.min_units}+ items` : '', r.min_subtotal_cents ? `${money(r.min_subtotal_cents)}+` : '', r.category_id ?? '', r.first_rental ? 'first rental' : '',
+const rules = (r: Row) => [r.max_off_cents ? `up to ${money(r.max_off_cents)}` : '', r.min_days ? `${r.min_days}+ days` : '', r.min_units ? `${r.min_units}+ items` : '', r.min_subtotal_cents ? `${money(r.min_subtotal_cents)}+` : '', r.category_id ?? '', r.first_rental ? 'first rental' : '',
   r.starts_at ? `from ${day(r.starts_at)}` : '', r.expires_at ? `until ${day(r.expires_at)}` : '', r.announce ? 'on the home page' : ''].filter(Boolean).join(', ') || 'None';
-export default async function Promos() {
-  const s = await requireStaff('/staff/promos');
+const tabs = (greetings: boolean) => <ul className="chips"><li><Link href="/staff/promos" aria-current={greetings ? undefined : 'page'}>Codes</Link></li><li><Link href="/staff/promos?view=greetings" aria-current={greetings ? 'page' : undefined}>Holiday greetings</Link></li></ul>;
+/** The email of each holiday with its gift (REQ-132). An Admin changes it; the other desks read it. */
+async function Greetings({ admin, said }: { admin: boolean; said: string }) {
+  const [d, write] = await Promise.all([asStaff<GreetingList & { address: boolean }>('staff_read', 'greetings'), mayChange('content')]);
+  return (
+    <>
+      <h1>Promo codes</h1>
+      {tabs(true)}
+      {said === 'saved' ? <p className="note ok" role="status">Saved.</p> : said ? <p className="note bad" role="alert">{said === 'percent' ? 'Use a whole percent, for example 5.' : 'Not saved. Check the numbers, and move a day by 7 days at most, not into the past.'}</p> : null}
+      {d.address ? null : <p className="muted">Nothing is sent yet: {admin ? <>write our mailing address in <Link href="/admin/settings">Settings</Link> first.</> : 'an Admin first writes our mailing address in Settings.'}</p>}
+      <GreetingsAdmin data={d} save={admin && write ? saveGreeting : undefined} />
+    </>
+  );
+}
+export default async function Promos({ searchParams }: { searchParams: Promise<{ view?: string; said?: string }> }) {
+  const s = await requireStaff('/staff/promos'), q = await searchParams;
+  if (q.view === 'greetings') return <Greetings admin={s.role === 'admin'} said={q.said ?? ''} />;
   const [r, b] = await Promise.all([asStaff<{ rows: Row[]; game: { issued: number; used: number } }>('staff_read', 'promos'), boot()]);
   const edit = s.role === 'admin' || s.role === 'marketing';
   const holidays = holidaysAhead(new Date()), made = new Set(r.rows.map((x) => x.code));
   return (
     <>
       <h1>Promo codes</h1>
+      {tabs(false)}
       <p className="muted">Renters enter a code on the rent form. A code takes a percent off the rental, an amount off, or a percent off the service fee. Ajar pays the discount; listers always get their full share. Game prizes: {r.game.issued} sent, {r.game.used} used.</p>
       <Table label="Promo codes" empty="No codes yet." head={['Code', 'Gives', 'Rules', 'Used', 'Given away', ...(edit ? ['Stop'] : [])]} rows={r.rows.map((x) => [<strong key="c">{x.code}{x.active ? '' : ' (stopped)'}</strong>, what(x), rules(x),
         `${x.uses}${x.max_uses ? ` of ${x.max_uses}` : ''}`, money(x.discount_cents), ...(edit && x.active ? [<Do key="s" name="promo_save" values={{ code: x.code, action: 'stop' }} label="Stop" done="Stopped." />] : edit ? [''] : [])])} />

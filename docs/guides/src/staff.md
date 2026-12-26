@@ -274,7 +274,7 @@ Listers pay to put a listing first in its category (featured) or in the Sponsore
 > blurb: What is ready, what is held and what is still missing.
 
 1. **Rental businesses** shows how many shops are ready, held, sent, claimed and removed. An Admin can open **See the email** to read exactly what a shop gets.
-2. A shop is ready only when its own public page shows the address and has no note against commercial email.
+2. A shop is ready only when its own public page shows the address and has no note against commercial email. **With their turn today** is the part that can get its invitation now: each shop has 30 days in every 120, so that Ajar and Boook.ca never write to one business close together.
 3. Nothing is sent while the switch is off. Before an Admin turns it on: write our mailing address in **Settings** and check the number of emails a day.
 
 ## Stays, boats, jet skis and chauffeurs {#stays-boats}
@@ -331,6 +331,7 @@ Listers pay to put a listing first in its category (featured) or in the Sponsore
 5. **Activity** shows recent events across the site.
 6. On your phone, sign in to the Ajar app with your staff account and allow alerts. You get the alerts of your own desks, and a press opens the page. **Settings** in the app turns them off for that phone.
 7. The app's widget shows the numbers of your desks: handovers, late items, requests, chats and what your role decides. On an iPhone, hold it and choose **Edit Widget**, then **Show** to put one desk first.
+8. In the app, press **Speak instead of typing** under a long box, or **Fill by voice** on a long form. Read the words before you save. Team pages need a signal: they are never kept on the phone.
 
 ## Report a bug {#bugs}
 > blurb: Tell an Admin what went wrong.
@@ -514,10 +515,11 @@ The agent of your role answers people who wait, works some to-dos and checks a s
 > blurb: Codes with rules, points, and tips that go to listers.
 
 1. **Promo codes** lists every code with its rules, uses and the amount given away. Marketing and Admin make codes (percent off, amount off, or percent off the service fee) with a start, an end, a smallest number of days or items or amount, a category, a use limit and first rental only, and **Stop** them. **Holidays ahead** plans a code for a public holiday: it starts and stops by itself and shows on the home page while it runs.
-2. Ajar pays every discount. The ledger books it to Promotions and goodwill credit (5020) with the rental's payment; the lister's share never changes.
-3. Reward points (Settings): 1 point for each dollar of a finished rental, 500 points become $5 of wallet credit.
-4. Tips go to the lister in full: no fee, no commission, no tax. A tip at checkout is part of the rental's total; a tip after the rental is its own payment (AJT- numbers). The ledger holds tips in 2200 and moves them to the lister's payable (2000) when the rental closes, journal kind tip.
-5. New categories: Equipment hire, Vehicles and trailers (Admin approves listings), Boats and watercraft (Admin approves listings), Small stays and Chauffeurs (Admin approves listings), Adventure and sports, each with filters.
+2. **Holiday greetings**, on the same page, shows the email members get on each holiday: its words, its next day and how many people the last one reached. Admin changes the gift, the words and the days there. Only members who agreed to marketing email get one, and nothing is sent while our mailing address in Settings is empty.
+3. Ajar pays every discount. The ledger books it to Promotions and goodwill credit (5020) with the rental's payment; the lister's share never changes.
+4. Reward points (Settings): 1 point for each dollar of a finished rental, 500 points become $5 of wallet credit.
+5. Tips go to the lister in full: no fee, no commission, no tax. A tip at checkout is part of the rental's total; a tip after the rental is its own payment (AJT- numbers). The ledger holds tips in 2200 and moves them to the lister's payable (2000) when the rental closes, journal kind tip.
+6. New categories: Equipment hire, Vehicles and trailers (Admin approves listings), Boats and watercraft (Admin approves listings), Small stays and Chauffeurs (Admin approves listings), Adventure and sports, each with filters.
 
 ## Check-in visits and lister onboarding {#checkins}
 > blurb: Monthly check-in visits on long rentals, and every listing on its way to going live.
