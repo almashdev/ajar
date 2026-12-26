@@ -440,6 +440,14 @@ How to use this file:
 - Rule: on each holiday every member who agreed to marketing email gets one greeting, never late: a promo code with a cap (5% off, up to $50, 14 days, once a person, one code a rental) and 100 reward points. A day of remembrance has the words only. Nothing goes without our mailing address, to someone who unsubscribed, owes money or has an open claim or dispute. An Admin changes the words, the days and the gift.
 - Done when: live, the mailing address is in Settings, and Promo codes, Holiday greetings shows a holiday with the number of people it reached.
 
+### A text STOP also stops marketing email (platform REQ-132)
+- Status: in progress (built; open: the release, and the check that the hub's list arrived)
+- Proof: db/migrations/0222_text_stop.sql, src/app/internal/v1/[...path]/route.ts (POST /comms/stops), docs/changes/0222_text_stop.md
+- Test: db/tests/99_yp_promos_tips.sql, db/tests/99_zzzzzzzzzzzzzzzzzzzzz_invite_turn.sql, tests/e2e/run.mjs
+- Asked: Dec 26 2026 (by the project's coordinator)
+- Rule: someone who texts STOP on the shared line gets no marketing email of this business either; START ends it; email about a rental or payment still goes.
+- Done when: live shows schema 0222 or newer and `app.text_stops_known()` is true.
+
 ### New cars and listings arrive by themselves, on Ajar and Boook (Dec 25)
 - Status: in progress
 - Proof: db/migrations/0149_feed_sync.sql, src/server/cars.ts, src/server/supply.ts, src/server/jobs/tick.ts (cars_feed, boook_feed, cars_send)

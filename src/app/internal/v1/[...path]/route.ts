@@ -1,5 +1,6 @@
 import { createInternalHandler, healthPayload, ApiFailure, REQUIRED_ACTIONS, type Route, type RouteContext } from '@almash/kit/src/internal/handler.ts';
 import { decodeCursor, page } from '@almash/kit/src/internal/envelope.ts';
+import { textStopsRoute } from '@almash/kit/src/comms/text-stops.ts';
 import { APPROVAL_ACTIONS, bridgeFailure, parseApprovalAction, parseDoorCall } from '@almash/kit/src/internal/bridge.ts';
 import { api, Refusal } from '@/lib/db/repo';
 import { env, SLUG } from '@/lib/env';
@@ -104,6 +105,8 @@ const routes: Record<string, Route> = {
   'GET /staff': { async handle(c) { return { data: (await api<Row[]>('int_staff', { limit: c.limit })).slice(0, c.limit), next_cursor: null }; } },
   'POST /staff/sync': { async handle(c) { try { return { data: await api<Row>('int_staff_sync', (c.body ?? {}) as Row) }; } catch (e) { return refusal(e); } } },
   'POST /staff/revoke': { async handle(c) { return { data: await api<Row>('int_revoke', (c.body ?? {}) as Row) }; } },
+  // the shared line's whole STOP list: those people get no marketing email here either (REQ-132)
+  'POST /comms/stops': textStopsRoute((numbers) => api('text_stops_set', { numbers })),
   // the hub's admin bridge (kit internal/bridge.ts): approvals, and this business's own door for the names it lists
   'GET /approvals': { actor: true, async handle() { return { data: await api('int_approvals') }; } },
   'GET /door/catalog': { actor: true, async handle() { return { data: await api('int_hub_catalog') }; } },
