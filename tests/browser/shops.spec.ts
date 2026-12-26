@@ -278,7 +278,7 @@ test('the photos of a shop\u2019s own website: with a credit, all on the item pa
   test.setTimeout(120_000);
   const src = (n: number) => `https://coast.example.test/photos/${n}.jpg`;
   // the page asks our own address for photo n, counted from 0: the browser never talks to the shop
-  const at = (n: number) => new RegExp(`^/media/site/[0-9a-f-]{36}/${n - 1}\\?v=[0-9a-f]{8}$`), direct: string[] = [];
+  const at = (n: number) => new RegExp(`^/media/site/[0-9a-f-]{36}/${n - 1}\\?v=[0-9a-f]{8}(&w=(256|480|1280))?$`), direct: string[] = [];
   const [i] = await sql`update app.source_item i set photos = ${[1, 2, 3, 4].map(src)}, photo_url = 'https://coast.example.test/marquee' from app.source_business b where b.id = i.business_id and i.title = 'Sample coast marquee' returning i.id, b.id as shop, b.slug`;
   await sql`update app.source_business set photos_off = false, email = coalesce(email, 'shop-coast@example.test'), claim_token_hash = app.token_hash('abababababababababababababababababababababababababababababababab'), claim_token_expires_at = now() + interval '1 day' where id = ${i!.shop}`;
   let down = false, silent = false;
