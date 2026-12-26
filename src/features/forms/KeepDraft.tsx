@@ -14,11 +14,12 @@ export function KeepDraft({ id }: { id: string }) {
     try {
       const d = JSON.parse(localStorage.getItem(keyOf(id)) ?? 'null') as { at: number; v: Record<string, string> } | null;
       if (d && Date.now() - d.at < HOURS * 3_600_000) {
-        for (const f of fields()) if (d.v[f.name]) f.value = d.v[f.name]!;
+        // a radio is picked by pressing it, so what the page shows around it follows
+        for (const f of fields()) if (d.v[f.name]) { if (f.type === 'radio') { if (f.value === d.v[f.name]) f.click(); } else f.value = d.v[f.name]!; }
         if (at.current) at.current.textContent = 'We kept what you typed. Check it and send.';
       } else localStorage.removeItem(keyOf(id));
     } catch { /* no storage in this browser: the form still works */ }
-    const save = () => { try { localStorage.setItem(keyOf(id), JSON.stringify({ at: Date.now(), v: Object.fromEntries(fields().map((f) => [f.name, f.value])) })); } catch { /* the same */ } };
+    const save = () => { try { localStorage.setItem(keyOf(id), JSON.stringify({ at: Date.now(), v: Object.fromEntries(fields().filter((f) => f.type !== 'radio' || (f as HTMLInputElement).checked).map((f) => [f.name, f.value])) })); } catch { /* the same */ } };
     form.addEventListener('input', save);
     return () => form.removeEventListener('input', save);
   }, [id]);

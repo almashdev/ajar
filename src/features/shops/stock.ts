@@ -11,7 +11,7 @@ export const STOCK_PER = 24;
 /** An item of a shop as a card of the marketplace. */
 export const stockCard = (x: StockRow): FeedRow => {
   const [price, unit] = ([[x.day, 'day'], [x.weekend, 'weekend'], [x.week, 'week'], [x.flat, 'flat']] as const).find(([v]) => v) ?? [null, null];
-  return { src: 'shop', id: x.id, title: x.title, category_id: x.category_id, tag: x.tag, price, unit, currency: 'CAD', photo: x.photo, photo_alt: null, photo_from: x.photo_from, place: x.place, region: null, km: x.km === null ? null : Math.round(x.km), by: x.shop, by_url: `/shops/${x.slug}`, url: `/ask/${x.id}`, external: false, rating: null, reviews: 0 };
+  return { src: 'shop', id: x.id, title: x.title, category_id: x.category_id, tag: x.tag, price, unit, currency: 'CAD', photo: x.photo, photo_alt: null, photo_from: x.photo_from, place: x.place, region: null, km: x.km === null ? null : Math.round(x.km), by: x.shop, by_url: `/shops/${x.slug}`, url: `/request/${x.id}`, external: false, rating: null, reviews: 0 };
 };
 export const countText = (s: Pick<Stock, 'total' | 'more'>): string => `${s.more ? 'More than ' : ''}${count(s.total)} ${s.total === 1 ? 'item' : 'items'}`;
 export const STOCK_NOTE = 'Prices can change.';

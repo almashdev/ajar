@@ -16,7 +16,7 @@ import { drawn, paidRow, readFacets, readFeed, whereNow } from '@/server/feed';
 import { aroundItem, kmTo, readItem } from '@/server/item';
 import { itemsPage, readShops, readStock } from '@/server/shops';
 import { boot, promoted, type Card } from '@/server/site';
-import { caught, gone, run, view, type Ctx } from '../registry';
+import { caught, gone, run, view, type Ctx, done } from '../registry';
 import { noteBlocks, sendShopNote, sendWanted, SHOPS_CREDIT, townOptions, wantedBlocks } from './shops';
 
 // The marketplace in the phone app: the website's feed (src/features/feed) as picture cards, price first. The app asks for the
@@ -145,7 +145,8 @@ view({
 });
 
 const shopMap = (s: { name: string; place: string; lat: number | string | null; lng: number | string | null } | undefined): Block[] => (s && s.lat !== null && s.lng !== null ? [{ t: 'places', title: 'The area', center: { lat: Number(s.lat), lng: Number(s.lng) }, zoomKm: 3, markers: [{ lat: Number(s.lat), lng: Number(s.lng), title: s.name, detail: s.place, main: true }], credit: 'OpenStreetMap contributors' }] : []);
-const STEP_ONE = ['start', 'end', 'time_from', 'time_to', 'handover', 'address', 'quantity'];
+// step one of the app's request travels in the address of step two: no personal data in it (the delivery address is asked there)
+const STEP_ONE = ['start', 'end', 'time_from', 'time_to', 'handover', 'quantity'];
 view({
   route: '/request/:item', auth: 'public',
   get: async (c): Promise<ViewDoc> => {
@@ -167,20 +168,25 @@ view({
       { t: 'h2', text: 'Request this item' },
       // two short steps, as on the website (REQ-052): the dates, then the details
       ...(!c.member ? [{ t: 'button', label: 'Request this item', kind: 'primary', to: `/sign-in?next=${encodeURIComponent(`/request/${x.id}`)}` } as Block]
-        : !c.query.get('start') ? [quiet('Step 1 of 2: your dates'), { t: 'form', id: 'dates', submit: { act: 'next', label: 'Continue', params: { item_id: x.id } }, fields: [{ id: 'start', kind: 'date', label: 'First day', required: true, value: days[0] }, { id: 'end', kind: 'date', label: 'Last day', required: true, value: days[1] },
-          { id: 'time_from', kind: 'select', label: 'Pickup time', value: '10:00', options: TIMES.map(([value, label]) => ({ value, label })) }, { id: 'time_to', kind: 'select', label: 'Return time', value: '17:00', options: TIMES.map(([value, label]) => ({ value, label })) },
-          { id: 'handover', kind: 'select', label: 'How do you want it?', value: 'pickup', options: [{ value: 'pickup', label: 'I will pick it up' }, { value: 'delivery', label: 'Deliver it to me, if it can be' }] }, { id: 'address', kind: 'text', label: 'Delivery address (only for delivery)' },
-          { id: 'quantity', kind: 'number', label: 'How many', required: true, value: '1' }] } as Block]
+        : !c.query.get('start') || c.query.get('edit') ? [quiet('Step 1 of 2: your dates'), { t: 'form', id: 'dates', submit: { act: 'next', label: 'Continue', params: { item_id: x.id } }, fields: [{ id: 'start', kind: 'date', label: 'First day', required: true, value: c.query.get('start') ?? days[0] }, { id: 'end', kind: 'date', label: 'Last day', required: true, value: c.query.get('end') ?? days[1] },
+          { id: 'time_from', kind: 'select', label: 'Pickup time', value: c.query.get('time_from') ?? '10:00', options: TIMES.map(([value, label]) => ({ value, label })) }, { id: 'time_to', kind: 'select', label: 'Return time', value: c.query.get('time_to') ?? '17:00', options: TIMES.map(([value, label]) => ({ value, label })) },
+          { id: 'handover', kind: 'select', label: 'How do you want it?', value: c.query.get('handover') ?? 'pickup', options: [{ value: 'pickup', label: 'I will pick it up' }, { value: 'delivery', label: 'Deliver it to me, if it can be' }] },
+          { id: 'quantity', kind: 'number', label: 'How many', required: true, value: c.query.get('quantity') ?? '1' }] } as Block]
         : [quiet('Step 2 of 2: your details'), caught({ t: 'form', id: 'ask', submit: { act: 'ask', label: 'Send request', params: { item_id: x.id, ...Object.fromEntries(STEP_ONE.map((k) => [k, c.query.get(k) ?? ''])) } }, fields: [
-          { id: 'phone', kind: 'text', label: 'Phone', required: true, value: c.member.phone ?? '' }, { id: 'message', kind: 'long', label: 'Note (optional)' },
+          ...(c.query.get('handover') === 'delivery' ? [{ id: 'address', kind: 'text' as const, label: 'Delivery address', required: true }] : []), { id: 'phone', kind: 'text', label: 'Phone', required: true, value: c.member.phone ?? '' }, { id: 'message', kind: 'long', label: 'Note (optional)' },
           { id: 'heard', kind: 'select', label: 'How did you hear about us? (optional)', options: HEARD.map(([value, label]) => ({ value, label })) }, { id: 'agree', kind: 'switch', label: 'I agree to the terms and privacy policy' }] }, 'item_ask', true),
-          { t: 'button', label: 'Back', kind: 'quiet', to: `/request/${x.id}` } as Block]),
+          { t: 'button', label: 'Back', kind: 'quiet', to: `/request/${x.id}?${new URLSearchParams([['edit', '1'], ...STEP_ONE.map((k): [string, string] => [k, c.query.get(k) ?? ''])])}` } as Block]),
       { t: 'h2', text: 'Details' }, { t: 'kv', rows: [['Kind', x.category], ['Rented by', x.business], ['Where', shop ? whereOf(shop) : x.place]] }, ...shopMap(shop),
-      ...cards(own, { title: `More from ${x.business}`, more: { label: 'See all', to: `/shops/${x.slug}` } }), ...like
+      ...cards(own, { title: `More from ${x.business}`, more: { label: 'See all', to: `/shops/${x.slug}` } }), ...like,
+      { t: 'button', label: 'Is this your business?', kind: 'quiet', to: `/shops/${x.slug}` }
     ] };
   },
   acts: {
-    next: async (c) => ({ to: `/request/${String(c.body.item_id ?? '')}?${new URLSearchParams(STEP_ONE.map((k) => [k, String(c.body[k] ?? '')]))}` }),
+    next: async (c) => {
+      const v = (k: string) => String(c.body[k] ?? '');
+      if (!v('start') || !v('end') || v('end') < v('start')) return done({ ok: false, message: 'Choose a first day and a last day that is not before it.' });
+      return { to: `/request/${v('item_id')}?${new URLSearchParams(STEP_ONE.map((k) => [k, v(k)]))}` };
+    },
     ask: run(askItem)
   }
 });
