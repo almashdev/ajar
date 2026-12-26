@@ -355,8 +355,9 @@ create function app.api_greeting_open(p jsonb) returns jsonb language plpgsql se
 declare v_address text := btrim(coalesce(app.setting('invite_mail_address') #>> '{}', ''));
 begin
   if v_address = '' then
-    -- midnight is before the hours: nothing opens, and what is left of an earlier day is still stopped
-    perform app.greeting_open(date_trunc('day', now() at time zone 'America/Toronto') at time zone 'America/Toronto');
+    -- app.greeting_open is not called, so nothing can open; an email held back from an earlier day is stopped here as there
+    update app.notification_outbox set status = 'suppressed', last_error = 'the holiday was over'
+     where template = 'holiday_greeting' and status = 'queued' and (created_at at time zone 'America/Toronto')::date < (now() at time zone 'America/Toronto')::date;
     return jsonb_build_object('state', 'no mailing address', 'address', '');
   end if;
   return jsonb_build_object('state', app.greeting_open(), 'address', v_address);
