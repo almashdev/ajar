@@ -127,6 +127,8 @@ export async function lensBlocks(): Promise<Block[]> {
     list((rec?.rows ?? []).map((x) => ({ id: String(x.view), title: x.path, detail: `${when(x.at)} · ${x.device} · ${x.seconds} s · depth ${x.depth}% · ${x.rage} rage, ${x.dead} dead · ${x.channel}` })), 'No recordings.', 'Recent visits'),
     note('accent', 'Replays, heat maps and watching a live visitor are on the website.')];
 }
+/** What the website calls a pin's two kinds. */
+const PIN_WORDS = { lead: 'Lead', order: 'Rental or sale' };
 /** The Live map: the street map where the app has it, and one dot a country where it does not. */
 function mapBlocks(d: LiveData | null): Block[] {
   if (!d) return [note('warn', 'The map could not be read now. Pull down to try again.')];
@@ -137,8 +139,8 @@ function mapBlocks(d: LiveData | null): Block[] {
     by.set(x.country, o);
   }
   const dots: MapDot[] = [...by.values()].map(({ n, ...o }) => ({ ...o, x: Math.round(o.x / n), y: Math.round(o.y / n), r: Math.min(20, 5 + Math.round(Math.sqrt(n) * 2)) }));
-  return [{ t: 'stats', items: [{ label: 'Now', value: String(d.live_now) }, { label: 'Today', value: String(d.today) }, { label: '7 days', value: String(d.days.reduce((n, x) => n + x.n, 0)) }] },
-    { t: 'map', w: 720, h: 360, alt: `${d.live_now} on the site now, ${d.today} today`, dots, live: { site: appUrl(), home: [...CANADA], area: 'Canada', data: d, ask: '/live-map' } }];
+  return [{ t: 'stats', items: [{ label: 'On the site now', value: String(d.live_now) }, { label: 'Today', value: String(d.today) }, { label: 'Last 7 days', value: String(d.days.reduce((n, x) => n + x.n, 0)) }] },
+    { t: 'map', w: 720, h: 360, alt: `${d.live_now} on the site now, ${d.today} today`, dots, live: { site: appUrl(), home: [...CANADA], area: 'Canada', data: d, ask: '/live-map', ...{ words: PIN_WORDS } } }];
 }
 page({
   route: '/staff/visitors',
