@@ -43,7 +43,7 @@ export default async function CheckPage({ params, searchParams }: P) {
         <CheckPhotos request={id} stage={stage} items={m.items} photos={m.photos.map((ph) => ({ key: ph.key, item: ph.item }))} /></section> : null}
       {!done ? <h2>2. Tick what you see</h2> : null}
       {done ? <Results c={m} title="Your check (complete)" /> : (
-        <PhotoForm what="check" group={`check:${id}:${stage}`} label={`The ${stage} check of ${h.number}`} href={`/account/requests/${id}/check?stage=${stage}`} go={`/account/requests/${id}`} submit={`Finish the ${stage} check`} busyText="Saving" testId="handover-form"
+        <PhotoForm key={Object.keys(m.results).length ? 'answered' : 'new'} what="check" group={`check:${id}:${stage}`} label={`The ${stage} check of ${h.number}`} href={`/account/requests/${id}/check?stage=${stage}`} go={`/account/requests/${id}`} submit={`Finish the ${stage} check`} busyText="Saving" testId="handover-form"
           needs={m.items.flatMap((it, i) => (it.photo ? [{ item: String(i), have: m.photos.filter((ph) => ph.item === i).length, min: 1, words: `Add a photo: ${it.label}.` }] : []))}>
           <input type="hidden" name="id" value={id} /><input type="hidden" name="stage" value={stage} /><input type="hidden" name="complete" value="true" />
           {m.items.map((it, i) => (

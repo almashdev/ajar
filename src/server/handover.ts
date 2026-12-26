@@ -36,7 +36,7 @@ export async function useLastReturn(a: Account, fd: FormData): Promise<Done> {
     await api('handover_photo_add', { account_id: a.id, id, stage: 'pickup', item: String(p.item), key, content_type: p.content_type, bytes: p.bytes, taken_at: p.taken_at });
   }
   if (!Object.keys(h.mine.results).length && Object.keys(h.last.results).length) await api('handover_save', { account_id: a.id, id, stage: 'pickup', results: h.last.results });
-  return { ok: true, message: 'The last return is in your check. Look it over, then finish the check.', go: `/account/requests/${id}/check?stage=pickup` };
+  return { ok: true, message: 'The last return is in your check. Look it over, then finish.', go: `/account/requests/${id}/check?stage=pickup` };
 }
 export async function finishVisit(a: Account, fd: FormData): Promise<Done> {
   await api('checkin_complete', { account_id: a.id, id: s(fd, 'id'), checklist: Object.fromEntries(fd.getAll('item').map(String).map((i) => [i, fd.get(`ok:${i}`) === 'yes'])),

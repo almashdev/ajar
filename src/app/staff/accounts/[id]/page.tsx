@@ -33,7 +33,7 @@ export default async function AccountDetail({ params }: { params: Promise<{ id: 
       <StaffDataChecks issues={dc.issues} who={a.name} id={a.id} />
       <div className="card"><dl className="kv"><dt>Email</dt><dd>{a.email} ({a.verified ? 'confirmed' : 'not confirmed'})</dd><dt>Phone</dt><dd>{a.phone ? <>{sayPhone(a.phone)} <CallButton kind="account" id={a.id} /></> : 'None'}</dd>
         <dt>Lister</dt><dd>{sayState(LISTER_STATE, a.lister_status)}{a.lister_type ? `: ${sayState(LISTER_TYPE, a.lister_type)}` : ''}</dd>{Object.entries(a.lister_answers).map(([k, v]) => <span key={k} style={{ display: 'contents' }}><dt>{plainWords(k)}</dt><dd>{v}</dd></span>)}
-        {a.email_stopped ? <><dt>Email</dt><dd><strong>{EMAIL_STOPPED[a.email_stopped]}</strong></dd></> : null}<dt>Joined</dt><dd>{when(a.created_at)}</dd>{a.suspended ? <><dt>Suspended</dt><dd>{a.suspended_reason}</dd></> : null}</dl></div>
+        {a.email_stopped ? <><dt>Email works</dt><dd><strong>No. {EMAIL_STOPPED[a.email_stopped]}</strong></dd></> : null}<dt>Joined</dt><dd>{when(a.created_at)}</dd>{a.suspended ? <><dt>Suspended</dt><dd>{a.suspended_reason}</dd></> : null}</dl></div>
       {may ? <div className="card" style={{ marginTop: 14, maxWidth: 560 }}>{a.suspended
         ? <Do name="account_suspend" values={{ id: a.id, on: 'false' }} label="Lift the suspension" confirm="Let this person sign in again?" done="The account can sign in again." />
         : <Do name="account_suspend" values={{ id: a.id, on: 'true' }} label="Suspend account" variant="danger sm" confirm="Suspend this account? It is signed out at once." done="Suspended and signed out."><label className="field"><span>Reason</span><input type="text" name="reason" required maxLength={200} /></label></Do>}</div> : null}
