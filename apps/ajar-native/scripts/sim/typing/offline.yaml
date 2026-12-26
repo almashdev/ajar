@@ -2,6 +2,8 @@
 appId: rent.ajar.app
 ---
 - launchApp: { stopApp: true }
+# a link that arrives while the app is still starting is not opened; the first page comes from the phone's own copy
+- extendedWaitUntil: { visible: '.* a day\. .*', timeout: 90000 }
 - openLink: ajar://account/calendar
 - extendedWaitUntil: { visible: 'Weak or no signal\. .*', timeout: 60000 }
 - assertNotVisible: No connection.*
