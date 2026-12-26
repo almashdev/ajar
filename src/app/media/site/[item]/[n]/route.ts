@@ -9,7 +9,7 @@ export async function GET(req: Request, ctx: { params: Promise<{ item: string; n
   if (!/^[0-9a-f-]{36}$/.test(item) || !/^\d{1,2}$/.test(n)) return gone();
   const a = await api<{ url: string | null }>('source_photo_file', { item_id: item, n: Number(n) });
   if (!a.url) return gone();
-  const body = await shopPhoto(a.url, new URL(req.url).searchParams.get('w') === '256' ? 256 : 1280);
+  const body = await shopPhoto(a.url, ({ '256': 256, '480': 480 } as Record<string, number>)[new URL(req.url).searchParams.get('w') ?? ''] ?? 1280);
   if (!body) return gone();
   return new Response(body as BodyInit, { headers: { 'content-type': 'image/jpeg', 'cache-control': 'public, max-age=86400', 'x-content-type-options': 'nosniff', 'content-disposition': 'inline' } });
 }

@@ -131,7 +131,7 @@ create function pg_temp.pontoon() returns text language sql as $$ select concat_
 select pg_temp.boat('{}');
 select test.eq('a feed that does not say whose photo it is still works', pg_temp.pontoon(), 'https://boook.ca/a.jpg');
 select pg_temp.boat('{"photo_from": {"name": "Sample Photo Marina", "url": "https://marina.example.test/boats", "more": "x"}}') as bs \gset
-select test.eq('a credit alone is a change', (:'bs'::jsonb ->> 'changed') || ' ' || pg_temp.pontoon(), '1 https://boook.ca/a.jpg Sample Photo Marina https://marina.example.test/boats');
+select test.eq('a credit alone is a change', (:'bs'::jsonb ->> 'changed') || ' ' || pg_temp.pontoon(), '1 https://boook.ca/a.jpg Sample Photo Marina');
 select test.eq('the same again is none', pg_temp.boat('{"photo_from": {"name": "Sample Photo Marina", "url": "https://marina.example.test/boats"}}') ->> 'changed', '0');
 update app.setting set value = 'false' where key = 'source_site_photos';
 select test.eq('the switch holds for them too', pg_temp.pontoon(), '');

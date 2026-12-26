@@ -1,5 +1,12 @@
 -- 0228 REQ-051: a shop's photo is served from our own address, so no page, app or data shows the shop's web address.
 -- Test: db/tests/99_zzzzzzzzzzzzzzzzzzzzzzz_request_through_us.sql
+create function pg_temp.patch_fn(p_sig regprocedure, p_old text, p_new text) returns void language plpgsql as $$
+declare d text := pg_get_functiondef(p_sig);
+begin
+  if position(p_old in d) = 0 then raise exception 'the text to change was not found in %: %', p_sig, left(p_old, 120); end if;
+  execute replace(d, p_old, p_new);
+end $$;
+
 create function app.own_photo(p_item uuid, p_n integer, p_url text) returns text language sql immutable set search_path = app, pg_temp as $$
   select '/media/site/' || p_item || '/' || p_n || '?v=' || left(md5(p_url), 8) $$;
 revoke all on function app.own_photo(uuid, integer, text) from public, anon, authenticated, service_role;
@@ -17,6 +24,16 @@ create function app.api_source_photo_file(p jsonb) returns jsonb language sql st
 revoke all on function app.api_source_photo_file(jsonb) from public, anon, authenticated;
 grant execute on function app.api_source_photo_file(jsonb) to service_role;
 insert into app.api_allow (name) values ('source_photo_file');
+
+-- a partner feed's photo of a business website is shown only when the partner serves it from its own address, and the
+-- credit is a name, never a link to the business
+create function app.partner_photo(p_photos jsonb, p_from jsonb) returns text language sql stable security definer set search_path = app, pg_temp as $$
+  select case when p_from is null then p_photos ->> 0 when coalesce(app.setting_bool('source_site_photos'), false) and p_photos ->> 0 like 'https://boook.ca/%' then p_photos ->> 0 end $$;
+revoke all on function app.partner_photo(jsonb, jsonb) from public, anon, authenticated, service_role;
+select pg_temp.patch_fn('app.api_feed(jsonb)'::regprocedure, $o$case when f.photo_from is null or (select app.setting_bool('source_site_photos')) then f.photos ->> 0 end$o$, $n$app.partner_photo(f.photos, f.photo_from)$n$);
+select pg_temp.patch_fn('app.api_feed(jsonb)'::regprocedure, $o$case when (select app.setting_bool('source_site_photos')) then f.photo_from end$o$,
+  $n$case when f.photo_from is not null and app.partner_photo(f.photos, f.photo_from) is not null then jsonb_build_object('name', f.photo_from ->> 'name') end$n$);
+select pg_temp.patch_fn('app.api_supply_items(jsonb)'::regprocedure, $o$case when f.photo_from is null or (select app.setting_bool('source_site_photos')) then f.photos ->> 0 end$o$, $n$app.partner_photo(f.photos, f.photo_from)$n$);
 
 comment on column app.source_item.photos is 'Addresses of the photos of this item on the shop''s own website. Pages show them from our own address; only a smaller cached copy is kept, for a short while';
 update app.schema_marker set version = 228, applied_at = now();
