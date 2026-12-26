@@ -328,6 +328,39 @@ update app.rental_extension set status = 'cancelled' where id = (:'nc2'::jsonb #
 update app.rental_extension set status = 'failed', no_card = null where id = :'nce';
 select test.eq('extra days refused before this came are not shown as owed', jsonb_array_length(pg_temp.owed(:'r', :'nc')), 0);
 
+-- ---------- the item is back: agreed extra days nobody paid are over (REQ-136)
+select pg_temp.rental(:'l', :'r', 'Stage light', 20, 2) as eb \gset
+select pg_temp.pay(:'eb', :'r', 'sp56');
+select app.api('extension_ask', jsonb_build_object('account_id', :'r', 'id', :'eb', 'end', pg_temp.d(23))) #>> '{extension,id}' as ebe \gset
+select app.api('extension_answer', jsonb_build_object('account_id', :'l', 'extension_id', :'ebe', 'accept', true));
+select number as ebn from app.rental_extension where id = :'ebe' \gset
+insert into app.payment_customer (party_id, customer_id, method_id) values (:'r', 'cus_eb', 'pm_eb') on conflict (party_id) do update set method_id = excluded.method_id;
+select test.ok('while the rental runs the card is charged for them', app.api('extensions_due') -> 'charges' @> jsonb_build_array(jsonb_build_object('id', :'ebe')));
+select app.api('extension_result', jsonb_build_object('id', :'ebe', 'error', 'The card was declined.'));
+select app.api('owed_begin', jsonb_build_object('account_id', :'r', 'reference', :'ebn', 'token_sha256', pg_temp.h('sp57')));
+begin;
+update app.rent_request set status = 'disputed' where id = :'eb';
+update app.rental_extension set status = 'accepted', tried_at = null where id = :'ebe';
+select app.api('extensions_due') -> 'charges' @> jsonb_build_array(jsonb_build_object('id', :'ebe')) as eb_disputed \gset
+rollback;
+select test.eq('no charge while a dispute is open', :'eb_disputed', 'f');
+begin;
+update app.payment_request set sent_at = now() where reference = :'ebn';
+update app.rent_request set status = 'returned' where id = :'eb';
+select status as eb_sent from app.payment_request where reference = :'ebn' \gset
+rollback;
+select test.eq('a reported e-Transfer for them stays for a person to match', :'eb_sent', 'open');
+begin;
+select app.payment_record(jsonb_build_object('reference', :'ebn', 'party_id', :'r', 'kind', 'charge', 'off_session', true, 'intent', '{"id": "pi_eb", "status": "succeeded", "amount": 5000, "amount_received": 5000, "currency": "cad", "charge_id": "ch_eb"}'::jsonb)) as pay_eb \gset
+update app.rent_request set status = 'returned', returned_at = pg_temp.d(24) where id = :'eb';
+select exists (select 1 from app.todo where subject = 'paid_for_nothing:' || :'pay_eb' and done_at is null) as eb_lost, exists (select 1 from app.todo where subject = 'extra-days:' || :'ebe' and role = 'finance') as eb_late \gset
+rollback;
+select test.eq('a charge the run never finished is given back by a person', :'eb_lost', 't');
+select test.eq('kept past its last day without paying for the extra days: Finance decides on a late charge', :'eb_late', 't');
+update app.rent_request set status = 'returned', returned_at = now() where id = :'eb';
+select test.ok('returned: taken back, the pay link is closed, nothing is owed or charged', (select status from app.rental_extension where id = :'ebe') = 'cancelled' and (select status from app.payment_request where reference = :'ebn') = 'canceled'
+  and jsonb_array_length(pg_temp.owed(:'r', :'eb')) = 0 and not app.api('extensions_due') -> 'charges' @> jsonb_build_array(jsonb_build_object('id', :'ebe')) and not exists (select 1 from app.todo where subject = 'extra-days:' || :'ebe'));
+
 -- ---------- D. ask again
 select pg_temp.ask(:'l', :'r', 'Keyboard with case', 12, 2) as w \gset
 select app.api('request_offer', jsonb_build_object('account_id', :'l', 'id', :'w', 'price', '70'));
