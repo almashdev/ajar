@@ -10,8 +10,8 @@ appId: rent.ajar.app
 - scrollUntilVisible: { element: { text: 'My rental terms \(optional\)', index: 1 }, timeout: 120000, speed: 70 }
 - tapOn: { text: 'My rental terms \(optional\)', index: 1 }
 - inputText: Bring it back clean and dry
-- takeScreenshot: typing-form-long-field
+- takeScreenshot: typing-form-long-field${SHAPE}
 - scrollUntilVisible: { element: { text: 'Old price for clearance \(optional\)', index: 1 }, timeout: 180000, speed: 70 }
 - tapOn: { text: 'Old price for clearance \(optional\)', index: 1 }
 - inputText: '120'
-- takeScreenshot: typing-form-lowest-field
+- takeScreenshot: typing-form-lowest-field${SHAPE}
