@@ -82,6 +82,11 @@ test('a changed offer, a dearer price after payment and a cheaper one', async ({
   await expect(row).toHaveCount(1);
   await R.goto(url);
   await expect(R.getByTestId('owed')).toBeVisible();
+  // the card leads to the list, and only the list says how much; the pickup is not good to go yet
+  await expect(R.getByTestId('next-step')).toContainText('Something is still to pay');
+  await expect(R.getByTestId('next-step')).not.toContainText('$');
+  await expect(R.getByTestId('ready')).toContainText('Not yet');
+  await expect(R.getByTestId('ready').getByRole('link', { name: 'See what to pay' })).toHaveAttribute('href', '#owed');
   await pageIsSound(R); await shot(R, 'rental-owed');
   await R.getByTestId('owed').getByRole('button', { name: 'Pay' }).click();
   await expect(R).toHaveURL(/\/pay\//);

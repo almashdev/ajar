@@ -44,9 +44,10 @@ sort: 12
 3. When the lister accepts, press **Sign and pay**. Read the rental terms, type your full name, tick the box and press **Sign and continue to payment**. Then pay by card on the same page. A deposit hold may be placed on your card the morning of pickup and is released after the return.
 4. If the lister offers other days or another price, press **Accept the offer** or **Decline**. The lister can change the offer while it waits: you get an email, and only the last offer counts. A request that ended without a rental has **Ask again**.
 5. On the day, press **Mark as picked up**. After the rental, leave a review and press **Send my review**.
-6. When a few more days reach the lister's weekly price, the price shows a tip: press **Add days** to move the last day. An email with Apple's Hide My Email may not get our messages: use your real address.
-7. The listing shows its free days, all prices, what is included, the pickup area and who rents it out. Press a first and a last day in **Free days** to fill the form. Under **Questions**, ask the lister: the answer stands there for everyone, without your name. Our team can hide a question that breaks the rules.
-8. Something wrong on a listing or a shop? Press **Report this listing** or **Report this lister**.
+6. When your days are taken, the form shows **The nearest free days**: press one to choose it. Under **Free on your days** you find similar items that are free.
+7. When a few more days reach the lister's weekly price, the price shows a tip: press **Add days** to move the last day. An email with Apple's Hide My Email may not get our messages: use your real address.
+8. The listing shows its free days, all prices, what is included, the pickup area and who rents it out. Press a first and a last day in **Free days** to fill the form. Under **Questions**, ask the lister: the answer stands there for everyone, without your name. Our team can hide a question that breaks the rules.
+9. Something wrong on a listing or a shop? Press **Report this listing** or **Report this lister**.
 
 ## List an item {#list}
 1. Press **Start lending** in **My account** and finish your lister profile. Our team approves it.
@@ -191,9 +192,13 @@ sort: 12
 ## Pickup and return checks {#checks}
 > blurb: A checklist and photos, at both ends of the rental.
 
+Before a pickup, the rental page and the pickup check say **Good to go** or **Not yet**, with only what is missing. Listers: look there before you hand the item over. You read that the renter still has a step to finish, not which one.
+
 1. On the day, open the rental and press **Pickup check** (or **Return check**). Scanning the item's label opens the same page.
 2. Take the photos first: each item that says photo needed must have one (the others are optional). Press **Choose photos** to add many from your phone at once, or **Take a photo**. Then mark each item **Fine** or **Not fine** and add a note if needed.
 3. Press **Finish the pickup check**. You do not wait for the photos: if some are still being sent, the check finishes by itself when the last one is in, and a line at the bottom of the page says so. When the lister finishes it, the rental shows as out (or returned). Both of you can do your own check, and each can read the other's.
+
+If you are at the pickup or the return and nobody is there, write "I'm here" in the messages. The other person gets an alert until somebody answers, and our team is told too. A check that is missing is asked for by email.
 
 > Good to know: photos are seen only by the two of you and Ajar's Trust and Safety team.
 
@@ -281,11 +286,12 @@ Each listing page shows **Your steps to go live**: every step, whose turn it is 
 2. A rental of a month or more can be paid **Monthly by card**: the first payment today, then one every 30 days from the same card. We email you a few days before each one.
 3. If the lister allows it, choose **Cash at pickup**. You sign the terms and save a card (nothing is charged; it covers the deposit hold), then pay the lister in cash. You get a receipt by email when they confirm it.
 4. Your **Wallet** holds credit from refunds and from our team. It is used first when you pay by card, and it never expires. On the wallet page you choose whether refunds go back to your card or into the wallet.
-5. When card payments are paused, the pay page shows the e-Transfer steps. Send the exact amount with the reference in the message, then press **I sent it**. Your rental is booked when our team records it.
-6. **Still to pay** on **My account** and on the rental lists what is open: an offer you accepted, extra days, a monthly payment, a charge, or the rest after a change. Each line has its own **Pay** button. Pressing **Pay** again is safe: the link before it closes, and you never pay twice.
-7. When our team changes the days or the price of a paid rental, a higher price puts the rest under **Still to pay**. For a lower price our team checks the refund first: the rental page shows the answer, and we email you when the money is sent.
-8. Extra days cost the price a day you booked at. Each day is charged once.
-9. **Gift cards**: add a code to put its whole value in your wallet, or buy a card for someone. They get the code by email on the day you choose, and it does not expire.
+5. **The deposit** is a hold on your card, never a charge, unless a claim is approved. If your bank refuses it, we email you once. Open the rental, and under **Deposit** press **Try my card again** or **Use another card**. A new card is also used for the later payments of your rentals. On a long rental the hold is renewed by itself.
+6. When card payments are paused, the pay page shows the e-Transfer steps. Send the exact amount with the reference in the message, then press **I sent it**. Your rental is booked when our team records it.
+7. **Still to pay** on **My account** and on the rental lists what is open: an offer you accepted, extra days, a monthly payment, a charge, or the rest after a change. Each line has its own **Pay** button. Pressing **Pay** again is safe: the link before it closes, and you never pay twice.
+8. When our team changes the days or the price of a paid rental, a higher price puts the rest under **Still to pay**. For a lower price our team checks the refund first: the rental page shows the answer, and we email you when the money is sent.
+9. Extra days cost the price a day you booked at. Each day is charged once.
+10. **Gift cards**: add a code to put its whole value in your wallet, or buy a card for someone. They get the code by email on the day you choose, and it does not expire.
 
 ## Cash at pickup for listers {#cash}
 > blurb: Let renters pay you in cash, and how Ajar's share is settled.
@@ -329,6 +335,7 @@ Each listing page shows **Your steps to go live**: every step, whose turn it is 
 | A payment did not go through | Open **My account** and press **Pay** beside it under **Still to pay**. |
 | You cannot pay | Check the card details and try again. If it still fails, contact the team. |
 | The card does not show on the pay page | Sign the rental terms first: type your full name exactly as shown and tick the box. |
+| Your bank refused the deposit | Open the rental and press **Try my card again** or **Use another card** under **Deposit**. |
 | The card window stays empty, or the page is old | Press the button on the page to load the form again. The link in our email still works later, and you are never charged twice. |
 | A refund has not arrived | Refunds reach the card in 5 to 10 business days. Open the rental to see where it is. |
 | The item was not there at pickup | Do not press **Mark as picked up**. Contact the team from your rental. |
@@ -391,8 +398,9 @@ Each listing page shows **Your steps to go live**: every step, whose turn it is 
 
 1. Before your first payment, open **My ID** (or **Verify my ID** on the rental page). Add a photo of your driver's licence, passport or ID card, and a selfie holding the same ID. These photos are never kept on your device: keep the page open until they are sent. A photo that is too dark, blurred or small is not taken: the page says what is wrong, and you take another one.
 2. Choose the kind of ID and its expiry date, then **Send for checking**. Our team checks it within a few hours and emails you. You can pay as soon as it is approved.
-3. An approved ID is good for two years, or until the ID expires if that is sooner.
-4. Listers never see your ID. We delete the images 90 days after the check; your account keeps only the decision and the date the images were removed.
+3. If something is wrong, we say exactly what, and ask only for the picture that needs to be taken again. The button in our email opens the page.
+4. An approved ID is good for two years, or until the ID expires if that is sooner. It has to be valid until your rental ends; if it is not, **My ID** asks for a new one.
+5. Listers never see your ID. We delete the images 90 days after the check; your account keeps only the decision and the date the images were removed.
 
 ## Add-ons, monthly prices and turnaround {#addons}
 > blurb: Extras with a rental, longer rentals and time between trips.

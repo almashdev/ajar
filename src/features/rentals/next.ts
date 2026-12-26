@@ -8,7 +8,10 @@ const AT: Record<string, number> = { new: 1, needs_info: 1, offered: 1, accepted
 /** How many steps of the track are behind this status; null when the request ended early. */
 export const trackAt = (status: string): number | null => AT[status] ?? null;
 
-export function nextStep(side: Side, status: string, x: { other: string; ends: string; total: string; reviewed: boolean; /** the renter's ID check, when paying needs one */ id?: 'do' | 'wait' | null; /** what the renter still has to pay on a booked rental */ owed?: string | null; /** the days are over or the offer ran out */ past?: boolean }): Next | null {
+/** What the renter's ID check asks for: a first one, the wait for our answer, or one that is valid until the rental ends. */
+export const idStep = (id: { on: boolean; ok: boolean; short?: unknown; current: { status: string } | null } | null | undefined): 'do' | 'wait' | 'short' | null =>
+  !id?.on || (id.ok && !id.short) ? null : id.current?.status === 'pending' ? 'wait' : id.short ? 'short' : 'do';
+export function nextStep(side: Side, status: string, x: { other: string; ends: string; total: string; reviewed: boolean; /** the renter's ID check, when paying needs one */ id?: 'do' | 'wait' | 'short' | null; /** the deposit waits for the renter */ deposit?: boolean; /** something is still to pay on a booked rental; the list below the card says how much */ owed?: boolean; /** the renter reported an e-Transfer */ sent?: boolean; /** the days are over or the offer ran out */ past?: boolean }): Next | null {
   const o = x.other, wait = (title: string, body: string): Next => ({ mine: false, title, body }), you = (title: string, body: string, to?: string, label?: string): Next => ({ mine: true, title, body, to, label });
   if (side === 'lister') switch (status) {
     case 'new': return you(`${o} is waiting for your answer`, 'Say yes, offer other days or another price, or ask a question.', '#answer', 'Answer now');
@@ -21,7 +24,7 @@ export function nextStep(side: Side, status: string, x: { other: string; ends: s
     case 'closed': return x.reviewed ? null : you(`How was ${o}?`, 'This rental is finished. Rate the renter so other listers know.', '#review', 'Rate the renter');
     default: return null;
   }
-  if (x.owed && ['confirmed', 'active', 'returned', 'closed'].includes(status)) return you(`${x.owed} is still to pay`, 'Pay it below. We email you a receipt.', '#owed', 'See what to pay');
+  if (x.owed && ['confirmed', 'active', 'returned', 'closed'].includes(status)) return you('Something is still to pay', 'It is listed below, with a Pay button. We email you a receipt.', '#owed', 'See what to pay');
   switch (status) {
     case 'new': return x.id === 'do' ? { mine: false, title: `Waiting for ${o} to answer`, body: 'We email you as soon as there is an answer. Nothing is charged. While you wait, verify your ID once: you need it before you can pay.', to: '/account/id', label: 'Verify my ID' }
       : wait(`Waiting for ${o} to answer`, 'We email you as soon as there is an answer. Nothing is charged.');
@@ -29,10 +32,13 @@ export function nextStep(side: Side, status: string, x: { other: string; ends: s
     case 'offered': if (x.past) return you('This offer has expired', 'Nobody answered it in time, so it closed. The item may still be free.', '#again', 'Ask again');
       return you(`${o} made you an offer`, 'Accept it or decline it below.', '#offer', 'See the offer');
     case 'accepted': if (x.past) return you('The days of this rental have passed', 'It was not paid in time, and nothing was charged. Choose other days.', '#again', 'Choose new days');
+      if (x.sent) return wait('Your e-Transfer is on its way', 'We email you when it arrives. Then your rental is confirmed.');
       if (x.id === 'do') return you('Verify your ID, then sign and pay', `${o} said yes. It takes a minute, once; our team checks it within a few hours. Your total is ${x.total}.`, '/account/id', 'Verify my ID');
+      if (x.id === 'short') return you('Add an ID that is valid longer', `${o} said yes. Your ID runs out before this rental ends, so add one that is valid until then. Your total is ${x.total}.`, '/account/id', 'Add my ID');
       if (x.id === 'wait') return wait('Your ID is being checked', `${o} said yes. You can pay ${x.total} as soon as your ID is approved; we email you.`);
       return you('Sign and pay to confirm', `Your total is ${x.total}. Your days are held once you pay.`, '#pay', 'Go to payment');
-    case 'confirmed': return you('Agree on the pickup time', 'This rental is confirmed. Write to the lister to settle when and where, and take photos at the pickup check.', '#messages', 'Write to the lister');
+    case 'confirmed': if (x.deposit) return you('Place the deposit', 'The deposit is needed before the pickup. Try your card again or use another card.', '#deposit', 'Place the deposit');
+      return you('Agree on the pickup time', 'This rental is confirmed. Write to the lister to settle when and where, and take photos at the pickup check.', '#messages', 'Write to the lister');
     case 'active': return you('Enjoy it', `Return it by the end of ${x.ends}, and take photos at the return check.`, '#handover', 'Return check');
     case 'returned': return wait('Returned', 'The rental closes after the return window, then the review opens.');
     case 'closed': return x.reviewed ? null : you('How was it?', 'This rental is finished. Your review helps the next renter.', '#review', 'Leave a review');

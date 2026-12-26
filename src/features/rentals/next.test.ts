@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { nextStep, trackAt } from './next.ts';
+import { idStep, nextStep, trackAt } from './next.ts';
 import { quickDays } from './quick.ts';
 
 const x = { other: 'Lena', ends: 'Jan 6, 2027', total: '$40', reviewed: false };
@@ -20,8 +20,16 @@ test('a renter whose ID is not checked is sent there first, before the payment',
 test('nothing ends without a next step for the renter: ask again, choose new days, or pay what is left', () => {
   for (const s of ['declined', 'cancelled', 'expired']) assert.equal(nextStep('renter', s, x)!.to, '#again', s);
   for (const s of ['offered', 'accepted']) { assert.equal(nextStep('renter', s, { ...x, past: true })!.to, '#again', s); assert.notEqual(nextStep('renter', s, x)!.to, '#again', s); }
-  for (const s of ['confirmed', 'active', 'returned', 'closed']) { const n = nextStep('renter', s, { ...x, owed: '$12' })!; assert.equal(n.to, '#owed', s); assert.match(n.title, /\$12/); }
-  assert.notEqual(nextStep('lister', 'active', { ...x, owed: '$12' })?.to, '#owed');
+  for (const s of ['confirmed', 'active', 'returned', 'closed']) { const n = nextStep('renter', s, { ...x, owed: true, deposit: true })!; assert.equal(n.to, '#owed', s); assert.doesNotMatch(n.title + n.body, /\$/, 'the list says how much'); }
+  assert.equal(nextStep('renter', 'accepted', { ...x, sent: true })!.mine, false);
+  assert.notEqual(nextStep('lister', 'active', { ...x, owed: true })?.to, '#owed');
+});
+test('an ID that runs out before the rental ends, and a refused deposit, come first', () => {
+  const st = (s: string, short = false, ok = false) => idStep({ on: true, ok, short: short ? { rental_ends: '2027-01-06' } : null, current: { status: s } });
+  assert.deepEqual([st('rejected'), st('pending'), st('approved', true, true), st('pending', true, true), st('approved', false, true), idStep(null)], ['do', 'wait', 'short', 'wait', null, null]);
+  assert.equal(nextStep('renter', 'accepted', { ...x, id: 'short' })!.to, '/account/id');
+  assert.equal(nextStep('renter', 'confirmed', { ...x, deposit: true })!.to, '#deposit');
+  assert.notEqual(nextStep('lister', 'confirmed', { ...x, deposit: true })!.to, '#deposit');
 });
 test('quick days: weekends, the shortest rental, booked days and the first free day', () => {
   const wed = '2027-01-06', q = (o: Partial<Parameters<typeof quickDays>[0]> = {}) => quickDays({ today: wed, minDays: 1, from: null, booked: [], ...o });

@@ -11,7 +11,7 @@ import { gone, refuse, type Ctx } from '../registry';
 import { AGAIN, gateTotals, heldLine, HOWS, LOST, lostWord, nextLine, RESULTS, sourceWords, type GateDay } from '@almash/kit/leads';
 import { AGE, FORM_WORDS, HOW_IN, SORT, WHOSE } from '@/features/leads/names';
 import { LEAD_STATE, sayState } from '@/features/staff/words';
-import { call, callAct } from './rentals';
+import { barCall, call, callAct } from './rentals';
 import { button, card, chips, dos, fileUrl, find, form, h2, idOf, image, kv, link, list, long, may, note, p, page, q, quiet, req, select, staffDoIn, text, to, UUID } from './kit';
 
 /** The open data checks of one account, each with its answers (a blocking one has to be fixed). */
@@ -29,10 +29,9 @@ page({
   route: '/staff/accounts',
   get: async (c) => {
     const rows = await asStaff<Array<{ id: string; name: string; email: string; phone: string | null; lister_status: string; verified: boolean; suspended: boolean; created_at: string }>>('staff_read', 'accounts', { q: q(c, 'q') });
-    return { title: 'Accounts', blocks: [form('find', 'find', 'Search', [text('q', 'Name, email or phone in +1 form', q(c, 'q'))]),
-      list(rows.map((a) => ({ id: a.id, title: a.name, detail: `${a.email}${a.phone ? ` · ${a.phone}` : ''} · lister ${a.lister_status} · ${a.verified ? 'confirmed' : 'not confirmed'} · ${when(a.created_at)}`, to: `/staff/accounts/${a.id}`, ...(a.suspended ? { badge: { text: 'Suspended', tone: 'bad' as const } } : {}) })))] };
-  },
-  acts: { find: find('/staff/accounts', ['q']) }
+    return { title: 'Accounts', search: true, blocks: [
+      list(rows.map((a) => ({ id: a.id, title: a.name, detail: `${a.email}${a.phone ? ` · ${a.phone}` : ''} · lister ${a.lister_status} · ${a.verified ? 'confirmed' : 'not confirmed'} · ${when(a.created_at)}`, to: `/staff/accounts/${a.id}`, ...(a.suspended ? { badge: { text: 'Suspended', tone: 'bad' as const } } : {}) })), 'No account matches. Search by name, email or phone in +1 form.')] };
+  }
 });
 
 interface Risk { score: number; age_days: number; fraud_at: string | null; flags: Array<{ code: string; level: number; text: string }>; id: { status: string; valid_until: string | null } | null;
@@ -48,7 +47,7 @@ page({
     if (!a) return gone();
     const act = may(c, 'admin', 'trust_safety'), issues = issuesOf(dc.issues, a.id);
     const log = may(c, 'admin') ? await asStaff<Array<{ id: string; staff: string; reason: string; started_at: string; calls: number }>>('admin_read', 'act_as_log', { account_id: a.id }).catch(() => []) : [];
-    return { title: a.name, blocks: [
+    return { title: a.name, ...(a.phone ? { bar: [barCall('account', a.id)] } : {}), blocks: [
       ...(issues.length ? [h2('Data checks'), ...issues, remind(a.id)] : []),
       kv([['Email', `${a.email} (${a.verified ? 'confirmed' : 'not confirmed'})`], ['Phone', a.phone ?? 'None'], ['Lister', `${a.lister_status}${a.lister_type ? `, ${a.lister_type}` : ''}`], ...Object.entries(a.lister_answers).map(([k, v]): [string, string] => [k.replace(/_/g, ' '), v]), ['Joined', when(a.created_at)], ...(a.suspended ? [['Suspended', a.suspended_reason ?? ''] as [string, string]] : [])]),
       ...(a.phone ? [call(c, 'account', a.id)] : []),
@@ -91,9 +90,9 @@ page({
     }
     const f = { source: q(c, 'source', 20), owner: q(c, 'owner', 10), days: q(c, 'days', 3), sort: q(c, 'sort', 5), q: q(c, 'q', 80) }, now = Date.now();
     const [rows, box, dup] = await Promise.all([asStaff<Lead[]>('staff_read', 'leads', { status, ...f }), asStaff<{ waiting: number }>('staff_read', 'lead_box'), asStaff<{ rows: Array<{ keep: Side; other: Side; same: string }> }>('staff_read', 'lead_duplicates').catch(() => ({ rows: [] }))]);
-    return { title: 'Leads', blocks: [tabs,
+    return { title: 'Leads', search: true, blocks: [tabs,
       ...(box.waiting ? [button(`Take the next lead (${box.waiting} waiting)`, 'lead_take', {})] : []),
-      form('filters', 'filter', 'Show', [text('q', 'Name, phone, email or page', f.q), select('source', 'How they came in', pairs(HOW_IN), f.source), ...(may(c, 'marketing') ? [] : [select('owner', 'Whose', pairs(WHOSE), f.owner)]), select('days', 'Came in', pairs(AGE), f.days), select('sort', 'Order', pairs(SORT), f.sort)], { status }),
+      form('filters', 'filter', 'Show', [select('source', 'How they came in', pairs(HOW_IN), f.source), ...(may(c, 'marketing') ? [] : [select('owner', 'Whose', pairs(WHOSE), f.owner)]), select('days', 'Came in', pairs(AGE), f.days), select('sort', 'Order', pairs(SORT), f.sort)], { status, q: f.q }),
       list(rows.map((l) => ({ id: l.id, title: l.name ?? l.phone ?? l.email ?? 'No name', detail: [sourceWords(l, FORM_WORDS), (l.message ?? l.path ?? '').slice(0, 100), heldLine(l, now), nextLine(l, now), when(l.created_at)].filter(Boolean).join(' · '), to: `/staff/leads/${l.id}`, badge: { text: sayState(LEAD_STATE, l.status) } })), 'No lead fits.'),
       ...(dup.rows.length ? [h2(`Possible duplicates (${dup.rows.length})`), ...dup.rows.map((d) => card([quiet(`Same ${d.same}: ${d.same === 'email' ? d.keep.email : d.keep.phone}`), link(`${d.keep.name ?? 'No name'}, ${day(d.keep.created_at)}`, `/staff/leads/${d.keep.id}`), link(`${d.other.name ?? 'No name'}, ${day(d.other.created_at)}`, `/staff/leads/${d.other.id}`), button('Merge into the first', 'lead_merge', { keep: d.keep.id, other: d.other.id }, { confirm: 'Merge these two leads? The later one is closed as merged.' })]))] : [])] };
   },
@@ -105,7 +104,7 @@ page({
   get: async (c) => {
     const l = await asStaff<(Lead & { next_step: string | null; typed: Array<{ form: string; about: string | null; at: string; sent: boolean }>; notes: Array<{ at: string; body: string; author: string | null }>; staff: Array<{ id: string; name: string }> }) | null>('staff_read', 'lead', { id: idOf(c) });
     if (!l) return gone();
-    return { title: l.name ?? l.phone ?? 'Lead', blocks: [
+    return { title: l.name ?? l.phone ?? 'Lead', ...(l.phone ? { bar: [barCall('lead', l.id)] } : {}), blocks: [
       kv([['Email', l.email ?? 'None'], ['Phone', l.phone ?? 'None'], ['From', `${sourceWords(l, FORM_WORDS)}${l.path ? ` on ${l.path}` : ''}`], ['Came in', when(l.created_at)], ['Status', `${sayState(LEAD_STATE, l.status)}${l.lost_why ? `: ${lostWord(l.lost_why).toLowerCase()}` : ''}`], ['Owner', heldLine(l)], ['Next step', [nextLine(l), l.next_step].filter(Boolean).join('. ') || 'None']]),
       ...(l.message ? [p(l.message)] : []),
       ...(l.email ? [link('Email from the site', `/staff/leads/${l.id}`)] : []), ...(l.phone ? [call(c, 'lead', l.id)] : []),
@@ -147,21 +146,21 @@ page({
 });
 
 // ---- ID checks
-interface Id { id: string; name: string; email: string; status: string; doc_kind: string | null; expires_on: string | null; submitted_at: string | null; reviewed_at: string | null; by: string | null; reason: string | null; valid_until: string | null; front: boolean; selfie: boolean; remove_on: string | null; removed_on: string | null; views: number; viewable: boolean }
+interface Id { id: string; name: string; email: string; status: string; doc_kind: string | null; expires_on: string | null; submitted_at: string | null; reviewed_at: string | null; by: string | null; reason: string | null; valid_until: string | null; front: boolean; selfie: boolean; remove_on: string | null; removed_on: string | null; views: number; viewable: boolean; needed_until: string | null }
 const KIND: Record<string, string> = { drivers_licence: 'Driver\'s licence', passport: 'Passport', id_card: 'ID card' };
 const STATUS: Record<string, string> = { pending: 'Waiting', approved: 'Approved', rejected: 'Turned down' };
 page({
   route: '/staff/id-checks',
   get: async (c) => {
-    const d = await asStaff<{ retention_days: number; rows: Id[] }>('staff_read', 'id_checks');
+    const d = await asStaff<{ retention_days: number; fixes: Array<{ code: string; label: string }>; rows: Id[] }>('staff_read', 'id_checks');
     const can = may(c, 'admin', 'trust_safety');
     return { title: 'ID checks', blocks: [quiet(`Check that the photo is clear, the ID is valid and the selfie matches. Images are deleted ${d.retention_days} days after the check; each View opens one image for one minute and is logged.`),
-      ...(d.rows.length ? d.rows.map((r) => card([{ t: 'h3', text: r.name }, quiet(`${r.email} · ${KIND[r.doc_kind ?? ''] ?? ''}${r.expires_on ? `, expires ${day(r.expires_on)}` : ''} · sent ${day(r.submitted_at)}`),
+      ...(d.rows.length ? d.rows.map((r) => card([{ t: 'h3', text: r.name }, quiet(`${r.email} · ${KIND[r.doc_kind ?? ''] ?? ''}${r.expires_on ? `, expires ${day(r.expires_on)}` : ''} · sent ${day(r.submitted_at)}${r.status === 'pending' && r.needed_until ? `. Needed until ${day(r.needed_until)}${r.expires_on && r.expires_on < r.needed_until ? ': it runs out before that' : ''}` : ''}`),
         p(`${STATUS[r.status] ?? r.status}${r.reviewed_at ? ` ${day(r.reviewed_at)}${r.by ? ` by ${r.by}` : ''}` : ''}${r.reason ? `: ${r.reason}` : ''}${r.valid_until ? `, good until ${day(r.valid_until)}` : ''}. Views: ${r.views}.`),
         !can ? quiet('Images: Trust and Safety only.') : r.removed_on ? quiet(`Images removed on ${day(r.removed_on)}.`) : !r.viewable ? quiet('Images open only during a booked or live rental or an open claim.') : r.front ? button('View', 'id_view', { id: r.id, side: 'front' }, { quiet: true }) : null,
         can && !r.removed_on && r.viewable && r.selfie ? button('View selfie', 'id_view', { id: r.id, side: 'selfie' }, { quiet: true }) : null,
         can && r.status === 'pending' ? button('Approve', 'id_decide', { id: r.id, action: 'approve' }) : null,
-        can && r.status === 'pending' ? form(`reject-${r.id}`, 'id_decide', 'Turn down', [text('reason', 'Reason (the renter reads it)', '', req)], { id: r.id, action: 'reject' }) : null])) : [quiet('No ID checks yet.')])] };
+        can && r.status === 'pending' ? form(`reject-${r.id}`, 'id_decide', 'Turn down', [select('code', 'What is wrong', [['', 'Choose'], ...d.fixes.map((x): [string, string] => [x.code, x.label]), ['other', 'Something else (write it)']], '', req), text('reason', 'In your words (the renter reads it)', '', { hint: 'Only needed for something else.' })], { id: r.id, action: 'reject' }) : null])) : [quiet('No ID checks yet.')])] };
   },
   // id_view answers with go: /staff/id/<token>, which the view below draws
   acts: dos('id_view', 'id_decide')

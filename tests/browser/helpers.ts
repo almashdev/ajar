@@ -1,13 +1,14 @@
 import { readFileSync } from 'node:fs';
 import { expect, type BrowserContext, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
+import sharp from 'sharp';
 
 // What the specs share: the seeded state, signing in as a seeded account (its session cookie) or as staff (through
 // the fake hub, as a person would), and the page checks every page must pass at both widths.
 export interface Who { id: string; email: string; token: string }
 export interface State { base: string; hub: string; lister: Who; renter: Who; fresh: Who; listings: Array<{ id: string; title: string; slug: string; price: number }>; draft: string; request: { id: string; number: string }; tick: string;
   staff: Record<'support' | 'trust_safety' | 'finance' | 'marketing', { id: string; name: string; cookie: { name: string; value: string } }>;
-  desks: { noorToken: string; investor: string; claim: string; refund: string | null; dana: string; noor: string; pete: string; flag: string; rentals: Record<'waiting' | 'accepted' | 'pickup' | 'late' | 'out' | 'back' | 'damaged' | 'collect' | 'big' | 'disputed', { id: string; number: string }> } }
+  desks: { noorToken: string; fix: Who[]; refused: Array<{ id: string }>; scratched: Array<{ id: string }>; investor: string; claim: string; refund: string | null; dana: string; noor: string; pete: string; flag: string; rentals: Record<'waiting' | 'accepted' | 'pickup' | 'late' | 'out' | 'back' | 'damaged' | 'collect' | 'big' | 'disputed', { id: string; number: string }> } }
 /** The site answers before the seed is finished, so this waits (a minute at most) until stack.mjs has written its state. */
 export const state = (): State => {
   for (let i = 0; ; i++) {
@@ -56,6 +57,8 @@ export async function readNews(page: Page): Promise<void> {
   await expect(d).toBeHidden();
   await saved;
 }
+/** A clear picture for the ID page, another one for each number (the upload asks again for one nobody can read). */
+export const idPicture = (n: number): Promise<Buffer> => sharp(Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="1300" height="900"><rect width="1300" height="900" fill="#dcd6c8"/>${Array.from({ length: 200 }, (_, i) => `<rect x="${60 + (i % 20) * 60}" y="${60 + Math.floor(i / 20) * 80}" width="${12 + ((i * 7 + n) % 30)}" height="${20 + ((i * n) % 40)}" fill="${i % 3 ? '#222' : '#0a5'}"/>`).join('')}</svg>`)).jpeg({ quality: 90 }).toBuffer();
 export const tick = async (page: Page) => page.request.post('/api/tick?all=1', { headers: { authorization: `Bearer ${state().tick}` } });
 
 /** Release 46 port: nothing on the page runs past the right edge (the element that does is named). */

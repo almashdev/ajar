@@ -1,4 +1,4 @@
--- 0201 (almash REQ-112): what the customer owes. Everything open has a way to pay it (a monthly payment the card refused, an
+-- 0204 (almash REQ-112): what the customer owes. Everything open has a way to pay it (a monthly payment the card refused, an
 -- extension, a charge after the rental, a dearer price), and the amount is always the one worked out here at that moment.
 -- An offer can be changed while it is out, a rental after it is accepted or paid. A dearer change is a balance; a cheaper one
 -- is one refund that waits for a person. Days of an extension are billed once, at the price a day the rental was booked at.
@@ -688,6 +688,16 @@ select pg_temp.patch_fn('app.d_request_more(jsonb)', $o$'refund_left_cents',$o$,
     'offer_expires_at', (select expires_at from app.rent_offer where request_id = q.id and status = 'open'), 'untold', exists (select 1 from app.rental_change d where d.request_id = q.id and d.told_at is null),
     'refund_left_cents',$n$);
 
+-- the deposit does not go back, and nobody reads Good to go, while the rest after a price change is open (monthly payments: 0201)
+select pg_temp.patch_fn('app.deposit_blockers(uuid)', $o$    union all select 3, 'cash',$o$, $n$    union all select 2, 'owed', 'The rest after a price change is not paid', null, (select max(d.created_at) from app.rental_change d where d.request_id = q.id and d.settles), null from app.rent_request q where q.id = p_request and app.change_due_cents(q) > 0
+    union all select 3, 'cash',$n$);
+select pg_temp.patch_fn('app.rental_ready(app.rent_request,text)', $o$i.due_on <= app.toronto_today()) as owed)$o$, $n$i.due_on <= app.toronto_today()) as owed, app.change_due_cents(q) > 0 as rest)$n$,
+  $o$q.status <> 'accepted' and f.owed = 0,$o$, $n$q.status <> 'accepted' and f.owed = 0 and not f.rest,$n$,
+  $o$'the rental is not paid' else 'a monthly$o$, $n$'the rental is not paid' when f.rest then 'the rental is not paid in full' else 'a monthly$n$,
+  $o$else 'A monthly payment was refused or is due today.' end, case when not f.staff and q.status = 'accepted' then '#pay' end, 'Sign and pay',$o$,
+  $n$when f.rest then 'The price changed after it was paid, and the rest is still open.' else 'A monthly payment was refused or is due today.' end,
+        case when f.staff then null when q.status = 'accepted' then '#pay' when jsonb_array_length(app.owed_rows(q.renter_id, q.id)) > 0 then '#owed' end, case when q.status = 'accepted' then 'Sign and pay' else 'See what to pay' end,$n$);
+
 insert into app.push_code (code, topic, urgent, why) values
   ('renter_price_changed', 'bookings', false, null), ('lister_price_changed', 'bookings', false, null), ('renter_balance_due', 'money', false, null), ('renter_balance_paid', 'money', false, null);
 insert into app.api_allow (name) values ('owed'), ('owed_begin'), ('owed_view'), ('request_again');
@@ -705,4 +715,4 @@ begin
   end loop;
 end $$;
 
-update app.schema_marker set version = 201, applied_at = now();
+update app.schema_marker set version = 204, applied_at = now();

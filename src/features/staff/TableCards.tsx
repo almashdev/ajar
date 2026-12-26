@@ -2,12 +2,12 @@
 import { useEffect } from 'react';
 
 // The kit draws its own tables (academy setup, reply channels, lead dashboard). This gives them what our Table writes on the
-// server: the column's name on each cell, so a phone shows a row as a card with labels (ajar.css, table[data-cards]).
+// server (a guide's table has the kit's own): the column's name on each cell, so a phone shows a row as a card with labels (ajar.css, table[data-cards]).
 export function TableCards() {
   useEffect(() => {
     const main = document.getElementById('main');
     if (!main) return;
-    const label = () => main.querySelectorAll<HTMLTableElement>('table:not(.tbl[data-cards])').forEach((t) => {
+    const label = () => main.querySelectorAll<HTMLTableElement>('table:not(.tbl[data-cards], .gd-table)').forEach((t) => {
       const head = [...(t.tHead?.rows[0]?.cells ?? [])].map((c) => (c.textContent ?? '').trim());
       if (!head.length) return;
       t.dataset.cards = ''; t.setAttribute('role', 'table');

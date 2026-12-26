@@ -10,7 +10,8 @@ import type { FakePayments } from '@almash/kit/src/payments/fake.ts';
 import { api, said } from '@/lib/db/repo';
 import { appUrl } from '@/lib/env';
 import { currentAccount, withinLimit } from '@/server/account';
-import { cardRefused, payDb, payments } from '@/integrations/payments';
+import { cardRefused, payDb, payments, paymentsReady } from '@/integrations/payments';
+import { placeHold, type HoldDue } from '@/server/deposit-hold';
 import { encryptField, fieldKeysFromEnv, last4 } from '@almash/kit/src/security/field-crypto.ts';
 import { clientIp } from '@/lib/identity';
 import type { Result } from '@/features/forms/Form';
@@ -69,6 +70,28 @@ export async function payOwed(fd: FormData): Promise<Result> {
     return { ok: true, go: `/pay/${token}` };
   } catch (e) { return { ok: false, message: said(e, 'Payment could not be started. Try again in a moment.') }; }
 }
+/** The renter places the deposit hold (REQ-112): the card on file again, or another card, which is saved on the card page first. */
+export async function placeDeposit(fd: FormData): Promise<Result> {
+  const a = await currentAccount();
+  if (!a) return { ok: false, message: 'Sign in to continue.' };
+  if (a.acting) return { ok: false, message: READ_ONLY };
+  if (!(await withinLimit('pay', 20, '1 hour', a.id))) return { ok: false, message: 'Too many tries. Wait a while.' };
+  if (!paymentsReady()) return { ok: false, message: 'Card payments are paused right now. Write to us and we help you with the deposit.' };
+  const id = String(fd.get('id')), how = fd.get('how') === 'other' ? 'other' : 'same';
+  try {
+    if (how === 'same') {
+      const h = await api<HoldDue | { nothing: true }>('hold_begin', { account_id: a.id, id, how });
+      const ok = 'nothing' in h ? true : await placeHold(h, 'renter');
+      return ok ? { ok: true, message: 'The deposit is held. Nothing was charged.' } : { ok: false, message: ok === null ? 'The bank did not answer. We try again by ourselves in a few minutes.' : 'Your bank said no. Check that the card has room for the deposit, or use another card.' };
+    }
+    const token = newLinkToken(), { adapter } = payments(), db = await payDb();
+    const b = await api<{ nothing: true } | { payreq_id: string; reference: string; party: { id: string; email: string; name: string }; customer_id: string | null }>('hold_begin', { account_id: a.id, id, how, token_sha256: await linkTokenHash(token) });
+    if ('nothing' in b) return { ok: true, message: 'Nothing is left to do for the deposit.' };
+    const intent = await adapter.createCardSetup({ customerId: await ensureCustomer(adapter, db, b.party, b.customer_id), description: `Card for the deposit: Ajar rental ${b.reference}`, metadata: { reference: b.reference, payment_request_id: b.payreq_id, purpose: 'link_setup' }, idempotencyKey: `payreq:${b.payreq_id}` });
+    await db.rpc('payreq_attach', { p_id: b.payreq_id, p_intent: intent.id });
+    return { ok: true, go: `/pay/${token}` };
+  } catch (e) { return { ok: false, message: said(e, 'That could not be started. Try again in a moment.') }; }
+}
 /** After the card was confirmed in the provider's frame (and from the pay page's return): read the payment from the provider and book. */
 export async function settlePayment(token: string): Promise<Result> {
   if (!(await withinLimit('pay-settle', 60, '1 hour'))) return { ok: false, message: 'Too many tries. Wait a while.' };
@@ -79,7 +102,11 @@ export async function settlePayment(token: string): Promise<Result> {
     if (f.status === 'paid') return { ok: true, go: `/pay/${token}` };
     if (f.status !== 'open') return { ok: false, message: 'This payment link has expired. Start again from your rental.' };
     const r = await settlePayLink(payments().adapter, db, f);
-    return r.ok ? { ok: true, go: `/pay/${token}` } : { ok: false, message: r.message };
+    if (!r.ok) return { ok: false, message: r.message };
+    // another card for the deposit: the hold is asked on it at once (the job asks with the same key when this page is closed first)
+    const h = await api<HoldDue | { nothing: true } | null>('hold_card_saved', { token_sha256: await linkTokenHash(token) });
+    if (h && !('nothing' in h)) await placeHold(h, 'renter').catch(() => null);
+    return { ok: true, go: `/pay/${token}` };
   } catch (e) { return { ok: false, message: said(e, 'The payment could not be confirmed. Nothing was charged twice; try again.') }; }
 }
 /** The card form did not open in the payer's browser: staff hear of it once for each payment, while its link is open. */

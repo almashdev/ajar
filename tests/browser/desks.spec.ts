@@ -99,8 +99,8 @@ test('a deposit waits for the claim; the claim is decided by Trust and Safety', 
   await signInRole(context, 'finance');
   await page.goto(`/staff/requests/${R.damaged.id}`);
   await readNews(page);
-  await page.getByRole('button', { name: 'Release the deposit hold' }).click();
-  await expect(page.getByRole('alert').filter({ hasText: 'A claim on this rental is still open' })).toBeVisible();
+  await expect(page.getByTestId('deposit-waits')).toContainText('A claim on this rental is still open');
+  await expect(page.getByRole('button', { name: /Release the deposit/ })).toHaveCount(0);
   await context.clearCookies();
   await signInRole(context, 'trust_safety');
   await page.goto('/staff/id-checks');

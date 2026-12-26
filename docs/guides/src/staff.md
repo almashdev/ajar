@@ -86,13 +86,19 @@ You sign in through the Almash hub with your own account. Every staff role uses 
 4. If the lister asked you to, press **Accept for the lister** or **Decline for the lister**.
 5. A renter who paid another way: Finance records an e-Transfer on **Money**. Press **Confirm without a payment** only when no money goes through Ajar at all.
 6. On the day, press **Mark picked up**, and when it comes back, **Mark returned**.
-7. When the item is back in good order, press **Release the deposit hold**.
+7. The hold goes back by itself after a rental closes. To let it go earlier, press **Release the deposit hold**. When something is still open, **Deposit** on the same page says what (see [Deposits](#deposits)).
 8. A red box at the top lists other rentals on the same item and days. Check there are enough units before you accept.
 9. The request shows whether the rental terms are signed; staff can open the signed copy.
 10. To cancel a confirmed rental, press **Cancel the rental**, write why (both sides read it) and press **Cancel and refund**. Leave the refund empty to give back everything paid.
-11. To change a rental, press **Change the days or the price**, fill what changes, write the message to the renter and press **Save the change**. Before payment the renter signs and pays the new total, and the older payment link closes. After payment a higher price goes under **Still to pay**, and a lower one makes one refund that waits on **Refund approvals** for an Admin who did not change the price. Money that was not paid by card goes back through a Finance to do. The lister's share follows.
-12. To save a change without an email, untick **Tell the renter and the lister by email**. Press **Email the last change** when they may know.
-13. **Still to pay** on the request lists what the renter has open.
+11. **Good to go** or **Not yet** shows for an accepted or booked rental: the signed terms, the payment, the ID until the last day, the deposit and the address. It lists only what is missing and who has to do it. Read it before you tell anybody to come.
+12. To change a rental, press **Change the days or the price**, fill what changes, write the message to the renter and press **Save the change**. Before payment the renter signs and pays the new total, and the older payment link closes. After payment a higher price goes under **Still to pay**, and a lower one makes one refund that waits on **Refund approvals** for an Admin who did not change the price. Money that was not paid by card goes back through a Finance to do. The lister's share follows.
+13. To save a change without an email, untick **Tell the renter and the lister by email**. Press **Email the last change** when they may know.
+14. **Still to pay** on the request lists what the renter has open.
+
+### The last day before a start
+1. A rental that starts within 24 hours and is not ready makes one urgent To do and an alert, for Support (terms or payment) or for Trust and Safety (ID or deposit). From two hours before the start the alert comes back every 10 minutes. It closes by itself when everything is done.
+2. When one side writes or texts "I'm here", or calls twice, and nobody answers, Trust and Safety gets an alert every 10 minutes and the other side is told on their phone. Call both. It stops when somebody answers.
+3. A pickup or a return that nobody recorded: the lister is asked once a day for two days, then you get a To do. Ask the lister what happened, then mark it on the request.
 
 :::flow
 Request | The renter asks for dates.
@@ -142,8 +148,13 @@ Returned | The item is back; the hold is released.
 > blurb: Holds on renters' cards.
 
 1. Open **Deposits**. A hold is not money we received.
-2. **Ready to release** means that the item is back and no claim is open. Finance opens the request and releases the hold.
-3. **Hold failed** means that the card refused it. Open the request and contact the renter before pickup.
+2. A hold goes back by itself after the rental is closed. **Ready to release** means that nothing is open; Finance can release it earlier from the request.
+3. **Hold refused** means that the card said no. It is tried again by itself: every 3 hours, and every 30 minutes in the last hour before a rental by the hour. The renter gets one email and can press **Try my card again** or **Use another card** on their rental page. After the last try Finance gets a To do. It closes when the hold is there.
+4. **Waits** means that the hold does not go back yet: a claim is open, a monthly payment is not paid, the cash is not confirmed, a return check says something is wrong, or somebody wrote about damage.
+5. Open the request and read each line under **Deposit**. If it is nothing to charge for, press **Not damage to charge**, write why and press **Clear it** (Trust and Safety, Finance or an Admin). If it is damage, open a claim.
+6. An Admin can press **Release the deposit anyway** and write why. An open claim has to be decided first.
+7. **Lower the deposit** (Finance or an Admin) changes it on a booked rental. The new hold is placed first, then the old one goes back. If the card refuses the new one, the old one stays. It can never go above what the renter agreed to.
+8. A hold that the bank would let go before the rental is over is renewed by itself.
 
 ## Fees {#fees}
 > blurb: The renter fee and the lister commission.
@@ -324,8 +335,10 @@ Listers pay to put a listing first in its category (featured) or in the Sponsore
 ## Report a bug {#bugs}
 > blurb: Tell an Admin what went wrong.
 
-1. Press **Report a bug** in the bar at the top. Say what happened; a picture of the page goes with it.
-2. **Bug reports** lists what you sent and where it stands.
+1. Press **Report a bug** in the bar at the top. Say what happened; a picture of the page goes with it. Add up to six pictures, many at once.
+2. Send the report at once. Pictures that are still on their way go by themselves, and the report follows them. You can carry on with your work.
+3. In the app, **Report a bug** is at the top of every team page: a button, or a line in the menu at the right.
+4. **Bug reports** lists what you sent and where it stands.
 
 ## What's new {#whats-new}
 > blurb: Read each change once.
@@ -421,7 +434,7 @@ The agent of your role answers people who wait, works some to-dos and checks a s
 > blurb: Who is on the site now, on a street map, with the week's leads and rentals.
 
 1. Open **Visitors**. The map shows Canada. Press **World** or **Globe** to see everyone, and + or a pinch to zoom in.
-2. A pulsing dot is a person on the site now. Grey dots were here in the last 7 days. Leads, and rentals and sales, have their own colours. Press a button above the map to show or hide each kind.
+2. A pulsing dot is a person on the site now. It appears, moves and goes within a few seconds. Grey dots were here in the last 7 days. Leads, and rentals and sales, have their own colours. Press a button above the map to show or hide each kind.
 3. Press a pin, or its line under **People**, to read the page, the time on the site and where they came from. A lead or a rental opens from there when your role opens that page.
 4. The table below lists the last 24 hours by interest. Call a hot visitor's lead first.
 
@@ -449,8 +462,10 @@ The agent of your role answers people who wait, works some to-dos and checks a s
 
 1. Renters verify their ID once before paying a rental. New checks come to **ID checks** with a to do for Trust and Safety. The site asks once for a new photo when one is too dark, blurred or small; the next one comes to you as it is.
 2. **View** opens the ID photo and **View selfie** the selfie, each through a link that works for one minute. Every view is logged with your name. A reviewed ID opens only while the person has a booked or live rental or an open claim.
-3. Check the photo is clear, the ID is valid and the selfie matches, then **Approve**, or **Turn down** with a reason the renter reads.
-4. Images are deleted for good 90 days after the check (Settings), along with uploads never sent. The row then shows the date they were removed; the decision stays.
+3. Check the photo is clear, the ID is valid and the selfie matches, then **Approve**, or press **Turn down** and choose **What is wrong**. The renter reads the exact fix and is asked only for the picture that was wrong. Choose **Something else** to write it yourself.
+4. The words "Needed until" show the last day of the renter's rentals. An ID that runs out before that day is not enough: ask for another one.
+5. A renter who does not send it again is reminded once a day, three times at most, while a rental waits for it
+6. Images are deleted for good 90 days after the check (Settings), along with uploads never sent. The row then shows the date they were removed; the decision stays.
 
 ## Add-ons and turnaround {#addons}
 > blurb: Extras on a rental and days held between trips.

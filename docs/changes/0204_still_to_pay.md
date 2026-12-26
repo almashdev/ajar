@@ -16,3 +16,4 @@
 - Refund approvals says when a rental was cancelled after a refund was asked: the cancellation refund does not include that money, so declining it keeps it.
 - One order of locks: the rental, then its payment link, then what it pays for. A payment and a price change at the same moment wait for each other, so a charged card is always recorded. Checked with two sessions at once, 20 rentals for each pair of steps: no deadlock.
 - A lister's payout of a rental waits as a whole while its balance is open.
+- With 0201: Good to go is not reached, and the deposit does not go back, while the rest after a price change is open. The renter's line leads to Still to pay. A deposit hold is never counted as paid or owed. The next step card says that something is still to pay, and only the list below it says how much. While the rental is booked or out only the Deposit part speaks of the hold.

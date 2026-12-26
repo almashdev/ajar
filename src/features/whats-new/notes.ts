@@ -7,13 +7,28 @@ export const notesFor = (role: string): StaffNote[] => STAFF_NOTES.filter((n) =>
 
 // What staff see once after a release (newest by date). Add a note when a release changes what staff do; the release name is unique.
 export const STAFF_NOTES: StaffNote[] = [
-  { release: 'p2026-12-25j', date: '2026-12-25', summary: 'Renters see what is still to pay, and staff can change a rental after it is agreed.',
+  { release: 'p2026-12-25-still-to-pay', date: '2026-12-25', summary: 'Renters see what is still to pay, and staff can change a rental after it is agreed.',
     items: [
       'My account, the rental and the app list everything a renter has open under Still to pay, each with its own Pay button. The older link closes when they press Pay again.',
       'Change the days or the price on a rent request. Before payment the renter pays the new total. After payment the rest goes under Still to pay, or one refund waits for approval.',
       'Untick the email to change something quietly. Email the last change sends it later. Your message to the renter is always in the email.',
       'A lister can change an offer that waits. Only the last offer can be accepted.',
       'Extra days cost the price a day the renter booked at, and each day is charged once.'
+    ] },
+  { release: 'p2026-12-25-app-search', date: '2026-12-25', summary: 'Search and Call are at the top of the app, and a bug report takes many pictures at once.',
+    items: [
+      'In the app, Accounts, Leads and Rent requests have a search field under the title. This needs the next version from the store.',
+      'A lead, an account and a rent request have Call at the top in the app, over the shared line.',
+      'Report a bug takes many pictures at once, on the website and in the app. Send it and carry on: it goes by itself when its pictures are in.'
+    ] },
+  { release: 'p2026-12-25j', date: '2026-12-25', summary: 'Good to go before a start, and deposits that wait for a person.',
+    items: [
+      'A request says Good to go or Not yet, with only what is missing. The pickup check of both sides says it too, without private details of the other.',
+      'A rental that starts within a day and is not ready makes one To do and an alert that comes back. So does somebody who writes "I\'m here" and gets no answer. Both close by themselves.',
+      'A refused deposit is tried again by itself, and the renter can use another card on their rental page. The renter gets one email, not one for each try.',
+      'A deposit does not go back while a claim is open, money is owed or somebody wrote about damage. Read it on the request and press Not damage to charge, or open a claim. An Admin can release it with a reason.',
+      'ID checks: choose what is wrong, and the renter is asked only for that picture. An ID that runs out before the rental ends is not enough.',
+      'A pickup or return that nobody recorded is asked for by itself, first to the lister, then to Trust and Safety.'
     ] },
   { release: 'p2026-12-25-id-photos', date: '2026-12-25', summary: 'An ID photo nobody can read is asked for again at once.',
     items: [

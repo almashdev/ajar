@@ -6,7 +6,10 @@ import { requireAccount } from '@/server/account';
 import { Form } from '@/features/forms/Form';
 import { BlockMember } from '@/features/account/BlockMember';
 import { RentalNext } from '@/features/rentals/RentalNext';
-import { isOver, nextStep } from '@/features/rentals/next';
+import { GoodToGo } from '@almash/kit/ready';
+import { DepositPart } from '@/features/rentals/DepositPart';
+import type { Ready } from '@/features/rentals/deposit';
+import { idStep, isOver, nextStep } from '@/features/rentals/next';
 import { Notice } from '@/features/site/parts';
 import { MoneyFacts, PayChoice, rentalMoney } from '@/features/pay/RentalMoney';
 import { rateRenter } from '@/server/actions/trust';
@@ -52,15 +55,15 @@ export default async function RequestPage({ params, searchParams }: { params: Pr
   const [{ id }, sp] = await Promise.all([params, searchParams]);
   const a = await requireAccount(`/account/requests/${id}`);
   if (!/^[0-9a-f-]{36}$/.test(id)) notFound();
-  const [v, rs, money_, ext, ci, owed] = await Promise.all([api<View | null>('request_view', { account_id: a.id, id }), api<RS | null>('review_state', { account_id: a.id, id }), rentalMoney(a.id, id), api<Ext | null>('extension_view', { account_id: a.id, id }).catch(() => null), api<CheckinView | null>('checkin_view', { account_id: a.id, id }).catch(() => null), stillToPay(a.id, id)]);
+  const [v, rs, money_, ext, ci, owed, ready] = await Promise.all([api<View | null>('request_view', { account_id: a.id, id }), api<RS | null>('review_state', { account_id: a.id, id }), rentalMoney(a.id, id), api<Ext | null>('extension_view', { account_id: a.id, id }).catch(() => null), api<CheckinView | null>('checkin_view', { account_id: a.id, id }).catch(() => null), stillToPay(a.id, id),
+    api<Ready | null>('rental_ready', { account_id: a.id, id }).catch(() => null)]);
   if (!v) notFound();
   const r = v.request, open = r.status === 'new' || r.status === 'needs_info';
   // an offer past its time and an accepted rental whose days are over have ended, also before the next clean-up marks them
   const past = isOver(r.status, v.offer?.expires_at, r.end_date, todayToronto());
   const ended = v.role === 'renter' && (past || ['expired', 'declined', 'cancelled'].includes(r.status)), sameDays = r.start_date >= todayToronto() && r.status !== 'accepted';
-  const toPay = owed.filter((o) => !o.how).reduce((n, o) => n + o.cents, 0);
   const next = nextStep(v.role, r.status, { other: r.other_first, ends: dayRange(r.end_date, r.end_date), total: money(r.total_cents ?? r.subtotal_cents, r.currency), reviewed: v.role === 'renter' ? !!v.review || rs?.listing_review?.status === 'waiting' : !!rs?.renter_review,
-    id: money_?.id?.on && !money_.id.ok ? (money_.id.current?.status === 'pending' ? 'wait' : 'do') : null, owed: toPay ? money(toPay, r.currency) : null, past });
+    id: idStep(money_?.id), deposit: ready?.hold?.state === 'needed', owed: owed.some((o) => !o.how), sent: owed.some((o) => o.how), past });
   return (
     <div className="wrap narrow acct-page">
       <h1>{r.title}</h1>
@@ -72,6 +75,8 @@ export default async function RequestPage({ params, searchParams }: { params: Pr
       {ended ? <div className="card stack" id="again" data-testid="again" style={{ margin: '16px 0' }}>
         {sameDays ? <Form action={askAgain} submit={`Ask again for ${r.hours && r.start_at ? when(r.start_at) : dayRange(r.start_date, r.end_date)}`} variant="amber" className="" busyText="Asking"><input type="hidden" name="id" value={r.id} /></Form> : null}
         <p className="small">{sameDays ? 'It sends the same request at today\'s price. ' : ''}<Link href={`/listing/${r.slug}`}>Choose new days</Link> or <Link href="/rent">find another item</Link>.</p></div> : null}
+      {/* Good to go before the pickup: each side reads its own list, the lister never which detail of the renter is open */}
+      {r.status === 'confirmed' && ready ? <div style={{ marginBottom: 16 }} data-testid="ready"><GoodToGo lines={ready.lines} what="the pickup" /></div> : null}
       <div className="card stack">
         <dl className="kv">
           <dt>Item</dt><dd><Link href={`/listing/${r.slug}`}>{r.title}</Link></dd>
@@ -107,6 +112,7 @@ export default async function RequestPage({ params, searchParams }: { params: Pr
         {v.role === 'lister' && r.status === 'confirmed' ? <Form action={markRental} submit="Mark as picked up" className="" testId="mark-picked-up"><input type="hidden" name="id" value={r.id} /><input type="hidden" name="what" value="picked_up" /></Form> : null}
         {v.role === 'lister' && r.status === 'active' ? <Form action={markRental} submit="Mark as returned" className="" testId="mark-returned"><input type="hidden" name="id" value={r.id} /><input type="hidden" name="what" value="returned" /></Form> : null}
       </div>
+      {ready?.hold ? <DepositPart id={r.id} hold={ready.hold} currency={r.currency} /> : null}
       {v.role === 'lister' && open ? (
         <div className="card stack" id="answer" style={{ marginTop: 16 }}>
           <h2 style={{ marginTop: 0 }}>Your answer</h2>

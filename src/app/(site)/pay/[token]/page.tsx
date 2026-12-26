@@ -16,13 +16,15 @@ import { ETransferPay } from '@/features/pay/ETransferPay';
 import { PurchasePay, type PurchaseView } from '@/features/pay/PurchasePay';
 import { CartPay, type CartView } from '@/features/pay/CartPay';
 import { brandName, brandedMeta } from '@/server/store';
+import { currentAccount } from '@/server/account';
+import { holdWords, type Ready } from '@/features/rentals/deposit';
 
 // Sign and pay on one page: what is rented and when, the price in full, the terms (Ajar's and the lister's own), and
 // the card. Paying books the rental at once. The link is the key: it expires, and it shows no contact details.
 export const generateMetadata = brandedMeta('Pay for your rental');
 export const dynamic = 'force-dynamic';
 interface V { request_id: string; number: string; title: string; slug: string; start_date: string; end_date: string; hours: string | null; start_at: string | null; units: number; billable_days: number | null; subtotal_cents: number; renter_fee_cents: number; tax_cents: number; total_cents: number;
-  deposit_cents: number; currency: string; status: string; lister_terms: string; plan: 'full' | 'monthly' | 'pickup' | 'invoice'; wallet_cents: number; today_cents: number; months: number | null; month_cents: number | null; sent: boolean }
+  deposit_cents: number; currency: string; status: string; lister_terms: string; plan: 'full' | 'monthly' | 'pickup' | 'invoice' | 'deposit'; wallet_cents: number; today_cents: number; months: number | null; month_cents: number | null; sent: boolean }
 export default async function Pay({ params, searchParams }: { params: Promise<{ token: string }>; searchParams: Promise<{ back?: string }> }) {
   const [{ token }, sp] = await Promise.all([params, searchParams]);
   if (!isLinkToken(token)) notFound();
@@ -51,6 +53,27 @@ export default async function Pay({ params, searchParams }: { params: Promise<{ 
     return <PurchasePay token={token} status={f.status} now={now} pv={pv} />;
   }
   const { mode, provider } = payments();
+  if (v.plan === 'deposit') {
+    // a card for the deposit of a booked rental: nothing to sign and nothing to pay (REQ-112)
+    const me = f.status === 'paid' ? await currentAccount() : null;
+    const ready = me ? await api<Ready | null>('rental_ready', { account_id: me.id, id: v.request_id }).catch(() => null) : null;
+    const back = <p><Link className="btn btn--primary" href={`/account/requests/${v.request_id}#deposit`}>Open my rental</Link></p>;
+    return (
+      <div className="wrap narrow" style={{ paddingTop: 24 }}>
+        <h1>{f.status === 'paid' ? 'Your card is saved' : 'A card for the deposit'}</h1>
+        <div className="card stack"><dl className="kv"><dt>Item</dt><dd><Link href={`/listing/${v.slug}`}>{v.title}</Link></dd><dt>Rental</dt><dd>{v.number}, {dayRange(v.start_date, v.end_date)}</dd>
+          <dt>Deposit hold</dt><dd>{money(ready?.hold?.amount_cents ?? v.deposit_cents, v.currency)}. It is a hold, never a charge, unless a claim is approved.</dd><dt>Today</dt><dd data-testid="today">{money(0, v.currency)}</dd></dl></div>
+        {f.status === 'paid' ? <div className={`note${ready?.hold?.refused ? ' bad' : ' ok'}`} role="status" data-testid="deposit-card-saved"><p>{ready?.hold ? holdWords(ready.hold, v.currency) : 'We place the deposit on this card.'}</p>{back}</div>
+          : f.status !== 'open' ? <div className="note" role="status"><p>This link is no longer open. Start again from your rental.</p>{back}</div>
+          : mode === 'fake' ? <div className="card"><Form action={payWithTestCard} submit="Save this card" busyText="Saving" testId="pay-form"><input type="hidden" name="token" value={token} />
+            <label className="field"><span>Test card</span><select name="card" defaultValue="5555555555554444"><option value="5555555555554444">Mastercard, approved</option><option value="4242424242424242">Visa, approved</option></select><small>Test mode: no real card is used.</small></label></Form></div>
+          : now.checking ? <p className="note" role="status">Your card is being checked. Reload the page in a minute.</p>
+          : provider === 'airwallex' && now.intent?.clientSecret ? <div className="card"><AirwallexCard checkoutToken={now.intent.clientSecret} token={token} total="" setup label="Save this card" /></div>
+          : <p className="note bad" role="alert">The card form could not be shown. Reload the page in a moment.</p>}
+        {f.status === 'open' ? <p className="small muted">This becomes your card on file. The deposit is held on it, and monthly payments or approved charges of your rentals are taken from it too. Your card details go straight to our payment provider; we never see or store the number.</p> : null}
+      </div>
+    );
+  }
   const brand = await brandName();
   const total = money(v.total_cents, v.currency);
   // what this link takes today: the whole rental, the first monthly payment, or nothing (cash at pickup, card saved)

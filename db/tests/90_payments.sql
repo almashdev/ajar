@@ -54,7 +54,7 @@ update app.setting set value = '0' where key = 'deposit_hold_hour';
 select test.ok('the hold for today''s pickup is listed with the card on file', (app.api('tick_money') #>> '{holds,0,number}') = (select number from app.rent_request where id = :'r1') and (app.api('tick_money') #>> '{holds,0,amount_cents}')::integer = 5000);
 select app.api('deposit_result', jsonb_build_object('id', :'r1', 'error', 'Your card has insufficient funds.')) as dr \gset
 select test.ok('a hold the bank refuses tells the renter and gives Trust and Safety a to-do', :'dr'::jsonb #>> '{notice,code}' = 'renter_deposit_declined' and exists (select 1 from app.todo where subject = 'deposit:' || :'r1' and role = 'trust_safety'));
-select test.eq('and is not tried again for six hours', jsonb_array_length(app.api('tick_money') -> 'holds'), 0);
+select test.eq('and is not tried again for three hours', jsonb_array_length(app.api('tick_money') -> 'holds'), 0);
 select app.payment_record(jsonb_build_object('reference', (select number from app.rent_request where id = :'r1'), 'party_id', :'renter', 'kind', 'hold', 'off_session', true, 'intent', '{"id": "pi_hold_r1", "status": "requires_capture", "amount": 5000, "currency": "cad"}'::jsonb)) as hold \gset
 select app.api('deposit_result', jsonb_build_object('id', :'r1', 'payment_id', :'hold'));
 select test.throws('the deposit is released only after the return', format($$select app.door(%L, 'aal2', 'staff_do', 'deposit_release', '{"id": "%s"}')$$, :'fin', :'r1'), 'after the item is returned');

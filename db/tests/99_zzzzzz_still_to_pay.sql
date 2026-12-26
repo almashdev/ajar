@@ -1,4 +1,4 @@
--- 0201 what the customer owes (REQ-112): changed offers and rentals, the balance and the credit, extensions billed once,
+-- 0204 what the customer owes (REQ-112): changed offers and rentals, the balance and the credit, extensions billed once,
 -- what is still to pay and paying it.
 select test.suite('still to pay');
 update app.setting set value = 'false' where key in ('id_check_on', 'require_lister_approval', 'payout_auto', 'rental_terms_required', 'skip_closed_days');
@@ -92,6 +92,11 @@ select pg_temp.change(:'sup', :'a', '{"price": "240"}') as c3 \gset
 select test.ok('a dearer price is a balance: the difference, no more', pg_temp.due(:'a') = (pg_temp.q(:'a')).total_cents - :t0 and pg_temp.due(:'a') > 4000 and (:'c3'::jsonb #>> '{notices,0,data,due_cents}')::bigint = pg_temp.due(:'a'));
 select test.ok('the parts still add up and the lister earns their share', pg_temp.sums(:'a') and (pg_temp.q(:'a')).lister_earnings_cents - :e0 = 4000 - ((pg_temp.q(:'a')).commission_bps * 4000 / 10000));
 select test.ok('it has its own row and its own reference', pg_temp.owed(:'r', :'a') #>> '{0,kind}' = 'change' and pg_temp.owed(:'r', :'a') #>> '{0,reference}' = pg_temp.adj(:'a') and exists (select 1 from app.todo where subject = 'change_due:' || :'a' and done_at is null));
+-- with 0201: Good to go and the deposit wait for the rest
+create function pg_temp.pay_line(q uuid, p_side text) returns jsonb language sql as $$ select e from app.rent_request x, jsonb_array_elements(app.rental_ready(x, p_side)) e where x.id = q and e ->> 'key' = 'pay' $$;
+select test.ok('it is not good to go while the rest is open, and the renter is sent to it', app.rental_missing(pg_temp.q(:'a')) like '%not paid in full%' and pg_temp.pay_line(:'a', 'renter') ->> 'href' = '#owed' and not pg_temp.pay_line(:'a', 'staff') ? 'href');
+select test.ok('the lister reads only that the renter has a step left', (app.api('rental_ready', jsonb_build_object('account_id', :'l', 'id', :'a')) #>> '{lines,0,done}') = 'false' and app.api('rental_ready', jsonb_build_object('account_id', :'l', 'id', :'a'))::text !~* 'owed|not paid|price');
+select test.ok('the deposit waits for it too', app.deposit_blockers(:'a') @> '[{"kind": "owed", "label": "The rest after a price change is not paid"}]');
 select pg_temp.begin(pg_temp.adj(:'a'), :'r', 'sp3') as b3 \gset
 select test.throws('nobody else pays it', format($$select pg_temp.begin(%L, %L, 'spx')$$, pg_temp.adj(:'a'), :'z'), 'not found');
 -- the price goes up again while the link is open: the old link closes, the new amount is the whole balance
@@ -103,6 +108,15 @@ select test.ok('pressing Pay again replaces the first link', (select status from
 select pg_temp.pi(:'b5'::jsonb, 'sp5', 'succeeded');
 select test.ok('paid: nothing is due, the task is done, one receipt waits for the tick', pg_temp.due(:'a') = 0 and not exists (select 1 from app.todo where subject = 'change_due:' || :'a' and done_at is null)
   and (select notices #>> '{0,code}' from app.payment_request where id = (:'b5'::jsonb ->> 'payreq_id')::uuid) = 'renter_balance_paid');
+select test.ok('then the pay line is done and the deposit no longer waits', (pg_temp.pay_line(:'a', 'renter') ->> 'done')::boolean and app.rental_missing(pg_temp.q(:'a')) not like '%paid%' and app.deposit_blockers(:'a') = '[]');
+-- a deposit hold is never money that was paid or is owed
+select pg_temp.due(:'a') || ':' || app.kept_cents(pg_temp.q(:'a')) || ':' || app.rental_hand_cents(pg_temp.q(:'a')) || ':' || pg_temp.owed(:'r', :'a') as h0 \gset
+begin;
+update app.rent_request set deposit_cents = 20000 where id = :'a';
+insert into app.payment (reference, party_id, kind, status, amount_cents, currency, intent_id) values ((pg_temp.q(:'a')).number, :'r', 'hold', 'authorized', 20000, 'cad', 'pi_sphold');
+select (pg_temp.q(:'a')).deposit_payment_id is not null and pg_temp.due(:'a') || ':' || app.kept_cents(pg_temp.q(:'a')) || ':' || app.rental_hand_cents(pg_temp.q(:'a')) || ':' || pg_temp.owed(:'r', :'a') = :'h0' as holdok \gset
+rollback;
+select test.ok('a deposit hold is not owed and not paid', :'holdok');
 select test.ok('pressing Pay on a paid balance goes to the rental, not to an error', (pg_temp.begin(pg_temp.adj(:'a'), :'r', 'sp6') ->> 'nothing')::boolean);
 select test.ok('the tick sends the receipt once', app.api('tick_money') -> 'notices' @> '[{"code": "renter_balance_paid"}]' and not app.api('tick_money') -> 'notices' @> '[{"code": "renter_balance_paid"}]');
 -- cheaper: one refund that waits; it follows the price
@@ -380,7 +394,7 @@ select app.wallet_add(:'r', amount_cents, 'refund', 'Refund as credit', :'wc', i
 select app.ledger_wallet(w) from app.wallet_entry w where w.rent_request_id = :'wc';
 select test.eq('credit for a delivery taken off comes from the lister alone', (select sum(n.debit_cents - n.credit_cents) from app.journal j join app.journal_line n on n.journal_id = j.id join app.wallet_entry w on j.source_key = 'wallet:' || w.id where w.rent_request_id = :'wc' and n.account_code = '2000')::bigint, 6000::bigint);
 
--- ---------- a payment and a price change at the same moment: both lock the rental first (two sessions: docs/changes/0201_still_to_pay.md)
+-- ---------- a payment and a price change at the same moment: both lock the rental first (two sessions: docs/changes/0204_still_to_pay.md)
 select pg_temp.rental(:'l', :'r', 'Patch bay', 20, 2) as lk \gset
 select pg_temp.pay(:'lk', :'r', 'sp70');
 select pg_temp.change(:'sup', :'lk', '{"price": "150"}');

@@ -104,6 +104,39 @@ test('a declined test card is refused in plain words and the link stays open', a
   await R.c.close();
 });
 
+test('a refused deposit: another card holds it, and both sides read whether it is good to go', async ({ browser, viewport }) => {
+  const id = S.desks.refused[Number(viewport?.width === 1440)]!.id, url = `${S.base}/account/requests/${id}`;
+  const R = await as(browser, viewport, { id: '', email: '', token: S.desks.noorToken });
+  await R.p.goto(url);
+  await expect(R.p.getByTestId('next-step')).toContainText('Place the deposit');
+  await expect(R.p.getByTestId('ready')).toContainText('Not yet');
+  await expect(R.p.getByTestId('deposit')).toContainText('Your bank refused the hold of $200');
+  await pageIsSound(R.p);
+  await R.p.getByTestId('deposit-other').getByRole('button', { name: 'Use another card' }).click();
+  await expect(R.p).toHaveURL(/\/pay\//);
+  await expect(R.p.locator('h1')).toHaveText('A card for the deposit');
+  await expect(R.p.getByTestId('today')).toContainText('$0');
+  await pageIsSound(R.p);
+  await R.p.getByTestId('pay-form').getByRole('button', { name: 'Save this card' }).click();
+  await expect(R.p.getByTestId('deposit-card-saved')).toContainText('$200 is held on your card ending in 4444');
+  await R.p.getByRole('link', { name: 'Open my rental' }).click();
+  await expect(R.p.getByTestId('deposit')).toHaveAttribute('data-state', 'done');
+  await R.p.goto(`${url}/check?stage=pickup`);
+  await expect(R.p.getByTestId('ready')).toBeVisible();
+  await pageIsSound(R.p);
+  await R.c.close();
+});
+test('days that are taken: the nearest free days and what else is free', async ({ page }) => {
+  await page.goto(`/listing/${S.listings[3]!.slug}?start=${day(90)}&end=${day(91)}`);
+  const quote = page.getByTestId('quote');
+  await expect(quote).toContainText('Those days are already booked.');
+  await pageIsSound(page);
+  await page.getByTestId('near-days').getByRole('button').first().click();
+  await expect(quote).not.toContainText('Those days are already booked.');
+  await expect(quote).toContainText('Total');
+  await expect(page.getByTestId('near-days')).toHaveCount(0);
+});
+
 test('the lister sets up the payout account and reads the balance', async ({ browser, viewport }) => {
   const L = await as(browser, viewport, S.lister);
   await L.p.goto(`${S.base}/account/payouts`);
