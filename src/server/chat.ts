@@ -73,7 +73,7 @@ async function ajarChat(): Promise<BrandChat> {
         return { id: r.id, name: r.title, meta: placeOf(r), price: unit ? `${price} ${unit}` : price, href: r.url, ...(photo ? { photo } : {}) };
       });
       const left = cards.filter((c) => !passed.includes(c.id));
-      return cards.length ? { cards: left.length ? left : cards, reply: (shown) => `${ask.q ? 'This is what I found' : 'These are close to you'}: ${shown.map((c) => c.name).join(', ')}. Tap View for the details, or Ask about this and our team helps.` } : null;
+      return cards.length ? { cards: left.length ? left : cards, reply: ask.q ? 'This is what I found. View shows the details, or ask us about one.' : 'These are close to you. View shows the details, or ask us about one.' } : null;
     },
     // the same capture the contact form uses, so the team sees the chat lead in Leads and the hub (one implementation)
     async lead(a) {
