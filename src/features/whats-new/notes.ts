@@ -7,6 +7,11 @@ export const notesFor = (role: string): StaffNote[] => STAFF_NOTES.filter((n) =>
 
 // What staff see once after a release (newest by date). Add a note when a release changes what staff do; the release name is unique.
 export const STAFF_NOTES: StaffNote[] = [
+  { release: 'p2026-12-26-follow-up', date: '2026-12-26', summary: 'See and undo what an agent changed.',
+    items: [
+      'Admins: Agents setup lists each change an agent made, with what it was before and Undo.',
+      'The Support agent can look up a code that a person typed and say whether it works today.'
+    ] },
   { release: 'p2026-12-25-still-to-pay', date: '2026-12-25', summary: 'Renters see what is still to pay, and staff can change a rental after it is agreed.',
     items: [
       'My account, the rental and the app list everything a renter has open under Still to pay, each with its own Pay button. The older link closes when they press Pay again.',
