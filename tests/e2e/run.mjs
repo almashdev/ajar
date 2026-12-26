@@ -673,6 +673,7 @@ try {
     ok('the app home starts with the search box and has the categories', front.status === 200 && front.data.blocks[0]?.key === 'search' && front.data.blocks.some((b) => b.t === 'chips' && b.items.length > 3) && front.data.blocks.some((b) => b.key === 'cards' && b.props.cards.every((x) => x.price && x.title)), `${front.status} ${JSON.stringify(front).slice(0, 200)}`);
     for (const p of ['/listing/no-such-listing-here', '/no-such-view', '/pages/no-such-page', '/request/not-an-id']) ok(`app view ${p} is missing`, (await open(p)).status === 404);
     ok('the app never reads a portal page without its session', (await open('/account/orders')).status === 401 && (await open('/staff')).status === 401 && (await open('/admin/settings')).status === 401);
+    ok('the app answers a search without a real word', (await open('/rent?q=how%20to')).status === 200);
     ok('an app view path cannot walk off its route', (await open('/where/..%2F..%2Fhealthz')).status === 404 && (await open('/where/%252e%252e')).status === 404);
     ok('an unknown action is refused', (await act('/about', 'nope', {})).status === 400);
     ok('a visitor has no roles', JSON.stringify((await m('GET', 'session')).data.roles) === '[]');
@@ -685,6 +686,11 @@ try {
     ok('sign-in in the app answers with a session token', inn.status === 200 && typeof token === 'string', JSON.stringify(inn).slice(0, 200));
     ok('a wrong password is refused', (await act('/sign-in', 'signin', { email, password: 'not-the-password' })).status === 422);
     ok('the session has the member role', (await m('GET', 'session', { token })).data.roles.includes('member'));
+    // a page of the app that breaks is kept as a site error: the app gets plain words, so nothing else would tell us (Dec 26)
+    await sql`alter function app.api_notify_prefs(jsonb) rename to api_notify_prefs_away`;
+    const brokenPage = await m('GET', 'notifications', { token });
+    await sql`alter function app.api_notify_prefs_away(jsonb) rename to api_notify_prefs`;
+    ok('a broken page of the app answers in plain words and is kept as a site error', brokenPage.status === 422 && (await sql`select 1 from app.site_error where path = '/api/m/v1/notifications'`).length === 1, JSON.stringify(brokenPage));
 
     const day = (n) => new Date(Date.now() + n * 86_400_000).toISOString().slice(0, 10);
     const quoted = await act(`/listing/${sub.slug}`, 'price', { start: day(40), end: day(41) });

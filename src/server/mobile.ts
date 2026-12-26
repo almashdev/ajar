@@ -2,6 +2,7 @@ import 'server-only';
 import { randomToken, sha256 } from '@almash/kit/src/auth/crypto.ts';
 import { normaliseEmail } from '@almash/kit/src/track/leads.ts';
 import { api, said } from '@/lib/db/repo';
+import { keepAppError } from '@/server/app-errors';
 import { appUrl } from '@/lib/env';
 import { verifyPassword } from '@/lib/auth/password';
 import { withinLimit } from '@/server/account';
@@ -97,6 +98,7 @@ export async function handleMobile(req: Request, segments: string[]): Promise<Re
   try { return await HANDLERS[key(m.route)]!({ req, url, id: m.id, member, token }); }
   catch (e) {
     if (e instanceof SyntaxError || e instanceof RangeError) return fail('bad_request', 'That request could not be read.', 400);
+    await keepAppError(e, req);
     return fail('refused', said(e), 422);
   }
 }

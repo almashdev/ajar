@@ -47,6 +47,9 @@ select pg_temp.send('ebmember@example.test', 'rent_offer_ready');
 select test.eq('once a day', jsonb_array_length(app.api('notify_digest_due', '{}') -> 'notices'), 0);
 
 -- comms fallbacks
+insert into app.text_outbox (account_id, to_phone, code, body, status, attempts) values (:'m', '+15550100123', 'rental_pickup_soon', 'Pickup tomorrow', 'sending', 5) returning id as kept \gset
+select app.api('text_result', jsonb_build_object('outcomes', jsonb_build_array(jsonb_build_object('id', :'kept', 'status', 'held', 'error', 'hub 409'))));
+select test.ok('a text the line keeps back at night is dropped and nobody is told their number is wrong', (select status from app.text_outbox where id = :'kept') = 'dropped' and not exists (select 1 from app.account_update where account_id = :'m' and code = 'text_failed'));
 insert into app.text_outbox (account_id, to_phone, code, body, status, attempts) values (:'m', '+15550100123', 'rental_pickup_soon', 'Pickup tomorrow', 'sending', 1) returning id as tx \gset
 select app.api('text_result', jsonb_build_object('outcomes', jsonb_build_array(jsonb_build_object('id', :'tx', 'status', 'failed', 'error', 'invalid_number'))));
 select test.ok('a text that failed tells the member on their account', exists (select 1 from app.account_update where account_id = :'m' and code = 'text_failed'));
