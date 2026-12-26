@@ -1,9 +1,11 @@
 import 'server-only';
 import type { SitemapUrl } from '@almash/kit/src/seo/sitemap.ts';
+import { sharedRead } from '@almash/kit/src/db/repo.ts';
+import { MAX_URLS } from '@almash/kit/src/seo/sitemap.ts';
 import { SITE } from '@/lib/site-seo';
 import { api } from '@/lib/db/repo';
 import { boot, collections, seoPages, media } from '@/server/site';
-import { allTowns } from '@/features/shops/match';
+import { allTowns, NO_SHOPS } from '@/features/shops/match';
 import { readShops } from '@/server/shops';
 import { supplyItems } from '@/server/supply';
 import { learn } from '@/features/learn/server';
@@ -13,9 +15,18 @@ import { NOTES_PATH } from '@/features/notes/config';
 // Static pages, every category and its catalogue, every town and every category in it, every rental shop and every live listing (almash
 // REQ-134: nothing is held back for having little on it). lastmod is the newest change to the listings on the page.
 const STATIC = ['/', '/rent', '/cars-for-rent', '/list-your-items', '/list-your-items/stays-and-boats', '/how-it-works', '/cancellation-policy', '/about', '/trust-and-safety', '/faq', '/guide', '/blog', '/search', '/buy', '/contact', '/careers', '/terms', '/privacy'];
-export async function coreUrls(): Promise<SitemapUrl[]> {
+/** The list, kept: when the database cannot answer, the last good one stands, never one with pages missing. */
+export const coreUrls = (): Promise<SitemapUrl[]> => sharedRead('sitemap_core', readUrls);
+/** Its files, 50,000 addresses each: core.xml, then core-2.xml and on. */
+export const coreFiles = async (): Promise<string[]> => Array.from({ length: Math.max(1, Math.ceil((await coreUrls()).length / MAX_URLS)) }, (_, i) => `/sitemaps/core${i ? `-${i + 1}` : ''}.xml`);
+export async function coreFile(name: string): Promise<SitemapUrl[] | null> {
+  const i = (await coreFiles()).indexOf(`/sitemaps/${name}`);
+  return i < 0 ? null : (await coreUrls()).slice(i * MAX_URLS, (i + 1) * MAX_URLS);
+}
+async function readUrls(): Promise<SitemapUrl[]> {
   const notes = await publishedNotes();
-  const [b, s, cols, shops, content, guide, sr, stays] = await Promise.all([boot(), seoPages(), collections(), api<Array<{ handle: string; lastmod: string }>>('shop_pages').catch(() => []), api<Array<{ path: string; lastmod: string }>>('content_pages').catch(() => []), learn.publicGuide('member').catch(() => null), readShops(), supplyItems({ per: 8 })]);
+  const [b, s, cols, shops, content, guide, sr, stays] = await Promise.all([boot(), seoPages(), collections(), api<Array<{ handle: string; lastmod: string }>>('shop_pages'), api<Array<{ path: string; lastmod: string }>>('content_pages'), learn.publicGuide('member').catch(() => null), readShops(), supplyItems({ per: 8 })]);
+  if (sr === NO_SHOPS) throw new Error('the rental shops could not be read');
   // a page of shops changed when its newest shop did
   const mods = new Map<string, string>();
   for (const x of sr.shops) for (const k of [x.place_id, ...x.items.map((i) => `${x.place_id}|${i.category_id}`)]) if (x.lastmod > (mods.get(k) ?? '')) mods.set(k, x.lastmod);
