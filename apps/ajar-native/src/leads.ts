@@ -1,6 +1,7 @@
 import * as Crypto from 'expo-crypto';
 import * as SecureStore from 'expo-secure-store';
 import { createContext, useEffect, useState } from 'react';
+import { AppState } from 'react-native';
 import { cleanContact, GATE_DAYS, reachable, type GateRules, type GateWords } from '@almash/kit/leads';
 import { getToken, views } from './session';
 
@@ -37,6 +38,21 @@ export async function boxPhone(phone: string, offers: boolean, about?: string): 
   if (!r.ok) return r.error;
   skipped = true; await SecureStore.setItemAsync(PASS, String(Date.now() + GATE_DAYS * 86_400_000));
   return null;
+}
+
+/** The screen of one item stayed in front for 90 seconds (kit supplier-leads): a phone we can already reach becomes a lead.
+ *  Time behind another app does not count. */
+export function useLook(path: string): void {
+  useEffect(() => {
+    if (!/^\/(ask|listing)\/[^/]+$/.test(path)) return;
+    let left = 90_000, since = 0, t: ReturnType<typeof setTimeout> | undefined, done = false;
+    const look = async () => { done = true; if ((await SecureStore.getItemAsync(MARK)) || (await getToken())) await send({ op: 'look', about: path }); };
+    const start = () => { if (!done && t === undefined) { since = Date.now(); t = setTimeout(() => void look().catch(() => undefined), Math.max(0, left)); } };
+    const stop = () => { if (t !== undefined) { clearTimeout(t); t = undefined; left -= Date.now() - since; } };
+    if (AppState.currentState === 'active') start();
+    const s = AppState.addEventListener('change', (a) => (a === 'active' ? start() : stop()));
+    return () => { stop(); s.remove(); };
+  }, [path]);
 }
 
 const last = new Map<string, string>();

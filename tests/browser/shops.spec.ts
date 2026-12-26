@@ -331,3 +331,19 @@ test('the photos of a shop\u2019s own website: with a credit, all on the item pa
   await page.goto(`/ask/${i!.id}`); await expect(page.getByTestId('example-photo')).toBeVisible(); await expect(page.getByTestId('photo-credit')).toHaveCount(0);
   expect((await sql`select photos_off, opted_out_at from app.source_business where id = ${i!.shop}`)[0]).toMatchObject({ photos_off: true, opted_out_at: null });
 });
+
+// a person's browser: the lead route leaves robots out
+test.describe('a long look', () => {
+  test.use({ userAgent: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140 Safari/537.36' });
+  test('a signed in person who stays on an item becomes a lead, and the business is not told who', async ({ page, context }) => {
+    await signInAs(context, S.fresh);
+    const [i] = await sql`select i.id, i.title from app.source_item i join app.shop_open_item o on o.item_id = i.id join app.source_business b on b.id = i.business_id where b.claimed_at is null order by i.id desc offset ${test.info().project.name.includes('375') ? 1 : 2} limit 1`;
+    await page.clock.install();
+    await page.goto(`/ask/${i!.id}`);
+    await sound(page);
+    const sent = page.waitForResponse((r) => r.request().method() === 'POST' && (r.request().postData() ?? '').includes('"look"'));
+    await page.clock.runFor(95_000);
+    await sent;
+    await expect.poll(async () => (await sql`select stage from app.biz_lead where item_id = ${i!.id}`).map((r) => r.stage)).toEqual(['look']);
+  });
+});

@@ -7,6 +7,7 @@ import type { FeedRow } from '@/features/feed/types';
 import { AreaMap } from '@/features/item/AreaMap';
 import { AskDates } from '@/features/item/AskDates';
 import { AskDetails } from '@/features/item/AskDetails';
+import { LookWatch } from '@almash/kit/leads/capture';
 import { Turnstile } from '@/features/forms/Turnstile';
 import { askShopAbout } from '@/features/item/facts';
 import { RentBar } from '@/features/rentals/RentBar';
@@ -73,7 +74,7 @@ export default async function ItemPage({ params, searchParams }: P) {
           <section id="ask" className="card ip-ask" aria-labelledby="ask-h">
             <h2 id="ask-h">{x.joined ? `Ask ${x.business}` : 'Request this item'}</h2>
             <p className="small muted" data-testid={x.joined ? undefined : 'not-joined'}>{x.joined ? ASK.shopNote : ASK.teamNote(x.business)}</p>
-            <Form action={askItem} submit="Send my request" testId="ask-form" capture="item_ask" started={!!me}>
+            <Form action={askItem} submit="Send my request" testId="ask-form" capture="item_ask" about={`/ask/${x.id}`} started={!!me}>
               <input type="hidden" name="item_id" value={x.id} />
               <div className="hp" aria-hidden="true"><label>Website<input type="text" name="website" tabIndex={-1} autoComplete="off" /></label></div>
               <AskDates rates={x} min={todayIso()} start={days[0]} end={days[1]} />
@@ -91,6 +92,7 @@ export default async function ItemPage({ params, searchParams }: P) {
         <section className="lp-sec" aria-labelledby="how-h"><h2 id="how-h">How asking works</h2><ol className="lp-list">{(x.joined ? HOW_JOINED : HOW_TEAM).map((w) => <li key={w}>{w.replace('{shop}', x.business)}</li>)}</ol></section>
         </div>
       </div>
+      <LookWatch about={`/ask/${x.id}`} />
       {grids}
       <RentBar target="ask" price={main[0]} per={main[1]} label={x.joined ? 'Ask the shop' : 'Ask for it'} />
     </div>

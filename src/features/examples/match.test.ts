@@ -51,6 +51,13 @@ test('a cart never gets the wheelbarrow, a wheelbarrow does', () => {
   const of = (title: string, id: string) => examplePhoto({ id, title, tag: null, category_id: 'tools' })!.alt;
   for (const id of ['a', 'b', 'c', 'd']) { assert.match(of('Film tools collapsible film cart', id), /hand truck/); assert.match(of('Wheelbarrow, 6 cubic feet', id), /wheelbarrow/); }
 });
+test('a sign gets a sign, never crowd barriers', () => {
+  const src = (title: string) => examplePhoto(row(title))!.src;
+  for (const t of ['Mr & Mrs Neon Sign', 'Love neon letters', 'LED sign']) assert.match(src(t), /neon-sign/, t);
+  for (const [t, kind] of [['Drum Mulcher', 'skid-steer'], ['Pad foot packer', 'roller'], ['Suspension fork', 'bicycle'], ['Range Rover Sport', 'car']] as const) assert.match(src(t), new RegExp(`/${kind}`), t);
+  for (const t of ['Wedding welcome sign', 'A frame sign', 'Traffic sign', 'Sign holder']) assert.match(src(t), /drawn\/sign-/, t);
+  assert.match(src('Crowd control barrier'), /stanchion/);
+});
 test('every picture named is in the repository', () => {
   for (const k of Object.keys(DRAWN)) for (const n of [1, 2, 3]) for (const x of ['svg', 'webp']) assert.ok(existsSync(new URL(`public/examples/drawn/${k}-${n}.${x}`, root)), `${k}-${n}.${x}`);
   for (const e of JSON.parse(readFileSync(new URL('data/examples.json', root), 'utf8')) as ExampleEntry[]) e.files.forEach((_, i) => {
