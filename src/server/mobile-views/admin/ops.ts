@@ -5,7 +5,7 @@ import { healSections, type HealStatus } from '@almash/kit/heal';
 import { ago, HEALTH_WORDS, replyHealth, type ReplyChannelRow } from '@almash/kit/reply-watch';
 import { adminRead, shownKinds, versionLine } from '@almash/kit/investor';
 import { parseAdminChange, scenesText } from '@almash/kit/learn';
-import { agentState, SOURCE_WORDS, STATUS_WORDS } from '@almash/kit/agents';
+import { agentState, changeRows, SOURCE_WORDS, STATUS_WORDS } from '@almash/kit/agents';
 import { asStaff, ROLE_WORDS } from '@/server/staff';
 import { agentOverview } from '@/server/agents';
 import { agentsAdmin, agentsStaff } from '@/server/actions/agents';
@@ -90,7 +90,8 @@ const agentsPage = (admin: boolean) => page({
       h2(d.admin ? 'What the agents did' : 'Your requests'), ...(d.items.length ? [] : [quiet('Nothing yet.')]),
       ...d.items.slice(0, 30).map((i) => card([{ t: 'h3', text: i.title }, quiet(`${i.number}, ${name(i.role)}, ${SOURCE_WORDS[i.source]}, ${when(i.finished_at ?? i.created_at)}`), p(`${STATUS_WORDS[i.status]}${i.outcome ? `: ${i.outcome}` : ''}`),
         (i.status === 'queued' || i.status === 'running') && button('Cancel', 'desk', { action: 'cancel', id: i.id }, { quiet: true }),
-        d.admin && (i.status === 'failed' || i.status === 'handed_back') && button('Run again', 'desk', { action: 'retry', id: i.id }, { quiet: true })]))] };
+        d.admin && (i.status === 'failed' || i.status === 'handed_back') && button('Run again', 'desk', { action: 'retry', id: i.id }, { quiet: true })])),
+      ...(d.admin ? [h2('What the agents changed'), ...(d.did?.length ? changeRows(d).map((c) => card([{ t: 'h3', text: `${c.what}${c.label ? `: ${c.label}` : ''}` }, quiet(c.meta), ...c.lines.map((x) => p(x)), c.end ? quiet(c.end) : null, c.undo && button('Undo', 'desk', { action: 'undo', id: c.id }, { quiet: true, confirm: 'Put back what it was before?' })])) : [quiet('No changes yet.')])] : [])] };
   },
   acts: { desk: (c) => viaRedirect(() => (admin ? agentsAdmin : agentsStaff)(formData(c.body))) }
 });

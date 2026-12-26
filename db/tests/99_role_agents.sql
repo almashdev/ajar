@@ -499,6 +499,20 @@ select test.eq('and not sooner', app._agent_sweep() ->> 'why', 'just ran');
 
 -- leave the test database as other suites expect it
 update app.agent_role set enabled = false;
+-- ---- REQ-112: every change made above that has an undo is put back, or says why not
+create temp table undone (tool text, said text);
+do $$
+declare d jsonb; v text; v_adm uuid := (select id from app.staff where role = 'admin' and active and not id in (select staff_id from app.agent_role) limit 1);
+begin
+  for d in select x from jsonb_array_elements(app._agent_did(5000)) x loop
+    begin perform app.agent_desk_do(v_adm, 'undo', jsonb_build_object('id', d ->> 'id')); v := 'undone';
+    exception when sqlstate 'P0001' then v := sqlerrm; end;
+    insert into undone values (d ->> 'tool', case when v <> 'undone' and rtrim(v, '.') is distinct from d ->> 'why' then 'not as listed: ' || v else v end);
+  end loop;
+end $$;
+select test.eq('the list says before the press what an undo does', (select string_agg(tool || ' ' || said, ', ') from undone where said like 'not as listed%'), null);
+select test.ok('and changes of the agents are put back', (select count(*) from undone where said = 'undone') > 0);
+
 delete from app.agent_item;
 delete from app.listing_block where listing_id in (test.id('ra:item'), test.id('rg:l1'));
 update app.rent_request set payout_id = null where payout_id = test.id('rg:payout');
