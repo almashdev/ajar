@@ -110,7 +110,7 @@ const chainCard = (x: Chain): Block => ({ t: 'card', blocks: [
   { t: 'h3', text: x.title }, { t: 'quiet', text: `${when(x.created_at)}, ${dayRange(x.start_date, x.end_date)}` }, { t: 'p', text: STATE[x.state] }, { t: 'bullets', items: x.steps.map(stepLine) },
   ...x.steps.flatMap((s): Block[] => [
     ...(s.item_id && s.status === 'talking' ? [{ t: 'p', text: `Their offer: ${offerWord(s)}` } as Block, button('Accept', 'decide', { id: s.id, accept: 'true' }), button('No, ask the next one', 'decide', { id: s.id, accept: 'false' })] : []),
-    ...(s.item_id && s.status === 'answered' && s.shop ? [{ t: 'button', label: 'See how to reach the shop', to: `/shops/${s.shop}` } as Block] : []),
+    ...(s.item_id && s.status === 'answered' && s.shop ? [{ t: 'quiet', text: 'Our team finishes the booking with you and confirms the pickup.' } as Block] : []),
     ...(s.request_id && ['answered', 'talking'].includes(s.status) ? [{ t: 'button', label: 'Open the rental', kind: 'quiet', to: `/account/requests/${s.request_id}` } as Block] : [])]),
   ...(x.price ? [{ t: 'p', text: `The next nearest is ${x.price.title} at ${perDay(x.price.cents, x.price.category_id, x.price.currency)}. Your first choice was ${money(x.price.was_cents, x.price.currency)}. May we ask it?` } as Block,
     button('Yes, ask it', 'chain', { chain_id: x.chain_id, do: 'price_yes' }), button('No, stop here', 'chain', { chain_id: x.chain_id, do: 'price_no' })] : []),

@@ -26,7 +26,7 @@ end $$;
 \set free 'pine.shop' '@gmail.com'
 select pg_temp.shop('pine', 'https://pine.example.test/', :'free'), pg_temp.shop('oak', 'https://oak.example.test/', null), pg_temp.shop('elm', 'https://elm.example.test/', null), pg_temp.shop('fir', 'https://fir.example.test/', null);
 select test.mk_account('claim-renter') as renter \gset
-select (app.api('item_ask_create', jsonb_build_object('account_id', :'renter', 'item_id', (select id from app.source_item where business_id = pg_temp.id('pine') and ref is null), 'start', current_date + 20, 'end', current_date + 22, 'message', 'For a birthday')) ->> 'id') as ask \gset
+select (app.api('item_ask_create', jsonb_build_object('phone', '+16135550100', 'account_id', :'renter', 'item_id', (select id from app.source_item where business_id = pg_temp.id('pine') and ref is null), 'start', current_date + 20, 'end', current_date + 22, 'message', 'For a birthday')) ->> 'id') as ask \gset
 
 -- who gets a link
 select test.ok('the address its own website shows gets one, also at a mail provider', pg_temp.start('pine', initcap(:'free')) #>> '{send,email}' = :'free');
