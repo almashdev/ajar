@@ -7,6 +7,11 @@ export const notesFor = (role: string): StaffNote[] => STAFF_NOTES.filter((n) =>
 
 // What staff see once after a release (newest by date). Add a note when a release changes what staff do; the release name is unique.
 export const STAFF_NOTES: StaffNote[] = [
+  { release: 'p2026-12-26-search-pages', date: '2026-12-26', summary: 'Pages people find in Google stay in Google.',
+    items: [
+      'A public page that Google showed to somebody in the last weeks stays open to search and stays in the sitemap, even when its item has few listings today.',
+      'Earnings pages and rent or buy pages say more about the item itself, and repeat less text from page to page.'
+    ] },
   { release: 'p2026-12-25-still-to-pay', date: '2026-12-25', summary: 'Renters see what is still to pay, and staff can change a rental after it is agreed.',
     items: [
       'My account, the rental and the app list everything a renter has open under Still to pay, each with its own Pay button. The older link closes when they press Pay again.',
