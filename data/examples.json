@@ -170,5 +170,302 @@
         "author": "cogdogblog"
       }
     ]
+  },
+  {
+    "kind": "skis",
+    "files": [
+      {
+        "file": "skis/1.webp",
+        "source": "https://commons.wikimedia.org/wiki/File:Carving-ski_1.jpg",
+        "licence": "CC BY 3.0",
+        "author": "Carving-ski.jpg: Kunstpiste derivative work: Bobek"
+      }
+    ]
+  },
+  {
+    "kind": "lights",
+    "files": [
+      {
+        "file": "lights/1.webp",
+        "source": "https://commons.wikimedia.org/wiki/File:PAR_cans_(36668116461).jpg",
+        "licence": "CC BY 2.0",
+        "author": "Billie Grace Ward from New York, USA"
+      }
+    ]
+  },
+  {
+    "kind": "giant-blocks",
+    "files": [
+      {
+        "file": "giant-blocks/1.webp",
+        "source": "https://commons.wikimedia.org/wiki/File:Giant_jenga_(53384096089).jpg",
+        "licence": "CC BY 2.0",
+        "author": "Erik Cleves Kristensen from San Salvador"
+      }
+    ]
+  },
+  {
+    "kind": "snowboard",
+    "files": [
+      {
+        "file": "snowboard/1.webp",
+        "source": "https://commons.wikimedia.org/wiki/File:Burtons,_Burtons_everywhere_(26903301882).jpg",
+        "licence": "CC BY 2.0",
+        "author": "Ruth Hartnup from Vancouver, Canada"
+      }
+    ]
+  },
+  {
+    "kind": "wheelchair",
+    "files": [
+      {
+        "file": "wheelchair/1.webp",
+        "source": "https://commons.wikimedia.org/wiki/File:Blue_folding_lightweight_wheelchair.jpg",
+        "licence": "CC BY 2.0",
+        "author": "Arnold C (User:Buchanan-Hermit)"
+      }
+    ]
+  },
+  {
+    "kind": "sofa",
+    "files": [
+      {
+        "file": "sofa/1.webp",
+        "source": "https://commons.wikimedia.org/wiki/File:Black-couch-furniture-living-room_(24300316346).jpg",
+        "licence": "CC0 1.0",
+        "author": "www.Pixel.la Free Stock Photos"
+      }
+    ]
+  },
+  {
+    "kind": "guitar",
+    "files": [
+      {
+        "file": "guitar/1.webp",
+        "source": "https://commons.wikimedia.org/wiki/File:Eccleshall_Special_(2007-07-28_Brian_Marks).jpg",
+        "licence": "CC BY 2.0",
+        "author": "Brian Marks"
+      }
+    ]
+  },
+  {
+    "kind": "hospital-bed",
+    "files": [
+      {
+        "file": "hospital-bed/1.webp",
+        "source": "https://commons.wikimedia.org/wiki/File:Hospital_Bed_2011.JPG",
+        "licence": "CC0 1.0",
+        "author": "Blogotron"
+      }
+    ]
+  },
+  {
+    "kind": "costume",
+    "files": [
+      {
+        "file": "costume/1.webp",
+        "source": "https://commons.wikimedia.org/wiki/File:Mascote_Azul.jpg",
+        "licence": "CC BY 2.0",
+        "author": "tangi bertin from Rennes, France"
+      }
+    ]
+  },
+  {
+    "kind": "dumpster",
+    "files": [
+      {
+        "file": "dumpster/1.webp",
+        "source": "https://commons.wikimedia.org/wiki/File:Blue_yellow_skip.jpg",
+        "licence": "CC0 1.0",
+        "author": "Digitura"
+      }
+    ]
+  },
+  {
+    "kind": "casino",
+    "files": [
+      {
+        "file": "casino/1.webp",
+        "source": "https://commons.wikimedia.org/wiki/File:Roulette_table_(5276343477).jpg",
+        "licence": "CC BY 2.0",
+        "author": "Håkan Dahlström from Malmö, Sweden"
+      }
+    ]
+  },
+  {
+    "kind": "floor-machine",
+    "files": [
+      {
+        "file": "floor-machine/1.webp",
+        "source": "https://commons.wikimedia.org/wiki/File:Floor_cleaning_machine_-_Nobles.jpg",
+        "licence": "CC0 1.0",
+        "author": "Cantons-de-l'Est"
+      }
+    ]
+  },
+  {
+    "kind": "ball",
+    "files": [
+      {
+        "file": "ball/1.webp",
+        "source": "https://commons.wikimedia.org/wiki/File:Do_you_like_tennis%3F_(500891469).jpg",
+        "licence": "CC BY 2.0",
+        "author": "honey-bee from Bangkok, Thailand"
+      }
+    ]
+  },
+  {
+    "kind": "vacuum",
+    "files": [
+      {
+        "file": "vacuum/1.webp",
+        "source": "https://commons.wikimedia.org/wiki/File:Aspiradora_cicl%C3%B3nica_ATMA.jpg",
+        "licence": "CC BY 4.0",
+        "author": "Just a Man"
+      }
+    ]
+  },
+  {
+    "kind": "camping-tent",
+    "files": [
+      {
+        "file": "camping-tent/1.webp",
+        "source": "https://commons.wikimedia.org/wiki/File:August_2009,_Tent_in_Daisetsuzan.jpg",
+        "licence": "CC0 1.0",
+        "author": "Syced"
+      }
+    ]
+  },
+  {
+    "kind": "walker",
+    "files": [
+      {
+        "file": "walker/1.webp",
+        "source": "https://commons.wikimedia.org/wiki/File:Rollator.jpg",
+        "licence": "CC BY 3.0",
+        "author": "DirkvdM"
+      }
+    ]
+  },
+  {
+    "kind": "helmet",
+    "files": [
+      {
+        "file": "helmet/1.webp",
+        "source": "https://commons.wikimedia.org/wiki/File:Climbing_helmet_Petzl_Meteor_-_3.jpg",
+        "licence": "Public domain",
+        "author": "Malis"
+      }
+    ]
+  },
+  {
+    "kind": "sleeping-bag",
+    "files": [
+      {
+        "file": "sleeping-bag/1.webp",
+        "source": "https://commons.wikimedia.org/wiki/File:Mummy_bag.jpg",
+        "licence": "Public domain",
+        "author": "Smack (talk)"
+      }
+    ]
+  },
+  {
+    "kind": "scissor-lift",
+    "files": [
+      {
+        "file": "scissor-lift/1.webp",
+        "source": "https://commons.wikimedia.org/wiki/File:ACE_Builders_SM_Baliwag_2026-08-15.jpg",
+        "licence": "CC BY 4.0",
+        "author": "P1898"
+      }
+    ]
+  },
+  {
+    "kind": "fridge",
+    "files": [
+      {
+        "file": "fridge/1.webp",
+        "source": "https://commons.wikimedia.org/wiki/File:2018_05_28b_Bowmont_Inn_Penticton_10_(42862420851).jpg",
+        "licence": "CC BY 2.0",
+        "author": "Blake Handley from Victoria, Canada"
+      }
+    ]
+  },
+  {
+    "kind": "weights",
+    "files": [
+      {
+        "file": "weights/1.webp",
+        "source": "https://commons.wikimedia.org/wiki/File:Gym_Dumbbells_For_Working_Out_(193383405).jpeg",
+        "licence": "CC BY 3.0",
+        "author": "Sterling"
+      }
+    ]
+  },
+  {
+    "kind": "skates",
+    "files": [
+      {
+        "file": "skates/1.webp",
+        "source": "https://commons.wikimedia.org/wiki/File:Pink_Roller_skates.jpg",
+        "licence": "CC0 1.0",
+        "author": "Eimanam"
+      }
+    ]
+  },
+  {
+    "kind": "tiller",
+    "files": [
+      {
+        "file": "tiller/1.webp",
+        "source": "https://commons.wikimedia.org/wiki/File:Motor_tiller_sadovod.jpg",
+        "licence": "Public domain",
+        "author": "Игоревич"
+      }
+    ]
+  },
+  {
+    "kind": "snowshoes",
+    "files": [
+      {
+        "file": "snowshoes/1.webp",
+        "source": "https://commons.wikimedia.org/wiki/File:Classic_snowshoes_(5419617664).jpg",
+        "licence": "Public domain",
+        "author": "USFWSmidwest"
+      }
+    ]
+  },
+  {
+    "kind": "rug",
+    "files": [
+      {
+        "file": "rug/1.webp",
+        "source": "https://commons.wikimedia.org/wiki/File:Antique_Red_Turkish_Oushak_Carpet.jpg",
+        "licence": "CC BY 3.0",
+        "author": "Nazmiyal Collection"
+      }
+    ]
+  },
+  {
+    "kind": "mixer",
+    "files": [
+      {
+        "file": "mixer/1.webp",
+        "source": "https://commons.wikimedia.org/wiki/File:Mixing_console_(Unsplash).jpg",
+        "licence": "CC0 1.0",
+        "author": "Abigail Keenan akeenster"
+      }
+    ]
+  },
+  {
+    "kind": "roller",
+    "files": [
+      {
+        "file": "roller/1.webp",
+        "source": "https://commons.wikimedia.org/wiki/File:Dura_Vermeer_roller.JPG",
+        "licence": "CC0 1.0",
+        "author": "Alf van Beem"
+      }
+    ]
   }
 ]
