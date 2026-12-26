@@ -66,3 +66,4 @@ select app.api('outbox_result', jsonb_build_object('results', (select jsonb_agg(
 select test.eq('a try that failed keeps the email', (select body_text from app.notification_outbox where to_address = 'works@example.test'), '/sign/secret');
 select app.api('outbox_result', jsonb_build_object('results', (select jsonb_agg(jsonb_build_object('id', id, 'status', 'sent')) from app.notification_outbox where to_address = 'works@example.test')));
 select test.eq('a sent one keeps no link', (select html || body_text || status from app.notification_outbox where to_address = 'works@example.test'), 'sent');
+select test.eq('the activity list of every desk does not say who signed', (select count(*) filter (where summary ~ '^DOC-[0-9]+: signed$') > 0 and count(*) filter (where summary ~ 'DOC-[0-9]+: (signed|opened) by') = 0 from app.activity), true);

@@ -28,10 +28,11 @@ create function app.sign_people(p_role text) returns table (kind text, id uuid, 
   select 'business', b.id, b.name, b.email, b.phone, b.name, case when p_role = 'admin' then 'support' else p_role end, b.imported_at
     from app.source_business b where p_role in ('admin', 'support', 'marketing') and b.email is not null and b.opted_out_at is null $$;
 create function app.sign_doc_setting(p_key text) returns integer language sql stable security definer set search_path = app, pg_temp as $$ select app.setting_int('sign_' || p_key) $$;
+-- every desk reads the activity list, so it says what happened and not who signed
 create function app.sign_doc_said(p_id uuid, p_number text, p_what text, p_staff uuid) returns void language plpgsql security definer set search_path = app, pg_temp as $$
 begin
   insert into app.activity (kind, summary, url, verb, object_kind, object_id, actor, actor_staff_id)
-    values ('document', left(p_number || ': ' || p_what, 300), '/staff/documents/' || p_id, 'document', 'sign_doc', p_id::text, p_staff::text, p_staff);
+    values ('document', left(p_number || ': ' || regexp_replace(p_what, '^(signed|opened) by .*$', '\1'), 300), '/staff/documents/' || p_id, 'document', 'sign_doc', p_id::text, p_staff::text, p_staff);
 end $$;
 create function app.sign_doc_todo(p_id uuid, p_title text, p_desk text) returns void language plpgsql security definer set search_path = app, pg_temp as $$
 begin
@@ -684,6 +685,7 @@ select pg_temp.patch_fn('app.privacy_export(uuid)'::regprocedure, $o$    'made_a
        from app.sign_doc_signer s join app.sign_doc d on d.id = s.doc_id where s.party_kind = 'account' and s.party_id = p_account and d.sent_at is not null),
     'made_at', now())$n$);
 select pg_temp.patch_fn('app.account_erase(uuid)'::regprocedure, $o$  perform app.biz_claim_forget($o$, $n$  perform app.sign_doc_party_gone('account', p_account);
+  perform app.sign_doc_party_gone('business', b.id) from app.source_business b where b.account_id = p_account;
   perform app.biz_claim_forget($n$);
 
 -- the server reaches all of this through the two doors only
