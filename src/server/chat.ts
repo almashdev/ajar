@@ -6,7 +6,12 @@ import { env } from '@/lib/env';
 import { visitorKey, withinLimit } from '@/server/account';
 import { sendEmail } from '@/server/mail';
 import { boot } from '@/server/site';
+import { chatAsk } from '@/features/chat/ask';
 import { ESCALATE, FAQS, HOLD } from '@/features/chat/topics';
+import { placeOf, priceOf } from '@/features/feed/FeedCard';
+import { allTowns } from '@/features/shops/match';
+import { readFeed, whereNow } from '@/server/feed';
+import { readShops } from '@/server/shops';
 
 // Live chat on ajar.rent (kit chat, migration 0094). The assistant runs in plain code (kit rulesAgent, REQ-086): no model. It
 // answers from the facts below, never states a price or a fee (each listing and the checkout show them), and hands over
@@ -22,7 +27,8 @@ export const chatDb = {
   aiReply: (token: string, p: J) => call<J>('chat_ai_reply', { p_token: token, p }),
   handoff: (token: string, reason: string, message?: string) => call<J>('chat_handoff', { p_token: token, p_reason: reason, p_message: message ?? null }),
   contact: (token: string, p: J) => call<J>('chat_contact', { p_token: token, p }),
-  staffNote: (token: string, note: string) => call<J>('chat_staff_note', { p_token: token, p_note: note })
+  staffNote: (token: string, note: string) => call<J>('chat_staff_note', { p_token: token, p_note: note }),
+  taste: (token: string, p: J) => call<J>('chat_taste_set', { p_token: token, p })
 };
 export const staffDb: StaffDb = {
   inbox: (by, p) => call<J>('chat_inbox', { p_by: by, p }),
@@ -54,6 +60,19 @@ async function ajarChat(): Promise<BrandChat> {
     escalate: ESCALATE, hold: HOLD,
     tools: {},
     faqs: FAQS,
+    // items as the marketplace shows them, near the town that was named, else near the visitor (REQ-136). Only pages of this site.
+    async items({ text, passed }) {
+      const shops = await readShops(), ask = chatAsk(text, allTowns(shops, b.places));
+      if (!ask) return null;
+      const here = ask.place ? null : await whereNow(shops, b);
+      const { rows } = await readFeed({ ...ask, ...(here?.place ? { place: here.place } : here?.lat ? { lat: here.lat, lng: here.lng } : {}), per: 24 });
+      const cards = rows.filter((r) => !r.external && r.url.startsWith('/')).map((r) => {
+        const [price, unit] = priceOf(r), photo = [r.img?.src, r.img?.fallback?.src].find((x) => x?.startsWith('/'));
+        return { id: r.id, name: r.title, meta: placeOf(r), price: unit ? `${price} ${unit}` : price, href: r.url, ...(photo ? { photo } : {}) };
+      });
+      const left = cards.filter((c) => !passed.includes(c.id));
+      return cards.length ? { cards: left.length ? left : cards, reply: (shown) => `${ask.q ? 'This is what I found' : 'These are close to you'}: ${shown.map((c) => c.name).join(', ')}. Tap View for the details, or Ask about this and our team helps.` } : null;
+    },
     // the same capture the contact form uses, so the team sees the chat lead in Leads and the hub (one implementation)
     async lead(a) {
       const name = typeof a.name === 'string' ? a.name.trim() : '';
@@ -76,8 +95,9 @@ export async function visitorDeps(): Promise<VisitorDeps> {
   const brand = await ajarChat();
   return {
     db: chatDb,
+    choices: () => ['What can I rent?', 'How does it work?', 'What does it cost to list an item?'],
     greeting: () => 'Hi, this is the Ajar assistant. Ask how renting works or about an item, or ask for a person.',
-    answer: async (st, text) => rulesAgent(brand, { history: st.history, text, page: st.page, item: st.item, name: st.name, email: st.email, phone: st.phone }),
+    answer: async (st, text) => rulesAgent(brand, { history: st.history, text, liked: st.liked, passed: st.passed, page: st.page, item: st.item, name: st.name, email: st.email, phone: st.phone }),
     // while the chat waits for a person: a question the FAQ answers is answered at once
     known: (st, text) => knownAnswer(brand, { history: st.history, text })
   };
