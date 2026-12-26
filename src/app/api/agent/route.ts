@@ -12,4 +12,4 @@ export const POST = agentRoute(async (hash, op, args) => {
   const { out, send } = splitNotices(raw, args.confirm === true);
   await sendAll(send);
   return out;
-});
+}, {}, (mail) => sendAll(splitNotices({ ok: true, result: mail.answer }, true).send));

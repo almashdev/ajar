@@ -28,7 +28,7 @@ select test.eq('approving the lister publishes the waiting listing', (app.lister
 select test.eq('it is public now', (app.api('listing_search', '{"category": "tools", "place": "toronto"}') -> 'facts' ->> 'count')::integer, 1);
 select test.ok('search engines are told within the tick (IndexNow queue)', (select count(*) >= 4 from app.indexnow_queue where sent_at is null));
 select test.ok('the category and place page is queued', exists (select 1 from app.indexnow_queue where path = '/rent/tools/toronto'));
--- 0228: the automatic words follow the title, so they are not stored (the pages make them)
+-- 0229: the automatic words follow the title, so they are not stored (the pages make them)
 select test.eq('no words are stored for a photo nobody described', (select alt from app.listing_photo where listing_id = :'l1_id' order by sort limit 1), '');
 select test.eq('an approved lister''s next listing publishes by itself', app.listing_submit(test.mk_listing(:'omar_mk_account', 'Extension ladder 24 feet'), :'omar_mk_account') ->> 'status', 'published');
 

@@ -1,4 +1,4 @@
-// How much a job did in one run (0228): the counts it reports, added up. What waits or is only looked at is no work.
+// How much a job did in one run (0229): the counts it reports, added up. What waits or is only looked at is no work.
 const NOT_WORK = new Set(['held', 'problems', 'failed', 'unread', 'skipped', 'waiting', 'due', 'left', 'none_left']);
 export function didOf(v: unknown): number {
   if (typeof v === 'number') return Number.isFinite(v) && v > 0 ? Math.trunc(v) : 0;

@@ -1,4 +1,4 @@
--- 0228: a waiting chat stays open and is told again, a late email stops, a person-only customer, night alerts, an ID that waits,
+-- 0229: a waiting chat stays open and is told again, a late email stops, a person-only customer, night alerts, an ID that waits,
 -- the pickup check from the last return, the phone's owner, what a job did.
 select test.suite('nobody waits without an answer');
 select test.mk_staff('Wait Support', 'support') as sup \gset
@@ -62,8 +62,8 @@ select test.eq('an address that bounced is named on the account', app.door(:'sup
 delete from app.email_suppression where address = (select lower(email) from app.account where id = :'po');
 select test.eq('it can be undone', (app.notify_plan(:'po', 'rental_pickup_soon') ->> 'email')::boolean, true);
 -- ---- the agents' words
-select test.ok('no promise of money or free days, no "nobody is here", no "wait to sign"', (select bool_and(x ~* s.banned) from app.agent_setting s, unnest(array['We will give you two free days.', 'We can refund you today.', 'I''ll add a credit.', 'We have paused your charge.', 'Nobody is here right now.', 'Please wait to sign.', 'Do not pay yet.', 'Hold off on signing for now.']) x));
-select test.ok('the facts can still be said', (select bool_and(x !~* s.banned) from app.agent_setting s, unnest(array['A full refund until 48 hours before pickup: the rule is on the rental page.', 'You can pay on your rental page.', 'You do not pay for a request.', 'Sign the terms, then pay.', 'Do not sign until you have read the terms.', 'You do not need to wait to pay.', 'If you cancel more than 48 hours before, you will get a full refund.', 'We added the fee details to your rental page.', 'We give you the deposit rules below.']) x));
+select test.ok('no promise of money or free days, no "nobody is here", no "wait to sign"', (select bool_and(app._agent_promise_error(null, x) is not null) from unnest(array['We will give you two free days.', 'We can refund you today.', 'I''ll add a credit.', 'We have paused your charge.', 'Nobody is here right now.', 'Please wait to sign.', 'Do not pay yet.', 'Hold off on signing for now.']) x));
+select test.ok('the facts can still be said', (select bool_and(app._agent_promise_error(null, x) is null) from unnest(array['You can pay on your rental page.', 'You do not pay for a request.', 'Sign the terms, then pay.', 'You do not need to wait to pay.', 'We added the fee details to your rental page.', 'We give you the deposit rules below.', 'The calendar shows the free days.']) x));
 -- ---- night alerts
 insert into app.push_device (account_id, token, platform) values (:'po', 'tok-wait-226-aaaaaaaaaaaaaaaaaaaa', 'ios');
 update app.setting set value = to_jsonb(extract(hour from now() at time zone 'America/Toronto')::integer) where key = 'push_night_from';

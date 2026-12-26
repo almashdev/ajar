@@ -6,7 +6,7 @@ import postgres from 'postgres';
 import { test, expect, type Page } from '@playwright/test';
 import { noOverflow, pageIsSound, readNews, signInAs, signInRole, signInStaff, state, tick } from './helpers';
 
-// 0228: a pickup check starts from the last return; staff mark a customer only a person writes to, see a dead email address, and
+// 0229: a pickup check starts from the last return; staff mark a customer only a person writes to, see a dead email address, and
 // site health says when a job last did work.
 const S = state() as ReturnType<typeof state> & { files: string }, R = S.desks.rentals;
 const sql = postgres(process.env.DATABASE_URL!, { max: 1, onnotice: () => {} });

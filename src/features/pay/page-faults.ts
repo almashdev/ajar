@@ -1,4 +1,4 @@
-// What the daily look at the card page checks (0228): only scripts we know, and the protections still in place.
+// What the daily look at the card page checks (0229): only scripts we know, and the protections still in place.
 const SCRIPT_HOSTS = ['static.airwallex.com', 'checkout.airwallex.com', 'static-demo.airwallex.com', 'checkout-demo.airwallex.com', 'applepay.cdn-apple.com', 'challenges.cloudflare.com'];
 const known = (host: string, own: string) => host === own || SCRIPT_HOSTS.includes(host);
 
