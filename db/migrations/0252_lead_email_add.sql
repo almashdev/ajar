@@ -1,4 +1,4 @@
--- 0251 Staff add the email address of a lead who left none (REQ-136). Somebody who called leaves a phone number only: a quote goes by
+-- 0252 Staff add the email address of a lead who left none (REQ-136). Somebody who called leaves a phone number only: a quote goes by
 -- email, and no page had a place to type the address they said. A missing address is added once; one that is there never changes.
 -- The kit's sql/lead-email-add.sql.tmpl.
 -- Test: db/tests/98_lead_email.sql, at its end.
@@ -49,4 +49,4 @@ insert into app.door_allow (call, name) values ('staff_do', 'lead_email_add');
 insert into app.door_area (name, area) values ('lead_email_add', 'users');
 insert into app.door_role (name, roles) values ('lead_email_add', '{support,marketing}');
 
-update app.schema_marker set version = 251, applied_at = now();
+update app.schema_marker set version = 252, applied_at = now();
