@@ -188,3 +188,21 @@ Every email this business sends (transactional, marketing, staff, owner, supplie
 ## Careers page (owner rule)
 
 This business's /careers page **syncs from the central hub**: it shows only this business's open roles (read from the hub's public role feed), in this business's branding, and every Apply button opens the central Almash application with the role pre-selected. Don't build applicant tables, interviews or a hiring pipeline here; all of it lives in the hub, and every role also appears on almash.ca/careers. Shared roles (Executive Assistant / Customer Service / Operations, Sales) are Almash's and are listed centrally.
+
+## Check every build before it is done (REQ-133)
+
+This is how you confirm that what you built is right, for everything you build. It works with the definition of done in docs/, not instead of it.
+
+1. **Compare.** Put the result next to the request and a real example: our design, the existing feature, or a product that does it well.
+2. **Try it as the person who uses it**, on a local or test copy first. Never try it with real money, real customers or real messages, there or on the live site.
+   - Screen: render it at 375 and 1440 px and click through it.
+   - Feature: walk the whole path for every role it touches, including empty, wrong input and not allowed.
+   - Money: work an example by hand first, then match the code to it, including zero, partial, refund, repeated press and rounding.
+   - Email, text or notice: render it and read it as the recipient: every name, figure, date and link.
+   - Bug fix: see the bug first, then see that it is gone, and look for the same cause elsewhere.
+   - Job or agent: run it once and read what it wrote; run it again to see that nothing happens twice.
+   - Picture, video, game or deck: look at it, and check consecutive frames for flicker.
+3. **Fresh review, once, before it merges.** A separate reviewer on a cheaper model gets only the request, the diff and, for anything seen, the rendered pictures, and criticizes it as an expert in that work would. Required for money, security, migrations, more than a few files, and new pages, features, emails or visual pieces. A small fix outside those (one or two files): re-read your own diff against the request and run its one test.
+4. **Fix and check again**, then report what is still weak and what you could not check. "Done" still means checked on the live site and app.
+
+Size the effort to the job: a small fix takes minutes, not an hour. This changes how you check, never what you build.
