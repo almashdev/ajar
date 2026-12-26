@@ -40,7 +40,7 @@ export default async function AccountDetail({ params }: { params: Promise<{ id: 
       {may || me?.role === 'support' ? <div className="card stack" style={{ marginTop: 14, maxWidth: 560 }} data-testid="person-only">
         {a.person_only ? <><p style={{ margin: 0 }}><strong>Only a person writes to this customer.</strong> {a.person_only_why}</p><Do name="account_person_only" values={{ id: a.id, on: 'false' }} label="Let the site write again" done="Reminders and alerts go out again." /></>
           : <details className="act"><summary className="btn btn--ghost btn--sm ghost sm">Only a person writes to them</summary><Do name="account_person_only" values={{ id: a.id, on: 'true' }} label="Stop automatic messages" done="Only a person writes to them now.">
-            <p className="small muted">Reminders, news, texts, phone alerts and our agents stop. Sign-in, money and booking notices still go.</p><label className="field"><span>Why</span><input type="text" name="reason" required minLength={3} maxLength={300} /></label></Do></details>}</div> : null}
+            <p className="small muted">Reminders, news, texts, phone alerts and our agents stop. Sign-in, money, request and booking notices still go.</p><label className="field"><span>Why</span><input type="text" name="reason" required minLength={3} maxLength={300} /></label></Do></details>}</div> : null}
       {risk ? <section className="card stack" style={{ marginTop: 14 }} aria-labelledby="risk-h" data-testid="risk-panel">
         <h2 id="risk-h" style={{ marginTop: 0 }}>Risk panel</h2>
         <p className="small muted">Score {risk.score}: the sum of the signs below (Watch 1, Look now 2, Act 3).</p>

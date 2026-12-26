@@ -52,12 +52,13 @@ select app.api('notify', jsonb_build_object('rows', jsonb_build_array(jsonb_buil
   jsonb_build_object('to', :'pomail', 'subject', 'Receipt', 'html', 'h', 'text', 't', 'code', 'renter_payment_receipt'))));
 select test.eq('no reminder, the receipt still goes', (select string_agg(subject, ',') from app.notification_outbox where to_address = :'pomail'), 'Receipt');
 select test.eq('both stand on their page', (select count(*)::integer from app.account_update where account_id = :'po'), 2);
+select test.ok('a yes to their request still reaches them', (app.notify_plan(:'po', 'rent_request_accepted') ->> 'email')::boolean);
 select test.eq('and no marketing', app.email_may_send(:'pomail', 'marketing'), false);
 select app.door(:'sup', 'aal2', 'staff_do', 'account_person_only', jsonb_build_object('id', :'po', 'on', false));
 select test.eq('it can be undone', (app.notify_plan(:'po', 'rental_pickup_soon') ->> 'email')::boolean, true);
 -- ---- the agents' words
-select test.ok('no promise of money or free days, no "nobody is here", no "wait to sign"', (select bool_and(x ~* s.banned) from app.agent_setting s, unnest(array['We will give you two free days.', 'We can refund you today.', 'I''ll add a credit.', 'We have paused your charge.', 'Nobody is here right now.', 'Please wait to sign.', 'Do not pay yet.']) x));
-select test.ok('the facts can still be said', (select bool_and(x !~* s.banned) from app.agent_setting s, unnest(array['A full refund until 48 hours before pickup: the rule is on the rental page.', 'You can pay on your rental page.', 'You do not pay for a request.', 'Sign the terms, then pay.']) x));
+select test.ok('no promise of money or free days, no "nobody is here", no "wait to sign"', (select bool_and(x ~* s.banned) from app.agent_setting s, unnest(array['We will give you two free days.', 'We can refund you today.', 'I''ll add a credit.', 'We have paused your charge.', 'Nobody is here right now.', 'Please wait to sign.', 'Do not pay yet.', 'Hold off on signing for now.']) x));
+select test.ok('the facts can still be said', (select bool_and(x !~* s.banned) from app.agent_setting s, unnest(array['A full refund until 48 hours before pickup: the rule is on the rental page.', 'You can pay on your rental page.', 'You do not pay for a request.', 'Sign the terms, then pay.', 'Do not sign until you have read the terms.', 'You do not need to wait to pay.', 'If you cancel more than 48 hours before, you will get a full refund.', 'We added the fee details to your rental page.', 'We give you the deposit rules below.']) x));
 -- ---- night alerts
 insert into app.push_device (account_id, token, platform) values (:'po', 'tok-wait-226-aaaaaaaaaaaaaaaaaaaa', 'ios');
 update app.setting set value = to_jsonb(extract(hour from now() at time zone 'America/Toronto')::integer) where key = 'push_night_from';
@@ -83,7 +84,7 @@ insert into app.rent_request (number, listing_id, renter_id, lister_id, start_da
   values ('AJ-HO-226', :'tent', :'hr', :'hl', current_date + 40, current_date + 41, 'confirmed', 4000, 8000, 0, 7200) returning id as rq2 \gset
 select app.api('handover_get', jsonb_build_object('account_id', :'hl', 'id', :'rq2', 'stage', 'pickup')) -> 'last' as last \gset
 select test.eq('the lister sees the photo of the last return', :'last'::jsonb #>> '{photos,0,key}', 'handover/t2.jpg');
-select test.eq('and its answers', :'last'::jsonb #>> '{results,0,note}', 'Tear in the fly');
+select test.eq('and its answers, never the note about the other renter', :'last'::jsonb #>> '{results,0,ok}' || ':' || (:'last'::jsonb #>> '{results,0,note}'), 'false:');
 select test.ok('the renter does not', app.api('handover_get', jsonb_build_object('account_id', :'hr', 'id', :'rq2', 'stage', 'pickup')) -> 'last' in ('null'));
 select app.api('handover_photo_add', jsonb_build_object('account_id', :'hl', 'id', :'rq2', 'stage', 'pickup', 'item', 0, 'key', 'handover/last-t2.jpg', 'content_type', 'image/jpeg', 'bytes', 1000, 'taken_at', '2026-12-01T10:00:00Z'));
 select test.eq('the copy keeps the day it was taken', (select created_at from app.handover_photo where storage_key = 'handover/last-t2.jpg'), '2026-12-01T10:00:00Z'::timestamptz);

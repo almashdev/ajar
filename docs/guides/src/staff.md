@@ -204,7 +204,7 @@ Listers pay to put a listing first in its category (featured) or in the Sponsore
 
 1. Open **Accounts** and press **Search** after typing a name or email.
 2. Open the account to see its listings and rent requests.
-3. For a serious breach of the rules, press **Suspend account**. The member is signed out at once. **Lift the suspension** gives access back. To write to somebody only by hand, press **Only a person writes to them** and say why: reminders, news, texts, phone alerts and our agents stop. Sign-in, money and booking notices still go.
+3. For a serious breach of the rules, press **Suspend account**. The member is signed out at once. **Lift the suspension** gives access back. To write to somebody only by hand, press **Only a person writes to them** and say why: reminders, news, texts, phone alerts and our agents stop. Sign-in, money, request and booking notices still go.
 4. Members can block each other. They no longer get requests, offers or messages from each other, and the other person is not told. A rental that is already booked goes on: pass on what each side needs to know, and do not say that someone was blocked.
 
 ## Data checks {#data-checks}

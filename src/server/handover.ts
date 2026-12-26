@@ -24,7 +24,7 @@ export async function saveCheck(a: Account, fd: FormData): Promise<Done> {
 /** The lister's pickup check from the last return of the same item: the photos (each a copy of its own, with the day it was taken)
  *  and the answers. A second press adds only what is missing. */
 export async function useLastReturn(a: Account, fd: FormData): Promise<Done> {
-  const id = s(fd, 'id'), h = await api<{ mine: { photos: Array<{ key: string }> }; last: LastReturn | null }>('handover_get', { account_id: a.id, id, stage: 'pickup', unit: '' });
+  const id = s(fd, 'id'), h = await api<{ mine: { photos: Array<{ key: string }>; results: Record<string, unknown> }; last: LastReturn | null }>('handover_get', { account_id: a.id, id, stage: 'pickup', unit: '' });
   if (!h.last) throw new Refusal('There is no finished return check of this item to start from. Take the photos now.', 'P0001');
   const have = new Set(h.mine.photos.map((p) => p.key));
   for (const p of h.last.photos) {
@@ -35,7 +35,7 @@ export async function useLastReturn(a: Account, fd: FormData): Promise<Done> {
     await storage().put(key, f.body, p.content_type);
     await api('handover_photo_add', { account_id: a.id, id, stage: 'pickup', item: String(p.item), key, content_type: p.content_type, bytes: p.bytes, taken_at: p.taken_at });
   }
-  await api('handover_save', { account_id: a.id, id, stage: 'pickup', results: h.last.results });
+  if (!Object.keys(h.mine.results).length && Object.keys(h.last.results).length) await api('handover_save', { account_id: a.id, id, stage: 'pickup', results: h.last.results });
   return { ok: true, message: 'The last return is in your check. Look it over, then finish the check.', go: `/account/requests/${id}/check?stage=pickup` };
 }
 export async function finishVisit(a: Account, fd: FormData): Promise<Done> {
