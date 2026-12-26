@@ -19,7 +19,7 @@ export default async function Quotes() {
     <Table label="Wanted" head={['Number', 'Sent', 'What', 'Where', 'Days', 'Budget a day', 'Matches', 'Status', 'Action']} rows={wanted.map((q) => [q.number, day(q.created_at), <span key="t">{q.title}{q.quantity > 1 ? ` (${q.quantity})` : ''}<br /><span className="small muted">{q.category ?? 'No category'}{q.guest ? ', guest' : ''}</span></span>, q.place ?? 'Anywhere', dayRange(q.start_date, q.end_date), q.budget_cents ? money(q.budget_cents) : '', q.matches, WANTED[q.status] ?? q.status,
       q.status === 'open' ? <Do key="c" name="wanted_close" values={{ id: q.id }} label="Stop" variant="ghost sm" confirm="Stop this request? The person gets no more email about it." /> : ''])} empty="Nobody has asked yet." />
     <h2>Quote requests</h2>
-    <p className="muted">Renters ask listers in a category for a price on a bigger or unusual need. An accepted quote becomes a rental waiting for the renter to sign and pay. Requests with no replies are a sign a category needs more listers.</p>
+    <p className="muted">An accepted quote becomes a rental to sign and pay. No replies means the category needs more listers.</p>
     <Table label="Quote requests" head={['Number', 'Sent', 'What', 'Category', 'Days', 'How many', 'Listers', 'Replies', 'Lowest', 'Status']} rows={rows.map((q) => [q.number, day(q.created_at), q.title, q.category ?? '', dayRange(q.start_date, q.end_date), q.quantity, q.invited, q.replies,
       q.low_cents ? money(q.low_cents) : '', q.request_id ? <Link href={`/staff/requests/${q.request_id}`}>{STATUS[q.status]}</Link> : STATUS[q.status] ?? q.status])} empty="No quote requests yet." />
   </>);

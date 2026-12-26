@@ -10,7 +10,7 @@
     "dev": "next dev --port 3108",
     "build": "almash-live-map-assets public && next build",
     "start": "node .next/standalone/server.js",
-    "lint": "eslint --max-warnings=0 . && almash-component-rules",
+    "lint": "eslint --max-warnings=0 . && almash-component-rules && almash-density-rules",
     "typecheck": "tsc --noEmit",
     "test": "node --test --experimental-strip-types --no-warnings 'src/**/*.test.ts' 'emails/**/*.test.mjs' 'scripts/**/*.test.mjs' 'scripts/**/*.test.ts' 'tests/lint/**/*.test.mjs' 'apps/ajar-native/src/*.test.ts'",
     "test:db": "bash scripts/test-db.sh",
@@ -32,7 +32,7 @@
     "test:ledger": "bash node_modules/@almash/kit/bin/ledger-test-db.sh"
   },
   "dependencies": {
-    "@almash/kit": "github:almashdev/almash#kit-v0.91.2",
+    "@almash/kit": "github:almashdev/almash#kit-v0.92.0",
     "next": "16.4.6",
     "pdf-lib": "1.17.1",
     "postgres": "^3.4.9",
