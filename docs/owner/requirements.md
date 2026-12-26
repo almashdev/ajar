@@ -459,7 +459,7 @@ How to use this file:
 
 ### REQ-051 Renters rent through Ajar, never directly from the business
 - Status: in progress (live check and long-look leads open)
-- Proof: db/migrations/0225_request_through_ajar.sql, src/app/(site)/ask/[item]/page.tsx
+- Proof: db/migrations/0226_request_through_ajar.sql, src/app/(site)/ask/[item]/page.tsx
 - Test: db/tests/99_zzzzzzzzzzzzzzzzzzzzzzz_request_through_us.sql, tests/browser/shops.spec.ts; long looks: GAP
 - Asked: Dec 26 2026 11:52 UTC (owner)
 - Owner: "a jar.rent seems to be directing every single renter to those businesses' pages, which is the wrong workflow. Instead, customers should be looking at the item for rent and trying to rent it through our own website, just like Karma Cars does. So it should ask you about your details, the dates, and pretty much everything, that all the information that we would require on Karma Cars, except for, the items on there instead. So insurance is unnecessary, for example. And then that information should be sent to that business, that they have a lead, without giving them the customer's information. And obviously leads should be unfinished contacts as well, and people looking at that page for a while and stuff like that. Same rules as Karma Cars, really. We shouldn't be giving them the option to contact the business directly ever."
