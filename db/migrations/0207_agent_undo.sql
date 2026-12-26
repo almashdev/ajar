@@ -118,7 +118,7 @@ language sql stable security definer set search_path = pg_catalog, pg_temp as $$
     from (select string_to_array(current_setting('app.agent_undo', true), '|') as v) s), false) $$;
 create function app._agent_undo(p_staff uuid, p_call text) returns jsonb
 language plpgsql set search_path = pg_catalog, pg_temp as $$
-declare c app.agent_call; t app.agent_tool; v_row jsonb; v_old jsonb; v_why text; v_out bigint; v_by text; v_said text; n integer;
+declare c app.agent_call; t app.agent_tool; v_row jsonb; v_old jsonb; v_why text; v_out bigint; v_by text; v_said text; v_id text; n integer;
 begin
   if not app.learn_is_admin(p_staff) then raise exception 'This is for administrators.' using errcode = '42501'; end if;
   if coalesce(p_call, '') !~ '^\d{1,18}$' then raise exception 'That change no longer exists.' using errcode = 'P0001'; end if;
@@ -134,8 +134,9 @@ begin
   v_old := app._agent_typed(t.undo, c.before, v_row);
   v_out := app._agent_outbound();
   v_by := coalesce(t.undo ->> 'by', 'id');
+  v_id := coalesce(v_row ->> 'id', v_row ->> v_by);   -- a record may have another key than id
   -- a business whose steps only go forward lets this one record go back (its guard asks app._agent_undoing)
-  perform set_config('app.agent_undo', concat_ws('|', c.id, t.undo ->> 'table', v_row ->> 'id'), true);
+  perform set_config('app.agent_undo', concat_ws('|', c.id, t.undo ->> 'table', v_id), true);
   begin
     execute format('update %1$s t set %2$s from (select (jsonb_populate_record(null::%1$s, $1)).*) r where t.%3$I = (jsonb_populate_record(null::%1$s, $2)).%3$I', to_regclass(t.undo ->> 'table'),
       (select string_agg(format('%I = r.%I', k, k), ', ') from jsonb_array_elements_text(t.undo -> 'cols') k), v_by) using v_row || v_old, v_row;
@@ -147,16 +148,16 @@ begin
   if n <> 1 or app._agent_cols(t.undo, app._agent_record(t.undo, c.args)) is distinct from v_old then raise exception 'It cannot be put back as it was: change it on the record.' using errcode = 'P0001'; end if;
   -- the To dos that the same call closed about this record are open again; one that is open already stays the only one
   begin
-    update app.todo x set done_at = null where x.done_at = c.at and t.undo ->> 'table' <> 'app.todo' and to_jsonb(x)::text like '%' || (v_row ->> 'id') || '%';
+    update app.todo x set done_at = null where x.done_at = c.at and t.undo ->> 'table' <> 'app.todo' and to_jsonb(x)::text like '%' || v_id || '%';
   exception when unique_violation then null;
   end;
   set constraints all immediate;
   perform set_config('app.agent_undo', '', true);
   select string_agg(format('%s: %s to %s', upper(left(k, 1)) || replace(substr(k, 2), '_', ' '), coalesce(nullif(c.after ->> k, ''), 'empty'), coalesce(nullif(c.before ->> k, ''), 'empty')), '; ' order by k) into v_said
     from jsonb_object_keys(v_old) k where c.after -> k is distinct from c.before -> k and k !~ '(_at|_by|_id)$';
-  perform app._agent_undone(p_staff, t.undo ->> 'table', v_row ->> 'id', left('Undid what the agent changed' || coalesce('. ' || v_said, '') || '.', 600));
+  perform app._agent_undone(p_staff, t.undo ->> 'table', v_id, left('Undid what the agent changed' || coalesce('. ' || v_said, '') || '.', 600));
   if app._agent_outbound() > v_out then raise exception 'Undoing this would write to a customer: change it on the record.' using errcode = 'P0001'; end if;
-  insert into app.audit_log (actor, action, subject, detail) values (p_staff::text, 'agent_undo', coalesce(v_row ->> 'id', c.id::text), jsonb_build_object('call', c.id, 'tool', c.tool, 'table', t.undo ->> 'table', 'before', c.after, 'after', c.before));
+  insert into app.audit_log (actor, action, subject, detail) values (p_staff::text, 'agent_undo', coalesce(v_id, c.id::text), jsonb_build_object('call', c.id, 'tool', c.tool, 'table', t.undo ->> 'table', 'before', c.after, 'after', c.before));
   return jsonb_build_object('ok', true);
 end $$;
 -- The changes the agents made, newest first: for an Admin.
