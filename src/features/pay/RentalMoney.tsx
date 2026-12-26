@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { api } from '@/lib/db/repo';
-import { day, money, plural } from '@/lib/format';
+import { day, dayRange, money, plural } from '@/lib/format';
 import { Form } from '@/features/forms/Form';
 import { idStep } from '@/features/rentals/next';
 import { startPayment } from '@/server/actions/pay';
@@ -11,8 +11,19 @@ import { cashReceived } from '@/server/actions/money';
 export interface Money { role: 'renter' | 'lister'; status: string; plan: string; mode: string | null; wallet_cents: number; cash_received_at: string | null; total_cents: number | null; currency: string; deposit_cents: number;
   fee_cents: number | null; wallet_balance_cents: number; wallet_min_card_cents: number; monthly: boolean; months: number; pickup: boolean;
   id?: { on: boolean; ok: boolean; short?: { rental_ends: string } | null; current: { status: string } | null } | null;
-  company: { name: string; offer?: boolean; net_days?: number; invoice?: string | null; due_on?: string | null; invoice_status?: string | null } | null; instalments: Array<{ seq: number; due_on: string; amount_cents: number; status: string }> }
-const INST: Record<string, string> = { due: 'Due', paid: 'Paid', failed: 'Declined, tried again', cancelled: 'Not needed' };
+  company: { name: string; offer?: boolean; net_days?: number; invoice?: string | null; due_on?: string | null; invoice_status?: string | null } | null; instalments: Array<{ seq: number; due_on: string; amount_cents: number; status: string }>;
+  deposit_state?: string | null; charges?: Charge[] | null; changes?: Change[] | null }
+interface Charge { number: string; label: string; status: string; approved_cents: number; collected_cents: number }
+interface Change { at: string; note: string | null; before: { start: string; end: string; total: number }; after: { start: string; end: string; total: number } }
+/** The deposit hold after the return (before it, the Deposit part says it), the charges after the rental and the changes of its price, as lines (the website and the app show the same words). */
+const HOLD: Record<string, string> = { authorized: 'is held on your card, not charged', released: 'was let go', canceled: 'was let go', succeeded: 'was used for a charge', failed: 'could not be held' };
+export function moneyLines(m: Money): string[] {
+  const $ = (n: number) => money(n, m.currency);
+  return [...(m.role === 'renter' && !['confirmed', 'active'].includes(m.status) && m.deposit_cents && m.deposit_state && HOLD[m.deposit_state] ? [`The deposit of ${$(m.deposit_cents)} ${HOLD[m.deposit_state]}.`] : []),
+    ...(m.charges ?? []).map((c) => `${c.label} charge ${c.number}: ${$(c.approved_cents)}, ${c.status === 'charged' ? (c.collected_cents < c.approved_cents ? `${$(c.collected_cents)} collected` : 'collected') : 'approved, not collected yet'}.`),
+    ...(m.changes ?? []).map((c) => `Changed ${day(c.at)}: ${c.before.start !== c.after.start || c.before.end !== c.after.end ? `${dayRange(c.before.start, c.before.end)} is now ${dayRange(c.after.start, c.after.end)}, ` : ''}total ${$(c.before.total)} is now ${$(c.after.total)}.${c.note ? ` ${c.note}` : ''}`)];
+}
+const INST: Record<string, string> = { due: 'Due', paid: 'Paid', failed: 'Declined', cancelled: 'Not needed' };
 export const rentalMoney = (accountId: string, id: string) => api<Money | null>('rental_money', { account_id: accountId, id });
 
 /** The pay form: in full, monthly or cash at pickup, with the wallet credit used first. */
@@ -41,13 +52,15 @@ export function PayChoice({ id, m }: { id: string; m: Money }) {
 
 /** After booking: what was paid how, the schedule, and the lister's cash button. */
 export function MoneyFacts({ id, m }: { id: string; m: Money }) {
-  if (!['confirmed', 'active', 'returned', 'closed', 'cancelled'].includes(m.status)) return null;
+  const lines = moneyLines(m);
+  if (!['confirmed', 'active', 'returned', 'closed', 'cancelled'].includes(m.status) && !lines.length) return null;
   const cash = m.plan === 'pickup', billed = m.plan === 'invoice' && m.company;
-  if (!cash && !billed && !m.instalments.length && !m.wallet_cents) return null;
+  if (!cash && !billed && !m.instalments.length && !m.wallet_cents && !lines.length) return null;
   return (
     <div className="card stack" data-testid="money-facts">
       <h2 className="h3">Payment</h2>
       {m.wallet_cents ? <p className="small">{money(m.wallet_cents, m.currency)} was paid from {m.role === 'renter' ? 'your' : 'the renter\'s'} wallet credit.</p> : null}
+      {lines.map((x) => <p key={x} className="small">{x}</p>)}
       {cash ? <p className="small">{m.cash_received_at ? `Paid in cash at pickup, confirmed ${day(m.cash_received_at)}.` : `Paid in cash at pickup: ${money(m.total_cents ?? 0, m.currency)}.`}
         {m.role === 'lister' && m.fee_cents ? ` Ajar's share, ${money(m.fee_cents, m.currency)}, comes out of your next withdrawal.` : ''}</p> : null}
       {billed ? <p className="small">Billed to {m.company!.name} {m.company!.invoice ? `on invoice ${m.company!.invoice}${m.company!.invoice_status === 'paid' ? ', paid' : `, due ${day(m.company!.due_on ?? null)}`}` : 'on its next monthly invoice'}.

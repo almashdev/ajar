@@ -3,6 +3,7 @@ import { api, said } from '@/lib/db/repo';
 import { currentAccount, withinLimit } from '@/server/account';
 import { sendAll } from '@/server/mail';
 import { finishVisit, saveCheck } from '@/server/handover';
+import { payments } from '@/integrations/payments';
 import type { Result } from '@/features/forms/Form';
 
 type Notices = { notices: Array<{ code: string; to: string[]; data: Record<string, unknown> }> };
@@ -88,9 +89,12 @@ export async function claimNote(fd: FormData): Promise<Result> {
 export async function extensionAsk(fd: FormData): Promise<Result> {
   const a = await currentAccount();
   if (!a) return SIGN_IN;
+  // cards off: no card on file is needed, the extra days are paid by e-Transfer once the lister agrees
+  const cardsOff = payments().provider === 'off';
   try {
-    const r = await api<Notices & { extension: { status: string } }>('extension_ask', { account_id: a.id, id: String(fd.get('id') ?? ''), end: String(fd.get('end') ?? '') });
+    const r = await api<Notices & { extension: { status: string } }>('extension_ask', { account_id: a.id, id: String(fd.get('id') ?? ''), end: String(fd.get('end') ?? ''), cards: !cardsOff });
     await sendAll(r.notices);
+    if (cardsOff) return { ok: true, message: r.extension.status === 'accepted' ? 'Agreed. Pay for the extra days by e-Transfer under Still to pay on this page.' : 'Asked. When the lister agrees, you pay for the extra days by e-Transfer on this page.' };
     return { ok: true, message: r.extension.status === 'accepted' ? 'Extended. Your card on file is charged in a minute and your receipt comes by email.' : 'Asked. The lister answers within a few hours; nothing is charged until they agree.' };
   } catch (e) { return { ok: false, message: said(e) }; }
 }
@@ -100,7 +104,7 @@ export async function extensionAnswer(fd: FormData): Promise<Result> {
   try {
     const r = await api<Notices & { extension: { status: string } }>('extension_answer', { account_id: a.id, extension_id: String(fd.get('extension_id') ?? ''), accept: fd.get('accept') === 'true' });
     await sendAll(r.notices);
-    return { ok: true, message: r.extension.status === 'accepted' ? 'Agreed. The renter is charged now and you both get an email.' : r.extension.status === 'cancelled' ? 'Withdrawn. Nothing was charged.' : 'Declined. The renter was told the rental ends as agreed.' };
+    return { ok: true, message: r.extension.status === 'accepted' ? payments().provider === 'off' ? 'Agreed. The renter pays for the extra days by e-Transfer, and you both get an email when it arrives.' : 'Agreed. The renter is charged now and you both get an email.' : r.extension.status === 'cancelled' ? 'Withdrawn. Nothing was charged.' : 'Declined. The renter was told the rental ends as agreed.' };
   } catch (e) { return { ok: false, message: said(e) }; }
 }
 export async function rateRenter(fd: FormData): Promise<Result> {

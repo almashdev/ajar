@@ -7,6 +7,14 @@ export const notesFor = (role: string): StaffNote[] => STAFF_NOTES.filter((n) =>
 
 // What staff see once after a release (newest by date). Add a note when a release changes what staff do; the release name is unique.
 export const STAFF_NOTES: StaffNote[] = [
+  { release: 'p2026-12-25-still-to-pay', date: '2026-12-25', summary: 'Renters see what is still to pay, and staff can change a rental after it is agreed.',
+    items: [
+      'My account, the rental and the app list everything a renter has open under Still to pay, each with its own Pay button. The older link closes when they press Pay again.',
+      'Change the days or the price on a rent request. Before payment the renter pays the new total. After payment the rest goes under Still to pay, or one refund waits for approval.',
+      'Untick the email to change something quietly. Email the last change sends it later. Your message to the renter is always in the email.',
+      'A lister can change an offer that waits. Only the last offer can be accepted.',
+      'Extra days cost the price a day the renter booked at, and each day is charged once.'
+    ] },
   { release: 'p2026-12-25-app-search', date: '2026-12-25', summary: 'Search and Call are at the top of the app, and a bug report takes many pictures at once.',
     items: [
       'In the app, Accounts, Leads and Rent requests have a search field under the title. This needs the next version from the store.',

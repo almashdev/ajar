@@ -106,7 +106,9 @@ select test.throws('an offer changes something', format($$select app.api('reques
 select app.api('request_offer', jsonb_build_object('account_id', :'lister', 'id', :'o1', 'start', pg_temp.d(62), 'end', pg_temp.d(63), 'price', '150', 'note', 'Those days work better. Text me at 416 555 0145')) as off \gset
 select test.ok('the offer carries the new days and price, and hides contact details', :'off'::jsonb ->> 'status' = 'offered' and (:'off'::jsonb ->> 'subtotal_cents')::integer = 15000
   and (select note from app.rent_offer where request_id = :'o1') like '%[hidden]%');
-select test.throws('one offer per request', format($$select app.api('request_offer', '{"account_id": "%s", "id": "%s", "price": "140"}')$$, :'lister', :'o1'), 'already answered');
+select app.api('request_offer', jsonb_build_object('account_id', :'lister', 'id', :'o1', 'price', '140'));
+select app.api('request_offer', jsonb_build_object('account_id', :'lister', 'id', :'o1', 'price', '150'));
+select test.eq('one open offer per request: a new version takes the place of the last one', (select count(*) from app.rent_offer where request_id = :'o1' and status = 'open'), 1::bigint);
 select test.throws('an open offer holds the days', format($$select app.api('request_create', '{"slug": "%s", "account_id": "%s", "start": "%s", "end": "%s"}')$$, :'stove', :'fourth', pg_temp.d(63), pg_temp.d(64)), 'already booked');
 select test.throws('only the renter answers the offer', format($$select app.api('request_offer_answer', '{"account_id": "%s", "id": "%s", "accept": true}')$$, :'other', :'o1'), 'not found');
 select app.api('request_offer_answer', jsonb_build_object('account_id', :'third', 'id', :'o1', 'accept', true)) as oa \gset

@@ -173,7 +173,7 @@
   "rental_count": 3,
   "valid_until": "2028-11-15",
   "retention_days": 90,
-  "old_end": "2026-12-04",
+  "old_start": "2026-12-01", "old_total_cents": 6218, "old_earnings_cents": 4950, "due_cents": 2260, "reference": "AJD-1001", "old_end": "2026-12-04",
   "new_end": "2026-12-06",
   "claim_number": "AJX-1001",
   "kind_label": "Cleaning",
@@ -655,6 +655,26 @@
   },
   {
    "code": "renter_extra_charge",
+   "to": "renter",
+   "category": "transactional"
+  },
+  {
+   "code": "renter_price_changed",
+   "to": "renter",
+   "category": "transactional"
+  },
+  {
+   "code": "lister_price_changed",
+   "to": "lister",
+   "category": "transactional"
+  },
+  {
+   "code": "renter_balance_due",
+   "to": "renter",
+   "category": "transactional"
+  },
+  {
+   "code": "renter_balance_paid",
    "to": "renter",
    "category": "transactional"
   },
