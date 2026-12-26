@@ -1,4 +1,5 @@
 import 'server-only';
+import { existsSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { photoCache } from '@almash/kit/supply/photo-cache';
@@ -14,8 +15,10 @@ async function resize(body: Uint8Array, width: number): Promise<Uint8Array | nul
 }
 
 let cache: ReturnType<typeof photoCache> | null = null;
-/** Kept in the container's own temporary space, 400 MB at most: it fills again by itself after a release. */
+/** The server's folder for copies stays after a release; a computer without it uses temporary space. */
+const KEEP = '/data/copies';
+/** A business's website photo, read once and kept (400 MB at most). */
 export function shopPhoto(url: string, width: number): Promise<Uint8Array | null> {
-  cache ??= photoCache({ dir: join(tmpdir(), 'shop-photos'), userAgent: `Ajar photo reader (+${appUrl()}/photo-credits)`, referer: `${appUrl()}/`, resize, allowPrivate: process.env.APP_ENV === 'test' });
+  cache ??= photoCache({ dir: join(existsSync(KEEP) ? KEEP : tmpdir(), 'site-photos'), userAgent: `Ajar photo reader (+${appUrl()}/photo-credits)`, referer: `${appUrl()}/`, resize, allowPrivate: process.env.APP_ENV === 'test' });
   return cache(url, width);
 }
