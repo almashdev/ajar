@@ -40,7 +40,7 @@ export default async function Promos({ searchParams }: { searchParams: Promise<{
     <>
       <h1>Promo codes</h1>
       {tabs(false)}
-      <p className="muted">Renters enter a code on the rent form. A code takes a percent off the rental, an amount off, or a percent off the service fee. Ajar pays the discount; listers always get their full share. Game prizes: {r.game.issued} sent, {r.game.used} used.</p>
+      <p className="muted">Ajar pays the discount; listers get their full share. Game prizes: {r.game.issued} sent, {r.game.used} used.</p>
       <Table label="Promo codes" empty="No codes yet." head={['Code', 'Gives', 'Rules', 'Used', 'Given away', ...(edit ? ['Stop'] : [])]} rows={r.rows.map((x) => [<strong key="c">{x.code}{x.active ? '' : ' (stopped)'}</strong>, what(x), rules(x),
         `${x.uses}${x.max_uses ? ` of ${x.max_uses}` : ''}`, money(x.discount_cents), ...(edit && x.active ? [<Do key="s" name="promo_save" values={{ code: x.code, action: 'stop' }} label="Stop" done="Stopped." />] : edit ? [''] : [])])} />
       {edit ? <>

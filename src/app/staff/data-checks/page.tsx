@@ -12,7 +12,7 @@ export default async function DataChecksPage() {
   const d = await asStaff<{ accounts: Row[] }>('staff_read', 'data_checks', {});
   return (<>
     <h1>Data checks</h1>
-    <p className="muted">Accounts of listers and renting members with something to fix: a missing detail, an ID that expired, a bank account in another name, a pickup address in another province. Put a warning off, mark it correct, or email the member what to fix. The 50 newest accounts show first; the next ones follow as these are settled.</p>
+    <p className="muted">Fix it, email the member, put it off or mark it correct. The 50 newest accounts show first.</p>
     {d.accounts.length === 0 ? <p className="muted">Every lister and renting member account is in order.</p> : <ul className="plain stack" data-testid="dc-accounts">{d.accounts.map((a) => (
       <li key={a.id} className="card stack">
         <p><Link href={`/staff/accounts/${a.id}`}><strong>{a.name}</strong></Link>{a.lister_status !== 'none' ? `, lister: ${sayState(LISTER_STATE, a.lister_status).toLowerCase()}` : ''}{a.reminded_at ? <span className="small muted"> · emailed {when(a.reminded_at)}</span> : null}</p>

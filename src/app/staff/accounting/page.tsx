@@ -35,10 +35,10 @@ export default async function Accounting({ searchParams }: { searchParams: Promi
     </form>
     {error ? <p className="note bad" role="alert">{error}</p> : null}
     {d && view === 'journal' && Number(d.problems) > 0 ? <p className="note bad" role="alert">{Number(d.problems)} money events could not be posted. They are on the to do list for Finance.</p> : null}
-    {d ? ledgerTables(d).map((x) => <section key={x.title}><h2>{x.title}</h2><Table label={x.title} head={x.head} rows={x.rows} empty="Nothing in this period." /></section>) : null}
+    {d ? ledgerTables(d).map((x) => <section key={x.title}><h2>{x.title}</h2><Table label={x.title} head={x.head} rows={x.rows} list={{ tools: false }} empty="Nothing in this period." /></section>) : null}
     {d && view === 'journal' ? <>
       <h2>Write a manual entry</h2>
-      <p className="small muted">For what the platform does not post itself: bank fees, GST/HST paid on bills (account 1300), a remittance to the CRA, an opening balance. Debits must equal credits. Entries are never changed; reverse one instead.</p>
+      <p className="small muted">For what the site does not post itself, such as bank fees or a CRA payment. Debits equal credits. To correct an entry, reverse it.</p>
       <Do name="ledger_entry" label="Post the entry" done="Posted.">
         <div className="row"><label className="field"><span>Date</span><input type="date" name="posted_on" /></label>
           <label className="field"><span>What it is for</span><input name="memo" required minLength={2} maxLength={300} /></label>

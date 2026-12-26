@@ -12,6 +12,13 @@ export const STAFF_NOTES: StaffNote[] = [
       'Admins: Agents setup lists each change an agent made, with what it was before and Undo.',
       'The Support agent can look up a code that a person typed and say whether it works today.'
     ] },
+  { release: 'p2026-12-26-lists', date: '2026-12-26', summary: 'Find, filter and sort every list, and search everything from the menu.',
+    items: [
+      'A list with 8 rows or more has a box to find a row, filters such as Status, and the order. The site remembers your order on every device.',
+      'The box at the top of the menu finds people and numbers too: type a name, a rental number or the end of a phone number.',
+      'A long list opens with 50 rows. Press Show more for the rest.',
+      'What\'s new no longer opens over an offer, a payment or a pickup check. The Guide me card is one line when you leave its page.'
+    ] },
   { release: 'p2026-12-26-app-voice', date: '2026-12-26', summary: 'Say it instead of typing it, and members open their rentals with no signal in the app.',
     items: [
       'In the app, press Speak instead of typing under a long box, or Fill by voice on a long form. Read the words before you save. This needs the next version from the store.',

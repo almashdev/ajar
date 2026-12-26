@@ -22,7 +22,7 @@ export default async function Fees({ searchParams }: { searchParams: Promise<Sp>
   return (
     <>
       <h1>Fees</h1>
-      <p className="muted">Ajar earns on both ends of a rental. The renter pays a service fee on top of the rental price; the lister pays a commission out of it. A lister&rsquo;s own rate wins over the category&rsquo;s, and the category&rsquo;s over the default (Admin, Settings: {r.renter_default_percent}% renter fee, {r.default_percent}% commission{r.commission_min_cents ? `, at least ${money(r.commission_min_cents)} a rental` : ''}). Leave a box empty to use the next level. New quotes use the new rate; booked rentals keep theirs.</p>
+      <p className="muted">A lister&rsquo;s own rate comes first, then the category&rsquo;s, then the default: {r.renter_default_percent}% renter fee, {r.default_percent}% commission{r.commission_min_cents ? `, at least ${money(r.commission_min_cents)} a rental` : ''}. Booked rentals keep their rate.</p>
       <h2>What a rental pays</h2>
       <form method="get" className="row" data-testid="fee-preview"><label className="field"><span>Rental price</span><input name="amount" inputMode="decimal" defaultValue={sp.amount ?? '100'} /></label>
         <label className="field"><span>Category</span><select name="category" defaultValue={sp.category ?? ''}><option value="">Default</option>{r.categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select></label>

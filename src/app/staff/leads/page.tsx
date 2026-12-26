@@ -33,7 +33,7 @@ export default async function Leads({ searchParams }: { searchParams: Promise<{ 
         <label className="field"><span>Search</span><input type="search" name="q" defaultValue={f.q} maxLength={80} placeholder="Name, phone, email or page" /></label>
         {pick('source', 'How they came in', HOW_IN)}{role === 'marketing' ? null : pick('owner', 'Whose', WHOSE)}{pick('days', 'Came in', AGE)}{pick('sort', 'Order', SORT)}
         <div className="row"><button className="btn sm">Show</button>{picked ? <Link href={status ? `/staff/leads?status=${status}` : '/staff/leads'}>Clear</Link> : null}</div></form>
-      <Table empty={picked ? 'No lead fits these filters.' : 'No leads here.'} head={['Lead', 'How they came in', 'About', 'Status', 'Owner', 'Next', 'Came in', '']}
+      <Table list={{ tools: false }} empty={picked ? 'No lead fits these filters.' : 'No leads here.'} head={['Lead', 'How they came in', 'About', 'Status', 'Owner', 'Next', 'Came in', '']}
         rows={rows.map((l) => [<Link key="l" href={`/staff/leads/${l.id}`}>{l.name ?? l.phone ?? l.email ?? 'No name'}</Link>, sourceWords(l, FORM_WORDS), <span key="m" className="small">{(l.message ?? l.path ?? '').slice(0, 120)}</span>, l.lost_why ? `Lost: ${lostWord(l.lost_why).toLowerCase()}` : sayState(LEAD_STATE, l.status), heldLine(l, now), nextLine(l, now) ?? '', when(l.created_at),
           l.owner_id ? null : <Do key="t" name="lead_take" values={{ id: l.id }} label="Take it" />])} />
       {dup.rows.length ? <section className="card stack" style={{ marginTop: 16 }} data-testid="lead-duplicates"><h2 style={{ marginTop: 0 }}>Possible duplicates ({dup.rows.length})</h2>
