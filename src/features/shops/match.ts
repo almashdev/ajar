@@ -2,7 +2,7 @@
 // minute (server/shops.ts); everything here is plain filtering, so a page needs no query of its own.
 import { clip } from '../seo/copy.ts';
 export interface ShopItem { id: string; tag: string; category_id: string }
-export interface Shop { slug: string; name: string; place_id: string; place: string; area: string | null; lat: number | null; lng: number | null; phone: string | null; website: string | null; joined: boolean; source: string; lastmod: string; items: ShopItem[]; /** how many real items its own website shows */ stock?: number }
+export interface Shop { slug: string; name: string; place_id: string; place: string; area: string | null; lat: number | null; lng: number | null; joined: boolean; source: string; lastmod: string; items: ShopItem[]; /** how many real items its own website shows */ stock?: number }
 export interface Kind { label: string; words: string; narrow: boolean; category_id: string }
 export interface ShopsRead { kinds: Record<string, Kind>; places: Record<string, [number, number]>; /** towns that have shops and no members' listings: name and province */ towns?: Record<string, [string, string]>; shops: Shop[] }
 export const NO_SHOPS: ShopsRead = { kinds: {}, places: {}, shops: [] };

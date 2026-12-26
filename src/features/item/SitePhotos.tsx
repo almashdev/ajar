@@ -11,7 +11,7 @@ export function SitePhotos({ title, photos, from, mine, children }: { title: str
   if (!all.length || !from) return <>{children}</>;
   return (
     <Gallery title={title} photos={all.map((src, i) => ({ src, alt: all.length > 1 ? `${title}, photo ${i + 1} of ${all.length}` : title }))} whole onFail={(p) => setBad((x) => (x.includes(p) ? x : [...x, p]))}>
-      <figcaption data-testid="photo-credit"><span>Photo: <a href={from.url} rel="nofollow noopener" target="_blank">{from.name}</a></span><small><Link href={mine} rel="nofollow">Your photos? Remove them</Link></small></figcaption>
+      <figcaption data-testid="photo-credit"><span>Photo: {from.name}</span><small><Link href={mine} rel="nofollow">Your photos? Remove them</Link></small></figcaption>
     </Gallery>
   );
 }

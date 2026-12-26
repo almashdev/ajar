@@ -80,6 +80,8 @@ test('a claimed shop offers a price and the renter accepts; an item to finish be
   await api('source_import', { place_id: 'ottawa', source: 'fixture', data: { elements: [{ type: 'node', id: Number(ref.slice(5)), lat: 45.42, lon: -75.69, tags: { name: `Sample Sound ${tag()}`, shop: 'rental', rental: 'av', phone: phone() } }] } });
   const [i] = await sql`update app.source_business b set claimed_at = now(), account_id = ${s.id} from app.source_item i where i.business_id = b.id and b.source_ref = ${ref} returning i.id`;
   await as(page, r); await page.goto(`/ask/${i!.id}`);
+  await page.getByLabel('Phone', { exact: true }).fill('+1 555 0100124');
+  await page.getByLabel(/I agree to the/).check();
   await page.getByRole('button', { name: 'Send my request' }).click();
   await expect(page.getByTestId('ask-sent')).toBeVisible();
   await as(page, s); await page.goto('/account/leads');
@@ -104,7 +106,7 @@ test('staff phone a shop that has not joined; the invitations stay off and show 
   const r = await member('Rae'), name = `Sample Stage ${tag()}`, id = Date.now();
   await api('source_import', { place_id: 'kingston', source: 'fixture', data: { elements: [{ type: 'node', id, lat: 44.23, lon: -76.48, tags: { name, shop: 'rental', rental: 'formal_wear', phone: phone(), email: `stage-${id}@example.test` } }] } });
   const [i] = await sql`select i.id from app.source_item i join app.source_business b on b.id = i.business_id where b.source_ref = ${`node/${id}`}`;
-  await api('item_ask_create', { account_id: r.id, item_id: i!.id, start: day(5), end: day(6) });
+  await api('item_ask_create', { account_id: r.id, item_id: i!.id, start: day(5), end: day(6), phone: '+15550100125' });
   await tick(page);
   await signInStaff(page, '/staff/sourcing');
   await expect(page.getByTestId('invite-state')).toContainText('Off: nothing is sent');

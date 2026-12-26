@@ -27,7 +27,7 @@ test.beforeAll(async () => {
   run = `${w()}-${Date.now().toString(36).slice(-4)}`;
   await shop('willow'); await shop('birch');
   const [i] = await sql`select i.id from app.source_item i join app.source_business b on b.id = i.business_id where b.slug = ${slugOf('willow')} and i.ref is null`;
-  await api('item_ask_create', { account_id: S.renter.id, item_id: i!.id, start: day(20), end: day(22), message: `Birthday secret ${run}` });
+  await api('item_ask_create', { account_id: S.renter.id, item_id: i!.id, start: day(20), end: day(22), message: `Birthday secret ${run}`, phone: '+15550100126' });
 });
 test.afterAll(async () => { await sql.end(); });
 test.beforeEach(async ({ context }) => { await context.addInitScript(() => { try { localStorage.setItem('ajar.game', JSON.stringify({ claimedAt: Date.now() })); } catch { /* no storage */ } }); });
@@ -86,7 +86,8 @@ test('a shop claims its page: link, details, password, terms, and the request th
   await page.getByRole('button', { name: 'Sign and open my account' }).click();
 
   await expect(page).toHaveURL(/\/account\/leads/);
-  await expect(page.locator('main')).toContainText(`Birthday secret ${run}`);
+  await expect(page.getByTestId('lead-yes').first()).toBeVisible();
+  await expect(page.locator('main'), 'a business reads what was asked for, never the free text').not.toContainText('Birthday secret');
   await expect(page.getByText('Your lister details are incomplete'), 'the steps asked for all that is needed').toHaveCount(0);
   await sound(page); await shot(page, '9-account');
   await page.getByTestId('lead-yes').first().getByRole('button', { name: 'Yes' }).click();
