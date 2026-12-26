@@ -1124,6 +1124,11 @@
    "category": "transactional"
   },
   {
+   "code": "lister_interest",
+   "to": "lister",
+   "category": "transactional"
+  },
+  {
    "code": "lister_question_new",
    "to": "lister",
    "category": "transactional"

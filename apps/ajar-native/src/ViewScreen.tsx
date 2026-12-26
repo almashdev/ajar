@@ -8,7 +8,7 @@ import { views } from './session';
 import { PageOf, sendForm, uploads } from './uploads';
 import { go } from './nav';
 import { adapt } from './adapt';
-import { PagePath } from './leads';
+import { PagePath, useLook } from './leads';
 import { blocks } from './blocks';
 
 /** False inside a tab that is not the one on the screen. */
@@ -43,6 +43,7 @@ export function ViewScreen({ path }: { path: string }) {
   // photos or a form sent behind the person have arrived: the page in front is read again
   useEffect(() => uploads.onSaved(() => { if (was.current) setAgain({}); }), []);
   const bare = path.split(/[?#]/)[0]!, page = useMemo(() => ({ path: bare, again: () => setAgain({}) }), [bare]);
+  useLook(shown ? bare : '');
   const box = useRef<HostInstance>(null);
   const [top, setTop] = useState(0);
   const measure = useCallback(() => box.current?.measureInWindow((_x, y) => setTop(y || 0)), []);

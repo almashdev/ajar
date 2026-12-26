@@ -18,7 +18,7 @@ const deps: LeadsDeps = {
     if (name === 'lead_phone' && l.new) await sendEmail('staff_lead_new', l.staff, { id: l.id, what: p.kind === 'dates' ? 'a number left on the calendar' : 'a number left on the photos' });
     return r;
   },
-  forms: LEAD_FORMS, visitor: visitorKey, account: async () => (await currentAccount())?.id ?? null,
+  forms: LEAD_FORMS, publicPage: /^\/ask\/[0-9a-f-]{36}$/, visitor: visitorKey, account: async () => (await currentAccount())?.id ?? null,
   staff: async () => !!(await storeHost()) || !!(await currentStaff().catch(() => null)),
   limit: (action, max, window) => withinLimit(action, max, window), allowHeadless: process.env.NODE_ENV !== 'production'
 };

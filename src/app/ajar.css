@@ -554,6 +554,13 @@ summary.an-h { display: flex; align-items: center; justify-content: space-betwee
   @media (hover: hover) { .an-side a:hover { background: var(--surface); } }
 }
 @media (min-width: 960px) and (max-width: 1359.98px) { .acct { padding-right: 104px; } }
+.an-tabs { display: none; } .an-menu { scroll-margin-top: 80px; }
+/* the app's bar at the bottom of a phone; a page with its own bar of buttons there keeps that one alone */
+@media (max-width: 959.98px) {
+  .an-tabs { display: flex; position: fixed; z-index: 40; left: 0; right: 0; bottom: 0; padding: 4px 6px max(4px, env(safe-area-inset-bottom)); background: var(--card); border-top: 1px solid var(--line); } body:has(.publishbar) .an-tabs { display: none; }
+  .an-tabs a { position: relative; flex: 1 1 0; min-width: 0; min-height: 52px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; color: var(--text-2); text-decoration: none; font-size: .75rem; font-weight: 600; white-space: nowrap; } .an-tabs a[aria-current] { color: var(--jade); } .an-tabs .count { position: absolute; top: 2px; left: calc(50% + 6px); min-width: 18px; height: 18px; padding: 0 4px; font-size: .7rem; }
+  body:has(.an-tabs):not(:has(.publishbar)) { --akup-bottom: 62px; } body:has(.an-tabs):not(:has(.publishbar)) :is([data-ak-float], [data-ak-card], .ckbar, .ckbar-chip) { margin-bottom: 62px; } body:has(.an-tabs):has([data-ak-float]):not(:has(.publishbar)) .foot { padding-bottom: 154px; }
+}
 .acct-head, .sec-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; } .acct-head h1 { margin: 0; } .sec-head { margin: 1.8em 0 .6em; } .sec-head h2 { margin: 0; } .sec-head h2 small { margin-left: 10px; font: 400 .93rem var(--ff-text); letter-spacing: 0; color: var(--text-2); }
 .now, .rq, .mine, .pick { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; } .now + .now { margin-top: 10px; } .now b, .now small, .rq b, .rq small, .mine b, .mine small { display: block; } .now small, .rq small, .mine small { color: var(--text-2); font-size: .9rem; overflow-wrap: anywhere; }
 .now > li { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 14px 16px; border-radius: 14px; background: var(--card); border: 1px solid var(--line); } .now > li > span { min-width: 0; } .now > li > .btn, .now > li > form { flex: none; } .now .btn.sm { min-height: 44px; } .now .hot { background: var(--amber-soft); border-color: rgb(138 90 11 / 0.35); } .now .hot small { color: #5A3D00; } .now .need { border-color: rgb(163 39 29 / 0.4); }
