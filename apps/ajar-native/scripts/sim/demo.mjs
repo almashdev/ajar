@@ -34,11 +34,20 @@ const SCREENS = {
   marketing: ['staff', 'staff/menu', 'staff/visitors', 'staff/leads', 'staff/promos', 'staff/sourcing', 'staff/social']
 };
 let who = 'guest';
+/** Until the site answers three pages, each within two seconds: beside a Simulator's first start it answers nobody, and the
+ *  first pictures showed an empty page or "That did not work" (iPad, Dec 26). Four minutes at most. */
+async function siteReady() {
+  for (const end = Date.now() + 240_000; Date.now() < end; await new Promise((r) => setTimeout(r, 5000))) {
+    const oks = []; for (const p of ['faq', 'shops', 'how-it-works']) oks.push(await fetch(`http://127.0.0.1:3108/api/m/v1/v/${p}`, { signal: AbortSignal.timeout(2000) }).then((r) => r.ok, () => false));
+    if (oks.every(Boolean)) return;
+  }
+  console.error('the site is still slow');
+}
 createServer(async (req, res) => {
   const u = new URL(req.url, 'http://x'), next = u.searchParams.get('who');
   if (next && !SCREENS[next]) return res.writeHead(404).end();
   if (next) {
-    who = next; await sql`delete from app.rate_limit_hits`; // the tour opens more pages in a minute than a person may
+    await siteReady(); who = next; await sql`delete from app.rate_limit_hits`; // the tour opens more pages in a minute than a person may
     if (who === 'admin' || ROLES.includes(who)) await sql`update app.staff set role = ${who}, owner = ${who === 'admin'}`; // one staff person, each role in turn
   }
   const token = tokens[who === 'admin' || ROLES.includes(who) ? 'staff' : who];
