@@ -124,6 +124,8 @@ select app.api('mail_event', '{"connected": true}');
 select test.eq('the site may read the mailing address', app.api('site_boot') #>> '{settings,invite_mail_address}', '100 Sample Street, Toronto, Ontario M5V 0A0');
 select test.ok('the invitation settings stay private', app.api('site_boot') #> '{settings,invite_contact}' is null);
 
+select pg_get_functiondef('app.invite_turn(text,boolean,date)'::regprocedure) as real_turn \gset
+create or replace function app.invite_turn(p_email text, p_second boolean, p_day date) returns boolean language sql immutable set search_path = app, pg_temp as 'select true'; -- 0209: every day is a turn here
 -- the warm-up
 create or replace function pg_temp.first_day(d integer) returns integer language plpgsql as $$ declare r integer; begin
   update app.source_claim_mail set invited_at = now() - make_interval(days => d) where business_id = pg_temp.shop(2); r := app.invite_room_today(); update app.source_claim_mail set invited_at = null where business_id = pg_temp.shop(2); return r; end $$;
@@ -185,6 +187,7 @@ update app.setting set value = '""' where key in ('invite_mail_address', 'mail_e
 update app.setting set value = '100' where key = 'invite_daily_cap';
 delete from app.notification_outbox where template = 'business_claim_invite' and to_address like 'info-inv_@example.test';
 
+:real_turn;
 -- a claim gives an unconfirmed member account at the same address the same hand-over
 select pg_temp.fill('info-inv8@example.test') as g \gset
 update app.source_business set claimed_at = null, listed = true, claim_token_hash = app.token_hash('claim-raw-token-154'), claim_token_expires_at = now() + interval '1 day' where id = pg_temp.shop(8);
