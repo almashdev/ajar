@@ -448,3 +448,5 @@ Each listing page shows **Your steps to go live**: every step, whose turn it is 
 
 1. In Chrome, Edge or Samsung Internet, choose **Install the Ajar app** at the bottom of any page. On iPhone or iPad, tap Share, then Add to Home Screen.
 2. It opens like an app. With no connection it shows an offline page; prices and calendars are always loaded fresh.
+3. In the phone app from the store, a rental, a listing or your calendar that you opened before opens again with no signal. A line at the top says when it was loaded, and it renews itself when the signal is back.
+4. In the phone app, press **Speak instead of typing** under a long box, or **Fill by voice** on a long form. You read what was heard before it goes in.

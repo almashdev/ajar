@@ -28,7 +28,8 @@
     "node_modules/@almash/kit/src/agents",
     "node_modules/@almash/kit/src/lens",
     "node_modules/@almash/kit/src/social",
-    "node_modules/@almash/kit/src/claim"
+    "node_modules/@almash/kit/src/claim",
+    "node_modules/@almash/kit/src/native-app/rn"
   ],
   "ignoreLabels": ["Take the next lead"],
   "sql": {
