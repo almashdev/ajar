@@ -8,11 +8,14 @@ who() { curl -fsS "http://127.0.0.1:3403/__person?who=$1" > /dev/null; }
 listing="$(curl -fsS http://127.0.0.1:3403/__people | node -pe 'JSON.parse(require("fs").readFileSync(0,"utf8")).lister.find((p) => p.includes("listings/"))')"
 photos() { psql "$DATABASE_URL" -Atqc "select count(*) from app.listing_photo where listing_id = '${listing##*/}' and status = 'ready'"; }
 shape=''
-flow() { (cd "$out" && maestro test --no-ansi -e SHAPE="$shape" -e LISTING="$listing" -e TICK="$tick" "$here/$1.yaml") || { echo "::error::$KIND: $1 stopped"; xcrun simctl io booted screenshot "$out/$1$shape-stopped.png"; maestro hierarchy > "$out/$1$shape-stopped.json" 2>/dev/null; bad=1; }; }
+# Apple's own tool takes no picture of the Duo's screens, duoctl does
+duo() { python3 "$DUOCTL" -d "$(xcrun simctl list devices booted -j | node -pe 'Object.values(JSON.parse(require("fs").readFileSync(0,"utf8")).devices).flat()[0].udid')" "$@"; }
+fold() { duo "$1"; sleep 3; }
+look() { if [ "$KIND" = duo ]; then duo screenshot "$1"; else xcrun simctl io booted screenshot "$1"; fi; }
+flow() { (cd "$out" && maestro test --no-ansi -e SHAPE="$shape" -e LISTING="$listing" -e TICK="$tick" "$here/$1.yaml") || { echo "::error::$KIND: $1 stopped"; look "$out/$1$shape-stopped.png"; maestro hierarchy > "$out/$1$shape-stopped.json" 2>/dev/null; bad=1; }; }
 xcrun simctl ui booted appearance light
 # where the photo picker has its tick: at the top right of the sheet, which is the whole width on a phone and in the middle on an iPad
 case "$KIND" in ipad) tick=81%,31% ;; *) tick=90%,16% ;; esac
-fold() { python3 "$DUOCTL" -d "$(xcrun simctl list devices booted -j | node -pe 'Object.values(JSON.parse(require("fs").readFileSync(0,"utf8")).devices).flat()[0].udid')" "$1"; sleep 3; }
 # the Duo types in the form folded first, then does everything opened wide
 if [ "$KIND" = duo ]; then who lister; fold close; shape=-folded; flow form; shape=''; fold open; fi
 who guest; flow chat; who lister; flow form
