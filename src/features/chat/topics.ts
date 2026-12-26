@@ -16,6 +16,7 @@ const MONEY = String.raw`\b(price|prices|pricing|cost|costs|how much|fees?|depos
 export const FAQS: Faq[] = [
   { topic: 'how', test: /\bhow (does it|do you|does ajar) work\b/, reply: () => 'You find an item, send a rent request (it is free), and the lister answers. Then you sign the rental terms, pay by card, pick the item up and return it. The steps are on /how-it-works.' },
   { topic: 'listing_cost', test: new RegExp(`^(?=.*${LISTER})(?=.*${MONEY})`), reply: () => 'Listing an item is free. Ajar keeps a commission only when you earn, and you set your own price. The usual rate is on /list-your-items, and your listing shows your exact rate.' },
-  { topic: 'pricing', test: new RegExp(`^(?!.*${LISTER}).*\\b(price|prices|pricing|cost|how much|fees?|deposit)\\b`), reply: () => 'Each listing shows its price and deposit, and the checkout shows your total before you pay. Open the item you like at /rent to see them.' },
+  { topic: 'pricing', test: new RegExp(`^(?!.*${LISTER}).*\\b(price|prices|pricing|cost|how much|fees?)\\b`), reply: () => 'Each listing shows its price and deposit, and the checkout shows your total before you pay. Open the item you like at /rent to see them.' },
+  { topic: 'deposit', test: new RegExp(`^(?!.*${LISTER})(?!.*\\b(price|prices|pricing|cost|how much|fees?)\\b).*\\bdeposits?\\b`), reply: () => 'Some categories carry a refundable deposit hold on the card. When there is one, the amount is shown on the listing before you send a request.' },
   { topic: 'cancel', test: /\b(cancel|cancellation|refund)\b/, reply: () => 'The cancellation rules are on /cancellation-policy. For a rental you already booked, ask for a person and we will help.' }
 ];
