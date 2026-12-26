@@ -1,4 +1,4 @@
--- 0200 what the customer owes (REQ-112): changed offers and rentals, the balance and the credit, extensions billed once,
+-- 0201 what the customer owes (REQ-112): changed offers and rentals, the balance and the credit, extensions billed once,
 -- what is still to pay and paying it.
 select test.suite('still to pay');
 update app.setting set value = 'false' where key in ('id_check_on', 'require_lister_approval', 'payout_auto', 'rental_terms_required', 'skip_closed_days');
@@ -380,7 +380,7 @@ select app.wallet_add(:'r', amount_cents, 'refund', 'Refund as credit', :'wc', i
 select app.ledger_wallet(w) from app.wallet_entry w where w.rent_request_id = :'wc';
 select test.eq('credit for a delivery taken off comes from the lister alone', (select sum(n.debit_cents - n.credit_cents) from app.journal j join app.journal_line n on n.journal_id = j.id join app.wallet_entry w on j.source_key = 'wallet:' || w.id where w.rent_request_id = :'wc' and n.account_code = '2000')::bigint, 6000::bigint);
 
--- ---------- a payment and a price change at the same moment: both lock the rental first (two sessions: docs/changes/0200_still_to_pay.md)
+-- ---------- a payment and a price change at the same moment: both lock the rental first (two sessions: docs/changes/0201_still_to_pay.md)
 select pg_temp.rental(:'l', :'r', 'Patch bay', 20, 2) as lk \gset
 select pg_temp.pay(:'lk', :'r', 'sp70');
 select pg_temp.change(:'sup', :'lk', '{"price": "150"}');

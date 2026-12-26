@@ -154,12 +154,12 @@ export const TEMPLATES: Record<string, Make> = {
     blocks: [{ kind: 'facts', rows: [['Item', s(d, 'title')], ['Days', dayRange(s(d, 'start_date'), s(d, 'end_date'))], ...(d.price_cents ? [['Your price', money(n(d, 'price_cents'), s(d, 'currency') || 'CAD')] as [string, string]] : [])] },
       p(d.yes ? 'The renter has your shop page with your phone number and address, and will contact you to agree the pickup.' : 'The renter chose not to take it. Your days are free.'), btn('See my leads', `${o}/account/leads`)] }),
   // the invitation (sent only while the Admin switch is on): who writes, why, where the address was found, a mailing address, one-click removal
-  business_claim_invite: (d, o) => ({ category: 'marketing', unsubscribeUrl: `${o}/api/unsubscribe/business?t=${s(d, 'remove') || s(d, 'token')}`, subject: `${s(d, 'business')}: your free Ajar account with free leads`,
-    preheader: 'Renters nearby can already ask for your items.', heading: 'Your free account is ready',
-    blocks: [p(`Hi, this is Ajar (ajar.rent), a rental marketplace. ${s(d, 'business')} is listed there with ${plural(n(d, 'kinds'), 'kind')} of item from public data for ${s(d, 'place')}.`),
-      p('Renters nearby can ask for your items. The account and the leads are free: you see each request on your leads page, and we email you when one comes in.'),
-      btn('Claim my free account', `${o}/claim/${s(d, 'token')}`),
-      p('Not for you? Remove the business with one press and we never write again. The button always works.'), btn('Remove my business', `${o}/claim/${s(d, 'remove') || s(d, 'token')}?remove=1`),
+  business_claim_invite: (d, o) => ({ category: 'marketing', unsubscribeUrl: `${o}/api/unsubscribe/business?t=${s(d, 'remove') || s(d, 'token')}`, subject: `${s(d, 'business')} is listed on Ajar: claim your page for free`,
+    preheader: 'Renters nearby can already ask for your items.', heading: 'Claim your page on Ajar',
+    blocks: [p(`Hi, this is Ajar (ajar.rent), a rental marketplace. We listed ${s(d, 'business')} in ${s(d, 'place')} ourselves, with ${plural(n(d, 'kinds'), 'kind')} of item, from public map data and your own website. You have not joined Ajar and have agreed to nothing.`),
+      p('Renters nearby can ask for your items. If you want those requests yourself, claim your page: it is free, you see each request on your leads page, and we email you when one comes in.'),
+      btn('See and claim my page', `${o}/claim/${s(d, 'token')}`),
+      p('Do not want to be listed? Remove your business from Ajar with this button and we never write again. It always works.'), btn('Remove my business', `${o}/claim/${s(d, 'remove') || s(d, 'token')}?remove=1`),
       ...(d.photos ? [p('The photos on your page are loaded from your own website.'), btn('Remove my photos', `${o}/claim/${s(d, 'remove') || s(d, 'token')}?do=photos`)] : []),
       small(`We write to the address your business shows at ${s(d, 'found_url')}.`)],
     address: s(d, 'address'), footer: [`Sent by Ajar. Questions: ${s(d, 'contact')}, or reply to this email.`] }),
@@ -374,7 +374,7 @@ export const TEMPLATES: Record<string, Make> = {
   renter_extension_failed: (d, o) => ({ subject: `Your card was not charged: extension of ${s(d, 'title')}`, preheader: `The rental still ends ${day(s(d, 'old_end'))}.`, heading: 'The extension did not go through',
     blocks: [p(`Hi ${s(d, 'first')}, the lister agreed to extend rental ${s(d, 'number')} until ${day(s(d, 'new_end'))}, but your card on file was not charged ${money(n(d, 'total_cents'), s(d, 'currency') || 'CAD')}. The rental still ends on ${day(s(d, 'old_end'))}.`),
       p('You can still add the days: pay for them on your rental page, with this card or another one.'), btn('Pay for the extra days', `${o}/account/requests/${s(d, 'id')}#owed`)] }),
-  // 0200: a changed price, what is still to pay, and its receipt
+  // 0201: a changed price, what is still to pay, and its receipt
   renter_price_changed: (d, o) => { const c = cur(d), due = n(d, 'due_cents'), credit = n(d, 'credit_cents'), moved = s(d, 'old_start') !== s(d, 'start_date') || s(d, 'old_end') !== s(d, 'end_date');
     const cash = d.plan === 'pickup', billed = d.plan === 'invoice', first = d.paid === false;
     const left = first ? 'Sign the rental terms and pay the new total to book it. An older payment link no longer works.' : cash ? 'You pay the new total to the lister in cash at pickup.' : billed ? 'The new total goes on your company\'s next invoice.' : d.by_hand ? 'Our team tells you if there is something to settle.'
