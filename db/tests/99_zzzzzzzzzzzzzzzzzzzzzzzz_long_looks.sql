@@ -44,5 +44,5 @@ select app.api('lead_typed', jsonb_build_object('browser', :'b3', 'form', 'item_
 select test.eq('a known and an unknown address give the business the same news', (select count(*) - :before from app.biz_lead where item_id = :'item' and stage = 'unfinished'), 2::bigint);
 select app.api('lead_forget', jsonb_build_object('browser', :'b2'));
 select test.eq('what was taken back is no news', (select count(*) - :before from app.biz_lead where item_id = :'item' and stage = 'unfinished'), 1::bigint);
-select l.account_id as lister, l.slug as own from app.listing l where l.status = 'published' limit 1 \gset
+select l.account_id as lister, l.slug as own from app.listing l where l.status = 'published' and l.slug is not null order by l.id limit 1 \gset
 select test.eq('a lister who looks at their own listing is no lead', app.api('lead_look', jsonb_build_object('browser', gen_random_uuid(), 'account_id', :'lister', 'about', '/listing/' || :'own')) ->> 'ok', 'false');
