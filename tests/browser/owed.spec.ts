@@ -71,6 +71,7 @@ test('a changed offer, a dearer price after payment and a cheaper one', async ({
     await A.getByLabel(/message to the renter/i).fill(note);
     if (price === '120') { await pageIsSound(A); await shot(A, 'staff-change'); }
     await A.getByRole('button', { name: 'Save the change' }).click();
+    await expect(A.getByText(/^Saved\. The new total is/)).toBeVisible();
   };
   await A.goto(`${S.base}/sso/start?next=${encodeURIComponent('/staff')}`);
   await signInStaff(A);
