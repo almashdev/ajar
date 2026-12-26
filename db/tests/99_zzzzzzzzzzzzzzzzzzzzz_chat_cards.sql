@@ -14,4 +14,6 @@ select test.eq('no browser role calls it', has_function_privilege('anon', 'app.c
 insert into app.notification_outbox (to_address, subject, html, body_text, category, send_after) values ('one-send@example.test', 'One send', '<p>x</p>', 'x', 'transactional', now() - interval '20 days');
 select test.eq('a run takes the waiting email', (select count(*)::text from jsonb_array_elements(app.api('outbox_due', '{"limit": 25}') -> 'rows') r where r ->> 'subject' = 'One send'), '1');
 select test.eq('the next run does not get it too', (select count(*)::text from jsonb_array_elements(app.api('outbox_due', '{"limit": 25}') -> 'rows') r where r ->> 'subject' = 'One send'), '0');
-select test.ok('it comes back after five minutes', (select status = 'queued' and send_after between now() + interval '4 minutes' and now() + interval '6 minutes' from app.notification_outbox where subject = 'One send'));
+select test.ok('it still counts as waiting since its own time, so a late email alerts', (select status = 'queued' and send_after < now() - interval '19 days' from app.notification_outbox where subject = 'One send'));
+update app.notification_outbox set claimed_at = now() - interval '6 minutes' where subject = 'One send';
+select test.eq('it is free again after five minutes', (select count(*)::text from jsonb_array_elements(app.api('outbox_due', '{"limit": 25}') -> 'rows') r where r ->> 'subject' = 'One send'), '1');

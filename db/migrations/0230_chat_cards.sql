@@ -60,17 +60,19 @@ select pg_temp.patch_fn('app.chat_thread(uuid, jsonb)'::regprocedure,
   $new$'item', c.item, 'email_stopped', exists (select 1 from app.email_suppression s where s.address = lower(c.email) and s.reason in ('bounce', 'complaint')), 'tastes', (select coalesce(jsonb_agg(jsonb_build_object('name', t.name, 'liked', t.liked) order by t.at desc), '[]'::jsonb) from app.chat_taste t where t.conversation_id = c.id), 'lead_ref', c.lead_ref,$new$);
 
 -- One email leaves once: the minute job and a form in the same second both read the waiting emails and could send one twice.
--- A run now takes its rows. A row it could not send comes back after five minutes.
+-- A run now takes its rows (claimed_at). A row it could not send is free again after five minutes. send_after stays, so the
+-- alerts about late mail still see it.
+alter table app.notification_outbox add column claimed_at timestamptz;
 alter function app.api_outbox_due(jsonb) volatile;
 select pg_temp.patch_fn('app.api_outbox_due(jsonb)'::regprocedure, $old$
   select jsonb_build_object(
     'rows'$old$,
   $new$
-  with due_now as (select id from app.notification_outbox where status = 'queued' and send_after <= now() and (template is distinct from 'business_claim_invite' or coalesce(app.setting_bool('sourced_claim_email_on'), false) and (created_at at time zone 'America/Toronto')::date = (now() at time zone 'America/Toronto')::date) order by send_after limit least(coalesce((p ->> 'limit')::integer, 20), 50) for update skip locked),
-       taken as (update app.notification_outbox o set send_after = now() + interval '5 minutes' from due_now d where o.id = d.id returning o.id)
+  with due_now as (select id from app.notification_outbox where status = 'queued' and send_after <= now() and (template is distinct from 'business_claim_invite' or coalesce(app.setting_bool('sourced_claim_email_on'), false) and (created_at at time zone 'America/Toronto')::date = (now() at time zone 'America/Toronto')::date) and (claimed_at is null or claimed_at < now() - interval '5 minutes') order by send_after limit least(coalesce((p ->> 'limit')::integer, 20), 50) for update skip locked),
+       taken as (update app.notification_outbox o set claimed_at = now() from due_now d where o.id = d.id returning o.id)
   select jsonb_build_object(
     'rows'$new$);
 select pg_temp.patch_fn('app.api_outbox_due(jsonb)'::regprocedure, $old$from (select * from app.notification_outbox where status = 'queued' and send_after <= now() and (template is distinct from 'business_claim_invite' or coalesce(app.setting_bool('sourced_claim_email_on'), false) and (created_at at time zone 'America/Toronto')::date = (now() at time zone 'America/Toronto')::date) order by send_after limit least(coalesce((p ->> 'limit')::integer, 20), 50)) q)$old$,
-  $new$from app.notification_outbox q where id in (select id from taken))$new$);
+  $new$from (select * from app.notification_outbox where id in (select id from taken) order by send_after) q)$new$);
 
 update app.schema_marker set version = 230, applied_at = now();
