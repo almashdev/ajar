@@ -24,7 +24,7 @@ if [ "$KIND" = duo ]; then who lister; fold close; shape=-folded; flow form; sha
 who guest; flow chat; who lister; flow form
 before="$(photos)"; flow photo; after="$(photos)"
 echo "photos of the listing: $before before, $after after"; [ "$after" -eq $((before + 1)) ] || { echo "::error::$KIND: the photo did not arrive"; bad=1; }
-broken="$(psql "$DATABASE_URL" -Atqc "select path || ': ' || left(message, 200) from app.site_error where kind = 'crash' order by path")"
+broken="$(psql "$DATABASE_URL" -Atqc "select path || ': ' || left(message, 200) from app.site_error where kind = 'crash' or path like '/api/m/%' order by path")"
 [ -z "$broken" ] || { echo "$broken"; echo "::error::$KIND: pages that did not open, in the tour or here (above)"; bad=1; }
 # the calendar is opened once more with the site, then the site goes away and it opens from what the phone kept
 xcrun simctl openurl booted ajar://account/calendar; sleep 8; kill $(lsof -tiTCP:3108 -sTCP:LISTEN); flow offline

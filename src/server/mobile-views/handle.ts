@@ -4,6 +4,7 @@ import 'server-only';
 // the website's cookie (currentAccount, currentStaff, currentInvestor), inside the app's request context.
 import type { ViewDoc } from '@almash/kit/native-app/view';
 import { api, said } from '@/lib/db/repo';
+import { keepAppError } from '@/server/app-errors';
 import { inApp, type AppCall } from '@/server/app-context';
 import { currentAccount, withinLimit } from '@/server/account';
 import { currentStaff } from '@/server/staff';
@@ -156,6 +157,7 @@ export async function handleViews(req: Request, url: URL, segments: string[]): P
       if (digest.startsWith('NEXT_HTTP_ERROR_FALLBACK;404')) return refused(404, 'not_found', 'That page does not exist.');
       if (e instanceof ApiRefusal) return refused(e.status, e.code, e.message);
       console.error(e);
+      await keepAppError(e, req);
       return { status: 422, body: { ok: false, code: 'refused', error: said(e) } };
     }
   });
