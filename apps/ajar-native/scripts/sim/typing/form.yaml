@@ -11,7 +11,12 @@ appId: rent.ajar.app
 - tapOn: { text: 'My rental terms \(optional\)', index: 1 }
 - inputText: Bring it back clean and dry
 - takeScreenshot: typing-form-long-field${SHAPE}
-- scrollUntilVisible: { element: { text: 'Old price for clearance \(optional\)', index: 1 }, timeout: 180000, speed: 70 }
+# a fresh start, so no keyboard is up while looking for the last field: a field behind the keyboard counts as visible to the tool
+- launchApp: { stopApp: true }
+- extendedWaitUntil: { visible: '.* a day\. .*', timeout: 90000 }
+- openLink: ajar://${LISTING}
+- extendedWaitUntil: { visible: My listing, timeout: 30000 }
+- scrollUntilVisible: { element: { text: 'Old price for clearance \(optional\)', index: 1 }, timeout: 180000, speed: 70, centerElement: true }
 - tapOn: { text: 'Old price for clearance \(optional\)', index: 1 }
 - inputText: '120'
 - takeScreenshot: typing-form-lowest-field${SHAPE}
