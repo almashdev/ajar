@@ -54,7 +54,7 @@ Source: this repo's email catalogue plus the kit investor emails. Reference: the
 | `rental_return_due` | person | transactional |  | yes |
 | `renter_payment_receipt` | renter | transactional |  | yes |
 | `lister_booking_confirmed` | lister | transactional |  | yes |
-| `renter_deposit_declined` | renter | transactional |  | yes |
+| `renter_deposit_declined` | renter | transactional | The first refusal of a deposit hold; the later tries are silent (REQ-112, 0200) | yes |
 | `renter_deposit_released` | renter | transactional |  | yes |
 | `lister_payout_sent` | lister | transactional |  | yes |
 | `renter_agreement_signed` | renter and lister | transactional |  | yes |
@@ -158,8 +158,11 @@ Source: this repo's email catalogue plus the kit investor emails. Reference: the
 | `company_invoice_overdue` | renter | transactional |  | yes |
 | `company_on_hold` | renter | transactional |  | yes |
 | `company_invoice_paid` | renter | transactional |  | yes |
-| `id_check_approved` | renter | transactional |  | yes |
-| `id_check_rejected` | renter | transactional |  | yes |
+| `id_check_approved` | renter | transactional | The ID is approved; the button opens the rental that waited for it | yes |
+| `id_check_rejected` | renter | transactional | The ID needs one fix, named exactly; again a day later, three times at most, while a rental waits for it (REQ-112, 0200) | yes |
+| `lister_start_waiting` | lister | transactional | A rental starts within 12 hours and the renter still has a step to finish; once, without saying which (REQ-112, 0200) | yes |
+| `rental_waiting_for_you` | person | transactional | The other side says they are at the pickup or the return and nobody answers; once by email and text, then every ten minutes on the phone (REQ-112, 0200) | yes |
+| `lister_check_missing` | lister | transactional | A pickup or return with no check: once a day for two days, then Trust and Safety (REQ-112, 0200) | yes |
 | `renter_charge_approved` | renter | transactional |  | yes |
 | `lister_charge_collected` | lister | transactional |  | yes |
 | `lister_extension_asked` | lister | transactional |  | yes |

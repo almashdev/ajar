@@ -14,8 +14,10 @@ import { badSegment } from './staff/rules';
 import { uploadKey } from '@/server/uploads';
 import { glanceCard, glanceOpen } from '@/server/glance';
 import { alertSeen } from '@/server/alert-seen';
+import { liveMap } from '@/server/live-map';
+import { bugReport } from '@/server/bug-report';
 
-const MAX_JSON = 64 * 1024, MAX_UPLOAD = 12 * 1024 * 1024;
+const MAX_JSON = 64 * 1024, MAX_UPLOAD = 12 * 1024 * 1024, MAX_BUG = 32 * 1024 * 1024;
 export type Out = { status: number; body: Record<string, unknown> };
 
 export function readToken(header: string | null): AppCall {
@@ -79,6 +81,19 @@ async function answer(req: Request, url: URL, segments: string[], call: AppCall)
     if (route === 'POST push' && !token) throw new ApiRefusal('bad_request', 'This phone did not give an alert address. Try again.', 400);
     if (route === 'POST push') return api('push_register', { ...who, token, platform: b.platform === 'android' ? 'android' : 'ios', device: String(b.device ?? 'Phone').slice(0, 80) });
     if (route === 'POST push/remove') return api('push_unregister', { ...who, token, id: null });
+  }
+  // the Live map asks by itself (?now=1, ?since=); a 403 takes the visitors off the phone's screen, and that is `not_found` there
+  if (route === 'GET live-map') {
+    const r = await liveMap.GET(req), d = (await r.json()) as { error?: string };
+    if (!r.ok) throw new ApiRefusal(r.status === 401 ? 'auth' : r.status === 403 ? 'not_found' : 'refused', d.error ?? 'The map could not be read.', r.status);
+    return d;
+  }
+  // a bug report and its pictures, as from the website: the same route, with the person of the token
+  if (route === 'POST bug-report') {
+    if (!staff) throw signIn();
+    const r = await bugReport(new Request(req.url, { method: 'POST', headers: req.headers, body: new Uint8Array(await capped(req, MAX_BUG)) })), b = (await r.json()) as { ok: boolean; message?: string; data?: unknown };
+    if (!b.ok) throw new ApiRefusal(r.status === 429 ? 'rate' : 'refused', b.message ?? 'The report was not sent.', r.status);
+    return b.data;
   }
   if (segments[0] !== 'v') throw new ApiRefusal('not_found', 'Not found.', 404);
   if (segments.slice(1).some(badSegment)) throw new ApiRefusal('not_found', 'That page does not exist.', 404);

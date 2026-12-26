@@ -38,6 +38,23 @@ export async function seedDesks(sql, api) {
   await rental('declined', 20, 21); await rental('cancelled', 14, 15); const disputed = await rental('closed', -40, -38, { paid: true });
   await sql`update app.rent_request set picked_up_at = now() - interval '4 days' where id = ${late.id}`;
   await sql`insert into app.rent_request_message (request_id, from_role, body, at) values (${pickup.id}, 'renter', 'Can I pick it up after six today?', now() - interval '3 hours')`;
+  // the deposit (REQ-112), one for each width: a refused hold (the start is behind us, so it can be placed at any hour of the day), and a message about damage while a hold is there
+  await sql`insert into app.payment_customer (party_id, customer_id, method_id, card_brand, card_last4, card_funding) values (${noor}, 'cus_test_noor', 'pm_test_old', 'visa', '4242', 'credit')`;
+  const refused = [], scratched = [];
+  for (const i of [0, 1]) {
+    const r = await rental('confirmed', -1, 2, { paid: true }), x = await rental('returned', -6 - i, -5 - i, { paid: true, deposit: 18000 });
+    await sql`update app.rent_request set deposit_cents = 20000, deposit_tries = 3, deposit_error = 'Your card was declined.', deposit_tried_at = now() where id = ${r.id}`; refused.push(r);
+    await sql`update app.rent_request set picked_up_at = now() - interval '6 days', returned_at = now() - interval '4 days' where id = ${x.id}`;
+    await sql`insert into app.rent_request_message (request_id, from_role, body, at) values (${x.id}, 'lister', 'The stand is scratched on one side.', now() - interval '3 days')`; scratched.push(x);
+  }
+  // an ID with one thing to fix, one person for each width
+  const fix = [];
+  for (const i of [0, 1]) {
+    const id = await member(`fix${i}@example.test`, 'Fern Fixer', null), token = randomBytes(24).toString('hex');
+    await api('session_create', { account_id: id, token_hash: createHash('sha256').update(token).digest('hex') });
+    await sql`insert into app.id_check (account_id, status, doc_kind, submitted_at, reviewed_at, front_key, selfie_key, front_type, selfie_type, code, reason) values (${id}, 'rejected', 'passport', now() - interval '5 hours', now(), ${`id/test/f${i}.jpg`}, ${`id/test/s${i}.jpg`}, 'image/jpeg', 'image/jpeg', 'blurry', 'The photo of your ID is blurry or too dark to read. Take the photo again.')`;
+    fix.push({ id, email: `fix${i}@example.test`, token });
+  }
   const words = 'One speaker came back with a torn cover and a bent stand. It was whole at pickup.';
   const [{ id: claim }] = await sql`insert into app.claim (request_id, kind, amount_cents, description) values (${damaged.id}, 'damage', 12000, ${words}) returning id`;
   await sql`insert into app.claim (request_id, kind, amount_cents, description, status, approved_cents, decided_by, decided_at, decision_note) values (${collect.id}, 'damage', 8000, ${words}, 'approved', 6000, ${STAFF.trust_safety[0]}, now(), 'The return photo shows the torn cover.')`;
@@ -75,5 +92,5 @@ export async function seedDesks(sql, api) {
   // the renter of these rentals signs in for the upload test
   const noorToken = randomBytes(24).toString('hex');
   await api('session_create', { account_id: noor, token_hash: createHash('sha256').update(noorToken).digest('hex') });
-  return { noorToken, investor: session, claim, refund: ask.id ?? null, dana, noor, pete, flag, rentals: { waiting, accepted, pickup, late, out, back, damaged, collect, big, disputed } };
+  return { noorToken, fix, refused, scratched, investor: session, claim, refund: ask.id ?? null, dana, noor, pete, flag, rentals: { waiting, accepted, pickup, late, out, back, damaged, collect, big, disputed } };
 }

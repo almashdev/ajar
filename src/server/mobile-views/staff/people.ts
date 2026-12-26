@@ -147,21 +147,21 @@ page({
 });
 
 // ---- ID checks
-interface Id { id: string; name: string; email: string; status: string; doc_kind: string | null; expires_on: string | null; submitted_at: string | null; reviewed_at: string | null; by: string | null; reason: string | null; valid_until: string | null; front: boolean; selfie: boolean; remove_on: string | null; removed_on: string | null; views: number; viewable: boolean }
+interface Id { id: string; name: string; email: string; status: string; doc_kind: string | null; expires_on: string | null; submitted_at: string | null; reviewed_at: string | null; by: string | null; reason: string | null; valid_until: string | null; front: boolean; selfie: boolean; remove_on: string | null; removed_on: string | null; views: number; viewable: boolean; needed_until: string | null }
 const KIND: Record<string, string> = { drivers_licence: 'Driver\'s licence', passport: 'Passport', id_card: 'ID card' };
 const STATUS: Record<string, string> = { pending: 'Waiting', approved: 'Approved', rejected: 'Turned down' };
 page({
   route: '/staff/id-checks',
   get: async (c) => {
-    const d = await asStaff<{ retention_days: number; rows: Id[] }>('staff_read', 'id_checks');
+    const d = await asStaff<{ retention_days: number; fixes: Array<{ code: string; label: string }>; rows: Id[] }>('staff_read', 'id_checks');
     const can = may(c, 'admin', 'trust_safety');
     return { title: 'ID checks', blocks: [quiet(`Check that the photo is clear, the ID is valid and the selfie matches. Images are deleted ${d.retention_days} days after the check; each View opens one image for one minute and is logged.`),
-      ...(d.rows.length ? d.rows.map((r) => card([{ t: 'h3', text: r.name }, quiet(`${r.email} · ${KIND[r.doc_kind ?? ''] ?? ''}${r.expires_on ? `, expires ${day(r.expires_on)}` : ''} · sent ${day(r.submitted_at)}`),
+      ...(d.rows.length ? d.rows.map((r) => card([{ t: 'h3', text: r.name }, quiet(`${r.email} · ${KIND[r.doc_kind ?? ''] ?? ''}${r.expires_on ? `, expires ${day(r.expires_on)}` : ''} · sent ${day(r.submitted_at)}${r.status === 'pending' && r.needed_until ? `. Needed until ${day(r.needed_until)}${r.expires_on && r.expires_on < r.needed_until ? ': it runs out before that' : ''}` : ''}`),
         p(`${STATUS[r.status] ?? r.status}${r.reviewed_at ? ` ${day(r.reviewed_at)}${r.by ? ` by ${r.by}` : ''}` : ''}${r.reason ? `: ${r.reason}` : ''}${r.valid_until ? `, good until ${day(r.valid_until)}` : ''}. Views: ${r.views}.`),
         !can ? quiet('Images: Trust and Safety only.') : r.removed_on ? quiet(`Images removed on ${day(r.removed_on)}.`) : !r.viewable ? quiet('Images open only during a booked or live rental or an open claim.') : r.front ? button('View', 'id_view', { id: r.id, side: 'front' }, { quiet: true }) : null,
         can && !r.removed_on && r.viewable && r.selfie ? button('View selfie', 'id_view', { id: r.id, side: 'selfie' }, { quiet: true }) : null,
         can && r.status === 'pending' ? button('Approve', 'id_decide', { id: r.id, action: 'approve' }) : null,
-        can && r.status === 'pending' ? form(`reject-${r.id}`, 'id_decide', 'Turn down', [text('reason', 'Reason (the renter reads it)', '', req)], { id: r.id, action: 'reject' }) : null])) : [quiet('No ID checks yet.')])] };
+        can && r.status === 'pending' ? form(`reject-${r.id}`, 'id_decide', 'Turn down', [select('code', 'What is wrong', [['', 'Choose'], ...d.fixes.map((x): [string, string] => [x.code, x.label]), ['other', 'Something else (write it)']], '', req), text('reason', 'In your words (the renter reads it)', '', { hint: 'Only needed for something else.' })], { id: r.id, action: 'reject' }) : null])) : [quiet('No ID checks yet.')])] };
   },
   // id_view answers with go: /staff/id/<token>, which the view below draws
   acts: dos('id_view', 'id_decide')
@@ -236,6 +236,9 @@ page({
   acts: dos('lister_nudge', 'lister_step_override')
 });
 
+// The form itself is a screen of the app, for its pictures (apps/ajar-native/src/screens/BugReport.tsx): only an app from before it asks here.
+page({ route: '/staff/bug-reports/new', get: async () => ({ title: 'Report a bug', blocks: [p('This form is in the newest version of the app. On the website, Report a bug is at the top of every team page.')] }) });
+
 // ---- bug reports: an Admin sees every report and sets its status; staff see their own (the database decides)
 type Bug = { id: string; number: string; status: keyof typeof BUG_STATUS_LABEL; severity: keyof typeof BUG_SEVERITY_LABEL; page_path: string; happened: string; created_at: string; reporter: { name: string } | null; expected?: string | null; steps?: string | null; context?: Record<string, unknown>; client_logs?: Array<{ at: string; kind: string; msg: string; status?: number }>; screenshots?: Array<{ path: string }>; admin_notes?: string | null; fixed_in?: string | null };
 page({
@@ -254,7 +257,7 @@ page({
         ...(may(c, 'admin') ? [form('status', 'save', 'Save', [select('status', 'Status', Object.entries(BUG_STATUS_LABEL), b.status), long('note', 'Notes', b.admin_notes), text('fixed_in', 'Fixed in', b.fixed_in)], { id: b.id })] : [])] };
     }
     const r = await kitCall<{ reports: Bug[] }>('bug_reports_read', { p_by: c.staff!.id, p: {} });
-    return { title: 'Bug reports', blocks: [list(r.reports.map((b) => ({ id: b.id, title: `${b.number}: ${b.happened.slice(0, 80)}`, detail: `${BUG_SEVERITY_LABEL[b.severity]} · ${when(b.created_at)}`, badge: { text: BUG_STATUS_LABEL[b.status] }, to: `/staff/bug-reports?id=${b.id}` })), 'No bug reports yet.')] };
+    return { title: 'Bug reports', blocks: [{ t: 'button', label: 'Report a bug', kind: 'primary', to: '/staff/bug-reports/new' }, list(r.reports.map((b) => ({ id: b.id, title: `${b.number}: ${b.happened.slice(0, 80)}`, detail: `${BUG_SEVERITY_LABEL[b.severity]} · ${when(b.created_at)}`, badge: { text: BUG_STATUS_LABEL[b.status] }, to: `/staff/bug-reports?id=${b.id}` })), 'No bug reports yet.')] };
   },
   acts: { save: async (c: Ctx) => {
     if (!may(c, 'admin')) return refuse('refused', 'Only an Admin sets a report\'s status.', 403);

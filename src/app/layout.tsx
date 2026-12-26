@@ -2,6 +2,7 @@ import { StaleGuard } from '@almash/kit/client-error/StaleGuard';
 import type { Metadata, Viewport } from 'next';
 import '@almash/kit/ui/tokens.css';
 import '@almash/kit/ui/pill.css';
+import '@almash/kit/ready/ready.css';
 import '@almash/kit/fx/motion.css';
 import './ajar.css';
 import '@almash/kit/site-menu/site-menu.css';

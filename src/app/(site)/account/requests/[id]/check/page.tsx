@@ -6,6 +6,8 @@ import { media } from '@/server/site';
 import { requireAccount } from '@/server/account';
 import { Notice } from '@/features/site/parts';
 import { CheckPhotos, PhotoForm } from '@/features/uploads/parts';
+import { GoodToGo } from '@almash/kit/ready';
+import type { Ready } from '@/features/rentals/deposit';
 import { Results, STAGE, type Check } from '@/features/handover/Results';
 
 // The pickup or return check (Handover, Condition reports, YP-20): the listing's checklist, each item fine or not,
@@ -22,11 +24,14 @@ export default async function CheckPage({ params, searchParams }: P) {
   try { h = await api<H>('handover_get', { account_id: a.id, id, stage, unit: sp.unit ?? '' }); }
   catch (e) { return <div className="wrap narrow acct-page"><p><Link href={`/account/requests/${id}`}>Back to the rental</Link></p><h1>{STAGE[stage]} check</h1><Notice kind="bad">{said(e)}</Notice></div>; }
   const m = h.mine; const done = !!m.completed_at;
+  // is the renter ready? Read before the item changes hands (REQ-112)
+  const ready = stage === 'pickup' && !done ? await api<Ready | null>('rental_ready', { account_id: a.id, id }).catch(() => null) : null;
   return (
     <div className="wrap narrow acct-page">
       <p><Link href={`/account/requests/${id}`}>Back to rental {h.number}</Link></p>
       <h1>{STAGE[stage]} check: {h.title}</h1>
       <p className="muted">Checklist: {m.checklist}. {m.by_role === 'lister' ? `Finishing it marks the item as ${stage === 'pickup' ? 'picked up' : 'returned'}.` : 'Your own record of the item, kept with the rental.'} Photos are seen only by the two of you and our Trust and Safety team.</p>
+      {ready ? <div style={{ marginBottom: 20 }} data-testid="ready"><GoodToGo lines={ready.lines.map((l) => (l.href?.startsWith('#') ? { ...l, href: `/account/requests/${id}${l.href}` } : l))} what="the pickup" /></div> : null}
       {!done ? <section className="card stack" aria-labelledby="ph-h" style={{ marginBottom: 20 }}><h2 id="ph-h" style={{ marginTop: 0 }}>1. Take the photos</h2><p className="small muted">Choose several at once, or take them here. They are sent while you carry on. Take them together, before the item changes hands.</p>
         <CheckPhotos request={id} stage={stage} items={m.items} photos={m.photos.map((ph) => ({ key: ph.key, item: ph.item }))} /></section> : null}
       {!done ? <h2>2. Tick what you see</h2> : null}

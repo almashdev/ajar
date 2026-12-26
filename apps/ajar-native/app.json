@@ -259,7 +259,8 @@
         }
       ],
       "@maplibre/maplibre-react-native",
-      "expo-quick-actions"
+      "expo-quick-actions",
+      "@almash/kit/native-app/bar-plugin"
     ],
     "extra": {
       "apiBase": "https://ajar.rent/api/m/v1",

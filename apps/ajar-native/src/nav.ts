@@ -7,6 +7,8 @@ import { split } from './path';
 export const navRef = createNavigationContainerRef<{ Portals: undefined; View: { path: string } }>();
 const extra = (Constants.expoConfig?.extra ?? {}) as { apiBase?: string };
 const site = new URL(extra.apiBase ?? 'https://ajar.rent').origin;
+/** The site's own address, for a link a person sends on. */
+export const SITE = site;
 
 // The tabs on the screen now (src/Shell.tsx tells us) and the one asked for from elsewhere: a link to a page that is a tab
 // switches to it. `wanted` waits when the tab is not there yet (just signed in, still reading who it is).

@@ -598,6 +598,8 @@ summary.an-h { display: flex; align-items: center; justify-content: space-betwee
 /* a row of view buttons above a filter form in the portals */
 main > nav.row + form.row { margin-top: 14px; }
 /* the What's new sheet on a phone: its bug button sits at the foot beside "Got it", never on the words */
+/* the bug form's choice of how bad it is: plain, like its other fields, not a white box with the words on its edge */
+fieldset.akbr-sev { background: none; }
 dialog.aknew .akbr-float { top: auto; bottom: max(16px, env(safe-area-inset-bottom)); }
 .grid2.wide { grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr)); }
 /* the Live map's list on a phone: the whole line is read, not cut */
@@ -759,5 +761,3 @@ span.stack { display: inline-flex; flex-direction: column; align-items: flex-sta
   .tbl.hours td[data-label]::before { content: attr(data-label); display: block; font: 600 .78rem var(--ff-text); color: var(--text-2); } .tbl.hours input[type=time] { width: 100%; min-width: 0; }
   .prefs tbody th { min-width: 0; } .prefs th:first-child { padding-left: 0; } .prefs td { width: 54px; } .prefs :is(td, thead th:not(:first-child)) { padding-inline: 3px; text-align: center; } .prefs thead th { white-space: normal; font-size: .8rem; vertical-align: bottom; }
 }
-/* holiday greetings (REQ-132): the subject has room for all its words */
-.hgr__edit label:has(> [name="greeting"]) { grid-column: 1 / -1; }

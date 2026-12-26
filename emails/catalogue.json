@@ -959,6 +959,21 @@
    "category": "transactional"
   },
   {
+   "code": "lister_start_waiting",
+   "to": "lister",
+   "category": "transactional"
+  },
+  {
+   "code": "rental_waiting_for_you",
+   "to": "person",
+   "category": "transactional"
+  },
+  {
+   "code": "lister_check_missing",
+   "to": "lister",
+   "category": "transactional"
+  },
+  {
    "code": "id_check_approved",
    "to": "renter",
    "category": "transactional"

@@ -85,18 +85,32 @@ select test.ok('and then it saves', exists (select 1 from app.payout_bank where 
 -- invitations: eight sample shops, each with its own reason
 update app.setting set value = 'false' where key = 'sourced_claim_email_on';
 select app.api('source_import', jsonb_build_object('place_id', 'ottawa', 'source', 'fixture', 'data', (select jsonb_build_object('elements', jsonb_agg(jsonb_build_object('type', 'node', 'id', 15400 + n, 'lat', 45.4215 + n * 0.0005, 'lon', -75.697, 'tags',
-  jsonb_build_object('name', 'Sample Invite ' || chr(64 + n), 'shop', 'rental', 'rental', 'canoe', 'website', 'https://inv' || n || '.example.test/', 'email', 'inv' || n || '@example.test')))) from generate_series(1, 8) n)));
+  jsonb_build_object('name', 'Sample Invite ' || chr(64 + n), 'shop', 'rental', 'rental', 'canoe', 'website', 'https://inv' || n || '.example.test/', 'email', 'info-inv' || n || '@example.test')))) from generate_series(1, 8) n)));
 create or replace function pg_temp.shop(n integer) returns uuid language sql as $$ select id from app.source_business where source_ref = 'node/' || (15400 + n) $$;
 create or replace function pg_temp.why(n integer) returns text language sql as $$ select app.invite_block(m) from app.source_claim_mail m where m.business_id = pg_temp.shop(n) $$;
 update app.source_claim_mail set status = 'opted_out' where status = 'held' and business_id not in (select pg_temp.shop(n) from generate_series(1, 8) n); -- other suites' shops stay out of the counts
 select test.eq('an address nobody read on the shop''s own page is held', pg_temp.why(1), 'no public page with the address on record');
-select app.source_mail_fact(pg_temp.shop(n), 'inv' || n || '@example.test', 'https://inv' || n || '.example.test/contact', false) from generate_series(1, 8) n;
+select app.source_mail_fact(pg_temp.shop(n), 'info-inv' || n || '@example.test', 'https://inv' || n || '.example.test/contact', false) from generate_series(1, 8) n;
+select test.eq('read on a page where a visitor may have written it, it is held', pg_temp.why(1), 'the page may show the address of somebody else');
+update app.source_claim_mail set page_sure = page_email where business_id in (select pg_temp.shop(n) from generate_series(1, 8) n);
 select test.eq('read on its page it is ready', pg_temp.why(1), null);
-select app.source_mail_fact(pg_temp.shop(2), 'inv2@example.test', 'https://inv2.example.test/contact', true);
+update app.source_claim_mail set to_email = 'jane.doe@example.test', page_email = 'jane.doe@example.test', page_sure = 'jane.doe@example.test' where business_id = pg_temp.shop(1);
+select test.eq('an address that may be one person''s is held', pg_temp.why(1), 'the address may be one person''s');
+update app.source_claim_mail set to_email = 'info@other.example.test', page_email = 'info@other.example.test', page_sure = 'info@other.example.test' where business_id = pg_temp.shop(1);
+select test.eq('and so is a mailbox somewhere else', pg_temp.why(1), 'not an address at the shop''s own website');
+update app.source_claim_mail set to_email = 'info-inv1@example.test', page_email = 'info-inv1@example.test', page_sure = 'info-inv1@example.test' where business_id = pg_temp.shop(1);
+update app.source_business set site_read_at = now() - interval '61 days' where id = pg_temp.shop(1);
+select test.eq('a page read long ago proves nothing', pg_temp.why(1), 'the page was read more than 60 days ago');
+update app.source_business set site_read_at = now() where id = pg_temp.shop(1);
+update app.place set region = 'QC' where id = 'ottawa';
+select test.eq('Quebec waits for an invitation in French', pg_temp.why(1), 'Quebec: the invitation is not in French yet');
+update app.place set region = 'ON' where id = 'ottawa';
+select test.eq('mailboxes of a business and of a person', (select string_agg(app.is_shared_mailbox(x)::text, ',' order by o) from unnest(array['info@example.test', 'rentals.north@example.test', 'northtents@northtents.example.test', 'infosam@example.test', 'sam@example.test', null]) with ordinality u(x, o)), 'true,true,true,false,false,false');
+select app.source_mail_fact(pg_temp.shop(2), 'info-inv2@example.test', 'https://inv2.example.test/contact', true);
 select test.eq('a note against commercial email holds it', pg_temp.why(2), 'the page asks for no commercial email');
 update app.source_claim_mail set to_email = 'map@example.test' where business_id = pg_temp.shop(3);
 select test.eq('another address than the page shows is held', pg_temp.why(3), 'no public page with the address on record');
-select app.email_suppress('inv4@example.test', 'unsubscribe');
+select app.email_suppress('info-inv4@example.test', 'unsubscribe');
 select test.eq('an address that asked for no email is held', pg_temp.why(4), 'the address asked for no email');
 update app.source_business set no_solicit = true where id = pg_temp.shop(5);
 select test.eq('so is a site with the note', pg_temp.why(5), 'the page asks for no commercial email');
@@ -114,7 +128,8 @@ select test.ok('the invitation settings stay private', app.api('site_boot') #> '
 create or replace function pg_temp.first_day(d integer) returns integer language plpgsql as $$ declare r integer; begin
   update app.source_claim_mail set invited_at = now() - make_interval(days => d) where business_id = pg_temp.shop(2); r := app.invite_room_today(); update app.source_claim_mail set invited_at = null where business_id = pg_temp.shop(2); return r; end $$;
 update app.source_claim_mail set invited_at = null where invited_at is not null and business_id not in (select pg_temp.shop(n) from generate_series(1, 8) n);
-update app.setting set value = '300' where key = 'invite_daily_cap';
+select test.eq('the start is 10 a day and stays there (0200)', app.invite_room_today(), 10);
+update app.setting set value = case key when 'invite_daily_cap' then '300' else '25' end::jsonb where key in ('invite_daily_cap', 'invite_warm_start');
 select test.eq('25 a day, doubled every 5 days, never above the limit', array[app.invite_room_today(), pg_temp.first_day(4), pg_temp.first_day(5), pg_temp.first_day(10), pg_temp.first_day(15), pg_temp.first_day(40)], array[25, 25, 50, 100, 200, 300]);
 update app.setting set value = '2' where key = 'invite_warm_start';
 select app.api('source_claim_release') as r1 \gset
@@ -122,14 +137,15 @@ select test.eq('today''s number holds, also when the job runs again', jsonb_arra
 select test.ok('an invitation carries the address and the contact', :'r1'::jsonb #>> '{notices,0,data,address}' like '100 Sample%' and :'r1'::jsonb #>> '{notices,0,data,contact}' = (app.setting('support_email') #>> '{}'));
 update app.setting set value = '25' where key = 'invite_warm_start';
 update app.source_claim_mail set to_email = page_email where business_id = pg_temp.shop(3);
-update app.source_claim_mail set to_email = 'inv1@example.test', page_email = 'inv1@example.test' where business_id = pg_temp.shop(8);
+update app.source_claim_mail set to_email = 'info-inv1@example.test', page_email = 'info-inv1@example.test', page_sure = 'info-inv1@example.test' where business_id = pg_temp.shop(8);
 select app.api('source_claim_release') as r2 \gset
-select test.ok('invited once: the same address on another shop is not written to again', pg_temp.why(8) = 'the address was invited already' and (select count(*) from jsonb_array_elements((:'r1'::jsonb -> 'notices') || (:'r2'::jsonb -> 'notices')) n where n #>> '{to,0}' = 'inv1@example.test') = 1);
-select test.eq('shops 1, 3, 6 and 7 got one each', (select string_agg(n #>> '{to,0}', ',' order by n #>> '{to,0}') from jsonb_array_elements((:'r1'::jsonb -> 'notices') || (:'r2'::jsonb -> 'notices')) n), 'inv1@example.test,inv3@example.test,inv6@example.test,inv7@example.test');
+select test.ok('invited once: the same address on another shop is not written to again', pg_temp.why(8) = 'the address was invited already' and (select count(*) from jsonb_array_elements((:'r1'::jsonb -> 'notices') || (:'r2'::jsonb -> 'notices')) n where n #>> '{to,0}' = 'info-inv1@example.test') = 1);
+select test.eq('each with the proof kept (0200)', (select count(*) from app.source_claim_mail where invited_at is not null and business_id in (select pg_temp.shop(n) from generate_series(1, 8) n) and proof ->> 'address' = to_email and proof ->> 'page' = found_url)::integer, 4);
+select test.eq('shops 1, 3, 6 and 7 got one each', (select string_agg(n #>> '{to,0}', ',' order by n #>> '{to,0}') from jsonb_array_elements((:'r1'::jsonb -> 'notices') || (:'r2'::jsonb -> 'notices')) n), 'info-inv1@example.test,info-inv3@example.test,info-inv6@example.test,info-inv7@example.test');
 
 -- the queue: its own sender, replies to the desk, recorded as sent by SES, held while the switch is off
 select app.api('notify', jsonb_build_object('rows', jsonb_agg(jsonb_build_object('to', n #>> '{to,0}', 'subject', 'Sample', 'html', '<p>Sample</p>', 'text', 'Sample', 'category', 'marketing', 'unsubscribe_url', 'https://ajar.rent/api/unsubscribe/business?t=x', 'code', 'business_claim_invite', 'note', '', 'link', null, 'sms', null)))) from jsonb_array_elements((:'r1'::jsonb -> 'notices') || (:'r2'::jsonb -> 'notices')) n;
-select test.eq('sent from its own address, replies go to the desk', (select string_agg(distinct from_address || ' ' || reply_to, ',') from app.notification_outbox where template = 'business_claim_invite' and to_address like 'inv_@example.test'), 'hello@listings.ajar.rent ' || (app.setting('support_email') #>> '{}'));
+select test.eq('sent from its own address, replies go to the desk', (select string_agg(distinct from_address || ' ' || reply_to, ',') from app.notification_outbox where template = 'business_claim_invite' and to_address like 'info-inv_@example.test'), 'hello@listings.ajar.rent ' || (app.setting('support_email') #>> '{}'));
 select test.ok('another email keeps the usual sender', not exists (select 1 from app.notification_outbox where template is distinct from 'business_claim_invite' and (from_address is not null or reply_to is not null)));
 create or replace function pg_temp.due() returns bigint language sql as $$ select count(*) from jsonb_array_elements(app.api('outbox_due', '{"limit": 1000}') -> 'rows') r where r ->> 'fromAddress' = 'hello@listings.ajar.rent' $$;
 update app.setting set value = 'false' where key = 'sourced_claim_email_on';
@@ -138,20 +154,20 @@ update app.setting set value = 'true', updated_at = now() where key = 'sourced_c
 update app.notification_outbox set status = 'sent' where status = 'queued' and template is distinct from 'business_claim_invite';
 select test.ok('switched on, it is due', pg_temp.due() >= 1);
 update app.notification_outbox set status = 'queued' where template = 'business_claim_invite';
-select app.api('outbox_result', jsonb_build_object('results', (select jsonb_agg(jsonb_build_object('id', id, 'status', 'sent', 'provider', 'ses', 'message_id', 'm-' || id)) from app.notification_outbox where template = 'business_claim_invite' and to_address like 'inv_@example.test')));
+select app.api('outbox_result', jsonb_build_object('results', (select jsonb_agg(jsonb_build_object('id', id, 'status', 'sent', 'provider', 'ses', 'message_id', 'm-' || id)) from app.notification_outbox where template = 'business_claim_invite' and to_address like 'info-inv_@example.test')));
 select test.eq('and counted as sent', (app.invite_counts() ->> 'sent')::integer, 4);
 
 -- what happens to them: opened, claimed, unsubscribed, bounced, unwanted
-select n #>> '{data,token}' as t1, n #>> '{data,remove}' as k1 from jsonb_array_elements((:'r1'::jsonb -> 'notices') || (:'r2'::jsonb -> 'notices')) n where n #>> '{to,0}' = 'inv1@example.test' \gset
-select n #>> '{data,remove}' as k3 from jsonb_array_elements((:'r1'::jsonb -> 'notices') || (:'r2'::jsonb -> 'notices')) n where n #>> '{to,0}' = 'inv3@example.test' \gset
+select n #>> '{data,token}' as t1, n #>> '{data,remove}' as k1 from jsonb_array_elements((:'r1'::jsonb -> 'notices') || (:'r2'::jsonb -> 'notices')) n where n #>> '{to,0}' = 'info-inv1@example.test' \gset
+select n #>> '{data,remove}' as k3 from jsonb_array_elements((:'r1'::jsonb -> 'notices') || (:'r2'::jsonb -> 'notices')) n where n #>> '{to,0}' = 'info-inv3@example.test' \gset
 select app.api('source_claim_peek', jsonb_build_object('token', :'t1'));
 select test.eq('reading the page alone counts nothing', (app.invite_counts() ->> 'opened')::integer, 0);
 select app.api('source_claim_seen', jsonb_build_object('token', :'t1')); select app.api('source_claim_seen', jsonb_build_object('token', :'t1'));
 select app.api('source_claim', jsonb_build_object('token', :'t1'));
 select app.api('source_opt_out', jsonb_build_object('token', :'k3'));
-select app.api('mail_event', '{"events": [{"kind": "bounce", "email": "INV6@example.test"}, {"kind": "open", "email": "inv7@example.test"}]}') as e1 \gset
+select app.api('mail_event', '{"events": [{"kind": "bounce", "email": "INFO-INV6@example.test"}, {"kind": "open", "email": "info-inv7@example.test"}]}') as e1 \gset
 select test.eq('Admin sees every number', (select string_agg((app.invite_counts() ->> k), ',' order by o) from unnest(array['sent', 'opened', 'claimed', 'unsubscribed', 'bounced', 'complained']) with ordinality x(k, o)), '4,1,1,1,1,0');
-select test.ok('an address that bounced gets no more email', exists (select 1 from app.email_suppression where address = 'inv6@example.test'));
+select test.ok('an address that bounced gets no more email', exists (select 1 from app.email_suppression where address = 'info-inv6@example.test'));
 select test.eq('one bounce does not stop it', (:'e1'::jsonb ->> 'n') || coalesce(:'e1'::jsonb ->> 'stopped', ''), '1');
 update app.source_claim_mail set sent_at = now(), bounced_at = now() where business_id in (pg_temp.shop(2), pg_temp.shop(4));
 select test.eq('three in the last 100 do not either', app.invite_stop(), null);
@@ -162,17 +178,17 @@ select test.eq('it is off', app.setting('sourced_claim_email_on') #>> '{}', 'fal
 select test.ok('with a To do for the Admin', exists (select 1 from app.todo where subject = 'invite-stop' and done_at is null and role = 'admin'));
 select pg_sleep(0.01); update app.setting set value = 'true', updated_at = clock_timestamp() where key = 'sourced_claim_email_on';
 select test.eq('an Admin who turns it on again starts a new count', app.invite_stop(), null);
-select test.eq('one complaint stops it at once', app.api('mail_event', '{"events": [{"kind": "complaint", "email": "inv7@example.test"}]}') ->> 'stopped', 'a shop marked an invitation as unwanted');
+select test.eq('one complaint stops it at once', app.api('mail_event', '{"events": [{"kind": "complaint", "email": "info-inv7@example.test"}]}') ->> 'stopped', 'a shop marked an invitation as unwanted');
 select test.eq('the switch is off', app.setting('sourced_claim_email_on') #>> '{}', 'false');
 update app.todo set done_at = now() where subject = 'invite-stop' and done_at is null;
 update app.setting set value = '""' where key in ('invite_mail_address', 'mail_events_at');
 update app.setting set value = '100' where key = 'invite_daily_cap';
-delete from app.notification_outbox where template = 'business_claim_invite' and to_address like 'inv_@example.test';
+delete from app.notification_outbox where template = 'business_claim_invite' and to_address like 'info-inv_@example.test';
 
 -- a claim gives an unconfirmed member account at the same address the same hand-over
-select pg_temp.fill('inv8@example.test') as g \gset
+select pg_temp.fill('info-inv8@example.test') as g \gset
 update app.source_business set claimed_at = null, listed = true, claim_token_hash = app.token_hash('claim-raw-token-154'), claim_token_expires_at = now() + interval '1 day' where id = pg_temp.shop(8);
-update app.source_claim_mail set to_email = 'inv8@example.test' where business_id = pg_temp.shop(8);
+update app.source_claim_mail set to_email = 'info-inv8@example.test' where business_id = pg_temp.shop(8);
 select app.api('source_claim', '{"token": "claim-raw-token-154"}');
 select test.eq('the claim clears what the first person set', pg_temp.clean(:'g'), '');
 delete from app.source_business where id in (select pg_temp.shop(n) from generate_series(1, 8) n); -- the next suites count their own shops

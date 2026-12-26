@@ -433,7 +433,7 @@ How to use this file:
 
 ### A greeting on every holiday, with a small discount and points (platform REQ-132)
 - Status: in progress
-- Proof: db/migrations/0200_holiday_greetings.sql; the job greetings in src/server/jobs/tick.ts; the email holiday_greeting; Promo codes, Holiday greetings (src/app/staff/promos/page.tsx); kit 0.83.0
+- Proof: db/migrations/0203_holiday_greetings.sql; the job greetings in src/server/jobs/tick.ts; the email holiday_greeting; Promo codes, Holiday greetings (src/app/staff/promos/page.tsx); kit 0.85.0
 - Test: db/tests/99_yp_promos_tips.sql (the cap, once a person, one code a rental, points once, who is greeted, nothing without a mailing address); tests/e2e/run.mjs (the whole way from the tick to the outbox)
 - Asked: Dec 25 2026 (owner)
 - Owner: "Send an email blast on every holiday that says Merry Christmas or Happy New Year, stuff like that, and offers them a small discount, as well as points on their profile." / "Implement that across all businesses and for all holidays."

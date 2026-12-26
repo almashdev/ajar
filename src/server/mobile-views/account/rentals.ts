@@ -10,6 +10,9 @@ import { requestShip } from '@/server/actions/shipping';
 import { tipSet } from '@/server/actions/tips';
 import { checkinPick, claimAnswer, claimNote, claimOpen, claimWithdraw, extensionAnswer, memberBlock, rateRenter } from '@/server/actions/trust';
 import { finishVisit, saveCheck } from '@/server/handover';
+import { appUrl } from '@/lib/env';
+import { holdButtons, holdWords, type Ready } from '@/features/rentals/deposit';
+import { readyBlocks } from '../ready';
 import { button, date, download, file, finish, form, gone, id, long, me, onWebsite, photo, pictures, refuse, run, select, text, toggle, upload, view, waits, amount, only } from './common';
 
 interface R { id: string; number: string; status: string; start_date: string; end_date: string; days: number; billable_days: number | null; units: number; hours: string | null; start_at: string | null; subtotal_cents: number; currency: string; title: string; slug: string;
@@ -36,8 +39,8 @@ view({
   route: '/account/requests/:id', auth: 'member',
   get: async (c) => {
     const a = me(c), rid = id(c);
-    const [blk, v, rs, m, ext, ci] = await Promise.all([blockOf(a.id, { request_id: rid }), api<View | null>('request_view', { account_id: a.id, id: rid }), api<RS | null>('review_state', { account_id: a.id, id: rid }), api<Money | null>('rental_money', { account_id: a.id, id: rid }),
-      api<Ext | null>('extension_view', { account_id: a.id, id: rid }).catch(() => null), api<Checkin | null>('checkin_view', { account_id: a.id, id: rid }).catch(() => null)]);
+    const [blk, v, rs, m, ext, ci, ready] = await Promise.all([blockOf(a.id, { request_id: rid }), api<View | null>('request_view', { account_id: a.id, id: rid }), api<RS | null>('review_state', { account_id: a.id, id: rid }), api<Money | null>('rental_money', { account_id: a.id, id: rid }),
+      api<Ext | null>('extension_view', { account_id: a.id, id: rid }).catch(() => null), api<Checkin | null>('checkin_view', { account_id: a.id, id: rid }).catch(() => null), api<Ready | null>('rental_ready', { account_id: a.id, id: rid }).catch(() => null)]);
     if (!v) return gone();
     const r = v.request, open = r.status === 'new' || r.status === 'needs_info', renter = v.role === 'renter', $ = (n: number) => money(n, r.currency), rid_ = { id: r.id };
     const b: Block[] = [];
@@ -61,6 +64,8 @@ view({
       if (m.instalments.length) b.push({ t: 'table', head: ['Payment', 'Date', 'Amount', 'State'], rows: m.instalments.map((i) => [String(i.seq), day(i.due_on), money(i.amount_cents, m.currency), INST[i.status] ?? i.status]) });
     }
     if (r.status === 'confirmed') b.push({ t: 'note', tone: 'ok', text: 'This rental is confirmed. Use the messages to agree on the pickup time.' }, download('Add it to my calendar', `/account/requests/${r.id}/calendar.ics`, `ajar-${r.number}.ics`));
+    if (r.status === 'confirmed' && ready) b.push(...readyBlocks(ready.lines, 'the pickup'));
+    if (ready?.hold) b.push({ t: 'panel', title: 'Deposit', blocks: [{ t: 'p', text: holdWords(ready.hold, r.currency) }, ...(holdButtons(ready.hold).other ? [{ t: 'button', label: ready.hold.has_card ? 'Try again or use another card on ajar.rent' : 'Add a card on ajar.rent', kind: 'primary', to: `${appUrl()}/account/requests/${r.id}#deposit` } as Block] : [])] });
     if (r.status === 'active') b.push({ t: 'note', tone: 'ok', text: renter ? `The item is out. Return it by the end of ${dayRange(r.end_date, r.end_date)}.` : 'The item is out. Mark it returned when you have it back.' });
     if (r.status === 'returned') b.push({ t: 'note', tone: 'ok', text: 'Returned. The rental closes after the return window, then the review opens.' });
     if (v.offer && r.status === 'offered') {
@@ -171,6 +176,8 @@ view({
     const m = h.mine;
     const picture = await pictures([...m.photos, ...(h.other?.photos ?? [])].map((p) => p.key));
     const b: Block[] = [{ t: 'quiet', text: `Checklist: ${m.checklist}. ${m.by_role === 'lister' ? `Finishing it marks the item as ${stage === 'pickup' ? 'picked up' : 'returned'}.` : 'Your own record of the item, kept with the rental.'} Photos are seen only by the two of you and our Trust and Safety team.` }];
+    const ready = stage === 'pickup' && !m.completed_at ? await api<Ready | null>('rental_ready', { account_id: me(c).id, id: rid }).catch(() => null) : null;
+    if (ready) b.push(...readyBlocks(ready.lines, 'the pickup'));
     if (m.completed_at) b.push(...results(m, 'Your check (complete)', picture));
     else {
       const group = `check:${rid}:${stage}`;

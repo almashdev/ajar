@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { pageIsSound, signInAs, signInStaff, state } from './helpers';
+import { idPicture, pageIsSound, readNews, signInAs, signInRole, signInStaff, state } from './helpers';
 
 // R3 trust builds at both widths: saving a listing (YP-22), the privacy page (YP-19), the team access page (YP-18).
 const S = state();
@@ -162,18 +162,60 @@ test('a new member adds their ID for checking', async ({ page, context }) => {
   await page.goto('/account/id');
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('My ID');
   if (await page.getByTestId('id-submit').isVisible()) {
-    const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64');
+    // two real pictures: one nobody can read is asked for again at once
+    const [front, selfie] = await Promise.all([idPicture(1), idPicture(2)]);
     await expect(page.getByTestId('id-front').getByRole('button', { name: 'Choose a photo' })).toBeEnabled();
+    const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64');
     await page.getByTestId('id-front-input').setInputFiles({ name: 'id.png', mimeType: 'image/png', buffer: png });
+    // a picture nobody can read is asked for again at once, with the reason (0198)
+    await expect(page.getByTestId('id-front')).toContainText('too small to read');
+    await page.getByTestId('id-front').getByRole('button', { name: /^Remove/ }).click();
+    await page.getByTestId('id-front-input').setInputFiles({ name: 'id.jpg', mimeType: 'image/jpeg', buffer: front });
     await expect(page.getByTestId('id-front')).toContainText('Added');
     // the selfie is still on its way when the form is sent: it goes by itself
-    await page.getByTestId('id-selfie-input').setInputFiles({ name: 'me.png', mimeType: 'image/png', buffer: png });
+    await page.getByTestId('id-selfie-input').setInputFiles({ name: 'me.jpg', mimeType: 'image/jpeg', buffer: selfie });
     // an ID never touches the device's own storage
     expect(await page.evaluate(async () => JSON.stringify(await new Promise((ok) => { const r = indexedDB.open('ajar-uploads'); r.onsuccess = () => { const q = r.result.transaction('rows').objectStore('rows').getAll(); q.onsuccess = () => ok(q.result); }; })))).toBe('[]');
     await page.getByTestId('id-submit').getByRole('button', { name: 'Send for checking' }).click();
   }
   await expect(page.getByTestId('id-state')).toContainText('being checked');
   await pageIsSound(page);
+});
+test('an ID that was turned down asks only for the picture that was wrong', async ({ page, context }, info) => {
+  await signInAs(context, S.desks.fix[Number(info.project.name.includes('1440'))]!);
+  await page.goto('/account/id');
+  if (await page.getByTestId('id-submit').isVisible()) {
+    await expect(page.getByTestId('id-state')).toContainText('blurry or too dark');
+    await expect(page.getByTestId('id-state')).toContainText('Your selfie was fine');
+    await expect(page.getByLabel('Kind of ID')).toHaveValue('passport');
+    await pageIsSound(page);
+    await expect(page.getByTestId('id-front').getByRole('button', { name: 'Choose a photo' })).toBeEnabled();
+    // one that is far too small is refused before a person looks at it
+    const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64');
+    expect((await page.request.post('/api/upload?kind=id&side=front', { data: png, headers: { origin: S.base, 'content-type': 'application/octet-stream' } })).status()).toBe(422);
+    await page.getByTestId('id-front-input').setInputFiles({ name: 'id.jpg', mimeType: 'image/jpeg', buffer: await idPicture(3) });
+    await page.getByTestId('id-submit').getByRole('button', { name: 'Send for checking' }).click();
+  }
+  await expect(page.getByTestId('id-state')).toContainText('being checked');
+});
+test('Trust and Safety turns an ID down with the exact fix, and clears a message before a deposit goes back', async ({ page, context }, info) => {
+  await signInRole(context, 'trust_safety');
+  await page.goto('/staff/id-checks'); await readNews(page);
+  // any ID that waits: the desks test may have approved Flora's by now
+  const waiting = page.getByRole('row').filter({ has: page.getByText('Turn down', { exact: true }) }).first();
+  await waiting.getByText('Turn down', { exact: true }).click();
+  await expect(waiting.getByLabel('What is wrong').locator('option', { hasText: 'Blurry or too dark' })).toHaveCount(1);
+  await pageIsSound(page);
+  await page.goto(`/staff/requests/${S.desks.scratched[Number(info.project.name.includes('1440'))]!.id}#deposit`);
+  const waits = page.getByTestId('deposit-waits');
+  if (await waits.count()) {
+    await expect(waits).toContainText('The lister wrote about damage');
+    await pageIsSound(page);
+    await waits.getByText('Not damage to charge', { exact: true }).click();
+    await waits.getByLabel('Why this is not damage to charge').fill('It was there at the pickup too.');
+    await waits.getByRole('button', { name: 'Clear it' }).click();
+  }
+  await expect(page.getByTestId('deposit')).toContainText('Nothing keeps it');
 });
 test('finance reads the books and the GST/HST return', async ({ page }) => {
   await signInStaff(page, '/staff/accounting');

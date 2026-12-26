@@ -1,4 +1,4 @@
--- REQ-132: a greeting on every holiday, with a small code and points. Kit 0.83.0 sql/holiday-greetings.sql.tmpl, copied below as it
+-- REQ-132: a greeting on every holiday, with a small code and points. Kit 0.85.0 sql/holiday-greetings.sql.tmpl, copied below as it
 -- is, after what the kit asks of Ajar:
 -- 1. Codes: the promo codes of 0069, percent off with a new cap (max_off_cents). app.promo_discount already refuses a second use
 --    by the same renter, and a rental holds one code, so it is never added to another.
@@ -76,7 +76,7 @@ language sql stable security definer set search_path = app, pg_temp as $$
 $$;
 
 -- the kit's part
--- A greeting on every holiday, with a small code and points (kit 0.83.0, REQ-132). After platform.sql.tmpl and
+-- A greeting on every holiday, with a small code and points (kit 0.85.0, REQ-132). After platform.sql.tmpl and
 -- telephony.sql.tmpl (app.notification_outbox, app.contact_consent, app.email_suppression). No placeholders. Nothing is sent until the business turns
 -- it on (app.greeting_settings.enabled) and its minute tick calls runGreetings (@almash/kit/greetings).
 --   * 25 holidays with their words, their days to the end of 2036. Ramadan and Eid follow the calculated calendar; an Admin can
@@ -233,6 +233,9 @@ begin
   update app.greeting_send w set status = 'skipped', at = p_now, reason = case when r.on_date < v_day or v_hour >= s.until_hour then 'the holiday was over' else 'switched off' end
     from app.greeting_run r join app.greeting_holiday x on x.code = r.code
    where r.id = w.run_id and w.status = 'waiting' and (r.on_date < v_day or v_hour >= s.until_hour or not s.enabled or not x.enabled);
+  -- an email held back (the day's sending limit, a switch) never leaves after its day
+  update app.notification_outbox o set status = 'suppressed', last_error = 'the holiday was over'
+   where o.template = 'holiday_greeting' and o.status = 'queued' and (o.created_at at time zone 'America/Toronto')::date < v_day;
   if not s.enabled then return 'off'; end if;
   if v_hour < s.from_hour or v_hour >= s.until_hour then return 'outside the hours'; end if;
   select x.* into h from app.greeting_date d join app.greeting_holiday x on x.code = d.code
@@ -302,8 +305,8 @@ language plpgsql security definer set search_path = app, pg_temp as $$
 begin
   update app.greeting_send set status = 'queued', at = p_now where run_id = p_run and email = p_email and status = 'waiting';
   if not found then return false; end if;
-  insert into app.notification_outbox (to_address, subject, html, body_text, category, template, unsubscribe_url)
-  values (p_email, p_subject, p_html, p_text, 'marketing', 'holiday_greeting', p_unsubscribe);
+  insert into app.notification_outbox (to_address, subject, html, body_text, category, template, unsubscribe_url, created_at)
+  values (p_email, p_subject, p_html, p_text, 'marketing', 'holiday_greeting', p_unsubscribe, p_now);
   return true;
 end $$;
 
@@ -351,7 +354,11 @@ grant execute on function app.greeting_may(text), app.greeting_open(timestamptz)
 create function app.api_greeting_open(p jsonb) returns jsonb language plpgsql security definer set search_path = app, pg_temp as $$
 declare v_address text := btrim(coalesce(app.setting('invite_mail_address') #>> '{}', ''));
 begin
-  if v_address = '' then return jsonb_build_object('state', 'no mailing address', 'address', ''); end if;
+  if v_address = '' then
+    -- midnight is before the hours: nothing opens, and what is left of an earlier day is still stopped
+    perform app.greeting_open(date_trunc('day', now() at time zone 'America/Toronto') at time zone 'America/Toronto');
+    return jsonb_build_object('state', 'no mailing address', 'address', '');
+  end if;
   return jsonb_build_object('state', app.greeting_open(), 'address', v_address);
 end $$;
 create function app.api_greeting_next(p jsonb) returns jsonb language plpgsql security definer set search_path = app, pg_temp as $$
@@ -400,4 +407,4 @@ update app.greeting_settings set enabled = true;
 alter table app.reward_gift enable row level security;
 revoke all on app.reward_gift, app.greeting_holiday, app.greeting_date, app.greeting_settings, app.greeting_run, app.greeting_send from public, anon, authenticated, service_role;
 revoke all on function app.api_greeting_open(jsonb), app.api_greeting_next(jsonb), app.api_greeting_queue(jsonb), app.d_greetings(jsonb), app.d_greeting_save(jsonb) from public, anon, authenticated;
-update app.schema_marker set version = 200, applied_at = now();
+update app.schema_marker set version = 203, applied_at = now();

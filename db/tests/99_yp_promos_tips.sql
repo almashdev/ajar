@@ -94,6 +94,8 @@ select test.ok('the new industries are categories', (select count(*) from app.ca
 select test.eq('without our mailing address nothing opens', app.api('greeting_open') ->> 'state', 'no mailing address');
 update app.setting set value = '"1 Test Street, Toronto"' where key = 'invite_mail_address';
 select test.ok('with it the day is looked at', app.api('greeting_open') ->> 'state' <> 'no mailing address');
+update app.setting set value = '"2 Test Street, Toronto"' where key = 'invite_mail_address';
+select test.eq('an address changed in Settings is in the next email', app.api('greeting_open') ->> 'address', '2 Test Street, Toronto');
 delete from app.greeting_run;
 create function pg_temp.member(p_name text) returns uuid language plpgsql as $$
 declare v uuid := (app.api('account_register', jsonb_build_object('email', p_name || '-greet@example.test', 'name', p_name || ' Greets', 'password_hash', 'x')) ->> 'id')::uuid; begin
@@ -140,4 +142,19 @@ select test.throws('Marketing reads the greetings and cannot change them', forma
 select test.ok('and sees the list', jsonb_array_length(app.door(:'mkt', 'aal2', 'staff_read', 'greetings') -> 'rows') = 25);
 update app.setting set value = '""' where key = 'invite_mail_address';
 select test.eq('the address taken away stops what still waits', app.api('greeting_next'), '[]'::jsonb);
+-- a greeting held back never leaves after its day: at night, and also with no address; other emails wait as before
+create function pg_temp.held(p_at timestamptz) returns void language sql as $$
+  insert into app.notification_outbox (to_address, subject, html, body_text, category, template, unsubscribe_url, created_at)
+  select 'held-greet@example.test', x, 'x', 'x', 'marketing', x, 'https://example.test/u', p_at from unnest(array['holiday_greeting', 'renter_finish_request']) x $$;
+create function pg_temp.held_now() returns text language sql as $$ select string_agg(template || ' ' || status, ', ' order by template, created_at) from app.notification_outbox where to_address = 'held-greet@example.test' $$;
+select pg_temp.held('2027-05-24 17:00 America/Toronto');
+select app.greeting_open('2027-05-24 20:00 America/Toronto');
+select test.eq('the evening of its day it may still go', pg_temp.held_now(), 'holiday_greeting queued, renter_finish_request queued');
+select app.greeting_open('2027-05-25 00:01 America/Toronto');
+select test.eq('after midnight it is stopped, and only it', pg_temp.held_now(), 'holiday_greeting suppressed, renter_finish_request queued');
+delete from app.notification_outbox where to_address = 'held-greet@example.test';
+select pg_temp.held('2026-01-01 17:00 America/Toronto');
+select app.api('greeting_open');
+select test.ok('stopped without a mailing address too, and nothing opens', pg_temp.held_now() = 'holiday_greeting suppressed, renter_finish_request queued' and not exists (select 1 from app.greeting_run where on_date <> (now() at time zone 'America/Toronto')::date));
+delete from app.notification_outbox where to_address = 'held-greet@example.test';
 delete from app.greeting_run;
