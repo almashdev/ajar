@@ -1,5 +1,5 @@
--- 0245 REQ-052: the page of a rental business's item is /request/<id>. It was /ask/<id>, which the site still redirects.
--- docs/changes/0245_request_address.md
+-- 0246 REQ-052: the page of a rental business's item is /request/<id>. It was /ask/<id>, which the site still redirects.
+-- docs/changes/0246_request_address.md
 -- Test: db/tests/99_zzzzzzzzzzzzzzzzzzzzzzzz_long_looks.sql
 create function pg_temp.patch_fn(p_sig regprocedure, p_old text, p_new text) returns void language plpgsql as $$
 declare d text := pg_get_functiondef(p_sig);
@@ -12,4 +12,4 @@ select pg_temp.patch_fn('app.api_feed(jsonb)'::regprocedure, $x$'url', '/ask/' |
 -- leads kept before today carry the old path
 select pg_temp.patch_fn('app.biz_about(text)'::regprocedure, $x$p.path = '/ask/' || i.id::text$x$, $x$p.path in ('/request/' || i.id::text, '/ask/' || i.id::text)$x$);
 
-update app.schema_marker set version = 0245, applied_at = now();
+update app.schema_marker set version = 0246, applied_at = now();
