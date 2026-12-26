@@ -512,7 +512,6 @@ begin
 end $$;
 select test.eq('the list says before the press what an undo does', (select string_agg(tool || ' ' || said, ', ') from undone where said like 'not as listed%'), null);
 select test.ok('and changes of the agents are put back', (select count(*) from undone where said = 'undone') > 0);
-\copy undone to '/tmp/db/undo-ajar-99.txt'
 
 delete from app.agent_item;
 delete from app.listing_block where listing_id in (test.id('ra:item'), test.id('rg:l1'));
