@@ -1,3 +1,4 @@
+import { SORT_WORDS } from '@almash/kit/browse';
 import { todayIso } from '../../lib/dates.ts';
 import { keptAcross } from './filters.ts';
 import type { FeedAsk } from './types.ts';
@@ -11,7 +12,7 @@ export interface Fixed { category?: string; place?: string }
 export const PER = 36, LAST_PAGE = 60;
 export const ANYWHERE = 20100;
 export const DISTANCES: Array<[number, string]> = [[10, 'Within 10 km'], [25, 'Within 25 km'], [50, 'Within 50 km'], [100, 'Within 100 km'], [ANYWHERE, 'All of Canada']];
-export const SORTS: Array<[Sort, string]> = [['near', 'Nearest first'], ['price_asc', 'Price: low to high'], ['price_desc', 'Price: high to low'], ['new', 'Newest first']];
+export const SORTS: Array<[Sort, string]> = [['near', SORT_WORDS.near], ['price_asc', SORT_WORDS.low], ['price_desc', SORT_WORDS.high], ['new', SORT_WORDS.new]];
 export const one = (v: string | string[] | undefined): string => (Array.isArray(v) ? v[0] : v) ?? '';
 
 export function readQuery(sp: SP, fixed: Fixed = {}): FeedQuery {
