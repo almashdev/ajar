@@ -1,4 +1,4 @@
--- 0235 REQ-136: a rental that is over never charges or keeps open extra days nobody paid.
+-- 0236 REQ-136: a rental that is over never charges or keeps open extra days nobody paid.
 -- Before: agreed days whose card was refused or never tried stayed "accepted" after the item came back. The minute job could still charge the card,
 -- and the pay link stayed open. A renter who came back early was asked for days they did not have. Late returns keep their own late fee.
 -- Test: db/tests/99_zzzzzz_still_to_pay.sql
@@ -42,4 +42,4 @@ select app.paid_for_nothing(o.number, y.id) from over o join app.payment y on y.
 update app.payment_request f set status = 'canceled' from app.rental_extension e
   where e.number = f.reference and e.status = 'cancelled' and f.status = 'open';
 
-update app.schema_marker set version = 235, applied_at = now();
+update app.schema_marker set version = 236, applied_at = now();

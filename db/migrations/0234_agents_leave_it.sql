@@ -1,4 +1,4 @@
--- 0233 "A person will reply" is no end of an agent's work (REQ-050): the item goes to that person, with a To do. After an agent that said so and
+-- 0234 "A person will reply" is no end of an agent's work (REQ-050): the item goes to that person, with a To do. After an agent that said so and
 -- called it done, nobody was told. The rules are the kit's (sql/agents-always-answer.sql.tmpl).
 -- Test: 99_zzzzzzzzzzzzzzzzzzzzzzz_agents_always.sql, at its end.
 create function pg_temp.patch_fn(p_sig regprocedure, p_old text, p_new text) returns void
@@ -43,4 +43,4 @@ begin
   end loop;
 end $$;
 
-update app.schema_marker set version = 233, applied_at = now();
+update app.schema_marker set version = 234, applied_at = now();

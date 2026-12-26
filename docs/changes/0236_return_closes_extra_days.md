@@ -1,4 +1,4 @@
-# 0235 A finished rental never charges extra days (REQ-136)
+# 0236 A finished rental never charges extra days (REQ-136)
 
 - When a rental ends (returned, closed or cancelled), extra days that were agreed but not paid are taken back and their pay link closes. The minute job charges extra days only while the rental runs, so not during a dispute either.
 - Before, a renter who brought the item back could still be charged for days they did not have. A late return keeps its own late fee.
