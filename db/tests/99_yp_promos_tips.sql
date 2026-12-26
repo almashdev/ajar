@@ -114,8 +114,7 @@ select app.api('unsubscribe', '{"email": "left-greet@example.test"}');
 insert into app.staff (id, email, name, role) values (gen_random_uuid(), 'works-greet@example.test', 'Works Here', 'support');
 select app.api('unsubscribe', '{"email": "back-greet@example.test"}');
 select app.api('profile_update', jsonb_build_object('account_id', :'back', 'name', 'Bea Back', 'marketing_email', 'true'));
-select test.eq('off as it ships', (select enabled from app.greeting_settings), false);
-update app.greeting_settings set enabled = true;
+select test.eq('greetings are on (0225)', (select enabled from app.greeting_settings), true);
 -- a text STOP also stops marketing email (REQ-132): until the hub sent the list, no greeting
 select test.eq('greetings wait for the STOP list', app.greeting_open('2027-05-24 11:00 America/Toronto'), 'waiting for the STOP list');
 select pg_temp.member('stopmember') as stopm \gset
@@ -167,6 +166,9 @@ select pg_temp.held('2026-01-01 17:00 America/Toronto');
 select app.api('greeting_open');
 select test.ok('stopped without a mailing address too, and nothing opens', pg_temp.held_now() = 'holiday_greeting suppressed, renter_finish_request queued' and not exists (select 1 from app.greeting_run where on_date <> (now() at time zone 'America/Toronto')::date));
 delete from app.notification_outbox where to_address = 'held-greet@example.test';
+-- a deleted account leaves the list of who was greeted (0225)
+select app.account_erase(:'back');
+select test.eq('deleted: gone from the greetings, and only that person', (select string_agg(email, ' ' order by email) from app.greeting_send), 'gina-greet@example.test');
 insert into app.notification_outbox (template, to_address, category, subject, html, body_text) values ('account_birthday_credit', 'stopmember-greet@example.test', 'transactional', 'STOP birthday', 'x', 'x');
 select test.eq('the birthday credit email is held too', (select status from app.notification_outbox where subject = 'STOP birthday'), 'suppressed');
 select app.api('text_stops_set', '{"numbers": []}');
