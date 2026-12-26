@@ -11,8 +11,11 @@ import { gone, refuse, type Ctx } from '../registry';
 import { AGAIN, gateTotals, heldLine, HOWS, LOST, lostWord, nextLine, RESULTS, sourceWords, type GateDay } from '@almash/kit/leads';
 import { AGE, FORM_WORDS, HOW_IN, SORT, WHOSE } from '@/features/leads/names';
 import { LEAD_STATE, sayState } from '@/features/staff/words';
+import { STATE_WORD, stateLine, type DocRow, type DocView } from '@almash/kit/sign-docs';
+import { SIGN_WORDS } from '@/features/documents/words';
+import { signDocs } from '@/server/sign-docs';
 import { barCall, call, callAct } from './rentals';
-import { button, card, chips, dos, fileUrl, find, form, h2, idOf, image, kv, link, list, long, may, note, p, page, q, quiet, req, select, staffDoIn, text, to, UUID } from './kit';
+import { button, card, chips, dos, download, fileUrl, find, form, h2, idOf, image, kv, link, list, long, may, note, p, page, q, quiet, req, select, staffDoIn, text, to, UUID } from './kit';
 
 /** The open data checks of one account, each with its answers (a blocking one has to be fixed). */
 function issuesOf(raw: unknown, id: string): Block[] {
@@ -263,4 +266,34 @@ page({
     await kitCall('bug_report_update', { p_by: c.staff!.id, p: { id: String(c.body.id), status: String(c.body.status), note: String(c.body.note ?? ''), fixed_in: String(c.body.fixed_in ?? '') } });
     return { message: 'Saved.', reload: true };
   } }
+});
+
+// ---- documents to sign. A PDF is prepared on the website; the app follows it, reminds, withdraws and opens the signed copy.
+page({
+  route: '/staff/documents',
+  get: async (c) => {
+    const rows = await asStaff<DocRow[]>('staff_read', 'sign_docs', { q: q(c, 'q', 60) });
+    return { title: 'Documents to sign', search: true, blocks: [note('accent', 'Upload a PDF and mark its places on the website. Here you follow it until everyone has signed.'),
+      list(rows.map((d) => ({ id: d.id, title: d.title, detail: `${d.number}, ${d.signers.map((s) => s.name).join(', ')}. ${stateLine(d, SIGN_WORDS.timeZone)}`, trailing: STATE_WORD[d.state], to: `/staff/documents/${d.id}` })), 'No documents yet.')] };
+  }
+});
+const docAct = (what: string, message: string) => async (c: Ctx) => {
+  const r = await signDocs.act(c.staff!, idOf(c), { ...c.body, what });
+  return r.ok ? { message: r.lost?.length ? `Saved, but the email to ${r.lost.join(' and ')} did not go out.` : message, reload: true } : refuse('refused', r.message, r.status);
+};
+page({
+  route: '/staff/documents/:id',
+  get: async (c) => {
+    const d = await asStaff<DocView>('staff_read', 'sign_doc', { id: idOf(c) }).catch(gone), live = ['sent', 'opened', 'part', 'expired'].includes(d.state);
+    return { title: d.title, blocks: [
+      kv([['Number', d.number], ['State', STATE_WORD[d.state]], ['Last step', stateLine(d, SIGN_WORDS.timeZone)], ...(d.by ? [['Made by', d.by] as [string, string]] : []), ...(d.withdrawn_why ? [['Why withdrawn', d.withdrawn_why] as [string, string]] : [])]),
+      ...(d.state === 'draft' ? [note('accent', 'Mark the places and send it on the website.')] : []),
+      h2('Who signs'),
+      ...d.signers.map((s) => card([{ t: 'h3', text: s.name }, quiet(s.email), p(s.signed_at ? `Signed ${when(s.signed_at)}` : s.ended ? 'The link has ended' : s.opened_at ? `Opened ${when(s.opened_at)}` : d.sent_at ? 'Not opened yet' : 'Not sent yet'),
+        live && s.can_remind ? button('Send a reminder', 'remind', { signer: s.id }, { quiet: true }) : null])),
+      ...(d.filed ? [button('Open the signed PDF', 'signed')] : d.state === 'signed' ? [quiet('The signed PDF is being made. It takes a few minutes.')] : []),
+      ...(live ? [form('withdraw', 'withdraw', 'Withdraw', [text('note', d.any_signed ? 'Why (those who signed read it)' : 'Why', '', d.any_signed ? req : {})], {}, 'Withdraw this document? Its links stop working.')] : [])
+    ] };
+  },
+  acts: { remind: docAct('remind', 'The reminder is on its way.'), withdraw: docAct('withdraw', 'Withdrawn. Its links do not work any more.'), signed: (c) => download(c, `/api/staff/sign-doc/${idOf(c)}?what=signed`, 'signed-document.pdf', 'application/pdf') }
 });

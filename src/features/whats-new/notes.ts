@@ -19,6 +19,13 @@ export const STAFF_NOTES: StaffNote[] = [
       'A long list opens with 50 rows. Press Show more for the rest.',
       'What\'s new no longer opens over an offer, a payment or a pickup check. The Guide me card is one line when you leave its page.'
     ] },
+  { release: 'p2026-12-26-sign-docs', date: '2026-12-26', summary: 'Send any PDF to be signed, and get it back with its certificate.',
+    items: [
+      'Everyone: open Documents to sign, add a PDF and up to 10 people. Type a name to find a member or a rental business. The page finds the places to fill in and to sign.',
+      'Each person gets an email with a private link and signs on a phone or a computer. Send a reminder from its page, once a day at most. When all have signed, everyone gets the signed PDF with its certificate.',
+      'Write what your desk does next: it becomes a to do once the last person has signed.',
+      'A rental\'s own agreement stays on the rental.'
+    ] },
   { release: 'p2026-12-26-app-voice', date: '2026-12-26', summary: 'Say it instead of typing it, and members open their rentals with no signal in the app.',
     items: [
       'In the app, press Speak instead of typing under a long box, or Fill by voice on a long form. Read the words before you save. This needs the next version from the store.',

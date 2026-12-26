@@ -1,4 +1,5 @@
 import { render, type Block, type EmailDoc, type Rendered, type StoreBrand } from './layout.ts';
+import { SIGN_MAILS, signMailWords, type SignMailCode } from '@almash/kit/sign-docs';
 import { endSentence, money, day, dayRange, dayWord, perDay, plural, when } from '../lib/format.ts';
 
 // Every email Ajar sends, by code (emails/catalogue.json lists them with who gets each and when). Codes are ported
@@ -174,6 +175,12 @@ export const TEMPLATES: Record<string, Make> = {
     blocks: [p(`Hi${d.name ? ` ${s(d, 'name')}` : ''}, we checked your claim of ${s(d, 'business')} and could not confirm that the business is yours. Nothing on the page has changed.`), p('If it is yours, write to us from the address on its website, or tell us which number on the website we can call.'), btn('Write to us', `${o}/contact`)] }),
   shop_claim_told: (d, o) => ({ subject: `${s(d, 'business')} has been claimed on Ajar`, preheader: 'Is this right?', heading: 'Your page on Ajar has an owner now',
     blocks: [p(`${s(d, 'by')} claimed the page of ${s(d, 'business')} on Ajar and proved an address at its website. We tell you because this address is on the website of the business.`), p('If that is right, there is nothing to do. If you do not know this person, tell us and we take the page back.'), btn('This is not right', `${o}/contact`)] }),
+  // documents to sign (REQ-112): the words come from the kit, the look is Ajar's; url is the whole address, made by the server
+  ...Object.fromEntries((Object.keys(SIGN_MAILS) as SignMailCode[]).map((code): [string, Make] => [code, (d) => {
+    const w = signMailWords(code, d as Record<string, string>);
+    return { ...(SIGN_MAILS[code].to === 'staff' ? { category: 'staff' as const } : {}), subject: w.subject, preheader: w.preheader, heading: w.heading,
+      blocks: [...w.paragraphs.map(p), { kind: 'facts', rows: w.rows }, ...(w.button ? [btn(w.button.label, w.button.url)] : []), ...(w.note ? [small(w.note)] : [])] };
+  }])),
   staff_request_accepted: (d, o) => ({ category: 'staff', subject: `Accepted, waiting for the renter to pay: ${s(d, 'number')}`, preheader: s(d, 'title'), heading: `Request ${s(d, 'number')} was accepted`,
     blocks: [requestFacts(d), p('The renter signs and pays from their account. If they paid another way, confirm it by hand on the request.'), btn('Open the request', `${o}/staff/requests/${s(d, 'id')}`)] }),
   staff_listing_ready_for_review: (d, o) => ({ category: 'staff', subject: `Listing to review: ${s(d, 'title')}`, preheader: s(d, 'reason'), heading: 'A listing is waiting for review',

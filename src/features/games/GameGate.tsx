@@ -32,7 +32,7 @@ const write = (s: Storage, k: string, v: unknown) => { try { s.setItem(k, JSON.s
 interface Draw { state: 'won' | 'saved' | 'claimed' | 'later' | 'off'; prize?: string; label?: string; short?: string; rare?: boolean; replay?: boolean; prizes?: PrizeWord[]; kinds?: Partial<Record<GameKind, number>> }
 
 /** Never over an account, a payment or a page someone opened from an email to do one thing. */
-const QUIET = /^\/(account|sign-in|create-account|pay|become-a-lister|reset-password|update-password|verify-email|review|claim|link-expired|unsubscribe)(\/|$)/;
+const QUIET = /^\/(account|sign-in|create-account|pay|become-a-lister|reset-password|update-password|verify-email|review|claim|sign|link-expired|unsubscribe)(\/|$)/;
 export function GameGate({ cfg }: { cfg: GameCfg }) {
   const path = usePathname();
   const [open, setOpen] = useState(false);
