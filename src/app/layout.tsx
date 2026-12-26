@@ -7,12 +7,14 @@ import '@almash/kit/fx/motion.css';
 import './ajar.css';
 import '@almash/kit/site-menu/site-menu.css';
 import '@almash/kit/ui/button-motion.css';
+import '@almash/kit/select/select.css';
 import '@almash/kit/chat/chat.css';
 import '@almash/kit/ui/float.css';
 import { headers } from 'next/headers';
 import { SITE } from '@/lib/site-seo';
 import { SHELL_MARK_SCRIPT } from '@/lib/native/shell';
 import { ButtonMotion } from '@almash/kit/ui/button-motion';
+import { SelectSearch } from '@almash/kit/select';
 import { AppShellMount } from '@/features/app-shell/AppShellMount';
 import { DomGuard } from '@/lib/client-error/DomGuard'
 import { searchVerification } from '@almash/kit/src/seo/verification.ts'
@@ -38,7 +40,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   if (await storeHost()) return (
     <html lang="en-CA">
       <head><DomGuard /></head>
-      <body><StaleGuard /><a className="skip" href="#main">Skip to the content</a>{children}<ButtonMotion /></body>
+      <body><StaleGuard /><a className="skip" href="#main">Skip to the content</a>{children}<ButtonMotion /><SelectSearch /></body>
     </html>
   );
   return (
@@ -49,7 +51,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <StaleGuard />
         <a className="skip" href="#main">Skip to the content</a>
         {children}
-        <ButtonMotion />
+        <ButtonMotion /><SelectSearch />
         <AppShellMount />
       </body>
     </html>

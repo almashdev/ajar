@@ -7,6 +7,10 @@ export const notesFor = (role: string): StaffNote[] => STAFF_NOTES.filter((n) =>
 
 // What staff see once after a release (newest by date). Add a note when a release changes what staff do; the release name is unique.
 export const STAFF_NOTES: StaffNote[] = [
+  { release: 'p2026-12-26-find-choice', date: '2026-12-26', summary: 'Type to find a choice in every long drop-down list.',
+    items: [
+      'Open a list with more than a few choices and type part of the name. It works on the website and in the app, on a phone and on a computer.'
+    ] },
   { release: 'p2026-12-26-ask-through-ajar', date: '2026-12-26', summary: 'Renters ask through Ajar, and the business never gets their details.',
     items: [
       'A renter asks for a rental shop\'s item on Ajar, with no account needed. No page shows the shop\'s phone or website.',
