@@ -1,4 +1,4 @@
--- 0244 The To do for a chat that waits says what the person wrote last and opens that chat, not the list (REQ-141; kit
+-- 0245 The To do for a chat that waits says what the person wrote last and opens that chat, not the list (REQ-141; kit
 -- sql/reply-words.sql.tmpl). The hub shows it as one row and one email a person. Test: db/tests/99_zz_reply_words.sql.
 create or replace function pg_temp.patch_fn(p_sig regprocedure, p_old text, p_new text) returns void language plpgsql as $patch$
 declare d text := pg_get_functiondef(p_sig);
@@ -32,4 +32,4 @@ select pg_temp.patch_fn('app.reply_watch(timestamptz)'::regprocedure, $old$  ret
   begin perform app.reply_todo_words(); exception when others then raise warning 'words of a waiting message: %', sqlerrm; end;
   return n;$new$);
 
-update app.schema_marker set version = 244, applied_at = now();
+update app.schema_marker set version = 245, applied_at = now();

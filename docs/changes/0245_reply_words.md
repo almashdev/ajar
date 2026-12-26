@@ -1,4 +1,4 @@
-# 0244: a waiting chat's To do says what the person wrote (REQ-141)
+# 0245: a waiting chat's To do says what the person wrote (REQ-141)
 
 Before: the To do said only that a chat waited, and opened the list of everybody who waits. The hub could not say what the person asked, and could count one person twice.
 
