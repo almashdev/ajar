@@ -1,5 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { askParams, daysOf, filtered, hrefOf, readAsk, readQuery } from './query.ts';
 import { chipsOf, filtersOf, freeOf, keptAcross, mixed, priceBands, type FacetRead } from './filters.ts';
 import { findTowns, pointCookie, whereIs } from './near.ts';
@@ -67,4 +68,9 @@ test('two of a kind do not stand side by side while there is something else', ()
   const r = (id: string, src: string, kind: string) => ({ id, src, category_id: 'x', kind });
   assert.deepEqual(mixed([r('a', 'car', 'Cars'), r('b', 'car', 'Cars'), r('c', 'shop', 'Drills'), r('d', 'shop', 'Drills'), r('e', 'shop', 'Saws')]).map((x) => x.id), ['a', 'c', 'b', 'd', 'e']);
   assert.deepEqual(mixed([r('ad', 'shop', 'Saws'), r('ad2', 'shop', 'Saws'), r('e', 'shop', 'Saws'), r('f', 'shop', 'Drills')], 2).map((x) => x.id), ['ad', 'ad2', 'f', 'e'], 'a paid place keeps its place');
+});
+
+test('the order is the kit\'s own, letter for letter: a change is made there, for every site', () => {
+  const rule = readFileSync(new URL('../../../node_modules/@almash/kit/src/sql/feed-order.sql.tmpl', import.meta.url), 'utf8'), ours = readFileSync(new URL('../../../db/migrations/0233_feed_order.sql', import.meta.url), 'utf8');
+  assert.ok(ours.includes(rule.slice(rule.indexOf('create function app.feed_score')).trim()));
 });
