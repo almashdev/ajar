@@ -16,7 +16,7 @@ import { claimView } from '@/server/claim';
 export const metadata = privateMeta('Your business on Ajar');
 interface Peek { business: string; place: string; items: string[]; stock: number; can_claim: boolean; /** photos of its own website show now */ photos: boolean }
 const Photos = ({ token, main }: { token: string; main?: boolean }) => <Form action={removePhotos} submit="Remove my photos" variant={main ? undefined : 'ghost'} testId="photos-off"><input type="hidden" name="token" value={token} /></Form>;
-const LOADED = 'The photos on your page are loaded from your own website.', W = claimWords('Ajar');
+const LOADED = 'Ajar shows a copy of the photos from your own website.', W = claimWords('Ajar');
 export default async function Claim({ params, searchParams }: { params: Promise<{ token: string }>; searchParams: Promise<{ remove?: string; do?: string; done?: string; stop?: string }> }) {
   const [{ token }, sp] = await Promise.all([params, searchParams]);
   if (sp.done === 'removed') return <AuthShell title="Done"><p>The business is removed from Ajar and we will not write again.</p></AuthShell>;

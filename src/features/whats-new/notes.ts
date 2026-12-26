@@ -12,6 +12,13 @@ export const STAFF_NOTES: StaffNote[] = [
       'A visitor who asks what we have gets cards with View, Ask about this, I like it and Not for me.',
       'Open the chat: Likes and Not for them stand beside it. Offer what they liked.'
     ] },
+  { release: 'p2026-12-26-nobody-waits', date: '2026-12-26', summary: 'A waiting customer stays on your screen until a person answers.',
+    items: [
+      'A chat that waits for a person is no longer closed by itself. After three hours you are alerted again.',
+      'An account has a new choice: "Only a person writes to them". Reminders, news and agents then stay quiet for that customer.',
+      'A rental or an account says when emails to a person do not arrive, so you can call or text.',
+      'At a pickup the check starts from the photos and answers of the last return.'
+    ] },
   { release: 'p2026-12-26-find-choice', date: '2026-12-26', summary: 'Type to find a choice in every long drop-down list.',
     items: [
       'Open a list with more than a few choices and type part of the name. It works on the website and in the app, on a phone and on a computer.'

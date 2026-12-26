@@ -4,6 +4,7 @@
 //   DATABASE_URL=... PORT=3108 node --experimental-strip-types --no-warnings tests/browser/stack.mjs
 import { spawn } from 'node:child_process';
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
+import { createServer } from 'node:http';
 import { mkdtempSync, existsSync, cpSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -22,15 +23,22 @@ const ADMIN = { id: '00000000-0000-4000-8000-0000000000a1', email: 'ada@example.
 const CUSTOMER = { id: '00000000-0000-4000-8000-0000000000c1', email: 'almash@example.test', name: 'Alma Customer' };
 const hub = await FakeHub.create('hub-test-1');
 const hubSrv = await hub.listen({ staff: ADMIN, redirects: { ajar: `${BASE}/sso/callback` }, customer: CUSTOMER, customerRedirects: { ajar: `${BASE}/account/almash/callback` }, port: HUB_PORT });
+// the shared line takes a text (the kit's fake hub only knows sign-in); every other call goes on to it
+const line = createServer(async (req, res) => {
+  let body = ''; for await (const c of req) body += c;
+  if (req.url === '/internal/v1/comms/text') { res.writeHead(200, { 'content-type': 'application/json' }); return res.end(JSON.stringify({ data: { id: randomUUID() } })); }
+  const r = await fetch(`${hubSrv.url}${req.url}`, { method: req.method, headers: { 'content-type': 'application/json' }, ...(body ? { body } : {}) });
+  res.writeHead(r.status, { 'content-type': 'application/json' }); res.end(await r.text());
+}).listen(HUB_PORT + 1, '127.0.0.1');
 if (existsSync('.next/static') && existsSync('.next/standalone')) { cpSync('.next/static', '.next/standalone/.next/static', { recursive: true }); cpSync('public', '.next/standalone/public', { recursive: true }); }
 // another car list may be given (FLEET_BASE); then no key, so no test ever sends a car to it
 const other = process.env.FLEET_BASE ? null : await fakeSites(PORT + 900, 'browser-car-key');
 const FILES = mkdtempSync(join(tmpdir(), 'ajar-browser-'));
 const TICK = randomBytes(16).toString('hex'), SESSION_SECRET = randomBytes(32).toString('hex');
 const app = spawn('node', ['.next/standalone/server.js'], { stdio: 'inherit', env: { ...process.env, ...(other ? { FLEET_BASE: other.url, BOOOK_BASE: other.url, CARS_PARTNER_KEY: 'browser-car-key' } : { CARS_PARTNER_KEY: '' }), DATABASE_URL: process.env.APP_DATABASE_URL ?? process.env.DATABASE_URL, PORT: String(PORT), HOSTNAME: '127.0.0.1', NODE_ENV: 'production', APP_ENV: 'test', APP_URL: BASE,
-  SESSION_SECRET, TICK_SECRET: TICK, VISITOR_SALT: 'browser', STORAGE_DIR: FILES, HUB_INTERNAL_URL: hubSrv.url, HUB_PUBLIC_URL: hubSrv.url, HUB_ISSUER: hub.issuer, BIZ_TO_HUB_KEY_ID: 'ajar-to-hub-test', BIZ_TO_HUB_KEY_SECRET: randomBytes(24).toString('hex'),
+  SESSION_SECRET, TICK_SECRET: TICK, VISITOR_SALT: 'browser', STORAGE_DIR: FILES, HUB_INTERNAL_URL: `http://127.0.0.1:${HUB_PORT + 1}`, HUB_PUBLIC_URL: hubSrv.url, HUB_ISSUER: hub.issuer, BIZ_TO_HUB_KEY_ID: 'ajar-to-hub-test', BIZ_TO_HUB_KEY_SECRET: randomBytes(24).toString('hex'),
   INTERNAL_KEY_ID: 'hub-to-ajar-test', INTERNAL_KEY_SECRET: randomBytes(24).toString('hex') } });
-const stop = async () => { app.kill('SIGTERM'); await hubSrv.close().catch(() => {}); await other?.close(); await sql.end().catch(() => {}); process.exit(0); };
+const stop = async () => { app.kill('SIGTERM'); line.close(); await hubSrv.close().catch(() => {}); await other?.close(); await sql.end().catch(() => {}); process.exit(0); };
 process.on('SIGTERM', stop); process.on('SIGINT', stop);
 for (let i = 0; i < 120; i++) { try { if ((await fetch(`${BASE}/healthz`)).ok) break; } catch { /* starting */ } await new Promise((r) => setTimeout(r, 250)); }
 

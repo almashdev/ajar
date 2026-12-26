@@ -19,7 +19,7 @@ export const awayText = (km: number | null, here: { name: string; me: boolean },
 /** What an example of the kind is: a drawing of ours, or a photo. */
 export const exampleTag = (src: string) => (src.startsWith('/examples/drawn/') ? 'Example picture' : 'Example photo');
 export const exampleNote = (src: string) => `${exampleTag(src)}, not the exact item`;
-export const ASK = { closed: (shop: string) => `${shop} does not take requests on Ajar yet.`, team: 'Or let our team ask for you', teamNote: (shop: string) => `A person on our team contacts ${shop} and emails you the answer. Free, and it books nothing.`, shopNote: 'The shop answers here. Free, and it books nothing.' };
+export const ASK = { closed: (shop: string) => `Our team asks ${shop} for you.`, team: 'Or let our team ask for you', teamNote: (shop: string) => `A person on our team contacts ${shop} and emails you the answer. Free, and it books nothing.`, shopNote: 'The shop answers here. Free, and it books nothing.' };
 /** After sending: the heading and what happens now. */
 export const sentWords = (x: { joined: boolean; business: string; chase: boolean }): [string, string] => (x.joined
   ? [`${x.business} has your request`, `The shop answers on Ajar and we email you.${x.chase ? ' If there is no answer within the hour (we skip the night), we ask the next nearest similar item. You can stop that.' : ''}`]

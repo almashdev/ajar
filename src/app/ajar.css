@@ -125,7 +125,7 @@ ol.steps > li > b { display: block; font-family: var(--ff-display); color: var(-
 .saved { font-size: .85rem; color: var(--text-2); min-height: 1.3em; }
 fieldset { min-width: 0; border: 1px solid var(--line); border-radius: var(--r); padding: 18px; margin: 0 0 16px; background: var(--card); } legend { font: 700 1.1rem var(--ff-display); color: var(--ink); padding: 0 8px; }
 /* The title stands inside the white box, not across its edge: a floated legend is a plain block (or grid item) of the fieldset. */
-:where(fieldset:not(.earn-pick, .ff-g)) > legend { float: left; width: 100%; padding: 0 0 8px; } :where(fieldset:not(.earn-pick, .ff-g) > legend) + * { clear: both; }
+:where(fieldset:not(.earn-pick, .ff-g)) > legend { float: left; width: 100%; padding: 0 0 8px; } :where(fieldset:not(.earn-pick, .ff-g) > legend) ~ * { clear: both; }
 
 /* tables (account and staff) */
 .tbl { width: 100%; border-collapse: collapse; background: var(--card); border: 1px solid var(--line); border-radius: var(--r); overflow: hidden; }
@@ -419,17 +419,18 @@ body:has(.nav-phone[open]) .game { display: none; }
   .top-staff .nav .btn[data-testid="whats-new-link"]::before { content: ""; position: static; inset: auto; z-index: auto; opacity: 1; border-radius: 0; width: 20px; height: 20px; background: currentColor; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3l2.2 5.6L20 11l-5.8 2.4L12 19l-2.2-5.6L4 11l5.8-2.4zM19 17v4M17 19h4'/%3E%3C/svg%3E") center / contain no-repeat; }
   .portal .side:not(.is-open) { padding: 8px 16px; } .portal .side.is-open { inset: 57px 0 0 0; } .portal .side a { min-height: 44px; align-items: center; }
   .main .scroll { overflow: visible; }
-  .main table[data-cards], .main table[data-cards] tbody { display: block; background: none; border: 0; overflow: visible; width: 100%; min-width: 0; }
-  .main table[data-cards] thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-  .main table[data-cards] tbody tr { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 136px), 1fr)); gap: 8px 14px; margin: 0 0 10px; padding: 12px 14px; background: var(--card); border: 1px solid var(--line); border-radius: 12px; }
-  .main table[data-cards] :is(td, tbody th) { display: block; min-width: 0; padding: 0; border: 0; background: none; text-align: left; white-space: normal; overflow-wrap: break-word; font-size: .95rem; text-transform: none; letter-spacing: 0; color: inherit; }
-  .main table[data-cards] :is(td, tbody th)[data-wide] { grid-column: 1 / -1; } .main table[data-cards] :is(td, tbody th)[data-none] { display: none; }
-  .main table[data-cards] :is(td, tbody th)[data-label]:not([data-label=""])::before { content: attr(data-label); display: block; font: 600 .78rem var(--ff-text); color: var(--text-2); }
+  :is(.main, .acct-main) table[data-cards], :is(.main, .acct-main) table[data-cards] tbody { display: block; background: none; border: 0; overflow: visible; width: 100%; min-width: 0; }
+  :is(.main, .acct-main) table[data-cards] thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  :is(.main, .acct-main) table[data-cards] tbody tr { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 136px), 1fr)); gap: 8px 14px; margin: 0 0 10px; padding: 12px 14px; background: var(--card); border: 1px solid var(--line); border-radius: 12px; }
+  :is(.main, .acct-main) table[data-cards] :is(td, tbody th) { display: block; min-width: 0; padding: 0; border: 0; background: none; text-align: left; white-space: normal; overflow-wrap: break-word; font-size: .95rem; text-transform: none; letter-spacing: 0; color: inherit; }
+  :is(.main, .acct-main) table[data-cards] :is(td, tbody th)[data-wide] { grid-column: 1 / -1; } :is(.main, .acct-main) table[data-cards] :is(td, tbody th)[data-none] { display: none; }
+  :is(.main, .acct-main) table[data-cards] :is(td, tbody th)[data-label]:not([data-label=""])::before { content: attr(data-label); display: block; font: 600 .78rem var(--ff-text); color: var(--text-2); }
 }
 @media (max-width: 359.98px) { .top-staff .brand-type { display: none; } }
 /* the kit's chat inbox and academy rows on a phone: columns may shrink, and a word is never split */
 .main .akch-list, .main .akch-thread { min-width: 0; } .main .akch-list li button { white-space: normal; overflow-wrap: break-word; } .main .akch-list li :is(.akch-st, .akch-badge) { align-self: flex-start; margin: 0; } .main .akch-list small { white-space: normal; }
 @media (max-width: 899.98px) { .main .akch-inbox { grid-template-columns: minmax(0, 1fr); min-height: 0; } }
+.main .card { min-width: 0; overflow-wrap: break-word; }
 .main .lr { overflow-wrap: break-word; } .main .lr-row > :first-child { min-width: 0; } .main .lr-row > :is(.lr-badge, form) { flex: none; }
 .toolbar .field { grid-template-columns: minmax(0, 1fr); } .toolbar .field select { width: auto; max-width: 100%; }
 .main :is(form, label, fieldset) { min-width: 0; }
@@ -479,6 +480,8 @@ input[type=file] { width: 100%; min-height: 46px; padding: 6px; border: 1.5px da
 input::file-selector-button { min-height: 34px; margin-right: 12px; padding: 4px 14px; border: 0; border-radius: 8px; background: var(--jade-soft); color: var(--jade-2); font: 600 .95rem var(--ff-text); cursor: pointer; }
 input[type=date], input[type=time] { appearance: none; min-width: 0; }
 select:where(:not([multiple])) { appearance: none; padding-right: 38px; text-overflow: ellipsis; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%2312322B' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3.5 6l4.5 4.5L12.5 6'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 12px center; }
+/* a list's own selects keep the room for the arrow drawn above (the kit's padding shorthand took it back) */
+.lt__bar select:not([multiple]) { padding-right: 38px; }
 summary { cursor: pointer; min-height: 24px; } details.card > summary, .card > details:not(.act) > summary { min-height: 44px; display: flex; align-items: center; gap: 10px; font-weight: 600; color: var(--ink); list-style: none; }
 details.card > summary::-webkit-details-marker, .card > details:not(.act) > summary::-webkit-details-marker { display: none; }
 details.card > summary::after, .card > details:not(.act) > summary::after { content: ""; flex: none; width: 9px; height: 9px; margin: -4px 4px 0 auto; border: solid currentColor; border-width: 0 2.2px 2.2px 0; transform: rotate(45deg); transition: transform var(--t-2) var(--ease); }
@@ -496,6 +499,11 @@ main > .card + .card, main > details.card + details.card, .wrap > .card + .card,
 .cat-tiles .tile b { font-size: .95rem; line-height: 1.2; overflow-wrap: break-word; } .tile-text { min-width: 0; } .tile-eg { display: none; }
 .cat-tiles > li:nth-child(4n+1) { --tint: var(--tint-1); } .cat-tiles > li:nth-child(4n+2) { --tint: var(--tint-2); } .cat-tiles > li:nth-child(4n+3) { --tint: var(--tint-3); } .cat-tiles > li:nth-child(4n+4) { --tint: var(--tint-4); }
 @media (hover: hover) { .cat-tiles .tile:hover { background: var(--card); border-color: var(--jade); transform: translateY(-2px); } .cat-tiles .tile:hover .dw-leaf, .lcard:hover .dw-leaf { transform: scaleX(.35); } }
+/* the narrowest phones: side-by-side tables, the alert choices and the earnings picks give the words more of the width */
+@media (max-width: 479.98px) { .tbl.compare th, .tbl.compare td { padding-inline: 8px; } .tbl.compare th[scope="row"] { white-space: normal; } .tbl.compare th[scope="col"] { min-width: 88px; text-transform: none; letter-spacing: 0; } .tbl.compare th img { width: 100%; height: auto; aspect-ratio: 4 / 3; } }
+@media (max-width: 359.98px) { .prefs tbody td { width: 40px; } .earn-pick label > span { gap: 6px; padding-inline: 8px; font-size: .84rem; overflow-wrap: break-word; } .earn-pick label > span svg { width: 18px; height: 18px; flex: none; } }
+/* two columns on a phone leave too little room beside the doorway for "electronics": the name goes under it */
+@media (max-width: 479px) { .cat-tiles .tile { flex-direction: column; justify-content: center; gap: 6px; text-align: center; } }
 @media (min-width: 640px) { .cat-tiles { grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 12px; } .cat-tiles .tile { padding: 14px; gap: 16px; } .cat-tiles .dw { width: 64px; height: 74px; border-radius: 32px 32px 6px 6px; } .cat-tiles .ci { width: 42px; height: 42px; } .cat-tiles .tile b { font-size: 1.08rem; } .cat-tiles .tile-eg { display: block; margin-top: 3px; font-size: .875rem; line-height: 1.4; } }
 /* a card with no photo yet: its category's doorway, never an empty box */
 .lcard .ph, .mine .ph { display: grid; place-items: center; overflow: hidden; } .lcard .ph { background: linear-gradient(180deg, var(--surface), var(--sand)); } .lcard .ph img { grid-area: 1 / 1; }

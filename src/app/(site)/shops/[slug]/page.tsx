@@ -57,7 +57,7 @@ export default async function ShopPage({ params, searchParams }: P) {
       <div className="sp-top">
         <div><h1>{s.name}</h1>
           <p className="muted"><Link href={`/in/${s.place_id}`}>{whereOf(s)}</Link>. {listWords(kindsOf(r, s))}.</p>
-          {s.joined ? <p className="small">This shop is on Ajar and answers requests here.</p> : <p className="small muted" data-testid="not-joined">{ASK.closed(s.name)}{' Open an item and send your request: our team takes it from there.'}</p>}
+          {s.joined ? <p className="small">This shop is on Ajar and answers requests here.</p> : <p className="small muted" data-testid="not-joined">{ASK.closed(s.name)}{' Open an item to send your request.'}</p>}
           {s.joined ? null : <p className="small" data-testid="claim-this">Is it yours? <Link className="btn btn--ghost btn--sm ghost sm" href={`/claim?shop=${s.slug}`} rel="nofollow">Claim this business</Link></p>}</div>
       </div>
       {rows.length ? <section aria-labelledby="stock-h" data-testid="shop-stock"><h2 id="stock-h" className="sr-only">What {s.name} rents</h2>

@@ -24,7 +24,7 @@ select test.eq('at most 30; none when there is no list or the address is too lon
 select test.throws('the table itself refuses a bad address', format($$update app.source_item set photos = '{http://cdn.example.test/1.jpg}' where id = %L$$, pg_temp.item('one', 'aa')), 'violates check');
 
 -- where they show
-select test.eq('a card has the first photo and whose it is', (pg_temp.row('aa') ->> 'photo') || ' ' || (pg_temp.row('aa') #>> '{photo_from,name}'), 'https://cdn.example.test/2.jpg Sample Photo Tents');
+select test.eq('a card has the first photo and whose it is', (pg_temp.row('aa') ->> 'photo') || ' ' || (pg_temp.row('aa') #>> '{photo_from,name}'), app.own_photo(pg_temp.item('one', 'aa'), 0, 'https://cdn.example.test/2.jpg') || ' Sample Photo Tents');
 select test.ok('the credit never links to the business', not (pg_temp.row('aa') -> 'photo_from') ? 'url' and not (pg_temp.row('bb') -> 'photo_from') ? 'url');
 select test.ok('a card carries one photo, not the list, and none when there is none', not pg_temp.row('aa') ? 'photos' and pg_temp.row('dd') -> 'photo' = 'null' and pg_temp.row('dd') -> 'photo_from' = 'null');
 create function pg_temp.tents(p jsonb) returns text language sql as $$ select string_agg(right(r ->> 'title', 2), ',' order by n) from jsonb_array_elements(app.api('feed', '{"place": "photoville", "km": 40, "per": 48, "src": "shop"}' || p) -> 'rows') with ordinality t(r, n) where r ->> 'title' like 'Sample photo tent %' $$;
@@ -32,11 +32,11 @@ select test.eq('the filter for photos of the exact item finds the shop''s items 
 select test.ok('without the filter they come before the others of the same shop at the same distance', pg_temp.tents('{}') ~ '^(aa|bb|cc),(aa|bb|cc),(aa|bb|cc),(dd|ee),(dd|ee)$', pg_temp.tents('{}'));
 select test.eq('and the filter counts them', (select sum((c ->> 'n')::integer) from jsonb_array_elements(app.api('feed', '{"place": "photoville", "km": 40, "src": "shop", "facets": true}') -> 'cube') c where c -> 'f' ? 'has:photo'), 3::bigint);
 select test.ok('every card says whose photo it has, or null', not exists (select 1 from jsonb_array_elements(app.api('feed', '{"per": 48}') -> 'rows') r where not r ? 'photo_from' or not r ? 'photo'));
-select test.eq('the list of a shop has the first', (select r ->> 'photo' from jsonb_array_elements(app.api('stock', '{"shop": "photo-one"}') -> 'rows') r where r ->> 'title' like '% aa'), 'https://cdn.example.test/2.jpg');
-select test.eq('the page of the item has all', app.api('source_items', jsonb_build_object('item_id', pg_temp.item('one', 'aa'))) #>> '{0,photos}', '["https://cdn.example.test/2.jpg", "https://cdn.example.test/1.jpg"]');
+select test.eq('the list of a shop has the first', (select r ->> 'photo' from jsonb_array_elements(app.api('stock', '{"shop": "photo-one"}') -> 'rows') r where r ->> 'title' like '% aa'), app.own_photo(pg_temp.item('one', 'aa'), 0, 'https://cdn.example.test/2.jpg'));
+select test.eq('the page of the item has all', app.api('source_items', jsonb_build_object('item_id', pg_temp.item('one', 'aa'))) #>> '{0,photos}', jsonb_build_array(app.own_photo(pg_temp.item('one', 'aa'), 0, 'https://cdn.example.test/2.jpg'), app.own_photo(pg_temp.item('one', 'aa'), 1, 'https://cdn.example.test/1.jpg'))::text);
 select test.ok('staff and jobs read the numbers', app.source_photo_counts() @> '{"photo_items": 6, "photos": 66, "photo_shops": 2, "photos_off": 0}' and app.d_sourcing('{}') -> 'totals' @> app.source_photo_counts(), app.source_photo_counts()::text);
 update app.setting set value = 'false' where key = 'source_site_photos';
-select test.ok('the switch hides them everywhere', pg_temp.row('aa') -> 'photo' = 'null' and app.api('source_items', jsonb_build_object('item_id', pg_temp.item('one', 'aa'))) #> '{0,photos}' = '[]' and app.api('stock', '{"shop": "photo-one"}')::text !~ 'cdn\.example' and not app.source_has_photos(pg_temp.id('one')));
+select test.ok('the switch hides them everywhere', pg_temp.row('aa') -> 'photo' = 'null' and app.api('source_items', jsonb_build_object('item_id', pg_temp.item('one', 'aa'))) #> '{0,photos}' = '[]' and app.api('stock', '{"shop": "photo-one"}')::text !~ 'cdn\.example|/media/site/' and not app.source_has_photos(pg_temp.id('one')));
 select test.ok('and the filter, its count and the order no longer count them', pg_temp.tents('{"attrs": {"has": "photo"}}') is null and not exists (select 1 from jsonb_array_elements(app.api('feed', '{"place": "photoville", "km": 40, "src": "shop", "facets": true}') -> 'cube') c where c -> 'f' ? 'has:photo'));
 update app.setting set value = 'true' where key = 'source_site_photos';
 
@@ -131,7 +131,7 @@ create function pg_temp.pontoon() returns text language sql as $$ select concat_
 select pg_temp.boat('{}');
 select test.eq('a feed that does not say whose photo it is still works', pg_temp.pontoon(), 'https://boook.ca/a.jpg');
 select pg_temp.boat('{"photo_from": {"name": "Sample Photo Marina", "url": "https://marina.example.test/boats", "more": "x"}}') as bs \gset
-select test.eq('a credit alone is a change', (:'bs'::jsonb ->> 'changed') || ' ' || pg_temp.pontoon(), '1 https://boook.ca/a.jpg Sample Photo Marina https://marina.example.test/boats');
+select test.eq('a credit alone is a change', (:'bs'::jsonb ->> 'changed') || ' ' || pg_temp.pontoon(), '1 https://boook.ca/a.jpg Sample Photo Marina');
 select test.eq('the same again is none', pg_temp.boat('{"photo_from": {"name": "Sample Photo Marina", "url": "https://marina.example.test/boats"}}') ->> 'changed', '0');
 update app.setting set value = 'false' where key = 'source_site_photos';
 select test.eq('the switch holds for them too', pg_temp.pontoon(), '');
