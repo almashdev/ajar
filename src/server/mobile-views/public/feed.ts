@@ -180,7 +180,7 @@ view({
     ] };
   },
   acts: {
-    next: { show: async (c) => ({ to: `/request/${String(c.body.item_id ?? '')}?${new URLSearchParams(STEP_ONE.map((k) => [k, String(c.body[k] ?? '')]))}` }) },
+    next: async (c) => ({ to: `/request/${String(c.body.item_id ?? '')}?${new URLSearchParams(STEP_ONE.map((k) => [k, String(c.body[k] ?? '')]))}` }),
     ask: run(askItem)
   }
 });
