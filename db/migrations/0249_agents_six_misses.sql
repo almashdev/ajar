@@ -44,8 +44,8 @@ select pg_temp.patch_fn('app.agent_op(text,text,jsonb)'::regprocedure, $o$  if p
   end if;
   if p_op not in ('call', 'finish') then$n$);
 
-revoke all on function app.site_words_error(text), app._agent_site_call(app.agent_item) from public, anon, authenticated;
-grant execute on function app.site_words_error(text), app._agent_site_call(app.agent_item) to service_role;
+revoke all on function app.site_words_error(text), app._agent_site_call(app.agent_item) from public, anon, authenticated, service_role;
+grant execute on function app.site_words_error(text) to service_role;
 
 -- Six ways a customer was missed or told something wrong, closed for good (kit 0.112.0, REQ-143). Apply after answer-order, with
 -- pg_temp.patch_fn (patch-fn.sql.tmpl) in front. A site with refund asks applies refund-once.sql.tmpl too.
@@ -199,22 +199,21 @@ $n$);
 select pg_temp.patch_fn('app.agent_op(text,text,jsonb)'::regprocedure, $o$status = 'queued' and priority <= v_max order by$o$, $n$status = 'queued'
       and (source = 'inbox' or priority <= v_max and a -> 'waiting' is distinct from 'true'::jsonb) order by$n$);
 
-revoke all on function app._agent_theirs(jsonb), app._agent_owes(jsonb, text), app._agent_wrote_again(app.agent_item, text), app._agent_reopen(app.agent_item), app._agent_money_error(uuid, text) from public, anon, authenticated;
-grant execute on function app._agent_theirs(jsonb), app._agent_owes(jsonb, text), app._agent_wrote_again(app.agent_item, text), app._agent_reopen(app.agent_item), app._agent_money_error(uuid, text) to service_role;
+revoke all on function app._agent_theirs(jsonb), app._agent_owes(jsonb, text), app._agent_wrote_again(app.agent_item, text), app._agent_reopen(app.agent_item), app._agent_money_error(uuid, text) from public, anon, authenticated, service_role;
 
 -- The same refund is asked for once (kit 0.112.0, REQ-143). For a site with app.refund_ask. A person who asks for the same amount on the same
 -- payment, order or stay while the first one waits or is on its way, or within ten minutes of it, is told so. A refund that rules made
--- (nobody asked for it by hand) is left alone. Test: src/sql/tests/62_six_misses.sql.
+-- (nobody asked for it by hand, or a lower price did) is left alone. Test: src/sql/tests/62_six_misses.sql.
 create function app._refund_once() returns trigger language plpgsql security definer set search_path = pg_catalog, pg_temp as $$
 declare
   -- where a refund ends as done, an approved one is still on its way; elsewhere approved is the end
   v_done boolean := exists (select 1 from pg_constraint c where c.conrelid = 'app.refund_ask'::regclass and c.contype = 'c' and pg_get_constraintdef(c.oid) ~ '''done''');
   o jsonb; n jsonb := to_jsonb(new); v_money text := '$' || to_char(new.amount_cents / 100.0, 'FM999999990.00');
 begin
-  if new.asked_by is null then return new; end if;
+  if new.asked_by is null or n -> 'price_credit' = 'true'::jsonb then return new; end if;
   perform pg_advisory_xact_lock(hashtext('app.refund_once'));
   select to_jsonb(r) into o from app.refund_ask r
-   where r.amount_cents = new.amount_cents and r.id <> new.id
+   where r.amount_cents = new.amount_cents and r.id <> new.id and to_jsonb(r) -> 'price_credit' is distinct from 'true'::jsonb
      and to_jsonb(r) - '{id,amount_cents,asked_by,status}'::text[] @> (select jsonb_object_agg(k, n -> k) from unnest(array['payment_id', 'booking_id', 'request_id', 'job_id', 'project_id', 'sale_order_id']) k where n ? k)
      and (r.status in ('waiting', 'sending') or r.status = 'approved' and v_done or r.status in ('done', 'approved') and coalesce(r.decided_at, r.created_at) > now() - interval '10 minutes')
    order by r.created_at desc limit 1;
@@ -224,8 +223,7 @@ begin
     else format('A refund of %s on this went out a moment ago. To send the same amount again, wait ten minutes.', v_money) end using errcode = 'P0001';
 end $$;
 create trigger refund_ask_once before insert on app.refund_ask for each row execute function app._refund_once();
-revoke all on function app._refund_once() from public, anon, authenticated;
-grant execute on function app._refund_once() to service_role;
+revoke all on function app._refund_once() from public, anon, authenticated, service_role;
 
 -- a message or lead nobody answered is found for 60 days, not 14: one from before the agents were switched on was never taken (a chat stays at 14)
 select pg_temp.patch_fn('app._agent_inbox(text,timestamptz)'::regprocedure, $o$m.at > p_now - interval '14 days'$o$, $n$m.at > p_now - interval '60 days'$n$);
