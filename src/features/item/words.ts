@@ -19,6 +19,7 @@ export const awayText = (km: number | null, here: { name: string; me: boolean },
 export const exampleTag = (src: string) => (src.startsWith('/examples/drawn/') ? 'Example picture' : 'Example photo');
 export const exampleNote = (src: string) => `${exampleTag(src)}, not the exact item`;
 /** After sending: the heading and one line. */
+export const PASSED = 'That pickup time has passed. Choose a later time or another day.';
 export const SENT: [string, string] = ['Request sent', 'We will email you to confirm your price and dates.'];
 /** What a request asks besides the days, the same on the website and in the phone app (REQ-051). */
 export const HEARD: Array<[string, string]> = [['google', 'Google'], ['instagram', 'Instagram'], ['tiktok', 'TikTok'], ['facebook', 'Facebook'], ['fb_marketplace', 'Facebook Marketplace'], ['kijiji', 'Kijiji'], ['word_of_mouth', 'A friend or family'], ['repeat', 'I rented before'], ['other', 'Somewhere else']];

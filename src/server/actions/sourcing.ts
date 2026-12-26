@@ -7,6 +7,8 @@ import { sendAll } from '@/server/mail';
 import { appCall } from '@/server/app-context';
 import { human } from '@/server/human';
 import { toE164 } from '@/lib/format';
+import { pickupPassed } from '@/lib/dates';
+import { PASSED } from '@/features/item/words';
 import { PHOTOS_OFF } from '@/features/sourcing/words';
 import type { Result } from '@/features/forms/Form';
 
@@ -31,6 +33,7 @@ export async function askItem(fd: FormData): Promise<Result> {
   const missing = [...(start ? [] : ['First day']), ...(end ? [] : ['Last day']), ...(a || str(fd, 'first') ? [] : ['First name']), ...(a || str(fd, 'last') ? [] : ['Last name']), ...(a || str(fd, 'email') ? [] : ['Email']),
     ...(phone ? [] : ['Phone']), ...(handover === 'delivery' && !str(fd, 'address', 300) ? ['Delivery address'] : []), ...(ticked(fd, 'agree') ? [] : ['I agree to the terms'])];
   if (missing.length) return { ok: false, missing };
+  if (pickupPassed(start, str(fd, 'time_from', 5))) return { ok: false, message: PASSED };
   try {
     const r = await api<{ id: string; notices: Notices }>('item_ask_create', { ...(a ? { account_id: a.id } : { first: str(fd, 'first', 40), last: str(fd, 'last', 40), email: str(fd, 'email'), marketing: ticked(fd, 'marketing') }),
       item_id: item, start, end, phone, handover, address: str(fd, 'address', 300), time_from: str(fd, 'time_from', 5), time_to: str(fd, 'time_to', 5), quantity: str(fd, 'quantity', 3).replace(/\D/g, ''), heard: str(fd, 'heard', 40), message: str(fd, 'message', 2000) });
