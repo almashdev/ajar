@@ -134,7 +134,7 @@ async function rentals(): Promise<unknown> {
   await sendAll([...c.notices, ...l.notices]);
   return { notices: r.notices.length + c.notices.length + l.notices.length };
 }
-/** Rentals that start soon and are not ready, people who wait at the door, checks nobody did, IDs not sent again (0200). */
+/** Rentals that start soon and are not ready, people who wait at the door, checks nobody did, IDs not sent again (0201). */
 async function rentalWatch(): Promise<unknown> {
   const { notices, ...open } = await api<Notices & Record<string, number>>('tick_watch');
   await sendAll(notices as unknown as Notices['notices']);

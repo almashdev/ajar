@@ -1,4 +1,4 @@
--- 0200 The deposit hold (tries, another card, renewals, a changed amount), what a hold waits for, good to go, the watch near
+-- 0201 The deposit hold (tries, another card, renewals, a changed amount), what a hold waits for, good to go, the watch near
 -- a start, the exact fix of an ID, and the nearest free days (REQ-112).
 select test.suite('deposit and start');
 update app.setting set value = 'false' where key in ('require_lister_approval', 'payout_auto', 'id_check_on', 'require_verified_email');

@@ -1,4 +1,4 @@
--- 0200 The deposit and the start of a rental (REQ-112; reference platform REQ-0726, 1084, 1274, 1361, 1367, 1382, 1384, 1390).
+-- 0201 The deposit and the start of a rental (REQ-112; reference platform REQ-0726, 1084, 1274, 1361, 1367, 1382, 1384, 1390).
 -- A refused deposit hold is tried again every three hours, and near an hourly start every half hour. The renter can place it
 -- with the same card or another one. A hold is renewed before the bank lets it go, and a changed deposit replaces it. A hold
 -- is not let go while somebody wrote about damage, a claim is open or money is owed. Staff, the lister and the renter see
@@ -807,4 +807,4 @@ do $$ declare f regprocedure; begin
     execute format('revoke all on function %s from public, anon, authenticated', f); execute format('grant execute on function %s to service_role', f);
   end loop;
 end $$;
-update app.schema_marker set version = 200, applied_at = now();
+update app.schema_marker set version = 201, applied_at = now();
