@@ -12,10 +12,20 @@ insert into app.source_business (source, source_ref, name, place_id, account_id,
 insert into app.source_claim_mail (business_id, to_email, status, page_email, page_sure, found_url, no_solicit) select id, x.m, 'held', x.m, x.m, website || 'contact', false from app.source_business b, lateral (select 'info@' || split_part(b.website, '/', 3) as m) x where source_ref like 'turn-%';
 select test.eq('both pass every other line', (select count(*)::int from app.source_claim_mail m join app.source_business b on b.id = m.business_id where b.source_ref like 'turn-%' and app.invite_block(m) is null), 2);
 select test.ok('the Admin sees how many have their turn now', (app.invite_counts() ->> 'turn')::int between 1 and (app.invite_counts() ->> 'ready')::int - 1);
+update app.setting set value = case key when 'invite_from_hour' then '0' else '24' end::jsonb where key in ('invite_from_hour', 'invite_to_hour'); -- 0218: at any hour here
 create temp table kept as select key, value from app.setting where key in ('sourced_claim_email_on', 'invite_mail_address', 'mail_events_at', 'invite_daily_cap', 'invite_warm_start');
 update app.source_claim_mail set complained_at = null, bounced_at = null where complained_at is not null or bounced_at is not null;
 update app.setting set value = case key when 'sourced_claim_email_on' then 'true' when 'invite_mail_address' then '"100 Sample Street, Toronto, Ontario M5V 0A0"' when 'mail_events_at' then to_jsonb(now()::text) else '100' end::jsonb, updated_at = clock_timestamp() where key in (select key from kept);
 select app.api('source_claim_release', '{"limit": 100}') as r \gset
 select test.eq('only the one with its turn is written to', (select string_agg(b.source_ref || ' ' || m.status, ',' order by b.source_ref) from app.source_claim_mail m join app.source_business b on b.id = m.business_id where b.source_ref like 'turn-%'), 'turn-no held,turn-yes queued');
+-- 0218: after a comparison with Boook only a shop that both list waits, and one added since then
+update app.source_claim_mail set status = 'held', invited_at = null where business_id in (select id from app.source_business where source_ref like 'turn-%');
+select test.ok('the list holds hashes and days, no name', (select bool_and(k ~ '^[0-9a-f]{64}$' and coalesce(v, '2026-01-01') ~ '^\d{4}-\d\d-\d\d$') from jsonb_each_text(app.invite_domains()) x(k, v)));
+select test.ok('both shops are on it', app.invite_domains() ? app.invite_domain_key(split_part(:'yes', '/', 3)) and app.invite_domains() ? app.invite_domain_key(split_part(:'no', '/', 3)));
+select app.invite_compare('replace', app.invite_domains(), jsonb_build_object(app.invite_domain_key(split_part(:'yes', '/', 3)), current_date - 3)) as c \gset
+select app.api('source_claim_release', '{"limit": 100}') as r \gset
+select test.eq('Boook wrote to one 3 days ago: it waits, though it has its turn; the other is only on our list and goes', (select string_agg(b.source_ref || ' ' || m.status, ',' order by b.source_ref) from app.source_claim_mail m join app.source_business b on b.id = m.business_id where b.source_ref like 'turn-%'), 'turn-no queued,turn-yes held');
+select test.eq('and our list says that we wrote today', app.invite_domains() ->> app.invite_domain_key(split_part(:'no', '/', 3)), ((now() at time zone 'America/Toronto')::date)::text);
+delete from app.invite_compared where true;
 update app.setting s set value = k.value from kept k where k.key = s.key;
 delete from app.source_business where source_ref in ('turn-yes', 'turn-no');

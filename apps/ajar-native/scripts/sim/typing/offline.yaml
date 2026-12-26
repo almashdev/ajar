@@ -1,0 +1,9 @@
+# A page opened before, opened again with the site gone. The workflow stops the demo site between the two halves.
+appId: rent.ajar.app
+---
+- launchApp: { stopApp: true }
+- openLink: ajar://account/calendar
+- extendedWaitUntil: { visible: 'Weak or no signal\. .*', timeout: 60000 }
+- assertNotVisible: No connection.*
+- assertNotVisible: This page did not open
+- takeScreenshot: no-signal-page-opened-before

@@ -4,6 +4,10 @@
 import { useEffect, useState, type ComponentType } from 'react';
 import { registerRootComponent } from 'expo';
 import * as SecureStore from 'expo-secure-store';
+import { startErrorReports } from '@almash/kit/native-app/problem';
+
+// a page that failed to draw is kept by the demo site; the workflow fails on it, because a picture alone passes
+startErrorReports({ url: 'http://127.0.0.1:3108/api/client-error', version: 'simulator' });
 
 const opts = { keychainAccessible: SecureStore.WHEN_UNLOCKED_THIS_DEVICE_ONLY };
 async function signIn() {

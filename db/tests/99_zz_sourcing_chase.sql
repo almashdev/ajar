@@ -171,6 +171,7 @@ select test.ok('the member is told once that it is taken', exists (select 1 from
 select test.eq('the unclaimed shops still got nothing', pg_temp.told_any(), 0::bigint);
 
 select app.api('mail_event', '{"connected": true}'); -- 0154: the bounce and complaint reports are connected
+update app.setting set value = case key when 'invite_from_hour' then '0' else '24' end::jsonb where key in ('invite_from_hour', 'invite_to_hour'); -- 0218: at any hour here
 -- invitations: ready only with the public page the address stands on, and no note against it; capped a day; the sender has an address
 update app.setting set value = 'true' where key = 'sourced_claim_email_on';
 select test.eq('without our mailing address nothing goes', app.api('source_claim_release') ->> 'stopped', 'the mailing address is empty');
