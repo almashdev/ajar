@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { headers } from 'next/headers';
 import { redirect } from 'next/navigation';
+import { KeepPlace } from '@almash/kit/ui/keep-place';
 import { api } from '@/lib/db/repo';
 import { currentAccount } from '@/server/account';
 import { accountChecks, unreadUpdates } from '@/server/account-state';
@@ -22,12 +23,12 @@ export default async function AccountLayout({ children }: { children: React.Reac
     settle(api<{ notice: TermsNoticeData | null }>('terms_pending', { account_id: a.id }), { notice: null }, 'terms notice'),
     store ? [] : accountChecks(a.id), store ? 0 : unreadUpdates(a.id)]);
   const notice = a.acting ? null : <TermsNotice notice={t.notice} />;
-  if (store) return <><p className="wrap narrow" style={{ paddingTop: 16, marginBottom: 0 }}><Link href="/account">Back to my rentals</Link></p>{children}{notice}</>;
+  if (store) return <><p className="wrap narrow" style={{ paddingTop: 16, marginBottom: 0 }}><Link href="/account">Back to my rentals</Link></p>{children}{notice}<KeepPlace /></>;
   return (
     <div className="acct">
       <AccountNav status={a.lister_status} unread={unread} />
       <div className="acct-main"><CheckLine checks={checks} />{children}</div>
-      {notice}
+      {notice}<KeepPlace />
     </div>
   );
 }

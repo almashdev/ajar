@@ -1,3 +1,4 @@
+import { KeepPlace } from '@almash/kit/ui/keep-place';
 import { sayPhone } from '@/lib/format';
 import { isValidElement, Suspense } from 'react';
 import { PageSeen } from '@almash/kit/alerts/seen';
@@ -39,7 +40,7 @@ export function Shell({ staff, o, sorts, children }: { staff: Staff; o: Overview
         <PortalMenu groups={groups}><p className="side-who small">{who}</p>{out}<DeskAlerts count={waiting} /></PortalMenu>
         <main id="main" className="main"><SortPrefs saved={sorts}>{children}</SortPrefs></main>
       </div>
-      <TrayMount queue="staff" user={staff.id} /><Live /><TableCards /><Suspense fallback={null}><PageSeen seen={seeAlerts} unread={o.alerts_unread} /></Suspense>
+      <TrayMount queue="staff" user={staff.id} /><KeepPlace /><Live /><TableCards /><Suspense fallback={null}><PageSeen seen={seeAlerts} unread={o.alerts_unread} /></Suspense>
     </>
   );
 }
