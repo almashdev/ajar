@@ -14,6 +14,8 @@ export function PortalMenu({ groups, children }: { groups: MenuGroup[]; children
   // open on the page it was opened on: a new page closes it without an effect
   const [openOn, setOpenOn] = useState<string | null>(null);
   const [q, setQ] = useState(''), [folds, setFolds] = useState<Record<string, boolean>>({});
+  // words typed while the page was still loading (a slow phone) search too
+  useEffect(() => { if (jump.current?.value) setQ(jump.current.value); }, []);
   const open = openOn === path, here = deskOf(path)?.href;
   const setOpen = (v: boolean) => setOpenOn(v ? path : null);
   useEffect(() => {
