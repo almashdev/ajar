@@ -1,4 +1,4 @@
-# The feed keeps one order with Boook.ca (0231, platform REQ-129, 2026-12-26)
+# The feed keeps one order with Boook.ca (0233, platform REQ-129, 2026-12-26)
 
 Ajar and Boook.ca each sorted their list in a way of their own. Both now call one rule from the kit (`sql/feed-order.sql.tmpl`, kit 0.106.0).
 

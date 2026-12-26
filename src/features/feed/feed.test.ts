@@ -71,6 +71,6 @@ test('two of a kind do not stand side by side while there is something else', ()
 });
 
 test('the order is the kit\'s own, letter for letter: a change is made there, for every site', () => {
-  const rule = readFileSync(new URL('../../../node_modules/@almash/kit/src/sql/feed-order.sql.tmpl', import.meta.url), 'utf8'), ours = readFileSync(new URL('../../../db/migrations/0231_feed_order.sql', import.meta.url), 'utf8');
+  const rule = readFileSync(new URL('../../../node_modules/@almash/kit/src/sql/feed-order.sql.tmpl', import.meta.url), 'utf8'), ours = readFileSync(new URL('../../../db/migrations/0233_feed_order.sql', import.meta.url), 'utf8');
   assert.ok(ours.includes(rule.slice(rule.indexOf('create function app.feed_score')).trim()));
 });

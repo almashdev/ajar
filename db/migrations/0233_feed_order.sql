@@ -1,4 +1,4 @@
--- 0231 REQ-129: the feed keeps the one order that Boook.ca has too, from the kit (sql/feed-order.sql.tmpl): nearest first, sellers
+-- 0233 REQ-129: the feed keeps the one order that Boook.ca has too, from the kit (sql/feed-order.sql.tmpl): nearest first, sellers
 -- and kinds in turn, a price and a real photo count. New here: a step of 25 km holds six of a kind, so the many stays of a city do not
 -- push the boats and drivers behind all of them. The near circle leaves out far shop items only: of the others, whatever could
 -- stand on the page asked for is kept.
@@ -35,4 +35,4 @@ begin
   perform set_config('check_function_bodies', 'on', true);
 end $do$;
 
-update app.schema_marker set version = 231, applied_at = now();
+update app.schema_marker set version = 233, applied_at = now();

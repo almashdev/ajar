@@ -1,0 +1,21 @@
+import 'server-only';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { photoCache } from '@almash/kit/supply/photo-cache';
+import { appUrl } from '@/lib/env';
+
+// only the picture formats a website shows as a photo, told by the first bytes: no SVG or anything else reaches the library
+const isPhoto = (b: Uint8Array) => { const h = Buffer.from(b.subarray(0, 16)).toString('latin1'); return h.startsWith('\xff\xd8\xff') || h.startsWith('\x89PNG') || h.startsWith('GIF8') || (h.startsWith('RIFF') && h.slice(8, 12) === 'WEBP') || /^....ftyp(avif|avis)/s.test(h); };
+
+async function resize(body: Uint8Array, width: number): Promise<Uint8Array | null> {
+  if (!isPhoto(body)) return null;
+  const { default: sharp } = await import('sharp');
+  return sharp(body, { limitInputPixels: 25_000_000 }).timeout({ seconds: 10 }).rotate().resize({ width, height: width, fit: 'inside', withoutEnlargement: true }).flatten({ background: '#fff' }).jpeg({ quality: 76, mozjpeg: true }).toBuffer();
+}
+
+let cache: ReturnType<typeof photoCache> | null = null;
+/** Kept in the container's own temporary space, 400 MB at most: it fills again by itself after a release. */
+export function shopPhoto(url: string, width: number): Promise<Uint8Array | null> {
+  cache ??= photoCache({ dir: join(tmpdir(), 'shop-photos'), userAgent: `Ajar photo reader (+${appUrl()}/photo-credits)`, referer: `${appUrl()}/`, resize, allowPrivate: process.env.APP_ENV === 'test' });
+  return cache(url, width);
+}

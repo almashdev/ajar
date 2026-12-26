@@ -161,7 +161,7 @@ export const TEMPLATES: Record<string, Make> = {
       p('Renters nearby can ask for your items. If you want those requests yourself, claim your page: it is free, you see each request on your leads page, and we email you when one comes in.'),
       btn('See and claim my page', `${o}/claim/${s(d, 'token')}`),
       p('Do not want to be listed? Remove your business from Ajar with this button and we never write again. It always works.'), btn('Remove my business', `${o}/claim/${s(d, 'remove') || s(d, 'token')}?remove=1`),
-      ...(d.photos ? [p('The photos on your page are loaded from your own website.'), btn('Remove my photos', `${o}/claim/${s(d, 'remove') || s(d, 'token')}?do=photos`)] : []),
+      ...(d.photos ? [p('Ajar shows a copy of the photos from your own website.'), btn('Remove my photos', `${o}/claim/${s(d, 'remove') || s(d, 'token')}?do=photos`)] : []),
       small(`We write to the address your business shows at ${s(d, 'found_url')}.`)],
     address: s(d, 'address'), footer: [`Sent by Ajar. Questions: ${s(d, 'contact')}, or reply to this email.`] }),
   // a business takes over its page (REQ-112). Every email with a link also has the way out.

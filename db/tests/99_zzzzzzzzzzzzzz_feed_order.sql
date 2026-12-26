@@ -1,4 +1,4 @@
--- 0231 REQ-129: the one order of the feed, the same as on Boook.ca (the kit's app.feed_score and app.feed_step). Its own town.
+-- 0233 REQ-129: the one order of the feed, the same as on Boook.ca (the kit's app.feed_score and app.feed_step). Its own town.
 select test.suite('the one order of the feed');
 create function pg_temp.f(j text) returns jsonb language sql as $$ select app.api('feed', '{"place": "stepton", "km": 100}'::jsonb || j::jsonb) $$;
 create function pg_temp.t(j text) returns text language sql as $$ select string_agg(r ->> 'title', ', ' order by n) from jsonb_array_elements(pg_temp.f(j) -> 'rows') with ordinality x(r, n) $$;
