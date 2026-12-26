@@ -185,6 +185,7 @@ Source: this repo's email catalogue plus the kit investor emails. Reference: the
 | `lister_step_your_turn` | lister | transactional |  | yes |
 | `lister_step_nudge` | lister | transactional |  | yes |
 | `lister_lead_new` | lister | transactional | A renter asks a claimed rental business for an item, or the lead chase asks it (REQ-105) | yes |
+| `lister_interest` | lister | transactional | Somebody looked at a claimed business's item for a while or left a request unsent; at most once a day (REQ-051, 0232) | yes |
 | `lister_question_new` | lister | transactional | A member asks a question on a listing (REQ-122, 0159) | yes |
 | `renter_question_answered` | renter | transactional | The lister answers a question for the first time (REQ-122, 0159) | yes |
 | `renter_ask_team` | renter | transactional | A renter asked a shop that has not joined: our team contacts it (REQ-031, 0156) | yes |
