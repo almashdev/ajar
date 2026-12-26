@@ -38,10 +38,16 @@ export default async function Sourcing() {
       <dl className="kv" data-testid="sourcing-totals"><dt>Businesses</dt><dd>{t.businesses} ({t.claimed} claimed, {t.opted_out} removed)</dd><dt>Hidden (doubtful or a second entry)</dt><dd>{t.hidden}</dd><dt>Kinds of item</dt><dd>{t.items}</dd><dt>Real items from their websites</dt><dd>{t.stock} ({t.read} shops read)</dd><dt>Photos from their websites</dt><dd>{t.photos} on {t.photo_items} items of {t.photo_shops} shops ({t.photos_off} shops said no)</dd></dl>
       <h2>Requests</h2>
       <dl className="kv" data-testid="pass-totals"><dt>Requests followed</dt><dd>{q.asked}</dd><dt>Passed on</dt><dd>{q.passed_on} {q.passed_on === 1 ? 'time' : 'times'}</dd><dt>Answered with a yes</dt><dd>{q.answered}</dd><dt>Waiting now</dt><dd>{q.waiting}</dd></dl>
+      {q.finish.length ? <><h3>Bookings to finish</h3><p className="small muted">A business said yes. Confirm the pickup and the price with both, then close the To do. Do not give either side the other’s details.</p>
+        <div className="stack">{q.finish.map((f) => <section key={f.chain_id} className="card stack" data-testid="book-finish"><h4 style={{ margin: 0 }}>{f.title}, {dayRange(f.start_date, f.end_date)}</h4>
+          <p className="small">{f.renter}{f.renter_phone ? <> · <a href={`tel:${f.renter_phone}`}>{sayPhone(f.renter_phone)}</a></> : null} · <a href={`mailto:${f.renter_email}`}>{f.renter_email}</a></p>
+          <p className="small">{f.business}{f.business_phone ? <> · <a href={`tel:${f.business_phone.replace(/[^+0-9]/g, '')}`}>{sayPhone(f.business_phone)}</a></> : null}</p>
+          <p className="small muted">{f.needs}</p></section>)}</div></> : null}
       <h3>Shops to phone for a renter</h3>
       <p className="small muted">These renters asked a shop that has not joined, or everyone on Ajar was asked. Phone the nearest shop, then press what it said: the renter is told at once.</p>
       {q.calls.length ? <div className="stack">{q.calls.map((c) => <section key={c.chain_id} className="card stack" data-testid="lead-call"><h4 style={{ margin: 0 }}>{c.title}, {dayRange(c.start_date, c.end_date)}</h4>
-        <p className="small muted">{c.renter_first} asked {when(c.created_at)}{c.message ? `: ${c.message}` : ''}</p>
+        <p className="small muted">{c.renter} asked {when(c.created_at)}. {c.needs}</p>
+        <p className="small">{c.renter_phone ? <><a href={`tel:${c.renter_phone}`}>{sayPhone(c.renter_phone)}</a> · </> : null}<a href={`mailto:${c.renter_email}`}>{c.renter_email}</a></p>
         {c.shops.length ? c.shops.map((s) => <div key={s.item_id} className="row"><span>{whoWord(s)} {s.phone ? <a href={`tel:${s.phone.replace(/[^+0-9]/g, '')}`}>{sayPhone(s.phone)}</a> : null}</span>
           <Do name="lead_call" values={{ chain_id: c.chain_id, item_id: s.item_id, answer: 'yes' }} label="It said yes" confirm={`Tell ${c.renter_first} that ${s.name} said yes?`} /><Do name="lead_call" values={{ chain_id: c.chain_id, item_id: s.item_id, answer: 'no' }} label="It said no" variant="ghost sm" /></div>) : <p className="small">No shop nearby has a phone number on record.</p>}</section>)}</div> : <p className="muted">Nobody to phone.</p>}
       <h2>Invitations</h2>

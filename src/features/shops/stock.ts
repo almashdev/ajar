@@ -3,7 +3,7 @@ import type { FeedRow, PhotoFrom } from '@/features/feed/types';
 
 // The real items of rental shops, read from each shop's own website: a name, the price the shop states, the page and the day
 // it was read. Ajar never presents such a price as its own.
-export interface StockRow { id: string; title: string; category_id: string; tag: string; day: number | null; weekend: number | null; week: number | null; flat: number | null; url: string | null; read_at: string; slug: string; shop: string; place_id: string; place: string; joined: boolean; km: number | null; /** the first photo of the shop's own website, and that page */ photo: string | null; photo_from: PhotoFrom | null }
+export interface StockRow { id: string; title: string; category_id: string; tag: string; day: number | null; weekend: number | null; week: number | null; flat: number | null; read_at: string; slug: string; shop: string; place_id: string; place: string; joined: boolean; km: number | null; /** the first photo of the shop's own website */ photo: string | null; photo_from: PhotoFrom | null }
 export interface Stock { total: number; /** there are more than `total` */ more: boolean; rows: StockRow[]; cats?: Array<{ id: string; n: number }>; read_at?: string | null }
 export const NO_STOCK: Stock = { total: 0, more: false, rows: [] };
 export const STOCK_PER = 24;

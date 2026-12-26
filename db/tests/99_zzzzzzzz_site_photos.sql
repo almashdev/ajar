@@ -24,8 +24,8 @@ select test.eq('at most 30; none when there is no list or the address is too lon
 select test.throws('the table itself refuses a bad address', format($$update app.source_item set photos = '{http://cdn.example.test/1.jpg}' where id = %L$$, pg_temp.item('one', 'aa')), 'violates check');
 
 -- where they show
-select test.eq('a card has the first photo, whose it is and the page it stands on', (pg_temp.row('aa') ->> 'photo') || ' ' || (pg_temp.row('aa') #>> '{photo_from,name}') || ' ' || (pg_temp.row('aa') #>> '{photo_from,url}'), 'https://cdn.example.test/2.jpg Sample Photo Tents https://tents.example.test/gallery/aa');
-select test.eq('without a page of the photos the credit opens the page of the item', pg_temp.row('bb') #>> '{photo_from,url}', 'https://tents.example.test/bb');
+select test.eq('a card has the first photo and whose it is', (pg_temp.row('aa') ->> 'photo') || ' ' || (pg_temp.row('aa') #>> '{photo_from,name}'), 'https://cdn.example.test/2.jpg Sample Photo Tents');
+select test.ok('the credit never links to the business', not (pg_temp.row('aa') -> 'photo_from') ? 'url' and not (pg_temp.row('bb') -> 'photo_from') ? 'url');
 select test.ok('a card carries one photo, not the list, and none when there is none', not pg_temp.row('aa') ? 'photos' and pg_temp.row('dd') -> 'photo' = 'null' and pg_temp.row('dd') -> 'photo_from' = 'null');
 create function pg_temp.tents(p jsonb) returns text language sql as $$ select string_agg(right(r ->> 'title', 2), ',' order by n) from jsonb_array_elements(app.api('feed', '{"place": "photoville", "km": 40, "per": 48, "src": "shop"}' || p) -> 'rows') with ordinality t(r, n) where r ->> 'title' like 'Sample photo tent %' $$;
 select test.eq('the filter for photos of the exact item finds the shop''s items that have one', (select string_agg(x, ',' order by x) from unnest(string_to_array(pg_temp.tents('{"attrs": {"has": "photo"}}'), ',')) x), 'aa,bb,cc');
