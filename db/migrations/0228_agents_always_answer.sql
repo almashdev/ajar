@@ -212,8 +212,8 @@ begin
     k_title := left('Still waits for a person: ' || t.title, 140);
     insert into app.agent_handback_told (source, at) values (t.source, p_now);
     v := case when t.assignee_staff_id is not null then array[t.assignee_staff_id] end;
-    if v is null then select array_agg(s.id) into v from app.staff s where s.active and s.role = t.role and s.email not like '%@agents.invalid'; end if;
-    if v is null then select array_agg(s.id) into v from app.staff s where s.active and (s.owner or s.role = 'admin') and s.email not like '%@agents.invalid'; end if;
+    if v is null then select array_agg(s.id) into v from app.staff s where s.active and s.role = t.role and s.email not like '%@' || 'agents.invalid'; end if;
+    if v is null then select array_agg(s.id) into v from app.staff s where s.active and (s.owner or s.role = 'admin') and s.email not like '%@' || 'agents.invalid'; end if;
     perform app.todo_tell(v, 'staff_request', k_title, t.detail, t.url);
     n := n + 1;
   end loop;
