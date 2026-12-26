@@ -182,6 +182,8 @@ update app.source_business set website = 'https://s' || left(md5(id::text), 8) |
 update app.source_business set site_first = true where place_id = 'ottawa' and email is not null;
 select app.source_mail_fact(id, email, 'https://shop.example.test/contact', true) from app.source_business where email = 'bikes@example.test';
 select test.ok('a page that says no commercial email holds it', app.invite_counts() -> 'why' @> '[{"why": "the page asks for no commercial email"}]' and (app.invite_counts() ->> 'ready')::integer = 2);
+select pg_get_functiondef('app.invite_turn(text,boolean,date)'::regprocedure) as real_turn \gset
+create or replace function app.invite_turn(p_email text, p_second boolean, p_day date) returns boolean language sql immutable set search_path = app, pg_temp as 'select true'; -- 0209: every day is a turn here
 update app.setting set value = '1' where key = 'invite_daily_cap';
 select app.api('source_claim_release') as rel1 \gset
 select test.eq('the day cap holds', jsonb_array_length(:'rel1'::jsonb -> 'notices') + jsonb_array_length(app.api('source_claim_release') -> 'notices'), 1);
@@ -189,6 +191,7 @@ update app.setting set value = '25' where key = 'invite_daily_cap';
 select app.source_mail_fact(id, email, 'https://shop.example.test/contact', false) from app.source_business where email = 'bikes@example.test';
 select app.api('source_claim_release') as rel \gset
 select test.eq('the rest go', jsonb_array_length(:'rel'::jsonb -> 'notices'), 2);
+:real_turn;
 select test.eq('as the free account email', :'rel'::jsonb #>> '{notices,0,code}', 'business_claim_invite');
 select (:'rel1'::jsonb -> 'notices') || (:'rel'::jsonb -> 'notices') as rels \gset
 select n #>> '{data,token}' as boats_token, n #>> '{data,remove}' as boats_remove from jsonb_array_elements(:'rels'::jsonb) n where n #>> '{to,0}' = 'boats@example.test' \gset
