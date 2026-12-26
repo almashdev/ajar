@@ -104,7 +104,7 @@ A list with 8 rows or more has tools above it.
 9. The request shows whether the rental terms are signed; staff can open the signed copy.
 10. To cancel a confirmed rental, press **Cancel the rental**, write why (both sides read it) and press **Cancel and refund**. Leave the refund empty to give back everything paid.
 11. **Good to go** or **Not yet** shows for an accepted or booked rental: the signed terms, the payment, the ID until the last day, the deposit and the address. It lists only what is missing and who has to do it. Read it before you tell anybody to come.
-12. To change a rental, press **Change the days or the price**, fill what changes, write the message to the renter and press **Save the change**. Before payment the renter signs and pays the new total, and the older payment link closes. After payment a higher price goes under **Still to pay**, and a lower one makes one refund that waits on **Refund approvals** for an Admin who did not change the price. Money that was not paid by card goes back through a Finance to do. The lister's share follows.
+12. To change a rental, press **Change the days or the price**, fill what changes, write the message to the renter and press **Save the change**. Before payment the renter signs and pays the new total, and the older payment link closes. After payment a higher price goes under **Still to pay**, and a lower one makes one refund that waits on **Refund approvals** for an Admin who did not change the price. Money that was not paid by card goes back through a Finance to do. The lister's share follows. A price more than 30 percent below the agreed one needs an Admin; an Admin sets that percent in Settings.
 13. To save a change without an email, untick **Tell the renter and the lister by email**. Press **Email the last change** when they may know.
 14. **Still to pay** on the request lists what the renter has open.
 
@@ -126,7 +126,7 @@ Returned | The item is back; the hold is released.
 
 1. Open **Book it now** and search for the item. Press **Choose**.
 2. Fill the renter's email (their Ajar account), the days, a price for the whole rental if it differs, and why you are booking for them.
-3. Press **Book it for the renter**. They get an email to sign the rental terms and pay. Nothing is booked until they pay.
+3. A typed price more than 30 percent below the listing needs an Admin. Press **Book it for the renter**. They get an email to sign the rental terms and pay. Nothing is booked until they pay.
 4. Not ready? Fill the form and press **Save draft**. Your drafts are listed below; only you see them.
 5. A renter who is deciding: hold the days with **Hold the days**. The hold ends by itself after a day; **Let go** ends it now.
 

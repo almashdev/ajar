@@ -105,7 +105,7 @@ sort: 12
 
 ## Answer a rent request {#answer}
 1. Open the request under Requests for my items.
-2. Press **Accept** or **Decline**, or offer other days or another price and press **Send the offer**.
+2. Press **Accept** or **Decline**, or offer other days or another price and press **Send the offer**. A price far below your listing is asked about once: if it is right, send it again.
 3. To change an offer that waits, press **Change the offer**, then **Send the new offer**. The offer before it no longer counts.
 4. Ask a question with **Ask the renter**. Reply with **Send message**.
 5. When the item comes back, press **Mark as returned**.

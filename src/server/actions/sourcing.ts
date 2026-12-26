@@ -31,7 +31,8 @@ export async function answerLead(fd: FormData): Promise<Result> {
   const a = await currentAccount();
   if (!a) return { ok: false, message: 'Sign in to continue.' };
   try {
-    const r = await api<{ status: string; notices: Notices }>('item_ask_answer', { account_id: a.id, id: str(fd, 'id', 40), action: str(fd, 'action', 10), note: str(fd, 'note', 2000), price: str(fd, 'price', 20), start: str(fd, 'start', 10), end: str(fd, 'end', 10) });
+    const r = await api<{ status: string; notices: Notices; check?: string }>('item_ask_answer', { account_id: a.id, id: str(fd, 'id', 40), action: str(fd, 'action', 10), note: str(fd, 'note', 2000), price: str(fd, 'price', 20), start: str(fd, 'start', 10), end: str(fd, 'end', 10) });
+    if (r.check) return { ok: false, message: r.check };
     await sendAll(r.notices);
     return { ok: true, message: r.status === 'answered' ? 'Sent. The renter has your yes, and everyone else is told it is taken.' : r.status === 'talking' ? 'Sent. The renter says yes or no to your offer.' : 'Done. We ask someone else for the renter.' };
   } catch (e) { return { ok: false, message: said(e) }; }

@@ -17,6 +17,7 @@ async function run(fd: FormData, name: string, keys: string[], ok: string | ((r:
   if (!a) return SIGN_IN;
   try {
     const r = await api<Notices & Record<string, unknown>>(name, { ...fields(fd, keys), account_id: a.id });
+    if (typeof r?.check === 'string') return { ok: false, message: r.check };
     await sendAll(r?.notices);
     return typeof ok === 'string' ? { ok: true, message: ok } : ok(r);
   } catch (e) { return { ok: false, message: said(e) }; }
