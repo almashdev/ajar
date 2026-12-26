@@ -25,3 +25,8 @@ select app.api('item_ask_create', jsonb_build_object('item_id', :'item', 'accoun
 select test.eq('a sent request replaces the look', (select string_agg(stage, ',') from app.biz_lead where item_id = :'item'), 'request');
 select app.account_erase(:'lou');
 select test.eq('an erased account is nobody''s news', (select count(*) from app.biz_lead where item_id = :'item'), 0::bigint);
+-- a request typed on the item page and not sent reaches the business the same way
+select test.mk_account('UmaUnsent') as uma \gset
+select app.api('lead_typed', jsonb_build_object('browser', gen_random_uuid(), 'account_id', :'uma', 'form', 'item_ask', 'about', '/ask/' || :'item', 'finish', true));
+select app.lead_follow(now() + interval '1 hour') is not null as followed \gset
+select test.eq('an unsent request is listed as unfinished', (select string_agg(stage, ',') from app.biz_lead where item_id = :'item'), 'unfinished');
