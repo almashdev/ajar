@@ -13,7 +13,7 @@ import { media, type Boot, type Card } from '@/server/site';
 
 /** The row with the picture to draw: the real photo of the thing, else an example of its kind. */
 export function drawn(r: FeedRow): FeedRow {
-  return { ...r, img: pictureOf(r, !r.photo ? null : r.src === 'listing' ? media(r.photo) : r.photo.startsWith('/') ? FLEET_BASE + r.photo : r.photo) };
+  return { ...r, img: pictureOf(r, !r.photo ? null : r.src === 'listing' ? media(r.photo) : r.photo.startsWith('/media/site/') ? `${r.photo}&w=480` : r.photo.startsWith('/media/') ? r.photo : r.photo.startsWith('/') ? FLEET_BASE + r.photo : r.photo) };
 }
 /** One page of the marketplace: app.api_feed. A member never sees the listings of someone they blocked, or who blocked them.
  *  A failed read shows the last good page, else none; it never breaks a page. */

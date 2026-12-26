@@ -151,7 +151,7 @@ view({
   get: async (c): Promise<ViewDoc> => {
     const d = await readItem(c.params.item ?? '');
     if (!d) return gone();
-    const { x, r, shop, title, picture } = d, [b, { own, similar }] = await Promise.all([boot(), aroundItem(d)]), closed = !x.joined;
+    const { x, r, shop, title, picture } = d, [b, { own, similar }] = await Promise.all([boot(), aroundItem(d)]);
     const like = cards(similar, { title: 'Similar items nearby', more: { label: 'See all', to: `/rent/${x.category_id}/${x.place_id}` } });
     if (c.query.get('sent')) {
       const [head, text] = sentWords(x);
@@ -159,12 +159,11 @@ view({
     }
     const here = await whereNow(r, b, c.member?.place_id ?? undefined), km = kmTo(d, here), { main, others } = rates(x), days = comingWeekend(todayIso());
     return { title, blocks: [
-      ...(x.photo_from && x.photos.length ? [...x.photos.map((src, i): Block => ({ t: 'image', src, alt: x.photos.length > 1 ? `${title}, photo ${i + 1}` : title, ratio: 4 / 3 })),
+      ...(x.photo_from && x.photos.length ? [...x.photos.map((src, i): Block => ({ t: 'image', src: abs(src), alt: x.photos.length > 1 ? `${title}, photo ${i + 1}` : title, ratio: 4 / 3 })),
         { t: 'rich', quiet: true, parts: [{ text: 'Photo: ' }, { text: x.photo_from.name }, { text: '. ' }, { text: 'Your photos? Remove them', to: `/shops/${x.slug}` }] } as Block]
         : picture ? [{ t: 'image', src: abs(picture.src.endsWith('.svg') ? picture.small : picture.src), alt: picture.alt, ratio: 4 / 3 } as Block, quiet(`${exampleNote(picture.src)}.${picture.credit ? ` ${picture.credit.text}` : ''}`)] : []),
       { t: 'h2', text: main.filter(Boolean).join(' ') }, ...(others.length ? [{ t: 'kv', rows: priceRows(x).slice(1).map(([k, v, n]): [string, string] => [k, n ? `${v} (${n})` : v]) } as Block] : []), ...(x.real ? [quiet(readOn(x, x.business))] : []),
       { t: 'list', items: [{ id: 'shop', title: x.business, detail: `${shop ? whereOf(shop) : x.place}${awayText(km, here, x.place)}${x.joined ? '. On Ajar' : ''}`, to: `/shops/${x.slug}` }] },
-      ...(closed ? [quiet(ASK.closed(x.business))] : []),
       { t: 'h2', text: x.joined ? `Ask ${x.business}` : 'Request this item' }, quiet(x.joined ? ASK.shopNote : ASK.teamNote(x.business)),
       ...(c.member ? [caught({ t: 'form', id: 'ask', submit: { act: 'ask', label: 'Send my request', params: { item_id: x.id } }, fields: [{ id: 'start', kind: 'date', label: 'First day', required: true, value: days[0] }, { id: 'end', kind: 'date', label: 'Last day', required: true, value: days[1] },
         { id: 'time_from', kind: 'select', label: 'Pickup time', value: '10:00', options: TIMES.map(([value, label]) => ({ value, label })) }, { id: 'time_to', kind: 'select', label: 'Return time', value: '17:00', options: TIMES.map(([value, label]) => ({ value, label })) },

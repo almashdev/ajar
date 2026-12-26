@@ -22,3 +22,10 @@ update app.setting set value = 'false' where key = 'shop_names_public';
 select test.ok('one setting hides the names of shops that have not joined', not exists (select 1 from jsonb_array_elements(app.api('shops', '{}') -> 'shops') s where not (s ->> 'joined')::boolean and s ->> 'name' not like 'A rental business%'));
 select test.ok('and on the search map', not exists (select 1 from jsonb_array_elements(app.map_shops('{}', 43.65, -79.38)) m join app.source_business b on b.slug = m ->> 'slug' where b.claimed_at is null and m ->> 'name' not like 'A rental business%'));
 update app.setting set value = 'true' where key = 'shop_names_public';
+-- 0228: a photo is shown from our own address
+select test.ok('a partner''s photo of a business website is not passed on unless the partner serves it', app.partner_photo('["https://stays.example.test/a.jpg"]', '{"name": "x", "url": "https://stays.example.test"}') is null and app.partner_photo('["https://boook.ca/media/a.jpg"]', '{"name": "x"}') = 'https://boook.ca/media/a.jpg' and app.partner_photo('["https://cdn.example.test/own.jpg"]', null) is not null);
+update app.source_item set photos = '{https://photos.example.test/a.jpg,https://photos.example.test/b.jpg}' where id = :'item';
+select test.ok('a page is given our own addresses for the photos, never the shop''s', (select x ->> 'photo' like '/media/site/%' and x::text not like '%photos.example.test%' from jsonb_array_elements(app.api('source_items', jsonb_build_object('item_id', :'item'))) x limit 1));
+select test.eq('the server reads the file''s address from the database', app.api('source_photo_file', jsonb_build_object('item_id', :'item', 'n', 1)) ->> 'url', 'https://photos.example.test/b.jpg');
+update app.source_business set photos_off = true where id = (select business_id from app.source_item where id = :'item');
+select test.eq('and gets nothing once the shop said no', app.api('source_photo_file', jsonb_build_object('item_id', :'item', 'n', 0)) ->> 'url', null::text);
