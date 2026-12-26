@@ -78,3 +78,39 @@ insert into app.lead (name, email, source, form, brand_id, created_at, status) v
 select app.lead_todo(:'old', 'Contact a new lead: Old Olga'); select app.lead_follow();
 select test.ok('an old unsent contact is deleted in time, a customer stays', not exists (select 1 from app.lead where id = :'old') and not exists (select 1 from app.todo where subject = 'lead:' || :'old') and exists (select 1 from app.lead where email = 'z160won@example.test'));
 select test.throws('the browser cannot read what was typed', $$set local role anon; select * from app.lead_capture$$, 'permission denied');
+
+-- only the browser that made a lead may change it (REQ-112)
+do $$
+declare b1 constant uuid := gen_random_uuid(); b2 constant uuid := gen_random_uuid(); b3 constant uuid := gen_random_uuid(); l uuid; n integer;
+begin
+  perform app.lead_typed(jsonb_build_object('browser', b1, 'form', 'contact', 'email', 'own.lead@halfway.example.test', 'name', 'Own')); perform app.lead_follow(now() + interval '11 minutes');
+  select id into l from app.lead where email = 'own.lead@halfway.example.test';
+  perform test.ok('the browser made it', (select made from app.lead_capture where browser = b1));
+  perform app.lead_typed(jsonb_build_object('browser', b1, 'form', 'contact', 'email', 'own.lead@halfway.example.test', 'name', 'Owen', 'phone', '+14165550939'));
+  perform test.eq('typed again: the lead follows', (select name || phone from app.lead where id = l), 'Owen+14165550939');
+  perform app.lead_typed(jsonb_build_object('browser', b2, 'form', 'contact', 'email', 'own.lead@halfway.example.test', 'name', 'Stranger')); perform app.lead_follow(now() + interval '11 minutes');
+  perform test.eq('another browser only joins the lead', (select (lead_id = l) || ' ' || made from app.lead_capture where browser = b2), 'true false');
+  perform app.lead_typed(jsonb_build_object('browser', b2, 'form', 'contact', 'email', 'own.lead@halfway.example.test', 'phone', '+14165550940'));
+  perform test.ok('what it adds is a note', (select string_agg(body, ' ') from app.lead_note where lead_id = l) like '%not checked%+14165550940%');
+  perform app.lead_form_done(jsonb_build_object('browser', b2, 'form', 'contact'));
+  perform app.lead_typed(jsonb_build_object('browser', b2, 'form', 'contact', 'email', 'own.lead@halfway.example.test')); perform app.lead_follow(now() + interval '11 minutes'); perform app.lead_forget(jsonb_build_object('browser', b2));
+  perform test.eq('it never changes, closes or deletes the lead', (select name || ' ' || phone || ' ' || status from app.lead where id = l), 'Owen +14165550939 new');
+  perform app.lead_typed(jsonb_build_object('browser', b1, 'form', 'contact', 'email', 'second.person@halfway.example.test'));
+  perform test.eq('two people at one browser are two rows', (select count(*) from app.lead_capture where browser = b1), 2::bigint);
+  perform app.lead_forget(jsonb_build_object('browser', b1));
+  perform test.eq('forgotten: every row and the lead this browser made', (select count(*) from app.lead_capture where browser = b1) + (select count(*) from app.lead where id = l), 0::bigint);
+  for n in 1..12 loop perform app.lead_typed(jsonb_build_object('browser', gen_random_uuid(), 'form', 'contact', 'email', 'flood' || n || '@halfway.example.test', 'visitor', 'uf-flood')); end loop;
+  perform test.eq('ten new rows a day from one address', (select count(*) from app.lead_capture where visitor = 'uf-flood'), 10::bigint);
+  perform app.lead_typed(jsonb_build_object('browser', b3, 'form', 'contact', 'email', 'gone.by.hand@halfway.example.test')); perform app.lead_follow(now() + interval '11 minutes');
+  delete from app.lead where email = 'gone.by.hand@halfway.example.test'; perform app.lead_follow(now() + interval '30 minutes');
+  perform test.eq('a deleted lead does not come back', (select count(*) from app.lead where email = 'gone.by.hand@halfway.example.test'), 0::bigint);
+  perform app.lead_typed(jsonb_build_object('browser', gen_random_uuid(), 'form', 'contact', 'email', 'after.forget@halfway.example.test', 'visitor', 'uf-flood'));
+  perform test.eq('and typing with forgetting is no way around it', (select count(*) from app.lead_capture where email = 'after.forget@halfway.example.test'), 0::bigint);
+  perform app.lead_typed(jsonb_build_object('browser', b3, 'form', 'contact', 'email', 'sent.it@halfway.example.test')); perform app.lead_follow(now() + interval '11 minutes');
+  update app.lead_capture set sent_at = now() where browser = b3; perform app.lead_forget(jsonb_build_object('browser', b3));
+  perform test.eq('a sent form is not forgotten', (select count(*) from app.lead where email = 'sent.it@halfway.example.test'), 1::bigint);
+  insert into app.lead (email, source, form, brand_id, created_at) values ('bare.lead@halfway.example.test', 'contact', 'contact', 'ajar', now() - interval '2 days');
+  perform app.lead_typed(jsonb_build_object('browser', b2, 'form', 'contact', 'email', 'bare.lead@halfway.example.test', 'name', 'Mallory', 'phone', '+14165550938')); perform app.lead_follow(now() + interval '11 minutes');
+  perform test.eq('a stranger puts no name or number on a lead without one', (select coalesce(name, '-') || coalesce(phone, '-') || (select string_agg(n.body, ' ') like '%not checked: +14165550938%' from app.lead_note n where n.lead_id = x.id) from app.lead x where x.email = 'bare.lead@halfway.example.test'), '--true');
+  delete from app.lead_capture where email like '%@halfway.example.test'; delete from app.lead where email like '%@halfway.example.test';
+end $$;

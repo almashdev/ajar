@@ -7,6 +7,11 @@ export const notesFor = (role: string): StaffNote[] => STAFF_NOTES.filter((n) =>
 
 // What staff see once after a release (newest by date). Add a note when a release changes what staff do; the release name is unique.
 export const STAFF_NOTES: StaffNote[] = [
+  { release: 'p2026-12-26-follow-up', date: '2026-12-26', summary: 'See and undo what an agent changed.',
+    items: [
+      'Admins: Agents setup lists each change an agent made, with what it was before and Undo.',
+      'The Support agent can look up a code that a person typed and say whether it works today.'
+    ] },
   { release: 'p2026-12-26-lists', date: '2026-12-26', summary: 'Find, filter and sort every list, and search everything from the menu.',
     items: [
       'A list with 8 rows or more has a box to find a row, filters such as Status, and the order. The site remembers your order on every device.',
