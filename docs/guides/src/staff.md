@@ -82,7 +82,7 @@ A list with 8 rows or more has tools above it.
 
 1. Everything to rent stands in one list, nearest first: members' listings, items of rental shops, cars from CarmaCars.ca, and stays, boats and chauffeurs from Boook.ca. Filters narrow the list. The nearest come first, with real photos a little higher and different kinds in turn.
 2. A member's listing is booked and paid on Ajar.
-3. A rental shop's item shows the price of the shop's own website. The shop confirms it. An item with no price says **Ask for price**.
+3. A rental shop's item shows the price of the shop's own website. The shop confirms it. An item with no price says **Price on request**.
 4. A car opens on CarmaCars.ca, and a Boook.ca item on Boook.ca. They are booked and paid there, so send questions about those bookings to that site.
 5. **Example picture** or **Example photo** means that it shows the kind of item, not the exact one.
 6. A shop item can show the photos of the shop's own website, with a credit and a link. The shop can remove them. Only what a shop rents is listed, not what it sells: tell an Admin about an item that is only for sale.
@@ -279,7 +279,7 @@ Listers pay to put a listing first in its category (featured) or in the Sponsore
 
 1. A request with no answer goes to the next nearest similar item of a member or a shop that joined, and on again, until someone says yes. The night does not count. The first yes wins, and the others are told it is taken.
 2. A shop that has not joined gets no message of any kind. Open **Rental businesses**: **Shops to phone for a renter** lists the renter's days and the nearest shops with their phone numbers.
-3. The renter reads the truth on every page and in every email: a person on our team contacts that shop. Never say that a shop has a request when nobody has called it.
+3. The renter reads that the request was sent, and that we will confirm the price and the dates. Never say that an item is confirmed until the shop has said yes.
 4. Phone the shop, then press **It said yes** or **It said no**. After a yes the renter is emailed at once. The row shows the renter's name, phone, email and what they need. Never give the shop any of them.
 5. A yes puts the request under **Bookings to finish**, with a task. Call the renter, confirm the price and the pickup, then close the task. Ajar is the only one who speaks to both sides.
 6. An Admin changes the wait, the waking hours, the distance and the number of steps in **Settings**, group sourcing. Turn off **Rental businesses that have not joined: show their names to visitors** to hide those names.

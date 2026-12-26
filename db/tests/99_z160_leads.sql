@@ -53,7 +53,7 @@ select test.ok('the same person is one lead, and the tick is a consent to texts 
 select test.ok('the desk sees how the box does', (app.door(:'sup', 'aal2', 'staff_read', 'lead_box') -> 'days') @> '[{"gate": "photos", "given": 1}, {"gate": "dates", "given": 1}]');
 -- erased with the account
 select app.api('account_register', '{"email": "z160m@example.test", "name": "Mel Member", "password_hash": "x"}') ->> 'id' as acc \gset
-select app.api('lead_typed', jsonb_build_object('browser', gen_random_uuid(), 'form', 'item_ask', 'about', '/ask/x', 'visitor', 'v', 'account_id', :'acc'));
+select app.api('lead_typed', jsonb_build_object('browser', gen_random_uuid(), 'form', 'item_ask', 'about', '/request/x', 'visitor', 'v', 'account_id', :'acc'));
 select test.ok('a member''s unsent form is in the copy of their data', app.privacy_export(:'acc') -> 'unsent_forms' @> '[{"form": "item_ask", "email": "z160m@example.test"}]');
 update app.lead_capture set typed_at = now() - interval '11 minutes' where account_id = :'acc'; select app.lead_follow(); select app.account_erase(:'acc');
 select test.ok('and goes with the account', not exists (select 1 from app.lead_capture where email = 'z160m@example.test') and not exists (select 1 from app.lead where email = 'z160m@example.test'));

@@ -12,7 +12,7 @@ import { useGiftCard } from '@/server/actions/sponsored';
 import { giftState, type GiftCards } from '@/features/listing/gift-cards';
 import { answerLead, chainDo, decideOffer, finishItem } from '@/server/actions/sourcing';
 import { answerRequest, offerRequest } from '@/server/actions/request';
-import { earnWord, minutesWord, nextLine, offerWord, STATE, stepWord, INTEREST, TO_ME, type Chain, type LeadsRead, type Step } from '@/features/leads/leads';
+import { earnWord, minutesWord, offerWord, STATE, stepWord, INTEREST, TO_ME, type Chain, type LeadsRead, type Step } from '@/features/leads/leads';
 import { button, date, finish, form, me, onWebsite, photo, run, select, text, upload, view, waits } from './common';
 
 view({
@@ -109,13 +109,11 @@ const stepLine = (x: Step) => `${x.title}: ${stepWord(x)}${x.note ? `. “${x.no
 const chainCard = (x: Chain): Block => ({ t: 'card', blocks: [
   { t: 'h3', text: x.title }, { t: 'quiet', text: `${when(x.created_at)}, ${dayRange(x.start_date, x.end_date)}` }, { t: 'p', text: STATE[x.state] }, { t: 'bullets', items: x.steps.map(stepLine) },
   ...x.steps.flatMap((s): Block[] => [
-    ...(s.item_id && s.status === 'talking' ? [{ t: 'p', text: `Their offer: ${offerWord(s)}` } as Block, button('Accept', 'decide', { id: s.id, accept: 'true' }), button('No, ask the next one', 'decide', { id: s.id, accept: 'false' })] : []),
-    ...(s.item_id && s.status === 'answered' && s.shop ? [{ t: 'quiet', text: 'Our team finishes the booking with you and confirms the pickup.' } as Block] : []),
+    ...(s.item_id && s.status === 'talking' ? [{ t: 'p', text: `Their offer: ${offerWord(s)}` } as Block, button('Accept', 'decide', { id: s.id, accept: 'true' }), button('No, show me another', 'decide', { id: s.id, accept: 'false' })] : []),
     ...(s.request_id && ['answered', 'talking'].includes(s.status) ? [{ t: 'button', label: 'Open the rental', kind: 'quiet', to: `/account/requests/${s.request_id}` } as Block] : [])]),
-  ...(x.price ? [{ t: 'p', text: `The next nearest is ${x.price.title} at ${perDay(x.price.cents, x.price.category_id, x.price.currency)}. Your first choice was ${money(x.price.was_cents, x.price.currency)}. May we ask it?` } as Block,
-    button('Yes, ask it', 'chain', { chain_id: x.chain_id, do: 'price_yes' }), button('No, stop here', 'chain', { chain_id: x.chain_id, do: 'price_no' })] : []),
-  ...(nextLine(x) ? [{ t: 'quiet', text: nextLine(x)! } as Block] : []),
-  ...(x.open && x.passing && !x.stopped && x.state !== 'ended' ? [button('Stop asking others', 'chain', { chain_id: x.chain_id, do: 'stop' })] : []),
+  ...(x.price ? [{ t: 'p', text: `The next nearest is ${x.price.title} at ${perDay(x.price.cents, x.price.category_id, x.price.currency)}. Your first choice was ${money(x.price.was_cents, x.price.currency)}. Request it?` } as Block,
+    button('Yes, request it', 'chain', { chain_id: x.chain_id, do: 'price_yes' }), button('No, stop here', 'chain', { chain_id: x.chain_id, do: 'price_no' })] : []),
+  ...(x.open && x.passing && !x.stopped && x.state !== 'ended' ? [button('This item only', 'chain', { chain_id: x.chain_id, do: 'stop' })] : []),
   ...(x.open ? [button('Cancel my request', 'chain', { chain_id: x.chain_id, do: 'cancel' }, { confirm: 'Cancel this request?' })] : [])
 ] });
 view({

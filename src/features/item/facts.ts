@@ -28,8 +28,6 @@ export function itemFaq(f: FaqFacts): Array<{ q: string; a: string }> {
     ...(f.nights ? [] : [{ q: 'What if I need it longer?', a: 'Ask for more days on your rental page. The lister answers, and you pay the difference on Ajar.' }])
   ];
 }
-/** What a shop did not publish, said once. */
-export const askShopAbout = (x: { price: boolean }): string => `We check these for you: ${[...(x.price ? [] : ['the price']), 'free dates', 'deposit', 'delivery', 'opening hours'].join(', ')}.`;
 
 export interface Completeness { done: number; of: number; next: string[] }
 /** How complete a listing is, and what renters ask for that it does not say yet, the most asked first. */

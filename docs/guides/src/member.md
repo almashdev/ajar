@@ -23,7 +23,7 @@ sort: 12
 1. Open **Browse rentals**, or type what you need in the search box. Everything stands in one list, nearest first: items of people, rental shops, cars, stays and boats.
 2. Press **Change** beside the town to look somewhere else, or press **Use my location**.
 3. Press **Filters** to choose your days, price, distance, kind and more, then press **Show results**. With days chosen, listings that are free come first. Press a filter above the list to take it off, or **Clear** to take off everything.
-4. **Ask for price** means that the shop names no price. Send a request: the shop answers here, or our team contacts it and emails you.
+4. **Price on request** means that there is no price yet. Send a request with your days: we email you to confirm the price and the dates.
 5. A car opens on CarmaCars.ca, and some stays, boats and chauffeurs open on Boook.ca. You book and pay on that site.
 
 > Good to know: if you type your contact into a form and do not send it, our team may help you finish, and you may get one email with a link. We may ask for your mobile number before you see more photos of a listing. Sign in, and we do not ask.
@@ -78,12 +78,12 @@ sort: 12
 2. Urgent ones, like a cancelled rental or a declined card, also come by text to the phone on your profile.
 
 ## When nobody answers {#pass-on}
-> blurb: We ask the next nearest one for you.
+> blurb: A similar item, when your first choice does not answer.
 
-1. No answer within the hour? We ask the next nearest similar item for the same days, and email you each time. The night does not count.
+1. No answer within the hour? We also request the nearest similar item for the same days, and email you each time. The night does not count.
 2. Open **Leads** in My account to see who was asked and what they said. The first yes wins, and the others are told it is taken.
-3. Is the next one dearer than your first choice? We ask you first. Press **Yes, ask it** or **No, stop here**.
-4. Press **Stop asking others** to wait for the ones already asked, or **Cancel my request** to close it with everyone.
+3. Is the next one dearer than your first choice? You decide first. Press **Yes, request it** or **No, stop here**.
+4. Press **This item only** to add no more items, or **Cancel my request** to close it.
 
 ## Your leads {#leads}
 > blurb: Every request for your items, with one tap to answer.
@@ -254,9 +254,9 @@ Each listing page shows **Your steps to go live**: every step, whose turn it is 
 4. Listers: requests sent to you are under **Requests sent to me**. Choose the listing, write your price for the whole rental and press **Send my quote**. You can change it until the renter decides.
 
 ## Rental shops and what you need {#wanted}
-> blurb: Ask a rental shop, or let us tell you when an item is listed.
+> blurb: Request an item, or let us tell you when one is listed.
 
-1. **Rental shops** in the menu lists shops near you. Open one to see what it rents. You ask for everything through Ajar. For a shop that has not joined yet, our team asks it for you: that is free and books nothing.
+1. **Rental shops** in the menu lists shops near you. Open one to see what it rents. Request anything on Ajar with your days and your details. It is free and books nothing.
 2. Items of rental shops stand among everything else to rent, on every page. The price is the shop's own, from its website. The pictures are the shop's own, shown by Ajar with its name. A picture marked as an example is not the exact item. Open an item, give your dates, times, how you want it and your contact details, then press **Send my request**. You need no account first. The shop never sees your name or contact.
 3. Found nothing? Fill in **Tell us what you need** under the results. We email you when a match is listed near you. Every email has a link that stops it, and **Quotes** in your account shows what you are looking for.
 4. Listers: **Wanted near you** in your account shows what people nearby want, never who asked. Press **List yours** and the name and category are filled in.

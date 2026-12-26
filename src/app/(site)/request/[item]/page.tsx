@@ -1,18 +1,18 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { SitePhotos } from '@/features/item/SitePhotos';
-import { ASK, awayText, exampleNote, HOW_JOINED, HOW_TEAM, priceRows, rates, readOn, sentWords } from '@/features/item/words';
+import { awayText, exampleNote, priceRows, rates, SENT } from '@/features/item/words';
 import { FeedCard } from '@/features/feed/FeedCard';
 import type { FeedRow } from '@/features/feed/types';
 import { AreaMap } from '@/features/item/AreaMap';
 import { AskDates } from '@/features/item/AskDates';
-import { AskDetails } from '@/features/item/AskDetails';
+import { AskDetails, AskWhen } from '@/features/item/AskDetails';
 import { LookWatch } from '@almash/kit/leads/capture';
 import { Turnstile } from '@/features/forms/Turnstile';
-import { askShopAbout } from '@/features/item/facts';
+import { RequestSteps } from '@almash/kit/request-steps';
+import '@almash/kit/request-steps/steps.css';
 import { RentBar } from '@/features/rentals/RentBar';
 import { ShareLink } from '@/features/item/ShareLink';
-import { day } from '@/lib/format';
 import { Form } from '@/features/forms/Form';
 import { DropDraft, KeepDraft } from '@/features/forms/KeepDraft';
 import { comingWeekend, whereOf } from '@/features/shops/match';
@@ -24,9 +24,8 @@ import { whereNow } from '@/server/feed';
 import { aroundItem, kmTo, readItem } from '@/server/item';
 import { boot, setting } from '@/server/site';
 
-// One item of a rental shop, laid out as an item of a marketplace: picture, price, where, the shop, and more like it. A
-// renter asks through Ajar only (REQ-051): no phone, website or exact address of the business is shown. No account is needed
-// first. Not for search engines: the shop's page is.
+// One item of a rental shop, laid out as an item of a marketplace: picture, price, where, and more like it. A renter
+// requests it on Ajar in short steps (REQ-051, REQ-052): no way to reach the business, and no account needed first. Not for search engines: the shop's page is.
 type P = { params: Promise<{ item: string }>; searchParams: Promise<{ sent?: string }> };
 export async function generateMetadata({ params }: P) {
   const d = await readItem((await params).item);
@@ -41,16 +40,15 @@ export default async function ItemPage({ params, searchParams }: P) {
   if (!d) notFound();
   const { x, r, shop, title, picture } = d, [me, b, { own, similar }] = await Promise.all([currentAccount(), boot(), aroundItem(d)]);
   const here = await whereNow(r, b), km = kmTo(d, here);
-  const { main } = rates(x), rows = priceRows(x), known = Boolean(main[1]), days = comingWeekend(todayIso()), [sentHead, sentText] = sentWords(x);
+  const { main } = rates(x), rows = priceRows(x), days = comingWeekend(todayIso()), [sentHead, sentText] = SENT;
   const grids = <><Grid id="own-items" title={`More from ${x.business}`} rows={own} more={{ href: `/shops/${x.slug}`, label: 'See all' }} /><Grid id="similar-items" title="Similar items nearby" rows={similar} more={{ href: `/rent/${x.category_id}/${x.place_id}`, label: 'See all' }} /></>;
-  const facts: Array<[string, React.ReactNode]> = [['Kind', x.category], ['Rented by', <Link key="s" href={`/shops/${x.slug}`}>{x.business}</Link>], ['Where', shop ? whereOf(shop) : x.place], ...(x.real ? [['Read from the shop', day(x.read_at)] as [string, React.ReactNode]] : [])];
+  const facts: Array<[string, React.ReactNode]> = [['Kind', x.category], ['Rented by', <Link key="s" href={`/shops/${x.slug}`}>{x.business}</Link>], ['Where', shop ? whereOf(shop) : x.place]];
   if (sp.sent) return (
     <div className="wrap ip-sent" data-testid="ask-sent">
       <DropDraft id={`ask-${x.id}`} />
       <h1>{sentHead}</h1>
       <p className="note ok" role="status">{sentText}</p>
-      <p className="row"><Link className="btn btn--primary" href="/account/leads">See my requests</Link></p>
-      {me ? null : <p className="small muted">{x.joined ? null : "We emailed you. "}To follow your request, <Link href="/reset-password">set a password</Link> for that address.</p>}
+      {me ? <p className="row"><Link className="btn btn--primary" href="/account/leads">See my requests</Link></p> : null}
       <Grid id="similar-items" title="Similar items nearby" rows={similar} />
     </div>);
   return (
@@ -64,21 +62,16 @@ export default async function ItemPage({ params, searchParams }: P) {
           <h1>{title}</h1>
           <p className="ip-price" data-testid="ask-price"><b>{main[0]}</b>{main[1] ? ` ${main[1]}` : ''}</p>
           {rows.length > 1 ? <table className="rates" data-testid="rates"><caption className="sr-only">The shop&rsquo;s prices</caption><tbody>{rows.slice(1).map(([k, v, n]) => <tr key={k}><th scope="row">{k}</th><td>{v}{n ? <small>{n}</small> : null}</td></tr>)}</tbody></table> : null}
-          {x.real ? <p className="small muted">{readOn(x, x.business)}</p> : <p className="small muted">{x.business} rents this kind of thing. {known ? '' : 'It names no price online.'}</p>}
           <p className="ip-where"><Link href={`/in/${x.place_id}`}>{shop ? whereOf(shop) : x.place}</Link><span className="muted">{awayText(km, here, x.place)}</span></p>
-          <p className="row ip-acts"><ShareLink title={title} path={`/ask/${x.id}`} /></p>
-          <section className="card ip-shop" aria-label="The shop" data-testid="ask-shop">
-            <p><Link href={`/shops/${x.slug}`}><b>{x.business}</b></Link>{x.joined ? <span className="small muted">On Ajar</span> : null}</p>
-            <p className="small muted ip-wrong"><Link href={`/shops/${x.slug}#claim`} rel="nofollow">Your shop, or something wrong here?</Link></p>
-          </section>
+          <p className="row ip-acts"><ShareLink title={title} path={`/request/${x.id}`} /></p>
           <section id="ask" className="card ip-ask" aria-labelledby="ask-h">
-            <h2 id="ask-h">{x.joined ? `Ask ${x.business}` : 'Request this item'}</h2>
-            <p className="small muted" data-testid={x.joined ? undefined : 'not-joined'}>{x.joined ? ASK.shopNote : ASK.teamNote(x.business)}</p>
-            <Form action={askItem} submit="Send my request" testId="ask-form" capture="item_ask" about={`/ask/${x.id}`} started={!!me}>
+            <h2 id="ask-h">Request this item</h2>
+            <Form action={askItem} submit="Send request" submitClass="rqs-send" testId="ask-form" capture="item_ask" about={`/request/${x.id}`} started={!!me}>
               <input type="hidden" name="item_id" value={x.id} />
               <div className="hp" aria-hidden="true"><label>Website<input type="text" name="website" tabIndex={-1} autoComplete="off" /></label></div>
-              <AskDates rates={x} min={todayIso()} start={days[0]} end={days[1]} />
-              <AskDetails me={me} />
+              <RequestSteps steps={[
+                { title: 'Your dates', body: <><AskDates rates={x} min={todayIso()} start={days[0]} end={days[1]} /><AskWhen /></> },
+                { title: 'Your details', body: <AskDetails me={me} /> }]} />
               {me ? null : <Turnstile />}
               <KeepDraft id={`ask-${x.id}`} />
             </Form>
@@ -87,14 +80,13 @@ export default async function ItemPage({ params, searchParams }: P) {
         <div className="ip-more-facts">
         <section className="lp-sec" aria-labelledby="facts-h"><h2 id="facts-h">Details</h2>
           <table className="spec" data-testid="item-facts"><tbody>{facts.map(([k, v]) => <tr key={k}><th scope="row">{k}</th><td>{v}</td></tr>)}</tbody></table>
-          <p className="note" data-testid="ask-about">{askShopAbout({ price: known })}</p>
           {shop && shop.lat !== null && shop.lng !== null ? <><h3>The area</h3><AreaMap lat={Number(shop.lat)} lng={Number(shop.lng)} z={12} tiles={setting(b, 'map_tiles_url', '')} label={`Map of the area in ${whereOf(shop)}`} /></> : null}</section>
-        <section className="lp-sec" aria-labelledby="how-h"><h2 id="how-h">How asking works</h2><ol className="lp-list">{(x.joined ? HOW_JOINED : HOW_TEAM).map((w) => <li key={w}>{w.replace('{shop}', x.business)}</li>)}</ol></section>
         </div>
       </div>
-      <LookWatch about={`/ask/${x.id}`} />
+      <p className="small muted ip-wrong"><Link href={`/shops/${x.slug}#claim`} rel="nofollow">Is this your business?</Link></p>
+      <LookWatch about={`/request/${x.id}`} />
       {grids}
-      <RentBar target="ask" price={main[0]} per={main[1]} label={x.joined ? 'Ask the shop' : 'Ask for it'} />
+      <RentBar target="ask" price={main[0]} per={main[1]} label="Request" />
     </div>
   );
 }

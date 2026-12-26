@@ -26,7 +26,7 @@ async function load(p: P) {
 }
 const describe = ({ c, pl, sr }: NonNullable<Awaited<ReturnType<typeof load>>>) => {
   const n = countIn(sr, pl.id, c.id);
-  return clip(n ? `${rentalsOf(c)} in ${pl.name}: ask ${n} rental ${n === 1 ? 'shop' : 'shops'}${pl.shopsOnly ? '' : ' and people nearby'}. Rent ${c.examples}, with free requests on Ajar.` : `Rent ${c.examples} in ${pl.name} from people nearby. See live listings, real prices and pickup areas on Ajar.`, 158);
+  return clip(n ? `${rentalsOf(c)} in ${pl.name}: ${n} rental ${n === 1 ? 'shop' : 'shops'}${pl.shopsOnly ? '' : ' and people nearby'}. Rent ${c.examples}, with free requests on Ajar.` : `Rent ${c.examples} in ${pl.name} from people nearby. See live listings, real prices and pickup areas on Ajar.`, 158);
 };
 export async function generateMetadata(p: P) {
   const d = await load(p);

@@ -1,7 +1,7 @@
 // The forms whose unsent contact becomes a lead (almash REQ-123, kit leads), their names for staff, and the page to finish
 // them on. `finish: false`: never an email about it (a shop that has not joined gets nothing from us).
 export const LEAD_FORMS: Record<string, { say: string; finish: boolean }> = {
-  contact: { say: 'Contact form', finish: true }, lister: { say: 'List your items form', finish: true }, rent_request: { say: 'Rent request', finish: true }, item_ask: { say: 'Question to a shop', finish: true },
+  contact: { say: 'Contact form', finish: true }, lister: { say: 'List your items form', finish: true }, rent_request: { say: 'Rent request', finish: true }, item_ask: { say: 'Rent request', finish: true },
   wanted: { say: 'Wanted request', finish: true }, signup: { say: 'Account form', finish: true }, shop_claim: { say: 'Shop claim', finish: false }, long_look: { say: 'Looked at an item for a while', finish: false }
 };
 export const FORM_WORDS: Record<string, string> = { ...Object.fromEntries(Object.entries(LEAD_FORMS).map(([k, v]) => [k, v.say])), game: 'Discount game', chat: 'Chat' };

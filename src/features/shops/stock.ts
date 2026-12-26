@@ -14,6 +14,6 @@ export const stockCard = (x: StockRow): FeedRow => {
   return { src: 'shop', id: x.id, title: x.title, category_id: x.category_id, tag: x.tag, price, unit, currency: 'CAD', photo: x.photo, photo_alt: null, photo_from: x.photo_from, place: x.place, region: null, km: x.km === null ? null : Math.round(x.km), by: x.shop, by_url: `/shops/${x.slug}`, url: `/ask/${x.id}`, external: false, rating: null, reviews: 0 };
 };
 export const countText = (s: Pick<Stock, 'total' | 'more'>): string => `${s.more ? 'More than ' : ''}${count(s.total)} ${s.total === 1 ? 'item' : 'items'}`;
-export const STOCK_NOTE = 'Read from each shop\u2019s own website. Prices are the shop\u2019s, not a quote from Ajar, and can change. The shop confirms the price and your dates.';
+export const STOCK_NOTE = 'Prices can change.';
 /** The same address with the page of shop items in it. */
 export const withItems = (href: string, n: number): string => (n > 1 ? `${href}${href.includes('?') ? '&' : '?'}items=${n}` : href);

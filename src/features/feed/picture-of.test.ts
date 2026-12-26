@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { pictureOf } from './picture-of.ts';
 import type { FeedRow } from './types.ts';
 
-const row = (o: Partial<FeedRow>): FeedRow => ({ src: 'shop', id: 'a1', title: 'Folding table', category_id: 'party-events', tag: 'party', price: null, unit: null, currency: 'CAD', photo: null, photo_alt: null, photo_from: null, place: null, region: null, km: null, by: 'Sample Tents', by_url: null, url: '/ask/a1', external: false, rating: null, reviews: 0, ...o });
+const row = (o: Partial<FeedRow>): FeedRow => ({ src: 'shop', id: 'a1', title: 'Folding table', category_id: 'party-events', tag: 'party', price: null, unit: null, currency: 'CAD', photo: null, photo_alt: null, photo_from: null, place: null, region: null, km: null, by: 'Sample Tents', by_url: null, url: '/request/a1', external: false, rating: null, reviews: 0, ...o });
 const from = { name: 'Sample Tents', url: 'https://tents.example.test/table' }, src = 'https://tents.example.test/table.jpg';
 
 test('the real photo comes first, with a labelled example behind it; without one the example', () => {

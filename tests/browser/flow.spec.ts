@@ -48,14 +48,14 @@ test('passed on, a dearer one only with a yes, the first yes wins', async ({ pag
   await page.goto('/account/leads');
   const chain = page.getByTestId('chain').first();
   await expect(chain.locator('.chain-steps li')).toHaveCount(2);
-  await expect(chain).toContainText('Asking for you');
+  await expect(chain).toContainText('Waiting for confirmation');
   await sound(page);
   await late(id); await tick(page); await page.reload();
   await expect(chain).toContainText(`Grand amp ${t}`);
   await expect(chain.locator('.chain-steps li')).toHaveCount(2);
   await sound(page);
-  await press(page, 'Yes, ask it', chain);
-  await expect(chain).toContainText('Asking for you');
+  await press(page, 'Yes, request it', chain);
+  await expect(chain).toContainText('Waiting for confirmation');
   await tick(page); await page.reload();
   await expect(chain.locator('.chain-steps li')).toHaveCount(3);
   // the second lister says yes from the leads page
@@ -79,10 +79,11 @@ test('a claimed shop offers a price and the renter accepts; an item to finish be
   const r = await member('Rio'), s = await member('Sol'), ref = `node/9${Date.now()}`;
   await api('source_import', { place_id: 'ottawa', source: 'fixture', data: { elements: [{ type: 'node', id: Number(ref.slice(5)), lat: 45.42, lon: -75.69, tags: { name: `Sample Sound ${tag()}`, shop: 'rental', rental: 'av', phone: phone() } }] } });
   const [i] = await sql`update app.source_business b set claimed_at = now(), account_id = ${s.id} from app.source_item i where i.business_id = b.id and b.source_ref = ${ref} returning i.id`;
-  await as(page, r); await page.goto(`/ask/${i!.id}`);
+  await as(page, r); await page.goto(`/request/${i!.id}`);
+  await page.getByRole('button', { name: 'Continue' }).click();
   await page.getByLabel('Phone', { exact: true }).fill('+1 555 0100124');
   await page.getByLabel(/I agree to the/).check();
-  await page.getByRole('button', { name: 'Send my request' }).click();
+  await page.getByRole('button', { name: 'Send request' }).click();
   await expect(page.getByTestId('ask-sent')).toBeVisible();
   await as(page, s); await page.goto('/account/leads');
   const lead = page.getByTestId('leads-to-me').locator('li').first();
@@ -141,7 +142,7 @@ test('stays, boats, jet skis and chauffeurs of both sites, and our own feed', as
   await expect(grid.locator('[data-src=listing]', { hasText: 'Lake cabin' }).getByRole('link')).toHaveAttribute('href', `/listing/${cabin.slug}`);
   await sound(page);
   await page.getByLabel('Kind').getByRole('link', { name: 'Jet skis' }).click();
-  await expect(grid).toContainText('Ask for price');
+  await expect(grid).toContainText('Price on request');
   await expect(grid).not.toContainText(`Pontoon ${t}`);
   for (const p of [`/rent?q=${t}`, `/search?q=${t}`, `/rent/boats-watercraft?q=${t}`]) { await page.goto(p); await expect(grid, p).toContainText(`Pontoon ${t}`); await sound(page); }
   await expect(async () => { await page.goto('/'); await expect(grid.locator('[data-src=boook]').first()).toBeVisible({ timeout: 2000 }); }).toPass({ timeout: 80_000 });

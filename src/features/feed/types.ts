@@ -9,7 +9,7 @@ export interface FeedRow {
   src: FeedSource; id: string; title: string; category_id: string;
   /** the fine kind of a shop item (scripts/sourcing/item-words.ts), for its example photo */ tag: string | null;
   /** the main kind its name says (app.title_facts): Drills, Pontoon boats */ kind?: string | null;
-  /** in cents, exactly as published by whoever rents it out; null means "Ask for price" */ price: number | null; unit: PriceUnit | null; currency: string;
+  /** in cents, exactly as published by whoever rents it out; null means "Price on request" */ price: number | null; unit: PriceUnit | null; currency: string;
   /** a real photo of this very thing: a media key or a full address; null means an example photo */ photo: string | null; photo_alt: string | null;
   /** whose website the photo is from (no link: REQ-051); null for a photo somebody uploaded here */ photo_from: PhotoFrom | null;
   place: string | null; region: string | null; km: number | null;

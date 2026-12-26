@@ -25,6 +25,10 @@ const config: NextConfig = {
       { source: '/.well-known/assetlinks.json', destination: '/api/app-links/android' }
     ];
   },
+  // the request page was /ask/<item> (REQ-052)
+  async redirects() {
+    return [{ source: '/ask/:item', destination: '/request/:item', permanent: true }];
+  },
   async headers() {
     return [
       { source: '/:path*', headers: [{ key: 'x-almash-schema', value: SCHEMA_MARKER }] },
