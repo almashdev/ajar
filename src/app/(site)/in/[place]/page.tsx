@@ -9,7 +9,7 @@ import { ShopLinks } from '@/features/feed/ShopLinks';
 import { Crumbs, JsonLd } from '@/features/site/parts';
 import { VizBoard } from '@almash/kit/seo-viz';
 import { searchSection } from '@/features/seo/viz';
-import { countIn, placeOpen, townAndNear, townByName, townOf } from '@/features/shops/match';
+import { countIn, townAndNear, townByName, townOf } from '@/features/shops/match';
 import { readShops } from '@/server/shops';
 import { fitDescription, fitTitle } from '@/features/seo/copy';
 import { money, plural, rentalsOf } from '@/lib/format';
@@ -17,7 +17,7 @@ import { placeCards } from '@/features/seo/place-cards';
 import { PlaceSources } from '@/features/seo/Blocks';
 
 // A place page: everything to rent in one municipality. The town's own items come first, then
-// the nearest around it. Indexable when the place passes the inventory gate: enough live listings or enough shops.
+// the nearest around it. Every town is offered to search (almash REQ-134), also with nothing listed there yet: the page says so.
 type P = { params: Promise<{ place: string }>; searchParams: Promise<SP> };
 export async function generateMetadata({ params, searchParams }: P) {
   const [{ place }, sp, b, seo, sr] = await Promise.all([params, searchParams, boot(), seoPages(), readShops()]);
@@ -25,7 +25,7 @@ export async function generateMetadata({ params, searchParams }: P) {
   if (!pl) return {};
   const n = seo.places.find((x) => x.id === pl.id)?.count ?? 0;
   const m = countIn(sr, pl.id);
-  return pageMeta(SITE, { title: fitTitle(`Rent anything in ${pl.name}, ${pl.region}`), description: m && pl.shopsOnly ? fitDescription(`${m} rental ${m === 1 ? 'shop' : 'shops'} in ${pl.name}, ${pl.region}: see what each one rents and ask for free on Ajar.`, ['Tools, party gear, bikes and more.']) : m ? `Rent in ${pl.name}: ${m} rental ${m === 1 ? 'shop' : 'shops'} for tools, party gear, bikes and more, and items from people nearby. Ask for free on Ajar.` : fitDescription(`Tools, cameras, camping gear and party supplies to rent in ${pl.name} from people nearby.`, [n ? `${n} live ${n === 1 ? 'listing' : 'listings'} with day prices.` : 'See what is listed near you.']), path: `/in/${pl.id}`, noindex: !placeOpen(sr, n, seo.min, pl.id) || !!readQuery(sp).q || filtered(readQuery(sp)) });
+  return pageMeta(SITE, { title: fitTitle(`Rent anything in ${pl.name}, ${pl.region}`), description: m && pl.shopsOnly ? fitDescription(`${m} rental ${m === 1 ? 'shop' : 'shops'} in ${pl.name}, ${pl.region}: see what each one rents and ask for free on Ajar.`, ['Tools, party gear, bikes and more.']) : m ? `Rent in ${pl.name}: ${m} rental ${m === 1 ? 'shop' : 'shops'} for tools, party gear, bikes and more, and items from people nearby. Ask for free on Ajar.` : fitDescription(`Tools, cameras, camping gear and party supplies to rent in ${pl.name} from people nearby.`, [n ? `${n} live ${n === 1 ? 'listing' : 'listings'} with day prices.` : 'See what is listed near you.']), path: `/in/${pl.id}`, noindex: !!readQuery(sp).q || filtered(readQuery(sp)) });
 }
 export default async function PlacePage({ params, searchParams }: P) {
   const [{ place }, sp, b, seo, sr] = await Promise.all([params, searchParams, boot(), seoPages(), readShops()]);

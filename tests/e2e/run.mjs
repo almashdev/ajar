@@ -154,7 +154,7 @@ try {
   ok('picking it fills the private address', pick.ok && pick.pickup_address === '65 Front Street West, Toronto' && pick.pickup_postal === 'M5J 1E6', JSON.stringify(pick));
   ok('another account cannot set it', (await fetch(`${BASE}/api/address`, { method: 'POST', headers: { cookie: renter.cookie, origin: BASE, 'content-type': 'application/json' }, body: JSON.stringify({ listing, address_id: sug.items[0].id }) })).status === 422);
   ok('the exact address never reaches the public page', !(await (await get(`/listing/${sub.slug}`)).text()).includes('Front Street'));
-  // two more listings so the category and place page passes the inventory gate (3)
+  // two more listings, so the category and place page has three
   for (const t of ['Extension ladder 24 foot', 'Pressure washer 2000 PSI']) {
     const { id } = await api('listing_start', { account_id: lister.id });
     await api('listing_save', { account_id: lister.id, id, fields: { title: `${t} ${tag}`, category_id: 'tools', place_id: 'toronto', condition: 'like_new', price_day: t.startsWith('Ext') ? '18' : '40', description: 'Clean, well kept and ready to use for a weekend job around the house.' } });
@@ -170,7 +170,7 @@ try {
   ok('and on its category and place page', pair.status === 200 && pairHtml.includes(`Cordless drill kit ${tag}`));
   ok('and on its city page', (await (await get('/in/toronto')).text()).includes(`Cordless drill kit ${tag}`));
   const thin = await (await get('/rent/music-gear/thunder-bay')).text();
-  ok('a category and place page below the inventory gate is noindex', /<meta name="robots" content="noindex/.test(thin));
+  ok('a category and place page with nothing listed is offered to search too (almash REQ-134)', !/noindex/.test(thin) && thin.includes('rel="canonical"'));
   const asc = await (await get('/rent/tools?sort=price_asc')).text();
   const results = (h) => h.split('data-testid="results"')[1] ?? '';
   ok('sort by price low to high puts the lowest first', results(asc).indexOf('Extension ladder') > 0 && results(asc).indexOf('Extension ladder') < results(asc).indexOf('Pressure washer'));
@@ -461,7 +461,7 @@ try {
   const col = await sql`select app.door(${ADMIN.id}::uuid, 'aal2', 'staff_do', 'collection_save', ${sql.json({ title: 'Weekend project picks', status: 'live', listings: `/listing/${sub.slug}` })}) as r`;
   const colPage = await get(`/collections/${col[0].r.slug}`); const colText = await colPage.text();
   ok('a live collection has its own page with its listings', colPage.status === 200 && colText.includes(sub.slug) && colText.includes('ItemList'), String(colPage.status));
-  ok('the collection is in the sitemap', (await (await get('/sitemap.xml')).text()).includes(`/collections/${col[0].r.slug}`));
+  ok('the collection is in the sitemap', (await (await get('/sitemaps/core.xml')).text()).includes(`/collections/${col[0].r.slug}`));
   ok('a missing collection answers 404', (await get('/collections/no-such-collection')).status === 404);
   await sql`select app.door(${ADMIN.id}::uuid, 'aal2', 'staff_do', 'slide_save', ${sql.json({ title: 'Weekend project picks', collection_id: col[0].r.id })})`;
   ok('the home page shows the slide', (await (await get('/')).text()).includes('data-testid="home-slides"'));
@@ -911,16 +911,21 @@ try {
   ok('the draw carries the prize table and the thirteen games', gj.prizes?.length === 4 && Object.keys(gj.kinds ?? {}).length === 13 && typeof gj.short === 'string');
   const robots = await (await get('/robots.txt')).text();
   ok('robots.txt closes the portals and lists the sitemap', /Disallow: \/staff/.test(robots) && /Disallow: \/api\//.test(robots) && /Disallow: \/internal\//.test(robots) && robots.includes('/sitemap.xml'));
-  const sm = await (await get('/sitemap.xml')).text();
-  ok('the sitemap has the listing and the gated category and place page', sm.includes(`/listing/${sub.slug}`) && sm.includes('/rent/tools/toronto') && !sm.includes('/rent/music-gear/thunder-bay') && !sm.includes('/account'));
-  // --- the catalogue pages (migration 0091): estimates, the index gate, coming soon places, the sitemap
+  const index = await (await get('/sitemap.xml')).text(), files = [...index.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1].replace(BASE, ''));
+  const sm = (await Promise.all(files.filter((f) => !/-near-/.test(f)).map(async (f) => (await get(f)).text()))).join('');
+  ok('the sitemap has the listing and every category and place page', files[0] === '/sitemaps/core.xml' && sm.includes(`/listing/${sub.slug}`) && sm.includes('/rent/tools/toronto<') && sm.includes('/rent/music-gear/thunder-bay<') && !sm.includes('/account'), files.slice(0, 5).join(' '));
+  // every kind of page, drawn at random from the files: 200, open to search, its own canonical (almash REQ-134)
+  { const o = await new Promise((res) => { let out = ''; const c = spawn('node', ['node_modules/@almash/kit/bin/sitemap-check.mjs', BASE], { env: process.env }); c.stdout.on('data', (d) => { out += d; }); c.stderr.on('data', (d) => { out += d; }); c.on('close', (code) => res({ code, out })); });
+    ok('every page of the sitemap files answers and asks to be listed', o.code === 0, o.out.slice(-2500)); }
+  // --- the catalogue pages (migration 0091): estimates, coming soon places, the sitemap
   const catHtml = await (await get('/catalogue')).text();
   ok('the catalogue lists items by category', catHtml.includes('/rent-a/pressure-washer') && catHtml.includes('/catalogue/tools'));
   const itemR = await get('/rent-a/pressure-washer'); const itemHtml = await itemR.text();
   ok('an item page shows an estimated price, how renting works and the list-yours block', itemR.status === 200 && itemHtml.includes('data-viz-section="price"') && itemHtml.includes('estimated rental price') && itemHtml.includes('Estimates, not quotes') && itemHtml.includes('How renting a pressure washer on Ajar works') && itemHtml.includes('List it for rent'));
-  ok('a popular item with facts is indexable and has a canonical', !/noindex/.test(itemHtml) && itemHtml.includes('rel="canonical" href="' + BASE + '/rent-a/pressure-washer"'));
+  ok('an item page is indexable and has a canonical', !/noindex/.test(itemHtml) && itemHtml.includes('rel="canonical" href="' + BASE + '/rent-a/pressure-washer"'));
   const thinItem = await (await get('/rent-a/jigsaw')).text();
-  ok('an item with too few facts is noindex', /noindex/.test(thinItem) && !thinItem.includes('rel="canonical"'));
+  ok('an item with few facts is offered too', !/noindex/.test(thinItem) && thinItem.includes('rel="canonical"'));
+  { const r = await get('/rent-a/party-tent/for/home-renovation'); ok('a use that does not fit the item goes to the item for good', r.status === 308 && (r.headers.get('location') ?? '').endsWith('/rent-a/party-tent'), `${r.status} ${r.headers.get('location')}`); }
   ok('a rental length is not a page', (await get('/rent-a/pressure-washer/for/weekend')).status === 404);
   ok('an unknown item is a real 404', (await get('/rent-a/no-such-item')).status === 404);
   const termHtml = await (await get('/rent-a/pressure-washer/for/home-renovation')).text();
@@ -935,21 +940,21 @@ try {
   { const r = await get('/rent-a/pressure-washer/vs/cordless-drill'); ok('the other order redirects to the canonical pair', r.status === 308 && (r.headers.get('location') ?? '').endsWith('/rent-a/cordless-drill/vs/pressure-washer'), `${r.status} ${r.headers.get('location')}`); }
   ok('an item against an item of another category is a real 404', (await get('/rent-a/cordless-drill/vs/party-tent')).status === 404);
   const vsPlace = await get('/rent-a/cordless-drill/vs/pressure-washer/in/canada-ontario'); const vsPlaceHtml = await vsPlace.text();
-  ok('a comparison in a region answers 200 and stays noindex', vsPlace.status === 200 && /noindex/.test(vsPlaceHtml));
+  ok('a comparison in a region is offered', vsPlace.status === 200 && !/noindex/.test(vsPlaceHtml));
   const regionItem = await get('/rent-a/pressure-washer/in/canada-ontario');
-  ok('an item in a province answers 200 and stays noindex', regionItem.status === 200 && /noindex/.test(await regionItem.text()));
+  ok('an item in a province is offered', regionItem.status === 200 && !/noindex/.test(await regionItem.text()));
   const lendR = await get('/lend/pressure-washer/earnings'); const lendHtml = await lendR.text();
   ok('a lend page has the owner calculator, links both ways and is indexable', lendR.status === 200 && lendHtml.includes('data-testid="owner-calc"') && lendHtml.includes('/rent-a/pressure-washer') && !/noindex/.test(lendHtml) && lendHtml.includes('rel="canonical" href="' + BASE + '/lend/pressure-washer/earnings"'));
   for (const a of ['how-to-list', 'rules', 'safety']) ok(`the ${a} angle answers`, (await get(`/lend/pressure-washer/${a}`)).status === 200);
   ok('an unknown angle and an unknown item are real 404s', (await get('/lend/pressure-washer/bogus')).status === 404 && (await get('/lend/no-such-item/earnings')).status === 404);
   const lendRegion = await get('/lend/pressure-washer/rules/in/canada-ontario');
-  ok('a lend page in a province answers 200 and stays noindex', lendRegion.status === 200 && /noindex/.test(await lendRegion.text()));
-  ok('the sitemap lists the lend pages of a popular item', sm.includes('/lend/pressure-washer/earnings') && !sm.includes('/lend/pressure-washer/earnings/in/canada-ontario'));
+  ok('a lend page in a province is offered', lendRegion.status === 200 && !/noindex/.test(await lendRegion.text()));
+  ok('the sitemap lists the lend pages', sm.includes('/lend/pressure-washer/earnings<') && files.some((f) => f.startsWith('/sitemaps/lend-near-')));
   const where = await (await get('/where/canada')).text();
   ok('Canada is open and lists its provinces', where.includes('/where/canada-ontario') && !where.includes('Coming soon'));
   { const pr = await get('/where/canada-ontario-toronto'); const ph = await pr.text();
     if (pr.status === 200) ok('a place page shows the cited data cards with their sources', ph.includes('Daylight through the year') && ph.includes('data-testid="place-sources"') && ph.includes('NOAA') && !ph.includes('Weather through the year'), 'daylight card, sources, no card without a dataset'); }
-  ok('the sitemap lists the catalogue hubs and the popular item but not a thin one', sm.includes('/catalogue/tools') && sm.includes('/rent-a/pressure-washer') && !sm.includes('/rent-a/jigsaw'));
+  ok('the sitemap lists the catalogue hubs and every item', sm.includes('/catalogue/tools<') && sm.includes('/rent-a/pressure-washer<') && sm.includes('/rent-a/jigsaw<'));
   // no SEO text runs off the side of the screen (kit seo-overflow, REQ-081): the kit's check over the built site's sitemaps
   { const o = await new Promise((res) => { let out = ''; const c = spawn('npx', ['almash-seo-overflow', '--scope', '.seo-body'], { env: { ...process.env, BASE_URL: BASE } }); c.stdout.on('data', (d) => { out += d; }); c.stderr.on('data', (d) => { out += d; }); c.on('close', (code) => res({ code, out })); });
     ok('no SEO page text runs off the screen', o.code === 0, o.out.slice(0, 2500)); }

@@ -2,7 +2,10 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { parseItemRest, itemPath, vsPath, whereSlug } from './grammar.ts';
 import { tidy, rentDayCents, rentFor, ladder, breakEvenDays, earned, paybackMonths, type Term } from './estimate.ts';
-import { itemIndexable, itemInPlace, itemForTerm, vsIndexable, termApplies } from './gate.ts';
+import { inPool, termApplies } from './gate.ts';
+import { gridParts, pairAt, type Lists } from './every-page.ts';
+import { itemTitle, lendTitle, termTitle, versusTitle } from './titles.ts';
+import { filePages } from '@almash/kit/src/seo/page-files.ts';
 
 test('the item path grammar round-trips', () => {
   assert.deepEqual(parseItemRest(undefined), { kind: 'item' });
@@ -56,34 +59,36 @@ test('break-even and earnings', () => {
   assert.equal(paybackMonths(30000, 10800), 3);
   assert.equal(paybackMonths(30000, 0), null);
 });
-const ctx = { factCount: 6, minFacts: 5, popular: true, categoryLive: 4, minListings: 3 };
-test('an item page needs facts', () => {
-  assert.equal(itemIndexable(ctx).index, true);
-  assert.equal(itemIndexable({ ...ctx, factCount: 4 }).index, false);
+test('a use fits by category, and a season by the item; a rental length is never a page', () => {
+  const [day, , , moving, summer] = terms as [Term, Term, Term, Term, Term];
+  assert.equal(termApplies(moving, 'tools', []), true); assert.equal(termApplies(moving, 'sports', []), false);
+  assert.equal(termApplies(summer, 'tools', ['summer']), true); assert.equal(termApplies(summer, 'tools', ['winter']), false);
+  assert.equal(termApplies(day, 'tools', []), false);
+  assert.equal(inPool(3, 3), true); assert.equal(inPool(4, 3), false); assert.equal(inPool(null, 3), false);
 });
-test('an item in a place needs an open place and live listings in range', () => {
-  assert.equal(itemInPlace({ ...ctx, placeOpen: true, placeLive: 3 }).index, true);
-  assert.equal(itemInPlace({ ...ctx, placeOpen: true, placeLive: 2 }).index, false);
-  assert.equal(itemInPlace({ ...ctx, placeOpen: false, placeLive: 9 }).reason, 'coming soon');
+// REQ-134: the owner: "offering every single page"
+const L: Lists = { vs_pool: 3, lend_pool: 2, estimates: ['tools'], letters: [['tools', 'd']], countries: ['canada', 'france'], places: ['canada-ontario-toronto', 'france-normandie'],
+  terms: [{ kind: 'occasion', slug: 'moving', categories: ['tools'] }, { kind: 'season', slug: 'summer', categories: null }],
+  items: [['drill', 'tools', 1, false, true, []], ['saw', 'tools', 2, false, true, ['summer']], ['axe', 'tools', 3, false, false, []], ['hoe', 'tools', 4, false, true, []], ['kayak', 'boats', 1, false, true, ['summer']], ['dune', 'books', null, true, true, []]] };
+test('every page of the grid is in one sitemap file, once, and only pages that answer', () => {
+  const paths = gridParts(L).flatMap((p) => Array.from({ length: p.count }, (_, i) => p.url(i)!));
+  assert.equal(new Set(paths).size, paths.length, 'an address is listed twice');
+  for (const p of ['/rent-a/hoe', '/rent-a/dune', '/where/france', '/where/france-normandie', '/catalogue/tools/d', '/rent-vs-buy/drill', '/earn/hoe', '/lend/saw/rules', '/rent-a/drill/for/moving', '/rent-a/saw/for/summer/in/canada-ontario-toronto', '/rent-a/axe/vs/drill', '/rent-a/axe/vs/saw/in/france-normandie', '/lend/drill/safety/in/france-normandie', '/earn/axe/canada-ontario-toronto', '/rent-a/kayak/in/canada-ontario-toronto'])
+    assert.ok(paths.includes(p), `${p} is not offered`);
+  // the limits of the pages: outside the pool, no estimate, a use that does not fit, another category
+  for (const p of paths) assert.ok(!/hoe\/(in|vs|for\/summer)|dune\/(in|vs|for)|(rent-vs-buy|earn|lend)\/kayak|rent-vs-buy\/axe|lend\/(axe|hoe|dune)|drill\/for\/summer|kayak\/vs|kayak\/for\/moving/.test(p), p);
+  assert.equal(filePages(gridParts(L), 'compare-1.xml', 2)!.paths.join(), '/rent-a/drill/vs/saw,/rent-a/axe/vs/drill', 'the best-ranked pair comes first, in its canonical order');
 });
-test('a term page needs a popular item, a fitting term and real listings', () => {
-  const [, , , moving, summer] = terms as [Term, Term, Term, Term, Term];
-  const c = { ...ctx, term: moving, category: 'tools', itemSeasons: ['summer'] };
-  assert.equal(itemForTerm(c).index, true);
-  assert.equal(itemForTerm({ ...c, category: 'sports' }).index, false);
-  assert.equal(itemForTerm({ ...c, popular: false }).index, false);
-  assert.equal(itemForTerm({ ...c, categoryLive: 0 }).index, false);
-  assert.equal(itemForTerm({ ...c, term: summer }).index, true);
-  assert.equal(itemForTerm({ ...c, term: summer, itemSeasons: ['winter'] }).index, false);
-  assert.equal(termApplies(summer, 'tools', ['winter']), false);
+test('the k-th pair counts every pair once', () => {
+  const n = 281, seen = new Set<string>();
+  for (let k = 0; k < (n * (n - 1)) / 2; k++) { const [i, j] = pairAt(k); assert.ok(i >= 0 && i < j && j < n); seen.add(`${i}:${j}`); }
+  assert.equal(seen.size, (n * (n - 1)) / 2);
 });
-test('a rental length is never a page', () => {
-  assert.equal(itemForTerm({ ...ctx, term: terms[0]!, category: 'tools', itemSeasons: [] }).index, false);
-});
-test('a comparison needs two popular items of one category', () => {
-  assert.equal(vsIndexable(ctx, ctx, true).index, true);
-  assert.equal(vsIndexable(ctx, ctx, false).index, false);
-  assert.equal(vsIndexable(ctx, { ...ctx, popular: false }, true).index, false);
+test('titles say the item, the use and the place in 20 to 60 characters', () => {
+  const at = ['Niagara-on-the-Lake, Ontario', 'Niagara-on-the-Lake, ON', 'Niagara-on-the-Lake'], drill = { name: 'Cordless drill', kind: 'type' as const }, long = { name: 'Commercial carpet and upholstery extraction machine (hot water)', kind: 'type' as const };
+  const t = [itemTitle(drill, null), itemTitle(drill, at), itemTitle(long, at), versusTitle(drill, long, at), versusTitle(long, drill, null), lendTitle(long, 'rules', at), lendTitle(long, 'safety', at), termTitle(long, { kind: 'occasion', name: 'a home renovation' }, at), termTitle(drill, { kind: 'season', name: 'summer' }, at)];
+  for (const x of t) assert.ok(x.length >= 20 && x.length <= 60, `${x.length} ${x}`);
+  assert.equal(new Set(t).size, t.length); assert.equal(itemTitle(drill, at), 'Cordless drill rental in Niagara-on-the-Lake, Ontario');
 });
 
 test('place cards: shared cards hide without data, every card has a source', async () => {

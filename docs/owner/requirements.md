@@ -442,11 +442,11 @@ How to use this file:
 
 ### A text STOP also stops marketing email (platform REQ-132)
 - Status: in progress (built; open: the release, and the check that the hub's list arrived)
-- Proof: db/migrations/0220_text_stop.sql, src/app/internal/v1/[...path]/route.ts (POST /comms/stops), docs/changes/0220_text_stop.md
+- Proof: db/migrations/0222_text_stop.sql, src/app/internal/v1/[...path]/route.ts (POST /comms/stops), docs/changes/0222_text_stop.md
 - Test: db/tests/99_yp_promos_tips.sql, db/tests/99_zzzzzzzzzzzzzzzzzzzzz_invite_turn.sql, tests/e2e/run.mjs
 - Asked: Dec 26 2026 (by the project's coordinator)
 - Rule: someone who texts STOP on the shared line gets no marketing email of this business either; START ends it; email about a rental or payment still goes.
-- Done when: live shows schema 0220 or newer and `app.text_stops_known()` is true.
+- Done when: live shows schema 0222 or newer and `app.text_stops_known()` is true.
 
 ### New cars and listings arrive by themselves, on Ajar and Boook (Dec 25)
 - Status: in progress

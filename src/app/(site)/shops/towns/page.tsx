@@ -16,7 +16,7 @@ const PER = 24, /** towns shown at once, the biggest first */ MANY = 24;
 const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v)?.slice(0, 80) || undefined;
 export async function generateMetadata({ searchParams }: { searchParams: SP }) {
   const [sp, r] = await Promise.all([searchParams, readShops()]);
-  return pageMeta(SITE, { title: 'Rental shops by province and town', description: 'Every rental shop on Ajar by province and town, with what each one rents: tools, party gear, bikes, skis, formal wear and more. Asking is free.', path: '/shops/towns', noindex: Object.keys(sp).length > 0 || r.shops.length < r.min_shops });
+  return pageMeta(SITE, { title: 'Rental shops by province and town', description: 'Every rental shop on Ajar by province and town, with what each one rents: tools, party gear, bikes, skis, formal wear and more. Asking is free.', path: '/shops/towns', noindex: Object.keys(sp).length > 0 });
 }
 export default async function Shops({ searchParams }: { searchParams: SP }) {
   const [sp, b, r] = await Promise.all([searchParams, boot(), readShops()]);

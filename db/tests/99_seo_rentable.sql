@@ -38,7 +38,7 @@ select test.ok('the pool still has no gaps', (select count(*) = max(vs_rank) fro
 select test.eq('the catalogue count is what a visitor can open', (app.api('seo_catalogue', '{"category": "tools"}') ->> 'total')::bigint, (select count(*) from app.seo_item where category_id = 'tools' and hidden_reason is null));
 select test.ok('the list carries no hidden name', app.api('seo_catalogue', '{"category": "tools", "limit": 500}')::text !~ '360 bore|Victory|abacus' and app.api('seo_catalogue', '{"category": "tools", "limit": 500}')::text ~ 'Hammer drill test');
 select test.eq('a hidden item answers only where to go', app.api('seo_item', '{"slug": "t-360-bore"}'), '{"hidden": true, "category_id": "tools"}'::jsonb);
-select test.ok('a hidden item is in no sitemap file', app.api('seo_sitemap', '{"kind": "items", "limit": 50000}')::text !~ 't-360-bore|t-hms-victory|t-abacus|t-tax-ammo' and app.api('seo_sitemap', '{"kind": "lend", "limit": 50000}')::text !~ 't-360-bore|t-hms-victory');
+select test.ok('a hidden item is in no sitemap file', app.api('seo_lists', '{}')::text !~ 't-360-bore|t-hms-victory|t-abacus|t-tax-ammo' and app.api('seo_lists', '{}')::text ~ 't-tax');
 select test.ok('a hidden item is related to nothing', app.api('seo_item', '{"slug": "pressure-washer"}') -> 'related' @> '[{"slug": "t-360-bore"}]' is not true);
 
 -- ---- the staff screen

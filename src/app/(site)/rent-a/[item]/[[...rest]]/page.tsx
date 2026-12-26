@@ -2,7 +2,7 @@ import Link from 'next/link';
 import { cache } from 'react';
 import { notFound, permanentRedirect } from 'next/navigation';
 import { redirectIfRetired } from '@almash/kit/src/seo/removed-pages-next.ts';
-import { retiredSlug } from '@/lib/retired';
+import { namesOf, retiredSlug } from '@/lib/retired';
 import { pageMeta } from '@almash/kit/src/seo/meta.ts';
 import { faq as faqLd } from '@almash/kit/src/seo/jsonld.ts';
 import { SITE } from '@/lib/site-seo';
@@ -12,14 +12,15 @@ import { seoItem, seoTerms, redirectIfHidden, isGone } from '@/server/seo';
 import { JsonLd } from '@/features/site/parts';
 import { parseItemRest, itemPath, vsPath, earnPath, rentVsBuyPath, SLUG } from '@/features/seo/grammar';
 import { rentDayCents, ladder, breakEvenDays } from '@/features/seo/estimate';
-import { itemIndexable, itemInPlace, itemForTerm, vsIndexable, vsInPlace, inVsPool, termApplies } from '@/features/seo/gate';
+import { inPool, termApplies } from '@/features/seo/gate';
+import { itemTitle, termTitle, versusTitle } from '@/features/seo/titles';
 import { ShopSection } from '@/features/shops/ShopCards';
 import { pickShops } from '@/features/shops/match';
 import { NO_STOCK } from '@/features/shops/stock';
 import { StockSection } from '@/features/shops/StockList';
 import { WantedForm } from '@/features/wanted/WantedForm';
 import { readShops, readStock } from '@/server/shops';
-import { fitTitle, pickTitle, fitDescription, itemFaq, itemAnswer, basisText } from '@/features/seo/copy';
+import { fitDescription, itemFaq, itemAnswer, basisText } from '@/features/seo/copy';
 import { words } from '@/features/seo/words';
 import { placeCards } from '@/features/seo/place-cards';
 import { HowRenting, ListYours, PlaceSources, Related, Trail as Crumb } from '@/features/seo/Blocks';
@@ -28,7 +29,8 @@ import { priceSection, liveSection } from '@/features/seo/viz';
 import type { Trail } from '@almash/kit/src/seo/jsonld.ts';
 
 // One item to rent, and its few real variants: in a place, for an occasion, audience or season, or against another item.
-// Rental length is a price table here, never a page. Indexed only when the gate in features/seo/gate.ts passes.
+// Rental length is a price table here, never a page. Every one is offered to search
+// (almash REQ-134); the limits in features/seo/gate.ts say which addresses are a page.
 type P = { params: Promise<{ item: string; rest?: string[] }> };
 const load = cache(async (item: string, rest: string[] | undefined) => {
   const route = parseItemRest(rest);
@@ -40,24 +42,16 @@ const load = cache(async (item: string, rest: string[] | undefined) => {
   const isVs = route.kind === 'vs' || route.kind === 'vsplace';
   const other = isVs ? await seoItem(route.other, route.kind === 'vsplace' ? route.place : undefined) : null;
   // a comparison exists only inside its category's pool of best-ranked items (setting seo_vs_pool); anything else is a 404
-  if (isVs && (!other || other.item.category_id !== d.item.category_id || other.item.slug === d.item.slug || other.item.kind === 'book' || d.item.kind === 'book' || !inVsPool(d.item.vs_rank, d.vs_pool) || !inVsPool(other.item.vs_rank, d.vs_pool))) return null;
+  if (isVs && (!other || other.item.category_id !== d.item.category_id || other.item.slug === d.item.slug || other.item.kind === 'book' || d.item.kind === 'book' || !inPool(d.item.vs_rank, d.vs_pool) || !inPool(other.item.vs_rank, d.vs_pool))) return null;
   const [b, sr] = await Promise.all([boot(), readShops()]);
-  const catLive = b.categories.find((c) => c.id === d.item.category_id)?.count ?? 0;
-  const ctx = { factCount: d.item.fact_count, minFacts: d.min_facts, popular: d.item.popular, categoryLive: catLive, minListings: d.min_listings };
   const seasons = d.item.facts.season ?? [];
-  const decision = route.kind === 'item' ? itemIndexable(ctx)
-    : route.kind === 'place' ? itemInPlace({ ...ctx, placeOpen: !!d.place?.open && !!d.place?.indexable, placeLive: d.live.count })
-    : route.kind === 'term' ? itemForTerm({ ...ctx, term: term!, category: d.item.category_id, itemSeasons: seasons })
-    : route.kind === 'termplace' ? (!d.place?.open ? { index: false, reason: 'coming soon' } : itemForTerm({ ...ctx, categoryLive: d.live.count, term: term!, category: d.item.category_id, itemSeasons: seasons }))
-    : route.kind === 'vsplace' ? vsInPlace(vsIndexable(ctx, { ...ctx, factCount: other!.item.fact_count, popular: other!.item.popular }, true), { placeOpen: !!d.place?.open && !!d.place?.indexable, placeLive: d.live.count, minListings: d.min_listings })
-    : vsIndexable(ctx, { ...ctx, factCount: other!.item.fact_count, popular: other!.item.popular }, true);
   const day = d.model ? rentDayCents(d.item.buy_cents, d.model) : null;
   // the rental shops that have this item, or whose kind of shop may have it; in a place, those within reach of it
   const at = d.place?.lat && d.place.lng ? { lat: Number(d.place.lat), lng: Number(d.place.lng) } : null;
   const shops = isVs || (d.place && !at) ? [] : pickShops(sr, { item: { names: [d.item.name, ...(d.item.facts.also_called ?? [])], category: d.item.category_id }, near: at }).filter((s) => !at || (s.km !== null && s.km <= 40));
   // the thing itself by name, in its own category; near the place when the page has one
   const stock = isVs || (d.place && !at) ? NO_STOCK : await readStock({ q: d.item.name, category: d.item.category_id, near: at, per: 12 });
-  return { b, sr, shops, stock, d, route, terms, term, other, decision, day, seasons, catLive };
+  return { b, sr, shops, stock, d, route, terms, term, other, day, seasons, vs: d.item.kind !== 'book' && inPool(d.item.vs_rank, d.vs_pool) };
 });
 const heading = (name: string, r: NonNullable<Awaited<ReturnType<typeof load>>>) =>
   r.route.kind === 'place' ? `${name} rental in ${r.d.place!.name}`
@@ -72,7 +66,9 @@ export async function generateMetadata({ params }: P) {
   const name = r.d.item.name, w = words(name, r.d.item.kind), path = r.route.kind === 'vs' || r.route.kind === 'vsplace' ? vsPath(item, r.route.other, r.route.kind === 'vsplace' ? r.route.place : undefined) : itemPath(item, r.route);
   const lead = r.d.place ? `Rent ${w.a} in ${r.d.place!.name} from people nearby.` : `Rent ${w.a} from people nearby on Ajar.`;
   const extras = [r.day ? `Estimated ${money(r.day)} a day.` : '', r.d.live.count ? `${r.d.live.count} live ${r.d.live.count === 1 ? 'listing' : 'listings'}.` : '', r.d.item.facts.uses?.[0] ? `Good for ${r.d.item.facts.uses[0].toLowerCase()}.` : ''].filter(Boolean);
-  return pageMeta(SITE, { title: fitTitle(r.route.kind === 'item' ? (`Rent ${w.a}: prices and how it works`.length <= 52 ? `Rent ${w.a}: prices and how it works` : `Rent ${w.a}`) : pickTitle([heading(name, r), ...(r.term && r.d.place ? [`${name} for ${r.term.name}, ${r.d.place.name}`, `${name}, ${r.term.name}, ${r.d.place.name}`] : []), ...(r.other && r.d.place ? [`${name} or ${words(r.other.item.name, r.other.item.kind).n}, ${r.d.place.name}`] : [])])), description: fitDescription(lead, extras), path, noindex: !r.decision.index });
+  const x = r.d.item, at = r.d.place && namesOf(r.d.place);
+  const title = r.other ? versusTitle(x, r.other.item, at) : r.term ? termTitle(x, r.term, at) : itemTitle(x, at);
+  return pageMeta(SITE, { title, rawTitle: true, description: fitDescription(lead, extras), path });
 }
 
 export default async function ItemPage({ params }: P) {
@@ -87,7 +83,9 @@ export default async function ItemPage({ params }: P) {
     if ((shape?.kind === 'vs' || shape?.kind === 'vsplace') && await isGone(shape.other) && await seoItem(item)) permanentRedirect(itemPath(item));
     notFound();
   }
-  const { b, sr, shops, stock, d, route, terms, term, other, decision, day, seasons } = r;
+  const { b, sr, shops, stock, d, route, terms, term, other, day, seasons } = r;
+  // a use that does not fit the item has no page: it goes to the item, in the same place
+  if (term && !termApplies(term, d.item.category_id, seasons)) permanentRedirect(itemPath(item, d.place ? { kind: 'place', place: d.place.slug } : { kind: 'item' }));
   const isVs = route.kind === 'vs' || route.kind === 'vsplace';
   if (isVs && item > route.other) permanentRedirect(vsPath(item, route.other, route.kind === 'vsplace' ? route.place : undefined));
   const name = d.item.name, cat = d.category, w = words(name, d.item.kind);
@@ -99,14 +97,13 @@ export default async function ItemPage({ params }: P) {
   const qa = itemFaq({ w, dayCents: day, buyCents: d.item.buy_cents, breakEven: be, count: d.live.count, shops: stock.total, medianCents: d.live.median_cents, where: `${where} in ${cat.name.toLowerCase()}` });
   const rows = day ? ladder(day, d.item.buy_cents, terms) : [];
   const f = d.item.facts;
-  const base = { factCount: d.item.fact_count, minFacts: d.min_facts, popular: d.item.popular, categoryLive: r.catLive, minListings: d.min_listings };
   const links = [
     ...(be ? [{ href: rentVsBuyPath(item), label: `Rent or buy ${w.a}?` }] : []),
     { href: earnPath(item), label: `Earn from your ${w.n}` },
     { href: `/rent/${cat.id}`, label: `${cat.name} listings` },
-    ...terms.filter((t) => t.kind !== 'duration' && termApplies(t, cat.id, seasons) && itemForTerm({ ...base, term: t, category: cat.id, itemSeasons: seasons }).index)
+    ...terms.filter((t) => t.kind !== 'duration' && termApplies(t, cat.id, seasons))
       .map((t) => ({ href: itemPath(item, { kind: 'term', term: t.slug }), label: `${name} for ${t.name}` })),
-    ...d.related.filter((x) => vsIndexable({ ...base }, { ...base, factCount: x.fact_count, popular: x.popular }, true).index).slice(0, 3).map((x) => ({ href: vsPath(item, x.slug), label: `${name} or ${x.name}` }))
+    ...(r.vs ? d.related.filter((x) => inPool(x.vs_rank, d.vs_pool)) : []).slice(0, 3).map((x) => ({ href: vsPath(item, x.slug), label: `${name} or ${x.name}` }))
   ];
   const otherDay = other?.model && other.item.buy_cents ? rentDayCents(other.item.buy_cents, other.model) : null;
   const sections: VizSection[] = isVs ? [{
@@ -126,7 +123,7 @@ export default async function ItemPage({ params }: P) {
   const cards = d.place?.open && !isVs ? placeCards({ slug: d.place.slug, name: d.place.name, kind: d.place.feature }, { side: 'rent', category: cat.id, seasons }) : { sections: [], sources: [] };
   return (
     <div className="wrap seo-body">
-      <JsonLd trail={trail} path={path} nodes={[decision.index ? faqLd(qa) : null]} />
+      <JsonLd trail={trail} path={path} nodes={[faqLd(qa)]} />
       <Crumb trail={trail} />
       <h1>{heading(name, r)}</h1>
       <p className="lead" data-testid="answer">{isVs ? `${day && otherDay && day !== otherDay ? `${day < otherDay ? name : other!.item.name} is the cheaper one to rent, at an estimated ${money(Math.min(day, otherDay))} a day against ${money(Math.max(day, otherDay))}.` : `${name} and ${words(other!.item.name, other!.item.kind).n}: compare what each is good for, the price and what is listed.`}` : itemAnswer({ w, dayCents: day, buyCents: d.item.buy_cents, breakEven: be, count: d.live.count, shops: stock.total, minCents: d.live.min_cents, where, category: cat.name.toLowerCase() })}</p>

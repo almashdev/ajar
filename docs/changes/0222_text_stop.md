@@ -1,4 +1,4 @@
-# 0220 A text STOP also stops marketing email (REQ-132)
+# 0222 A text STOP also stops marketing email (REQ-132)
 
 Done when: someone who texts STOP on the shared line gets no marketing email of Ajar either.
 

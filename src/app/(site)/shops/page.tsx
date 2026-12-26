@@ -14,7 +14,7 @@ import { count, plural } from '@/lib/format';
 // Everything the rental shops rent, in the same feed. The shops themselves, by province and town, are at /shops/towns.
 export async function generateMetadata({ searchParams }: { searchParams: Promise<SP> }) {
   const [sp, r] = await Promise.all([searchParams, readShops()]);
-  return pageMeta(SITE, { title: 'Rental shops across Canada, by town', description: 'Find a rental shop near you by town and by what it rents: tools, party gear, bikes, skis, formal wear and more. See each shop and ask for free.', path: '/shops', noindex: Object.keys(sp).length > 0 || r.shops.length < r.min_shops });
+  return pageMeta(SITE, { title: 'Rental shops across Canada, by town', description: 'Find a rental shop near you by town and by what it rents: tools, party gear, bikes, skis, formal wear and more. See each shop and ask for free.', path: '/shops', noindex: Object.keys(sp).length > 0 });
 }
 export default async function Shops({ searchParams }: { searchParams: Promise<SP> }) {
   const [sp, b, r] = await Promise.all([searchParams, boot(), readShops()]);
