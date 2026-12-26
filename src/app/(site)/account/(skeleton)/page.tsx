@@ -14,6 +14,8 @@ import { Form } from '@/features/forms/Form';
 import { Doorway } from '@/features/site/CatIcon';
 import { Empty } from '@/features/site/Empty';
 import { Notice } from '@/features/site/parts';
+import { Owed } from '@/features/pay/OwedList';
+import { stillToPay } from '@/server/owed';
 import { resendVerify } from '@/server/actions/auth';
 
 // The account home: what needs you now, then your rentals, then your listings, then everything else in groups. A person
@@ -34,10 +36,11 @@ function Requests({ rows, mine }: { rows: Req[]; mine: boolean }) {
 }
 export default async function AccountHome({ searchParams }: { searchParams: Promise<{ welcome?: string; lister?: string }> }) {
   const [a, sp] = await Promise.all([requireAccount('/account'), searchParams]);
-  const [home, unread, saves, checks] = await Promise.all([api<{ listings: Array<Card & { review_reason: string | null }>; received: Req[]; sent: Req[] }>('account_home', { account_id: a.id }),
-    unreadUpdates(a.id), api<Record<string, number>>('saved_counts', { account_id: a.id }), accountChecks(a.id)]);
+  const [home, unread, saves, checks, owed] = await Promise.all([api<{ listings: Array<Card & { review_reason: string | null }>; received: Req[]; sent: Req[] }>('account_home', { account_id: a.id }),
+    unreadUpdates(a.id), api<Record<string, number>>('saved_counts', { account_id: a.id }), accountChecks(a.id), stillToPay(a.id)]);
   const lends = a.lister_status !== 'none' || home.listings.length > 0;
-  const now = needsNow(home.received, home.sent, todayToronto());
+  // a rental to sign and pay is under Still to pay, once
+  const now = needsNow(home.received, home.sent, todayToronto()).filter((n) => !owed.some((o) => o.href === `${n.href}#pay`));
   const live = home.listings.filter((l) => l.status === 'published').length;
   return (
     <div className="wrap acct-page">
@@ -48,12 +51,13 @@ export default async function AccountHome({ searchParams }: { searchParams: Prom
       {!sp.lister && a.lister_status === 'pending' ? <Notice>Our team is reviewing your lister profile. Listings go live once it is approved.</Notice> : null}
       {a.lister_status === 'rejected' ? <Notice kind="bad">Your lister profile was not approved. Contact the team if you think this is a mistake.</Notice> : null}
 
+      <Owed rows={owed} />
       <section aria-labelledby="now-h" data-testid="needs-now">
         <h2 id="now-h">Needs you now</h2>
         {now.length ? <ul className="now">{now.map((n) => <li key={n.id} className="hot"><span><b>{n.title}</b><small>{n.detail}</small></span><Link className="btn btn--primary btn--sm sm" href={n.href}>{n.action}</Link></li>)}</ul> : null}
         {!a.verified ? <ul className="now"><li className="need"><span><b>Confirm your email</b><small>Press the button in the email from Ajar at {a.email}. You need it to publish a listing.</small></span><Form action={resendVerify} submit="Send it again" variant="ghost sm" className="" /></li></ul> : null}
         {checks.length ? <DataChecks checks={checks} /> : null}
-        {!now.length && !checks.length && a.verified ? <p className="all-clear"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>All clear. Nothing is waiting for you.</p> : null}
+        {!now.length && !checks.length && a.verified && !owed.length ? <p className="all-clear"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>All clear. Nothing is waiting for you.</p> : null}
       </section>
 
       {lends ? <section aria-labelledby="in-h"><h2 id="in-h">Requests for my items</h2>

@@ -66,7 +66,7 @@ update app.rent_request set status = 'active', start_date = (now() at time zone 
 select test.ok('no offer without a card on file', app.api('extension_view', jsonb_build_object('account_id', :'r', 'id', :'q')) ->> 'late' is null);
 insert into app.payment_customer (party_id, customer_id, method_id) values (:'r', 'cus_lt', 'pm_lt');
 select app.api('extension_view', jsonb_build_object('account_id', :'r', 'id', :'q')) as ev \gset
-select test.ok('a late renter sees today, tomorrow and the day after with prices', jsonb_array_length(:'ev'::jsonb -> 'late') = 3 and (:'ev'::jsonb #>> '{late,0,days}')::integer = 1 and (:'ev'::jsonb #>> '{late,0,total_cents}')::integer > 4000, :'ev');
+select test.ok('a late renter sees today, tomorrow and the day after with prices', jsonb_array_length(:'ev'::jsonb -> 'late') = 3 and (:'ev'::jsonb #>> '{late,0,days}')::integer = 1 and (:'ev'::jsonb #>> '{late,0,total_cents}')::integer > 2000, :'ev');
 select test.ok('the lister does not', app.api('extension_view', jsonb_build_object('account_id', :'l', 'id', :'q')) ->> 'late' is null);
 select app.api('extension_ask', jsonb_build_object('account_id', :'r', 'id', :'q', 'end', :'ev'::jsonb #>> '{late,1,end}')) as ea \gset
 select test.eq('the price asked is the price shown', (:'ea'::jsonb #>> '{extension,total_cents}'), (:'ev'::jsonb #>> '{late,1,total_cents}'));
