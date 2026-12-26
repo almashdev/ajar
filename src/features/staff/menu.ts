@@ -19,6 +19,7 @@ export const MENU: Group[] = [
     { href: '/staff/data-checks', label: 'Data checks', roles: [S, T, F], words: 'missing details' }, { href: '/staff/reviews', label: 'Reviews', roles: [S, T], words: 'questions stars rating hide' }, { href: '/staff/privacy', label: 'Privacy requests', roles: [S], words: 'export delete' }, { href: '/staff/checklists', label: 'Checklists', roles: [T], words: 'pickup return photos' }
   ] },
   { title: 'People and listings', desks: [
+    { href: '/staff/documents', label: 'Documents to sign', words: 'signature esign pdf contract agreement waiver form' },
     { href: '/staff/accounts', label: 'Accounts', roles: [S, T, F], words: 'members renters suspend' }, { href: '/staff/listings', label: 'Listings to review', roles: [S, T, M], words: 'review approve items photos' }, { href: '/staff/listers', label: 'Lister profiles', roles: [S, T], words: 'approve owners' }, { href: '/staff/onboarding', label: 'Lister onboarding', roles: [S, T], words: 'steps stuck' },
     { href: '/staff/catalog', label: 'Catalog', roles: [S, M], words: 'common items' }, { href: '/staff/stores', label: 'Stores', roles: [S, T, M], words: 'domain website' }, { href: '/staff/sourcing', label: 'Rental businesses', roles: [S, M], words: 'imported shops sourced' }
   ] },

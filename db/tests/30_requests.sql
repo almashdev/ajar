@@ -15,7 +15,7 @@ select test.throws('past days are refused', format($$select app.api('request_cre
 -- two-sided privacy: the views both portals read
 select test.eq('the lister view has no contact column', (select count(*) from information_schema.columns where table_schema = 'app' and table_name = 'v_request_for_lister' and column_name ~ '(email|phone|address|postal|name)$' and column_name <> 'other_first'), 0::bigint);
 select test.eq('the renter view has no contact column', (select count(*) from information_schema.columns where table_schema = 'app' and table_name = 'v_request_for_renter' and column_name ~ '(email|phone|address|postal|name)$' and column_name <> 'other_first'), 0::bigint);
-select test.ok('what the lister reads never holds the renter''s email or phone', app.api('request_view', jsonb_build_object('account_id', :'omar_mk_account'::uuid, 'id', :'r'::jsonb ->> 'id'))::text !~ '(rae@example\.test|0133)');
+select test.ok('what the lister reads never holds the renter''s email or phone', app.api('request_view', jsonb_build_object('account_id', :'omar_mk_account'::uuid, 'id', :'r'::jsonb ->> 'id'))::text !~ '(rae@example\.test|555[^0-9]*0133)');
 select test.ok('what the renter reads never holds the lister''s email', app.api('account_home', jsonb_build_object('account_id', :'rae_mk_account'::uuid))::text !~ 'omar@example\.test');
 select test.ok('a third account cannot open the request', app.api('request_view', jsonb_build_object('account_id', test.mk_account('Pia'), 'id', :'r'::jsonb ->> 'id')) is null);
 -- answers

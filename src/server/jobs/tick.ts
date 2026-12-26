@@ -1,5 +1,6 @@
 import 'server-only';
 import { claimsDue } from '@/server/claim';
+import { signDocs } from '@/server/sign-docs';
 import { type Job } from '@almash/kit/src/platform/tick.ts';
 import { tickWithHeal } from '@almash/kit/heal';
 import { adminDigest, type DigestLine } from '@almash/kit/src/email/admin-digest.ts';
@@ -435,6 +436,9 @@ export const JOBS: Job[] = [
   { name: 'lead_chase', every: 1, run: chase },
   { name: 'cars_send', every: 5, run: sendCars },
   { name: 'shop_claims', every: 5, run: claimsDue },
+  { name: 'sign_copies', every: 1, run: () => signDocs.copies() },
+  { name: 'sign_files', every: 60, run: () => signDocs.clearFiles() },
+  { name: 'sign_check', every: 1440, run: () => signDocs.check() },
   { name: 'sourcing', every: 10, run: sourcing }
 ];
 
