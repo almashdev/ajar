@@ -370,7 +370,8 @@ async function chase(): Promise<unknown> {
   return { passed: r.passed, none_left: r.none_left };
 }
 /** REQ-105: one place's rental businesses from OpenStreetMap when the import is on (Admin setting sourcing_on), then the
- *  free account emails: they stay held while sourced_claim_email_on is off (owner decision Dec 18), so nothing is sent. */
+ *  free account emails: they stay held while sourced_claim_email_on is off (owner decision Dec 18), so nothing is sent. Five in each
+ *  run of ten minutes: 200 a day are spread over the office hours. */
 async function sourcing(): Promise<unknown> {
   const due = await api<{ place_id: string; lat: number; lng: number; radius_m: number } | null>('source_region_due');
   let imported: unknown = null;
@@ -378,7 +379,7 @@ async function sourcing(): Promise<unknown> {
     try { imported = await api('source_import', { place_id: due.place_id, source: 'osm', data: await fetchRentalBusinesses(Number(due.lat), Number(due.lng), due.radius_m) }); }
     catch (e) { await api('source_region_failed', { place_id: due.place_id, error: e instanceof Error ? e.message.slice(0, 300) : 'not reached' }); imported = { failed: due.place_id }; }
   }
-  const rel = await api<Notices & { held: number }>('source_claim_release', { limit: 25 });
+  const rel = await api<Notices & { held: number }>('source_claim_release', { limit: 5 });
   await sendAll(rel.notices);
   return { imported, released: rel.notices.length, held: rel.held };
 }
