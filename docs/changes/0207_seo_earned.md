@@ -5,3 +5,5 @@
 - The earnings page and the rent or buy page of an item now say what the item is used for, its season, a tip and the items beside it. Sentences that were the same on every page are gone.
 - Undo: drop the trigger `seo_earned_keep`, `app.api_seo_earned_paths` with its line in `app.api_allow`, and the table, in a new migration.
 - Tests: `db/tests/60_r1_follow_ups.sql`.
+
+Guide: none, the public search pages say more; no step of a lister, renter or staff member changed.
