@@ -6,6 +6,7 @@ import { cache } from 'react';
 import { pageMeta } from '@almash/kit/src/seo/meta.ts';
 import { SITE } from '@/lib/site-seo';
 import { money } from '@/lib/format';
+import { foundPages } from '@/server/found';
 import { seoGeo, seoCatalogue, type PlaceData, type RegionList, type CountryData, type CountriesData } from '@/server/seo';
 import { whereSlug, itemPath, letterOf } from '@/features/seo/grammar';
 import { itemInPlace } from '@/features/seo/gate';
@@ -37,7 +38,7 @@ const load = cache(async (path: string[] | undefined, q: Record<string, string |
   if (d.kind === 'country') return { d, noindex: !d.open, letter, page };
   if (d.kind === 'region') return { d, noindex: !d.open || !!letter || page > 1 || d.total === 0, letter, page };
   const gate = itemInPlace({ factCount: 1, minFacts: 1, popular: true, categoryLive: 1, minListings: d.min_listings, placeOpen: d.open && d.indexable, placeLive: d.live?.count ?? 0 });
-  return { d, noindex: !gate.index, letter, page };
+  return { d, noindex: !gate.index && !(d.open && await foundPages.has(`/where/${d.place.slug}`)), letter, page };
 });
 export async function generateMetadata(p: P) {
   const r = await load((await p.params).path, await p.searchParams);

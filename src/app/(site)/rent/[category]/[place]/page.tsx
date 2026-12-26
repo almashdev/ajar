@@ -4,6 +4,7 @@ import { pageMeta } from '@almash/kit/src/seo/meta.ts';
 import { faq as faqLd } from '@almash/kit/src/seo/jsonld.ts';
 import { SITE } from '@/lib/site-seo';
 import { dayWord, money, rentalsOf } from '@/lib/format';
+import { foundPages } from '@/server/found';
 import { boot, search, seoPages } from '@/server/site';
 import { Feed } from '@/features/feed/Feed';
 import { filtered, readQuery, type SP } from '@/features/feed/query';
@@ -33,7 +34,7 @@ const describe = ({ c, pl, sr }: NonNullable<Awaited<ReturnType<typeof load>>>) 
 export async function generateMetadata(p: P) {
   const d = await load(p);
   if (!d) return {};
-  return pageMeta(SITE, { title: fitTitle(`${rentalsOf(d.c)} in ${d.pl.name}`), description: fitDescription(describe(d), []), path: `/rent/${d.c.id}/${d.pl.id}`, noindex: !d.gate || !!readQuery(d.sp).q || filtered(readQuery(d.sp)) });
+  return pageMeta(SITE, { title: fitTitle(`${rentalsOf(d.c)} in ${d.pl.name}`), description: fitDescription(describe(d), []), path: `/rent/${d.c.id}/${d.pl.id}`, noindex: (!d.gate && !(await foundPages.has(`/rent/${d.c.id}/${d.pl.id}`))) || !!readQuery(d.sp).q || filtered(readQuery(d.sp)) });
 }
 export default async function CategoryPlacePage(p: P) {
   const d = await load(p);

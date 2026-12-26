@@ -1,6 +1,6 @@
 import type { VizSection, VizStat } from '@almash/kit/seo-viz';
 import { dayWord, money } from '@/lib/format';
-import type { Live } from '@/server/seo';
+import type { ItemData, ItemFacts, Live } from '@/server/seo';
 
 // REQ-081: the data of Ajar's SEO pages as sections for the kit's board (@almash/kit/seo-viz). Every figure here is one the
 // page's own text already states; nothing is added. The page keeps its headings, links and structured data.
@@ -52,4 +52,12 @@ export function searchSection(f: { count: number; min_cents: number | null; max_
   ];
   if (f.weekly_count > 0) stats.push({ value: String(f.weekly_count), label: 'with a weekly price', icon: 'calendar' });
   return [{ id: 'facts', heading, icon: 'chart', paras: [], stats }];
+}
+
+/** What is known about the item itself and the ones people rent beside it, so two items' pages do not read the same (REQ-112). */
+export function itemSection(f: ItemFacts, related: ItemData['related'], o: { heading: string; links: (slug: string) => string }): VizSection[] {
+  const rows = [['Used for', (f.uses ?? []).join(', ')], ['Kinds', (f.options ?? []).slice(0, 6).join(', ')], ['Busiest', (f.season ?? []).join(', ')]].filter((r) => r[1]).map((r) => [r[0]!, up(r[1]!)]);
+  const links = related.filter((x) => x.buy_cents).slice(0, 5).map((x) => ({ href: o.links(x.slug), label: x.name }));
+  if (!rows.length && !f.tip) return [];
+  return [{ id: 'item', heading: o.heading, icon: 'users', paras: f.tip ? [f.tip] : [], table: rows.length ? { head: ['About it', 'What we know'], rows } : undefined, links: links.length ? links : undefined }];
 }

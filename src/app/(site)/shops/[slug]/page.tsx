@@ -20,6 +20,7 @@ import { Crumbs, JsonLd } from '@/features/site/parts';
 import { fitDescription, fitTitle } from '@/features/seo/copy';
 import { Form } from '@/features/forms/Form';
 import { Turnstile } from '@/features/forms/Turnstile';
+import { foundPages } from '@/server/found';
 import { shopNote } from '@/server/actions/wanted';
 
 // One rental shop from open data. Only what the open data holds is on the page; the shop is told nothing by it. A shop
@@ -34,7 +35,7 @@ export async function generateMetadata({ params, searchParams }: P) {
   const d = await load((await params).slug);
   if (!d) return {};
   const { r, s } = d, where = twins(r, s) ? whereOf(s) : s.place;
-  return pageMeta(SITE, { title: fitTitle(s.name.toLowerCase().includes('rent') ? `${s.name}, ${where}` : `${s.name} rentals, ${where}`), description: fitDescription(`${s.name} in ${whereOf(s)} rents ${lower(kindsOf(r, s))}.`, [s.stock ? `${s.stock} items to look through.` : '', 'Ask for an item for free on Ajar.', s.phone ? 'See the phone number.' : '', s.website ? 'See the website.' : '', 'Compare rental shops nearby.'].filter(Boolean)), path: `/shops/${s.slug}`, noindex: !shopIndexable(r, s) || Object.keys(await searchParams).length > 0 });
+  return pageMeta(SITE, { title: fitTitle(s.name.toLowerCase().includes('rent') ? `${s.name}, ${where}` : `${s.name} rentals, ${where}`), description: fitDescription(`${s.name} in ${whereOf(s)} rents ${lower(kindsOf(r, s))}.`, [s.stock ? `${s.stock} items to look through.` : '', 'Ask for an item for free on Ajar.', s.phone ? 'See the phone number.' : '', s.website ? 'See the website.' : '', 'Compare rental shops nearby.'].filter(Boolean)), path: `/shops/${s.slug}`, noindex: (!shopIndexable(r, s) && !(await foundPages.has(`/shops/${s.slug}`))) || Object.keys(await searchParams).length > 0 });
 }
 const hostOf = (u: string) => { try { return new URL(u).hostname.replace(/^www\./, ''); } catch { return 'Website'; } };
 export default async function ShopPage({ params, searchParams }: P) {

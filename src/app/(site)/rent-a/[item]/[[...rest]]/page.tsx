@@ -8,6 +8,7 @@ import { faq as faqLd } from '@almash/kit/src/seo/jsonld.ts';
 import { SITE } from '@/lib/site-seo';
 import { money } from '@/lib/format';
 import { boot } from '@/server/site';
+import { foundPages } from '@/server/found';
 import { seoItem, seoTerms, redirectIfHidden, isGone } from '@/server/seo';
 import { JsonLd } from '@/features/site/parts';
 import { parseItemRest, itemPath, vsPath, earnPath, rentVsBuyPath, SLUG } from '@/features/seo/grammar';
@@ -72,7 +73,7 @@ export async function generateMetadata({ params }: P) {
   const name = r.d.item.name, w = words(name, r.d.item.kind), path = r.route.kind === 'vs' || r.route.kind === 'vsplace' ? vsPath(item, r.route.other, r.route.kind === 'vsplace' ? r.route.place : undefined) : itemPath(item, r.route);
   const lead = r.d.place ? `Rent ${w.a} in ${r.d.place!.name} from people nearby.` : `Rent ${w.a} from people nearby on Ajar.`;
   const extras = [r.day ? `Estimated ${money(r.day)} a day.` : '', r.d.live.count ? `${r.d.live.count} live ${r.d.live.count === 1 ? 'listing' : 'listings'}.` : '', r.d.item.facts.uses?.[0] ? `Good for ${r.d.item.facts.uses[0].toLowerCase()}.` : ''].filter(Boolean);
-  return pageMeta(SITE, { title: fitTitle(r.route.kind === 'item' ? (`Rent ${w.a}: prices and how it works`.length <= 52 ? `Rent ${w.a}: prices and how it works` : `Rent ${w.a}`) : pickTitle([heading(name, r), ...(r.term && r.d.place ? [`${name} for ${r.term.name}, ${r.d.place.name}`, `${name}, ${r.term.name}, ${r.d.place.name}`] : []), ...(r.other && r.d.place ? [`${name} or ${words(r.other.item.name, r.other.item.kind).n}, ${r.d.place.name}`] : [])])), description: fitDescription(lead, extras), path, noindex: !r.decision.index });
+  return pageMeta(SITE, { title: fitTitle(r.route.kind === 'item' ? (`Rent ${w.a}: prices and how it works`.length <= 52 ? `Rent ${w.a}: prices and how it works` : `Rent ${w.a}`) : pickTitle([heading(name, r), ...(r.term && r.d.place ? [`${name} for ${r.term.name}, ${r.d.place.name}`, `${name}, ${r.term.name}, ${r.d.place.name}`] : []), ...(r.other && r.d.place ? [`${name} or ${words(r.other.item.name, r.other.item.kind).n}, ${r.d.place.name}`] : [])])), description: fitDescription(lead, extras), path, noindex: !r.decision.index && !((!r.d.place || r.d.place.open) && await foundPages.has(path)) });
 }
 
 export default async function ItemPage({ params }: P) {

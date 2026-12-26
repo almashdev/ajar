@@ -9,6 +9,7 @@ import type { Trail } from '@almash/kit/src/seo/jsonld.ts';
 import { SITE } from '@/lib/site-seo';
 import { money } from '@/lib/format';
 import { boot } from '@/server/site';
+import { foundPages } from '@/server/found';
 import { seoItem, seoTerms, redirectIfHidden } from '@/server/seo';
 import { JsonLd } from '@/features/site/parts';
 import { OwnerCalc } from '@/features/seo/OwnerCalc';
@@ -49,7 +50,8 @@ export async function generateMetadata({ params }: P) {
   if (!r) return {};
   const { a: one } = words(r.d.item.name, r.d.item.kind), a = ANGLE[r.angle as LendAngle];
   const extras = [r.day ? `Estimated ${money(r.day)} a day.` : '', r.d.live.count ? `${r.d.live.count} live ${r.d.live.count === 1 ? 'listing' : 'listings'} nearby.` : '', 'Listing is free.'].filter(Boolean);
-  return pageMeta(SITE, { title: fitTitle(`${a.title(one)}${where(r)}`), description: fitDescription(`${a.lead(one)}${where(r) ? ` In ${r.d.place!.name}.` : ''}`, extras), path: lendPath(item, r.angle as LendAngle, r.d.place?.slug), noindex: !r.decision.index });
+  const path = lendPath(item, r.angle as LendAngle, r.d.place?.slug);
+  return pageMeta(SITE, { title: fitTitle(`${a.title(one)}${where(r)}`), description: fitDescription(`${a.lead(one)}${where(r) ? ` In ${r.d.place!.name}.` : ''}`, extras), path, noindex: !r.decision.index && !((!r.d.place || r.d.place.open) && await foundPages.has(path)) });
 }
 
 export default async function Lend({ params }: P) {
