@@ -70,7 +70,7 @@ You sign in through the Almash hub with your own account. Every staff role uses 
 A list with 8 rows or more has tools above it.
 
 1. Type in **Find in this list** to keep only the rows with those words.
-2. Pick a value in a filter, such as **Status: all**. The number beside each value says how many rows have it.
+2. Pick a value in a filter, such as Status. The number beside each value says how many rows have it.
 3. Change the order with the last box: **Newest first**, **Oldest first** or **A to Z**. The site remembers it for you, on every device.
 4. Press **Show all** to clear the filters. They stay on this device until you do.
 5. A long list opens with 50 rows. Press **Show more** at the foot for the rest.
