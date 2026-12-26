@@ -467,5 +467,104 @@
         "author": "Alf van Beem"
       }
     ]
+  },
+  {
+    "kind": "bicycle",
+    "files": [
+      {
+        "file": "bicycle/1.webp",
+        "source": "https://commons.wikimedia.org/wiki/File:Blue_bicycle_facing_left_in_Boulevard_Lascrosse.jpg",
+        "licence": "CC BY 3.0",
+        "author": "PierreSelim"
+      }
+    ]
+  },
+  {
+    "kind": "bouncy-castle",
+    "files": [
+      {
+        "file": "bouncy-castle/1.webp",
+        "source": "https://commons.wikimedia.org/wiki/File:Bouncy_castle_(51011964132).jpg",
+        "licence": "CC BY 2.0",
+        "author": "Guilhem Vellut from Annecy, France"
+      }
+    ]
+  },
+  {
+    "kind": "speaker",
+    "files": [
+      {
+        "file": "speaker/1.webp",
+        "source": "https://commons.wikimedia.org/wiki/File:Genelec_6010A_%26_5040A.jpg",
+        "licence": "CC BY 2.0",
+        "author": "Hens Zimmerman"
+      }
+    ]
+  },
+  {
+    "kind": "console",
+    "files": [
+      {
+        "file": "console/1.webp",
+        "source": "https://commons.wikimedia.org/wiki/File:Nintendo-Switch-Console-Docked-wJoyConRB.jpg",
+        "licence": "Public domain",
+        "author": "Evan-Amos"
+      }
+    ]
+  },
+  {
+    "kind": "generator",
+    "files": [
+      {
+        "file": "generator/1.webp",
+        "source": "https://commons.wikimedia.org/wiki/File:Diesel_Generators.jpg",
+        "licence": "CC BY 4.0",
+        "author": "Aurora Generators"
+      }
+    ]
+  },
+  {
+    "kind": "tuxedo",
+    "files": [
+      {
+        "file": "tuxedo/1.webp",
+        "source": "https://commons.wikimedia.org/wiki/File:Bow-tie-colour-isolated.jpg",
+        "licence": "CC BY 2.0",
+        "author": "Striped_bow_tie.jpg: Pete derivative work: Themightyquill"
+      }
+    ]
+  },
+  {
+    "kind": "trumpet",
+    "files": [
+      {
+        "file": "trumpet/1.webp",
+        "source": "https://commons.wikimedia.org/wiki/File:Cornet_002.jpg",
+        "licence": "CC BY 2.0",
+        "author": "mark.drummer"
+      }
+    ]
+  },
+  {
+    "kind": "grinder",
+    "files": [
+      {
+        "file": "grinder/1.webp",
+        "source": "https://commons.wikimedia.org/wiki/File:2026-05-06_%D0%A1%D1%82%D1%80%D0%BE%D0%B8%D1%82%D0%B5%D0%BB%D1%8C%D1%81%D1%82%D0%B2%D0%BE_%D0%BC%D0%BE%D1%81%D1%82%D0%B0-%D0%BF%D0%B0%D1%80%D1%83%D1%81%D0%B0_%D0%B2_%D0%9C%D0%BD%D0%B5%D0%B2%D0%BD%D0%B8%D0%BA%D0%BE%D0%B2%D1%81%D0%BA%D0%BE%D0%B9_%D0%BF%D0%BE%D0%B9%D0%BC%D0%B5_12.jpg",
+        "licence": "CC BY 4.0",
+        "author": "Владимир Новиков"
+      }
+    ]
+  },
+  {
+    "kind": "ladder",
+    "files": [
+      {
+        "file": "ladder/1.webp",
+        "source": "https://commons.wikimedia.org/wiki/File:Ladder_stands_against_wall_in_room_during_home_renovation_work.jpg",
+        "licence": "CC BY 2.0",
+        "author": "Shixart1985"
+      }
+    ]
   }
 ]
