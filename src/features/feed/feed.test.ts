@@ -26,7 +26,7 @@ test('the next page asks the same thing', () => {
   assert.deepEqual(readAsk(new URLSearchParams(askParams(ask))), ask);
   assert.deepEqual(readAsk(new URLSearchParams('lat=999&src=evil&sort=x&page=abc')), {});
 });
-const R: ShopsRead = { min_shops: 3, min_facts: 4, kinds: {}, places: { toronto: [43.65, -79.38], mississauga: [43.59, -79.64], 'trois-rivieres-qc': [46.34, -72.54] }, shops: [], towns: { 'trois-rivieres-qc': ['Trois-Rivi\u00e8res', 'QC'], 'st-catharines': ['St. Catharines', 'ON'] } };
+const R: ShopsRead = { kinds: {}, places: { toronto: [43.65, -79.38], mississauga: [43.59, -79.64], 'trois-rivieres-qc': [46.34, -72.54] }, shops: [], towns: { 'trois-rivieres-qc': ['Trois-Rivi\u00e8res', 'QC'], 'st-catharines': ['St. Catharines', 'ON'] } };
 const P = [{ id: 'toronto', name: 'Toronto', gta: true }, { id: 'mississauga', name: 'Mississauga', gta: true }];
 test('the feed stands where the visitor said, else in Toronto', () => {
   assert.equal(whereIs(R, P, undefined).name, 'Toronto'); assert.equal(whereIs(R, P, 'nowhere-xx').place, 'toronto');

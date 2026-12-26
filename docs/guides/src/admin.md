@@ -184,6 +184,6 @@ An agent does the ordinary work of one staff role. It reads our records, preview
 | Problem | What to do |
 | --- | --- |
 | Emails are not going out | Look at Email on **Site health** and the email settings. |
-| A category has no listings in search | Search pages need live listings in range before they enter the sitemap. |
+| A page is not in Google | Every page is offered to Google, also with nothing listed near it yet. Google chooses which pages it lists and when. |
 | A staff member cannot see a page | Their role comes from the hub. Check **Team**, then the hub. |
 | A setting change broke something | Find the old value in the **Audit log** and set it back. |

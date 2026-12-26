@@ -42,7 +42,7 @@ export default async function ItemPagesScreen({ searchParams }: { searchParams: 
           <label className="field"><span>Order (1 comes first, empty is after the numbered ones)</span><input name="sort" inputMode="numeric" maxLength={4} defaultValue={o.popular_sort ?? ''} /></label></Do></div>
       </>}
       <details className="card"><summary>Where it came from</summary>
-        <p className="small">{o.source_url ? <a href={o.source_url} rel="noopener">{o.source}</a> : o.source}{o.group ? `, ${o.group}` : ''}. {o.fact_count} facts; Google may list the page from {o.min_facts}. {o.buy_basis}.</p></details>
+        <p className="small">{o.source_url ? <a href={o.source_url} rel="noopener">{o.source}</a> : o.source}{o.group ? `, ${o.group}` : ''}. {o.fact_count} facts. {o.buy_basis}.</p></details>
     </>
   );
   return (

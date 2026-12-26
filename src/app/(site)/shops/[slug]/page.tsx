@@ -11,7 +11,7 @@ import { boot, setting } from '@/server/site';
 import { AreaMap } from '@/features/item/AreaMap';
 import { askShopAbout } from '@/features/item/facts';
 import { itemsPage, readShops, readStock } from '@/server/shops';
-import { kindLabel, kindsOf, listWords, pickShops, shopIndexable, whereOf, type Shop, type ShopsRead } from '@/features/shops/match';
+import { kindLabel, kindsOf, listWords, pickShops, whereOf, type Shop, type ShopsRead } from '@/features/shops/match';
 import { ASK } from '@/features/item/words';
 import { FeedCard } from '@/features/feed/FeedCard';
 import { ShopsCredit } from '@/features/shops/ShopCards';
@@ -34,7 +34,7 @@ export async function generateMetadata({ params, searchParams }: P) {
   const d = await load((await params).slug);
   if (!d) return {};
   const { r, s } = d, where = twins(r, s) ? whereOf(s) : s.place;
-  return pageMeta(SITE, { title: fitTitle(s.name.toLowerCase().includes('rent') ? `${s.name}, ${where}` : `${s.name} rentals, ${where}`), description: fitDescription(`${s.name} in ${whereOf(s)} rents ${lower(kindsOf(r, s))}.`, [s.stock ? `${s.stock} items to look through.` : '', 'Ask for an item for free on Ajar.', s.phone ? 'See the phone number.' : '', s.website ? 'See the website.' : '', 'Compare rental shops nearby.'].filter(Boolean)), path: `/shops/${s.slug}`, noindex: !shopIndexable(r, s) || Object.keys(await searchParams).length > 0 });
+  return pageMeta(SITE, { title: fitTitle(s.name.toLowerCase().includes('rent') ? `${s.name}, ${where}` : `${s.name} rentals, ${where}`), description: fitDescription(`${s.name} in ${whereOf(s)} rents ${lower(kindsOf(r, s))}.`, [s.stock ? `${s.stock} items to look through.` : '', 'Ask for an item for free on Ajar.', s.phone ? 'See the phone number.' : '', s.website ? 'See the website.' : '', 'Compare rental shops nearby.'].filter(Boolean)), path: `/shops/${s.slug}`, noindex: Object.keys(await searchParams).length > 0 });
 }
 const hostOf = (u: string) => { try { return new URL(u).hostname.replace(/^www\./, ''); } catch { return 'Website'; } };
 export default async function ShopPage({ params, searchParams }: P) {
