@@ -33,6 +33,7 @@ export default async function ClaimPage({ params }: { params: Promise<{ id: stri
       {v.claims.map((c) => (
         <section key={c.id} className="card stack" data-testid="claim">
           <p><strong>{c.kind_label ?? KIND[c.kind] ?? c.kind}</strong> {c.number}: {money(c.approved_cents ?? c.amount_cents, v.currency)} · {STATE[c.status] ?? c.status} · {day(c.created_at)}</p>
+          {c.status === 'charged' && c.approved_cents && c.collected_cents < c.approved_cents ? <p className="small">{money(c.approved_cents - c.collected_cents, v.currency)} of it is still to pay.{v.role === 'renter' ? <> <Link href={`/account/requests/${id}#owed`}>Pay it on the rental page</Link></> : ' The renter can pay it from their rental page; it comes to you.'}</p> : null}
           {c.status === 'open' && c.answer_by && v.role === 'renter' ? <p className="small muted">Answer by {day(c.answer_by)}. Nothing is charged before Trust and Safety decide.</p> : null}
           <p style={{ whiteSpace: 'pre-line' }}>{c.description}</p>
           {c.renter_note ? <p className="small"><strong>The renter answered:</strong> {c.renter_note}</p> : null}

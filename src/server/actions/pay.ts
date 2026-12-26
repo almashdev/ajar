@@ -45,6 +45,29 @@ export async function startPayment(fd: FormData): Promise<Result> {
       metadata: { reference: b.reference, payment_request_id: b.payreq_id, purpose: 'link_charge' }, idempotencyKey: `payreq:${b.payreq_id}`, transferGroup: b.reference });
     await db.rpc('payreq_attach', { p_id: b.payreq_id, p_intent: intent.id });
     return { ok: true, go: `/pay/${token}` };
+  } catch (e) {
+    // paid in another tab: the rental page shows it
+    const v = await api<{ request: { status: string } } | null>('request_view', { account_id: a.id, id: String(fd.get('id')) }).catch(() => null);
+    if (v && ['confirmed', 'active', 'returned', 'closed'].includes(v.request.status)) return { ok: true, go: `/account/requests/${String(fd.get('id'))}` };
+    return { ok: false, message: said(e, 'Payment could not be started. Try again in a moment.') };
+  }
+}
+/** Pay one row of "Still to pay": the database works out the amount now and closes the renter's earlier link for it. */
+export async function payOwed(fd: FormData): Promise<Result> {
+  const a = await currentAccount();
+  if (!a) return { ok: false, message: 'Sign in to continue.' };
+  if (a.acting) return { ok: false, message: READ_ONLY };
+  if (!(await withinLimit('pay', 20, '1 hour', a.id))) return { ok: false, message: 'Too many tries. Wait a while.' };
+  try {
+    const { adapter, provider } = payments(); const db = await payDb();
+    const token = newLinkToken();
+    const b = await api<Begin & { request_id: string; nothing?: boolean }>('owed_begin', { account_id: a.id, reference: String(fd.get('reference')), token_sha256: await linkTokenHash(token) });
+    if (b.nothing) return { ok: true, go: `/account/requests/${b.request_id}?paid=1` };
+    if (provider === 'off') return { ok: true, go: `/pay/${token}` };
+    const intent = await adapter.createIntent({ amountCents: b.amount_cents, currency: b.currency, customerId: await ensureCustomer(adapter, db, b.party, b.customer_id), capture: 'manual', saveCard: true, description: `Ajar payment ${b.reference}`,
+      metadata: { reference: b.reference, payment_request_id: b.payreq_id, purpose: 'link_charge' }, idempotencyKey: `payreq:${b.payreq_id}`, transferGroup: b.reference });
+    await db.rpc('payreq_attach', { p_id: b.payreq_id, p_intent: intent.id });
+    return { ok: true, go: `/pay/${token}` };
   } catch (e) { return { ok: false, message: said(e, 'Payment could not be started. Try again in a moment.') }; }
 }
 /** The renter places the deposit hold (REQ-112): the card on file again, or another card, which is saved on the card page first. */

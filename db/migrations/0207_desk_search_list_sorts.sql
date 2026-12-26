@@ -1,4 +1,4 @@
--- 0210: one search for the desk and each person's sort of each list (almash REQ-112; reference platform REQ-1053 and REQ-1336).
+-- 0207: one search for the desk and each person's sort of each list (almash REQ-112; reference platform REQ-1053 and REQ-1336).
 -- The first part is @almash/kit sql/list-sorts.sql.tmpl as it is.
 -- The sort each person chose for each list (kit list, REQ-112; reference platform REQ-1336). Apply after platform.sql.tmpl.
 -- No placeholders. p_person is the id of the signed-in person, which the server reads from the session, never from the browser.
@@ -71,4 +71,4 @@ end $$;
 revoke all on function app.desk_open(text), app.d_desk_search(jsonb) from public, anon, authenticated;
 grant execute on function app.desk_open(text), app.d_desk_search(jsonb) to service_role;
 insert into app.door_allow (call, name) values ('staff_read', 'desk_search');
-update app.schema_marker set version = 210, applied_at = now();
+update app.schema_marker set version = 207, applied_at = now();

@@ -255,7 +255,11 @@ async function trust(): Promise<unknown> {
   const done: string[] = [];
   for (const c of due) { try { for (const k of c.keys) await storage().delete(k); done.push(c.id); } catch { /* the next run tries again */ } }
   const p = done.length ? await api<{ purged: number }>('id_purged', { ids: done }) : { purged: 0 };
-  return { notices: r.notices.length, ids_removed: p.purged };
+  // pictures of a bug report that was never sent: the file first, then its row
+  const gone: string[] = [];
+  for (const k of await api<string[]>('bug_shots_due')) { try { await storage().delete(k); gone.push(k); } catch { /* the next run tries again */ } }
+  if (gone.length) await api('bug_shots_gone', { keys: gone });
+  return { notices: r.notices.length, ids_removed: p.purged, bug_pictures_removed: gone.length };
 }
 /** Sponsored listings: receipts for top-ups and featured placements, features that ended, promotions out of money. */
 async function sponsored(): Promise<unknown> {
