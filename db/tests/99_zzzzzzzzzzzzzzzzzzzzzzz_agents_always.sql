@@ -121,7 +121,8 @@ select test.eq('may still be said: ' || b, app._agent_gives(lower(b), lower(b)),
 
 -- REQ-142 and REQ-143 on this site's own chat: who writes again after the agent read it is seen, also when the item was closed
 create temp table six_i as select i.id, i.source_ref from app.agent_item i join app.agent_call c on c.item_id = i.id and c.state = 'read' and c.theirs is not null join app.agent_tool t on t.role = i.role and t.tool = c.tool and t.tag = 'chat'
-  where i.source = 'inbox' order by i.id limit 1;
+  where i.source = 'inbox' -- one whose visitor wrote nothing after the read (earlier tests leave others too, in no fixed order)
+    and split_part(c.theirs, ':', 1)::int = (select count(*) from app.chat_message m where m.conversation_id::text = substring(i.source_ref from '[0-9a-f-]{36}') and m.sender = 'visitor') order by i.id limit 1;
 select test.eq('their words in our chat are known', (select count(*) from six_i), 1::bigint);
 select test.ok('nothing new: nothing to read again', app._agent_wrote_again(i) is null) from app.agent_item i join six_i s on s.id = i.id where i.status <> 'queued';
 do $$ declare m app.chat_message; begin
