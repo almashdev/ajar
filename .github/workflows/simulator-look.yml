@@ -22,7 +22,9 @@ jobs:
           curl -fsSL -o maestro.zip "https://github.com/mobile-dev-inc/maestro/releases/download/cli-$MAESTRO/maestro.zip" && unzip -q maestro.zip -d "$RUNNER_TEMP"
           for f in apps/ajar-native/scripts/sim/typing/*.yaml; do "$RUNNER_TEMP/maestro/bin/maestro" check-syntax "$f"; done
   build:
-    runs-on: macos-26 # its Xcode is 26.6; the Xcode 26.3 of macos-15 cannot build expo-modules-jsi
+    # an app built with an Xcode before 27.1 stands as a small phone in the middle of an opened iPhone Duo. macos-26 has Xcode 26.6;
+    # the Xcode 26.3 of macos-15 cannot build expo-modules-jsi
+    runs-on: ${{ contains(inputs.devices, 'duo') && 'xcode-27' || 'macos-26' }}
     timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
