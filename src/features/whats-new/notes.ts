@@ -16,6 +16,12 @@ export const STAFF_NOTES: StaffNote[] = [
     items: [
       'Open a list with more than a few choices and type part of the name. It works on the website and in the app, on a phone and on a computer.'
     ] },
+  { release: 'p2026-12-26-ask-through-ajar', date: '2026-12-26', summary: 'Renters ask through Ajar, and the business never gets their details.',
+    items: [
+      'A renter asks for a rental shop\'s item on Ajar, with no account needed. No page shows the shop\'s phone or website.',
+      'Support: Shops to phone shows the renter\'s name, phone, email and needs. Never give the shop any of them.',
+      'Support: a yes puts the request under Bookings to finish, with a task. Call the renter and confirm the price and pickup.'
+    ] },
   { release: 'p2026-12-26-price-check', date: '2026-12-26', summary: 'A price far below the agreed one is checked before it goes out.',
     items: [
       'Support and Trust and Safety: a rental price more than 30 percent below the agreed one needs an Admin.',

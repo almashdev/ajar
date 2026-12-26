@@ -27,7 +27,7 @@ select test.ok('a hidden shop is not shown', pg_temp.shop(:'tslug') is null);
 select id as titem from app.source_item where business_id = :'tools' \gset
 select test.eq('and its item cannot be opened', jsonb_array_length(app.api('source_items', jsonb_build_object('item_id', :'titem'))), 0);
 select test.mk_account('SwRenter') as sr \gset
-select test.throws('nor asked for', format($$select app.api('item_ask_create', '{"account_id": "%s", "item_id": "%s", "start": "%s", "end": "%s"}')$$, :'sr', :'titem', current_date + 3, current_date + 3), 'not available');
+select test.throws('nor asked for', format($$select app.api('item_ask_create', '{"phone": "+16135550100", "account_id": "%s", "item_id": "%s", "start": "%s", "end": "%s"}')$$, :'sr', :'titem', current_date + 3, current_date + 3), 'not available');
 update app.source_business set listed = true where id = :'tools';
 update app.account set suspended_at = now() where id = (select account_id from app.source_business where id = :'tools');
 select test.ok('a suspended account takes its shop off the site', pg_temp.shop(:'tslug') is null);
@@ -36,7 +36,7 @@ select test.ok('and back on', pg_temp.shop(:'tslug') is not null);
 
 -- asking: Support gets the To do, the shop gets nothing
 select id as pitem from app.source_item where business_id = :'party' and tag = 'tent' \gset
-select app.api('item_ask_create', jsonb_build_object('account_id', :'sr', 'item_id', :'pitem', 'start', current_date + 3, 'end', current_date + 4, 'message', 'For a party')) as ask \gset
+select app.api('item_ask_create', jsonb_build_object('phone', '+16135550100', 'account_id', :'sr', 'item_id', :'pitem', 'start', current_date + 3, 'end', current_date + 4, 'message', 'For a party')) as ask \gset
 select test.ok('Support has the To do', exists (select 1 from app.todo where subject = 'ask:' || (:'ask'::jsonb ->> 'id') and role = 'support' and done_at is null));
 select test.ok('no notice goes to the shop', (:'ask'::jsonb -> 'notices')::text !~ 'party@example');
 

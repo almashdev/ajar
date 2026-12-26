@@ -65,7 +65,9 @@ async function ajarChat(): Promise<BrandChat> {
       const shops = await readShops(), ask = chatAsk(text, allTowns(shops, b.places));
       if (!ask) return null;
       const here = ask.place ? null : await whereNow(shops, b);
-      const { rows } = await readFeed({ ...ask, ...(here?.place ? { place: here.place } : here?.lat ? { lat: here.lat, lng: here.lng } : {}), per: 24 });
+      const near = here?.place ? { place: here.place } : here?.lat ? { lat: here.lat, lng: here.lng } : {}, read = (q?: string) => readFeed({ ...ask, ...near, ...(q ? { q } : {}), per: 24 });
+      let { rows } = await read();
+      if (!rows.length && ask.q?.includes(' ')) ({ rows } = await read(ask.q.split(' ').join(' or ')));   // "a drill or a ladder"
       const cards = rows.filter((r) => !r.external && r.url.startsWith('/')).map((r) => {
         const [price, unit] = priceOf(r), photo = [r.img?.src, r.img?.fallback?.src].find((x) => x?.startsWith('/'));
         return { id: r.id, name: r.title, meta: placeOf(r), price: unit ? `${price} ${unit}` : price, href: r.url, ...(photo ? { photo } : {}) };
