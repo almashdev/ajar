@@ -19,7 +19,7 @@ export default async function SearchConsole({ searchParams }: { searchParams: Pr
   return (
     <>
       <h1>Search Console</h1>
-      {sp.e ? <p className="note bad" role="alert">{WHY[sp.e] ?? 'That did not work.'}</p> : null}
+      {sp.e ? <p className="note bad" role="alert">{(Object.hasOwn(WHY, sp.e) && WHY[sp.e]) || 'That did not work.'}</p> : null}
       {sp.ok ? <p className="note ok" role="status">Connected. The first figures arrive with the next sync, within the hour.</p> : null}
       {g.status === 'not_connected' ? (
         <div className="card"><p>Not connected yet. Once connected, the site reads search figures once a day and submits the sitemap by itself.</p>

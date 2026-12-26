@@ -17,7 +17,7 @@ export async function generateMetadata({ searchParams }: { searchParams: Promise
 export default async function CarsForRent({ searchParams }: { searchParams: Promise<SP> }) {
   const [sp, b, sr, all] = await Promise.all([searchParams, boot(), readShops(), readCars()]);
   // the kinds of car are words of the search; an old address with class, max or sort=low still means the same
-  const old = CLASSES.find(([k]) => k === one(sp.class))?.[0], q = readQuery({ ...sp, q: one(sp.q) || old, price_max: one(sp.price_max) || one(sp.max), sort: ({ low: 'price_asc', high: 'price_desc' } as Record<string, string>)[one(sp.sort)] ?? one(sp.sort) });
+  const old = CLASSES.find(([k]) => k === one(sp.class))?.[0], q = readQuery({ ...sp, q: one(sp.q) || old, price_max: one(sp.price_max) || one(sp.max), sort: one(sp.sort) === 'low' ? 'price_asc' : one(sp.sort) === 'high' ? 'price_desc' : one(sp.sort) });
   const trail = [['Home', '/'], [TITLE]] as const;
   return (
     <div className="wrap wrap--feed">
