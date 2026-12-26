@@ -1,0 +1,12 @@
+# The chat: the box, Send and the last messages must show above the keyboard, and the sent words must arrive.
+appId: rent.ajar.app
+---
+- launchApp: { stopApp: true }
+- openLink: ajar://chat
+- extendedWaitUntil: { visible: Write a message, timeout: 30000 }
+- tapOn: Write a message
+- inputText: Can I rent a drill for two days?
+- takeScreenshot: typing-chat
+- tapOn: Send
+- extendedWaitUntil: { visible: 'Can I rent a drill for two days\?', timeout: 20000 }
+- takeScreenshot: typing-chat-sent

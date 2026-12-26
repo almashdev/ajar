@@ -305,6 +305,7 @@ try {
   // an address proves something only on a website that we read ourselves
   await sql`update app.source_claim_mail m set page_sure = m.page_email from app.source_business b where b.id = m.business_id and b.source_ref in ('node/99001', 'node/99002')`;
   await sql`update app.source_business set site_state = 'ok', site_read_at = now() where source_ref in ('node/99001', 'node/99002')`;
+  await sql`update app.setting set value = case key when 'invite_from_hour' then '0'::jsonb else '24'::jsonb end where key in ('invite_from_hour', 'invite_to_hour')`;
   // every day is a turn here (0209 gives each address 30 days of 120)
   await sql.unsafe(`create or replace function app.invite_turn(p_email text, p_second boolean, p_day date) returns boolean language sql immutable set search_path = app, pg_temp as 'select true'`);
   const invited = () => sql`select to_address, from_address, reply_to, html, body_text as text, unsubscribe_url, category from app.notification_outbox where template = 'business_claim_invite' order by to_address`;

@@ -1,4 +1,4 @@
-# 0218: every page is offered to search (platform REQ-134)
+# 0220: every page is offered to search (platform REQ-134)
 
 - The owner, Dec 26: offer every single page, the same rules for each brand. Item, use, comparison, rent or buy, earning, lending, place, town and shop pages all ask to be listed; no page waits for a number of facts or listings. Places we do not serve say they are coming soon.
 - Sitemap files are worked out from their number and one short read (`app.api_seo_lists`), 50,000 addresses each. The reads that counted and listed gated pages are gone, with their four settings.
