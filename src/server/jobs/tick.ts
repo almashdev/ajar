@@ -245,10 +245,14 @@ async function texts(): Promise<unknown> {
     try {
       const r = await hubPost<{ id?: string; refused?: string }>('/internal/v1/comms/text', { to: t.to, body: t.body, kind: 'transactional', idempotency_key: `ajar:${t.id}` }, 4000);
       outcomes.push(r?.id ? { id: t.id, status: 'sent' } : { id: t.id, status: r?.refused && r.refused !== 'quiet_hours' ? 'failed' : 'retry', error: r?.refused ?? 'no answer' });
-    } catch (e) { outcomes.push({ id: t.id, status: 'retry', error: e instanceof Error ? e.message.slice(0, 120) : 'hub not reached' }); }
+    } catch (e) {
+      // 409: the hub keeps this text back (night, STOP, too late). The email of the same notice went, so nobody is told their number is wrong.
+      const m = e instanceof Error ? e.message.slice(0, 120) : 'hub not reached';
+      outcomes.push({ id: t.id, status: m === 'hub 409' ? 'held' : /^hub (400|403|422)$/.test(m) ? 'failed' : 'retry', error: m });
+    }
   }
   await api('text_result', { outcomes });
-  if (outcomes.every((o) => o.status !== 'sent' && o.error !== 'quiet_hours')) throw new Error(`no text went out: ${outcomes[0]!.error ?? 'no reason'}`);
+  if (outcomes.every((o) => o.status !== 'sent' && o.status !== 'held' && o.error !== 'quiet_hours')) throw new Error(`no text went out: ${outcomes[0]!.error ?? 'no reason'}`);
   return { sent: outcomes.filter((o) => o.status === 'sent').length };
 }
 /** Signed rental terms: the PDF with its certificate is made after the signature (nobody waits for it), then both sides are told. */
