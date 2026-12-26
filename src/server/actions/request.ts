@@ -21,13 +21,30 @@ export async function sendRequest(fd: FormData): Promise<Result> {
   const missing = hourly ? [...(start ? [] : ['Day']), ...(start_time ? [] : ['Start time']), ...(hours ? [] : ['Hours'])] : [...(start ? [] : ['First day']), ...(end ? [] : ['Last day'])];
   if (missing.length) return { ok: false, missing };
   try {
-    const r = await api<Sent & { instant: boolean; low_units: Record<string, unknown> | null }>('request_create', { slug, account_id: a.id, start, end, units: String(fd.get('units') ?? '1'), start_time, hours, message: String(fd.get('message') ?? '').slice(0, 2000), how: fd.get('how') === 'request' ? 'request' : 'instant',
+    const r = await api<NewRequest>('request_create', { slug, account_id: a.id, start, end, units: String(fd.get('units') ?? '1'), start_time, hours, message: String(fd.get('message') ?? '').slice(0, 2000), how: fd.get('how') === 'request' ? 'request' : 'instant',
       addons: addonsOf(fd), promo: String(fd.get('promo') ?? '').trim().slice(0, 24), ...tipOf(fd), handoff: String(fd.get('handoff') ?? 'pickup'), handoff_address: String(fd.get('handoff_address') ?? '').slice(0, 300), handoff_postal: String(fd.get('handoff_postal') ?? '').slice(0, 10),
       answers: Object.fromEntries([...fd.entries()].filter(([k, v]) => k.startsWith('step_') && typeof v === 'string').map(([k, v]) => [k.slice(5), String(v).slice(0, 2000)])) });
-    const host = await storeHost();
-    if (host) await api('request_store_set', { host, id: r.id, account_id: a.id });
-    if (r.instant) await Promise.all([sendEmail('rent_request_accepted', r.renter_email, r), sendEmail('lister_booking_new', r.lister_email, r), sendEmail('staff_request_accepted', r.staff, r), lowUnits(r.low_units)]);
-    else await Promise.all([sendEmail('rent_request_received', r.renter_email, r), sendEmail('lister_rent_request_new', r.lister_email, r), sendEmail('staff_rent_request_new', r.staff, r)]);
+    await announce(r, a.id);
+    return { ok: true, go: `/account/requests/${r.id}?sent=1` };
+  } catch (e) { return { ok: false, message: said(e) }; }
+}
+type NewRequest = Sent & { instant: boolean; low_units: Record<string, unknown> | null };
+/** A new request: on a store it belongs to that store, and both sides and the team are emailed. */
+async function announce(r: NewRequest, accountId: string): Promise<void> {
+  const host = await storeHost();
+  if (host) await api('request_store_set', { host, id: r.id, account_id: accountId });
+  if (r.instant) await Promise.all([sendEmail('rent_request_accepted', r.renter_email, r), sendEmail('lister_booking_new', r.lister_email, r), sendEmail('staff_request_accepted', r.staff, r), lowUnits(r.low_units)]);
+  else await Promise.all([sendEmail('rent_request_received', r.renter_email, r), sendEmail('lister_rent_request_new', r.lister_email, r), sendEmail('staff_rent_request_new', r.staff, r)]);
+}
+/** The same request again, in one tap: after an offer that ended, a no, or a cancellation. */
+export async function askAgain(fd: FormData): Promise<Result> {
+  const a = await currentAccount();
+  if (!a) return { ok: false, message: 'Sign in to continue.' };
+  if (a.acting) return { ok: false, message: 'Sending requests is read-only while you act as a member.' };
+  if (!(await withinLimit('request', 10, '1 hour', a.id))) return { ok: false, message: 'That is a lot of requests. Wait a while and try again.' };
+  try {
+    const r = await api<NewRequest>('request_again', { account_id: a.id, id: String(fd.get('id')) });
+    await announce(r, a.id);
     return { ok: true, go: `/account/requests/${r.id}?sent=1` };
   } catch (e) { return { ok: false, message: said(e) }; }
 }
@@ -78,7 +95,7 @@ export async function offerRequest(fd: FormData): Promise<Result> {
   try {
     const r = await api<Record<string, unknown>>('request_offer', { account_id: a.id, id: String(fd.get('id')), start: String(fd.get('start') ?? ''), end: String(fd.get('end') ?? ''), price: String(fd.get('price') ?? ''), note: String(fd.get('note') ?? '') });
     await sendEmail('rent_offer_ready', String(r.renter_email), r);
-    return { ok: true, message: 'Your offer was sent to the renter.' };
+    return { ok: true, message: r.changed ? 'The renter has your new offer. The one before it no longer counts.' : 'Your offer was sent to the renter.' };
   } catch (e) { return { ok: false, message: said(e) }; }
 }
 export async function answerOffer(fd: FormData): Promise<Result> {
@@ -86,7 +103,7 @@ export async function answerOffer(fd: FormData): Promise<Result> {
   if (!a) return { ok: false, message: 'Sign in to continue.' };
   try {
     const accept = fd.get('accept') === 'true';
-    const r = await api<Record<string, unknown> & { staff: string[]; low_units: Record<string, unknown> | null }>('request_offer_answer', { account_id: a.id, id: String(fd.get('id')), accept });
+    const r = await api<Record<string, unknown> & { staff: string[]; low_units: Record<string, unknown> | null }>('request_offer_answer', { account_id: a.id, id: String(fd.get('id')), accept, ...(fd.get('offer_id') ? { offer_id: String(fd.get('offer_id')) } : {}) });
     await Promise.all([sendEmail(accept ? 'rent_offer_accepted' : 'rent_offer_declined', String(r.lister_email), r), accept ? sendEmail('staff_request_accepted', r.staff, r) : null, lowUnits(r.low_units)]);
     return { ok: true, message: accept ? 'Accepted. Sign the rental terms and pay on your rental page to book it.' : 'You declined the offer.' };
   } catch (e) { return { ok: false, message: said(e) }; }

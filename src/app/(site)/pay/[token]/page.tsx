@@ -24,7 +24,7 @@ import { holdWords, type Ready } from '@/features/rentals/deposit';
 export const generateMetadata = brandedMeta('Pay for your rental');
 export const dynamic = 'force-dynamic';
 interface V { request_id: string; number: string; title: string; slug: string; start_date: string; end_date: string; hours: string | null; start_at: string | null; units: number; billable_days: number | null; subtotal_cents: number; renter_fee_cents: number; tax_cents: number; total_cents: number;
-  deposit_cents: number; currency: string; status: string; lister_terms: string; plan: 'full' | 'monthly' | 'pickup' | 'invoice' | 'deposit'; wallet_cents: number; today_cents: number; months: number | null; month_cents: number | null }
+  deposit_cents: number; currency: string; status: string; lister_terms: string; plan: 'full' | 'monthly' | 'pickup' | 'invoice' | 'deposit'; wallet_cents: number; today_cents: number; months: number | null; month_cents: number | null; sent: boolean }
 export default async function Pay({ params, searchParams }: { params: Promise<{ token: string }>; searchParams: Promise<{ back?: string }> }) {
   const [{ token }, sp] = await Promise.all([params, searchParams]);
   if (!isLinkToken(token)) notFound();
@@ -42,7 +42,8 @@ export default async function Pay({ params, searchParams }: { params: Promise<{ 
     // not a rental: something a lister buys from Ajar (sponsored listings, store and lister plans)
     // or an order for an item bought from a lister (YP-36)
     const h = await linkTokenHash(token);
-    const pv = (await api<PurchaseView | null>('purchase_view', { token_sha256: h })) ?? (await api<PurchaseView | null>('sale_view', { token_sha256: h }));
+    // or one open amount of a rental: a monthly payment, extra days, a charge, a changed price
+    const pv = (await api<PurchaseView | null>('owed_view', { token_sha256: h })) ?? (await api<PurchaseView | null>('purchase_view', { token_sha256: h })) ?? (await api<PurchaseView | null>('sale_view', { token_sha256: h }));
     if (!pv) {
       // or a cart: rentals from several listers paid together (YP-37)
       const cv = await api<CartView | null>('cart_view', { token_sha256: h });
@@ -104,7 +105,7 @@ export default async function Pay({ params, searchParams }: { params: Promise<{ 
       {f.status === 'paid' ? (
         <div className="note ok" role="status" data-testid="paid"><p><strong>{setup ? 'Card saved.' : `Paid: ${today}.`}</strong> Rental {v.number} is confirmed{billed ? `; ${total} goes on your company's invoice` : setup ? `; pay ${total} in cash at pickup` : ''}. A receipt is on its way by email, and the lister has been told.</p><p><Link className="btn btn--primary" href={`/account/requests/${v.request_id}`}>Open my rental</Link></p></div>
       ) : f.status !== 'open' ? (
-        <div className="note" role="status"><p>This payment link is no longer open. Start again from your rental.</p><p><Link className="btn btn--primary" href={`/account/requests/${v.request_id}`}>Open my rental</Link></p></div>
+        <div className="note" role="status"><p>{['confirmed', 'active', 'returned', 'closed'].includes(v.status) ? `Rental ${v.number} is already booked. Your rental page shows what was paid.` : 'This payment link has closed, because a newer one was opened, the price changed or it was too old. Nothing was charged. Start again from your rental.'}</p><p><Link className="btn btn--primary" href={`/account/requests/${v.request_id}`}>Open my rental</Link></p></div>
       ) : terms ? (
         <>
           <h2>Step 1 of 2: sign the rental terms</h2>
@@ -130,7 +131,8 @@ export default async function Pay({ params, searchParams }: { params: Promise<{ 
           ) : now.checking ? <p className="note" role="status">Your payment is being checked. Please do not pay again. We email you when it is done.</p>
           : provider === 'airwallex' && now.intent?.clientSecret ? (
             <div className="card"><AirwallexCard checkoutToken={now.intent.clientSecret} token={token} total={today} setup={setup} /></div>
-          ) : provider === 'off' ? <ETransferPay token={token} reference={v.number} amountCents={v.today_cents} currency={v.currency} what="your rental" />
+          ) : v.sent ? <p className="note ok" role="status">You told us your e-Transfer is on its way. We email you when it arrives.</p>
+          : provider === 'off' ? <ETransferPay token={token} reference={v.number} amountCents={v.today_cents} currency={v.currency} what="your rental" />
           : <p className="note bad" role="alert">The card form could not be shown. Reload the page in a moment.</p>}
           {provider === 'off' ? null : <p className="small muted">Your card details go straight to our payment provider. {brand === 'Ajar' ? 'Ajar never sees' : 'This site never sees'} or stores the card number.</p>}
         </>
