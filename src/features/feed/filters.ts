@@ -36,16 +36,18 @@ export function passes(r: CubeRow, chosen: Chosen, but?: string): boolean {
   });
 }
 const sum = (rows: CubeRow[]) => rows.reduce((s, r) => s + r.n, 0);
+// only a map's own words: an address can ask for "constructor" too
+const own = (m: Record<string, string>, k: string): string | undefined => (Object.hasOwn(m, k) ? m[k] : undefined);
 export function wordOf(key: string, v: string): string {
   const n = least(v);
   if (n !== null) return key === 'stars' ? `${n} of 5 or more` : key === 'length' ? `${n} ft or longer` : `${n} or more`;
-  if (key === 'has') return HAS[v] ?? v;
-  if (key === 'who') return WHO[v] ?? v;
-  if (key === 'cond') return CONDITIONS[v] ?? v;
+  if (key === 'has') return own(HAS, v) ?? v;
+  if (key === 'who') return own(WHO, v) ?? v;
+  if (key === 'cond') return own(CONDITIONS, v) ?? v;
   if (key === 'captain') return 'With a captain';
   return v === 'yes' ? 'Yes' : v === 'no' ? 'No' : v;
 }
-const labelOf = (key: string, labels: Record<string, string>) => [...FIRST, ...LAST].find(([k]) => k === key)?.[1] ?? labels[key] ?? null;
+const labelOf = (key: string, labels: Record<string, string>) => [...FIRST, ...LAST].find(([k]) => k === key)?.[1] ?? own(labels, key) ?? null;
 
 export function filtersOf({ cube, labels }: FacetRead, chosen: Chosen = {}, /** one category is chosen, so its own filters make sense */ inCategory = true): FeedFilter[] {
   const extra: Spec[] = Object.entries(labels).filter(([k]) => !FIRST.some(([f]) => f === k)).map(([k, l]) => [k, l]);
