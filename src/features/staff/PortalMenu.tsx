@@ -28,15 +28,18 @@ export function PortalMenu({ groups, children }: { groups: MenuGroup[]; children
   const words = q.trim().toLowerCase().split(/\s+/).filter(Boolean);
   const all = groups.flatMap((g) => g.desks.map((d) => ({ ...d, group: g.title })));
   const hits = words.length ? all.filter((d) => words.every((w) => `${d.label} ${d.words} ${d.group}`.toLowerCase().includes(w))).sort((a, b) => Number(b.label.toLowerCase().startsWith(words[0]!)) - Number(a.label.toLowerCase().startsWith(words[0]!))) : null;
+  // Enter opens a page when its name, or another name for it, has a word that starts like this; "Art" is then a person and not Start
+  const sure = hits?.find((d) => ` ${d.label} ${d.words}`.toLowerCase().includes(` ${words[0]}`));
+  const record = `/staff/search?q=${encodeURIComponent(q.trim())}`; // no page of that name: a rental, a person or a number
   const leave = () => { setQ(''); setOpenOn(null); };
   const line = (d: { href: string; label: string; n: number }) => <Link key={d.href} href={d.href} aria-current={d.href === here ? 'page' : undefined} onClick={leave}>{d.label}<N n={d.n} /></Link>;
   return (
     <aside className={`side${open ? ' is-open' : ''}`}>
       <button type="button" className="side-toggle btn sm" aria-expanded={open} aria-controls="portal-menu" onClick={() => setOpen(!open)} data-testid="portal-menu">{open ? 'Close menu' : 'Menu'}</button>
       <nav id="portal-menu" aria-label="Portal">
-        <form role="search" onSubmit={(e) => { e.preventDefault(); if (hits?.[0]) { router.push(hits[0].href); leave(); } }}>
-          <input ref={jump} type="search" className="side-jump" placeholder="Find a page" aria-label="Find a page" title="Press / to jump here" value={q} onChange={(e) => setQ(e.target.value)} autoComplete="off" data-testid="portal-jump" /></form>
-        {hits ? (hits.length ? hits.map(line) : <p className="side-none" role="status">No page has that name.</p>) : groups.map((g) => {
+        <form role="search" onSubmit={(e) => { e.preventDefault(); if (sure) router.push(sure.href); else if (words.length) router.push(record); else return; leave(); }}>
+          <input ref={jump} type="search" className="side-jump" placeholder="Find anything" aria-label="Find a page, a person or a number" title="Press / to jump here" value={q} onChange={(e) => setQ(e.target.value)} autoComplete="off" data-testid="portal-jump" /></form>
+        {hits ? <>{hits.map(line)}<Link href={record} onClick={leave} data-testid="portal-search">Search for &ldquo;{q.trim()}&rdquo;</Link></> : groups.map((g) => {
           const shown = folds[g.title] ?? (g.title === 'Now' || g.desks.some((d) => d.href === here)), n = g.desks.reduce((t, d) => t + d.n, 0);
           return (
             <div key={g.title}>

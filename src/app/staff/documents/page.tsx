@@ -13,7 +13,7 @@ export default async function Documents({ searchParams }: { searchParams: Promis
   const q = ((await searchParams).q ?? '').slice(0, 60), rows = await asStaff<DocRow[]>('staff_read', 'sign_docs', { q });
   return (<>
     <h1>Documents to sign</h1>
-    <p className="muted">Send any PDF to be signed: an agreement with a rental business, a waiver, a form. The terms of a rental are signed in the rental itself, not here.</p>
+    <p className="muted">Send any PDF to be signed. The terms of a rental are signed in the rental, not here.</p>
     <section className="card" style={{ marginBottom: 20 }}><h2>New document</h2><SignDocUpload words={SIGN_WORDS} /></section>
     <form method="get" action="/staff/documents" className="lead-filters"><label className="field"><span>Search</span><input type="search" name="q" defaultValue={q} maxLength={60} placeholder="Title, number, name or email" /></label>
       <div className="row"><button className="btn sm">Show</button>{q ? <Link href="/staff/documents">Clear</Link> : null}</div></form>

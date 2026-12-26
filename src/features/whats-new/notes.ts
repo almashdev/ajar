@@ -7,6 +7,13 @@ export const notesFor = (role: string): StaffNote[] => STAFF_NOTES.filter((n) =>
 
 // What staff see once after a release (newest by date). Add a note when a release changes what staff do; the release name is unique.
 export const STAFF_NOTES: StaffNote[] = [
+  { release: 'p2026-12-26-lists', date: '2026-12-26', summary: 'Find, filter and sort every list, and search everything from the menu.',
+    items: [
+      'A list with 8 rows or more has a box to find a row, filters such as Status, and the order. The site remembers your order on every device.',
+      'The box at the top of the menu finds people and numbers too: type a name, a rental number or the end of a phone number.',
+      'A long list opens with 50 rows. Press Show more for the rest.',
+      'What\'s new no longer opens over an offer, a payment or a pickup check. The Guide me card is one line when you leave its page.'
+    ] },
   { release: 'p2026-12-26-sign-docs', date: '2026-12-26', summary: 'Send any PDF to be signed, and get it back with its certificate.',
     items: [
       'Everyone: open Documents to sign, add a PDF and up to 10 people. Type a name to find a member or a rental business. The page finds the places to fill in and to sign.',

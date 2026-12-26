@@ -39,7 +39,7 @@ test('the menu jumps to a page by name, with the keyboard alone', async ({ page 
   const jump = page.getByTestId('portal-jump');
   await expect(jump).toBeFocused();
   await jump.fill('passport');
-  await expect(page.locator('#portal-menu > a')).toHaveText([/ID checks/]);
+  await expect(page.locator('#portal-menu > a')).toHaveText([/ID checks/, /Search for/]);
   await jump.press('Enter');
   await expect(page).toHaveURL(/\/staff\/id-checks$/);
 });

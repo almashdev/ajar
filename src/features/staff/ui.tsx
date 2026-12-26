@@ -1,6 +1,9 @@
 import { sayPhone } from '@/lib/format';
 import { isValidElement, Suspense } from 'react';
 import { PageSeen } from '@almash/kit/alerts/seen';
+import { listData, type ListOptions, type SavedSorts } from '@almash/kit/list';
+import '@almash/kit/list/list.css';
+import { ListRows, ListTools, SortPrefs } from '@almash/kit/list/tools';
 import { seeAlerts } from '@/server/actions/alert-seen';
 import Link from 'next/link';
 import { StaffHelp } from '@/features/guide-me/Help';
@@ -21,7 +24,7 @@ import type { Waiting } from './today';
 // own desks, and every screen a role needs lives under /staff, so an upgrade to one is an upgrade for all of them.
 export type Overview = Counts & Partial<Waiting> & { listings_live: number; accounts_7d: number; visitors_24h: number; perms?: Record<string, string> };
 export const closedFor = (o: Pick<Overview, 'perms'>) => (href: string) => o.perms?.[AREA[href] ?? ''] === 'none';
-export function Shell({ staff, o, children }: { staff: Staff; o: Overview; children: React.ReactNode }) {
+export function Shell({ staff, o, sorts, children }: { staff: Staff; o: Overview; sorts: SavedSorts; children: React.ReactNode }) {
   const groups = menuFor(staff.role, closedFor(o)).map((g) => ({ title: g.title, desks: g.desks.map((d) => ({ href: d.href, label: d.label, words: d.words ?? '', n: countOf(d.href, o) })) }));
   const who = `${staff.name} · ${ROLE_NAME[staff.role] ?? staff.role}${staff.grace ? ' · sign-in service unreachable' : ''}`;
   const out = <><Link href="/">Public site</Link><StaffSignOut /></>;
@@ -34,7 +37,7 @@ export function Shell({ staff, o, children }: { staff: Staff; o: Overview; child
       </div></header>
       <div className="portal">
         <PortalMenu groups={groups}><p className="side-who small">{who}</p>{out}<DeskAlerts count={waiting} /></PortalMenu>
-        <main id="main" className="main">{children}</main>
+        <main id="main" className="main"><SortPrefs saved={sorts}>{children}</SortPrefs></main>
       </div>
       <TrayMount queue="staff" user={staff.id} /><Live /><TableCards /><Suspense fallback={null}><PageSeen seen={seeAlerts} unread={o.alerts_unread} /></Suspense>
     </>
@@ -64,12 +67,14 @@ function wordsOf(n: React.ReactNode): string | null {
 // button takes the whole width. On a wide screen it is a table, and one wider than the page scrolls in its own region, which a
 // keyboard can reach (tabIndex) and a screen reader names. TableCards.tsx gives the kit's tables the same labels.
 // The roles are written out because a phone draws the row as a card (display: grid), and a browser then drops them.
-export function Table({ head, rows, empty = 'Nothing here right now.', label = 'Table' }: { head: string[]; rows: React.ReactNode[][]; empty?: string; label?: string }) {
+// A list of 8 rows or more can be searched, filtered and sorted (@almash/kit/list); `list` says what the columns do not.
+export function Table({ head, rows, empty = 'Nothing here right now.', label = 'Table', list }: { head: string[]; rows: React.ReactNode[][]; empty?: string; label?: string; list?: ListOptions }) {
   if (!rows.length) return <p className="muted">{empty}</p>;
-  return <div className="scroll" tabIndex={0} role="region" aria-label={label}><table className="tbl" data-cards role="table"><thead><tr role="row">{head.map((h, i) => <th key={i} scope="col" role="columnheader">{h}</th>)}</tr></thead><tbody>{rows.map((r, i) => <tr key={i} role="row">{r.map((c, j) => {
+  const drawn = rows.map((r, i) => <tr key={i} role="row">{r.map((c, j) => {
     const w = wordsOf(c);
     return <td key={j} role="cell" data-label={head[j] ?? ''} data-wide={j === 0 || w === null || longCell(w) ? '' : undefined} data-none={w === '' ? '' : undefined}>{c}</td>;
-  })}</tr>)}</tbody></table></div>;
+  })}</tr>);
+  return <ListTools data={listData(drawn, head, { id: label === 'Table' ? undefined : label, ...list })}><div className="scroll" tabIndex={0} role="region" aria-label={label}><table className="tbl" data-cards role="table"><thead><tr role="row">{head.map((h, i) => <th key={i} scope="col" role="columnheader">{h}</th>)}</tr></thead><tbody><ListRows /></tbody></table></div></ListTools>;
 }
 export const Contact = ({ p }: { p: { name: string; email: string; phone: string | null }; line?: string }) => (
   <span>{p.name}<br /><span className="small muted">{p.email}{p.phone ? <> · {sayPhone(p.phone)}</> : null}</span></span>

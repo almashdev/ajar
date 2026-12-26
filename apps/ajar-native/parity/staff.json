@@ -52,6 +52,7 @@
   "/staff/risk": "SiteView",
   "/staff/sales": "SiteView",
   "/staff/scripts": "SiteView",
+  "/staff/search": "SiteView",
   "/staff/search-console": "SiteView",
   "/staff/social": "SiteView",
   "/staff/sourcing": "SiteView",
