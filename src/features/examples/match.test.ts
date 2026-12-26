@@ -47,6 +47,10 @@ test('every photo of the library is free to use: CC0, public domain or CC BY, wi
     assert.match(c.licence, /^(CC0( 1\.0)?|Public domain|CC BY \d\.\d)$/, c.small); assert.ok(c.author, c.small); assert.match(c.source ?? '', /^https:\/\/commons\.wikimedia\.org\/wiki\/File:/, c.small);
   }
 });
+test('a cart never gets the wheelbarrow, a wheelbarrow does', () => {
+  const of = (title: string, id: string) => examplePhoto({ id, title, tag: null, category_id: 'tools' })!.alt;
+  for (const id of ['a', 'b', 'c', 'd']) { assert.match(of('Film tools collapsible film cart', id), /hand truck/); assert.match(of('Wheelbarrow, 6 cubic feet', id), /wheelbarrow/); }
+});
 test('every picture named is in the repository', () => {
   for (const k of Object.keys(DRAWN)) for (const n of [1, 2, 3]) for (const x of ['svg', 'webp']) assert.ok(existsSync(new URL(`public/examples/drawn/${k}-${n}.${x}`, root)), `${k}-${n}.${x}`);
   for (const e of JSON.parse(readFileSync(new URL('data/examples.json', root), 'utf8')) as ExampleEntry[]) e.files.forEach((_, i) => {

@@ -176,7 +176,7 @@ view({
       { t: 'p', text: `Renters in ${b.place} can ask for your items. The account and the leads are free.` },
       { t: 'p', text: `What renters see: ${b.items.join(', ')}. ${b.stock ? `We make a draft listing from each of the ${b.stock} items on your website. Only you see the drafts: check them, add photos and publish the ones you want.` : 'Add prices and photos after you sign in.'}` },
       ...(b.can_claim && v?.state === 'open' ? [{ t: 'p', text: W.openLead } as const, { t: 'button', label: v.started ? W.goOn : W.open, kind: 'primary', act: { act: 'claim', label: v.started ? W.goOn : W.open, params: { token } } } as const] : []),
-      ...(b.photos ? [{ t: 'p', text: 'The photos on your page are loaded from your own website.' } as const, { t: 'button', label: 'Remove my photos', kind: 'quiet', act: { act: 'photos', label: 'Remove my photos', confirm: `We take the photos of ${b.business} off Ajar at once and never show them again. The business stays.`, params: { token } } } as const] : []),
+      ...(b.photos ? [{ t: 'p', text: 'Ajar shows a copy of the photos from your own website.' } as const, { t: 'button', label: 'Remove my photos', kind: 'quiet', act: { act: 'photos', label: 'Remove my photos', confirm: `We take the photos of ${b.business} off Ajar at once and never show them again. The business stays.`, params: { token } } } as const] : []),
       { t: 'button', label: remove.label, kind: 'quiet', act: remove }
     ] };
   },

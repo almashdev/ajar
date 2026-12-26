@@ -67,12 +67,12 @@ export default async function ItemPage({ params, searchParams }: P) {
           <p className="ip-where"><Link href={`/in/${x.place_id}`}>{shop ? whereOf(shop) : x.place}</Link><span className="muted">{awayText(km, here, x.place)}</span></p>
           <p className="row ip-acts"><ShareLink title={title} path={`/ask/${x.id}`} /></p>
           <section className="card ip-shop" aria-label="The shop" data-testid="ask-shop">
-            <p><Link href={`/shops/${x.slug}`}><b>{x.business}</b></Link>{x.joined ? <span className="small muted">On Ajar</span> : <span className="small muted" data-testid="not-joined">{ASK.closed(x.business)}</span>}</p>
+            <p><Link href={`/shops/${x.slug}`}><b>{x.business}</b></Link>{x.joined ? <span className="small muted">On Ajar</span> : null}</p>
             <p className="small muted ip-wrong"><Link href={`/shops/${x.slug}#claim`} rel="nofollow">Your shop, or something wrong here?</Link></p>
           </section>
           <section id="ask" className="card ip-ask" aria-labelledby="ask-h">
             <h2 id="ask-h">{x.joined ? `Ask ${x.business}` : 'Request this item'}</h2>
-            <p className="small muted">{x.joined ? ASK.shopNote : ASK.teamNote(x.business)}</p>
+            <p className="small muted" data-testid={x.joined ? undefined : 'not-joined'}>{x.joined ? ASK.shopNote : ASK.teamNote(x.business)}</p>
             <Form action={askItem} submit="Send my request" testId="ask-form" capture="item_ask" started={!!me}>
               <input type="hidden" name="item_id" value={x.id} />
               <div className="hp" aria-hidden="true"><label>Website<input type="text" name="website" tabIndex={-1} autoComplete="off" /></label></div>

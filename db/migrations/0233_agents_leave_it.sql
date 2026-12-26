@@ -1,4 +1,4 @@
--- 0229 "A person will reply" is no end of an agent's work (REQ-050): the item goes to that person, with a To do. After an agent that said so and
+-- 0233 "A person will reply" is no end of an agent's work (REQ-050): the item goes to that person, with a To do. After an agent that said so and
 -- called it done, nobody was told. The rules are the kit's (sql/agents-always-answer.sql.tmpl).
 -- Test: 99_zzzzzzzzzzzzzzzzzzzzzzz_agents_always.sql, at its end.
 create function pg_temp.patch_fn(p_sig regprocedure, p_old text, p_new text) returns void
@@ -32,6 +32,8 @@ select pg_temp.patch_fn('app._agent_finished(app.agent_item,text)'::regprocedure
 select pg_temp.patch_fn('app._agent_handbacks_tick(timestamp with time zone)'::regprocedure, $o$and not exists (select 1 from app.agent_call c where c.item_id = i.id and c.state = 'done')$o$,
   $n$and not exists (select 1 from app.agent_item k join app.agent_call c on c.item_id = k.id and c.state = 'done' where k.role = v_role and k.source = 'inbox' and split_part(k.source_ref, '@', 1) = split_part(i.source_ref, '@', 1)
                     and (k.id = i.id or k.status in ('handed_back', 'failed') and k.finished_at >= t.created_at))$n$);
+-- extra time given in other words ("we are offering you two free days") is time given too
+select pg_temp.patch_fn('app._agent_gives(text,text)'::regprocedure, $o$\y(give|giving|gave|offer|offering) you (\w+ ){0,2}(extra|more|additional|free) (days?$o$, $n$\y(give|giving|gave|offer|offering) you (\w+ ){0,2}(extra|more|additional|free) (weeks?|months?|days?$n$);
 do $$
 declare f regprocedure;
 begin
@@ -41,4 +43,4 @@ begin
   end loop;
 end $$;
 
-update app.schema_marker set version = 229, applied_at = now();
+update app.schema_marker set version = 233, applied_at = now();

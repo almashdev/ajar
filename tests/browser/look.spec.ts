@@ -1,3 +1,4 @@
+import postgres from 'postgres';
 import { test, expect, type Page } from '@playwright/test';
 import { pageIsSound, signInAs, state } from './helpers';
 
@@ -7,10 +8,13 @@ import { pageIsSound, signInAs, state } from './helpers';
 const S = state();
 const phone = () => test.info().project.name.includes('phone');
 test.beforeEach(async ({ context }) => { await context.addInitScript(() => { try { localStorage.setItem('ajar.game', JSON.stringify({ claimedAt: Date.now() })); } catch { /* no storage */ } }); });
+const sql = postgres(process.env.DATABASE_URL!, { max: 1, onnotice: () => {} });
+test.afterAll(() => sql.end());
 const cookiesDone = (page: Page) => page.addInitScript(() => { try { localStorage.setItem('ajar-cookie-choice', 'essential'); } catch { /* no storage */ } });
 
 test('a renter gets a hub without lister tools; an inner page has the menu and one line for what is missing', async ({ page, context }) => {
   await cookiesDone(page);
+  await sql`update app.account set phone = null where id = ${S.renter.id}`;   // an earlier test asked for an item, which keeps the number
   await signInAs(context, S.renter);
   await page.goto('/account');
   await expect(page.getByRole('heading', { name: 'My rent requests' })).toBeVisible();

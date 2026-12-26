@@ -394,6 +394,11 @@
    "category": "transactional"
   },
   {
+   "code": "customer_chat_waiting",
+   "to": "customer",
+   "category": "transactional"
+  },
+  {
    "code": "rental_team_message",
    "to": "renter",
    "category": "transactional"
