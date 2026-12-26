@@ -167,6 +167,8 @@ select pg_temp.held('2026-01-01 17:00 America/Toronto');
 select app.api('greeting_open');
 select test.ok('stopped without a mailing address too, and nothing opens', pg_temp.held_now() = 'holiday_greeting suppressed, renter_finish_request queued' and not exists (select 1 from app.greeting_run where on_date <> (now() at time zone 'America/Toronto')::date));
 delete from app.notification_outbox where to_address = 'held-greet@example.test';
+insert into app.notification_outbox (template, to_address, category, subject, html, body_text) values ('account_birthday_credit', 'stopmember-greet@example.test', 'transactional', 'STOP birthday', 'x', 'x');
+select test.eq('the birthday credit email is held too', (select status from app.notification_outbox where subject = 'STOP birthday'), 'suppressed');
 select app.api('text_stops_set', '{"numbers": []}');
 select test.ok('START ends it', app.email_may_send('stopmember-greet@example.test', 'marketing'));
 delete from app.greeting_run;

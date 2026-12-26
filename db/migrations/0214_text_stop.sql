@@ -121,4 +121,9 @@ insert into app.api_allow (name) values ('text_stops_set');
 select pg_temp.patch_fn('app.invite_block(app.source_claim_mail)'::regprocedure, $o$then 'the address asked for no email'$o$,
   $n$then 'the address asked for no email'
     when app.email_texted_stop(m.to_email) then 'it texted STOP'$n$);
+
+-- The birthday credit is an offer filed as an account email. It follows the rule of marketing email: none after an unsubscribe or a
+-- text STOP. The credit itself stays in the account.
+select pg_temp.patch_fn('app.notification_outbox_guard()'::regprocedure, $o$not app.email_may_send(new.to_address, new.category)$o$,
+  $n$not app.email_may_send(new.to_address, case when new.template = 'account_birthday_credit' then 'marketing' else new.category end)$n$);
 update app.schema_marker set version = 214, applied_at = now();
