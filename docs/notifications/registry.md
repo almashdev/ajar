@@ -100,6 +100,10 @@ Source: this repo's email catalogue plus the kit investor emails. Reference: the
 | `lister_claim_decided` | lister | transactional |  | yes |
 | `renter_claim_closed` | renter | transactional |  | yes |
 | `renter_extra_charge` | renter | transactional |  | yes |
+| `renter_price_changed` | renter | transactional |  | yes |
+| `lister_price_changed` | lister | transactional |  | yes |
+| `renter_balance_due` | renter | transactional |  | yes |
+| `renter_balance_paid` | renter | transactional |  | yes |
 | `renter_late_return_first` | renter | transactional |  | yes |
 | `renter_late_return_final` | renter | transactional |  | yes |
 | `lister_late_return` | lister | transactional |  | yes |

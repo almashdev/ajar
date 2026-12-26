@@ -572,7 +572,7 @@ try {
   const leadsHtml = (await (await get('/staff/leads?source=unfinished_form', { cookie: staffCookie })).text()).replace(/<!-- -->/g, '');
   ok('the Leads desk says how they came in and filters by it', leadsHtml.includes('Contact form, not sent') && !leadsHtml.includes('Phone box on the photos</td>'));
   ok('every photo stays in the page for people and search engines', ((await (await get(`/listing/${sub.slug}`)).text()).match(/class="gal-row".*?<\/div>/s)?.[0].match(/<img /g) ?? []).length === 3);
-  // --- a greeting on every holiday (0204): a day made a holiday, at any hour, goes from the tick to the outbox once
+  // --- a greeting on every holiday (0207): a day made a holiday, at any hour, goes from the tick to the outbox once
   const greeted = `greet-${tag}@example.test`, greetings = () => sql`select subject, html, body_text, unsubscribe_url from app.notification_outbox where template = 'holiday_greeting' and to_address = ${greeted}`;
   await api('account_register', { email: greeted, name: 'Gina Greets', password_hash: 'x' });
   await sql`update app.account set email_verified_at = now() where email = ${greeted}`;

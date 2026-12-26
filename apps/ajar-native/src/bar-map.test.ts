@@ -20,5 +20,7 @@ test('Call stands on a page about a person, and only where the site has a line',
   const lay = (path: string, own: string[], phone: boolean) => { const b = layItems(planFor(BAR, { path }), own.map((key) => ({ key, item: { label: key } })), { call: { label: 'call' }, alerts: { label: 'alerts' }, bug: { label: 'bug' }, help: { label: 'help' } }, false, phone); return [b.main.map((i) => i.label), b.more.flat().map((i) => i.label)]; };
   for (const p of ['/staff/leads/1', '/staff/accounts/1', '/staff/requests/1']) assert.deepEqual(lay(p, ['callthem'], true), [['callthem', 'alerts'], ['bug', 'help']]);
   assert.deepEqual(lay('/staff/leads/1', ['callthem'], false), [['alerts', 'bug'], ['help']]);
+  // two people on one page (a rent request): the first Call in sight, the second in the menu, and neither without a line
+  assert.deepEqual([lay('/staff/requests/1', ['callthem', 'callthem'], true), lay('/staff/requests/1', ['callthem', 'callthem'], false)], [[['callthem', 'alerts'], ['callthem', 'bug', 'help']], [['alerts', 'bug'], ['help']]]);
   assert.deepEqual([lay('/contact', [], true)[0], lay('/contact', [], false)[0]], [['call', 'help'], ['help']]);
 });
