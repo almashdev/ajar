@@ -163,9 +163,11 @@ export function shopTitle(shops: readonly Shop[], s: Shop): { title: string; bra
 export const kmText = (km: number): string => (km < 1 ? 'less than 1 km away' : `${Math.round(km)} km away`);
 
 
-/** The coming Saturday and Sunday (today and tomorrow on a Saturday, today alone on a Sunday), from "2026-12-24". */
-export function comingWeekend(today: string): [string, string] {
+/** The weekend a request starts on: the coming Saturday and Sunday, from today "2026-12-24" and the time "14:15". Once the
+ *  usual 10:00 pickup of this Saturday has passed, it is the next one: a renter is never offered a pickup in the past. */
+export function comingWeekend(today: string, time: string): [string, string] {
   const d = new Date(`${today}T12:00:00Z`), wd = d.getUTCDay();
   const add = (n: number) => new Date(d.getTime() + n * 86_400_000).toISOString().slice(0, 10);
-  return wd === 0 ? [today, today] : [add(6 - wd), add(7 - wd)];
+  const sat = wd === 0 ? 6 : wd === 6 && time >= '10:00' ? 7 : 6 - wd;
+  return [add(sat), add(sat + 1)];
 }

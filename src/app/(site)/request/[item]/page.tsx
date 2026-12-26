@@ -17,7 +17,7 @@ import { Form } from '@/features/forms/Form';
 import { DropDraft, KeepDraft } from '@/features/forms/KeepDraft';
 import { comingWeekend, whereOf } from '@/features/shops/match';
 import { Crumbs } from '@/features/site/parts';
-import { todayIso } from '@/lib/dates';
+import { todayIso, torontoTime } from '@/lib/dates';
 import { currentAccount } from '@/server/account';
 import { askItem } from '@/server/actions/sourcing';
 import { whereNow } from '@/server/feed';
@@ -40,7 +40,7 @@ export default async function ItemPage({ params, searchParams }: P) {
   if (!d) notFound();
   const { x, r, shop, title, picture } = d, [me, b, { own, similar }] = await Promise.all([currentAccount(), boot(), aroundItem(d)]);
   const here = await whereNow(r, b), km = kmTo(d, here);
-  const { main } = rates(x), rows = priceRows(x), days = comingWeekend(todayIso()), [sentHead, sentText] = SENT;
+  const { main } = rates(x), rows = priceRows(x), days = comingWeekend(todayIso(), torontoTime()), [sentHead, sentText] = SENT;
   const grids = <><Grid id="own-items" title={`More from ${x.business}`} rows={own} more={{ href: `/shops/${x.slug}`, label: 'See all' }} /><Grid id="similar-items" title="Similar items nearby" rows={similar} more={{ href: `/rent/${x.category_id}/${x.place_id}`, label: 'See all' }} /></>;
   const facts: Array<[string, React.ReactNode]> = [['Kind', x.category], ['Rented by', <Link key="s" href={`/shops/${x.slug}`}>{x.business}</Link>], ['Where', shop ? whereOf(shop) : x.place]];
   if (sp.sent) return (

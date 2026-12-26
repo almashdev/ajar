@@ -1,13 +1,13 @@
 import type { Block, Field, ViewDoc } from '@almash/kit/native-app/view';
 import { appUrl } from '@/lib/env';
 import { count, day, dayRange, rentalsOf } from '@/lib/format';
-import { todayIso } from '@/lib/dates';
+import { pickupPassed, todayIso, torontoTime } from '@/lib/dates';
 import { CARS_PATH, CLASSES } from '@/features/cars/pick';
 import { placeOf, priceOf } from '@/features/feed/FeedCard';
 import { DISTANCES, filtered, hrefOf, PER, readQuery, SORTS, type FeedQuery, type Fixed } from '@/features/feed/query';
 import { chipsOf, filtersOf, freeOf, keptAcross, mixed, priceBands, wordOf, NO_FACETS } from '@/features/feed/filters';
 import type { FeedAsk, FeedRow, FeedSource } from '@/features/feed/types';
-import { priceRows, HEARD, SENT, TIMES, awayText, exampleNote, exampleTag, rates } from '@/features/item/words';
+import { priceRows, HEARD, PASSED, SENT, TIMES, awayText, exampleNote, exampleTag, rates } from '@/features/item/words';
 import { comingWeekend, kindLabel, kindsOf, kmText, pickShops, townOf, whereOf } from '@/features/shops/match';
 import { countText, stockCard, withItems } from '@/features/shops/stock';
 import { PATH as STAYS } from '@/features/supply/items';
@@ -158,7 +158,7 @@ view({
       const [head, text] = SENT;
       return { title: head, blocks: [{ t: 'note', tone: 'ok', text }, { t: 'button', label: 'See my requests', kind: 'primary', to: '/account/leads' }, ...like] };
     }
-    const here = await whereNow(r, b, c.member?.place_id ?? undefined), km = kmTo(d, here), { main, others } = rates(x), days = comingWeekend(todayIso());
+    const here = await whereNow(r, b, c.member?.place_id ?? undefined), km = kmTo(d, here), { main, others } = rates(x), days = comingWeekend(todayIso(), torontoTime());
     return { title, blocks: [
       ...(x.photo_from && x.photos.length ? [...x.photos.map((src, i): Block => ({ t: 'image', src: abs(src), alt: x.photos.length > 1 ? `${title}, photo ${i + 1}` : title, ratio: 4 / 3 })),
         { t: 'rich', quiet: true, parts: [{ text: 'Photo: ' }, { text: x.photo_from.name }, { text: '. ' }, { text: 'Your photos? Remove them', to: `/shops/${x.slug}` }] } as Block]
@@ -185,6 +185,7 @@ view({
     next: async (c) => {
       const v = (k: string) => String(c.body[k] ?? '');
       if (!v('start') || !v('end') || v('end') < v('start')) return done({ ok: false, message: 'Choose a first day and a last day that is not before it.' });
+      if (pickupPassed(v('start'), v('time_from'))) return done({ ok: false, message: PASSED });
       return { to: `/request/${v('item_id')}?${new URLSearchParams(STEP_ONE.map((k) => [k, v(k)]))}` };
     },
     ask: run(askItem)

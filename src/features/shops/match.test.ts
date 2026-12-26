@@ -38,7 +38,8 @@ test('a town shows its own shops, and the nearest outside when it has few', () =
   assert.equal(countIn(R, 'toronto'), 4); assert.equal(countIn(R, 'toronto', 'tools'), 1);
 });
 test('the coming weekend', () => {
-  assert.deepEqual(comingWeekend('2026-12-24'), ['2026-12-26', '2026-12-27']); assert.deepEqual(comingWeekend('2026-12-26'), ['2026-12-26', '2026-12-27']); assert.deepEqual(comingWeekend('2026-12-27'), ['2026-12-27', '2026-12-27']);
+  assert.deepEqual(comingWeekend('2026-12-24', '14:15'), ['2026-12-26', '2026-12-27']); assert.deepEqual(comingWeekend('2026-12-26', '09:59'), ['2026-12-26', '2026-12-27']);
+  assert.deepEqual(comingWeekend('2026-12-26', '14:15'), ['2027-01-02', '2027-01-03']); assert.deepEqual(comingWeekend('2026-12-27', '08:00'), ['2027-01-02', '2027-01-03']);
 });
 
 // towns outside the member list come with their province

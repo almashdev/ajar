@@ -27,6 +27,10 @@ export const longWhen = (iso: string | number | Date | null | undefined): string
 export const shortDate = (iso: string | number | Date | null | undefined): string => { const p = iso == null ? null : parts(iso); return p ? `${SHORT[p.m - 1]} ${p.d}, ${p.y}` : ''; };
 /** "2026-11-14", today in Toronto */
 export const todayIso = (now: Date = new Date()): string => { const p = parts(now)!; return `${p.y}-${String(p.m).padStart(2, '0')}-${String(p.d).padStart(2, '0')}`; };
+/** "14:15", the time now in Toronto */
+export const torontoTime = (now: Date = new Date()): string => { const p = parts(now)!; return `${String(p.h).padStart(2, '0')}:${p.min}`; };
+/** A first day that is today with a pickup time that has gone by. */
+export const pickupPassed = (start: string, time: string, now: Date = new Date()): boolean => time !== '' && start === todayIso(now) && time <= torontoTime(now);
 /** Minutes between Toronto and UTC at a moment: -300 in winter, -240 in summer. */
 export function torontoOffsetMinutes(at: Date = new Date()): number {
   const name = new Intl.DateTimeFormat('en-CA', { timeZone: TZ, timeZoneName: 'longOffset' }).formatToParts(at).find((p) => p.type === 'timeZoneName')?.value ?? '';
