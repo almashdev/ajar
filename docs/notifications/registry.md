@@ -205,6 +205,7 @@ Source: this repo's email catalogue plus the kit investor emails. Reference: the
 | `document_withdrawn` | person | transactional | Staff withdraw a document somebody had signed: to those who signed (REQ-112) | yes |
 | `staff_document_signed` | staff | staff | Everyone has signed: to the staff member who made it (REQ-112) | yes |
 | `business_claim_invite` | person | marketing | Free account email to a sourced business; held until an Admin turns sourced_claim_email_on on (REQ-105) | yes |
+| `customer_chat_waiting` | customer | transactional | A question in the live chat waited 3 hours (setting) with no answer: once for that wait, in the day | yes |
 | `customer_chat_reply` | customer | transactional | Staff answer a live chat after the visitor left the page and left an email (once per ten minutes) | yes |
 | `rental_team_message` | renter | transactional | The Ajar team (an agent) writes on a rental; goes to the renter, the lister or both (REQ-050) | yes |
 | `customer_lead_reply` | customer | transactional | The Ajar team (an agent) answers a question from a site form (REQ-050) | yes |

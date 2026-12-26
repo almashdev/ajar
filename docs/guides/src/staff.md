@@ -59,7 +59,7 @@ You sign in through the Almash hub with your own account. Every staff role uses 
 
 1. **Unanswered** lists rent requests nobody answered, messages with no reply for an hour and new leads nobody owns. The longest wait is first. Open one and answer it there. **Also:** on a To do means that the same person has more than one thing waiting. Do them all in one contact, then press **Done**.
 2. **Messages** lists what renters and listers wrote on a rent request, newest first. **Needs a reply** means that one of them wrote last.
-3. **Live chat** is for Support. The assistant answers first. Press **Take this chat** when a person is needed, and **Hand back** when the assistant can go on.
+3. **Live chat** is for Support. The assistant answers first. Press **Take this chat** when a person is needed, and **Hand back** when the assistant can go on. A chat that waits for a person stays open until somebody answers. After 3 hours the team is alerted again, and a visitor who left an email gets one note that says we have the question.
 4. A visitor who left the page and gave an email gets your answer by email.
 
 > Good to know: a name or a rental number in a chat is only what the visitor typed. Ask them to sign in before you talk about their rental.
@@ -204,7 +204,7 @@ Listers pay to put a listing first in its category (featured) or in the Sponsore
 
 1. Open **Accounts** and press **Search** after typing a name or email.
 2. Open the account to see its listings and rent requests.
-3. For a serious breach of the rules, press **Suspend account**. The member is signed out at once. **Lift the suspension** gives access back.
+3. For a serious breach of the rules, press **Suspend account**. The member is signed out at once. **Lift the suspension** gives access back. To write to somebody only by hand, press **Only a person writes to them** and say why: reminders, news, texts, phone alerts and our agents stop. Sign-in, money and booking notices still go.
 4. Members can block each other. They no longer get requests, offers or messages from each other, and the other person is not told. A rental that is already booked goes on: pass on what each side needs to know, and do not say that someone was blocked.
 
 ## Data checks {#data-checks}

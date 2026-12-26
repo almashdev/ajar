@@ -6,14 +6,17 @@ import { media } from '@/server/site';
 import { requireAccount } from '@/server/account';
 import { Notice } from '@/features/site/parts';
 import { CheckPhotos, PhotoForm } from '@/features/uploads/parts';
+import { Form } from '@/features/forms/Form';
+import { handoverFromLast } from '@/server/actions/trust';
+import { when } from '@/lib/format';
 import { GoodToGo } from '@almash/kit/ready';
 import type { Ready } from '@/features/rentals/deposit';
-import { Results, STAGE, type Check } from '@/features/handover/Results';
+import { Results, STAGE, type Check, type LastReturn } from '@/features/handover/Results';
 
 // The pickup or return check (Handover, Condition reports, YP-20): the listing's checklist, each item fine or not,
 // photos where the checklist asks for them. Both sides may do their own; the lister's check moves the rental on.
 export const metadata = privateMeta('Pickup and return check');
-interface H { mine: Check; other: Check | null; pickup: Check | null; number: string; status: string; title: string }
+interface H { mine: Check; last: LastReturn | null; other: Check | null; pickup: Check | null; number: string; status: string; title: string }
 type P = { params: Promise<{ id: string }>; searchParams: Promise<{ stage?: string; unit?: string }> };
 export default async function CheckPage({ params, searchParams }: P) {
   const [{ id }, sp] = await Promise.all([params, searchParams]);
@@ -32,6 +35,10 @@ export default async function CheckPage({ params, searchParams }: P) {
       <h1>{STAGE[stage]} check: {h.title}</h1>
       <p className="muted">Checklist: {m.checklist}. {m.by_role === 'lister' ? `Finishing it marks the item as ${stage === 'pickup' ? 'picked up' : 'returned'}.` : 'Your own record of the item, kept with the rental.'} Photos are seen only by the two of you and our Trust and Safety team.</p>
       {ready ? <div style={{ marginBottom: 20 }} data-testid="ready"><GoodToGo lines={ready.lines.map((l) => (l.href?.startsWith('#') ? { ...l, href: `/account/requests/${id}${l.href}` } : l))} what="the pickup" /></div> : null}
+      {h.last && !m.photos.length ? <section className="card stack" aria-labelledby="last-h" style={{ marginBottom: 20 }} data-testid="last-return"><h2 id="last-h" style={{ marginTop: 0 }}>Still like at the last return?</h2>
+        <p className="small muted">Your check of {when(h.last.at)}. If the item still looks like this, use these photos and answers. If not, take your own below.</p>
+        <div className="row">{h.last.photos.map((ph) => <img key={ph.key} src={media(ph.key)} alt={`${m.items[ph.item]?.label ?? 'The item'}, at the last return`} width={120} height={90} loading="lazy" style={{ objectFit: 'cover' }} />)}</div>
+        <Form action={handoverFromLast} submit="This is accurate" busyText="Adding"><input type="hidden" name="id" value={id} /></Form></section> : null}
       {!done ? <section className="card stack" aria-labelledby="ph-h" style={{ marginBottom: 20 }}><h2 id="ph-h" style={{ marginTop: 0 }}>1. Take the photos</h2><p className="small muted">Choose several at once, or take them here. They are sent while you carry on. Take them together, before the item changes hands.</p>
         <CheckPhotos request={id} stage={stage} items={m.items} photos={m.photos.map((ph) => ({ key: ph.key, item: ph.item }))} /></section> : null}
       {!done ? <h2>2. Tick what you see</h2> : null}

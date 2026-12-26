@@ -40,7 +40,7 @@ page({
 interface Risk { score: number; age_days: number; fraud_at: string | null; flags: Array<{ code: string; level: number; text: string }>; id: { status: string; valid_until: string | null } | null;
   payments: { paid: number; failed: number; paid_cents: number; refunded_cents: number }; disputes: number; claims: number; cancelled: number; late: number; rating: { count: number; average: number | null }; duplicates: number; timeline: Array<{ at: string; what: string; url?: string }> }
 const LEVEL = ['', 'Watch', 'Look now', 'Act'];
-interface Acc { id: string; name: string; email: string; phone: string | null; verified: boolean; lister_status: string; lister_type: string | null; lister_answers: Record<string, string>; suspended: boolean; suspended_reason: string | null; created_at: string;
+interface Acc { id: string; name: string; email: string; phone: string | null; verified: boolean; lister_status: string; lister_type: string | null; lister_answers: Record<string, string>; suspended: boolean; suspended_reason: string | null; person_only: boolean; person_only_why: string | null; created_at: string;
   listings: Array<{ id: string; title: string; slug: string | null; status: string }>; requests: Array<{ id: string; number: string; status: string; as: string; created_at: string }> }
 page({
   route: '/staff/accounts/:id',
@@ -55,6 +55,8 @@ page({
       kv([['Email', `${a.email} (${a.verified ? 'confirmed' : 'not confirmed'})`], ['Phone', a.phone ?? 'None'], ['Lister', `${a.lister_status}${a.lister_type ? `, ${a.lister_type}` : ''}`], ...Object.entries(a.lister_answers).map(([k, v]): [string, string] => [k.replace(/_/g, ' '), v]), ['Joined', when(a.created_at)], ...(a.suspended ? [['Suspended', a.suspended_reason ?? ''] as [string, string]] : [])]),
       ...(a.phone ? [call(c, 'account', a.id)] : []),
       ...(act ? [a.suspended ? button('Lift the suspension', 'account_suspend', { id, on: 'false' }) : form('suspend', 'account_suspend', 'Suspend account', [text('reason', 'Reason', '', req)], { id, on: 'true' }, 'Suspend this account? It is signed out at once.')] : []),
+      ...(act || may(c, 'support') ? a.person_only ? [note('warn', `Only a person writes to this customer. ${a.person_only_why ?? ''}`.trim()), button('Let the site write again', 'account_person_only', { id, on: 'false' })]
+        : [form('person-only', 'account_person_only', 'Only a person writes to them', [text('reason', 'Why (reminders, news, texts, alerts and agents stop)', '', req)], { id, on: 'true' })] : []),
       ...(risk ? [h2('Risk panel'), quiet(`Score ${risk.score}: Watch 1, Look now 2, Act 3.`), ...(risk.fraud_at ? [note('bad', `Removed as fraud on ${when(risk.fraud_at)}.`)] : []),
         risk.flags.length ? { t: 'bullets' as const, items: risk.flags.map((f) => `${LEVEL[f.level]}: ${f.text}`) } : quiet('No warning signs.'),
         kv([['Account age', plural(risk.age_days, 'day')], ['ID', risk.id ? `${risk.id.status}${risk.id.valid_until ? `, good until ${day(risk.id.valid_until)}` : ''}` : 'Not sent'], ['Card payments', `${risk.payments.paid} paid (${money(risk.payments.paid_cents)}), ${risk.payments.failed} failed, ${money(risk.payments.refunded_cents)} refunded`],
@@ -67,7 +69,7 @@ page({
       list(a.requests.map((r) => ({ id: r.id, title: r.number, detail: `As ${r.as} · ${STATUS_WORDS[r.status] ?? r.status} · ${when(r.created_at)}`, to: `/staff/requests/${r.id}` })), 'No requests.', 'Rent requests')
     ] };
   },
-  acts: { ...dos('account_suspend', 'account_fraud', 'data_check_answer', 'data_check_remind'), call: callAct }
+  acts: { ...dos('account_suspend', 'account_person_only', 'account_fraud', 'data_check_answer', 'data_check_remind'), call: callAct }
 });
 
 // ---- leads

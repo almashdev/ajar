@@ -17,7 +17,7 @@ const LEVEL = ['', 'Watch', 'Look now', 'Act'];
 // the database writes its own codes into a timeline line: they read as words here
 const inWords = (what: string) => what.replace(/_/g, ' ').replace(/ cad\)$/, ' CAD)');
 
-interface Acc { id: string; name: string; email: string; phone: string | null; verified: boolean; lister_status: string; lister_type: string | null; lister_answers: Record<string, string>; suspended: boolean; suspended_reason: string | null; created_at: string;
+interface Acc { id: string; name: string; email: string; phone: string | null; verified: boolean; lister_status: string; lister_type: string | null; lister_answers: Record<string, string>; suspended: boolean; suspended_reason: string | null; person_only: boolean; person_only_why: string | null; created_at: string;
   listings: Array<{ id: string; title: string; slug: string | null; status: string }>; requests: Array<{ id: string; number: string; status: string; as: string; created_at: string }> }
 export default async function AccountDetail({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -37,6 +37,10 @@ export default async function AccountDetail({ params }: { params: Promise<{ id: 
       {may ? <div className="card" style={{ marginTop: 14, maxWidth: 560 }}>{a.suspended
         ? <Do name="account_suspend" values={{ id: a.id, on: 'false' }} label="Lift the suspension" confirm="Let this person sign in again?" done="The account can sign in again." />
         : <Do name="account_suspend" values={{ id: a.id, on: 'true' }} label="Suspend account" variant="danger sm" confirm="Suspend this account? It is signed out at once." done="Suspended and signed out."><label className="field"><span>Reason</span><input type="text" name="reason" required maxLength={200} /></label></Do>}</div> : null}
+      {may || me?.role === 'support' ? <div className="card stack" style={{ marginTop: 14, maxWidth: 560 }} data-testid="person-only">
+        {a.person_only ? <><p style={{ margin: 0 }}><strong>Only a person writes to this customer.</strong> {a.person_only_why}</p><Do name="account_person_only" values={{ id: a.id, on: 'false' }} label="Let the site write again" done="Reminders and alerts go out again." /></>
+          : <details className="act"><summary className="btn btn--ghost btn--sm ghost sm">Only a person writes to them</summary><Do name="account_person_only" values={{ id: a.id, on: 'true' }} label="Stop automatic messages" done="Only a person writes to them now.">
+            <p className="small muted">Reminders, news, texts, phone alerts and our agents stop. Sign-in, money and booking notices still go.</p><label className="field"><span>Why</span><input type="text" name="reason" required minLength={3} maxLength={300} /></label></Do></details>}</div> : null}
       {risk ? <section className="card stack" style={{ marginTop: 14 }} aria-labelledby="risk-h" data-testid="risk-panel">
         <h2 id="risk-h" style={{ marginTop: 0 }}>Risk panel</h2>
         <p className="small muted">Score {risk.score}: the sum of the signs below (Watch 1, Look now 2, Act 3).</p>
