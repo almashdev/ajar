@@ -16,6 +16,11 @@ update app.setting set value = case key when 'invite_from_hour' then '0' else '2
 create temp table kept as select key, value from app.setting where key in ('sourced_claim_email_on', 'invite_mail_address', 'mail_events_at', 'invite_daily_cap', 'invite_warm_start');
 update app.source_claim_mail set complained_at = null, bounced_at = null where complained_at is not null or bounced_at is not null;
 update app.setting set value = case key when 'sourced_claim_email_on' then 'true' when 'invite_mail_address' then '"100 Sample Street, Toronto, Ontario M5V 0A0"' when 'mail_events_at' then to_jsonb(now()::text) else '100' end::jsonb, updated_at = clock_timestamp() where key in (select key from kept);
+-- a business that texted STOP on the shared line is not invited (REQ-132); START ends it
+update app.source_business set phone = '+14165550153' where source_ref in ('turn-yes', 'turn-no');
+select app.api('text_stops_set', '{"numbers": ["+14165550153"]}');
+select test.eq('a business on STOP passes no invitation line', (select count(*)::int from app.source_claim_mail m join app.source_business b on b.id = m.business_id where b.source_ref like 'turn-%' and app.invite_block(m) is null), 0);
+select app.api('text_stops_set', '{"numbers": []}');
 select app.api('source_claim_release', '{"limit": 100}') as r \gset
 select test.eq('only the one with its turn is written to', (select string_agg(b.source_ref || ' ' || m.status, ',' order by b.source_ref) from app.source_claim_mail m join app.source_business b on b.id = m.business_id where b.source_ref like 'turn-%'), 'turn-no held,turn-yes queued');
 -- 0218: after a comparison with Boook only a shop that both list waits, and one added since then

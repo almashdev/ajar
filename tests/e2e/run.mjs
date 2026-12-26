@@ -585,6 +585,10 @@ try {
   await sql`delete from app.greeting_date where on_date = (now() at time zone 'America/Toronto')::date`;
   await sql`insert into app.greeting_date (code, on_date) values ('canada_day', (now() at time zone 'America/Toronto')::date)`;
   await sql`update app.setting set value = '""'::jsonb where key = 'invite_mail_address'`;
+  // the greetings wait for the hub's STOP list (0212)
+  const stopsBody = JSON.stringify({ numbers: ['+14165550159'] });
+  const stops = await fetch(BASE + '/internal/v1/comms/stops', { method: 'POST', headers: { 'content-type': 'application/json', origin: BASE, ...signRequest({ keyId: KEY.id, secret: KEY.secret, method: 'POST', pathAndQuery: '/internal/v1/comms/stops', body: stopsBody }) }, body: stopsBody });
+  ok('the hub sets the STOP list with a signed call', stops.status === 200 && (await sql`select 1 from app.text_stop where phone_key = '4165550159'`).length === 1, `got ${stops.status}`);
   await tickAll();
   ok('without a mailing address no greeting opens', (await sql`select 1 from app.greeting_run`).length === 0 && (await greetings()).length === 0);
   await sql`update app.setting set value = '"1 Test Street, Toronto"'::jsonb where key = 'invite_mail_address'`;
