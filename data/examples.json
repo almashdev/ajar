@@ -1659,5 +1659,278 @@
         "author": "Erik Drost"
       }
     ]
+  },
+  {
+    "kind": "podium",
+    "files": [
+      {
+        "file": "podium/1.webp",
+        "source": "https://commons.wikimedia.org/wiki/File:P20230324AS-3442_(52881292698).jpg",
+        "licence": "Public domain",
+        "author": "The White House"
+      }
+    ]
+  },
+  {
+    "kind": "television",
+    "files": [
+      {
+        "file": "television/1.webp",
+        "source": "https://commons.wikimedia.org/wiki/File:Sbkdlex701.jpg",
+        "licence": "CC BY 3.0",
+        "author": "Ste81dime tuto"
+      }
+    ]
+  },
+  {
+    "kind": "nailer",
+    "files": [
+      {
+        "file": "nailer/1.webp",
+        "source": "https://commons.wikimedia.org/wiki/File:Fur_working_tools,_nailing_with_stapler.JPG",
+        "licence": "Public domain",
+        "author": "--Kürschner (talk) 05:59, 21 July 2009 (UTC)"
+      }
+    ]
+  },
+  {
+    "kind": "pressure-washer",
+    "files": [
+      {
+        "file": "pressure-washer/1.webp",
+        "source": "https://commons.wikimedia.org/wiki/File:Air_Force_Space_and_Missile_Museum_Preservation_(6692899).jpeg",
+        "licence": "Public domain",
+        "author": "U.S. Space Force photo by Senior Airman Dakota Raub"
+      }
+    ]
+  },
+  {
+    "kind": "water-pump",
+    "files": [
+      {
+        "file": "water-pump/1.webp",
+        "source": "https://commons.wikimedia.org/wiki/File:Coast_Guard_Station_Marblehead_preps_for_boating_season_140404-G-ZZ999-003.jpg",
+        "licence": "Public domain",
+        "author": "U.S. Coast Guard photo by Petty Officer 1st Class Phillip Null"
+      }
+    ]
+  },
+  {
+    "kind": "ramp",
+    "files": [
+      {
+        "file": "ramp/1.webp",
+        "source": "https://commons.wikimedia.org/wiki/File:Asemakatu_5_Oulu_20201212_03.jpg",
+        "licence": "CC0 1.0",
+        "author": "Estormiz"
+      }
+    ]
+  },
+  {
+    "kind": "snow-blower",
+    "files": [
+      {
+        "file": "snow-blower/1.webp",
+        "source": "https://commons.wikimedia.org/wiki/File:ITA_Brunico,_Kronplatz_Seilbahn_077.jpg",
+        "licence": "CC BY 4.0",
+        "author": "-wuppertaler"
+      }
+    ]
+  },
+  {
+    "kind": "moving-blanket",
+    "files": [
+      {
+        "file": "moving-blanket/1.webp",
+        "source": "https://commons.wikimedia.org/wiki/File:Spanngurt_mit_Klemmverschluss.jpg",
+        "licence": "CC0 1.0",
+        "author": "HobbyAstronaut"
+      }
+    ]
+  },
+  {
+    "kind": "moving-boxes",
+    "files": [
+      {
+        "file": "moving-boxes/1.webp",
+        "source": "https://commons.wikimedia.org/wiki/File:An_Overview_of_Moving_Companies_and_Their_Use_of_Moving_Boxes.jpg",
+        "licence": "CC BY 2.0",
+        "author": "brownpau"
+      }
+    ]
+  },
+  {
+    "kind": "pallet-jack",
+    "files": [
+      {
+        "file": "pallet-jack/1.webp",
+        "source": "https://commons.wikimedia.org/wiki/File:Moscow,_Tsaritsyno,_gardening_festival_2025.08.30_pallet_trucks_01.jpg",
+        "licence": "CC0 1.0",
+        "author": "Retired electrician"
+      },
+      {
+        "file": "pallet-jack/2.webp",
+        "source": "https://commons.wikimedia.org/wiki/File:Moscow,_Tsaritsyno,_gardening_festival_2025.08.30_pallet_trucks_08.jpg",
+        "licence": "CC0 1.0",
+        "author": "Retired electrician"
+      }
+    ]
+  },
+  {
+    "kind": "ebike",
+    "files": [
+      {
+        "file": "ebike/1.webp",
+        "source": "https://commons.wikimedia.org/wiki/File:Cube_Mountain_ebike_(50198895002).jpg",
+        "licence": "CC BY 2.0",
+        "author": "Tony Hisgett from Birmingham, UK"
+      },
+      {
+        "file": "ebike/2.webp",
+        "source": "https://commons.wikimedia.org/wiki/File:Wired_electric_bicycle_The_Harmony_Lot_Harmony_Place_downtown_Brattleboro_VT_August_2026.jpg",
+        "licence": "CC BY 4.0",
+        "author": "Artaxerxes"
+      }
+    ]
+  },
+  {
+    "kind": "backpack",
+    "files": [
+      {
+        "file": "backpack/1.webp",
+        "source": "https://commons.wikimedia.org/wiki/File:Parliamint_Peak._Talkeetna_Mountains,_Alaska_(36560849752).jpg",
+        "licence": "CC BY 2.0",
+        "author": "Paxson Woelber"
+      },
+      {
+        "file": "backpack/2.webp",
+        "source": "https://commons.wikimedia.org/wiki/File:%D8%B5%D8%B9%D9%88%D8%AF_%D8%A8%D9%87_%D9%82%D9%84%D9%87_%D9%88%D9%84%DB%8C%D8%AC%DB%8C%D8%A7_%D8%AF%D8%B1_%D8%AD%D9%88%D8%A7%D9%84%DB%8C_%D8%B1%D9%88%D8%B3%D8%AA%D8%A7%DB%8C_%D8%AC%D8%A7%D8%B3%D8%A8_-_%D8%A7%D8%B3%D8%AA%D8%A7%D9%86_%D9%82%D9%85_09.jpg",
+        "licence": "CC BY 4.0",
+        "author": "Mostafameraji"
+      }
+    ]
+  },
+  {
+    "kind": "cooler",
+    "files": [
+      {
+        "file": "cooler/1.webp",
+        "source": "https://commons.wikimedia.org/wiki/File:1961_Rambler_Classic_Cross_Country_(28828006956).jpg",
+        "licence": "CC BY 2.0",
+        "author": "Greg Gjerdingen from Willmar, USA"
+      },
+      {
+        "file": "cooler/2.webp",
+        "source": "https://commons.wikimedia.org/wiki/File:2010-365-155_Road_Gear_(4670513078).jpg",
+        "licence": "CC BY 2.0",
+        "author": "cogdogblog"
+      }
+    ]
+  },
+  {
+    "kind": "drums",
+    "files": [
+      {
+        "file": "drums/1.webp",
+        "source": "https://commons.wikimedia.org/wiki/File:Drumkit.JPG",
+        "licence": "Public domain",
+        "author": "Wreijman at Dutch Wikipedia"
+      },
+      {
+        "file": "drums/2.webp",
+        "source": "https://commons.wikimedia.org/wiki/File:A_beautifully_crafted_wooden_drum_set.jpg",
+        "licence": "CC BY 2.0",
+        "author": "Shixart1985"
+      }
+    ]
+  },
+  {
+    "kind": "stove",
+    "files": [
+      {
+        "file": "stove/1.webp",
+        "source": "https://commons.wikimedia.org/wiki/File:Kitchen_renovation_project_cabinets_finished_microwave_installed_new_floor_painted_walls_and_ceiling.JPG",
+        "licence": "CC0 1.0",
+        "author": "Tomwsulcer"
+      },
+      {
+        "file": "stove/2.webp",
+        "source": "https://commons.wikimedia.org/wiki/File:Westinghouse_electric_stove_at_NTM_museum,_Prague.jpg",
+        "licence": "CC0 1.0",
+        "author": "Kotivalo"
+      }
+    ]
+  },
+  {
+    "kind": "chafing",
+    "files": [
+      {
+        "file": "chafing/1.webp",
+        "source": "https://commons.wikimedia.org/wiki/File:%E3%83%9B%E3%83%86%E3%83%AB%E3%82%B5%E3%83%B3%E3%83%AA%E3%83%90%E3%83%BC%E5%9B%9B%E4%B8%87%E5%8D%81_(49845078402).jpg",
+        "licence": "CC BY 2.0",
+        "author": "inunami"
+      },
+      {
+        "file": "chafing/2.webp",
+        "source": "https://commons.wikimedia.org/wiki/File:%E3%83%80%E3%82%A4%E3%83%AF%E3%83%AD%E3%82%A4%E3%83%8D%E3%83%83%E3%83%88%E3%83%9B%E3%83%86%E3%83%AB%E5%B2%A1%E5%B1%B1%E9%A7%85%E5%89%8D_(49844604481).jpg",
+        "licence": "CC BY 2.0",
+        "author": "inunami"
+      }
+    ]
+  },
+  {
+    "kind": "stroller",
+    "files": [
+      {
+        "file": "stroller/1.webp",
+        "source": "https://commons.wikimedia.org/wiki/File:Stroginskaya_poyma_20.jpg",
+        "licence": "CC BY 4.0",
+        "author": "MBH"
+      }
+    ]
+  },
+  {
+    "kind": "high-chair",
+    "files": [
+      {
+        "file": "high-chair/1.webp",
+        "source": "https://commons.wikimedia.org/wiki/File:Baby_High_Chair_(50841207558).jpg",
+        "licence": "CC BY 2.0",
+        "author": "ajay_suresh"
+      }
+    ]
+  },
+  {
+    "kind": "carpet-cleaner",
+    "files": [
+      {
+        "file": "carpet-cleaner/1.webp",
+        "source": "https://commons.wikimedia.org/wiki/File:Carpet_Cleaning_Machine_Rug_Doctor.jpg",
+        "licence": "Public domain",
+        "author": "Ingolfson"
+      }
+    ]
+  },
+  {
+    "kind": "fog-machine",
+    "files": [
+      {
+        "file": "fog-machine/1.webp",
+        "source": "https://commons.wikimedia.org/wiki/File:SmokeMachineinDJStand.jpg",
+        "licence": "CC BY 2.5",
+        "author": "Scoreed"
+      }
+    ]
+  },
+  {
+    "kind": "light-tower",
+    "files": [
+      {
+        "file": "light-tower/1.webp",
+        "source": "https://commons.wikimedia.org/wiki/File:Light_and_heat_(30246621833).jpg",
+        "licence": "CC BY 2.0",
+        "author": "Alexander Annenkov from Moscow, Russia"
+      }
+    ]
   }
 ]
