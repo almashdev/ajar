@@ -7,6 +7,6 @@
 - Switching marketing email on in the profile is now written in `app.contact_consent`, as switching it off already was.
 - A greeting still in the outbox after its day (the day's limit, a pause) is stopped, never sent late. The job runs every minute of every day, before the outbox, also at night and without a mailing address.
 - Nothing opens while the setting `invite_mail_address` is empty. Greetings use at most half of the day's email limit (`email_ses_daily_cap`), so emails about rentals keep their room. Who does not fit on the day is skipped.
-- `app.greeting_settings.enabled` is on. Promo codes, Holiday greetings: Admin changes it, Marketing, Support and Finance read it. The phone app shows the list.
+- `app.greeting_settings.enabled` is off until a STOP text reaches this business. Promo codes, Holiday greetings: Admin changes it, Marketing, Support and Finance read it. The phone app shows the list.
 - Test: `db/tests/99_yp_promos_tips.sql`, `tests/e2e/run.mjs`.
 - Rollback: `update app.greeting_settings set enabled = false`, then put the previous site version back. The tables may stay.

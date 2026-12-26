@@ -114,6 +114,8 @@ select app.api('unsubscribe', '{"email": "left-greet@example.test"}');
 insert into app.staff (id, email, name, role) values (gen_random_uuid(), 'works-greet@example.test', 'Works Here', 'support');
 select app.api('unsubscribe', '{"email": "back-greet@example.test"}');
 select app.api('profile_update', jsonb_build_object('account_id', :'back', 'name', 'Bea Back', 'marketing_email', 'true'));
+select test.eq('off as it ships', (select enabled from app.greeting_settings), false);
+update app.greeting_settings set enabled = true;
 select app.greeting_open('2027-05-24 11:00 America/Toronto');
 select test.eq('greeted: who said yes, not who owes, disputes, left, works here or never said yes', (select string_agg(email, ' ' order by email) from app.greeting_send), 'back-greet@example.test gina-greet@example.test');
 select app.greeting_next(20, '2027-05-24 11:01 America/Toronto') as sent \gset

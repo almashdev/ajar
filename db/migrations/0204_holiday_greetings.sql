@@ -403,7 +403,7 @@ select pg_temp.patch_fn('app.api_profile_update(jsonb)'::regprocedure, $o$  else
     if not v_was then insert into app.contact_consent (email, brand_id, channel, status, basis) values (a.email, 'ajar', 'email', 'granted', 'express'); end if;
   end if;$n$);
 
-update app.greeting_settings set enabled = true;
+-- Off until a STOP text reaches this business (it is kept at the shared phone line today). An Admin or a later migration turns it on.
 -- the server reads and writes all of it through the gateway and the door only
 alter table app.reward_gift enable row level security;
 revoke all on app.reward_gift, app.greeting_holiday, app.greeting_date, app.greeting_settings, app.greeting_run, app.greeting_send from public, anon, authenticated, service_role;

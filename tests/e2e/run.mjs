@@ -578,7 +578,7 @@ try {
   await sql`update app.account set email_verified_at = now() where email = ${greeted}`;
   await sql`insert into app.contact_consent (email, brand_id, channel, status, basis) values (${greeted}, 'ajar', 'email', 'granted', 'express')`;
   await sql`alter table app.greeting_settings drop constraint greeting_settings_from_hour_check, drop constraint greeting_settings_until_hour_check`;
-  await sql`update app.greeting_settings set from_hour = 0, until_hour = 24`;
+  await sql`update app.greeting_settings set enabled = true, from_hour = 0, until_hour = 24`;
   await sql`delete from app.greeting_date where on_date = (now() at time zone 'America/Toronto')::date`;
   await sql`insert into app.greeting_date (code, on_date) values ('canada_day', (now() at time zone 'America/Toronto')::date)`;
   await sql`update app.setting set value = '""'::jsonb where key = 'invite_mail_address'`;
