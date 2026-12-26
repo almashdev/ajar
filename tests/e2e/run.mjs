@@ -912,7 +912,8 @@ try {
   const robots = await (await get('/robots.txt')).text();
   ok('robots.txt closes the portals and lists the sitemap', /Disallow: \/staff/.test(robots) && /Disallow: \/api\//.test(robots) && /Disallow: \/internal\//.test(robots) && robots.includes('/sitemap.xml'));
   const index = await (await get('/sitemap.xml')).text(), files = [...index.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1].replace(BASE, ''));
-  const sm = (await Promise.all(files.filter((f) => !/-near-/.test(f)).map(async (f) => (await get(f)).text()))).join('');
+  // one after the other, as a crawler reads them: the site makes two at a time and answers 503 to a third
+  let sm = ''; for (const f of files.filter((x) => !/-near-/.test(x))) sm += await (await get(f)).text();
   ok('the sitemap has the listing and every category and place page', files[0] === '/sitemaps/core.xml' && sm.includes(`/listing/${sub.slug}`) && sm.includes('/rent/tools/toronto<') && sm.includes('/rent/music-gear/thunder-bay<') && !sm.includes('/account'), files.slice(0, 5).join(' '));
   // every kind of page, drawn at random from the files: 200, open to search, its own canonical (almash REQ-134)
   { const o = await new Promise((res) => { let out = ''; const c = spawn('node', ['node_modules/@almash/kit/bin/sitemap-check.mjs', BASE], { env: process.env }); c.stdout.on('data', (d) => { out += d; }); c.stderr.on('data', (d) => { out += d; }); c.on('close', (code) => res({ code, out })); });

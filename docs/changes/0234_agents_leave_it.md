@@ -1,4 +1,4 @@
-# 0233: "a person will reply" is no end of an agent's work (REQ-050)
+# 0234: "a person will reply" is no end of an agent's work (REQ-050)
 
 An agent could tell somebody that a person will reply or check something, and then call its work done. No To do opened, so nobody was told and the person waited. Now the last message of an agent decides: when it leaves something to a person, the work is handed over and the To do opens. A sentence about a later step ("once you send the file, our team will check it") is not meant. The message itself still goes out.
 

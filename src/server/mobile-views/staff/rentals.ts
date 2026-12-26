@@ -2,7 +2,7 @@ import 'server-only';
 import type { ActResult, BarButton, Block, Field } from '@almash/kit/native-app/view';
 import { asStaff, mayChange } from '@/server/staff';
 import { staffDb } from '@/server/chat';
-import { staffAction } from '@almash/kit/chat';
+import { replyReach, staffAction, tasteLine } from '@almash/kit/chat';
 import { bookNow, saveDraft } from '@/server/actions/staff';
 import { callOnSharedLine } from '@/server/actions/call';
 import { POST as addEvidence } from '@/app/api/evidence/route';
@@ -299,12 +299,13 @@ page({
   get: async (c) => {
     const id = q(c, 'id', 40);
     if (UUID.test(id)) {
-      const t = (await chat(c, 'thread', { id })) as unknown as { number: string; status: string; name: string | null; email: string | null; phone: string | null; page: string | null; reason: string | null; visitor_online: boolean; messages: Array<{ id: number; sender: string; body: string; staff: string | null; staff_only: boolean }> };
+      const t = (await chat(c, 'thread', { id })) as unknown as { number: string; status: string; name: string | null; email: string | null; phone: string | null; page: string | null; reason: string | null; tastes?: Array<{ name: string; liked: boolean }>; email_stopped?: boolean; visitor_online: boolean; messages: Array<{ id: number; sender: string; body: string; staff: string | null; staff_only: boolean }> };
       return { title: t.name ?? t.number, live: 8, blocks: [
         quiet(`${WORDS[t.status] ?? t.status} · ${[t.email, t.phone, t.page].filter(Boolean).join(' · ') || 'No contact yet'}${t.visitor_online ? ' · on the site now' : ''}`),
         ...(t.reason ? [note('warn', `Handed over: ${t.reason}`)] : []),
+        ...(tasteLine(t.tastes) ? [quiet(tasteLine(t.tastes))] : []),
         list(t.messages.map((m) => ({ id: String(m.id), title: m.body, detail: m.staff_only ? `Staff note${m.staff ? `, ${m.staff}` : ''}` : m.staff ?? (m.sender === 'visitor' ? 'Visitor' : 'Assistant') })), 'No messages yet.'),
-        ...(t.status !== 'closed' ? [form('reply', 'reply', 'Send', [long('body', 'Your reply', '', req), toggle('note', 'Staff-only note', false)], { id })] : []),
+        ...(t.status !== 'closed' ? [replyReach(t).ok ? quiet(replyReach(t).text) : note('warn', replyReach(t).text), form('reply', 'reply', 'Send', [long('body', 'Your reply', '', req), toggle('note', 'Staff-only note', false)], { id })] : []),
         ...(t.status !== 'human' && t.status !== 'closed' ? [button('Take this chat', 'take', { id })] : []),
         ...(t.status === 'human' ? [button('Hand back', 'release', { id }, { quiet: true })] : []),
         t.status !== 'closed' ? button('Close', 'close', { id }, { quiet: true }) : button('Reopen', 'reopen', { id }, { quiet: true })
