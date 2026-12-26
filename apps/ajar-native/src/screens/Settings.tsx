@@ -30,7 +30,7 @@ export function Settings(_: { path?: string }) {
   const line = (label: string, help: string, value: boolean, onChange: (v: boolean) => void) => (
     <View style={{ minHeight: HIT, flexDirection: 'row', alignItems: 'center', gap: space.m }}>
       <View style={{ flex: 1, gap: 2 }}><Text style={{ fontSize: type.body, fontWeight: '600', color: c.text }}>{label}</Text><Text style={{ fontSize: type.small, color: c.text2 }}>{help}</Text></View>
-      <Switch style={{ alignSelf: 'center' }} value={value} disabled={busy} onValueChange={onChange} accessibilityLabel={label} trackColor={{ true: c.ink, false: c.surface }} thumbColor="#FFFFFF" {...({ activeThumbColor: '#FFFFFF' } as object)} />
+      <Switch style={{ alignSelf: 'center' }} value={value} disabled={busy} onValueChange={onChange} accessibilityLabel={label} trackColor={{ true: c.ok, false: c.surface }} thumbColor="#FFFFFF" {...({ activeThumbColor: '#FFFFFF' } as object)} />
     </View>);
   return (
     <Screen>

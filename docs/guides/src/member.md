@@ -195,7 +195,7 @@ sort: 12
 Before a pickup, the rental page and the pickup check say **Good to go** or **Not yet**, with only what is missing. Listers: look there before you hand the item over. You read that the renter still has a step to finish, not which one.
 
 1. On the day, open the rental and press **Pickup check** (or **Return check**). Scanning the item's label opens the same page.
-2. Take the photos first: each item that says photo needed must have one (the others are optional). Press **Choose photos** to add many from your phone at once, or **Take a photo**. Then mark each item **Fine** or **Not fine** and add a note if needed.
+2. Take the photos first: each item that says photo needed must have one (the others are optional). Press **Choose photos** to add many from your phone at once, or **Take a photo**. Then mark each item **Fine** or **Not fine** and add a note if needed. Listers: when the item came back before, the pickup check shows the photos of that last return. Press **This is accurate** to use them, or take your own.
 3. Press **Finish the pickup check**. You do not wait for the photos: if some are still being sent, the check finishes by itself when the last one is in, and a line at the bottom of the page says so. When the lister finishes it, the rental shows as out (or returned). Both of you can do your own check, and each can read the other's.
 
 If you are at the pickup or the return and nobody is there, write "I'm here" in the messages. The other person gets an alert until somebody answers, and our team is told too. A check that is missing is asked for by email.

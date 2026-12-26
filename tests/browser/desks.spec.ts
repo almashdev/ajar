@@ -150,7 +150,7 @@ async function phoneFaults(page: Page, path: string): Promise<string[]> {
         const r = document.createRange(); r.setStart(n, m.index); r.setEnd(n, m.index + m[0].length);
         const boxes = [...r.getClientRects()].filter((b) => b.width > 0);
         // a long email or address may wrap; a plain word may not
-        const whole = (n.textContent ?? '').slice(0, m.index + 60).split(/\s/).find((w) => w.includes(m[0])) ?? '';
+        const all = n.textContent ?? '', from = all.slice(0, m.index).search(/\S*$/), whole = all.slice(from).split(/\s/)[0]!;
         if (boxes.length > 1 && boxes[1]!.top > boxes[0]!.top + 4 && whole.length < 24) out.push(`"${m[0]}" is broken in two`);
         if (boxes[0] && (boxes[0].right > W + 1 || boxes[0].left < -1) && !el.closest('.scroll, [class*=scroll]')) out.push(`"${m[0]}" is past the edge`);
       }
