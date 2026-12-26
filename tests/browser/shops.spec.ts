@@ -276,11 +276,14 @@ test('wanted: a guest asks, a lister nearby sees it without a name and lists it,
 const PIC = Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="900" height="600"><rect width="900" height="600" fill="#2f7d5b"/><text x="20" y="580" font-size="40" fill="#fff">Sample Coast Party</text></svg>');
 test('the photos of a shop\u2019s own website: with a credit, all on the item page, the example when they fail, off with one press', async ({ page, browser }) => {
   test.setTimeout(120_000);
-  const at = (n: number) => `https://coast.example.test/photos/${n}.jpg`, asked: Array<string | undefined> = [];
-  const [i] = await sql`update app.source_item i set photos = ${[1, 2, 3, 4].map(at)}, photo_url = 'https://coast.example.test/marquee' from app.source_business b where b.id = i.business_id and i.title = 'Sample coast marquee' returning i.id, b.id as shop, b.slug`;
+  const src = (n: number) => `https://coast.example.test/photos/${n}.jpg`;
+  // the page asks our own address for photo n, counted from 0: the browser never talks to the shop
+  const at = (n: number) => new RegExp(`^/media/site/[0-9a-f-]{36}/${n - 1}\\?v=[0-9a-f]{8}$`), direct: string[] = [];
+  const [i] = await sql`update app.source_item i set photos = ${[1, 2, 3, 4].map(src)}, photo_url = 'https://coast.example.test/marquee' from app.source_business b where b.id = i.business_id and i.title = 'Sample coast marquee' returning i.id, b.id as shop, b.slug`;
   await sql`update app.source_business set photos_off = false, email = coalesce(email, 'shop-coast@example.test'), claim_token_hash = app.token_hash('abababababababababababababababababababababababababababababababab'), claim_token_expires_at = now() + interval '1 day' where id = ${i!.shop}`;
   let down = false, silent = false;
-  await page.route('https://coast.example.test/**', async (r) => { asked.push((await r.request().allHeaders()).referer); if (silent) return; return down || r.request().url().endsWith('/2.jpg') ? r.abort() : r.fulfill({ contentType: 'image/svg+xml', body: PIC }); });
+  page.on('request', (r) => { if (r.url().startsWith('https://coast.example.test/')) direct.push(r.url()); });
+  await page.route('**/media/site/**', async (r) => { if (silent) return; return down || new URL(r.request().url()).pathname.endsWith('/1') ? r.abort() : r.fulfill({ contentType: 'image/svg+xml', body: PIC }); });
   const card = page.locator('.fc[data-src=shop]', { hasText: 'Sample coast marquee' }).first();
   await page.goto('/in/sampleville-bc');
   await expect(card.locator('img')).toHaveAttribute('src', at(1));
@@ -304,7 +307,8 @@ test('the photos of a shop\u2019s own website: with a credit, all on the item pa
   await expect(large.locator('img')).toHaveCSS('object-fit', 'contain');
   await sound(page);
   await page.keyboard.press('Escape'); await expect(large).toBeHidden(); await expect(shown.locator('.gal-slide').nth(1)).toBeVisible();
-  expect(asked.length).toBeGreaterThan(0); expect(asked.every((x) => x === `${S.base}/`), 'the shop sees who asks').toBe(true);
+  expect(direct, 'no page talks to the shop').toEqual([]);
+  expect(await page.content()).not.toContain('coast.example.test');
   // nothing loads: a labelled example, never a broken picture
   down = true;
   await page.reload(); await expect(page.getByTestId('example-photo')).toContainText(/Example (photo|picture), not the exact item/);
@@ -314,7 +318,7 @@ test('the photos of a shop\u2019s own website: with a credit, all on the item pa
   await page.goto('/in/sampleville-bc', { timeout: 30_000 }); await expect(card.locator('img')).toHaveAttribute('src', /^\/examples\//, { timeout: 20_000 });
   // the photo and its credit are in the page itself
   const plain = await browser.newContext({ javaScriptEnabled: false, baseURL: S.base }), p = await plain.newPage();
-  await p.route('https://coast.example.test/**', (r) => r.abort());
+  await p.route('**/media/site/**', (r) => r.abort());
   await p.goto(`/ask/${i!.id}`); await expect(p.locator('.gal-slide img').first()).toHaveAttribute('src', at(1)); await expect(p.getByTestId('photo-credit')).toContainText('Photo: Sample Coast Party');
   await plain.close();
   // three choices, and one press takes them off

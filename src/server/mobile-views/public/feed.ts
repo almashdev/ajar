@@ -159,7 +159,7 @@ view({
     }
     const here = await whereNow(r, b, c.member?.place_id ?? undefined), km = kmTo(d, here), { main, others } = rates(x), days = comingWeekend(todayIso());
     return { title, blocks: [
-      ...(x.photo_from && x.photos.length ? [...x.photos.map((src, i): Block => ({ t: 'image', src, alt: x.photos.length > 1 ? `${title}, photo ${i + 1}` : title, ratio: 4 / 3 })),
+      ...(x.photo_from && x.photos.length ? [...x.photos.map((src, i): Block => ({ t: 'image', src: abs(src), alt: x.photos.length > 1 ? `${title}, photo ${i + 1}` : title, ratio: 4 / 3 })),
         { t: 'rich', quiet: true, parts: [{ text: 'Photo: ' }, { text: x.photo_from.name }, { text: '. ' }, { text: 'Your photos? Remove them', to: `/shops/${x.slug}` }] } as Block]
         : picture ? [{ t: 'image', src: abs(picture.src.endsWith('.svg') ? picture.small : picture.src), alt: picture.alt, ratio: 4 / 3 } as Block, quiet(`${exampleNote(picture.src)}.${picture.credit ? ` ${picture.credit.text}` : ''}`)] : []),
       { t: 'h2', text: main.filter(Boolean).join(' ') }, ...(others.length ? [{ t: 'kv', rows: priceRows(x).slice(1).map(([k, v, n]): [string, string] => [k, n ? `${v} (${n})` : v]) } as Block] : []), ...(x.real ? [quiet(readOn(x, x.business))] : []),
