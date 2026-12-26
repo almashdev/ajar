@@ -13,7 +13,7 @@ const config: NextConfig = {
   poweredByHeader: false,
   images: { unoptimized: true },
   serverExternalPackages: ['postgres'],
-  experimental: { serverActions: { bodySizeLimit: '2mb' }, proxyClientMaxBodySize: '13mb' },
+  experimental: { serverActions: { bodySizeLimit: '2mb' }, proxyClientMaxBodySize: '16mb' },
   // the universal links and app links files of the store apps
   async rewrites() {
     return [

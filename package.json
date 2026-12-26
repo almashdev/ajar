@@ -8,7 +8,7 @@
   },
   "scripts": {
     "dev": "next dev --port 3108",
-    "build": "almash-live-map-assets public && next build",
+    "build": "almash-live-map-assets public && almash-vendor-pdfjs && next build",
     "start": "node .next/standalone/server.js",
     "lint": "eslint --max-warnings=0 . && almash-component-rules && almash-density-rules",
     "typecheck": "tsc --noEmit",
@@ -32,7 +32,7 @@
     "test:ledger": "bash node_modules/@almash/kit/bin/ledger-test-db.sh"
   },
   "dependencies": {
-    "@almash/kit": "github:almashdev/almash#kit-v0.92.0",
+    "@almash/kit": "github:almashdev/almash#kit-v0.93.0",
     "next": "16.4.6",
     "pdf-lib": "1.17.1",
     "postgres": "^3.4.9",
@@ -50,6 +50,7 @@
     "eslint": "^9.39.5",
     "eslint-config-next": "16.4.6",
     "hyparquet": "1.35.3",
+    "pdfjs-dist": "4.10.38",
     "typescript": "^5.9.3"
   },
   "browserslist": [

@@ -309,6 +309,31 @@
    "category": "staff"
   },
   {
+   "code": "document_to_sign",
+   "to": "person",
+   "category": "transactional"
+  },
+  {
+   "code": "document_reminder",
+   "to": "person",
+   "category": "transactional"
+  },
+  {
+   "code": "document_signed",
+   "to": "person",
+   "category": "transactional"
+  },
+  {
+   "code": "document_withdrawn",
+   "to": "person",
+   "category": "transactional"
+  },
+  {
+   "code": "staff_document_signed",
+   "to": "staff",
+   "category": "staff"
+  },
+  {
    "code": "staff_request_accepted",
    "to": "staff",
    "category": "staff"
