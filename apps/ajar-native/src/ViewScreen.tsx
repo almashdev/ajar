@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
-import { AppState, KeyboardAvoidingView, View, type HostInstance } from 'react-native';
+import { AppState, KeyboardAvoidingView, Platform, View, type HostInstance } from 'react-native';
 import { useIsFocused } from '@react-navigation/native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { ViewScreen as KitViewScreen } from '@almash/kit/native-app/ViewScreen';
@@ -49,7 +49,8 @@ export function ViewScreen({ path }: { path: string }) {
   return (
     <SafeAreaView edges={SIDES} style={{ flex: 1 }}>
       <View ref={box} onLayout={measure} style={{ flex: 1 }}>
-        <KeyboardAvoidingView behavior="padding" keyboardVerticalOffset={top} style={{ flex: 1 }}>
+        {/* on an iPhone the kit's page makes room for the keyboard itself */}
+        <KeyboardAvoidingView enabled={Platform.OS === 'android'} behavior="padding" keyboardVerticalOffset={top} style={{ flex: 1 }}>
           <PagePath.Provider value={path.split('?')[0]}><PageOf.Provider value={page}><KitViewScreen path={path} extra={again} views={pages} go={go} upload={sendForm as never} custom={blocks} /></PageOf.Provider></PagePath.Provider>
         </KeyboardAvoidingView>
       </View>

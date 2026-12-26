@@ -4,6 +4,8 @@ import Constants from 'expo-constants';
 import { Platform } from 'react-native';
 import { createClient } from '@almash/kit/native-app/api-core';
 import { createUpload } from '@almash/kit/native-app/files';
+import { startSaved } from '@almash/kit/native-app/saved-files';
+import { KEEP } from './kept';
 import { createApi } from './api';
 import { sessionChanged } from './changes';
 
@@ -16,15 +18,20 @@ export async function getToken(): Promise<string | null> { if (cached === undefi
 const tokens = new Set<(t: string | null, ended: boolean) => void>();
 /** Told before the sign-in on this phone changes. `ended`: the site ended the session, nobody pressed Sign out. */
 export const onToken = (fn: (t: string | null, ended: boolean) => void) => { tokens.add(fn); };
-export async function setToken(t: string | null, ended = false): Promise<void> { cached = t; for (const fn of tokens) fn(t, ended); if (t) await SecureStore.setItemAsync(KEY, t, opts); else await SecureStore.deleteItemAsync(KEY, opts); }
+export async function setToken(t: string | null, ended = false): Promise<void> { const was = cached; cached = t; if (was && was !== t) await saved.forget(was); for (const fn of tokens) fn(t, ended); if (t) await SecureStore.setItemAsync(KEY, t, opts); else await SecureStore.deleteItemAsync(KEY, opts); }
 
 const extra = (Constants.expoConfig?.extra ?? {}) as { apiBase?: string; build?: number };
-export const api = createApi(extra.apiBase ?? 'https://ajar.rent/api/m/v1', extra.build ?? 1, getToken);
+export const BASE = extra.apiBase ?? 'https://ajar.rent/api/m/v1';
+export const BUILD = { 'x-ajar-build': String(extra.build ?? 1) };
+/** What was opened before opens with no signal, for the person who opened it (src/kept.ts). */
+const saved = startSaved({ base: BASE, keep: KEEP, version: Constants.expoConfig?.version ?? 'dev' });
+const net = saved.wrap(fetch) as never;
+export const api = createApi(BASE, extra.build ?? 1, getToken, net);
 const acts = new Set<(path: string) => void>();
 /** Told after every act the site took, with its page. */
 export const onAct = (fn: (path: string) => void) => { acts.add(fn); };
 /** Every site page and portal screen: GET /v/<path>, POST /v/<path>?act=<act> (src/server/mobile-views in the site). */
-const client = createClient(extra.apiBase ?? 'https://ajar.rent/api/m/v1', extra.build ?? 1, 'x-ajar-build', getToken);
+const client = createClient(BASE, extra.build ?? 1, 'x-ajar-build', getToken, net);
 export const views: typeof client = {
   get: client.get,
   // an act that signs in or out answers with `session`: the new token, or null
@@ -37,7 +44,7 @@ export const views: typeof client = {
   }
 };
 /** A form with a picked file or photo, as multipart with the same token. */
-export const upload = createUpload({ base: extra.apiBase ?? 'https://ajar.rent/api/m/v1', getToken, headers: () => ({ 'x-ajar-build': String(extra.build ?? 1) }) });
+export const upload = createUpload({ base: BASE, getToken, headers: () => BUILD });
 /** Who was signed in last, for a start with no signal. Not a secret and not a right: the server checks every request. */
 const ROLES = 'ajar.roles';
 export const lastRoles = async (): Promise<string[]> => ((await SecureStore.getItemAsync(ROLES)) ?? '').split(',').filter(Boolean);

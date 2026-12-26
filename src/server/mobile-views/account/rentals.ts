@@ -1,3 +1,4 @@
+import { directionsTo } from '@almash/kit/native-app/directions';
 import type { Block, Field } from '@almash/kit/native-app/view';
 import { api, said } from '@/lib/db/repo';
 import { STATUS_WORDS, dayRange, endSentence, money, plural, when, day } from '@/lib/format';
@@ -60,6 +61,7 @@ view({
     else rows.push([`Ajar commission (${((r.commission_bps ?? 0) / 100).toFixed((r.commission_bps ?? 0) % 100 ? 1 : 0)}%)`, $(r.commission_cents ?? 0)], ['You keep', $(r.lister_earnings_cents ?? r.subtotal_cents)]);
     if (r.pickup_area) rows.push(['Pickup area', r.pickup_area]);
     b.push({ t: 'kv', rows }, { t: 'button', label: 'See the listing', kind: 'quiet', to: `/listing/${r.slug}` });
+    if (r.pickup_area && (r.status === 'confirmed' || r.status === 'active') && (v.handoff?.method ?? 'pickup') === 'pickup' && renter) b.push({ t: 'button', label: 'Directions to the pickup area', kind: 'quiet', to: directionsTo(`${r.pickup_area}, Canada`) });
     if (r.status === 'accepted' && !past) b.push(renter ? onWebsite('Signing the rental terms and paying', `/account/requests/${r.id}`) : { t: 'note', tone: 'accent', text: 'Accepted. The rental is confirmed as soon as the renter pays.' });
     if (v.terms?.signed_at) b.push({ t: 'quiet', text: `Rental terms signed ${when(v.terms.signed_at)}.${v.terms.document_id ? '' : ' The signed copy is being made.'}` }, ...(v.terms.document_id ? [download('Download the signed copy', `/account/documents/${v.terms.document_id}`, 'ajar-rental-terms.pdf')] : []));
     if (r.status === 'cancelled' && v.terms?.cancelled_by) b.push({ t: 'note', tone: 'warn', text: `Cancelled by ${WHO[v.terms.cancelled_by] ?? v.terms.cancelled_by}${v.terms.cancelled_at ? ` ${when(v.terms.cancelled_at)}` : ''}.${v.terms.cancel_reason ? ` "${v.terms.cancel_reason}"` : ''}` });

@@ -344,6 +344,7 @@ Listers pay to put a listing first in its category (featured) or in the Sponsore
 5. **Activity** shows recent events across the site.
 6. On your phone, sign in to the Ajar app with your staff account and allow alerts. You get the alerts of your own desks, and a press opens the page. **Settings** in the app turns them off for that phone.
 7. The app's widget shows the numbers of your desks: handovers, late items, requests, chats and what your role decides. On an iPhone, hold it and choose **Edit Widget**, then **Show** to put one desk first.
+8. In the app, press **Speak instead of typing** under a long box, or **Fill by voice** on a long form. Read the words before you save. Team pages need a signal: they are never kept on the phone.
 
 ## Report a bug {#bugs}
 > blurb: Tell an Admin what went wrong.

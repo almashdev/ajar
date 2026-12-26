@@ -14,6 +14,12 @@ export const STAFF_NOTES: StaffNote[] = [
       'A long list opens with 50 rows. Press Show more for the rest.',
       'What\'s new no longer opens over an offer, a payment or a pickup check. The Guide me card is one line when you leave its page.'
     ] },
+  { release: 'p2026-12-26-app-voice', date: '2026-12-26', summary: 'Say it instead of typing it, and members open their rentals with no signal in the app.',
+    items: [
+      'In the app, press Speak instead of typing under a long box, or Fill by voice on a long form. Read the words before you save. This needs the next version from the store.',
+      'A member opens a rental, a listing or the calendar again with no signal. A line says when it was loaded. Money, ID and chat wait for a signal.',
+      'A renter of a paid rental has Directions to the pickup area on the rental.'
+    ] },
   { release: 'p2026-12-25-greetings', date: '2026-12-25', roles: ['admin', 'support', 'marketing', 'finance'], summary: 'Members get a greeting on each holiday, with a small code and points.',
     items: [
       'Promo codes has a new part, Holiday greetings: every holiday with its words, its next day and how many people the last one reached.',
