@@ -7,6 +7,8 @@ import { HIT, space, type } from '../theme';
 import { PagePath, sent, typed } from '../leads';
 import { useUploads } from '@almash/kit/uploads';
 import { PageOf, uploads } from '../uploads';
+import { Done } from '@almash/kit/native-app/Done';
+import { FormVoice } from '@almash/kit/native-app/Speak';
 import { ChoiceField, DateField } from './Picker';
 
 type FormBlock = Extract<Block, { t: 'form' }>;
@@ -83,12 +85,13 @@ export function Form({ b, run, busy, go }: { b: FormBlock & { capture?: string; 
   };
   return (
     <View style={{ gap: space.m }}>
+      <FormVoice fields={shown} values={v} onFill={(got) => setV((cur) => ({ ...cur, ...got }))} />
       {shown.map(one)}
       {missing.length ? <Text style={{ color: c.text2, fontSize: type.small }}>Still needed: {missing.join(', ')}</Text> : null}
       {held ? <Note kind="ok">{w!.keep === false ? 'We are sending it. Keep the app open until it is in.' : 'This is saved when the last photo is in. You can carry on.'}</Note>
         : w && !missing.length && uploads.unsent(w.group) ? <Text style={{ color: c.text2, fontSize: type.small }}>You can press the button while the photos are still being sent.</Text> : null}
       <Button title={b.submit.label} onPress={send} busy={busy} disabled={missing.length > 0} />
-      {msg ? <Note kind={msg.ok ? 'ok' : 'bad'}>{msg.text}</Note> : null}
+      {msg ? msg.ok ? <Done key={msg.text} tap={false}>{msg.text}</Done> : <Note kind="bad">{msg.text}</Note> : null}
     </View>
   );
 }
