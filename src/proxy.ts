@@ -33,7 +33,9 @@ export function proxy(req: NextRequest) {
   const dev = process.env.NODE_ENV === 'development';
   const reqHeaders = new Headers(req.headers);
   const out = new Headers();
-  const { nonce } = applySecurity(out, { turnstile: true, ...cardCsp(pathname), upgrade: !dev && req.nextUrl.protocol === 'https:' });
+  // the PDF pages: pdf.js reads some scanned pictures (JPEG 2000) with WebAssembly. Without it such a page shows blank.
+  const wasm = /^\/(sign|staff\/documents|vendor\/pdfjs)\//.test(pathname);
+  const { nonce } = applySecurity(out, { turnstile: true, wasm, ...cardCsp(pathname), upgrade: !dev && req.nextUrl.protocol === 'https:' });
   if (dev) out.set('Content-Security-Policy', out.get('Content-Security-Policy')!.replace("script-src ", "script-src 'unsafe-eval' "));
   reqHeaders.set('x-nonce', nonce);
   reqHeaders.set('content-security-policy', out.get('Content-Security-Policy')!);
