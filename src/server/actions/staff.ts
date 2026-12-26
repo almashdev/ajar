@@ -5,7 +5,7 @@ import { revalidatePath } from 'next/cache';
 import type { DoorCall } from '@almash/kit/src/db/door.ts';
 import { captureHold, chargeCardOnFile } from '@almash/kit/src/payments/flows.ts';
 import { api, Refusal, said } from '@/lib/db/repo';
-import { sendLeadEmail, type LeadEmailResult } from '@almash/kit/email';
+import { addLeadEmail, sendLeadEmail, type LeadEmailResult } from '@almash/kit/email';
 import { investorDeps } from '@/server/investor';
 import { cardIn, payDb, payments } from '@/integrations/payments';
 import { giveBack } from '@/server/deposit-hold';
@@ -159,4 +159,10 @@ export async function emailLead(id: string, v: { subject: string; body: string }
   const s = await currentStaff();
   if (!s) return { ok: false, message: 'Your session ended. Sign in again from the hub.' };
   return sendLeadEmail({ brand: investorDeps().brand, id, subject: v.subject, body: v.body, from: s.name, send: (p) => asStaff('staff_do', 'lead_email', p), refusal: (e) => (e instanceof Refusal ? e.message : null) });
+}
+
+/** The email address of a lead who left none, as they said it on the phone. */
+export async function addLeadAddress(id: string, email: string): Promise<LeadEmailResult> {
+  if (!(await currentStaff())) return { ok: false, message: 'Your session ended. Sign in again from the hub.' };
+  return addLeadEmail({ id, email, save: (p) => asStaff('staff_do', 'lead_email_add', p), refusal: (e) => (e instanceof Refusal ? e.message : null) });
 }
