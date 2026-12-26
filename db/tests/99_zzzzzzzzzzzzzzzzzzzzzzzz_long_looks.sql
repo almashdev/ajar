@@ -30,3 +30,9 @@ select test.mk_account('UmaUnsent') as uma \gset
 select app.api('lead_typed', jsonb_build_object('browser', gen_random_uuid(), 'account_id', :'uma', 'form', 'item_ask', 'about', '/ask/' || :'item', 'finish', true));
 select app.lead_follow(now() + interval '1 hour') is not null as followed \gset
 select test.eq('an unsent request is listed as unfinished', (select string_agg(stage, ',') from app.biz_lead where item_id = :'item'), 'unfinished');
+-- the owner is not their own interest; a typed address of somebody else tells a business nothing
+select test.eq('an owner who looks at their own item is not counted', app.api('lead_look', jsonb_build_object('browser', gen_random_uuid(), 'account_id', :'owner', 'about', '/ask/' || :'item')) ->> 'ok', 'false');
+select gen_random_uuid() as b1 \gset
+select app.api('lead_typed', jsonb_build_object('browser', :'b1', 'form', 'item_ask', 'about', '/contact', 'finish', false, 'email', 'umaunsent@example.test'));
+select app.api('lead_look', jsonb_build_object('browser', :'b1', 'about', '/ask/' || :'item'));
+select test.eq('a guest''s row is new whoever''s address was typed', (select string_agg(stage, ',' order by stage) from app.biz_lead where item_id = :'item'), 'look,unfinished');

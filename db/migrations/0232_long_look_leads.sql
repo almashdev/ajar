@@ -187,10 +187,70 @@ select pg_temp.patch_fn('app.lead_open(jsonb)'::regprocedure, $o$else 'Started a
   $n$when p ->> 'form' = 'long_look' then 'Looked at an item for a while' else 'Started a form and did not send it' end$n$);
 create function app.api_lead_look(p jsonb) returns jsonb language sql security definer set search_path = app, pg_temp as $$ select app.lead_look(p) $$;
 
+-- What a business sees about somebody who is not signed in is kept by the browser alone, never by the address they typed: a
+-- business that types another person's address therefore learns nothing about that person. An owner is not their own interest.
+create function app.biz_guest_key(p_browser uuid) returns text language sql immutable set search_path = app, pg_temp as $$
+  select app.biz_email_key('guest:' || p_browser::text) $$;
+create function app.biz_own(p_business uuid, p_item uuid, p_account uuid, p_email text) returns boolean language sql stable security definer set search_path = app, pg_temp as $$
+  with me as (select id from app.account where id = p_account or email = lower(p_email))
+  select exists (select 1 from app.source_business s join me on me.id = s.account_id where s.id = p_business)
+      or exists (select 1 from app.listing l join me on me.id = l.account_id where l.id = p_item) $$;
+
+create or replace function app.biz_lead_unsent() returns trigger language plpgsql set search_path = app, pg_temp as $$
+declare b record;
+begin
+  -- never in the way of the team's own lead
+  begin
+    select * into b from app.biz_about(new.about);
+    if found and not app.biz_own(b.business_id, b.item_id, new.account_id, new.email) then
+      perform app.biz_lead_add(jsonb_build_object('business_id', b.business_id, 'item_id', b.item_id, 'item', b.item, 'stage', 'unfinished',
+        'email', case when new.account_id is null then 'guest:' || new.browser::text else new.email end, 'phone', case when new.account_id is not null then new.phone end));
+    end if;
+  exception when others then raise warning 'biz_lead_unsent: not told (%)', sqlstate;
+  end;
+  return new;
+end $$;
+-- what was typed is taken back or grows old: a guest's row goes by its browser, a member's by the member
+create or replace function app.biz_capture_gone() returns trigger language plpgsql set search_path = app, pg_temp as $$
+begin
+  delete from app.biz_lead where email_key = app.biz_guest_key(old.browser);
+  if old.account_id is not null then perform app.biz_forget(old.email, old.phone); end if;
+  return old;
+end $$;
+
+create or replace function app.lead_look(p jsonb) returns jsonb language plpgsql security definer set search_path = app, pg_temp as $$
+declare b record; v jsonb := '{}'; v_account uuid := nullif(p ->> 'account_id', '')::uuid; v_browser uuid := (p ->> 'browser')::uuid; v_name text; v_email text; v_phone text; v_lead jsonb; v_who app.lead_who; v_no jsonb := jsonb_build_object('ok', false);
+begin
+  if app.lead_opt('capture_on') is distinct from 1 then return v_no; end if;
+  select * into b from app.biz_about(p ->> 'about');
+  if not found then return v_no; end if;
+  if v_account is not null then v := coalesce(app.lead_account(v_account), '{}'); end if;
+  v_name := v ->> 'name'; v_email := lower(nullif(v ->> 'email', '')); v_phone := nullif(v ->> 'phone', '');
+  if v_email is null and v_phone is null then
+    v_account := null;
+    select x.name, x.email, x.phone into v_name, v_email, v_phone from app.lead_capture x where x.browser = v_browser and x.typed_at > now() - interval '90 days' order by x.typed_at desc limit 1;
+  end if;
+  if (v_email is null and v_phone is null) or app.biz_own(b.business_id, b.item_id, v_account, v_email) then return v_no; end if;
+  -- counted before the limits, so a repeat look spends none of them
+  if exists (select 1 from app.biz_lead x where x.item_id = b.item_id and (x.email_key = case when v_account is null then app.biz_guest_key(v_browser) else app.biz_email_key(v_email) end
+      or v_account is not null and x.phone_key = app.biz_phone_key(v_phone))) then return v_no; end if;
+  if not (app.rate_check('lead-look:' || v_browser, 20, '1 day') and app.rate_check('lead-look-from:' || coalesce(p ->> 'visitor', ''), 20, '1 day') and app.rate_check('lead-look', 300, '1 day')) then return v_no; end if;
+  v_who := row(v_name, v_email, v_phone, v_account, 'long_look', now() - interval '30 days')::app.lead_who;
+  if v_account is null then
+    perform app.biz_lead_add(jsonb_build_object('business_id', b.business_id, 'item_id', b.item_id, 'item', b.item, 'stage', 'look', 'email', 'guest:' || v_browser));
+  end if;
+  if app.lead_quiet(v_who) or app.lead_sent_since(v_who) then return v_no; end if;
+  if v_account is not null and not app.biz_lead_add(jsonb_build_object('business_id', b.business_id, 'item_id', b.item_id, 'item', b.item, 'stage', 'look', 'email', v_email, 'phone', v_phone)) then return v_no; end if;
+  v_lead := app.lead_open(jsonb_build_object('name', v_name, 'email', v_email, 'phone', v_phone, 'source', 'unfinished_form', 'form', 'long_look', 'about', p ->> 'about', 'visitor', p ->> 'visitor', 'account_id', v_account));
+  if (v_lead ->> 'new')::boolean then update app.lead set follow_up_at = now() + make_interval(mins => app.lead_opt('follow_minutes')) where id = (v_lead ->> 'id')::uuid; end if;
+  return jsonb_build_object('ok', true) || v_lead;
+end $$;
+
 -- a sent request ends the person's earlier interest in the item, and later looks are not told again
 create function app.biz_lead_asked() returns trigger language plpgsql security definer set search_path = app, pg_temp as $$
 declare a app.account; v_item uuid; v_phone text; v_business uuid; v_title text;
 begin
+ begin
   select * into a from app.account where id = new.renter_id;
   if tg_table_name = 'item_ask' then
     select i.id, i.business_id, i.title into v_item, v_business, v_title from app.source_item i where i.id = new.item_id;
@@ -200,8 +260,11 @@ begin
     v_phone := a.phone;
   end if;
   if v_item is not null then
+    delete from app.biz_lead where item_id = v_item and stage <> 'request' and email_key in (select app.biz_guest_key(c.browser) from app.lead_capture c where c.email = a.email::text);
     perform app.biz_lead_add(jsonb_build_object('business_id', v_business, 'item_id', v_item, 'item', v_title, 'stage', 'request', 'email', a.email, 'phone', v_phone));
   end if;
+ exception when others then raise warning 'biz_lead_asked: not noted (%)', sqlstate;
+ end;
   return null;
 end $$;
 -- item_ask_create writes the phone number right after the row
@@ -225,7 +288,7 @@ begin
     select a.* into o from app.source_business s join app.account a on a.id = s.account_id
      where s.id = r.business_id and s.claimed_at is not null and s.opted_out_at is null and a.suspended_at is null and a.deleted_at is null and not app.is_placeholder_email(a.email);
     if not found then continue; end if;
-    insert into app.account_update (account_id, code, title, body, url) values (o.id, 'lister_interest', case when r.n = 1 then 'Somebody is interested in your item' else r.n || ' people are interested in your items' end,
+    insert into app.account_update (account_id, code, title, body, url) values (o.id, 'lister_interest', 'New interest in your items',
       left((select string_agg(x, ', ') from jsonb_array_elements_text(r.items) x), 400), '/account/leads');
     v := v || jsonb_build_array(jsonb_build_object('code', 'lister_interest', 'to', jsonb_build_array(o.email),
       'data', jsonb_build_object('role', 'lister', 'first', app.first_name(o.name), 'count', r.n, 'items', r.items)));
@@ -236,7 +299,7 @@ insert into app.push_code (code, topic, urgent, why) values ('lister_interest', 
 insert into app.api_allow (name) values ('lead_look'), ('lead_interest_due');
 
 do $$ declare f regprocedure; begin
-  for f in select p.oid::regprocedure from pg_proc p where p.pronamespace = 'app'::regnamespace and p.proname in ('biz_about', 'api_lead_look', 'biz_lead_asked', 'api_lead_interest_due') loop
+  for f in select p.oid::regprocedure from pg_proc p where p.pronamespace = 'app'::regnamespace and p.proname in ('biz_about', 'biz_guest_key', 'biz_own', 'api_lead_look', 'biz_lead_asked', 'api_lead_interest_due') loop
     execute format('revoke all on function %s from public, anon, authenticated', f);
     execute format('grant execute on function %s to service_role', f);
   end loop;
