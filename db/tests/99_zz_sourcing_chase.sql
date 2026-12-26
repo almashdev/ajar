@@ -136,7 +136,7 @@ update app.account set lister_status = 'approved', lister_type = 'individual' wh
 select test.mk_listing(:'kip', 'Sit on top kayak with paddle', 3, 'boats-watercraft', 'ottawa', '40') as kl \gset
 update app.listing set status = 'published', published_at = now(), slug = 'sit-on-top-kayak-ottawa' where id = :'kl';
 
-select app.api('item_ask_create', jsonb_build_object('account_id', :'rhea', 'item_id', :'kayak1', 'start', current_date + 7, 'end', current_date + 8, 'message', 'Two days on the river, call 613-555-0142')) as ask \gset
+select app.api('item_ask_create', jsonb_build_object('phone', '+16135550100', 'account_id', :'rhea', 'item_id', :'kayak1', 'start', current_date + 7, 'end', current_date + 8, 'message', 'Two days on the river, call 613-555-0142')) as ask \gset
 select :'ask'::jsonb ->> 'id' as chain \gset
 select test.eq('an unclaimed business is not emailed: the only notice tells the renter that our team contacts the shop (0156)', (select string_agg((n ->> 'code') || ' ' || (n #>> '{to,0}'), ',') from jsonb_array_elements(:'ask'::jsonb -> 'notices') n), 'renter_ask_team rhea@example.test');
 select test.eq('an item says its kind, for its example picture (0156)', app.api('source_items', jsonb_build_object('item_id', :'kayak1')) #>> '{0,tag}', 'kayak');
@@ -144,7 +144,7 @@ select test.eq('nobody on Ajar has it yet', app.ask_reached(:'chain'::uuid), 0);
 select test.ok('Support gets a To do to phone it', exists (select 1 from app.todo where subject = 'ask:' || :'chain' and role = 'support'));
 select test.ok('staff see the shop and its phone for this renter', (select jsonb_array_length(c -> 'shops') > 0 from jsonb_array_elements(app.chase_counts() -> 'calls') c where c ->> 'chain_id' = :'chain') is not null);
 select test.ok('the message is masked', (select message from app.item_ask where id = :'chain'::uuid) not like '%0142%');
-select test.throws('the same days twice are refused', format($$select app.api('item_ask_create', '{"account_id": "%s", "item_id": "%s", "start": "%s", "end": "%s"}')$$, :'rhea', :'kayak1', current_date + 7, current_date + 7), 'already asked');
+select test.throws('the same days twice are refused', format($$select app.api('item_ask_create', '{"phone": "+16135550100", "account_id": "%s", "item_id": "%s", "start": "%s", "end": "%s"}')$$, :'rhea', :'kayak1', current_date + 7, current_date + 7), 'already asked');
 select app.item_ask_chase(now()) as c1 \gset
 select test.ok('a member with the item is asked at once, as a real rent request', (select request_id is not null and listing_id = :'kl'::uuid from app.item_ask where chain_id = :'chain'::uuid and hop = 1));
 select test.ok('its lister gets the usual new request email', exists (select 1 from jsonb_array_elements(:'c1'::jsonb -> 'notices') n where n ->> 'code' = 'lister_rent_request_new' and n #>> '{to,0}' = 'kip@example.test'));
@@ -278,12 +278,12 @@ select test.throws('another account cannot', format($$select app.api('lead_item_
 -- a claimed business is emailed for each new request, and its phone alert is queued once
 insert into app.push_device (account_id, token, platform) values (:'boats_acc', 'tok-claimed-shop-9003-long', 'android');
 select i.id as boat3 from app.source_item i join app.source_business b on b.id = i.business_id where b.source_ref = 'way/9003' and i.tag = 'boat' \gset
-select test.eq('a claimed business gets the new request email', app.api('item_ask_create', jsonb_build_object('account_id', :'ivo', 'item_id', :'boat3', 'start', current_date + 9, 'end', current_date + 9)) #>> '{notices,0,code}', 'lister_lead_new');
+select test.eq('a claimed business gets the new request email', app.api('item_ask_create', jsonb_build_object('phone', '+16135550100', 'account_id', :'ivo', 'item_id', :'boat3', 'start', current_date + 9, 'end', current_date + 9)) #>> '{notices,0,code}', 'lister_lead_new');
 select test.eq('and a phone alert', (select count(*) from app.push_outbox x join app.push_device d on d.id = x.device_id where d.account_id = :'boats_acc' and x.payload ->> 'title' like 'New request: %'), 1::bigint);
 
 -- a business asks to be removed with the link that never expires: its items leave the site and its address is suppressed
 select i.id as bike_item from app.source_item i join app.source_business b on b.id = i.business_id where b.email = 'bikes@example.test' order by i.tag limit 1 \gset
-select app.api('item_ask_create', jsonb_build_object('account_id', :'ivo', 'item_id', :'bike_item', 'start', current_date + 10, 'end', current_date + 10)) as bask \gset
+select app.api('item_ask_create', jsonb_build_object('phone', '+16135550100', 'account_id', :'ivo', 'item_id', :'bike_item', 'start', current_date + 10, 'end', current_date + 10)) as bask \gset
 update app.source_business set claim_token_expires_at = now() - interval '1 day' where email = 'bikes@example.test';
 select test.eq('a business can remove itself, also after the claim link expired', app.api('source_opt_out', jsonb_build_object('token', :'bikes_remove')) ->> 'ok', 'true');
 select test.eq('and pressing it again is fine', app.api('source_opt_out', jsonb_build_object('token', :'bikes_remove')) ->> 'ok', 'true');
@@ -318,7 +318,7 @@ select test.ok('the email is on record and the account is still on the placehold
 -- 0156: only shops that have not joined, far from every member: nobody on Ajar was asked, so no email says that nobody said yes
 select app.api('source_import', '{"place_id": "ottawa", "source": "fixture", "data": {"elements": [{"type": "node", "id": 9290, "lat": 53.1, "lon": -110.2, "tags": {"name": "Sample Far Tools", "shop": "tool_hire"}}]}}'::jsonb);
 select test.mk_account('Fay') as fay \gset
-select app.api('item_ask_create', jsonb_build_object('account_id', :'fay', 'item_id', (select i.id from app.source_item i join app.source_business b on b.id = i.business_id where b.source_ref = 'node/9290' limit 1), 'start', (now() at time zone 'America/Toronto')::date + 7, 'end', (now() at time zone 'America/Toronto')::date + 8)) ->> 'id' as far \gset
+select app.api('item_ask_create', jsonb_build_object('phone', '+16135550100', 'account_id', :'fay', 'item_id', (select i.id from app.source_item i join app.source_business b on b.id = i.business_id where b.source_ref = 'node/9290' limit 1), 'start', (now() at time zone 'America/Toronto')::date + 7, 'end', (now() at time zone 'America/Toronto')::date + 8)) ->> 'id' as far \gset
 select app.item_ask_chase(now() + interval '1 minute')::text || app.item_ask_chase(now() + interval '2 hours')::text || app.item_ask_chase(now() + interval '4 hours')::text as f1 \gset
 select test.ok('the chain ends', (select told_none_at is not null from app.ask_chain where chain_id = :'far'::uuid));
 select test.ok('with no word to the renter about people who were never asked', position('fay@example.test' in :'f1') = 0);

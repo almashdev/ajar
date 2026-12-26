@@ -1,3 +1,3 @@
-# Guide content for 0226 (REQ-112)
+# 0227 Guide content: renters ask through Ajar (REQ-051)
 
-The guides say what changed in `0226_no_silent_waits.md`. Test: `npm run learn:check`.
+The member guide says how to send a request without an account; the staff guide has the Bookings to finish step.

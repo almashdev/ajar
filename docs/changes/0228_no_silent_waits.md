@@ -10,7 +10,7 @@ Before:
 - An ID waited with only a To do. The pickup check started blank.
 - A job said "finished" with nothing done, and some hid a failed step.
 
-Now (0226):
+Now (0228):
 - A waiting chat stays open. After 3 hours (setting) Support and Admin hear it again, and a visitor who left an email gets one note, in the day.
 - An email about a passed moment stops (setting, by template). A provider that refuses us is told to the Admins with its own words.
 - Staff can set "Only a person writes to them" on an account. Sign-in, money, request and booking notices still go.

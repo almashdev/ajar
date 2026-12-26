@@ -1,4 +1,4 @@
--- 0226: a waiting chat stays open and is told again, a late email stops, a person-only customer, night alerts, an ID that waits,
+-- 0228: a waiting chat stays open and is told again, a late email stops, a person-only customer, night alerts, an ID that waits,
 -- the pickup check from the last return, the phone's owner, what a job did.
 select test.suite('nobody waits without an answer');
 select test.mk_staff('Wait Support', 'support') as sup \gset
@@ -91,8 +91,8 @@ select test.eq('the copy keeps the day it was taken', (select created_at from ap
 -- ---- whose phone it is
 select test.mk_account('phoneold') as p1 \gset
 select test.mk_account('phonenow') as p2 \gset
-update app.account set phone = '+15550102260', phone_verified_at = now() where id = :'p2'; update app.account set phone = '+15550102260', updated_at = now() + interval '1 minute' where id = :'p1';
-select test.eq('a number belongs to who confirmed it', app.api_int_customer('{"phone": "+15550102260"}') ->> 'id', :'p2');
+update app.account set phone = '+15550102280', phone_verified_at = now() where id = :'p2'; update app.account set phone = '+15550102280', updated_at = now() + interval '1 minute' where id = :'p1';
+select test.eq('a number belongs to who confirmed it', app.api_int_customer('{"phone": "+15550102280"}') ->> 'id', :'p2');
 -- ---- what a job did
 select app.api('job_report', '{"jobs": [{"name": "wait_job", "ok": true, "did": 4}]}'); select app.api('job_report', '{"jobs": [{"name": "wait_job", "ok": true, "did": 0}]}');
 select test.ok('it ran and did nothing, and the day it did something stays', (select did = 0 and last_did_at is not null and last_ok_at is not null from app.job_run where name = 'wait_job'));

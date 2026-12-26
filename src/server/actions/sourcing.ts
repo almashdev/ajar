@@ -4,6 +4,9 @@ import { api, said } from '@/lib/db/repo';
 import { forgetGood } from '@/lib/last-good';
 import { currentAccount, withinLimit } from '@/server/account';
 import { sendAll } from '@/server/mail';
+import { appCall } from '@/server/app-context';
+import { human } from '@/server/human';
+import { toE164 } from '@/lib/format';
 import { PHOTOS_OFF } from '@/features/sourcing/words';
 import type { Result } from '@/features/forms/Form';
 
@@ -12,16 +15,25 @@ import type { Result } from '@/features/forms/Form';
 type Notices = Array<{ code: string; to: string[]; data: Record<string, unknown> }>;
 const str = (fd: FormData, k: string, max = 200) => String(fd.get(k) ?? '').trim().slice(0, max);
 
+// a ticked box of the website, or a switch of the app
+const ticked = (fd: FormData, k: string) => ['1', 'on', 'true'].includes(str(fd, k, 5));
 export async function askItem(fd: FormData): Promise<Result> {
   const item = str(fd, 'item_id', 40);
+  if (str(fd, 'website')) return { ok: true, go: `/ask/${item}?sent=1` };
   const a = await currentAccount();
-  if (!a) return { ok: true, go: `/sign-in?next=${encodeURIComponent(`/ask/${item}`)}` };
-  if (!(await withinLimit('item-ask', 10, '1 hour', a.id))) return { ok: false, message: 'That is a lot of requests. Wait a while and try again.' };
-  const start = str(fd, 'start', 10), end = str(fd, 'end', 10);
-  const missing = [...(start ? [] : ['First day']), ...(end ? [] : ['Last day'])];
+  if (!a) {
+    // no robot check in the app: there a member sends, and the sign-in proves the address
+    if (appCall()) return { ok: true, go: `/sign-in?next=${encodeURIComponent(`/ask/${item}`)}` };
+    if (!(await human(fd))) return { ok: false, message: 'Please confirm you are not a robot and try again.' };
+  }
+  if (!(await withinLimit('item-ask', a ? 10 : 5, '1 hour', a?.id))) return { ok: false, message: 'That is a lot of requests. Wait a while and try again.' };
+  const start = str(fd, 'start', 10), end = str(fd, 'end', 10), phone = toE164(str(fd, 'phone', 24)), handover = str(fd, 'handover', 10) === 'delivery' ? 'delivery' : 'pickup';
+  const missing = [...(start ? [] : ['First day']), ...(end ? [] : ['Last day']), ...(a || str(fd, 'first') ? [] : ['First name']), ...(a || str(fd, 'last') ? [] : ['Last name']), ...(a || str(fd, 'email') ? [] : ['Email']),
+    ...(phone ? [] : ['Phone']), ...(handover === 'delivery' && !str(fd, 'address', 300) ? ['Delivery address'] : []), ...(ticked(fd, 'agree') ? [] : ['I agree to the terms'])];
   if (missing.length) return { ok: false, missing };
   try {
-    const r = await api<{ id: string; notices: Notices }>('item_ask_create', { account_id: a.id, item_id: item, start, end, message: str(fd, 'message', 2000) });
+    const r = await api<{ id: string; notices: Notices }>('item_ask_create', { ...(a ? { account_id: a.id } : { first: str(fd, 'first', 40), last: str(fd, 'last', 40), email: str(fd, 'email'), marketing: ticked(fd, 'marketing') }),
+      item_id: item, start, end, phone, handover, address: str(fd, 'address', 300), time_from: str(fd, 'time_from', 5), time_to: str(fd, 'time_to', 5), quantity: str(fd, 'quantity', 3).replace(/\D/g, ''), heard: str(fd, 'heard', 40), message: str(fd, 'message', 2000) });
     await sendAll(r.notices);
     return { ok: true, go: `/ask/${item}?sent=1` };
   } catch (e) { return { ok: false, message: said(e) }; }

@@ -2,7 +2,7 @@ import { media } from '@/server/site';
 
 // One completed check, read-only: each item fine or not, its note and its photos. Used side by side for claims.
 export interface Check { id: string; stage: 'pickup' | 'return'; by_role: 'lister' | 'renter'; checklist: string; items: Array<{ label: string; photo: boolean }>; results: Record<string, { ok: boolean; note: string }>; completed_at: string | null; photos: Array<{ item: number; key: string }> }
-/** The last finished return check of the same item, offered at the next pickup (0226). */
+/** The last finished return check of the same item, offered at the next pickup (0228). */
 export interface LastReturn { at: string; photos: Array<{ item: number; key: string; content_type: string; bytes: number; taken_at: string }>; results: Check['results'] }
 export const STAGE = { pickup: 'Pickup', return: 'Return' } as const;
 export function Results({ c, title }: { c: Check; title?: string }) {

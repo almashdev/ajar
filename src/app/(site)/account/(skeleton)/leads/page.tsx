@@ -41,7 +41,7 @@ function Mine({ c }: { c: Chain }) {
           {s.item_id && s.status === 'talking' ? <div className="stack"><p style={{ margin: 0 }}><b>Their offer: {offerWord(s)}</b></p><div className="row">
             <Form action={decideOffer} submit="Accept" variant="sm" className=""><H v={{ id: s.id, accept: 'true' }} /></Form>
             <Form action={decideOffer} submit="No, ask the next one" variant="ghost sm" className=""><H v={{ id: s.id, accept: 'false' }} /></Form></div></div> : null}
-          {s.item_id && s.status === 'answered' && s.shop ? <> <Link href={`/shops/${s.shop}`}>See how to reach the shop</Link> to agree the pickup.</> : null}</li>))}</ol>
+          {s.item_id && s.status === 'answered' && s.shop ? <> Our team finishes the booking with you and confirms the pickup.</> : null}</li>))}</ol>
       {c.price ? <div className="note stack"><p style={{ margin: 0 }}>The next nearest is <Link href={`/listing/${c.price.slug}`}>{c.price.title}</Link> at {perDay(c.price.cents, c.price.category_id, c.price.currency)}. Your first choice was {money(c.price.was_cents, c.price.currency)}. May we ask it?</p><div className="row">
         <Form action={chainDo} submit="Yes, ask it" variant="sm" className="" testId="price-yes"><H v={{ chain_id: c.chain_id, do: 'price_yes' }} /></Form>
         <Form action={chainDo} submit="No, stop here" variant="ghost sm" className=""><H v={{ chain_id: c.chain_id, do: 'price_no' }} /></Form></div></div> : null}

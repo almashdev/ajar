@@ -3,11 +3,11 @@ import assert from 'node:assert/strict';
 import { comingWeekend, countIn, kindLabel, kindScore, kindsFor, pickShops, provincesOf, shopTitle, townAndNear, townByName, type Shop, type ShopsRead } from './match.ts';
 
 const kind = (label: string, category_id: string, words: string, narrow = true) => ({ label, category_id, words, narrow });
-const shop = (slug: string, place_id: string, lat: number | null, tags: Array<[string, string]>, over: Partial<Shop> = {}): Shop => ({ slug, name: slug.replaceAll('-', ' '), place_id, place: place_id, area: null, lat, lng: lat === null ? null : -79.4, phone: null, website: null, joined: false, source: 'osm', lastmod: '2026-12-01', items: tags.map(([tag, category_id]) => ({ id: `${slug}-${tag}`, tag, category_id })), ...over });
+const shop = (slug: string, place_id: string, lat: number | null, tags: Array<[string, string]>, over: Partial<Shop> = {}): Shop => ({ slug, name: slug.replaceAll('-', ' '), place_id, place: place_id, area: null, lat, lng: lat === null ? null : -79.4, joined: false, source: 'osm', lastmod: '2026-12-01', items: tags.map(([tag, category_id]) => ({ id: `${slug}-${tag}`, tag, category_id })), ...over });
 const R: ShopsRead = {
   places: { toronto: [43.65, -79.4], ajax: [43.85, -79.4] },
   kinds: { party: kind('Party supplies', 'party-events', 'party, party tent, table, tables, chair', false), tent: kind('Tent', 'outdoor-camping', 'tent, tents, marquee'), tools: kind('Tools', 'tools', 'tool, drill, saw, tile saw', false), bicycle: kind('Bike', 'sports', 'bike, bicycle, mountain bike'), general: kind('General equipment', 'equipment-hire', '', false) },
-  shops: [shop('joes-party', 'toronto', 43.66, [['party', 'party-events'], ['tent', 'outdoor-camping']]), shop('big-tools', 'toronto', 43.7, [['tools', 'tools']], { phone: '5', website: 'https://x.test', area: 'Annex' }),
+  shops: [shop('joes-party', 'toronto', 43.66, [['party', 'party-events'], ['tent', 'outdoor-camping']]), shop('big-tools', 'toronto', 43.7, [['tools', 'tools']], { area: 'Annex' }),
     shop('small-tools', 'ajax', 43.86, [['tools', 'tools']]), shop('bikes', 'toronto', 43.6, [['bicycle', 'sports']]), shop('nowhere', 'toronto', null, [['general', 'equipment-hire']])]
 };
 const names = (l: Array<{ slug: string }>) => l.map((s) => s.slug);

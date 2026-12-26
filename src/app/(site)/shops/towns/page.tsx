@@ -37,7 +37,7 @@ export default async function Shops({ searchParams }: { searchParams: SP }) {
       <JsonLd trail={trail} path="/shops/towns" />
       <Crumbs trail={trail} />
       <h1>Rental shops by town</h1>
-      <p className="muted">{r.shops.length ? `${plural(r.shops.length, 'rental shop')} in ${plural(every.length, 'town')}. Open a shop to see what it rents and how to reach it, or ask through Ajar.` : 'No rental shops are listed right now.'}</p>
+      <p className="muted">{r.shops.length ? `${plural(r.shops.length, 'rental shop')} in ${plural(every.length, 'town')}. Open a shop to see what it rents, then send your request through Ajar.` : 'No rental shops are listed right now.'}</p>
       <ShopsHonest />
       <form className="toolbar" action="/shops/towns" method="get" role="search">
         <label className="field"><span>Item or shop name</span><input type="search" name="q" defaultValue={q ?? ''} placeholder="Party tent" /></label>

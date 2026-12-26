@@ -75,7 +75,7 @@ update app.setting set value = 'false' where key = 'sourced_claim_email_on';
 insert into app.account (email, name, place_id, email_verified_at) values ('stock-renter@example.test', 'Robin Sample', 'toronto', now()) returning id as renter \gset
 select id as tent from app.source_item where business_id = :'b1' and ref = 'aaaaaaaa01' \gset
 select test.eq('the ask page knows the item', app.api('source_items', jsonb_build_object('item_id', :'tent')) #>> '{0,title}', 'Frame tent 20x40');
-select test.ok('the ask is made for it', (app.api('item_ask_create', jsonb_build_object('item_id', :'tent', 'account_id', :'renter', 'start', current_date + 3, 'end', current_date + 4)) ->> 'id') is not null);
+select test.ok('the ask is made for it', (app.api('item_ask_create', jsonb_build_object('phone', '+16135550100', 'item_id', :'tent', 'account_id', :'renter', 'start', current_date + 3, 'end', current_date + 4)) ->> 'id') is not null);
 
 -- the next reading: a thing gone from the site is hidden, not deleted; a site that does not answer changes nothing
 select app.source_site_save(jsonb_build_object('ids', jsonb_build_array(:'b2'), 'state', 'down', 'items', '[]'::jsonb));

@@ -402,7 +402,7 @@ async function ownerSteps() {
   return api('owner_steps_seen', { state: { airwallex: has('AIRWALLEX_CLIENT_ID', 'AIRWALLEX_API_KEY', 'AIRWALLEX_WEBHOOK_SECRET'), turnstile: has('TURNSTILE_SECRET', 'NEXT_PUBLIC_TURNSTILE_SITE_KEY'), indexnow: has('INDEXNOW_KEY'), firebase: has('FCM_SERVICE_ACCOUNT') } });
 }
 
-/** Nobody waits without an answer (0226): a chat with no answer for hours is told again, and an ID that waits. An email about a moment that has
+/** Nobody waits without an answer (0228): a chat with no answer for hours is told again, and an ID that waits. An email about a moment that has
  *  passed stops before the outbox sends it. */
 async function waits(): Promise<unknown> {
   const l = await api<{ late: number }>('mail_late'), c = await api<Notices & { alerted: number }>('chat_hold_due'), i = await api<{ chased: number }>('id_chase');
@@ -464,7 +464,7 @@ const JOB_LIST: Job[] = [
   { name: 'sign_check', every: 1440, run: () => signDocs.check() },
   { name: 'sourcing', every: 10, run: sourcing }
 ];
-// what each job did in its last run, for Site health: "it ran" and "it did something" are two things (0226)
+// what each job did in its last run, for Site health: "it ran" and "it did something" are two things (0228)
 const did = new Map<string, number>();
 export const JOBS: Job[] = JOB_LIST.map((j) => ({ ...j, run: async (now) => { did.delete(j.name); const v = await j.run(now); did.set(j.name, didOf(v)); return v; } }));
 
