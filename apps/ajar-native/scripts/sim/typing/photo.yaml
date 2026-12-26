@@ -15,6 +15,6 @@ appId: rent.ajar.app
 - tapOn: { text: 'Add|Done|Confirm', optional: true }
 - runFlow:
     when: { visible: 'Photo, .*' }
-    commands: [{ tapOn: { point: '90%,16%' } }]
+    commands: [{ tapOn: { point: '${TICK}' } }]
 - extendedWaitUntil: { visible: Describe photo 3, timeout: 60000 }
 - takeScreenshot: photo-in-the-listing

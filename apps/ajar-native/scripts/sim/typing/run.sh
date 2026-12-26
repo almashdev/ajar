@@ -7,8 +7,10 @@ here="$(cd "$(dirname "$0")" && pwd)"; mkdir -p "$1"; out="$(cd "$1" && pwd)"; b
 who() { curl -fsS "http://127.0.0.1:3403/__person?who=$1" > /dev/null; }
 listing="$(curl -fsS http://127.0.0.1:3403/__people | node -pe 'JSON.parse(require("fs").readFileSync(0,"utf8")).lister.find((p) => p.includes("listings/"))')"
 photos() { psql "$DATABASE_URL" -Atqc "select count(*) from app.listing_photo where listing_id = '${listing##*/}' and status = 'ready'"; }
-flow() { (cd "$out" && maestro test --no-ansi -e LISTING="$listing" "$here/$1.yaml") || { echo "::error::$KIND: $1 stopped"; xcrun simctl io booted screenshot "$out/$1-stopped.png"; maestro hierarchy > "$out/$1-stopped.json" 2>/dev/null; bad=1; }; }
+flow() { (cd "$out" && maestro test --no-ansi -e LISTING="$listing" -e TICK="$tick" "$here/$1.yaml") || { echo "::error::$KIND: $1 stopped"; xcrun simctl io booted screenshot "$out/$1-stopped.png"; maestro hierarchy > "$out/$1-stopped.json" 2>/dev/null; bad=1; }; }
 xcrun simctl ui booted appearance light
+# where the photo picker has its tick: at the top right of the sheet, which is the whole width on a phone and in the middle on an iPad
+case "$KIND" in ipad) tick=81%,31% ;; *) tick=90%,16% ;; esac
 if [ "$KIND" = duo ]; then
   python3 "$DUOCTL" -d "$(xcrun simctl list devices booted -j | node -pe 'Object.values(JSON.parse(require("fs").readFileSync(0,"utf8")).devices).flat()[0].udid')" open; sleep 3
 fi
@@ -19,4 +21,5 @@ broken="$(psql "$DATABASE_URL" -Atqc "select path || ': ' || left(message, 200) 
 [ -z "$broken" ] || { echo "$broken"; echo "::error::$KIND: pages that did not open, in the tour or here (above)"; bad=1; }
 # the calendar is opened once more with the site, then the site goes away and it opens from what the phone kept
 xcrun simctl openurl booted ajar://account/calendar; sleep 8; kill $(lsof -tiTCP:3108 -sTCP:LISTEN); flow offline
+find "$HOME/.maestro/tests" -name '*.png' \( -name 'typing-*' -o -name 'photo-*' -o -name 'no-signal-*' \) -exec cp {} "$out/" \;
 exit $bad
