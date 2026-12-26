@@ -2,7 +2,7 @@
 
 An Admin sees each thing an agent did, in plain words, and can put it back.
 
-- Kit `sql/agent-undo.sql.tmpl` (0.91.2): each tool in `docs/agents/agents.json` says which record it changes and which columns can go back. The change is kept in `app.agent_undo` with the values before and after.
+- Kit `sql/agent-undo.sql.tmpl` (0.92.1): each tool in `docs/agents/agents.json` says which record it changes and which columns can go back. The change is kept in `app.agent_undo` with the values before and after.
 - **Undo** is on the Agents page of the site and the app, for an Admin only. It puts the old values back when nobody changed the record since; otherwise it says who has to look.
 - A message that already went to a customer has no undo: the list says that it was sent.
 - Undo never touches money, never sends anything and never deletes a record a person made.
