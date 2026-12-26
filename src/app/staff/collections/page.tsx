@@ -26,7 +26,7 @@ export default async function Collections() {
     <label className="field"><span>Showing</span><select name="active" defaultValue={s && !s.active ? 'false' : 'true'}><option value="true">Yes</option><option value="false">No</option></select></label></>);
   return (<>
     <h1>Collections</h1>
-    <p className="muted">Hand-picked lists of listings with their own page, the slides at the top of the home page, and the &ldquo;also consider&rdquo; suggestions on listing pages. A live collection shows only its live listings.</p>
+    <p className="muted">Lists of listings with their own page, and the slides on the home page.</p>
     {d.collections.map((c) => <details key={c.id} className="card"><summary>{c.title} · {c.status === 'live' ? 'Live' : 'Draft'} · {c.live_count} live listings</summary>
       {c.status === 'live' ? <p><Link href={`/collections/${c.slug}`}>Open the public page</Link></p> : null}
       {edit ? <><Do name="collection_save" values={{ id: c.id }} label="Save" done="Saved.">{cfields(c)}</Do><Do name="collection_save" values={{ id: c.id, remove: 'true' }} label="Delete" variant="ghost sm" confirm="Delete this collection and its slides?" done="Deleted." /></> : <p>{c.blurb}</p>}

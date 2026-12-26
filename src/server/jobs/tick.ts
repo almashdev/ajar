@@ -440,7 +440,7 @@ export async function runTick(now = new Date(), all = false) {
   const out = await tickWithHeal(all ? JOBS.map((j) => ({ ...j, every: 1 })) : JOBS, {
     report: (r) => api<string[]>('heal_tick_report', { jobs: r.map((x) => ({ name: x.name, ok: x.ok, error: x.error })) }),
     heal: () => api('job_heal')
-  }, now, torontoOffsetMinutes(now));
+  }, now, torontoOffsetMinutes(now), 'ajar');
   await api('job_report', { jobs: out.map((j) => ({ name: j.name, ok: j.ok, error: j.error })) }).catch(() => undefined);
   return out;
 }

@@ -17,7 +17,7 @@ export default async function Listings({ searchParams }: { searchParams: Promise
       <ul className="chips">{[['review', 'To review'], ['published', 'Live'], ['photos_needed', 'Photos needed'], ['paused', 'Paused'], ['rejected', 'Not approved']].map(([k, l]) => <li key={k}><Link href={`/staff/listings?status=${k}`} aria-current={k === status ? 'page' : undefined}>{l}</Link></li>)}</ul>
       {rows.length === 0 ? <p className="muted">Nothing here right now.</p> : null}
       <div className="stack">{rows.map((l) => (
-        <article className="card" key={l.id}>
+        <article className="card" key={l.id} id={`l-${l.id}`}>
           <h2 style={{ marginTop: 0 }}>{l.slug && l.status === 'published' ? <Link href={`/listing/${l.slug}`}>{l.title}</Link> : l.title}</h2>
           <p className="small muted">{l.category} · {l.place} · {CONDITIONS[l.condition] ?? ''} · {perDay(l.price_day_cents, l.category_id)} · by <Link href={`/staff/accounts/${l.lister_id}`}>{l.lister}</Link> ({sayState(LISTER_STATE, l.lister_status).toLowerCase()}) · {when(l.updated_at)}</p>
           {l.review_reason ? <p className="note">{WHY[l.review_reason] ?? l.review_reason}</p> : null}

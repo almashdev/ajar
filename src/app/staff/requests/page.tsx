@@ -19,7 +19,7 @@ export default async function Requests({ searchParams }: { searchParams: Promise
         <label className="field"><span>Find a rental</span><input type="search" name="q" defaultValue={q} /></label><button className="btn btn--primary btn--sm sm">Search</button>
         <a className="btn btn--ghost btn--sm ghost sm" href={`/staff/requests/export.csv${qs ? `?${qs}` : ''}`} download>Download as a spreadsheet</a></form>
       <p className="small muted">Search by number, item, or a renter's or lister's name or email, in every status.</p>
-      <Table head={['Request', 'Item', 'Renter', 'Lister', 'Days', 'Rental', 'Status', 'Sent']}
+      <Table list={{ find: false }} head={['Request', 'Item', 'Renter', 'Lister', 'Days', 'Rental', 'Status', 'Sent']}
         rows={rows.map((r) => [<Link key="n" href={`/staff/requests/${r.id}`} data-guide="request-open">{r.number}</Link>, r.title, <Contact key="r" p={r.renter} />, <Contact key="l" p={r.lister} />, dayRange(r.start_date, r.end_date), money(r.subtotal_cents, r.currency), STATUS_WORDS[r.status] ?? r.status, when(r.created_at)])} />
     </>
   );

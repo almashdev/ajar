@@ -16,7 +16,7 @@ export default async function PhotoRenders() {
   return (
     <>
       <h1>Photo renders</h1>
-      <p className="muted">Every listing photo gets one studio look. The real photo stays on the listing until its render passes the check. A render is tried at most three times; then it is flagged here with the reason. <Link href="/staff/listings">Back to listings</Link></p>
+      <p className="muted">The real photo stays until its render passes the check. After three tries it is flagged here. <Link href="/staff/listings">Back to listings</Link></p>
       <ul className="chips">{Object.entries(STATUS).map(([k, l]) => <li key={k}><span>{l}: {r.counts[k] ?? 0}</span></li>)}</ul>
       {!r.enabled ? <p className="note">Photo renders are done by hand with the growth team, so they wait and nothing is spent. The real photos show meanwhile.</p> : null}
       <h2>Flagged</h2>

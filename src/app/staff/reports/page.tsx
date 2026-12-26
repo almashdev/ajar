@@ -26,6 +26,6 @@ export default async function Reports({ searchParams }: { searchParams: Promise<
       {d ? <a className="btn btn--ghost btn--sm ghost sm" href={`/staff/reports/export?${qs(report)}`} data-testid="report-export">Download the spreadsheet</a> : null}
     </form>
     {error ? <p className="note bad" role="alert">{error}</p> : null}
-    {d ? reportTables(d).map((t) => <section key={t.title}><h2>{t.title}</h2><Table label={t.title} head={t.head} rows={t.rows} empty="Nothing in this period." /></section>) : null}
+    {d ? reportTables(d).map((t) => <section key={t.title}><h2>{t.title}</h2><Table label={t.title} head={t.head} rows={t.rows} list={{ tools: false }} empty="Nothing in this period." /></section>) : null}
   </>);
 }

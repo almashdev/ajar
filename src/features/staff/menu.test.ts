@@ -16,7 +16,8 @@ for (const f of readdirSync(new URL('db/migrations/', root)).sort()) {
 
 test('every page of the portal is in the menu once, and every menu line has a page', () => {
   const pages = ['staff', 'admin'].flatMap((d) => readdirSync(new URL(`src/app/${d}/`, root), { withFileTypes: true }).filter((e) => e.isDirectory() && readdirSync(new URL(`src/app/${d}/${e.name}/`, root)).includes('page.tsx')).map((e) => `/${d}/${e.name}`));
-  assert.deepEqual([...pages, '/staff', '/admin'].sort(), DESKS.map((d) => d.href).sort());
+  // the search is opened from the box at the top of the menu
+  assert.deepEqual([...pages.filter((p) => p !== '/staff/search'), '/staff', '/admin'].sort(), DESKS.map((d) => d.href).sort());
   assert.equal(new Set(DESKS.map((d) => d.label)).size, DESKS.length);
 });
 
