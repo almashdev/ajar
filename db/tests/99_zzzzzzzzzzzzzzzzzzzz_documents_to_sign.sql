@@ -67,3 +67,28 @@ select test.eq('a try that failed keeps the email', (select body_text from app.n
 select app.api('outbox_result', jsonb_build_object('results', (select jsonb_agg(jsonb_build_object('id', id, 'status', 'sent')) from app.notification_outbox where to_address = 'works@example.test')));
 select test.eq('a sent one keeps no link', (select html || body_text || status from app.notification_outbox where to_address = 'works@example.test'), 'sent');
 select test.eq('the activity list of every desk does not say who signed', (select count(*) filter (where summary ~ '^DOC-[0-9]+: signed$') > 0 and count(*) filter (where summary ~ 'DOC-[0-9]+: (signed|opened) by') = 0 from app.activity), true);
+
+-- gaps closed: an email that was stopped, or failed a day ago, keeps no link either; one that just failed can still be sent again
+insert into app.notification_outbox (to_address, subject, html, body_text, category, template) values ('stop-gap@example.test', 'Sign', '/sign/secret', '/sign/secret', 'transactional', 'document_to_sign'), ('fail-gap@example.test', 'Sign', '/sign/secret', '/sign/secret', 'transactional', 'document_to_sign'), ('old-gap@example.test', 'Sign', '/sign/secret', '/sign/secret', 'transactional', 'document_to_sign');
+update app.notification_outbox set status = 'suppressed' where to_address = 'stop-gap@example.test';
+update app.notification_outbox set status = 'failed', last_error = 'timeout' where to_address in ('fail-gap@example.test', 'old-gap@example.test');
+update app.notification_outbox set created_at = now() - interval '25 hours' where to_address = 'old-gap@example.test';
+select app.sign_notices_take(1) is not null;
+create function pg_temp.links() returns text language sql as $$ select string_agg(split_part(to_address, '@', 1) || ' ' || (to_jsonb(o)::text like '%secret%'), ', ' order by to_address) from app.notification_outbox o where to_address like '%-gap@example.test' $$;
+select test.eq('only the email that may go out again keeps its link', pg_temp.links(), 'fail-gap true, old-gap false, stop-gap false');
+update app.notification_outbox set status = 'queued' where to_address = 'fail-gap@example.test'; update app.notification_outbox set status = 'sent' where to_address = 'fail-gap@example.test';
+select test.eq('and loses it when it is sent', pg_temp.links(), 'fail-gap false, old-gap false, stop-gap false');
+
+-- a deleted account: what waited for the same address under a typed name goes too, but only when the address is proved
+select app.api('account_register', '{"email": "gone1@example.test", "name": "Gia Gone", "password_hash": "x"}') ->> 'id' as g_1 \gset
+select app.api('account_register', '{"email": "gone2@example.test", "name": "Gia Gone", "password_hash": "x"}') ->> 'id' as g_2 \gset
+update app.account set email_verified_at = now() where id = :'g_1'; update app.account set email_verified_at = null where id = :'g_2';
+select pg_temp.new(:'fin', 'other', '', 'gone1@example.test') as w1, pg_temp.new(:'fin', 'other', '', 'gone2@example.test') as w2 \gset
+select app.account_erase(:'g_1'); select app.account_erase(:'g_2');
+select test.eq('the proved address: withdrawn and cleared; the one nobody proved: untouched', (select string_agg(d.status || ' ' || s.email, ', ' order by d.id = :'w2') from app.sign_doc d join app.sign_doc_signer s on s.doc_id = d.id where d.id in (:'w1', :'w2')), 'withdrawn deleted@example.test, draft gone2@example.test');
+
+-- the activity list: a link for the desk of the document, an Admin and an owner; only the words for the others
+create function pg_temp.act(p_staff uuid, p_doc uuid) returns text language sql as $$ select string_agg(distinct coalesce(x ->> 'url', 'no link'), ',') from jsonb_array_elements(app.door(p_staff, 'aal2', 'staff_read', 'activity', '{}')) x where x ->> 'summary' like (select number from app.sign_doc where id = p_doc) || ':%' $$;
+select test.eq('the desk and an Admin have the link, another desk does not', concat_ws('|', pg_temp.act(:'fin', :'w2') = '/staff/documents/' || :'w2', pg_temp.act(:'adm', :'w2') = '/staff/documents/' || :'w2', pg_temp.act(:'sup', :'w2')), 't|t|no link');
+update app.staff set owner = true where id = :'sup';
+select test.eq('an owner has it, whatever their role', pg_temp.act(:'sup', :'w2'), '/staff/documents/' || :'w2');
