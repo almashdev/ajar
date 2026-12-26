@@ -495,6 +495,10 @@ try {
   ok('the seller sees the sale', (await (await get('/account/orders', { cookie: lister.cookie })).text()).includes('Mark handed over'));
   ok('the cart page opens', (await get('/account/cart', { cookie: renter.cookie })).status === 200);
   ok('the price range filter answers', (await get('/rent?price_min=1&price_max=500', BROWSER)).status === 200);
+  // a search with no word in it (Dec 26: every list answered 500, and self-heal put the old build back)
+  for (const q of ['how to', '.', 'a']) for (const path of ['/', '/rent', '/rent/tools', '/shops', '/stays-boats-chauffeurs', '/search']) { const s = (await get(`${path}?q=${encodeURIComponent(q)}`, BROWSER)).status; ok(`${path} answers a search for "${q}"`, s === 200, String(s)); }
+  // a word every object knows, and the same name twice in one address
+  for (const path of ['/rent?a_has=constructor&a_kind=constructor', '/cars-for-rent?sort=constructor', '/unsubscribe?e=a&e=b&t=a&t=b']) { const s = (await get(path, BROWSER)).status; ok(`${path} answers`, s === 200, String(s)); }
   for (const pth of ['/account/promote', '/account/store', '/account/plan']) ok(`member page ${pth} opens`, (await get(pth, { cookie: lister.cookie })).status === 200);
   await sql`insert into app.ad_ledger (account_id, kind, amount_cents, note) values (${lister.id}, 'grant', 1000, 'e2e credit')`;
   const promo = await api('promo_save', { account_id: lister.id, listing_id: listing, bid: '0.50', daily_cap: '5' });

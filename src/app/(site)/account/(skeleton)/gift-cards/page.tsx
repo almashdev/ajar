@@ -13,7 +13,7 @@ import { buyGiftCard, useGiftCard } from '@/server/actions/sponsored';
 export const metadata = privateMeta('Gift cards');
 export const dynamic = 'force-dynamic';
 export default async function GiftCardsPage({ searchParams }: { searchParams: Promise<{ code?: string }> }) {
-  const code = ((await searchParams).code ?? '').replace(/[^A-Za-z0-9 -]/g, '').slice(0, 24);
+  const code = String((await searchParams).code ?? '').replace(/[^A-Za-z0-9 -]/g, '').slice(0, 24);
   const a = await requireAccount(`/account/gift-cards${code ? `?code=${encodeURIComponent(code)}` : ''}`);
   const [g, b] = await Promise.all([api<GiftCards>('gift_cards', { account_id: a.id }), boot()]);
   const min = setting(b, 'gift_card_min_cents', 2500), max = setting(b, 'gift_card_max_cents', 50000), presets = setting<number[]>(b, 'gift_card_presets_cents', [5000, 10000, 20000]);

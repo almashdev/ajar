@@ -10,7 +10,7 @@ const stateOf = (h: Hit) => (!h.status ? '' : h.kind === 'lead' ? sayState(LEAD_
 // One search over the desks this person opens (app.d_desk_search). The menu's box finds a page; a name or a number comes here.
 export default async function DeskSearch({ searchParams }: { searchParams: Promise<{ q?: string }> }) {
   await requireStaff('/staff/search');
-  const q = ((await searchParams).q ?? '').trim().slice(0, 60);
+  const q = String((await searchParams).q ?? '').trim().slice(0, 60);
   const hits = q.length > 1 ? await asStaff<Hit[]>('staff_read', 'desk_search', { q }) : [];
   return (
     <>
