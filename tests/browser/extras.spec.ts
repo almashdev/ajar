@@ -57,5 +57,5 @@ test('Marketing plans a holiday code; a code running now shows on the home page'
   await page.goto('/');
   await expect(page.getByTestId('promo-live')).toContainText(/HOME\d+/);
   await noOverflow(page);
-  for (const u of ['/staff/wallet', '/staff/money', '/staff/risk']) { await page.goto(u); await pageIsSound(page); await noOverflow(page); }
+  for (const u of ['/staff/promos?view=greetings', '/staff/wallet', '/staff/money', '/staff/risk']) { await page.goto(u); await pageIsSound(page); await noOverflow(page); }
 });

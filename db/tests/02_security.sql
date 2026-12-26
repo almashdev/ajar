@@ -1,6 +1,11 @@
 -- SECURITY DEFINER functions: search_path set, callable only by the server's role. The gateway's list is pinned.
+<<<<<<< HEAD
 \set API_COUNT 381
 \set DOOR_COUNT 207
+=======
+\set API_COUNT 384
+\set DOOR_COUNT 209
+>>>>>>> origin/main
 \set MARKER 208
 select test.suite('security');
 select test.eq('every SECURITY DEFINER function sets search_path', (select count(*) from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname in ('app', 'public') and p.prosecdef and not exists (select 1 from unnest(coalesce(p.proconfig, '{}')) c where c like 'search_path=%')), 0::bigint);

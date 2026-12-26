@@ -572,6 +572,25 @@ try {
   const leadsHtml = (await (await get('/staff/leads?source=unfinished_form', { cookie: staffCookie })).text()).replace(/<!-- -->/g, '');
   ok('the Leads desk says how they came in and filters by it', leadsHtml.includes('Contact form, not sent') && !leadsHtml.includes('Phone box on the photos</td>'));
   ok('every photo stays in the page for people and search engines', ((await (await get(`/listing/${sub.slug}`)).text()).match(/class="gal-row".*?<\/div>/s)?.[0].match(/<img /g) ?? []).length === 3);
+  // --- a greeting on every holiday (0207): a day made a holiday, at any hour, goes from the tick to the outbox once
+  const greeted = `greet-${tag}@example.test`, greetings = () => sql`select subject, html, body_text, unsubscribe_url from app.notification_outbox where template = 'holiday_greeting' and to_address = ${greeted}`;
+  await api('account_register', { email: greeted, name: 'Gina Greets', password_hash: 'x' });
+  await sql`update app.account set email_verified_at = now() where email = ${greeted}`;
+  await sql`insert into app.contact_consent (email, brand_id, channel, status, basis) values (${greeted}, 'ajar', 'email', 'granted', 'express')`;
+  await sql`alter table app.greeting_settings drop constraint greeting_settings_from_hour_check, drop constraint greeting_settings_until_hour_check`;
+  await sql`update app.greeting_settings set enabled = true, from_hour = 0, until_hour = 24`;
+  await sql`delete from app.greeting_date where on_date = (now() at time zone 'America/Toronto')::date`;
+  await sql`insert into app.greeting_date (code, on_date) values ('canada_day', (now() at time zone 'America/Toronto')::date)`;
+  await sql`update app.setting set value = '""'::jsonb where key = 'invite_mail_address'`;
+  await tickAll();
+  ok('without a mailing address no greeting opens', (await sql`select 1 from app.greeting_run`).length === 0 && (await greetings()).length === 0);
+  await sql`update app.setting set value = '"1 Test Street, Toronto"'::jsonb where key = 'invite_mail_address'`;
+  await tickAll(); await tickAll();
+  const [hi, twice] = await greetings();
+  ok('one greeting goes, with the code, the points, our address and the way out', !twice && hi?.subject === 'Happy Canada Day' && /CANADADAYGIFT\d\d/.test(hi.html) && hi.html.includes('100 points') && hi.html.includes('1 Test Street, Toronto') && hi.unsubscribe_url.includes('/unsubscribe?e=') && hi.body_text.includes(hi.unsubscribe_url), JSON.stringify(hi).slice(0, 200));
+  const greetPage = await (await get('/staff/promos?view=greetings', { cookie: staffCookie })).text();
+  ok('Promo codes shows the greetings', greetPage.includes('Holiday greetings') && greetPage.includes('data-holiday="canada_day"'));
+  await sql`update app.setting set value = '""'::jsonb where key = 'invite_mail_address'`;
   ok('the tick queued staff email in the outbox', (await sql`select count(*)::int n from app.notification_outbox`)[0].n >= 0);
 
   // --- cars and listings arrive by themselves (0149): the tick saves the lists, pages show a change at once, and an outage empties nothing
