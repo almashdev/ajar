@@ -1,5 +1,6 @@
 import { useMemo, useState, type ReactNode } from 'react';
 import { FlatList, Modal, Pressable, Text, View } from 'react-native';
+import { fit } from '@almash/kit/select/match';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Button, Field, Pressy, useTheme } from '../ui';
 import { HIT, radius, space, type } from '../theme';
@@ -45,8 +46,8 @@ export function ChoiceField({ label, value, options, onChange }: { label: string
   const { c } = useTheme();
   const [open, setOpen] = useState(false);
   const [find, setFind] = useState('');
-  const shown = useMemo(() => { const f = find.trim().toLowerCase(); return f ? options.filter((o) => o.label.toLowerCase().includes(f)) : options; }, [find, options]);
-  const long = options.length > 10, close = () => { setOpen(false); setFind(''); };
+  const shown = useMemo(() => fit(options, find, (o) => o.label), [find, options]);
+  const long = options.length > 5, close = () => { setOpen(false); setFind(''); };
   return (
     <>
       <PickBox label={label} value={options.find((o) => o.value === value)?.label ?? ''} hint="Choose" icon="down" onPress={() => setOpen(true)} />
