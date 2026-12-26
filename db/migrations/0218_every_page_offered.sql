@@ -1,4 +1,4 @@
--- 0216: every page is offered to search (almash REQ-134; the owner, Dec 26: offer every single page, the same rules for each brand).
+-- 0218: every page is offered to search (almash REQ-134; the owner, Dec 26: offer every single page, the same rules for each brand).
 -- The gates (a fact minimum, live listings in range, enough shops, popular items only, core scope) are gone. The site works the
 -- sitemap files out from one short read, app.api_seo_lists, with the same limits the pages have. Tests: 99_seo_catalogue.sql, 99_seo_rentable.sql.
 create function pg_temp.patch_fn(p_sig regprocedure, p_old text, p_new text) returns void language plpgsql as $$
@@ -58,4 +58,4 @@ delete from app.setting where key = 'seo_item_min_facts';
 delete from app.setting where key = 'seo_min_shops';
 delete from app.setting where key = 'seo_shop_min_facts';
 
-update app.schema_marker set version = 216, applied_at = now();
+update app.schema_marker set version = 218, applied_at = now();

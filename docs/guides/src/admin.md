@@ -170,7 +170,8 @@ An agent does the ordinary work of one staff role. It reads our records, preview
 3. Open **Extra instructions** to tell an agent something for the time being, such as a pickup place that is closed this week.
 4. To give an agent one task, choose it under **Ask an agent**, say what it should do and press **Ask**.
 5. **What the agents did** lists each piece of work and its steps. **Needs a person** means that you decide: the To do has the facts.
-6. Press **Run again** if a piece of work stopped for a reason that is gone.
+6. **What the agents changed** lists each change with a link to the record and what it was before. **Undo** puts it back once. Without a button the line says why: a message is already sent, a note stays, or somebody changed the record since.
+7. Press **Run again** if a piece of work stopped for a reason that is gone.
 
 ## Emails to you {#emails-to-you}
 1. Staff emails to an Admin come in one daily email at 07:00, except the kinds set to come at once (at most 3 an hour).
