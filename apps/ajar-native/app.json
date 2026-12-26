@@ -121,7 +121,7 @@
             {
               "scheme": "https",
               "host": "ajar.rent",
-              "pathPrefix": "/ask"
+              "pathPrefix": "/request"
             },
             {
               "scheme": "https",

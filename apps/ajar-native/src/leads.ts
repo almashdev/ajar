@@ -44,7 +44,7 @@ export async function boxPhone(phone: string, offers: boolean, about?: string): 
  *  Time behind another app does not count. */
 export function useLook(path: string): void {
   useEffect(() => {
-    if (!/^\/(ask|listing)\/[^/]+$/.test(path)) return;
+    if (!/^\/(request|listing)\/[^/]+$/.test(path)) return;
     let left = 90_000, since = 0, t: ReturnType<typeof setTimeout> | undefined, done = false;
     const look = async () => { done = true; if ((await SecureStore.getItemAsync(MARK)) || (await getToken())) await send({ op: 'look', about: path }); };
     const start = () => { if (!done && t === undefined) { since = Date.now(); t = setTimeout(() => void look().catch(() => undefined), Math.max(0, left)); } };

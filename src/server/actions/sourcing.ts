@@ -10,7 +10,7 @@ import { toE164 } from '@/lib/format';
 import { PHOTOS_OFF } from '@/features/sourcing/words';
 import type { Result } from '@/features/forms/Form';
 
-// REQ-105: a renter asks a rental business for an item, the business answers from its leads page, and a business claims
+// REQ-105: a renter requests an item of a rental business, the business answers from its leads page, and a business claims
 // (or removes) its free account from the link in its email. The database decides; these pass verified ids and send the notices.
 type Notices = Array<{ code: string; to: string[]; data: Record<string, unknown> }>;
 const str = (fd: FormData, k: string, max = 200) => String(fd.get(k) ?? '').trim().slice(0, max);
@@ -19,11 +19,11 @@ const str = (fd: FormData, k: string, max = 200) => String(fd.get(k) ?? '').trim
 const ticked = (fd: FormData, k: string) => ['1', 'on', 'true'].includes(str(fd, k, 5));
 export async function askItem(fd: FormData): Promise<Result> {
   const item = str(fd, 'item_id', 40);
-  if (str(fd, 'website')) return { ok: true, go: `/ask/${item}?sent=1` };
+  if (str(fd, 'website')) return { ok: true, go: `/request/${item}?sent=1` };
   const a = await currentAccount();
   if (!a) {
     // no robot check in the app: there a member sends, and the sign-in proves the address
-    if (appCall()) return { ok: true, go: `/sign-in?next=${encodeURIComponent(`/ask/${item}`)}` };
+    if (appCall()) return { ok: true, go: `/sign-in?next=${encodeURIComponent(`/request/${item}`)}` };
     if (!(await human(fd))) return { ok: false, message: 'Please confirm you are not a robot and try again.' };
   }
   if (!(await withinLimit('item-ask', a ? 10 : 5, '1 hour', a?.id))) return { ok: false, message: 'That is a lot of requests. Wait a while and try again.' };
@@ -35,7 +35,7 @@ export async function askItem(fd: FormData): Promise<Result> {
     const r = await api<{ id: string; notices: Notices }>('item_ask_create', { ...(a ? { account_id: a.id } : { first: str(fd, 'first', 40), last: str(fd, 'last', 40), email: str(fd, 'email'), marketing: ticked(fd, 'marketing') }),
       item_id: item, start, end, phone, handover, address: str(fd, 'address', 300), time_from: str(fd, 'time_from', 5), time_to: str(fd, 'time_to', 5), quantity: str(fd, 'quantity', 3).replace(/\D/g, ''), heard: str(fd, 'heard', 40), message: str(fd, 'message', 2000) });
     await sendAll(r.notices);
-    return { ok: true, go: `/ask/${item}?sent=1` };
+    return { ok: true, go: `/request/${item}?sent=1` };
   } catch (e) { return { ok: false, message: said(e) }; }
 }
 
@@ -46,7 +46,7 @@ export async function answerLead(fd: FormData): Promise<Result> {
     const r = await api<{ status: string; notices: Notices; check?: string }>('item_ask_answer', { account_id: a.id, id: str(fd, 'id', 40), action: str(fd, 'action', 10), note: str(fd, 'note', 2000), price: str(fd, 'price', 20), start: str(fd, 'start', 10), end: str(fd, 'end', 10) });
     if (r.check) return { ok: false, message: r.check };
     await sendAll(r.notices);
-    return { ok: true, message: r.status === 'answered' ? 'Sent. The renter has your yes, and everyone else is told it is taken.' : r.status === 'talking' ? 'Sent. The renter says yes or no to your offer.' : 'Done. We ask someone else for the renter.' };
+    return { ok: true, message: r.status === 'answered' ? 'Sent. The renter has your yes, and everyone else is told it is taken.' : r.status === 'talking' ? 'Sent. The renter says yes or no to your offer.' : 'Done. The renter gets another option.' };
   } catch (e) { return { ok: false, message: said(e) }; }
 }
 
@@ -57,10 +57,10 @@ export async function decideOffer(fd: FormData): Promise<Result> {
   try {
     const r = await api<{ status: string; notices: Notices }>('item_ask_decide', { account_id: a.id, id: str(fd, 'id', 40), accept: fd.get('accept') === 'true' });
     await sendAll(r.notices);
-    return { ok: true, message: r.status === 'answered' ? 'Done. The shop has your yes.' : 'Done. We ask the next one.' };
+    return { ok: true, message: r.status === 'answered' ? 'Done. The shop has your yes.' : 'Done. We look for another one.' };
   } catch (e) { return { ok: false, message: said(e) }; }
 }
-const SAID: Record<string, string> = { stop: 'Stopped. We ask nobody else; the ones we asked can still answer.', cancel: 'Cancelled.', price_yes: 'Thank you. We ask it now.', price_no: 'We stop here. The ones we asked can still answer.' };
+const SAID: Record<string, string> = { stop: 'Done. We keep to this item.', cancel: 'Cancelled.', price_yes: 'Request sent.', price_no: 'Done.' };
 /** The renter's own hand on a request that is passed on: stop, cancel everywhere, or the answer about a dearer item. */
 export async function chainDo(fd: FormData): Promise<Result> {
   const a = await currentAccount(), act = str(fd, 'do', 20);

@@ -32,11 +32,11 @@ test('a linked card opens its page; buttons, facts, chips, tables and questions 
 });
 
 test('the cards of the marketplace become the app\u2019s picture cards, price first', () => {
-  const d = pageToDoc(page(`<ul class="fgrid"><li class="fc"><a href="/ask/1"><span class="fc-ph"><img src="/examples/drawn/tent-1.webp" alt="A tent" width="400" height="400"><span class="fc-tag">Example picture</span></span><span class="fc-price">$45<small> a day</small></span><h3 class="fc-title">Party tent</h3><span class="fc-where">Mississauga, 12 km</span><span class="fc-by">Sample Tents</span></a></li>
-    <li class="fc"><a href="/listing/drill"><span class="fc-price">Ask for price</span><h3 class="fc-title">Drill</h3><span class="fc-where">Toronto</span></a></li></ul>`), O, '/x');
+  const d = pageToDoc(page(`<ul class="fgrid"><li class="fc"><a href="/request/1"><span class="fc-ph"><img src="/examples/drawn/tent-1.webp" alt="A tent" width="400" height="400"><span class="fc-tag">Example picture</span></span><span class="fc-price">$45<small> a day</small></span><h3 class="fc-title">Party tent</h3><span class="fc-where">Mississauga, 12 km</span><span class="fc-by">Sample Tents</span></a></li>
+    <li class="fc"><a href="/listing/drill"><span class="fc-price">Price on request</span><h3 class="fc-title">Drill</h3><span class="fc-where">Toronto</span></a></li></ul>`), O, '/x');
   assert.deepEqual(d.blocks, [{ t: 'custom', key: 'cards', props: { cards: [
-    { to: '/ask/1', title: 'Party tent', price: '$45', unit: 'a day', lines: ['Mississauga, 12 km', 'Sample Tents'], image: `${O}/examples/drawn/tent-1.webp`, alt: 'A tent', tag: 'Example picture' },
-    { to: '/listing/drill', title: 'Drill', price: 'Ask for price', lines: ['Toronto'] }] } }]);
+    { to: '/request/1', title: 'Party tent', price: '$45', unit: 'a day', lines: ['Mississauga, 12 km', 'Sample Tents'], image: `${O}/examples/drawn/tent-1.webp`, alt: 'A tent', tag: 'Example picture' },
+    { to: '/listing/drill', title: 'Drill', price: 'Price on request', lines: ['Toronto'] }] } }]);
 });
 
 test('a tile keeps its name apart from its examples, and the calculator of List your items is the app\u2019s own form', () => {
@@ -53,13 +53,13 @@ test('forms, scripts, hidden parts and unsafe links are left out; streamed parts
 });
 
 test('rental shops become cards that open the shop; a long list ends in "See all"; a form spot carries its start values', () => {
-  const d = pageToDoc(page(`<ul class="shop-cards"><li><h3><a href="/shops/sample-tents-toronto">Sample Tents</a></h3><p>Party tents</p><a class="btn" href="/ask/11111111-1111-4111-8111-111111111111">Ask</a></li></ul>
+  const d = pageToDoc(page(`<ul class="shop-cards"><li><h3><a href="/shops/sample-tents-toronto">Sample Tents</a></h3><p>Party tents</p><a class="btn" href="/request/11111111-1111-4111-8111-111111111111">Ask</a></li></ul>
     <details class="more-shops" data-all="/shops?place=toronto"><summary>Show 9 more</summary><ul class="shop-cards"><li><h3><a href="/shops/x">X</a></h3></li></ul></details>
     <dl class="kv links"><dt>Town</dt><dd><a href="/in/toronto">Toronto</a></dd><dt>Website</dt><dd><a href="https://shop.example.test/">shop.example.test</a></dd></dl>
     <section data-form="wanted" data-start="{&quot;title&quot;:&quot;Party tent&quot;}"><h2>Tell us</h2><form><input name="title"></form></section>`), O, '/x');
   const [card, all, kv, site, spot] = d.blocks;
   assert.equal(card?.t === 'card' && card.to, '/shops/sample-tents-toronto');
-  assert.ok(card?.t === 'card' && card.blocks.some((b) => b.t === 'button' && b.to === '/ask/11111111-1111-4111-8111-111111111111'));
+  assert.ok(card?.t === 'card' && card.blocks.some((b) => b.t === 'button' && b.to === '/request/11111111-1111-4111-8111-111111111111'));
   assert.deepEqual(all, { t: 'button', label: 'See all rental shops', to: '/shops?place=toronto', kind: 'quiet' });
   assert.equal(kv?.t, 'kv');
   assert.deepEqual(site, { t: 'button', label: 'Open the website', to: 'https://shop.example.test/', kind: 'quiet' });

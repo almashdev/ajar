@@ -64,7 +64,7 @@ export default async function AccountHome({ searchParams }: { searchParams: Prom
         {home.received.length ? <Requests rows={home.received} mine={false} /> : <p className="muted">No requests yet. They arrive here and by email.</p>}</section> : null}
       <section aria-labelledby="out-h"><h2 id="out-h">My rent requests</h2>
         {home.sent.length ? <Requests rows={home.sent} mine /> : lends ? <p className="muted">You have not asked to rent anything yet. <Link href="/rent">Browse rentals</Link>.</p>
-          : <Empty title="Nothing rented yet" action={<Link className="btn btn--primary" href="/rent">Browse rentals</Link>}><p>Find something nearby, pick your days and ask. Sending a request is free.</p></Empty>}</section>
+          : <Empty title="Nothing rented yet" action={<Link className="btn btn--primary" href="/rent">Browse rentals</Link>}><p>Find something nearby, pick your days and send a request. Sending a request is free.</p></Empty>}</section>
 
       {lends ? <section aria-labelledby="mine-h">
         <div className="sec-head"><h2 id="mine-h">My listings{home.listings.length ? <small>{live} live of {home.listings.length}</small> : null}</h2><Link className="btn btn--primary btn--sm amber sm" href="/account/listings/new" data-guide="list-item">List an item</Link></div>

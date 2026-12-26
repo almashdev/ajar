@@ -53,7 +53,7 @@
             "steps": [
               {
                 "icon": "home",
-                "label": "The shop presses Claim this business"
+                "label": "A shop presses Claim this business"
               },
               {
                 "icon": "chat",
@@ -283,7 +283,7 @@
     {
       "prompt": "A renter asked for an item of a shop that has not joined Ajar. What happens?",
       "options": [
-        "The shop gets an email by itself",
+        "A shop gets an email by itself",
         "Nothing, ever",
         "A person on our team phones the shop"
       ],

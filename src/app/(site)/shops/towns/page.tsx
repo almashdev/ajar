@@ -4,7 +4,7 @@ import { SITE } from '@/lib/site-seo';
 import { boot } from '@/server/site';
 import { readShops } from '@/server/shops';
 import { allTowns, countIn, pickShops, provinceOf, provincesOf, townGroups, townOf } from '@/features/shops/match';
-import { ShopCard, ShopsCredit, ShopsHonest } from '@/features/shops/ShopCards';
+import { ShopCard, ShopsCredit } from '@/features/shops/ShopCards';
 import { WantedForm } from '@/features/wanted/WantedForm';
 import { Crumbs, JsonLd } from '@/features/site/parts';
 import { count, plural } from '@/lib/format';
@@ -37,8 +37,7 @@ export default async function Shops({ searchParams }: { searchParams: SP }) {
       <JsonLd trail={trail} path="/shops/towns" />
       <Crumbs trail={trail} />
       <h1>Rental shops by town</h1>
-      <p className="muted">{r.shops.length ? `${plural(r.shops.length, 'rental shop')} in ${plural(every.length, 'town')}. Open a shop to see what it rents, then send your request through Ajar.` : 'No rental shops are listed right now.'}</p>
-      <ShopsHonest />
+      <p className="muted">{r.shops.length ? `${plural(r.shops.length, 'rental shop')} in ${plural(every.length, 'town')}. Open a shop to see what it rents.` : 'No rental shops are listed right now.'}</p>
       <form className="toolbar" action="/shops/towns" method="get" role="search">
         <label className="field"><span>Item or shop name</span><input type="search" name="q" defaultValue={q ?? ''} placeholder="Party tent" /></label>
         <label className="field"><span>Province</span><select name="province" defaultValue={province?.code ?? ''}><option value="">All of Canada</option>{provinces.map((p) => <option key={p.code} value={p.code}>{p.name} ({count(p.shops)})</option>)}</select></label>

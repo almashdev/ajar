@@ -12,7 +12,7 @@ import { boot } from '@/server/site';
 // REQ-030 and REQ-032: every car on Ajar is a CarmaCars.ca car, and is booked there.
 const TITLE = 'Cars for rent in Toronto and the GTA';
 export async function generateMetadata({ searchParams }: { searchParams: Promise<SP> }) {
-  return pageMeta(SITE, { title: TITLE, description: 'Rent a car in Toronto and the GTA. Every car is booked through CarmaCars.ca, with the price and photos shown before you ask.', path: CARS_PATH, noindex: Object.keys(await searchParams).length > 0 });
+  return pageMeta(SITE, { title: TITLE, description: 'Rent a car in Toronto and the GTA. Every car is booked through CarmaCars.ca, with the price and photos shown before you book.', path: CARS_PATH, noindex: Object.keys(await searchParams).length > 0 });
 }
 export default async function CarsForRent({ searchParams }: { searchParams: Promise<SP> }) {
   const [sp, b, sr, all] = await Promise.all([searchParams, boot(), readShops(), readCars()]);

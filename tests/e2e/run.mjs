@@ -671,7 +671,7 @@ try {
     }
     const front = await open('');
     ok('the app home starts with the search box and has the categories', front.status === 200 && front.data.blocks[0]?.key === 'search' && front.data.blocks.some((b) => b.t === 'chips' && b.items.length > 3) && front.data.blocks.some((b) => b.key === 'cards' && b.props.cards.every((x) => x.price && x.title)), `${front.status} ${JSON.stringify(front).slice(0, 200)}`);
-    for (const p of ['/listing/no-such-listing-here', '/no-such-view', '/pages/no-such-page', '/ask/not-an-id']) ok(`app view ${p} is missing`, (await open(p)).status === 404);
+    for (const p of ['/listing/no-such-listing-here', '/no-such-view', '/pages/no-such-page', '/request/not-an-id']) ok(`app view ${p} is missing`, (await open(p)).status === 404);
     ok('the app never reads a portal page without its session', (await open('/account/orders')).status === 401 && (await open('/staff')).status === 401 && (await open('/admin/settings')).status === 401);
     ok('the app answers a search without a real word', (await open('/rent?q=how%20to')).status === 200);
     ok('an app view path cannot walk off its route', (await open('/where/..%2F..%2Fhealthz')).status === 404 && (await open('/where/%252e%252e')).status === 404);

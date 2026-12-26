@@ -778,3 +778,7 @@ span.stack { display: inline-flex; flex-direction: column; align-items: flex-sta
   .tbl.hours td[data-label]::before { content: attr(data-label); display: block; font: 600 .78rem var(--ff-text); color: var(--text-2); } .tbl.hours input[type=time] { width: 100%; min-width: 0; }
   .prefs tbody th { min-width: 0; } .prefs th:first-child { padding-left: 0; } .prefs td { width: 54px; } .prefs :is(td, thead th:not(:first-child)) { padding-inline: 3px; text-align: center; } .prefs thead th { white-space: normal; font-size: .8rem; vertical-align: bottom; }
 }
+
+/* request steps (REQ-052), in the brand's colours */
+.ip-ask .rqs { --rqs-accent: var(--jade); --rqs-line: var(--line); }
+.ip-ask .rqs-step > h3 { font-family: var(--ff-display); }

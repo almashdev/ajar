@@ -3,8 +3,8 @@ import Link from 'next/link';
 import { useState } from 'react';
 import { HEARD, TIMES } from './words';
 
-/** The renter's details of a request (REQ-051): who, how to reach them, when in the day, pickup or delivery. */
-export function AskDetails({ me }: { me: { email: string; name: string; phone: string | null } | null }) {
+/** When in the day, pickup or delivery, how many: asked with the dates (REQ-051, REQ-052). */
+export function AskWhen() {
   const [how, setHow] = useState<'pickup' | 'delivery'>('pickup');
   return (
     <>
@@ -18,6 +18,13 @@ export function AskDetails({ me }: { me: { email: string; name: string; phone: s
         {how === 'delivery' ? <label className="field"><span>Delivery address</span><input name="address" required minLength={5} maxLength={300} autoComplete="street-address" /></label> : null}
       </fieldset>
       <label className="field"><span>How many</span><input type="number" inputMode="numeric" name="quantity" min={1} max={500} defaultValue={1} required /></label>
+    </>
+  );
+}
+/** The renter's details: who, and how to reach them. */
+export function AskDetails({ me }: { me: { email: string; name: string; phone: string | null } | null }) {
+  return (
+    <>
       {me ? null : <>
         <div className="grid2">
           <label className="field"><span>First name</span><input name="first" autoComplete="given-name" maxLength={40} required /></label>
@@ -26,7 +33,7 @@ export function AskDetails({ me }: { me: { email: string; name: string; phone: s
         <label className="field"><span>Email</span><input type="email" name="email" autoComplete="email" maxLength={200} required /></label>
       </>}
       <label className="field"><span>Phone</span><input type="tel" name="phone" autoComplete="tel" maxLength={24} required defaultValue={me?.phone ?? ''} /></label>
-      <label className="field"><span>What do you need it for? (optional)</span><textarea name="message" maxLength={2000} rows={2} placeholder="Size, what it is for" /><small>Phone numbers, emails and links are hidden.</small></label>
+      <label className="field"><span>Note (optional)</span><textarea name="message" maxLength={2000} rows={2} placeholder="Size, what it is for" /></label>
       <label className="field"><span>How did you hear about us? (optional)</span><select name="heard" defaultValue=""><option value="">Choose</option>{HEARD.map(([v, w]) => <option key={v} value={v}>{w}</option>)}</select></label>
       {me ? null : <label className="check"><input type="checkbox" name="marketing" value="1" /> <span>Send me offers by email</span></label>}
       <label className="check"><input type="checkbox" name="agree" value="1" required /> <span>I agree to the <Link href="/terms">terms</Link> and <Link href="/privacy">privacy policy</Link></span></label>

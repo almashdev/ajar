@@ -188,8 +188,8 @@ Source: this repo's email catalogue plus the kit investor emails. Reference: the
 | `lister_interest` | lister | transactional | Somebody looked at a claimed business's item for a while or left a request unsent; at most once a day (REQ-051, 0233) | yes |
 | `lister_question_new` | lister | transactional | A member asks a question on a listing (REQ-122, 0159) | yes |
 | `renter_question_answered` | renter | transactional | The lister answers a question for the first time (REQ-122, 0159) | yes |
-| `renter_ask_team` | renter | transactional | A renter asked a shop that has not joined: our team contacts it (REQ-031, 0156) | yes |
-| `renter_request_passed` | renter | transactional | No answer within the wait, so a similar item nearby was asked (REQ-105) | yes |
+| `renter_ask_team` | renter | transactional | A renter requested an item of a shop that has not joined (REQ-031, 0156, REQ-052) | yes |
+| `renter_request_passed` | renter | transactional | No answer within the wait, so a similar item nearby was also requested (REQ-105) | yes |
 | `renter_lead_answered` | renter | transactional | A rental business said yes to the renter's request (REQ-105) | yes |
 | `renter_lead_offer` | renter | transactional | A rental business answered with another price or other days (REQ-031, 0142) | yes |
 | `renter_price_question` | renter | transactional | Only dearer items are left to ask: the renter says yes or no first (REQ-031, 0142) | yes |

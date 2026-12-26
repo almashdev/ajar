@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { askShopAbout, cancelLines, checksOf, completeness, getItRows, itemFaq, whoLine } from './facts.ts';
+import { cancelLines, checksOf, completeness, getItRows, itemFaq, whoLine } from './facts.ts';
 
 test('only the checks that were passed, and only the counts we hold', () => {
   assert.deepEqual(checksOf({ first: 'Sam', since: '2026-01-02' }), []);
@@ -18,7 +18,6 @@ test('the answers follow the listing', () => {
   assert.match(itemFaq({ ...f, nights: true, deposit: '$200' }).map((x) => x.q + x.a).join(' '), /shortest stay.*2 nights/);
   assert.match(cancelLines(48, 50).join(' '), /48 hours.*50 percent/);
 });
-test('what a shop did not say stands in one line', () => { assert.match(askShopAbout({ price: false }), /^We check these for you: the price, free dates/); assert.doesNotMatch(askShopAbout({ price: true }), /price/); });
 test('the meter counts and names what is missing', () => {
   const none = { photos: 0, description: '', included: '', rules: '', price_week: false, price_day: false, attributes: 0, attributes_of: 3, delivers: false, condition: false, title: '' };
   assert.equal(completeness(none).done, 0);

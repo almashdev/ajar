@@ -16,9 +16,9 @@ function labelOf(el: HTMLInputElement): string {
 // One form behaviour for the whole site: send to a server action, keep what was typed, show the answer in plain
 // words beside the send button, and list what is missing.
 export type Result = { ok: boolean; message?: string; go?: string; missing?: string[] };
-export function Form({ action, children, submit, className = 'form', busyText = 'Sending', variant = '', confirm, testId, signal, guide, keep, capture, about, started }: {
+export function Form({ action, children, submit, className = 'form', busyText = 'Sending', variant = '', confirm, testId, signal, guide, keep, capture, about, started, submitClass }: {
   action: (fd: FormData) => Promise<Result>; children?: React.ReactNode; submit: string; className?: string; busyText?: string; variant?: string; confirm?: string; testId?: string; /** the visitor signal sent when the form is first touched */ signal?: string; /** Guide me: the submit button's data-guide name */ guide?: string; /** a public form's name: what was typed stays in the visitor's browser for a day */ keep?: string;
-  /** its name in features/leads/names.ts: a contact typed here and not sent becomes a lead */ capture?: string; /** the page it is about, when that is not this one */ about?: string; /** a form with no contact fields */ started?: boolean;
+  /** its name in features/leads/names.ts: a contact typed here and not sent becomes a lead */ capture?: string; /** the page it is about, when that is not this one */ about?: string; /** a form with no contact fields */ started?: boolean; /** on the element around the send button */ submitClass?: string;
 }) {
   const [res, setRes] = useState<Result | null>(null);
   const [busy, setBusy] = useState(false);
@@ -51,7 +51,7 @@ export function Form({ action, children, submit, className = 'form', busyText = 
       {res?.message && res.ok && portal ? <Said text={res.message} at={res} className="note ok" /> : res?.message ? <p className={`note ${res.ok ? 'ok' : 'bad'}`} role={res.ok ? 'status' : 'alert'}>{res.message}</p> : null}
       {res?.missing?.length ? <div className="note bad" role="alert"><strong>Still needed:</strong><ul className="missing">{res.missing.map((m) => <li key={m}>{m}</li>)}</ul></div> : null}
       {need.length ? <div className="note bad" role="alert" data-testid="form-needs"><strong>Still needed:</strong><ul className="missing">{need.map((m) => <li key={m}>{m}</li>)}</ul></div> : null}
-      <div><button className={`btn btn--primary ${variant}${res?.ok ? ' done-flash' : ''}`} data-guide={guide} disabled={busy} title={busy ? 'One moment: this is still working.' : undefined} aria-busy={busy}>{busy ? busyText : submit}</button></div>
+      <div className={submitClass}><button className={`btn btn--primary ${variant}${res?.ok ? ' done-flash' : ''}`} data-guide={guide} disabled={busy} title={busy ? 'One moment: this is still working.' : undefined} aria-busy={busy}>{busy ? busyText : submit}</button></div>
     </form>
   );
 }

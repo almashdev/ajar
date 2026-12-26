@@ -15,7 +15,7 @@ export function AskDates({ rates, min, start: s0, end: e0 }: { rates: ShopRates;
         <label className="field"><span>First day</span><input type="date" name="start" min={min} required value={start} onChange={(e) => { const v = e.target.value; setStart(v); if (v && (!end || end < v)) setEnd(v); }} /></label>
         <label className="field"><span>Last day</span><input type="date" name="end" min={start || min} required value={end} onChange={(e) => setEnd(e.target.value)} /></label>
       </div>
-      <div className="ip-est" aria-live="polite" data-testid="estimate">{est ? <><p><span>Estimate</span> <b>{money(est.cents)}</b></p><p className="small muted">{est.how}, before tax and any deposit. The shop confirms the price and the dates.</p></> : <p className="small muted">The shop confirms the price and the dates.</p>}</div>
+      <div className="ip-est" aria-live="polite" data-testid="estimate">{est ? <><p><span>Estimate</span> <b>{money(est.cents)}</b></p><p className="small muted">{est.how}, before tax and any deposit.</p></> : null}</div>
     </>
   );
 }

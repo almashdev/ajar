@@ -7,8 +7,7 @@ import { placeOf, priceOf } from '@/features/feed/FeedCard';
 import { DISTANCES, filtered, hrefOf, PER, readQuery, SORTS, type FeedQuery, type Fixed } from '@/features/feed/query';
 import { chipsOf, filtersOf, freeOf, keptAcross, mixed, priceBands, wordOf, NO_FACETS } from '@/features/feed/filters';
 import type { FeedAsk, FeedRow, FeedSource } from '@/features/feed/types';
-import { askShopAbout } from '@/features/item/facts';
-import { priceRows, ASK, HEARD, TIMES, awayText, exampleNote, exampleTag, HOW_JOINED, HOW_TEAM, rates, readOn, sentWords } from '@/features/item/words';
+import { priceRows, HEARD, SENT, TIMES, awayText, exampleNote, exampleTag, rates } from '@/features/item/words';
 import { comingWeekend, kindLabel, kindsOf, kmText, pickShops, townOf, whereOf } from '@/features/shops/match';
 import { countText, stockCard, withItems } from '@/features/shops/stock';
 import { PATH as STAYS } from '@/features/supply/items';
@@ -17,7 +16,7 @@ import { drawn, paidRow, readFacets, readFeed, whereNow } from '@/server/feed';
 import { aroundItem, kmTo, readItem } from '@/server/item';
 import { itemsPage, readShops, readStock } from '@/server/shops';
 import { boot, promoted, type Card } from '@/server/site';
-import { caught, gone, run, view, type Ctx } from '../registry';
+import { caught, gone, run, view, type Ctx, done } from '../registry';
 import { noteBlocks, sendShopNote, sendWanted, SHOPS_CREDIT, townOptions, wantedBlocks } from './shops';
 
 // The marketplace in the phone app: the website's feed (src/features/feed) as picture cards, price first. The app asks for the
@@ -146,15 +145,17 @@ view({
 });
 
 const shopMap = (s: { name: string; place: string; lat: number | string | null; lng: number | string | null } | undefined): Block[] => (s && s.lat !== null && s.lng !== null ? [{ t: 'places', title: 'The area', center: { lat: Number(s.lat), lng: Number(s.lng) }, zoomKm: 3, markers: [{ lat: Number(s.lat), lng: Number(s.lng), title: s.name, detail: s.place, main: true }], credit: 'OpenStreetMap contributors' }] : []);
+// step one of the app's request travels in the address of step two: no personal data in it (the delivery address is asked there)
+const STEP_ONE = ['start', 'end', 'time_from', 'time_to', 'handover', 'quantity'];
 view({
-  route: '/ask/:item', auth: 'public',
+  route: '/request/:item', auth: 'public',
   get: async (c): Promise<ViewDoc> => {
     const d = await readItem(c.params.item ?? '');
     if (!d) return gone();
     const { x, r, shop, title, picture } = d, [b, { own, similar }] = await Promise.all([boot(), aroundItem(d)]);
     const like = cards(similar, { title: 'Similar items nearby', more: { label: 'See all', to: `/rent/${x.category_id}/${x.place_id}` } });
     if (c.query.get('sent')) {
-      const [head, text] = sentWords(x);
+      const [head, text] = SENT;
       return { title: head, blocks: [{ t: 'note', tone: 'ok', text }, { t: 'button', label: 'See my requests', kind: 'primary', to: '/account/leads' }, ...like] };
     }
     const here = await whereNow(r, b, c.member?.place_id ?? undefined), km = kmTo(d, here), { main, others } = rates(x), days = comingWeekend(todayIso());
@@ -162,21 +163,32 @@ view({
       ...(x.photo_from && x.photos.length ? [...x.photos.map((src, i): Block => ({ t: 'image', src: abs(src), alt: x.photos.length > 1 ? `${title}, photo ${i + 1}` : title, ratio: 4 / 3 })),
         { t: 'rich', quiet: true, parts: [{ text: 'Photo: ' }, { text: x.photo_from.name }, { text: '. ' }, { text: 'Your photos? Remove them', to: `/shops/${x.slug}` }] } as Block]
         : picture ? [{ t: 'image', src: abs(picture.src.endsWith('.svg') ? picture.small : picture.src), alt: picture.alt, ratio: 4 / 3 } as Block, quiet(`${exampleNote(picture.src)}.${picture.credit ? ` ${picture.credit.text}` : ''}`)] : []),
-      { t: 'h2', text: main.filter(Boolean).join(' ') }, ...(others.length ? [{ t: 'kv', rows: priceRows(x).slice(1).map(([k, v, n]): [string, string] => [k, n ? `${v} (${n})` : v]) } as Block] : []), ...(x.real ? [quiet(readOn(x, x.business))] : []),
-      { t: 'list', items: [{ id: 'shop', title: x.business, detail: `${shop ? whereOf(shop) : x.place}${awayText(km, here, x.place)}${x.joined ? '. On Ajar' : ''}`, to: `/shops/${x.slug}` }] },
-      { t: 'h2', text: x.joined ? `Ask ${x.business}` : 'Request this item' }, quiet(x.joined ? ASK.shopNote : ASK.teamNote(x.business)),
-      ...(c.member ? [caught({ t: 'form', id: 'ask', submit: { act: 'ask', label: 'Send my request', params: { item_id: x.id } }, fields: [{ id: 'start', kind: 'date', label: 'First day', required: true, value: days[0] }, { id: 'end', kind: 'date', label: 'Last day', required: true, value: days[1] },
-        { id: 'time_from', kind: 'select', label: 'Pickup time', value: '10:00', options: TIMES.map(([value, label]) => ({ value, label })) }, { id: 'time_to', kind: 'select', label: 'Return time', value: '17:00', options: TIMES.map(([value, label]) => ({ value, label })) },
-        { id: 'handover', kind: 'select', label: 'How do you want it?', value: 'pickup', options: [{ value: 'pickup', label: 'I will pick it up' }, { value: 'delivery', label: 'Deliver it to me, if it can be' }] }, { id: 'address', kind: 'text', label: 'Delivery address (only for delivery)' },
-        { id: 'quantity', kind: 'number', label: 'How many', required: true, value: '1' }, { id: 'phone', kind: 'text', label: 'Phone', required: true, value: c.member.phone ?? '' }, { id: 'message', kind: 'long', label: 'What do you need it for? (optional)' },
-        { id: 'heard', kind: 'select', label: 'How did you hear about us? (optional)', options: HEARD.map(([value, label]) => ({ value, label })) }, { id: 'agree', kind: 'switch', label: 'I agree to the terms and privacy policy' }] }, 'item_ask', true)]
-        : [{ t: 'button', label: 'Sign in to ask', kind: 'primary', to: `/sign-in?next=${encodeURIComponent(`/ask/${x.id}`)}` } as Block]),
-      quiet('The shop confirms the price and the dates.'), { t: 'list', title: 'How asking works', items: (x.joined ? HOW_JOINED : HOW_TEAM).map((w, i) => ({ id: `how-${i}`, title: w.replace('{shop}', x.business) })) }, { t: 'h2', text: 'Details' }, { t: 'kv', rows: [['Kind', x.category], ['Rented by', x.business], ['Where', shop ? whereOf(shop) : x.place], ...(x.real ? [['Read from the shop', day(x.read_at)] as [string, string]] : [])] },
-      { t: 'note', tone: 'accent', text: askShopAbout({ price: Boolean(main[1]) }) }, ...shopMap(shop),
-      ...cards(own, { title: `More from ${x.business}`, more: { label: 'See all', to: `/shops/${x.slug}` } }), ...like
+      { t: 'h2', text: main.filter(Boolean).join(' ') }, ...(others.length ? [{ t: 'kv', rows: priceRows(x).slice(1).map(([k, v, n]): [string, string] => [k, n ? `${v} (${n})` : v]) } as Block] : []),
+      quiet(`${shop ? whereOf(shop) : x.place}${awayText(km, here, x.place)}`),
+      { t: 'h2', text: 'Request this item' },
+      // two short steps, as on the website (REQ-052): the dates, then the details
+      ...(!c.member ? [{ t: 'button', label: 'Request this item', kind: 'primary', to: `/sign-in?next=${encodeURIComponent(`/request/${x.id}`)}` } as Block]
+        : !c.query.get('start') || c.query.get('edit') ? [quiet('Step 1 of 2: your dates'), { t: 'form', id: 'dates', submit: { act: 'next', label: 'Continue', params: { item_id: x.id } }, fields: [{ id: 'start', kind: 'date', label: 'First day', required: true, value: c.query.get('start') ?? days[0] }, { id: 'end', kind: 'date', label: 'Last day', required: true, value: c.query.get('end') ?? days[1] },
+          { id: 'time_from', kind: 'select', label: 'Pickup time', value: c.query.get('time_from') ?? '10:00', options: TIMES.map(([value, label]) => ({ value, label })) }, { id: 'time_to', kind: 'select', label: 'Return time', value: c.query.get('time_to') ?? '17:00', options: TIMES.map(([value, label]) => ({ value, label })) },
+          { id: 'handover', kind: 'select', label: 'How do you want it?', value: c.query.get('handover') ?? 'pickup', options: [{ value: 'pickup', label: 'I will pick it up' }, { value: 'delivery', label: 'Deliver it to me, if it can be' }] },
+          { id: 'quantity', kind: 'number', label: 'How many', required: true, value: c.query.get('quantity') ?? '1' }] } as Block]
+        : [quiet('Step 2 of 2: your details'), caught({ t: 'form', id: 'ask', submit: { act: 'ask', label: 'Send request', params: { item_id: x.id, ...Object.fromEntries(STEP_ONE.map((k) => [k, c.query.get(k) ?? ''])) } }, fields: [
+          ...(c.query.get('handover') === 'delivery' ? [{ id: 'address', kind: 'text' as const, label: 'Delivery address', required: true }] : []), { id: 'phone', kind: 'text', label: 'Phone', required: true, value: c.member.phone ?? '' }, { id: 'message', kind: 'long', label: 'Note (optional)' },
+          { id: 'heard', kind: 'select', label: 'How did you hear about us? (optional)', options: HEARD.map(([value, label]) => ({ value, label })) }, { id: 'agree', kind: 'switch', label: 'I agree to the terms and privacy policy' }] }, 'item_ask', true),
+          { t: 'button', label: 'Back', kind: 'quiet', to: `/request/${x.id}?${new URLSearchParams([['edit', '1'], ...STEP_ONE.map((k): [string, string] => [k, c.query.get(k) ?? ''])])}` } as Block]),
+      { t: 'h2', text: 'Details' }, { t: 'kv', rows: [['Kind', x.category], ['Rented by', x.business], ['Where', shop ? whereOf(shop) : x.place]] }, ...shopMap(shop),
+      ...cards(own, { title: `More from ${x.business}`, more: { label: 'See all', to: `/shops/${x.slug}` } }), ...like,
+      { t: 'button', label: 'Is this your business?', kind: 'quiet', to: `/shops/${x.slug}` }
     ] };
   },
-  acts: { ask: run(askItem) }
+  acts: {
+    next: async (c) => {
+      const v = (k: string) => String(c.body[k] ?? '');
+      if (!v('start') || !v('end') || v('end') < v('start')) return done({ ok: false, message: 'Choose a first day and a last day that is not before it.' });
+      return { to: `/request/${v('item_id')}?${new URLSearchParams(STEP_ONE.map((k) => [k, v(k)]))}` };
+    },
+    ask: run(askItem)
+  }
 });
 
 const SHOP_PER = 24;
@@ -191,11 +203,10 @@ view({
     const mine = new Set(s.items.map((i) => i.tag)), cats = stock.cats ?? [];
     const near = pickShops(r, { near: s.lat !== null && s.lng !== null ? { lat: Number(s.lat), lng: Number(s.lng) } : null, place: s.lat === null ? s.place_id : undefined }).filter((x) => x.slug !== s.slug && x.items.some((i) => mine.has(i.tag))).slice(0, 6);
     return { title: s.name, path, blocks: [
-      quiet(`${whereOf(s)}. ${kindsOf(r, s).slice(0, 4).join(', ')}.`), { t: 'p', text: s.joined ? 'This shop is on Ajar and answers requests here.' : ASK.closed(s.name) },
-      ...(cats.length > 1 ? [{ t: 'chips', items: [{ label: 'All', to: path, on: !want }, ...cats.map((x) => ({ label: `${b.categories.find((k) => k.id === x.id)?.name ?? 'Other items'} (${count(x.n)})`, to: `${path}?category=${x.id}`, on: want === x.id }))] } as Block] : []),
-      ...(rows.length ? [quiet(`${countText(stock)}. Prices are the shop\u2019s own${stock.read_at ? `, read on ${day(stock.read_at)}` : ''}.`), ...cards(rows, next)]
-        : cards(s.items.map((i) => drawn({ src: 'shop', id: i.id, title: kindLabel(r, i.tag), category_id: i.category_id, tag: i.tag, price: null, unit: null, currency: 'CAD', photo: null, photo_alt: null, photo_from: null, place: s.place, region: null, km: null, by: null, by_url: null, url: `/ask/${i.id}`, external: false, rating: null, reviews: 0 })), { title: 'What it rents' })),
-      { t: 'note', tone: 'accent', text: askShopAbout({ price: stock.rows.some((x) => x.day ?? x.weekend ?? x.week ?? x.flat) }) }, ...shopMap(s),
+      quiet(`${whereOf(s)}. ${kindsOf(r, s).slice(0, 4).join(', ')}.`), ...(cats.length > 1 ? [{ t: 'chips', items: [{ label: 'All', to: path, on: !want }, ...cats.map((x) => ({ label: `${b.categories.find((k) => k.id === x.id)?.name ?? 'Other items'} (${count(x.n)})`, to: `${path}?category=${x.id}`, on: want === x.id }))] } as Block] : []),
+      ...(rows.length ? [quiet(`${countText(stock)}. Prices can change.`), ...cards(rows, next)]
+        : cards(s.items.map((i) => drawn({ src: 'shop', id: i.id, title: kindLabel(r, i.tag), category_id: i.category_id, tag: i.tag, price: null, unit: null, currency: 'CAD', photo: null, photo_alt: null, photo_from: null, place: s.place, region: null, km: null, by: null, by_url: null, url: `/request/${i.id}`, external: false, rating: null, reviews: 0 })), { title: 'What it rents' })),
+      ...shopMap(s),
       ...(near.length ? [{ t: 'list', title: 'Similar shops nearby', items: near.map((x) => ({ id: x.slug, title: x.name, detail: `${whereOf(x)}${x.km !== null ? `, ${kmText(x.km)}` : ''}`, to: `/shops/${x.slug}` })) } as Block] : []),
       ...noteBlocks({ slug: s.slug, joined: s.joined }), SHOPS_CREDIT
     ] };

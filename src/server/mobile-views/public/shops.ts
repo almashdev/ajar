@@ -43,7 +43,7 @@ export async function shopSearchForm(c: Ctx): Promise<Block> {
     ...(province ? [{ id: 'place', kind: 'select' as const, label: 'Town', value: place ?? '', options: [{ value: '', label: `All of ${province.name}` }, ...towns.filter((t) => provinceOf(r, t.id) === province.code).sort((a, z) => a.name.localeCompare(z.name)).map((t) => ({ value: t.id, label: `${t.name} (${countIn(r, t.id)})` }))] }] : []),
     { id: 'category', kind: 'select', label: 'What it rents', value: c.query.get('category') ?? '', options: [{ value: '', label: 'Everything' }, ...b.categories.filter((x) => cats.has(x.id)).map((x) => ({ value: x.id, label: x.name }))] }] };
 }
-export const SHOPS_CREDIT: Block = { t: 'quiet', text: 'Real shops, from open data (OpenStreetMap contributors; Overture Maps Foundation; Foursquare Labs, Inc.). Most have not joined Ajar yet, so an answer is not certain.' };
+export const SHOPS_CREDIT: Block = { t: 'quiet', text: 'Shop details are open data: OpenStreetMap contributors, Overture Maps Foundation, Foursquare Labs, Inc.' };
 
 view({
   route: '/wanted/stop/:key', auth: 'public',
@@ -54,7 +54,7 @@ view({
     const open = q.status === 'open';
     return { title: open ? 'Stop this request?' : 'This request is closed', blocks: [{ t: 'p', text: `${q.number}: ${q.title}` },
       ...(open || q.can_start ? [{ t: 'button', label: open ? 'Stop the emails' : 'Start again', kind: open ? 'primary' : 'quiet', act: { act: 'stop', label: open ? 'Stop the emails' : 'Start again', params: { key, do: open ? 'stop' : 'start' } } } as Block] : []),
-      { t: 'button', label: 'Rental shops you can ask', kind: 'quiet', to: '/shops' }] };
+      { t: 'button', label: 'Rental shops', kind: 'quiet', to: '/shops' }] };
   },
   acts: { stop: run(wantedStop) }
 });

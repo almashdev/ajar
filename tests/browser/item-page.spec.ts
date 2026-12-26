@@ -54,13 +54,13 @@ test('a renter asks a question, the lister answers it, and everyone reads both',
 
 test('the page of a shop item gives an estimate from the published price only, and says what is not known', async ({ page }) => {
   await page.goto('/search?q=frame+tent');
-  await page.locator('a[href^="/ask/"]').first().click();
-  await expect(page).toHaveURL(/\/ask\//);
+  await page.locator('a[href^="/request/"]').first().click();
+  await expect(page).toHaveURL(/\/request\//);
   await expect(page.locator('h1')).toContainText('Sample frame tent');
   const d = (n: number) => new Date(Date.now() + n * DAY).toISOString().slice(0, 10);
   await page.getByLabel('First day').fill(d(20)); await page.getByLabel('Last day').fill(d(21));
   await expect(page.getByTestId('estimate')).toContainText('$900');
-  await expect(page.getByTestId('estimate')).toContainText('The shop confirms the price and the dates');
+  await expect(page.getByTestId('estimate')).toContainText('before tax and any deposit');
   await expect(page.getByTestId('calendar')).toHaveCount(0);
   await noOverflow(page); await pageIsSound(page);
 });

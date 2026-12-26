@@ -200,7 +200,7 @@
       "explain": "Messages are the record when something goes wrong."
     },
     {
-      "prompt": "A caller asks what a shop charges, and the page says Ask for price. What do you say?",
+      "prompt": "A caller asks what a shop charges, and the page says Price on request. What do you say?",
       "options": [
         "A fair guess from a similar item",
         "That we ask the shop and come back with its answer",

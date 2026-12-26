@@ -18,7 +18,7 @@ export default async function Stop({ params }: { params: Promise<{ key: string }
     <AuthShell title={open ? 'Stop this request?' : 'This request is closed'} lead={`${q.number}: ${q.title}`}>
       {open ? <p>We are watching for a match. Found one already, or changed your mind?</p> : <p>We no longer watch for this and send no more email about it.</p>}
       {open || q.can_start ? <Form key={q.status} action={wantedStop} submit={open ? 'Stop the emails' : 'Start again'} variant={open ? '' : 'ghost'} testId="wanted-stop"><input type="hidden" name="key" value={key} /><input type="hidden" name="do" value={open ? 'stop' : 'start'} /></Form> : null}
-      <p className="small"><Link href="/shops">Rental shops you can ask</Link></p>
+      <p className="small"><Link href="/shops">Rental shops</Link></p>
     </AuthShell>
   );
 }
