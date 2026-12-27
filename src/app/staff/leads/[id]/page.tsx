@@ -9,7 +9,7 @@ import { LeadEmailBox } from '@almash/kit/ui/lead-email-box';
 import '@almash/kit/ui/lead-email.css';
 import { AGAIN, heldLine, HOWS, LOST, lostWord, nextLine, RESULTS, sourceWords } from '@almash/kit/leads';
 import { FORM_WORDS } from '@/features/leads/names';
-import { emailLead } from '@/server/actions/staff';
+import { addLeadAddress, emailLead } from '@/server/actions/staff';
 
 interface Lead { id: string; created_at: string; status: string; source: string; form: string; path: string | null; name: string | null; email: string | null; phone: string | null; message: string | null; owner_id: string | null; next_step: string | null; owner: string | null; claim_until: string | null; follow_up_at: string | null; lost_why: string | null;
   typed: Array<{ form: string; about: string | null; at: string; sent: boolean; asked_at: string | null }>;
@@ -25,7 +25,7 @@ export default async function LeadDetail({ params }: { params: Promise<{ id: str
       <p><Link href="/staff/leads">All leads</Link></p>
       <h1>{l.name ?? l.phone ?? 'Lead'}</h1>
       <div className="grid2">
-        <div className="card"><dl className="kv"><dt>Email</dt><dd>{l.email ? <LeadEmailBox to={l.email} send={emailLead.bind(null, l.id)} /> : 'None'}</dd><dt>Phone</dt><dd>{l.phone ? <>{sayPhone(l.phone)} <CallButton kind="lead" id={l.id} /></> : 'None'}</dd>
+        <div className="card"><dl className="kv"><dt>Email</dt><dd>{l.email || !['spam', 'merged'].includes(l.status) ? <LeadEmailBox to={l.email} add={addLeadAddress.bind(null, l.id)} send={emailLead.bind(null, l.id)} /> : 'None'}</dd><dt>Phone</dt><dd>{l.phone ? <>{sayPhone(l.phone)} <CallButton kind="lead" id={l.id} /></> : 'None'}</dd>
           <dt>From</dt><dd>{sourceWords(l, FORM_WORDS)}{l.path ? <> on {l.path.startsWith('/') ? <a href={l.path}>{l.path}</a> : l.path}</> : null}</dd><dt>Came in</dt><dd>{when(l.created_at)}</dd><dt>Status</dt><dd>{sayState(LEAD_STATE, l.status)}{l.lost_why ? `: ${lostWord(l.lost_why).toLowerCase()}` : ''}</dd><dt>Owner</dt><dd>{heldLine(l, now)}</dd><dt>Next step</dt><dd>{[nextLine(l, now), l.next_step].filter(Boolean).join('. ') || 'None'}</dd></dl>
           {l.message ? <p style={{ whiteSpace: 'pre-line', marginTop: 12 }}>{l.message}</p> : null}</div>
         <div className="card stack">

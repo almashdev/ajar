@@ -15,7 +15,7 @@ import { STATE_WORD, stateLine, type DocRow, type DocView } from '@almash/kit/si
 import { SIGN_WORDS } from '@/features/documents/words';
 import { signDocs } from '@/server/sign-docs';
 import { barCall, call, callAct } from './rentals';
-import { button, card, chips, dos, download, fileUrl, find, form, h2, idOf, image, kv, link, list, long, may, note, p, page, q, quiet, req, select, staffDoIn, text, to, UUID } from './kit';
+import { button, card, chips, dos, download, email, fileUrl, find, form, h2, idOf, image, kv, link, list, long, may, note, p, page, q, quiet, req, select, staffDoIn, text, to, UUID } from './kit';
 
 /** The open data checks of one account, each with its answers (a blocking one has to be fixed). */
 function issuesOf(raw: unknown, id: string): Block[] {
@@ -115,7 +115,7 @@ page({
     return { title: l.name ?? l.phone ?? 'Lead', ...(l.phone ? { bar: [barCall('lead', l.id)] } : {}), blocks: [
       kv([['Email', l.email ?? 'None'], ['Phone', l.phone ?? 'None'], ['From', `${sourceWords(l, FORM_WORDS)}${l.path ? ` on ${l.path}` : ''}`], ['Came in', when(l.created_at)], ['Status', `${sayState(LEAD_STATE, l.status)}${l.lost_why ? `: ${lostWord(l.lost_why).toLowerCase()}` : ''}`], ['Owner', heldLine(l)], ['Next step', [nextLine(l), l.next_step].filter(Boolean).join('. ') || 'None']]),
       ...(l.message ? [p(l.message)] : []),
-      ...(l.email ? [link('Email from the site', `/staff/leads/${l.id}`)] : []), ...(l.phone ? [call(c, 'lead', l.id)] : []),
+      ...(l.email ? [link('Email from the site', `/staff/leads/${l.id}`)] : ['spam', 'merged'].includes(l.status) ? [] : [form('address', 'lead_email_add', 'Save email address', [email('email', 'Their email address', '', req)], { id: l.id })]), ...(l.phone ? [call(c, 'lead', l.id)] : []),
       ...(l.owner_id ? [] : [button('Take it', 'lead_take', { id: l.id })]), ...(l.owner_id && l.owner_id === c.staff?.id ? [button('Give it back', 'lead_give_back', { id: l.id }, { quiet: true })] : []),
       ...(['spam', 'merged'].includes(l.status) ? [] : [h2('What came of it?'), form('outcome', 'lead_outcome', 'Save', [select('how', 'How did you contact them?', pairs(HOWS), 'call'), select('result', 'What happened?', pairs(RESULTS), ''), select('again', 'Contact them again', pairs(AGAIN), ''), select('lost_why', 'Why, when it is lost', [['', 'Not lost'], ...pairs(LOST)], ''), long('note', 'Note (optional)')], { id: l.id })]),
       ...(may(c, 'marketing') ? [] : [form('assign', 'lead_assign', 'Assign', [select('staff_id', 'Owner', l.staff.map((s): [string, string] => [s.id, s.name]), l.owner_id ?? l.staff[0]?.id)], { id: l.id })]),
@@ -125,7 +125,7 @@ page({
       form('note', 'lead_note', 'Add note', [long('text', 'Note', '', req)], { id: l.id })
     ] };
   },
-  acts: { ...dos('lead_take', 'lead_give_back', 'lead_outcome', 'lead_assign', 'lead_status', 'lead_note'), call: callAct }
+  acts: { ...dos('lead_take', 'lead_give_back', 'lead_outcome', 'lead_assign', 'lead_status', 'lead_note', 'lead_email_add'), call: callAct }
 });
 
 // ---- lister profiles, data checks

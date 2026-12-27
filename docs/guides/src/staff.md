@@ -329,11 +329,12 @@ Listers pay to put a listing first in its category (featured) or in the Sponsore
 
 1. Open Leads. Press **Take the next lead**, or **Take it** on one you see. Make contact soon: a lead you took and did not contact becomes free again.
 2. After each call, text, email or visit, fill in **What came of it?** and press **Save**. Choose when to contact them again.
-3. An Admin or Support can **Assign** a lead to someone. **Give it back** frees a lead of yours.
-4. A person who typed a contact into a form and did not send it becomes a lead after a short wait. A person who left a number to see photos becomes a lead at once. Start with help on what they looked at, not with a sale. Send offers by text only when they ticked that box.
-5. Answer soon, say who you are, ask what they need and when, and offer the next step: the item page, a rent request or a call back.
-6. Stop when a person asks us to stop, and write it in a note.
-7. The same person twice shows in a list of possible duplicates. Press **Merge into the first**: the notes and sources of both stay.
+3. Somebody who called may have left no email address. Ask for it, type it under **Their email address** and press **Save email address**. Then you can write to them from the lead.
+4. An Admin or Support can **Assign** a lead to someone. **Give it back** frees a lead of yours.
+5. A person who typed a contact into a form and did not send it becomes a lead after a short wait. A person who left a number to see photos becomes a lead at once. Start with help on what they looked at, not with a sale. Send offers by text only when they ticked that box.
+6. Answer soon, say who you are, ask what they need and when, and offer the next step: the item page, a rent request or a call back.
+7. Stop when a person asks us to stop, and write it in a note.
+8. The same person twice shows in a list of possible duplicates. Press **Merge into the first**: the notes and sources of both stay.
 8. Press **Dashboard** at the top of Leads to see where leads come from and what became of them: today, 7, 30 or 90 days, or all time. Admin, Support and Marketing have it. It also shows how often the phone box was shown, answered, skipped and closed.
 9. Narrow the list by how they came in, whose it is, age and order, or search by name, phone, email or page. Marketing sees only its own leads.
 
