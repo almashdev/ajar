@@ -1,4 +1,4 @@
--- 0271 (REQ-150): a bank email finds what it pays, Finance puts a payment right, and no lister is paid on money that was taken back.
+-- 0272 (REQ-150): a bank email finds what it pays, Finance puts a payment right, and no lister is paid on money that was taken back.
 select test.suite('e-Transfer match');
 -- the settings the other tests find are put back at the end
 create temp table et_settings as select key, value from app.setting where key in ('id_check_on', 'require_lister_approval', 'payout_auto', 'rental_terms_required', 'skip_closed_days', 'wallet_on', 'extensions_on', 'payout_min_cents', 'payout_min_days', 'request_max_days', 'price_drop_max_pct', 'cancel_late_refund_percent');
@@ -481,6 +481,72 @@ select pg_temp.back(:'fin', :'n8n'); select pg_temp.letgo(:'fin', :'n8n'); selec
 select test.ok('the share is paid, but not before that hold is lifted', (pg_temp.po(:'n8n')).status = 'held' and (pg_temp.po(:'n8n')).hold_reason = 'The bank details look wrong.');
 select app.door(:'fin', 'aal2', 'staff_do', 'payout_hold', jsonb_build_object('id', (pg_temp.po(:'n8n')).id, 'hold', 'false'));
 select test.eq('then it goes', (pg_temp.po(:'n8n')).status, 'pending');
+
+-- ---------- 10. several shares of one rental, an order that ends, and the rest of a cart
+select pg_temp.rental(:'m', :'o', 'Iron bench', 72) as s1 \gset
+update app.rent_request set total_cents = 30000, lister_earnings_cents = 24000 where id = :'s1';
+insert into app.payment_request (token_sha256, reference, party_id, kind, amount_cents, reason, expires_at, plan) values (pg_temp.h('ets1'), (pg_temp.q(:'s1')).number, :'o', 'charge', 10000, 'Bench', now() + interval '1 hour', 'monthly');
+update app.rent_request set status = 'closed', closed_at = now(), start_date = pg_temp.d(-4), end_date = pg_temp.d(-3), payment_plan = 'monthly' where id = :'s1';
+insert into app.instalment (rent_request_id, seq, due_on, amount_cents, status, tries, shown) select :'s1', k, pg_temp.d(-2), 10000, 'failed', 3, true from generate_series(1, 3) k;
+insert into app.todo (title, priority, source, kind, role, url, subject) select 'Declined', 1, 'request', 'instalment_failed', 'finance', '/staff', 'instalment:' || i.id from app.instalment i where i.rent_request_id = :'s1';
+select (array_agg(number order by seq))[1] as s1a, (array_agg(number order by seq))[2] as s1b, (array_agg(number order by seq))[3] as s1c from app.instalment where rent_request_id = :'s1' \gset
+select pg_temp.rec(:'fin', :'s1a', 10000, 'ETNINE30'), pg_temp.rec(:'fin', :'s1b', 10000, 'ETNINE31'), pg_temp.rec(:'fin', :'s1c', 10000, 'ETNINE32');
+select pg_temp.back(:'fin', :'s1a'), pg_temp.back(:'fin', :'s1b'), pg_temp.back(:'fin', :'s1c');
+select pg_temp.letgo(:'fin', :'s1a'), pg_temp.letgo(:'fin', :'s1b'), pg_temp.letgo(:'fin', :'s1c');
+select pg_temp.share(:'fin', :'s1a', false); select (pg_temp.q(:'s1')).lister_earnings_cents as e1 \gset
+select pg_temp.share(:'fin', :'s1b', false); select (pg_temp.q(:'s1')).lister_earnings_cents as e2 \gset
+select pg_temp.share(:'fin', :'s1c', false); select (pg_temp.q(:'s1')).lister_earnings_cents as e3 \gset
+select test.eq('each month takes its own part of what the lister earned, and nothing is left for nothing', concat_ws(' ', :e1, :e2, :e3), '16000 8000 0');
+
+-- an order that was let go and then ends
+create function pg_temp.sale(s uuid, l uuid, r uuid, p_listing uuid, p_bank text) returns app.sale_order language plpgsql as $$
+declare o app.sale_order; begin
+  insert into app.sale_order (listing_id, buyer_id, lister_id, title, qty, unit_cents, subtotal_cents, total_cents, lister_earnings_cents, currency) values (p_listing, r, l, 'Used bench', 1, 9000, 9000, 9000, 8000, 'CAD') returning * into o;
+  insert into app.payment_request (token_sha256, reference, party_id, kind, amount_cents, reason, expires_at) values (pg_temp.h(o.number), o.number, r, 'charge', 9000, 'Used bench', now() + interval '1 hour');
+  perform pg_temp.rec(s, o.number, 9000, p_bank); return o; end $$;
+select (pg_temp.q(:'s1')).listing_id as sl \gset
+update app.listing set sale_qty = 5 where id = :'sl';
+select (x).id as o1, (x).number as o1n from (select pg_temp.sale(:'fin', :'m', :'o', :'sl', 'ETNINE33') x) z \gset
+select pg_temp.back(:'fin', :'o1n'); select pg_temp.letgo(:'fin', :'o1n');
+select app.api('sale_act', jsonb_build_object('account_id', :'m', 'id', :'o1', 'what', 'cancel', 'text', 'It broke.')) as oc \gset
+select test.ok('cancelled: nobody gives back money that never came, the question ends, and the buyer reads so', not pg_temp.open_todo('sale-refund:' || :'o1') and not pg_temp.open_todo('payment-share:' || (pg_temp.b(:'o1n')).id) and (pg_temp.b(:'o1n')).share is null and (select (n #>> '{data,unpaid}')::boolean from jsonb_array_elements(:'oc'::jsonb -> 'notices') n where n ->> 'code' = 'buyer_sale_cancelled'));
+select (x).id as o2, (x).number as o2n from (select pg_temp.sale(:'fin', :'m', :'o', :'sl', 'ETNINE34') x) z \gset
+select pg_temp.back(:'fin', :'o2n'); select pg_temp.letgo(:'fin', :'o2n');
+update app.sale_order set status = 'return_asked', return_asked_at = now() where id = :'o2';
+select app.api('sale_act', jsonb_build_object('account_id', :'m', 'id', :'o2', 'what', 'received'));
+select test.ok('returned: the same', not pg_temp.open_todo('sale-refund:' || :'o2'));
+select (x).id as o3, (x).number as o3n from (select pg_temp.sale(:'fin', :'m', :'o', :'sl', 'ETNINE35') x) z \gset
+select pg_temp.back(:'fin', :'o3n'); select pg_temp.rec(:'fin', :'o3n', 9000, 'ETNINE36');
+select app.api('sale_act', jsonb_build_object('account_id', :'m', 'id', :'o3', 'what', 'cancel', 'text', 'It broke.'));
+select test.ok('paid again and then cancelled: it is refunded', pg_temp.open_todo('sale-refund:' || :'o3'));
+
+-- a cart with a rental that was not waiting any more when the money came
+create function pg_temp.cart_late(s uuid, l uuid, r uuid, p_day integer, p_bank text) returns jsonb language plpgsql as $$
+declare a uuid := pg_temp.rental(l, r, 'Late speaker', p_day); b uuid := pg_temp.rental(l, r, 'Late lights', p_day + 4); k app.cart_checkout; begin
+  insert into app.cart_checkout (renter_id, total_cents, currency) values (r, (pg_temp.q(a)).total_cents + (pg_temp.q(b)).total_cents, 'CAD') returning * into k;
+  insert into app.cart_line (cart_id, request_id, total_cents) select k.id, q.id, q.total_cents from app.rent_request q where q.id in (a, b);
+  update app.rent_request set status = 'expired' where id = a;
+  insert into app.payment_request (token_sha256, reference, party_id, kind, amount_cents, reason, expires_at) values (pg_temp.h(k.number), k.number, r, 'charge', k.total_cents, 'Cart', now() + interval '1 hour');
+  perform pg_temp.rec(s, k.number, k.total_cents, p_bank);
+  return jsonb_build_object('n', k.number, 'a', a, 'b', b); end $$;
+select x ->> 'n' as kl, x ->> 'a' as kla, x ->> 'b' as klb from pg_temp.cart_late(:'fin', :'m', :'o', 40, 'ETNINE37') x \gset
+select test.ok('its part is to be given back by hand', pg_temp.open_todo('refund_hand:' || :'kla'));
+select pg_temp.back(:'fin', :'kl');
+select test.ok('the money was taken back: nothing is given back, and the rest is asked for', not pg_temp.open_todo('refund_hand:' || :'kla') and not pg_temp.open_todo('refund-given:' || :'kla') and pg_temp.owed(:'o', :'kl') = (pg_temp.q(:'klb')).total_cents);
+select x ->> 'n' as kl2, x ->> 'a' as kl2a from pg_temp.cart_late(:'fin', :'m', :'o', 50, 'ETNINE38') x \gset
+update app.todo set done_at = now() where subject = 'refund_hand:' || :'kl2a' and done_at is null;
+select pg_temp.back(:'fin', :'kl2');
+select test.ok('it was given back already: Finance looks at it', pg_temp.open_todo('refund-given:' || :'kl2a'));
+
+-- many records do not make the match slow: the open amounts are read once for an email, and settled price changes are not worked out one by one
+insert into app.rental_change (request_id, by_staff, before, after, delta_cents, fee_cents, commission_cents, tax_cents, earnings_cents, settles, created_at) select q.id, :'sup', '{}', '{}', 0, 0, 0, 0, 0, true, now() - interval '9 days' from app.rent_request q where q.status = 'closed' and q.lister_id in (:'l', :'m');
+set track_functions = 'all';
+begin;
+select count(*) from app._bank_candidates(pg_temp.got('ETBANK001'));
+select test.ok('one reading of the open amounts for one email', coalesce(pg_stat_get_xact_function_calls('app.owed_open()'::regprocedure), 0) = 1);
+select test.ok('and only open changes are worked out', coalesce(pg_stat_get_xact_function_calls('app.change_gap_cents(app.rent_request)'::regprocedure), 0) < (select count(*) from app.rent_request q where q.status = 'closed' and q.lister_id in (:'l', :'m')));
+commit;
+reset track_functions;
 
 -- one bad row stops nothing else
 insert into app.bank_receipt (ref, amount_cents, sender_name, memo, bank_reference, sent_at, verified, deposited, received_at) values ('et-bad', 100, 'X Y', 'AJX-0', 'ETBAD0001', now(), true, true, now() - interval '30 minutes');

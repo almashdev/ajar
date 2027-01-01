@@ -12,9 +12,10 @@ appId: rent.ajar.app
 - runScript: { file: pause.js, env: { MS: '2500' } }
 - tapOn: Take this chat
 - extendedWaitUntil: { visible: 'Your reply.*', timeout: 30000 }
-- tapOn: 'Your reply.*'
+- tapOn: { text: Your reply, index: 1 }
 - inputText: Yes, the pressure washer is free this Saturday. I can book it for you.
 - assertVisible: 'Yes, the pressure washer is free this Saturday\. I can book it for you\.'
 - runScript: pause.js
+- tapOn: { text: Your reply, index: 0 }
 - tapOn: Send
 - runScript: { file: pause.js, env: { MS: '4000' } }

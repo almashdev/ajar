@@ -1,4 +1,4 @@
-# 0271: a bank email finds what it pays, and a payment can be put right
+# 0272: a bank email finds what it pays, and a payment can be put right
 
 The bank writes an email about each e-Transfer. The mail door gives it to the kit's matcher (`bank-receipts.sql.tmpl`, kit 0.120.6), which looks at every open amount: a rental, a cart, an order, a tip, extra days, a monthly payment, a charge, a changed price and a company invoice.
 
@@ -11,6 +11,9 @@ The bank writes an email about each e-Transfer. The mail door gives it to the ki
 - Everything that was taken back can end: it is paid, the rental is cancelled, or Finance lets it go. Letting go drops the charge, the month, the invoice or the rest after a price change; a lower price later gives nobody money back that never came. When the lister was to be paid out of it, Finance then pays the lister all the same (a cost for us in the books) or takes the share out of the payout. Both work with and without a payout that waits.
 - A charge the lister has already, or that is in a payout, is not paid to them again when it is taken back and paid once more, however often. A payout that was on hold for another reason keeps that reason.
 - Of a cart or an invoice only the rentals that still run are asked for again. The payout of a cancelled one waits for Finance.
+- No share for the lister takes each part out of what they earned before any cut (kept in `app.payment_back.cut`), so three months of a third each leave nothing over and nothing too much.
+- An order whose money never came opens no refund when it is cancelled or returned, and the email to the buyer promises none. A rental of a cart that was not waiting any more when the cart was paid is not given back by hand once that payment is taken back.
+- The match reads the open amounts once for an email, and works out only the price changes that are still open: with 20,000 old changes and 2,000 open amounts it takes about two seconds.
 - The tax report counts a payment that was taken back: its entry in the books is of the kind `payment_reversal`.
 - An e-Transfer that is in a bank email is not recorded a second time by hand unless Finance ticks Record it anyway.
 
