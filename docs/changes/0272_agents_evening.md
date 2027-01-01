@@ -8,3 +8,5 @@ Now (0272):
 - What one of the team asks an agent to send goes out. The checks on money and promises stay as they are.
 
 Test: `db/tests/99_zzzzzzzzzzzzzzzzzzzzzzzzzz_agents_learn.sql`, its last part.
+
+A colleague's text after an agent's text to the same person is learned from again (the two were kept under different names since the change before this one).

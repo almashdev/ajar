@@ -63,6 +63,10 @@ select test.ok('a colleague texted: nothing in the conversation and nothing to t
 insert into app.phone_message (id, thread_id, direction, at, body) values ('al-in2', :'tth', 'in', now() - interval '10 minutes', 'Thanks');
 select test.ok('until they write again', not app._agent_person_has(:'tth') and not app._agent_person_has(:'tess'));
 
+-- an agent wrote to the lead and a colleague then texted that number: a case to learn from
+insert into app.agent_call (item_id, tool, hash, target, state, at, args) values (:'item', 'lead_reply', md5('learn-text'), :'tess', 'done', now() - interval '35 minutes', jsonb_build_object('id', :'tess', 'text', 'Write to us again tomorrow.'));
+select test.eq('a colleague''s text is learned from too', (select e ->> 'agent' from jsonb_array_elements(app._agent_lesson_pairs('support')) e where e ->> 'key' = 'text:al-us'), 'Write to us again tomorrow.');
+
 -- the evening: a follow-up that no agent finished by eight is made again in the morning
 insert into app.agent_item (role, source, source_ref, title, status) values ('support', 'routine', 'lead:x@follow-9-1', 'x', 'queued'), ('support', 'routine', 'lead:x@follow-9-2', 'x', 'queued');
 insert into app.agent_call (item_id, tool, hash, state) select id, 'lead', 'x', 'read' from app.agent_item where source_ref = 'lead:x@follow-9-2';
