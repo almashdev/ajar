@@ -17,5 +17,5 @@ appId: rent.ajar.app
 - tapOn: { text: Percent or amount, index: 0 }
 - scrollUntilVisible: { element: Make the code, timeout: 60000, speed: 25, centerElement: true }
 - tapOn: Make the code
-- extendedWaitUntil: { visible: 'Done\\.', timeout: 30000 }
+- extendedWaitUntil: { visible: 'Done\.', timeout: 30000 }
 - runScript: { file: pause.js, env: { MS: '4000' } }
