@@ -1,4 +1,4 @@
--- 0257 Emails at the right moment (REQ-150): a confirmation to everyone who leaves contact details, a follow-up and an expiry
+-- 0263 Emails at the right moment (REQ-150): a confirmation to everyone who leaves contact details, a follow-up and an expiry
 -- reminder for an offer, a lister who takes an offer back, start reminders with the place and the person, balances asked for again
 -- with a daily list for Finance, lister decisions with a reason, bank details for a waiting payout, notice of fee and terms changes,
 -- a weekly lister summary, rent again and new listings for members who said yes to offers, and an alert that repeats while nobody
@@ -518,4 +518,4 @@ begin
     execute format('revoke all on function %s from public, anon, authenticated, service_role', f);
   end loop;
 end $$;
-update app.schema_marker set version = 257, applied_at = now();
+update app.schema_marker set version = 263, applied_at = now();

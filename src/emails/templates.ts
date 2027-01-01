@@ -26,7 +26,7 @@ const wantedLinks = (d: D, o: string, lead: string): Block[] => { const l = Arra
 
 /** The message a person typed with an offer, an answer or a changed price: always in the email. */
 const hi = (d: D): string => (d.first ? `Hi ${s(d, 'first')},` : 'Hi,');
-/** Who and where, for a start reminder. The database gives the place only to a person who may read it on the rental page (0257). */
+/** Who and where, for a start reminder. The database gives the place only to a person who may read it on the rental page (0263). */
 const startRows = (d: D): Array<[string, string]> => [['Item', s(d, 'title')], [d.start_at ? 'Starts' : 'Day', d.start_at ? when(s(d, 'start_at')) : dayRange(s(d, 'start_date'), s(d, 'start_date'))],
   ...(d.with ? [[d.role === 'lister' ? 'Renter' : 'Lister', s(d, 'with')] as [string, string]] : []),
   ...(d.place ? [[d.handoff === 'delivery' ? 'Delivered to' : 'Pickup at', s(d, 'place')] as [string, string]] : [])];
@@ -370,7 +370,7 @@ export const TEMPLATES: Record<string, Make> = {
     blocks: [p(`Hi ${s(d, 'first')}, this is your week.`), { kind: 'facts', rows: [...(n(d, 'waiting') > 0 ? [['Waiting for your answer', plural(n(d, 'waiting'), 'request')] as [string, string]] : []), ['Starting this week', plural(n(d, 'starts'), 'rental')], ['Coming back this week', plural(n(d, 'ends'), 'rental')],
       ['Finished last week', plural(n(d, 'done'), 'rental')], ['Earned last week', money(n(d, 'earned_cents'), cur(d))], ...(Array.isArray(d.next) ? (d.next as Array<{ title?: string; start_date?: string }>).map((x) => [day(x.start_date ?? ''), x.title ?? ''] as [string, string]) : [])] },
       btn('Open my account', `${o}/account`), small(`Choose which emails you get: ${o}/account/notifications`)] }),
-  // offers by email: only to people who said yes, behind the switch of Greetings, and never two in three days (0257)
+  // offers by email: only to people who said yes, behind the switch of Greetings, and never two in three days (0263)
   game_code_ending: (d, o) => ({ category: 'marketing', unsubscribeUrl: s(d, 'unsubscribe'), subject: `Your code ends ${day(s(d, 'expires_at'))}`, preheader: `${n(d, 'percent')}% off the service fee.`, heading: 'Your code ends soon',
     blocks: [p(`${hi(d)} you won a code in our game and have not used it yet. It takes ${n(d, 'percent')}% off the service fee when you pay, until ${endSentence(when(s(d, 'expires_at')))}`), { kind: 'facts', rows: [['Code', s(d, 'code')]] }, btn('Find something to rent', `${o}/rent`)] }),
   renter_rent_again: (d, o) => ({ category: 'marketing', unsubscribeUrl: s(d, 'unsubscribe'), subject: `Need ${s(d, 'title')} again?`, preheader: 'It takes about a minute to ask.', heading: 'Need it again?',
