@@ -8,7 +8,7 @@ export function RuleFields({ categories, listings }: { categories: Array<{ id: s
   return (<>
     <label className="field"><span>Name</span><input name="name" maxLength={60} required placeholder="Summer weekends" /></label>
     <label className="field"><span>Kind</span><select name="kind" required defaultValue="season">{Object.entries(KIND_WORDS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></label>
-    <label className="field"><span>Change in percent (a minus is a discount)</span><input name="percent" inputMode="numeric" required placeholder="15" /></label>
+    <label className="field"><span>Change in percent (a minus is a discount)</span><input name="percent" required placeholder="15" /></label>
     {listings ? <label className="field"><span>Listing</span><select name="listing_id" defaultValue=""><option value="">All my listings (or a category below)</option>{listings.map((l) => <option key={l.id} value={l.id}>{l.title}</option>)}</select></label> : null}
     <label className="field"><span>Category</span><select name="category_id" defaultValue=""><option value="">Every category</option>{categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
     <fieldset className="card"><legend>For Dates: first and last day</legend><div className="row"><label className="field"><span>From</span><input type="date" name="start_date" /></label><label className="field"><span>To</span><input type="date" name="end_date" /></label></div></fieldset>
