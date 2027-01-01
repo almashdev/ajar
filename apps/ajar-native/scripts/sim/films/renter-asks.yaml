@@ -1,0 +1,34 @@
+# A renter finds a tent, picks the days and asks for it.
+appId: rent.ajar.app
+---
+- launchApp: { stopApp: true }
+- extendedWaitUntil: { visible: '.* a day\. .*', timeout: 90000 }
+- runScript: pause.js
+- tapOn: 'What do you need\?'
+- inputText: tent
+- tapOn: Search rentals
+- extendedWaitUntil: { visible: '.*Four person camping tent.*', timeout: 30000 }
+- runScript: pause.js
+- tapOn: '.*Four person camping tent.*'
+- extendedWaitUntil: { visible: 'Outdoor and camping.*', timeout: 30000 }
+- runScript: pause.js
+- scrollUntilVisible: { element: 'First day: .*', timeout: 60000, speed: 30, centerElement: true }
+- tapOn: 'First day: .*'
+- runScript: pause.js
+- tapOn: Month after
+- tapOn: February 12
+- tapOn: 'Last day: .*'
+- runScript: pause.js
+- tapOn: February 14
+- assertVisible: 'First day: .*12, 2027'
+- tapOn: See the price
+- scrollUntilVisible: { element: 'Nothing is charged for sending a request\.', timeout: 60000, speed: 25 }
+- tapOn: { text: 'Message to the lister', index: 1 }
+- inputText: We need it for a weekend at the lake.
+- assertVisible: 'We need it for a weekend at the lake\.'
+- runScript: pause.js
+- tapOn: { text: 'Message to the lister', index: 0 }
+- scrollUntilVisible: { element: Send rent request, timeout: 30000, speed: 25 }
+- tapOn: Send rent request
+- extendedWaitUntil: { visible: 'Sent\. The lister has been asked.*', timeout: 30000 }
+- runScript: { file: pause.js, env: { MS: '4000' } }

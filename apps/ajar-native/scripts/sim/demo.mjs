@@ -15,7 +15,7 @@ tokens.staff = await staffToken(); tokens.investor = await investorToken(); awai
 const sharp = createRequire(join(root, 'package.json'))('sharp');
 const { examplePhoto } = await import('../../../../src/features/examples/match.ts');   // the site's own choice: a drill shows a drill
 await sql`insert into app.listing_photo (listing_id, storage_key, content_type, bytes) select l.id, 'listing/demo/' || l.id || '.jpg', 'image/jpeg', 1 from app.listing l
-  where exists (select 1 from app.rent_request q where q.listing_id = l.id) and not exists (select 1 from app.listing_photo f where f.listing_id = l.id)`;
+  where (l.status = 'review' or exists (select 1 from app.rent_request q where q.listing_id = l.id)) and not exists (select 1 from app.listing_photo f where f.listing_id = l.id)`;
 await sql`update app.listing l set status = 'published' where status = 'paused' and exists (select 1 from app.rent_request q where q.listing_id = l.id)`;
 for (const { key, ...item } of await sql`select f.storage_key as key, l.id, l.title, l.category_id, null as tag from app.listing_photo f join app.listing l on l.id = f.listing_id where f.status = 'ready'`) {
   const to = join(s.files, key); mkdirSync(dirname(to), { recursive: true });
