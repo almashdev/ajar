@@ -7,6 +7,12 @@ export const notesFor = (role: string): StaffNote[] => STAFF_NOTES.filter((n) =>
 
 // What staff see once after a release (newest by date). Add a note when a release changes what staff do; the release name is unique.
 export const STAFF_NOTES: StaffNote[] = [
+  { release: 'p2027-01-01-bank-etransfers', date: '2027-01-01', summary: 'e-Transfers find their rental, and a payment can be put right.', roles: ['admin', 'finance'],
+    items: [
+      'Money: e-Transfers from the bank shows each one with the likely rental chosen. Press Record, or put it aside with a reason.',
+      'Money: An e-Transfer did not work tells the customer why and what is still to pay.',
+      'Money: Put a recorded payment right takes a payment back, moves it to the right record or corrects its bank reference. The lister is not paid on money that was taken back.'
+    ] },
   { release: 'p2027-01-01-follow-ups', date: '2027-01-01', summary: 'Customers and listers hear from us at the right moment, without you.',
     items: [
       'A person who sends a form or leaves an email address in the chat gets an email at once that we have it. You answer the question.',

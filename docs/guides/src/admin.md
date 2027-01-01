@@ -145,6 +145,8 @@ Admin and Marketing see **Search Console**: searches, pages and index coverage. 
 3. A lister with no verified account stays on the e-Transfer to do. **Sending** turns Airwallex payouts off for everyone.
 4. **Payouts that did not go** lists what failed, is on hold, was tried without an answer, or was not approved in Airwallex. Open **Release or cancel**. **Release** sends it back to be approved again. **Cancel the payout** ends it and asks why.
 5. A payout that was tried shows its request id. Look for that id in Airwallex before you cancel, then tick the box. For a transfer Airwallex did not approve, cancel it in Airwallex first, then tick the box.
+6. An e-Transfer our bank writes about waits on **Money** for Finance. The owner can press Record proven ones by itself there. Then one is recorded at once when the email is proven to be from the bank, the money is in the account, and the amount and the person fit one open amount only. Everything else still waits for a person.
+7. A payout whose payment was taken back stays on hold. It can be released only after the money is recorded again.
 
 ## Site health {#health}
 1. Open **Site health**. Data, Email and Jobs each show their state. For each job, **Last did work** is when it last sent, saved or changed something: a job can run well and have nothing to do.
