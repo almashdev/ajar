@@ -1,4 +1,4 @@
--- 0260, 0262: a photo that is gone from a shop's website is forgotten, and stays out
+-- 0260, 0263: a photo that is gone from a shop's website is forgotten, and stays out
 select test.suite('photo gone');
 select i.id as item from app.source_item i where i.ref is not null and i.gone_at is null order by i.id limit 1 \gset
 update app.source_item set photos = '{https://p.example.test/1.jpg,https://p.example.test/2.jpg}', photo_url = 'https://p.example.test/' where id = :'item';
