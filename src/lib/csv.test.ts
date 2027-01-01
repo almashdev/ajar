@@ -15,6 +15,7 @@ test('listing rows: any column order, other names, unknown columns said, prices 
   const r = listingRows('Quantity,Name,Price per day (CAD),Colour\n3,Drill,"$1,012.50",red\n', 100);
   assert.deepEqual(r.rows, [{ units: '3', title: 'Drill', price_day: '1012.50' }]);
   assert.deepEqual(r.unknown, ['Colour']);
+  assert.equal(listingRows('title;price\nDrill;12,50', 100).rows[0]?.price_day, '12.50'); // the cents, not 1,250 (platform REQ-120)
 });
 test('listing rows: no title column, no rows and too many rows each say so', () => {
   assert.match(listingRows('price\n5', 100).error ?? '', /title/);
