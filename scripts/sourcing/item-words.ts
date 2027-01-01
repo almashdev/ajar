@@ -218,7 +218,7 @@ export function tagOf(full: string, shop: readonly string[] = []): string | null
   if (tag === 'kitchen' && /\bcoolers?\b/i.test(name) && shop.includes('camping')) tag = 'camping';
   // a mixer of a bakery is no sound desk, and a runner with no other word lies on a table
   if (tag === 'av' && /\bmixers?\b/i.test(name) && /spiral|planetary|dough|bak(?:er|ing)|\d ?(?:qt|quart)\b|(?:stand|food|cake|hand) mixer|hobart/i.test(name)) tag = 'kitchen';
-  if ((!tag || tag === 'av' || tag === 'camera') && /\brunners?$/i.test(name.trim())) tag = 'linen';
+  if ((!tag || tag === 'av' || tag === 'camera') && /\brunners?$/i.test(name.trim()) && !/\bcables?\b/i.test(name)) tag = 'linen';
   // "Indoor / light commercial" is how a shop sorts its inflatables, not a lamp
   if (tag === 'av' && /^(?:indoor|outdoor|commercial|residential)[\s,/&-]+light$|^light[\s/-]+(?:commercial|duty|residential)$/i.test(name) && (!shop.includes('av') || shop.includes('bouncy'))) tag = null;
   // a word that means a tool only in a shop that rents tools: "Red Diamond" is a gown, "Laser cube" a stage light, "Impact stand" a camera stand
