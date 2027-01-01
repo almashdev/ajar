@@ -20,9 +20,12 @@ async function run() {
   const due = wanted.filter((a) => process.env.FORCE === '1' || plan.done[a]?.release !== mark);
   if (!due.length) return { release, unchanged: true };
   const { places, byArea } = await fetchRentals(release, due);
+  // like with like: a shop listed because its own website proves it is a doubtful one in the map, so it is not in the map's count
+  const live = Object.fromEntries((await sql`select pl.region, count(*)::int as n from app.source_business b join app.place pl on pl.id = b.place_id
+    where b.listed and b.claimed_at is null and b.source = 'overture' and b.proven_at is null group by pl.region`).map((r) => [r.region, r.n]));
   const out = {}; let failed = 0;
   for (const a of due) {
-    const els = byArea[a], listed = els.filter((e) => e.listed).length, was = plan.done[a]?.live ?? 0;
+    const els = byArea[a], listed = els.filter((e) => e.listed).length, was = live[a] ?? 0;
     // a shop missing from a release is hidden, so a broken release must not empty the list
     if (!els.length && !was) { out[a] = { found: 0 }; continue; }
     if (!looksWhole(listed, was)) { out[a] = { refused: listed, live: was }; failed++; continue; }
