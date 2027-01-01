@@ -77,6 +77,7 @@ export function Table({ head, rows, empty = 'Nothing here right now.', label = '
   })}</tr>);
   return <ListTools data={listData(drawn, head, { id: label === 'Table' ? undefined : label, ...list })}><div className="scroll" tabIndex={0} role="region" aria-label={label}><table className="tbl" data-cards role="table"><thead><tr role="row">{head.map((h, i) => <th key={i} scope="col" role="columnheader">{h}</th>)}</tr></thead><tbody><ListRows /></tbody></table></div></ListTools>;
 }
-export const Contact = ({ p }: { p: { name: string; email: string; phone: string | null }; line?: string }) => (
-  <span>{p.name}<br /><span className="small muted">{p.email}{p.phone ? <> · {sayPhone(p.phone)}</> : null}</span></span>
+/** `write`: the button that emails them, in place of the address. */
+export const Contact = ({ p, write }: { p: { name: string; email: string; phone: string | null }; line?: string; write?: React.ReactNode }) => (
+  <span>{p.name}{write ?? <br />}<span className="small muted">{write ? null : p.email}{p.phone ? <>{write ? '' : ' · '}{sayPhone(p.phone)}</> : null}</span></span>
 );

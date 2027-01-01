@@ -5,6 +5,7 @@ import { readIssues } from '@almash/kit/data-checks';
 import { fillScript, type Board, type BoardRow } from '@almash/kit/steps';
 import { BUG_SEVERITY_LABEL, BUG_STATUS_LABEL } from '@almash/kit/src/bug-report/server.ts';
 import { asStaff } from '@/server/staff';
+import { emailLead } from '@/server/actions/staff';
 import { kitCall } from '@/server/bug-guide';
 import { STATUS_WORDS, day, money, plural, when } from '@/lib/format';
 import { gone, refuse, type Ctx } from '../registry';
@@ -55,6 +56,8 @@ page({
       kv([['Email', `${a.email} (${a.verified ? 'confirmed' : 'not confirmed'})`], ['Phone', a.phone ?? 'None'], ['Lister', `${a.lister_status}${a.lister_type ? `, ${a.lister_type}` : ''}`], ...Object.entries(a.lister_answers).map(([k, v]): [string, string] => [k.replace(/_/g, ' '), v]), ['Joined', when(a.created_at)], ...(a.suspended ? [['Suspended', a.suspended_reason ?? ''] as [string, string]] : [])]),
       ...(a.email_stopped ? [note('warn', EMAIL_STOPPED[a.email_stopped]!)] : []),
       ...(a.phone ? [call(c, 'account', a.id)] : []),
+      link('History', `/staff/inbox?person=${a.id}`),
+      ...(!a.email_stopped && (act || may(c, 'support')) ? [form('email', 'email', 'Send email', [text('subject', 'Subject', 'Your message to Ajar', req), long('body', `Email to ${a.email}`, '', req)], { id })] : []),
       ...(act ? [a.suspended ? button('Lift the suspension', 'account_suspend', { id, on: 'false' }) : form('suspend', 'account_suspend', 'Suspend account', [text('reason', 'Reason', '', req)], { id, on: 'true' }, 'Suspend this account? It is signed out at once.')] : []),
       ...(act || may(c, 'support') ? a.person_only ? [note('warn', `Only a person writes to this customer. ${a.person_only_why ?? ''}`.trim()), button('Let the site write again', 'account_person_only', { id, on: 'false' })]
         : [form('person-only', 'account_person_only', 'Only a person writes to them', [text('reason', 'Why (reminders, news, texts, alerts and agents stop)', '', req)], { id, on: 'true' })] : []),
@@ -70,7 +73,8 @@ page({
       list(a.requests.map((r) => ({ id: r.id, title: r.number, detail: `As ${r.as} · ${STATUS_WORDS[r.status] ?? r.status} · ${when(r.created_at)}`, to: `/staff/requests/${r.id}` })), 'No requests.', 'Rent requests')
     ] };
   },
-  acts: { ...dos('account_suspend', 'account_person_only', 'account_fraud', 'data_check_answer', 'data_check_remind'), call: callAct }
+  acts: { ...dos('account_suspend', 'account_person_only', 'account_fraud', 'data_check_answer', 'data_check_remind'), call: callAct,
+    email: async (c) => { const r = await emailLead(`inbox:${idOf(c)}`, { subject: String(c.body.subject ?? ''), body: String(c.body.body ?? '') }); return r.ok ? { message: r.message, reload: true } : refuse('refused', r.message, 422); } }
 });
 
 // ---- leads

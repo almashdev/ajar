@@ -8,7 +8,8 @@ const S = 'support', T = 'trust_safety', F = 'finance', M = 'marketing';
 export const MENU: Group[] = [
   { title: 'Now', desks: [
     { href: '/staff', label: 'Today', words: 'home start' }, { href: '/staff/tasks', label: 'Tasks', words: 'to do todo' }, { href: '/staff/alerts', label: 'Alerts', words: 'bell notifications' },
-    { href: '/staff/unanswered', label: 'Unanswered', roles: [S, T], words: 'waiting reply' }, { href: '/staff/chat', label: 'Live chat', roles: [S], words: 'website chat visitors' }, { href: '/staff/inbox', label: 'Messages', roles: [S, T], words: 'inbox conversation' }
+    { href: '/staff/inbox', label: 'Inbox', roles: [S, T, F, M], words: 'email chat form conversations history reply' },
+    { href: '/staff/unanswered', label: 'Unanswered', roles: [S, T], words: 'waiting reply' }, { href: '/staff/chat', label: 'Live chat', roles: [S], words: 'website chat visitors' }, { href: '/staff/messages', label: 'Messages', roles: [S, T], words: 'renter lister conversations request' }
   ] },
   { title: 'Rentals', desks: [
     { href: '/staff/requests', label: 'Rent requests', roles: [S, T, F], words: 'bookings rentals AJ number' }, { href: '/staff/live', label: 'Pickups and returns', roles: [S, T], words: 'live late out now today' }, { href: '/staff/availability', label: 'Which items are free', roles: [S, T, M], words: 'availability calendar' },
@@ -69,8 +70,8 @@ export function shutWords(path: string, role: string): string {
   return `${d.label} is for ${who.length > 1 ? `${who.slice(0, -1).join(', ')} and ${who.at(-1)}` : who[0]}. Ask an Admin if you need it.`;
 }
 /** The number beside a desk's name: things waiting there for this person, from the menu read. */
-export interface Counts { requests_new: number; requests_accepted: number; listings_review: number; listers_pending: number; leads_new: number; todos_open: number; alerts_unread: number; owner_steps_open: number; claims_open?: number; ids_waiting?: number; chats_unread?: number; late?: number; refunds_waiting?: number; payouts_waiting?: number; privacy_open?: number; companies_waiting?: number }
+export interface Counts { requests_new: number; requests_accepted: number; listings_review: number; listers_pending: number; leads_new: number; todos_open: number; alerts_unread: number; owner_steps_open: number; claims_open?: number; ids_waiting?: number; chats_unread?: number; late?: number; refunds_waiting?: number; payouts_waiting?: number; privacy_open?: number; companies_waiting?: number; inbox_waiting?: number }
 export function countOf(href: string, o: Counts): number {
   return ({ '/staff/requests': o.requests_new + o.requests_accepted, '/staff/tasks': o.todos_open, '/staff/listings': o.listings_review, '/staff/listers': o.listers_pending, '/staff/leads': o.leads_new, '/staff/alerts': o.alerts_unread, '/admin': o.owner_steps_open,
-    '/staff/claims': o.claims_open, '/staff/id-checks': o.ids_waiting, '/staff/chat': o.chats_unread, '/staff/live': o.late, '/staff/approvals': o.refunds_waiting, '/admin/payouts': o.payouts_waiting, '/staff/privacy': o.privacy_open, '/staff/companies': o.companies_waiting } as Record<string, number | undefined>)[href] ?? 0;
+    '/staff/claims': o.claims_open, '/staff/id-checks': o.ids_waiting, '/staff/chat': o.chats_unread, '/staff/live': o.late, '/staff/approvals': o.refunds_waiting, '/admin/payouts': o.payouts_waiting, '/staff/privacy': o.privacy_open, '/staff/companies': o.companies_waiting, '/staff/inbox': o.inbox_waiting } as Record<string, number | undefined>)[href] ?? 0;
 }

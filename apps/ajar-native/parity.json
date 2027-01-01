@@ -166,6 +166,7 @@
   "/staff/listings": "SiteView",
   "/staff/listings/renders": "SiteView",
   "/staff/live": "SiteView",
+  "/staff/messages": "SiteView",
   "/staff/money": "SiteView",
   "/staff/onboarding": "SiteView",
   "/staff/page-refresh": "SiteView",

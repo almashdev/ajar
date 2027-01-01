@@ -30,6 +30,7 @@
   "/staff/guide": "SiteView",
   "/staff/id-checks": "SiteView",
   "/staff/inbox": "SiteView",
+  "/staff/messages": "SiteView",
   "/staff/item-pages": "SiteView",
   "/staff/leads": "SiteView",
   "/staff/leads/[id]": "SiteView",

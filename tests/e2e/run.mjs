@@ -351,6 +351,11 @@ try {
   const chatPage = await get('/staff/chat', { cookie: staffCookie });
   ok('staff open the live chat inbox', chatPage.status === 200 && (await chatPage.text()).includes('Live chat'), String(chatPage.status));
   ok('the staff chat route refuses a visitor', (await fetch(`${BASE}/api/staff/chat`, { method: 'POST', headers: { origin: BASE, 'content-type': 'application/json' }, body: JSON.stringify({ action: 'inbox' }) })).status === 401);
+  // one inbox (0273): the same chat waits there, and only staff read it
+  const inboxPost = (cookie) => fetch(`${BASE}/api/staff/inbox`, { method: 'POST', headers: { origin: BASE, 'content-type': 'application/json', ...(cookie ? { cookie } : {}) }, body: JSON.stringify({ action: 'read', what: 'list', tab: 'waiting' }) });
+  const inboxPage = await get('/staff/inbox', { cookie: staffCookie }), inboxList = await inboxPost(staffCookie), inboxText = await inboxList.text();
+  ok('staff open the inbox and the chat waits in it', inboxPage.status === 200 && (await inboxPage.text()).includes('Inbox') && inboxList.status === 200 && inboxText.includes('chat:'), inboxText.slice(0, 200));
+  ok('the inbox refuses a visitor', (await inboxPost()).status === 401);
   const t2 = await (await tickAll()).json();
   ok('the next tick syncs the search figures', t2.jobs.find((j) => j.name === 'search_console')?.ok && (await sql`select last_sync_day is not null as done, clicks from app.gsc_link`)[0].done, JSON.stringify(t2.jobs));
   const scPage = await (await get('/staff/search-console', { cookie: staffCookie })).text();

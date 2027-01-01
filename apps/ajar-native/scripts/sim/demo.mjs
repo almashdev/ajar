@@ -28,7 +28,7 @@ const SCREENS = {
   lister: ['account', 'account/leads', `account/requests/${rid}`, `account/listings/${s.listings[0].id}`, 'account/calendar', 'account/earnings', 'account/payouts', 'account/shop', 'account/updates'],
   investor: ['investor', 'investor/documents', 'investor/updates'],
   admin: ['staff', 'staff/menu', 'admin', 'admin/settings', 'admin/team', 'admin/agents', 'staff/live', 'staff/visitors', 'staff/leads', `staff/requests/${rid}`],
-  support: ['staff', 'staff/menu', 'staff/inbox', 'staff/leads', 'staff/requests', `staff/requests/${rid}`, 'staff/onboarding'],
+  support: ['staff', 'staff/menu', 'staff/inbox', 'staff/messages', 'staff/leads', 'staff/requests', `staff/requests/${rid}`, 'staff/onboarding'],
   trust_safety: ['staff', 'staff/menu', 'staff/claims', 'staff/id-checks', 'staff/checkins', 'staff/risk'],
   finance: ['staff', 'staff/menu', 'staff/money', 'staff/deposits', 'staff/approvals', 'staff/accounting'],
   marketing: ['staff', 'staff/menu', 'staff/visitors', 'staff/leads', 'staff/promos', 'staff/sourcing', 'staff/social']

@@ -31,6 +31,7 @@ You sign in through the Almash hub with your own account. Every staff role uses 
 | **Sponsored listings** | Featured and promoted listings, their numbers, ad credit and packages |
 | **Stores** | Listers' own stores, their own domains and plans |
 | **Plans** | Who is on a paid plan, the monthly total, and the lister plans |
+| **Inbox** | Chat, emails, forms and missed calls, one conversation a person |
 | **Unanswered** | Everyone who waits for us, the longest wait first |
 | **Live chat** | Visitors who write on the website, for Support |
 | **Messages** | What renters and listers wrote on a rent request |
@@ -63,6 +64,20 @@ You sign in through the Almash hub with your own account. Every staff role uses 
 4. A visitor who left the page and gave an email gets your answer by email.
 
 > Good to know: a name or a rental number in a chat is only what the visitor typed. Ask them to sign in before you talk about their rental.
+
+## The inbox {#inbox}
+> blurb: Every conversation with a person, in one place.
+
+1. Open **Inbox**. Who waits for an answer is first, then the newest. The number beside it in the menu says how many wait.
+2. Tap a conversation. Emails, the website chat, forms and missed calls of that person are in one list, oldest at the top.
+3. Write your answer and press **Send**. It goes out the way they wrote. When there is more than one way, choose **Chat** or **Email** first. Their reply comes back to the same conversation.
+4. **Take it** shows the others that you have it. Press **No answer needed** when there is nothing to say.
+5. A typed address proves nothing. When it is the address of a member you read **Is this** and their name. Press **Yes, link** only when you are sure, or **Not them**. Linking sends nothing and can be undone under **Linked conversations**.
+6. To write first, open the member in Accounts or a rent request and press the button with their email address. **History** on the account lists messages, rentals, updates and site visits, newest first.
+
+Support and Admin see every conversation. Trust and Safety sees those of members and answers by email. Finance reads those of members with money in a rental or a sale. Marketing sees its own leads.
+
+> Good to know: what renters and listers write to each other is not in the inbox. It is under **Messages** and on the rent request.
 
 ## Find, filter and sort a list {#lists}
 > blurb: The tools above each list, and the sort that stays yours.
