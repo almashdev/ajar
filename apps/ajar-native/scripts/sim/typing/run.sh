@@ -33,7 +33,8 @@ if [ "$KIND" = duo ]; then
   who lister; open_at "$listing"; hand '[["type","My rental terms (optional)","Bring it back clean and dry","typing-form-long-field-opened"]]'
   # closed and opened twice with the words typed and not saved: they stay, and the app stays open (an app closed by itself here until kit 0.121.16)
   for _ in 1 2; do fold close; fold open; done; duo rotate landscape; sleep 2; hand '[["shot","typed-and-folded-twice"]]'
-  grep -q 'Bring it back clean and dry' "$out/typed-and-folded-twice.txt" || { echo "::error::$KIND: the typed words are gone after closing and opening the phone"; bad=1; }
+  # the list of a page's parts cuts a long value: "Bring it back clea..."
+  grep -q 'Bring it back clea' "$out/typed-and-folded-twice.txt" || { echo "::error::$KIND: the typed words are gone after closing and opening the phone"; bad=1; }
   open_at "$listing"; hand '[["type","Old price for clearance (optional)","120","typing-form-lowest-field-opened"]]'
   xcrun simctl privacy "$id" grant photos rent.ajar.app; before="$(photos)"; open_at "$listing"; hand '[["press","Choose photos"],["photo","photo-library"]]'
   for _ in $(seq 30); do [ "$(photos)" -gt "$before" ] && break; sleep 2; done; look "$out/photo-in-the-listing.png"

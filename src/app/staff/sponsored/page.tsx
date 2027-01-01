@@ -33,7 +33,7 @@ export default async function Sponsored() {
       {r === 'admin' || r === 'finance' ? <><h2>Add ad credit</h2>
         <Do name="ad_credit" label="Add credit" done="Credit added."><div className="grid2">
           <label className="field"><span>Member&rsquo;s email</span><input type="email" name="email" required /></label>
-          <label className="field"><span>Amount (CAD; below zero takes credit back)</span><input type="number" inputMode="decimal" name="amount" step="0.01" required /></label>
+          <label className="field"><span>Amount (CAD; below zero takes credit back)</span><input type="number" inputMode="text" name="amount" step="0.01" required /></label>
           <label className="field"><span>Why</span><input name="note" maxLength={200} required /></label></div></Do></> : null}
       <h2>Featured packages</h2>
       <Table label="Featured packages" head={['Package', 'Where', 'Days', 'Price', ...(r === 'admin' ? ['Change'] : [])]} rows={s.packages.map((k) => [k.name, k.placement === 'home' ? 'Home and category' : 'Category', String(k.days), `${money(k.price_cents)}${k.active ? '' : ' (off)'}`,

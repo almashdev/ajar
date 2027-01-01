@@ -15,6 +15,7 @@ import { SITE } from '@/lib/site-seo';
 import { SHELL_MARK_SCRIPT } from '@/lib/native/shell';
 import { ButtonMotion } from '@almash/kit/ui/button-motion';
 import { SelectSearch } from '@almash/kit/select';
+import { Amounts } from '@almash/kit/forms/amounts';
 import { AppShellMount } from '@/features/app-shell/AppShellMount';
 import { DomGuard } from '@/lib/client-error/DomGuard'
 import { searchVerification } from '@almash/kit/src/seo/verification.ts'
@@ -40,7 +41,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   if (await storeHost()) return (
     <html lang="en-CA">
       <head><DomGuard /></head>
-      <body><StaleGuard /><a className="skip" href="#main">Skip to the content</a>{children}<ButtonMotion /><SelectSearch /></body>
+      <body><StaleGuard /><a className="skip" href="#main">Skip to the content</a>{children}<ButtonMotion /><SelectSearch /><Amounts /></body>
     </html>
   );
   return (
@@ -51,7 +52,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <StaleGuard />
         <a className="skip" href="#main">Skip to the content</a>
         {children}
-        <ButtonMotion /><SelectSearch />
+        <ButtonMotion /><SelectSearch /><Amounts />
         <AppShellMount />
       </body>
     </html>

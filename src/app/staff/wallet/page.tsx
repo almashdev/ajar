@@ -19,7 +19,7 @@ export default async function Wallets() {
     {st.role === 'admin' || st.role === 'finance' ? <><h2>Give credit</h2>
       <Do name="wallet_credit" label="Add the credit" done="Added. The member has been emailed.">
         <label className="field"><span>Member email</span><input type="email" name="email" required /></label>
-        <div className="row"><label className="field"><span>Amount in dollars</span><input name="amount" inputMode="decimal" required /></label>
+        <div className="row"><label className="field"><span>Amount in dollars</span><input name="amount" required /></label>
           <label className="field"><span>Kind</span><select name="kind" defaultValue="gift"><option value="gift">Gift</option><option value="reimbursement">Paid back</option><option value="adjust">Correction (may be below zero)</option></select></label></div>
         <label className="field"><span>Reason the member reads</span><input name="note" maxLength={300} required /></label></Do></> : null}
     <h2>Balances</h2>
