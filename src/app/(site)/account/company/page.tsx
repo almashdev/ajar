@@ -40,7 +40,7 @@ export default async function Company() {
         {d.invites.length ? <p className="note">You have an invite from {d.invites.map((i) => i.company).join(', ')}. Open the link in the invite email to join.</p> : null}
         {d.on ? <details className="card" open><summary>Start a business account</summary>
           <Form action={companySave} submit="Send for approval" testId="company-new" className="stack"><Profile /></Form>
-          <p className="small muted">We check the company and set its credit limit, usually within a business day. You become its owner.</p></details>
+          <p className="small muted" style={{ marginTop: 12 }}>We check the company and set its credit limit, usually within a business day. You become its owner.</p></details>
           : <p className="muted">Business accounts are switched off for now.</p>}
       </> : <>
         <dl className="kv" data-testid="company-facts"><dt>Company</dt><dd>{c.name}{c.legal_name ? ` (${c.legal_name})` : ''}</dd><dt>State</dt><dd>{STATUS[c.status] ?? c.status}</dd>
