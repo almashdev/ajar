@@ -1,5 +1,5 @@
--- 0269_mail_holder_todo: the colleague who has an hour to answer an email sees a To do, and only a lead that is still theirs is freed (platform REQ-142, REQ-145).
--- Corrects 0268. See docs/changes/0269_mail_holder_todo.md.
+-- 0270_mail_holder_todo: the colleague who has an hour to answer an email sees a To do, and only a lead that is still theirs is freed (platform REQ-142, REQ-145).
+-- Corrects 0268. See docs/changes/0270_mail_holder_todo.md.
 create function pg_temp.patch_fn(p_sig regprocedure, p_old text, p_new text) returns void
 language plpgsql as $$
 declare
@@ -46,4 +46,4 @@ begin
 end $$;
 revoke all on function app._mail_hold(uuid, text), app._mail_release(timestamptz) from public, anon, authenticated, service_role;
 
-update app.schema_marker set version = 269, applied_at = now();
+update app.schema_marker set version = 270, applied_at = now();

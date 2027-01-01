@@ -9,7 +9,7 @@ import { cleanName, isChrome, isThing, tagOf, unent } from './item-words.ts';
 // before every request, a redirect included; one request at a time with a pause; a page budget, a time limit and size limits.
 // The kit's guarded fetch refuses private addresses. A price is kept only when the page says it is for renting.
 /** Goes up when the reader learns more; Ajar's setting sourcing_reader is the same number, so every site is read once more. */
-export const ITEMS_READER = 8;
+export const ITEMS_READER = 9;
 export const ITEMS_AGENT = 'AjarListingsReader/1.0 (+https://ajar.rent/shops)';
 export interface Prices { day?: number; weekend?: number; week?: number; flat?: number }
 export interface SiteItem extends Prices { ref: string; title: string; tag: string; url: string; /** its photos on the shop's own website, and the page they stand on */ photos: string[]; photo_url: string | null; /** only named by the address of its page, which was not read this time */ unread?: true }
@@ -22,17 +22,19 @@ const RENT_TEXT = /(?<!\p{L})(rentals?|for rent|to rent|rent (?:a|an|our|it|the)
 const SOLD = /(?<!\p{L})(for sale|used|pre-?owned|buy now only|[àa] vendre|usag[eé]s?|clearance|liquidation|retail only|sales? only)(?!\p{L})/iu;
 
 // ---- prices ----
-const TOKEN = /\$\s?(\d{1,3}(?:[ ,]\d{3})+|\d{1,6})(?:[.,](\d{2}))?(?!\d)|(?<![\d.,])(\d{1,3}(?: \d{3})+|\d{1,6})(?:[.,](\d{2}))?\s?\$|(?<!\p{L})(half[- ]?day|demi-?journ[eé]e|4 ?weeks?|4 semaines|28 ?days?|30 ?days?|months?|monthly|mois|fin de semaine|week[- ]?ends?|week ?days?|(?:1 |one |per |a )?week(?:ly)?|7 ?(?:days?|jours)|(?:1 |une |par )?semaines?|(?:[2-689]|1[0-9]) ?(?:days?|jours|nights?)|24 ?-?(?:hours?|hrs?|h|heures?)|\d{1,2} ?-?(?:hours?|hrs?|h|heures?)|hours?|hourly|hr|heures?|minimum|overnight|nights?|nuits?|(?:1 |one |per |a |each )?(?:additional|extra|suppl\w+) (?:day|jour)|(?:1 |one |per |a )?days?|daily|(?:1 |un |par )?jours?|journ[eé]e)(?!\p{L})/giu;
+const TOKEN = /\$\s?(\d{1,3}(?:[ ,]\d{3})+|\d{1,6})(?:[.,](\d{2}))?(?!\d)|(?<![\d.,])(?!(?<=(?:days?|jours?|nights?|weeks?|semaines?)\s)(?:\d|1[0-4])\s?\$\d)(\d{1,3}(?: \d{3})+|\d{1,6})(?:[.,](\d{2}))?\s?\$|(?<!\p{L})((?:(?:1 |one |per |a |each |every )?(?:add(?:['’.\p{L}]{0,9})(?: an?)?|extra|suppl\p{L}+|next|following|second|2nd|2e) (?:rental |full |business )?|(?:each|every|per) (?:\w+ )?(?=(?:days?|nights?|24 ?h\w*) (?:after|there ?after)))(?:24 ?-?(?:hours?|hrs?|h)|days?|nights?|jours?|journ[eé]es?)(?: (?:after|there ?after))?|(?:(?:par|per|each|every) )?(?:24 ?-?(?:hours?|hrs?|h)|days?|nights?|jours?|journ[eé]es?) (?:there ?after|after|suppl\p{L}+|additionnel\p{L}*|en plus|de plus)|half[- ]?day|demi-?journ[eé]e|4 ?weeks?|4 semaines|28 ?days?|30 ?days?|months?|monthly|mois|fin de semaine|week[- ]?ends?|week ?days?|(?:1 |one |per |a )?week(?:ly)?|7 ?(?:days?|jours)|(?:1 |une |par )?semaines?|(?:[2-689]|1[0-9]) ?(?:days?|jours|nights?)|24 ?-?(?:hours?|hrs?|h|heures?)|\d{1,2} ?-?(?:hours?|hrs?|h|heures?)|hours?|hourly|hr|heures?|minimum|overnight|nights?|nuits?|(?:1 |one |per |a )?days?|daily|(?:1 |un |par )?jours?|journ[eé]e)(?!\p{L})/giu;
 type Unit = 'day' | 'weekend' | 'week' | 'other';
-const unitOf = (s: string): Unit => (/half|demi|4 ?w|4 s|28|30|month|mois|additional|extra|suppl|week ?day|minimum/i.test(s) ? 'other' : /fin de semaine|week[- ]?end/i.test(s) ? 'weekend' : /week|semaine|^7/i.test(s) ? 'week' : /^24/.test(s) ? 'day' : /hour|hr|heure|\dh|^\d+ ?-?h|night|nuit/i.test(s) ? 'other' : /^(?:[2-689]|1\d) ?/.test(s) ? 'other' : 'day');
+const unitOf = (s: string): Unit => (/half|demi|4 ?w|4 s|28|30|month|mois|add|extra|suppl|after|next|following|second|2nd|2e|(?:en|de) plus|week ?day|minimum/i.test(s) ? 'other' : /fin de semaine|week[- ]?end/i.test(s) ? 'weekend' : /week|semaine|^7/i.test(s) ? 'week' : /^24/.test(s) ? 'day' : /hour|hr|heure|\dh|^\d+ ?-?h|night|nuit/i.test(s) ? 'other' : /^(?:[2-689]|1\d) ?/.test(s) ? 'other' : 'day');
 const SKIP_GAP = /deposit|d[eé]p[oô]t|deliver|livraison|damage|waiver|clean|late|replacement|save|off\b|rabais|additional|extra|over|value|valeur|minimum|retail|sale|buy|purchase|vente|achat|msrp|reg(?:ular)?\b/i;
 /** A time that is not how long a thing is rented: "ready in 24 hours", "ships within 7 days", "30 day returns". */
 const NO_TERM = /(?<!\p{L})(?:ready|available|ships?|shipped|shipping|deliver\w*|dispatch\w*|arriv\w*|process\w*|returns?|refunds?|exchanges?|pick-?up|pr[eê]te?s?|exp[eé]di\p{L}*|livr\p{L}*|retours?)(?:\s\p{L}+){0,3}\s(?:in|within|under|en|dans|sous)\s(?:\p{L}+\s)?\d{1,3}(?:\s?(?:-|to|à)\s?\d{1,3})?[\s-]?(?:hours?|hrs?|h|heures?|(?:business |working )?days?|jours|weeks?|semaines?)(?!\p{L})|\d{1,3}[\s-]?(?:hours?|hrs?|days?|weeks?)[\s-](?:returns?|refunds?|exchanges?|warranty|guarantee|money|shipping|delivery|dispatch|turnaround|notice|trial)(?!\p{L})/giu;
 const cents = (whole: string, dec?: string) => Number(whole.replace(/[ ,]/g, '')) * 100 + Number(dec ?? 0);
+/** "$90 / day from 28 days" is the price of a long rental. */
+const LONGER = /^\s*(?:from|over|after|when|if|[àa] partir de|d[eè]s)\s(?:\p{L}+\s){0,2}(?!1\s?\p{L})\d{1,3}\s?\+?\s?(?:or more )?(?:days?|weeks?|months?|jours?|semaines?|mois)(?!\p{L})/iu;
 /** The day, weekend and week prices a short piece of text states, in cents. A price with no time beside it is not one of them. */
 export function pricesIn(text: string): Prices {
   const t = text.slice(0, 4000).replace(/[\u00a0\u202f]/g, ' ').replace(NO_TERM, ' ; ');
-  const toks = [...t.matchAll(TOKEN)].map((m) => (m[5] ? { u: unitOf(m[5]), from: m.index, to: m.index + m[0].length } : { c: cents(m[1] ?? m[3]!, m[2] ?? m[4]), from: m.index, to: m.index + m[0].length })) as Array<{ u?: Unit; c?: number; from: number; to: number }>;
+  const toks = [...t.matchAll(TOKEN)].map((m) => (m[5] ? { u: LONGER.test(t.slice(m.index + m[0].length, m.index + m[0].length + 40)) ? 'other' : unitOf(m[5]), from: m.index, to: m.index + m[0].length } : { c: cents(m[1] ?? m[3]!, m[2] ?? m[4]), from: m.index, to: m.index + m[0].length })) as Array<{ u?: Unit; c?: number; from: number; to: number }>;
   const out: Prices = {}, used = new Set<number>();
   const put = (u: Unit, c: number, before: string) => {
     if (u === 'other' || SKIP_GAP.test(before)) return;
@@ -40,8 +42,8 @@ export function pricesIn(text: string): Prices {
     if (c >= 100 && c <= max && !(out[u]! <= c)) out[u] = c;
   };
   const near = (a: number) => t.slice(Math.max(0, a - 28), a).split(/[.!?;\n|]\s|\d/).at(-1)!;
-  // "$45 / day", "$45 per day": the time belongs to the price before it
-  toks.forEach((k, i) => { const n = toks[i + 1]; if (k.c !== undefined && n?.u && /^\s?(?:\+ ?(?:tax|hst|gst|tx))?\s?(?:cad|cdn)?\s?(?:\/|per\b|par\b|a\b|an\b|la\b|le\b|each\b|\()?\s?$/i.test(t.slice(k.to, n.from)) && (/[/(]|per|par|\ba\b|each/i.test(t.slice(k.to, n.from)) || /^(per|a|par|daily|weekly)/i.test(t.slice(n.from, n.to)))) { put(n.u, k.c, near(k.from)); used.add(i).add(i + 1); } });
+  // "$45 / day", "$45 per day": the time belongs to the price before it. "Daily $45 Weekly $180" is no such pair: $45 has its time already
+  toks.forEach((k, i) => { const n = toks[i + 1], own = used.has(i - 1) ? undefined : toks[i - 1]?.u; if (k.c !== undefined && n?.u && /^\s?(?:\+ ?(?:tax|hst|gst|tx))?\s?(?:cad|cdn)?\s?(?:\/|per\b|par\b|a\b|an\b|la\b|le\b|each\b|\()?\s?$/i.test(t.slice(k.to, n.from)) && (/[/(]|per|par|\ba\b|each/i.test(t.slice(k.to, n.from)) || (!own && /^(each|every|daily|weekly)/i.test(t.slice(n.from, n.to))) || ((!own || own === 'other') && /^(per|a|par)/i.test(t.slice(n.from, n.to))))) { put(n.u, k.c, near(k.from)); used.add(i).add(i + 1); } });
   const rest = toks.filter((_, i) => !used.has(i));
   if (rest.length > 1) {
     const unitFirst = rest[0]!.u !== undefined;
@@ -57,11 +59,15 @@ export function pricesIn(text: string): Prices {
   if (out.week && out.weekend && out.week < out.weekend * 0.7) delete out.week;
   return out;
 }
+/** A day price that does not fit the item's own weekend and week is the price of an extra day, or of one day of a long rental: $20 a day beside $100 a
+ *  weekend and $200 a week. Shops do ask up to about eight days for a week, so only more than nine says it. More than five days for a weekend, or fifteen for a week, is another charge (below). */
+const misfit = (x: Prices): boolean => [[x.weekend, 3, 5], [x.week, 9, 15]].some(([c, from, to]) => !!c && !!x.day && c > x.day * from! && c <= x.day * to!);
 /** Takes out a price that cannot be the item's own: a chair of $7 with a "weekend" of $257 holds a delivery or set-up charge, and
  *  $1 beside a wheelchair is a shop's stand-in for "ask us". `low` is the lowest amount seen beside the item. */
 export function likelyPrice(x: Prices & { tag: string; low: number }): void {
-  if (x.weekend && x.weekend > x.low * 5) { delete x.weekend; if (!x.day && !x.flat && !x.week) x.flat = x.low; }
-  if (x.week && x.week > x.low * 15) { delete x.week; if (!x.day && !x.flat && !x.weekend) x.flat = x.low; }
+  const low = x.day ?? x.low; if (misfit(x)) delete x.day;
+  if (x.weekend && x.weekend > low * 5) { delete x.weekend; if (!x.day && !x.flat && !x.week) x.flat = x.low; }
+  if (x.week && x.week > low * 15) { delete x.week; if (!x.day && !x.flat && !x.weekend) x.flat = x.low; }
   if (!/^(linen|party|kitchen)$/.test(x.tag)) for (const k of ['day', 'weekend', 'week', 'flat'] as const) if (x[k] && x[k]! <= 100) delete x[k];
 }
 const hasPrice = (p: Prices) => !!(p.day || p.weekend || p.week || p.flat);
@@ -137,14 +143,14 @@ function tables(html: string, base: URL): Found[] {
       if (!cells.length) continue;
       const money = cells.map((c) => /\$|^\s*\d{1,5}(?:[.,]\d{2})?\s*$/.test(c));
       if (!money.some(Boolean) || !cells.some((c, i) => !money[i] && c.length > 2)) {
-        const h = cells.map((c) => { const u = c.length < 40 ? [...c.matchAll(TOKEN)].find((m) => m[5])?.[5] : undefined; return u ? unitOf(u) : null; });
+        const h = cells.map((c) => { const u = c.length < 40 ? [...c.matchAll(TOKEN)].find((m) => m[5])?.[5] : undefined; return !u ? null : /(?<!\p{L})(?:min|max)(?!\p{L})|number|nombre|^days$/iu.test(c) ? 'other' : unitOf(u); });
         if (h.some(Boolean)) { cols = h; continue; }
       }
       const i = cells.findIndex((c, k) => !money[k] && /\p{L}{3}/u.test(c)); if (i < 0) continue;
       const p: Prices = {};
       cells.forEach((c, k) => {
         if (k === i) return;
-        const u = cols[k]; if (u && u !== 'other') { const m = /\$?\s?(\d{1,3}(?:,\d{3})+|\d{1,6})(?:\.(\d{2}))?/.exec(c), v = m ? cents(m[1]!, m[2]) : 0; if (v >= 100 && v <= 5_000_000) p[u] = v; } else if (!u) for (const [x, v] of Object.entries(pricesIn(c)) as Array<['day', number]>) p[x] ??= v;
+        const u = cols[k]; if (u && u !== 'other') { const m = /\$?\s?(\d{1,3}(?:,\d{3})+|\d{1,6})(?:\.(\d{2}))?/.exec(c), v = m ? cents(m[1]!, m[2]) : 0; if (v >= 100 && v <= 5_000_000) p[u] ??= v; /* the first column of a kind is the item's: "First day | Xtra day | Week" */ } else if (!u) for (const [x, v] of Object.entries(pricesIn(c)) as Array<['day', number]>) p[x] ??= v;
       });
       if (!hasPrice(p)) Object.assign(p, pricesIn(cells.join(' | ')));
       if (p.day && p.week && p.week < p.day) delete p.week;

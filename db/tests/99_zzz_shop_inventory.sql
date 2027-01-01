@@ -46,6 +46,7 @@ select test.eq('three things for two branches; weapons, boats, cars and phone nu
 select test.eq('an address that is not a web address is dropped', (select url from app.source_item where business_id = :'b1' and ref = 'aaaaaaaa03'), null);
 select app.source_site_save(jsonb_build_object('ids', jsonb_build_array(:'b2'), 'whole', true, 'state', 'ok', 'reader', 5, 'rents', true, 'items', '[{"ref": "bbbbbbbb01", "title": "Hammer drill", "tag": "tools", "day": 4000, "url": "https://peak-tools.test/drill"}, {"ref": "bbbbbbbb02", "title": "Party tent 10x10", "tag": "party", "day": 9000, "url": "https://peak-tools.test/tent"}]'::jsonb));
 select test.eq('a site that was read is not due again', jsonb_array_length(app.source_sites_due('{"region": "BC"}') -> 'sites'), 1);
+select test.ok('a newer reader reads every site once more, with no setting to follow (0269)', jsonb_array_length(app.source_sites_due('{"region": "BC", "reader": 999}') -> 'sites') > 1);
 
 -- a doubtful shop is hidden until its own website shows what it rents, and then stays listed at the next import
 select test.eq('hidden before', app.api('stock', '{"q": "wheelchair"}') ->> 'total', '0');
