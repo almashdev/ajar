@@ -5,7 +5,7 @@ import { boot, setting } from '@/server/site';
 
 // An email to one of our desks (REQ-142). Cloudflare hands each one to our mail worker, which signs it with MAIL_IN_SECRET and sends it here;
 // anything unsigned is refused, and without the secret the door is shut. The bank's note about an e-Transfer to our payment address (Settings:
-// etransfer_email, which may be another address) goes to app.bank_receipt_take (0268). A customer's email becomes a lead (app.inbound_mail_take), which code,
+// etransfer_email, which may be another address) goes to app.bank_receipt_take (0269). A customer's email becomes a lead (app.inbound_mail_take), which code,
 // the website's AI, an agent and then a person answer. A failure answers 500, so the worker sends it again.
 export const dynamic = 'force-dynamic';
 const DESKS = ['hello', 'support', 'billing', 'privacy'].map((d) => `${d}@ajar.rent`);

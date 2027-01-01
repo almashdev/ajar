@@ -7,7 +7,7 @@ import { money, when } from '@/lib/format';
 import { staffDo } from '@/server/actions/staff';
 import type { Result } from '@/features/forms/Form';
 
-/** The e-Transfers our bank wrote about (0268). The kit draws the list; here are Ajar's words, its buttons and the answer. */
+/** The e-Transfers our bank wrote about (0269). The kit draws the list; here are Ajar's words, its buttons and the answer. */
 export function BankBox({ data }: { data: BankReceiptData }) {
   const [res, setRes] = useState<Result | null>(null);
   const router = useRouter();
