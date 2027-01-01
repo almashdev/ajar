@@ -1,4 +1,4 @@
--- 0261 the pick is the whole thing (REQ-053, platform REQ-148). On the live site "Ladder" picked a "Ladder Frame" (a scaffold part), "Party
+-- 0262 the pick is the whole thing (REQ-053, platform REQ-148). On the live site "Ladder" picked a "Ladder Frame" (a scaffold part), "Party
 -- tent" picked "Tent Hooks", "Chairs" picked the work of setting chairs up, "Speaker" a microphone stand and "Camping tent" a 10x20 pop-up
 -- tent. Three causes, each closed here: what stands after " - " was cut away before it was read, the list of parts was short, and nothing
 -- stopped a price that is far too low for the thing. Test: db/tests/99_zzzzzzzzzzzzzzzzzzzzzzzzz_by_category.sql, with those titles.
@@ -26,7 +26,7 @@ create function app.pick_fits(p_word text, p_never text, p_title text) returns b
       and h !~* '^\s*(housses?|couvre|installation|montage|livraison|poids|supports?|m[eè]ches?|lames?|piquets?|planchers?|murs?|batteries)\M'
     from (select regexp_replace(p_title, '(,|\(| [+&] |\mw/|\m(with|without|incl\.?|includ\w*|and|avec|sans|et)(\M| )).*$', '', 'i') as h,
       '\m(bits?|blades?|chains?|covers?|weights?|stands?|batter(y|ies)|chargers?|racks?|locks?|hitch(es)?|stabili[sz]ers?|levell?ers?|legs?|pegs?|poles?|stakes?|straps?|cases?|bags?|adapt[eo]rs?|cables?|cords?|mounts?|brackets?|side ?walls?|walls?|helmets?|cushions?|pads?|sash(es)?|hoses?|nozzles?|wands?|tips?|lens(es)?|filters?|tripods?|horses?|guides?|jacks?|blowers?|heaters?|lights?|lighting|fans?|floor(s|ing)?|carts?|doll(y|ies)|carriers?|seats?|pumps?|parts?|accessor(y|ies)|attachments?|kit for|remotes?|solutions?|detergents?|shampoos?|chemicals?|delivery|set[ -]?up|tear[ -]?down|take[ -]?down|labou?r|services?|install(ation|ing)?|repairs?|frames?|hooks?|mic(rophone)?s?|ties?|bands?|bows?|nuts?|clamps?|cages?|rigs?|risers?|gimbals?|housings?|pedals?|windows?|doors?|curtains?|liners?|rails?|skirts?|panels?|ballasts?|sand ?bags?|anchors?|ropes?|hardware|shel(f|ves)|trays?|ramps?|wheels?|t[iy]res?|games?|toss|deposit|waiver|operator|shash\w*|connectors?|controls?|controllers?)\M' as a) x $$;
--- As 0257, and a price under a tenth of what the cheapest ones of the kind ask (the fifth lowest, once there are five) is not
+-- As 0257, and a price under a tenth of what the cheapest ones of the kind ask (the third lowest, once there are three) is not
 -- picked and not shown: a part with a name nobody thought of is always far cheaper than the thing.
 create or replace function app.pick_rows(p_lat float8, p_lng float8, p_code text default null, p_me uuid default null) returns table (code text, src text, id uuid, km float8, cents integer) language sql stable security definer set search_path = app, pg_temp as $$
   with k as materialized (select x.code, x.word, x.never, c.cat, 'kind:' || x.fact as f from app.pick_kinds() x cross join unnest(string_to_array(x.cats, ',')) c(cat) join app.category g on g.id = c.cat and g.active where p_code is null or x.code = p_code),
@@ -43,7 +43,7 @@ create or replace function app.pick_rows(p_lat float8, p_lng float8, p_code text
    where l.km <= 100) u order by u.code),
   -- read kind by kind: Postgres keeps only the last 32 patterns, and mixed kinds took ten times as long
   r as materialized (select c.code, c.src, c.id, c.km, c.cents from c where app.pick_fits(c.word, c.never, c.title)),
-  low as (select r.*, nth_value(r.cents, 5) over (partition by r.code order by r.cents, r.id rows between unbounded preceding and unbounded following) as mid from r)
+  low as (select r.*, nth_value(r.cents, 3) over (partition by r.code order by r.cents, r.id rows between unbounded preceding and unbounded following) as mid from r)
   select low.code, low.src, low.id, low.km, low.cents from low where low.mid is null or low.cents * 10 >= low.mid $$;
 select pg_temp.patch_fn('app.item_ask_chase(timestamptz)'::regprocedure, 'app.pick_fits((select k.word from app.pick_kinds() k where k.code = ch.pick), l.title)', '(select app.pick_fits(k.word, k.never, l.title) from app.pick_kinds() k where k.code = ch.pick)');
 do $$ declare f regprocedure; begin
@@ -52,4 +52,4 @@ do $$ declare f regprocedure; begin
     execute format('grant execute on function %s to service_role', f);
   end loop;
 end $$;
-update app.schema_marker set version = 261, applied_at = now();
+update app.schema_marker set version = 262, applied_at = now();

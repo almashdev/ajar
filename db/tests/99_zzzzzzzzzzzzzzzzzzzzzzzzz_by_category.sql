@@ -25,7 +25,7 @@ select test.ok('the lowest price a day, a weekend counted as two', pg_temp.pick(
 select test.ok('a part for the thing is never the thing', (select bool_and(app.pick_fits(k.word, k.never, v.t) = v.ok) from app.pick_kinds() k join (values ('drill', 'Drill bit set', false), ('drill', 'Battery for cordless drill', false), ('drill', 'Hammer drill with bits', true), ('drill', '18V battery drill', true), ('saw', 'Saw blade', false), ('saw', 'Tile saw, blade included', true),
   ('chairs', 'Chair cover', false), ('chairs', 'White folding chair', true), ('chairs', 'Bar stool', false), ('party_tent', 'Tent weight', false), ('party_tent', '20x20 frame tent with side walls', true), ('speaker', 'Speaker stand', false), ('speaker', 'JBL speaker', true), ('camera', 'Camera battery', false), ('bike', 'Bike rack', false), ('bike', 'Mountain bike', true),
   ('trailer', 'Trailer hitch lock', false), ('ladder', 'Ladder stabilizer', false), ('floor_cleaner', 'Floor fan', false), ('floor_cleaner', 'Carpet cleaner', true)) v(c, t, ok) on v.c = k.code));
--- 0261: what the live site picked on Jan 1 2027, and what stood beside it
+-- 0262: what the live site picked on Jan 1 2027, and what stood beside it
 select test.eq('parts, services and games are refused, the thing is taken', (select string_agg(k.code || ': ' || v.t, '; ') from app.pick_kinds() k join (values ('ladder', 'Ladder Frame', false), ('ladder', 'Ladder Toss Game', false), ('ladder', 'Ladder Hoist - 35'' 200lb', false), ('ladder', 'Ladder - Step 8''', true), ('ladder', '10'' Step Ladder - fibreglass', true),
   ('party_tent', 'Tent Hooks', false), ('party_tent', 'Marquee Side Wall - Window -10 Ft', false), ('party_tent', 'Tent Package C 151 - 200 Guests', false), ('party_tent', 'Marquee letters and numbers', false), ('party_tent', '10'' x 10'' Marquee Tent', true), ('party_tent', '20x20 frame tent with side walls', true),
   ('chairs', 'Chair - Set Up', false), ('chairs', 'Chair - Teardown', false), ('chairs', 'Chair Tie - Poly 8"x110"', false), ('chairs', 'Child - Folding Chair - White', false), ('chairs', 'Folding Chair - Plastic Black', true),
@@ -44,7 +44,7 @@ select test.ok('nothing of a kind: null, never another kind', pg_temp.pick('{"ki
 select test.throws('no days', $$select app.api('pick', '{"kind": "drill"}')$$, 'Choose a first day');
 select test.throws('a day that has passed', $$select app.api('pick', '{"kind": "drill", "start": "2020-01-01"}')$$, 'Choose a first day');
 select test.ok('the tiles say the same price', app.api('kinds', '{"place": "kindton"}') @> '[{"code": "drill", "open": true, "from_cents": 2500, "per": "a day", "href": "/pick?kind=drill"}, {"code": "bike", "open": false, "from_cents": null}]');
--- a part with a name nobody thought of: far under the price of the others, so never picked and never the price on the tile (0261)
+-- a part with a name nobody thought of: far under the price of the others, so never picked and never the price on the tile (0262)
 insert into app.source_item (business_id, tag, title, category_id, ref, price_day_cents, seq) select '00000000-0000-4000-8000-00000000cd01', 'tools', 'Kind drill ' || t, 'tools', 'kindlow' || n, d, 20 + n from (values (1, 'whatsit', 150), (2, 'blue', 2600), (3, 'red', 2700), (4, 'green', 2800), (5, 'small one', 400)) v(n, t, d);
 select test.eq('a price far under the others is not picked, a low one is', pg_temp.pick() ->> 'title', 'Kind drill small one');
 select test.ok('and the tile says the same', app.api('kinds', '{"place": "kindton"}') @> '[{"code": "drill", "from_cents": 400}]');
