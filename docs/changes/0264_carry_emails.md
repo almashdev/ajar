@@ -1,4 +1,4 @@
-# 0263: emails at the right moment
+# 0264: emails at the right moment
 
 Each email is raised by the database, once (table `app.notice_once`), and sent by two new jobs of the minute tick: `notice_moments` (every minute) and `notice_rounds` (every quarter of an hour).
 
