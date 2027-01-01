@@ -1,3 +1,4 @@
+import { stop } from '@almash/kit/time';
 import { directionsTo } from '@almash/kit/native-app/directions';
 import type { Block, Field } from '@almash/kit/native-app/view';
 import { api, said } from '@/lib/db/repo';
@@ -69,8 +70,8 @@ view({
     b.push({ t: 'kv', rows }, { t: 'button', label: 'See the listing', kind: 'quiet', to: `/listing/${r.slug}` });
     if (r.pickup_area && (r.status === 'confirmed' || r.status === 'active') && (v.handoff?.method ?? 'pickup') === 'pickup' && renter) b.push({ t: 'button', label: 'Directions to the pickup area', kind: 'quiet', to: directionsTo(`${r.pickup_area}, Canada`) });
     if (r.status === 'accepted' && !past) b.push(renter ? payPanel(r, m) : { t: 'note', tone: 'accent', text: 'Accepted. The rental is confirmed as soon as the renter pays.' });
-    if (v.terms?.signed_at) b.push({ t: 'quiet', text: `Rental terms signed ${when(v.terms.signed_at)}.${v.terms.document_id ? '' : ' The signed copy is being made.'}` }, ...(v.terms.document_id ? [download('Download the signed copy', `/account/documents/${v.terms.document_id}`, 'ajar-rental-terms.pdf')] : []));
-    if (r.status === 'cancelled' && v.terms?.cancelled_by) b.push({ t: 'note', tone: 'warn', text: `Cancelled by ${WHO[v.terms.cancelled_by] ?? v.terms.cancelled_by}${v.terms.cancelled_at ? ` ${when(v.terms.cancelled_at)}` : ''}.${v.terms.cancel_reason ? ` "${v.terms.cancel_reason}"` : ''}` });
+    if (v.terms?.signed_at) b.push({ t: 'quiet', text: `Rental terms signed ${stop(when(v.terms.signed_at))}${v.terms.document_id ? '' : ' The signed copy is being made.'}` }, ...(v.terms.document_id ? [download('Download the signed copy', `/account/documents/${v.terms.document_id}`, 'ajar-rental-terms.pdf')] : []));
+    if (r.status === 'cancelled' && v.terms?.cancelled_by) b.push({ t: 'note', tone: 'warn', text: `Cancelled by ${WHO[v.terms.cancelled_by] ?? v.terms.cancelled_by}${v.terms.cancelled_at ? ` ${stop(when(v.terms.cancelled_at))}` : '.'}${v.terms.cancel_reason ? ` "${v.terms.cancel_reason}"` : ''}` });
     for (const x of v.refunds ?? []) b.push({ t: 'quiet', text: `Refund of ${$(x.amount_cents)}: ${x.status === 'done' ? 'sent to your card' : x.status === 'failed' ? 'our team is looking into it' : x.status === 'waiting' ? 'our team checks it first' : x.status === 'declined' ? 'not approved. Send our team a message if you do not agree' : 'on its way'}.` });
     if (m) for (const x of moneyLines(m)) b.push({ t: 'quiet', text: x });
     if (m && ['confirmed', 'active', 'returned', 'closed', 'cancelled'].includes(m.status)) {
@@ -209,7 +210,7 @@ view({
 function checkinBlocks(rid: string, ci: Checkin, picture: (key: string) => string): Block[] {
   const n = ci.next, photos = n ? ci.photos.filter((p) => p.visit_id === n.id) : [], done = ci.visits.filter((v) => v.status === 'done');
   const b: Block[] = [{ t: 'h2', text: 'Monthly check-in visit' }, { t: 'quiet', text: `On a long rental, the lister looks the item over with the renter about every ${ci.settings.interval_days} days: ${ci.settings.place_text.toLowerCase()}. About 15 minutes, never charged.` },
-    { t: 'p', text: n ? (n.slot_at ? `Booked for ${when(n.slot_at)}.` : `The next one is due around ${day(n.due_on)}.`) : 'No check-in visit is open right now.' }];
+    { t: 'p', text: n ? (n.slot_at ? `Booked for ${stop(when(n.slot_at))}` : `The next one is due around ${day(n.due_on)}.`) : 'No check-in visit is open right now.' }];
   if (n && ci.role === 'renter') b.push(n.slots.length ? form('pick', n.slot_at ? 'Change the time' : 'Book this time', 'checkin_pick', [select('at', 'A time', n.slots.map((t): [string, string] => [t, when(t)]), n.slot_at ?? n.slots[0], true)], { visit: n.id })
     : { t: 'quiet', text: 'Times open five days before the check-in visit is due. Message the lister for another day.' });
   if (n && ci.role === 'lister') {
@@ -241,7 +242,7 @@ view({
     if (m.completed_at) b.push(...results(m, 'Your check (complete)', picture));
     else {
       const group = `check:${rid}:${stage}`;
-      if (h.last && !m.photos.length) b.push({ t: 'card', blocks: [{ t: 'h3', text: 'Still like at the last return?' }, { t: 'quiet', text: `Your check of ${when(h.last.at)}. If the item still looks like this, use these photos and answers. If not, take your own below.` },
+      if (h.last && !m.photos.length) b.push({ t: 'card', blocks: [{ t: 'h3', text: 'Still like at the last return?' }, { t: 'quiet', text: `Your check of ${stop(when(h.last.at))} If the item still looks like this, use these photos and answers. If not, take your own below.` },
         ...h.last.photos.map((p): Block => ({ t: 'image', src: picture(p.key), alt: `${m.items[p.item]?.label ?? 'The item'}, at the last return`, ratio: 1.33 })), button('This is accurate', 'last')] });
       b.push({ t: 'h2', text: 'Photos' }, ...m.items.flatMap((it, i): Block[] => [...m.photos.filter((p) => p.item === i).map((p): Block => ({ t: 'image', src: picture(p.key), alt: `${it.label}, photo`, ratio: 1.33 })), photo(`Photos: ${it.label}${it.photo ? ' (needed)' : ''}`, 'photo', { item: String(i), stage }, { group, max: 60, already: m.photos.length, keys: m.photos.map((p) => p.key), hold: true, by: 'item' })]));
       const fields: Field[] = m.items.flatMap((it, i) => {

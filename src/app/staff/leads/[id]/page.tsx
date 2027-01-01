@@ -1,3 +1,4 @@
+import { stop } from '@almash/kit/time';
 import { CallButton } from '@/features/staff/CallButton';
 import { LEAD_STATE, sayState } from '@/features/staff/words';
 import Link from 'next/link';
@@ -42,7 +43,7 @@ export default async function LeadDetail({ params }: { params: Promise<{ id: str
             <label className="field"><span>Next step</span><input type="text" name="next_step" maxLength={200} defaultValue={l.next_step ?? ''} /></label></Do>
         </div>
       </div>
-      {l.typed.length ? <><h2>Forms and phone box</h2><ul className="thread" data-testid="lead-typed">{l.typed.map((t, i) => <li key={i}><small>{when(t.at)}</small>{sourceWords({ source: t.form.endsWith('_box') ? 'phone_box' : t.sent ? 'website' : 'unfinished_form', form: t.form }, FORM_WORDS)}{t.about ? `, on ${t.about}` : ''}{t.asked_at ? `. We emailed a link to finish it ${when(t.asked_at)}.` : ''}</li>)}</ul></> : null}
+      {l.typed.length ? <><h2>Forms and phone box</h2><ul className="thread" data-testid="lead-typed">{l.typed.map((t, i) => <li key={i}><small>{when(t.at)}</small>{sourceWords({ source: t.form.endsWith('_box') ? 'phone_box' : t.sent ? 'website' : 'unfinished_form', form: t.form }, FORM_WORDS)}{t.about ? `, on ${t.about}` : ''}{t.asked_at ? `. We emailed a link to finish it ${stop(when(t.asked_at))}` : ''}</li>)}</ul></> : null}
       <h2>Notes</h2>
       {l.notes.length ? null : <p className="muted">No notes yet.</p>}
       <ul className="thread">{l.notes.map((n, i) => <li key={i}><small>{n.author ?? 'Staff'} · {when(n.at)}</small>{n.body}</li>)}</ul>

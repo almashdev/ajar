@@ -1,3 +1,4 @@
+import { stop } from '@almash/kit/time';
 import 'server-only';
 import type { Block, MapDot } from '@almash/kit/native-app/view';
 import { SOCIAL_EMPTY, SOCIAL_INTRO, STATE_WORDS, ACTION_WORDS, channelName, dayName, formatName, monthName, planSummary, postActions, type SocialPlan } from '@almash/kit/social';
@@ -29,7 +30,7 @@ page({
   get: async (c) => {
     const g = await asStaff<G>('staff_read', 'search_console');
     if (g.status === 'not_connected') return { title: 'Search Console', blocks: [p('Not connected yet. Once connected, the site reads search figures once a day and submits the sitemap by itself.'), note('accent', `An Admin connects it on the website.`)] };
-    return { title: 'Search Console', blocks: [quiet(`${g.account_email ? `Connected as ${g.account_email}. ` : ''}${g.last_sync_at ? `Last read ${when(g.last_sync_at)}, for ${g.window_start} to ${g.window_end}.` : 'Waiting for the first sync.'}${g.sitemap_at ? ` Sitemap submitted ${when(g.sitemap_at)}.` : ''}`),
+    return { title: 'Search Console', blocks: [quiet(`${g.account_email ? `Connected as ${g.account_email}. ` : ''}${g.last_sync_at ? `Last read ${when(g.last_sync_at)}, for ${g.window_start} to ${g.window_end}.` : 'Waiting for the first sync.'}${g.sitemap_at ? ` Sitemap submitted ${stop(when(g.sitemap_at))}` : ''}`),
       ...(g.last_error ? [note('bad', g.last_error)] : []),
       { t: 'stats', items: [{ label: 'Clicks', value: String(g.clicks) }, { label: 'Times shown', value: String(g.impressions) }, { label: 'Click rate', value: pct(g.ctr) }, { label: 'Average position', value: g.position === null ? '' : Number(g.position).toFixed(1) }] },
       h2('Pages'), { t: 'table', head: ['Page', 'Clicks', 'Shown', 'Rate', 'Position'], right: [1, 2, 3, 4], rows: g.pages.map((x) => [x.path, String(x.clicks), String(x.impressions), pct(x.ctr), x.position === null ? '' : Number(x.position).toFixed(1)]) },
@@ -173,7 +174,7 @@ page({
       h2('Requests'), kv([['Requests followed', d.requests.asked], ['Passed on', d.requests.passed_on], ['Answered with a yes', d.requests.answered], ['Waiting now', d.requests.waiting]]),
       h2('Shops to phone for a renter'), quiet(d.requests.calls.length ? 'Phone the nearest shop, then press what it said: the renter is told at once.' : 'Nobody to phone.'),
       ...d.requests.finish.map((f) => card([p(`Finish this booking: ${f.title}, ${dayRange(f.start_date, f.end_date)}`), p(`${f.renter} ${f.renter_phone ?? ''} ${f.renter_email}`), p(`${f.business} ${f.business_phone ?? ''}`), quiet(f.needs)])),
-      ...d.requests.calls.map((x) => card([p(`${x.title}, ${dayRange(x.start_date, x.end_date)}`), quiet(`${x.renter} asked ${when(x.created_at)}. ${x.needs}`), quiet([x.renter_phone, x.renter_email].filter(Boolean).join(', ')),
+      ...d.requests.calls.map((x) => card([p(`${x.title}, ${dayRange(x.start_date, x.end_date)}`), quiet(`${x.renter} asked ${stop(when(x.created_at))} ${x.needs}`), quiet([x.renter_phone, x.renter_email].filter(Boolean).join(', ')),
         ...x.shops.flatMap((s) => [p(`${whoWord(s)} ${s.phone ?? ''}`), button('It said yes', 'lead_call', { chain_id: x.chain_id, item_id: s.item_id, answer: 'yes' }, { confirm: `Tell ${x.renter_first} that ${s.name} said yes?` }), button('It said no', 'lead_call', { chain_id: x.chain_id, item_id: s.item_id, answer: 'no' }, { quiet: true })])])),
       h2('Invitations'), quiet(inviteState(d.invites)), kv([['Ready', d.invites.ready], ['Held', d.invites.held], ['No email on record', d.invites.no_email], ...inviteRows(d.invites)]),
       h2('Claims'), quiet(d.claims.length ? 'To check a claim, find the phone number on the website of the shop, call it, and ask. Never use a number the person gives you.' : 'No claim yet. "Claim this business" on a shop page starts one.'),
