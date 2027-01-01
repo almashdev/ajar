@@ -9,7 +9,7 @@ export default function PhotoCredits() {
   return (
     <Page title="Photo credits" path="/photo-credits" lead="An item with no picture of its own shows an example of its kind. These people made the example photos. Each one is cropped and resized.">
       {list.length ? <ul>{list.map((c) => { const url = deed(c.licence); return (
-        <li key={c.small}>{c.source ? <a href={c.source} rel="noopener nofollow" target="_blank">{`Photo of the kind ${c.kind}`}</a> : `Photo of the kind ${c.kind}`}, by {c.author}, {url ? <a href={url} rel="noopener nofollow" target="_blank">{c.licence}</a> : c.licence}</li>
+        <li key={c.small}>{c.source ? <a href={c.source} rel="noopener nofollow" target="_blank">{`${c.kind.charAt(0).toUpperCase()}${c.kind.slice(1)} photo`}</a> : `${c.kind.charAt(0).toUpperCase()}${c.kind.slice(1)} photo`}, by {c.author}, {url ? <a href={url} rel="noopener nofollow" target="_blank">{c.licence}</a> : c.licence}</li>
       ); })}</ul> : <p>Every example picture on Ajar today is Ajar&rsquo;s own drawing.</p>}
     </Page>
   );
