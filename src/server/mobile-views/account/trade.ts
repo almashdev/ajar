@@ -72,12 +72,12 @@ view({
   route: '/account/history', auth: 'member',
   get: async (c) => {
     const listing = /^[0-9a-f-]{36}$/.test(c.query.get('listing') ?? '') ? c.query.get('listing')! : '';
-    const order_ = c.query.get('order') === 'newest' ? 'newest' : 'oldest', page = Math.max(1, Math.min(1000, Number(c.query.get('page')) || 1));
+    const order_ = c.query.get('order') === 'oldest' ? 'oldest' : 'newest', page = Math.max(1, Math.min(1000, Number(c.query.get('page')) || 1));
     const h = await api<{ count: number; days: number; earnings_cents: number; listings: Array<{ id: string; title: string }>; rows: Array<{ id: string; number: string; title: string; start_date: string; end_date: string; days: number; earnings_cents: number; status: string }> }>('rental_history', { account_id: me(c).id, ...(listing ? { listing_id: listing } : {}), order: order_, page });
     const q = (o: Record<string, string>) => `/account/history?${new URLSearchParams({ ...(listing ? { listing } : {}), order: order_, ...o })}`;
     return { title: 'Rental history', path: '/account/history', blocks: [
       { t: 'stats', items: [{ label: 'rentals', value: String(h.count) }, { label: 'rental days', value: String(h.days) }, { label: 'you earn', value: money(h.earnings_cents) }] },
-      form('filter', 'Show', 'filter', [select('listing', 'Listing', [['', 'All listings'], ...h.listings.map((l): [string, string] => [l.id, l.title])], listing), select('order', 'Order', [['oldest', 'Oldest first'], ['newest', 'Newest first']], order_)]),
+      form('filter', 'Show', 'filter', [select('listing', 'Listing', [['', 'All listings'], ...h.listings.map((l): [string, string] => [l.id, l.title])], listing), select('order', 'Order', [['newest', 'Newest first'], ['oldest', 'Oldest first']], order_)]),
       { t: 'list', empty: 'No rentals on your listings yet.', items: h.rows.map((r) => ({ id: r.id, title: r.title, detail: `${r.number}, ${day(r.start_date)} to ${day(r.end_date)}, ${plural(r.days, 'day')}, ${HSTATUS[r.status] ?? r.status}`, trailing: money(r.earnings_cents) })) },
       { t: 'chips', items: [...(page > 1 ? [{ label: 'Previous 50', to: q({ page: String(page - 1) }) }] : []), ...(h.rows.length === 50 ? [{ label: 'Next 50', to: q({ page: String(page + 1) }) }] : [])] }
     ] };

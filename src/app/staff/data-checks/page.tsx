@@ -17,7 +17,7 @@ export default async function DataChecksPage() {
       <li key={a.id} className="card stack">
         <p><Link href={`/staff/accounts/${a.id}`}><strong>{a.name}</strong></Link>{a.lister_status !== 'none' ? `, lister: ${sayState(LISTER_STATE, a.lister_status).toLowerCase()}` : ''}{a.reminded_at ? <span className="small muted"> · emailed {when(a.reminded_at)}</span> : null}</p>
         {readIssues(a.issues).map((i) => (<div key={i.key} className="stack">
-          <p className="small"><span className={`badge ${i.severity === 'blocking' ? 'bad' : 'warn'}`}>{i.severity === 'blocking' ? 'Must fix' : 'Check'}</span> <strong>{i.label}.</strong> {i.message} <span className="muted">{i.fix}</span></p>
+          <p className="small"><span className={`badge ${i.severity === 'blocking' ? 'bad' : 'warn'}`}>{i.severity === 'blocking' ? 'Must fix' : 'Check'}</span> <strong>{i.label}.</strong> {i.message} <span className="muted">{i.fix?.replace(/ \(\/[^)]*\)/g, '')}</span></p>
           <AnswerForms issue={i} id={a.id} /></div>))}
         <RemindForm id={a.id} />
       </li>))}</ul>}
