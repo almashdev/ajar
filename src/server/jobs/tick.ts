@@ -22,7 +22,7 @@ import { runPhotoRenders } from '@almash/kit/photos';
 import { renderProviders } from '@/integrations/renders';
 import { storage } from '@/integrations/storage';
 import { appUrl, env } from '@/lib/env';
-import { sendAll, sendEmail } from '@/server/mail';
+import { sendAll, sendEmail, type Notice } from '@/server/mail';
 import { renderEmail } from '@/emails/templates';
 import { runPdfJobs, signedCopyHandler } from '@almash/kit/src/esign/flow.ts';
 import { documents, esign } from '@/integrations/esign';
@@ -71,6 +71,12 @@ async function leadFollow(): Promise<unknown> {
   for (const l of r.new) await sendEmail('staff_lead_new', r.staff, { id: l.id, what: `${(FORM_WORDS[l.form] ?? 'a form').toLowerCase()} not sent` });
   for (const f of r.finish) await sendEmail('renter_finish_request', f.to, { form: f.form, path: finishPath(f.form, f.about), unsubscribe: unsubscribeUrl(f.to) });
   return { new: r.new.length, emails: r.finish.length, todos: r.todos, freed: r.freed, won: r.won };
+}
+
+/** Emails about a moment (0264): offers, starts, leads, fees; and every quarter of an hour balances, payouts, the week and offers by email.
+ *  The database decides who hears what, once. */
+async function notices(call: 'notice_moments' | 'notice_rounds'): Promise<unknown> {
+  return { notices: await sendAll((await api<{ notices: Notice[] }>(call)).notices) };
 }
 
 /** REQ-132: a greeting on every holiday. Without a mailing address the database opens nothing. */
@@ -465,6 +471,8 @@ const JOB_LIST: Job[] = [
   // REQ-108 (0110): a message with no reply in 10 minutes opens one To do
   { name: 'reply_watch', every: 1, run: async () => (await repo()).rpc('reply_watch', {}, { schema: 'app', context: { job: 'reply_watch' } }) },
   { name: 'lead_follow', every: 1, run: leadFollow },
+  { name: 'notice_moments', every: 1, run: () => notices('notice_moments') },
+  { name: 'notice_rounds', every: 15, run: () => notices('notice_rounds') },
   { name: 'lead_chase', every: 1, run: chase },
   { name: 'cars_send', every: 5, run: sendCars },
   { name: 'shop_claims', every: 5, run: claimsDue },

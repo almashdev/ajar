@@ -57,7 +57,7 @@ You sign in through the Almash hub with your own account. Every staff role uses 
 ## Who is waiting {#waiting}
 > blurb: Unanswered, Messages and Live chat.
 
-1. **Unanswered** lists rent requests nobody answered, messages with no reply for an hour and new leads nobody owns. The longest wait is first. Open one and answer it there. **Also:** on a To do means that the same person has more than one thing waiting. Do them all in one contact, then press **Done**.
+1. A new request or lead that nobody takes alerts the team again and again, every half an hour in the daytime, until somebody takes it or answers. **Unanswered** lists rent requests nobody answered, messages with no reply for an hour and new leads nobody owns. The longest wait is first. Open one and answer it there. **Also:** on a To do means that the same person has more than one thing waiting. Do them all in one contact, then press **Done**.
 2. **Messages** lists what renters and listers wrote on a rent request, newest first. **Needs a reply** means that one of them wrote last.
 3. **Live chat** is for Support. The assistant answers first. Press **Take this chat** when a person is needed, and **Hand back** when the assistant can go on. A chat that waits for a person stays open until somebody answers. After 3 hours the team is alerted again, and a visitor who left an email gets one note that says we have the question. The assistant shows items for rent as cards in the live chat. A visitor can press I like it or Not for me on each. You read both beside the chat, as Likes and Not for them: offer what they liked and leave out the rest.
 4. A visitor who left the page and gave an email gets your answer by email.
@@ -139,7 +139,8 @@ Returned | The item is back; the hold is released.
 2. If it is fine, press **Approve and publish**.
 3. If something must change, write what and press **Send to the lister**.
 4. You can improve the search words of a listing and press **Save search copy**.
-5. Open Lister profiles. Press **Approve**, or **Do not approve** with a reason.
+5. Open Lister profiles. Press **Approve**. To decline, open **Do not approve**, write why and press **Decline and tell them**: the lister gets your words by email.
+6. Something is missing? Open **Ask for more**, write what you need and press **Send the question**. The profile stays in the list until you decide.
 
 > Watch out: never approve a listing that shows a phone number, an email or a web address in its words or photos. Members talk through Ajar.
 
@@ -154,6 +155,7 @@ Returned | The item is back; the hold is released.
 6. A card dispute comes as an urgent alert and a to do with its due date; the lister's payout for that rental is held until it ends.
 7. An e-Transfer arrived: open **Record an e-Transfer**, enter the reference, the exact amount and the bank's reference, and press **Record it**. The rental is booked and the lister's share is worked out the same way as for a card. Each bank reference works once.
 8. A payout held by the risk check says why. Only an Admin lifts it, after looking at the account; while an account is suspended nobody can.
+9. **Money owed to us** lists every rental with an amount that is late. The renter gets a reminder every few days with each open amount, until it is paid or they say an e-Transfer was sent. Finance gets the list by email each morning. A renter who was reminded several times needs a call.
 
 > Important: a refund cannot be taken back. Check the request and its messages first.
 
@@ -175,8 +177,9 @@ Returned | The item is back; the hold is released.
 Ajar earns on both ends of every rental: the renter pays a service fee on top of the rental price, and the lister pays a commission out of it.
 
 1. Open **Fees** to read the rates for a caller. A lister's own rate wins over the category's; the category's wins over the default.
-2. Admin and Finance: type a percent beside a category and press **Save**. Leave the box empty to use the default.
-3. To give one lister their own rate, fill in **Give a lister their own rate** with their email, choose which fee and press **Save the rate**.
+2. Admin and Finance: type a percent beside a category, choose the day it starts and press **Save**. Leave the percent empty to use the default. The listers who pay that commission get an email about ten minutes later, so a slip can be put right.
+3. A change that starts later stands under **Planned changes**. Press **Take it back** to stop it. Listers who already read about it are told that their rate stays.
+4. To give one lister their own rate, fill in **Give a lister their own rate** with their email, choose which fee and press **Save the rate**.
 
 > Good to know: a new rate applies to quotes made from then on. Booked rentals keep the rate they were booked with. Every change is in the audit log.
 
@@ -331,14 +334,16 @@ Listers pay to put a listing first in its category (featured) or in the Sponsore
 
 1. Open Leads. Press **Take the next lead**, or **Take it** on one you see. Make contact soon: a lead you took and did not contact becomes free again.
 2. After each call, text, email or visit, fill in **What came of it?** and press **Save**. Choose when to contact them again.
-3. Somebody who called may have left no email address. Ask for it, type it under **Their email address** and press **Save email address**. Then you can write to them from the lead.
-4. An Admin or Support can **Assign** a lead to someone. **Give it back** frees a lead of yours.
-5. A person who typed a contact into a form and did not send it becomes a lead after a short wait. A person who left a number to see photos becomes a lead at once. Start with help on what they looked at, not with a sale. Send offers by text only when they ticked that box.
-6. Answer soon, say who you are, ask what they need and when, and offer the next step: the item page, a rent request or a call back.
-7. Stop when a person asks us to stop, and write it in a note.
-8. The same person twice shows in a list of possible duplicates. Press **Merge into the first**: the notes and sources of both stay.
-8. Press **Dashboard** at the top of Leads to see where leads come from and what became of them: today, 7, 30 or 90 days, or all time. Admin, Support and Marketing have it. It also shows how often the phone box was shown, answered, skipped and closed.
-9. Narrow the list by how they came in, whose it is, age and order, or search by name, phone, email or page. Marketing sees only its own leads.
+3. Everyone who sends a form or leaves an email address in the chat gets an email at once that we have their message. Do not write the same again: answer the question. In an email to a lead, use only Ajar addresses and our own number. Another one is refused.
+4. Somebody who called may have left no email address. Ask for it, type it under **Their email address** and press **Save email address**. Then you can write to them from the lead.
+5. An Admin or Support can **Assign** a lead to someone. **Give it back** frees a lead of yours.
+6. A person who typed a contact into a form and did not send it becomes a lead after a short wait. A person who left a number to see photos becomes a lead at once. Start with help on what they looked at, not with a sale. Send offers by text only when they ticked that box.
+7. Answer soon, say who you are, ask what they need and when, and offer the next step: the item page, a rent request or a call back.
+8. Stop when a person asks us to stop, and write it in a note.
+9. The same person twice shows in a list of possible duplicates. Press **Merge into the first**: the notes and sources of both stay.
+10. **Gone quiet** lists people we wrote to who have been silent for two days or more. Read the list and the email, then press **Ask them all**. Each person is asked once. Who wrote, called, texted or used the chat since is not on it.
+11. Press **Dashboard** at the top of Leads to see where leads come from and what became of them: today, 7, 30 or 90 days, or all time. Admin, Support and Marketing have it. It also shows how often the phone box was shown, answered, skipped and closed.
+12. Narrow the list by how they came in, whose it is, age and order, or search by name, phone, email or page. Marketing sees only its own leads.
 
 ## Alerts and reports {#alerts}
 1. Open Alerts. Press **Mark read** on one or **Mark all as read**.
@@ -518,7 +523,7 @@ The agent of your role answers people who wait, works some to-dos and checks a s
 > blurb: Defaults, minimums, tax and what a rental pays.
 
 1. On **Fees**, **What a rental pays** works out the renter's total, the lister's share and what Ajar earns for a price, a category and, if you add one, a lister's email. Every role can use it to answer a caller.
-2. Admin and Finance change the default renter fee and commission and their smallest amounts under **Defaults and minimums**, and each tax rate and whether it is charged under **Tax**. New quotes use them at once.
+2. Admin and Finance change the default renter fee and commission and their smallest amounts under **Defaults and minimums**, and each tax rate and whether it is charged under **Tax**. New quotes use them at once; a new commission percent starts on the day you choose.
 3. **Changes** lists every fee change with who made it and when.
 
 ## Calendar sync and the map {#calendar-sync}

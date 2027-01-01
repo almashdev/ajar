@@ -45,3 +45,5 @@ export function torontoLocalToIso(local: string): string | null {
   const off = name === 'GMT' ? '+00:00' : name.replace('GMT', '');
   return new Date(`${local}:00${off}`).toISOString();
 }
+/** A day that is some days after another one (both yyyy-mm-dd). */
+export const inDays = (iso: string, days: number): string => new Date(Date.parse(`${iso}T12:00:00Z`) + days * 86_400_000).toISOString().slice(0, 10);

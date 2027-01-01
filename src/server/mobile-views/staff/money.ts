@@ -1,8 +1,9 @@
 import 'server-only';
-import { PAY_STATE, payoutLine, sayState } from '@/features/staff/words';
+import { owedLine, PAY_STATE, payoutLine, sayState, type Balance } from '@/features/staff/words';
 import type { Block } from '@almash/kit/native-app/view';
 import { asStaff } from '@/server/staff';
 import { said } from '@/lib/db/repo';
+import { inDays, todayIso } from '@/lib/dates';
 import { day, money, when } from '@/lib/format';
 import { SALE_WORDS, type SaleStatus } from '@/lib/sale';
 import { VIEWS, isDay, isView, ledgerTables } from '@/features/staff/ledger';
@@ -19,6 +20,7 @@ page({
   route: '/staff/money',
   get: async (c) => {
     const waiting = may(c, 'admin', 'finance') ? (await asStaff<{ rows: Array<{ reference: string; what: string | null; payer: string | null; amount_cents: number; sent_at: string | null }> }>('staff_read', 'etransfers')).rows : [];
+    const owed = may(c, 'admin', 'finance') ? await asStaff<Balance[]>('staff_read', 'balances_owed') : [];
     const m = await asStaff<{ payments: Array<{ id: string; reference: string; kind: string; method: string; status: string; amount_cents: number; refunded_cents: number; card: string | null; created_at: string; disputed: boolean; request_id: string | null }>;
       payouts: Array<{ id: string; reference: string; lister: string; amount_cents: number; status: string; eligible_at: string; sent_at: string | null; error: string | null; hold_reason: string | null; account_ready: boolean }>;
       disputes: Array<{ id: string; reference: string | null; request_id: string | null; amount_cents: number; reason: string | null; due_at: string | null }>;
@@ -26,6 +28,7 @@ page({
     const KIND: Record<string, string> = { charge: 'Charge', hold: 'Deposit hold', refund: 'Refund', manual: 'By hand', setup: 'Card saved' };
     return { title: 'Money', blocks: [stats([['Charged, less refunds', money(m.totals.charged_cents)], ['In deposit holds', money(m.totals.holds_cents)], ['Paid to listers', money(m.totals.paid_out_cents)], ['Owed to listers', money(m.totals.owed_cents)]]),
       website('Refunds, payout holds and e-Transfers are recorded'),
+      ...(owed.length ? [list(owed.map((b) => ({ id: b.id, title: `${b.number}: ${money(b.cents, b.currency)}`, detail: owedLine(b), to: `/staff/requests/${b.id}`, badge: b.sent ? { text: 'Says sent', tone: 'accent' as const } : { text: 'Owed', tone: 'warn' as const } })), '', 'Money owed to us')] : []),
       ...(m.disputes.length ? [list(m.disputes.map((d) => ({ id: d.id, title: `${d.reference ?? 'No rental found'}: ${money(d.amount_cents)}`, detail: `${d.reason ?? 'No reason given'}${d.due_at ? ` · answer before ${day(d.due_at)}` : ''}`, to: d.request_id ? `/staff/requests/${d.request_id}` : undefined, badge: { text: 'Dispute', tone: 'bad' as const } })), '', 'Card disputes to answer')] : []),
       ...(waiting.length ? [list(waiting.map((w) => ({ id: w.reference, title: `${w.reference}: ${money(w.amount_cents)}`, detail: [w.what, w.payer, w.sent_at ? `said sent ${when(w.sent_at)}` : 'not sent yet'].filter(Boolean).join(' · ') })), 'Nothing is waiting.', 'Waiting for an e-Transfer')] : []),
       list(m.payments.map((y) => ({ id: y.id, title: `${y.reference}: ${KIND[y.kind] ?? y.kind} ${money(y.amount_cents)}`, detail: `${sayState(PAY_STATE, y.status)}${y.disputed ? ', disputed' : ''}${y.refunded_cents ? ` · ${money(y.refunded_cents)} refunded` : ''} · ${y.card ?? y.method} · ${when(y.created_at)}`, to: y.request_id ? `/staff/requests/${y.request_id}` : undefined })), 'No payments yet.', 'Payments'),
@@ -161,18 +164,19 @@ page({
 
 // ---- fees, both ends of a rental
 interface Pv { subtotal_cents: number; renter_fee_bps: number; renter_fee_cents: number; tax_cents: number; renter_pays_cents: number; commission_bps: number; commission_cents: number; lister_keeps_cents: number; ajar_earns_cents: number }
-interface Fees { tax: Array<{ id: string; label: string; bps: number; applies_to: string; active: boolean }>; renter_fee_min_cents: number | null; history: Array<{ at: string; action: string; subject: string; detail: Record<string, unknown>; by: string }>; categories: Array<{ id: string; name: string; commission_bps: number | null; renter_fee_bps: number | null }>; default_percent: number; renter_default_percent: number; commission_min_cents: number | null; overrides: Array<{ id: string; name: string; email: string; commission_bps: number | null; renter_fee_bps: number | null }> }
+interface Fees { notice_days: number; planned: Array<{ id: string; what: string; bps: number | null; before_bps: number | null; starts_on: string }>; tax: Array<{ id: string; label: string; bps: number; applies_to: string; active: boolean }>; renter_fee_min_cents: number | null; history: Array<{ at: string; action: string; subject: string; detail: Record<string, unknown>; by: string }>; categories: Array<{ id: string; name: string; commission_bps: number | null; renter_fee_bps: number | null }>; default_percent: number; renter_default_percent: number; commission_min_cents: number | null; overrides: Array<{ id: string; name: string; email: string; commission_bps: number | null; renter_fee_bps: number | null }> }
 page({
   route: '/staff/fees',
   get: async (c) => {
     const r = await asStaff<Fees>('staff_read', 'rental_rules');
+    const from = inDays(todayIso(), r.notice_days);
     const edit = may(c, 'admin', 'finance'), pct = (bps: number | null) => (bps == null ? '' : String(bps / 100));
     const shown = (bps: number | null, d: number) => (bps == null ? `${d}% (default)` : `${bps / 100}%`);
     const amount = q(c, 'amount', 12);
     const pv = amount ? await asStaff<Pv>('staff_read', 'fee_preview', { amount, category: q(c, 'category', 40), email: q(c, 'email', 200) }).catch((e: unknown) => ({ error: said(e) })) : null;
     const tax = r.tax.find((t) => t.id === q(c, 'tax', 40));
     const cat = r.categories.find((x) => x.id === q(c, 'cat', 40)), lister = r.overrides.find((o) => o.id === q(c, 'account', 40));
-    const rates = (values: Record<string, string>, x: { commission_bps: number | null; renter_fee_bps: number | null }): Block[] => (['renter', 'lister'] as const).map((side) => form(side, 'commission_set', 'Save', [text('percent', side === 'renter' ? 'Renter fee, percent (empty: default)' : 'Commission, percent (empty: default)', pct(side === 'renter' ? x.renter_fee_bps : x.commission_bps))], { ...values, side }));
+    const rates = (values: Record<string, string>, x: { commission_bps: number | null; renter_fee_bps: number | null }): Block[] => (['renter', 'lister'] as const).map((side) => form(side, 'commission_set', 'Save', [text('percent', side === 'renter' ? 'Renter fee, percent (empty: default)' : 'Commission, percent (empty: default)', pct(side === 'renter' ? x.renter_fee_bps : x.commission_bps)), ...(side === 'lister' ? [date('from', 'Starts on', from)] : [])], { ...values, side }));
     if (edit && tax) return { title: tax.label, blocks: [form('tax', 'tax_rule_set', 'Save', [text('percent', 'Percent', tax.bps / 100), yesNo('active', 'Charged', tax.active)], { id: tax.id })] };
     if (edit && cat) return { title: cat.name, blocks: rates({ category: cat.id }, cat) };
     if (edit && lister) return { title: lister.name, blocks: [quiet(lister.email), ...rates({ account: lister.id }, lister)] };
@@ -180,12 +184,13 @@ page({
       h2('What a rental pays'), form('preview', 'find', 'Work it out', [text('amount', 'Rental price', amount || '100', req), select('category', 'Category', [['', 'Default'], ...r.categories.map((x): [string, string] => [x.id, x.name])], q(c, 'category', 40)), email('email', 'Lister email (optional)', q(c, 'email', 200))]),
       ...(pv && 'error' in pv ? [note('bad', pv.error)] : pv ? [kv([['Renter pays', `${money(pv.renter_pays_cents)} (rental ${money(pv.subtotal_cents)}, fee ${money(pv.renter_fee_cents)}, tax ${money(pv.tax_cents)})`], ['Lister keeps', `${money(pv.lister_keeps_cents)} (commission ${money(pv.commission_cents)})`], ['Ajar earns', `${money(pv.ajar_earns_cents)} before card costs`]])] : []),
       h2('Defaults and minimums'), kv([['Renter service fee', `${r.renter_default_percent}%, at least ${money(r.renter_fee_min_cents ?? 0)}`], ['Lister commission', `${r.default_percent}%, at least ${money(r.commission_min_cents ?? 0)}`]]),
-      ...(edit ? [form('defaults', 'fees_default_set', 'Save the defaults', [text('renter_percent', 'Renter fee, percent', r.renter_default_percent), text('renter_min', 'Smallest renter fee', (r.renter_fee_min_cents ?? 0) / 100), text('lister_percent', 'Commission, percent', r.default_percent), text('lister_min', 'Smallest commission', (r.commission_min_cents ?? 0) / 100)], {}, 'New quotes use these fees. Save?')] : []),
+      ...(edit ? [form('defaults', 'fees_default_set', 'Save the defaults', [text('renter_percent', 'Renter fee, percent', r.renter_default_percent), text('renter_min', 'Smallest renter fee', (r.renter_fee_min_cents ?? 0) / 100), text('lister_percent', 'Commission, percent', r.default_percent), text('lister_min', 'Smallest commission', (r.commission_min_cents ?? 0) / 100), date('from', 'A new commission percent starts on', from)], {}, 'New quotes use these fees, and listers get an email when their commission changes. Save?')] : []),
+      ...(r.planned.length ? [h2('Planned changes'), ...r.planned.map((x) => card([{ t: 'h3', text: x.what }, quiet(`${x.before_bps == null ? 'Default' : `${x.before_bps / 100}%`} now, ${x.bps == null ? 'default' : `${x.bps / 100}%`} from ${day(x.starts_on)}`), edit ? button('Take it back', 'fee_change_cancel', { id: x.id }, { confirm: 'Take back this change? Listers who already read about it get an email that their rate stays.' }) : null]))] : []),
       list(r.tax.map((t) => ({ id: t.id, title: t.label, detail: `${t.bps / 100}%${t.active ? '' : ' (off)'} on ${t.applies_to === 'fee' ? 'the service fee' : t.applies_to === 'rental' ? 'the rental' : 'rental and fee'}`, to: edit ? `/staff/fees?tax=${t.id}` : undefined })), 'No tax rules.', 'Tax'),
       list(r.categories.map((x) => ({ id: x.id, title: x.name, detail: `Renter fee ${shown(x.renter_fee_bps, r.renter_default_percent)} · commission ${shown(x.commission_bps, r.default_percent)}`, to: edit ? `/staff/fees?cat=${x.id}` : undefined })), '', 'By category'),
       list(r.overrides.map((o) => ({ id: o.id, title: o.name, detail: `${o.email} · renter fee ${o.renter_fee_bps == null ? 'category rate' : `${o.renter_fee_bps / 100}%`} · commission ${o.commission_bps == null ? 'category rate' : `${o.commission_bps / 100}%`}`, to: edit ? `/staff/fees?account=${o.id}` : undefined })), 'No lister has a rate of their own.', 'Listers with their own rate'),
-      ...(edit ? [h2('Give a lister their own rate'), form('own', 'commission_set', 'Save the rate', [email('email', 'Lister\'s email', '', req), select('side', 'Which fee', [['lister', 'Lister commission'], ['renter', 'Renter service fee on their items']]), text('percent', 'Percent', '', req)])] : []),
+      ...(edit ? [h2('Give a lister their own rate'), form('own', 'commission_set', 'Save the rate', [email('email', 'Lister\'s email', '', req), select('side', 'Which fee', [['lister', 'Lister commission'], ['renter', 'Renter service fee on their items']]), text('percent', 'Percent', '', req), date('from', 'A commission starts on', from)])] : []),
       list(r.history.map((h, i) => ({ id: String(i), title: `${h.action.replace('fees.', '')} ${h.subject === 'settings' ? 'defaults' : h.subject}`, detail: `${Object.entries(h.detail ?? {}).map(([k, v]) => `${k.replace(/_/g, ' ')} ${v === null ? 'default' : String(v)}`).join(', ')} · ${h.by} · ${when(h.at)}` })), 'No fee changes yet.', 'Changes')] };
   },
-  acts: { ...dos('commission_set', 'fees_default_set', 'tax_rule_set'), find: find('/staff/fees', ['amount', 'category', 'email']) }
+  acts: { ...dos('commission_set', 'fee_change_cancel', 'fees_default_set', 'tax_rule_set'), find: find('/staff/fees', ['amount', 'category', 'email']) }
 });

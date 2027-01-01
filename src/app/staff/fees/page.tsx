@@ -1,12 +1,13 @@
 import { asStaff, requireStaff } from '@/server/staff';
 import { Do, Table } from '@/features/staff/ui';
-import { money, when } from '@/lib/format';
+import { inDays, todayIso } from '@/lib/dates';
+import { day, money, when } from '@/lib/format';
 
 // Fees on both ends of a rental: the renter's service fee and the lister's commission, per category and per lister.
 // The most specific rate applies (lister, then category, then the default in Settings). Admin and Finance change them;
 // every staff role can read them to answer a caller. A change applies to quotes made from then on.
 interface Pv { subtotal_cents: number; renter_fee_bps: number; renter_fee_cents: number; tax_cents: number; renter_pays_cents: number; commission_bps: number; commission_cents: number; lister_keeps_cents: number; ajar_earns_cents: number }
-interface R { tax: Array<{ id: string; label: string; bps: number; applies_to: string; active: boolean }>; renter_fee_min_cents: number | null; history: Array<{ at: string; action: string; subject: string; detail: Record<string, unknown>; by: string }>; categories: Array<{ id: string; name: string; commission_bps: number | null; renter_fee_bps: number | null }>; default_percent: number; renter_default_percent: number; commission_min_cents: number | null;
+interface R { notice_days: number; planned: Array<{ id: string; what: string; bps: number | null; before_bps: number | null; starts_on: string }>; tax: Array<{ id: string; label: string; bps: number; applies_to: string; active: boolean }>; renter_fee_min_cents: number | null; history: Array<{ at: string; action: string; subject: string; detail: Record<string, unknown>; by: string }>; categories: Array<{ id: string; name: string; commission_bps: number | null; renter_fee_bps: number | null }>; default_percent: number; renter_default_percent: number; commission_min_cents: number | null;
   overrides: Array<{ id: string; name: string; email: string; commission_bps: number | null; renter_fee_bps: number | null }> }
 const pct = (bps: number | null) => (bps == null ? '' : String(bps / 100));
 const shown = (bps: number | null, d: number) => (bps == null ? `${d}% (default)` : `${bps / 100}%`);
@@ -15,9 +16,10 @@ export default async function Fees({ searchParams }: { searchParams: Promise<Sp>
   const [s, sp] = await Promise.all([requireStaff('/staff/fees'), searchParams]);
   const r = await asStaff<R>('staff_read', 'rental_rules');
   const pv = sp.amount ? await asStaff<Pv>('staff_read', 'fee_preview', { amount: String(sp.amount).slice(0, 12), category: String(sp.category ?? '').slice(0, 40), email: String(sp.email ?? '').slice(0, 200) }).catch((e: Error) => ({ error: e.message })) : null;
+  const today = todayIso(), from = inDays(today, r.notice_days);
   const edit = s.role === 'admin' || s.role === 'finance';
   const rate = (side: 'renter' | 'lister', values: Record<string, string>, bps: number | null, label: string) => edit
-    ? <Do name="commission_set" values={{ ...values, side }} label="Save" done="Saved."><label className="field"><span>{label}</span><input type="number" inputMode="decimal" name="percent" min="0" max="50" step="0.1" defaultValue={pct(bps)} placeholder="Default" /></label></Do>
+    ? <Do name="commission_set" values={{ ...values, side }} label="Save" done="Saved.">{side === 'lister' ? <label className="field"><span>Starts on</span><input type="date" name="from" min={today} defaultValue={from} /></label> : null}<label className="field"><span>{label}</span><input type="number" inputMode="decimal" name="percent" min="0" max="50" step="0.1" defaultValue={pct(bps)} placeholder="Default" /></label></Do>
     : null;
   return (
     <>
@@ -31,13 +33,17 @@ export default async function Fees({ searchParams }: { searchParams: Promise<Sp>
         <dt>Lister keeps</dt><dd>{money(pv.lister_keeps_cents)} (commission {pv.commission_bps / 100}% {money(pv.commission_cents)})</dd><dt>Ajar earns</dt><dd>{money(pv.ajar_earns_cents)} before card costs</dd></dl> : null}
       <h2>Defaults and minimums</h2>
       <dl className="kv"><dt>Renter service fee</dt><dd>{r.renter_default_percent}%, at least {money(r.renter_fee_min_cents ?? 0)}</dd><dt>Lister commission</dt><dd>{r.default_percent}%, at least {money(r.commission_min_cents ?? 0)}</dd></dl>
-      {edit ? <Do name="fees_default_set" label="Save the defaults" done="Saved. New quotes use them.">
+      {edit ? <Do name="fees_default_set" label="Save the defaults" done="Saved. A new commission percent starts on its day, the rest applies to new quotes now.">
         <div className="row">
           <label className="field"><span>Renter fee, percent</span><input type="number" inputMode="numeric" name="renter_percent" min="0" max="50" step="1" defaultValue={String(r.renter_default_percent)} /></label>
           <label className="field"><span>Smallest renter fee</span><input name="renter_min" inputMode="decimal" defaultValue={String((r.renter_fee_min_cents ?? 0) / 100)} /></label>
           <label className="field"><span>Commission, percent</span><input type="number" inputMode="numeric" name="lister_percent" min="0" max="50" step="1" defaultValue={String(r.default_percent)} /></label>
           <label className="field"><span>Smallest commission</span><input name="lister_min" inputMode="decimal" defaultValue={String((r.commission_min_cents ?? 0) / 100)} /></label>
-        </div></Do> : null}
+          <label className="field"><span>A new commission percent starts on</span><input type="date" name="from" min={today} defaultValue={from} /></label>
+        </div><p className="small muted">The listers who pay a commission get an email when it changes. Today&rsquo;s date changes it at once.</p></Do> : null}
+      {r.planned.length ? <><h2>Planned changes</h2>
+        <Table label="Planned changes" head={['Who', 'Now', 'New', 'Starts', ...(edit ? [''] : [])]} rows={r.planned.map((x) => [x.what, x.before_bps == null ? 'Default' : `${x.before_bps / 100}%`, x.bps == null ? 'Default' : `${x.bps / 100}%`, day(x.starts_on),
+          ...(edit ? [<Do key="c" name="fee_change_cancel" values={{ id: x.id }} label="Take it back" confirm="Take back this change? Listers who already read about it get an email that their rate stays." done="Taken back. The rate stays." />] : [])])} /></> : null}
       <h2>Tax</h2>
       <Table label="Tax rules" head={['Tax', 'Rate', 'On', ...(edit ? ['Change'] : [])]} rows={r.tax.map((t) => [t.label, `${t.bps / 100}%${t.active ? '' : ' (off)'}`, t.applies_to === 'fee' ? 'Service fee' : t.applies_to === 'rental' ? 'Rental' : 'Rental and fee',
         ...(edit ? [<Do key="t" name="tax_rule_set" values={{ id: t.id }} label="Save" done="Saved."><label className="field"><span>Percent</span><input type="number" inputMode="decimal" name="percent" min="0" max="30" step="0.01" defaultValue={String(t.bps / 100)} /></label>
@@ -58,6 +64,7 @@ export default async function Fees({ searchParams }: { searchParams: Promise<Sp>
             <label className="field"><span>Lister&rsquo;s email</span><input type="email" name="email" required /></label>
             <label className="field"><span>Which fee</span><select name="side" defaultValue="lister"><option value="lister">Lister commission</option><option value="renter">Renter service fee on their items</option></select></label>
             <label className="field"><span>Percent</span><input type="number" inputMode="decimal" name="percent" min="0" max="50" step="0.1" required /></label>
+            <label className="field"><span>A commission starts on</span><input type="date" name="from" min={today} defaultValue={from} /></label>
           </div>
         </Do>
       </> : null}

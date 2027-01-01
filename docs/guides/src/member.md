@@ -43,7 +43,7 @@ sort: 12
 1. Open a listing and choose the days (or the hours, when the lister rents by the hour). One tap on **Tomorrow**, **This weekend**, **Next weekend** or **A week** fills both days. The full price, with the service fee, shows before you send.
 2. Write a message to the lister and press **Send rent request**. On an instant-book listing choose **Book instantly** (accepted at once) or **Request to book** (the lister answers), then press the button with the same words.
 3. When the lister accepts, press **Sign and pay**. Read the rental terms, type your full name, tick the box and press **Sign and continue to payment**. Then pay by card on the same page. A deposit hold may be placed on your card the morning of pickup and is released after the return.
-4. If the lister offers other days or another price, press **Accept the offer** or **Decline**. The lister can change the offer while it waits: you get an email, and only the last offer counts. A request that ended without a rental has **Ask again**.
+4. If the lister offers other days or another price, press **Accept the offer** or **Decline**. The lister can change the offer while it waits: you get an email, and only the last offer counts. We remind you before an offer runs out. A request that ended without a rental has **Ask again**.
 5. On the day, press **Mark as picked up**. After the rental, leave a review and press **Send my review**.
 6. When your days are taken, the form shows **The nearest free days**: press one to choose it. Under **Free on your days** you find similar items that are free.
 7. When a few more days reach the lister's weekly price, the price shows a tip: press **Add days** to move the last day. An email with Apple's Hide My Email may not get our messages: use your real address.
@@ -108,9 +108,10 @@ sort: 12
 ## Answer a rent request {#answer}
 1. Open the request under Requests for my items.
 2. Press **Accept** or **Decline**, or offer other days or another price and press **Send the offer**. A price far below your listing is asked about once: if it is right, send it again.
-3. To change an offer that waits, press **Change the offer**, then **Send the new offer**. The offer before it no longer counts.
-4. Ask a question with **Ask the renter**. Reply with **Send message**.
-5. When the item comes back, press **Mark as returned**.
+3. You can no longer do an offer you sent? On the request open **Change the offer** and press **Take back the offer**. The renter is told and the days are free again.
+4. To change an offer that waits, press **Change the offer**, then **Send the new offer**. The offer before it no longer counts.
+5. Ask a question with **Ask the renter**. Reply with **Send message**.
+6. When the item comes back, press **Mark as returned**.
 
 ## Files and details on a listing {#files}
 1. Open the listing from **My account**.
