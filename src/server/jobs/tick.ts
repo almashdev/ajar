@@ -35,6 +35,7 @@ import { runNotes } from '../notes';
 import { watchPayPage } from '@/server/page-watch';
 import { didOf } from './did';
 import { readBoook } from '@/server/supply';
+import { matchEtransfers } from '@/server/etransfers';
 import { saveCars, sendCars } from '@/server/cars';
 import { parseFeed } from '@/lib/ical';
 import { readPublicText } from '@/server/public-fetch';
@@ -441,6 +442,7 @@ const JOB_LIST: Job[] = [
   { name: 'rentals', every: 5, run: rentals },
   { name: 'lead_interest', every: 30, run: interest },
   { name: 'money', every: 5, run: money },
+  { name: 'etransfers', every: 1, run: matchEtransfers },
   { name: 'rental_watch', every: 1, run: rentalWatch },
   { name: 'chat_auto_close', every: 5, run: async () => (await repo()).rpc('job_chat_auto_close', {}, { schema: 'app', context: { job: 'chat_auto_close' } }) },
   { name: 'signals', every: 5, run: () => api('tick_signals') },

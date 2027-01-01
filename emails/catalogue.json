@@ -741,6 +741,16 @@
    "category": "transactional"
   },
   {
+   "code": "renter_etransfer_declined",
+   "to": "renter",
+   "category": "transactional"
+  },
+  {
+   "code": "renter_payment_corrected",
+   "to": "renter",
+   "category": "transactional"
+  },
+  {
    "code": "renter_late_return_first",
    "to": "renter",
    "category": "transactional"

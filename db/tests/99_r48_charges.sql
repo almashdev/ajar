@@ -1,7 +1,7 @@
 -- R48 rental set: charges by category with evidence, the dispute kit, deposits on debit cards, holds kept longer,
 -- extensions, model-name search, the device checklist.
 select test.suite('r48_charges');
--- here the lister is asked about extra days and the card on file is charged (0273 made that the other way)
+-- here the lister is asked about extra days and the card on file is charged (0276 made that the other way)
 update app.setting set value = 'false' where key = 'extensions_at_once';
 update app.setting set value = 'false' where key in ('require_lister_approval', 'id_check_on', 'payout_auto');
 select app.api('account_register', '{"email": "chlister@example.test", "name": "Lina Charge", "password_hash": "x"}') ->> 'id' as l \gset

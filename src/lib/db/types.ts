@@ -435,6 +435,40 @@ export interface AuditLog {
   detail: unknown;
 }
 
+export interface BankReceipt {
+  id: string;
+  ref: string;
+  amount_cents: number;
+  sender_name: string | null;
+  memo: string | null;
+  bank_reference: string | null;
+  sent_at: string;
+  verified: boolean;
+  sender_check: string | null;
+  deposited: boolean;
+  received_at: string;
+  status: string;
+  item: string | null;
+  payment_ref: string | null;
+  how: string | null;
+  note: string | null;
+  asked_at: string | null;
+  extra_cents: number;
+  payer_of: string | null;
+  ai_at: string | null;
+  ai_said: string | null;
+  settled_by: string | null;
+  settled_at: string | null;
+  notices: unknown | null;
+}
+
+export interface BankReceiptSetting {
+  only_one: boolean;
+  by_itself: boolean;
+  changed_by: string | null;
+  changed_at: string | null;
+}
+
 export interface BizClaim {
   id: string;
   business_id: string;
@@ -2428,6 +2462,32 @@ export interface Payment {
   bank_ref: string | null;
 }
 
+export interface PaymentBack {
+  id: string;
+  payment_id: string;
+  reference: string;
+  party_id: string | null;
+  request_id: string | null;
+  numbers: string[];
+  title: string;
+  amount_cents: number;
+  currency: string;
+  again: boolean;
+  in_payout: boolean;
+  share: string | null;
+  held: unknown;
+  method: string;
+  bank_ref: string | null;
+  reason: string;
+  moved_to: string | null;
+  staff_id: string | null;
+  at: string;
+  settled_at: string | null;
+  settled_payment: string | null;
+  closed_why: string | null;
+  closed_by: string | null;
+}
+
 export interface PaymentCustomer {
   party_id: string;
   customer_id: string;
@@ -2490,6 +2550,8 @@ export interface PaymentRequest {
   sent_at: string | null;
   notices: unknown | null;
   parts: unknown | null;
+  declined_at: string | null;
+  declined_why: string | null;
 }
 
 export interface PaymentUnlinked {

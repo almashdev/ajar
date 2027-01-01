@@ -15,6 +15,12 @@ export const STAFF_NOTES: StaffNote[] = [
       'Extra days are agreed at once while they are free, and count once the renter pays. A lister can ask to be asked first.',
       'When the calendar of another site cannot be read, instant book on that listing is paused and renters send a request.'
     ] },
+  { release: 'p2027-01-01-bank-etransfers', date: '2027-01-01', summary: 'e-Transfers find their rental, and a payment can be put right.', roles: ['admin', 'finance'],
+    items: [
+      'Money: e-Transfers from the bank shows each one with the likely rental chosen. Press Record, or put it aside with a reason.',
+      'Money: An e-Transfer did not work tells the customer why and what is still to pay.',
+      'Money: Put a recorded payment right takes a payment back, moves it to the right record or corrects its bank reference. The lister is not paid on money that was taken back. When it will never come, press Let it go and decide if the lister is still paid.'
+    ] },
   { release: 'p2027-01-01-follow-ups', date: '2027-01-01', summary: 'Customers and listers hear from us at the right moment, without you.',
     items: [
       'A person who sends a form or leaves an email address in the chat gets an email at once that we have it. You answer the question.',

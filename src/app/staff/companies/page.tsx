@@ -40,6 +40,7 @@ export default async function Companies() {
       <Do name="company_paid" label="Record the payment" done="Recorded. The rentals on it are paid and the company was emailed." confirm="Record this invoice as paid in full?">
         <div className="row"><label className="field"><span>Invoice</span><select name="id">{open.map((i) => <option key={i.id} value={i.id}>{i.number}, {i.company}, {money(i.total_cents, i.currency)}</option>)}</select></label>
           <label className="field"><span>Paid by</span><select name="method" defaultValue="bank"><option value="bank">Bank transfer</option><option value="etransfer">E-transfer</option><option value="cheque">Cheque</option><option value="other">Other</option></select></label>
-          <label className="field"><span>Note</span><input name="note" maxLength={300} /></label></div></Do></> : null}
+          <label className="field"><span>Note</span><input name="note" maxLength={300} /></label></div>
+        <label className="check"><input type="checkbox" name="anyway" /> <span>Record it anyway</span> <small>It is not the one a bank email is about.</small></label></Do></> : null}
   </>);
 }

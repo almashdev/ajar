@@ -1,7 +1,7 @@
 -- 0137 the whole life of the money (REQ-031): one open link, credit spent once, cancellations that give back every payment,
 -- cash fees less the promo, fees before payouts, collections and refunds that can be tried again.
 select test.suite('money life');
--- here the lister is asked about extra days and the card on file is charged (0273 made that the other way)
+-- here the lister is asked about extra days and the card on file is charged (0276 made that the other way)
 update app.setting set value = 'false' where key = 'extensions_at_once';
 update app.setting set value = 'false' where key in ('id_check_on', 'require_lister_approval', 'payout_auto', 'rental_terms_required');
 update app.setting set value = 'true' where key in ('cart_on', 'wallet_on', 'promo_on', 'tips_on', 'pay_at_pickup_on', 'extensions_on', 'instalments_on');

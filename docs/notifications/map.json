@@ -111,6 +111,8 @@
   "lister_price_changed": {"roles": ["lister"], "channels": ["email", "push", "inbox"], "surfaces": ["alert", "badge"], "opens": "/account/requests/:id"},
   "renter_balance_due": {"roles": ["renter"], "channels": ["email", "push", "inbox"], "surfaces": ["alert", "badge"], "opens": "/account/requests/:id"},
   "renter_balance_paid": {"roles": ["renter"], "channels": ["email", "push", "inbox"], "surfaces": ["alert", "badge"], "opens": "/account/requests/:id"},
+  "renter_etransfer_declined": {"roles": ["renter"], "channels": ["email", "push", "inbox"], "surfaces": ["alert", "badge"], "opens": "/account/requests/:id"},
+  "renter_payment_corrected": {"roles": ["renter"], "channels": ["email", "push", "inbox"], "surfaces": ["alert", "badge"], "opens": "/account/requests/:id"},
   "renter_late_return_first": {"roles": ["renter"], "channels": ["email", "push", "inbox"], "surfaces": ["alert", "card", "widget", "badge"], "opens": "/account/requests/:id"},
   "renter_late_return_final": {"roles": ["renter"], "channels": ["email", "push", "inbox"], "surfaces": ["alert", "card", "widget", "badge"], "opens": "/account/requests/:id"},
   "lister_late_return": {"roles": ["lister"], "channels": ["email", "push", "inbox"], "surfaces": ["alert", "card", "widget", "badge"], "opens": "/account/requests/:id"},

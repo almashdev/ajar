@@ -1,7 +1,7 @@
 -- 0204 what the customer owes (REQ-112): changed offers and rentals, the balance and the credit, extensions billed once,
 -- what is still to pay and paying it.
 select test.suite('still to pay');
--- here the lister is asked about extra days and the card on file is charged (0273 made that the other way)
+-- here the lister is asked about extra days and the card on file is charged (0276 made that the other way)
 update app.setting set value = 'false' where key = 'extensions_at_once';
 -- the limit on what staff take off alone has its own test (price_guard)
 update app.setting set value = '100' where key = 'price_drop_max_pct';
