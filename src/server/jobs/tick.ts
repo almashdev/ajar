@@ -72,7 +72,7 @@ async function leadFollow(): Promise<unknown> {
   return { new: r.new.length, emails: r.finish.length, todos: r.todos, freed: r.freed, won: r.won };
 }
 
-/** Emails about a moment (0256): offers, starts, leads, fees; and every quarter of an hour balances, payouts, the week and offers by email.
+/** Emails about a moment (0255): offers, starts, leads, fees; and every quarter of an hour balances, payouts, the week and offers by email.
  *  The database decides who hears what, once. */
 async function notices(call: 'notice_moments' | 'notice_rounds'): Promise<unknown> {
   return { notices: await sendAll((await api<{ notices: Notice[] }>(call)).notices) };
