@@ -2,6 +2,7 @@ import 'server-only';
 import { api } from '@/lib/db/repo';
 import { appUrl } from '@/lib/env';
 import { mailAddress } from '@/server/legal';
+import { unsubscribeUrl } from '@/server/unsub';
 import { renderEmail, type MailBrand } from '@/emails/templates';
 
 // Queue a notice. Every email is rendered in the Ajar theme and written to the outbox (the minute tick sends it); a
@@ -31,9 +32,9 @@ export async function sendEmail(code: string, to: string | string[] | null | und
     return !!(q.queued || q.digest);
   } catch (e) { console.error(`email ${code} was not queued: ${e instanceof Error ? e.name : 'error'}`); return false; }
 }
-export type Notice = { code: string; to: string[]; data: Record<string, unknown> };
-/** Every notice a database call handed back, in order. */
+export type Notice = { code: string; to: string[]; data: Record<string, unknown>; marketing?: boolean };
+/** Every notice a database call handed back, in order. One that sells something gets the unsubscribe link of its reader. */
 export async function sendAll(notices: readonly Notice[] | null | undefined): Promise<number> {
-  for (const n of notices ?? []) await sendEmail(n.code, n.to, n.data);
+  for (const n of notices ?? []) await sendEmail(n.code, n.to, n.marketing ? { ...n.data, unsubscribe: unsubscribeUrl(n.to[0]!) } : n.data);
   return notices?.length ?? 0;
 }

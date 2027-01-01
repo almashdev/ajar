@@ -2,7 +2,7 @@
  "app": "apps/ajar-native",
  "events": {
   "lead_received": {"roles": ["member"], "channels": ["email"], "surfaces": [], "opens": null, "why": "most people who send a form have no account"},
-  "lead_follow_up": {"roles": ["member"], "channels": ["email"], "surfaces": [], "opens": null, "why": "most people who send a form have no account"},
+  "lead_follow_up": {"roles": ["member"], "channels": ["email"], "surfaces": [], "opens": null, "why": "an offer by email only, with an unsubscribe link"},
   "renter_offer_waiting": {"roles": ["renter"], "channels": ["email", "push", "inbox"], "surfaces": ["alert", "badge"], "opens": "/account/requests/:id"},
   "renter_offer_expiring": {"roles": ["renter"], "channels": ["email", "push", "inbox"], "surfaces": ["alert", "badge"], "opens": "/account/requests/:id"},
   "renter_offer_withdrawn": {"roles": ["renter"], "channels": ["email", "push", "inbox"], "surfaces": ["alert", "badge"], "opens": "/rent"},

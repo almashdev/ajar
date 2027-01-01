@@ -1,4 +1,4 @@
--- Emails at the right moment (REQ-150, 0254): each one once, to the right person, in the right state, and never behind a switch that is off.
+-- Emails at the right moment (REQ-150, 0256): each one once, to the right person, in the right state, and never behind a switch that is off.
 select test.suite('carry emails');
 -- a Monday at 10:00 in Toronto, and other moments counted from it
 create function pg_temp.at(p_day integer, p_time time) returns timestamptz language sql stable as $$ select ((date_trunc('week', app.toronto_today())::date + 21 + p_day) + p_time) at time zone 'America/Toronto' $$;
@@ -91,13 +91,16 @@ select test.ok('a stranger reads nothing', app.start_facts(test.id('ce:s1'), tes
 select pg_temp.go(pg_temp.at(1, '08:30')); select pg_temp.go(pg_temp.at(1, '08:45')); select pg_temp.go(pg_temp.at(1, '14:30'));
 select test.eq('the second reminder on the day: both sides of both rentals, once', (select string_agg((data ->> 'number') || ' ' || (data ->> 'role') || ' ' || (data ->> 'with'), ', ' order by data ->> 'number', data ->> 'role') from said where code = 'rental_pickup_today'), 'AJ-880004 lister Ray, AJ-880004 renter Lou, AJ-880005 lister Ray, AJ-880005 renter Lou');
 select test.ok('no phone number and no email address in it', not exists (select 1 from said where code = 'rental_pickup_today' and data::text ~ '@|\+1'));
-update app.rent_request set start_date = app.toronto_today() + 1, end_date = app.toronto_today() + 2, reminded_pickup_at = null where id = test.id('ce:s1');
-create temp table soon as select x from jsonb_array_elements((case when extract(hour from now() at time zone 'America/Toronto') >= 9 then app.api_tick_rentals('{}') else (select app.api_tick_rentals('{}') from (select set_config('x.y', '1', true)) z) end) -> 'notices') x where x ->> 'code' = 'rental_pickup_soon' and x -> 'data' ->> 'number' = 'AJ-880004';
-select test.ok('the first reminder names the place and the person too', (select count(*) in (0, 2) and coalesce(bool_and(x -> 'data' ->> 'with' in ('Lou', 'Ray') and x -> 'data' ->> 'place' like '12 Sample Lane%'), true) from soon));
+-- it starts in three hours, so it is due at any time of the day
+update app.rent_request set start_at = now() + interval '3 hours', end_at = now() + interval '27 hours', start_date = ((now() + interval '3 hours') at time zone 'America/Toronto')::date, end_date = ((now() + interval '27 hours') at time zone 'America/Toronto')::date, reminded_pickup_at = null where id = test.id('ce:s1');
+create temp table soon as select x from jsonb_array_elements(app.api_tick_rentals('{}') -> 'notices') x where x ->> 'code' = 'rental_pickup_soon' and x -> 'data' ->> 'number' = 'AJ-880004';
+select test.ok('the first reminder names the place and the person too', (select count(*) = 2 and count(distinct x -> 'data' ->> 'with') = 2 and bool_and(x -> 'data' ->> 'with' in ('Lou', 'Ray') and x -> 'data' ->> 'place' like '12 Sample Lane%') from soon));
 update app.rent_request set status = 'cancelled' where id in (test.id('ce:s1'), test.id('ce:s2'), test.id('ce:s3'), test.id('ce:off'));
 
 -- ---- money owed
-select pg_temp.rent('ce:m1', 'AJ-880007', 'accepted', (app.toronto_today() + 60), jsonb_build_object('chased', now())), pg_temp.rent('ce:m2', 'AJ-880008', 'accepted', (app.toronto_today() + 70));
+select pg_temp.rent('ce:m1', 'AJ-880007', 'confirmed', (app.toronto_today() + 60)), pg_temp.rent('ce:m2', 'AJ-880008', 'confirmed', (app.toronto_today() + 70)), pg_temp.rent('ce:m3', 'AJ-880009', 'accepted', (app.toronto_today() + 75), jsonb_build_object('chased', now()));
+insert into app.instalment (rent_request_id, seq, due_on, amount_cents, status) values (test.id('ce:m1'), 1, app.toronto_today() - 1, 9000, 'due'), (test.id('ce:m2'), 1, app.toronto_today() + 40, 9000, 'due');
+update app.instalment set shown = true where rent_request_id in (test.id('ce:m1'), test.id('ce:m2'));
 delete from said;
 select pg_temp.go(pg_temp.at(0, '10:00')); select test.eq('the first time it is only written down', pg_temp.n('renter_balance_reminder'), 0);
 select pg_temp.go(pg_temp.at(2, '10:00')); select pg_temp.go(pg_temp.at(3, '10:01')); select pg_temp.go(pg_temp.at(3, '10:20')); select test.eq('after three days one reminder', pg_temp.n('renter_balance_reminder', 'ce-ray%'), 1);
@@ -105,6 +108,7 @@ select test.eq('with every open amount', (select (data ->> 'owed_cents') || ' ' 
 select pg_temp.go(pg_temp.at(6, '10:02')); select pg_temp.go(pg_temp.at(9, '10:03')); select pg_temp.go(pg_temp.at(12, '10:04')); select pg_temp.go(pg_temp.at(15, '10:05')); select pg_temp.go(pg_temp.at(18, '10:06')); select pg_temp.go(pg_temp.at(21, '10:07'));
 select test.eq('five at most', pg_temp.n('renter_balance_reminder'), 5);
 select test.ok('a rental that was not late is never named', not exists (select 1 from said where code in ('renter_balance_reminder', 'staff_balances_digest') and data::text like '%AJ-880008%'));
+select test.ok('nor one that was accepted and never paid: that is no debt', not exists (select 1 from app.balances_owed() where request_id = test.id('ce:m3')) and not exists (select 1 from said where data::text like '%AJ-880009%' and code in ('renter_balance_reminder', 'staff_balances_digest')));
 delete from said where code = 'staff_balances_digest';
 select pg_temp.go(pg_temp.at(4, '08:10')); select pg_temp.go(pg_temp.at(4, '08:25')); select test.eq('Finance gets one list in the morning', (select count(*) from said where code = 'staff_balances_digest' and who = 'ce-fin@example.test')::int, 1);
 select test.ok('with the rental and no name', (select bool_or(data::text like '%AJ-880007%') and not bool_or(data::text like '%Ray%') from said where code = 'staff_balances_digest'));
@@ -119,13 +123,22 @@ select test.throws('with a question in it', format('select app.door(%L, ''aal2''
 select test.eq('a no carries the reason', (select (r ->> 'status') || ' ' || (r -> 'notices' -> 0 ->> 'code') from (select app.door(test.id('ce:sam'), 'aal2', 'ops_do', 'lister_decide', jsonb_build_object('id', test.id('ce:wait'), 'approve', false, 'note', 'The name does not match.')) as r) x), 'rejected lister_declined');
 select test.ok('said once', (select app.door(test.id('ce:sam'), 'aal2', 'ops_do', 'lister_decide', jsonb_build_object('id', test.id('ce:wait'), 'approve', false))) -> 'notices' is null);
 
+select app.door(test.id('ce:sam'), 'aal2', 'ops_do', 'lister_decide', jsonb_build_object('id', test.id('ce:wait'), 'approve', true));
+select test.eq('a lister who was approved reads other words', (select r -> 'notices' -> 0 -> 'data' ->> 'was_approved' from (select app.door(test.id('ce:sam'), 'aal2', 'ops_do', 'lister_decide', jsonb_build_object('id', test.id('ce:wait'), 'approve', false, 'note', 'The licence ran out.')) as r) x), 'true');
+
 -- ---- a payout without a bank account
 delete from said;
 insert into app.payout (party_id, reference, amount_cents, currency, eligible_at, status, created_at) values (test.id('ce:lister'), 'AJ-880099', 7200, 'cad', now(), 'pending', pg_temp.at(0, '08:00'));
-select pg_temp.go(pg_temp.at(0, '10:00')); select pg_temp.go(pg_temp.at(0, '10:15')); select pg_temp.go(pg_temp.at(3, '10:15')); select test.eq('a payout that waits asks for the bank account, once', pg_temp.n('lister_payout_bank_needed', 'ce-lou%'), 1);
-select pg_temp.go(pg_temp.at(7, '10:15')); select test.eq('and again after a week', pg_temp.n('lister_payout_bank_needed', 'ce-lou%'), 2);
+update app.payout_switch set on_ = false where one;
+select pg_temp.go(pg_temp.at(0, '09:30')); select test.eq('an e-Transfer waits for nothing: with bank payouts off nobody is asked', pg_temp.n('lister_payout_bank_needed', 'ce-lou%'), 0);
+update app.payout_switch set on_ = true where one;
+select pg_temp.go(pg_temp.at(0, '10:00')); select pg_temp.go(pg_temp.at(0, '10:15')); select pg_temp.go(pg_temp.at(7, '10:15')); select pg_temp.go(pg_temp.at(14, '10:15'));
+select test.eq('with them on, a lister hears once that it is possible, as a choice', (select string_agg(data ->> 'needed', ',') from said where code = 'lister_payout_bank_needed' and who like 'ce-lou%'), 'false');
+update app.payout set request_id = 'ce-try', status = 'failed' where reference = 'AJ-880099';
+select pg_temp.go(pg_temp.at(1, '10:00')); select pg_temp.go(pg_temp.at(1, '10:15')); select pg_temp.go(pg_temp.at(7, '10:16'));
+select test.eq('one that was tried at the bank waits for the lister: asked, and again after a week', (select string_agg(data ->> 'needed', ',' order by run) from said where code = 'lister_payout_bank_needed' and who like 'ce-lou%'), 'false,true,true');
 update app.payout set status = 'canceled' where reference = 'AJ-880099';
-select pg_temp.go(pg_temp.at(14, '10:15')); select test.eq('not when nothing waits', pg_temp.n('lister_payout_bank_needed', 'ce-lou%'), 2);
+select pg_temp.go(pg_temp.at(15, '10:15')); select test.eq('not when nothing waits', pg_temp.n('lister_payout_bank_needed', 'ce-lou%'), 3);
 
 -- ---- a commission change
 delete from said;
@@ -147,6 +160,29 @@ select pg_temp.go(pg_temp.at(11, '10:30')); select pg_temp.go(pg_temp.at(11, '10
 select pg_temp.go(pg_temp.at(12, '10:30')); select test.eq('and never starts', (select commission_bps from app.account where id = test.id('ce:lister')), 700);
 select test.throws('Support cannot take one back', format('select app.door(%L, ''aal2'', ''staff_do'', ''fee_change_cancel'', ''{}'')', test.id('ce:sam')), null);
 
+-- a slip: two saves within ten minutes are one email, from the rate they know; put back is none
+delete from said; update app.fee_change set created_at = now() - interval '9 days' where ref = test.id('ce:lister')::text;
+create function pg_temp.fee(p text) returns void language sql as $$ select app.door(test.id('ce:fin'), 'aal2', 'staff_do', 'commission_set', jsonb_build_object('account', test.id('ce:lister'), 'percent', p)) $$;
+create function pg_temp.aged() returns void language sql as $$ update app.fee_change set created_at = now() - interval '11 minutes' where ref = test.id('ce:lister')::text and created_at > now() - interval '10 minutes' $$;
+select pg_temp.fee('20'); select pg_temp.fee('8'); select pg_temp.aged(); select pg_temp.go(now());
+select test.eq('a slip put right is one email, from the old rate to the last one', (select string_agg((data ->> 'before_bps') || ' ' || (data ->> 'bps'), ', ') from said where code = 'lister_terms_fee_change' and who like 'ce-lou%'), '700 800');
+select pg_temp.fee('20'); select pg_temp.fee('8'); select pg_temp.aged(); select pg_temp.go(now());
+select test.eq('put back where it was: no email', pg_temp.n('lister_terms_fee_change', 'ce-lou%'), 1);
+-- a rate of their own goes, and the category asks the same
+update app.category set commission_bps = 800 where id = 'tools';
+select pg_temp.fee(''); select pg_temp.aged(); select pg_temp.go(now());
+select test.eq('another rule with the same rate: no email', pg_temp.n('lister_terms_fee_change', 'ce-lou%'), 1);
+
+-- a booked rental keeps its commission: extra days, and a tip that changes before the renter pays
+select pg_temp.rent('ce:k1', 'AJ-880013', 'accepted', app.toronto_today() + 90);
+update app.rent_request set commission_bps = 1000, commission_cents = 800 where id = test.id('ce:k1');
+select pg_temp.fee('30'); update app.setting set value = 'true' where key = 'tips_on';
+select test.eq('extra days are split at the rate of the rental', (select (v ->> 'commission_bps') || ' ' || ((v ->> 'commission_cents')::integer = round((v ->> 'subtotal_cents')::integer * 0.1)) || ' ' || ((v ->> 'lister_earnings_cents')::integer + (v ->> 'commission_cents')::integer = (v ->> 'subtotal_cents')::integer)
+  from (select app.extension_quote(q, l, q.end_date + 2) as v from app.rent_request q join app.listing l on l.id = q.listing_id where q.id = test.id('ce:k1')) x), '1000 true true');
+select app.api_tip_set(jsonb_build_object('id', test.id('ce:k1'), 'account_id', test.id('ce:renter'), 'percent', '10'));
+select test.eq('a tip leaves the commission alone', (select commission_bps || ' ' || commission_cents || ' ' || (lister_earnings_cents - tip_cents) from app.rent_request where id = test.id('ce:k1')), '1000 800 7200');
+update app.rent_request set status = 'cancelled' where id = test.id('ce:k1');
+
 -- ---- a terms notice
 delete from said;
 select app.door(test.id('ce:adm'), 'aal2', 'admin_do', 'terms_publish', jsonb_build_object('title', 'We changed the terms', 'summary', 'Claims have three days now, not two.', 'audience', 'member', 'from', app.toronto_today() + 30));
@@ -161,7 +197,7 @@ delete from said; delete from app.notice_once where code = 'lister_weekly_digest
 select pg_temp.rent('ce:w1', 'AJ-880010', 'confirmed', (pg_temp.at(16, '10:00'))::date, jsonb_build_object('handoff', 'shipping'));
 select pg_temp.go(pg_temp.at(14, '09:05')); select pg_temp.go(pg_temp.at(14, '09:20')); select pg_temp.go(pg_temp.at(15, '09:20')); select test.eq('a lister with a rental this week gets one summary on Monday', pg_temp.n('lister_weekly_digest', 'ce-lou%'), 1);
 select test.eq('with what starts', (select (data ->> 'starts') || ' ' || (data -> 'next' -> 0 ->> 'title') from said where code = 'lister_weekly_digest' and who like 'ce-lou%'), '1 Floor sander 1');
-update app.rent_request set status = 'cancelled' where id in (test.id('ce:w1'), test.id('ce:new'), test.id('ce:m2'));
+update app.rent_request set status = 'cancelled' where id in (test.id('ce:w1'), test.id('ce:new'), test.id('ce:m2'), test.id('ce:m3'));
 select pg_temp.go(pg_temp.at(21, '09:05')); select test.eq('an empty week sends nothing', pg_temp.n('lister_weekly_digest', 'ce-lou%'), 1);
 
 -- ---- offers by email: consent, the switch, our address, the STOP list
@@ -190,12 +226,26 @@ update app.listing set published_at = pg_temp.at(22, '10:00') where id in (test.
 select pg_temp.go(pg_temp.at(24, '11:00')); select test.eq('unsubscribed: nothing more', pg_temp.sold(), 2);
 
 -- ---- leads who went quiet, and what staff may write
+update app.lead set created_at = now() - interval '5 days' where email like 'ce-%';
 update app.lead set status = 'contacted', last_contact_at = now() - interval '3 days', owner_id = test.id('ce:sam') where id in (test.id('ce:l1'), test.id('ce:l3'));
 insert into app.contact_consent (email, brand_id, channel, status, basis) values ('ce-lee@example.test', 'ajar', 'email', 'withdrawn', 'express');
 select test.eq('the list shows who is quiet, and not who asked us to stop', (select string_agg(x ->> 'email', ',') from jsonb_array_elements(app.door(test.id('ce:sam'), 'aal2', 'staff_read', 'lead_followups', '{}')) x where x ->> 'email' like 'ce-%'), 'ce-ann@example.test');
-select test.eq('each is asked once', (select (a ->> 'sent') || (b ->> 'sent') from (select app.door(test.id('ce:sam'), 'aal2', 'staff_do', 'lead_followup_send', jsonb_build_object('ids', test.id('ce:l1') || ',' || test.id('ce:l3'))) as a) x,
-  lateral (select app.door(test.id('ce:sam'), 'aal2', 'staff_do', 'lead_followup_send', jsonb_build_object('ids', case when x.a is not null then test.id('ce:l1')::text end)) as b) y), '10');
-select test.throws('an address that is not ours stays out of an email', $$select app.staff_words_check('Write to me at sam@gmail.example')$$, 'Leave out');
+-- they came back another way: a text, a call, the chat, another form
+update app.lead set phone = '+14165550142' where id = test.id('ce:l1');
+create function pg_temp.quiet() returns boolean language sql stable as $$ select exists (select 1 from app.lead_followups() where email = 'ce-ann@example.test') $$;
+insert into app.phone_thread (id, phone) values (test.id('ce:th'), '+14165550142');
+insert into app.phone_message (id, thread_id, direction, at, body) values ('ce-sms', test.id('ce:th'), 'in', now() - interval '4 days', 'Hi');
+select test.ok('a text from before our message changes nothing', pg_temp.quiet());
+update app.phone_message set at = now() - interval '1 day' where id = 'ce-sms'; select test.ok('a text since then: not asked', not pg_temp.quiet()); delete from app.phone_message where id = 'ce-sms';
+insert into app.phone_call (id, thread_id, direction, started_at) values ('ce-call', test.id('ce:th'), 'in', now() - interval '1 day'); select test.ok('a call: not asked', not pg_temp.quiet()); delete from app.phone_call where id = 'ce-call';
+insert into app.chat_conversation (id, email) values (test.id('ce:chat'), 'ce-ann@example.test'); insert into app.chat_message (conversation_id, sender, body, at) values (test.id('ce:chat'), 'visitor', 'Still there?', now() - interval '1 day');
+select test.ok('the chat: not asked', not pg_temp.quiet()); delete from app.chat_conversation where id = test.id('ce:chat');
+insert into app.lead (id, email, source, form, brand_id) values (test.id('ce:l8'), 'ce-ann@example.test', 'website', 'contact', 'ajar'); select test.ok('another form: not asked', not pg_temp.quiet()); delete from app.lead where id = test.id('ce:l8');
+select test.ok('quiet again: on the list', pg_temp.quiet());
+create temp table asked as select app.door(test.id('ce:sam'), 'aal2', 'staff_do', 'lead_followup_send', jsonb_build_object('ids', test.id('ce:l1') || ',' || test.id('ce:l3'))) as r;
+select test.eq('it goes as an offer, with the unsubscribe link', (select r -> 'notices' -> 0 ->> 'marketing' from asked), 'true');
+select test.eq('each is asked once', (select (r ->> 'sent') || (app.door(test.id('ce:sam'), 'aal2', 'staff_do', 'lead_followup_send', jsonb_build_object('ids', test.id('ce:l1'))) ->> 'sent') from asked), '10');
+select test.throws('an address that is not ours stays out of an email', $$select app.staff_words_check('Write to me at sam@other.example.test')$$, 'Leave out');
 select test.throws('and so does another phone number', $$select app.staff_words_check('Call me on 416-555-0199')$$, 'Leave out');
 select app.staff_words_check('Write to help@ajar.rent or ce-ann@example.test about AJ-10001: $1,250.00 on Jan 5 2027.', '{ce-ann@example.test}');
 select test.ok('our own, theirs, numbers and dates are fine', true);

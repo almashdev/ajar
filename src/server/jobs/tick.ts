@@ -21,7 +21,7 @@ import { runPhotoRenders } from '@almash/kit/photos';
 import { renderProviders } from '@/integrations/renders';
 import { storage } from '@/integrations/storage';
 import { appUrl, env } from '@/lib/env';
-import { sendAll, sendEmail } from '@/server/mail';
+import { sendAll, sendEmail, type Notice } from '@/server/mail';
 import { renderEmail } from '@/emails/templates';
 import { runPdfJobs, signedCopyHandler } from '@almash/kit/src/esign/flow.ts';
 import { documents, esign } from '@/integrations/esign';
@@ -72,12 +72,10 @@ async function leadFollow(): Promise<unknown> {
   return { new: r.new.length, emails: r.finish.length, todos: r.todos, freed: r.freed, won: r.won };
 }
 
-/** Emails about a moment (0254): offers, starts, leads, fees; and every quarter of an hour balances, payouts, the week and offers by email.
- *  The database decides who hears what, once. An email that sells something gets its unsubscribe link here. */
+/** Emails about a moment (0256): offers, starts, leads, fees; and every quarter of an hour balances, payouts, the week and offers by email.
+ *  The database decides who hears what, once. */
 async function notices(call: 'notice_moments' | 'notice_rounds'): Promise<unknown> {
-  const r = await api<{ notices: Array<{ code: string; to: string[]; data: Record<string, unknown>; marketing?: boolean }> }>(call);
-  for (const n of r.notices) await sendEmail(n.code, n.to, n.marketing ? { ...n.data, unsubscribe: unsubscribeUrl(n.to[0]!) } : n.data);
-  return { notices: r.notices.length };
+  return { notices: await sendAll((await api<{ notices: Notice[] }>(call)).notices) };
 }
 
 /** REQ-132: a greeting on every holiday. Without a mailing address the database opens nothing. */

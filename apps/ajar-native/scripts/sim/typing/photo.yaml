@@ -16,5 +16,5 @@ appId: rent.ajar.app
 - runFlow:
     when: { visible: 'Photo, .*' }
     commands: [{ tapOn: { point: '${TICK}' } }]
-- extendedWaitUntil: { visible: Describe photo 3, timeout: 60000 }
+- extendedWaitUntil: { visible: 'Photo 3|Describe photo 3', timeout: 60000 }
 - takeScreenshot: photo-in-the-listing

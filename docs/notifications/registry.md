@@ -13,7 +13,7 @@ Source: this repo's email catalogue plus the kit investor emails. Reference: the
 | --- | --- | --- | --- | --- |
 | `renter_finish_request` | person | marketing | A form was started and not sent, 60 minutes later; one in all for a person, never to someone who unsubscribed or to a shop that has not joined | yes |
 | `lead_received` | person | transactional | At once after the contact form, the lister form or a chat that left an email address; once a day for one address | yes |
-| `lead_follow_up` | person | transactional | Staff press Ask them all on Leads: a lead we wrote to who has been quiet for two days or more; once for a lead | yes |
+| `lead_follow_up` | person | marketing | Staff press Ask them all on Leads: a lead we wrote to who has been quiet for two days or more; once for a lead | yes |
 | `renter_offer_waiting` | renter | transactional | 4 hours after an offer that has no answer, in the daytime; once for an offer (setting offer_follow_hours) | yes |
 | `renter_offer_expiring` | renter | transactional | 6 hours before an offer runs out, or the evening before when it ends at night; once for an offer (setting offer_remind_hours) | yes |
 | `renter_offer_withdrawn` | renter | transactional | The lister took back the offer | yes |
@@ -22,7 +22,7 @@ Source: this repo's email catalogue plus the kit investor emails. Reference: the
 | `staff_balances_digest` | staff | staff | Each morning to Finance, when a rental has money owed | yes |
 | `lister_declined` | lister | transactional | A lister profile was not approved, with the reason staff wrote | yes |
 | `lister_needs_info` | lister | transactional | Staff ask a waiting lister for more; the profile stays open | yes |
-| `lister_payout_bank_needed` | lister | transactional | A payout waits an hour and there is no bank account; then once a week while it waits, eight weeks at most | yes |
+| `lister_payout_bank_needed` | lister | transactional | Once, as a choice, when a payout goes by e-Transfer and payouts to banks are on; weekly, eight weeks at most, when a payout that was tried at the bank has no account to go to | yes |
 | `lister_terms_fee_change` | lister | transactional | Ten minutes after a commission change is saved or planned, to the listers who pay by it; again when a planned change is taken back | yes |
 | `lister_terms_change` | lister | transactional | A terms notice for members is published | yes |
 | `lister_weekly_digest` | lister | transactional | Monday from 9:00, only to a lister with a rental or a request in that week; a member can switch it off (setting lister_weekly_on) | yes |

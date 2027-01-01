@@ -1,4 +1,4 @@
--- 0254 Emails at the right moment (REQ-150): a confirmation to everyone who leaves contact details, a follow-up and an expiry
+-- 0256 Emails at the right moment (REQ-150): a confirmation to everyone who leaves contact details, a follow-up and an expiry
 -- reminder for an offer, a lister who takes an offer back, start reminders with the place and the person, balances asked for again
 -- with a daily list for Finance, lister decisions with a reason, bank details for a waiting payout, notice of fee and terms changes,
 -- a weekly lister summary, rent again and new listings for members who said yes to offers, and an alert that repeats while nobody
@@ -69,7 +69,6 @@ insert into app.alert_rule (rule, label, grp, who, tier, topic, enabled, fixed, 
   ('lead_untaken', 'Nobody took a new lead', 'leads', '{admin,support,marketing}', 'urgent', 'leads', true, false, 'It repeats until somebody takes the lead or contacts the person.');
 insert into app.push_code (code, topic, urgent, why) values
   ('lead_received', null, false, 'an answer to a form, by email; most people who send one have no account'),
-  ('lead_follow_up', null, false, 'an answer to a form, by email; most people who send one have no account'),
   ('renter_offer_waiting', 'offers', false, null), ('renter_offer_expiring', 'offers', false, null), ('renter_offer_withdrawn', 'offers', false, null),
   ('rental_pickup_today', 'reminders', false, null), ('renter_balance_reminder', 'money', false, null),
   ('lister_declined', 'listings', false, null), ('lister_needs_info', 'listings', false, null),
@@ -162,19 +161,36 @@ begin
   end if;
   if v_code is null then return r; end if;
   perform app.act('lister', case v_code when 'lister_declined' then 'A lister was not approved and told why' else 'A lister was asked for more' end, '/staff/accounts/' || a.id, case v_code when 'lister_declined' then 'declined' else 'asked' end, 'account', a.id::text);
-  return r || jsonb_build_object('notices', jsonb_build_array(jsonb_build_object('code', v_code, 'to', jsonb_build_array(a.email), 'data', jsonb_strip_nulls(jsonb_build_object('first', app.first_name(a.name), 'why', v_note)))));
+  return r || jsonb_build_object('notices', jsonb_build_array(jsonb_build_object('code', v_code, 'to', jsonb_build_array(a.email), 'data', jsonb_strip_nulls(jsonb_build_object('first', app.first_name(a.name), 'why', v_note, 'was_approved', case when v_code = 'lister_declined' and a.lister_status = 'approved' then true end)))));
 end $$;
+
+-- ---- a booked rental keeps its commission
+/* a price of a rental that is booked, at the commission it was booked with. The renter pays the same; only the split can move */
+create function app.keep_commission(q app.rent_request, v jsonb) returns jsonb language sql stable security definer set search_path = app, pg_temp as $$
+  select case when q.commission_bps is null then v else v || jsonb_build_object('commission_bps', q.commission_bps, 'commission_cents', c, 'lister_earnings_cents', (v ->> 'subtotal_cents')::integer - c) end
+    from (select (app.price_parts(q, (v ->> 'subtotal_cents')::integer, 0) ->> 'commission')::integer as c) x $$;
+-- extra days
+select pg_temp.patch_fn('app.extension_quote(app.rent_request,app.listing,date)'::regprocedure, $o$  return v;$o$, $n$  return app.keep_commission(q, v);$n$);
+-- the renter said yes and then changes the tip, before paying
+select pg_temp.patch_fn('app.rental_price_set(uuid,jsonb)'::regprocedure, $o$  if rq.tip_percent is not null then$o$, $n$  if rq.status not in ('new', 'needs_info', 'offered') then q := app.keep_commission(rq, q); end if;
+  if rq.tip_percent is not null then$n$);
 
 -- ---- notice of a fee change
 /* every way to change the commission writes it down here, so its listers hear it */
 create function app.fee_changed() returns trigger language plpgsql security definer set search_path = app, pg_temp as $$
-declare v_scope text := case tg_table_name when 'setting' then 'default' when 'category' then 'category' else 'lister' end; v_ref text; v_new integer; v_old integer;
+declare v_scope text := case tg_table_name when 'setting' then 'default' when 'category' then 'category' else 'lister' end; v_ref text; v_new integer; v_old integer; r record; v_at timestamptz;
 begin
   if coalesce(current_setting('app.fee_planned', true), '') = 'on' then return null; end if;
   if v_scope = 'default' then v_new := (new.value #>> '{}')::numeric * 100; v_old := (old.value #>> '{}')::numeric * 100; v_ref := '';
   else v_new := new.commission_bps; v_old := old.commission_bps; v_ref := new.id::text; end if;
   -- a rate set now takes the place of one that was planned
   update app.fee_change set cancelled_at = now() where scope = v_scope and ref = v_ref and applied_at is null and cancelled_at is null;
+  -- a change nobody read about yet (they hear after ten minutes) goes into this one: one email, from the rate they know
+  for r in update app.fee_change set cancelled_at = now() where id in (select id from app.fee_change where scope = v_scope and ref = v_ref and applied_at is not null and cancelled_at is null and created_at > now() - interval '10 minutes') returning before_bps, created_at loop
+    if v_at is null or r.created_at < v_at then v_old := r.before_bps; v_at := r.created_at; end if;
+  end loop;
+  -- back where it was: a plan they read about, which the slip took away, is off in words too
+  if v_at is not null and v_new is not distinct from v_old then update app.fee_change set taken_back = true where scope = v_scope and ref = v_ref and applied_at is null and cancelled_at > now() - interval '10 minutes'; end if;
   insert into app.fee_change (scope, ref, bps, before_bps, starts_on, made_by, applied_at) values (v_scope, v_ref, v_new, v_old, app.toronto_today(), (select id from app.staff where id = app.me()), now());
   return null;
 end $$;
@@ -231,6 +247,13 @@ create function app.fee_change_listers(f app.fee_change) returns table (id uuid,
     when 'category' then a.commission_bps is null and exists (select 1 from app.listing l where l.account_id = a.id and l.category_id = f.ref and l.status in ('published', 'paused'))
     else a.commission_bps is null and exists (select 1 from app.listing l join app.category c on c.id = l.category_id where l.account_id = a.id and l.status in ('published', 'paused') and c.commission_bps is null) end $$;
 
+/* does this change what the lister pays? A rate of their own equal to the category's, or a plan that takes both to zero, does not */
+create function app.fee_change_moves(f app.fee_change, p_lister uuid) returns boolean language sql stable security definer set search_path = app, pg_temp as $$
+  with k as (select distinct c.commission_bps as cat from app.listing l join app.category c on c.id = l.category_id where l.account_id = p_lister and l.status in ('published', 'paused') and (f.scope <> 'category' or c.id = f.ref)),
+       k2 as (select cat from k union all select null where not exists (select 1 from k)),
+       x as (select app.setting_int('lister_commission_percent') * 100 as std, coalesce((app.lister_plan(p_lister)).commission_off_bps, 0) as off)
+  select exists (select 1 from k2, x where greatest(coalesce(f.bps, case f.scope when 'lister' then cat end, std) - off, 0) <> greatest(coalesce(f.before_bps, case f.scope when 'lister' then cat end, std) - off, 0)) $$;
+
 -- ---- a terms notice with the day it starts
 select pg_temp.patch_fn('app.d_terms_publish(jsonb)'::regprocedure, $o$title, summary, url, published_by) values ($o$, $n$title, summary, url, starts_on, mail_listers, published_by) values ($n$);
 select pg_temp.patch_fn('app.d_terms_publish(jsonb)'::regprocedure, $o$coalesce(nullif(p ->> 'url', ''), '/terms'), app.me())$o$, $n$coalesce(nullif(p ->> 'url', ''), '/terms'), app.fee_from(p), coalesce(nullif(p ->> 'audience', ''), 'all') <> 'staff', app.me())$n$);
@@ -245,13 +268,23 @@ $o$, $n$  perform app.need_role('admin', 'support', 'trust_safety');
 $n$);
 
 -- ---- follow up with everyone who went quiet: staff read the list first, then send
-/* leads we contacted and who did not write or book since, each asked once */
+/* did this person come back after our last contact: an email, a text, a call, the chat or another form */
+create function app.lead_came_back(l app.lead) returns boolean language sql stable security definer set search_path = app, pg_temp as $$
+  with me as (select lower(l.email) as email, nullif(right(regexp_replace(coalesce(l.phone, ''), '\D', '', 'g'), 10), '') as phone)
+  select exists (select 1 from app.inbound_mail m where lower(m.from_address) = me.email and m.received_at > l.last_contact_at)
+      or exists (select 1 from app.phone_thread t where right(t.phone, 10) = me.phone and (exists (select 1 from app.phone_message m where m.thread_id = t.id and m.direction = 'in' and m.at > l.last_contact_at)
+           or exists (select 1 from app.phone_call c where c.thread_id = t.id and c.direction = 'in' and c.started_at > l.last_contact_at)))
+      or exists (select 1 from app.chat_conversation c join app.chat_message m on m.conversation_id = c.id and m.sender = 'visitor' and m.at > l.last_contact_at
+           where c.lead_ref = l.id::text or lower(c.email) = me.email or right(regexp_replace(coalesce(c.phone, ''), '\D', '', 'g'), 10) = me.phone)
+      or exists (select 1 from app.lead o where o.id <> l.id and o.created_at > l.last_contact_at and (lower(o.email) = me.email or right(regexp_replace(coalesce(o.phone, ''), '\D', '', 'g'), 10) = me.phone))
+    from me $$;
+/* leads we contacted and who did not come back or book since, each asked once */
 create function app.lead_followups() returns table (id uuid, name text, email text, form text, last_contact_at timestamptz) language sql stable security definer set search_path = app, pg_temp as $$
   select distinct on (lower(l.email)) l.id, l.name, lower(l.email), l.form, l.last_contact_at from app.lead l
    where l.status in ('contacted', 'qualified', 'quoted') and l.email is not null and l.merged_into is null and l.last_contact_at between now() - interval '30 days' and now() - interval '2 days'
      and app.email_may_send(l.email, 'marketing') and coalesce((select c.status from app.contact_consent c where lower(c.email) = lower(l.email) and c.channel = 'email' order by c.at desc, c.id desc limit 1), 'granted') <> 'withdrawn'
      and not exists (select 1 from app.notice_once o where o.code = 'lead_follow_up' and (o.key = l.id::text or (o.email = lower(l.email) and o.at > now() - interval '60 days')))
-     and not exists (select 1 from app.inbound_mail m where lower(m.from_address) = lower(l.email) and m.received_at > l.last_contact_at)
+     and not app.lead_came_back(l)
      and not exists (select 1 from app.rent_request q join app.account a on a.id = q.renter_id where a.email = lower(l.email) and q.created_at > l.created_at)
    order by lower(l.email), l.last_contact_at desc $$;
 create function app.d_lead_followups(p jsonb) returns jsonb language sql stable security definer set search_path = app, pg_temp as $$
@@ -265,21 +298,21 @@ begin
     continue when not app.notice_first('lead_follow_up', r.id::text, r.email);
     perform app.lead_say(r.id, app.me(), 'We asked by email if they still need help.');
     update app.lead set last_contact_at = now(), updated_at = now() where id = r.id;
-    v_n := v_n || jsonb_build_object('code', 'lead_follow_up', 'to', jsonb_build_array(r.email), 'data', jsonb_build_object('first', app.first_name(r.name), 'form', r.form));
+    v_n := v_n || jsonb_build_object('code', 'lead_follow_up', 'marketing', true, 'to', jsonb_build_array(r.email), 'data', jsonb_build_object('first', app.first_name(r.name), 'form', r.form));
   end loop;
   return jsonb_build_object('ok', true, 'sent', jsonb_array_length(v_n), 'notices', v_n);
 end $$;
 
 -- ---- money owed
-/* every rental with money that is late or was asked for and did not come. Cash at the pickup and company invoices have their own rules */
+/* every rental with money that is late or was asked for and did not come. Cash at the pickup and company invoices have their own
+   rules; a request that was accepted and never paid is no debt: that renter gets the unfinished payment reminder */
 create function app.balances_owed() returns table (request_id uuid, number text, renter_id uuid, rows jsonb, cents bigint, currency text, late_since date, sent boolean) language sql stable security definer set search_path = app, pg_temp as $$
   select q.id, q.number, q.renter_id, jsonb_agg(w order by w ->> 'due_on' nulls first), sum((w ->> 'cents')::bigint)::bigint, q.currency, min((w ->> 'due_on')::date), bool_or((w ->> 'sent')::boolean)
     from app.rent_request q cross join lateral jsonb_array_elements(app.owed_rows(q.renter_id, q.id)) w
-   where (q.status in ('confirmed', 'active', 'returned', 'closed') and (exists (select 1 from app.instalment i where i.rent_request_id = q.id and i.status in ('due', 'failed') and i.due_on < app.toronto_today())
+   where q.status in ('confirmed', 'active', 'returned', 'closed') and (exists (select 1 from app.instalment i where i.rent_request_id = q.id and i.status in ('due', 'failed') and i.due_on < app.toronto_today())
            or exists (select 1 from app.rental_extension e where e.request_id = q.id and e.status in ('accepted', 'failed')) or exists (select 1 from app.claim c where c.request_id = q.id and c.status in ('approved', 'charged'))
            or exists (select 1 from app.rental_change d where d.request_id = q.id and d.settles))
-          or (q.status = 'accepted' and q.renter_chased_at is not null and q.paid_at is null))
-     and w ->> 'kind' in ('rental', 'instalment', 'extension', 'charge', 'change') and (w ->> 'kind' <> 'instalment' or (w ->> 'overdue')::boolean)
+     and w ->> 'kind' in ('instalment', 'extension', 'charge', 'change') and (w ->> 'kind' <> 'instalment' or (w ->> 'overdue')::boolean)
    group by q.id, q.number, q.renter_id, q.currency $$;
 create function app.balances_list() returns jsonb language sql stable security definer set search_path = app, pg_temp as $$
   select coalesce(jsonb_agg(jsonb_build_object('id', b.request_id, 'number', b.number, 'name', a.name, 'cents', b.cents, 'currency', b.currency, 'late_since', b.late_since, 'sent', b.sent, 'rows', b.rows,
@@ -345,7 +378,7 @@ begin
   end loop;
   -- 6. the listers of a fee change, 50 at a time, ten minutes after it was saved so a slip can be put right. What they read is what they pay: a plan that lowers it counts
   for f in select * from app.fee_change x where x.cancelled_at is null and x.created_at between p_now - interval '3 days' and p_now - interval '10 minutes' and x.bps is distinct from x.before_bps order by x.created_at limit 20 loop
-    for r in select l.* from app.fee_change_listers(f) l where not exists (select 1 from app.notice_once z where z.code = 'lister_terms_fee_change' and z.key = f.id || ':' || l.id) limit 50 loop
+    for r in select l.* from app.fee_change_listers(f) l where app.fee_change_moves(f, l.id) and not exists (select 1 from app.notice_once z where z.code = 'lister_terms_fee_change' and z.key = f.id || ':' || l.id) limit 50 loop
       continue when not app.notice_first('lister_terms_fee_change', f.id || ':' || r.id, null, p_now);
       v_bps := greatest(coalesce(f.bps, app.setting_int('lister_commission_percent') * 100) - coalesce((app.lister_plan(r.id)).commission_off_bps, 0), 0);
       v_n := v_n || jsonb_build_object('code', 'lister_terms_fee_change', 'to', jsonb_build_array(r.email), 'data', jsonb_strip_nulls(jsonb_build_object('first', app.first_name(r.name), 'starts_on', f.starts_on, 'from_today', f.starts_on <= v_day,
@@ -409,12 +442,14 @@ begin
         'count', jsonb_array_length(v_list), 'owed_cents', (select sum((e ->> 'cents')::bigint) from jsonb_array_elements(v_list) e)));
     end if;
   end if;
-  -- 2. a payout that waits while there is no bank account: asked when it starts to wait, then once a week, eight times at most
+  -- 2. a payout without a bank account. Most go by e-Transfer and wait for nothing: a lister hears once that a bank account is possible, while
+  --    payouts to banks are on. One that was tried at the bank is never sent by hand, so it waits for the lister: asked now, then weekly, eight times at most
   if v_hour between 9 and 19 then
-    for r in select a.id, a.email, a.name, sum(o.amount_cents)::bigint as cents, min(o.created_at) as since, max(upper(o.currency)) as currency from app.payout o join app.account a on a.id = o.party_id
-               where o.status in ('pending', 'failed') and o.created_at < p_now - interval '1 hour' and a.suspended_at is null and a.deleted_at is null and not exists (select 1 from app.payout_bank b where b.party_id = o.party_id and b.is_current) group by a.id, a.email, a.name loop
-      continue when p_now > r.since + interval '8 weeks' or not app.notice_first('lister_payout_bank_needed', r.id || ':' || r.since::date || ':' || floor(extract(epoch from p_now - r.since) / 604800), null, p_now);
-      v_n := v_n || jsonb_build_object('code', 'lister_payout_bank_needed', 'to', jsonb_build_array(r.email), 'data', jsonb_build_object('first', app.first_name(r.name), 'amount_cents', r.cents, 'currency', r.currency));
+    for r in select a.id, a.email, a.name, o.request_id is not null as stuck, sum(o.amount_cents)::bigint as cents, min(o.created_at) as since, max(upper(o.currency)) as currency from app.payout o join app.account a on a.id = o.party_id
+               where o.status in ('pending', 'failed') and o.created_at < p_now - interval '1 hour' and a.suspended_at is null and a.deleted_at is null and not exists (select 1 from app.payout_bank b where b.party_id = o.party_id and b.is_current)
+                 and (o.request_id is not null or (select on_ from app.payout_switch)) group by a.id, a.email, a.name, o.request_id is not null loop
+      continue when p_now > r.since + interval '8 weeks' or not app.notice_first('lister_payout_bank_needed', r.id || case when r.stuck then ':' || r.since::date || ':' || floor(extract(epoch from p_now - r.since) / 604800) else ':once' end, null, p_now);
+      v_n := v_n || jsonb_build_object('code', 'lister_payout_bank_needed', 'to', jsonb_build_array(r.email), 'data', jsonb_build_object('first', app.first_name(r.name), 'amount_cents', r.cents, 'currency', r.currency, 'needed', r.stuck));
     end loop;
   end if;
   -- 3. Monday morning: a lister's week, when there is something in it
@@ -479,8 +514,8 @@ declare f regprocedure;
 begin
   foreach f in array array['app.notice_first(text, text, text, timestamptz)', 'app.offer_mail_on()', 'app.offer_mail_may(text, timestamptz)', 'app.start_facts(uuid, uuid)', 'app.staff_words_check(text, text[])', 'app.rental_offer_withdraw(uuid, uuid, text)',
     'app.api_request_offer_withdraw(jsonb)', 'app.fee_changed()', 'app.fee_from(jsonb)', 'app.fee_plan(text, text, integer, date)', 'app.d_fee_change_cancel(jsonb)', 'app.fee_change_listers(app.fee_change)', 'app.lead_followups()', 'app.d_lead_followups(jsonb)', 'app.d_lead_followup_send(jsonb)',
-    'app.balances_owed()', 'app.balances_list()', 'app.d_balances_owed(jsonb)', 'app.notice_moments(timestamptz)', 'app.notice_rounds(timestamptz)', 'app.api_notice_moments(jsonb)', 'app.api_notice_rounds(jsonb)']::regprocedure[] loop
+    'app.keep_commission(app.rent_request, jsonb)', 'app.fee_change_moves(app.fee_change, uuid)', 'app.lead_came_back(app.lead)', 'app.balances_owed()', 'app.balances_list()', 'app.d_balances_owed(jsonb)', 'app.notice_moments(timestamptz)', 'app.notice_rounds(timestamptz)', 'app.api_notice_moments(jsonb)', 'app.api_notice_rounds(jsonb)']::regprocedure[] loop
     execute format('revoke all on function %s from public, anon, authenticated, service_role', f);
   end loop;
 end $$;
-update app.schema_marker set version = 254, applied_at = now();
+update app.schema_marker set version = 256, applied_at = now();

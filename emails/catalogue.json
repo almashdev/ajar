@@ -1229,7 +1229,7 @@
   {
    "code": "lead_follow_up",
    "to": "person",
-   "category": "transactional"
+   "category": "marketing"
   },
   {
    "code": "renter_offer_waiting",

@@ -339,7 +339,7 @@ Listers pay to put a listing first in its category (featured) or in the Sponsore
 7. Answer soon, say who you are, ask what they need and when, and offer the next step: the item page, a rent request or a call back.
 8. Stop when a person asks us to stop, and write it in a note.
 9. The same person twice shows in a list of possible duplicates. Press **Merge into the first**: the notes and sources of both stay.
-10. **Gone quiet** lists people we wrote to who have been silent for two days or more. Read the list and the email, then press **Ask them all**. Each person is asked once.
+10. **Gone quiet** lists people we wrote to who have been silent for two days or more. Read the list and the email, then press **Ask them all**. Each person is asked once. Who wrote, called, texted or used the chat since is not on it.
 11. Press **Dashboard** at the top of Leads to see where leads come from and what became of them: today, 7, 30 or 90 days, or all time. Admin, Support and Marketing have it. It also shows how often the phone box was shown, answered, skipped and closed.
 12. Narrow the list by how they came in, whose it is, age and order, or search by name, phone, email or page. Marketing sees only its own leads.
 
