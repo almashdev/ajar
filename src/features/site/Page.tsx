@@ -1,10 +1,10 @@
 import { JsonLd, Crumbs } from './parts';
 import { CategoryBar } from './CategoryBar';
-import type { Node } from '@almash/kit/src/seo/jsonld.ts';
+import type { Node, Trail } from '@almash/kit/src/seo/jsonld.ts';
 
 // A plain content page: breadcrumbs, one h1, its JSON-LD.
-export function Page({ title, path, lead, nodes, children, wide = false }: { title: string; path: string; lead?: React.ReactNode; nodes?: Array<Node | null>; children: React.ReactNode; wide?: boolean }) {
-  const trail = [['Home', '/'], [title]] as const;
+export function Page({ title, path, lead, parent, nodes, children, wide = false }: { title: string; path: string; parent?: Trail[number]; lead?: React.ReactNode; nodes?: Array<Node | null>; children: React.ReactNode; wide?: boolean }) {
+  const trail: Trail = [['Home', '/'], ...(parent ? [parent] : []), [title]];
   return (
     <div className={`wrap ${wide ? '' : 'narrow'}`}>
       <JsonLd trail={trail} path={path} nodes={nodes} />

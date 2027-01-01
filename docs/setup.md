@@ -17,6 +17,5 @@ Environment values are named in `.env.example` (names only; real values are in t
 | `TURNSTILE_SECRET`, `NEXT_PUBLIC_TURNSTILE_SITE_KEY` | public forms in production | forms refuse in production, pass elsewhere |
 | `CARS_PARTNER_KEY` | sending a member's car to CarmaCars.ca (`POST /api/channel/v1/cars`) | the member gets the link to CarmaCars.ca instead; nothing is sent |
 | `FLEET_BASE`, `BOOOK_BASE` | tests only: another address for the CarmaCars.ca and Boook.ca lists | the real sites are read |
-| `INDEXNOW_KEY` | telling search engines | changes are logged as "no key" |
 
 Local database: any Postgres 16. `bash scripts/migrate.sh` creates the three roles the Supabase image has (`db/bootstrap/roles.sql`), then applies the migrations.

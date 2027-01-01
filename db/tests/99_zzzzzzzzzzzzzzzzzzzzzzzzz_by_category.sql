@@ -1,4 +1,4 @@
--- 0256: rent by kind (REQ-053). The lowest price a day near the renter is picked, the next one is of the same kind, an empty kind is told.
+-- 0257: rent by kind (REQ-053). The lowest price a day near the renter is picked, the next one is of the same kind, an empty kind is told.
 select test.suite('rent by kind');
 insert into app.place (id, name, region, lat, lng, gta, active, shop_town, official_name, tier, area, csd_type) values ('kindton', 'Kindton', 'NL', 47.0, -60.0, false, true, false, 'Kindton', 'single', 'NL', 'Town');
 select test.mk_account('kind-lister') as li \gset

@@ -1,4 +1,4 @@
--- 0256 rent by kind (REQ-053, platform REQ-148): a renter picks a kind ("Drill", "Party tent") and days, and we pick the item with the
+-- 0257 rent by kind (REQ-053, platform REQ-148): a renter picks a kind ("Drill", "Party tent") and days, and we pick the item with the
 -- lowest price a day near them. The kinds are those the marketplace already tells apart (app.title_facts), so its list, its filters and
 -- the pick agree. Test: db/tests/99_zzzzzzzzzzzzzzzzzzzzzzzzz_by_category.sql.
 create function pg_temp.patch_fn(p_sig regprocedure, p_old text, p_new text) returns void language plpgsql as $$
@@ -100,4 +100,4 @@ do $$ declare f regprocedure; begin
     execute format('grant execute on function %s to service_role', f);
   end loop;
 end $$;
-update app.schema_marker set version = 256, applied_at = now();
+update app.schema_marker set version = 257, applied_at = now();

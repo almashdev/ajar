@@ -47,8 +47,8 @@ update app.claim set status = 'declined' where id = :'c';
 select test.eq('and it is once the claim is answered', app.door(:'fin', 'aal2', 'staff_do', 'deposit_release', jsonb_build_object('id', :'rq')) ->> 'intent_id', 'int_desk_hold');
 -- Setup
 select test.eq('finished and dropped steps are closed', (select count(*) from app.owner_step where code in ('github_repo', 'deploy_key', 'server_env', 'dns', 'hub_keys', 'email_ses', 'email_resend', 'stripe') and done_at is null), 0::bigint);
-select app.api('owner_steps_seen', '{"state": {"airwallex": true, "indexnow": false}}');
-select test.ok('a key on the server ticks its step', (select done_at is not null from app.owner_step where code = 'airwallex') and (select done_at is null from app.owner_step where code = 'indexnow'));
+select app.api('owner_steps_seen', '{"state": {"airwallex": true, "turnstile": false}}');
+select test.ok('a key on the server ticks its step', (select done_at is not null from app.owner_step where code = 'airwallex') and (select done_at is null from app.owner_step where code = 'turnstile'));
 select app.api('owner_steps_seen', '{"state": {"airwallex": false}}');
 select test.ok('and the step opens again when the key is gone', (select done_at is null from app.owner_step where code = 'airwallex'));
 -- live chat: Support and Admin only

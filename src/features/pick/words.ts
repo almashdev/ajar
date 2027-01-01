@@ -1,7 +1,7 @@
 import { daysOf, one, type SP } from '../feed/query.ts';
 
 // Rent by kind (REQ-053): what the address of a pick may ask, and the words around it, for the pages, the app and the tests. Pure. The
-// kinds and the pick itself are in the database (app.pick_kinds, app.api_pick, 0256).
+// kinds and the pick itself are in the database (app.pick_kinds, app.api_pick, 0257).
 export const PICK = '/pick';
 export const PICK_H1 = 'Pick a kind. We pick the item.', PICK_LEAD = 'The lowest price a day near you, and you see it before you send anything.';
 export const NONE = 'Nothing of this kind has a price near there right now. Try another town, or look through the whole list.';

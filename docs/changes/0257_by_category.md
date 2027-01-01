@@ -1,4 +1,4 @@
-# 0256: rent by kind, we pick the item
+# 0257: rent by kind, we pick the item
 
 A renter picks a kind (drill, party tent, speaker) and days, and lands on the item with the lowest price a day within 100 km (REQ-053, platform REQ-148).
 
