@@ -1,4 +1,4 @@
--- 0272 An e-Transfer finds what it pays (REQ-150): the bank's email is paired with the rental, order or invoice it is for. It is recorded
+-- 0273 An e-Transfer finds what it pays (REQ-150): the bank's email is paired with the rental, order or invoice it is for. It is recorded
 -- by itself only when an owner switched that on and nothing is in doubt; everything else waits for Finance. Finance can say that one did
 -- not work, take a recorded payment back or move it: what it was for owes again everywhere, and the lister's payout waits until the money
 -- is recorded again. The first half is the shared template of the kit (sql/bank-receipts.sql.tmpl). Test: db/tests/99_zzzzzzzzzzzzzzzzzzzzzzzzzz_etransfer_match.sql
@@ -1170,4 +1170,4 @@ begin
 end $$;
 insert into app.push_code (code, topic, urgent, why) values ('renter_etransfer_declined', 'money', false, null), ('renter_payment_corrected', 'money', false, null);
 grant execute on function app.bank_receipt_take(jsonb), app.bank_receipt_tick(), app.bank_receipt_ai_due(), app.bank_receipt_ai_said(jsonb), app.bank_receipt_notices() to service_role;
-update app.schema_marker set version = 272, applied_at = now();
+update app.schema_marker set version = 273, applied_at = now();
