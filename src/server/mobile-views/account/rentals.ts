@@ -21,7 +21,7 @@ import { appUrl } from '@/lib/env';
 import { CONSENT_TEXT } from '@almash/kit/src/esign/content.ts';
 import { isLinkToken, linkTokenHash } from '@almash/kit/src/payments/paylink.ts';
 import { idStep } from '@/features/rentals/next';
-import { PROBLEMS, PROBLEM_LEAD, PROBLEM_STEPS, extensionLead, extensionState, laterLead, type RentalBack } from '@/features/rentals/problem';
+import { PROBLEMS, PROBLEM_STEPS, extensionLead, extensionState, laterLead, problemLead, type RentalBack } from '@/features/rentals/problem';
 import { signRentalTerms, startPayment } from '@/server/actions/pay';
 import { rentalTerms } from '@/server/rental-terms';
 import { holdButtons, holdWords, type Ready } from '@/features/rentals/deposit';
@@ -127,7 +127,7 @@ view({
       if (ext.can_ask) b.push(...(ext.at_once ? [form('extend', 'Ask to extend', 'extend', [date('end', `New last day (now ${dayRange(ext.end_date, ext.end_date)})`, '', true)], rid_), { t: 'quiet', text: extensionLead(true) } as Block] : [onWebsite('Asking to keep it longer (your card on file is charged once agreed)', `/account/requests/${r.id}`)]));
     }
     if (v.back?.can_later) b.push({ t: 'h2', text: 'Agree on a later return', id: 'later' }, { t: 'quiet', text: laterLead(v.back) }, form('later', 'Save the later return', 'later', [date('day', 'Back on', r.end_date, true), text('time', 'Back by', '', true, 'For example 18:00')], rid_));
-    if (v.back?.can_report) b.push({ t: 'h2', text: 'Something went wrong with the item', id: 'problem' }, { t: 'bullets', items: PROBLEM_STEPS }, form('problem', 'Send to our team', 'problem', [select('kind', 'What happened', [['', 'Choose'], ...PROBLEMS], '', true), long('text', 'In a few words')], rid_), { t: 'quiet', text: PROBLEM_LEAD });
+    if (v.back?.can_report) b.push({ t: 'h2', text: 'Something went wrong with the item', id: 'problem' }, { t: 'bullets', items: PROBLEM_STEPS }, form('problem', 'Send to our team', 'problem', [select('kind', 'What happened', [['', 'Choose'], ...PROBLEMS], '', true), long('text', 'In a few words')], rid_), { t: 'quiet', text: problemLead(v.back.team_only) });
     if (v.handoff && v.handoff.method !== 'pickup') {
       const h = v.handoff, ship = h.method === 'shipping';
       b.push({ t: 'h2', text: ship ? 'Shipping' : 'Delivery' }, { t: 'kv', rows: [['To', `${h.address}${h.postal ? `, ${h.postal}` : ''}`], ['Fee', `${$(h.cents)}${h.km != null ? ` (${h.km} km)` : ''}`], ...(h.shipped_at ? [[ship ? 'Shipped' : 'Sent out', `${when(h.shipped_at)}${h.tracking ? `, tracking ${h.tracking}` : ''}`] as [string, string]] : [])] });

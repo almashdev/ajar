@@ -56,10 +56,14 @@ create function app.back_by(q app.rent_request) returns text language sql stable
     else to_char(t.at, 'FMMon FMDD, FMHH12:MI') || case when extract(hour from t.at) < 12 then ' a.m.' else ' p.m.' end end
   from (select app.rental_due(q) at time zone 'America/Toronto' as at) t $$;
 create function app.rental_return_time() returns trigger language plpgsql security definer set search_path = 'app', 'pg_temp' as $$
+declare d app.rent_request;
 begin
   if tg_op = 'INSERT' then
     if new.start_at is null and new.return_by is null then select l.return_by into new.return_by from app.listing l where l.id = new.listing_id; end if;
-  else new.return_agreed_at := null;  -- other days: the later time belonged to the days before
+  elsif new.return_agreed_at is not null then
+    -- days were taken off, or the new end is later than the time agreed. Days that were added before that time leave it alone
+    d := new; d.return_agreed_at := null;
+    if new.end_date < old.end_date or new.end_at < old.end_at or app.rental_due(d) >= new.return_agreed_at then new.return_agreed_at := null; end if;
   end if;
   return new;
 end $$;
@@ -80,10 +84,13 @@ select pg_temp.patch_fn('app.units_free(app.listing,date,date,timestamptz,timest
   $b$d::date <= greatest(q.end_date, (q.return_agreed_at at time zone 'America/Toronto')::date, (select e.new_end from app.rental_extension e where e.request_id = q.id and e.status = 'accepted' and e.pay_by is not null)) + case$b$);
 select pg_temp.patch_fn('app.units_free(app.listing,date,date,timestamptz,timestamptz,uuid)'::regprocedure, $a$tstzrange(q.start_at, q.end_at, '[)')$a$, $b$tstzrange(q.start_at, greatest(q.end_at, q.return_agreed_at), '[)')$b$);
 select pg_temp.patch_fn('app.api_tick_trust(jsonb)'::regprocedure, $a$coalesce(q.end_at, ((q.end_date + 1)::timestamp at time zone 'America/Toronto'))$a$, 'app.rental_due(q)');
--- days that were just agreed and wait for the payment: no "bring it back" in between
+-- days that were just agreed: no "bring it back" in the hours the renter has to pay for them. An e-Transfer that was reported does not make that longer
 select pg_temp.patch_fn('app.api_tick_trust(jsonb)'::regprocedure, 'where q.status = ''active'' and (q.late_first_at is null or q.late_final_at is null)',
   'where q.status = ''active'' and (q.late_first_at is null or q.late_final_at is null)
-              and not exists (select from app.rental_extension e where e.request_id = q.id and e.status = ''accepted'' and e.pay_by is not null)');
+              and not exists (select from app.rental_extension e where e.request_id = q.id and e.status = ''accepted'' and e.pay_by > now())');
+-- the final notice leaves the same hours after the first reminder as on any other rental, also when the first one had to wait
+select pg_temp.patch_fn('app.api_tick_trust(jsonb)'::regprocedure, $a$app.setting_int('late_final_hours')) then$a$,
+  $b$app.setting_int('late_final_hours')) and c.late_first_at < now() - make_interval(hours => app.setting_int('late_final_hours') - app.setting_int('late_grace_hours')) then$b$);
 select pg_temp.patch_fn('app.api_tick_rentals(jsonb)'::regprocedure, $a$|| ', ' || to_char(r.end_date, 'FMDay FMMonth FMDD') || '.', '/account/requests/' || r.id, 'return-'$a$,
   $b$|| ', back by ' || (select app.back_by(z) from app.rent_request z where z.id = r.id), '/account/requests/' || r.id, 'return-'$b$);
 select pg_temp.patch_fn('app.order_row(app.rent_request)'::regprocedure, $a$coalesce(q.end_at, (q.end_date + 1)::timestamp at time zone 'America/Toronto')$a$, 'app.rental_due(q)');
@@ -168,44 +175,64 @@ create function app.extend_at_once(q app.rent_request, l app.listing) returns bo
   select app.setting_bool('extensions_at_once') and not l.extend_ask and l.status = 'published' and not app.calendar_unread(l) and not app.members_blocked(q.renter_id, q.lister_id)
     and not exists (select from app.rental_extension e where e.request_id = q.id and e.status = 'declined')
     and (select count(*) from app.rental_extension e where e.request_id = q.id and e.status in ('lapsed', 'cancelled') and e.pay_by is not null) < 2 $$;
+/* until when agreed days can be paid: the hours in the settings, and never after the last of those days */
+create function app.extension_pay_by(p_end date) returns timestamptz language sql stable set search_path = 'app', 'pg_temp' as $$
+  select least(now() + make_interval(hours => coalesce(app.setting_int('extension_pay_hours'), 24)), (p_end + 1)::timestamp at time zone 'America/Toronto') $$;
+/* an e-Transfer for extra days is on its way: three days from the first time the renter said so, however often they say it again */
+create function app.extension_transfer(p_number text) returns boolean language sql stable security definer set search_path = 'app', 'pg_temp' as $$
+  select app.transfer_reported(array[p_number]) and (select min(f.sent_at) > now() - interval '3 days' from app.payment_request f where f.reference = p_number) $$;
+select pg_temp.patch_fn('app.api_etransfer_sent(jsonb)'::regprocedure, $a$greatest(expires_at, now() + interval '3 days')$a$,
+  $b$greatest(expires_at, coalesce((select min(o.sent_at) from app.payment_request o where o.reference = f.reference and f.reference like 'AJE-%'), sent_at, now()) + interval '3 days')$b$);
 /* the email with the amount and the pay button */
 create function app.extension_to_pay(x app.rental_extension) returns jsonb language sql stable security definer set search_path = 'app', 'pg_temp' as $$
   select jsonb_build_object('code', 'renter_extension_payment', 'to', jsonb_build_array(r.email), 'data', jsonb_build_object('first', app.first_name(r.name), 'title', l.title, 'number', q.number, 'id', q.id, 'old_end', x.old_end, 'new_end', x.new_end,
       'days', x.new_end - x.old_end, 'total_cents', x.total_cents, 'currency', x.currency, 'pay_by', x.pay_by))
     from app.rent_request q join app.listing l on l.id = q.listing_id join app.account r on r.id = q.renter_id where q.id = x.request_id $$;
 select pg_temp.patch_fn('app.api_extension_ask(jsonb)'::regprocedure, 'v_quote jsonb; o app.account;', 'v_quote jsonb; v_once boolean; o app.account;');
-select pg_temp.patch_fn('app.api_extension_ask(jsonb)'::regprocedure, $a$  if coalesce(p ->> 'cards', 'true') <> 'false' and not exists$a$, $b$  -- the listing is locked, so two people who want the same days at the same second come one after the other
+select pg_temp.patch_fn('app.api_extension_ask(jsonb)'::regprocedure, $a$  if coalesce(p ->> 'cards', 'true') <> 'false' and not exists$a$, $b$  if v_end < app.toronto_today() then raise exception 'That day has passed. Choose today or a later day.' using errcode = 'P0001'; end if;
+  -- the listing is locked, so two people who want the same days at the same second come one after the other
   select * into l from app.listing where id = q.listing_id for update;
-  v_once := app.extend_at_once(q, l) and not app.is_closed(l, v_end);
+  v_once := app.extend_at_once(q, l) and not exists (select from generate_series(q.end_date + 1, v_end, interval '1 day') g where app.is_closed(l, g::date));  -- a day the lister closed: the lister decides
   if not v_once and coalesce(p ->> 'cards', 'true') <> 'false' and not exists$b$);
 select pg_temp.patch_fn('app.api_extension_ask(jsonb)'::regprocedure, $a$  select * into l from app.listing where id = q.listing_id;
 $a$, '');
 select pg_temp.patch_fn('app.api_extension_ask(jsonb)'::regprocedure, 'status, no_card, answered_at)', 'status, no_card, answered_at, pay_by)');
 -- agreed at once: the renter pays on the rental page. A card on file is never charged for it by itself
 select pg_temp.patch_fn('app.api_extension_ask(jsonb)'::regprocedure, $a$case when l.instant_book then 'accepted' else 'asked' end, coalesce(p ->> 'cards', 'true') = 'false', case when l.instant_book then now() end)$a$,
-  $b$case when v_once then 'accepted' else 'asked' end, v_once or coalesce(p ->> 'cards', 'true') = 'false', case when v_once then now() end, case when v_once then now() + make_interval(hours => coalesce(app.setting_int('extension_pay_hours'), 24)) end)$b$);
+  $b$case when v_once then 'accepted' else 'asked' end, v_once or coalesce(p ->> 'cards', 'true') = 'false', case when v_once then now() end, case when v_once then app.extension_pay_by(v_end) end)$b$);
 select pg_temp.patch_fn('app.api_extension_ask(jsonb)'::regprocedure, $a$'notices', jsonb_build_array($a$, $b$'notices', case when v_once then jsonb_build_array(app.extension_to_pay(x)) else '[]'::jsonb end || jsonb_build_array($b$);
 select pg_temp.patch_fn('app.api_extension_ask(jsonb)'::regprocedure, $a$'answer_hours', $a$, $b$'pay_by', x.pay_by, 'answer_hours', $b$);
 select pg_temp.patch_fn('app.api_extension_answer(jsonb)'::regprocedure, 'select * into l from app.listing where id = q.listing_id;', 'select * into l from app.listing where id = q.listing_id for update;');
 select pg_temp.patch_fn('app.api_extension_answer(jsonb)'::regprocedure, $a$case when v_ok then 'accepted' else 'declined' end, answered_at = now()$a$,
-  $b$case when v_ok then 'accepted' else 'declined' end, answered_at = now(), pay_by = case when v_ok then now() + make_interval(hours => coalesce(app.setting_int('extension_pay_hours'), 24)) end$b$);
+  $b$case when v_ok then 'accepted' else 'declined' end, answered_at = now(), pay_by = case when v_ok then app.extension_pay_by(x.new_end) end$b$);
+select pg_temp.patch_fn('app.api_extension_answer(jsonb)'::regprocedure, '  if v_ok and app.units_free(', $b$  if v_ok and x.new_end < app.toronto_today() then raise exception 'The last day they asked for has passed. Ask them to choose a later day.' using errcode = 'P0001'; end if;
+  if v_ok and app.units_free($b$);
 -- with no card to charge the renter hears that the lister agreed, and how to pay
 select pg_temp.patch_fn('app.api_extension_answer(jsonb)'::regprocedure, $a$case when v_ok then '[]'::jsonb else$a$, $b$case when v_ok and coalesce(x.no_card, false) then jsonb_build_array(app.extension_to_pay(x)) when v_ok then '[]'::jsonb else$b$);
 select pg_temp.patch_fn('app.extension_json(app.rental_extension)'::regprocedure, $a$'error', x.error,$a$, $b$'error', x.error, 'pay_by', x.pay_by, 'to_pay', x.status = 'accepted' and coalesce(x.no_card, false),$b$);
 select pg_temp.patch_fn('app.api_extension_view(jsonb)'::regprocedure, $a$'end_date', q.end_date,$a$, $b$'end_date', q.end_date, 'back_by', app.back_by(q), 'at_once', (select app.extend_at_once(q, l) from app.listing l where l.id = q.listing_id),$b$);
 select pg_temp.patch_fn('app.api_extension_view(jsonb)'::regprocedure, $a$        and exists (select 1 from app.payment_customer k where k.party_id = q.renter_id and k.method_id is not null)$a$,
   $b$        and ((select app.extend_at_once(q, l) from app.listing l where l.id = q.listing_id) or exists (select 1 from app.payment_customer k where k.party_id = q.renter_id and k.method_id is not null))$b$);
--- paid: the days are added only while they are still free. Paid a moment after the time ran out counts too
-select pg_temp.patch_fn('app.owed_paid()'::regprocedure, $a$if e.status in ('failed', 'accepted') and e.old_end = q.end_date$a$, $b$if (e.status in ('failed', 'accepted') or (e.status = 'lapsed' and e.pay_by is not null)) and e.old_end = q.end_date$b$);
+-- paid: the days are added only while they are still free. The listing is locked first, in a statement of its own, so the count
+-- below reads what the person before us just booked. Money that comes after the time ran out is given back by a person
+select pg_temp.patch_fn('app.owed_paid()'::regprocedure, $a$    if e.status in ('failed', 'accepted') and e.old_end = q.end_date$a$, $b$    perform 1 from app.listing where id = q.listing_id for update;
+    if e.status in ('failed', 'accepted') and e.old_end = q.end_date$b$);
 select pg_temp.patch_fn('app.owed_paid()'::regprocedure, $a$o.id <> e.id and o.status in ('asked', 'accepted')) then$a$,
   $b$o.id <> e.id and o.status in ('asked', 'accepted'))
-        and app.units_free((select l from app.listing l where l.id = q.listing_id for update), e.old_end + 1, e.new_end, null, null, q.id) >= q.units then$b$);
+        and app.units_free((select l from app.listing l where l.id = q.listing_id), e.old_end + 1, e.new_end, null, null, q.id) >= q.units then$b$);
 select pg_temp.patch_fn('app.owed_paid()'::regprocedure, $a$    else perform app.paid_for_nothing(new.reference, y.id); end if;
   elsif new.reference like 'AJX-%' then$a$, $b$    else
       update app.rental_extension set status = 'cancelled' where id = e.id and status = 'accepted';
       perform app.paid_for_nothing(new.reference, y.id);
     end if;
   elsif new.reference like 'AJX-%' then$b$);
+/* the item was kept for days that were agreed and never paid: a person decides on a late charge (0236, now in one place) */
+create function app.extra_days_kept(q app.rent_request, e app.rental_extension) returns void language plpgsql security definer set search_path = 'app', 'pg_temp' as $$
+begin
+  if (coalesce(q.returned_at, now()) at time zone 'America/Toronto')::date <= e.old_end then return; end if;
+  insert into app.todo (title, priority, source, kind, role, url, subject) values ('Rental ' || q.number || ' came back after its last day, and the agreed extra days ($' || app.dollars(e.total_cents) || ') were never paid. Add a late charge if it is owed', 1, 'payment', 'extra_days_unpaid', 'finance', '/staff/requests/' || q.id, 'extra-days:' || e.id)
+    on conflict (subject) where done_at is null do nothing;
+end $$;
 /* days that were agreed and not paid in time are free again. Not while an e-Transfer is on its way or a card was charged */
 create function app.extensions_unpaid() returns jsonb language plpgsql security definer set search_path = 'app', 'pg_temp' as $$
 declare v jsonb := '[]'; c record; q app.rent_request; x app.rental_extension; n jsonb;
@@ -215,17 +242,26 @@ begin
       select * into q from app.rent_request where id = c.request_id for update skip locked;  -- the rental first (payreq_lock)
       continue when q.id is null;
       select * into x from app.rental_extension e where e.id = c.id and e.status = 'accepted' and e.payment_id is null for update;
-      continue when x.id is null or app.transfer_reported(array[x.number]) or exists (select from app.payment y where y.reference = x.number and y.kind in ('charge', 'manual') and y.status = 'succeeded');
-      update app.rental_extension set status = 'lapsed' where id = x.id;
+      continue when x.id is null or app.extension_transfer(x.number) or exists (select from app.payment y where y.reference = x.number and y.kind in ('charge', 'manual') and y.status = 'succeeded');
       update app.payment_request set status = 'canceled' where reference = x.number and status = 'open';
+      if q.status not in ('confirmed', 'active') then  -- the rental is over: nobody is told to bring it back
+        update app.rental_extension set status = 'cancelled' where id = x.id;
+        if q.status in ('returned', 'closed') then perform app.extra_days_kept(q, x); end if;
+        continue;
+      end if;
+      update app.rental_extension set status = 'lapsed' where id = x.id;
       n := app.extension_to_pay(x);
-      v := v || jsonb_build_array(jsonb_build_object('code', 'renter_extension_declined', 'to', n -> 'to', 'data', (n -> 'data') || jsonb_build_object('lapsed', true, 'unpaid', true)));
+      v := v || jsonb_build_array(jsonb_build_object('code', 'renter_extension_declined', 'to', n -> 'to', 'data', (n -> 'data') || jsonb_build_object('lapsed', true, 'unpaid', true, 'sent', exists (select from app.payment_request f where f.reference = x.number and f.sent_at is not null))));
       perform app.push_notify(q.lister_id, null, 'bookings', 'Extra days were not paid', 'The days after ' || to_char(x.old_end, 'FMMonth FMDD') || ' on ' || q.number || ' are free again. The rental ends as first agreed.', '/account/requests/' || q.id, 'request-' || q.number);
     exception when others then raise warning 'extension % was not closed: %', c.id, sqlerrm;
     end;
   end loop;
   return v;
 end $$;
+select pg_temp.patch_fn('app.rental_extra_days_closed()'::regprocedure, $a$    if new.status = 'returned' and e.status <> 'asked' and (coalesce(new.returned_at, now()) at time zone 'America/Toronto')::date > e.old_end then
+      insert into app.todo (title, priority, source, kind, role, url, subject) values ('Rental ' || new.number || ' came back after its last day, and the agreed extra days ($' || app.dollars(e.total_cents) || ') were never paid. Add a late charge if it is owed', 1, 'payment', 'extra_days_unpaid', 'finance', '/staff/requests/' || new.id, 'extra-days:' || e.id)
+        on conflict (subject) where done_at is null do nothing;
+    end if;$a$, $b$    if new.status = 'returned' and e.status <> 'asked' then perform app.extra_days_kept(new, e); end if;$b$);
 select pg_temp.patch_fn('app.api_extensions_due(jsonb)'::regprocedure, $a$  return jsonb_build_object('notices', v_notices,$a$, $b$  v_notices := v_notices || app.extensions_unpaid();
   return jsonb_build_object('notices', v_notices,$b$);
 
@@ -233,12 +269,13 @@ select pg_temp.patch_fn('app.api_extensions_due(jsonb)'::regprocedure, $a$  retu
 create function app.rental_help(q app.rent_request, p_account uuid) returns jsonb language sql stable security definer set search_path = 'app', 'pg_temp' as $$
   select jsonb_build_object('back_by', app.back_by(q), 'agreed', q.return_agreed_at is not null,
     'can_later', q.lister_id = p_account and q.status in ('confirmed', 'active'), 'later_hours', coalesce(app.setting_int('later_return_max_hours'), 48),
+    'team_only', app.members_blocked(q.renter_id, q.lister_id),
     'can_report', q.renter_id = p_account and (q.status = 'active' or (q.status = 'confirmed' and q.start_date <= app.toronto_today()))) $$;
 select pg_temp.patch_fn('app.api_request_view(jsonb)'::regprocedure, $a$jsonb_build_object('role', v_role, 'request', v,$a$, $b$jsonb_build_object('role', v_role, 'request', v, 'back', (select app.rental_help(q, v_me) from app.rent_request q where q.id = v_id),$b$);
 
 -- ---- something went wrong during a rental
 create function app.api_rental_incident(p jsonb) returns jsonb language plpgsql security definer set search_path = 'app', 'pg_temp' as $$
-declare q app.rent_request; l app.listing; r app.account; o app.account; v_kind text := p ->> 'kind'; v_label text; v_text text := left(app.mask_contact(btrim(coalesce(p ->> 'text', ''))), 1500); v_open boolean; v_body text; d jsonb; a record;
+declare q app.rent_request; l app.listing; r app.account; o app.account; v_kind text := p ->> 'kind'; v_label text; v_text text := left(app.mask_contact(btrim(coalesce(p ->> 'text', ''))), 1500); v_open boolean; v_danger boolean; v_alone boolean; v_body text; d jsonb; a record;
 begin
   select * into q from app.rent_request where id = app.uuid_of(p, 'id') and renter_id = app.uuid_of(p, 'account_id') for update;
   if q.id is null then raise exception 'That rental was not found.' using errcode = 'P0001'; end if;
@@ -246,15 +283,20 @@ begin
   v_label := case v_kind when 'danger' then 'Someone is hurt or in danger' when 'broken' then 'It does not work' when 'damaged' then 'It was damaged' when 'lost' then 'It is lost or stolen' when 'other' then 'Something else' end;
   if v_label is null then raise exception 'Choose what happened.' using errcode = 'P0001'; end if;
   if v_kind <> 'danger' and length(v_text) < 5 then raise exception 'Write in a few words what happened.' using errcode = 'P0001'; end if;
-  if not app.rate_limit('incident:' || q.id, 5, '1 day') then raise exception 'You reported this already today, and our team has it. Write anything new in the messages on this page.' using errcode = 'P0001'; end if;
+  v_alone := app.members_blocked(q.renter_id, q.lister_id);
+  -- someone who is hurt has a count of their own: five smaller reports never stand in the way
+  if not app.rate_limit('incident:' || case when v_kind = 'danger' then 'danger:' else '' end || q.id, 5, '1 day') then
+    raise exception 'You reported this already today, and our team has it. %', case when v_alone then 'Send our team a message with anything new.' else 'Write anything new in the messages on this page.' end using errcode = 'P0001'; end if;
   v_body := v_label || coalesce(': ' || nullif(v_text, ''), '');
   select * into l from app.listing where id = q.listing_id; select * into r from app.account where id = q.renter_id; select * into o from app.account where id = q.lister_id;
-  v_open := app.todo_open('incident:' || q.id);
+  -- one alert and one email while the to do is open, and again when it turns to someone who is hurt
+  v_danger := exists (select from app.todo t where t.subject = 'incident:' || q.id and t.done_at is null and t.detail ~ '(^|\n)Someone is hurt or in danger');
+  v_open := v_danger or (v_kind <> 'danger' and app.todo_open('incident:' || q.id));
   insert into app.todo (title, priority, source, kind, role, url, subject, detail)
-    values ('Problem on rental ' || q.number || ': ' || lower(v_label) || '. Call the renter', 1, 'rental', 'incident', 'trust_safety', '/staff/requests/' || q.id, 'incident:' || q.id, v_body)
-    on conflict (subject) where done_at is null do update set detail = left(excluded.detail || E'\n' || coalesce(app.todo.detail, ''), 2000), title = excluded.title, snoozed_until = null;
+    values ('Problem on rental ' || q.number || ': ' || lower(v_label) || '. Call the renter', 1, 'rental', 'incident', 'trust_safety', '/staff/requests/' || q.id, 'incident:' || q.id, v_body || case when v_alone then E'\nThey blocked each other: only our team sees this report.' else '' end)
+    on conflict (subject) where done_at is null do update set detail = left(excluded.detail || E'\n' || coalesce(app.todo.detail, ''), 2000), title = case when v_danger then app.todo.title else excluded.title end, snoozed_until = null;
   -- between two people who blocked each other only our team hears it
-  if not app.members_blocked(q.renter_id, q.lister_id) then insert into app.rent_request_message (request_id, from_role, body) values (q.id, 'renter', 'Problem reported. ' || v_body); end if;
+  if not v_alone then insert into app.rent_request_message (request_id, from_role, body) values (q.id, 'renter', 'Problem reported. ' || v_body); end if;
   select * into a from app.alert_rule where rule = 'rental_incident' and enabled;
   if found and not v_open then
     insert into app.alert (staff_id, code, tier, title, body, url, grp)
@@ -263,9 +305,9 @@ begin
   end if;
   perform app.act('request', 'The renter reported a problem on ' || q.number, '/staff/requests/' || q.id, 'incident', 'rent_request', q.id::text);
   perform app.live_bump(array['requests', 'todos', 'alerts']);
-  d := jsonb_build_object('title', l.title, 'number', q.number, 'id', q.id, 'kind', v_kind, 'kind_label', v_label, 'text', v_text);
+  d := jsonb_build_object('title', l.title, 'number', q.number, 'id', q.id, 'kind', v_kind, 'kind_label', v_label, 'text', v_text, 'team_only', v_alone);
   return jsonb_build_object('kind', v_kind, 'notices', case when v_open then '[]'::jsonb else jsonb_build_array(jsonb_build_object('code', 'staff_rental_incident', 'to', app.staff_emails('admin', 'trust_safety'), 'data', d)) end
-    || case when v_open or app.members_blocked(q.renter_id, q.lister_id) then '[]'::jsonb else jsonb_build_array(jsonb_build_object('code', 'lister_rental_incident', 'to', jsonb_build_array(o.email), 'data', d || jsonb_build_object('first', app.first_name(o.name), 'renter', app.first_name(r.name)))) end);
+    || case when v_open or v_alone then '[]'::jsonb else jsonb_build_array(jsonb_build_object('code', 'lister_rental_incident', 'to', jsonb_build_array(o.email), 'data', d || jsonb_build_object('first', app.first_name(o.name), 'renter', app.first_name(r.name)))) end);
 end $$;
 
 -- ---- a sign-in on a new device
@@ -294,6 +336,14 @@ select pg_temp.patch_fn('app.account_hand_over(uuid)'::regprocedure, '  delete f
 select pg_temp.patch_fn('app.privacy_export(uuid)'::regprocedure, $a$    'made_at', now())$a$, $b$    'devices', (select coalesce(jsonb_agg(jsonb_build_object('device', d.label, 'first_sign_in', d.created_at, 'last_sign_in', d.seen_at) order by d.created_at), '[]'::jsonb) from app.account_device d where d.account_id = p_account),
     'made_at', now())$b$);
 
+-- ---- failed jobs (kit 0.123.0, heal)
+-- a failed job stays visible until its next good run, and one that is no longer in the plan is forgotten
+select pg_temp.patch_fn('app.heal_signals(timestamptz)'::regprocedure, $o$where not t.ok and t.at > p_now - interval '2 hours' and t.job <> 'heal'$o$, $n$where not t.ok and t.job <> 'heal'$n$);
+select pg_temp.patch_fn('app.heal_tick_report(jsonb,timestamptz)'::regprocedure, $o$    continue when coalesce(r ->> 'name', '')$o$, $n$    if jsonb_typeof(r -> 'plan') = 'array' and r -> 'plan' <> '[]' then delete from app.heal_tick_run t where not t.ok and not (r -> 'plan' ? t.job); end if;
+    continue when coalesce(r ->> 'name', '')$n$);
+-- failures from before the longest pace belong to jobs that are gone: no alarm about them on the first run
+delete from app.heal_tick_run where not ok and at < now() - interval '8 days';
+
 -- ---- rights
 insert into app.api_allow (name) values ('rental_facts'), ('rental_later'), ('rental_incident');
 insert into app.door_allow (call, name) values ('ops_do', 'request_later');
@@ -301,7 +351,7 @@ do $$
 declare f regprocedure;
 begin
   foreach f in array array['app.rental_due(app.rent_request)', 'app.back_by(app.rent_request)', 'app.rental_return_time()', 'app.api_rental_facts(jsonb)', 'app.rental_later(uuid, text, uuid, timestamptz, text)', 'app.api_rental_later(jsonb)', 'app.d_request_later(jsonb)',
-    'app.calendar_unread(app.listing)', 'app.instant_now(app.listing)', 'app.extend_at_once(app.rent_request, app.listing)', 'app.extension_to_pay(app.rental_extension)', 'app.extensions_unpaid()', 'app.rental_help(app.rent_request, uuid)', 'app.api_rental_incident(jsonb)',
+    'app.calendar_unread(app.listing)', 'app.instant_now(app.listing)', 'app.extend_at_once(app.rent_request, app.listing)', 'app.extension_to_pay(app.rental_extension)', 'app.extension_pay_by(date)', 'app.extension_transfer(text)', 'app.extra_days_kept(app.rent_request, app.rental_extension)', 'app.extensions_unpaid()', 'app.rental_help(app.rent_request, uuid)', 'app.api_rental_incident(jsonb)',
     'app.device_seen(uuid, text, text, boolean)']::regprocedure[] loop
     execute format('revoke all on function %s from public, anon, authenticated, service_role', f);
   end loop;

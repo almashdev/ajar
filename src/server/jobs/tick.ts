@@ -506,7 +506,8 @@ export async function sendAdminDigests(): Promise<number> {
 export async function runTick(now = new Date(), all = false) {
   // self-healing (0088): each result is reported, a job a fix asked for runs again once, then the engine runs
   const out = await tickWithHeal(all ? JOBS.map((j) => ({ ...j, every: 1 })) : JOBS, {
-    report: (r) => api<string[]>('heal_tick_report', { jobs: r.map((x) => ({ name: x.name, ok: x.ok, error: x.error })) }),
+    // the names of every job come first: a failed job that was taken out of the plan is forgotten (0276)
+    report: (r) => api<string[]>('heal_tick_report', { jobs: [{ plan: JOBS.map((j) => j.name) }, ...r.map((x) => ({ name: x.name, ok: x.ok, error: x.error }))] }),
     heal: () => api('job_heal')
   }, now, torontoOffsetMinutes(now), 'ajar');
   await api('job_report', { jobs: out.map((j) => ({ name: j.name, ok: j.ok, error: j.error, did: did.get(j.name) ?? 0 })) }).catch(() => undefined);

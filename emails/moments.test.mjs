@@ -2,6 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { renderEmail } from '../src/emails/templates.ts';
+import { problemLead } from '../src/features/rentals/problem.ts';
 const mail = (code, data) => renderEmail(code, { first: 'Sam', ...data }, 'https://ajar.rent');
 
 test('a lister who was approved reads that the listings are paused, a new one does not', () => {
@@ -43,6 +44,13 @@ test('extra days: to pay, paid, and not paid each have their own words', () => {
   const pay = mail('renter_extension_payment', { ...R, ...x }); assert.match(pay.html, new RegExp(`requests/${ID}#owed`)); assert.match(pay.text, /\$113/); assert.match(pay.text, /Nothing is charged by itself/);
   assert.match(mail('lister_extension_booked', { ...R, ...x }).text, /only when the renter has paid/); assert.match(mail('lister_extension_booked', { ...R, ...x, paid: true }).text, /the renter has paid/);
   assert.match(mail('renter_extension_declined', { ...R, ...x, lapsed: true, unpaid: true }).text, /did not get a payment/); assert.doesNotMatch(mail('renter_extension_declined', { ...R, ...x, lapsed: true, unpaid: true }).text, /the lister/);
+  const no = mail('renter_extension_declined', { ...R, ...x, lapsed: true, unpaid: true }).text; assert.match(no, /Nothing was charged/); assert.match(no, /late days can be charged/); assert.doesNotMatch(no, /do not owe|e-Transfer/);
+  assert.match(mail('renter_extension_declined', { ...R, ...x, unpaid: true, sent: true }).text, /Did you send an e-Transfer/);
+});
+test('a problem between two people who blocked each other: our team is not told to pass it on', () => {
+  const x = { kind: 'broken', kind_label: 'It does not work' };
+  assert.match(mail('staff_rental_incident', { ...R, ...x }).text, /then tell the lister/); assert.match(mail('staff_rental_incident', { ...R, ...x, team_only: true }).text, /the lister has not seen this report/);
+  assert.match(problemLead(false), /the lister sees what you write/); assert.match(problemLead(true), /Only our team sees/);
 });
 test('a new device is not a changed password', () => {
   const m = mail('account_security_notice', { what: 'device', device: 'Chrome on Windows', at: '2027-01-01T15:00:00Z' });

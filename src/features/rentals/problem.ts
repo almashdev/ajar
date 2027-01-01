@@ -6,9 +6,10 @@ export const PROBLEM_STEPS: string[] = [
   'Take photos now, and keep them.',
   'Wait for the lister\'s yes before anybody repairs it.',
   'Lost or stolen: report it to the police and keep the report number.'];
-export const PROBLEM_LEAD = 'Tell us here. Our team calls you, and the lister sees what you write.';
+/** Two people who blocked each other: only our team reads the report (app.api_rental_incident). */
+export const problemLead = (teamOnly?: boolean): string => (teamOnly ? 'Tell us here. Our team calls you. Only our team sees what you write.' : 'Tell us here. Our team calls you, and the lister sees what you write.');
 /** What the rental page knows about the return and about help (app.rental_help). */
-export interface RentalBack { back_by: string; agreed: boolean; can_later: boolean; later_hours: number; can_report: boolean }
+export interface RentalBack { back_by: string; agreed: boolean; can_later: boolean; later_hours: number; can_report: boolean; team_only?: boolean }
 export const laterLead = (b: RentalBack): string => `It is due back by ${b.back_by.replace(/\.$/, '')}. Give up to ${b.later_hours} hours more, free of charge. The renter gets an email, and the late reminders wait for the new time.`;
 /** The state of extra days in a few words. */
 export const EXTENSION_STATE: Record<string, string> = { asked: 'Waiting for the lister', accepted: 'Agreed, being charged', declined: 'Declined', lapsed: 'Ran out of time', paid: 'Extended', failed: 'The card was not charged', cancelled: 'Withdrawn' };

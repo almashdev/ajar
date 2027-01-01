@@ -23,7 +23,7 @@ import { brandedMeta } from '@/server/store';
 import { requestShip } from '@/server/actions/shipping';
 import { tipSet } from '@/server/actions/tips';
 import { extensionAnswer, extensionAsk, rentalLater, rentalProblem } from '@/server/actions/trust';
-import { PROBLEMS, PROBLEM_LEAD, PROBLEM_STEPS, extensionLead, extensionState, laterLead, type RentalBack } from '@/features/rentals/problem';
+import { PROBLEMS, PROBLEM_STEPS, extensionLead, extensionState, laterLead, problemLead, type RentalBack } from '@/features/rentals/problem';
 import { RentalCheckin, type CheckinView } from '@/features/checkins/RentalCheckin';
 export const generateMetadata = brandedMeta('Rent request');
 export const dynamic = 'force-dynamic';
@@ -162,7 +162,7 @@ export default async function RequestPage({ params, searchParams }: { params: Pr
         <Form action={rentalProblem} submit="Send to our team" busyText="Sending" testId="problem-form"><input type="hidden" name="id" value={r.id} />
           <label className="field"><span>What happened</span><select name="kind" defaultValue="" required><option value="" disabled>Choose</option>{PROBLEMS.map(([k, w]) => <option key={k} value={k}>{w}</option>)}</select></label>
           <label className="field"><span>In a few words</span><textarea name="text" maxLength={1500} /></label>
-          <p className="small muted">{PROBLEM_LEAD}</p></Form></details> : null}
+          <p className="small muted">{problemLead(v.back.team_only)}</p></Form></details> : null}
       {v.handoff && v.handoff.method !== 'pickup' ? <div className="card stack" data-testid="handoff-view"><h2 style={{ marginTop: 0 }}>{v.handoff.method === 'shipping' ? 'Shipping' : 'Delivery'}</h2>
         <dl className="kv"><dt>To</dt><dd>{v.handoff.address}{v.handoff.postal ? `, ${v.handoff.postal}` : ''}</dd>
           <dt>Fee</dt><dd>{money(v.handoff.cents, r.currency)}{v.handoff.km != null ? ` (${v.handoff.km} km)` : ''}</dd>

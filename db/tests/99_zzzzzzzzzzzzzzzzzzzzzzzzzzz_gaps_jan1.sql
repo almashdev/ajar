@@ -26,7 +26,9 @@ create function pg_temp.item(l uuid, p_title text) returns text language plpgsql
 declare v uuid := (app.api('listing_start', jsonb_build_object('account_id', l)) ->> 'id')::uuid; begin
   perform app.api('listing_save', jsonb_build_object('account_id', l, 'id', v, 'fields', jsonb_build_object('title', p_title, 'category_id', 'music-gear', 'place_id', 'toronto', 'condition', 'good', 'price_day', '50', 'description', 'Clean, complete and ready to use for a gig or a week of practice.')));
   insert into app.listing_photo (listing_id, storage_key, content_type, bytes) values (v, 'listing/gj/' || replace(v::text, '-', '') || '.jpg', 'image/jpeg', 1000);
-  return app.api('listing_submit', jsonb_build_object('account_id', l, 'id', v)) ->> 'slug'; end $$;
+  perform app.api('listing_submit', jsonb_build_object('account_id', l, 'id', v));
+  update app.listing set status = 'published', slug = coalesce(slug, 'gj-' || v) where id = v;  -- many items of one lister wait for a look; that is not what is tested here
+  return (select slug from app.listing where id = v); end $$;
 create function pg_temp.ask(r uuid, s text, a integer, b integer) returns uuid language sql as $$ select (app.api('request_create', jsonb_build_object('slug', s, 'account_id', r, 'start', pg_temp.d(a), 'end', pg_temp.d(b))) ->> 'id')::uuid $$;
 /* a rental that is paid, on days a to b */
 create function pg_temp.paid(l uuid, r uuid, s text, a integer, b integer, k text) returns uuid language plpgsql as $$
@@ -166,3 +168,126 @@ select test.eq('a new one: the person is told which', pg_temp.seen(:'z', 'Window
 select test.eq('and only once', pg_temp.seen(:'z', 'Windows', true), '');
 select test.eq('a link from their own inbox: nothing', pg_temp.seen(:'z', 'Linux', false), '');
 select test.ok('no role reads the devices', not has_table_privilege('service_role', 'app.account_device', 'select') and not has_table_privilege('anon', 'app.account_device', 'select'));
+
+-- ---------- the second look: what a separate reader found
+create function pg_temp.out(l uuid, r uuid, p_title text, k text, a integer, b integer) returns uuid language plpgsql as $$
+declare q uuid; s text; begin
+  s := pg_temp.item(l, p_title); q := pg_temp.paid(l, r, s, 2, 3, k);
+  update app.rent_request set status = 'active', start_date = pg_temp.d(a), end_date = pg_temp.d(b), picked_up_at = now() - interval '4 days' where id = q; return q; end $$;
+create function pg_temp.sent(k text) returns jsonb language sql as $$ select app.api('etransfer_sent', jsonb_build_object('token_sha256', pg_temp.h(k))) $$;
+create function pg_temp.link(p_ref text, r uuid, k text) returns jsonb language sql as $$ select app.api('owed_begin', jsonb_build_object('account_id', r, 'reference', p_ref, 'token_sha256', pg_temp.h(k))) $$;
+create function pg_temp.said(j jsonb, q uuid, p_code text) returns boolean language sql as $$ select exists (select from jsonb_array_elements(j -> 'notices') x where x ->> 'code' = p_code and x -> 'data' ->> 'id' = q::text) $$;
+
+-- (1) "I sent it" counts once, and does not stop the late reminders
+select pg_temp.out(:'l', :'r', 'Gj organ', 'gj8', -3, -1) as q8 \gset
+select pg_temp.longer(:'r', :'q8', 1);
+select number as x8 from app.rental_extension where request_id = :'q8' \gset
+select pg_temp.link(:'x8', :'r', 'gj8a');
+select pg_temp.sent('gj8a');
+select test.ok('days that were just agreed: no reminder in the hours to pay', not pg_temp.said(app.api('tick_trust'), :'q8', 'renter_late_return_first'));
+update app.payment_request set sent_at = now() - interval '2 days', expires_at = now() + interval '1 day' where token_sha256 = pg_temp.h('gj8a');
+select pg_temp.sent('gj8a');
+select test.ok('pressed again on the second day: the three days still count from the first time', (select expires_at from app.payment_request where token_sha256 = pg_temp.h('gj8a')) <= now() + interval '1 day 1 minute');
+update app.rental_extension set pay_by = now() - interval '1 minute' where request_id = :'q8';
+select app.api('extensions_due');
+select test.eq('the days are kept while the transfer is on its way', (select status from app.rental_extension where request_id = :'q8'), 'accepted');
+select app.api('tick_trust') as t8 \gset
+select test.ok('the time to pay is over: the reminder comes, also with a transfer that was reported, and not the final notice with it', pg_temp.said(:'t8', :'q8', 'renter_late_return_first') and not pg_temp.said(app.api('tick_trust'), :'q8', 'renter_late_return_final'));
+-- a new link, and the same button once more after the three days
+update app.payment_request set sent_at = now() - interval '4 days', expires_at = now() - interval '1 day' where token_sha256 = pg_temp.h('gj8a');
+select pg_temp.link(:'x8', :'r', 'gj8b');
+select pg_temp.sent('gj8b');
+select app.api('extensions_due') as d8 \gset
+select test.ok('a new link does not start the three days again: the days are free, and the email asks about the transfer', (select status from app.rental_extension where request_id = :'q8') = 'lapsed' and exists (select from jsonb_array_elements(:'d8'::jsonb -> 'notices') x where x -> 'data' ->> 'id' = :'q8' and (x -> 'data' ->> 'sent')::boolean));
+
+-- (9) the final notice comes its own hours after the first
+update app.rent_request set late_first_at = null, end_date = pg_temp.d(-3), start_date = pg_temp.d(-5) where id = :'q8';
+select test.ok('three days late after agreed days went unpaid: first the reminder', pg_temp.said(app.api('tick_trust'), :'q8', 'renter_late_return_first'));
+select test.ok('a minute later no final notice', not pg_temp.said(app.api('tick_trust'), :'q8', 'renter_late_return_final'));
+update app.rent_request set late_first_at = now() - interval '23 hours' where id = :'q8';
+select test.ok('a day later it comes', pg_temp.said(app.api('tick_trust'), :'q8', 'renter_late_return_final'));
+
+-- (2) only days that can still be paid
+select pg_temp.out(:'l', :'r', 'Gj harp', 'gj9', -4, -3) as q9 \gset
+select test.throws('a last day before today is refused', format('select pg_temp.longer(%L, %L, -1)', :'r', :'q9'), 'That day has passed. Choose today or a later day.');
+select pg_temp.longer(:'r', :'q9', 0);
+select test.eq('until today: pay by the end of today, never later', (select pay_by from app.rental_extension where request_id = :'q9'), least((select created_at + interval '24 hours' from app.rental_extension where request_id = :'q9'), (pg_temp.d(1))::timestamp at time zone 'America/Toronto'));
+update app.rental_extension set status = 'asked', answered_at = null, pay_by = null, new_end = pg_temp.d(-1), no_card = true where request_id = :'q9' returning id as e9 \gset
+select test.throws('the lister cannot agree to days that are over', format($$select app.api('extension_answer', jsonb_build_object('account_id', %L, 'extension_id', %L, 'accept', true))$$, :'l', :'e9'), 'The last day they asked for has passed. Ask them to choose a later day.');
+update app.rental_extension set new_end = pg_temp.d(0) where id = :'e9';
+select app.api('extension_answer', jsonb_build_object('account_id', :'l', 'extension_id', :'e9', 'accept', true));
+select test.ok('a yes of the lister has the same limit', (select status = 'accepted' and pay_by <= (pg_temp.d(1))::timestamp at time zone 'America/Toronto' from app.rental_extension where id = :'e9'));
+
+-- (6) the item is back before the time ran out: nobody is told to bring it back
+select pg_temp.link((select number from app.rental_extension where id = :'e9'), :'r', 'gj9a');
+select pg_temp.sent('gj9a');
+update app.rent_request set status = 'returned', returned_at = now() where id = :'q9';
+select test.eq('a transfer was reported, so a person matches it first', (select status from app.rental_extension where id = :'e9'), 'accepted');
+update app.rental_extension set pay_by = now() - interval '1 minute' where id = :'e9';
+update app.payment_request set sent_at = now() - interval '4 days' where token_sha256 = pg_temp.h('gj9a');
+select app.api('extensions_due') as d9 \gset
+select test.ok('the rental is over: no message, the days are off, and Finance decides on a late charge', :'d9' not like '%' || :'q9' || '%' and (select status from app.rental_extension where id = :'e9') = 'cancelled' and (select count(*) = 1 and bool_and(kind = 'extra_days_unpaid' and role = 'finance') from app.todo where subject = 'extra-days:' || :'e9' and done_at is null));
+
+-- a second lister: a free plan holds ten listings
+select app.api('account_register', '{"email": "gjlister2@example.test", "name": "Lea Lister", "password_hash": "x"}') ->> 'id' as l \gset
+update app.account set email_verified_at = now() where id = :'l';
+
+-- (4) the listing is locked in a statement of its own, before the free days are counted
+select test.ok('the lock comes first', position('perform 1 from app.listing where id = q.listing_id for update;' in f) between 1 and position('app.units_free(' in f) and f !~ 'units_free\(\(select l from app.listing l where l.id = q.listing_id for update') from pg_get_functiondef('app.owed_paid()'::regprocedure) f;
+
+-- (7) money after the time ran out never overrules a no
+select pg_temp.item(:'l', 'Gj flute') as s10 \gset
+select pg_temp.paid(:'l', :'r', :'s10', 2, 4, 'gj10') as q10 \gset
+select pg_temp.longer(:'r', :'q10', 6);
+select number as x10 from app.rental_extension where request_id = :'q10' \gset
+select pg_temp.begin(:'x10', :'r', 'gj10x') as b10 \gset
+update app.rental_extension set pay_by = now() - interval '1 minute' where request_id = :'q10';
+select app.api('extensions_due');
+select pg_temp.pi(:'b10', 'gj10x', 'succeeded');
+select test.ok('paid a moment too late, with the days still free: they are not added, and a person gives the money back', (pg_temp.q(:'q10')).end_date = pg_temp.d(4) and (select status from app.rental_extension where number = :'x10') = 'lapsed' and exists (select from app.todo where done_at is null and (title || coalesce(detail, '') || subject) like '%' || :'x10' || '%'));
+
+-- (5) a later return that reaches past the extra days stays
+select pg_temp.item(:'l', 'Gj tuba') as s11 \gset
+select pg_temp.paid(:'l', :'r', :'s11', 2, 3, 'gj11') as q11 \gset
+select (pg_temp.d(5) + time '12:00') at time zone 'America/Toronto' as at11 \gset
+select pg_temp.later(:'l', :'q11', :'at11');
+select pg_temp.longer(:'r', :'q11', 4);
+select number as x11 from app.rental_extension where request_id = :'q11' \gset
+select pg_temp.pi(pg_temp.begin(:'x11', :'r', 'gj11x'), 'gj11x', 'succeeded');
+select test.ok('a paid day does not take away the later time that was agreed', (pg_temp.q(:'q11')).end_date = pg_temp.d(4) and (pg_temp.q(:'q11')).return_agreed_at = :'at11'::timestamptz);
+update app.rent_request set end_date = pg_temp.d(6) where id = :'q11';
+select test.ok('a later end than that time replaces it', (pg_temp.q(:'q11')).return_agreed_at is null);
+
+-- (10) a closed day in between
+select pg_temp.item(:'l', 'Gj piano') as s12 \gset
+select pg_temp.paid(:'l', :'r', :'s12', 2, 4, 'gj12') as q12 \gset
+insert into app.closed_day (listing_id, kind, start_date) select id, 'date', pg_temp.d(5) from app.listing where slug = :'s12';
+select test.eq('a day in between is closed: the lister is asked', pg_temp.longer(:'r', :'q12', 7) #>> '{extension,status}', 'asked');
+
+-- (3) it turns to someone who is hurt
+select pg_temp.out(:'l', :'r', 'Gj banjo', 'gj13', -1, 2) as q13 \gset
+select pg_temp.problem(:'r', :'q13', 'other', 'The bag has a small tear') as a13 \gset
+select pg_temp.problem(:'r', :'q13', 'broken', 'A string broke') as b13 \gset
+select count(*) as n13 from app.alert where staff_id = :'sup' and url = '/staff/requests/' || :'q13' \gset
+select pg_temp.problem(:'r', :'q13', 'danger', '') as c13 \gset
+select test.ok('an earlier small report is open: someone is hurt still alerts and emails', pg_temp.codes(:'b13') = '' and pg_temp.codes(:'c13') = 'lister_rental_incident staff_rental_incident' and (select count(*) from app.alert where staff_id = :'sup' and url = '/staff/requests/' || :'q13') = :n13 + 1);
+select pg_temp.problem(:'r', :'q13', 'broken', 'And the strap') as e13 \gset
+select test.ok('a small one after it: no second email, and the to do still says that someone is hurt', pg_temp.codes(:'e13') = '' and (select title from app.todo where subject = 'incident:' || :'q13' and done_at is null) like '%someone is hurt%');
+
+-- (11) two people who blocked each other
+select pg_temp.out(:'l', :'z', 'Gj accordion', 'gj14', -1, 2) as q14 \gset
+select test.ok('not blocked: the page says the lister reads it', not (app.api('request_view', jsonb_build_object('account_id', :'z', 'id', :'q14')) #>> '{back,team_only}')::boolean);
+insert into app.member_block (blocker_id, blocked_id) values (:'z', :'l');
+select pg_temp.problem(:'z', :'q14', 'broken', 'It does not play') as p14 \gset
+select test.ok('blocked: only our team gets it, and the page, the email and the to do say so', pg_temp.codes(:'p14') = 'staff_rental_incident' and (:'p14'::jsonb #>> '{notices,0,data,team_only}')::boolean
+  and (app.api('request_view', jsonb_build_object('account_id', :'z', 'id', :'q14')) #>> '{back,team_only}')::boolean and (select detail from app.todo where subject = 'incident:' || :'q14' and done_at is null) like '%only our team sees this report%'
+  and not exists (select from app.rent_request_message where request_id = :'q14' and body like 'Problem reported%'));
+
+-- ---------- a failed job stays until it runs well, and one that is gone is forgotten
+select app.heal_tick_report('[{"name": "gj_weekly", "ok": false, "error": "timeout"}, {"name": "gj_gone", "ok": false, "error": "timeout"}]', now() - interval '5 hours');
+select test.ok('five hours later it is still a problem', exists (select from app.heal_signals(now()) g where g.key = 'gj_weekly'));
+select app.api('heal_tick_report', '{"jobs": [{"name": "gj_other", "ok": true}]}');
+select test.ok('a report without the plan forgets nothing', exists (select from app.heal_tick_run where job = 'gj_gone'));
+select app.api('heal_tick_report', '{"jobs": [{"plan": ["gj_weekly", "gj_other"]}, {"name": "gj_other", "ok": true}]}');
+select test.ok('with the plan the job that is gone is forgotten, the other stays', not exists (select from app.heal_tick_run where job = 'gj_gone') and exists (select from app.heal_tick_run where job = 'gj_weekly' and not ok));
+delete from app.heal_tick_run where job like 'gj\_%';

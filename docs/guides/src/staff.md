@@ -100,7 +100,7 @@ A list with 8 rows or more has tools above it.
 5. A renter who paid another way: Finance records an e-Transfer on **Money**. Press **Confirm without a payment** only when no money goes through Ajar at all.
 6. On the day, press **Mark picked up**, and when it comes back, **Mark returned**.
 7. The lister agreed to a later return? Press **Later return**, choose the day and the time and write who agreed. Both sides are emailed, and **Back by** shows the new time. It is free of charge and can be up to 48 hours.
-8. **Problem on rental** in your to dos: the renter reported that someone is hurt, or that the item broke, was damaged or is gone. Call the renter first. Then tell the lister what happens next, and close the to do.
+8. **Problem on rental** in your to dos: the renter reported that someone is hurt, or that the item broke, was damaged or is gone. Call the renter first. Then tell the lister what happens next, and close the to do. When the two blocked each other the to do says so: the lister has not seen the report.
 9. The hold goes back by itself after a rental closes. To let it go earlier, press **Release the deposit hold**. When something is still open, **Deposit** on the same page says what (see [Deposits](#deposits)).
 10. A red box at the top lists other rentals on the same item and days. Check there are enough units before you accept.
 11. The request shows whether the rental terms are signed; staff can open the signed copy.
