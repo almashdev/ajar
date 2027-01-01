@@ -40,7 +40,7 @@ const WRITES: Record<string, DoorCall> = {
   payout_bank_verify: 'admin_do', payout_approve: 'admin_do', payout_switch: 'admin_do', payout_release: 'admin_do', payout_cancel: 'admin_do',
   // an e-Transfer that arrived while cards are off (0133)
   etransfer_record: 'staff_do',
-  // the bank's emails about them, one that did not work, and a payment put right (0274)
+  // the bank's emails about them, one that did not work, and a payment put right (0276)
   bank_receipt_settle: 'staff_do', bank_receipt_switch: 'staff_do', etransfer_declined: 'staff_do', payment_fix: 'staff_do',
   // REQ-031: notes about a rental shop, wanted requests (0129)
   shop_note_do: 'staff_do', shop_claim_do: 'staff_do', lead_call: 'staff_do', wanted_close: 'staff_do',

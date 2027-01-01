@@ -22,8 +22,8 @@ export const deck: Deck = {
       'Card payment, a deposit hold returned after the rental, and payouts to listers.'
     ] },
     { kind: 'figures', title: 'What renters find', figures: [
-      { label: 'Categories', value: '20', source: 'Table app.category built from db/migrations, Dec 25, 2026' },
-      { label: 'Ontario places a listing can be in', value: '444', source: 'docs/handoff/START_HERE.md, kit places' }
+      { label: 'Categories', value: '20', source: 'Our own records' },
+      { label: 'Ontario places a listing can be in', value: '444', source: 'Our own records' }
     ] },
     { kind: 'figures', title: 'Supply on the site', figures: [
       { label: 'Rental shops listed in Canada', value: '2,649', source: 'Count of the live site, Dec 25, 2026' },
@@ -38,12 +38,12 @@ export const deck: Deck = {
       'Live chat on the site, and reviews both ways after each rental.'
     ] },
     { kind: 'figures', title: 'Revenue model', figures: [
-      { label: 'Renter service fee', value: '10% of the rental subtotal', source: 'Setting renter_fee_percent, db/migrations/0007_settings_catalogue.sql' },
-      { label: 'Lister commission', value: '10% of the rental subtotal', source: 'Setting lister_commission_percent, db/migrations/0007_settings_catalogue.sql' }
+      { label: 'Renter service fee', value: '10% of the rental subtotal', source: 'Setting renter_fee_percent' },
+      { label: 'Lister commission', value: '10% of the rental subtotal', source: 'Setting lister_commission_percent' }
     ], note: 'Both are settings an Admin can change. Listers can also pay to feature a listing, to promote it per click or for a monthly plan. Average rental value and volume: to confirm.' },
     { kind: 'figures', title: 'Search reach', figures: [
-      { label: 'Main pages in the sitemap', value: '3,230', source: 'Sitemap of ajar.rent, read Dec 25, 2026 (docs/seo/keywords.md)' },
-      { label: 'Item pages in the sitemap', value: '2,227', source: 'Sitemap of ajar.rent, read Dec 25, 2026 (docs/seo/keywords.md)' }
+      { label: 'Main pages in the sitemap', value: '3,230', source: 'Sitemap of ajar.rent, read Dec 25, 2026' },
+      { label: 'Item pages in the sitemap', value: '2,227', source: 'Sitemap of ajar.rent, read Dec 25, 2026' }
     ], note: 'Search volumes and positions: to confirm once Search Console is connected.' },
     { kind: 'figures', title: 'Traction', figures: [
       { label: 'Live listings of members', value: 'to confirm', source: 'Staff portal, Listings' },
@@ -61,7 +61,7 @@ export const deck: Deck = {
       'Invitations to rental shops to claim their page. They are ready and not turned on.',
       'A fuller photo studio for listers, and Arabic beside English.',
       'More channels, protection products and field staff.'
-    ], note: 'From docs/handoff/BUILD_PLAN.md, releases R1A to R5, and what is built on Dec 25, 2026.' },
+    ] },
     { kind: 'text', title: 'The ask', body: 'The amount, its use and the terms are to confirm with the owner before this deck is shared.' },
     { kind: 'updates', title: 'Latest updates', count: 3 }
   ]

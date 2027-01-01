@@ -9,7 +9,6 @@ import { CANADA, type LiveData } from '@almash/kit/live-map';
 import { learn, LEARN } from '@/features/learn/server';
 import { learnQuiz, learnSeen } from '@/features/learn/actions';
 import { pageToDoc } from '@/features/mobile/page-reader';
-import { gscMode } from '@/integrations/gsc';
 import { appUrl } from '@/lib/env';
 import { dayRange, money, when } from '@/lib/format';
 import { inviteRows, inviteState, whoWord, type Invites, type Passed } from '@/features/leads/staff';
@@ -29,7 +28,7 @@ page({
   route: '/staff/search-console', roles: ['admin', 'marketing'],
   get: async (c) => {
     const g = await asStaff<G>('staff_read', 'search_console');
-    if (g.status === 'not_connected') return { title: 'Search Console', blocks: [p('Not connected yet. Once connected, the site reads search figures once a day and submits the sitemap by itself.'), note('accent', `An Admin connects it on the website${gscMode() === 'fake' ? ' (test mode)' : ''}.`)] };
+    if (g.status === 'not_connected') return { title: 'Search Console', blocks: [p('Not connected yet. Once connected, the site reads search figures once a day and submits the sitemap by itself.'), note('accent', `An Admin connects it on the website.`)] };
     return { title: 'Search Console', blocks: [quiet(`${g.account_email ? `Connected as ${g.account_email}. ` : ''}${g.last_sync_at ? `Last read ${when(g.last_sync_at)}, for ${g.window_start} to ${g.window_end}.` : 'Waiting for the first sync.'}${g.sitemap_at ? ` Sitemap submitted ${when(g.sitemap_at)}.` : ''}`),
       ...(g.last_error ? [note('bad', g.last_error)] : []),
       { t: 'stats', items: [{ label: 'Clicks', value: String(g.clicks) }, { label: 'Times shown', value: String(g.impressions) }, { label: 'Click rate', value: pct(g.ctr) }, { label: 'Average position', value: g.position === null ? '' : Number(g.position).toFixed(1) }] },

@@ -19,7 +19,7 @@ export default async function RentalTerms() {
       <h1>Rental terms</h1>
       <p className="muted">What every renter signs on the pay page, with sample values. The cancellation hours and refund percent come from Settings. The renter and the lister each get the signed PDF with its certificate.</p>
       {a && c ? <div className="card stack terms-doc" style={{ maxWidth: 760 }}><p className="small muted">Version {a.version}{a.published_at ? `, in use since ${when(a.published_at)}` : ''}</p>
-        {c.blocks.map((b, i) => b.t === 'title' ? <h2 key={i} style={{ marginTop: 0 }}>{b.text}</h2> : b.t === 'h' ? <h3 key={i}>{b.text}</h3> : <p key={i}>{b.t === 'li' ? '• ' : ''}{b.text}</p>)}</div>
+        {c.blocks.map((b, i) => b.t === 'title' ? <h2 key={i} style={{ marginTop: 0 }}>{b.text}</h2> : b.t === 'h' ? <h3 key={i} style={{ marginTop: 20 }}>{b.text}</h3> : <p key={i}>{b.t === 'li' ? '• ' : ''}{b.text}</p>)}</div>
         : <p className="note bad">No rental terms are published. The database migrations put them in place; check Site health.</p>}
       <p className="small muted">A lawyer&rsquo;s review is recommended before launch. To change the text, ask for a new version: signed rentals keep the version they signed.</p>
     </>

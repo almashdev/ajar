@@ -34,8 +34,8 @@ export default async function Compare({ searchParams }: SP) {
             <Link href={`/listing/${r.slug}`}>{r.title}</Link><br /><CompareRemove slug={r.slug} rest={rows.filter((x) => x.slug !== r.slug).map((x) => x.slug)} /></th>)}</tr></thead>
           <tbody>
             {line(all('stays') ? 'Per night' : 'Per day', (r) => (r.category_id === 'stays' && !all('stays') ? perDay(r.price_day_cents, r.category_id) : money(r.price_day_cents)))}
-            {line('Per week', (r) => (r.price_week_cents ? money(r.price_week_cents) : ''))}
-            {line('Per hour', (r) => (r.price_hour_cents ? money(r.price_hour_cents) : ''))}
+            {line('Per week', (r) => (r.price_week_cents ? money(r.price_week_cents) : 'None'))}
+            {line('Per hour', (r) => (r.price_hour_cents ? money(r.price_hour_cents) : 'None'))}
             {line('Deposit hold', (r) => (r.deposit_cents ? money(r.deposit_cents) : 'None'))}
             {line('Shortest rental', (r) => plural(r.min_days, dayWord(r.category_id)))}
             {line('Condition', (r) => CONDITIONS[r.condition] ?? '')}

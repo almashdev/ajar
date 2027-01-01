@@ -27,7 +27,7 @@ export default async function Listings({ searchParams }: { searchParams: Promise
             <Do name="listing_decide" guide="listing-approve" values={{ id: l.id, approve: 'true' }} label="Approve and publish" done="Published. The lister was emailed." />
             <details className="act"><summary className="btn btn--sm danger sm" data-guide="listing-decline">Do not approve</summary><Do name="listing_decide" values={{ id: l.id, approve: 'false' }} label="Send to the lister" variant="danger sm"><label className="field"><span>Why (the lister reads this)</span><textarea name="note" required maxLength={300} /></label></Do></details>
           </div> : null}
-          <details className="act"><summary className="small">Search copy{l.seo_manual ? ' (written by the team)' : ' (written from the listing)'}</summary>
+          <details className="act" style={{ marginTop: 12 }}><summary className="small">Search copy{l.seo_manual ? ' (written by the team)' : ' (written from the listing)'}</summary>
             <p className="small muted">Title: {l.seo_title ?? 'none yet'}<br />Description: {l.seo_description ?? 'none yet'}</p>
             {copy ? <Do name="listing_seo_set" values={{ id: l.id }} label="Save search copy" done="Saved.">
               <label className="field"><span>Title (20 to 53 characters)</span><input type="text" name="title" maxLength={53} defaultValue={l.seo_manual ? l.seo_title ?? '' : ''} /></label>

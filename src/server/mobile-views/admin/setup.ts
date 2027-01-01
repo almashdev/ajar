@@ -36,6 +36,8 @@ page({
 
 interface F { key: string; label: string; help: string | null; kind: string; lister_type: string; state: string; sort: number }
 const TYPES: Array<[string, string]> = [['all', 'Everyone'], ['individual', 'People'], ['business', 'Businesses']];
+const FK: Record<string, string> = { text: 'One line', textarea: 'Several lines', phone: 'Phone number', categories: 'Categories' };
+const nameOf = (of: Array<[string, string]>, k: string) => of.find((x) => x[0] === k)?.[1] ?? k;
 const STATES: Array<[string, string]> = [['required', 'Required'], ['optional', 'Optional'], ['hidden', 'Hidden']];
 page({
   route: '/admin/lister-fields', admin: true,
@@ -44,7 +46,7 @@ page({
     const f = rows.find((x) => x.key === q(c, 'key'));
     if (f) return { title: f.label, blocks: [form(`field-${f.key}`, 'lister_field_set', 'Save', [text('label', 'Label', f.label, req), select('lister_type', 'Asked of', TYPES, f.lister_type), select('state', 'State', STATES, f.state)], { key: f.key, kind: f.kind, sort: String(f.sort) })] };
     return { title: 'Lister form', blocks: [quiet('The fields "Become a lister" asks. Changes apply to the next application.'),
-      list(rows.map((x) => ({ id: x.key, title: x.label, detail: `${x.kind} · ${x.lister_type} · ${x.state}`, to: `/admin/lister-fields?key=${x.key}` }))),
+      list(rows.map((x) => ({ id: x.key, title: x.label, detail: `${FK[x.kind] ?? x.kind} · ${nameOf(TYPES, x.lister_type)} · ${nameOf(STATES, x.state)}`, to: `/admin/lister-fields?key=${x.key}` }))),
       h2('Add a field'), form('add', 'lister_field_set', 'Add field', [text('label', 'Label', '', req), select('lister_type', 'Asked of', TYPES, 'business'), select('state', 'State', STATES), select('kind', 'Kind', [['text', 'One line'], ['textarea', 'Several lines']]), text('help', 'Help text (optional)')])] };
   },
   acts: dos('lister_field_set')
@@ -153,7 +155,7 @@ page({
     if (GAMES[kind]) return { title: GAMES[kind]!, blocks: [form(`game-${kind}`, 'game_kind_set', 'Save', [text('weight', 'Weight (0 turns it off)', g.kinds[kind] ?? 0, req)], { kind })] };
     const total = g.prizes.filter((x) => x.active).reduce((n, x) => n + x.weight, 0) || 1;
     return { title: 'Prize game', blocks: [quiet(`Plays in 7 days: ${g.plays_7d}. Codes claimed: ${g.claims_7d}.`), link('When it shows is in Settings', '/admin/settings'),
-      list(g.prizes.map((x) => ({ id: x.id, title: x.label, trailing: x.active ? `${Math.round((x.weight / total) * 100)}%` : 'Off', to: `/admin/game?prize=${x.id}` })), 'No prizes.', 'Prizes'),
+      list(g.prizes.map((x) => ({ id: x.id, title: x.label.replace(/^[a-z]/, (l) => l.toUpperCase()), trailing: x.active ? `${Math.round((x.weight / total) * 100)}%` : 'Off', to: `/admin/game?prize=${x.id}` })), 'No prizes.', 'Prizes'),
       list(Object.entries(GAMES).map(([k, l]) => ({ id: k, title: l, trailing: String(g.kinds[k] ?? 0), to: `/admin/game?game=${k}` })), '', 'Games')] };
   },
   acts: dos('prize_set', 'game_kind_set')

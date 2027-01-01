@@ -1,6 +1,8 @@
 // Small CSV reading and writing, pure. Reading takes a file or cells pasted from a spreadsheet (commas, semicolons or
 // tabs). Writing keeps a cell that a spreadsheet would run as a formula as plain text.
 
+import { amountText } from '@almash/kit/native-app/typing';
+
 /** The rows of a CSV or pasted text. Quotes, doubled quotes and line breaks inside quotes are kept. */
 export function parseCsv(text: string): string[][] {
   const s = text.replace(/^\uFEFF/, '');
@@ -38,7 +40,7 @@ export function listingRows(text: string, max: number): ListingRows {
   const heads = all[0]!.map(key);
   if (!heads.includes('title')) return { rows: [], unknown: [], error: 'There is no "title" column. The first line must name the columns.' };
   if (all.length - 1 > max) return { rows: [], unknown: [], error: `Add up to ${max} items at a time. This has ${all.length - 1}.` };
-  const rows = all.slice(1).map((r) => Object.fromEntries(heads.flatMap((h, i): Array<[string, string]> => (h && r[i] ? [[h, h.startsWith('price') ? r[i]!.replace(/[$,\s]/g, '') : r[i]!]] : []))));
+  const rows = all.slice(1).map((r) => Object.fromEntries(heads.flatMap((h, i): Array<[string, string]> => (h && r[i] ? [[h, h.startsWith('price') ? amountText(r[i]!) : r[i]!]] : []))));
   return { rows, unknown: all[0]!.filter((h, i) => h && !heads[i]) };
 }
 /** A title from a photo's file name: "cordless-drill_2.jpg" is "Cordless drill". Empty when the name says nothing. */

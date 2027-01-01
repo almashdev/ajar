@@ -67,7 +67,7 @@ export default async function Money() {
           </div>
         </Do>
       </details> : null}
-      {et?.back.length ? <details className="card" open={et.back.some((b) => !b.settled_at || b.share === 'ask') || undefined} data-testid="taken-back"><summary><strong>Payments taken back</strong></summary>
+      {et?.back.length ? <details className="card" id="taken-back" open={et.back.some((b) => !b.settled_at || b.share === 'ask') || undefined} data-testid="taken-back"><summary><strong>Payments taken back</strong></summary>
         <Table label="Payments taken back" head={['Reference', 'From', 'Amount', 'Why', 'Now', '']} rows={et.back.map((b) => [b.request_id ? <Link key="r" href={`/staff/requests/${b.request_id}`}>{b.reference}</Link> : b.reference, b.payer ?? '', money(b.amount_cents, b.currency),
           <span key="w">{b.reason}<br /><span className="small muted">{[b.by, when(b.at)].filter(Boolean).join(', ')}</span></span>, backState(b),
           !b.settled_at ? <Do key="c" name="payment_fix" values={{ do: 'close', back_id: b.id }} label="Let it go" variant="ghost sm" confirm="Stop asking for this money?" done="Nobody asks for it any more. When the lister's share waits, decide it in the same line."><label className="field"><span>Why</span><input name="reason" required minLength={5} maxLength={300} /></label></Do>

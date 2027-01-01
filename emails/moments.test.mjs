@@ -19,7 +19,7 @@ test('the follow-up of a quiet lead is an offer with an unsubscribe link', () =>
   const m = mail('lead_follow_up', { form: 'contact', unsubscribe: 'https://ajar.rent/unsubscribe?e=x&t=y' });
   assert.equal(m.category, 'marketing'); assert.match(m.text, /unsubscribe\?e=x/);
 });
-// 0276: what is said about a deposit and a return follows the rental
+// 0278: what is said about a deposit and a return follows the rental
 import { needsFacts, withFacts } from '../src/emails/facts.ts';
 const ID = '00000000-0000-4000-8000-000000000001', R = { id: ID, number: 'AJ-1', title: 'Drill', currency: 'CAD', amount_cents: 5000, end_date: '2027-01-08' };
 const told = (code, data, facts, off = false) => mail(code, withFacts(code, { ...R, ...data }, facts, off)).text;

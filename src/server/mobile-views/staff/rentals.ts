@@ -283,7 +283,7 @@ page({
     if (one && edit) return { title: one.name, blocks: [quiet(cat(one.category_id)), form(`edit-${one.id}`, 'checklist_save', 'Save', fieldsOf(one), { id: one.id }),
       ...(one.category_id ? [button('Remove', 'checklist_save', { id: one.id, remove: 'true' }, { confirm: 'Remove this checklist?', danger: true })] : []), link('All checklists', '/staff/checklists')] };
     return { title: 'Checklists', blocks: [quiet(`Used at every pickup and return. Listers have made ${d.listers} of their own.`),
-      ...d.team.map((x) => card([{ t: 'h3', text: x.name }, quiet(cat(x.category_id)), { t: 'bullets', items: x.items.map((i) => `${i.label}${i.photo ? ' (photo)' : ''}`) }, edit ? link('Edit', `/staff/checklists?edit=${x.id}`) : null])),
+      ...d.team.map((x) => card([{ t: 'h3', text: x.name }, quiet(cat(x.category_id)), { t: 'bullets', items: x.items.map((i) => `${i.label}${i.photo && !/photo/i.test(i.label) ? ' (photo)' : ''}`) }, edit ? link('Edit', `/staff/checklists?edit=${x.id}`) : null])),
       ...(edit ? [h2('Add a checklist'), form('add', 'checklist_save', 'Add', [select('category_id', 'Category', [['', 'Every category'], ...d.categories.map((x): [string, string] => [x.id, x.name])]), ...fieldsOf()])] : [])] };
   },
   acts: dos('checklist_save')

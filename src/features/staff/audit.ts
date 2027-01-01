@@ -31,6 +31,7 @@ const DOOR: Record<string, string> = {
 };
 export const hasWords = (name: string) => name in DOOR;
 const plain = (code: string) => { const s = code.replace(/[._]+/g, ' ').trim(); return s.charAt(0).toUpperCase() + s.slice(1); };
+const MEMBER = /^(account|member):/;
 const ACTOR: Record<string, string> = { system: 'The site', rules: 'The site', tick: 'The site', signer: 'A signer', 'self-healing': 'Self-healing' };
 const UUID = /^[0-9a-f]{8}-[0-9a-f-]{27}$/;
 const door = (a: AuditRow) => (/_do$/.test(a.action) ? (a.subject ?? '').replace(/\./g, '_') : null);
@@ -41,5 +42,5 @@ export function auditWords(a: AuditRow): { who: string; what: string; about: str
   const about = [f.number, f.title ?? f.name ?? f.label, f.amount_cents && Number.isFinite(cents) ? `$${(cents / 100).toFixed(2)}` : null, a.action === 'setting_set' || name === 'setting_set' ? plain(a.subject === 'setting_set' ? '' : a.subject ?? '') : null, f.from !== undefined || f.to !== undefined ? `${f.from || 'empty'} to ${f.to || 'empty'}` : null, f.area ? `${plain(f.area)}: ${f.level ?? ''}` : null, f.reason].filter(Boolean).join(' · ');
   const key = name ?? a.action, id = record && UUID.test(record) ? record : null;
   const to = !id ? null : /^(rental|request_|order_note|deposit_|refund)/.test(key) ? `/staff/requests/${id}` : /^claim/.test(key) ? `/staff/claims/${id}` : /^lead/.test(key) ? `/staff/leads/${id}` : /^(account|act_as|privacy\.|wallet|lister_decide|lister\.)/.test(key) ? `/staff/accounts/${id}` : null;
-  return { who: ACTOR[a.actor] ?? (UUID.test(a.actor) || /^(account|member):/.test(a.actor) ? 'A member' : a.actor), what, about, href: to };
+  return { who: ACTOR[a.actor] ?? (/^investor:/.test(a.actor) ? 'An investor' : UUID.test(a.actor) || MEMBER.test(a.actor) ? 'A member' : a.actor), what, about, href: to };
 }

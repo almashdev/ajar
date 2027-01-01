@@ -1,5 +1,5 @@
-# 0277: guides for extra days, later returns and problems
+# 0277: guides for e-Transfers from the bank
 
-The member, staff and Admin guides say how extra days are agreed, how a later return is written down and what to do when something goes wrong (REQ-150). No table changes.
+The staff, Admin and member guides say how an e-Transfer finds its record, what to do when one did not work, and how a payment is put right (REQ-150). No table changes.
 
 Test: npm run learn:check

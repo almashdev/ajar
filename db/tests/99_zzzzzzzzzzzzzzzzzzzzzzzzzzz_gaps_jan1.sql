@@ -1,4 +1,4 @@
--- 0276 During a rental (REQ-150): extra days, a later return, a calendar nobody can read, a deposit that is not held, a new device, a problem.
+-- 0278 During a rental (REQ-150): extra days, a later return, a calendar nobody can read, a deposit that is not held, a new device, a problem.
 select test.suite('gaps jan 1');
 update app.setting set value = 'false' where key in ('id_check_on', 'require_lister_approval', 'payout_auto', 'rental_terms_required', 'skip_closed_days');
 update app.setting set value = 'true' where key in ('extensions_on', 'extensions_at_once', 'instant_book_on', 'ical_on');

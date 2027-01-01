@@ -1,4 +1,4 @@
--- 0274 An e-Transfer finds what it pays (REQ-150): the bank's email is paired with the rental, order or invoice it is for. It is recorded
+-- 0276 An e-Transfer finds what it pays (REQ-150): the bank's email is paired with the rental, order or invoice it is for. It is recorded
 -- by itself only when an owner switched that on and nothing is in doubt; everything else waits for Finance. Finance can say that one did
 -- not work, take a recorded payment back or move it: what it was for owes again everywhere, and the lister's payout waits until the money
 -- is recorded again. The first half is the shared template of the kit (sql/bank-receipts.sql.tmpl). Test: db/tests/99_zzzzzzzzzzzzzzzzzzzzzzzzzz_etransfer_match.sql
@@ -303,10 +303,10 @@ end $$;
 -- What waits for the site's AI, with everything it may choose from. Proven ones only, between minute 4 and 20.
 create function app.bank_receipt_ai_due() returns jsonb
 language sql stable security definer set search_path = app, pg_temp as $$
-  select coalesce(jsonb_agg(jsonb_build_object('id', r.id, 'sender', r.sender_name, 'amount_cents', r.amount_cents, 'message', r.memo, 'sent', to_char(r.sent_at at time zone 'America/Toronto', 'Mon FMDD HH24:MI'), 'code', r.note, 'orders', c.list)), '[]')
+  select coalesce(jsonb_agg(jsonb_build_object('id', r.id, 'sender', r.sender_name, 'amount_cents', r.amount_cents, 'message', r.memo, 'sent', to_char(r.sent_at at time zone 'America/Toronto', 'FMMonth FMDD, FMHH12:MI am'), 'code', r.note, 'orders', c.list)), '[]')
     from (select * from app.bank_receipt b where b.status = 'new' and b.ai_at is null and b.asked_at is null and app._bank_missing(b) is null and b.received_at between now() - interval '20 minutes' and now() - interval '4 minutes' order by b.received_at limit 5) r
     cross join lateral (select jsonb_agg(jsonb_build_object('order', k.number, 'customer', k.names[1], 'owed_cents', k.owed_cents, 'found', k.why,
-        'words', (select jsonb_agg(to_char(w.at at time zone 'America/Toronto', 'Mon FMDD HH24:MI') || case when w.mine then ' us: ' else ' customer: ' end || left(w.body, 240) order by w.at)
+        'words', (select jsonb_agg(to_char(w.at at time zone 'America/Toronto', 'FMMonth FMDD, FMHH12:MI am') || case when w.mine then ' us: ' else ' customer: ' end || left(w.body, 240) order by w.at)
                     from (select * from app._bank_words(k.item, r.sent_at - interval '72 hours', r.sent_at + interval '2 hours') order by at desc limit 10) w)) order by k.by_number desc, k.name_full desc, k.signs desc) as list
       from (select * from app._bank_candidates(r::app.bank_receipt) x where x.over <= 100 order by x.by_number desc, x.name_full desc, x.signs desc limit 10) k) c
    where c.list is not null $$;
@@ -529,7 +529,7 @@ create function app.paid_how(p_payment uuid) returns text language sql stable se
   select case y.method when 'etransfer' then 'Interac e-Transfer' when 'card' then concat_ws(' ending ', coalesce(y.card_brand, 'Card'), y.card_last4) when 'bank' then 'Bank transfer' when 'cheque' then 'Cheque' when 'cash' then 'Cash' end
     from app.payment y where y.id = p_payment $$;
 create function app.back_todo(p_subject text, p_title text, p_detail text) returns void language sql security definer set search_path = app, pg_temp as $$
-  insert into app.todo (title, detail, priority, source, kind, role, url, subject) values (left(p_title, 300), p_detail, 1, 'payment', 'payment_back', 'finance', '/staff/money', p_subject)
+  insert into app.todo (title, detail, priority, source, kind, role, url, subject) values (left(p_title, 300), p_detail, 1, 'payment', 'payment_back', 'finance', '/staff/money#taken-back', p_subject)
     on conflict (subject) where done_at is null do update set title = excluded.title, detail = excluded.detail $$;
 
 -- An open amount after a changed price that Finance let go. p_cents is the most that stays let go: a later lower price eats it first, so nobody gets money back that never came.
@@ -618,7 +618,7 @@ language sql stable set search_path = app, pg_temp as $$
   union all select m.at, m.direction = 'out', m.body from k join app.phone_thread t on app.biz_phone_key(t.phone) = k.phone join app.phone_message m on m.thread_id = t.id where k.phone is not null and m.at between p_from and p_to
   union all select i.received_at, false, concat_ws(': ', nullif(i.subject, ''), left(i.body, 1000)) from k join app.inbound_mail i on lower(i.from_address) = k.email and i.proven where i.received_at between p_from and p_to $$;
 create or replace function app._bank_todo(p_ref text, p_title text, p_detail text) returns void language sql set search_path = app, pg_temp as $$
-  insert into app.todo (title, detail, priority, source, kind, role, url, subject, due) values (p_title, p_detail, 1, 'payment', 'bank_receipt', 'finance', '/staff/money', 'bank_receipt:' || p_ref, app.toronto_today())
+  insert into app.todo (title, detail, priority, source, kind, role, url, subject, due) values (p_title, p_detail, 1, 'payment', 'bank_receipt', 'finance', '/staff/money#bank', 'bank_receipt:' || p_ref, app.toronto_today())
     on conflict (subject) where done_at is null do nothing $$;
 create or replace function app._bank_todo_close(p_ref text) returns void language sql set search_path = app, pg_temp as $$ update app.todo set done_at = now() where subject = 'bank_receipt:' || p_ref and done_at is null $$;
 -- the emails of company invoices recorded from the bank, once
@@ -1130,4 +1130,4 @@ begin
 end $$;
 insert into app.push_code (code, topic, urgent, why) values ('renter_etransfer_declined', 'money', false, null), ('renter_payment_corrected', 'money', false, null);
 grant execute on function app.bank_receipt_take(jsonb), app.bank_receipt_tick(), app.bank_receipt_ai_due(), app.bank_receipt_ai_said(jsonb), app.bank_receipt_notices() to service_role;
-update app.schema_marker set version = 274, applied_at = now();
+update app.schema_marker set version = 276, applied_at = now();
