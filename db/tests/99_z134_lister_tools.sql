@@ -1,6 +1,6 @@
 -- 0134: duplicate, add many, price suggestion, answer badges, instant book with a checked ID, a year of earnings, late offers.
 select test.suite('lister_tools');
--- here the lister is asked about extra days and the card on file is charged (0278 made that the other way)
+-- here the lister is asked about extra days and the card on file is charged (0279 made that the other way)
 update app.setting set value = 'false' where key = 'extensions_at_once';
 update app.setting set value = 'false' where key in ('id_check_on', 'require_lister_approval', 'payout_auto');
 select app.api('account_register', '{"email": "ltl@example.test", "name": "Lt Lister", "password_hash": "x"}') ->> 'id' as l \gset

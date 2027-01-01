@@ -1,3 +1,4 @@
+import { stop } from '@almash/kit/time';
 import 'server-only';
 import type { ActResult, BarButton, Block, Field } from '@almash/kit/native-app/view';
 import { asStaff, mayChange } from '@/server/staff';
@@ -181,7 +182,7 @@ page({
     const v = await visit(c), open = v.status === 'due' || v.status === 'booked';
     return { title: `Check-in visit ${v.seq}: ${v.title}`, blocks: [
       link(`Rental ${v.number}`, `/staff/requests/${v.request_id}`),
-      p(`${v.renter_first} (renter) and ${v.lister_first} (lister). Due ${day(v.due_on)}. ${v.slot_at ? `Booked for ${when(v.slot_at)}.` : 'No time yet.'}`),
+      p(`${v.renter_first} (renter) and ${v.lister_first} (lister). Due ${day(v.due_on)}. ${v.slot_at ? `Booked for ${stop(when(v.slot_at))}` : 'No time yet.'}`),
       ...(open && v.slots.length ? [form('time', 'book', 'Save the time', [select('at', 'Set the time after a call', v.slots.map((s): [string, string] => [s, when(s)]), v.slot_at ?? v.slots[0])])] : []),
       h2(`Photos (${v.photos.length})`),
       ...(v.photos.length ? await Promise.all(v.photos.map(async (ph) => image(await mediaUrl(c, ph.key), 'Check-in visit photo'))) : [quiet('The lister adds them on the rental page.')]),

@@ -1,4 +1,4 @@
--- 0278 Seven gaps (REQ-150): extra days that approve themselves while the days are free, no instant booking on a calendar nobody can
+-- 0279 Seven gaps (REQ-150): extra days that approve themselves while the days are free, no instant booking on a calendar nobody can
 -- read, a deposit named only when one is held, a later return that both sides keep to, the time an item is due back in every message,
 -- an email about a sign-in on a new device, and help when something goes wrong during a rental.
 -- Test: db/tests/99_zzzzzzzzzzzzzzzzzzzzzzzzzzz_gaps_jan1.sql
@@ -100,13 +100,24 @@ select pg_temp.patch_fn('app.d_live(jsonb)'::regprocedure, 'r.end_date >= today.
 select pg_temp.patch_fn('app.d_live(jsonb)'::regprocedure, 'r.end_date < today.d', 'r.due_at < now()');
 select pg_temp.patch_fn('app.d_overview(jsonb)'::regprocedure, 'status = ''active'' and end_date < t.d', 'status = ''active'' and app.rental_due(rent_request) < now()');
 select pg_temp.patch_fn('app.glance_facts(text)'::regprocedure, 'status = ''active'' and end_date < v_today', 'status = ''active'' and app.rental_due(rent_request) < now()');
+/* the money for these extra days may be on its way: the renter said so, or an email from the bank names their number */
+create function app.extension_sent(e app.rental_extension) returns boolean language sql stable security definer set search_path = 'app', 'pg_temp' as $$
+  select app.transfer_reported(array[e.number]) or exists (select from app.bank_receipt b where b.status = 'new' and replace(e.number, '-', '') = any (app._mail_numbers(b.memo))) $$;
+/* agreed days that can still be paid: they wait for the payment, or the money may be on its way */
+create function app.extension_open(e app.rental_extension) returns boolean language sql stable security definer set search_path = 'app', 'pg_temp' as $$
+  select case when e.status = 'accepted' and e.pay_by is not null then true when e.status in ('accepted', 'failed') then app.extension_sent(e) else false end $$;
+/* the last day that was agreed: the rental's own, a later return, or extra days that can still be paid */
+create function app.agreed_end(q app.rent_request) returns date language sql stable security definer set search_path = 'app', 'pg_temp' as $$
+  select greatest(q.end_date, (q.return_agreed_at at time zone 'America/Toronto')::date, (select max(e.new_end) from app.rental_extension e where e.request_id = q.id and e.status in ('accepted', 'failed') and app.extension_open(e))) $$;
 -- a charge for late days counts from the day agreed
 select pg_temp.patch_fn('app.claim_evidence_collect(uuid)'::regprocedure, $a$coalesce(q.end_at, (q.end_date + 1)::timestamp at time zone 'America/Toronto')$a$, 'app.rental_due(q)');
-select pg_temp.patch_fn('app.claim_evidence_collect(uuid)'::regprocedure, $a$::date - q.end_date), 'deposit_cents'$a$, $b$::date - greatest(q.end_date, (q.return_agreed_at at time zone 'America/Toronto')::date)), 'deposit_cents'$b$);
-select pg_temp.patch_fn('app.api_claim_view(jsonb)'::regprocedure, 'coalesce(q.returned_at, now())::date - q.end_date', $b$(coalesce(q.returned_at, now()) at time zone 'America/Toronto')::date - greatest(q.end_date, (q.return_agreed_at at time zone 'America/Toronto')::date)$b$);
+select pg_temp.patch_fn('app.claim_evidence_collect(uuid)'::regprocedure, $a$::date - q.end_date), 'deposit_cents'$a$, $b$::date - app.agreed_end(q)), 'deposit_cents'$b$);
+select pg_temp.patch_fn('app.api_claim_view(jsonb)'::regprocedure, 'coalesce(q.returned_at, now())::date - q.end_date', $b$(coalesce(q.returned_at, now()) at time zone 'America/Toronto')::date - app.agreed_end(q)$b$);
 select pg_temp.patch_fn('app.api_claim_open(jsonb)'::regprocedure, $a$  if not app.claim_window(q, $a$,
   $b$  if v_kind = 'late' and q.return_agreed_at is not null and coalesce(q.returned_at, now()) <= q.return_agreed_at then
     raise exception 'The return was agreed for %, so nothing is late before that time.', rtrim(app.back_by(q), '.') using errcode = 'P0001'; end if;
+  if v_kind = 'late' and exists (select from app.rental_extension e where e.request_id = q.id and app.extension_open(e) and coalesce(q.returned_at, now()) < (e.new_end + 1)::timestamp at time zone 'America/Toronto') then
+    raise exception 'Extra days until % were agreed and wait for their payment, so nothing is late before they end.', to_char(app.agreed_end(q), 'FMMonth FMDD') using errcode = 'P0001'; end if;
   if not app.claim_window(q, $b$);
 select pg_temp.patch_fn('app.request_staff_json(app.rent_request)'::regprocedure, $a$'start_at', q.start_at,$a$, $b$'start_at', q.start_at, 'back_by', app.back_by(q), 'return_agreed_at', q.return_agreed_at,$b$);
 
@@ -178,11 +189,14 @@ create function app.extend_at_once(q app.rent_request, l app.listing) returns bo
 /* until when agreed days can be paid: the hours in the settings, and never after the last of those days */
 create function app.extension_pay_by(p_end date) returns timestamptz language sql stable set search_path = 'app', 'pg_temp' as $$
   select least(now() + make_interval(hours => coalesce(app.setting_int('extension_pay_hours'), 24)), (p_end + 1)::timestamp at time zone 'America/Toronto') $$;
+/* when the renter first said that they sent it. A transfer that did not work does not count: after that they send it again */
+create function app.extension_first_sent(p_number text) returns timestamptz language sql stable security definer set search_path = 'app', 'pg_temp' as $$
+  select min(f.sent_at) from app.payment_request f where f.reference = p_number and f.sent_at > coalesce((select max(o.declined_at) from app.payment_request o where o.reference = p_number), '-infinity') $$;
 /* an e-Transfer for extra days is on its way: three days from the first time the renter said so, however often they say it again */
 create function app.extension_transfer(p_number text) returns boolean language sql stable security definer set search_path = 'app', 'pg_temp' as $$
-  select app.transfer_reported(array[p_number]) and (select min(f.sent_at) > now() - interval '3 days' from app.payment_request f where f.reference = p_number) $$;
+  select app.transfer_reported(array[p_number]) and app.extension_first_sent(p_number) > now() - interval '3 days' $$;
 select pg_temp.patch_fn('app.api_etransfer_sent(jsonb)'::regprocedure, $a$greatest(expires_at, now() + interval '3 days')$a$,
-  $b$greatest(expires_at, coalesce((select min(o.sent_at) from app.payment_request o where o.reference = f.reference and f.reference like 'AJE-%'), sent_at, now()) + interval '3 days')$b$);
+  $b$greatest(expires_at, coalesce(case when f.reference like 'AJE-%' then app.extension_first_sent(f.reference) end, sent_at, now()) + interval '3 days')$b$);
 /* the email with the amount and the pay button */
 create function app.extension_to_pay(x app.rental_extension) returns jsonb language sql stable security definer set search_path = 'app', 'pg_temp' as $$
   select jsonb_build_object('code', 'renter_extension_payment', 'to', jsonb_build_array(r.email), 'data', jsonb_build_object('first', app.first_name(r.name), 'title', l.title, 'number', q.number, 'id', q.id, 'old_end', x.old_end, 'new_end', x.new_end,
@@ -217,23 +231,51 @@ select pg_temp.patch_fn('app.api_extension_view(jsonb)'::regprocedure, $a$      
 -- below reads what the person before us just booked. Money that comes after the time ran out is given back by a person
 select pg_temp.patch_fn('app.owed_paid()'::regprocedure, $a$    if e.status in ('failed', 'accepted') and e.old_end = q.end_date$a$, $b$    perform 1 from app.listing where id = q.listing_id for update;
     if e.status in ('failed', 'accepted') and e.old_end = q.end_date$b$);
+-- agreed days whose money may be on its way stay open after the last of them, and after the return: they were used. A rental that was cancelled has none
+select pg_temp.patch_fn('app.owed_cents(text)'::regprocedure, $a$e.no_card is not null and q.status in ('confirmed', 'active') and e.old_end = q.end_date and e.new_end >= (now() at time zone 'America/Toronto')::date$a$,
+  $b$e.no_card is not null and e.old_end = q.end_date and (q.status in ('confirmed', 'active') and (e.new_end >= (now() at time zone 'America/Toronto')::date or app.extension_open(e)) or q.status in ('returned', 'closed') and e.status = 'accepted' and e.pay_by is not null)$b$);
+select pg_temp.patch_fn('app.owed_cents(text)'::regprocedure, 'and app.units_free(l, e.old_end + 1, e.new_end, null, null, q.id) >= q.units)', $b$and (q.status in ('returned', 'closed') or app.units_free(l, e.old_end + 1, e.new_end, null, null, q.id) >= q.units))$b$);
+select pg_temp.patch_fn('app.owed_paid()'::regprocedure, $a$e.old_end = q.end_date and q.status in ('confirmed', 'active')$a$, $b$e.old_end = q.end_date and q.status in ('confirmed', 'active', 'returned', 'closed')$b$);
+select pg_temp.patch_fn('app.owed_paid()'::regprocedure, $a$      v := app.api_extension_result(jsonb_build_object('id', e.id, 'payment_id', y.id));$a$, $b$      v := app.api_extension_result(jsonb_build_object('id', e.id, 'payment_id', y.id));
+      if q.status in ('returned', 'closed') then  -- the item is back: a receipt, not "keep it until"
+        v := jsonb_build_object('notices', app.owed_receipt(q, e.number, y.captured_cents) || jsonb_path_query_array(v, '$.notices[*] ? (@.code == "lister_extension_booked")'));
+        if q.payout_id is not null then
+          insert into app.todo (title, priority, source, kind, role, url, subject) values ('Extra days on rental ' || q.number || ' were paid after the lister was paid out: pay the lister $' || app.dollars((e.quote ->> 'lister_earnings_cents')::bigint), 1, 'payment', 'extra_days_payout', 'finance', '/staff/requests/' || q.id, 'extra-days-payout:' || e.id)
+            on conflict (subject) where done_at is null do nothing;
+        end if;
+      end if;$b$);
 select pg_temp.patch_fn('app.owed_paid()'::regprocedure, $a$o.id <> e.id and o.status in ('asked', 'accepted')) then$a$,
   $b$o.id <> e.id and o.status in ('asked', 'accepted'))
-        and app.units_free((select l from app.listing l where l.id = q.listing_id), e.old_end + 1, e.new_end, null, null, q.id) >= q.units then$b$);
+        and (q.status in ('returned', 'closed') or app.units_free((select l from app.listing l where l.id = q.listing_id), e.old_end + 1, e.new_end, null, null, q.id) >= q.units) then$b$);
 select pg_temp.patch_fn('app.owed_paid()'::regprocedure, $a$    else perform app.paid_for_nothing(new.reference, y.id); end if;
   elsif new.reference like 'AJX-%' then$a$, $b$    else
       update app.rental_extension set status = 'cancelled' where id = e.id and status = 'accepted';
       perform app.paid_for_nothing(new.reference, y.id);
     end if;
   elsif new.reference like 'AJX-%' then$b$);
+/* an email from the bank that waits for a person may be the payment of this number: a wrong no, or days that are taken away, would cost the customer */
+create function app.bank_may_be_for(p_ref text) returns boolean language sql stable security definer set search_path = 'app', 'pg_temp' as $$
+  select exists (select from app.bank_receipt b cross join lateral app._bank_candidates(b) k where b.status = 'new' and k.item = p_ref and (k.by_number or k.name_full or k.fits and cardinality(app._mail_numbers(b.memo)) = 0)) $$;
+select pg_temp.patch_fn('app.d_etransfer_declined(jsonb)'::regprocedure, $a$if exists (select 1 from app.bank_receipt b cross join lateral app._bank_candidates(b) k where b.status = 'new' and k.item = v_ref and (k.by_number or k.name_full or k.fits and cardinality(app._mail_numbers(b.memo)) = 0)) then$a$,
+  'if app.bank_may_be_for(v_ref) then');
+-- a transfer for extra days did not work: the renter gets the hours to pay again, never past the last of those days
+select pg_temp.patch_fn('app.d_etransfer_declined(jsonb)'::regprocedure, 'declare o record;', 'declare o record; v_ext app.rental_extension;');
+select pg_temp.patch_fn('app.d_etransfer_declined(jsonb)'::regprocedure, $a$  if not app.rate_check('etno:'$a$, $b$  if v_ref like 'AJE-%' and app.back_owed(v_ref) = 0 then
+    select e.* into v_ext from app.rental_extension e where e.number = v_ref for update;
+    if v_ext.new_end < app.toronto_today() or not exists (select from app.rent_request r where r.id = v_ext.request_id and r.status in ('confirmed', 'active')) then
+      raise exception 'These extra days are over, so the customer cannot send it again. Leave it open: when no money comes in three days it closes, and a late charge can be added.' using errcode = 'P0001'; end if;
+    update app.rental_extension set pay_by = greatest(pay_by, app.extension_pay_by(new_end)) where id = v_ext.id and status = 'accepted' and pay_by is not null returning pay_by into v_ext.pay_by;
+  end if;
+  if not app.rate_check('etno:'$b$);
+select pg_temp.patch_fn('app.d_etransfer_declined(jsonb)'::regprocedure, $a$'reason', v_why, 'path', o.path$a$, $b$'reason', v_why, 'path', o.path, 'pay_by', v_ext.pay_by$b$);
 /* the item was kept for days that were agreed and never paid: a person decides on a late charge (0236, now in one place) */
 create function app.extra_days_kept(q app.rent_request, e app.rental_extension) returns void language plpgsql security definer set search_path = 'app', 'pg_temp' as $$
 begin
-  if (coalesce(q.returned_at, now()) at time zone 'America/Toronto')::date <= e.old_end then return; end if;
+  if (coalesce(q.returned_at, now()) at time zone 'America/Toronto')::date <= e.old_end or coalesce(q.returned_at, now()) <= app.rental_due(q) then return; end if;  -- back in time, or inside a later time that was agreed
   insert into app.todo (title, priority, source, kind, role, url, subject) values ('Rental ' || q.number || ' came back after its last day, and the agreed extra days ($' || app.dollars(e.total_cents) || ') were never paid. Add a late charge if it is owed', 1, 'payment', 'extra_days_unpaid', 'finance', '/staff/requests/' || q.id, 'extra-days:' || e.id)
     on conflict (subject) where done_at is null do nothing;
 end $$;
-/* days that were agreed and not paid in time are free again. Not while an e-Transfer is on its way or a card was charged */
+/* days that were agreed and not paid in time are free again. Not while an e-Transfer is on its way or waits for a person, or a card was charged */
 create function app.extensions_unpaid() returns jsonb language plpgsql security definer set search_path = 'app', 'pg_temp' as $$
 declare v jsonb := '[]'; c record; q app.rent_request; x app.rental_extension; n jsonb;
 begin
@@ -242,7 +284,7 @@ begin
       select * into q from app.rent_request where id = c.request_id for update skip locked;  -- the rental first (payreq_lock)
       continue when q.id is null;
       select * into x from app.rental_extension e where e.id = c.id and e.status = 'accepted' and e.payment_id is null for update;
-      continue when x.id is null or app.extension_transfer(x.number) or exists (select from app.payment y where y.reference = x.number and y.kind in ('charge', 'manual') and y.status = 'succeeded');
+      continue when x.id is null or app.extension_transfer(x.number) or app.bank_may_be_for(x.number) or exists (select from app.payment y where y.reference = x.number and y.kind in ('charge', 'manual') and y.status = 'succeeded');
       update app.payment_request set status = 'canceled' where reference = x.number and status = 'open';
       if q.status not in ('confirmed', 'active') then  -- the rental is over: nobody is told to bring it back
         update app.rental_extension set status = 'cancelled' where id = x.id;
@@ -262,6 +304,16 @@ select pg_temp.patch_fn('app.rental_extra_days_closed()'::regprocedure, $a$    i
       insert into app.todo (title, priority, source, kind, role, url, subject) values ('Rental ' || new.number || ' came back after its last day, and the agreed extra days ($' || app.dollars(e.total_cents) || ') were never paid. Add a late charge if it is owed', 1, 'payment', 'extra_days_unpaid', 'finance', '/staff/requests/' || new.id, 'extra-days:' || e.id)
         on conflict (subject) where done_at is null do nothing;
     end if;$a$, $b$    if new.status = 'returned' and e.status <> 'asked' then perform app.extra_days_kept(new, e); end if;$b$);
+-- the item is back, or the rental is cancelled, while the money may be on its way
+select pg_temp.patch_fn('app.rental_extra_days_closed()'::regprocedure, '    continue when app.transfer_reported(array[e.number]);  -- a reported e-Transfer is left alone: its money is matched by a person', $b$    if new.status in ('returned', 'closed') and e.status <> 'asked' then
+      -- the days were used, so they stay open until the money is matched or the time runs out (app.extensions_unpaid). No card is charged for them
+      update app.rental_extension set status = 'accepted', no_card = true, pay_by = coalesce(pay_by, now()) where id = e.id;
+      continue when app.extension_sent(e) or app.bank_may_be_for(e.number);
+    elsif new.status = 'cancelled' and app.extension_sent(e) then
+      insert into app.todo (title, priority, source, kind, role, url, subject) values ('Rental ' || new.number || ' was cancelled while an e-Transfer of $' || app.dollars(e.total_cents) || ' for its extra days (' || e.number || ') was on its way. Give it back when it arrives', 1, 'payment', 'extra_days_back', 'finance', '/staff/requests/' || new.id, 'extra-days-back:' || e.id)
+        on conflict (subject) where done_at is null do nothing;
+      update app.todo set done_at = now() where subject = 'etransfer:' || e.number and done_at is null;
+    end if;$b$);
 select pg_temp.patch_fn('app.api_extensions_due(jsonb)'::regprocedure, $a$  return jsonb_build_object('notices', v_notices,$a$, $b$  v_notices := v_notices || app.extensions_unpaid();
   return jsonb_build_object('notices', v_notices,$b$);
 
@@ -349,7 +401,7 @@ delete from app.heal_tick_run where not ok and at < now() - interval '8 days';
 select pg_temp.patch_fn('app.owed_open()'::regprocedure, '  with r as (', '  with r as materialized (');
 select pg_temp.patch_fn('app.owed_open()'::regprocedure, $a$where e.status in ('accepted', 'failed')$a$,
   $b$where e.status in ('accepted', 'failed')
-      and (q.status in ('confirmed', 'active') and e.old_end = q.end_date and e.new_end >= app.toronto_today() or exists (select from app.payment_back b where b.reference = e.number and b.again and b.settled_at is null))$b$);
+      and (e.old_end = q.end_date and (q.status in ('confirmed', 'active') or q.status in ('returned', 'closed') and e.status = 'accepted') or exists (select from app.payment_back b where b.reference = e.number and b.again and b.settled_at is null))$b$);
 select pg_temp.patch_fn('app.owed_open()'::regprocedure, $a$(app.todo_open('claim-balance:' || c.id) or app.todo_open('claim-capture:' || c.id))$a$,
   $b$exists (select from app.todo t where t.subject in ('claim-balance:' || c.id, 'claim-capture:' || c.id) and t.done_at is null)$b$);
 -- a changed rental: the same sum as app.owed_cents (what its changes add up to, less what was paid, given back or let go), for all
@@ -380,9 +432,9 @@ do $$
 declare f regprocedure;
 begin
   foreach f in array array['app.rental_due(app.rent_request)', 'app.back_by(app.rent_request)', 'app.rental_return_time()', 'app.api_rental_facts(jsonb)', 'app.rental_later(uuid, text, uuid, timestamptz, text)', 'app.api_rental_later(jsonb)', 'app.d_request_later(jsonb)',
-    'app.calendar_unread(app.listing)', 'app.instant_now(app.listing)', 'app.extend_at_once(app.rent_request, app.listing)', 'app.extension_to_pay(app.rental_extension)', 'app.extension_pay_by(date)', 'app.owed_party(text)', 'app.extension_transfer(text)', 'app.extra_days_kept(app.rent_request, app.rental_extension)', 'app.extensions_unpaid()', 'app.rental_help(app.rent_request, uuid)', 'app.api_rental_incident(jsonb)',
+    'app.calendar_unread(app.listing)', 'app.instant_now(app.listing)', 'app.extend_at_once(app.rent_request, app.listing)', 'app.extension_to_pay(app.rental_extension)', 'app.extension_pay_by(date)', 'app.owed_party(text)', 'app.extension_transfer(text)', 'app.extension_first_sent(text)', 'app.extension_sent(app.rental_extension)', 'app.extension_open(app.rental_extension)', 'app.agreed_end(app.rent_request)', 'app.bank_may_be_for(text)', 'app.extra_days_kept(app.rent_request, app.rental_extension)', 'app.extensions_unpaid()', 'app.rental_help(app.rent_request, uuid)', 'app.api_rental_incident(jsonb)',
     'app.device_seen(uuid, text, text, boolean)']::regprocedure[] loop
     execute format('revoke all on function %s from public, anon, authenticated, service_role', f);
   end loop;
 end $$;
-update app.schema_marker set version = 278, applied_at = now();
+update app.schema_marker set version = 279, applied_at = now();

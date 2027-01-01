@@ -19,7 +19,7 @@ test('the follow-up of a quiet lead is an offer with an unsubscribe link', () =>
   const m = mail('lead_follow_up', { form: 'contact', unsubscribe: 'https://ajar.rent/unsubscribe?e=x&t=y' });
   assert.equal(m.category, 'marketing'); assert.match(m.text, /unsubscribe\?e=x/);
 });
-// 0278: what is said about a deposit and a return follows the rental
+// 0279: what is said about a deposit and a return follows the rental
 import { needsFacts, withFacts } from '../src/emails/facts.ts';
 const ID = '00000000-0000-4000-8000-000000000001', R = { id: ID, number: 'AJ-1', title: 'Drill', currency: 'CAD', amount_cents: 5000, end_date: '2027-01-08' };
 const told = (code, data, facts, off = false) => mail(code, withFacts(code, { ...R, ...data }, facts, off)).text;
@@ -46,6 +46,8 @@ test('extra days: to pay, paid, and not paid each have their own words', () => {
   assert.match(mail('renter_extension_declined', { ...R, ...x, lapsed: true, unpaid: true }).text, /did not get a payment/); assert.doesNotMatch(mail('renter_extension_declined', { ...R, ...x, lapsed: true, unpaid: true }).text, /the lister/);
   const no = mail('renter_extension_declined', { ...R, ...x, lapsed: true, unpaid: true }).text; assert.match(no, /Nothing was charged/); assert.match(no, /late days can be charged/); assert.doesNotMatch(no, /do not owe|e-Transfer/);
   assert.match(mail('renter_extension_declined', { ...R, ...x, unpaid: true, sent: true }).text, /Did you send an e-Transfer/);
+  const again = { ...R, reference: 'AJE-1', amount_cents: 11300, reason: 'The bank sent it back.', path: '/account' };
+  assert.match(mail('renter_etransfer_declined', { ...again, pay_by: x.pay_by }).text, /Pay by[\s\S]*the extra days go back/); assert.doesNotMatch(mail('renter_etransfer_declined', again).text, /Pay by|extra days/);
 });
 test('a problem between two people who blocked each other: our team is not told to pass it on', () => {
   const x = { kind: 'broken', kind_label: 'It does not work' };

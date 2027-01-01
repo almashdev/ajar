@@ -1,3 +1,4 @@
+import { stop } from '@almash/kit/time';
 import Link from 'next/link';
 import { AppleRelayNote } from '@almash/kit/forms/relay-note';
 import { privateMeta } from '@/features/account/AuthShell';
@@ -40,7 +41,7 @@ export default async function Profile() {
       <section className="card" aria-labelledby="del-h" data-testid="delete-account">
         <h2 id="del-h" style={{ marginTop: 0 }}>Delete my account</h2>
         {del.requested_at ? (
-          <><p>You asked us to delete your account on {when(del.requested_at)}. We do it within 30 days and email you when it is done.</p>
+          <><p>You asked us to delete your account on {stop(when(del.requested_at))} We do it within 30 days and email you when it is done.</p>
             <Form action={accountDeletion} submit="Keep my account" variant="ghost sm" className=""><input type="hidden" name="do" value="withdraw" /></Form></>
         ) : (
           <><p className="small muted">Your profile, listings, messages and personal details are deleted within 30 days. Records we must keep by law (payments and tax) stay without your personal details.{del.open_rentals > 0 ? ' Your open rentals finish first.' : ''}</p>

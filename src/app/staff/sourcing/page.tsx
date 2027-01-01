@@ -1,3 +1,4 @@
+import { stop } from '@almash/kit/time';
 import { Fragment } from 'react';
 import Link from 'next/link';
 import { plainWords } from '@/features/staff/words';
@@ -46,7 +47,7 @@ export default async function Sourcing() {
       <h3>Shops to phone for a renter</h3>
       <p className="small muted">These renters asked a shop that has not joined, or everyone on Ajar was asked. Phone the nearest shop, then press what it said: the renter is told at once.</p>
       {q.calls.length ? <div className="stack">{q.calls.map((c) => <section key={c.chain_id} className="card stack" data-testid="lead-call"><h4 style={{ margin: 0 }}>{c.title}, {dayRange(c.start_date, c.end_date)}</h4>
-        <p className="small muted">{c.renter} asked {when(c.created_at)}. {c.needs}</p>
+        <p className="small muted">{c.renter} asked {stop(when(c.created_at))} {c.needs}</p>
         <p className="small">{c.renter_phone ? <><a href={`tel:${c.renter_phone}`}>{sayPhone(c.renter_phone)}</a> · </> : null}<a href={`mailto:${c.renter_email}`}>{c.renter_email}</a></p>
         {c.shops.length ? c.shops.map((s) => <div key={s.item_id} className="row"><span>{whoWord(s)} {s.phone ? <a href={`tel:${s.phone.replace(/[^+0-9]/g, '')}`}>{sayPhone(s.phone)}</a> : null}</span>
           <Do name="lead_call" values={{ chain_id: c.chain_id, item_id: s.item_id, answer: 'yes' }} label="It said yes" confirm={`Tell ${c.renter_first} that ${s.name} said yes?`} /><Do name="lead_call" values={{ chain_id: c.chain_id, item_id: s.item_id, answer: 'no' }} label="It said no" variant="ghost sm" /></div>) : <p className="small">No shop nearby has a phone number on record.</p>}</section>)}</div> : <p className="muted">Nobody to phone.</p>}

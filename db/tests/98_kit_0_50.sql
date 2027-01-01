@@ -22,7 +22,7 @@ set role service_role;
 select app.payout_awx_fit('{"available_cents": 25000, "ids": ["00000000-0000-4000-8000-0000000050a1", "00000000-0000-4000-8000-0000000050a3", "00000000-0000-4000-8000-0000000050a2"]}') as fit \gset
 reset role;
 select test.eq('the wallet pays what fits, and a refunded one reserves nothing', :'fit'::jsonb ->> 'waiting_cents', '900000');
-select test.eq('one To do says what is missing', (select string_agg(title, '|') from app.todo where source = 'payout_wallet' and done_at is null), 'Add $8950.00 CAD to the Airwallex wallet: 1 approved payout waits. Then it goes by itself.');
+select test.eq('one To do says what is missing', (select string_agg(title, '|') from app.todo where source = 'payout_wallet' and done_at is null), 'Add $8,950.00 CAD to the Airwallex wallet: 1 approved payout waits. Then it goes by itself.');
 select app.payout_awx_claim('00000000-0000-4000-8000-0000000050a3');
 select app.payout_awx_claim('00000000-0000-4000-8000-0000000050a3');
 select test.eq('a refund behind a payout is told once', (select count(*) from app.todo where source = 'payout_failed:00000000-0000-4000-8000-0000000050a3:payment' and done_at is null), 1::bigint);

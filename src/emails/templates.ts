@@ -472,7 +472,7 @@ export const TEMPLATES: Record<string, Make> = {
     blocks: [p(`Hi ${s(d, 'first')}, your renter wants to keep the item on rental ${s(d, 'number')} for ${plural(n(d, 'days'), 'more day')}. The days were free, so they were agreed at once.`),
       { kind: 'facts', rows: [['Ends now', day(s(d, 'old_end'))], ['Ends once paid', day(s(d, 'new_end'))], ['You keep', money(n(d, 'lister_earnings_cents'), cur(d))], ...(d.pay_by ? [['Renter pays by', when(s(d, 'pay_by'))] as [string, string]] : [])] },
       p('The rental ends later only when the renter has paid, and we email you then. Not paid in time: the days are free again.'), btn('Open the rental', `${o}/account/requests/${s(d, 'id')}#extend`), small('Want to be asked first? Turn on "Ask me before extra days" under Renting options on your listing.')] }),
-  // 0278: agreed days that wait for the payment. Nothing is taken from a card by itself
+  // 0279: agreed days that wait for the payment. Nothing is taken from a card by itself
   renter_extension_payment: (d, o) => ({ subject: `Pay ${money(n(d, 'total_cents'), cur(d))} to keep ${s(d, 'title')} until ${day(s(d, 'new_end'))}`, preheader: d.pay_by ? `Pay by ${when(s(d, 'pay_by'))}` : 'Pay on your rental page.', heading: 'Your extra days are agreed',
     blocks: [p(`Hi ${s(d, 'first')}, you can keep "${s(d, 'title')}" for ${plural(n(d, 'days'), 'more day')}. The days are yours once you pay.`),
       { kind: 'facts', rows: [['Rental', s(d, 'number')], ['Ends now', day(s(d, 'old_end'))], ['Ends once paid', day(s(d, 'new_end'))], ['To pay', money(n(d, 'total_cents'), cur(d))], ...(d.pay_by ? [['Pay by', when(s(d, 'pay_by'))] as [string, string]] : [])] },
@@ -505,8 +505,8 @@ export const TEMPLATES: Record<string, Make> = {
     blocks: [p(`Hi ${s(d, 'first')}, we received your payment for ${d.path ? s(d, 'reference') : `rental ${s(d, 'number')}`}.`), { kind: 'facts', rows: [['Item', s(d, 'title')], ['Paid', money(n(d, 'amount_cents'), cur(d))], ...howRow(d), ['Reference', s(d, 'reference')]] }, d.path ? btn('Open my orders', `${o}${s(d, 'path')}`) : btn('Open my rental', `${o}/account/requests/${s(d, 'id')}`)] }),
   renter_etransfer_declined: (d, o) => ({ subject: `Your e-Transfer did not work: ${s(d, 'title')}`, preheader: `${money(n(d, 'amount_cents'), cur(d))} is still to pay.`, heading: 'Your e-Transfer did not work',
     blocks: [p(`${hi(d)} your e-Transfer for ${s(d, 'reference')} did not work.`), { kind: 'quote', text: s(d, 'reason') },
-      { kind: 'facts', rows: [['For', s(d, 'title')], ['Reference', s(d, 'reference')], ['Still to pay', money(n(d, 'amount_cents'), cur(d))]] },
-      p('We received no money from it. Please pay it again: the page below shows how.'), btn('See how to pay', `${o}${s(d, 'path')}`)] }),
+      { kind: 'facts', rows: [['For', s(d, 'title')], ['Reference', s(d, 'reference')], ['Still to pay', money(n(d, 'amount_cents'), cur(d))], ...(d.pay_by ? [['Pay by', when(s(d, 'pay_by'))] as [string, string]] : [])] },
+      p(`We received no money from it. Please pay it again: the page below shows how.${d.pay_by ? ' Without a payment by that time the extra days go back.' : ''}`), btn('See how to pay', `${o}${s(d, 'path')}`)] }),
   renter_payment_corrected: (d, o) => ({ subject: `We corrected a payment: ${s(d, 'title')}`, preheader: n(d, 'owed_cents') ? `${money(n(d, 'owed_cents'), cur(d))} is open again.` : 'There is nothing to pay.', heading: 'We corrected a payment',
     blocks: [p(`${hi(d)} we had written down a payment of ${money(n(d, 'amount_cents'), cur(d))} for ${s(d, 'reference')}. It is not in our account for that, so we took it off.`),
       { kind: 'facts', rows: [['For', s(d, 'title')], ['Reference', s(d, 'reference')], ['Still to pay', money(n(d, 'owed_cents'), cur(d))]] },
@@ -523,12 +523,12 @@ export const TEMPLATES: Record<string, Make> = {
     blocks: [p(`Hi ${s(d, 'first')}, rental ${s(d, 'number')} was due back by ${endSentence(backBy(d))} We reminded the renter. Did you agree on a later time? Write it down on the rental page, and the reminders stop. When it is back, do the return check. For the late days you can open a claim from the rental page.`), btn('Open the rental', `${o}/account/requests/${s(d, 'id')}`)] }),
   staff_late_return_alert: (d, o) => ({ category: 'staff', subject: `${d.final ? 'Still not back' : 'Late return'}: ${s(d, 'number')}`, preheader: s(d, 'title'), heading: d.final ? 'A rental is still not back' : 'A rental is late',
     blocks: [{ kind: 'facts', rows: [['Rental', s(d, 'number')], ['Item', s(d, 'title')], ['Due back', backBy(d)]] }, p(d.final ? 'Call the renter today. A to do is open.' : 'The renter and the lister were emailed.'), btn('Open the rental', `${o}/staff/requests/${s(d, 'id')}`)] }),
-  // 0278: a later return that was agreed, free of charge
+  // 0279: a later return that was agreed, free of charge
   renter_return_agreed: (d, o) => ({ subject: `Later return agreed: ${s(d, 'title')}`, preheader: `It is now due back by ${s(d, 'back_by')}`, heading: 'You have more time',
     blocks: [p(`Hi ${s(d, 'first')}, ${d.by === 'staff' ? 'our team agreed on a later return with the lister' : 'the lister agreed on a later return'} for rental ${s(d, 'number')}. "${s(d, 'title')}" is now due back by ${endSentence(s(d, 'back_by'))}`), p('This extra time is free. Until then you get no late reminders.'), btn('Open my rental', `${o}/account/requests/${s(d, 'id')}`)] }),
   lister_return_agreed: (d, o) => ({ subject: `Later return: ${s(d, 'title')}`, preheader: `Due back by ${s(d, 'back_by')}`, heading: 'A later return was agreed',
     blocks: [p(`Hi ${s(d, 'first')}, our team wrote down the later return that was agreed for rental ${s(d, 'number')}. "${s(d, 'title')}" is now due back by ${endSentence(s(d, 'back_by'))} The extra time is free for the renter.`), btn('Open the rental', `${o}/account/requests/${s(d, 'id')}`), small('This is not what you agreed? Reply to this email.')] }),
-  // 0278: something went wrong while the item was out
+  // 0279: something went wrong while the item was out
   lister_rental_incident: (d, o) => ({ subject: `Problem reported: ${s(d, 'title')}`, preheader: s(d, 'kind_label'), heading: 'Your renter reported a problem',
     blocks: [p(`Hi ${s(d, 'first')}, ${s(d, 'renter')} reported a problem on rental ${s(d, 'number')}: ${s(d, 'kind_label').toLowerCase()}. Our team has it too.`), ...(d.text ? [{ kind: 'quote', text: s(d, 'text') } as Block] : []), p('Answer in the messages of the rental. Nothing is charged and nothing is decided yet.'), btn('Answer the renter', `${o}/account/requests/${s(d, 'id')}#messages`)] }),
   staff_rental_incident: (d, o) => ({ category: 'staff', subject: `Problem on ${s(d, 'number')}: ${s(d, 'kind_label').toLowerCase()}`, preheader: s(d, 'title'), heading: d.kind === 'danger' ? 'Call the renter now' : 'A renter reported a problem',
