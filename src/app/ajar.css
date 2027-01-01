@@ -782,3 +782,5 @@ span.stack { display: inline-flex; flex-direction: column; align-items: flex-sta
 /* request steps (REQ-052), in the brand's colours */
 .ip-ask .rqs { --rqs-accent: var(--jade); --rqs-line: var(--line); }
 .ip-ask .rqs-step > h3 { font-family: var(--ff-display); }
+/* rent by kind (kit by-category, REQ-053) */
+.knd { --knd-accent: var(--jade); --knd-card: var(--card); --knd-line: var(--line); --knd-text: var(--text); --knd-muted: var(--text-2); --knd-radius: var(--r); }

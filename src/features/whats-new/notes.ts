@@ -7,6 +7,12 @@ export const notesFor = (role: string): StaffNote[] => STAFF_NOTES.filter((n) =>
 
 // What staff see once after a release (newest by date). Add a note when a release changes what staff do; the release name is unique.
 export const STAFF_NOTES: StaffNote[] = [
+  { release: 'p2027-01-01-pick-a-kind', date: '2027-01-01', summary: 'Renters can pick a kind, such as a drill or a party tent, and we pick the item.', roles: ['admin', 'support'],
+    items: [
+      'A task that says "Any drill at that price is fine" means the renter let us pick. If the shop says no, offer another one of the same kind at that price or lower.',
+      'A request without an answer now goes on only to the same kind, and a dearer item only after the renter says yes.',
+      'When a kind has nothing with a price near Toronto you get one task. It closes by itself.'
+    ] },
   { release: 'p2026-12-26-caller-address', date: '2026-12-26', summary: 'Add the email address of a caller to their lead.', roles: ['admin', 'support', 'marketing'],
     items: [
       'Support and Marketing: a lead who called and left no email address has a field for it now, on the website and in the app. Ask for it, type it and press Save email address.'

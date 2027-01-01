@@ -473,7 +473,9 @@ const JOB_LIST: Job[] = [
   { name: 'sign_copies', every: 1, run: () => signDocs.copies() },
   { name: 'sign_files', every: 60, run: () => signDocs.clearFiles() },
   { name: 'sign_check', every: 1440, run: () => signDocs.check() },
-  { name: 'sourcing', every: 10, run: sourcing }
+  { name: 'sourcing', every: 10, run: sourcing },
+  // a kind renters can pick always has something, or Support hears (REQ-053)
+  { name: 'pick_kinds', every: 60, run: async () => (await repo()).rpc('pick_watch', {}, { schema: 'app', context: { job: 'pick_kinds' } }) }
 ];
 // what each job did in its last run, for Site health: "it ran" and "it did something" are two things (0229)
 const did = new Map<string, number>();
