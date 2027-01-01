@@ -424,7 +424,8 @@ body:has(.nav-phone[open]) .game { display: none; }
   :is(.main, .acct-main) table[data-cards] tbody tr { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 136px), 1fr)); gap: 8px 14px; margin: 0 0 10px; padding: 12px 14px; background: var(--card); border: 1px solid var(--line); border-radius: 12px; }
   :is(.main, .acct-main) table[data-cards] :is(td, tbody th) { display: block; min-width: 0; padding: 0; border: 0; background: none; text-align: left; white-space: normal; overflow-wrap: break-word; font-size: .95rem; text-transform: none; letter-spacing: 0; color: inherit; }
   :is(.main, .acct-main) table[data-cards] :is(td, tbody th)[data-wide] { grid-column: 1 / -1; } :is(.main, .acct-main) table[data-cards] :is(td, tbody th)[data-none] { display: none; }
-  :is(.main, .acct-main) table[data-cards] :is(td, tbody th)[data-label]:not([data-label=""])::before { content: attr(data-label); display: block; font: 600 .78rem var(--ff-text); color: var(--text-2); }
+  :is(.main, .acct-main) table[data-cards] :is(td, tbody th)[data-label]:not([data-label=""])::before { content: attr(data-label); display: block; margin-bottom: 2px; font: 600 .78rem var(--ff-text); color: var(--text-2); }
+  :is(.main, .acct-main) table[data-cards] td[data-label]:has(> :is(form, button, .btn, .row)):not([data-label=""])::before { margin-bottom: 6px; }
 }
 @media (max-width: 359.98px) { .top-staff .brand-type { display: none; } }
 /* the kit's chat inbox and academy rows on a phone: columns may shrink, and a word is never split */

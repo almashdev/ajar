@@ -8,9 +8,9 @@ import { Do } from '@/features/staff/ui';
 export function AnswerForms({ issue, id }: { issue: DataIssue; id: string }) {
   if (issue.severity === 'blocking') return <p className="small"><strong>Must be fixed:</strong> it cannot be put off.</p>;
   return (<div className="row" style={{ gap: 8, flexWrap: 'wrap', alignItems: 'flex-end' }}>
-    <Do name="data_check_answer" values={{ id, key: issue.key, answer: 'later' }} label="Remind me later" done="Put off for a day." />
     <Do name="data_check_answer" values={{ id, key: issue.key, answer: 'correct' }} label="It is correct" done="Marked correct. It comes back if the detail changes.">
       <label className="field"><span>Why it is correct</span><input type="text" name="reason" required minLength={5} maxLength={300} /></label></Do>
+    <Do name="data_check_answer" values={{ id, key: issue.key, answer: 'later' }} label="Remind me later" done="Put off for a day." />
   </div>);
 }
 export function RemindForm({ id }: { id: string }) {
