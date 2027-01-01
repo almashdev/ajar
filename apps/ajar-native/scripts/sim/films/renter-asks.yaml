@@ -7,9 +7,10 @@ appId: rent.ajar.app
 - tapOn: 'What do you need\?'
 - inputText: tent
 - tapOn: Search rentals
-- extendedWaitUntil: { visible: '.*Four person camping tent.*', timeout: 30000 }
+- extendedWaitUntil: { visible: '.* a day\. Four person camping tent.*', timeout: 30000 }
 - runScript: pause.js
-- tapOn: '.*Four person camping tent.*'
+# the item's card: the renter's own rental of this tent stands on the page too, and starts with its name, not its price
+- tapOn: '.* a day\. Four person camping tent.*'
 - extendedWaitUntil: { visible: 'Outdoor and camping.*', timeout: 30000 }
 - runScript: pause.js
 - scrollUntilVisible: { element: 'First day: .*', timeout: 60000, speed: 30, centerElement: true }
