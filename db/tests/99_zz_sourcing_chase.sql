@@ -232,7 +232,8 @@ select app.api('leads_mine', jsonb_build_object('account_id', :'boats_acc')) as 
 select test.ok('the lead page shows the request, about what it could earn and the items to finish', (:'lp'::jsonb #>> '{summary,waiting}')::integer = 1 and (:'lp'::jsonb #>> '{summary,could_earn_cents}')::bigint > 0 and jsonb_array_length(:'lp'::jsonb -> 'finish') > 0);
 select id as ask3 from app.item_ask where chain_id = :'ireq'::uuid and hop = 1 \gset
 select test.throws('an offer needs a price or days', format($$select app.api('item_ask_answer', '{"account_id": "%s", "id": "%s", "action": "offer"}')$$, :'boats_acc', :'ask3'), 'Write a price');
-select app.api('item_ask_answer', jsonb_build_object('account_id', :'boats_acc', 'id', :'ask3', 'action', 'offer', 'price', '70')) as off \gset
+select app.api('item_ask_answer', jsonb_build_object('account_id', :'boats_acc', 'id', :'ask3', 'action', 'offer', 'price', '70,00')) as off \gset
+select test.eq('70,00 is seventy dollars, not seven thousand', (select offer_cents from app.item_ask where id = :'ask3'::uuid), 7000);
 select test.eq('the renter gets the offer', :'off'::jsonb #>> '{notices,0,code}', 'renter_lead_offer');
 select app.item_ask_chase(now() + interval '9 hours');
 select test.eq('an open offer pauses the chain', (select max(hop) from app.item_ask where chain_id = :'ireq'::uuid), 2);
