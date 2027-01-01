@@ -11,6 +11,7 @@ Seven gaps against the reference platform. Nothing is charged by itself, and no 
 - **Help during a rental.** A renter reports what happened on the rental page or in the app. They read what to do first. Our team gets an alert and a to do, and the lister gets the message. Reporting again adds to the same to do, and a report that someone is hurt always alerts and emails our team. When the two blocked each other, only our team sees the report, and every text says so.
 - **Late reminders.** They wait only for the hours the renter has to pay for agreed days. The final notice comes as many hours after the first reminder as on any other rental.
 - **Failed jobs** stay on the health page until their next good run, and a job that no longer exists is forgotten (`heal_signals`, `heal_tick_report`).
+- **What is still owed** (`app.owed_open`, read by Waiting for an e-Transfer and by the matcher of bank emails) is read in one go for all rentals, and the matcher no longer reads the whole list for each open line. The lines and amounts are the same.
 
 An hourly rental and one paid in cash at pickup cannot be extended, as before.
 

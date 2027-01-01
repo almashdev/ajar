@@ -291,3 +291,23 @@ select test.ok('a report without the plan forgets nothing', exists (select from 
 select app.api('heal_tick_report', '{"jobs": [{"plan": ["gj_weekly", "gj_other"]}, {"name": "gj_other", "ok": true}]}');
 select test.ok('with the plan the job that is gone is forgotten, the other stays', not exists (select from app.heal_tick_run where job = 'gj_gone') and exists (select from app.heal_tick_run where job = 'gj_weekly' and not ok));
 delete from app.heal_tick_run where job like 'gj\_%';
+
+-- ---------- what is still owed: 200 changed rentals in one quick read, with the amount of the one rule
+begin;
+insert into app.rent_request (number, listing_id, renter_id, lister_id, start_date, end_date, status, price_day_cents, subtotal_cents)
+  select 'AJ-GJS-' || n, (select id from app.listing where slug = :'s1'), :'r', (select account_id from app.listing where slug = :'s1'), pg_temp.d(100 + n), pg_temp.d(100 + n), 'confirmed', 5000, 5000 from generate_series(1, 200) n;
+insert into app.rental_change (request_id, before, after, delta_cents, fee_cents, commission_cents, tax_cents, earnings_cents, settles)
+  select q.id, '{}', '{}', 1000 + 10 * k, 0, 0, 0, 0, true from app.rent_request q, generate_series(1, 2) k where q.number like 'AJ-GJS-%';
+-- every fourth one is paid
+insert into app.payment (reference, party_id, kind, status, amount_cents, captured_cents, intent_id)
+  select c.number, :'r', 'charge', 'succeeded', 2030, 2030, 'pi_gjs' || c.number from app.rental_change c join app.rent_request q on q.id = c.request_id where q.number like 'AJ-GJS-%' and substr(q.number, 8)::integer % 4 = 0 and c.delta_cents = 1010;
+select clock_timestamp() as t0 \gset
+select count(*) as n_open, sum(o.cents) as sum_open from app.owed_open() o join app.rental_change c on c.number = o.ref join app.rent_request q on q.id = c.request_id where q.number like 'AJ-GJS-%' \gset
+select extract(epoch from clock_timestamp() - :'t0'::timestamptz) < 2 as quick \gset
+select (select count(*) from app.owed_open() o where o.ref ~ '^AJ[MEXD]-' and not exists (select from app.payment_back b where b.reference = o.ref and b.settled_at is null) and o.cents <> app.owed_cents(o.ref))
+     + (select count(*) from (select distinct on (x.request_id) x.number from app.rental_change x join app.rent_request q on q.id = x.request_id where x.settles and q.status in ('confirmed', 'active', 'returned', 'closed') and upper(q.currency) = 'CAD' order by x.request_id, x.created_at desc) d
+          where app.owed_cents(d.number) > 0 and not exists (select from app.owed_open() o where o.ref = d.number)) as n_wrong, (select count(*) from app.owed_open() o where o.party_id is distinct from app.owed_party(o.ref)) as n_party \gset
+rollback;
+select test.ok('the 150 that are open are there with both changes, the 50 that were paid are not', :n_open = 150 and :sum_open = 150 * 2030, :'n_open' || ' ' || :'sum_open');
+select test.ok('read in less than two seconds', :'quick'::boolean);
+select test.ok('each amount is the one of app.owed_cents, none is missing, and the person is the same', :n_wrong = 0 and :n_party = 0, :'n_wrong' || ' ' || :'n_party');

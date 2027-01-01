@@ -344,6 +344,35 @@ select pg_temp.patch_fn('app.heal_tick_report(jsonb,timestamptz)'::regprocedure,
 -- failures from before the longest pace belong to jobs that are gone: no alarm about them on the first run
 delete from app.heal_tick_run where not ok and at < now() - interval '8 days';
 
+-- ---- what is still owed, read once (the list Waiting for an e-Transfer, and the matcher of bank emails)
+-- the amount of a line is worked out once, and only for a line that can still have money on it
+select pg_temp.patch_fn('app.owed_open()'::regprocedure, '  with r as (', '  with r as materialized (');
+select pg_temp.patch_fn('app.owed_open()'::regprocedure, $a$where e.status in ('accepted', 'failed')$a$,
+  $b$where e.status in ('accepted', 'failed')
+      and (q.status in ('confirmed', 'active') and e.old_end = q.end_date and e.new_end >= app.toronto_today() or exists (select from app.payment_back b where b.reference = e.number and b.again and b.settled_at is null))$b$);
+select pg_temp.patch_fn('app.owed_open()'::regprocedure, $a$(app.todo_open('claim-balance:' || c.id) or app.todo_open('claim-capture:' || c.id))$a$,
+  $b$exists (select from app.todo t where t.subject in ('claim-balance:' || c.id, 'claim-capture:' || c.id) and t.done_at is null)$b$);
+-- a changed rental: the same sum as app.owed_cents (what its changes add up to, less what was paid, given back or let go), for all
+-- rentals in one read. The test compares the two line by line
+select pg_temp.patch_fn('app.owed_open()'::regprocedure, $a$d join app.rent_request q on q.id = d.request_id where q.status in ('confirmed', 'active', 'returned', 'closed')$a$,
+  $b$d join app.rent_request q on q.id = d.request_id
+        join (select x.request_id, sum(x.delta_cents + x.plan_cents + x.hand_cents) filter (where x.settles) as cents from app.rental_change x group by 1) g on g.request_id = q.id
+        left join (select x.request_id, sum(y.captured_cents) as cents from app.rental_change x join app.payment y on y.reference = x.number and y.kind in ('charge', 'manual') and y.status = 'succeeded' group by 1) p on p.request_id = q.id
+        left join (select a.request_id, sum(a.amount_cents) as cents from app.refund_ask a where a.change and a.status in ('approved', 'sending', 'done', 'failed') group by 1) w on w.request_id = q.id
+       where q.status in ('confirmed', 'active', 'returned', 'closed')$b$);
+select pg_temp.patch_fn('app.owed_open()'::regprocedure, 'select d.number, q.renter_id, null, app.owed_cents(d.number),', $b$select d.number, q.renter_id, null,
+        (greatest(g.cents - coalesce(p.cents, 0) + coalesce(w.cents, 0) - q.change_let_go, 0) + case when exists (select from app.payment_back b where b.reference = d.number and b.again and b.settled_at is null) then app.back_owed(d.number) else 0 end)::bigint,$b$);
+select pg_temp.patch_fn('app.owed_open()'::regprocedure, 'and app.back_owed(f.reference) = 0 and',
+  'and case when exists (select from app.payment_back b where b.reference = f.reference and b.again and b.settled_at is null) then app.back_owed(f.reference) = 0 else true end and');
+/* the person behind one line of app.owed_open, without reading the whole list again */
+create function app.owed_party(p_ref text) returns uuid language sql stable security definer set search_path = 'app', 'pg_temp' as $$
+  select coalesce((select q.renter_id from app.rent_request q where q.number = p_ref), (select q.renter_id from app.rent_request q where q.id = app.owed_request(p_ref)),
+    (select m.account_id from app.company_invoice i join app.company_member m on m.company_id = i.company_id and m.role = 'owner' where i.number = p_ref order by m.created_at limit 1),
+    (select f.party_id from app.payment_request f where f.reference = p_ref and f.kind = 'charge' order by f.created_at desc limit 1),
+    (select b.party_id from app.payment_back b where b.reference = p_ref and b.again and b.settled_at is null)) $$;
+-- the matcher asks this for every open line: it read the whole list each time
+select pg_temp.patch_fn('app._bank_words(text,timestamptz,timestamptz)'::regprocedure, 'from app.owed_open() o join app.account a on a.id = o.party_id where o.ref = p_item)', 'from app.account a where a.id = app.owed_party(p_item))');
+
 -- ---- rights
 insert into app.api_allow (name) values ('rental_facts'), ('rental_later'), ('rental_incident');
 insert into app.door_allow (call, name) values ('ops_do', 'request_later');
@@ -351,7 +380,7 @@ do $$
 declare f regprocedure;
 begin
   foreach f in array array['app.rental_due(app.rent_request)', 'app.back_by(app.rent_request)', 'app.rental_return_time()', 'app.api_rental_facts(jsonb)', 'app.rental_later(uuid, text, uuid, timestamptz, text)', 'app.api_rental_later(jsonb)', 'app.d_request_later(jsonb)',
-    'app.calendar_unread(app.listing)', 'app.instant_now(app.listing)', 'app.extend_at_once(app.rent_request, app.listing)', 'app.extension_to_pay(app.rental_extension)', 'app.extension_pay_by(date)', 'app.extension_transfer(text)', 'app.extra_days_kept(app.rent_request, app.rental_extension)', 'app.extensions_unpaid()', 'app.rental_help(app.rent_request, uuid)', 'app.api_rental_incident(jsonb)',
+    'app.calendar_unread(app.listing)', 'app.instant_now(app.listing)', 'app.extend_at_once(app.rent_request, app.listing)', 'app.extension_to_pay(app.rental_extension)', 'app.extension_pay_by(date)', 'app.owed_party(text)', 'app.extension_transfer(text)', 'app.extra_days_kept(app.rent_request, app.rental_extension)', 'app.extensions_unpaid()', 'app.rental_help(app.rent_request, uuid)', 'app.api_rental_incident(jsonb)',
     'app.device_seen(uuid, text, text, boolean)']::regprocedure[] loop
     execute format('revoke all on function %s from public, anon, authenticated, service_role', f);
   end loop;
