@@ -282,7 +282,9 @@ Listers pay to put a listing first in its category (featured) or in the Sponsore
 3. The renter reads that the request was sent, and that we will confirm the price and the dates. Never say that an item is confirmed until the shop has said yes.
 4. Phone the shop, then press **It said yes** or **It said no**. After a yes the renter is emailed at once. The row shows the renter's name, phone, email and what they need. Never give the shop any of them.
 5. A yes puts the request under **Bookings to finish**, with a task. Call the renter, confirm the price and the pickup, then close the task. Ajar is the only one who speaks to both sides.
-6. An Admin changes the wait, the waking hours, the distance and the number of steps in **Settings**, group sourcing. Turn off **Rental businesses that have not joined: show their names to visitors** to hide those names.
+6. A request goes on only to the same kind: a drill to another drill. Words such as "Any drill at that price is fine" in a task mean that the renter let us pick, so offer another one at that price or lower when the shop says no.
+7. A task "Nothing to rent under" a kind means that no item of it has a price within 100 km of Toronto. Find one and add its price. The task closes by itself.
+8. An Admin changes the wait, the waking hours, the distance and the number of steps in **Settings**, group sourcing. Turn off **Rental businesses that have not joined: show their names to visitors** to hide those names.
 
 ## Shop invitations {#invitations}
 > blurb: What is ready, what is held and what is still missing.

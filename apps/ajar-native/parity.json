@@ -103,6 +103,7 @@
   "/pages/[slug]": "SiteView",
   "/pay/[token]": "SiteView",
   "/photo-credits": "SiteView",
+  "/pick": "SiteView",
   "/privacy": "SiteView",
   "/rent": "SiteView",
   "/rent-a/[item]/[[...rest]]": "SiteView",

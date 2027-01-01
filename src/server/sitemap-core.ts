@@ -44,6 +44,7 @@ async function readUrls(): Promise<SitemapUrl[]> {
       return [{ path: `/in/${p.id}`, lastmod: later(l?.lastmod, newest(p.id)) },
         ...b.categories.map((c) => { const x = s.pairs.find((y) => y.category === c.id && y.place === p.id); return { path: `/rent/${c.id}/${p.id}`, lastmod: later(x?.lastmod, newest(p.id, c.id)) }; })];
     }),
+    { path: '/pick', lastmod: null },
     ...(stays.total ? [{ path: '/stays-boats-chauffeurs', lastmod: null }] : []),
     ...['/shops', '/shops/towns'].map((path) => ({ path, lastmod: sr.shops.map((x) => x.lastmod).sort().at(-1) ?? null })),
     ...sr.shops.map((x) => ({ path: `/shops/${x.slug}`, lastmod: x.lastmod })),
