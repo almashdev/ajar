@@ -115,20 +115,18 @@ async function upkeep(): Promise<unknown> {
 async function indexNow(): Promise<unknown> {
   const due = await api<{ rows: Array<{ id: number; path: string }> }>('indexnow_due');
   if (!due.rows.length) return { n: 0 };
-  let outcome = 'not a public site', refused = 0;
+  let outcome = 'not a public site';
   if (appUrl().startsWith('https://')) {
     let res: Response;
     try {
       res = await fetch(INDEXNOW_ENDPOINT, { method: 'POST', headers: { 'content-type': 'application/json' }, signal: AbortSignal.timeout(8000),
         body: JSON.stringify(indexNowBody(appUrl(), indexNowKey(appUrl()), [...new Set(due.rows.map((r) => r.path))])) });
     } catch { throw new Error('IndexNow was not reached'); }
+    // busy, down or refused: the pages stay on the list for the next run, and the failed job says so
+    if (!res.ok) throw new Error(`IndexNow answered ${res.status}`);
     outcome = `sent ${res.status}`;
-    // busy or down: the pages stay on the list for the next run. A refusal is written down, and the failed job says so
-    if (res.status === 429 || res.status >= 500) throw new Error(`IndexNow answered ${res.status}`);
-    if (!res.ok) refused = res.status;
   }
   await api('indexnow_done', { ids: due.rows.map((r) => r.id), outcome });
-  if (refused) throw new Error(`IndexNow refused our pages: ${refused}`);
   return { n: due.rows.length, outcome };
 }
 

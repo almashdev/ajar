@@ -15,7 +15,7 @@ const n = (x: number) => x.toLocaleString('en-CA');
 export function answerList(f: AnswerFacts): AnswerPage[] {
   const near = (k: keyof AnswerFacts['near'], what: string, where: string) => (f.near[k] ? ` Today ${n(f.near[k]!)} ${what} are listed within 40 km of ${where}.` : '');
   const day = (k: keyof AnswerFacts['day'], what: string) => (f.day[k] ? ` We estimate about $${f.day[k]} a day for ${what}.` : '');
-  const how = { heading: 'How renting works', steps: ['Find the item and check its price and pickup area.', 'Send a request with your dates. It is free.', `The owner or the shop answers. After ${f.expiryHours} hours without an answer our team follows up for you.`, 'Sign the rental terms and pay by card on one page. Then you get the pickup details.'] };
+  const how = { heading: 'How renting works', steps: ['Find the item and check its price and pickup area.', 'Send a request with your dates. It is free.', 'For the item of a shop, our team contacts the shop for you and comes back with the days and the price.', `For the item of a member, the owner answers. Then you sign the rental terms and pay by card on one page. After ${f.expiryHours} hours without an answer our team follows up.`] };
   const cost = { heading: 'What it costs', text: `Sending a request is free. When you rent from a person on Ajar, a service fee, usually ${f.renterFee} percent of the rental, is shown before you pay. Cancel ${f.refundHours} hours or more before the pickup day for a full refund.` };
   const ask = { heading: 'If you do not see the right one', text: 'Say what you need and when on the item\'s own page. People and shops nearby can answer, and they never see your name or email.' };
   const estimate = 'Estimates, not quotes: each owner or shop sets its own price, shown on the item.';
@@ -23,7 +23,7 @@ export function answerList(f: AnswerFacts): AnswerPage[] {
     {
       slug: 'rent-camera-lens-toronto', question: 'Where can I rent a camera lens from someone nearby in Toronto?',
       title: 'Rent a Camera Lens Nearby in Toronto', description: 'Find a camera or cine lens to rent near you in Toronto on Ajar, with the price and the distance on each one. Sending a request with your dates is free.',
-      answer: `On Ajar, at ajar.rent, you can rent camera lenses from rental shops and people near you in Toronto.${near('lens', 'items for "lens"', 'Toronto')} Each one shows its distance, and its price when the owner states it. Sending a request with your dates is free.`,
+      answer: `On Ajar, at ajar.rent, you can find camera lenses from rental shops and people near you in Toronto.${near('lens', 'items for "lens"', 'Toronto')} Each one shows its distance, and its price when the owner states it. Sending a request with your dates is free.`,
       parts: [
         { heading: 'What you can find', points: ['Photo lenses for the common mounts', 'Cine lenses and sets, by the day or the week', 'Cameras, tripods, lights and microphones for the same shoot'] },
         { heading: 'Before you ask', points: ['Check the mount: the lens has to fit your camera.', 'Say what the shoot is, so the owner can suggest the right focal length.', 'Ask if a deposit applies. It is shown before you pay.'] }, how, cost],
@@ -52,7 +52,7 @@ export function answerList(f: AnswerFacts): AnswerPage[] {
     {
       slug: 'rent-party-tent-folding-tables-brampton', question: 'Where can I rent a party tent and folding tables in Brampton?',
       title: 'Rent a Party Tent and Tables in Brampton', description: 'Party tents and folding tables to rent near Brampton on Ajar, from local event shops. Compare sizes and prices and send one free request with your date.',
-      answer: `On Ajar you can rent party tents and folding tables from event rental shops around Brampton.${near('tent', 'items for "tent"', 'Brampton')}${near('table', 'items for "table"', 'Brampton')} Compare sizes and prices, then send a free request with the date of your party.`,
+      answer: `On Ajar you can find party tents and folding tables from event rental shops around Brampton.${near('tent', 'items for "tent"', 'Brampton')}${near('table', 'items for "table"', 'Brampton')} Compare sizes and prices, then send a free request with the date of your party.`,
       parts: [
         { heading: 'Which tent size', points: ['10 x 10 ft: a food table or about 8 to 10 people standing', '10 x 20 ft: about 16 to 20 people seated', '20 x 20 ft: about 30 to 40 people seated', '20 x 40 ft: about 60 to 80 people seated'] },
         { heading: 'What it costs', text: `${[f.day['party-tent'] ? `About $${f.day['party-tent']} a day for a small party tent` : '', f.day['folding-table'] ? `about $${f.day['folding-table']} a day for a folding table` : ''].filter(Boolean).join(' and ') || 'The price depends on the size and the day'}. ${estimate}` },
@@ -62,7 +62,7 @@ export function answerList(f: AnswerFacts): AnswerPage[] {
     {
       slug: 'rent-camping-gear-toronto', question: 'Where can I rent camping gear in Toronto?',
       title: 'Rent Camping Gear in Toronto', description: 'Tents, sleeping bags, backpacks, stoves and chairs to rent near Toronto on Ajar. See the price and the distance, and ask for your weekend for free.',
-      answer: `On Ajar you can rent camping gear near Toronto: tents, sleeping bags and pads, backpacks, stoves and chairs, from outdoor shops and people.${near('camp', 'outdoor and camping items', 'Toronto')}${day('tent', 'a tent')} Send a free request with the days of your trip.`,
+      answer: `On Ajar you can find camping gear to rent near Toronto: tents, sleeping bags and pads, backpacks, stoves and chairs, from outdoor shops and people.${near('camp', 'outdoor and camping items', 'Toronto')}${day('tent', 'a tent')} Send a free request with the days of your trip.`,
       parts: [
         { heading: 'A list for a first weekend', points: ['A tent one size larger than your group', 'A sleeping bag and a pad for each person', 'A stove with its fuel, and a pot', 'A cooler, a lantern and chairs'] },
         { heading: 'Good to know', points: ['Long weekends in summer go first: ask two or three weeks ahead.', 'Put the tent up once at home, so you know every pole is there.', 'Bring it back dry.'] }, how, ask],
@@ -92,7 +92,7 @@ export function answerList(f: AnswerFacts): AnswerPage[] {
     {
       slug: 'rent-projector-weekend-toronto', question: 'Where can I rent a projector for a weekend in Toronto?',
       title: 'Rent a Projector for a Weekend in Toronto', description: 'Projectors and screens to rent near Toronto on Ajar, for a movie night, a wedding or a meeting. See prices, pick your days and ask for free.',
-      answer: `On Ajar you can rent a projector for a weekend from audio and video shops and people near Toronto.${near('projector', 'items for "projector"', 'Toronto')}${day('projector', 'a home projector')} Pick your first and last day on the item and send the request for free.`,
+      answer: `On Ajar you can find a projector for a weekend from audio and video shops and people near Toronto.${near('projector', 'items for "projector"', 'Toronto')}${day('projector', 'a home projector')} Pick your first and last day on the item and send the request for free.`,
       parts: [
         { heading: 'Pick the right one', points: ['Movie night in a dark room: 2,000 to 3,000 lumens is enough.', 'A meeting with the lights on: 3,500 lumens or more.', 'A small room: ask for a short throw projector.', 'Outdoors: wait for dark, and ask for a screen and a speaker too.'] },
         { heading: 'Ask about', points: ['The cables: HDMI, or an adapter for your laptop or phone', 'A screen and its size', 'Pickup on Friday and return on Monday'] }, how, cost],
@@ -100,8 +100,8 @@ export function answerList(f: AnswerFacts): AnswerPage[] {
     },
     {
       slug: 'rent-paddle-board-gta', question: 'Where can I rent a paddle board in the GTA?',
-      title: 'Rent a Paddle Board in the GTA', description: 'Paddle board rentals around Toronto, Mississauga and Pickering on Ajar. See who is near the water, what a day costs by our estimate and how to ask.',
-      answer: `On Ajar you can find paddle board rentals around the GTA, with places near the water in Toronto, Mississauga and Pickering.${day('paddle-board', 'a stand-up paddle board')} Send a free request with your day, or ask people nearby who own a board.`,
+      title: 'Rent a Paddle Board in the GTA', description: 'Ask for a paddle board in the GTA on Ajar: what a day costs by our estimate, what to say in your request and what to check before you go on the water.',
+      answer: `On Ajar you can ask for a paddle board anywhere in the GTA, from rental shops and from people who own one.${day('paddle-board', 'a stand-up paddle board')} Say your day and where you want to paddle. The request is free.`,
       parts: [
         { heading: 'Before you go on the water', points: ['Wear a lifejacket that fits. Ask if it is included.', 'Check the wind: a calm morning is the easiest start.', 'Stay close to shore the first time.'] },
         { heading: 'What to ask for', points: ['Your height and weight decide the size of the board', 'An inflatable board if you carry it by car or transit', 'The paddle, the leash and the pump'] }, how, ask],
@@ -110,7 +110,7 @@ export function answerList(f: AnswerFacts): AnswerPage[] {
     {
       slug: 'rent-carpet-cleaner-scarborough', question: 'Where can I rent a carpet cleaner in Scarborough?',
       title: 'Rent a Carpet Cleaner in Scarborough', description: 'Carpet cleaners to rent near Scarborough on Ajar, by the day. See what a day costs, what to ask the shop for and how to get the carpet dry sooner.',
-      answer: `On Ajar you can rent a carpet cleaner by the day from rental shops near Scarborough.${near('carpet', 'items for "carpet cleaner"', 'Scarborough')}${day('carpet-cleaner', 'one')} Each one shows the shop and the distance, and you can send a request with your day for free.`,
+      answer: `On Ajar you can find a carpet cleaner to rent by the day from rental shops near Scarborough.${near('carpet', 'items for "carpet cleaner"', 'Scarborough')}${day('carpet-cleaner', 'one')} Each one shows the shop and the distance, and you can send a request with your day for free.`,
       parts: [
         { heading: 'One day is enough', text: 'A two bedroom home takes about half a day. Move the furniture and vacuum the evening before, so the machine works from the first hour.' },
         { heading: 'What to ask for', points: ['The cleaning liquid: is it included, or which one fits the machine?', 'A hand tool for stairs and sofas', 'A dryer or a fan'] },
