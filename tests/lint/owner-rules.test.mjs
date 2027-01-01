@@ -32,3 +32,11 @@ test('no two files have names that differ only in upper and lower case: a Mac re
   }
   assert.deepEqual(twice, []);
 });
+
+test('a tap in the app works the first time while the keyboard is up', () => {
+  const dir = new URL('../../apps/ajar-native/src/', import.meta.url), missed = [];
+  for (const f of readdirSync(dir, { recursive: true }).map(String).filter((n) => n.endsWith('.tsx')))
+    for (const [tag] of readFileSync(new URL(f, dir), 'utf8').matchAll(/<(?:ScrollView|FlatList|SectionList)[ \n][^\n]*/g))
+      if (!tag.includes('keyboardShouldPersistTaps="handled"')) missed.push(`${f}: ${tag.slice(0, 80)}`);
+  assert.deepEqual(missed, [], 'without keyboardShouldPersistTaps the first tap only closes the keyboard');
+});
