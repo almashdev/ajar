@@ -17,10 +17,12 @@ import { signDocs } from '@/server/sign-docs';
 import { barCall, call, callAct } from './rentals';
 import { button, card, chips, dos, download, email, fileUrl, find, form, h2, idOf, image, kv, link, list, long, may, note, p, page, q, quiet, req, select, staffDoIn, text, to, UUID } from './kit';
 
+const LISTER: Record<string, string> = { none: 'not a lister', pending: 'lister, waiting for approval', approved: 'lister, approved', rejected: 'lister, not approved' };
+
 /** The open data checks of one account, each with its answers (a blocking one has to be fixed). */
 function issuesOf(raw: unknown, id: string): Block[] {
   return readIssues(raw).map((i) => card([
-    { t: 'badges', items: [i.severity === 'blocking' ? { text: 'Must fix', tone: 'bad' } : { text: 'Check', tone: 'warn' }] }, p(`${i.label}. ${i.message}`), quiet(i.fix),
+    { t: 'badges', items: [i.severity === 'blocking' ? { text: 'Must fix', tone: 'bad' } : { text: 'Check', tone: 'warn' }] }, p(`${i.label}. ${i.message}`), quiet(i.fix.replace(/ \(\/[^)]*\)/g, '')),
     i.severity === 'blocking' ? quiet('It cannot be put off.') : button('Remind me later', 'data_check_answer', { id, key: i.key, answer: 'later' }, { quiet: true }),
     i.severity === 'blocking' ? null : form(`correct-${id}-${i.key}`, 'data_check_answer', 'It is correct', [text('reason', 'Why it is correct', '', req)], { id, key: i.key, answer: 'correct' })
   ]));
@@ -33,7 +35,7 @@ page({
   get: async (c) => {
     const rows = await asStaff<Array<{ id: string; name: string; email: string; phone: string | null; lister_status: string; verified: boolean; suspended: boolean; created_at: string }>>('staff_read', 'accounts', { q: q(c, 'q') });
     return { title: 'Accounts', search: true, blocks: [
-      list(rows.map((a) => ({ id: a.id, title: a.name, detail: `${a.email}${a.phone ? ` · ${a.phone}` : ''} · lister ${a.lister_status} · ${a.verified ? 'confirmed' : 'not confirmed'} · ${when(a.created_at)}`, to: `/staff/accounts/${a.id}`, ...(a.suspended ? { badge: { text: 'Suspended', tone: 'bad' as const } } : {}) })), 'No account matches. Search by name, email or phone in +1 form.')] };
+      list(rows.map((a) => ({ id: a.id, title: a.name, detail: `${a.email}${a.phone ? ` · ${a.phone}` : ''} · ${LISTER[a.lister_status] ?? a.lister_status} · ${a.verified ? 'confirmed' : 'not confirmed'} · ${when(a.created_at)}`, to: `/staff/accounts/${a.id}`, ...(a.suspended ? { badge: { text: 'Suspended', tone: 'bad' as const } } : {}) })), 'No account matches. Search by name, email or phone in +1 form.')] };
   }
 });
 
@@ -52,7 +54,7 @@ page({
     const log = may(c, 'admin') ? await asStaff<Array<{ id: string; staff: string; reason: string; started_at: string; calls: number }>>('admin_read', 'act_as_log', { account_id: a.id }).catch(() => []) : [];
     return { title: a.name, ...(a.phone ? { bar: [barCall('account', a.id)] } : {}), blocks: [
       ...(issues.length ? [h2('Data checks'), ...issues, remind(a.id)] : []),
-      kv([['Email', `${a.email} (${a.verified ? 'confirmed' : 'not confirmed'})`], ['Phone', a.phone ?? 'None'], ['Lister', `${a.lister_status}${a.lister_type ? `, ${a.lister_type}` : ''}`], ...Object.entries(a.lister_answers).map(([k, v]): [string, string] => [k.replace(/_/g, ' '), v]), ['Joined', when(a.created_at)], ...(a.suspended ? [['Suspended', a.suspended_reason ?? ''] as [string, string]] : [])]),
+      kv([['Email', `${a.email} (${a.verified ? 'confirmed' : 'not confirmed'})`], ['Phone', a.phone ?? 'None'], ['Lister', `${LISTER[a.lister_status] ?? a.lister_status}${a.lister_type ? `, ${a.lister_type}` : ''}`], ...Object.entries(a.lister_answers).map(([k, v]): [string, string] => [k.replace(/_/g, ' '), v]), ['Joined', when(a.created_at)], ...(a.suspended ? [['Suspended', a.suspended_reason ?? ''] as [string, string]] : [])]),
       ...(a.email_stopped ? [note('warn', EMAIL_STOPPED[a.email_stopped]!)] : []),
       ...(a.phone ? [call(c, 'account', a.id)] : []),
       ...(act ? [a.suspended ? button('Lift the suspension', 'account_suspend', { id, on: 'false' }) : form('suspend', 'account_suspend', 'Suspend account', [text('reason', 'Reason', '', req)], { id, on: 'true' }, 'Suspend this account? It is signed out at once.')] : []),

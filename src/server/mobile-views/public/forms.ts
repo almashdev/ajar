@@ -93,7 +93,7 @@ view({
     const items: Item[] = rows.map((r) => ({ id: r.slug, title: r.title, to: `/listing/${r.slug}` }));
     return { title: 'Compare rentals', path: '/compare', blocks: [
       { t: 'table', head: ['', ...rows.map((r) => r.title)], rows: [
-        line(stays ? 'Per night' : 'Per day', (r) => (r.category_id === 'stays' && !stays ? perDay(r.price_day_cents, r.category_id) : money(r.price_day_cents))), line('Per week', (r) => (r.price_week_cents ? money(r.price_week_cents) : '')), line('Per hour', (r) => (r.price_hour_cents ? money(r.price_hour_cents) : '')),
+        line(stays ? 'Per night' : 'Per day', (r) => (r.category_id === 'stays' && !stays ? perDay(r.price_day_cents, r.category_id) : money(r.price_day_cents))), line('Per week', (r) => (r.price_week_cents ? money(r.price_week_cents) : 'None')), line('Per hour', (r) => (r.price_hour_cents ? money(r.price_hour_cents) : 'None')),
         line('Deposit hold', (r) => (r.deposit_cents ? money(r.deposit_cents) : 'None')), line('Shortest rental', (r) => plural(r.min_days, dayWord(r.category_id))), line('Condition', (r) => CONDITIONS[r.condition] ?? ''),
         line('Pickup area', (r) => r.place), line('Instant book', (r) => (r.instant_book ? 'Yes' : 'No')), line('Reviews', (r) => (r.rating.count ? `${Number(r.rating.average).toFixed(1)} of 5 (${r.rating.count})` : 'None yet')),
         ...keys.map((k) => line(k, (r) => yes(r.attributes[k])))] },
