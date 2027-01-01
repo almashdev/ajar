@@ -20,10 +20,10 @@ const stats = (items: Array<[string, string]>): Block => ({ t: 'stats', items: i
 page({
   route: '/staff/money',
   get: async (c) => {
-    const et = may(c, 'admin', 'finance') ? await asStaff<{ rows: Array<{ reference: string; what: string | null; payer: string | null; amount_cents: number; sent_at: string | null }>; back: Array<{ id: string; reference: string; amount_cents: number; currency: string; owed_cents: number | null; reason: string; settled_at: string | null; request_id: string | null }> }>('staff_read', 'etransfers') : null;
+    const et = may(c, 'admin', 'finance') ? await asStaff<{ rows: Array<{ reference: string; what: string | null; payer: string | null; amount_cents: number; sent_at: string | null }>; back: Array<{ id: string; reference: string; amount_cents: number; currency: string; owed_cents: number | null; reason: string; settled_at: string | null; share: string | null; share_cents: number | null; request_id: string | null }> }>('staff_read', 'etransfers') : null;
     const bank = et ? (await asStaff<BankReceiptData>('staff_read', 'bank_receipts')).waiting : [];
     const waiting = et?.rows ?? [];
-    const back = (et?.back ?? []).filter((b) => !b.settled_at && b.owed_cents);
+    const back = (et?.back ?? []).filter((b) => !b.settled_at || b.share === 'ask');
     const owed = may(c, 'admin', 'finance') ? await asStaff<Balance[]>('staff_read', 'balances_owed') : [];
     const m = await asStaff<{ payments: Array<{ id: string; reference: string; kind: string; method: string; status: string; amount_cents: number; refunded_cents: number; card: string | null; created_at: string; disputed: boolean; request_id: string | null }>;
       payouts: Array<{ id: string; reference: string; lister: string; amount_cents: number; status: string; eligible_at: string; sent_at: string | null; error: string | null; hold_reason: string | null; account_ready: boolean }>;
@@ -33,7 +33,7 @@ page({
     return { title: 'Money', blocks: [stats([['Charged, less refunds', money(m.totals.charged_cents)], ['In deposit holds', money(m.totals.holds_cents)], ['Paid to listers', money(m.totals.paid_out_cents)], ['Owed to listers', money(m.totals.owed_cents)]]),
       website('Refunds, payout holds and e-Transfers are recorded'),
       ...(bank.length ? [list(bank.map((b) => ({ id: b.id, title: `${money(b.amount_cents)}${b.sender ? ` from ${b.sender}` : ''}`, detail: [b.number ? `Likely ${b.number}` : '', b.why, when(b.at)].filter(Boolean).join(' · '), badge: { text: b.verified ? 'Waits' : 'Not proven', tone: 'warn' as const } })), '', 'e-Transfers from the bank')] : []),
-      ...(back.length ? [list(back.map((b) => ({ id: b.id, title: `${b.reference}: ${money(b.owed_cents ?? 0, b.currency)} open`, detail: b.reason, to: b.request_id ? `/staff/requests/${b.request_id}` : undefined, badge: { text: 'Taken back', tone: 'warn' as const } })), '', 'Payments taken back')] : []),
+      ...(back.length ? [list(back.map((b) => ({ id: b.id, title: b.share === 'ask' ? `${b.reference}: does the lister still get ${money(b.share_cents ?? 0, b.currency)}?` : `${b.reference}: ${money(b.owed_cents ?? 0, b.currency)} open`, detail: b.reason, to: b.request_id ? `/staff/requests/${b.request_id}` : undefined, badge: { text: 'Taken back', tone: 'warn' as const } })), '', 'Payments taken back')] : []),
       ...(owed.length ? [list(owed.map((b) => ({ id: b.id, title: `${b.number}: ${money(b.cents, b.currency)}`, detail: owedLine(b), to: `/staff/requests/${b.id}`, badge: b.sent ? { text: 'Says sent', tone: 'accent' as const } : { text: 'Owed', tone: 'warn' as const } })), '', 'Money owed to us')] : []),
       ...(m.disputes.length ? [list(m.disputes.map((d) => ({ id: d.id, title: `${d.reference ?? 'No rental found'}: ${money(d.amount_cents)}`, detail: `${d.reason ?? 'No reason given'}${d.due_at ? ` · answer before ${day(d.due_at)}` : ''}`, to: d.request_id ? `/staff/requests/${d.request_id}` : undefined, badge: { text: 'Dispute', tone: 'bad' as const } })), '', 'Card disputes to answer')] : []),
       ...(waiting.length ? [list(waiting.map((w) => ({ id: w.reference, title: `${w.reference}: ${money(w.amount_cents)}`, detail: [w.what, w.payer, w.sent_at ? `said sent ${when(w.sent_at)}` : 'not sent yet'].filter(Boolean).join(' · ') })), 'Nothing is waiting.', 'Waiting for an e-Transfer')] : []),

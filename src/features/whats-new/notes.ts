@@ -11,7 +11,7 @@ export const STAFF_NOTES: StaffNote[] = [
     items: [
       'Money: e-Transfers from the bank shows each one with the likely rental chosen. Press Record, or put it aside with a reason.',
       'Money: An e-Transfer did not work tells the customer why and what is still to pay.',
-      'Money: Put a recorded payment right takes a payment back, moves it to the right record or corrects its bank reference. The lister is not paid on money that was taken back.'
+      'Money: Put a recorded payment right takes a payment back, moves it to the right record or corrects its bank reference. The lister is not paid on money that was taken back. When it will never come, press Let it go and decide if the lister is still paid.'
     ] },
   { release: 'p2027-01-01-follow-ups', date: '2027-01-01', summary: 'Customers and listers hear from us at the right moment, without you.',
     items: [

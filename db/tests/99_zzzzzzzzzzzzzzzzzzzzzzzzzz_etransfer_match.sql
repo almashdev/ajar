@@ -1,7 +1,7 @@
 -- 0268 (REQ-150): a bank email finds what it pays, Finance puts a payment right, and no lister is paid on money that was taken back.
 select test.suite('e-Transfer match');
 -- the settings the other tests find are put back at the end
-create temp table et_settings as select key, value from app.setting where key in ('id_check_on', 'require_lister_approval', 'payout_auto', 'rental_terms_required', 'skip_closed_days', 'wallet_on', 'extensions_on', 'payout_min_cents', 'payout_min_days', 'request_max_days', 'price_drop_max_pct');
+create temp table et_settings as select key, value from app.setting where key in ('id_check_on', 'require_lister_approval', 'payout_auto', 'rental_terms_required', 'skip_closed_days', 'wallet_on', 'extensions_on', 'payout_min_cents', 'payout_min_days', 'request_max_days', 'price_drop_max_pct', 'cancel_late_refund_percent');
 update app.setting set value = 'false' where key in ('id_check_on', 'require_lister_approval', 'payout_auto', 'rental_terms_required', 'skip_closed_days');
 update app.setting set value = 'true' where key in ('wallet_on', 'extensions_on');
 update app.setting set value = '0' where key in ('payout_min_cents', 'payout_min_days');
@@ -272,6 +272,216 @@ select pg_temp.rec(:'fin', (pg_temp.q(:'v3')).number, (pg_temp.q(:'v3')).total_c
 select app.door(:'sup', 'aal2', 'ops_do', 'rental_cancel', jsonb_build_object('id', :'v3', 'reason', 'The item broke.'));
 select test.throws('the money of a cancelled rental is not touched', format($$select pg_temp.fix(%L, %L, '{"do": "back", "reason": "It never came."}')$$, :'fin', (pg_temp.q(:'v3')).number), 'settled with the cancellation');
 select test.ok('the staff page lists what can be put right and the history', (select app.door(:'fin', 'aal2', 'staff_read', 'etransfers') as e) ?& array['recorded', 'back'] and jsonb_array_length(app.door(:'fin', 'aal2', 'staff_read', 'etransfers') -> 'back') > 5);
+-- ---------- 9. everything that was taken back can end, and the lister's share is decided by a person
+select app.api('account_register', '{"email": "etlister2@example.test", "name": "Milo Ferrant", "password_hash": "x"}') ->> 'id' as m \gset
+select app.api('account_register', '{"email": "etrenter2@example.test", "name": "Odile Ravn", "password_hash": "x"}') ->> 'id' as o \gset
+update app.account set email_verified_at = now() where id in (:'m', :'o');
+create function pg_temp.b(p_ref text) returns app.payment_back language sql as $$ select b from app.payment_back b where reference = p_ref order by settled_at is null desc, share = 'ask' desc nulls last, at desc limit 1 $$;
+create function pg_temp.letgo(s uuid, p_ref text) returns jsonb language sql as $$ select app.door(s, 'aal2', 'staff_do', 'payment_fix', jsonb_build_object('do', 'close', 'back_id', (pg_temp.b(p_ref)).id, 'reason', 'It will never come.')) $$;
+create function pg_temp.share(s uuid, p_ref text, p_pay boolean) returns jsonb language sql as $$ select app.door(s, 'aal2', 'staff_do', 'payment_fix', jsonb_build_object('do', 'share', 'back_id', (pg_temp.b(p_ref)).id, 'pay', p_pay::text)) $$;
+create function pg_temp.back(s uuid, p_ref text) returns jsonb language sql as $$ select pg_temp.fix(s, p_ref, '{"do": "back", "reason": "It never came."}') $$;
+create function pg_temp.po(p_ref text) returns app.payout language sql as $$ select o from app.payout o where reference = p_ref $$;
+-- a rental that is paid, and closed when p_close says so
+create function pg_temp.paid(s uuid, l uuid, r uuid, p_title text, p_day integer, p_bank text, p_close boolean default true) returns uuid language plpgsql as $$
+declare v uuid := pg_temp.rental(l, r, p_title, p_day); begin
+  perform pg_temp.rec(s, (pg_temp.q(v)).number, (pg_temp.q(v)).total_cents, p_bank);
+  if p_close then update app.rent_request set status = 'closed', closed_at = now(), start_date = pg_temp.d(-4), end_date = pg_temp.d(-3) where id = v; end if;
+  return v; end $$;
+create function pg_temp.charge(p_request uuid, p_cents integer) returns text language plpgsql as $$
+declare c app.claim; begin
+  insert into app.claim (request_id, kind, amount_cents, description, status, approved_cents, decided_at) values (p_request, 'damage', p_cents, 'The handle is broken off.', 'approved', p_cents, now()) returning * into c;
+  insert into app.todo (title, priority, source, kind, role, url, subject) values ('Collect it', 1, 'claim', 'claim_capture', 'finance', '/staff/claims/' || c.id, 'claim-capture:' || c.id);
+  return c.number; end $$;
+create function pg_temp.open_todo(p_subject text) returns boolean language sql as $$ select exists (select 1 from app.todo where subject = p_subject and done_at is null) $$;
+-- what the staff page shows for it
+create function pg_temp.shown(s uuid, p_ref text) returns jsonb language sql as $$ select e from jsonb_array_elements(app.door(s, 'aal2', 'staff_read', 'etransfers') -> 'back') e where e ->> 'id' = (pg_temp.b(p_ref)).id::text $$;
+
+-- a damage charge that never comes: the lister's other money and the deposit are free again
+select pg_temp.paid(:'fin', :'m', :'o', 'Oak ladder', 2, 'ETNINE01') as n1 \gset
+select number as n1n, lister_earnings_cents as n1e from app.rent_request where id = :'n1' \gset
+select pg_temp.charge(:'n1', 4000) as x1 \gset
+select pg_temp.rec(:'fin', :'x1', 4000, 'ETNINE02');
+select app.lister_withdraw(:'m');
+select pg_temp.back(:'fin', :'x1');
+update app.todo set done_at = now() where subject = 'claim-balance:' || (select id from app.claim where number = :'x1');
+select test.ok('the page shows the real open amount, also when its To do is closed', (pg_temp.shown(:'fin', :'x1') ->> 'owed_cents')::bigint = 4000 and app.owed_cents(:'x1') = 0);
+select test.ok('the deposit says why it waits', exists (select 1 from app.deposit_blockers(:'n1') d where d::text like '%taken back%'));
+select pg_temp.letgo(:'fin', :'x1');
+select test.ok('a charge is let go: nothing is open and the deposit does not wait for it', (select status = 'withdrawn' from app.claim where number = :'x1') and app.back_left(:'x1') = 0 and not exists (select 1 from app.deposit_blockers(:'n1') d where d::text like '%taken back%'));
+select test.ok('the charge is in the payout, so Finance is asked about it', (pg_temp.po(:'n1n')).status = 'held' and pg_temp.open_todo('payment-share:' || (pg_temp.b(:'x1')).id) and (pg_temp.shown(:'fin', :'x1') ->> 'share_cents')::bigint = 4000);
+select test.throws('the hold is not lifted before that', format($$select app.door(%L, 'aal2', 'staff_do', 'payout_hold', jsonb_build_object('id', %L, 'hold', 'false'))$$, :'fin', (pg_temp.po(:'n1n')).id), 'Decide on Money');
+select test.throws('Support does not decide it', format($$select pg_temp.share(%L, %L, true)$$, :'sup', :'x1'), 'role');
+select pg_temp.share(:'fin', :'x1', false);
+select test.ok('the lister gets the rental without the charge, and the payout goes on', (pg_temp.po(:'n1n')).amount_cents = :n1e and (pg_temp.po(:'n1n')).status = 'pending' and not pg_temp.open_todo('payment-share:' || (pg_temp.b(:'x1')).id));
+select test.throws('once', format($$select pg_temp.share(%L, %L, true)$$, :'fin', :'x1'), 'decided already');
+-- a charge that was never in a payout holds nothing
+select pg_temp.paid(:'fin', :'m', :'o', 'Pine ladder', 2, 'ETNINE03') as n2 \gset
+select pg_temp.charge(:'n2', 4000) as x2 \gset
+select pg_temp.rec(:'fin', :'x2', 4000, 'ETNINE04');
+select pg_temp.back(:'fin', :'x2');
+select app.lister_withdraw(:'m');
+select test.eq('the payout of the rental goes out without the charge', (pg_temp.po((pg_temp.q(:'n2')).number)).status, 'pending');
+-- a month that never comes
+insert into app.instalment (rent_request_id, seq, due_on, amount_cents, status, tries, shown) values (:'n2', 2, pg_temp.d(-2), 3000, 'failed', 3, true) returning id as mi, number as mn \gset
+insert into app.todo (title, priority, source, kind, role, url, subject) values ('Declined', 1, 'request', 'instalment_failed', 'finance', '/staff', 'instalment:' || :'mi');
+select pg_temp.rec(:'fin', :'mn', 3000, 'ETNINE05');
+select pg_temp.back(:'fin', :'mn');
+select (pg_temp.po((pg_temp.q(:'n2')).number)).amount_cents as m0 \gset
+select pg_temp.letgo(:'fin', :'mn');
+select test.ok('a month is let go', (select status = 'cancelled' from app.instalment where id = :'mi') and pg_temp.owed(:'o', :'mn') = 0 and not pg_temp.open_todo('instalment:' || :'mi') and (pg_temp.b(:'mn')).share = 'ask');
+select pg_temp.share(:'fin', :'mn', true);
+select test.ok('the lister is paid all the same, in full, and the books carry it', (pg_temp.po((pg_temp.q(:'n2')).number)).status = 'pending' and (pg_temp.po((pg_temp.q(:'n2')).number)).amount_cents = :m0 and (select sum(l.debit_cents) filter (where l.account_code = '5020') > 0 and sum(l.credit_cents) filter (where l.account_code = '2000') = sum(l.debit_cents) from app.journal j join app.journal_line l on l.journal_id = j.id where j.source_key = 'lister_cover:' || (pg_temp.b(:'mn')).id));
+-- the rest after two price changes: taken back on one number, paid on the next
+select pg_temp.paid(:'fin', :'m', :'o', 'Steel trolley', 20, 'ETNINE06', false) as n3 \gset
+select app.door(:'sup', 'aal2', 'ops_do', 'request_change', jsonb_build_object('id', :'n3', 'price', '140'));
+select number as d1 from app.rental_change where request_id = :'n3' order by created_at desc limit 1 \gset
+select pg_temp.rec(:'fin', :'d1', app.owed_cents(:'d1'), 'ETNINE07');
+select app.door(:'sup', 'aal2', 'ops_do', 'request_change', jsonb_build_object('id', :'n3', 'price', '160'));
+select number as d2 from app.rental_change where request_id = :'n3' order by created_at desc limit 1 \gset
+select pg_temp.back(:'fin', :'d1');
+select test.ok('both parts are open', app.back_due((pg_temp.q(:'n3')).number) and app.owed_cents(:'d2') > 0);
+select pg_temp.rec(:'fin', :'d2', app.owed_cents(:'d2'), 'ETNINE08');
+select test.ok('paid on the newer number: the older one is settled too', not app.back_open((pg_temp.q(:'n3')).number) and (pg_temp.b(:'d1')).settled_at is not null and app.parts_total((pg_temp.q(:'n3')).change_open) = 0);
+-- and let go
+select pg_temp.back(:'fin', :'d2');
+select pg_temp.letgo(:'fin', :'d2');
+select test.ok('the rest after a changed price is let go', app.change_due_cents(pg_temp.q(:'n3')) = 0 and pg_temp.owed(:'o', :'d2') = 0 and not pg_temp.open_todo('change_due:' || :'n3') and app.parts_total((pg_temp.q(:'n3')).change_open) = 0);
+select pg_temp.share(:'fin', :'d2', true);
+select app.door(:'sup', 'aal2', 'ops_do', 'request_change', jsonb_build_object('id', :'n3', 'price', '150'));
+select test.ok('a lower price later gives nobody money back that never came', app.change_due_cents(pg_temp.q(:'n3')) = 0 and (pg_temp.q(:'n3')).change_let_go > 0 and app.parts_total((pg_temp.q(:'n3')).change_open) = 0 and not exists (select 1 from app.todo where subject like 'change_credit:%' and url = '/staff/requests/' || :'n3' and done_at is null));
+select app.door(:'sup', 'aal2', 'ops_do', 'request_change', jsonb_build_object('id', :'n3', 'price', '170'));
+select test.ok('a higher one asks only for the new part', app.change_due_cents(pg_temp.q(:'n3')) between 2000 and 3000 and app.parts_total((pg_temp.q(:'n3')).change_open) = app.change_due_cents(pg_temp.q(:'n3')));
+-- cancelled while it is open
+select pg_temp.back(:'fin', (pg_temp.q(:'n3')).number);
+select app.door(:'sup', 'aal2', 'ops_do', 'rental_cancel', jsonb_build_object('id', :'n3', 'reason', 'The renter never paid.'));
+select test.ok('a cancelled rental ends it', (pg_temp.b((pg_temp.q(:'n3')).number)).closed_why = 'The rental was cancelled.' and not app.back_open((pg_temp.q(:'n3')).number) and pg_temp.owed(:'o', (pg_temp.q(:'n3')).number) = 0);
+-- a company invoice that never comes
+insert into app.company_invoice (company_id, period_end, currency, total_cents, due_on) values (:'co', pg_temp.d(-10), 'CAD', 1, pg_temp.d(-1)) returning id as inv2, number as iv \gset
+select pg_temp.rental(:'m', :'y', 'Stage risers', 48) as i1 \gset
+select pg_temp.rental(:'m', :'y', 'Stage curtain', 52) as i2 \gset
+update app.rent_request set status = 'confirmed', payment_plan = 'invoice', payment_mode = 'invoice', company_id = :'co', company_invoice_id = :'inv2', paid_notice_at = now() where id in (:'i1', :'i2');
+update app.company_invoice set total_cents = (select sum(app.invoice_cents(q)) from app.rent_request q where q.company_invoice_id = :'inv2') where id = :'inv2' returning total_cents as it \gset
+select test.eq('an invoice for two rentals is paid', pg_temp.mail(:it, 'QUARRY SOUND', 'invoice ' || :'iv', 'ETNINE09'), 'recorded');
+update app.setting set value = '50' where key = 'cancel_late_refund_percent';
+update app.rent_request set start_date = pg_temp.d(1), end_date = pg_temp.d(2) where id = :'i1';
+select app.rental_cancel(:'i1', 'renter', :'y', 'Plans changed.');
+select pg_temp.back(:'fin', :'iv');
+select test.ok('only the rental that still runs is asked for again', (select status = 'open' and total_cents = app.invoice_cents(pg_temp.q(:'i2')) from app.company_invoice where id = :'inv2') and (select request_id = :'i2' and numbers = array[(pg_temp.q(:'i2')).number] from app.payment_back where reference = :'iv' and settled_at is null) and not pg_temp.open_todo('company_credit:' || :'i1'));
+select pg_temp.letgo(:'fin', :'iv');
+select test.ok('an invoice is let go', (select status = 'void' from app.company_invoice where id = :'inv2') and app.back_left(:'iv') = 0);
+select test.ok('Finance is asked about the lister of the rental that ran, not of the cancelled one, who earns nothing', (pg_temp.b(:'iv')).share = 'ask' and (select count(*) from app.payment_back where reference = :'iv') = 1 and (pg_temp.shown(:'fin', :'iv') ->> 'share_cents')::bigint = (pg_temp.q(:'i2')).lister_earnings_cents);
+
+-- the lister has a charge once
+select pg_temp.charge(:'n2', 2500) as x3 \gset
+select id as x3i from app.claim where number = :'x3' \gset
+select pg_temp.rec(:'fin', :'x3', 2500, 'ETNINE10');
+select test.ok('paid after the payout: Finance pays the lister by hand', pg_temp.open_todo('claim-payout:' || :'x3i'));
+select pg_temp.back(:'fin', :'x3');
+select test.ok('taken back before that: nobody pays the lister', not pg_temp.open_todo('claim-payout:' || :'x3i') and not (pg_temp.b(:'x3')).in_payout);
+select pg_temp.rec(:'fin', :'x3', 2500, 'ETNINE11');
+select test.ok('paid again: now they do', pg_temp.open_todo('claim-payout:' || :'x3i'));
+update app.todo set done_at = now() where subject = 'claim-payout:' || :'x3i' and done_at is null;
+select pg_temp.back(:'fin', :'x3');
+select pg_temp.rec(:'fin', :'x3', 2500, 'ETNINE12');
+select test.ok('the lister has it already, so it is not paid twice', not pg_temp.open_todo('claim-payout:' || :'x3i'));
+select pg_temp.back(:'fin', :'x3');
+select pg_temp.rec(:'fin', :'x3', 2500, 'ETNINE13');
+select test.ok('nor after the second time', not pg_temp.open_todo('claim-payout:' || :'x3i'));
+select pg_temp.paid(:'fin', :'m', :'o', 'Canvas tent', 2, 'ETNINE14') as n4 \gset
+select number as n4n from app.rent_request where id = :'n4' \gset
+select pg_temp.charge(:'n4', 1500) as x4 \gset
+select pg_temp.rec(:'fin', :'x4', 1500, 'ETNINE15');
+select app.lister_withdraw(:'m');
+select pg_temp.back(:'fin', :'x4'); select pg_temp.rec(:'fin', :'x4', 1500, 'ETNINE16'); select pg_temp.back(:'fin', :'x4');
+select test.ok('a second time inside a payout that waits: the charge is still in it', (pg_temp.b(:'x4')).in_payout and app.back_open(:'n4n') and (pg_temp.po(:'n4n')).status = 'held');
+select pg_temp.rec(:'fin', :'x4', 1500, 'ETNINE17');
+select test.ok('and it is paid once', not pg_temp.open_todo('claim-payout:' || (select id from app.claim where number = :'x4')));
+select app.door(:'fin', 'aal2', 'staff_do', 'payout_hold', jsonb_build_object('id', (pg_temp.po(:'n4n')).id, 'hold', 'false'));
+
+-- the tax report
+create function pg_temp.tax() returns bigint language plpgsql as $$ begin perform app.api('ledger_sweep');
+  return (select sum((e ->> 'cents')::bigint) from jsonb_array_elements(app.ledger_report(jsonb_build_object('view', 'tax')) -> 'lines') e where e ->> 'line' in ('103', '104')); end $$;
+select pg_temp.tax() as t0 \gset
+select pg_temp.paid(:'fin', :'m', :'o', 'Brass lamp', 64, 'ETNINE18', false) as n5 \gset
+select number as n5n, tax_cents as n5t from app.rent_request where id = :'n5' \gset
+select pg_temp.tax() - :t0 as tx1 \gset
+select test.ok('a payment brings its GST/HST', :tx1 > 0 and :tx1 = :n5t);
+select pg_temp.back(:'fin', :'n5n');
+select test.eq('taken back: the tax report does not count it', pg_temp.tax() - :t0, 0::bigint);
+select pg_temp.rec(:'fin', :'n5n', (pg_temp.q(:'n5')).total_cents, 'ETNINE19');
+select test.eq('paid again: counted once', pg_temp.tax() - :t0, :tx1::bigint);
+select pg_temp.rental(:'m', :'o', 'Copper lamp', 68) as n6 \gset
+select pg_temp.fix(:'fin', :'n5n', jsonb_build_object('do', 'move', 'to', (pg_temp.q(:'n6')).number, 'reason', 'It was for the other lamp.'));
+select test.eq('moved: counted once', pg_temp.tax() - :t0, :tx1::bigint);
+select pg_temp.letgo(:'fin', :'n5n');
+
+-- a cart with a rental that was cancelled
+create function pg_temp.cart(s uuid, l uuid, r uuid, p_day integer, p_bank text) returns jsonb language plpgsql as $$
+declare a uuid := pg_temp.rental(l, r, 'Cart speaker', p_day); b uuid := pg_temp.rental(l, r, 'Cart lights', p_day + 4); k app.cart_checkout; begin
+  insert into app.cart_checkout (renter_id, total_cents, currency) values (r, (pg_temp.q(a)).total_cents + (pg_temp.q(b)).total_cents, 'CAD') returning * into k;
+  insert into app.cart_line (cart_id, request_id, total_cents) select k.id, q.id, q.total_cents from app.rent_request q where q.id in (a, b);
+  insert into app.payment_request (token_sha256, reference, party_id, kind, amount_cents, reason, expires_at) values (pg_temp.h(k.number), k.number, r, 'charge', k.total_cents, 'Cart', now() + interval '1 hour');
+  perform pg_temp.rec(s, k.number, k.total_cents, p_bank);
+  return jsonb_build_object('n', k.number, 'a', a, 'b', b); end $$;
+select x ->> 'n' as kn1, x ->> 'a' as ka, x ->> 'b' as kb from pg_temp.cart(:'fin', :'m', :'o', 20, 'ETNINE20') x \gset
+update app.rent_request set start_date = pg_temp.d(1), end_date = pg_temp.d(2) where id = :'ka';
+select app.rental_cancel(:'ka', 'renter', :'o', 'Plans changed.');
+select (pg_temp.q(:'ka')).number as kan, (pg_temp.q(:'ka')).lister_earnings_cents as kae \gset
+select app.lister_withdraw(:'m');
+select test.ok('the cancelled rental left something for the lister, in a payout', :kae > 0 and (pg_temp.po(:'kan')).status = 'pending' and pg_temp.open_todo('refund_hand:' || :'ka'));
+select pg_temp.back(:'fin', :'kn1') as kb1 \gset
+select test.ok('the rest of the cart is taken back and asked for again', pg_temp.owed(:'o', :'kn1') = (pg_temp.q(:'kb')).total_cents and (pg_temp.b(:'kn1')).request_id = :'kb'::uuid);
+select test.ok('the payout of the cancelled one is on hold, and nothing is given back to the customer', (pg_temp.po(:'kan')).status = 'held' and :'kb1'::jsonb -> 'held' ? :'kan' and not pg_temp.open_todo('refund_hand:' || :'ka') and (select share = 'ask' from app.payment_back where reference = :'kn1' and request_id = :'ka'));
+select pg_temp.rec(:'fin', :'kn1', (pg_temp.q(:'kb')).total_cents, 'ETNINE21');
+select test.ok('the rest is paid again, and the cancelled one still waits for its own answer', (pg_temp.q(:'kb')).payment_id is not null and not app.back_open((pg_temp.q(:'kb')).number) and (pg_temp.po(:'kan')).status = 'held' and (pg_temp.q(:'ka')).payment_id is null);
+select pg_temp.share(:'fin', :'kn1', false);
+select test.ok('no share: the payout is cancelled and nothing is left to withdraw on it', (pg_temp.po(:'kan')).status = 'canceled' and (pg_temp.q(:'ka')).lister_earnings_cents = 0);
+-- the first rental of a cart is cancelled after the take-back
+select x ->> 'n' as kn2, x ->> 'a' as kc, x ->> 'b' as kd from pg_temp.cart(:'fin', :'m', :'o', 30, 'ETNINE22') x \gset
+select pg_temp.back(:'fin', :'kn2');
+select app.door(:'sup', 'aal2', 'ops_do', 'rental_cancel', jsonb_build_object('id', :'kc', 'reason', 'The item broke.'));
+select test.ok('the debt hangs on the rental that still runs', (pg_temp.b(:'kn2')).request_id = :'kd'::uuid and pg_temp.owed(:'o', :'kn2') = (pg_temp.q(:'kd')).total_cents and exists (select 1 from app.balances_owed() where request_id = :'kd') and not app.back_open((pg_temp.q(:'kc')).number));
+update app.rent_request set status = 'closed', closed_at = now(), start_date = pg_temp.d(-4), end_date = pg_temp.d(-3) where id = :'kd';
+select test.ok('the lister sees it as pending', (select e ->> 'state' = 'pending' from jsonb_array_elements(app.lister_balance(:'m') -> 'rows') e where e ->> 'id' = :'kd') and (app.lister_balance(:'m') ->> 'pending_cents')::bigint >= (pg_temp.q(:'kd')).lister_earnings_cents);
+
+-- let go with a payout that waits, and with none
+select pg_temp.letgo(:'fin', :'kn2');
+select test.ok('no payout yet: Finance is asked all the same', (pg_temp.b(:'kn2')).share = 'ask' and pg_temp.open_todo('payment-share:' || (pg_temp.b(:'kn2')).id));
+select test.throws('and nothing is withdrawn before the answer', format($$select app.lister_withdraw(%L)$$, :'m'), 'nothing to withdraw');
+select pg_temp.share(:'fin', :'kn2', true);
+select app.lister_withdraw(:'m');
+select test.ok('yes: the lister withdraws it', (pg_temp.po((pg_temp.q(:'kd')).number)).amount_cents = (pg_temp.q(:'kd')).lister_earnings_cents and (pg_temp.po((pg_temp.q(:'kd')).number)).status = 'pending');
+select pg_temp.paid(:'fin', :'m', :'o', 'Glass table', 2, 'ETNINE23') as n7 \gset
+select pg_temp.paid(:'fin', :'m', :'o', 'Glass shelf', 2, 'ETNINE24') as n8 \gset
+select pg_temp.paid(:'fin', :'m', :'o', 'Glass door', 2, 'ETNINE25') as n9 \gset
+select (pg_temp.q(:'n7')).number as n7n, (pg_temp.q(:'n8')).number as n8n, (pg_temp.q(:'n9')).number as n9n \gset
+select pg_temp.back(:'fin', :'n9n'); select pg_temp.letgo(:'fin', :'n9n'); select pg_temp.share(:'fin', :'n9n', false);
+select app.lister_withdraw(:'m');
+select test.ok('no, and no payout: nothing is paid for it', (pg_temp.q(:'n9')).lister_earnings_cents = 0 and (pg_temp.po(:'n9n')).id is null and (pg_temp.po(:'n8n')).id is not null);
+select pg_temp.back(:'fin', :'n7n'); select pg_temp.letgo(:'fin', :'n7n');
+select test.ok('a payout that waits: Finance is asked, and the page offers both', (pg_temp.po(:'n7n')).status = 'held' and pg_temp.shown(:'fin', :'n7n') ->> 'share' = 'ask' and (pg_temp.shown(:'fin', :'n7n') ->> 'share_cents')::bigint = (pg_temp.q(:'n7')).lister_earnings_cents);
+select test.throws('one of the two', format($$select app.door(%L, 'aal2', 'staff_do', 'payment_fix', jsonb_build_object('do', 'share', 'back_id', %L))$$, :'fin', (pg_temp.b(:'n7n')).id), 'Choose what to do');
+select pg_temp.share(:'fin', :'n7n', true);
+select app.payouts_manual_todos(500);
+select test.ok('yes: it goes on, and it is paid like any other', (pg_temp.po(:'n7n')).status = 'pending' and exists (select 1 from app.todo where source = 'payout:' || (pg_temp.po(:'n7n')).id and done_at is null));
+-- a tip that never came, in a payout already
+insert into app.tip (request_id, renter_id, lister_id, cents, currency) values (:'n8', :'o', :'m', 700, 'CAD') returning number as tn2 \gset
+insert into app.payment_request (token_sha256, reference, party_id, kind, amount_cents, reason, expires_at) values (pg_temp.h('ett2'), :'tn2', :'o', 'charge', 700, 'Tip', now() + interval '1 hour');
+select pg_temp.rec(:'fin', :'tn2', 700, 'ETNINE27');
+select app.lister_withdraw(:'m');
+select pg_temp.back(:'fin', :'tn2'); select pg_temp.letgo(:'fin', :'tn2'); select pg_temp.share(:'fin', :'tn2', false);
+select test.eq('a tip that never came is not paid out', (pg_temp.po(:'tn2')).status, 'canceled');
+-- a payout that was on hold for something else
+select app.door(:'fin', 'aal2', 'staff_do', 'payout_hold', jsonb_build_object('id', (pg_temp.po(:'n8n')).id, 'hold', 'true', 'reason', 'The bank details look wrong.'));
+select pg_temp.back(:'fin', :'n8n');
+select test.ok('both reasons are on it', (pg_temp.po(:'n8n')).hold_reason like '%was taken back%Also: The bank details look wrong.');
+select pg_temp.rec(:'fin', :'n8n', (pg_temp.q(:'n8')).total_cents, 'ETNINE26');
+select test.ok('paid again: the first reason stays, and nobody is asked to lift it', (pg_temp.po(:'n8n')).status = 'held' and (pg_temp.po(:'n8n')).hold_reason = 'The bank details look wrong.' and not pg_temp.open_todo('payout-again:' || (pg_temp.b(:'n8n')).id));
+select pg_temp.back(:'fin', :'n8n'); select pg_temp.letgo(:'fin', :'n8n'); select pg_temp.share(:'fin', :'n8n', true);
+select test.ok('the share is paid, but not before that hold is lifted', (pg_temp.po(:'n8n')).status = 'held' and (pg_temp.po(:'n8n')).hold_reason = 'The bank details look wrong.');
+select app.door(:'fin', 'aal2', 'staff_do', 'payout_hold', jsonb_build_object('id', (pg_temp.po(:'n8n')).id, 'hold', 'false'));
+select test.eq('then it goes', (pg_temp.po(:'n8n')).status, 'pending');
+
 -- one bad row stops nothing else
 insert into app.bank_receipt (ref, amount_cents, sender_name, memo, bank_reference, sent_at, verified, deposited, received_at) values ('et-bad', 100, 'X Y', 'AJX-0', 'ETBAD0001', now(), true, true, now() - interval '30 minutes');
 select pg_temp.rental(:'l', :'y', 'Large gong', 60) as g \gset

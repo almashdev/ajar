@@ -8,6 +8,10 @@ The bank writes an email about each e-Transfer. The mail door gives it to the ki
 - Finance can tell a customer that an e-Transfer did not work, take a payment back, move it with its bank email and its known payer, or correct its bank reference (`d_etransfer_declined`, `d_payment_fix`). Each asks for a reason. Nothing is deleted (table `app.payment_back`), and no money is sent.
 - What was taken back is owed again everywhere: Still to pay, the pay link, the bank match, the list for Finance, and reminders counted from that day. The days, the stock and the wallet credit of the record stay as they are, and paying again changes none of them twice.
 - The lister is never paid on money that was taken back. The rental leaves what can be withdrawn, a payout that waits is put on hold and nobody can lift the hold until the money is recorded again, and a payout that was sent gives Finance a To do.
+- Everything that was taken back can end: it is paid, the rental is cancelled, or Finance lets it go. Letting go drops the charge, the month, the invoice or the rest after a price change; a lower price later gives nobody money back that never came. When the lister was to be paid out of it, Finance then pays the lister all the same (a cost for us in the books) or takes the share out of the payout. Both work with and without a payout that waits.
+- A charge the lister has already, or that is in a payout, is not paid to them again when it is taken back and paid once more, however often. A payout that was on hold for another reason keeps that reason.
+- Of a cart or an invoice only the rentals that still run are asked for again. The payout of a cancelled one waits for Finance.
+- The tax report counts a payment that was taken back: its entry in the books is of the kind `payment_reversal`.
 - An e-Transfer that is in a bank email is not recorded a second time by hand unless Finance ticks Record it anyway.
 
 Left to a person: a payment that bought credit or a plan is not taken back here, since the credit may be spent. A part of an amount is not booked.

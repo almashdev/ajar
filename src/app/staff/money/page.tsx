@@ -13,10 +13,11 @@ interface M { payments: Array<{ id: string; reference: string; kind: string; met
   disputes: Array<{ id: string; reference: string | null; request_id: string | null; amount_cents: number; reason: string | null; due_at: string | null }>;
   totals: { charged_cents: number; holds_cents: number; paid_out_cents: number; owed_cents: number }; refund_admin_above_cents: number }
 interface Recorded { id: string; reference: string; payer: string | null; amount_cents: number; method: string; bank_ref: string | null; at: string; by: string | null; from_email: boolean }
-interface TakenBack { id: string; reference: string; title: string | null; payer: string | null; amount_cents: number; currency: string; owed_cents: number | null; reason: string; moved_to: string | null; at: string; by: string | null; settled_at: string | null; paid_again: boolean; closed_why: string | null; request_id: string | null }
+interface TakenBack { id: string; reference: string; title: string | null; payer: string | null; amount_cents: number; currency: string; owed_cents: number | null; reason: string; moved_to: string | null; at: string; by: string | null; settled_at: string | null; paid_again: boolean; closed_why: string | null; share: 'ask' | 'pay' | 'keep' | null; share_cents: number | null; request_id: string | null }
 interface Waiting { declined_at: string | null; declined_why: string | null; reference: string; what: string | null; payer: string | null; amount_cents: number; sent_at: string | null; created_at: string; plan: string }
 const HOW: Record<string, string> = { etransfer: 'e-Transfer', bank: 'bank transfer', cheque: 'cheque', cash: 'cash' };
-const backState = (b: TakenBack): string => b.closed_why ? `Let go: ${b.closed_why}` : b.paid_again ? `Paid again ${when(b.settled_at!)}` : b.moved_to ? `Moved to ${b.moved_to}` : b.owed_cents ? `${money(b.owed_cents, b.currency)} open` : 'Nothing open';
+const SHARE: Record<'ask' | 'pay' | 'keep', string> = { ask: 'The lister\'s share waits for you', pay: 'The lister is paid all the same', keep: 'The lister gets no share' };
+const backState = (b: TakenBack): string => b.closed_why ? [`Ended: ${b.closed_why}`, b.share ? SHARE[b.share] : ''].filter(Boolean).join(' ') : b.paid_again ? `Paid again ${when(b.settled_at!)}` : [b.moved_to ? `Moved to ${b.moved_to}.` : '', b.owed_cents ? `${money(b.owed_cents, b.currency)} open` : 'Nothing open'].filter(Boolean).join(' ');
 const KIND: Record<string, string> = { charge: 'Charge', hold: 'Deposit hold', refund: 'Refund', manual: 'By hand', setup: 'Card saved' };
 export default async function Money() {
   const staff = await requireStaff('/staff/money');
@@ -62,14 +63,17 @@ export default async function Money() {
             <label className="field"><span>What to do</span><select name="do" defaultValue="back"><option value="back">Take it back: the money is not there</option><option value="move">Move it to the right record</option><option value="ref">Correct the bank reference</option></select></label>
             <label className="field"><span>Right reference, to move it</span><input name="to" maxLength={20} placeholder="AJ-1002" list="et-refs" autoComplete="off" /></label>
             <label className="field"><span>Right bank reference, to correct it</span><input name="bank_ref" maxLength={40} autoComplete="off" /></label>
-            <label className="field"><span>Why (kept with the payment)</span><input name="reason" required minLength={3} maxLength={300} /></label>
+            <label className="field"><span>Why (kept with the payment)</span><input name="reason" required minLength={5} maxLength={300} /></label>
           </div>
         </Do>
       </details> : null}
-      {et?.back.length ? <details className="card" open={et.back.some((b) => !b.settled_at && b.owed_cents) || undefined} data-testid="taken-back"><summary><strong>Payments taken back</strong></summary>
+      {et?.back.length ? <details className="card" open={et.back.some((b) => !b.settled_at || b.share === 'ask') || undefined} data-testid="taken-back"><summary><strong>Payments taken back</strong></summary>
         <Table label="Payments taken back" head={['Reference', 'From', 'Amount', 'Why', 'Now', '']} rows={et.back.map((b) => [b.request_id ? <Link key="r" href={`/staff/requests/${b.request_id}`}>{b.reference}</Link> : b.reference, b.payer ?? '', money(b.amount_cents, b.currency),
           <span key="w">{b.reason}<br /><span className="small muted">{[b.by, when(b.at)].filter(Boolean).join(', ')}</span></span>, backState(b),
-          !b.settled_at && b.owed_cents ? <Do key="c" name="payment_fix" values={{ do: 'close', back_id: b.id }} label="Let it go" variant="ghost sm" confirm="Stop asking for this money?" done="Nobody asks for it any more."><label className="field"><span>Why</span><input name="reason" required minLength={3} maxLength={300} /></label></Do> : ''])} />
+          !b.settled_at ? <Do key="c" name="payment_fix" values={{ do: 'close', back_id: b.id }} label="Let it go" variant="ghost sm" confirm="Stop asking for this money?" done="Nobody asks for it any more. When the lister's share waits, decide it in the same line."><label className="field"><span>Why</span><input name="reason" required minLength={5} maxLength={300} /></label></Do>
+            : b.share === 'ask' ? <div key="s" className="stack">
+              <Do name="payment_fix" values={{ do: 'share', back_id: b.id, pay: 'true' }} label={`Pay the lister ${money(b.share_cents ?? 0, b.currency)}`} variant="ghost sm" confirm="Pay the lister although the customer's money never came? We carry it." done="Their payout goes on." />
+              <Do name="payment_fix" values={{ do: 'share', back_id: b.id, pay: 'false' }} label="No share for the lister" variant="ghost sm" confirm="Take this share out of what the lister is paid?" done="The lister is not paid for it." /></div> : ''])} />
       </details> : null}
       {owed.length ? <section id="owed" data-testid="owed"><h2>Money owed to us</h2>
         <p className="small muted">The renter is reminded every few days until it is paid. Finance gets this list each morning.</p>

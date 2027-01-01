@@ -159,7 +159,7 @@ Returned | The item is back; the hold is released.
 10. **e-Transfers from the bank** lists each email our bank sent about an e-Transfer. The likely rental is chosen already: check it and press **Record**. To put one aside, open Close it without recording and write why. An email that is not proven to be from the bank says so: look in the bank account first.
 11. Open **An e-Transfer did not work** when the bank sent one back. Write the reference and what went wrong. The customer gets an email with your words, the amount and how to pay.
 12. Open **Put a recorded payment right** to take a payment back, to move it to the right record, or to correct its bank reference. No money moves. The amount is open again and the customer gets an email. The lister is not paid for that rental until it is in: a payout that waits is put on hold, and for one that was sent you get a to do.
-13. **Payments taken back** keeps every correction with its reason. Press **Let it go** to stop asking for the money. When it is paid again, lift the hold on the payout.
+13. **Payments taken back** keeps every correction with its reason. When it is paid again, lift the hold on the payout. When it will never come, press **Let it go** and write why: the charge, the month or the rest after a price change is dropped. When the lister was to be paid out of it, the same line then asks you: press **Pay the lister** and we carry it, or **No share for the lister** and it comes off their payout. Their payout waits for your answer.
 14. An e-Transfer that is in a bank email is not recorded a second time by hand. Tick **Record it anyway** only when it is another one.
 
 > Important: a refund cannot be taken back. Check the request and its messages first.

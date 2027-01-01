@@ -1,4 +1,4 @@
--- 0266 An e-Transfer finds what it pays (REQ-150): the bank's email is paired with the rental, order or invoice it is for. It is recorded
+-- 0268 An e-Transfer finds what it pays (REQ-150): the bank's email is paired with the rental, order or invoice it is for. It is recorded
 -- by itself only when an owner switched that on and nothing is in doubt; everything else waits for Finance. Finance can say that one did
 -- not work, take a recorded payment back or move it: what it was for owes again everywhere, and the lister's payout waits until the money
 -- is recorded again. The first half is the shared template of the kit (sql/bank-receipts.sql.tmpl). Test: db/tests/99_zzzzzzzzzzzzzzzzzzzzzzzzzz_etransfer_match.sql
@@ -464,7 +464,9 @@ create table app.payment_back (
   amount_cents    bigint not null check (amount_cents > 0),
   currency        text not null,
   again           boolean not null,         -- true: this row is what is owed. False: the record itself owes again (a monthly payment, a charge, a changed price, an invoice)
-  in_payout       boolean not null default false, -- a charge that is part of a payout which was not sent yet
+  in_payout       boolean not null default false, -- a charge that the lister has already, or that is part of a payout
+  share           text check (share in ('ask', 'pay', 'keep')), -- let go, and the lister was to be paid out of it: a person decides, pays the lister anyway, or does not
+  held            jsonb not null default '{}', -- the payouts on hold for it, each with the reason it was on hold for before
   method          text not null,
   bank_ref        text,
   reason          text not null check (length(reason) between 5 and 300),
@@ -489,18 +491,67 @@ revoke all on app.payment_back from public, anon, authenticated, service_role;
 create function app.back_owed(p_ref text) returns bigint language sql stable security definer set search_path = app, pg_temp as $$
   select coalesce((select case split_part(b.reference, '-', 1)
       when 'AJS' then case when (select o.status in ('paid', 'handed_over', 'return_asked', 'closed') from app.sale_order o where o.number = b.reference) then b.amount_cents end
-      when 'AJC' then greatest(b.amount_cents - coalesce((select sum(l.total_cents) from app.cart_checkout c join app.cart_line l on l.cart_id = c.id join app.rent_request q on q.id = l.request_id where c.number = b.reference and q.status = 'cancelled'), 0), 0)
+      when 'AJC' then greatest(b.amount_cents - coalesce((select sum(l.total_cents) from app.cart_checkout c join app.cart_line l on l.cart_id = c.id join app.rent_request q on q.id = l.request_id where c.number = b.reference and q.number <> all (b.numbers)), 0), 0)
       else case when (select q.status from app.rent_request q where q.id = b.request_id) <> 'cancelled' then b.amount_cents end end
     from app.payment_back b where b.reference = p_ref and b.again and b.settled_at is null), 0)::bigint $$;
--- the payout of this rental, order or tip waits: money it stands on was taken back
-create function app.back_open(p_number text) returns boolean language sql stable security definer set search_path = app, pg_temp as $$
+-- money of this rental, order or tip was taken back and is still missing
+create function app.back_due(p_number text) returns boolean language sql stable security definer set search_path = app, pg_temp as $$
   select exists (select 1 from app.payment_back b where b.settled_at is null and p_number = any (b.numbers)) $$;
+-- its payout waits: for the money, or for a person who decides about the lister's share
+create function app.back_open(p_number text) returns boolean language sql stable security definer set search_path = app, pg_temp as $$
+  select exists (select 1 from app.payment_back b where (b.settled_at is null or b.share = 'ask') and p_number = any (b.numbers)) $$;
+-- decided: what the lister still earns on it is paid out although the customer's payment is gone
+create function app.back_decided(p_number text) returns boolean language sql stable security definer set search_path = app, pg_temp as $$
+  select exists (select 1 from app.payment_back b where b.share in ('pay', 'keep') and p_number = any (b.numbers)) $$;
+-- what is open on the record itself, whatever To do there is
+create function app.back_left(p_ref text) returns bigint language sql stable security definer set search_path = app, pg_temp as $$
+  select coalesce(case split_part(p_ref, '-', 1)
+      when 'AJM' then (select i.amount_cents from app.instalment i where i.number = p_ref and i.status in ('due', 'failed'))
+      when 'AJX' then (select greatest(c.approved_cents - c.collected_cents, 0) from app.claim c where c.number = p_ref and c.status in ('approved', 'charged'))
+      when 'AJD' then (select greatest(app.change_due_cents(q), 0) from app.rental_change c join app.rent_request q on q.id = c.request_id where c.number = p_ref)
+      when 'AJB' then (select i.total_cents from app.company_invoice i where i.number = p_ref and i.status = 'open')
+      else app.back_owed(p_ref) end, 0)::bigint $$;
+-- the lister's part of it: of what they earn on the rental, as much as this payment was of its price
+create function app.back_share(b app.payment_back, p_number text) returns bigint language sql stable security definer set search_path = app, pg_temp as $$
+  select greatest(coalesce(case split_part(b.reference, '-', 1)
+      when 'AJT' then (select t.cents from app.tip t where t.number = p_number)
+      when 'AJS' then (select o.lister_earnings_cents from app.sale_order o where o.number = p_number)
+      when 'AJX' then case when b.in_payout then b.amount_cents end
+      else (select case when q.status = 'cancelled' then q.lister_earnings_cents
+          else round((q.lister_earnings_cents - coalesce((select sum(c.collected_cents) from app.claim c where c.request_id = q.id), 0))::numeric
+            * least(case split_part(b.reference, '-', 1) when 'AJC' then (select l.total_cents from app.cart_checkout k join app.cart_line l on l.cart_id = k.id where k.number = b.reference and l.request_id = q.id) when 'AJB' then app.invoice_cents(q) else b.amount_cents end, q.total_cents) / nullif(q.total_cents, 0)) end
+        from app.rent_request q where q.number = p_number) end, 0), 0)::bigint $$;
+-- the numbers of this row whose share is not at the lister yet, and the payout it is in
+create function app.back_waits(b app.payment_back) returns table (number text, cents bigint, payout uuid) language sql stable security definer set search_path = app, pg_temp as $$
+  select n, app.back_share(b, n), z.id from unnest(b.numbers) n left join app.payout z on z.reference = n and z.status in ('pending', 'held', 'failed')
+   where app.back_share(b, n) > 0 and (z.id is not null or exists (select 1 from app.rent_request q where q.number = n and q.payout_id is null) or exists (select 1 from app.sale_order o where o.number = n and o.payout_id is null and o.status in ('paid', 'handed_over', 'closed'))) $$;
 create function app.paid_how(p_payment uuid) returns text language sql stable security definer set search_path = app, pg_temp as $$
   select case y.method when 'etransfer' then 'Interac e-Transfer' when 'card' then concat_ws(' ending ', coalesce(y.card_brand, 'Card'), y.card_last4) when 'bank' then 'Bank transfer' when 'cheque' then 'Cheque' when 'cash' then 'Cash' end
     from app.payment y where y.id = p_payment $$;
 create function app.back_todo(p_subject text, p_title text, p_detail text) returns void language sql security definer set search_path = app, pg_temp as $$
   insert into app.todo (title, detail, priority, source, kind, role, url, subject) values (left(p_title, 300), p_detail, 1, 'payment', 'payment_back', 'finance', '/staff/money', p_subject)
     on conflict (subject) where done_at is null do update set title = excluded.title, detail = excluded.detail $$;
+
+-- An open amount after a changed price that Finance let go. p_cents is the most that stays let go: a later lower price eats it first, so nobody gets money back that never came.
+alter table app.rent_request add column change_let_go bigint not null default 0 check (change_let_go >= 0), add column change_let_go_parts jsonb;
+alter function app.change_due_cents(app.rent_request) rename to change_gap_cents; -- what the changes add up to, before what was let go
+create function app.change_due_cents(q app.rent_request) returns bigint language sql stable security definer set search_path = app, pg_temp as $$
+  select case when x.cents > 0 then greatest(x.cents - q.change_let_go, 0) else x.cents end from (select app.change_gap_cents(q) as cents) x $$;
+revoke all on function app.change_due_cents(app.rent_request) from public, anon, authenticated;
+grant execute on function app.change_due_cents(app.rent_request) to service_role;
+create function app.change_let(p_request uuid, p_cents bigint) returns app.rent_request language plpgsql security definer set search_path = app, pg_temp as $$
+declare q app.rent_request; v_cents bigint; v_parts jsonb;
+begin
+  select * into q from app.rent_request where id = p_request for update;
+  perform app.change_put(q.id, q.change_let_go_parts);
+  update app.rent_request set change_let_go = 0, change_let_go_parts = null where id = q.id returning * into q;
+  v_cents := least(p_cents, greatest(app.change_due_cents(q), 0));
+  v_parts := app.change_take(q.id, v_cents);
+  update app.rent_request set change_let_go = v_cents, change_let_go_parts = v_parts where id = q.id returning * into q;
+  return q;
+end $$;
+select pg_temp.patch_fn('app.change_credit_sync(uuid, uuid)'::regprocedure, $o$  v_due := app.change_due_cents(q);$o$, $n$  if q.change_let_go > 0 then q := app.change_let(q.id, q.change_let_go); end if;
+  v_due := app.change_due_cents(q);$n$);
 
 -- ---- the e-Transfer and what it pays
 -- Everything an e-Transfer can pay now, the amount that Finance can record on it today, and where the payer pays it.
@@ -650,26 +701,130 @@ create function app.payment_fix_who(p_ref text, p_party uuid) returns jsonb lang
   select case when p_ref like 'AJB-%' then (select jsonb_build_object('email', c.billing_email) from app.company_invoice i join app.company c on c.id = i.company_id where i.number = p_ref)
     else (select jsonb_build_object('email', a.email, 'first', app.first_name(a.name)) from app.account a where a.id = p_party) end $$;
 
--- p: do = back (taken back), move (to: another record), ref (bank_ref: its right bank reference), close (back_id: let go of what is owed again); reason.
+-- every payout that stands on this row waits; what was sent already is for a person
+create function app.back_hold(p_id uuid, p_why text) returns jsonb language plpgsql security definer set search_path = app, pg_temp as $$
+declare b app.payment_back; x app.payout; v_held text[] := '{}'; v_sent text[] := '{}'; v_was jsonb; v_why text;
+begin
+  select * into b from app.payment_back where id = p_id for update;
+  for x in select z.* from app.payout z where z.reference = any (b.numbers) and z.status in ('pending', 'failed', 'held', 'sent') order by z.id for update loop
+    if x.status = 'sent' then v_sent := v_sent || x.reference; continue; end if;
+    -- what it was on hold for before is kept, and given back when this is settled
+    v_was := case when x.status <> 'held' then 'null'::jsonb else coalesce((select k.held -> x.id::text from app.payment_back k where k.held ? x.id::text order by k.at desc limit 1), to_jsonb(coalesce(x.hold_reason, 'On hold'))) end;
+    v_why := 'The payment of ' || b.reference || ' was taken back: ' || p_why;
+    update app.payout set status = 'held', held_by = case when x.status = 'held' then x.held_by else app.me() end, hold_reason = case when x.status = 'held' and x.hold_reason is not null then left(v_why, 180) || '. Also: ' || left(x.hold_reason, 110) else left(v_why, 300) end, updated_at = now() where id = x.id;
+    update app.payment_back set held = held || jsonb_build_object(x.id, v_was) where id = b.id;
+    v_held := v_held || x.reference;
+  end loop;
+  -- earnings that went into our fees have no payout of their own
+  v_sent := v_sent || coalesce((select array_agg(r.number) from app.rent_request r where r.number = any (b.numbers) and r.payout_id is not null and not exists (select 1 from app.payout z where z.reference = r.number)), '{}');
+  if cardinality(v_sent) > 0 then perform app.back_todo('payout-sent:' || b.id, 'The lister was already paid for ' || array_to_string(v_sent, ', ') || ', and the payment of ' || b.reference || ' was taken back', 'Get the $' || app.dollars(b.amount_cents) || ' from the customer first. If it never comes, agree with the lister what happens with the payout.'); end if;
+  return jsonb_build_object('held', to_jsonb(v_held), 'sent', to_jsonb(v_sent));
+end $$;
+-- this row is settled: a payout that was on hold for something else too keeps that hold, with its own reason. p_go lifts the holds this row made. Returns what a person lifts.
+create function app.back_release(p_id uuid, p_go boolean) returns text language plpgsql security definer set search_path = app, pg_temp as $$
+declare b app.payment_back; x app.payout; v text[] := '{}';
+begin
+  select * into b from app.payment_back where id = p_id;
+  for x in select z.* from app.payout z where b.held ? z.id::text and z.status = 'held' order by z.reference for update loop
+    if app.back_open(x.reference) then continue;
+    elsif b.held ->> x.id::text is not null then update app.payout set hold_reason = b.held ->> x.id::text, updated_at = now() where id = x.id;
+    elsif p_go and x.request_id is null and app.payout_block_reason(x.party_id, true) is null then
+      update app.payout set status = 'pending', attempts = 0, error = null, held_by = null, hold_reason = null, updated_at = now() where id = x.id;
+    else v := v || x.reference; end if;
+  end loop;
+  return nullif(array_to_string(v, ', '), '');
+end $$;
+-- let go, and the lister was to be paid out of it: Finance decides
+create function app.back_ask(p_id uuid) returns void language plpgsql security definer set search_path = app, pg_temp as $$
+declare b app.payment_back; v_cents bigint; v_n text;
+begin
+  select * into b from app.payment_back where id = p_id;
+  select sum(w.cents), string_agg(w.number, ', ' order by w.number) into v_cents, v_n from app.back_waits(b) w;
+  if v_cents is null then return; end if;
+  update app.payment_back set share = 'ask' where id = b.id;
+  perform app.back_todo('payment-share:' || b.id, 'The payment of ' || b.reference || ' will not come. Does the lister still get $' || app.dollars(v_cents) || ' for ' || v_n || '?', 'Their payout waits. Decide it on Money, under Payments taken back.');
+end $$;
+create function app.back_decide(p_id uuid, p_pay boolean, p_why text) returns jsonb language plpgsql security definer set search_path = app, pg_temp as $$
+declare b app.payment_back; w record; x app.payout; v_cents bigint := 0; v_party uuid; v_lines jsonb := '[]'; v_still text; v_on date := app.toronto_today();
+begin
+  select * into b from app.payment_back where id = p_id for update;
+  if b.id is null or b.share is distinct from 'ask' then raise exception 'That is decided already.' using errcode = 'P0001'; end if;
+  perform 1 from app.payout z where z.reference = any (b.numbers) order by z.id for update;
+  if not p_pay and exists (select 1 from app.payout z where z.reference = any (b.numbers) and z.status in ('held', 'failed', 'pending') and z.request_id is not null) then raise exception 'The bank has this payout already. An Admin cancels it on Payout approvals first.' using errcode = 'P0001'; end if;
+  for w in select * from app.back_waits(b) order by number loop
+    v_cents := v_cents + w.cents;
+    select coalesce((select q.lister_id from app.rent_request q where q.number = w.number), (select o.lister_id from app.sale_order o where o.number = w.number), (select t.lister_id from app.tip t where t.number = w.number)) into v_party;
+    if p_pay then
+      if b.reference like 'AJX-%' then update app.rent_request set lister_earnings_cents = coalesce(lister_earnings_cents, 0) + w.cents where number = w.number; end if;
+      v_lines := v_lines || jsonb_build_array(jsonb_build_object('a', '5020', 'cents', app.ledger_base(w.cents, b.currency, v_on)), jsonb_build_object('a', case when b.reference like 'AJT-%' then '2200' else '2000' end, 'party', v_party, 'cents', -app.ledger_base(w.cents, b.currency, v_on)));
+    else
+      if b.reference not like 'AJX-%' then
+        update app.rent_request set lister_earnings_cents = lister_earnings_cents - w.cents where number = w.number;
+        update app.sale_order set lister_earnings_cents = lister_earnings_cents - w.cents where number = w.number;
+      end if;
+      select * into x from app.payout where id = w.payout;
+      if x.amount_cents > w.cents then update app.payout set amount_cents = amount_cents - w.cents, approved_by = null, approved_at = null, updated_at = now() where id = x.id;
+      elsif x.id is not null then
+        update app.payout set status = 'canceled', hold_reason = left('The customer''s payment never came' || coalesce(': ' || p_why, ''), 300), updated_at = now() where id = x.id;
+        -- the rest of it paid the lister's fees
+        if x.amount_cents < w.cents then perform app.back_todo('share-rest:' || x.id, 'Take $' || app.dollars(w.cents - x.amount_cents) || ' off the next payout of the lister of ' || w.number, 'Their earnings on it paid fees they owed us, and the customer''s payment never came.'); end if;
+      end if;
+    end if;
+    -- it stands on no payment any more
+    update app.payout set source_payment = null where id = w.payout and source_payment = b.payment_id;
+  end loop;
+  update app.payment_back set share = case when p_pay then 'pay' else 'keep' end where id = b.id;
+  if p_pay and v_cents > 0 and app.setting_bool('ledger_on') then perform app.ledger_post('lister_cover:' || b.id, 'lister_cover', v_on, b.reference, 'The lister is paid although the payment of ' || b.reference || ' never came', v_lines, app.me()); end if;
+  v_still := app.back_release(b.id, true);
+  if v_still is not null then perform app.back_todo('payout-again:' || b.id, 'Lift the hold on the payout for ' || v_still, 'It was on hold because the payment of ' || b.reference || ' was taken back. That is decided now.'); end if;
+  update app.todo set done_at = now() where subject = 'payment-share:' || b.id and done_at is null;
+  insert into app.audit_log (actor, action, subject, detail) values (app.me()::text, 'payment.lister_share', b.payment_id::text, jsonb_build_object('reference', b.reference, 'paid', p_pay, 'amount_cents', v_cents, 'reason', p_why));
+  perform app.live_bump(array['requests']);
+  return jsonb_build_object('ok', true, 'amount_cents', v_cents);
+end $$;
+
+-- p: do = back (taken back), move (to: another record), ref (bank_ref: its right bank reference), close (back_id: let go of what is open again), share (back_id, pay = true or false: the lister's part after that); reason.
 -- No money moves: only what the books and the records say. What was paid out to the lister with it is held, or Finance is told.
 create function app.d_payment_fix(p jsonb) returns jsonb language plpgsql security definer set search_path = app, pg_temp as $$
 declare y app.payment; q app.rent_request; b app.payment_back; i app.company_invoice; m app.claim; o app.sale_order; t app.tip; s app.instalment; x app.payout; j app.journal; w jsonb; v_do text := coalesce(p ->> 'do', ''); v_why text := nullif(btrim(left(coalesce(p ->> 'reason', ''), 300)), '');
-  v_to text := upper(btrim(coalesce(p ->> 'to', ''))); v_bank text := upper(regexp_replace(coalesce(p ->> 'bank_ref', ''), '\s', '', 'g')); v_ref text; v_k text; v_numbers text[]; v_first uuid; v_title text; v_again boolean := false; v_in boolean := false; v_new uuid; v_target record; v_owed bigint; v_held text[] := '{}'; v_sent text[] := '{}'; v_mail app.bank_receipt; v_parts jsonb;
+  v_to text := upper(btrim(coalesce(p ->> 'to', ''))); v_bank text := upper(regexp_replace(coalesce(p ->> 'bank_ref', ''), '\s', '', 'g')); v_ref text; v_k text; v_numbers text[]; v_first uuid; v_title text; v_again boolean := false; v_in boolean := false; v_new uuid; v_target record; v_owed bigint; v_held text[] := '{}'; v_sent text[] := '{}'; v_mail app.bank_receipt; v_parts jsonb; v_gone text[] := '{}'; v_cents bigint; gone app.rent_request;
 begin
   perform app.need_role('admin', 'finance');
-  if length(coalesce(v_why, '')) < 5 then raise exception 'Say why it is put right.' using errcode = 'P0001'; end if;
+  if v_do <> 'share' and length(coalesce(v_why, '')) < 5 then raise exception 'Say why it is put right.' using errcode = 'P0001'; end if;
   perform pg_advisory_xact_lock(hashtext('app.bank_receipt'));
 
+  if v_do = 'share' then
+    if coalesce(p ->> 'pay', '') not in ('true', 'false') then raise exception 'Choose what to do.' using errcode = 'P0001'; end if;
+    return app.back_decide(app.uuid_of(p, 'back_id'), (p ->> 'pay')::boolean, v_why);
+  end if;
   if v_do = 'close' then
+    select z.reference into v_ref from app.payment_back z where z.id = app.uuid_of(p, 'back_id');
+    perform app.payreq_lock(coalesce(v_ref, ''));
     select * into b from app.payment_back where id = app.uuid_of(p, 'back_id') for update;
     if b.id is null or b.settled_at is not null then raise exception 'That is settled already.' using errcode = 'P0001'; end if;
-    if not b.again then raise exception '% shows what is owed on its own record. Change it there.', b.reference using errcode = 'P0001'; end if;
+    v_k := split_part(b.reference, '-', 1);
+    -- each record stops asking in its own way
+    if v_k = 'AJM' then
+      update app.instalment set status = 'cancelled' where number = b.reference and status in ('due', 'failed') returning * into s;
+      update app.todo set done_at = now() where subject = 'instalment:' || s.id and done_at is null;
+    elsif v_k = 'AJX' then
+      select * into m from app.claim where number = b.reference for update;
+      v_cents := greatest(m.collected_cents, coalesce(m.approved_cents, 0) - b.amount_cents);
+      update app.claim set approved_cents = case when v_cents > 0 then v_cents else approved_cents end, status = case when v_cents > 0 then status else 'withdrawn' end where id = m.id;
+      if v_cents <= m.collected_cents then update app.todo set done_at = now() where subject in ('claim-balance:' || m.id, 'claim-capture:' || m.id) and done_at is null; end if;
+    elsif v_k = 'AJB' then update app.company_invoice set status = 'void' where number = b.reference and status = 'open';
+    elsif v_k = 'AJD' then
+      select * into q from app.rent_request where id = b.request_id for update;
+      perform app.change_let(q.id, q.change_let_go + least(b.amount_cents, greatest(app.change_due_cents(q), 0)));
+      perform app.change_credit_sync(q.id, app.me());
+    end if;
     update app.payment_back set settled_at = now(), closed_why = v_why, closed_by = app.me() where id = b.id;
     update app.payment_request set status = 'canceled' where reference = b.reference and status = 'open';
     update app.todo set done_at = now() where subject in ('etransfer:' || b.reference, 'payment-back:' || b.reference) and done_at is null;
+    perform app.back_ask(b.id);
     insert into app.audit_log (actor, action, subject, detail) values (app.me()::text, 'payment.let_go', b.payment_id::text, jsonb_build_object('reference', b.reference, 'amount_cents', b.amount_cents, 'reason', v_why));
     perform app.live_bump(array['requests']);
-    return jsonb_build_object('ok', true);
+    return jsonb_build_object('ok', true, 'ask', exists (select 1 from app.payment_back z where z.id = b.id and z.share = 'ask'));
   end if;
 
   select * into y from app.payment where id = app.uuid_of(p, 'payment_id');
@@ -701,11 +856,11 @@ begin
 
   -- what it was for, and the rentals, order or tip whose payout stands on it
   if v_k = 'AJC' then
-    select array_agg(r.number order by r.number), (array_agg(r.id order by r.number))[1] into v_numbers, v_first from app.cart_checkout c join app.cart_line l on l.cart_id = c.id join app.rent_request r on r.id = l.request_id where c.number = v_ref and r.payment_id = y.id;
+    select array_agg(r.number order by r.number) filter (where r.status <> 'cancelled'), (array_agg(r.id order by r.number) filter (where r.status <> 'cancelled'))[1], coalesce(array_agg(r.number order by r.number) filter (where r.status = 'cancelled'), '{}') into v_numbers, v_first, v_gone from app.cart_checkout c join app.cart_line l on l.cart_id = c.id join app.rent_request r on r.id = l.request_id where c.number = v_ref and r.payment_id = y.id;
     v_title := 'Cart ' || v_ref;
   elsif v_k = 'AJB' then
     select * into i from app.company_invoice where number = v_ref for update;
-    select array_agg(r.number order by r.number), (array_agg(r.id order by r.number))[1] into v_numbers, v_first from app.rent_request r where r.company_invoice_id = i.id and r.payment_id = y.id;
+    select array_agg(r.number order by r.number) filter (where r.status <> 'cancelled'), (array_agg(r.id order by r.number) filter (where r.status <> 'cancelled'))[1], coalesce(array_agg(r.number order by r.number) filter (where r.status = 'cancelled'), '{}') into v_numbers, v_first, v_gone from app.rent_request r where r.company_invoice_id = i.id and r.payment_id = y.id;
     v_title := 'Invoice ' || v_ref;
   elsif v_k = 'AJS' then select * into o from app.sale_order where number = v_ref for update; v_numbers := array[v_ref]; v_title := o.title;
     if o.payment_id is distinct from y.id or o.status not in ('paid', 'handed_over', 'closed') then raise exception 'This order is returned or cancelled, so its money is settled on the order.' using errcode = 'P0001'; end if;
@@ -715,12 +870,13 @@ begin
     v_numbers := array[q.number]; v_first := q.id; v_title := (select l.title from app.listing l where l.id = q.listing_id);
   end if;
   v_numbers := coalesce(v_numbers, '{}');
-  if exists (select 1 from app.rent_request r where r.number = any (v_numbers) and r.status = 'cancelled') or (v_k = 'AJC' and exists (select 1 from app.cart_checkout c join app.cart_line l on l.cart_id = c.id join app.rent_request r on r.id = l.request_id where c.number = v_ref and r.status = 'cancelled')) then
+  -- of a cart or an invoice the part that still runs is asked again; a cancelled rental on it is not, and its payout waits for a person
+  if (v_k in ('AJC', 'AJB') and cardinality(v_numbers) = 0 and cardinality(v_gone) > 0) or exists (select 1 from app.rent_request r where r.number = any (v_numbers) and r.status = 'cancelled') then
     raise exception 'The rental was cancelled, so its money is settled with the cancellation.' using errcode = 'P0001'; end if;
   if exists (select 1 from app.rental_change d join app.rent_request r on r.id = d.request_id where r.number = any (v_numbers) and d.hand_cents <> 0) then raise exception 'Money for this rental was given back by hand after a price change. Ask an Admin to put it right in Accounting.' using errcode = 'P0001'; end if;
   if exists (select 1 from app.payment_back z where z.reference = v_ref and z.settled_at is null) then raise exception 'An earlier payment of % is still open. Settle that first.', v_ref using errcode = 'P0001'; end if;
-  perform 1 from app.payout z where z.reference = any (v_numbers) order by z.id for update;
-  if exists (select 1 from app.payout z where z.reference = any (v_numbers) and z.status = 'sending') then raise exception 'The lister is being paid right now. Look again in 10 minutes.' using errcode = 'P0001'; end if;
+  perform 1 from app.payout z where z.reference = any (v_numbers || v_gone) order by z.id for update;
+  if exists (select 1 from app.payout z where z.reference = any (v_numbers || v_gone) and z.status = 'sending') then raise exception 'The lister is being paid right now. Look again in 10 minutes.' using errcode = 'P0001'; end if;
 
   -- the payment itself, its link and its bank email
   update app.payment set status = 'canceled', bank_ref = null, note = left('Taken back: ' || v_why || coalesce('. ' || y.note, ''), 500), updated_at = now() where id = y.id;
@@ -729,7 +885,7 @@ begin
   update app.payment_request set status = 'canceled' where reference = v_ref and status = 'open';
   -- each record owes again in its own way
   if v_k = 'AJ' then v_again := true; update app.rent_request set payment_id = null, paid_at = null where id = q.id and payment_id = y.id;
-  elsif v_k = 'AJC' then v_again := true; update app.cart_checkout set payment_id = null where number = v_ref; update app.rent_request set payment_id = null, paid_at = null where number = any (v_numbers) and payment_id = y.id;
+  elsif v_k = 'AJC' then v_again := true; update app.cart_checkout set payment_id = null where number = v_ref; update app.rent_request set payment_id = null, paid_at = null where number = any (v_numbers || v_gone) and payment_id = y.id;
   elsif v_k = 'AJE' then v_again := true; update app.rental_extension set payment_id = null where number = v_ref;
   elsif v_k = 'AJS' then v_again := true; update app.sale_order set payment_id = null, paid_at = null where id = o.id;
   elsif v_k = 'AJT' then update app.tip set status = 'open', payment_id = null, paid_at = null where id = t.id;
@@ -741,11 +897,21 @@ begin
     update app.claim set collected_cents = greatest(collected_cents - y.captured_cents, 0), extra_payment_id = case when extra_payment_id = y.id then null else extra_payment_id end where number = v_ref returning * into m;
     update app.rent_request set lister_earnings_cents = greatest(coalesce(lister_earnings_cents, 0) - y.captured_cents, 0) where id = q.id;
     insert into app.todo (title, priority, source, kind, role, url, subject) values ('Charge ' || v_ref || ': the payment of $' || app.dollars(y.captured_cents) || ' was taken back. The renter can pay it from their rental page', 1, 'claim', 'claim_balance', 'finance', '/staff/claims/' || m.id, 'claim-balance:' || m.id) on conflict (subject) where done_at is null do nothing;
-    v_in := exists (select 1 from app.payout z where z.reference = q.number and z.created_at >= y.created_at and z.status <> 'canceled');
+    -- does the lister have it, or is it in a payout: carried over from the last time, paid by hand (the To do is done), or part of a payout made after it
+    v_in := coalesce((select k.in_payout from app.payment_back k where k.settled_payment = y.id order by k.at desc limit 1), false);
+    if not v_in and app.todo_open('claim-payout:' || m.id) then
+      -- asked for, not paid yet: the lister does not get it now
+      update app.todo set done_at = case when title ~ ' and [0-9.,]+$' then null else now() end, title = case when title ~ ' and [0-9.,]+$' then left(title || '. Not the ' || app.dollars(y.captured_cents) || ' that was taken back', 300) else title end where subject = 'claim-payout:' || m.id and done_at is null;
+    elsif not v_in then
+      v_in := exists (select 1 from app.todo z where z.subject = 'claim-payout:' || m.id and z.done_at >= y.created_at) or exists (select 1 from app.payout z where z.id = q.payout_id and z.created_at >= y.created_at and z.status <> 'canceled');
+    end if;
+    -- a payout that does not hold it goes on
+    if not v_in then v_numbers := '{}'; end if;
   elsif v_k = 'AJD' then perform app.change_put(q.id, v_parts);
   elsif v_k = 'AJB' then
     -- due again from today, so the reminders start over
-    update app.company_invoice set status = 'open', paid_at = null, payment_id = null, reminded_at = null, overdue_at = null, due_on = greatest(due_on, app.toronto_today() + coalesce(app.setting_int('business_remind_days'), 3)) where id = i.id;
+    update app.company_invoice set status = 'open', paid_at = null, payment_id = null, reminded_at = null, overdue_at = null, due_on = greatest(due_on, app.toronto_today() + coalesce(app.setting_int('business_remind_days'), 3)),
+      total_cents = greatest(total_cents - coalesce((select sum(app.invoice_cents(r)) from app.rent_request r where r.number = any (v_gone)), 0), 0), tax_cents = greatest(tax_cents - coalesce((select sum(r.tax_cents) from app.rent_request r where r.number = any (v_gone)), 0), 0) where id = i.id;
     update app.rent_request set payment_id = null, paid_at = null where company_invoice_id = i.id and payment_id = y.id;
   end if;
   insert into app.payment_back (payment_id, reference, party_id, request_id, numbers, title, amount_cents, currency, again, in_payout, method, bank_ref, reason, moved_to, staff_id)
@@ -754,27 +920,30 @@ begin
   delete from app.rental_chase g where g.what = 'balance' and g.request_id in (select r.id from app.rent_request r where r.number = any (v_numbers));
 
   -- the lister: nothing goes out on money that is not there
-  for x in select z.* from app.payout z where z.reference = any (v_numbers) and z.status in ('pending', 'failed', 'held', 'sent') loop
-    if x.status = 'sent' then v_sent := v_sent || x.reference; continue; end if;
-    update app.payout set status = 'held', held_by = case when x.status = 'held' then x.held_by else app.me() end, hold_reason = left('The payment of ' || v_ref || ' was taken back: ' || v_why, 300), updated_at = now() where id = x.id;
-    v_held := v_held || x.reference;
-  end loop;
-  -- earnings that went into our fees have no payout of their own
-  v_sent := v_sent || coalesce((select array_agg(r.number) from app.rent_request r where r.number = any (v_numbers) and r.payout_id is not null and not exists (select 1 from app.payout z where z.reference = r.number)), '{}');
-  if v_k = 'AJX' and not v_in then
-    -- its share goes to the lister apart from the payout (app.owed_paid, app.api_claim_captured)
-    update app.todo set done_at = now() where subject = 'claim-payout:' || m.id and done_at is null;
-    if found then v_sent := '{}'; end if;
-  end if;
+  w := app.back_hold(b.id, v_why);
+  select array(select jsonb_array_elements_text(w -> 'held')), array(select jsonb_array_elements_text(w -> 'sent')) into v_held, v_sent;
   if cardinality(v_held) > 0 then perform app.back_todo('payment-back:' || v_ref, 'The payout for ' || array_to_string(v_held, ', ') || ' is on hold: the payment of ' || v_ref || ' was taken back', 'It can go out after the money is recorded again. Lift the hold on Money then.'); end if;
-  if cardinality(v_sent) > 0 then perform app.back_todo('payout-sent:' || b.id, 'The lister was already paid for ' || array_to_string(v_sent, ', ') || ', and the payment of ' || v_ref || ' was taken back', 'Get the $' || app.dollars(y.captured_cents) || ' from the customer first. If it never comes, agree with the lister what happens with the payout.'); end if;
+  for gone in select r.* from app.rent_request r where r.number = any (v_gone) order by r.number loop
+    -- nothing is given back out of money that did not come
+    update app.todo set done_at = now() where subject in ('refund_hand:' || gone.id, 'company_credit:' || gone.id) and done_at is null;
+    if not found and exists (select 1 from app.todo z where z.subject in ('refund_hand:' || gone.id, 'company_credit:' || gone.id)) then
+      perform app.back_todo('refund-given:' || gone.id, 'Money was given back for the cancelled rental ' || gone.number || ', and the payment of ' || v_ref || ' was taken back', 'Look at what went back to the customer, and get it back if it did.'); end if;
+    if coalesce(gone.lister_earnings_cents, 0) > 0 then
+      insert into app.payment_back (payment_id, reference, party_id, request_id, numbers, title, amount_cents, currency, again, method, bank_ref, reason, staff_id, settled_at, closed_why)
+        values (y.id, v_ref, y.party_id, gone.id, array[gone.number], left('Cancelled rental ' || gone.number, 300), greatest(app.invoice_cents(gone), 1), upper(gone.currency), false, y.method, y.bank_ref, v_why, app.me(), now(), 'The rental was cancelled.') returning id into v_new;
+      w := app.back_hold(v_new, v_why); v_new := null;
+      v_held := v_held || array(select jsonb_array_elements_text(w -> 'held')); v_sent := v_sent || array(select jsonb_array_elements_text(w -> 'sent'));
+      perform app.back_ask((select z.id from app.payment_back z where z.payment_id = y.id and z.request_id = gone.id and z.settled_at is not null order by z.at desc limit 1));
+    end if;
+  end loop;
   -- a tip is a gift: nobody owes it. The row stays open only while a payout waits on it
   if v_k = 'AJT' and cardinality(v_held) = 0 then update app.payment_back set settled_at = now(), closed_why = 'A tip is not owed.' where id = b.id; end if;
 
   -- the books: what was posted is turned round today, in the open month
   select * into j from app.journal where source_key = 'pay:' || y.id;
   if j.id is not null then
-    perform app.ledger_post('payback:' || y.id, 'reversal', app.toronto_today(), j.ref, 'Payment of ' || v_ref || ' was taken back: ' || v_why, (select jsonb_agg(jsonb_build_object('a', l.account_code, 'party', l.party_id, 'cents', l.credit_cents - l.debit_cents)) from app.journal_line l where l.journal_id = j.id), app.me());
+    -- its own kind: the tax report counts it, unlike a correction of a wrong entry
+    perform app.ledger_post('payback:' || y.id, 'payment_reversal', app.toronto_today(), j.ref, 'Payment of ' || v_ref || ' was taken back: ' || v_why, (select jsonb_agg(jsonb_build_object('a', l.account_code, 'party', l.party_id, 'cents', l.credit_cents - l.debit_cents)) from app.journal_line l where l.journal_id = j.id), app.me());
   end if;
 
   if v_do = 'move' then
@@ -799,24 +968,43 @@ end $$;
 create function app.payment_back_settle() returns trigger language plpgsql security definer set search_path = app, pg_temp as $$
 declare b app.payment_back; v_held text;
 begin
-  select * into b from app.payment_back where reference = new.reference and settled_at is null and payment_id <> new.id for update;
-  if b.id is null then return null; end if;
-  if b.again then
-    if new.captured_cents < app.back_owed(b.reference) or app.back_owed(b.reference) = 0 then perform app.paid_for_nothing(new.reference, new.id); return null; end if;
-    if b.reference like 'AJE-%' then update app.rental_extension set payment_id = new.id where number = b.reference;
-    elsif b.reference like 'AJS-%' then update app.sale_order set payment_id = new.id, paid_at = now() where number = b.reference;
-    else
-      update app.cart_checkout set payment_id = new.id where number = b.reference;
-      update app.rent_request set payment_id = new.id, paid_at = now(), paid_notice_at = coalesce(paid_notice_at, now()), payment_mode = case when new.kind = 'manual' then 'manual' else 'card' end where number = any (b.numbers) and status <> 'cancelled' and payment_id is null;
+  for b in select * from app.payment_back z where z.settled_at is null and z.payment_id <> new.id and (z.reference = new.reference
+      -- the rest after a changed price is one amount, whichever number it is paid on
+      or (new.reference like 'AJD-%' and z.reference like 'AJD-%' and z.request_id = (select c.request_id from app.rental_change c where c.number = new.reference) and (select app.change_due_cents(q) from app.rent_request q where q.id = z.request_id) <= 0)) order by z.at for update loop
+    if b.again then
+      if new.captured_cents < app.back_owed(b.reference) or app.back_owed(b.reference) = 0 then perform app.paid_for_nothing(new.reference, new.id); return null; end if;
+      if b.reference like 'AJE-%' then update app.rental_extension set payment_id = new.id where number = b.reference;
+      elsif b.reference like 'AJS-%' then update app.sale_order set payment_id = new.id, paid_at = now() where number = b.reference;
+      else
+        update app.cart_checkout set payment_id = new.id where number = b.reference;
+        update app.rent_request set payment_id = new.id, paid_at = now(), paid_notice_at = coalesce(paid_notice_at, now()), payment_mode = case when new.kind = 'manual' then 'manual' else 'card' end where number = any (b.numbers) and status <> 'cancelled' and payment_id is null;
+      end if;
     end if;
-  end if;
-  update app.payment_back set settled_at = now(), settled_payment = new.id where id = b.id;
-  update app.payout set source_payment = new.id, updated_at = now() where source_payment = b.payment_id;
-  update app.todo set done_at = now() where subject = 'payment-back:' || b.reference and done_at is null;
-  select string_agg(z.reference, ', ' order by z.reference) into v_held from app.payout z where z.reference = any (b.numbers) and z.status = 'held';
-  if v_held is not null then perform app.back_todo('payout-again:' || b.id, b.reference || ' is paid again: lift the hold on the payout for ' || v_held, 'It was on hold because the first payment was taken back.'); end if;
+    update app.payment_back set settled_at = now(), settled_payment = new.id where id = b.id;
+    update app.payout set source_payment = new.id, updated_at = now() where source_payment = b.payment_id and reference = any (b.numbers);
+    update app.todo set done_at = now() where subject in ('payment-back:' || b.reference, 'payout-sent:' || b.id) and done_at is null;
+    v_held := app.back_release(b.id, false);
+    if v_held is not null then perform app.back_todo('payout-again:' || b.id, b.reference || ' is paid again: lift the hold on the payout for ' || v_held, 'It was on hold because the first payment was taken back.'); end if;
+  end loop;
   return null;
 end $$;
+-- a rental that is cancelled owes nothing any more: what was taken back on it ends, and a cart or an invoice asks only for the rest
+create function app.payment_back_cancelled() returns trigger language plpgsql security definer set search_path = app, pg_temp as $$
+declare b app.payment_back; v text[];
+begin
+  for b in select * from app.payment_back z where z.settled_at is null and new.number = any (z.numbers) and split_part(z.reference, '-', 1) not in ('AJX', 'AJT') for update loop
+    v := array_remove(b.numbers, new.number);
+    if cardinality(v) > 0 then
+      update app.payment_back set numbers = v, request_id = (select r.id from app.rent_request r where r.number = any (v) order by r.number limit 1) where id = b.id;
+    else
+      update app.payment_back set settled_at = now(), closed_why = 'The rental was cancelled.' where id = b.id;
+      update app.todo set done_at = now() where subject in ('etransfer:' || b.reference, 'payment-back:' || b.reference) and done_at is null;
+    end if;
+    update app.payment_request set status = 'canceled' where reference = b.reference and status = 'open';
+  end loop;
+  return null;
+end $$;
+create trigger payment_back_cancelled after update of status on app.rent_request for each row when (new.status = 'cancelled' and old.status is distinct from 'cancelled') execute function app.payment_back_cancelled();
 create trigger payment_back_settle after insert or update of status on app.payment for each row when (new.status = 'succeeded' and new.kind in ('charge', 'manual')) execute function app.payment_back_settle();
 -- the receipt of what was paid again
 create function app.payment_back_receipt() returns trigger language plpgsql security definer set search_path = app, pg_temp as $$
@@ -837,14 +1025,19 @@ select pg_temp.patch_fn('app.owed_paid()'::regprocedure, $o$      if q.payout_id
 -- ---- the payout waits
 create function app.payout_back_guard() returns trigger language plpgsql security definer set search_path = app, pg_temp as $$
 begin
+  if exists (select 1 from app.payment_back b where b.share = 'ask' and new.reference = any (b.numbers)) then raise exception 'The payment for % will not come. Decide on Money, under Payments taken back, if the lister is still paid.', new.reference using errcode = 'P0001'; end if;
   if app.back_open(new.reference) then raise exception 'The payment for % was taken back. Record the money first, then pay the lister.', new.reference using errcode = 'P0001'; end if;
+  -- this hold is over, so it says nothing about a later one
+  update app.payment_back set held = held - new.id::text where held ? new.id::text;
   return new;
 end $$;
 create trigger payout_back_new before insert on app.payout for each row execute function app.payout_back_guard();
 create trigger payout_back_go before update of status on app.payout for each row when (new.status in ('pending', 'sending', 'sent') and old.status in ('held', 'failed', 'pending') and new.status is distinct from old.status) execute function app.payout_back_guard();
-select pg_temp.patch_fn('app.lister_withdraw(uuid)'::regprocedure, $o$and app.change_due_cents(rent_request) <= 0$o$, $n$and app.change_due_cents(rent_request) <= 0 and not app.back_open(number)$n$);
-select pg_temp.patch_fn('app.lister_balance(uuid)'::regprocedure, $o$where q.lister_id = p_lister and q.payment_id is not null and ($o$, $n$where q.lister_id = p_lister and (q.payment_id is not null or app.back_owed(q.number) > 0) and ($n$);
+select pg_temp.patch_fn('app.lister_withdraw(uuid)'::regprocedure, $o$payment_id is not null and payout_id is null$o$, $n$(payment_id is not null or app.back_decided(number)) and not app.back_open(number) and payout_id is null$n$);
+select pg_temp.patch_fn('app.lister_balance(uuid)'::regprocedure, $o$where q.lister_id = p_lister and q.payment_id is not null and ($o$, $n$where q.lister_id = p_lister and (q.payment_id is not null or app.back_open(q.number) or app.back_decided(q.number)) and ($n$);
 select pg_temp.patch_fn('app.lister_balance(uuid)'::regprocedure, $o$case when app.change_due_cents(q) > 0 then 'pending'$o$, $n$case when app.change_due_cents(q) > 0 or app.back_open(q.number) then 'pending'$n$);
+select pg_temp.patch_fn('app.lister_balance(uuid)'::regprocedure, $o$and o.paid_at is not null$o$, $n$and (o.paid_at is not null or app.back_open(o.number) or app.back_decided(o.number))$n$);
+select pg_temp.patch_fn('app.lister_balance(uuid)'::regprocedure, $o$when o.status in ('paid', 'handed_over', 'return_asked') then 'pending'$o$, $n$when o.status in ('paid', 'handed_over', 'return_asked') or (o.payout_id is null and app.back_open(o.number)) then 'pending'$n$);
 
 -- ---- it owes again everywhere
 select pg_temp.patch_fn('app.owed_cents(text)'::regprocedure, $o$  end, 0)::bigint$o$, $n$  end, 0)::bigint + app.back_owed(p_ref)$n$);
@@ -878,11 +1071,11 @@ select pg_temp.patch_fn('app.api_owed_begin(jsonb)'::regprocedure, $o$begin
   select * into q$o$, $n$begin
   if app.back_owed(v_ref) > 0 then return app.back_begin(p); end if;
   select * into q$n$);
-select pg_temp.patch_fn('app.rental_ready(app.rent_request, text)'::regprocedure, $o$app.change_due_cents(q) > 0 as rest)$o$, $n$app.change_due_cents(q) > 0 or app.back_open(q.number) as rest)$n$);
-select pg_temp.patch_fn('app.rental_ready(app.rent_request, text)'::regprocedure, $o$when f.rest then 'The price changed after it was paid, and the rest is still open.'$o$, $n$when app.back_open(q.number) then 'A payment was taken back, so it is open again.' when f.rest then 'The price changed after it was paid, and the rest is still open.'$n$);
-select pg_temp.patch_fn('app.deposit_blockers(uuid)'::regprocedure, $o$    union all select 3, 'cash',$o$, $n$    union all select 2, 'owed', 'A payment was taken back and is not paid again', null, min(k.at), null from app.payment_back k join app.rent_request r on r.number = any (k.numbers) where r.id = p_request and r.status <> 'cancelled' and k.settled_at is null having count(*) > 0
+select pg_temp.patch_fn('app.rental_ready(app.rent_request, text)'::regprocedure, $o$app.change_due_cents(q) > 0 as rest)$o$, $n$app.change_due_cents(q) > 0 or app.back_due(q.number) as rest)$n$);
+select pg_temp.patch_fn('app.rental_ready(app.rent_request, text)'::regprocedure, $o$when f.rest then 'The price changed after it was paid, and the rest is still open.'$o$, $n$when app.back_due(q.number) then 'A payment was taken back, so it is open again.' when f.rest then 'The price changed after it was paid, and the rest is still open.'$n$);
+select pg_temp.patch_fn('app.deposit_blockers(uuid)'::regprocedure, $o$    union all select 3, 'cash',$o$, $n$    union all select 2, 'owed', 'A payment was taken back and is not paid again', null, min(k.at), null from app.payment_back k join app.rent_request r on r.number = any (k.numbers) or r.id = k.request_id where r.id = p_request and r.status <> 'cancelled' and k.settled_at is null having count(*) > 0
     union all select 3, 'cash',$n$);
-select pg_temp.patch_fn('app.d_request_change(jsonb)'::regprocedure, $o$  v_paid := q.status not in ('offered', 'accepted') and$o$, $n$  if app.back_open(q.number) then raise exception 'A payment on this rental was taken back. Record the money again first, then change the price.' using errcode = 'P0001'; end if;
+select pg_temp.patch_fn('app.d_request_change(jsonb)'::regprocedure, $o$  v_paid := q.status not in ('offered', 'accepted') and$o$, $n$  if app.back_due(q.number) then raise exception 'A payment on this rental was taken back. Record the money again first, then change the price.' using errcode = 'P0001'; end if;
   v_paid := q.status not in ('offered', 'accepted') and$n$);
 -- an order whose payment was taken back: it is not handed over, and there is nothing to refund
 select pg_temp.patch_fn('app.api_sale_act(jsonb)'::regprocedure, $o$    update app.sale_order set status = 'handed_over'$o$, $n$    if app.back_owed(o.number) > 0 then raise exception 'We are checking the payment of this order. Wait with the handover until it says paid.' using errcode = 'P0001'; end if;
@@ -908,9 +1101,9 @@ select pg_temp.patch_fn('app.d_etransfers(jsonb)'::regprocedure, $o$x.intent_id 
     -- what a person or a bank email recorded, which Finance can put right
     'recorded', (select coalesce(jsonb_agg(jsonb_build_object('id', y.id, 'reference', y.reference, 'payer', a.name, 'amount_cents', y.amount_cents, 'method', y.method, 'bank_ref', y.bank_ref, 'note', y.note, 'at', y.created_at, 'by', s.name, 'from_email', exists (select 1 from app.bank_receipt b where b.payment_ref = y.id::text)) order by y.created_at desc), '[]'::jsonb)
       from (select * from app.payment where kind = 'manual' and status = 'succeeded' and refunded_cents = 0 order by created_at desc limit 60) y left join app.account a on a.id = y.party_id left join app.staff s on s.id = y.recorded_by),
-    'back', (select coalesce(jsonb_agg(jsonb_build_object('id', b.id, 'reference', b.reference, 'title', b.title, 'payer', a.name, 'amount_cents', b.amount_cents, 'currency', b.currency, 'again', b.again and b.settled_at is null, 'owed_cents', app.back_owed(b.reference), 'reason', b.reason, 'moved_to', b.moved_to, 'bank_ref', b.bank_ref, 'at', b.at, 'by', s.name,
-        'settled_at', b.settled_at, 'paid_again', b.settled_payment is not null, 'closed_why', b.closed_why, 'request_id', b.request_id) order by b.settled_at is not null, b.at desc), '[]'::jsonb)
-      from (select * from app.payment_back order by settled_at is not null, at desc limit 60) b left join app.account a on a.id = b.party_id left join app.staff s on s.id = b.staff_id));$n$);
+    'back', (select coalesce(jsonb_agg(jsonb_build_object('id', b.id, 'reference', b.reference, 'title', b.title, 'payer', a.name, 'amount_cents', b.amount_cents, 'currency', b.currency, 'owed_cents', case when b.settled_at is null then app.back_left(b.reference) else 0 end, 'share', b.share, 'share_cents', case when b.share = 'ask' then (select sum(w.cents) from app.back_waits(b) w) end, 'reason', b.reason, 'moved_to', b.moved_to, 'bank_ref', b.bank_ref, 'at', b.at, 'by', s.name,
+        'settled_at', b.settled_at, 'paid_again', b.settled_payment is not null, 'closed_why', b.closed_why, 'request_id', b.request_id) order by b.settled_at is not null and b.share is distinct from 'ask', b.at desc), '[]'::jsonb)
+      from (select * from app.payment_back order by settled_at is not null and share is distinct from 'ask', at desc limit 60) b left join app.account a on a.id = b.party_id left join app.staff s on s.id = b.staff_id));$n$);
 create function app.d_bank_receipts(p jsonb) returns jsonb language sql stable security definer set search_path = app, pg_temp as $$ select app.bank_receipt_list(app.me()) $$;
 create function app.d_bank_receipt_settle(p jsonb) returns jsonb language plpgsql security definer set search_path = app, pg_temp as $$
 begin
@@ -931,10 +1124,10 @@ do $$
 declare f regprocedure;
 begin
   for f in select p.oid::regprocedure from pg_proc p where p.pronamespace = 'app'::regnamespace and (p.proname like '\_bank\_%' or p.proname like 'bank\_receipt\_%' or p.proname like 'payment\_back\_%' or p.proname like 'd\_bank\_receipt%'
-      or p.proname in ('_mail_numbers', 'back_owed', 'back_open', 'paid_how', 'back_todo', 'owed_open', 'd_etransfer_declined', 'payment_fix_who', 'd_payment_fix', 'payout_back_guard', 'back_view', 'back_begin')) loop
+      or p.proname in ('_mail_numbers', 'back_owed', 'back_open', 'back_due', 'back_decided', 'back_left', 'back_share', 'back_waits', 'back_hold', 'back_release', 'back_ask', 'back_decide', 'change_let', 'change_gap_cents', 'paid_how', 'back_todo', 'owed_open', 'd_etransfer_declined', 'payment_fix_who', 'd_payment_fix', 'payout_back_guard', 'back_view', 'back_begin')) loop
     execute format('revoke all on function %s from public, anon, authenticated, service_role', f);
   end loop;
 end $$;
 insert into app.push_code (code, topic, urgent, why) values ('renter_etransfer_declined', 'money', false, null), ('renter_payment_corrected', 'money', false, null);
 grant execute on function app.bank_receipt_take(jsonb), app.bank_receipt_tick(), app.bank_receipt_ai_due(), app.bank_receipt_ai_said(jsonb), app.bank_receipt_notices() to service_role;
-update app.schema_marker set version = 266, applied_at = now();
+update app.schema_marker set version = 268, applied_at = now();
