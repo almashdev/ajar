@@ -62,7 +62,7 @@ export default async function AccountDetail({ params }: { params: Promise<{ id: 
           <p className="small muted">For helping with onboarding. Every change you make is logged with your name. Payments, payouts and passwords stay read-only, and the member is not told you looked.</p></Form></div></details> : null}
       {log.length ? <><h2>Opened by an Admin</h2><Table label="Opened by an Admin" head={['Admin', 'Why', 'When', 'Changes']} rows={log.map((x) => [x.staff, x.reason, when(x.started_at), String(x.calls)])} /></> : null}
       <h2>Listings</h2>
-      <Table head={['Listing', 'Status']} rows={a.listings.map((l) => [l.slug ? <Link key="l" href={`/listing/${l.slug}`}>{l.title}</Link> : l.title || 'Untitled draft', STATUS_WORDS[l.status] ?? l.status])} empty="No listings." />
+      <Table head={['Listing', 'Status']} rows={a.listings.map((l) => [l.slug && l.status === 'published' ? <Link key="l" href={`/listing/${l.slug}`}>{l.title}</Link> : l.title || 'Untitled draft', STATUS_WORDS[l.status] ?? l.status])} empty="No listings." />
       <h2>Rent requests</h2>
       <Table head={['Request', 'As', 'Status', 'Sent']} rows={a.requests.map((r) => [<Link key="r" href={`/staff/requests/${r.id}`}>{r.number}</Link>, plainWords(r.as), STATUS_WORDS[r.status] ?? r.status, when(r.created_at)])} empty="No requests." />
     </>
