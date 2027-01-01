@@ -16,7 +16,7 @@ import { learn } from '@/features/learn/server';
 import { learnSetup } from '@/features/learn/actions';
 import { deck } from '@/content/deck';
 import { investorNews } from '@/content/investor-news';
-import { money, when } from '@/lib/format';
+import { day, money, when } from '@/lib/format';
 import { formData, refuse, type Ctx } from '../registry';
 import { button, card, chips, download, email, form, h2, kv, link, list, long, note, p, page, q, quiet, req, select, text, toggle, viaRedirect, dos } from '../staff/kit';
 import { lensBlocks } from '../staff/growth';
@@ -157,8 +157,8 @@ page({
 
 page({
   route: '/admin/deck', admin: true,
-  get: async () => ({ title: deck.title, blocks: [...(deck.asOf ? [quiet(`As of ${deck.asOf}`)] : []), ...deck.slides.flatMap((s): Block[] => [h2(s.title),
-    ...(s.kind === 'title' ? [p(s.subtitle ?? '')] : s.kind === 'points' ? [{ t: 'bullets' as const, items: s.points }] : s.kind === 'text' ? [p(s.body)] : s.kind === 'figures' ? [{ t: 'stats' as const, items: s.figures.map((f) => ({ label: `${f.label} (${f.source})`, value: f.value })) }]
+  get: async () => ({ title: deck.title, blocks: [...(deck.asOf ? [quiet(`As of ${day(deck.asOf)}`)] : []), ...deck.slides.flatMap((s): Block[] => [h2(s.title),
+    ...(s.kind === 'title' ? [p(s.subtitle ?? '')] : s.kind === 'points' ? [{ t: 'bullets' as const, items: s.points }] : s.kind === 'text' ? [p(s.body)] : s.kind === 'figures' ? [{ t: 'stats' as const, items: s.figures.map((f) => ({ label: f.label, value: f.value })) }]
       : investorNews.slice(0, s.count ?? 4).map((u) => card([{ t: 'h3', text: u.title }, quiet(u.date ?? ''), p(u.summary), { t: 'bullets', items: u.points }]))),
     ...(s.note ? [quiet(s.note)] : [])])] })
 });

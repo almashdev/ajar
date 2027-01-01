@@ -9,6 +9,7 @@ type R = Record<string, unknown>;
 const list = (v: unknown): R[] => (Array.isArray(v) ? (v as R[]) : []);
 const num = (v: unknown) => Number(v ?? 0);
 const dollars = (v: unknown) => Math.round(num(v)) / 100;
+const month = (v: string) => (/^\d{4}-\d{2}$/.test(v) ? new Date(`${v}-15T12:00:00Z`).toLocaleDateString('en-CA', { month: 'long', year: 'numeric', timeZone: 'UTC' }) : v);
 const txt = (v: unknown) => (v === null || v === undefined ? '' : String(v));
 const date = (v: unknown) => txt(v).slice(0, 10);
 
@@ -22,7 +23,7 @@ export function reportTables(d: R, forSheet = false): ReportTable[] {
       return [
         t('Totals', ['Measure', 'Value'], [['Paid rentals', num(s.rentals)], ['Renters paid', $(s.total_cents)], ['Rental prices', $(s.rental_cents)], ['Service fees', $(s.fee_cents)], ['Tax', $(s.tax_cents)],
           ['Commission', $(s.commission_cents)], ['Listers keep', $(s.lister_cents)], ['Paid from wallets', $(s.wallet_cents)], ['Refunded', $(s.refund_cents)]]),
-        t('By month', ['Month', 'Rentals', 'Renters paid', 'Commission'], list(d.by_month).map((r) => [txt(r.month), num(r.rentals), $(r.total_cents), $(r.commission_cents)])),
+        t('By month', ['Month', 'Rentals', 'Renters paid', 'Commission'], list(d.by_month).map((r) => [month(txt(r.month)), num(r.rentals), $(r.total_cents), $(r.commission_cents)])),
         t('Top listers', ['Lister', 'Rentals', 'Rental prices', 'Commission'], list(d.top_listers).map((r) => [txt(r.name), num(r.rentals), $(r.rental_cents), $(r.commission_cents)])),
         t('Top categories', ['Category', 'Rentals', 'Rental prices'], list(d.top_categories).map((r) => [txt(r.name), num(r.rentals), $(r.rental_cents)]))];
     }
