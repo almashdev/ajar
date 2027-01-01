@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
     inputs:
       devices: { description: 'JSON list of iphone, ipad, duo', type: string, default: '["iphone","ipad"]' }
-      only: { description: 'Roles with commas, empty for all: guest,renter,lister,investor,admin,support,trust_safety,finance,marketing', type: string, default: '' }
+      only: { description: 'Roles with commas, empty for all: guest,renter,lister,investor,admin,support,trust_safety,finance,marketing. With films: film names, such as renter-asks,lister-adds', type: string, default: '' }
       films: { description: 'Films of the app at work instead of the pictures: one job for each role (iPhone only)', type: boolean, default: false }
       mac: { description: 'macos-26, or macos-26-intel when no macos-26 is free (slower); the iPhone Duo always takes xcode-27', type: string, default: macos-26 }
 permissions: { contents: read }
@@ -122,7 +122,7 @@ jobs:
         run: curl -fsSL -o maestro.zip "https://github.com/mobile-dev-inc/maestro/releases/download/cli-$MAESTRO/maestro.zip" && unzip -q maestro.zip -d "$RUNNER_TEMP"
       - name: Films of the app at work
         if: always() && inputs.films
-        env: { DATABASE_URL: 'postgres://postgres@127.0.0.1:55408/ajar_sim', MAESTRO_CLI_NO_ANALYTICS: '1' }
+        env: { FILMS: '${{ inputs.only }}', DATABASE_URL: 'postgres://postgres@127.0.0.1:55408/ajar_sim', MAESTRO_CLI_NO_ANALYTICS: '1' }
         run: PATH="$RUNNER_TEMP/maestro/bin:$(brew --prefix postgresql@17)/bin:$PATH" bash apps/ajar-native/scripts/sim/films/run.sh look/films
       - name: Typing, and one photo
         if: always() && !inputs.films

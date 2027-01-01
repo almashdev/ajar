@@ -22,7 +22,8 @@ once() { # once <film>
   wait $job; local rc=$?; [ -z "$cam" ] || { kill -INT $cam; wait $cam 2> /dev/null; }
   cat /tmp/film.log; return $rc
 }
-film() { # film <name> <role>: once more when the tool itself never started the app
+film() { # film <name> <role>: once more when the tool itself never started the app. FILMS="a,b" records only those
+  case ",${FILMS:-$1}," in *",$1,"*) ;; *) return ;; esac
   once "$1" "$2" || { ! grep -q 'Launch app .*COMPLETED' /tmp/film.log && once "$1" "$2"; } || { echo "::error::$1 stopped"; xcrun simctl io "$id" screenshot "$out/$1-stopped.png"; maestro hierarchy > "$out/$1-stopped.json" 2> /dev/null; bad=1; }
 }
 film renter-asks renter; film lister-answers lister; film renter-signs renter
