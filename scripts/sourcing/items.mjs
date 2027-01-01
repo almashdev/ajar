@@ -34,6 +34,9 @@ async function one(s) {
   if (Date.now() - said > 60_000) { said = Date.now(); console.error(JSON.stringify({ progress: sum.sites, items: sum.items, mb: Math.round(process.memoryUsage().rss / 1e6) })); }
 }
 try {
+  // the weekly run uses a copy of these files (platform infra/jobs/ajar): an old copy must never undo what a newer reader found
+  const [{ newest }] = await sql`select coalesce(max(site_reader), 0)::int as newest from app.source_business`;
+  if (newest > ITEMS_READER) throw new Error(`reader ${ITEMS_READER} is older than reader ${newest}, which read these websites last: copy scripts/sourcing to infra/jobs/ajar`);
   let on = true; const seen = new Set();
   while (on && Date.now() < until) {
     const due = await call('source_sites_due', { limit: 400, ...(days ? { days } : {}), ...(region ? { region } : {}) });
