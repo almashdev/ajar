@@ -20,13 +20,16 @@ import { Crumbs } from '@/features/site/parts';
 import { todayIso, torontoTime } from '@/lib/dates';
 import { currentAccount } from '@/server/account';
 import { askItem } from '@/server/actions/sourcing';
+import { Picked } from '@/features/pick/Picked';
+import { kindOf, readPick } from '@/features/pick/words';
+import type { SP } from '@/features/feed/query';
 import { whereNow } from '@/server/feed';
 import { aroundItem, kmTo, readItem } from '@/server/item';
 import { boot, setting } from '@/server/site';
 
 // One item of a rental shop, laid out as an item of a marketplace: picture, price, where, and more like it. A renter
 // requests it on Ajar in short steps (REQ-051, REQ-052): no way to reach the business, and no account needed first. Not for search engines: the shop's page is.
-type P = { params: Promise<{ item: string }>; searchParams: Promise<{ sent?: string }> };
+type P = { params: Promise<{ item: string }>; searchParams: Promise<SP> };
 export async function generateMetadata({ params }: P) {
   const d = await readItem((await params).item);
   return { title: `${d ? `${d.title}, ${d.x.place}` : 'Item'} | Ajar`, robots: { index: false, follow: true } };
@@ -40,7 +43,7 @@ export default async function ItemPage({ params, searchParams }: P) {
   if (!d) notFound();
   const { x, r, shop, title, picture } = d, [me, b, { own, similar }] = await Promise.all([currentAccount(), boot(), aroundItem(d)]);
   const here = await whereNow(r, b), km = kmTo(d, here);
-  const { main } = rates(x), rows = priceRows(x), days = comingWeekend(todayIso(), torontoTime()), [sentHead, sentText] = SENT;
+  const { main } = rates(x), rows = priceRows(x), asked = readPick(sp), pick = kindOf(sp.pick), days = asked.start ? [asked.start, asked.end] : comingWeekend(todayIso(), torontoTime()), [sentHead, sentText] = SENT;
   const grids = <><Grid id="own-items" title={`More from ${x.business}`} rows={own} more={{ href: `/shops/${x.slug}`, label: 'See all' }} /><Grid id="similar-items" title="Similar items nearby" rows={similar} more={{ href: `/rent/${x.category_id}/${x.place_id}`, label: 'See all' }} /></>;
   const facts: Array<[string, React.ReactNode]> = [['Kind', x.category], ['Rented by', <Link key="s" href={`/shops/${x.slug}`}>{x.business}</Link>], ['Where', shop ? whereOf(shop) : x.place]];
   if (sp.sent) return (
@@ -54,6 +57,7 @@ export default async function ItemPage({ params, searchParams }: P) {
   return (
     <div className="wrap">
       <Crumbs trail={[['Home', '/'], [x.category, `/rent/${x.category_id}`], [x.place, `/rent/${x.category_id}/${x.place_id}`], [title]]} />
+      <Picked sp={sp} />
       <div className="ip">
         <SitePhotos key={x.id} title={title} photos={x.photos} from={x.photo_from} mine={`/shops/${x.slug}#claim`}>
           <figure className="ip-ph">{picture ? <><img src={picture.src} alt={picture.alt} width={1200} height={900} fetchPriority="high" /><figcaption data-testid="example-photo"><b>{exampleNote(picture.src)}</b>{picture.credit ? <small>{picture.credit.url ? <a href={picture.credit.url} rel="noopener nofollow" target="_blank">{picture.credit.text}</a> : picture.credit.text}. <Link href="/photo-credits">Photo credits</Link></small> : null}</figcaption></> : null}</figure>
@@ -67,13 +71,13 @@ export default async function ItemPage({ params, searchParams }: P) {
           <section id="ask" className="card ip-ask" aria-labelledby="ask-h">
             <h2 id="ask-h">Request this item</h2>
             <Form action={askItem} submit="Send request" submitClass="rqs-send" testId="ask-form" capture="item_ask" about={`/request/${x.id}`} started={!!me}>
-              <input type="hidden" name="item_id" value={x.id} />
+              <input type="hidden" name="item_id" value={x.id} />{pick ? <input type="hidden" name="pick" value={pick} /> : null}
               <div className="hp" aria-hidden="true"><label>Website<input type="text" name="website" tabIndex={-1} autoComplete="off" /></label></div>
               <RequestSteps steps={[
-                { title: 'Your dates', body: <><AskDates rates={x} min={todayIso()} start={days[0]} end={days[1]} /><AskWhen /></> },
+                { title: 'Your dates', body: <><AskDates rates={x} min={todayIso()} start={days[0]!} end={days[1]!} /><AskWhen /></> },
                 { title: 'Your details', body: <AskDetails me={me} /> }]} />
               {me ? null : <Turnstile />}
-              <KeepDraft id={`ask-${x.id}`} />
+              {/* the days of a pick are not replaced by those of an earlier visit */}<KeepDraft id={asked.start ? `ask-${x.id}-${asked.start}-${asked.end}` : `ask-${x.id}`} />
             </Form>
           </section>
         </div>

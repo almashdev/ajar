@@ -6,6 +6,8 @@ import { boot, collections, featuredHome, homeSlides, promoLive, setting, t } fr
 import { JsonLd } from '@/features/site/parts';
 import { allTowns, countIn } from '@/features/shops/match';
 import { readShops } from '@/server/shops';
+import { PickRow } from '@/features/pick/PickRow';
+import { whereNow } from '@/server/feed';
 import { ForYou } from '@/features/home/ForYou';
 import { Feed } from '@/features/feed/Feed';
 import { filtered, readQuery, type SP } from '@/features/feed/query';
@@ -29,9 +31,9 @@ export default async function Home({ searchParams }: { searchParams: Promise<SP>
     <div className="wrap wrap--feed">
       <JsonLd />
       <Feed base="/" boot={b} sr={sr} q={readQuery(sp)} h1={t(b, 'home.h1', 'Rent anything from people nearby')} paid={feat}
-        pills={promo || slides.length ? <ul className="feed-strip" aria-label="Highlights" data-testid={slides.length ? 'home-slides' : undefined}>
+        pills={<><PickRow here={await whereNow(sr, b, readQuery(sp).place)} />{promo || slides.length ? <ul className="feed-strip" aria-label="Highlights" data-testid={slides.length ? 'home-slides' : undefined}>
           {promo ? <li data-testid="promo-live"><strong>{promo.label ?? 'Money off your rental'}: {promo.kind === 'flat' ? money(promo.value) : `${promo.value}%`} off{promo.kind === 'fee_percent' ? ' the service fee' : ''}</strong> with the code <strong>{promo.code}</strong>, until {day(promo.expires_at)}</li> : null}
-          {slides.slice(0, 6).map((x) => <li key={x.id}><Link href={x.href}><b>{x.title}</b>{x.body ? <span> {x.body}</span> : null}</Link></li>)}</ul> : null}>
+          {slides.slice(0, 6).map((x) => <li key={x.id}><Link href={x.href}><b>{x.title}</b>{x.body ? <span> {x.body}</span> : null}</Link></li>)}</ul> : null}</>}>
         <ForYou />
         {cols.length ? <><h2>Collections</h2><ul className="chips">{cols.slice(0, 8).map((c) => <li key={c.slug}><Link href={`/collections/${c.slug}`}>{c.title}</Link></li>)}<li><Link href="/collections">Every collection</Link></li></ul></> : null}
         <h2>Popular areas</h2>

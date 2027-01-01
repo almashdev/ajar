@@ -474,3 +474,12 @@ How to use this file:
 - Owner: "the process for book in a jar still strongly suggests them to contact the business directly and not book through us, which is not the right way to do this. And it makes it seem like we're asking them about the item that's available for rent. Instead, it should just be a request, a simple request for the item on the dates and their information with steps, just like Karma Cars. And then, after that, in the back end, we do everything. You don't have to give customers an information overload. That's just annoying. And it defeats our business model."
 - Rule: a renter requests an item in short steps (dates, their details, done), built once in the kit. No page, button, message, email or app screen words it as a question about availability, suggests contacting the business, or explains how it works behind the scenes. One short line after sending.
 - Done when: live on website and app, at phone size, with the steps from search and from a search engine landing page; old /ask links redirect.
+
+### REQ-053 Rent by kind: pick "drill" or "party tent", we pick the item (platform REQ-148)
+- Status: in progress
+- Proof: db/migrations/0257_by_category.sql, db/migrations/0262_pick_whole_items.sql, src/server/pick.ts, src/app/(site)/pick/page.tsx, src/server/mobile-views/public/pick.ts
+- Test: db/tests/99_zzzzzzzzzzzzzzzzzzzzzzzzz_by_category.sql, tests/browser/shops.spec.ts
+- Asked: Dec 31 2026 17:10 UTC (Toronto 12:10 pm), for every business
+- Owner: "we need a feature across all Almash builds ... to have a book or purchase by category. So, for example, for Zillions, it would be t-shirt, and you can just pick the cheapest t-shirt. We'll pick it for you."
+- Rule: a renter picks a kind of thing and the days, near the town they chose, and lands on the item with the lowest price a day that fits, the whole thing and never a part, a service or a game for it (Jan 1: "Ladder" had picked a ladder frame), with the days filled in. The price shows before they send. The request stays the same short request (REQ-052). If the item has to change, the next one is of the same kind, and a dearer one only after the renter says yes. A kind with nothing near says so, and Support gets one To do. Cars are picked on the cars page.
+- Done when: live on the website and in the app, a kind opens our pick with its price and days filled in, a request from it is passed on only to the same kind, and a kind with nothing says so.

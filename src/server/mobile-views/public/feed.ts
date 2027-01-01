@@ -16,6 +16,8 @@ import { drawn, paidRow, readFacets, readFeed, whereNow } from '@/server/feed';
 import { aroundItem, kmTo, readItem } from '@/server/item';
 import { itemsPage, readShops, readStock } from '@/server/shops';
 import { boot, promoted, type Card } from '@/server/site';
+import { kindOf } from '@/features/pick/words';
+import { pickedNote } from './pick-note';
 import { caught, gone, run, view, type Ctx, done } from '../registry';
 import { noteBlocks, sendShopNote, sendWanted, SHOPS_CREDIT, townOptions, wantedBlocks } from './shops';
 
@@ -146,7 +148,7 @@ view({
 
 const shopMap = (s: { name: string; place: string; lat: number | string | null; lng: number | string | null } | undefined): Block[] => (s && s.lat !== null && s.lng !== null ? [{ t: 'places', title: 'The area', center: { lat: Number(s.lat), lng: Number(s.lng) }, zoomKm: 3, markers: [{ lat: Number(s.lat), lng: Number(s.lng), title: s.name, detail: s.place, main: true }], credit: 'OpenStreetMap contributors' }] : []);
 // step one of the app's request travels in the address of step two: no personal data in it (the delivery address is asked there)
-const STEP_ONE = ['start', 'end', 'time_from', 'time_to', 'handover', 'quantity'];
+const STEP_ONE = ['start', 'end', 'time_from', 'time_to', 'handover', 'quantity', 'pick'];
 view({
   route: '/request/:item', auth: 'public',
   get: async (c): Promise<ViewDoc> => {
@@ -159,7 +161,7 @@ view({
       return { title: head, blocks: [{ t: 'note', tone: 'ok', text }, { t: 'button', label: 'See my requests', kind: 'primary', to: '/account/leads' }, ...like] };
     }
     const here = await whereNow(r, b, c.member?.place_id ?? undefined), km = kmTo(d, here), { main, others } = rates(x), days = comingWeekend(todayIso(), torontoTime());
-    return { title, blocks: [
+    return { title, blocks: [...pickedNote(c.query),
       ...(x.photo_from && x.photos.length ? [...x.photos.map((src, i): Block => ({ t: 'image', src: abs(src), alt: x.photos.length > 1 ? `${title}, photo ${i + 1}` : title, ratio: 4 / 3 })),
         { t: 'rich', quiet: true, parts: [{ text: 'Photo: ' }, { text: x.photo_from.name }, { text: '. ' }, { text: 'Your photos? Remove them', to: `/shops/${x.slug}` }] } as Block]
         : picture ? [{ t: 'image', src: abs(picture.src.endsWith('.svg') ? picture.small : picture.src), alt: picture.alt, ratio: 4 / 3 } as Block, quiet(`${exampleNote(picture.src)}.${picture.credit ? ` ${picture.credit.text}` : ''}`)] : []),
@@ -167,8 +169,8 @@ view({
       quiet(`${shop ? whereOf(shop) : x.place}${awayText(km, here, x.place)}`),
       { t: 'h2', text: 'Request this item' },
       // two short steps, as on the website (REQ-052): the dates, then the details
-      ...(!c.member ? [{ t: 'button', label: 'Request this item', kind: 'primary', to: `/sign-in?next=${encodeURIComponent(`/request/${x.id}`)}` } as Block]
-        : !c.query.get('start') || c.query.get('edit') ? [quiet('Step 1 of 2: your dates'), { t: 'form', id: 'dates', submit: { act: 'next', label: 'Continue', params: { item_id: x.id } }, fields: [{ id: 'start', kind: 'date', label: 'First day', required: true, value: c.query.get('start') ?? days[0] }, { id: 'end', kind: 'date', label: 'Last day', required: true, value: c.query.get('end') ?? days[1] },
+      ...(!c.member ? [{ t: 'button', label: 'Request this item', kind: 'primary', to: `/sign-in?next=${encodeURIComponent(`/request/${x.id}${c.query.size ? `?${c.query}` : ''}`)}` } as Block]
+        : !c.query.get('start') || c.query.get('edit') ? [quiet('Step 1 of 2: your dates'), { t: 'form', id: 'dates', submit: { act: 'next', label: 'Continue', params: { item_id: x.id, pick: kindOf(c.query.get('pick') ?? '') } }, fields: [{ id: 'start', kind: 'date', label: 'First day', required: true, value: c.query.get('start') ?? days[0] }, { id: 'end', kind: 'date', label: 'Last day', required: true, value: c.query.get('end') ?? days[1] },
           { id: 'time_from', kind: 'select', label: 'Pickup time', value: c.query.get('time_from') ?? '10:00', options: TIMES.map(([value, label]) => ({ value, label })) }, { id: 'time_to', kind: 'select', label: 'Return time', value: c.query.get('time_to') ?? '17:00', options: TIMES.map(([value, label]) => ({ value, label })) },
           { id: 'handover', kind: 'select', label: 'How do you want it?', value: c.query.get('handover') ?? 'pickup', options: [{ value: 'pickup', label: 'I will pick it up' }, { value: 'delivery', label: 'Deliver it to me, if it can be' }] },
           { id: 'quantity', kind: 'number', label: 'How many', required: true, value: c.query.get('quantity') ?? '1' }] } as Block]
