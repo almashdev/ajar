@@ -1,3 +1,4 @@
+import { stop } from '@almash/kit/time';
 import 'server-only';
 import { questionState, type Question, type Review } from '@/features/staff/reviews';
 import type { Block } from '@almash/kit/native-app/view';
@@ -60,7 +61,7 @@ page({
       ...(act ? [a.suspended ? button('Lift the suspension', 'account_suspend', { id, on: 'false' }) : form('suspend', 'account_suspend', 'Suspend account', [text('reason', 'Reason', '', req)], { id, on: 'true' }, 'Suspend this account? It is signed out at once.')] : []),
       ...(act || may(c, 'support') ? a.person_only ? [note('warn', `Only a person writes to this customer. ${a.person_only_why ?? ''}`.trim()), button('Let the site write again', 'account_person_only', { id, on: 'false' })]
         : [form('person-only', 'account_person_only', 'Only a person writes to them', [text('reason', 'Why (reminders, news, texts, alerts and agents stop)', '', req)], { id, on: 'true' })] : []),
-      ...(risk ? [h2('Risk panel'), quiet(`Score ${risk.score}: Watch 1, Look now 2, Act 3.`), ...(risk.fraud_at ? [note('bad', `Removed as fraud on ${when(risk.fraud_at)}.`)] : []),
+      ...(risk ? [h2('Risk panel'), quiet(`Score ${risk.score}: Watch 1, Look now 2, Act 3.`), ...(risk.fraud_at ? [note('bad', `Removed as fraud on ${stop(when(risk.fraud_at))}`)] : []),
         risk.flags.length ? { t: 'bullets' as const, items: risk.flags.map((f) => `${LEVEL[f.level]}: ${f.text}`) } : quiet('No warning signs.'),
         kv([['Account age', plural(risk.age_days, 'day')], ['ID', risk.id ? `${risk.id.status}${risk.id.valid_until ? `, good until ${day(risk.id.valid_until)}` : ''}` : 'Not sent'], ['Card payments', `${risk.payments.paid} paid (${money(risk.payments.paid_cents)}), ${risk.payments.failed} failed, ${money(risk.payments.refunded_cents)} refunded`],
           ['Disputes and claims', `${plural(risk.disputes, 'dispute')}, ${plural(risk.claims, 'claim')}`], ['Cancelled by them', risk.cancelled], ['Late returns', risk.late], ['Rated by listers', risk.rating.count ? `${risk.rating.average} of 5 from ${risk.rating.count}` : 'No ratings yet'], ['Copied listings', risk.duplicates]]),
@@ -154,7 +155,7 @@ page({
   get: async () => {
     const d = await asStaff<{ accounts: Array<{ id: string; name: string; lister_status: string; issues: unknown; reminded_at: string | null }> }>('staff_read', 'data_checks', {});
     return { title: 'Data checks', blocks: [quiet('Accounts of listers and renting members with something to fix, the 50 newest first.'),
-      ...(d.accounts.length ? d.accounts.flatMap((a): Block[] => [h2(a.name), quiet(`${a.lister_status !== 'none' ? `Lister ${a.lister_status}. ` : ''}${a.reminded_at ? `Emailed ${when(a.reminded_at)}.` : ''}`), link('Account', `/staff/accounts/${a.id}`), ...issuesOf(a.issues, a.id), remind(a.id)]) : [quiet('Every lister and renting member account is in order.')])] };
+      ...(d.accounts.length ? d.accounts.flatMap((a): Block[] => [h2(a.name), quiet(`${a.lister_status !== 'none' ? `Lister ${a.lister_status}. ` : ''}${a.reminded_at ? `Emailed ${stop(when(a.reminded_at))}` : ''}`), link('Account', `/staff/accounts/${a.id}`), ...issuesOf(a.issues, a.id), remind(a.id)]) : [quiet('Every lister and renting member account is in order.')])] };
   },
   acts: dos('data_check_answer', 'data_check_remind')
 });

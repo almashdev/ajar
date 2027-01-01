@@ -1,3 +1,4 @@
+import { stop } from '@almash/kit/time';
 import { CallButton } from '@/features/staff/CallButton';
 import { EMAIL_STOPPED, LISTER_STATE, LISTER_TYPE, plainWords, sayState } from '@/features/staff/words';
 import Link from 'next/link';
@@ -44,7 +45,7 @@ export default async function AccountDetail({ params }: { params: Promise<{ id: 
       {risk ? <section className="card stack" style={{ marginTop: 14 }} aria-labelledby="risk-h" data-testid="risk-panel">
         <h2 id="risk-h" style={{ marginTop: 0 }}>Risk panel</h2>
         <p className="small muted">Score {risk.score}: the sum of the signs below (Watch 1, Look now 2, Act 3).</p>
-        {risk.fraud_at ? <p className="note bad">Removed as fraud on {when(risk.fraud_at)}.</p> : null}
+        {risk.fraud_at ? <p className="note bad">Removed as fraud on {stop(when(risk.fraud_at))}</p> : null}
         {risk.flags.length ? <ul>{risk.flags.map((f) => <li key={f.code}><strong>{LEVEL[f.level]}</strong>: {f.text}</li>)}</ul> : <p className="muted">No warning signs.</p>}
         <dl className="kv"><dt>Account age</dt><dd>{risk.age_days} {risk.age_days === 1 ? 'day' : 'days'}</dd><dt>ID</dt><dd>{risk.id ? `${plainWords(risk.id.status)}${risk.id.valid_until ? `, good until ${risk.id.valid_until}` : ''}` : 'Not sent'}</dd>
           <dt>Card payments</dt><dd>{risk.payments.paid} paid ({money(risk.payments.paid_cents)}), {risk.payments.failed} failed, {money(risk.payments.refunded_cents)} refunded</dd>

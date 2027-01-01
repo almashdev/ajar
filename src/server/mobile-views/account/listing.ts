@@ -1,3 +1,4 @@
+import { stop } from '@almash/kit/time';
 import type { Block, Field } from '@almash/kit/native-app/view';
 import { actionWords, progressWords, STATE_WORDS, waitsOn, type Track } from '@almash/kit/steps';
 import { api } from '@/lib/db/repo';
@@ -105,7 +106,7 @@ view({
     }
     if (cal?.on) out.push({ t: 'h2', text: 'Calendar sync' }, { t: 'quiet', text: 'Share this listing’s busy days, and read other calendars here so an item booked elsewhere cannot be booked twice.' },
       button(cal.linked ? 'Make a new link' : 'Make my calendar link', 'icallink', {}, cal.linked ? { confirm: 'Make a new link? The old one stops working.' } : {}),
-      ...(cal.linked ? [{ t: 'quiet', text: `You have a link${cal.link_read_at ? `, last read ${when(cal.link_read_at)}` : ', not read yet'}. Lost it? Make a new one.` } as Block] : []),
+      ...(cal.linked ? [{ t: 'quiet', text: `You have a link${cal.link_read_at ? `, last read ${stop(when(cal.link_read_at))}` : ', not read yet.'} Lost it? Make a new one.` } as Block] : []),
       ...cal.rows.flatMap((x): Block[] => [{ t: 'p', text: `${x.name} (${x.host}): ${x.error ?? (x.ok_at ? `${x.events} busy ${x.events === 1 ? 'period' : 'periods'}, read ${when(x.ok_at)}` : 'waiting for the first read')}` }, button(`Remove ${x.name}`, 'ical', { import_id: x.id, action: 'delete' }, { confirm: 'Stop reading this calendar?' })]),
       ...(cal.rows.length < cal.max ? [form(`ical-${cal.rows.length}`, 'Add calendar', 'ical', [text('url', 'Calendar link (.ics)', '', true), text('name', 'Name (optional)')])] : []));
     if (setting(b, 'pay_at_pickup_on', true)) out.push({ t: 'h2', text: 'How renters pay' }, form('pay', 'Save how renters pay', 'payopts', [toggle('pay_at_pickup', 'Renters may pay me in cash at pickup', v.pay_at_pickup)]));

@@ -1,4 +1,4 @@
--- 0275_alert_words: every alert and To do reads as a person would write it (platform REQ-156). See docs/changes.
+-- 0276_alert_words: every alert and To do reads as a person would write it (platform REQ-156). See docs/changes.
 create function pg_temp.patch_fn(p_sig regprocedure, p_old text, p_new text) returns void
 language plpgsql as $$
 declare
@@ -31,4 +31,4 @@ begin
   if v_done < 3 then raise exception 'only % of the shared texts were found', v_done; end if;
 end $$;
 
-update app.schema_marker set version = 275, applied_at = now();
+update app.schema_marker set version = 276, applied_at = now();

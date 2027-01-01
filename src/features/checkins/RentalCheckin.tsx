@@ -1,3 +1,4 @@
+import { stop } from '@almash/kit/time';
 import { Form } from '@/features/forms/Form';
 import { day, when } from '@/lib/format';
 import { checkinPick } from '@/server/actions/trust';
@@ -19,7 +20,7 @@ export function RentalCheckin({ c, href }: { c: CheckinView; /** the rental's pa
     <section id="checkin" className="card" data-guide="rental-checkin">
       <h2>Monthly check-in visit</h2>
       <p className="muted">On a long rental, the lister looks the item over with the renter about every {c.settings.interval_days} days: {c.settings.place_text.toLowerCase()}. About 15 minutes, never charged.</p>
-      {next ? <p>{next.slot_at ? <>Booked for <strong>{when(next.slot_at)}</strong>.</> : <>The next one is due around <strong>{day(next.due_on)}</strong>.</>}</p> : <p>No check-in visit is open right now.</p>}
+      {next ? <p>{next.slot_at ? <>Booked for <strong>{stop(when(next.slot_at))}</strong></> : <>The next one is due around <strong>{day(next.due_on)}</strong>.</>}</p> : <p>No check-in visit is open right now.</p>}
       {next && c.role === 'renter' && next.slots.length > 0 ? (
         <Form action={checkinPick} submit={next.slot_at ? 'Change the time' : 'Book this time'} guide="checkin-pick">
           <input type="hidden" name="visit" value={next.id} />

@@ -1,3 +1,4 @@
+import { stop } from '@almash/kit/time';
 import '@almash/kit/seo-viz/viz.css';
 import { Header, Footer } from '@/features/site/parts';
 import { PublicChat } from '@/features/site/PublicChat';
@@ -27,7 +28,7 @@ export default async function SiteLayout({ children }: { children: React.ReactNo
   return (
     <>
       <Leads rules={boxRules(b)} />{account ? null : <PhotoBox rules={boxRules(b)} />}
-      {account?.acting ? <div className="acting" role="status" data-testid="acting"><div className="wrap"><span><strong>{account.acting.staff_name}</strong> (Admin) is acting as <strong>{account.name}</strong> until {when(account.acting.expires_at)}. Every change is logged. Payments, payouts and passwords are read-only.</span>
+      {account?.acting ? <div className="acting" role="status" data-testid="acting"><div className="wrap"><span><strong>{account.acting.staff_name}</strong> (Admin) is acting as <strong>{account.name}</strong> until {stop(when(account.acting.expires_at))} Every change is logged. Payments, payouts and passwords are read-only.</span>
         <StopActing /></div></div> : null}
       <Header account={account} nav={b.nav} />
       <main id="main">{children}</main>

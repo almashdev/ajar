@@ -1,4 +1,4 @@
-# Every alert and To do reads as a person would write it (platform REQ-156, 0275)
+# Every alert and To do reads as a person would write it (platform REQ-156, 0276)
 
 - Refunds, cash promos and claims are written with their comma.
 - "The agents need a person", "1 lead waits over a day for its next message", "$2,000.00". They said "Agents needs a person", "1 leads wait", "$2000.00".
