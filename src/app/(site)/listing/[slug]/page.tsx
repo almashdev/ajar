@@ -1,3 +1,5 @@
+import { Picked } from '@/features/pick/Picked';
+import type { SP } from '@/features/feed/query';
 import { BlockMember } from '@/features/account/BlockMember';
 import { Protection } from '@/features/listing/Protection';
 import { AreaMap } from '@/features/item/AreaMap';
@@ -43,7 +45,7 @@ interface Listing extends Card { currency: string; checkout_steps: Step[]; hando
   saved: boolean; team_list?: boolean | null; rating: { count: number; average: number | null; markup: boolean }; reviews: Array<{ id: string; rating: number; body: string; reply: string | null; at: string; by: string }>;
   photos: Array<{ key: string; alt: string }>; files: Array<{ id: string; key: string; label: string; type: string; bytes: number }>; shop: string | null; attributes: Array<{ label: string; value: string }>; lister: { first: string; since: string; verified: boolean; bio: string | null; business: string | null; listings: number; response_minutes?: number | null; accept_percent?: number | null; rating: { count: number; average: number | null }; email_checked: boolean; phone_checked: boolean; id_checked: boolean; rentals: number; logo: string | null }; booked: Array<{ from: string; to: string }>; related: Card[];
   included: string; calendar: Calendar; weekend: { start: string; end: string; cents: number } | null; questions: Question[]; area: { lat: number; lng: number } | null; lister_items: Card[] }
-type P = { params: Promise<{ slug: string }>; searchParams: Promise<{ new?: string }> };
+type P = { params: Promise<{ slug: string }>; searchParams: Promise<SP> };
 const get = async (slug: string) => {
   const account_id = (await currentAccount().catch(() => null))?.id ?? null, load = () => api<Listing | null>('listing_get', { slug, account_id });
   return account_id ? load() : lastGood(`listing:${slug}`, load);
@@ -83,6 +85,7 @@ export default async function ListingPage({ params, searchParams }: P) {
       {live && !l.mine ? <><RememberView id={l.id} place={l.place_id ?? null} /><LookWatch about={`/listing/${l.slug}`} /></> : null}
       <JsonLd trail={trail} path={`/listing/${l.slug}`} nodes={[live ? product(SITE, { name: l.title, path: `/listing/${l.slug}`, description: l.description.slice(0, 500), images: l.photos.map((p) => media(p.key)), sku: l.id.slice(0, 8), priceCents: (sellOnly ? l.sale?.price_cents : l.price_day_cents ?? l.price_hour_cents) ?? undefined, currency: cur, inStock: sellOnly ? (l.sale?.left ?? 0) > 0 : true, rating: l.rating.markup && l.rating.average ? { average: Number(l.rating.average), count: l.rating.count } : undefined }) : null, asked.length ? faq(asked.map((x) => ({ question: x.q, answer: x.a }))) : null]} />
       <Crumbs trail={trail} />
+      <Picked sp={sp} />
       {sp.new ? <Notice kind="ok">Your listing is live. Watch your email for rent requests. <Link href="/account/listings/new">List another item</Link> or <Link href="/account">go to my account</Link>.</Notice> : null}
       {!live ? <Notice>Only you can see this page. Status: {STATUS_WORDS[l.status] ?? l.status}.</Notice> : null}
       <div className="lp">

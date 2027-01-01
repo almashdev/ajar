@@ -32,6 +32,23 @@ test('shops show wherever a renter looks, and a boat rental never does', async (
   expect((await page.goto('/shops/sample-lake-boats-toronto'))?.status()).toBe(404);
 });
 
+test('a renter picks a kind and days, and lands on the item we picked with the days filled in (REQ-053)', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.getByTestId('pick-row').getByRole('link', { name: /Party tent/ })).toContainText('From $');
+  await sound(page);
+  await page.goto('/pick');
+  await sound(page);
+  await page.getByTestId('kinds').getByRole('link', { name: /Party tent/ }).click();
+  await page.getByLabel('First day').fill(day(20)); await page.getByLabel('Last day').fill(day(21));
+  await sound(page);
+  await page.getByRole('button', { name: 'Show me the pick' }).click();
+  await expect(page).toHaveURL(/\/(request|listing)\/.*pick=party_tent/);
+  await expect(page.getByTestId('picked')).toContainText('Our pick');
+  await expect(page.getByLabel('First day')).toHaveValue(day(20));
+  await sound(page);
+  if (process.env.PICK_SHOTS) for (const [n, u] of [['home', '/'], ['pick', '/pick'], ['kind', '/pick?kind=party_tent'], ['picked', page.url()]] as const) { await page.goto(u); await page.screenshot({ path: `${process.env.PICK_SHOTS}/aj-${n}-${page.viewportSize()!.width}.png` }); }
+});
+
 test('shops by province first, then town; a town typed without its province opens; a town with no shop shows some', async ({ page }) => {
   await page.goto('/shops');
   await page.locator('.feed-foot').getByRole('link', { name: /British Columbia/ }).click();

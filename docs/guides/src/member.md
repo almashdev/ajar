@@ -25,6 +25,7 @@ sort: 12
 3. Press **Filters** to choose your days, price, distance, kind and more, then press **Show results**. With days chosen, listings that are free come first. Press a filter above the list to take it off, or **Clear** to take off everything.
 4. **Price on request** means that there is no price yet. Send a request with your days: we email you to confirm the price and the dates.
 5. A car opens on CarmaCars.ca, and some stays, boats and chauffeurs open on Boook.ca. You book and pay on that site.
+6. You do not mind which drill or tent you get? Open **Pick a kind**, choose the kind and your days, then press **Show me the pick**. We pick the lowest price a day near you, and your days are already in the request.
 
 > Good to know: if you type your contact into a form and do not send it, our team may help you finish, and you may get one email with a link. We may ask for your mobile number before you see more photos of a listing. Sign in, and we do not ask.
 

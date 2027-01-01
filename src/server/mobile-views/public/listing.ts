@@ -16,6 +16,7 @@ import type { Addon, Handoff, Step } from '@/features/rentals/RentForm';
 import type { Sale } from '@/features/market/BuyBox';
 import { only } from '../account/common';
 import { caught, done, formData, gone, view, type Ctx } from '../registry';
+import { pickedNote } from './pick-note';
 import { todayIso } from '@/lib/dates';
 
 // One listing: everything the website page shows, and the rent request. Choosing days first opens the same screen with
@@ -100,6 +101,7 @@ view({
     const included = [...l.included.split('\n').map((x) => x.replace(/^[\s*•-]+/, '').trim()).filter(Boolean), ...l.addons.filter((a) => a.required).map((a) => a.name)], name = l.lister.business ?? l.lister.first;
     const prose = (title: string, s: string | null | undefined): Block[] => (s ? [{ t: 'h2', text: title }, { t: 'p', text: s }] : []);
     const blocks: Block[] = [
+      ...pickedNote(c.query),
       ...(!live ? [{ t: 'note', tone: 'warn', text: `Only you can see this page. Status: ${STATUS_WORDS[l.status] ?? l.status}.` } as Block] : []),
       ...l.photos.map((p, i): Block => ({ t: 'image', src: media(p.key), alt: p.alt || `${l.title}, photo ${i + 1}`, ratio: 1.33 })),
       { t: 'badges', items: [{ text: l.category }, { text: CONDITIONS[l.condition] ?? '' }, { text: `Pickup in ${l.place}` }, ...(l.instant_book ? [{ text: 'Instant book', tone: 'ok' as const }] : [])] },
