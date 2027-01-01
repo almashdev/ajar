@@ -43,3 +43,8 @@ test('a hostile name is read in time', () => {
   for (const p of ['a ', 'chair ', '9', '$1 - ', '(', '<', '- ', 'A-1', 'rental ', '[a_', ' ', '#1 ', 'sku: ', 'new ']) { cleanName(p.repeat(200_000)); const s = p.repeat(400); isThing(s); tagOf(s); isChrome(s); }
   assert.ok(Date.now() - at < 3000, `${Date.now() - at} ms`);
 });
+test('a table runner, a bakery mixer and a podium are not camera gear', () => {
+  const shop = ['av', 'party'];
+  assert.deepEqual(['Blush Pink and Light Blue Floral Runner', 'Variable Speed Spiral Floor Mixer 52 Qt', 'Acrylic Podium', 'Wooden Easel Sign Stand', 'Yamaha 6 Channel Mixer', 'Light Stand', 'Megaphone'].map((n) => tagOf(n, shop)),
+    ['linen', 'kitchen', 'party', 'party', 'av', 'av', 'av']);
+});
