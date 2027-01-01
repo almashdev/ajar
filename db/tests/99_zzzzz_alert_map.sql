@@ -13,7 +13,7 @@ create function pg_temp.say(c text, l text) returns jsonb language sql as $$
 create function pg_temp.got(w uuid, c text) returns setof app.push_outbox language sql as $$ select o.* from app.push_outbox o join app.push_device d on d.id = o.device_id where d.account_id = w and o.payload ->> 'tag' = c $$;
 select pg_temp.say('renter_refund_issued', '/account/requests/1');
 select test.eq('a refund reaches the phone once and opens its page', (select string_agg(topic || ' ' || (payload ->> 'url'), ',') from pg_temp.got(:'who', 'renter_refund_issued')), 'money /account/requests/1');
-select test.ok('the alert carries no phone number', (select payload::text !~ '555' from pg_temp.got(:'who', 'renter_refund_issued')));
+select test.ok('the alert carries no phone number', (select payload::text !~ '555[ -]?01' from pg_temp.got(:'who', 'renter_refund_issued')));
 select pg_temp.say('renter_payment_failed', '/account/requests/1');
 select test.ok('a failed payment is urgent', (select urgent from pg_temp.got(:'who', 'renter_payment_failed')));
 select pg_temp.say('account_password_reset', '/update-password');

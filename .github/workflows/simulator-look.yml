@@ -121,6 +121,7 @@ jobs:
         env: { KIND: '${{ matrix.device }}', DUOCTL: '${{ github.workspace }}/duoctl/bin/duoctl', DATABASE_URL: 'postgres://postgres@127.0.0.1:55408/ajar_sim', MAESTRO_CLI_NO_ANALYTICS: '1' }
         run: |
           curl -fsSL -o maestro.zip "https://github.com/mobile-dev-inc/maestro/releases/download/cli-$MAESTRO/maestro.zip" && unzip -q maestro.zip -d "$RUNNER_TEMP"
+          if [ "$KIND" = duo ]; then command -v xcodegen > /dev/null || HOMEBREW_NO_AUTO_UPDATE=1 brew install -q xcodegen; fi
           PATH="$RUNNER_TEMP/maestro/bin:$(brew --prefix postgresql@17)/bin:$PATH" bash apps/ajar-native/scripts/sim/typing/run.sh look
       - name: What went wrong
         if: failure()
