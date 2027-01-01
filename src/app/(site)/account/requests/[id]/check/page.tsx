@@ -25,7 +25,7 @@ export default async function CheckPage({ params, searchParams }: P) {
   const stage = sp.stage === 'return' ? 'return' : 'pickup';
   let h: H;
   try { h = await api<H>('handover_get', { account_id: a.id, id, stage, unit: sp.unit ?? '' }); }
-  catch (e) { return <div className="wrap narrow acct-page"><p><Link href={`/account/requests/${id}`}>Back to the rental</Link></p><h1>{STAGE[stage]} check</h1><Notice kind="bad">{said(e)}</Notice></div>; }
+  catch (e) { return <div className="wrap narrow acct-page"><p><Link href="/account">Back to my account</Link></p><h1>{STAGE[stage]} check</h1><Notice kind="bad">{said(e)}</Notice></div>; }
   const m = h.mine; const done = !!m.completed_at;
   // is the renter ready? Read before the item changes hands (REQ-112)
   const ready = stage === 'pickup' && !done ? await api<Ready | null>('rental_ready', { account_id: a.id, id }).catch(() => null) : null;
