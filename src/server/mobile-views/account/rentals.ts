@@ -11,7 +11,7 @@ import { isOver } from '@/features/rentals/next';
 import { owedOn, stillToPay } from '@/server/owed';
 import { owedBlocks } from '@almash/kit/payments/owed';
 import { todayToronto } from '@/features/games/rules';
-import { answerOffer, answerRequest, askAgain, cancelRequest, markRental, offerRequest, replyRequest, reviewRental } from '@/server/actions/request';
+import { answerOffer, answerRequest, askAgain, cancelRequest, markRental, offerRequest, replyRequest, reviewRental, withdrawOffer } from '@/server/actions/request';
 import { blockOf } from '@/server/blocks';
 import { requestShip } from '@/server/actions/shipping';
 import { tipSet } from '@/server/actions/tips';
@@ -88,7 +88,7 @@ view({
     if (v.offer && r.status === 'offered' && !(past && renter)) {
       b.push({ t: 'panel', title: renter ? 'The lister made you an offer' : 'Your offer is with the renter', blocks: [{ t: 'p', text: `${dayRange(v.offer.start_date, v.offer.end_date)} for ${$(v.offer.subtotal_cents)}${renter ? ` (total ${$(r.total_cents ?? 0)} with the service fee and tax)` : ''}. It waits until ${endSentence(when(v.offer.expires_at))}` }, ...(v.offer.note ? [{ t: 'quiet', text: v.offer.note } as Block] : []),
         ...(renter ? [button('Accept the offer', 'offer_answer', { id: r.id, offer_id: v.offer.id, accept: 'true' }, { kind: 'primary' }), button('Decline', 'offer_answer', { id: r.id, accept: 'false' })] : [])] });
-      if (!renter) b.push({ t: 'h3', text: 'Change the offer' }, form('offer', 'Send the new offer', 'offer', [date('start', 'First day', r.start_date), date('end', 'Last day', r.end_date), amount('price', 'Price for the whole rental (empty keeps the price a day)'), long('note', 'Note to the renter (optional)', v.offer.note ?? '')], rid_));
+      if (!renter) b.push({ t: 'h3', text: 'Change the offer' }, form('offer', 'Send the new offer', 'offer', [date('start', 'First day', r.start_date), date('end', 'Last day', r.end_date), amount('price', 'Price for the whole rental (empty keeps the price a day)'), long('note', 'Note to the renter (optional)', v.offer.note ?? '')], rid_), form('withdraw', 'Take back the offer', 'offer_withdraw', [text('note', 'Why, for the renter (optional)')], rid_, 'Take back this offer? The request closes and the renter is told.'));
     }
     if (!renter && r.status === 'confirmed') b.push(button('Mark as picked up', 'mark', { id: r.id, what: 'picked_up' }, { kind: 'primary' }));
     if (!renter && r.status === 'active') b.push(button('Mark as returned', 'mark', { id: r.id, what: 'returned' }, { kind: 'primary' }));
@@ -150,7 +150,7 @@ view({
   acts: {
     offer_answer: run(answerOffer), mark: run(markRental), review: run(reviewRental), rate: run(rateRenter),
     extension: async (c) => (c.body.accept === 'false' ? run(extensionAnswer)(c) : refuse('refused', 'Agree to an extension on the website: the card is charged.', 403)),
-    ship: run(requestShip), message: run(replyRequest), answer: run(answerRequest), offer: run(offerRequest), cancel: run(cancelRequest), again: run(askAgain), block: run(memberBlock), file,
+    ship: run(requestShip), message: run(replyRequest), answer: run(answerRequest), offer: run(offerRequest), offer_withdraw: run(withdrawOffer), cancel: run(cancelRequest), again: run(askAgain), block: run(memberBlock), file,
     // a tip after the rental is a card payment, which the app does not take
     tip: async (c) => {
       const v = await api<View | null>('request_view', { account_id: me(c).id, id: id(c) });

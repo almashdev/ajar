@@ -16,7 +16,7 @@ import { rateRenter } from '@/server/actions/trust';
 import { Owed } from '@/features/pay/OwedList';
 import { stillToPay } from '@/server/owed';
 import { todayToronto } from '@/features/games/rules';
-import { answerOffer, answerRequest, askAgain, cancelRental, cancelRequest, markRental, offerRequest, replyRequest, reviewRental } from '@/server/actions/request';
+import { answerOffer, answerRequest, askAgain, cancelRental, cancelRequest, markRental, offerRequest, replyRequest, reviewRental, withdrawOffer } from '@/server/actions/request';
 
 // My request page: the renter and the lister each see their own view. Neither view carries the other's contact details.
 import { brandedMeta } from '@/server/store';
@@ -100,7 +100,9 @@ export default async function RequestPage({ params, searchParams }: { params: Pr
             {v.offer.note ? <p style={{ whiteSpace: 'pre-line' }}>{v.offer.note}</p> : null}
             {v.role === 'renter' ? <div className="row"><Form action={answerOffer} submit="Accept the offer" className="" testId="offer-accept"><input type="hidden" name="id" value={r.id} /><input type="hidden" name="offer_id" value={v.offer.id} /><input type="hidden" name="accept" value="true" /></Form>
               <Form action={answerOffer} submit="Decline" variant="ghost" className=""><input type="hidden" name="id" value={r.id} /><input type="hidden" name="accept" value="false" /></Form></div>
-              : <details className="act"><summary className="btn btn--ghost ghost">Change the offer</summary><OfferForm r={r} price={v.offer.subtotal_cents} note={v.offer.note} submit="Send the new offer" /></details>}
+              : <details className="act"><summary className="btn btn--ghost ghost">Change the offer</summary><OfferForm r={r} price={v.offer.subtotal_cents} note={v.offer.note} submit="Send the new offer" />
+                <Form action={withdrawOffer} submit="Take back the offer" variant="ghost" confirm="Take back this offer? The request closes and the renter is told." testId="offer-withdraw"><input type="hidden" name="id" value={r.id} />
+                  <label className="field"><span>Why, for the renter (optional)</span><input type="text" name="note" maxLength={500} /></label></Form></details>}
           </div>
         ) : null}
         {sp.check ? <Notice kind="ok">{sp.check === 'findings' ? 'Check saved. Something was not fine at the return: you can open a claim within the return window.' : 'Check saved. The other side was emailed.'}</Notice> : null}

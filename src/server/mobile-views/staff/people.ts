@@ -76,6 +76,7 @@ page({
 // ---- leads
 interface Lead { id: string; created_at: string; status: string; source: string; form: string; name: string | null; email: string | null; phone: string | null; message: string | null; owner: string | null; owner_id: string | null; path: string | null; claim_until: string | null; follow_up_at: string | null; lost_why: string | null }
 const pairs = (l: ReadonlyArray<readonly [string, string]>) => l.map(([k, w]): [string, string] => [k, w]);
+interface Quiet { id: string; name: string | null; email: string; last_contact_at: string }
 interface Side { id: string; name: string | null; email: string | null; phone: string | null; source: string; created_at: string }
 page({
   route: '/staff/leads',
@@ -95,16 +96,18 @@ page({
         h2('Phone box, last 30 days'), kv([['Shown', box.shown], ['Gave a number', box.given], ['Skipped', box.skipped], ['Closed', box.closed]])] };
     }
     const f = { source: q(c, 'source', 20), owner: q(c, 'owner', 10), days: q(c, 'days', 3), sort: q(c, 'sort', 5), q: q(c, 'q', 80) }, now = Date.now();
-    const [rows, box, dup] = await Promise.all([asStaff<Lead[]>('staff_read', 'leads', { status, ...f }), asStaff<{ waiting: number }>('staff_read', 'lead_box'), asStaff<{ rows: Array<{ keep: Side; other: Side; same: string }> }>('staff_read', 'lead_duplicates').catch(() => ({ rows: [] }))]);
+    const [rows, box, dup, silent] = await Promise.all([asStaff<Lead[]>('staff_read', 'leads', { status, ...f }), asStaff<{ waiting: number }>('staff_read', 'lead_box'), asStaff<{ rows: Array<{ keep: Side; other: Side; same: string }> }>('staff_read', 'lead_duplicates').catch(() => ({ rows: [] })), may(c, 'trust_safety') || status ? [] : asStaff<Quiet[]>('staff_read', 'lead_followups')]);
     return { title: 'Leads', search: true, blocks: [tabs,
       ...(box.waiting ? [button(`Take the next lead (${box.waiting} waiting)`, 'lead_take', {})] : []),
       // four groups of choices fill a phone's screen: they open when asked for, or while one is chosen, so the list comes first
       f.source || f.owner || f.days || f.sort || q(c, 'filters') ? form('filters', 'filter', 'Show', [select('source', 'How they came in', pairs(HOW_IN), f.source), ...(may(c, 'marketing') ? [] : [select('owner', 'Whose', pairs(WHOSE), f.owner)]), select('days', 'Came in', pairs(AGE), f.days), select('sort', 'Order', pairs(SORT), f.sort)], { status, q: f.q })
         : chips([['Filter and sort', to('/staff/leads', { status, q: f.q, filters: '1' })]]),
       list(rows.map((l) => ({ id: l.id, title: l.name ?? l.phone ?? l.email ?? 'No name', detail: [sourceWords(l, FORM_WORDS), (l.message ?? l.path ?? '').slice(0, 100), heldLine(l, now), nextLine(l, now), when(l.created_at)].filter(Boolean).join(' · '), to: `/staff/leads/${l.id}`, badge: { text: sayState(LEAD_STATE, l.status) } })), 'No lead fits.'),
+      ...(silent.length ? [h2(`Gone quiet (${silent.length})`), quiet('We wrote to them, and they have been quiet for two days or more. Each person is asked once.'), list(silent.map((x) => ({ id: x.id, title: x.name ?? x.email, detail: `${x.email} · last contact ${day(x.last_contact_at)}`, to: `/staff/leads/${x.id}` })), ''),
+        button('Ask them all', 'lead_followup_send', { ids: silent.map((x) => x.id).join(',') }, { confirm: `Email ${plural(silent.length, 'person', 'people')}: do you still need help?` })] : []),
       ...(dup.rows.length ? [h2(`Possible duplicates (${dup.rows.length})`), ...dup.rows.map((d) => card([quiet(`Same ${d.same}: ${d.same === 'email' ? d.keep.email : d.keep.phone}`), link(`${d.keep.name ?? 'No name'}, ${day(d.keep.created_at)}`, `/staff/leads/${d.keep.id}`), link(`${d.other.name ?? 'No name'}, ${day(d.other.created_at)}`, `/staff/leads/${d.other.id}`), button('Merge into the first', 'lead_merge', { keep: d.keep.id, other: d.other.id }, { confirm: 'Merge these two leads? The later one is closed as merged.' })]))] : [])] };
   },
-  acts: { ...dos('lead_merge', 'lead_take'), filter: find('/staff/leads', ['status', 'q', 'source', 'owner', 'days', 'sort']) }
+  acts: { ...dos('lead_merge', 'lead_take', 'lead_followup_send'), filter: find('/staff/leads', ['status', 'q', 'source', 'owner', 'days', 'sort']) }
 });
 
 page({
@@ -138,7 +141,8 @@ page({
       ...(rows.length ? rows.map((a) => card([{ t: 'h3', text: a.name }, quiet(`${a.email}${a.phone ? ` · ${a.phone}` : ''} · ${a.verified ? 'confirmed' : 'not confirmed'} · ${a.lister_type ?? ''} · ${plural(a.listings, 'listing')} · ${when(a.created_at)}`),
         kv(Object.entries(a.answers).map(([k, v]): [string, string] => [k.replace(/_/g, ' '), v])), link('Account', `/staff/accounts/${a.id}`),
         a.lister_status !== 'approved' ? button('Approve', 'lister_decide', { id: a.id, approve: 'true' }) : null,
-        a.lister_status !== 'rejected' ? button('Do not approve', 'lister_decide', { id: a.id, approve: 'false' }, { confirm: 'Decline this lister? Their live listings are paused.', danger: true }) : null])) : [quiet('Nothing here right now.')])] };
+        a.lister_status === 'pending' ? form(`ask-${a.id}`, 'lister_decide', 'Ask for more', [long('note', 'What is missing (they read this)', '', req)], { id: a.id, ask: 'true' }) : null,
+        a.lister_status !== 'rejected' ? form(`decline-${a.id}`, 'lister_decide', 'Do not approve', [long('note', 'Why (they read this)', '', req)], { id: a.id, approve: 'false' }, 'Decline this lister? Their live listings are paused and they get an email.') : null])) : [quiet('Nothing here right now.')])] };
   },
   acts: dos('lister_decide')
 });

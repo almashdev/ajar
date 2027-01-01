@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { PAY_STATE, payoutLine, sayState } from '@/features/staff/words';
+import { owedLine, PAY_STATE, payoutLine, sayState, type Balance } from '@/features/staff/words';
 import { asStaff, requireStaff } from '@/server/staff';
 import { Do, Table } from '@/features/staff/ui';
 import { day, money, when } from '@/lib/format';
@@ -17,6 +17,7 @@ export default async function Money() {
   const m = await asStaff<M>('staff_read', 'money');
   const can = staff.role === 'admin' || staff.role === 'finance';
   const waiting = can ? (await asStaff<{ rows: Waiting[] }>('staff_read', 'etransfers')).rows : [];
+  const owed = can ? await asStaff<Balance[]>('staff_read', 'balances_owed') : [];
   return (
     <>
       <h1>Money</h1>
@@ -36,6 +37,9 @@ export default async function Money() {
         </Do>
         <Table label="Waiting for an e-Transfer" head={['Reference', 'From', 'Amount', 'Said sent']} empty="Nothing is waiting." rows={waiting.map((w) => [<span key="r">{w.reference}<br /><span className="small muted">{w.what}</span></span>, w.payer ?? '', money(w.amount_cents), w.sent_at ? when(w.sent_at) : 'Not yet'])} />
       </details> : null}
+      {owed.length ? <section id="owed" data-testid="owed"><h2>Money owed to us</h2>
+        <p className="small muted">The renter is reminded every few days until it is paid. Finance gets this list each morning.</p>
+        <Table label="Money owed" head={['Rental', 'Amount', 'What we know']} rows={owed.map((b) => [<Link key="r" href={`/staff/requests/${b.id}`}>{b.number}</Link>, money(b.cents, b.currency), owedLine(b)])} /></section> : null}
       <h2>Payments</h2>
       <Table head={['Rental', 'What', 'Amount', 'State', 'Card', 'When', '']} empty="No payments yet." rows={m.payments.map((y) => [
         y.request_id ? <Link key="r" href={`/staff/requests/${y.request_id}`}>{y.reference}</Link> : y.reference, KIND[y.kind] ?? y.kind,

@@ -1,6 +1,24 @@
 {
  "brand": "Ajar",
  "sample": {
+  "with": "Omar",
+  "handoff": "pickup",
+  "start_at": "2026-11-20T15:00:00Z",
+  "why": "We could not match the business name to a registration. Send us a photo of it.",
+  "owed": [{"kind": "change", "cents": 3000, "due_on": null}, {"kind": "instalment", "words": "2", "cents": 85000, "due_on": "2026-11-15"}],
+  "count": 1,
+  "balances": [{"number": "AJ-10001", "cents": 88000, "currency": "CAD", "late_since": "2026-11-15", "asked": 2, "sent": false}],
+  "heading": "We've updated our terms",
+  "summary": "Claims now have three days instead of two.",
+  "starts_on": "2027-02-01",
+  "bps": 1200,
+  "before_bps": 1000,
+  "starts": 2,
+  "ends": 1,
+  "waiting": 1,
+  "done": 3,
+  "earned_cents": 20250,
+  "next": [{"title": "Cordless drill with two batteries", "start_date": "2026-11-20"}],
   "photos": true,
   "greeting": "Happy Thanksgiving",
   "greeting_text": "We are thankful for you. We wish you a full table and a good long weekend.",
@@ -1202,6 +1220,91 @@
    "code": "lister_offer_decided",
    "to": "lister",
    "category": "transactional"
+  },
+  {
+   "code": "lead_received",
+   "to": "person",
+   "category": "transactional"
+  },
+  {
+   "code": "lead_follow_up",
+   "to": "person",
+   "category": "marketing"
+  },
+  {
+   "code": "renter_offer_waiting",
+   "to": "renter",
+   "category": "transactional"
+  },
+  {
+   "code": "renter_offer_expiring",
+   "to": "renter",
+   "category": "transactional"
+  },
+  {
+   "code": "renter_offer_withdrawn",
+   "to": "renter",
+   "category": "transactional"
+  },
+  {
+   "code": "rental_pickup_today",
+   "to": "person",
+   "category": "transactional"
+  },
+  {
+   "code": "renter_balance_reminder",
+   "to": "renter",
+   "category": "transactional"
+  },
+  {
+   "code": "staff_balances_digest",
+   "to": "staff",
+   "category": "staff"
+  },
+  {
+   "code": "lister_declined",
+   "to": "lister",
+   "category": "transactional"
+  },
+  {
+   "code": "lister_needs_info",
+   "to": "lister",
+   "category": "transactional"
+  },
+  {
+   "code": "lister_payout_bank_needed",
+   "to": "lister",
+   "category": "transactional"
+  },
+  {
+   "code": "lister_terms_fee_change",
+   "to": "lister",
+   "category": "transactional"
+  },
+  {
+   "code": "lister_terms_change",
+   "to": "lister",
+   "category": "transactional"
+  },
+  {
+   "code": "lister_weekly_digest",
+   "to": "lister",
+   "category": "transactional"
+  },
+  {
+   "code": "game_code_ending",
+   "to": "person",
+   "category": "marketing"
+  },
+  {
+   "code": "renter_rent_again",
+   "to": "renter",
+   "category": "marketing"
+  },
+  {
+   "code": "member_new_listings",
+   "to": "member",
+   "category": "marketing"
   }
  ]
 }
