@@ -93,7 +93,7 @@ const fn = async (name, p) => (await sql`select ${sql('app.' + name)}(${sql.json
 await fn('source_towns', { region: 'BC', towns: [{ name: 'Sampleville', lat: 49.28, lng: -123.12, shops: 3 }] });
 await api('source_import', { place_id: 'toronto', region: 'BC', source: 'fixture', data: { elements: [
   shop(7101, 49.281, -123.121, 'Sample Coast Party', 'party', { website: 'https://coast.example.test/' }), shop(7102, 49.282, -123.13, 'Sample Coast Tools', 'tools'), shop(7103, 49.283, -123.11, 'Sample Coast Bikes', 'bicycle')] } });
-const save = async (ref, items) => { const [b] = await sql`select id from app.source_business where source_ref like ${'%' + ref}`; await fn('source_site_save', { ids: [b.id], state: 'ok', rents: true, items }); };
+const save = async (ref, items) => { const [b] = await sql`select id from app.source_business where source_ref like ${'%' + ref}`; await fn('source_site_save', { ids: [b.id], state: 'ok', whole: true, rents: true, items }); };
 const thing = (n, title, tag, price = {}) => ({ ref: `sampleitem${String(n).padStart(4, '0')}`, title, tag, url: `https://party.example.test/${n}`, ...price });
 await save('7001', [thing(1, 'Sample frame tent 20x40', 'party', { day: 45000, week: 90000 }), thing(2, 'Sample bouncy castle with a slide, a ball pit and a rather long name for a card', 'bouncy', { weekend: 25000 }), thing(3, 'Sample folding chair', 'party', { flat: 250 }), thing(4, 'Sample popcorn machine', 'kitchen'),
   ...Array.from({ length: 50 }, (_, i) => thing(10 + i, `Sample table linen ${i + 1}`, 'linen', { flat: 1500 + i * 10 }))]);

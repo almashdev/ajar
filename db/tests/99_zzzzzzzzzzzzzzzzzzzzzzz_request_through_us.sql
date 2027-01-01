@@ -1,6 +1,6 @@
 -- 0226 REQ-051: no public read gives a way to reach a business, a guest can ask, a business never learns who, a yes is ours.
 select test.mk_account('Tess') as tess \gset
-select i.id as item from app.source_item i join app.shop_open_item o on o.item_id = i.id join app.source_business b on b.id = i.business_id where b.claimed_at is null and not exists (select 1 from app.biz_lead x where x.item_id = i.id) order by i.id limit 1 \gset
+select i.id as item from app.source_item i join app.shop_open_item o on o.item_id = i.id join app.source_business b on b.id = i.business_id where b.claimed_at is null and not b.photos_off and not exists (select 1 from app.biz_lead x where x.item_id = i.id) order by i.id limit 1 \gset
 select test.ok('there is a shop item to ask for', :'item' is not null);
 select test.ok('the shop list carries no phone and no website', not exists (select 1 from jsonb_array_elements(app.api('shops', '{}') -> 'shops') s where s ? 'phone' or s ? 'website'));
 select test.ok('a map point is rounded to about a kilometre', not exists (select 1 from jsonb_array_elements(app.api('shops', '{}') -> 'shops') s where (s ->> 'lat')::numeric <> round((s ->> 'lat')::numeric, 2)));
