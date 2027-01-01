@@ -13,7 +13,7 @@ select pg_temp.hmail('<mh1>', 'mh.a', 'hello@ajar.rent') as ma \gset
 select pg_temp.hmail('<mh2>', 'mh.b', 'hello@ajar.rent') as mb \gset
 select test.eq('an answer to a colleague is theirs', pg_temp.owner(:'ma'), :'mh'::uuid);
 select test.ok('a stranger is nobody''s: an agent answers', pg_temp.owner(:'mb') is null);
-select test.eq('with a To do', (select count(*) from app.todo where done_at is null and source like 'agent\_handback:%:lead:' || :'ma'), 1::bigint);
+select test.eq('with a To do', (select count(*) from app.todo where done_at is null and assignee_staff_id = :'mh' and source like 'agent\_handback:%:lead:' || :'ma'), 1::bigint);
 select test.eq('within the hour it stays theirs', app._mail_release(now() + interval '50 minutes'), 0);
 select test.eq('after an hour without an answer it is free', app._mail_release(now() + interval '61 minutes'), 1);
 select test.ok('and an agent can answer it', pg_temp.owner(:'ma') is null);
