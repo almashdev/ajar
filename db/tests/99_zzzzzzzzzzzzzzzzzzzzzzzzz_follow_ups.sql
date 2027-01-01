@@ -16,12 +16,12 @@ declare v uuid; n timestamptz := ((now() at time zone 'America/Toronto')::date +
 create function pg_temp.says(p_lead uuid) returns text language sql as $$
   select coalesce((select sent || ' ' || case when due_at <= n then 'due' else 'later' end from app._agent_follow_ups(n) where lead_id = p_lead), 'none') from (select ((now() at time zone 'America/Toronto')::date + time '12:00') at time zone 'America/Toronto' as n) x $$;
 
-select pg_temp.lead('one', '21 hours') as one, pg_temp.lead('early', '10 hours') as early, pg_temp.lead('two', '45 hours') as two, pg_temp.lead('three', '93 hours') as three, pg_temp.lead('four', '9 days') as four, pg_temp.lead('back', '9 days') as back,
+select pg_temp.lead('one', '21 hours') as one, pg_temp.lead('early', '10 hours') as early, pg_temp.lead('two', '45 hours') as two, pg_temp.lead('three', '93 hours') as three, pg_temp.lead('four', '9 days') as four, pg_temp.lead('back', '2 days') as back,
   pg_temp.lead('said', '3 days') as said, pg_temp.lead('over', '3 days', 'lost') as over, pg_temp.lead('person', '30 hours') as person, pg_temp.lead('stuck', '3 days') as stuck \gset
 select pg_temp.sent(:'two', '4 days'), pg_temp.sent(:'two', '45 hours'), pg_temp.sent(:'three', '9 days'), pg_temp.sent(:'three', '7 days'), pg_temp.sent(:'four', '15 days'), pg_temp.sent(:'four', '14 days'), pg_temp.sent(:'four', '12 days'),
   pg_temp.sent(:'back', '15 days'), pg_temp.sent(:'back', '14 days'), pg_temp.sent(:'back', '12 days'), pg_temp.sent(:'one', '3 days', 'preview');
 insert into app.inbound_mail (message_id, from_address, to_address, received_at, status, lead_id, created_at) values
-  ('<fu1@example.test>', 'back@example.test', 'info@example.test', now(), 'filed', :'back', :'noon'::timestamptz - interval '10 days'), ('<fu2@example.test>', 'said@example.test', 'info@example.test', now(), 'filed', :'said', :'noon'::timestamptz - interval '1 day');
+  ('<fu1@example.test>', 'back@example.test', 'info@example.test', now(), 'filed', :'back', :'noon'::timestamptz - interval '3 days'), ('<fu2@example.test>', 'said@example.test', 'info@example.test', now(), 'filed', :'said', :'noon'::timestamptz - interval '1 day');
 insert into app.lead_email_sent (lead_id, subject, body_hash, sent_at) values (:'person', 'x', md5('fu'), :'noon'::timestamptz - interval '30 hours');
 
 select test.eq('a day after our first answer the second message is due', pg_temp.says(:'one'), '1 due');
@@ -62,8 +62,8 @@ select test.eq('a lead that was looked at is not listed again', (select count(*)
 insert into app.todo (title, kind, role, source) values ('x', 'agent_handback', 'support', 'agent_handback:support:lead:' || :'three');
 select test.eq('nor one that waits for a person', (select count(*) from app._agent_follow_due(:'noon') where lead_id = :'three'), 0::bigint);
 -- late ones are told, once, and the To do closes
-select app._agent_follow_watch(:'noon'::timestamptz + interval '12 days'); select app._agent_follow_watch(:'noon'::timestamptz + interval '12 days');
+select app._agent_follow_watch(:'noon'::timestamptz + interval '4 days'); select app._agent_follow_watch(:'noon'::timestamptz + interval '4 days');
 select test.eq('late follow-ups make one To do', (select count(*) from app.todo where source = 'agent_handback:support:follow_ups_late' and done_at is null), 1::bigint);
 update app.lead set status = 'lost' where email like '%@example.test';
-select app._agent_follow_watch(:'noon'::timestamptz + interval '12 days');
-select test.eq('which closes when none is late', (select count(*) from app.todo where source = 'agent_handback:support:follow_ups_late' and done_at is null and not exists (select 1 from app._agent_follow_due(:'noon'::timestamptz + interval '12 days'))), 0::bigint);
+select app._agent_follow_watch(:'noon'::timestamptz + interval '4 days');
+select test.eq('which closes when none is late', (select count(*) from app.todo where source = 'agent_handback:support:follow_ups_late' and done_at is null and not exists (select 1 from app._agent_follow_due(:'noon'::timestamptz + interval '4 days'))), 0::bigint);
