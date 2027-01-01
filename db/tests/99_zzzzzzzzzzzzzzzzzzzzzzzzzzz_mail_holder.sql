@@ -13,12 +13,18 @@ select pg_temp.hmail('<mh1>', 'mh.a', 'hello@ajar.rent') as ma \gset
 select pg_temp.hmail('<mh2>', 'mh.b', 'hello@ajar.rent') as mb \gset
 select test.eq('an answer to a colleague is theirs', pg_temp.owner(:'ma'), :'mh'::uuid);
 select test.ok('a stranger is nobody''s: an agent answers', pg_temp.owner(:'mb') is null);
+select test.eq('with a To do', (select count(*) from app.todo where done_at is null and source like 'agent\_handback:%:lead:' || :'ma'), 1::bigint);
 select test.eq('within the hour it stays theirs', app._mail_release(now() + interval '50 minutes'), 0);
 select test.eq('after an hour without an answer it is free', app._mail_release(now() + interval '61 minutes'), 1);
 select test.ok('and an agent can answer it', pg_temp.owner(:'ma') is null);
+select test.eq('and the To do is done', (select count(*) from app.todo where done_at is null and source like 'agent\_handback:%:lead:' || :'ma'), 0::bigint);
 select pg_temp.hmail('<mh3>', 'mh.a', 'hello@ajar.rent') as mc \gset
 update app.lead set last_contact_at = now() where id = :'mc';
 select test.eq('one the colleague answered stays theirs', app._mail_release(now() + interval '61 minutes')::text || ' ' || (pg_temp.owner(:'mc') = :'mh'), '0 true');
+select pg_temp.hlead('mh.e', :'mh', '9 days') as olde \gset
+select pg_temp.hmail('<mh5>', 'mh.e', 'hello@ajar.rent') as me \gset
+update app.lead set last_contact_at = now() + interval '1 minute' where id = :'olde';
+select test.eq('nor one of a person they answered on an older lead', app._mail_release(now() + interval '61 minutes')::text || ' ' || (pg_temp.owner(:'me') = :'mh'), '0 true');
 -- follow-ups
 select pg_temp.hmail('<mh4>', 'mh.c', 'privacy@ajar.rent') as md \gset
 select test.eq('a question to the privacy desk gets no follow-up, another email does', (select app._agent_follow_ok(l) from app.lead l where id = :'md')::text || ' ' || (select app._agent_follow_ok(l) from app.lead l where id = :'mb'), 'false true');
