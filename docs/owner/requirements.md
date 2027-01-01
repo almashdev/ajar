@@ -477,9 +477,9 @@ How to use this file:
 
 ### REQ-053 Rent by kind: pick "drill" or "party tent", we pick the item (platform REQ-148)
 - Status: in progress
-- Proof: db/migrations/0257_by_category.sql, src/server/pick.ts, src/app/(site)/pick/page.tsx, src/server/mobile-views/public/pick.ts
+- Proof: db/migrations/0257_by_category.sql, db/migrations/0262_pick_whole_items.sql, src/server/pick.ts, src/app/(site)/pick/page.tsx, src/server/mobile-views/public/pick.ts
 - Test: db/tests/99_zzzzzzzzzzzzzzzzzzzzzzzzz_by_category.sql, tests/browser/shops.spec.ts
 - Asked: Dec 31 2026 17:10 UTC (Toronto 12:10 pm), for every business
 - Owner: "we need a feature across all Almash builds ... to have a book or purchase by category. So, for example, for Zillions, it would be t-shirt, and you can just pick the cheapest t-shirt. We'll pick it for you."
-- Rule: a renter picks a kind of thing and the days, near the town they chose, and lands on the item with the lowest price a day that fits, with the days filled in. The price shows before they send. The request stays the same short request (REQ-052). If the item has to change, the next one is of the same kind, and a dearer one only after the renter says yes. A kind with nothing near says so, and Support gets one To do. Cars are picked on the cars page.
+- Rule: a renter picks a kind of thing and the days, near the town they chose, and lands on the item with the lowest price a day that fits, the whole thing and never a part, a service or a game for it (Jan 1: "Ladder" had picked a ladder frame), with the days filled in. The price shows before they send. The request stays the same short request (REQ-052). If the item has to change, the next one is of the same kind, and a dearer one only after the renter says yes. A kind with nothing near says so, and Support gets one To do. Cars are picked on the cars page.
 - Done when: live on the website and in the app, a kind opens our pick with its price and days filled in, a request from it is passed on only to the same kind, and a kind with nothing says so.
