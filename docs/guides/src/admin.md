@@ -36,8 +36,10 @@ As an Admin you see every staff page plus the Admin section. Start at Setup: it 
 1. Open **Settings**. Change a value and press **Save**.
 2. The renter service fee and the lister commission are settings, in percent of the rental subtotal.
 3. Every change is in the **Audit log**.
-4. The **Leads** group in Settings turns on or off the leads from unsent forms, the email to finish a form and the phone box on photos. It also sets the waiting times, the number of free photos and **Skip for now**.
-5. Two switches in Settings are worth knowing: the Almash account button on the sign-in page, and the photos of a shop's own website on its items.
+4. The hours and days of the reminders are settings too: when a renter is asked about an offer, the second reminder before a start, how often a late amount is asked for, and how often an alert repeats.
+5. Offers by email (rent again, new listings near you, a code that ends) follow the switch of **Greetings**. They go only to people who said yes, and only when our mailing address is in Settings.
+6. The **Leads** group in Settings turns on or off the leads from unsent forms, the email to finish a form and the phone box on photos. It also sets the waiting times, the number of free photos and **Skip for now**.
+7. Two switches in Settings are worth knowing: the Almash account button on the sign-in page, and the photos of a shop's own website on its items.
 
 ## Categories and the lister form {#catalogue}
 1. Open **Categories**, change a name, blurb or examples and press **Save**.
@@ -63,7 +65,7 @@ As an Admin you see every staff page plus the Admin section. Start at Setup: it 
 ## Terms notices {#terms-notices}
 > blurb: Tell people that the terms changed.
 
-1. Change the text first. Then open **Terms notices**, say what changed in a sentence or two and choose who it is for.
+1. Change the text first. Then open **Terms notices**, say what changed in a sentence or two, choose who it is for and the day it starts. Listers also get it by email.
 2. Press **Publish the notice**. Each person sees it once and confirms it. It cannot be taken back.
 3. The list shows how many people confirmed each notice.
 

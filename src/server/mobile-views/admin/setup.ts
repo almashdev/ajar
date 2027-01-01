@@ -5,10 +5,10 @@ import type { EmailRuleRow } from '@almash/kit/src/ui/AdminEmailRules.tsx';
 import { esign } from '@/integrations/esign';
 import { asStaff } from '@/server/staff';
 import { emailRuleSet } from '@/server/actions/heal';
-import { when } from '@/lib/format';
+import { day, when } from '@/lib/format';
 import { formData, gone, refuse } from '../registry';
 import { websiteOnlySetting } from '../staff/rules';
-import { button, card, dos, form, h2, link, list, long, note, p, page, q, quiet, req, select, staffDoIn, text, to, toggle, yesNo } from '../staff/kit';
+import { button, card, date, dos, form, h2, link, list, long, note, p, page, q, quiet, req, select, staffDoIn, text, to, toggle, yesNo } from '../staff/kit';
 
 // The Admin's configuration pages. auth "admin": the handler refuses every other role, and the door checks again.
 const GROUPS: Record<string, string> = { approval: 'Verification and approval', listing: 'Listings', requests: 'Rent requests', fees: 'Fees', leads: 'Leads', seo: 'Search engines', game: 'Prize game', email: 'Email', phone: 'Phone', brand: 'Brand', careers: 'Careers' };
@@ -116,10 +116,10 @@ const WHO: Record<string, string> = { all: 'Members and staff', member: 'Members
 page({
   route: '/admin/terms', admin: true,
   get: async () => {
-    const v = await asStaff<{ rows: Array<{ id: number; audience: string; title: string; summary: string; url: string; published_at: string; by: string | null; acks: number }> }>('admin_read', 'terms_notices');
+    const v = await asStaff<{ rows: Array<{ id: number; audience: string; title: string; summary: string; url: string; published_at: string; starts_on: string | null; by: string | null; acks: number }> }>('admin_read', 'terms_notices');
     return { title: 'Terms notices', blocks: [quiet('Use this when the terms, the privacy policy or the rental terms change.'),
-      form('publish', 'terms_publish', 'Publish the notice', [text('title', 'Title', 'We\'ve updated our terms', req), long('summary', 'What changed, in a sentence or two', '', req), select('audience', 'For', Object.entries(WHO)), text('url', 'Page with the full text', '/terms', req)], {}, 'Show this notice to everyone it is for? It cannot be taken back.'),
-      h2('Published'), ...(v.rows.length ? v.rows.map((n) => card([{ t: 'h3', text: n.title }, quiet(`${when(n.published_at)} · ${WHO[n.audience] ?? n.audience}${n.by ? ` · ${n.by}` : ''} · ${n.url}`), p(n.summary), quiet(`Seen and confirmed by ${n.acks}`)])) : [quiet('No notice has been published.')])] };
+      form('publish', 'terms_publish', 'Publish the notice', [text('title', 'Title', 'We\'ve updated our terms', req), long('summary', 'What changed, in a sentence or two', '', req), select('audience', 'For', Object.entries(WHO)), date('from', 'Starts on (listers get this by email)'), text('url', 'Page with the full text', '/terms', req)], {}, 'Show this notice to everyone it is for? It cannot be taken back.'),
+      h2('Published'), ...(v.rows.length ? v.rows.map((n) => card([{ t: 'h3', text: n.title }, quiet(`${when(n.published_at)} · ${WHO[n.audience] ?? n.audience}${n.by ? ` · ${n.by}` : ''}${n.starts_on ? ` · starts ${day(n.starts_on)}` : ''} · ${n.url}`), p(n.summary), quiet(`Seen and confirmed by ${n.acks}`)])) : [quiet('No notice has been published.')])] };
   },
   acts: dos('terms_publish')
 });

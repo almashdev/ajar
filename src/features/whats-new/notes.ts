@@ -7,6 +7,26 @@ export const notesFor = (role: string): StaffNote[] => STAFF_NOTES.filter((n) =>
 
 // What staff see once after a release (newest by date). Add a note when a release changes what staff do; the release name is unique.
 export const STAFF_NOTES: StaffNote[] = [
+  { release: 'p2027-01-01-follow-ups', date: '2027-01-01', summary: 'Customers and listers hear from us at the right moment, without you.',
+    items: [
+      'A person who sends a form or leaves an email address in the chat gets an email at once that we have it. You answer the question.',
+      'A renter is asked about an offer they have not answered, and again before it runs out. A lister can take an offer back.',
+      'Both sides get a second reminder on the day, with the place and the first name of the other person.',
+      'A new request or lead that nobody takes alerts the team again every half an hour in the daytime.'
+    ] },
+  { release: 'p2027-01-01-decide-listers', date: '2027-01-01', summary: 'Tell a lister why, or ask for more, from Lister profiles.', roles: ['admin', 'support', 'trust_safety'],
+    items: [
+      'Lister profiles: Do not approve asks for the reason, and the lister gets it by email. Ask for more sends your question and keeps the profile open. It works on the website and in the app.'
+    ] },
+  { release: 'p2027-01-01-gone-quiet', date: '2027-01-01', summary: 'Ask every quiet lead at once if they still need help.', roles: ['admin', 'support', 'marketing'],
+    items: [
+      'Leads: Gone quiet lists people we wrote to who have been silent for two days or more. Read the list, then press Ask them all. Each person is asked once.'
+    ] },
+  { release: 'p2027-01-01-money-owed', date: '2027-01-01', summary: 'See who still owes us, and plan a commission change ahead.', roles: ['admin', 'finance'],
+    items: [
+      'Money: Money owed to us lists every late amount. Renters are reminded every few days, and Finance gets the list by email each morning.',
+      'Fees: a commission change has a day it starts. Its listers get an email, and Planned changes lists it until then.'
+    ] },
   { release: 'p2026-12-26-caller-address', date: '2026-12-26', summary: 'Add the email address of a caller to their lead.', roles: ['admin', 'support', 'marketing'],
     items: [
       'Support and Marketing: a lead who called and left no email address has a field for it now, on the website and in the app. Ask for it, type it and press Save email address.'

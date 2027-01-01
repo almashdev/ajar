@@ -72,6 +72,14 @@ async function leadFollow(): Promise<unknown> {
   return { new: r.new.length, emails: r.finish.length, todos: r.todos, freed: r.freed, won: r.won };
 }
 
+/** Emails about a moment (0254): offers, starts, leads, fees; and every quarter of an hour balances, payouts, the week and offers by email.
+ *  The database decides who hears what, once. An email that sells something gets its unsubscribe link here. */
+async function notices(call: 'notice_moments' | 'notice_rounds'): Promise<unknown> {
+  const r = await api<{ notices: Array<{ code: string; to: string[]; data: Record<string, unknown>; marketing?: boolean }> }>(call);
+  for (const n of r.notices) await sendEmail(n.code, n.to, n.marketing ? { ...n.data, unsubscribe: unsubscribeUrl(n.to[0]!) } : n.data);
+  return { notices: r.notices.length };
+}
+
 /** REQ-132: a greeting on every holiday. Without a mailing address the database opens nothing. */
 async function greetings(): Promise<unknown> {
   const o = await api<{ state: string; address: string }>('greeting_open');
@@ -467,6 +475,8 @@ const JOB_LIST: Job[] = [
   // REQ-108 (0110): a message with no reply in 10 minutes opens one To do
   { name: 'reply_watch', every: 1, run: async () => (await repo()).rpc('reply_watch', {}, { schema: 'app', context: { job: 'reply_watch' } }) },
   { name: 'lead_follow', every: 1, run: leadFollow },
+  { name: 'notice_moments', every: 1, run: () => notices('notice_moments') },
+  { name: 'notice_rounds', every: 15, run: () => notices('notice_rounds') },
   { name: 'lead_chase', every: 1, run: chase },
   { name: 'cars_send', every: 5, run: sendCars },
   { name: 'shop_claims', every: 5, run: claimsDue },
