@@ -9,12 +9,12 @@ import { cleanName, isChrome, isThing, tagOf, unent } from './item-words.ts';
 // before every request, a redirect included; one request at a time with a pause; a page budget, a time limit and size limits.
 // The kit's guarded fetch refuses private addresses. A price is kept only when the page says it is for renting.
 /** Goes up when the reader learns more; Ajar's setting sourcing_reader is the same number, so every site is read once more. */
-export const ITEMS_READER = 7;
+export const ITEMS_READER = 8;
 export const ITEMS_AGENT = 'AjarListingsReader/1.0 (+https://ajar.rent/shops)';
 export interface Prices { day?: number; weekend?: number; week?: number; flat?: number }
-export interface SiteItem extends Prices { ref: string; title: string; tag: string; url: string; /** its photos on the shop's own website, and the page they stand on */ photos: string[]; photo_url: string | null }
-export interface SiteStock { state: 'ok' | 'robots' | 'down' | 'parked' | 'moved'; email: string | null; emailUrl: string | null; /** the shop wrote it there itself, no visitor (kit mailboxes) */ emailSure: boolean; noSolicit: boolean; /** the pages themselves say these things are for rent */ rents: boolean; items: SiteItem[]; pages: number; /** why there are no photos, for the job's counts */ photosWhy?: string }
-interface Found extends Prices { name: string; url: string; /** the page or the product says it is for rent */ rent: boolean; /** from product data or a heading of an item page, not from a list of links */ data: boolean; /** the site shows these as photos of this very item */ photos?: Photo[]; photoPage?: string; /** only the page around it says rental: its address, or no more than its title or heading */ byPage?: 'path' | 'words' }
+export interface SiteItem extends Prices { ref: string; title: string; tag: string; url: string; /** its photos on the shop's own website, and the page they stand on */ photos: string[]; photo_url: string | null; /** only named by the address of its page, which was not read this time */ unread?: true }
+export interface SiteStock { state: 'ok' | 'robots' | 'down' | 'parked' | 'moved'; email: string | null; emailUrl: string | null; /** the shop wrote it there itself, no visitor (kit mailboxes) */ emailSure: boolean; noSolicit: boolean; /** the pages themselves say these things are for rent */ rents: boolean; items: SiteItem[]; pages: number; /** every page that lists things was read: what is not here is gone. Else only what stood on the pages in `seen` is judged */ whole: boolean; seen: string[]; /** why there are no photos, for the job's counts */ photosWhy?: string }
+interface Found extends Prices { name: string; /** known only by the address of a page that was not read */ named?: boolean; url: string; /** the page or the product says it is for rent */ rent: boolean; /** from product data or a heading of an item page, not from a list of links */ data: boolean; /** the site shows these as photos of this very item */ photos?: Photo[]; photoPage?: string; /** only the page around it says rental: its address, or no more than its title or heading */ byPage?: 'path' | 'words' }
 
 const host = (h: string) => h.toLowerCase().replace(/^www\./, '');
 const RENT_PATH = /(^|[/_.-])(rentals?|rent|rent-?alls?|rentable|hire|louer|a-louer|en-location|location-(?!s?\b)\p{L}+|locations?-d\w*)(?=[/_.-]|$)/iu;
@@ -231,7 +231,7 @@ export interface ReadOptions { agent?: string; fetchPage?: (u: string, o: FetchO
 /** Reads one shop's site. `shop.name` and `shop.kinds` come from the map; `fetchPage` is injected so tests need no network. */
 export async function readStock(url: string, shop: { name: string; kinds: string[] }, o: ReadOptions = {}): Promise<SiteStock> {
   const agent = o.agent ?? ITEMS_AGENT, get = o.fetchPage ?? guardedFetch, maxPages = o.maxPages ?? 30, maxItems = o.maxItems ?? 400, until = Date.now() + (o.maxMs ?? 180_000);
-  const out: SiteStock = { state: 'down', email: null, emailUrl: null, emailSure: false, noSolicit: false, rents: false, items: [], pages: 0 };
+  const out: SiteStock = { state: 'down', email: null, emailUrl: null, emailSure: false, noSolicit: false, rents: false, items: [], pages: 0, whole: false, seen: [] };
   const rules = new Map<string, Promise<string>>(); let refused = false, pause = o.pauseMs ?? 700, asked = 0;
   // no answer from robots.txt means: do not read. A site that has none allows it.
   const robotsOf = (origin: string): Promise<string> => {
@@ -270,15 +270,19 @@ export async function readStock(url: string, shop: { name: string; kinds: string
   const take = (html: string, u: string, robots = '') => { if (found.length < 4000) found.push(...itemsOnPage(html, u).map((x) => (noImages(html, robots) ? { ...x, photos: [] } : x))); };
   const box = mailboxes(home.hostname);
   const contact = (html: string, t: string, u: string) => { box.page(html, t, u); const m = box.found(); out.email = m.email; out.emailUrl = m.url; out.emailSure = m.sure; if (asksNoMail(t)) out.noSolicit = true; };
+  // what was really read: a page that gave no answer says nothing about its items
+  const answered = new Set<string>([front.url]); let missed = 0;
   take(front.body, front.url, front.robots); links(front.body, home); contact(front.body, text, front.url);
 
   // the shop software's own list first: a hundred products in one polite request
   const data = async (path: string, pages: number, parse: (b: string, base: URL) => Found[], full: number) => {
     let n = 0;
     for (let i = 1; i <= pages && Date.now() < until; i++) {
-      let p: Page; try { p = await read(new URL(`${path}page=${i}`, home).href, { accept: 'application/json', anyType: true, maxBytes: 6_000_000 }); } catch { break; }
-      const got = p.status === 200 ? parse(p.body, home) : []; found.push(...got); n += got.length;
+      let p: Page; try { p = await read(new URL(`${path}page=${i}`, home).href, { accept: 'application/json', anyType: true, maxBytes: 6_000_000 }); } catch { missed++; break; }
+      if (p.status !== 200 && p.status !== 404 && p.status !== 410) missed++;
+      const got = p.status === 200 ? parse(p.body, home) : []; found.push(...got); n += got.length; for (const g of got) answered.add(g.url);
       if (got.length < full) break;
+      if (i === pages) missed++; // the list goes on
     }
     return n;
   };
@@ -294,11 +298,13 @@ export async function readStock(url: string, shop: { name: string; kinds: string
   // then the site map, and the pages that look like rental lists, price lists and items, best first
   if (listed < 20) {
     const maps = [...robots.matchAll(/^\s*sitemap\s*:\s*(\S{8,300})/gim)].map((m) => same(m[1]!, home)).filter((x): x is string => !!x).slice(0, 3), todo = maps.length ? maps : [new URL('/sitemap.xml', home).href];
-    for (let i = 0; i < todo.length && i < 6 && Date.now() < until; i++) {
-      let p: Page; try { p = await read(todo[i]!, { accept: 'application/xml,text/xml', anyType: true, maxBytes: 3_000_000 }); } catch { continue; }
-      if (p.status !== 200) continue;
+    if (maps.length === 3) missed++;
+    for (let i = 0; i < todo.length && Date.now() < until; i++) {
+      if (i === 6) { missed++; break; } // more lists than we read
+      let p: Page; try { p = await read(todo[i]!, { accept: 'application/xml,text/xml', anyType: true, maxBytes: 3_000_000 }); } catch { missed++; continue; }
+      if (p.status !== 200) { if (p.status !== 404 && p.status !== 410) missed++; continue; }
       const locs = [...p.body.matchAll(/<loc>\s*(?:<!\[CDATA\[)?\s*([^<\s\]]{8,400})/gi)].slice(0, 20_000).map((m) => m[1]!);
-      if (/<sitemapindex/i.test(p.body)) todo.push(...locs.map((l) => same(l, home)).filter((x): x is string => !!x && !/post-|blog|news|image|video|author|tag|\.gz$/i.test(x)).sort((a, b) => Number(/product|rental|equip|item|categ|collection/i.test(b)) - Number(/product|rental|equip|item|categ|collection/i.test(a))).slice(0, 5));
+      if (/<sitemapindex/i.test(p.body)) { const more = locs.map((l) => same(l, home)).filter((x): x is string => !!x && !/post-|blog|news|image|video|author|tag|\.gz$/i.test(x)).sort((a, b) => Number(/product|rental|equip|item|categ|collection/i.test(b)) - Number(/product|rental|equip|item|categ|collection/i.test(a))); if (more.length > 5) missed++; todo.push(...more.slice(0, 5)); }
       else locs.forEach((l) => add(l, home, 0.3));
     }
   }
@@ -307,14 +313,16 @@ export async function readStock(url: string, shop: { name: string; kinds: string
   while (out.pages < maxPages && Date.now() < until && queue.size) {
     let best = '', top = -1; for (const [u, s] of queue) if (s > top) { best = u; top = s; }
     queue.delete(best); if (seen.has(best)) continue; seen.add(best);
-    let p: Page; try { p = await read(best); } catch { continue; }
-    if (p.status === 429 || p.status === 503) break;
+    let p: Page; try { p = await read(best); } catch (e) { if (e instanceof Error && e.message === 'refused: robots.txt') answered.add(best); else missed++; continue; }
+    if (p.status === 429 || p.status === 503) { missed++; break; }
+    if (p.status === 200 || p.status === 404 || p.status === 410) answered.add(best); else missed++;
     if (p.status !== 200 || !p.body || host(new URL(p.url).hostname) !== host(home.hostname)) continue;
-    seen.add(p.url); take(p.body, p.url, p.robots); links(p.body, new URL(p.url));
+    seen.add(p.url); answered.add(p.url); take(p.body, p.url, p.robots); links(p.body, new URL(p.url));
     const t = pageText(p.body); contact(p.body, t, p.url); if (texts.length < 600_000) texts += ` ${t.slice(0, 40_000)}`;
   }
+  out.whole = !queue.size && !missed && Date.now() < until; out.seen = [...answered];
   // item pages the budget did not reach are named by their address, when the address itself says it is an item to rent
-  for (const u of productUrls) if (!seen.has(u) && found.length < 6000) { const n = slugName(u); if (n && (pure || RENT_PATH.test(new URL(u).pathname))) found.push({ name: n, url: u, rent: RENT_PATH.test(new URL(u).pathname), data: false }); }
+  for (const u of productUrls) if (!seen.has(u) && found.length < 6000) { const n = slugName(u); if (n && (pure || RENT_PATH.test(new URL(u).pathname))) found.push({ name: n, url: u, rent: RENT_PATH.test(new URL(u).pathname), data: false, named: true }); }
 
   // A shop whose list cannot be read, or not to its end: an amount with no time beside it, on a page that only mentions rentals, is
   // a store's price unless the item's own address says rental.
@@ -336,7 +344,7 @@ export async function readStock(url: string, shop: { name: string; kinds: string
     // every amount seen for this item, the ones that do not become its price too: the lowest is what the others are measured with
     const low = Math.min(f.day ?? Infinity, f.flat ?? Infinity);
     if (was) { was.low = Math.min(was.low, low); if (f.photos?.length) { was.page ??= f.photoPage ?? f.url; if (was.shots.length < 60) was.shots = unique([...was.shots, ...f.photos]); } }
-    if (!was) { if (best.size < maxItems * 3) best.set(k, { low, ref: createHash('sha256').update(k).digest('hex').slice(0, 20), title, tag, url: f.url, ...price, n: best.size, shots: f.photos ?? [], page: f.photos?.length ? f.photoPage ?? f.url : null }); }
+    if (!was) { if (best.size < maxItems * 3) best.set(k, { low, ref: createHash('sha256').update(k).digest('hex').slice(0, 20), title, tag, url: f.url, ...price, n: best.size, shots: f.photos ?? [], page: f.photos?.length ? f.photoPage ?? f.url : null, ...(f.named ? { unread: true as const } : {}) }); }
     else if (hasPrice(price) && !hasPrice(was)) Object.assign(was, price, { url: f.url });
   }
   for (const x of best.values()) likelyPrice(x);

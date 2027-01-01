@@ -51,7 +51,7 @@ select test.eq('and the import does not take it in', (select string_agg(coalesce
 select pg_temp.shop('yew', 'https://yew.example.test/', 'old.yew' || '@gmail.com');
 update app.source_claim_mail set status = 'queued', invited_at = now() where business_id = pg_temp.id('yew');
 select test.ok('an address the website shows is a proof', app.biz_claim_auto(pg_temp.id('yew'), 'old.yew' || '@gmail.com') = 'site_email');
-select app.source_site_save(jsonb_build_object('ids', jsonb_build_array(pg_temp.id('yew')), 'state', 'ok', 'items', '[]'::jsonb));
+select app.source_site_save(jsonb_build_object('ids', jsonb_build_array(pg_temp.id('yew')), 'whole', true, 'state', 'ok', 'items', '[]'::jsonb));
 select test.ok('and no longer when the website dropped it', app.biz_claim_auto(pg_temp.id('yew'), 'old.yew' || '@gmail.com') is null);
 -- two shops with a page each at one booking website: the reader reads one page for both
 select pg_temp.shop('vic', 'https://portal.example.test/pine', null), pg_temp.shop('bad', 'https://portal.example.test/aaa-evil', null);
@@ -61,7 +61,7 @@ update app.setting set value = 'true' where key = 'sourcing_on';
 select x as portal from jsonb_array_elements(app.source_sites_due('{"region": "NL", "limit": 1000}') -> 'sites') x where x ->> 'site' = 'portal.example.test' \gset
 update app.setting set value = 'false' where key = 'sourcing_on';
 select test.eq('they are one website for the reader, which reads the page of one of them', jsonb_array_length(:'portal'::jsonb -> 'ids') || ' ' || (:'portal'::jsonb ->> 'website'), '2 https://portal.example.test/aaa-evil');
-select app.source_site_save(jsonb_build_object('ids', :'portal'::jsonb -> 'ids', 'state', 'ok', 'items', '[]'::jsonb, 'email', :'thief', 'email_url', 'https://portal.example.test/aaa-evil', 'email_sure', true));
+select app.source_site_save(jsonb_build_object('ids', :'portal'::jsonb -> 'ids', 'whole', true, 'state', 'ok', 'items', '[]'::jsonb, 'email', :'thief', 'email_url', 'https://portal.example.test/aaa-evil', 'email_sure', true));
 select test.ok('the address on the page of one is not the address of the other', pg_temp.start('vic', :'thief') -> 'send' = 'null');
 select test.eq('nor kept for either, also not to invite', (select count(*) from app.source_business b left join app.source_claim_mail m on m.business_id = b.id where b.id in (pg_temp.id('vic'), pg_temp.id('bad')) and :'thief' in (b.email, m.page_email, m.to_email)), 0::bigint);
 -- what was written down that way before this release: the statement of the migration itself
@@ -77,7 +77,7 @@ update app.source_business set listed = false where id = pg_temp.id('twooff');
 select test.ok('a hidden shop with the same website: the domain proves neither', pg_temp.start('two', 'pat@two.example.test') -> 'send' = 'null');
 -- a visitor's comment on the website of the shop
 create function pg_temp.read(p_sure boolean) returns text language plpgsql as $$ begin
-  perform app.source_site_save(jsonb_build_object('ids', jsonb_build_array(pg_temp.id('sap')), 'state', 'ok', 'items', '[]'::jsonb, 'email', 'sap.shop' || '@gmail.com', 'email_url', 'https://sap.example.test/', 'email_sure', p_sure));
+  perform app.source_site_save(jsonb_build_object('ids', jsonb_build_array(pg_temp.id('sap')), 'whole', true, 'state', 'ok', 'items', '[]'::jsonb, 'email', 'sap.shop' || '@gmail.com', 'email_url', 'https://sap.example.test/', 'email_sure', p_sure));
   return coalesce(app.biz_claim_auto(pg_temp.id('sap'), 'sap.shop' || '@gmail.com'), 'a person'); end $$;
 select test.eq('an address at a mail provider proves it only when the reader is sure that no visitor wrote it', pg_temp.read(false) || ', ' || pg_temp.read(true) || ', ' || pg_temp.read(null), 'a person, site_email, a person');
 update app.source_business set site_state = 'down' where id = pg_temp.id('fir');

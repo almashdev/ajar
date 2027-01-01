@@ -69,7 +69,7 @@ export function Form({ b, run, busy, go }: { b: FormBlock & { capture?: string; 
           </View>
         </View>);
     }
-    if (f.kind === 'date') return <DateField key={f.id} label={f.label} value={value} required={f.required} onChange={set(f.id)} />;
+    if (f.kind === 'date') return <DateField key={f.id} label={f.label} value={value} near={String(v[all.slice(0, i).findLast((x) => x.kind === 'date')?.id ?? ''] ?? '')} required={f.required} onChange={set(f.id)} />;
     if (f.kind === 'select') return f.options.length > 4 ? <ChoiceField key={f.id} label={f.label} value={value} options={f.options} onChange={set(f.id)} /> : (
       <View key={f.id} style={{ gap: space.xs }}>
         <Text style={{ color: c.text2, fontSize: type.small, fontWeight: '600' }}>{f.label}</Text>

@@ -143,7 +143,7 @@ try {
   ok('the listing page is live with Product markup and an offer', lp.status === 200 && lpHtml.includes('"@type":"Product"') && lpHtml.includes('"price":"25.00"'));
   ok('the listing page shows the first name only and no contact', lpHtml.includes('Lena') && !lpHtml.includes('Lena Lister') && !lpHtml.includes('example.test') && !lpHtml.includes('5550142'));
   ok('every photo on the page has alt text', !/<img(?![^>]*\salt="[^"]+")[^>]*src="\/media/.test(lpHtml));
-  ok('the listing page carries its own search title and description', lpHtml.includes(`<title>Cordless drill kit ${tag}: rent in Toronto`) && /<meta name="description" content="Rent Cordless drill kit [^"]*\$25\.00 a day/.test(lpHtml), lpHtml.match(/<title>[^<]*/)?.[0]);
+  ok('the listing page carries its own search title and description', lpHtml.includes(`<title>Cordless drill kit ${tag}: rent in Toronto`) && /<meta name="description" content="Rent Cordless drill kit [^"]*\$25 a day/.test(lpHtml), lpHtml.match(/<title>[^<]*/)?.[0]);
 
   // --- address autofill: our own address database, signed-in listers only, the public page shows the area only
   await sql`insert into app.ca_address (province, num, street, city, postal, lat, lng) values ('ON', '65', 'Front Street West', 'Toronto', 'M5J 1E6', 43.6453, -79.3806)`;
