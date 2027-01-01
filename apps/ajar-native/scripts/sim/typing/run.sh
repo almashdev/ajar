@@ -31,6 +31,9 @@ if [ "$KIND" = duo ]; then
   who lister; fold close; shape=-folded; flow form; fold open; duo rotate landscape; sleep 2
   who guest; open_at chat; was="$(answers)"; hand '[["type","Your message","Can I rent a drill for two days?","typing-chat"],["tap","Send"]]'; answered "$was"
   who lister; open_at "$listing"; hand '[["type","My rental terms (optional)","Bring it back clean and dry","typing-form-long-field-opened"]]'
+  # closed and opened twice with the words typed and not saved: they stay, and the app stays open (an app closed by itself here until kit 0.121.16)
+  for _ in 1 2; do fold close; fold open; done; duo rotate landscape; sleep 2; hand '[["shot","typed-and-folded-twice"]]'
+  grep -q 'Bring it back clean and dry' "$out/typed-and-folded-twice.txt" || { echo "::error::$KIND: the typed words are gone after closing and opening the phone"; bad=1; }
   open_at "$listing"; hand '[["type","Old price for clearance (optional)","120","typing-form-lowest-field-opened"]]'
   xcrun simctl privacy "$id" grant photos rent.ajar.app; before="$(photos)"; open_at "$listing"; hand '[["press","Choose photos"],["photo","photo-library"]]'
   for _ in $(seq 30); do [ "$(photos)" -gt "$before" ] && break; sleep 2; done; look "$out/photo-in-the-listing.png"
@@ -43,5 +46,8 @@ broken="$(psql "$DATABASE_URL" -Atqc "select path || ': ' || left(message, 200) 
 # the calendar is opened once more with the site, then the site goes away and it opens from what the phone kept
 xcrun simctl openurl booted ajar://account/calendar; sleep 8; kill $(lsof -tiTCP:3108 -sTCP:LISTEN)
 if [ "$KIND" = duo ]; then open_at account/calendar; hand '[["see","Weak or no signal"],["shot","no-signal-page-opened-before"]]'; else flow offline; fi
+# the app's own crash reports of this run; Apple's helpers crash on a busy Mac too, and those are not ours
+crashed="$(ls "$HOME/Library/Logs/DiagnosticReports" 2> /dev/null | grep '^Ajar.*\.ips$')"
+[ -z "$crashed" ] || { echo "$crashed"; echo "::error::$KIND: the app closed by itself"; cp "$HOME/Library/Logs/DiagnosticReports/"Ajar*.ips "$out/"; bad=1; }
 find "$HOME/.maestro/tests" -name '*.png' \( -name 'typing-*' -o -name 'photo-*' -o -name 'no-signal-*' \) -exec cp {} "$out/" \;
 exit $bad

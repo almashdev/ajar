@@ -1,4 +1,4 @@
--- 0273 Seven gaps (REQ-150): extra days that approve themselves while the days are free, no instant booking on a calendar nobody can
+-- 0276 Seven gaps (REQ-150): extra days that approve themselves while the days are free, no instant booking on a calendar nobody can
 -- read, a deposit named only when one is held, a later return that both sides keep to, the time an item is due back in every message,
 -- an email about a sign-in on a new device, and help when something goes wrong during a rental.
 -- Test: db/tests/99_zzzzzzzzzzzzzzzzzzzzzzzzzzz_gaps_jan1.sql
@@ -306,4 +306,4 @@ begin
     execute format('revoke all on function %s from public, anon, authenticated, service_role', f);
   end loop;
 end $$;
-update app.schema_marker set version = 273, applied_at = now();
+update app.schema_marker set version = 276, applied_at = now();
