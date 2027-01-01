@@ -4,5 +4,6 @@
 - The ways to pay, wallet credit and a missing ID are the same as on the website (src/server/rental-terms.ts is shared).
 - An empty last day opens the calendar at the month of the first day.
 - The five forms of a listing in the app no longer all say "Save": each says what it saves.
-- Kit 0.120.6 in the site and the app: letters stay where they are typed on iOS 26, and the chat's first line never lies over a field.
+- Kit 0.120.6 in the site and the app: the chat's first line never lies over a field.
 - Films of the app at work, one job for each role: `simulator-look.yml` with `films`, steps in `apps/ajar-native/scripts/sim/films`.
+- Kit 0.121.2 in the site and the app: the chat's first line never stands under the cookie chip, and the test tool reaches every field and photo on an opened Duo.
