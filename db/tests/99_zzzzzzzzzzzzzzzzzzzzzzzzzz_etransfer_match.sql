@@ -540,13 +540,23 @@ select test.ok('it was given back already: Finance looks at it', pg_temp.open_to
 
 -- many records do not make the match slow: the open amounts are read once for an email, and settled price changes are not worked out one by one
 insert into app.rental_change (request_id, by_staff, before, after, delta_cents, fee_cents, commission_cents, tax_cents, earnings_cents, settles, created_at) select q.id, :'sup', '{}', '{}', 0, 0, 0, 0, 0, true, now() - interval '9 days' from app.rent_request q where q.status = 'closed' and q.lister_id in (:'l', :'m');
-set track_functions = 'all';
+-- both functions count their calls inside this transaction only (track_functions needs a superuser, which CI is not)
 begin;
+create sequence pg_temp.calls_open; create sequence pg_temp.calls_gap;
+do $$ declare f record; d text; begin
+  for f in select * from (values ('app.owed_open()', 'owed_open', 'calls_open'), ('app.change_gap_cents(app.rent_request)', 'change_gap_cents', 'calls_gap')) v(sig, name, seq) loop
+    d := pg_get_functiondef(f.sig::regprocedure);
+    execute format('alter function %s rename to %I', f.sig, f.name || '_real');
+    d := regexp_replace(d, '(AS )\$function\$.*\$function\$', format('AS $w$begin perform nextval(%L); %s end$w$', (pg_my_temp_schema()::regnamespace)::text || '.' || f.seq,
+      case f.name when 'owed_open' then 'return query select * from app.owed_open_real();' else 'return app.change_gap_cents_real($1);' end));
+    d := regexp_replace(regexp_replace(d, 'LANGUAGE \w+', 'LANGUAGE plpgsql'), '(STABLE|IMMUTABLE)', 'VOLATILE');
+    execute d;
+  end loop; end $$;
 select count(*) from app._bank_candidates(pg_temp.got('ETBANK001'));
-select test.ok('one reading of the open amounts for one email', coalesce(pg_stat_get_xact_function_calls('app.owed_open()'::regprocedure), 0) = 1);
-select test.ok('and only open changes are worked out', coalesce(pg_stat_get_xact_function_calls('app.change_gap_cents(app.rent_request)'::regprocedure), 0) < (select count(*) from app.rent_request q where q.status = 'closed' and q.lister_id in (:'l', :'m')));
-commit;
-reset track_functions;
+select (select is_called and last_value = 1 from pg_temp.calls_open) as once, (select case when is_called then last_value else 0 end from pg_temp.calls_gap) < (select count(*) from app.rent_request q where q.status = 'closed' and q.lister_id in (:'l', :'m')) as few \gset
+rollback;
+select test.ok('one reading of the open amounts for one email', :'once');
+select test.ok('and only open changes are worked out', :'few');
 
 -- one bad row stops nothing else
 insert into app.bank_receipt (ref, amount_cents, sender_name, memo, bank_reference, sent_at, verified, deposited, received_at) values ('et-bad', 100, 'X Y', 'AJX-0', 'ETBAD0001', now(), true, true, now() - interval '30 minutes');
