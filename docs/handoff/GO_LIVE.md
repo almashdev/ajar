@@ -63,7 +63,7 @@ Server env file `/opt/almash/env/ajar.env` (names in `.env.example`). Nothing is
 | `APP_ENV` | `production` | Nothing |
 | `APP_URL` | `https://ajar.rent` | Nothing |
 | `DATABASE_URL` | The app role on the server's Postgres, database `ajar` | Claude: database created |
-| `SESSION_SECRET`, `TICK_SECRET`, `VISITOR_SALT`, `INDEXNOW_KEY` | Random values | Claude: generated on the server |
+| `SESSION_SECRET`, `TICK_SECRET`, `VISITOR_SALT` | Random values | Claude: generated on the server |
 | `STORAGE_DIR` or `STORAGE_ENDPOINT`, `STORAGE_BUCKET`, `STORAGE_ACCESS_KEY_ID`, `STORAGE_SECRET_ACCESS_KEY` | Private file store (photos, evidence, dispute kits) | Claude: storage started |
 | `HUB_INTERNAL_URL`, `HUB_PUBLIC_URL`, `HUB_ISSUER`, `SSO_AUDIENCE` (`ajar`) | The hub and staff sign-in | Hub live, step 2 |
 | `INTERNAL_KEY_ID`, `INTERNAL_KEY_SECRET`, `BIZ_TO_HUB_KEY_ID`, `BIZ_TO_HUB_KEY_SECRET` | Keys each way with the hub | Step 2 |
