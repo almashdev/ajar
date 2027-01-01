@@ -477,7 +477,7 @@ How to use this file:
 
 ### REQ-053 Rent by kind: pick "drill" or "party tent", we pick the item (platform REQ-148)
 - Status: in progress
-- Proof: db/migrations/0257_by_category.sql, src/server/pick.ts, src/app/(site)/pick/page.tsx, src/server/mobile-views/public/pick.ts
+- Proof: db/migrations/0256_by_category.sql, src/server/pick.ts, src/app/(site)/pick/page.tsx, src/server/mobile-views/public/pick.ts
 - Test: db/tests/99_zzzzzzzzzzzzzzzzzzzzzzzzz_by_category.sql, tests/browser/shops.spec.ts
 - Asked: Dec 31 2026 17:10 UTC (Toronto 12:10 pm), for every business
 - Owner: "we need a feature across all Almash builds ... to have a book or purchase by category. So, for example, for Zillions, it would be t-shirt, and you can just pick the cheapest t-shirt. We'll pick it for you."

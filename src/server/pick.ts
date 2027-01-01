@@ -5,12 +5,13 @@ import { lastGood } from '@/lib/last-good';
 import { CARS_PATH } from '@/features/cars/pick';
 import type { Where } from '@/features/feed/near';
 import { pickedHref, type PickAsk } from '@/features/pick/words';
-import type { FeedRow } from '@/features/feed/types';
 import { currentAccount } from '@/server/account';
 import { readCars } from '@/server/cars';
 
 // Rent by kind (REQ-053). Cars are picked where every car is: the cars page has the same choice by class.
-const at = (w: Where) => (w.place ? { place: w.place } : { lat: w.lat, lng: w.lng }), kept = new Map<string, { at: number; value: Promise<Kind[]> }>();
+// a point counts to a tenth of a degree (about 10 km), so neighbours share one read
+const tenth = (n: number | undefined) => (n === undefined ? n : Math.round(n * 10) / 10);
+const at = (w: Where) => (w.place ? { place: w.place } : { lat: tenth(w.lat), lng: tenth(w.lng) }), kept = new Map<string, { at: number; value: Promise<Kind[]> }>();
 /** The kinds with what each starts from around a town: read once in ten minutes for each town. */
 export function pickKinds(w: Where): Promise<Kind[]> {
   const key = JSON.stringify(at(w)), old = kept.get(key);
@@ -27,6 +28,6 @@ export async function kindTiles(w: Where): Promise<Kind[]> {
 }
 /** The page of the pick, or null when nothing of the kind is near. */
 export async function pickFor(w: Where, a: PickAsk): Promise<string | null> {
-  const me = await currentAccount().catch(() => null), r = await api<FeedRow | null>('pick', { ...at(w), ...a, ...(me ? { account_id: me.id } : {}) });
+  const me = await currentAccount().catch(() => null), r = await api<{ url: string } | null>('pick', { ...at(w), ...a, ...(me ? { account_id: me.id } : {}) });
   return r && pickedHref(r.url, a);
 }

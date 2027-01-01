@@ -38,7 +38,7 @@ export default async function PickPage({ searchParams }: P) {
       <Crumbs trail={kind ? [['Home', '/'], ['Pick a kind', PICK], [kind.label]] : [['Home', '/'], ['Pick a kind']]} />
       <h1>{kind ? kind.label : PICK_H1}</h1>
       <p className="muted">{PICK_LEAD}</p>
-      <NearPicker name={here.name} me={here.me} back={kind ? `${PICK}?kind=${kind.code}` : PICK} />
+      <div className="feed-bar"><NearPicker name={here.name} me={here.me} back={kind ? `${PICK}?kind=${kind.code}` : PICK} /></div>
       {note ? <p className="note" role="alert" data-testid="none">{note} <Link href="/rent">See everything</Link></p> : null}
       {kind ? <><PickForm kind={kind.code} start={days[0]} end={days[1]} min={todayIso()} /><p><Link href={PICK}>Pick another kind</Link></p></> : <KindTiles kinds={await kindTiles(here)} title="What do you need?" />}
     </div>

@@ -1,4 +1,4 @@
--- 0257: rent by kind (REQ-053). The lowest price a day near the renter is picked, the next one is of the same kind, an empty kind is told.
+-- 0256: rent by kind (REQ-053). The lowest price a day near the renter is picked, the next one is of the same kind, an empty kind is told.
 select test.suite('rent by kind');
 insert into app.place (id, name, region, lat, lng, gta, active, shop_town, official_name, tier, area, csd_type) values ('kindton', 'Kindton', 'NL', 47.0, -60.0, false, true, false, 'Kindton', 'single', 'NL', 'Town');
 select test.mk_account('kind-lister') as li \gset
@@ -18,10 +18,14 @@ update app.listing set price_day_cents = 2000 where id = :'ll';
 update app.listing set price_day_cents = 9000 where id = :'l3d';
 insert into app.source_business (id, source, source_ref, name, place_id, lat, lng, account_id, listed, slug, stock_n) values ('00000000-0000-4000-8000-00000000cd01', 'fixture', 'kinds1', 'Kind Shop', 'kindton', 47.01, -60.0, :'sa', true, 'kind-shop-1', 1);
 insert into app.source_item (business_id, tag, title, category_id, ref, price_day_cents, price_weekend_cents, price_week_cents, price_flat_cents, seq) select '00000000-0000-4000-8000-00000000cd01', 'tools', t, 'tools', 'kinditem' || n, d, we, w, fl, n
-  from (values (1, 'Kind drill, by the weekend', null::integer, 4000, null::integer, null::integer), (2, 'Kind drill, by the day', 3000, null, null, null), (3, 'Kind drill for a fixed sum', null, null, null, 500), (4, 'Kind drill without a price', null, null, null, null), (5, 'Kind chainsaw', 1000, null, null, null)) v(n, t, d, we, w, fl);
+  from (values (1, 'Kind drill, by the weekend', null::integer, 4000, null::integer, null::integer), (2, 'Kind drill, by the day', 3000, null, null, null), (3, 'Kind drill for a fixed sum', null, null, null, 500), (4, 'Kind drill without a price', null, null, null, null), (5, 'Kind chainsaw', 1000, null, null, null), (6, 'Kind drill bit set', 300, null, null, null), (7, 'Battery for a kind drill', 200, null, null, null)) v(n, t, d, we, w, fl);
 set session_replication_role = origin;
 create function pg_temp.pick(j text default '{}') returns jsonb language sql as $$ select app.api('pick', jsonb_build_object('place', 'kindton', 'kind', 'drill', 'start', (now() at time zone 'America/Toronto')::date + 20, 'end', (now() at time zone 'America/Toronto')::date + 21) || j::jsonb) $$;
 select test.ok('the lowest price a day, a weekend counted as two', pg_temp.pick() ->> 'title' = 'Kind drill, by the weekend' and pg_temp.pick() ->> 'day_cents' = '2000');
+select test.ok('a part for the thing is never the thing', (select bool_and(app.pick_fits(k.word, v.t) = v.ok) from app.pick_kinds() k join (values ('drill', 'Drill bit set', false), ('drill', 'Battery for cordless drill', false), ('drill', 'Hammer drill with bits', true), ('drill', '18V battery drill', true), ('saw', 'Saw blade', false), ('saw', 'Tile saw, blade included', true),
+  ('chairs', 'Chair cover', false), ('chairs', 'White folding chair', true), ('chairs', 'Bar stool', false), ('party_tent', 'Tent weight', false), ('party_tent', '20x20 frame tent with side walls', true), ('speaker', 'Speaker stand', false), ('speaker', 'JBL speaker', true), ('camera', 'Camera battery', false), ('bike', 'Bike rack', false), ('bike', 'Mountain bike', true),
+  ('trailer', 'Trailer hitch lock', false), ('ladder', 'Ladder stabilizer', false), ('floor_cleaner', 'Floor fan', false), ('floor_cleaner', 'Carpet cleaner', true)) v(c, t, ok) on v.c = k.code));
+select test.ok('a person is never given their own listing', pg_temp.pick(jsonb_build_object('account_id', :'li')::text) ->> 'url' like '/request/%' and not exists (select 1 from app.pick_rows(47, -60, 'drill', :'li') where id = :'ld'));
 select test.ok('the page of the item comes with it', pg_temp.pick() ->> 'url' like '/request/%');
 update app.source_item set gone_at = now() where ref = 'kinditem1';
 select test.eq('the next lowest is the listing of a person', pg_temp.pick() ->> 'url', (select '/listing/' || slug from app.listing where id = :'ld'));

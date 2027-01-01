@@ -27,6 +27,7 @@ view({
     const v = Object.fromEntries(Object.entries(c.body).map(([k, x]) => [k, String(x ?? '')])), a = readPick(v), { where } = await here(c, v.place);
     if (!a.kind || !a.start || (v.end && v.end < v.start!)) return done({ ok: false, message: 'Choose a first day from today on, and a last day that is not before it.' });
     const to = await pickFor(where, a);
-    return to ? { to } : done({ ok: false, message: NONE });
+    // the dates are in the form already; the times, the delivery and how many are still asked
+    return to ? { to: to.startsWith('/request/') ? `${to}&edit=1` : to } : done({ ok: false, message: NONE });
   } }
 });
