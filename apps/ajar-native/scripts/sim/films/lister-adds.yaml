@@ -2,7 +2,7 @@
 appId: rent.ajar.app
 ---
 - launchApp: { stopApp: true }
-- extendedWaitUntil: { visible: '.*Extension ladder 24 foot.*', timeout: 90000 }
+- extendedWaitUntil: { visible: '.* a day\. .*', timeout: 90000 }
 - openLink: ajar://account/listings/new
 - extendedWaitUntil: { visible: Start a listing, timeout: 30000 }
 - runScript: pause.js
