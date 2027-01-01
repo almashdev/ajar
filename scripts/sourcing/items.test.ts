@@ -132,10 +132,15 @@ test('the price of an extra day, or of a day in a long rental, is not the price 
     ['$40 per day, $20 each day after', { day: 4000 }], ['45 $ par jour, 20 $ par jour supplémentaire', { day: 4500 }], ['1 day $40 each additional day $20', { day: 4000 }],
     ['1 to 5 days $398 / day 6 to 27 days $971 / week $90.89 / day from 28 days', { day: 39800, week: 97100 }],
     ['Daily Rate: $55 Weekend Rate: $100 Weekly Rate: $250', { day: 5500, weekend: 10000, week: 25000 }], ['Daily $45 Weekly $180', { day: 4500, week: 18000 }], ['Daily rate: $18 ($9 additional day) Weekend rate: $30 Weekly rate: $90', { day: 1800, weekend: 3000, week: 9000 }],
+    ['45 $ 1 jour', { day: 4500 }], ['45$ 1 jour, 180$ 1 semaine', { day: 4500, week: 18000 }], ['45 $ 1 jour 70 $ 2 jours', { day: 4500 }], ['4 hours $30 daily $45 weekly $180', { day: 4500, week: 18000 }], ['Weekend $70 daily $45', { day: 4500, weekend: 7000 }], ['100$ 7 jours', { week: 10000 }], ['Day 1 $40 each day after $20', { day: 4000 }],
+    ['1 day $40, following day $20', { day: 4000 }], ['Daily $40 Next day $20', { day: 4000 }], ['$40/day, $20/day after', { day: 4000 }], ['$20 each extra rental day', {}], ['Second day $20', {}], ['45 $ par jour, 20 $ la journée supplémentaire', { day: 4500 }], ['20 $ par jour de plus', {}],
+    ['$100 per day for up to 3 days, $300 per week', { day: 10000, week: 30000 }],
     ['$45 daily $180 weekly', { day: 4500, week: 18000 }],
   ] as const) assert.deepEqual(pricesIn(t), p, t);
   const t = (head: string[], row: string[]) => { const f = itemsOnPage(page('Rentals', `<h1>Tent rentals</h1><table><tr>${head.map((h) => `<th>${h}</th>`).join('')}</tr><tr>${row.map((c) => `<td>${c}</td>`).join('')}</tr></table>`), `${O}/rentals/`).find((x) => /VE 25/.test(x.name)); return { day: f?.day, weekend: f?.weekend, week: f?.week }; };
   assert.deepEqual(t(['Tent', 'First Day', 'Add. Day', 'Weekend', 'Full Week'], ['Sample VE 25 tent', '$30', '$10', '$40', '$60']), { day: 3000, weekend: 4000, week: 6000 });
+  assert.deepEqual(t(['Tent', 'Min Days', 'Day Rate', 'Week'], ['Sample VE 25 tent', '2', '$30', '$100']), { day: 3000, weekend: undefined, week: 10000 });
+  assert.deepEqual(t(['Tent', 'Daily Pickup', 'Daily Delivered', 'Week'], ['Sample VE 25 tent', 'Call', '$30', '$100']), { day: 3000, weekend: undefined, week: 10000 });
   assert.deepEqual(t(['Tent', 'Day', 'Xtra Day', 'Weekly'], ['Sample VE 25 tent', '$30', '$20', '$250']), { day: 3000, weekend: undefined, week: 25000 });
 });
 test('a day price that does not fit the weekend and the week is taken out, the others stay', () => {
@@ -145,6 +150,8 @@ test('a day price that does not fit the weekend and the week is taken out, the o
   assert.deepEqual(p({ tag: 'camping', low: 2000, day: 2000, week: 20_000 }), { week: 20_000 });
   assert.deepEqual(p({ tag: 'camping', low: 3000, day: 3000, week: 25_000 }), { day: 3000, week: 25_000 });
   assert.deepEqual(p({ tag: 'party', low: 700, day: 700, weekend: 25_700 }), { day: 700 });
+  assert.deepEqual(p({ tag: 'party', low: 700, day: 700, weekend: 25_700, week: 26_000 }), { day: 700 });
+  assert.deepEqual(p({ tag: 'camping', low: 700, day: 4000, weekend: 6000, week: 16_000 }), { day: 4000, weekend: 6000, week: 16_000 });
 });
 test('a slogan is not an item', () => {
   for (const n of ["Let's get the party started", 'Why choose party rentals', 'Your wedding tables', 'Pourquoi nos tentes']) assert.equal(isThing(n), false, n);

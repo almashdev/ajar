@@ -39,7 +39,7 @@ try {
   if (newest > ITEMS_READER) throw new Error(`reader ${ITEMS_READER} is older than reader ${newest}, which read these websites last: copy scripts/sourcing to infra/jobs/ajar`);
   let on = true; const seen = new Set();
   while (on && Date.now() < until) {
-    const due = await call('source_sites_due', { limit: 400, ...(days ? { days } : {}), ...(region ? { region } : {}) });
+    const due = await call('source_sites_due', { reader: ITEMS_READER, limit: 400, ...(days ? { days } : {}), ...(region ? { region } : {}) });
     on = due.on; left = due.left;
     let list = due.sites.filter((x) => !seen.has(x.site));
     if (on && !list.length) { list = (await again()).filter((x) => !seen.has(x.site)); sum.reread += list.length; }
@@ -47,7 +47,7 @@ try {
     let next = 0;
     await Promise.all(Array.from({ length: hosts }, async () => { while (next < list.length && Date.now() < until) { const s = list[next++]; seen.add(s.site); await one(s); } }));
   }
-  if (on) left = (await call('source_sites_due', { limit: 1, ...(days ? { days } : {}), ...(region ? { region } : {}) })).left;
+  if (on) left = (await call('source_sites_due', { reader: ITEMS_READER, limit: 1, ...(days ? { days } : {}), ...(region ? { region } : {}) })).left;
   const [t] = await sql`select count(*)::int as items, count(distinct business_id)::int as shops from app.source_item where ref is not null and gone_at is null`;
   console.log(JSON.stringify(on ? { ...sum, states, photos_why: photosWhy, kinds: tags, still_to_read: left, items_live: t.items, shops_with_items: t.shops, mb: Math.round(process.memoryUsage().rss / 1e6) } : { off: true }));
 } finally { await sql.end({ timeout: 5 }); }
