@@ -11,13 +11,18 @@ import { isOver } from '@/features/rentals/next';
 import { owedOn, stillToPay } from '@/server/owed';
 import { owedBlocks } from '@almash/kit/payments/owed';
 import { todayToronto } from '@/features/games/rules';
-import { answerOffer, answerRequest, askAgain, cancelRequest, markRental, offerRequest, replyRequest, reviewRental } from '@/server/actions/request';
+import { answerOffer, answerRequest, askAgain, cancelRequest, markRental, offerRequest, replyRequest, reviewRental, withdrawOffer } from '@/server/actions/request';
 import { blockOf } from '@/server/blocks';
 import { requestShip } from '@/server/actions/shipping';
 import { tipSet } from '@/server/actions/tips';
 import { checkinPick, claimAnswer, claimNote, claimOpen, claimWithdraw, extensionAnswer, memberBlock, rateRenter } from '@/server/actions/trust';
 import { finishVisit, saveCheck, useLastReturn as fromLastReturn } from '@/server/handover';
 import { appUrl } from '@/lib/env';
+import { CONSENT_TEXT } from '@almash/kit/src/esign/content.ts';
+import { isLinkToken, linkTokenHash } from '@almash/kit/src/payments/paylink.ts';
+import { idStep } from '@/features/rentals/next';
+import { signRentalTerms, startPayment } from '@/server/actions/pay';
+import { rentalTerms } from '@/server/rental-terms';
 import { holdButtons, holdWords, type Ready } from '@/features/rentals/deposit';
 import { readyBlocks } from '../ready';
 import { button, date, download, file, finish, form, gone, id, long, me, onWebsite, photo, pictures, refuse, run, select, text, toggle, upload, view, waits, amount, only } from './common';
@@ -63,7 +68,7 @@ view({
     if (r.pickup_area) rows.push(['Pickup area', r.pickup_area]);
     b.push({ t: 'kv', rows }, { t: 'button', label: 'See the listing', kind: 'quiet', to: `/listing/${r.slug}` });
     if (r.pickup_area && (r.status === 'confirmed' || r.status === 'active') && (v.handoff?.method ?? 'pickup') === 'pickup' && renter) b.push({ t: 'button', label: 'Directions to the pickup area', kind: 'quiet', to: directionsTo(`${r.pickup_area}, Canada`) });
-    if (r.status === 'accepted' && !past) b.push(renter ? onWebsite('Signing the rental terms and paying', `/account/requests/${r.id}`) : { t: 'note', tone: 'accent', text: 'Accepted. The rental is confirmed as soon as the renter pays.' });
+    if (r.status === 'accepted' && !past) b.push(renter ? payPanel(r, m) : { t: 'note', tone: 'accent', text: 'Accepted. The rental is confirmed as soon as the renter pays.' });
     if (v.terms?.signed_at) b.push({ t: 'quiet', text: `Rental terms signed ${when(v.terms.signed_at)}.${v.terms.document_id ? '' : ' The signed copy is being made.'}` }, ...(v.terms.document_id ? [download('Download the signed copy', `/account/documents/${v.terms.document_id}`, 'ajar-rental-terms.pdf')] : []));
     if (r.status === 'cancelled' && v.terms?.cancelled_by) b.push({ t: 'note', tone: 'warn', text: `Cancelled by ${WHO[v.terms.cancelled_by] ?? v.terms.cancelled_by}${v.terms.cancelled_at ? ` ${when(v.terms.cancelled_at)}` : ''}.${v.terms.cancel_reason ? ` "${v.terms.cancel_reason}"` : ''}` });
     for (const x of v.refunds ?? []) b.push({ t: 'quiet', text: `Refund of ${$(x.amount_cents)}: ${x.status === 'done' ? 'sent to your card' : x.status === 'failed' ? 'our team is looking into it' : x.status === 'waiting' ? 'our team checks it first' : x.status === 'declined' ? 'not approved. Send our team a message if you do not agree' : 'on its way'}.` });
@@ -83,7 +88,7 @@ view({
     if (v.offer && r.status === 'offered' && !(past && renter)) {
       b.push({ t: 'panel', title: renter ? 'The lister made you an offer' : 'Your offer is with the renter', blocks: [{ t: 'p', text: `${dayRange(v.offer.start_date, v.offer.end_date)} for ${$(v.offer.subtotal_cents)}${renter ? ` (total ${$(r.total_cents ?? 0)} with the service fee and tax)` : ''}. It waits until ${endSentence(when(v.offer.expires_at))}` }, ...(v.offer.note ? [{ t: 'quiet', text: v.offer.note } as Block] : []),
         ...(renter ? [button('Accept the offer', 'offer_answer', { id: r.id, offer_id: v.offer.id, accept: 'true' }, { kind: 'primary' }), button('Decline', 'offer_answer', { id: r.id, accept: 'false' })] : [])] });
-      if (!renter) b.push({ t: 'h3', text: 'Change the offer' }, form('offer', 'Send the new offer', 'offer', [date('start', 'First day', r.start_date), date('end', 'Last day', r.end_date), amount('price', 'Price for the whole rental (empty keeps the price a day)'), long('note', 'Note to the renter (optional)', v.offer.note ?? '')], rid_));
+      if (!renter) b.push({ t: 'h3', text: 'Change the offer' }, form('offer', 'Send the new offer', 'offer', [date('start', 'First day', r.start_date), date('end', 'Last day', r.end_date), amount('price', 'Price for the whole rental (empty keeps the price a day)'), long('note', 'Note to the renter (optional)', v.offer.note ?? '')], rid_), form('withdraw', 'Take back the offer', 'offer_withdraw', [text('note', 'Why, for the renter (optional)')], rid_, 'Take back this offer? The request closes and the renter is told.'));
     }
     if (!renter && r.status === 'confirmed') b.push(button('Mark as picked up', 'mark', { id: r.id, what: 'picked_up' }, { kind: 'primary' }));
     if (!renter && r.status === 'active') b.push(button('Mark as returned', 'mark', { id: r.id, what: 'returned' }, { kind: 'primary' }));
@@ -145,18 +150,60 @@ view({
   acts: {
     offer_answer: run(answerOffer), mark: run(markRental), review: run(reviewRental), rate: run(rateRenter),
     extension: async (c) => (c.body.accept === 'false' ? run(extensionAnswer)(c) : refuse('refused', 'Agree to an extension on the website: the card is charged.', 403)),
-    ship: run(requestShip), message: run(replyRequest), answer: run(answerRequest), offer: run(offerRequest), cancel: run(cancelRequest), again: run(askAgain), block: run(memberBlock), file,
+    ship: run(requestShip), message: run(replyRequest), answer: run(answerRequest), offer: run(offerRequest), offer_withdraw: run(withdrawOffer), cancel: run(cancelRequest), again: run(askAgain), block: run(memberBlock), file,
     // a tip after the rental is a card payment, which the app does not take
     tip: async (c) => {
       const v = await api<View | null>('request_view', { account_id: me(c).id, id: id(c) });
       if (!v || ['returned', 'closed'].includes(v.request.status)) return refuse('refused', 'Tip by card on the website.', 403);
       return run(tipSet)({ ...c, body: { ...c.body, id: v.request.id } });
     },
+    // the payment link is made here, the terms are signed in the app, and only the paying itself is on the website
+    pay: async (c) => { const r = await run(startPayment, (fd) => fd.set('id', id(c)))(c); return { ...r, to: r.to?.replace(/^\/pay\//, `/account/requests/${id(c)}/sign?pay=`) }; },
     checkin_pick: run(checkinPick),
     checkin_photo: upload(uploadRoute, (c) => ({ kind: 'checkin', visit: String(c.body.visit ?? '') }), 'Photo added.'),
     // the web form repeats a field "item" for each checklist line and names its answer ok:<line>
     checkin_done: finish('checkin', finishVisit, (fd, c) => { String(c.body.items ?? '').split('\n').forEach((item, i) => { if (!item) return; fd.append('item', item); fd.set(`ok:${item}`, String(c.body[`ok_${i}`] ?? '')); }); })
   }
+});
+
+/** An accepted rental: how to pay (the website's choices), and the button to the terms. An ID that is still missing comes first, as on the website. */
+function payPanel(r: R, m: Money | null): Block {
+  const need = idStep(m?.id), total = m?.total_cents ?? r.total_cents ?? 0, $ = (n: number) => money(n, r.currency);
+  if (need) return { t: 'panel', title: 'The lister said yes', blocks: [{ t: 'p', text: need === 'wait' ? 'Your ID is being checked. You can pay as soon as it is approved; we email you.' : need === 'short' ? `Your ID runs out before your rental ends on ${day(m?.id?.short?.rental_ends ?? null)}. Add one that is valid until then.` : 'Verify your ID once before paying. It takes a minute.' },
+    ...(need === 'wait' ? [] : [{ t: 'button', label: need === 'short' ? 'Add my ID' : 'Verify my ID', kind: 'primary', to: '/account/id' } as Block])] };
+  const credit = m ? Math.max(Math.min(m.wallet_balance_cents, total - m.wallet_min_card_cents), 0) : 0;
+  const plans: Array<[string, string]> = [['full', `All now, ${$(total - credit)}`], ...(m?.monthly ? [['monthly', `Monthly by card, ${plural(m.months, 'payment')}`] as [string, string]] : []), ...(m?.pickup ? [['pickup', `Cash at pickup, ${$(total)}. A card is saved, nothing is charged`] as [string, string]] : []),
+    ...(m?.company?.offer ? [['invoice', `Bill ${m.company.name}, ${$(total)}. A card is saved, nothing is charged`] as [string, string]] : [])];
+  const fields = [...(plans.length > 1 ? [select('plan', 'How would you like to pay?', plans, 'full', true)] : []), ...(credit ? [toggle('use_wallet', `Use ${$(credit)} of my wallet credit`, true)] : [])];
+  return { t: 'panel', title: 'The lister said yes', blocks: [{ t: 'p', text: 'Sign the rental terms here, then pay. The item is yours for these days once it is paid.' },
+    fields.length ? form('pay', 'Sign and pay', 'pay', fields) : button('Sign and pay', 'pay', {}, { kind: 'primary' })] };
+}
+
+/** The terms as blocks of the app: lines of one list stay one list. */
+const termBlocks = (all: Array<{ t: 'title' | 'h' | 'p' | 'li'; text: string }>) => all.reduce<Block[]>((out, x) => {
+  const last = out.at(-1);
+  if (x.t === 'li' && last?.t === 'bullets') last.items.push(x.text);
+  else out.push(x.t === 'li' ? { t: 'bullets', items: [x.text] } : { t: x.t === 'title' ? 'h2' : x.t === 'h' ? 'h3' : 'p', text: x.text });
+  return out;
+}, []);
+view({
+  route: '/account/requests/:id/sign', auth: 'member',
+  get: async (c) => {
+    const rid = id(c), token = c.query.get('pay') ?? '', back: Block = { t: 'button', label: 'Back to my rental', kind: 'quiet', to: `/account/requests/${rid}` };
+    const v = await api<View | null>('request_view', { account_id: me(c).id, id: rid });
+    if (!v || v.role !== 'renter' || !isLinkToken(token)) return gone();
+    if (v.request.status !== 'accepted') return { title: 'Sign and pay', blocks: [{ t: 'note', tone: 'ok', text: `Rental ${v.request.number}: ${STATUS_WORDS[v.request.status] ?? v.request.status}.` }, back] };
+    // a link of another rental never shows its terms here
+    if ((await api<{ request_id: string } | null>('pay_view', { token_sha256: await linkTokenHash(token) }))?.request_id !== rid) return gone();
+    const { signed, terms } = await rentalTerms(token), total = money(v.request.total_cents ?? v.request.subtotal_cents, v.request.currency);
+    if (signed) return { title: 'Sign and pay', blocks: [{ t: 'note', tone: 'ok', text: 'The rental terms are signed. The signed copy is on its way to you and the lister.' }, { t: 'h2', text: 'Step 2 of 2: pay' },
+      { t: 'kv', rows: [['Item', v.request.title], ['Days', dayRange(v.request.start_date, v.request.end_date)], ['Total', total]] }, { t: 'p', text: 'The payment page opens in your browser. You do not have to sign in there.' },
+      { t: 'button', label: 'Continue to payment', kind: 'primary', to: `${appUrl()}/pay/${token}` }, back] };
+    if (!terms) return { title: 'Sign and pay', blocks: [{ t: 'note', tone: 'warn', text: 'This page was open for too long. Start again from your rental.' }, back] };
+    return { title: 'Sign and pay', blocks: [{ t: 'h2', text: 'Step 1 of 2: sign the rental terms' }, ...termBlocks(terms.blocks),
+      form('sign', 'Sign and continue', 'sign', [text('signed_name', 'Type your full name to sign', '', true, `As it appears above: ${terms.signer}.`), toggle('consent', CONSENT_TEXT, false)], { token, content_sha256: terms.sha }), { t: 'quiet', text: 'You and the lister each get the signed copy by email. Nothing is charged until step 2.' }] };
+  },
+  acts: { sign: async (c) => { const r = await run(signRentalTerms)(c); return { message: r.message ?? 'Signed.', reload: true }; } }
 });
 
 function checkinBlocks(rid: string, ci: Checkin, picture: (key: string) => string): Block[] {

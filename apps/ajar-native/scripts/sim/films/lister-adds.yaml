@@ -1,0 +1,54 @@
+# The lister puts a new item up, with a photo from the phone.
+appId: rent.ajar.app
+---
+- launchApp: { stopApp: true }
+- extendedWaitUntil: { visible: '.*Extension ladder 24 foot.*', timeout: 90000 }
+- openLink: ajar://account/listings/new
+- extendedWaitUntil: { visible: Start a listing, timeout: 30000 }
+- runScript: pause.js
+- tapOn: Start a listing
+- extendedWaitUntil: { visible: 'Your steps to go live', timeout: 30000 }
+- runScript: pause.js
+- scrollUntilVisible: { element: Choose photos, timeout: 60000, speed: 30 }
+- tapOn: Choose photos
+- extendedWaitUntil: { visible: 'Photo, .*', timeout: 30000 }
+- runScript: pause.js
+- tapOn: { text: 'Photo, .*', index: 0 }
+- tapOn: { text: 'Add|Done|Confirm', optional: true }
+- runFlow:
+    when: { visible: 'Photo, .*' }
+    commands: [{ tapOn: { point: '90%,16%' } }]
+- extendedWaitUntil: { visible: 'Photo 1|Describe photo 1', timeout: 60000 }
+- runScript: pause.js
+- scrollUntilVisible: { element: { text: Title, index: 1 }, timeout: 60000, speed: 30, centerElement: true }
+- tapOn: { text: Title, index: 1 }
+- inputText: Cordless drill with two batteries
+- assertVisible: Cordless drill with two batteries
+- tapOn: { text: Title, index: 0 }
+- tapOn: 'Category: .*'
+- tapOn: { text: Find, index: 1 }
+- inputText: Tools
+- tapOn: { text: Tools, index: 1 }
+- tapOn: 'Condition: .*'
+- tapOn: Good
+- scrollUntilVisible: { element: { text: Description, index: 1 }, timeout: 60000, speed: 25, centerElement: true }
+- tapOn: { text: Description, index: 1 }
+- inputText: An 18 volt drill with a charger, two batteries and a full bit set.
+- assertVisible: 'An 18 volt drill with a charger, two batteries and a full bit set\.'
+- tapOn: { text: Description, index: 0 }
+- scrollUntilVisible: { element: { text: 'Price per day \(CAD\)', index: 1 }, timeout: 60000, speed: 25, centerElement: true }
+- tapOn: { text: 'Price per day \(CAD\)', index: 1 }
+- inputText: '25'
+- tapOn: { text: 'Price per day \(CAD\)', index: 0 }
+- scrollUntilVisible: { element: 'Area shown on the listing: .*', timeout: 60000, speed: 25, centerElement: true }
+- tapOn: 'Area shown on the listing: .*'
+- tapOn: { text: Find, index: 1 }
+- inputText: Toronto
+- tapOn: { text: Toronto, index: 1 }
+- scrollUntilVisible: { element: Save my item, timeout: 60000, speed: 25, centerElement: true }
+- tapOn: Save my item
+- extendedWaitUntil: { visible: 'Saved.*', timeout: 30000 }
+- runScript: pause.js
+- scrollUntilVisible: { element: Publish, timeout: 120000, speed: 70, centerElement: true }
+- tapOn: Publish
+- runScript: { file: pause.js, env: { MS: '5000' } }

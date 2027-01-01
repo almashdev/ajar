@@ -29,12 +29,12 @@ select id as b4 from app.source_business where source_ref = 'overture/bc4' \gset
 select test.eq('a chain is read once', (select string_agg((x ->> 'site') || ' ' || jsonb_array_length(x -> 'ids'), ', ' order by x ->> 'site') from jsonb_array_elements(app.source_sites_due('{"region": "BC"}') -> 'sites') x), 'coast-party.test 2, mobility.test 1, peak-tools.test 1');
 
 -- a branch with a page of its own: the address on one page is no word of the other branch (it could be another company on that host)
-select app.source_site_save(jsonb_build_object('ids', jsonb_build_array(:'b1', :'b4'), 'state', 'ok', 'reader', 5, 'email', 'Owner@example.test', 'email_url', 'https://coast-party.test/contact', 'items', '[]'::jsonb));
+select app.source_site_save(jsonb_build_object('ids', jsonb_build_array(:'b1', :'b4'), 'whole', true, 'state', 'ok', 'reader', 5, 'email', 'Owner@example.test', 'email_url', 'https://coast-party.test/contact', 'items', '[]'::jsonb));
 select test.eq('different pages of one website: no address is kept', (select count(*) from app.source_business where id in (:'b1', :'b4') and email = 'owner@example.test'), 0::bigint);
 update app.source_business set website = 'https://www.coast-party.test' where id = :'b4';
 
 -- what a site says is saved for every branch; junk that slipped past the reader is refused here too
-select app.source_site_save(jsonb_build_object('ids', jsonb_build_array(:'b1', :'b4'), 'state', 'ok', 'reader', 5, 'email', 'Owner@example.test', 'email_url', 'https://coast-party.test/contact', 'no_solicit', true, 'rents', true, 'items', '[
+select app.source_site_save(jsonb_build_object('ids', jsonb_build_array(:'b1', :'b4'), 'whole', true, 'state', 'ok', 'reader', 5, 'email', 'Owner@example.test', 'email_url', 'https://coast-party.test/contact', 'no_solicit', true, 'rents', true, 'items', '[
   {"ref": "aaaaaaaa01", "title": "Frame tent 20x40", "tag": "party", "day": 45000, "week": 90000, "url": "https://coast-party.test/tent"},
   {"ref": "aaaaaaaa02", "title": "Bouncy castle", "tag": "bouncy", "weekend": 25000, "url": "https://coast-party.test/castle"},
   {"ref": "aaaaaaaa03", "title": "Folding chair", "tag": "party", "flat": 250, "url": "javascript:alert(1)"},
@@ -44,12 +44,12 @@ select app.source_site_save(jsonb_build_object('ids', jsonb_build_array(:'b1', :
   {"ref": "aaaaaaaa07", "title": "Tent, call 416-555-0100", "tag": "party", "url": "https://coast-party.test/c"}]'::jsonb)) as sv \gset
 select test.eq('three things for two branches; weapons, boats, cars and phone numbers are refused', :'sv'::jsonb ->> 'items', '6');
 select test.eq('an address that is not a web address is dropped', (select url from app.source_item where business_id = :'b1' and ref = 'aaaaaaaa03'), null);
-select app.source_site_save(jsonb_build_object('ids', jsonb_build_array(:'b2'), 'state', 'ok', 'reader', 5, 'rents', true, 'items', '[{"ref": "bbbbbbbb01", "title": "Hammer drill", "tag": "tools", "day": 4000, "url": "https://peak-tools.test/drill"}, {"ref": "bbbbbbbb02", "title": "Party tent 10x10", "tag": "party", "day": 9000, "url": "https://peak-tools.test/tent"}]'::jsonb));
+select app.source_site_save(jsonb_build_object('ids', jsonb_build_array(:'b2'), 'whole', true, 'state', 'ok', 'reader', 5, 'rents', true, 'items', '[{"ref": "bbbbbbbb01", "title": "Hammer drill", "tag": "tools", "day": 4000, "url": "https://peak-tools.test/drill"}, {"ref": "bbbbbbbb02", "title": "Party tent 10x10", "tag": "party", "day": 9000, "url": "https://peak-tools.test/tent"}]'::jsonb));
 select test.eq('a site that was read is not due again', jsonb_array_length(app.source_sites_due('{"region": "BC"}') -> 'sites'), 1);
 
 -- a doubtful shop is hidden until its own website shows what it rents, and then stays listed at the next import
 select test.eq('hidden before', app.api('stock', '{"q": "wheelchair"}') ->> 'total', '0');
-select app.source_site_save(jsonb_build_object('ids', jsonb_build_array(:'b3'), 'state', 'ok', 'reader', 5, 'rents', true, 'items', '[{"ref": "cccccccc01", "title": "Wheelchair", "tag": "medical", "week": 4000}, {"ref": "cccccccc02", "title": "Hospital bed", "tag": "medical"}, {"ref": "cccccccc03", "title": "Knee scooter", "tag": "medical"}]'::jsonb));
+select app.source_site_save(jsonb_build_object('ids', jsonb_build_array(:'b3'), 'whole', true, 'state', 'ok', 'reader', 5, 'rents', true, 'items', '[{"ref": "cccccccc01", "title": "Wheelchair", "tag": "medical", "week": 4000}, {"ref": "cccccccc02", "title": "Hospital bed", "tag": "medical"}, {"ref": "cccccccc03", "title": "Knee scooter", "tag": "medical"}]'::jsonb));
 select app.api('source_import', '{"place_id": "toronto", "region": "BC", "source": "overture", "data": {"elements": [{"type": "overture", "id": "bc3", "lat": 49.290, "lon": -123.110, "listed": false, "tags": {"name": "Sample Mobility Centre", "shop": "rental", "rental": "medical", "website": "https://mobility.test/", "addr:city": "Sampleville"}}]}}'::jsonb);
 select test.eq('listed after, and the next import keeps it', (select listed from app.source_business where id = :'b3') and app.api('stock', '{"q": "wheelchairs"}') #>> '{rows,0,title}' = 'Wheelchair', true);
 
@@ -81,14 +81,28 @@ select test.ok('the ask is made for it', (app.api('item_ask_create', jsonb_build
 select app.source_site_save(jsonb_build_object('ids', jsonb_build_array(:'b2'), 'state', 'down', 'items', '[]'::jsonb));
 select test.eq('no answer keeps the items', (select stock_n from app.source_business where id = :'b2'), 2);
 update app.source_item set read_at = now() - interval '1 day' where business_id = :'b2';
-select app.source_site_save(jsonb_build_object('ids', jsonb_build_array(:'b2'), 'state', 'ok', 'reader', 5, 'items', '[{"ref": "bbbbbbbb01", "title": "Hammer drill", "tag": "tools", "day": 4500, "url": "https://peak-tools.test/drill"}]'::jsonb));
+select app.source_site_save(jsonb_build_object('ids', jsonb_build_array(:'b2'), 'whole', true, 'state', 'ok', 'reader', 5, 'items', '[{"ref": "bbbbbbbb01", "title": "Hammer drill", "tag": "tools", "day": 4500, "url": "https://peak-tools.test/drill"}]'::jsonb));
 select test.eq('gone is hidden and kept, the price is the new one', (select string_agg(title || ' ' || (gone_at is null) || ' ' || price_day_cents, ', ' order by ref) from app.source_item where business_id = :'b2' and ref is not null), 'Hammer drill true 4500, Party tent 10x10 false 9000');
 begin;
 update app.source_item set read_at = now() - interval '1 day' where business_id = :'b2';
-select app.source_site_save(jsonb_build_object('ids', jsonb_build_array(:'b2'), 'state', 'ok', 'reader', 5, 'items', '[]'::jsonb));
+select app.source_site_save(jsonb_build_object('ids', jsonb_build_array(:'b2'), 'whole', true, 'state', 'ok', 'reader', 5, 'items', '[]'::jsonb));
 select set_config('t.n', (select stock_n || ' ' || count(i.id) filter (where i.gone_at is null) from app.source_business b left join app.source_item i on i.business_id = b.id and i.ref is not null where b.id = :'b2' group by b.stock_n), false) as empty_n \gset
 rollback;
 select test.eq('a read that finds nothing to rent leaves no items', :'empty_n', '0 0');
+
+-- 0267: a reading that did not reach a page says nothing about its item, one that read the page does
+begin;
+create function pg_temp.part(p jsonb) returns text language plpgsql as $f$ begin
+  update app.source_item set read_at = now() - interval '1 day', gone_at = null, photos = '{https://cdn.example.test/p.jpg}', url = 'https://peak-tools.test/' || left(ref, 10) where business_id = (p ->> 'b')::uuid and ref is not null;
+  perform app.source_site_save(jsonb_build_object('ids', jsonb_build_array(p ->> 'b'), 'state', 'ok', 'reader', 7, 'items', '[]'::jsonb) || (p - 'b'));
+  return (select string_agg(ref || ' ' || (gone_at is null) || ' ' || coalesce(price_day_cents::text, '-') || ' ' || cardinality(photos), ', ' order by ref) from app.source_item where business_id = (p ->> 'b')::uuid and ref is not null); end $f$;
+select pg_temp.part(jsonb_build_object('b', :'b2')) as p_none, pg_temp.part(jsonb_build_object('b', :'b2', 'seen', '["https://peak-tools.test/bbbbbbbb01"]'::jsonb)) as p_seen,
+  pg_temp.part(jsonb_build_object('b', :'b2', 'items', '[{"ref": "bbbbbbbb01", "title": "Hammer drill", "tag": "tools", "unread": true}]'::jsonb)) as p_named, pg_temp.part(jsonb_build_object('b', :'b2', 'whole', true)) as p_whole \gset
+rollback;
+select test.eq('pages that were not reached keep their items, prices and photos', :'p_none', 'bbbbbbbb01 true 4500 1, bbbbbbbb02 true 9000 1');
+select test.eq('a page that was read and no longer offers its item lets it go', :'p_seen', 'bbbbbbbb01 false 4500 0, bbbbbbbb02 true 9000 1');
+select test.eq('an item named only by an address keeps what was known', :'p_named', 'bbbbbbbb01 true 4500 1, bbbbbbbb02 true 9000 1');
+select test.eq('a website read to its end is the whole list', :'p_whole', 'bbbbbbbb01 false 4500 0, bbbbbbbb02 false 9000 0');
 
 -- the owner claims: drafts to start with, nothing published, and no import or reading changes the shop again
 update app.source_business set claim_token_hash = app.token_hash('stock-claim'), claim_token_expires_at = now() + interval '1 day' where id = :'b1';
@@ -96,7 +110,7 @@ select test.eq('the claim page says how many are waiting', app.api('source_claim
 select app.api('source_claim', '{"token": "stock-claim"}') as cl \gset
 select test.eq('the items are drafts of the account', (select string_agg(l.title || ' ' || l.status || ' ' || coalesce(l.price_day_cents::text, '-'), ', ' order by l.title) from app.listing l join app.source_business b on b.account_id = l.account_id where b.id = :'b1'), 'Bouncy castle draft -, Folding chair draft -, Frame tent 20x40 draft 45000');
 select test.eq('a second run makes none', app.source_drafts(:'b1'), 0);
-select test.eq('a claimed shop is not read again', (app.source_site_save(jsonb_build_object('ids', jsonb_build_array(:'b1'), 'state', 'ok', 'reader', 5, 'items', '[{"ref": "dddddddd01", "title": "Other tent", "tag": "party"}]'::jsonb)) ->> 'shops'), '0');
+select test.eq('a claimed shop is not read again', (app.source_site_save(jsonb_build_object('ids', jsonb_build_array(:'b1'), 'whole', true, 'state', 'ok', 'reader', 5, 'items', '[{"ref": "dddddddd01", "title": "Other tent", "tag": "party"}]'::jsonb)) ->> 'shops'), '0');
 update app.listing set status = 'published', slug = 'sample-frame-tent-stock' where id = (select listing_id from app.source_item where id = :'tent');
 select test.eq('a published listing takes the place of the item', (select count(*) from jsonb_array_elements(app.api('stock', jsonb_build_object('shop', (select slug from app.source_business where id = :'b1'))) -> 'rows') x where x ->> 'title' = 'Frame tent 20x40'), 0::bigint);
 update app.listing set status = 'archived' where slug = 'sample-frame-tent-stock';

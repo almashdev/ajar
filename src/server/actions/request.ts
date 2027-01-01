@@ -2,7 +2,7 @@
 import { api, said } from '@/lib/db/repo';
 import { currentAccount, withinLimit } from '@/server/account';
 import { storeHost } from '@/server/store';
-import { sendEmail } from '@/server/mail';
+import { sendAll, sendEmail, type Notice } from '@/server/mail';
 import { afterCancel, type Cancelled } from '@/server/cancel-mail';
 import type { Result } from '@/features/forms/Form';
 
@@ -61,6 +61,16 @@ export async function priceFor(p: { slug: string; start: string; end: string; un
   if (!(await withinLimit('quote', 240, '1 hour'))) return { error: 'Too many tries. Wait a while.' };
   try { return (await api<QuoteOk | null>('quote', { slug: p.slug.slice(0, 120), start: p.start, end: p.end, units: p.units, hours: p.hours, tip_percent: /^\d{1,3}$/.test(p.tip_percent ?? '') ? p.tip_percent : '', tip: String(p.tip ?? '').slice(0, 12),
     addons: Object.fromEntries(Object.entries(p.addons ?? {}).filter(([k, v]) => /^[0-9a-f-]{36}$/.test(k) && Number.isInteger(v) && v > 0 && v <= 50).slice(0, 20).map(([k, v]) => [k, String(v)])) })) ?? { error: 'Those dates cannot be priced. Check them and try again.' }; } catch (e) { return { error: said(e) }; }
+}
+/** The lister takes back an offer nobody has answered: the days are free again and the renter is told. */
+export async function withdrawOffer(fd: FormData): Promise<Result> {
+  const a = await currentAccount();
+  if (!a) return { ok: false, message: 'Sign in to continue.' };
+  try {
+    const r = await api<{ notices: Notice[] }>('request_offer_withdraw', { account_id: a.id, id: String(fd.get('id')), note: String(fd.get('note') ?? '').slice(0, 500) });
+    await sendAll(r.notices);
+    return { ok: true, message: 'Taken back. The renter has been told and the days are free again.' };
+  } catch (e) { return { ok: false, message: said(e) }; }
 }
 async function afterAnswer(r: Answered & { low_units?: Record<string, unknown> | null }) {
   if (r.status === 'accepted') await Promise.all([sendEmail('rent_request_accepted', r.renter_email, r), sendEmail('staff_request_accepted', r.staff, r), lowUnits(r.low_units)]);

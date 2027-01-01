@@ -1,0 +1,21 @@
+# Marketing makes a promo code.
+appId: rent.ajar.app
+---
+- launchApp: { stopApp: true }
+- extendedWaitUntil: { visible: 'Today.*', timeout: 90000 }
+- runScript: { file: pause.js, env: { MS: '2500' } }
+- openLink: ajar://staff/promos
+- scrollUntilVisible: { element: { text: Code, index: 1 }, timeout: 60000, speed: 25, centerElement: true }
+- tapOn: { text: Code, index: 1 }
+- inputText: SPRING15
+- assertVisible: SPRING15
+- tapOn: { text: Code, index: 0 }
+- scrollUntilVisible: { element: 'Percent off the rental', timeout: 30000, speed: 25 }
+- tapOn: Percent off the rental
+- tapOn: { text: Percent or amount, index: 1 }
+- inputText: '15'
+- tapOn: { text: Percent or amount, index: 0 }
+- scrollUntilVisible: { element: Make the code, timeout: 60000, speed: 25, centerElement: true }
+- tapOn: Make the code
+- extendedWaitUntil: { visible: 'Done\\.', timeout: 30000 }
+- runScript: { file: pause.js, env: { MS: '4000' } }

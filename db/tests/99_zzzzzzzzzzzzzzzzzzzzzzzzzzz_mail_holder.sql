@@ -1,4 +1,4 @@
--- 0264: an answer by email to a colleague is theirs for an hour; no follow-up after a question that was no sales question (platform REQ-142, REQ-145).
+-- 0268: an answer by email to a colleague is theirs for an hour; no follow-up after a question that was no sales question (platform REQ-142, REQ-145).
 select test.suite('mail holder');
 insert into app.staff (id, email, name, role, active) values (gen_random_uuid(), 'holder.person@example.test', 'Hol Person', 'sales', true) returning id as mh \gset
 create function pg_temp.hlead(p text, p_owner uuid, p_ago interval) returns uuid language plpgsql as $$ declare v uuid; begin

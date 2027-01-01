@@ -67,15 +67,16 @@ export function ChoiceField({ label, value, options, onChange }: { label: string
   );
 }
 const today = () => { const d = new Date(); return { y: d.getFullYear(), m: d.getMonth() + 1, d: d.getDate() }; };
-export function DateField({ label, value, required, onChange }: { label: string; value: string; required?: boolean; onChange: (v: string) => void }) {
+/** `near` is the day before it in the same form: an empty last day opens at the month of the first day, not at today. */
+export function DateField({ label, value, near, required, onChange }: { label: string; value: string; near?: string; required?: boolean; onChange: (v: string) => void }) {
   const { c } = useTheme();
   const [open, setOpen] = useState(false);
-  const picked = readDay(value), now = today();
-  const [at, setAt] = useState(() => ({ y: (picked ?? now).y, m: (picked ?? now).m }));
+  const picked = readDay(value), now = today(), from = picked ?? readDay(near ?? '') ?? now;
+  const [at, setAt] = useState({ y: from.y, m: from.m });
   const move = (n: number, icon: string, words: string) => <Pressy onPress={() => setAt(addMonths(at.y, at.m, n))} label={words}><View style={{ width: HIT, height: HIT, alignItems: 'center', justifyContent: 'center' }}><Icon name={icon} color={c.ink} /></View></Pressy>;
   return (
     <>
-      <PickBox label={label} value={picked ? longDay(value) : ''} hint="Choose a day" icon="calendar" onPress={() => { setAt({ y: (picked ?? now).y, m: (picked ?? now).m }); setOpen(true); }} />
+      <PickBox label={label} value={picked ? longDay(value) : ''} hint="Choose a day" icon="calendar" onPress={() => { setAt({ y: from.y, m: from.m }); setOpen(true); }} />
       <Panel open={open} onClose={() => setOpen(false)} title={label}>
         <View style={{ flexDirection: 'row', alignItems: 'center' }}>
           {move(-1, 'back', 'Month before')}

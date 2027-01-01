@@ -1,4 +1,4 @@
-# 0264_mail_holder: an emailed answer to a colleague stays with that colleague for an hour (platform REQ-142, REQ-145)
+# 0268_mail_holder: an emailed answer to a colleague stays with that colleague for an hour (platform REQ-142, REQ-145)
 
 Before: every email to a desk became a free lead. When somebody answered a colleague of ours by email, an agent could take it after a minute. A question by email about something they already have with us could get follow-ups, and a colleague with an older lead of the same person did not stop follow-ups on a newer one.
 

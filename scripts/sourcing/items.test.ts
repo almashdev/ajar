@@ -87,6 +87,10 @@ test('the site map leads to the item pages, and names those the page budget did 
   const r = await readStock(`${O}/`, { name: 'Sample Party Rentals', kinds: ['party'] }, { fetchPage: site(files, { log }), pauseMs: 0, maxPages: 3 });
   assert.deepEqual(r.items.map((i) => [i.title, i.day]), [['Round Table, 60 inch', 1450], ['Chiavari chair gold', undefined], ['Dance floor 12x12', undefined]]);
   assert.equal(log.some((u) => u.includes('/private') || u.includes('evil')), false); assert.equal(r.pages, 3);
+  // what was not read is said so: those items must not count as gone, nor lose what was known of them
+  assert.deepEqual([r.whole, r.seen, r.items.map((i) => !!i.unread)], [false, [`${O}/`, `${O}/rentals/round-table-60-inch`], [false, true, true]]);
+  const all = await readStock(`${O}/`, { name: 'Sample Party Rentals', kinds: ['party'] }, { fetchPage: site(files), pauseMs: 0, maxPages: 30 });
+  assert.equal(all.whole, true);
 });
 test('robots.txt: a site that says no is not read, a redirect is asked about too, no answer means no', async () => {
   const log: string[] = [];

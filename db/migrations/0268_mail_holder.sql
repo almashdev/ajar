@@ -1,4 +1,4 @@
--- 0264_mail_holder. See docs/changes/0264_mail_holder.md.
+-- 0268_mail_holder. See docs/changes/0268_mail_holder.md.
 create function pg_temp.patch_fn(p_sig regprocedure, p_old text, p_new text) returns void
 language plpgsql as $$
 declare
@@ -36,4 +36,4 @@ create function app._agent_follow_ok(l app.lead) returns boolean language sql st
 select pg_temp.patch_fn('app._agent_follow_ups(timestamptz)'::regprocedure, $o$g.since > p_now - interval '30 days')$o$, $n$g.since > p_now - interval '30 days' and app._mail_holder(o.email) is null)$n$);
 revoke all on function app._mail_holder(text), app._mail_release(timestamptz), app._agent_follow_ok(app.lead), app._agent_follow_ok_lead(app.lead) from public, anon, authenticated, service_role;
 
-update app.schema_marker set version = 264, applied_at = now();
+update app.schema_marker set version = 268, applied_at = now();

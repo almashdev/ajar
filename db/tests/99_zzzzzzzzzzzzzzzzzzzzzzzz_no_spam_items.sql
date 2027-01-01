@@ -14,6 +14,6 @@ select test.eq('a listing with these words goes through', (select string_agg(t, 
 select test.ok('a visitor never calls it', not has_function_privilege('anon', 'app.spam_word(text)', 'execute') and not has_function_privilege('authenticated', 'app.spam_word(text)', 'execute'));
 -- through the door the reader uses
 select b.id as biz from app.source_business b where b.claimed_at is null and b.opted_out_at is null order by b.id limit 1 \gset
-select app.source_site_save(jsonb_build_object('ids', jsonb_build_array(:'biz'), 'state', 'ok', 'rents', true, 'items', jsonb_build_array(
+select app.source_site_save(jsonb_build_object('ids', jsonb_build_array(:'biz'), 'whole', true, 'state', 'ok', 'rents', true, 'items', jsonb_build_array(
   jsonb_build_object('ref', 'aaaa000000000001', 'title', 'Buspirone price without prescription', 'tag', 'party'), jsonb_build_object('ref', 'aaaa000000000002', 'title', 'Folding Chair', 'tag', 'party')))) ->> 'items' as saved \gset
 select test.eq('the advert stays out, the chair comes in', (select string_agg(title, ',') from app.source_item where business_id = :'biz' and ref like 'aaaa%' and gone_at is null), 'Folding Chair');

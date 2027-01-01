@@ -8,8 +8,8 @@ import { dayRange, money, plural, when } from '@/lib/format';
 import { payDb, payments } from '@/integrations/payments';
 import { Form } from '@/features/forms/Form';
 import { payWithTestCard, settlePayment, signRentalTerms } from '@/server/actions/pay';
-import { prepareContent, CONSENT_TEXT, type Block } from '@almash/kit/src/esign/content.ts';
-import { esign } from '@/integrations/esign';
+import { CONSENT_TEXT } from '@almash/kit/src/esign/content.ts';
+import { rentalTerms } from '@/server/rental-terms';
 import { AirwallexCard } from '@/features/pay/AirwallexCard';
 import { Protection } from '@/features/listing/Protection';
 import { ETransferPay } from '@/features/pay/ETransferPay';
@@ -79,13 +79,7 @@ export default async function Pay({ params, searchParams }: { params: Promise<{ 
   // what this link takes today: the whole rental, the first monthly payment, or nothing (cash at pickup, card saved)
   const today = money(v.today_cents, v.currency), setup = v.plan === 'pickup' || v.plan === 'invoice', billed = v.plan === 'invoice';
   // the rental terms come first: the card shows only once they are signed (rental_terms_required)
-  const ready = f.status === 'open' ? await api<{ signed: boolean; document_id: string | null }>('pay_ready', { token_sha256: await linkTokenHash(token) }) : { signed: true, document_id: null };
-  let terms: { blocks: Block[]; sha: string; signer: string } | null = null;
-  if (!ready.signed) {
-    const t = await api<{ fields: Record<string, string>; signer_name: string }>('terms_begin', { token_sha256: await linkTokenHash(token) }).catch(() => null);
-    const ag = t ? await (await esign()).rpc<{ title: string; version: number; body: string } | null>('agreement_current', { p_kind: 'rental_terms' }) : null;
-    if (t && ag) { const c = await prepareContent(ag, t.fields); terms = { blocks: c.blocks, sha: c.contentSha256, signer: t.signer_name }; }
-  }
+  const ready = f.status === 'open' ? await rentalTerms(token) : { signed: true, terms: null }, terms = ready.terms;
   return (
     <div className="wrap narrow" style={{ paddingTop: 24 }}>
       <h1>{f.status === 'paid' ? 'You are booked' : 'Pay for your rental'}</h1>

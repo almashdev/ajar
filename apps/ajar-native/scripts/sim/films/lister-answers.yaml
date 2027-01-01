@@ -1,0 +1,12 @@
+# The lister sees who wants the ladder and says yes.
+appId: rent.ajar.app
+---
+- launchApp: { stopApp: true }
+- extendedWaitUntil: { visible: '.*Ravi wants to rent it.*', timeout: 90000 }
+- runScript: { file: pause.js, env: { MS: '2500' } }
+- tapOn: '.*Ravi wants to rent it.*'
+- extendedWaitUntil: { visible: Accept, timeout: 30000 }
+- runScript: { file: pause.js, env: { MS: '4000' } }
+- tapOn: Accept
+- extendedWaitUntil: { visible: 'Accepted\. The rental is confirmed.*', timeout: 30000 }
+- runScript: { file: pause.js, env: { MS: '4000' } }
