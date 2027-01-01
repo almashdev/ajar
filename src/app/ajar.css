@@ -785,3 +785,7 @@ span.stack { display: inline-flex; flex-direction: column; align-items: flex-sta
 .ip-ask .rqs-step > h3 { font-family: var(--ff-display); }
 /* rent by kind (kit by-category, REQ-053) */
 .knd { --knd-accent: var(--jade); --knd-card: var(--card); --knd-line: var(--line); --knd-text: var(--text); --knd-muted: var(--text-2); --knd-radius: var(--r); }
+/* Guide me (kit guide-me) in our own colours */
+:root { --gm-accent: var(--jade); }
+.alerts-all { margin-bottom: 12px; }
+.top-staff .nav > .small { margin-right: 12px; }
