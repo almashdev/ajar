@@ -30,4 +30,13 @@ set role service_role;
 select test.throws('the server role cannot store minutes', $$select app.heal_agent_crawl('[]'::jsonb)$$, 'permission denied');
 select test.throws('nor read the crawlers', $$select app.heal_crawlers()$$, 'permission denied');
 reset role;
+-- a week of Google that fell under a fifth of an earlier one: told while it lasts, and not for a small site or a normal dip
+insert into app.crawler_minute (minute, engine, hits) values (date_trunc('minute', now()) - interval '16 days', 'google', 690);
+create function pg_temp.gone() returns text language sql as $$ select string_agg(p ->> 'detail', '') from jsonb_array_elements(app.heal_agent_crawl('[]'::jsonb) -> 'problems') p where p ->> 'key' = 'crawler_gone' $$;
+select test.ok('a small site is left alone', pg_temp.gone() is null);
+update app.crawler_minute set hits = 9000 where hits = 690;
+select test.ok('a site Google stopped reading is told, with both numbers', pg_temp.gone() like '% pages in the last 7 days, and 9000 in the best%');
+insert into app.crawler_minute (minute, engine, hits) values (date_trunc('minute', now()) - interval '2 days', 'google', 1800);
+select test.ok('a normal dip is not', pg_temp.gone() is null);
+delete from app.crawler_minute where hits in (1800, 9000);
 select test.eq('the table has row level security and no browser grant', (select relrowsecurity and not has_table_privilege('anon', 'app.crawler_minute', 'select') and not has_table_privilege('authenticated', 'app.crawler_minute', 'select') from pg_class where oid = 'app.crawler_minute'::regclass), true);
