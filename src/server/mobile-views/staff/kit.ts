@@ -8,6 +8,7 @@ import { appUrl } from '@/lib/env';
 import { staffDo } from '@/server/actions/staff';
 import { staffPerms } from '@/server/staff';
 import { done, formData, gone, refuse, view, type Ctx } from '../registry';
+import { numberField } from '../number-fields';
 import { fields, MONEY_ACTIONS } from './rules';
 import { staffFileLink } from './files';
 
@@ -83,7 +84,7 @@ export const form = (id: string, act: string, label: string, f: Field[], params:
 // ---- form fields
 type Extra = { required?: boolean; hint?: string };
 const s = (v: unknown) => (v === null || v === undefined ? '' : String(v));
-export const text = (id: string, label: string, value?: unknown, o: Extra = {}): Field => ({ id, kind: 'text', label, value: s(value), ...o });
+export const text = (id: string, label: string, value?: unknown, o: Extra = {}): Field => ({ id, kind: numberField(id) ? 'number' : 'text', label, value: s(value), ...o });
 export const long = (id: string, label: string, value?: unknown, o: Extra = {}): Field => ({ id, kind: 'long', label, value: s(value), ...o });
 export const email = (id: string, label: string, value?: unknown, o: Extra = {}): Field => ({ id, kind: 'email', label, value: s(value), ...o });
 export const date = (id: string, label: string, value?: unknown, o: Extra = {}): Field => ({ id, kind: 'date', label, value: s(value).slice(0, 10), ...o });
