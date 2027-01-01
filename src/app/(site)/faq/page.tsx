@@ -11,6 +11,7 @@ export default async function Faq() {
   return (
     <Page title="Questions and answers" path="/faq" nodes={[faqLd(items)]} lead="The short answers. For anything else, the team is one message away.">
       {items.map((x) => <div key={x.question}><h2>{x.question}</h2><p>{x.answer}</p></div>)}
+      <p>Looking for something to rent? See our <Link href="/answers">answers about renting near you</Link>.</p>
       <p><Link className="btn btn--ghost ghost" href="/contact">Ask the team a question</Link></p>
     </Page>
   );

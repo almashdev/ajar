@@ -63,6 +63,8 @@
   "/admin/terms": "SiteView",
   "/answer/[token]": "SiteView",
   "/answer/done": "SiteView",
+  "/answers": "SiteView",
+  "/answers/[slug]": "SiteView",
   "/become-a-lister": "SiteView",
   "/blog": "SiteView",
   "/blog/[slug]": "SiteView",

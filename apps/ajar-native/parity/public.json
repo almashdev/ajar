@@ -1,4 +1,6 @@
 {
+  "/answers": "SiteView",
+  "/answers/[slug]": "SiteView",
   "/": "SiteView",
   "/about": "SiteView",
   "/answer/[token]": "SiteView",
