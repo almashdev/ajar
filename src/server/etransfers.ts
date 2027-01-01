@@ -8,7 +8,7 @@ import { sendAll, type Notice } from '@/server/mail';
 
 const call = async <T>(fn: string, args: Record<string, unknown> = {}): Promise<T> => (await repo()).rpc<T>(fn, args, { schema: 'app', context: { job: 'etransfers' } });
 
-/** e-Transfers the code could not place (0269): the website's AI names what one pays and the database checks it. What is left becomes a To do for
+/** e-Transfers the code could not place (0270): the website's AI names what one pays and the database checks it. What is left becomes a To do for
  *  Finance. While the owner's switch is off nothing is recorded here. */
 export async function matchEtransfers(): Promise<Record<string, number>> {
   const ai = await runEtransferJudge({

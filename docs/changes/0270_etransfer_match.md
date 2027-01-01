@@ -1,4 +1,4 @@
-# 0269: a bank email finds what it pays, and a payment can be put right
+# 0270: a bank email finds what it pays, and a payment can be put right
 
 The bank writes an email about each e-Transfer. The mail door gives it to the kit's matcher (`bank-receipts.sql.tmpl`, kit 0.120.6), which looks at every open amount: a rental, a cart, an order, a tip, extra days, a monthly payment, a charge, a changed price and a company invoice.
 
