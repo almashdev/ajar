@@ -9,6 +9,8 @@ import { currentStaff } from '@/server/staff';
 import { appUrl, env } from '@/lib/env';
 import { clientIp } from '@/lib/identity';
 import { appCall } from '@/server/app-context';
+import { deviceWords } from '@/lib/device';
+import { sendAll, type Notice } from '@/server/mail';
 
 // Customer sessions (listers and renters): an opaque token in an HttpOnly cookie, only its hash in the database.
 export interface Account {
@@ -47,9 +49,23 @@ export async function requireAccount(next: string): Promise<Account> {
   if (!a) redirect(`/sign-in?next=${encodeURIComponent(next)}`);
   return a;
 }
-export async function startSession(accountId: string): Promise<void> {
+/** The device somebody signs in on: a random number in a cookie of its own that outlives the session, and its hash in the
+ *  database. The app sends no number of its own, so there a device is the kind of phone. */
+const DEVICE_COOKIE = () => (secure() ? '__Host-ajar_device' : 'ajar_device');
+async function thisDevice(accountId: string): Promise<{ device_hash: string; device: string }> {
+  const ua = (await headers()).get('user-agent') ?? '';
+  const device = deviceWords(ua, !!appCall());
+  if (appCall()) return { device_hash: sha256(`app:${accountId}:${device}`), device };
+  const jar = await cookies(), had = jar.get(DEVICE_COOKIE())?.value;
+  const id = had && /^[\w-]{20,128}$/.test(had) ? had : randomToken(32);
+  jar.set(DEVICE_COOKIE(), id, { httpOnly: true, secure: secure(), sameSite: 'lax', path: '/', maxAge: 400 * 86400 });
+  return { device_hash: sha256(id), device };
+}
+/** `tell`: email the person when this device is new on their account. Not for a new account, and not for a link from their own inbox. */
+export async function startSession(accountId: string, o: { tell?: Record<string, unknown> } = {}): Promise<void> {
   const t = randomToken(32);
-  await api('session_create', { account_id: accountId, token_hash: sha256(t), days: DAYS });
+  const r = await api<{ notice?: Notice | null } | null>('session_create', { account_id: accountId, token_hash: sha256(t), days: DAYS, tell: !!o.tell, ...(await thisDevice(accountId)) });
+  if (r?.notice) await sendAll([{ ...r.notice, data: { ...o.tell, ...r.notice.data } }]);
   const app = appCall();
   if (app) { app.member = app.issued = t; return; } // the app keeps the token itself, no cookie
   (await cookies()).set(SESSION_COOKIE(), t, { httpOnly: true, secure: secure(), sameSite: 'lax', path: '/', maxAge: DAYS * 86400 });

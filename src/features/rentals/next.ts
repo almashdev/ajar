@@ -1,4 +1,5 @@
 // The rental's track and the one next step, for the side that is looking. Pure, so every status is covered by a test.
+import { endSentence } from '../../lib/format.ts';
 export type Side = 'renter' | 'lister';
 export interface Next { mine: boolean; title: string; body: string; to?: string; label?: string }
 export const TRACK = ['Asked', 'Agreed', 'Paid', 'Picked up', 'Returned', 'Done'] as const;
@@ -19,7 +20,7 @@ export function nextStep(side: Side, status: string, x: { other: string; ends: s
     case 'offered': return wait(`Waiting for ${o}`, 'Your offer is with the renter.');
     case 'accepted': return wait(`Waiting for ${o} to pay`, 'Accepted. The rental is confirmed as soon as the renter pays.');
     case 'confirmed': return you('Agree on the pickup, then hand it over', 'This rental is confirmed. Do the pickup check together, with photos, then mark it picked up.', '#handover', 'Go to the handover');
-    case 'active': return wait('The item is out', `It is due back by the end of ${x.ends}. Do the return check, then mark it returned.`);
+    case 'active': return wait('The item is out', `It is due back by ${endSentence(x.ends)} Do the return check, then mark it returned.`);
     case 'returned': return you('Look it over', 'Returned. If something is not right, open a claim before the return window ends. The review opens after that.', '#handover', 'Return check and claims');
     case 'closed': return x.reviewed ? null : you(`How was ${o}?`, 'This rental is finished. Rate the renter so other listers know.', '#review', 'Rate the renter');
     default: return null;
@@ -39,7 +40,7 @@ export function nextStep(side: Side, status: string, x: { other: string; ends: s
       return you('Sign and pay to confirm', `Your total is ${x.total}. Your days are held once you pay.`, '#pay', 'Go to payment');
     case 'confirmed': if (x.deposit) return you('Place the deposit', 'The deposit is needed before the pickup. Try your card again or use another card.', '#deposit', 'Place the deposit');
       return you('Agree on the pickup time', 'This rental is confirmed. Write to the lister to settle when and where, and take photos at the pickup check.', '#messages', 'Write to the lister');
-    case 'active': return you('Enjoy it', `Return it by the end of ${x.ends}, and take photos at the return check.`, '#handover', 'Return check');
+    case 'active': return you('Enjoy it', `Return it by ${endSentence(x.ends)} Take photos at the return check.`, '#handover', 'Return check');
     case 'returned': return wait('Returned', 'The rental closes after the return window, then the review opens.');
     case 'closed': return x.reviewed ? null : you('How was it?', 'This rental is finished. Your review helps the next renter.', '#review', 'Leave a review');
     case 'expired': return you('This offer has expired', 'Nobody answered it in time, so it closed. The item may still be free.', '#again', 'Ask again');

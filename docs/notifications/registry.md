@@ -33,7 +33,7 @@ Source: this repo's email catalogue plus the kit investor emails. Reference: the
 | `account_created` | person | transactional |  | yes |
 | `account_password_reset` | person | transactional |  | yes |
 | `account_sign_in_link` | person | transactional |  | yes |
-| `account_security_notice` | person | transactional | The password was changed | yes |
+| `account_security_notice` | person | transactional | The password was changed, or somebody signed in on a device that is new on the account (REQ-150, 0273) | yes |
 | `account_fix_details` | member | transactional | Staff email a member the details to fix (data checks, once a day at most) | yes |
 | `lister_welcome` | lister | transactional |  | yes |
 | `lister_approved` | lister | transactional |  | yes |
@@ -190,6 +190,11 @@ Source: this repo's email catalogue plus the kit investor emails. Reference: the
 | `lister_extension_booked` | lister | transactional |  | yes |
 | `renter_extension_confirmed` | renter | transactional |  | yes |
 | `renter_extension_declined` | renter | transactional |  | yes |
+| `staff_rental_incident` | staff | staff | The renter reported a problem during the rental; once while it is open (REQ-150, 0273) | yes |
+| `lister_rental_incident` | lister | transactional | The renter reported a problem during the rental; once while it is open (REQ-150, 0273). The phone alert is the message on the rental | yes |
+| `lister_return_agreed` | lister | transactional | Our team wrote down a later return for the lister (REQ-150, 0273) | yes |
+| `renter_return_agreed` | renter | transactional | The lister or our team agreed on a later return, free of charge (REQ-150, 0273) | yes |
+| `renter_extension_payment` | renter | transactional | Extra days were agreed and wait for the payment: the amount, the day to pay by and the pay button (REQ-150, 0273) | yes |
 | `renter_extension_failed` | renter | transactional |  | yes |
 | `account_digest` | person | transactional |  | yes |
 | `account_birthday_credit` | person | transactional |  | yes |

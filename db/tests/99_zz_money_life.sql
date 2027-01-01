@@ -1,6 +1,8 @@
 -- 0137 the whole life of the money (REQ-031): one open link, credit spent once, cancellations that give back every payment,
 -- cash fees less the promo, fees before payouts, collections and refunds that can be tried again.
 select test.suite('money life');
+-- here the lister is asked about extra days and the card on file is charged (0273 made that the other way)
+update app.setting set value = 'false' where key = 'extensions_at_once';
 update app.setting set value = 'false' where key in ('id_check_on', 'require_lister_approval', 'payout_auto', 'rental_terms_required');
 update app.setting set value = 'true' where key in ('cart_on', 'wallet_on', 'promo_on', 'tips_on', 'pay_at_pickup_on', 'extensions_on', 'instalments_on');
 select app.api('account_register', '{"email": "mllister@example.test", "name": "Lou Lister", "password_hash": "x"}') ->> 'id' as l \gset
@@ -188,3 +190,4 @@ select test.ok('the first can be started again', pg_temp.link(:'i1', :'r', 'mli3
 
 select test.eq('every journal balances', (select count(*) from (select journal_id from app.journal_line group by 1 having sum(debit_cents) <> sum(credit_cents)) x), 0::bigint);
 select test.eq('no function uses the UTC day', (select count(*) from pg_proc where pronamespace = 'app'::regnamespace and prosrc ~* '\mcurrent_date\M'), 0::bigint);
+update app.setting set value = 'true' where key = 'extensions_at_once';

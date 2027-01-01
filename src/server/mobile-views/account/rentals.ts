@@ -15,12 +15,13 @@ import { answerOffer, answerRequest, askAgain, cancelRequest, markRental, offerR
 import { blockOf } from '@/server/blocks';
 import { requestShip } from '@/server/actions/shipping';
 import { tipSet } from '@/server/actions/tips';
-import { checkinPick, claimAnswer, claimNote, claimOpen, claimWithdraw, extensionAnswer, memberBlock, rateRenter } from '@/server/actions/trust';
+import { checkinPick, claimAnswer, claimNote, claimOpen, claimWithdraw, extensionAnswer, extensionAsk, memberBlock, rateRenter, rentalLater, rentalProblem } from '@/server/actions/trust';
 import { finishVisit, saveCheck, useLastReturn as fromLastReturn } from '@/server/handover';
 import { appUrl } from '@/lib/env';
 import { CONSENT_TEXT } from '@almash/kit/src/esign/content.ts';
 import { isLinkToken, linkTokenHash } from '@almash/kit/src/payments/paylink.ts';
 import { idStep } from '@/features/rentals/next';
+import { PROBLEMS, PROBLEM_LEAD, PROBLEM_STEPS, extensionLead, extensionState, laterLead, type RentalBack } from '@/features/rentals/problem';
 import { signRentalTerms, startPayment } from '@/server/actions/pay';
 import { rentalTerms } from '@/server/rental-terms';
 import { holdButtons, holdWords, type Ready } from '@/features/rentals/deposit';
@@ -29,19 +30,18 @@ import { button, date, download, file, finish, form, gone, id, long, me, onWebsi
 
 interface R { id: string; number: string; status: string; start_date: string; end_date: string; days: number; billable_days: number | null; units: number; hours: string | null; start_at: string | null; subtotal_cents: number; currency: string; title: string; slug: string;
   other_first: string; other_verified: boolean; pickup_area?: string; instant: boolean; renter_fee_cents?: number; tax_cents?: number; total_cents?: number; deposit_cents?: number; commission_cents?: number; commission_bps?: number; lister_earnings_cents?: number }
-interface View { role: 'lister' | 'renter'; request: R; offer: { id: string; start_date: string; end_date: string; subtotal_cents: number; note: string | null; expires_at: string } | null; review: { id: string; rating: number; body: string; reply: string | null } | null;
+interface View { role: 'lister' | 'renter'; request: R; back?: RentalBack | null; offer: { id: string; start_date: string; end_date: string; subtotal_cents: number; note: string | null; expires_at: string } | null; review: { id: string; rating: number; body: string; reply: string | null } | null;
   messages: Array<{ from: string; body: string; at: string }>; answers?: Array<{ label: string; value: string }>; addons?: Array<{ id: string; name: string; qty: number; cents: number }>; discount?: { code: string; cents: number } | null;
   tip?: { on: boolean; percents: number[]; checkout_cents: number; percent: number | null; after: Array<{ number: string; cents: number; paid_at: string }>; can_add: boolean };
   handoff?: { method: string; address: string | null; postal: string | null; km: number | null; cents: number; lead_days: number | null; tracking: string | null; shipped_at: string | null } | null;
   terms: { signed_at: string | null; document_id: string | null; cancelled_by: string | null; cancel_reason: string | null; cancelled_at: string | null; booked_by_team: boolean } | null;
   cancel: { full: boolean; hours: number; percent: number; refund_cents: number } | null; refunds: Array<{ amount_cents: number; status: string }> }
 interface RS { listing_review: { status: string } | null; renter_review: { status: string; rating: number | null } | null; renter_rating: { count: number; average: number | null } | null; blind_days: number }
-interface Ext { role: 'lister' | 'renter'; end_date: string; can_ask: boolean; late?: Array<{ end: string; total_cents: number; currency: string }> | null; extensions: Array<{ id: string; number: string; new_end: string; days: number; total_cents: number; lister_earnings_cents: number; currency: string; status: string; error: string | null; can_withdraw: boolean }> }
+interface Ext { role: 'lister' | 'renter'; end_date: string; back_by: string; at_once: boolean; can_ask: boolean; late?: Array<{ end: string; total_cents: number; currency: string }> | null; extensions: Array<{ id: string; number: string; new_end: string; days: number; total_cents: number; lister_earnings_cents: number; currency: string; status: string; error: string | null; pay_by: string | null; to_pay: boolean; can_withdraw: boolean }> }
 interface Checkin { role: 'lister' | 'renter'; settings: { interval_days: number; checklist: string[]; photo_min: number; place_text: string }; visits: Array<{ status: string; done_at: string | null; damage_found: boolean | null }>;
   next: { id: string; due_on: string; slot_at: string | null; slots: string[] } | null; photos: Array<{ id: string; visit_id: string; key: string }> }
 const WHO: Record<string, string> = { renter: 'the renter', lister: 'the lister', staff: 'the support team' };
 const TALK = ['new', 'needs_info', 'offered', 'accepted', 'confirmed', 'active', 'returned'];
-const EXT: Record<string, string> = { asked: 'Waiting for the lister', accepted: 'Agreed, being charged', declined: 'Declined', lapsed: 'Not answered in time', paid: 'Extended', failed: 'The card was not charged', cancelled: 'Withdrawn' };
 const INST: Record<string, string> = { due: 'Due', paid: 'Paid', failed: 'Declined', cancelled: 'Not needed' };
 const STARS: Array<[string, string]> = [5, 4, 3, 2, 1].map((n) => [String(n), `${n} of 5`]);
 
@@ -62,7 +62,7 @@ view({
     if (renter && (past || ['expired', 'declined', 'cancelled'].includes(r.status))) b.push({ t: 'panel', title: r.status === 'cancelled' ? 'This rental is cancelled' : r.status === 'declined' ? 'This request ended with a no' : r.status === 'accepted' ? 'The days of this rental have passed' : 'This offer has expired', blocks: [{ t: 'p', text: 'Do you still need the item?' },
       ...(r.status !== 'accepted' && r.start_date >= todayToronto() ? [button(`Ask again for ${dayRange(r.start_date, r.end_date)}`, 'again', rid_, { kind: 'primary' })] : []), { t: 'button', label: 'Choose new days', kind: 'quiet', to: `/listing/${r.slug}` }] });
     const rows: [string, string][] = [['Item', r.title], [renter ? 'Lister' : 'Renter', `${r.other_first}${r.other_verified ? ' (email confirmed)' : ''}`],
-      [r.hours ? 'When' : 'Days', r.hours && r.start_at ? `${when(r.start_at)}, ${plural(Number(r.hours), 'hour')}` : `${dayRange(r.start_date, r.end_date)} (${plural(r.billable_days ?? r.days, 'day')})${r.units > 1 ? `, ${r.units} items` : ''}`], ['Rental', $(r.subtotal_cents)]];
+      [r.hours ? 'When' : 'Days', r.hours && r.start_at ? `${when(r.start_at)}, ${plural(Number(r.hours), 'hour')}` : `${dayRange(r.start_date, r.end_date)} (${plural(r.billable_days ?? r.days, 'day')})${r.units > 1 ? `, ${r.units} items` : ''}`], ...(v.back && ['accepted', 'confirmed', 'active'].includes(r.status) ? [['Back by', `${v.back.back_by.replace(/^the /, 'The ')}${v.back.agreed ? ' (agreed later, free of charge)' : ''}`] as [string, string]] : []), ['Rental', $(r.subtotal_cents)]];
     if (renter) rows.push(['Service fee', $(r.renter_fee_cents ?? 0)], ...(r.tax_cents ? [['Tax', $(r.tax_cents)] as [string, string]] : []), ['Total', $(r.total_cents ?? r.subtotal_cents)], ...(r.deposit_cents ? [['Deposit hold (returned)', $(r.deposit_cents)] as [string, string]] : []));
     else rows.push([`Ajar commission (${((r.commission_bps ?? 0) / 100).toFixed((r.commission_bps ?? 0) % 100 ? 1 : 0)}%)`, $(r.commission_cents ?? 0)], ['You keep', $(r.lister_earnings_cents ?? r.subtotal_cents)]);
     if (r.pickup_area) rows.push(['Pickup area', r.pickup_area]);
@@ -83,7 +83,7 @@ view({
     if (r.status === 'confirmed') b.push({ t: 'note', tone: 'ok', text: 'This rental is confirmed. Use the messages to agree on the pickup time.' }, download('Add it to my calendar', `/account/requests/${r.id}/calendar.ics`, `ajar-${r.number}.ics`));
     if (r.status === 'confirmed' && ready) b.push(...readyBlocks(ready.lines, 'the pickup'));
     if (ready?.hold) b.push({ t: 'panel', title: 'Deposit', blocks: [{ t: 'p', text: holdWords(ready.hold, r.currency) }, ...(holdButtons(ready.hold).other ? [{ t: 'button', label: ready.hold.has_card ? 'Try again or use another card on ajar.rent' : 'Add a card on ajar.rent', kind: 'primary', to: `${appUrl()}/account/requests/${r.id}#deposit` } as Block] : [])] });
-    if (r.status === 'active') b.push({ t: 'note', tone: 'ok', text: renter ? `The item is out. Return it by the end of ${dayRange(r.end_date, r.end_date)}.` : 'The item is out. Mark it returned when you have it back.' });
+    if (r.status === 'active') b.push({ t: 'note', tone: 'ok', text: renter ? `The item is out. Return it by ${endSentence(v.back?.back_by ?? `the end of ${dayRange(r.end_date, r.end_date)}`)}` : 'The item is out. Mark it returned when you have it back.' });
     if (r.status === 'returned') b.push({ t: 'note', tone: 'ok', text: 'Returned. The rental closes after the return window, then the review opens.' });
     if (v.offer && r.status === 'offered' && !(past && renter)) {
       b.push({ t: 'panel', title: renter ? 'The lister made you an offer' : 'Your offer is with the renter', blocks: [{ t: 'p', text: `${dayRange(v.offer.start_date, v.offer.end_date)} for ${$(v.offer.subtotal_cents)}${renter ? ` (total ${$(r.total_cents ?? 0)} with the service fee and tax)` : ''}. It waits until ${endSentence(when(v.offer.expires_at))}` }, ...(v.offer.note ? [{ t: 'quiet', text: v.offer.note } as Block] : []),
@@ -117,14 +117,17 @@ view({
     if (ext && (ext.can_ask || ext.extensions.length)) {
       b.push({ t: 'h2', text: 'Keep it longer' });
       for (const x of ext.extensions) {
-        b.push({ t: 'p', text: `${x.number}, ${x.can_withdraw && x.status === 'accepted' ? 'Agreed, waiting for the e-Transfer' : EXT[x.status] ?? x.status}: until ${dayRange(x.new_end, x.new_end)} (${plural(x.days, 'more day')}), ${ext.role === 'renter' ? money(x.total_cents, x.currency) : `you keep ${money(x.lister_earnings_cents, x.currency)}`}${x.status === 'failed' && x.error ? `. ${x.error}` : ''}` });
+        b.push({ t: 'p', text: `${x.number}, ${extensionState(x, when)}: until ${dayRange(x.new_end, x.new_end)} (${plural(x.days, 'more day')}), ${ext.role === 'renter' ? money(x.total_cents, x.currency) : `you keep ${money(x.lister_earnings_cents, x.currency)}`}${x.status === 'failed' && x.error ? `. ${x.error}` : ''}` });
         // agreeing charges the renter's card at once, so it stays on the website
         if (x.status === 'asked' && ext.role === 'lister') b.push(onWebsite('Agreeing to an extension (the card is charged)', `/account/requests/${r.id}`), button('Decline', 'extension', { extension_id: x.id, accept: 'false' }));
         if (x.can_withdraw && ext.role === 'renter') b.push(button(x.status === 'asked' ? 'Withdraw my ask' : 'I no longer need these days', 'extension', { extension_id: x.id, accept: 'false' }));
       }
-      if (ext.late?.length) b.push({ t: 'note', tone: 'warn', text: `It was due back ${dayRange(ext.end_date, ext.end_date)}. You can keep it until ${ext.late.map((x) => `${dayRange(x.end, x.end)} for ${money(x.total_cents, x.currency)}`).join(', or ')}, if the lister agrees.` });
-      if (ext.can_ask) b.push(onWebsite('Asking to keep it longer (your card on file is charged once agreed)', `/account/requests/${r.id}`));
+      if (ext.late?.length) b.push({ t: 'note', tone: 'warn', text: `It was due back by ${endSentence(ext.back_by)} You can keep it until ${ext.late.map((x) => `${dayRange(x.end, x.end)} for ${money(x.total_cents, x.currency)}`).join(', or ')}${ext.at_once ? '' : ', if the lister agrees'}.` });
+      // agreed at once: nothing is charged by asking, so it is done here. Else the card on file pays once the lister agrees, which stays on the website
+      if (ext.can_ask) b.push(...(ext.at_once ? [form('extend', 'Ask to extend', 'extend', [date('end', `New last day (now ${dayRange(ext.end_date, ext.end_date)})`, '', true)], rid_), { t: 'quiet', text: extensionLead(true) } as Block] : [onWebsite('Asking to keep it longer (your card on file is charged once agreed)', `/account/requests/${r.id}`)]));
     }
+    if (v.back?.can_later) b.push({ t: 'h2', text: 'Agree on a later return', id: 'later' }, { t: 'quiet', text: laterLead(v.back) }, form('later', 'Save the later return', 'later', [date('day', 'Back on', r.end_date, true), text('time', 'Back by', '', true, 'For example 18:00')], rid_));
+    if (v.back?.can_report) b.push({ t: 'h2', text: 'Something went wrong with the item', id: 'problem' }, { t: 'bullets', items: PROBLEM_STEPS }, form('problem', 'Send to our team', 'problem', [select('kind', 'What happened', [['', 'Choose'], ...PROBLEMS], '', true), long('text', 'In a few words')], rid_), { t: 'quiet', text: PROBLEM_LEAD });
     if (v.handoff && v.handoff.method !== 'pickup') {
       const h = v.handoff, ship = h.method === 'shipping';
       b.push({ t: 'h2', text: ship ? 'Shipping' : 'Delivery' }, { t: 'kv', rows: [['To', `${h.address}${h.postal ? `, ${h.postal}` : ''}`], ['Fee', `${$(h.cents)}${h.km != null ? ` (${h.km} km)` : ''}`], ...(h.shipped_at ? [[ship ? 'Shipped' : 'Sent out', `${when(h.shipped_at)}${h.tracking ? `, tracking ${h.tracking}` : ''}`] as [string, string]] : [])] });
@@ -150,6 +153,11 @@ view({
   acts: {
     offer_answer: run(answerOffer), mark: run(markRental), review: run(reviewRental), rate: run(rateRenter),
     extension: async (c) => (c.body.accept === 'false' ? run(extensionAnswer)(c) : refuse('refused', 'Agree to an extension on the website: the card is charged.', 403)),
+    extend: async (c) => {
+      const x = await api<Ext | null>('extension_view', { account_id: me(c).id, id: id(c) });
+      return x?.at_once ? run(extensionAsk)(c) : refuse('refused', 'Ask for more days on the website: your card on file is charged once the lister agrees.', 403);
+    },
+    later: run(rentalLater), problem: run(rentalProblem),
     ship: run(requestShip), message: run(replyRequest), answer: run(answerRequest), offer: run(offerRequest), offer_withdraw: run(withdrawOffer), cancel: run(cancelRequest), again: run(askAgain), block: run(memberBlock), file,
     // a tip after the rental is a card payment, which the app does not take
     tip: async (c) => {

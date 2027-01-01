@@ -15,6 +15,8 @@ function parts(iso: string | number | Date): Parts | null {
   return { y: Number(p.year), m: Number(p.month), d: Number(p.day), h: Number(p.hour) % 24, min: p.minute ?? '00' };
 }
 const clock = (p: Parts) => `${p.h % 12 === 0 ? 12 : p.h % 12}:${p.min} ${p.h < 12 ? 'a.m.' : 'p.m.'}`;
+/** Minutes after midnight as a time: 1080 is "6:00 p.m." */
+export const clockWords = (m: number): string => clock({ y: 0, m: 0, d: 0, h: Math.floor(m / 60), min: String(m % 60).padStart(2, '0') });
 /** "November 14, 2026" */
 export const longDate = (iso: string | number | Date | null | undefined): string => { const p = iso == null ? null : parts(iso); return p ? `${MONTHS[p.m - 1]} ${p.d}, ${p.y}` : ''; };
 /** "November 14" */
@@ -45,5 +47,7 @@ export function torontoLocalToIso(local: string): string | null {
   const off = name === 'GMT' ? '+00:00' : name.replace('GMT', '');
   return new Date(`${local}:00${off}`).toISOString();
 }
+/** A day and a typed time ("18:00", "9:30") in Toronto as an ISO instant; null when one of them cannot be read. */
+export const laterAt = (day: unknown, time: unknown): string | null => { const m = /^([01]?\d|2[0-3]):([0-5]\d)$/.exec(String(time ?? '').trim()); return m ? torontoLocalToIso(`${String(day ?? '')}T${m[1]!.padStart(2, '0')}:${m[2]}`) : null; };
 /** A day that is some days after another one (both yyyy-mm-dd). */
 export const inDays = (iso: string, days: number): string => new Date(Date.parse(`${iso}T12:00:00Z`) + days * 86_400_000).toISOString().slice(0, 10);

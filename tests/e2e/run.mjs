@@ -864,6 +864,21 @@ try {
     const bid = (await sql`select id from app.member_block where blocker_id = ${lister.id}`)[0]?.id, mine_ = JSON.stringify((await open('/account/privacy', L)).data);
     const undo = await act('/account/privacy', 'unblock', { undo: bid }, L);
     ok('a member blocks and unblocks another in the app, and the blocked one cannot write', blk.status === 200 && shut.status !== 200 && !JSON.stringify(shut).includes('locked this') && mine_.includes(String(bid)) && undo.status === 200 && !(await sql`select 1 from app.member_block where blocker_id = ${lister.id}`).length, `${JSON.stringify(blk)} ${JSON.stringify(shut)} ${JSON.stringify(undo)}`.slice(0, 400));
+    { // while the item is out: when it is due back, a later return, a problem, and extra days that are free
+      const was = (await sql`select status, start_date::text s, end_date::text e, paid_at from app.rent_request where id = ${rid}`)[0], plus = (n) => new Date(Date.now() + n * 86_400_000).toISOString().slice(0, 10);
+      await sql`update app.rent_request set status = 'active', paid_at = now(), start_date = ${plus(-2)}, end_date = ${plus(1)}, return_by = 1080 where id = ${rid}`;
+      const page = await (await get(`/account/requests/${rid}`, { cookie: renter.cookie })).text(), theirs = await (await get(`/account/requests/${rid}`, { cookie: lister.cookie })).text();
+      ok('the rental page says when it is due back, and offers help', page.includes('data-testid="back-by"') && /6:00 p\.m\./.test(page) && page.includes('data-testid="problem-form"') && page.includes('call 911 first') && !page.includes('data-testid="later-form"'));
+      ok('only the lister gives a later return', theirs.includes('data-testid="later-form"') && !theirs.includes('data-testid="problem-form"') && (await act(`/account/requests/${rid}`, 'later', { id: rid, day: plus(2), time: '12:00' }, R)).status !== 200);
+      const more = await act(`/account/requests/${rid}`, 'later', { id: rid, day: plus(2), time: '12:00' }, L), view = JSON.stringify((await open(`/account/requests/${rid}`, R)).data);
+      ok('the lister gives it in the app, and the renter reads the new time', more.status === 200 && view.includes('12:00 p.m. (agreed later, free of charge)'), JSON.stringify(more));
+      const bad = await act(`/account/requests/${rid}`, 'problem', { id: rid, kind: 'broken', text: 'It does not start any more' }, R);
+      ok('a problem is reported from the app, and the team has a to do that opens the rental', bad.status === 200 && (await sql`select url from app.todo where subject = ${`incident:${rid}`}`)[0]?.url === `/staff/requests/${rid}`, JSON.stringify(bad));
+      const ask = await act(`/account/requests/${rid}`, 'extend', { id: rid, end: plus(4) }, R), x = (await sql`select status, no_card from app.rental_extension where request_id = ${rid}`)[0];
+      ok('free extra days are agreed at once in the app, and nothing is charged', ask.status === 200 && x?.status === 'accepted' && x.no_card === true, JSON.stringify([ask, x]));
+      await sql`delete from app.rental_extension where request_id = ${rid}`; await sql`update app.todo set done_at = now() where subject = ${`incident:${rid}`}`;
+      await sql`update app.rent_request set status = ${was.status}, paid_at = ${was.paid_at}, start_date = ${was.s}, end_date = ${was.e}, return_by = null, return_agreed_at = null where id = ${rid}`;
+    }
     ok('money acts are not in the app', (await act('/account/payouts', 'withdraw', {}, L)).status === 400 && (await act('/account/cart', 'pay', {}, R)).status === 400);
     const prof2 = await act('/account/profile', 'save', { name: 'Ravi Renter', phone: '+14165550143', place_id: 'toronto', bio: `Weekend jobs ${tag}`, marketing_email: false }, R);
     ok('the profile saves from the app', prof2.status === 200 && (await sql`select 1 from app.account where id = ${renter.id} and bio = ${`Weekend jobs ${tag}`}`).length === 1, JSON.stringify(prof2));

@@ -1,0 +1,168 @@
+-- 0273 During a rental (REQ-150): extra days, a later return, a calendar nobody can read, a deposit that is not held, a new device, a problem.
+select test.suite('gaps jan 1');
+update app.setting set value = 'false' where key in ('id_check_on', 'require_lister_approval', 'payout_auto', 'rental_terms_required', 'skip_closed_days');
+update app.setting set value = 'true' where key in ('extensions_on', 'extensions_at_once', 'instant_book_on', 'ical_on');
+update app.setting set value = '90' where key = 'request_max_days';
+select app.api('account_register', '{"email": "gjlister@example.test", "name": "Lou Lister", "password_hash": "x"}') ->> 'id' as l \gset
+select app.api('account_register', '{"email": "gjrenter@example.test", "name": "Rae Renter", "password_hash": "x"}') ->> 'id' as r \gset
+select app.api('account_register', '{"email": "gjother@example.test", "name": "Olly Other", "password_hash": "x"}') ->> 'id' as z \gset
+update app.account set email_verified_at = now() where id in (:'l', :'r', :'z');
+select test.mk_staff('GjSup', 'support') as sup \gset
+select test.mk_staff('GjFin', 'finance') as fin \gset
+create function pg_temp.d(n integer) returns date language sql as $$ select (now() at time zone 'America/Toronto')::date + n $$;
+create function pg_temp.h(k text) returns text language sql as $$ select encode(sha256(convert_to(k, 'UTF8')), 'hex') $$;
+create function pg_temp.pi(b jsonb, k text, s text) returns jsonb language sql as $$
+  select app.payreq_settle((b ->> 'payreq_id')::uuid, jsonb_build_object('id', 'pi_' || k, 'status', s, 'amount', (b ->> 'amount_cents')::bigint, 'amount_received', (b ->> 'amount_cents')::bigint, 'currency', 'cad', 'charge_id', 'ch_' || k,
+    'customer_id', 'cus_sp', 'method_id', 'pm_sp', 'card', '{"brand": "visa", "last4": "4242", "exp_month": 12, "exp_year": 2030, "funding": "credit"}'::jsonb)) $$;
+create function pg_temp.pay(q uuid, r uuid, k text, x jsonb default '{}') returns jsonb language plpgsql as $$
+declare b jsonb; begin b := app.api('pay_begin', jsonb_build_object('account_id', r, 'id', q, 'token_sha256', pg_temp.h(k), 'use_wallet', 'false') || x);
+  perform app.payreq_attach((b ->> 'payreq_id')::uuid, 'pi_' || k); return pg_temp.pi(b, k, 'succeeded'); end $$;
+create function pg_temp.begin(p_ref text, r uuid, k text) returns jsonb language plpgsql as $$
+declare b jsonb; begin b := app.api('owed_begin', jsonb_build_object('account_id', r, 'reference', p_ref, 'token_sha256', pg_temp.h(k)));
+  if b ? 'payreq_id' then perform app.payreq_attach((b ->> 'payreq_id')::uuid, 'pi_' || k); end if; return b; end $$;
+create function pg_temp.q(p uuid) returns app.rent_request language sql as $$ select q from app.rent_request q where id = p $$;
+create function pg_temp.owed(r uuid, q uuid) returns jsonb language sql as $$ select app.api('owed', jsonb_build_object('account_id', r, 'id', q)) $$;
+create function pg_temp.item(l uuid, p_title text) returns text language plpgsql as $$
+declare v uuid := (app.api('listing_start', jsonb_build_object('account_id', l)) ->> 'id')::uuid; begin
+  perform app.api('listing_save', jsonb_build_object('account_id', l, 'id', v, 'fields', jsonb_build_object('title', p_title, 'category_id', 'music-gear', 'place_id', 'toronto', 'condition', 'good', 'price_day', '50', 'description', 'Clean, complete and ready to use for a gig or a week of practice.')));
+  insert into app.listing_photo (listing_id, storage_key, content_type, bytes) values (v, 'listing/gj/' || replace(v::text, '-', '') || '.jpg', 'image/jpeg', 1000);
+  return app.api('listing_submit', jsonb_build_object('account_id', l, 'id', v)) ->> 'slug'; end $$;
+create function pg_temp.ask(r uuid, s text, a integer, b integer) returns uuid language sql as $$ select (app.api('request_create', jsonb_build_object('slug', s, 'account_id', r, 'start', pg_temp.d(a), 'end', pg_temp.d(b))) ->> 'id')::uuid $$;
+/* a rental that is paid, on days a to b */
+create function pg_temp.paid(l uuid, r uuid, s text, a integer, b integer, k text) returns uuid language plpgsql as $$
+declare q uuid := pg_temp.ask(r, s, a, b); begin
+  if (pg_temp.q(q)).status = 'new' then perform app.api('request_answer', jsonb_build_object('account_id', l, 'id', q, 'action', 'accept')); end if;
+  perform pg_temp.pay(q, r, k); return q; end $$;
+create function pg_temp.longer(r uuid, q uuid, n integer) returns jsonb language sql as $$ select app.api('extension_ask', jsonb_build_object('account_id', r, 'id', q, 'end', pg_temp.d(n), 'cards', false)) $$;
+create function pg_temp.codes(j jsonb) returns text language sql as $$ select coalesce(string_agg(x ->> 'code', ' ' order by x ->> 'code'), '') from jsonb_array_elements(j -> 'notices') x $$;
+create function pg_temp.free(p_slug text, a integer, b integer) returns integer language sql as $$ select app.units_free(l, pg_temp.d(a), pg_temp.d(b), null, null, null) from app.listing l where slug = p_slug $$;
+
+-- ---------- extra days approve themselves
+select pg_temp.item(:'l', 'Gj drum kit') as s1 \gset
+select pg_temp.paid(:'l', :'r', :'s1', 2, 4, 'gj1') as q1 \gset
+select pg_temp.longer(:'r', :'q1', 6) as e1 \gset
+select test.eq('free days are agreed at once: two days at the 50 dollars a day that was booked', (:'e1'::jsonb #>> '{extension,status}') || ' ' || (select x.quote ->> 'subtotal_cents' from app.rental_extension x where request_id = :'q1'), 'accepted 10000');
+select test.eq('the renter gets the amount to pay, the lister is told', pg_temp.codes(:'e1'), 'lister_extension_booked renter_extension_payment');
+select test.ok('the email has the amount of the quote and the time to pay by', (:'e1'::jsonb #>> '{notices,0,data,total_cents}')::integer = (select (quote ->> 'total_cents')::integer from app.rental_extension where request_id = :'q1') and (:'e1'::jsonb #>> '{notices,0,data,pay_by}')::timestamptz between now() + interval '23 hours' and now() + interval '25 hours');
+select test.ok('the days stand under Still to pay, and no card is charged by itself', pg_temp.owed(:'r', :'q1') #>> '{0,kind}' = 'extension' and not exists (select from jsonb_array_elements(app.api('extensions_due') -> 'charges') c join app.rental_extension x on x.id = (c ->> 'id')::uuid where x.request_id = :'q1'));
+select test.eq('the rental ends as booked until it is paid', (pg_temp.q(:'q1')).end_date, pg_temp.d(4));
+select test.eq('nobody else gets those days meanwhile', pg_temp.free(:'s1', 5, 6), 0);
+select test.throws('a second person who asks for them hears no', format('select pg_temp.ask(%L, %L, 5, 6)', :'z', :'s1'), null);
+select number as x1 from app.rental_extension where request_id = :'q1' \gset
+select pg_temp.begin(:'x1', :'r', 'gj1x') as b1 \gset
+select pg_temp.pi(:'b1', 'gj1x', 'succeeded');
+select test.ok('paid: the rental ends two days later and costs 100 dollars more', (pg_temp.q(:'q1')).end_date = pg_temp.d(6) and (pg_temp.q(:'q1')).subtotal_cents = 25000);
+
+-- somebody else has the days
+select pg_temp.item(:'l', 'Gj bass amp') as s2 \gset
+select pg_temp.paid(:'l', :'r', :'s2', 2, 4, 'gj2') as q2 \gset
+select pg_temp.paid(:'l', :'z', :'s2', 7, 8, 'gj2z') as q2z \gset
+select test.throws('days that somebody else booked are refused', format('select pg_temp.longer(%L, %L, 7)', :'r', :'q2'), 'The item is booked by someone else in those days. Choose an earlier day.');
+select test.eq('up to the day before, it is a yes', pg_temp.longer(:'r', :'q2', 6) #>> '{extension,status}', 'accepted');
+update app.rental_extension set pay_by = now() - interval '1 minute' where request_id = :'q2';
+select app.api('extensions_due') as due \gset
+select test.ok('not paid in time: the renter is told once, with the right reason', (select count(*) = 1 and bool_and((x -> 'data' ->> 'unpaid')::boolean) from jsonb_array_elements(:'due'::jsonb -> 'notices') x where x ->> 'code' = 'renter_extension_declined' and x -> 'data' ->> 'id' = :'q2') and app.api('extensions_due')::text not like '%' || :'q2' || '%');
+select test.eq('and the days are free again', pg_temp.free(:'s2', 5, 6), 1);
+select pg_temp.longer(:'r', :'q2', 6);
+update app.rental_extension set status = 'lapsed', pay_by = now() where request_id = :'q2' and status = 'accepted';
+select test.eq('after two that were not paid the lister is asked', pg_temp.longer(:'r', :'q2', 6) #>> '{extension,status}', 'asked');
+
+-- paid after the time ran out, when the days had gone to somebody else: the days are not sold twice
+select pg_temp.item(:'l', 'Gj cello') as s7 \gset
+select pg_temp.paid(:'l', :'r', :'s7', 2, 4, 'gj7') as q7 \gset
+select pg_temp.longer(:'r', :'q7', 6);
+select number as x7 from app.rental_extension where request_id = :'q7' \gset
+select pg_temp.begin(:'x7', :'r', 'gj7x') as b7 \gset
+update app.rental_extension set status = 'lapsed', pay_by = now() where request_id = :'q7';
+select pg_temp.paid(:'l', :'z', :'s7', 5, 6, 'gj7z') as q7z \gset
+select pg_temp.pi(:'b7', 'gj7x', 'succeeded');
+select test.ok('the rental keeps its days, and a person gives the money back', (pg_temp.q(:'q7')).end_date = pg_temp.d(4) and (pg_temp.q(:'q7')).subtotal_cents = 15000 and exists (select from app.todo where done_at is null and (title || coalesce(detail, '') || subject) like '%' || :'x7' || '%'));
+
+-- the lister wants to be asked, or said no before
+select pg_temp.item(:'l', 'Gj keyboard') as s3 \gset
+select id as l3 from app.listing where slug = :'s3' \gset
+select pg_temp.paid(:'l', :'r', :'s3', 2, 4, 'gj3') as q3 \gset
+select app.api('listing_rental_set', jsonb_build_object('account_id', :'l', 'id', :'l3', 'fields', jsonb_build_object('extend_ask', true)));
+select pg_temp.longer(:'r', :'q3', 5) as e3 \gset
+select test.eq('a lister who wants to be asked is asked', (:'e3'::jsonb #>> '{extension,status}') || ' ' || pg_temp.codes(:'e3'), 'asked lister_extension_asked');
+select app.api('extension_answer', jsonb_build_object('account_id', :'l', 'extension_id', :'e3'::jsonb #>> '{extension,id}', 'accept', false));
+select app.api('listing_rental_set', jsonb_build_object('account_id', :'l', 'id', :'l3', 'fields', jsonb_build_object('extend_ask', false)));
+select test.eq('after a no on this rental nothing approves itself', pg_temp.longer(:'r', :'q3', 5) #>> '{extension,status}', 'asked');
+
+-- ---------- a calendar nobody can read
+select pg_temp.item(:'l', 'Gj mixer') as s4 \gset
+select id as l4 from app.listing where slug = :'s4' \gset
+update app.listing set instant_book = true where id = :'l4';
+insert into app.ical_import (listing_id, name, url) values (:'l4', 'Other site', 'https://calendar.example.test/a.ics') returning id as i4 \gset
+-- both have a finished rental, so both may book at once
+update app.rent_request set status = 'closed', closed_at = now() where id in (:'q2z', :'q3');
+create function pg_temp.fail(i uuid, n integer) returns jsonb language plpgsql as $$ declare v jsonb := '[]'; begin for k in 1..n loop v := v || (app.api('ical_result', jsonb_build_object('id', i, 'error', 'Not found')) -> 'notices'); end loop; return v; end $$;
+select pg_temp.fail(:'i4', 2);
+select test.ok('two failures in a row change nothing', (app.api('listing_get', jsonb_build_object('slug', :'s4')) ->> 'instant_book')::boolean);
+select pg_temp.fail(:'i4', 3) as f2 \gset
+select test.ok('after the third, instant book is off for now and the lister is told once, with that', not (app.api('listing_get', jsonb_build_object('slug', :'s4')) ->> 'instant_book')::boolean and jsonb_array_length(:'f2') = 1 and (:'f2'::jsonb #>> '{0,data,instant}')::boolean);
+select pg_temp.ask(:'r', :'s4', 2, 4) as q4 \gset
+select test.eq('a booking becomes a request that the lister answers', (pg_temp.q(:'q4')).status, 'new');
+select app.api('ical_result', jsonb_build_object('id', :'i4', 'events', '[]'::jsonb));
+select pg_temp.ask(:'r', :'s4', 6, 7) as q4b \gset
+select test.ok('it reads again: instant book is back, and the same renter books at once', (app.api('listing_get', jsonb_build_object('slug', :'s4')) ->> 'instant_book')::boolean and (pg_temp.q(:'q4b')).status = 'accepted');
+
+-- ---------- when it is due back, and a later return
+select pg_temp.item(:'l', 'Gj guitar') as s5 \gset
+select id as l5 from app.listing where slug = :'s5' \gset
+select pg_temp.paid(:'l', :'r', :'s5', 2, 3, 'gj5') as q5 \gset
+select test.eq('with no return time it is the end of the last day', app.back_by(pg_temp.q(:'q5')), 'the end of ' || to_char(pg_temp.d(3), 'FMMon FMDD, YYYY'));
+select app.api('listing_rental_set', jsonb_build_object('account_id', :'l', 'id', :'l5', 'fields', '{"return_by": "1080"}'::jsonb));
+select test.ok('a rental booked before the listing had a time keeps its own', app.back_by(pg_temp.q(:'q5')) like 'the end of%');
+select pg_temp.paid(:'l', :'r', :'s5', 5, 6, 'gj5b') as q5b \gset
+select test.eq('a new one is due at that time', app.back_by(pg_temp.q(:'q5b')), to_char(pg_temp.d(6), 'FMMon FMDD') || ', 6:00 p.m.');
+select test.ok('the emails and the page read the same words', app.api('rental_facts', jsonb_build_object('id', :'q5b')) ->> 'back_by' = app.back_by(pg_temp.q(:'q5b')) and app.api('request_view', jsonb_build_object('account_id', :'r', 'id', :'q5b')) #>> '{back,back_by}' = app.back_by(pg_temp.q(:'q5b')));
+update app.rent_request set status = 'active', start_date = pg_temp.d(-3), end_date = pg_temp.d(-1), picked_up_at = now() - interval '3 days' where id = :'q5b';
+select test.ok('it is late now', app.is_still_out(pg_temp.q(:'q5b')));
+create function pg_temp.later(a uuid, q uuid, p_at timestamptz) returns jsonb language sql as $$ select app.api('rental_later', jsonb_build_object('account_id', a, 'id', q, 'at', p_at)) $$;
+select test.throws('the renter does not give it to themselves', format('select pg_temp.later(%L, %L, now() + interval ''3 hours'')', :'r', :'q5b'), 'That rental was not found.');
+select test.throws('a time that has gone by is refused', format('select pg_temp.later(%L, %L, now() - interval ''1 minute'')', :'l', :'q5b'), 'that is still to come');
+select test.throws('more than two days is for extra days', format('select pg_temp.later(%L, %L, now() + interval ''50 hours'')', :'l', :'q5b'), 'A later return can be up to 48 hours later.');
+select pg_temp.later(:'l', :'q5b', now() + interval '3 hours') as lt \gset
+select test.eq('the lister gives three hours more, and the renter is told', pg_temp.codes(:'lt'), 'renter_return_agreed');
+select test.ok('it is not late any more, and no reminder goes out', not app.is_still_out(pg_temp.q(:'q5b')) and app.api('tick_trust')::text not like '%' || :'q5b' || '%');
+select test.throws('a charge for late days is refused before that time', format($$select app.api('claim_open', jsonb_build_object('account_id', %L, 'id', %L, 'kind', 'late', 'amount', '50', 'description', 'It came back later than the day agreed.'))$$, :'l', :'q5b'), 'so nothing is late before that time');
+update app.rent_request set return_agreed_at = now() - interval '3 hours' where id = :'q5b';
+select test.ok('after that time the reminder comes', app.api('tick_trust')::text like '%' || :'q5b' || '%');
+select test.throws('our team says who agreed', format($$select app.door(%L, 'aal2', 'ops_do', 'request_later', jsonb_build_object('id', %L, 'at', now() + interval '5 hours', 'reason', ''))$$, :'sup', :'q5b'), 'Write who agreed to the later return, and how.');
+select test.throws('Finance does not do it', format($$select app.door(%L, 'aal2', 'ops_do', 'request_later', jsonb_build_object('id', %L, 'at', now() + interval '5 hours', 'reason', 'By phone'))$$, :'fin', :'q5b'), null);
+select app.door(:'sup', 'aal2', 'ops_do', 'request_later', jsonb_build_object('id', :'q5b', 'at', now() + interval '5 hours', 'reason', 'The lister said yes by phone')) as ls \gset
+select test.eq('our team writes it down: both sides are told', pg_temp.codes(:'ls'), 'lister_return_agreed renter_return_agreed');
+select pg_temp.item(:'l', 'Gj violin') as s6 \gset
+select pg_temp.paid(:'l', :'r', :'s6', 2, 3, 'gj6') as q6 \gset
+select pg_temp.paid(:'l', :'z', :'s6', 4, 5, 'gj6z') as q6z \gset
+select test.throws('not into the days of the next renter', format('select pg_temp.later(%L, %L, %L)', :'l', :'q6', (pg_temp.d(4) + time '12:00') at time zone 'America/Toronto'), 'The item is booked by someone else before that time. Choose an earlier time.');
+
+-- ---------- a deposit is named only when one is held
+select test.eq('no hold: nothing is held', (app.api('rental_facts', jsonb_build_object('id', :'q6')) ->> 'held_cents')::integer, 0);
+insert into app.payment (reference, party_id, kind, status, amount_cents, captured_cents, intent_id) values ((pg_temp.q(:'q6')).number, :'r', 'hold', 'authorized', 20000, 0, 'pi_gjhold') returning id as hold \gset
+update app.rent_request set deposit_payment_id = :'hold' where id = :'q6';
+select test.eq('a hold counts with its own amount', (app.api('rental_facts', jsonb_build_object('id', :'q6')) ->> 'held_cents')::integer, 20000);
+update app.rent_request set deposit_released_at = now() where id = :'q6';
+select test.eq('and no longer once it was let go', (app.api('rental_facts', jsonb_build_object('id', :'q6')) ->> 'held_cents')::integer, 0);
+
+-- ---------- a problem during a rental
+create function pg_temp.problem(a uuid, q uuid, k text, t text) returns jsonb language sql as $$ select app.api('rental_incident', jsonb_build_object('account_id', a, 'id', q, 'kind', k, 'text', t)) $$;
+select test.throws('not before the first day', format('select pg_temp.problem(%L, %L, %L, %L)', :'r', :'q6', 'broken', 'It does not start'), 'from the first day until the item is back');
+select test.throws('not by somebody else', format('select pg_temp.problem(%L, %L, %L, %L)', :'z', :'q5b', 'broken', 'It does not start'), 'That rental was not found.');
+select test.throws('with a few words', format('select pg_temp.problem(%L, %L, %L, %L)', :'r', :'q5b', 'broken', ''), 'Write in a few words what happened.');
+select pg_temp.problem(:'r', :'q5b', 'danger', '') as p1 \gset
+select test.ok('someone is hurt: no words needed, our team and the lister are told, one to do with the address of the rental', pg_temp.codes(:'p1') = 'lister_rental_incident staff_rental_incident' and (select count(*) = 1 and bool_and(url = '/staff/requests/' || :'q5b' and priority = 1) from app.todo where subject = 'incident:' || :'q5b' and done_at is null));
+select test.ok('the team gets an alert that opens the rental', exists (select from app.alert where staff_id = :'sup' and url = '/staff/requests/' || :'q5b' and title ilike '%' || (pg_temp.q(:'q5b')).number || '%'));
+select count(*) as al from app.alert where url like '%' || :'q5b' \gset
+select pg_temp.problem(:'r', :'q5b', 'broken', 'It does not start any more') as p2 \gset
+select test.ok('reported again: the same to do, no second email or alert', pg_temp.codes(:'p2') = '' and (select count(*) = 1 and bool_and(detail like '%does not start%hurt%') from app.todo where subject = 'incident:' || :'q5b' and done_at is null) and (select count(*) from app.alert where url like '%' || :'q5b') = :al);
+
+-- ---------- a new device
+create function pg_temp.seen(a uuid, k text, t boolean) returns text language sql as $$ select coalesce(app.api('session_create', jsonb_build_object('account_id', a, 'token_hash', pg_temp.h(k || random()), 'days', 30, 'device_hash', pg_temp.h(k), 'device', 'Chrome on ' || k, 'tell', t)) #>> '{notice,data,device}', '') $$;
+select test.eq('the first device is written down without an email', pg_temp.seen(:'z', 'a Mac', true), '');
+select test.eq('the same device again: nothing', pg_temp.seen(:'z', 'a Mac', true), '');
+select test.eq('a new one: the person is told which', pg_temp.seen(:'z', 'Windows', true), 'Chrome on Windows');
+select test.eq('and only once', pg_temp.seen(:'z', 'Windows', true), '');
+select test.eq('a link from their own inbox: nothing', pg_temp.seen(:'z', 'Linux', false), '');
+select test.ok('no role reads the devices', not has_table_privilege('service_role', 'app.account_device', 'select') and not has_table_privilege('anon', 'app.account_device', 'select'));

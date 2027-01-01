@@ -36,12 +36,12 @@ import { cookies } from 'next/headers';
 import { convertCents } from '@/lib/fx';
 import type { Addon, Handoff, Step } from '@/features/rentals/RentForm';
 import { BuyBox, type Sale } from '@/features/market/BuyBox';
-import { todayIso } from '@/lib/dates';
+import { clockWords, todayIso } from '@/lib/dates';
 
 // One page per listing, with Product markup and an offer (the price per day). The lister is shown by first name
 // only; the pickup area is a municipality, never an address.
 interface Listing extends Card { currency: string; checkout_steps: Step[]; handoff: Handoff | null; sale: Sale | null; description: string; rules: string; min_days: number; available_from: string | null; updated_at: string; mine: boolean; deposit_cents: number;
-  units: number; rent_mode: 'daily' | 'hourly' | 'both'; price_hour_cents: number | null; slot_minutes: number; open_hours: Record<string, [number, number]>; instant_book: boolean; terms: string; store_terms: string | null; addons: Addon[]; turnaround_days: number; price_month_cents: number | null;
+  return_by?: number | null; units: number; rent_mode: 'daily' | 'hourly' | 'both'; price_hour_cents: number | null; slot_minutes: number; open_hours: Record<string, [number, number]>; instant_book: boolean; terms: string; store_terms: string | null; addons: Addon[]; turnaround_days: number; price_month_cents: number | null;
   saved: boolean; team_list?: boolean | null; rating: { count: number; average: number | null; markup: boolean }; reviews: Array<{ id: string; rating: number; body: string; reply: string | null; at: string; by: string }>;
   photos: Array<{ key: string; alt: string }>; files: Array<{ id: string; key: string; label: string; type: string; bytes: number }>; shop: string | null; attributes: Array<{ label: string; value: string }>; lister: { first: string; since: string; verified: boolean; bio: string | null; business: string | null; listings: number; response_minutes?: number | null; accept_percent?: number | null; rating: { count: number; average: number | null }; email_checked: boolean; phone_checked: boolean; id_checked: boolean; rentals: number; logo: string | null }; booked: Array<{ from: string; to: string }>; related: Card[];
   included: string; calendar: Calendar; weekend: { start: string; end: string; cents: number } | null; questions: Question[]; area: { lat: number; lng: number } | null; lister_items: Card[] }
@@ -106,6 +106,7 @@ export default async function ListingPage({ params, searchParams }: P) {
             {prices.length > 1 ? <table className="rates" data-testid="rates"><caption className="sr-only">All prices</caption><tbody>{prices.slice(1).map(([k, v, n]) => <tr key={k}><th scope="row">{k}</th><td>{v}{n ? <small>{n}</small> : null}</td></tr>)}</tbody></table> : null}
             <dl className="kv"><dt>{l.category_id === 'stays' ? 'Shortest stay' : 'Shortest rental'}</dt><dd>{plural(l.min_days, dayWord(l.category_id))}</dd>
               {l.available_from && l.available_from > today ? <><dt>Available from</dt><dd>{day(l.available_from)}</dd></> : null}
+              {l.return_by && l.rent_mode !== 'hourly' ? <><dt>Back on the last day by</dt><dd>{clockWords(l.return_by)}</dd></> : null}
               {l.turnaround_days ? <><dt>Between rentals</dt><dd>{l.turnaround_days} {l.turnaround_days === 1 ? 'day' : 'days'} after each return</dd></> : null}
               {l.deposit_cents ? <><dt>Deposit hold</dt><dd>{money(l.deposit_cents, cur)}</dd></> : null}</dl>
             {l.mine ? <Link className="btn btn--ghost ghost" href={`/account/listings/${l.id}`}>Edit my listing</Link> : live ? (

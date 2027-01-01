@@ -1,6 +1,8 @@
 -- R48 rental set: charges by category with evidence, the dispute kit, deposits on debit cards, holds kept longer,
 -- extensions, model-name search, the device checklist.
 select test.suite('r48_charges');
+-- here the lister is asked about extra days and the card on file is charged (0273 made that the other way)
+update app.setting set value = 'false' where key = 'extensions_at_once';
 update app.setting set value = 'false' where key in ('require_lister_approval', 'id_check_on', 'payout_auto');
 select app.api('account_register', '{"email": "chlister@example.test", "name": "Lina Charge", "password_hash": "x"}') ->> 'id' as l \gset
 select app.api('account_register', '{"email": "chrenter@example.test", "name": "Rami Charge", "password_hash": "x"}') ->> 'id' as r \gset
@@ -147,3 +149,4 @@ select test.ok('iPhone 15 Pro, iphone15pro and I-Phone 15 pro are one key', app.
 select test.ok('search finds the listing typed without spaces', exists (select 1 from jsonb_array_elements(app.api('listing_search', '{"q": "iphone15pro"}') -> 'rows') e where e ->> 'title' like 'iPhone 15 Pro%'));
 select test.eq('an electronics listing uses the Device checklist', (app.checklist_for(:'phone')).name, 'Device');
 select test.ok('with the serial, lock and account checks', (select count(*) from jsonb_array_elements((app.checklist_for(:'phone')).items) i where i ->> 'label' ~* 'serial|activation lock') = 2);
+update app.setting set value = 'true' where key = 'extensions_at_once';

@@ -17,7 +17,7 @@ import type { Sale } from '@/features/market/BuyBox';
 import { only } from '../account/common';
 import { caught, done, formData, gone, view, type Ctx } from '../registry';
 import { pickedNote } from './pick-note';
-import { todayIso } from '@/lib/dates';
+import { clockWords, todayIso } from '@/lib/dates';
 
 // One listing: everything the website page shows, and the rent request. Choosing days first opens the same screen with
 // the price in full (the server's quote), then the request is sent with the website's own action. Buying and paying are
@@ -25,7 +25,7 @@ import { todayIso } from '@/lib/dates';
 type Near = { slug: string; title: string; category_id: string | null; price_day_cents: number; place: string };
 interface Listing {
   id: string; slug: string; title: string; status: string; currency: string; category: string; category_id: string; place: string; place_id: string; condition: string; description: string; rules: string; terms: string; store_terms: string | null;
-  price_day_cents: number; price_week_cents: number | null; price_month_cents: number | null; price_hour_cents: number | null; deposit_cents: number; min_days: number; available_from: string | null; turnaround_days: number; units: number;
+  return_by?: number | null; price_day_cents: number; price_week_cents: number | null; price_month_cents: number | null; price_hour_cents: number | null; deposit_cents: number; min_days: number; available_from: string | null; turnaround_days: number; units: number;
   rent_mode: 'daily' | 'hourly' | 'both'; instant_book: boolean; mine: boolean; saved: boolean; shop: string | null; sale: Sale | null; checkout_steps: Step[]; handoff: Handoff | null; addons: Addon[];
   rating: { count: number; average: number | null }; reviews: Array<{ rating: number; body: string; reply: string | null; at: string; by: string }>;
   photos: Array<{ key: string; alt: string }>; files: Array<{ key: string; label: string }>; attributes: Array<{ label: string; value: string }>;
@@ -96,6 +96,7 @@ view({
       ...(l.price_week_cents ? [['A week', money(l.price_week_cents, cur)] as [string, string]] : []), ...(l.price_month_cents ? [['A month', money(l.price_month_cents, cur)] as [string, string]] : []),
       ['Shortest rental', `${l.min_days} ${l.min_days === 1 ? 'day' : 'days'}`], ...(l.deposit_cents ? [['Deposit hold', money(l.deposit_cents, cur)] as [string, string]] : []),
       ...(l.available_from && l.available_from > todayIso() ? [['Available from', day(l.available_from)] as [string, string]] : []),
+      ...(l.return_by && l.rent_mode !== 'hourly' ? [['Back on the last day by', clockWords(l.return_by)] as [string, string]] : []),
       ...(l.turnaround_days ? [['Between rentals', `${l.turnaround_days} ${l.turnaround_days === 1 ? 'day' : 'days'} after each return`] as [string, string]] : [])
     ];
     const included = [...l.included.split('\n').map((x) => x.replace(/^[\s*•-]+/, '').trim()).filter(Boolean), ...l.addons.filter((a) => a.required).map((a) => a.name)], name = l.lister.business ?? l.lister.first;

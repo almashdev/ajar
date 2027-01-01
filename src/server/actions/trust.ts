@@ -1,4 +1,6 @@
 'use server';
+import { when } from '@/lib/format';
+import { laterAt } from '@/lib/dates';
 import { api, said } from '@/lib/db/repo';
 import { currentAccount, withinLimit } from '@/server/account';
 import { sendAll } from '@/server/mail';
@@ -97,19 +99,43 @@ export async function extensionAsk(fd: FormData): Promise<Result> {
   // cards off: no card on file is needed, the extra days are paid by e-Transfer once the lister agrees
   const cardsOff = payments().provider === 'off';
   try {
-    const r = await api<Notices & { extension: { status: string } }>('extension_ask', { account_id: a.id, id: String(fd.get('id') ?? ''), end: String(fd.get('end') ?? ''), cards: !cardsOff });
+    const r = await api<Notices & { extension: { status: string; pay_by: string | null } }>('extension_ask', { account_id: a.id, id: String(fd.get('id') ?? ''), end: String(fd.get('end') ?? ''), cards: !cardsOff });
     await sendAll(r.notices);
-    if (cardsOff) return { ok: true, message: r.extension.status === 'accepted' ? 'Agreed. Pay for the extra days by e-Transfer under Still to pay on this page.' : 'Asked. When the lister agrees, you pay for the extra days by e-Transfer on this page.' };
-    return { ok: true, message: r.extension.status === 'accepted' ? 'Extended. Your card on file is charged in a minute and your receipt comes by email.' : 'Asked. The lister answers within a few hours; nothing is charged until they agree.' };
+    // agreed at once: the days are free and nobody has to be asked. Nothing is charged by itself
+    if (r.extension.status === 'accepted') return { ok: true, message: `Agreed. Pay under Still to pay on this page${r.extension.pay_by ? ` by ${when(r.extension.pay_by)}` : ''} and the days are yours.`.replace('.m. and', '.m., and') };
+    if (cardsOff) return { ok: true, message: 'Asked. When the lister agrees, you pay for the extra days by e-Transfer on this page.' };
+    return { ok: true, message: 'Asked. The lister answers within a few hours; nothing is charged until they agree.' };
   } catch (e) { return { ok: false, message: said(e) }; }
 }
 export async function extensionAnswer(fd: FormData): Promise<Result> {
   const a = await currentAccount();
   if (!a) return SIGN_IN;
   try {
-    const r = await api<Notices & { extension: { status: string } }>('extension_answer', { account_id: a.id, extension_id: String(fd.get('extension_id') ?? ''), accept: fd.get('accept') === 'true' });
+    const r = await api<Notices & { extension: { status: string; to_pay: boolean } }>('extension_answer', { account_id: a.id, extension_id: String(fd.get('extension_id') ?? ''), accept: fd.get('accept') === 'true' });
     await sendAll(r.notices);
-    return { ok: true, message: r.extension.status === 'accepted' ? payments().provider === 'off' ? 'Agreed. The renter pays for the extra days by e-Transfer, and you both get an email when it arrives.' : 'Agreed. The renter is charged now and you both get an email.' : r.extension.status === 'cancelled' ? 'Withdrawn. Nothing was charged.' : 'Declined. The renter was told the rental ends as agreed.' };
+    return { ok: true, message: r.extension.status === 'accepted' ? r.extension.to_pay ? 'Agreed. The renter was emailed to pay for the extra days, and you both get an email when it is paid.' : 'Agreed. The renter is charged now and you both get an email.' : r.extension.status === 'cancelled' ? 'Withdrawn. Nothing was charged.' : 'Declined. The renter was told the rental ends as agreed.' };
+  } catch (e) { return { ok: false, message: said(e) }; }
+}
+/** The lister gives a later return, free of charge. Both sides see the new time and the reminders follow it. */
+export async function rentalLater(fd: FormData): Promise<Result> {
+  const a = await currentAccount();
+  if (!a) return SIGN_IN;
+  const at = laterAt(fd.get('day'), fd.get('time'));
+  if (!at) return { ok: false, message: 'Choose the day and the time, for example 18:00.' };
+  try {
+    const r = await api<Notices & { back_by: string }>('rental_later', { account_id: a.id, id: String(fd.get('id') ?? ''), at });
+    await sendAll(r.notices);
+    return { ok: true, message: `Saved. It is due back by ${r.back_by.replace(/\.$/, '')}. The renter was emailed.` };
+  } catch (e) { return { ok: false, message: said(e) }; }
+}
+/** The renter reports that something went wrong while they have the item. */
+export async function rentalProblem(fd: FormData): Promise<Result> {
+  const a = await currentAccount();
+  if (!a) return SIGN_IN;
+  try {
+    const r = await api<Notices & { kind: string }>('rental_incident', { account_id: a.id, id: String(fd.get('id') ?? ''), kind: String(fd.get('kind') ?? ''), text: String(fd.get('text') ?? '') });
+    await sendAll(r.notices);
+    return { ok: true, message: `${r.kind === 'danger' ? 'If anyone is hurt or in danger, call 911 now. ' : ''}Our team has your report and calls you. Keep your phone near you.` };
   } catch (e) { return { ok: false, message: said(e) }; }
 }
 export async function rateRenter(fd: FormData): Promise<Result> {

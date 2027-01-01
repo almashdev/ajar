@@ -72,7 +72,9 @@ export async function saveRentalSettings(fd: FormData): Promise<Result> {
   const open_hours: Record<string, [number, number]> = {};
   const mins = (v: FormDataEntryValue | null) => { const m = /^(\d{2}):(\d{2})$/.exec(String(v ?? '')); return m ? Number(m[1]) * 60 + Number(m[2]) : null; };
   for (let d = 0; d < 7; d++) { const o = mins(fd.get(`open_${d}`)), c = mins(fd.get(`close_${d}`)); if (fd.get(`day_${d}`) === 'on' && o !== null && c !== null) open_hours[String(d)] = [o, c]; }
-  const fields = { units: String(fd.get('units') ?? '1'), low_units_alert: String(fd.get('low_units_alert') ?? ''), instant_book: fd.get('instant_book') === 'on', rent_mode: String(fd.get('rent_mode') ?? 'daily'),
+  const back = /^([01]?\d|2[0-3]):([0-5]\d)$/.exec(String(fd.get('return_by') ?? '').trim());
+  if (!back && String(fd.get('return_by') ?? '').trim()) return { ok: false, message: 'Write the return time as 18:00, or leave it empty for the end of the last day.' };
+  const fields = { extend_ask: fd.get('extend_ask') === 'on', return_by: back ? String(Number(back[1]) * 60 + Number(back[2]) || '') : '', units: String(fd.get('units') ?? '1'), low_units_alert: String(fd.get('low_units_alert') ?? ''), instant_book: fd.get('instant_book') === 'on', rent_mode: String(fd.get('rent_mode') ?? 'daily'),
     price_hour: String(fd.get('price_hour') ?? ''), slot_minutes: String(fd.get('slot_minutes') ?? '60'), open_hours, terms: String(fd.get('terms') ?? '').slice(0, 4000), turnaround_days: String(fd.get('turnaround_days') ?? '0') };
   try { await api('listing_rental_set', { account_id: a.id, id: String(fd.get('id')), fields }); return { ok: true, message: 'Saved.' }; } catch (e) { return { ok: false, message: said(e) }; }
 }

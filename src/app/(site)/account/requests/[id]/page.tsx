@@ -22,13 +22,14 @@ import { answerOffer, answerRequest, askAgain, cancelRental, cancelRequest, mark
 import { brandedMeta } from '@/server/store';
 import { requestShip } from '@/server/actions/shipping';
 import { tipSet } from '@/server/actions/tips';
-import { extensionAnswer, extensionAsk } from '@/server/actions/trust';
+import { extensionAnswer, extensionAsk, rentalLater, rentalProblem } from '@/server/actions/trust';
+import { PROBLEMS, PROBLEM_LEAD, PROBLEM_STEPS, extensionLead, extensionState, laterLead, type RentalBack } from '@/features/rentals/problem';
 import { RentalCheckin, type CheckinView } from '@/features/checkins/RentalCheckin';
 export const generateMetadata = brandedMeta('Rent request');
 export const dynamic = 'force-dynamic';
 interface R { id: string; number: string; status: string; start_date: string; end_date: string; days: number; billable_days: number | null; units: number; hours: string | null; start_at: string | null; subtotal_cents: number; currency: string; title: string; slug: string;
   other_first: string; other_verified: boolean; pickup_area?: string; instant: boolean; renter_fee_cents?: number; tax_cents?: number; total_cents?: number; deposit_cents?: number; commission_cents?: number; commission_bps?: number; lister_earnings_cents?: number }
-interface View { role: 'lister' | 'renter'; request: R; offer: { id: string; start_date: string; end_date: string; subtotal_cents: number; note: string | null; expires_at: string } | null; review: { id: string; rating: number; body: string; reply: string | null } | null;
+interface View { role: 'lister' | 'renter'; request: R; back?: RentalBack | null; offer: { id: string; start_date: string; end_date: string; subtotal_cents: number; note: string | null; expires_at: string } | null; review: { id: string; rating: number; body: string; reply: string | null } | null;
   messages: Array<{ from: string; body: string; at: string }>; answers?: Array<{ label: string; value: string }>; addons?: Array<{ id: string; name: string; qty: number; cents: number }>; addons_cents?: number; discount?: { code: string; cents: number } | null;
   tip?: { on: boolean; percents: number[]; checkout_cents: number; percent: number | null; after: Array<{ number: string; cents: number; paid_at: string }>; can_add: boolean };
   handoff?: { method: 'pickup' | 'delivery' | 'shipping'; address: string | null; postal: string | null; km: number | null; cents: number; lead_days: number | null; tracking: string | null; shipped_at: string | null } | null;
@@ -40,8 +41,7 @@ const WHO: Record<string, string> = { renter: 'the renter', lister: 'the lister'
 interface RS { listing_review: { status: string; mine: boolean } | null; renter_review: { status: string; rating: number | null; body: string | null } | null; renter_rating: { count: number; average: number | null } | null; blind_days: number }
 const TALK = ['new', 'needs_info', 'offered', 'accepted', 'confirmed', 'active', 'returned'];
 // Extensions: the renter asks to keep the item longer, the lister answers, the card on file is charged
-interface Ext { role: 'lister' | 'renter'; on: boolean; end_date: string; can_ask: boolean; late?: Array<{ end: string; days: number; total_cents: number; currency: string }> | null; extensions: Array<{ id: string; number: string; old_end: string; new_end: string; days: number; total_cents: number; lister_earnings_cents: number; currency: string; status: string; error: string | null; can_withdraw: boolean }> }
-const EXT_STATE: Record<string, string> = { asked: 'Waiting for the lister', accepted: 'Agreed, being charged', declined: 'Declined', lapsed: 'Not answered in time', paid: 'Extended', failed: 'The card was not charged', cancelled: 'Withdrawn' };
+interface Ext { role: 'lister' | 'renter'; on: boolean; end_date: string; back_by: string; at_once: boolean; can_ask: boolean; late?: Array<{ end: string; days: number; total_cents: number; currency: string }> | null; extensions: Array<{ id: string; number: string; old_end: string; new_end: string; days: number; total_cents: number; lister_earnings_cents: number; currency: string; status: string; error: string | null; pay_by: string | null; to_pay: boolean; can_withdraw: boolean }> }
 /** Other days or another price: the first offer, or the next version of the one that is out. */
 function OfferForm({ r, price, note, submit }: { r: R; price?: number; note?: string | null; submit: string }) {
   return (
@@ -62,7 +62,7 @@ export default async function RequestPage({ params, searchParams }: { params: Pr
   // an offer past its time and an accepted rental whose days are over have ended, also before the next clean-up marks them
   const past = isOver(r.status, v.offer?.expires_at, r.end_date, todayToronto());
   const ended = v.role === 'renter' && (past || ['expired', 'declined', 'cancelled'].includes(r.status)), sameDays = r.start_date >= todayToronto() && r.status !== 'accepted';
-  const next = nextStep(v.role, r.status, { other: r.other_first, ends: dayRange(r.end_date, r.end_date), total: money(r.total_cents ?? r.subtotal_cents, r.currency), reviewed: v.role === 'renter' ? !!v.review || rs?.listing_review?.status === 'waiting' : !!rs?.renter_review,
+  const next = nextStep(v.role, r.status, { other: r.other_first, ends: v.back?.back_by ?? `the end of ${dayRange(r.end_date, r.end_date)}`, total: money(r.total_cents ?? r.subtotal_cents, r.currency), reviewed: v.role === 'renter' ? !!v.review || rs?.listing_review?.status === 'waiting' : !!rs?.renter_review,
     id: idStep(money_?.id), deposit: ready?.hold?.state === 'needed', owed: owed.some((o) => !o.how), sent: owed.some((o) => o.how), past });
   return (
     <div className="wrap narrow acct-page">
@@ -81,7 +81,7 @@ export default async function RequestPage({ params, searchParams }: { params: Pr
         <dl className="kv">
           <dt>Item</dt><dd><Link href={`/listing/${r.slug}`}>{r.title}</Link></dd>
           <dt>{v.role === 'lister' ? 'Renter' : 'Lister'}</dt><dd>{r.other_first}{r.other_verified ? ' (email confirmed)' : ''}</dd>
-          <dt>{r.hours ? 'When' : 'Days'}</dt><dd>{r.hours && r.start_at ? `${when(r.start_at)}, ${plural(Number(r.hours), 'hour')}` : `${dayRange(r.start_date, r.end_date)} (${plural(r.billable_days ?? r.days, 'day')})`}{r.units > 1 ? `, ${r.units} items` : ''}</dd>
+          <dt>{r.hours ? 'When' : 'Days'}</dt><dd>{r.hours && r.start_at ? `${when(r.start_at)}, ${plural(Number(r.hours), 'hour')}` : `${dayRange(r.start_date, r.end_date)} (${plural(r.billable_days ?? r.days, 'day')})`}{r.units > 1 ? `, ${r.units} items` : ''}</dd>{v.back && ['accepted', 'confirmed', 'active'].includes(r.status) ? <><dt>Back by</dt><dd data-testid="back-by">{v.back.back_by.replace(/^the /, 'The ')}{v.back.agreed ? ' (agreed later, free of charge)' : ''}</dd></> : null}
           <dt>Rental</dt><dd>{money(r.subtotal_cents, r.currency)}</dd>
           {v.role === 'renter' ? <><dt>Service fee</dt><dd>{money(r.renter_fee_cents ?? 0, r.currency)}</dd>{r.tax_cents ? <><dt>Tax</dt><dd>{money(r.tax_cents, r.currency)}</dd></> : null}
             <dt><strong>Total</strong></dt><dd><strong>{money(r.total_cents ?? r.subtotal_cents, r.currency)}</strong></dd>{r.deposit_cents ? <><dt>Deposit hold (returned)</dt><dd>{money(r.deposit_cents, r.currency)}</dd></> : null}</>
@@ -142,17 +142,27 @@ export default async function RequestPage({ params, searchParams }: { params: Pr
       ) : null}
       {ci ? <RentalCheckin c={ci} href={`/account/requests/${id}#checkin`} /> : null}
       {ext && (ext.can_ask || ext.extensions.length) ? <section className="card stack" id="extend" data-testid="extend" aria-labelledby="ext-h"><h2 id="ext-h" style={{ marginTop: 0 }}>Keep it longer</h2>
-        {ext.extensions.length ? <ul className="thread">{ext.extensions.map((x) => <li key={x.id}><small>{x.number} · {x.can_withdraw && x.status === 'accepted' ? 'Agreed, waiting for the e-Transfer' : EXT_STATE[x.status] ?? x.status}</small>
+        {ext.extensions.length ? <ul className="thread">{ext.extensions.map((x) => <li key={x.id}><small>{x.number} · {extensionState(x, when)}</small>
           <p>Until {dayRange(x.new_end, x.new_end)} ({plural(x.days, 'more day')}): {ext.role === 'renter' ? money(x.total_cents, x.currency) : `you keep ${money(x.lister_earnings_cents, x.currency)}`}{x.status === 'failed' && x.error ? `. ${x.error}` : ''}</p>
           {x.status === 'asked' && ext.role === 'lister' ? <div className="row"><Form action={extensionAnswer} submit="Agree" className="" testId="ext-accept"><input type="hidden" name="extension_id" value={x.id} /><input type="hidden" name="accept" value="true" /></Form>
             <Form action={extensionAnswer} submit="Decline" variant="ghost" className=""><input type="hidden" name="extension_id" value={x.id} /><input type="hidden" name="accept" value="false" /></Form></div> : null}
           {x.can_withdraw && ext.role === 'renter' ? <Form action={extensionAnswer} submit={x.status === 'asked' ? 'Withdraw my ask' : 'I no longer need these days'} variant="ghost sm" className=""><input type="hidden" name="extension_id" value={x.id} /><input type="hidden" name="accept" value="false" /></Form> : null}</li>)}</ul> : null}
-        {ext.late?.length ? <div className="note stack" data-testid="late-offer"><p><strong>It was due back {dayRange(ext.end_date, ext.end_date)}.</strong> Need it a little longer? Ask with one tap. Nothing is charged until the lister agrees.</p>
+        {ext.late?.length ? <div className="note stack" data-testid="late-offer"><p><strong>It was due back by {endSentence(ext.back_by)}</strong> Need it a little longer? Ask with one tap. {ext.at_once ? 'You pay on this page; nothing is charged by itself.' : 'Nothing is charged until the lister agrees.'}</p>
           <div className="row">{ext.late.map((o) => <Form key={o.end} action={extensionAsk} submit={`Until ${dayRange(o.end, o.end)}: ${money(o.total_cents, o.currency)}`} variant="sm" className="" busyText="Asking"><input type="hidden" name="id" value={r.id} /><input type="hidden" name="end" value={o.end} /></Form>)}</div></div> : null}
         {ext.can_ask ? <Form action={extensionAsk} submit="Ask to extend" busyText="Asking" testId="ext-form"><input type="hidden" name="id" value={r.id} />
           <label className="field"><span>New last day (now {dayRange(ext.end_date, ext.end_date)})</span><input type="date" name="end" min={ext.end_date} required /></label>
-          <p className="small muted">The extra days cost the price a day you booked at, with the usual fees. Nothing is charged until the lister agrees; then your card on file is charged and you get a receipt.</p></Form> : null}
+          <p className="small muted">{extensionLead(ext.at_once)}</p></Form> : null}
       </section> : null}
+      {v.back?.can_later ? <details className="card act" id="later" data-testid="later"><summary>Agree on a later return</summary>
+        <Form action={rentalLater} submit="Save the later return" busyText="Saving" testId="later-form"><input type="hidden" name="id" value={r.id} />
+          <p className="small muted">{laterLead(v.back)}</p>
+          <div className="grid2"><label className="field"><span>Back on</span><input type="date" name="day" min={r.end_date} required /></label><label className="field"><span>Back by</span><input type="time" name="time" required /></label></div></Form></details> : null}
+      {v.back?.can_report ? <details className="card act" id="problem" data-testid="problem"><summary>Something went wrong with the item</summary>
+        <ol className="small">{PROBLEM_STEPS.map((x) => <li key={x}>{x}</li>)}</ol>
+        <Form action={rentalProblem} submit="Send to our team" busyText="Sending" testId="problem-form"><input type="hidden" name="id" value={r.id} />
+          <label className="field"><span>What happened</span><select name="kind" defaultValue="" required><option value="" disabled>Choose</option>{PROBLEMS.map(([k, w]) => <option key={k} value={k}>{w}</option>)}</select></label>
+          <label className="field"><span>In a few words</span><textarea name="text" maxLength={1500} /></label>
+          <p className="small muted">{PROBLEM_LEAD}</p></Form></details> : null}
       {v.handoff && v.handoff.method !== 'pickup' ? <div className="card stack" data-testid="handoff-view"><h2 style={{ marginTop: 0 }}>{v.handoff.method === 'shipping' ? 'Shipping' : 'Delivery'}</h2>
         <dl className="kv"><dt>To</dt><dd>{v.handoff.address}{v.handoff.postal ? `, ${v.handoff.postal}` : ''}</dd>
           <dt>Fee</dt><dd>{money(v.handoff.cents, r.currency)}{v.handoff.km != null ? ` (${v.handoff.km} km)` : ''}</dd>
