@@ -25,4 +25,4 @@ export const BAR: BarMap = {
   '/sign-in': bare, '/create-account': bare, '/reset-password': bare, '/update-password': bare, '/verify-email': bare, '/staff-sign-in': bare, '/app/staff-callback': bare, '/investor/sign-in': bare
 };
 /** The pages a person may send to someone else: public ones, without what was typed or searched on them. */
-export const shareable = (path: string): boolean => /^\/(listing|rent|rent-a|in|shops|blog|catalogue|guide|buy|careers|where|notes|faq|how-it-works|list-your-items|about)(\/|$)/.test(path);
+export const shareable = (path: string): boolean => /^\/(listing|rent|rent-a|in|shops|blog|catalogue|guide|buy|careers|where|notes|faq|answers|how-it-works|list-your-items|about)(\/|$)/.test(path);

@@ -1,4 +1,4 @@
-// The words that follow the state (REQ-150, 0255): what the database says about a person decides what they read.
+// The words that follow the state (REQ-150, 0257): what the database says about a person decides what they read.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { renderEmail } from '../src/emails/templates.ts';

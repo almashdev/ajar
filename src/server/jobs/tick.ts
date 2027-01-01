@@ -1,3 +1,4 @@
+import { INDEXNOW_ENDPOINT, indexNowBody, indexNowKey } from '@almash/kit/src/seo/indexnow.ts';
 import 'server-only';
 import { claimsDue } from '@/server/claim';
 import { signDocs } from '@/server/sign-docs';
@@ -72,7 +73,7 @@ async function leadFollow(): Promise<unknown> {
   return { new: r.new.length, emails: r.finish.length, todos: r.todos, freed: r.freed, won: r.won };
 }
 
-/** Emails about a moment (0255): offers, starts, leads, fees; and every quarter of an hour balances, payouts, the week and offers by email.
+/** Emails about a moment (0257): offers, starts, leads, fees; and every quarter of an hour balances, payouts, the week and offers by email.
  *  The database decides who hears what, once. */
 async function notices(call: 'notice_moments' | 'notice_rounds'): Promise<unknown> {
   return { notices: await sendAll((await api<{ notices: Notice[] }>(call)).notices) };
@@ -116,25 +117,22 @@ async function upkeep(): Promise<unknown> {
   return { notices: r.notices.length };
 }
 
-/** IndexNow: the changed public pages, in one call. Without a key the paths are still logged (outcome "no key"). */
+/** IndexNow: the changed public pages, in one call. The key comes from the site's address (src/app/indexnow.txt). */
 async function indexNow(): Promise<unknown> {
   const due = await api<{ rows: Array<{ id: number; path: string }> }>('indexnow_due');
   if (!due.rows.length) return { n: 0 };
-  const key = env('INDEXNOW_KEY');
-  let outcome = 'no key', refused = 0;
-  if (key && appUrl().startsWith('https://')) {
-    const host = new URL(appUrl()).host;
+  let outcome = 'not a public site';
+  if (appUrl().startsWith('https://')) {
+    let res: Response;
     try {
-      const res = await fetch('https://api.indexnow.org/indexnow', { method: 'POST', headers: { 'content-type': 'application/json' }, signal: AbortSignal.timeout(8000),
-        body: JSON.stringify({ host, key, keyLocation: `${appUrl()}/indexnow-key.txt`, urlList: [...new Set(due.rows.map((r) => `${appUrl()}${r.path}`))] }) });
-      outcome = `sent ${res.status}`;
-      // busy or down: the pages stay on the list for the next run. A refusal is written down, and the failed job says so
-      if (res.status === 429 || res.status >= 500) throw new Error(`IndexNow answered ${res.status}`);
-      if (!res.ok) refused = res.status;
-    } catch (e) { throw new Error(e instanceof Error && e.message.startsWith('IndexNow') ? e.message : 'IndexNow was not reached'); }
+      res = await fetch(INDEXNOW_ENDPOINT, { method: 'POST', headers: { 'content-type': 'application/json' }, signal: AbortSignal.timeout(8000),
+        body: JSON.stringify(indexNowBody(appUrl(), indexNowKey(appUrl()), [...new Set(due.rows.map((r) => r.path))])) });
+    } catch { throw new Error('IndexNow was not reached'); }
+    // busy, down or refused: the pages stay on the list for the next run, and the failed job says so
+    if (!res.ok) throw new Error(`IndexNow answered ${res.status}`);
+    outcome = `sent ${res.status}`;
   }
   await api('indexnow_done', { ids: due.rows.map((r) => r.id), outcome });
-  if (refused) throw new Error(`IndexNow refused our pages: ${refused}`);
   return { n: due.rows.length, outcome };
 }
 
@@ -415,7 +413,7 @@ async function sourcing(): Promise<unknown> {
 /** Admin, Setup: the steps this server's own keys already prove are ticked, and open again if a key goes away. */
 async function ownerSteps() {
   const has = (...k: string[]) => k.every((x) => !!env(x));
-  return api('owner_steps_seen', { state: { airwallex: has('AIRWALLEX_CLIENT_ID', 'AIRWALLEX_API_KEY', 'AIRWALLEX_WEBHOOK_SECRET'), turnstile: has('TURNSTILE_SECRET', 'NEXT_PUBLIC_TURNSTILE_SITE_KEY'), indexnow: has('INDEXNOW_KEY'), firebase: has('FCM_SERVICE_ACCOUNT') } });
+  return api('owner_steps_seen', { state: { airwallex: has('AIRWALLEX_CLIENT_ID', 'AIRWALLEX_API_KEY', 'AIRWALLEX_WEBHOOK_SECRET'), turnstile: has('TURNSTILE_SECRET', 'NEXT_PUBLIC_TURNSTILE_SITE_KEY'), firebase: has('FCM_SERVICE_ACCOUNT') } });
 }
 
 /** Nobody waits without an answer (0229): a chat with no answer for hours is told again, and an ID that waits. An email about a moment that has

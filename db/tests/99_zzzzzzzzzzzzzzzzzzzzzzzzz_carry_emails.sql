@@ -1,4 +1,4 @@
--- Emails at the right moment (REQ-150, 0255): each one once, to the right person, in the right state, and never behind a switch that is off.
+-- Emails at the right moment (REQ-150, 0257): each one once, to the right person, in the right state, and never behind a switch that is off.
 select test.suite('carry emails');
 -- a Monday at 10:00 in Toronto, and other moments counted from it
 create function pg_temp.at(p_day integer, p_time time) returns timestamptz language sql stable as $$ select ((date_trunc('week', app.toronto_today())::date + 21 + p_day) + p_time) at time zone 'America/Toronto' $$;
