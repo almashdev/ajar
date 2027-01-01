@@ -2,6 +2,8 @@ import 'server-only';
 import type { SitemapUrl } from '@almash/kit/src/seo/sitemap.ts';
 import { sharedRead } from '@almash/kit/src/db/repo.ts';
 import { MAX_URLS } from '@almash/kit/src/seo/sitemap.ts';
+import { answerPaths } from '@almash/kit/src/answers/index.ts';
+import { answers } from '@/server/answers';
 import { SITE } from '@/lib/site-seo';
 import { api } from '@/lib/db/repo';
 import { boot, collections, seoPages, media } from '@/server/site';
@@ -35,7 +37,7 @@ async function readUrls(): Promise<SitemapUrl[]> {
   const cat = new Map(s.categories.map((c) => [c.id, c.lastmod]));
   const urls: SitemapUrl[] = [
     ...STATIC.map((path) => ({ path, lastmod: path === '/' || path === '/rent' ? s.all.lastmod : null })),
-    ...['/catalogue', '/where'].map((path) => ({ path, lastmod: null })),
+    ...['/catalogue', '/where', ...answerPaths(await answers())].map((path) => ({ path, lastmod: null })),
     ...b.categories.flatMap((c) => [{ path: `/rent/${c.id}`, lastmod: cat.get(c.id) ?? null }, { path: `/catalogue/${c.id}`, lastmod: null }]),
     ...allTowns(sr, b.places).flatMap((p) => {
       const l = s.places.find((x) => x.id === p.id);
