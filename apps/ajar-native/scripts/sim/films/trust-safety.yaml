@@ -1,0 +1,12 @@
+# Trust and Safety checks an ID and approves it.
+appId: rent.ajar.app
+---
+- launchApp: { stopApp: true }
+- extendedWaitUntil: { visible: '.*ID to check.*', timeout: 90000 }
+- runScript: { file: pause.js, env: { MS: '2500' } }
+- tapOn: '.*ID to check.*'
+- extendedWaitUntil: { visible: Approve, timeout: 30000 }
+- runScript: { file: pause.js, env: { MS: '5000' } }
+- tapOn: Approve
+- extendedWaitUntil: { visible: 'Done\.', timeout: 30000 }
+- runScript: { file: pause.js, env: { MS: '4000' } }

@@ -7,6 +7,7 @@ on:
     inputs:
       devices: { description: 'JSON list of iphone, ipad, duo', type: string, default: '["iphone","ipad"]' }
       only: { description: 'Roles with commas, empty for all: guest,renter,lister,investor,admin,support,trust_safety,finance,marketing', type: string, default: '' }
+      films: { description: 'Films of the app at work instead of the pictures: one job for each role (iPhone only)', type: boolean, default: false }
       mac: { description: 'macos-26, or macos-26-intel when no macos-26 is free (slower); the iPhone Duo always takes xcode-27', type: string, default: macos-26 }
 permissions: { contents: read }
 env: { MAESTRO: 2.13.0 } # types and taps on a Simulator, which Apple's own tool cannot
@@ -21,7 +22,7 @@ jobs:
       - name: The typing steps can be read
         run: |
           curl -fsSL -o maestro.zip "https://github.com/mobile-dev-inc/maestro/releases/download/cli-$MAESTRO/maestro.zip" && unzip -q maestro.zip -d "$RUNNER_TEMP"
-          for f in apps/ajar-native/scripts/sim/typing/*.yaml; do "$RUNNER_TEMP/maestro/bin/maestro" check-syntax "$f"; done
+          for f in apps/ajar-native/scripts/sim/{typing,films}/*.yaml; do "$RUNNER_TEMP/maestro/bin/maestro" check-syntax "$f"; done
   build:
     # an app built with an Xcode before 27.1 stands as a small phone in the middle of an opened iPhone Duo. macos-26 has Xcode 26.6;
     # the Xcode 26.3 of macos-15 cannot build expo-modules-jsi
@@ -111,16 +112,22 @@ jobs:
           for i in $(seq 1 60); do curl -fsS http://127.0.0.1:3403/__people >/dev/null 2>&1 && exit 0; sleep 5; done
           cat stack.log; exit 1
       - name: Every main screen of every role
-        env: { ONLY: '${{ inputs.only }}', KIND: '${{ matrix.device }}', DUOCTL: '${{ github.workspace }}/duoctl/bin/duoctl' }
+        env: { ONLY: "${{ inputs.films && 'guest' || inputs.only }}", KIND: '${{ matrix.device }}', DUOCTL: '${{ github.workspace }}/duoctl/bin/duoctl' }
         run: node node_modules/@almash/kit/bin/sim-look.mjs --kind "$KIND" --app "$(ls -d parts/*.app | head -1)" --bundle rent.ajar.app --scheme ajar --demo http://127.0.0.1:3403 --out look ${ONLY:+--only "$ONLY"}
       - uses: actions/setup-java@v4
         if: always()
         with: { distribution: temurin, java-version: 17 }
-      - name: Typing, and one photo
+      - name: The typing tool
         if: always()
+        run: curl -fsSL -o maestro.zip "https://github.com/mobile-dev-inc/maestro/releases/download/cli-$MAESTRO/maestro.zip" && unzip -q maestro.zip -d "$RUNNER_TEMP"
+      - name: Films of the app at work
+        if: always() && inputs.films
+        env: { DATABASE_URL: 'postgres://postgres@127.0.0.1:55408/ajar_sim', MAESTRO_CLI_NO_ANALYTICS: '1' }
+        run: PATH="$RUNNER_TEMP/maestro/bin:$(brew --prefix postgresql@17)/bin:$PATH" bash apps/ajar-native/scripts/sim/films/run.sh look/films
+      - name: Typing, and one photo
+        if: always() && !inputs.films
         env: { KIND: '${{ matrix.device }}', DUOCTL: '${{ github.workspace }}/duoctl/bin/duoctl', DATABASE_URL: 'postgres://postgres@127.0.0.1:55408/ajar_sim', MAESTRO_CLI_NO_ANALYTICS: '1' }
         run: |
-          curl -fsSL -o maestro.zip "https://github.com/mobile-dev-inc/maestro/releases/download/cli-$MAESTRO/maestro.zip" && unzip -q maestro.zip -d "$RUNNER_TEMP"
           if [ "$KIND" = duo ]; then command -v xcodegen > /dev/null || HOMEBREW_NO_AUTO_UPDATE=1 brew install -q xcodegen; fi
           PATH="$RUNNER_TEMP/maestro/bin:$(brew --prefix postgresql@17)/bin:$PATH" bash apps/ajar-native/scripts/sim/typing/run.sh look
       - name: What went wrong

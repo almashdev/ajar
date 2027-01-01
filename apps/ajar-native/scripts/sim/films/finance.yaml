@@ -1,0 +1,21 @@
+# Finance approves a business account with its terms.
+appId: rent.ajar.app
+---
+- launchApp: { stopApp: true }
+- extendedWaitUntil: { visible: '.*business account to approve.*', timeout: 90000 }
+- runScript: { file: pause.js, env: { MS: '2500' } }
+- tapOn: '.*business account to approve.*'
+- extendedWaitUntil: { visible: 'Example Events Ltd.*', timeout: 30000 }
+- runScript: pause.js
+- tapOn: 'Example Events Ltd.*'
+- scrollUntilVisible: { element: { text: Credit limit, index: 1 }, timeout: 60000, speed: 25, centerElement: true }
+- runScript: pause.js
+- tapOn: { text: Credit limit, index: 1 }
+- eraseText: 10
+- inputText: '2500'
+- assertVisible: '2500'
+- tapOn: { text: Credit limit, index: 0 }
+- scrollUntilVisible: { element: Save, timeout: 30000, speed: 25, centerElement: true }
+- tapOn: Save
+- extendedWaitUntil: { visible: 'Done\.', timeout: 30000 }
+- runScript: { file: pause.js, env: { MS: '4000' } }

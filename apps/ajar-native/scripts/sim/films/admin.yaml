@@ -1,0 +1,16 @@
+# The Admin looks at a new listing and publishes it.
+appId: rent.ajar.app
+---
+- launchApp: { stopApp: true }
+- extendedWaitUntil: { visible: 'Needs you now', timeout: 90000 }
+- runScript: { file: pause.js, env: { MS: '2500' } }
+- scrollUntilVisible: { element: '.*listing to review.*', timeout: 60000, speed: 25, centerElement: true }
+- tapOn: '.*listing to review.*'
+- extendedWaitUntil: { visible: 'Folding tables, set of six.*', timeout: 30000 }
+- runScript: pause.js
+- tapOn: 'Folding tables, set of six.*'
+- extendedWaitUntil: { visible: Approve and publish, timeout: 30000 }
+- runScript: { file: pause.js, env: { MS: '5000' } }
+- tapOn: Approve and publish
+- extendedWaitUntil: { visible: 'Done\.', timeout: 30000 }
+- runScript: { file: pause.js, env: { MS: '4000' } }
