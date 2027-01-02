@@ -112,6 +112,7 @@ ol.steps > li > b { display: block; font-family: var(--ff-display); color: var(-
 /* listing page */
 .lp { display: grid; gap: 24px; grid-template-columns: minmax(0, 1fr); } .lp > * { min-width: 0; } @media (min-width: 900px) { .lp { grid-template-columns: minmax(0, 1.35fr) minmax(0, .9fr); grid-template-rows: auto 1fr; grid-template-areas: "top aside" "more aside"; align-items: start; column-gap: 40px; } .lp-top { grid-area: top; } .lp-more { grid-area: more; } .lp > aside { grid-area: aside; } }
 .badge { display: inline-block; padding: 3px 10px; border-radius: 999px; background: var(--surface); font-size: .8rem; font-weight: 600; color: var(--ink); }
+ul.mail-aside { list-style: none; margin: 16px 0; padding: 0; display: grid; gap: 12px; } ul.mail-aside .card p { margin: 0 0 8px; } ul.mail-aside .card details { margin: 0 0 12px; } .mail-subject { font-weight: 600; }
 .badge.sponsored-mark { background: var(--amber-soft); color: #5A3D00; margin-bottom: 4px; }
 .badge.ok { background: #E4F3EA; color: #113F2B; } .badge.warn { background: var(--amber-soft); color: #5A3D00; } .badge.bad { background: #FBE9E7; color: #6D1810; }
 .kv { display: grid; align-items: baseline; grid-template-columns: auto 1fr; gap: 6px 16px; margin: 0; } .kv dt { color: var(--text-2); } .kv dd { margin: 0; font-weight: 600; }

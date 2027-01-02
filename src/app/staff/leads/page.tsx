@@ -7,15 +7,23 @@ import { LeadDashboard } from '@almash/kit/lead-dashboard/view';
 import { rangeOf, type LeadDashboardData } from '@almash/kit/lead-dashboard';
 import '@almash/kit/lead-dashboard/lead-dashboard.css';
 import { gateTotals, heldLine, lostWord, nextLine, sourceWords, type GateDay } from '@almash/kit/leads';
+import { MailAside } from '@almash/kit/mail-in/MailAside';
+import type { MailRow } from '@almash/kit/mail-in/MailList';
+import { mailCustomer } from '@/server/actions/mail-aside';
 import { AGE, FORM_WORDS, HOW_IN, SORT, WHOSE } from '@/features/leads/names';
 
 interface Lead { id: string; created_at: string; status: string; source: string; form: string; name: string | null; email: string | null; phone: string | null; message: string | null; owner: string | null; owner_id: string | null; path: string | null; claim_until: string | null; follow_up_at: string | null; lost_why: string | null }
 interface Side { id: string; name: string | null; email: string | null; phone: string | null; source: string; created_at: string }
 interface Quiet { id: string; name: string | null; email: string; last_contact_at: string }
 interface Dup { keep: Side; other: Side; same: string }
-export default async function Leads({ searchParams }: { searchParams: Promise<{ status?: string; view?: string; range?: string; source?: string; owner?: string; days?: string; sort?: string; q?: string }> }) {
-  const q = await searchParams, status = q.status ?? '', role = (await requireStaff('/staff/leads')).role, mayDash = role !== 'trust_safety', dash = mayDash && q.view === 'dashboard';
-  const chips = <ul className="chips">{[['', 'Open'], ['new', 'New'], ['contacted', 'Contacted'], ['won', 'Won'], ['lost', 'Lost'], ['spam', 'Spam'], ['merged', 'Merged']].map(([k, l]) => <li key={k}><Link href={k ? `/staff/leads?status=${k}` : '/staff/leads'} aria-current={!dash && k === status ? 'page' : undefined}>{l}</Link></li>)}{mayDash ? <li><Link href="/staff/leads?view=dashboard" aria-current={dash ? 'page' : undefined}>Dashboard</Link></li> : null}</ul>;
+export default async function Leads({ searchParams }: { searchParams: Promise<{ status?: string; view?: string; range?: string; source?: string; owner?: string; days?: string; sort?: string; q?: string; before?: string }> }) {
+  const q = await searchParams, status = q.status ?? '', role = (await requireStaff('/staff/leads')).role, mayDash = role !== 'trust_safety', dash = mayDash && q.view === 'dashboard', mayAside = role === 'admin' || role === 'support', aside = mayAside && q.view === 'aside';
+  const chips = <ul className="chips">{[['', 'Open'], ['new', 'New'], ['contacted', 'Contacted'], ['won', 'Won'], ['lost', 'Lost'], ['spam', 'Spam'], ['merged', 'Merged']].map(([k, l]) => <li key={k}><Link href={k ? `/staff/leads?status=${k}` : '/staff/leads'} aria-current={!dash && !aside && k === status ? 'page' : undefined}>{l}</Link></li>)}{mayDash ? <li><Link href="/staff/leads?view=dashboard" aria-current={dash ? 'page' : undefined}>Dashboard</Link></li> : null}{mayAside ? <li><Link href="/staff/leads?view=aside" aria-current={aside ? 'page' : undefined}>Set aside</Link></li> : null}</ul>;
+  if (aside) {
+    const before = q.before && !Number.isNaN(Date.parse(q.before)) ? q.before : undefined, { rows } = await asStaff<{ rows: MailRow[] }>('staff_read', 'mail_aside', { before });
+    return <><h1>Leads</h1>{chips}<p className="muted">Emails that need no answer, newest first.</p>
+      <MailAside rows={rows} time={when} customer={mailCustomer} older={rows.length === 50 ? `/staff/leads?view=aside&before=${encodeURIComponent(rows[49]!.at)}` : undefined} look={{ list: 'mail-aside', row: 'card', title: 'mail-subject', note: 'small muted', warn: 'badge', body: 'small', main: 'btn sm', empty: 'muted' }} /></>;
+  }
   if (dash) {
     const [d, box] = await Promise.all([asStaff<LeadDashboardData>('staff_read', 'lead_dashboard', { range: rangeOf(q.range) }), asStaff<{ days: GateDay[] }>('staff_read', 'lead_box')]);
     const gates = ([['Photos', 'photos'], ['Calendar', 'dates']] as const).map(([l, g]) => [l, gateTotals(box.days.filter((x) => x.gate === g))] as const);

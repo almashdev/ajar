@@ -3,12 +3,17 @@ import { CallButton } from '@/features/staff/CallButton';
 import { EMAIL_STOPPED, LISTER_STATE, LISTER_TYPE, plainWords, sayState } from '@/features/staff/words';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { asStaff, currentStaff } from '@/server/staff';
+import { asStaff, currentStaff, mayChange } from '@/server/staff';
 import { Do, Table } from '@/features/staff/ui';
 import { STATUS_WORDS, when, sayPhone, plural } from '@/lib/format';
 import { Form } from '@/features/forms/Form';
 import { startActAs } from '@/server/actions/act-as';
 import { money } from '@/lib/format';
+import { LeadEmailBox } from '@almash/kit/ui/lead-email-box';
+import '@almash/kit/ui/lead-email.css';
+import { History } from '@almash/kit/inbox/History';
+import '@almash/kit/inbox/inbox.css';
+import { emailLead } from '@/server/actions/staff';
 import { StaffDataChecks } from '@/features/staff/DataChecks';
 
 interface Risk { score: number; age_days: number; fraud_at: string | null; flags: Array<{ code: string; level: number; text: string }>; id: { status: string; valid_until: string | null } | null;
@@ -25,14 +30,16 @@ export default async function AccountDetail({ params }: { params: Promise<{ id: 
   if (!/^[0-9a-f-]{36}$/.test(id)) notFound();
   const [a, me, risk, dc] = await Promise.all([asStaff<Acc | null>('staff_read', 'account', { id }), currentStaff(), asStaff<Risk | null>('staff_read', 'account_risk', { id }).catch(() => null), asStaff<{ issues: unknown }>('staff_read', 'data_checks', { id }).catch(() => ({ issues: [] }))]);
   if (!a) notFound();
-  const may = me?.role === 'admin' || me?.role === 'trust_safety';
+  const may = me?.role === 'admin' || me?.role === 'trust_safety', mail = (may || me?.role === 'support') && !a.email_stopped && await mayChange('users');
+  // Finance reads the history of a member with money in a rental or a sale: the database decides
+  const history = me?.role !== 'finance' || await asStaff('staff_read', 'inbox', { what: 'history', person: a.id, only: 'work' }).then(() => true, () => false);
   const log = me?.role === 'admin' ? await asStaff<Array<{ id: string; staff: string; reason: string; started_at: string; ended_at: string | null; calls: number }>>('admin_read', 'act_as_log', { account_id: a.id }).catch(() => []) : [];
   return (
     <>
       <p><Link href="/staff/accounts">All accounts</Link></p>
       <h1>{a.name}</h1>
       <StaffDataChecks issues={dc.issues} who={a.name} id={a.id} />
-      <div className="card"><dl className="kv"><dt>Email</dt><dd>{a.email} ({a.verified ? 'confirmed' : 'not confirmed'})</dd><dt>Phone</dt><dd>{a.phone ? <>{sayPhone(a.phone)} <CallButton kind="account" id={a.id} /></> : 'None'}</dd>
+      <div className="card"><dl className="kv"><dt>Email</dt><dd>{mail ? <LeadEmailBox to={a.email} send={emailLead.bind(null, `inbox:${a.id}`)} /> : a.email} ({a.verified ? 'confirmed' : 'not confirmed'})</dd><dt>Phone</dt><dd>{a.phone ? <>{sayPhone(a.phone)} <CallButton kind="account" id={a.id} /></> : 'None'}</dd>
         <dt>Lister</dt><dd>{sayState(LISTER_STATE, a.lister_status)}{a.lister_type ? `: ${sayState(LISTER_TYPE, a.lister_type)}` : ''}</dd>{Object.entries(a.lister_answers).map(([k, v]) => <span key={k} style={{ display: 'contents' }}><dt>{plainWords(k)}</dt><dd>{v}</dd></span>)}
         {a.email_stopped ? <><dt>Email works</dt><dd><strong>No. {EMAIL_STOPPED[a.email_stopped]}</strong></dd></> : null}<dt>Joined</dt><dd>{when(a.created_at)}</dd>{a.suspended ? <><dt>Suspended</dt><dd>{a.suspended_reason}</dd></> : null}</dl></div>
       {may ? <div className="card" style={{ marginTop: 14, maxWidth: 560 }}>{a.suspended
@@ -62,6 +69,7 @@ export default async function AccountDetail({ params }: { params: Promise<{ id: 
           <label className="field"><span>Why (kept in the audit log)</span><input type="text" name="reason" required minLength={3} maxLength={300} /></label>
           <p className="small muted">For helping with onboarding. Every change you make is logged with your name. Payments, payouts and passwords stay read-only, and the member is not told you looked.</p></Form></div></details> : null}
       {log.length ? <><h2>Opened by an Admin</h2><Table label="Opened by an Admin" head={['Admin', 'Why', 'When', 'Changes']} rows={log.map((x) => [x.staff, x.reason, when(x.started_at), String(x.calls)])} /></> : null}
+      {history ? <details className="card" style={{ marginTop: 14 }}><summary>History</summary><History person={a.id} /></details> : null}
       <h2>Listings</h2>
       <Table head={['Listing', 'Status']} rows={a.listings.map((l) => [l.slug && l.status === 'published' ? <Link key="l" href={`/listing/${l.slug}`}>{l.title}</Link> : l.title || 'Untitled draft', STATUS_WORDS[l.status] ?? l.status])} empty="No listings." />
       <h2>Rent requests</h2>

@@ -7,6 +7,21 @@ export const notesFor = (role: string): StaffNote[] => STAFF_NOTES.filter((n) =>
 
 // What staff see once after a release (newest by date). Add a note when a release changes what staff do; the release name is unique.
 export const STAFF_NOTES: StaffNote[] = [
+  { release: 'p2027-01-02-one-inbox', date: '2027-01-02', summary: 'One inbox for the chat, emails, forms and missed calls.',
+    items: [
+      'Inbox: one conversation a person, who waits comes first. Answer there, and the reply comes back to the same conversation. You see what your role may see.',
+      'Inbox: a typed address is only suggested. Press Yes, link when you are sure who it is.',
+      'Accounts: History shows messages, rentals, updates and site visits of a member in one list. Email a member from there or from a rent request.',
+      'Messages between renters and listers are still under Messages.'
+    ] },
+  { release: 'p2027-01-02-set-aside', date: '2027-01-02', summary: 'Emails that were set aside have their own list.', roles: ['admin', 'support'],
+    items: [
+      'Leads: Set aside lists newsletters, receipts and other emails that need no answer, with the reason. Press This is a customer when one was put there by mistake: it goes to the inbox and gets our usual answer.'
+    ] },
+  { release: 'p2027-01-02-slow-pages', date: '2027-01-02', summary: 'Slow staff pages and failed jobs tell you themselves.', roles: ['admin'],
+    items: [
+      'To do: when a staff page opened slowly yesterday, you get one to do with the three slowest pages. Change what counts as slow in Settings, under Health.'
+    ] },
   { release: 'p2027-01-01-during-the-rental', date: '2027-01-01', summary: 'Later returns, extra days and problems during a rental.', roles: ['admin', 'support', 'trust_safety'],
     items: [
       'Rent requests: Later return writes down a later time that the lister agreed to. Both sides get an email, and the late reminders wait for the new time. It works on the website and in the app.',

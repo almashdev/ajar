@@ -483,7 +483,9 @@ const JOB_LIST: Job[] = [
   { name: 'sign_check', every: 1440, run: () => signDocs.check() },
   { name: 'sourcing', every: 10, run: sourcing },
   // a kind renters can pick always has something, or Support hears (REQ-053)
-  { name: 'pick_kinds', every: 60, run: async () => (await repo()).rpc('pick_watch', {}, { schema: 'app', context: { job: 'pick_kinds' } }) }
+  { name: 'pick_kinds', every: 60, run: async () => (await repo()).rpc('pick_watch', {}, { schema: 'app', context: { job: 'pick_kinds' } }) },
+  // pages of staff that opened slowly yesterday (0285): one To do for Admin at most
+  { name: 'slow_pages', every: 60, run: async () => (await repo()).rpc('slow_pages_tick', {}, { schema: 'app', context: { job: 'slow_pages' } }) }
 ];
 // what each job did in its last run, for Site health: "it ran" and "it did something" are two things (0229)
 const did = new Map<string, number>();
@@ -507,9 +509,9 @@ export async function runTick(now = new Date(), all = false) {
   // self-healing (0088): each result is reported, a job a fix asked for runs again once, then the engine runs
   const out = await tickWithHeal(all ? JOBS.map((j) => ({ ...j, every: 1 })) : JOBS, {
     // the names of every job come first: a failed job that was taken out of the plan is forgotten (0279)
-    report: (r) => api<string[]>('heal_tick_report', { jobs: [{ plan: JOBS.map((j) => j.name) }, ...r.map((x) => ({ name: x.name, ok: x.ok, error: x.error }))] }),
+    report: (r, plan) => api<string[]>('heal_tick_report', { jobs: [{ plan }, ...r.map((x) => ({ name: x.name, ok: x.ok, error: x.error }))] }),
     heal: () => api('job_heal')
-  }, now, torontoOffsetMinutes(now), 'ajar');
+  }, now, torontoOffsetMinutes(now), 'ajar', JOBS);
   await api('job_report', { jobs: out.map((j) => ({ name: j.name, ok: j.ok, error: j.error, did: did.get(j.name) ?? 0 })) }).catch(() => undefined);
   return out;
 }

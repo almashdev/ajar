@@ -23,7 +23,7 @@ export default async function LeadDetail({ params }: { params: Promise<{ id: str
   const me = await currentStaff(), now = new Date().getTime(), open = ['new', 'contacted', 'qualified', 'quoted'].includes(l.status), mine = !!l.owner_id && l.owner_id === me?.id;
   return (
     <>
-      <p><Link href="/staff/leads">All leads</Link></p>
+      <p className="row"><Link href="/staff/leads">All leads</Link>{me?.role === 'trust_safety' || ['spam', 'merged', 'unfinished_form', 'phone_box'].some((x) => x === l.status || x === l.source) ? null : <Link href={`/staff/inbox?c=lead:${l.id}`}>Open in the inbox</Link>}</p>
       <h1>{l.name ?? l.phone ?? 'Lead'}</h1>
       <div className="grid2">
         <div className="card"><dl className="kv"><dt>Email</dt><dd>{l.email || !['spam', 'merged'].includes(l.status) ? <LeadEmailBox to={l.email} add={addLeadAddress.bind(null, l.id)} send={emailLead.bind(null, l.id)} /> : 'None'}</dd><dt>Phone</dt><dd>{l.phone ? <>{sayPhone(l.phone)} <CallButton kind="lead" id={l.id} /></> : 'None'}</dd>
