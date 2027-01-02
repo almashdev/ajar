@@ -7,6 +7,7 @@ import { allTowns, countIn, pickShops, provinceOf, provincesOf, townGroups, town
 import { ShopCard, ShopsCredit } from '@/features/shops/ShopCards';
 import { WantedForm } from '@/features/wanted/WantedForm';
 import { Crumbs, JsonLd } from '@/features/site/parts';
+import { CategoryBar } from '@/features/site/CategoryBar';
 import { count, plural } from '@/lib/format';
 
 // The list of rental shops themselves, by province, town and category; what they rent stands in the feed at /shops. The plain page is indexed; a filtered one is for people, because
@@ -35,7 +36,7 @@ export default async function Shops({ searchParams }: { searchParams: SP }) {
   return (
     <div className="wrap">
       <JsonLd trail={trail} path="/shops/towns" />
-      <Crumbs trail={trail} />
+      <Crumbs trail={trail} /><CategoryBar />
       <h1>Rental shops by town</h1>
       <p className="muted">{r.shops.length ? `${plural(r.shops.length, 'rental shop')} in ${plural(every.length, 'town')}. Open a shop to see what it rents.` : 'No rental shops are listed right now.'}</p>
       <form className="toolbar" action="/shops/towns" method="get" role="search">

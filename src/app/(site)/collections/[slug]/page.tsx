@@ -6,6 +6,7 @@ import { lastGood } from '@/lib/last-good';
 import { api } from '@/lib/db/repo';
 import { media, type Card } from '@/server/site';
 import { Crumbs, JsonLd, ListingCard } from '@/features/site/parts';
+import { CategoryBar } from '@/features/site/CategoryBar';
 
 // One collection (YP-28): its live listings, in the order the team set. Search title and description fall back to
 // wording built from the title, within the lengths the SEO audit asks for.
@@ -32,7 +33,7 @@ export default async function Collection({ params }: P) {
   return (
     <div className="wrap">
       <JsonLd trail={trail} path={`/collections/${c.slug}`} nodes={[{ '@type': 'ItemList', name: c.title, url: `${SITE.origin}/collections/${c.slug}`, itemListElement: c.listings.map((l, i) => ({ '@type': 'ListItem', position: i + 1, url: `${SITE.origin}/listing/${l.slug}`, name: l.title })) }]} />
-      <Crumbs trail={trail} />
+      <Crumbs trail={trail} /><CategoryBar />
       <h1>{c.title}</h1>
       {c.blurb ? <p className="lead">{c.blurb}</p> : null}
       <h2>{c.listings.length} {c.listings.length === 1 ? 'rental' : 'rentals'} in this collection</h2>

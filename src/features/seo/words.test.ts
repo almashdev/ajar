@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { article, label, mid, plural, words } from './words.ts';
-import { longWeekends, monthRun, placeCards } from './place-cards.ts';
+import { cityOf, heritageAhead, hoursOf, lightOf, longWeekends, monthRun, placeCards } from './place-cards.ts';
 import { draftFaults, draftPrompt, parseDraft, reasonText, type RefreshOne } from './refresh.ts';
 import { itemPagesQuery, stateLine } from './item-pages.ts';
 
@@ -42,7 +42,7 @@ test('a place card shows only where it helps a decision, and always with its sou
 });
 test('winter gear shows the cold months, summer gear the warm ones, and an unknown place nothing', () => {
   const s = (seasons: string[]) => placeCards({ slug: 'canada-ontario-toronto', name: 'Toronto' }, { side: 'rent', category: 'sports', seasons, now }).sections.find((x) => x.id === 'season')!.stats!.map((x) => x.value);
-  assert.deepEqual(s(['winter']), ['December to February', '122']); assert.deepEqual(s(['summer']), ['June to September']);
+  assert.deepEqual(s(['winter']), ['Dec to Feb', '122']); assert.deepEqual(s(['summer']), ['Jun to Sep']);
   assert.deepEqual(placeCards({ slug: 'france-ile-de-france', name: 'Ile-de-France' }, { side: 'rent', now }).sections, []);
 });
 
@@ -73,4 +73,19 @@ test('an item nobody lists asks for a request, and never says it is there', asyn
   assert.match(none, /^Looking for an acoustic guitar to rent\?/); assert.match(none, /Ask for one/); assert.doesNotMatch(none, /You can rent/);
   const shops = itemAnswer({ w: words('Cordless drill'), dayCents: null, buyCents: null, breakEven: null, count: 0, shops: 12, minCents: null, where: 'on Ajar', category: 'tools' });
   assert.match(shops, /^You can rent a cordless drill/); assert.match(shops, /12 from rental shops are/); assert.doesNotMatch(shops, /yet/);
+});
+test('daylight: the length everywhere, a clock time only where the kit has the right clock', () => {
+  const tor = lightOf({ slug: 'canada-ontario-toronto', lat: 43.7, lng: -79.4 }, 2027, 5)!, van = lightOf({ slug: 'canada-british-columbia-vancouver', lat: 49.25, lng: -123.12 }, 2027, 0)!;
+  assert.equal(tor.set, '9:00 pm'); assert.ok(Math.abs(tor.minutes - 926) < 5, hoursOf(tor.minutes));
+  assert.equal(van.set, null); assert.ok(van.minutes > 500 && van.minutes < 535);
+  assert.equal(lightOf({ slug: 'canada-ontario-kenora', lat: 49.8, lng: -94.5 }, 2027, 5)!.set, null);
+  const card = (side: 'rent' | 'own', category: string) => placeCards({ slug: 'canada-ontario-toronto', name: 'Toronto', lat: 43.7, lng: -79.4 }, { side, category, now }).sections.map((s) => s.id);
+  assert.ok(card('rent', 'cameras-electronics').includes('light')); assert.ok(!card('own', 'cameras-electronics').includes('light'));
+});
+test('a card for who could rent it, and the heritage months from this one on', () => {
+  const kids = placeCards({ slug: 'canada-ontario-toronto', name: 'Toronto' }, { side: 'own', category: 'games-toys', now }).sections.find((s) => s.id === 'people')!;
+  assert.match(JSON.stringify(kids), /2,794,356.*15%.*under 15/);
+  assert.deepEqual(heritageAhead(now, 2).map((x) => x.when), ['January', 'February']);
+  assert.equal(cityOf('canada-ontario-toronto-leslieville'), 'canada-ontario-toronto'); assert.equal(cityOf('canada-ontario-toronto'), null);
+  assert.ok(placeCards({ slug: 'canada-ontario', name: 'Ontario' }, { side: 'rent', now }).sections.some((s) => s.id === 'long-weekends'));
 });

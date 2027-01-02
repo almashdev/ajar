@@ -9,6 +9,7 @@ import { PickForm } from '@/features/pick/PickForm';
 import { NONE, PICK, PICK_H1, PICK_LEAD, readPick } from '@/features/pick/words';
 import { comingWeekend } from '@/features/shops/match';
 import { Crumbs, JsonLd } from '@/features/site/parts';
+import { CategoryBar } from '@/features/site/CategoryBar';
 import { todayIso, torontoTime } from '@/lib/dates';
 import { SITE } from '@/lib/site-seo';
 import { whereNow } from '@/server/feed';
@@ -35,7 +36,7 @@ export default async function PickPage({ searchParams }: P) {
   return (
     <div className="wrap">
       <JsonLd trail={[['Home', '/'], ['Pick a kind']]} path={PICK} />
-      <Crumbs trail={kind ? [['Home', '/'], ['Pick a kind', PICK], [kind.label]] : [['Home', '/'], ['Pick a kind']]} />
+      <Crumbs trail={kind ? [['Home', '/'], ['Pick a kind', PICK], [kind.label]] : [['Home', '/'], ['Pick a kind']]} /><CategoryBar />
       <h1>{kind ? kind.label : PICK_H1}</h1>
       <p className="muted">{PICK_LEAD}</p>
       <div className="feed-bar"><NearPicker name={here.name} me={here.me} back={kind ? `${PICK}?kind=${kind.code}` : PICK} /></div>
