@@ -1,4 +1,4 @@
-# 0285: one inbox for staff
+# 0287: one inbox for staff
 
 - Before: a person who wrote in the chat, sent a form and then an email was three records on three pages, and an answer to our email came in as a new lead.
 - Now: **Inbox** has one conversation for each person: website chat, emails to our desks, contact forms and missed calls. Who waits comes first. Staff answer there by chat or email, and the reply comes back to the same conversation (kit 0.123.0, `sql/inbox.sql.tmpl`, `@almash/kit/inbox`). It is a view over what we had: nothing is stored twice.

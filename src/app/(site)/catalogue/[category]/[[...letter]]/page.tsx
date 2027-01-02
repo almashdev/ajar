@@ -8,6 +8,7 @@ import { seoCatalogue } from '@/server/seo';
 import { letterOf } from '@/features/seo/grammar';
 import { fitDescription, fitTitle } from '@/features/seo/copy';
 import { Crumbs, JsonLd } from '@/features/site/parts';
+import { CategoryBar } from '@/features/site/CategoryBar';
 
 // A category's catalogue. The hub and each letter are offered to search; a later page (?page=) is only navigation (noindex).
 const PER = 100;
@@ -26,7 +27,7 @@ export async function generateMetadata(p: P) {
   if (!r) return {};
   if (r.L && !r.d.total) return {};
   const hub = r.page === 1;
-  return pageMeta(SITE, { title: r.L ? fitTitle(`${r.c.name} to rent, letter ${r.L}`) : fitTitle(`${r.c.name} to rent: the catalogue`), description: fitDescription(r.c.blurb, [`Browse ${r.d.total.toLocaleString('en-CA')} kinds of things to rent, with estimated day prices.`]), path: `/catalogue/${r.c.id}${r.L ? `/${r.L.toLowerCase()}` : ''}`, noindex: !hub });
+  return pageMeta(SITE, { title: r.L ? fitTitle(`${r.c.name} to rent, letter ${r.L}`) : fitTitle(`${r.c.name} to rent: the catalogue`), description: fitDescription(r.L ? `${r.c.name} to rent that start with ${r.L}.` : r.c.blurb, [`Browse ${r.d.total.toLocaleString('en-CA')} kinds of things to rent, with estimated day prices.`]), path: `/catalogue/${r.c.id}${r.L ? `/${r.L.toLowerCase()}` : ''}`, noindex: !hub });
 }
 export default async function CategoryCatalogue(p: P) {
   const r = await load(p);
@@ -38,7 +39,7 @@ export default async function CategoryCatalogue(p: P) {
   return (
     <div className="wrap seo-body">
       <JsonLd trail={trail} path={base} />
-      <Crumbs trail={trail} />
+      <Crumbs trail={trail} /><CategoryBar />
       <h1>{c.name} to rent{L ? `: ${L}` : ''}</h1>
       <p className="muted">{c.blurb} <Link href={`/rent/${c.id}`}>See live {c.name.toLowerCase()} listings</Link>.</p>
       {d.letters.length > 1 ? <nav aria-label="Items by first letter"><ul className="chips">{d.letters.map((x) => <li key={x.letter}><Link href={`/catalogue/${c.id}/${x.letter.toLowerCase()}`}>{x.letter} ({x.n})</Link></li>)}</ul></nav> : null}

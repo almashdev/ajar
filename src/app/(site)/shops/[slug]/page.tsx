@@ -14,6 +14,7 @@ import { FeedCard } from '@/features/feed/FeedCard';
 import { ShopsCredit } from '@/features/shops/ShopCards';
 import { countText, stockCard, withItems } from '@/features/shops/stock';
 import { Crumbs, JsonLd } from '@/features/site/parts';
+import { CategoryBar } from '@/features/site/CategoryBar';
 import { fitDescription, fitTitle } from '@/features/seo/copy';
 import { Form } from '@/features/forms/Form';
 import { Turnstile } from '@/features/forms/Turnstile';
@@ -50,7 +51,7 @@ export default async function ShopPage({ params, searchParams }: P) {
   return (
     <div className="wrap">
       <JsonLd trail={trail} path={path} nodes={[node]} />
-      <Crumbs trail={trail} />
+      <Crumbs trail={trail} /><CategoryBar />
       <div className="sp-top">
         <div><h1>{s.name}</h1>
           <p className="muted"><Link href={`/in/${s.place_id}`}>{whereOf(s)}</Link>. {listWords(kindsOf(r, s))}.</p>

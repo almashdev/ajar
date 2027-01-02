@@ -32,7 +32,7 @@ export const dayWord = (category: string | null | undefined): 'night' | 'day' =>
 /** "$25 a day", and "$80 a night" for a stay. */
 export const perDay = (cents: number | null | undefined, category?: string | null, currency?: string): string => `${money(cents, currency)} a ${dayWord(category)}`;
 /** "Tools rentals", but "Small stays" and "Chauffeurs", which are not things somebody rents out. */
-export const rentalsOf = (c: { id: string; name: string }): string => (c.id === 'stays' || c.id === 'chauffeur' ? c.name : `${c.name} rentals`);
+export const rentalsOf = (c: { id: string; name: string }): string => (c.id === 'stays' || c.id === 'chauffeur' ? c.name : c.id === 'tools' ? 'Tool rentals' : `${c.name} rentals`);
 /** A phone number as typed, to E.164 (North America default). Null when it cannot be one. */
 /** A phone number as people read it: 1 416 555 0101. A number from another country stays as it is. */
 export const sayPhone = (e164: string): string => e164.replace(/^\+1(\d{3})(\d{3})(\d{4})$/, '1 $1 $2 $3');

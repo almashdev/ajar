@@ -2,7 +2,7 @@ import { inboxAction } from '@almash/kit/inbox';
 import { inboxDeps } from '@/server/inbox';
 import { currentStaff } from '@/server/staff';
 
-// The inbox of the staff portal (0285; kit inbox): the signed-in staff member only; the database decides what they see and may do.
+// The inbox of the staff portal (0287; kit inbox): the signed-in staff member only; the database decides what they see and may do.
 export const dynamic = 'force-dynamic';
 const H = { 'cache-control': 'private, no-store' };
 export async function POST(req: Request) {

@@ -45,34 +45,49 @@ Live checks: ajar.rent on 2026-12-25. Sitemaps read: core 3,230 URLs, items 2,22
 | Do you deliver? | check the listing fields first; no page found that answers it for search |
 | Do I need a boat licence? | nowhere |
 
-## Ranked gaps and where the fix goes
+## Ranked gaps: all built (checked against the code on 2027-01-02)
 
-1. Stays, boats, jet skis and chauffeurs have no indexed town page. The gate counts only own listings and shops, not the sister site feed: `src/features/shops/match.ts:154`, `src/app/(site)/rent/[category]/[place]/page.tsx:40`. Count feed rows in the gate and show them on the page. Do not copy the sister site's own pages: keep one canonical per business.
-2. Jet ski has no page, and watercraft sit in the wrong category: `/rent-a/jet-ski` is a 404; `/rent-a/personal-watercraft` and `/rent-a/motor-boat` are filed under vehicles and trailers and never say jet ski. Source of the mapping: `data/seo/shopify-map.tsv:70`. Fix with a new migration that moves them to boats-watercraft and adds "jet ski" as another name.
-3. Duplicate item pages: 383 item URLs in the live sitemap end in `-q<number>` and 362 of them have a plain twin. Sample: `/rent-a/adirondack-chair` and `/rent-a/adirondack-chair-q357530` show the same name and both are indexable. Slug rule: `scripts/seo/parse.mjs:50`. Merge in a migration and redirect once.
-4. Common words are 404 on live: ladder, drill, speaker, excavator, camera, trailer, cottage, cabin, moving-dolly (longer forms such as extension-ladder exist). Add redirects or other names in the catalogue seed `data/seo/seed-items.tsv`.
-5. `/rent-vs-buy/<item>` and `/earn/<item>` are not in the three live sitemap files, and no town or term version of an item page is. Fix in the sitemap kinds: `src/app/sitemap-files/[kind]/[file]/route.ts:7` and the `seo_sitemap` read (check the gate and `seo_scope` first).
-6. No boat licence answer. Add a guide that cites Transport Canada and link it from `/rent/boats-watercraft` and the boat item pages.
-7. No supply page for cottage, boat, jet ski or chauffeur owners (`/lend` covers 64 catalogue items): `src/app/(site)/list-your-items/page.tsx:11`.
-8. Items with nothing listed open with "You can rent ... on Ajar from a person or a small business nearby": `src/features/seo/copy.ts:21`. The next sentence says no listing is live. Say "ask for one" instead.
-9. Headings read "Chauffeurs rentals" and "Small stays rentals": `src/app/(site)/rent/[category]/page.tsx:47` and `.../[category]/[place]/page.tsx:67`.
+The table above is the picture of 2025-12-25 and stays as it was written. This is what stands now.
+
+1. Town pages for stays, boats, jet skis and chauffeurs: built. Every category in every town is offered (`src/server/sitemap-core.ts`), and the feed of the page shows the sister site's rows too (`src/features/feed/Feed.tsx`).
+2. Jet ski: built. `db/migrations/0161_feed_filters.sql` moves the watercraft, names the item Jet ski and sends `/rent-a/jet-ski` to it.
+3. Duplicate item pages: built. The `-q<number>` twins redirect once (0161), and `app.seo_join_twins` runs after every import.
+4. Common words: built. `app.seo_alias` (0161) sends ladder, drill, speaker, excavator, camera, trailer, cottage, cabin and dolly to the right page.
+5. Sitemaps: built. Every family is in one file (`src/features/seo/every-page.ts`).
+6. Boat licence: built. `/answers/boat-licence-to-rent-a-boat-ontario`, with the Transport Canada pages it comes from (`src/features/answers/list.ts`).
+7. Supply page for cottages, boats, jet skis and drivers: built. `/list-your-items/stays-and-boats`.
+8. Items with nothing listed: built. The first sentence asks for one (`src/features/seo/copy.ts`, `itemAnswer`).
+9. Headings: built. `rentalsOf` in `src/lib/format.ts` says "Tool rentals", "Chauffeurs" and "Small stays".
+
+Searches marked weak or missing in the table, and where they are answered now:
+
+| Search | Answer |
+|---|---|
+| Fat Llama alternative Canada | `/answers/fat-llama-alternative-canada`: our own figures only, and the not affiliated sentence |
+| pressure washer rental cost | the price of a day and a week, in the first sentence and the description of every item page |
+| is it safe, what if damaged, insurance | `/answers/rented-item-damaged-insurance` |
+| make money renting out my stuff | `/answers/what-can-i-rent-out-to-make-money-canada` |
+| do you deliver | `/answers/do-rentals-get-delivered` |
+| generator rental Brampton (item in a town) | `/rent-a/<item>/in/<place>`, in the sitemaps and linked from `/where/<place>`, `/in/<town>` and `/rent/<category>/<town>` |
+| rent or buy a generator | `/rent-vs-buy/<item>`, in the sitemaps and linked from the item |
+| camera and lens by model | no page grid by brand or model: the owner's decision (docs/seo/ajar-seo-pages.md) |
+| exotic car price, deposit and age | not ours to state: every car is booked with the partner site, which sets those rules. `/cars-for-rent` links to each car |
+
+Still open, and not work on the site: search volumes, clicks and positions (they come from Search Console once it is connected), and pages of reviews (they wait for real reviews).
 
 ## Offer check
 
-Offers, from code: 20 rental categories (live footer), including small stays, chauffeurs, boats and watercraft, vehicles and trailers; cars from the partner car fleet; stays, boats, jet skis and chauffeurs from members and the sister site; rental shops; buying from listers and clearance; listing your items (with stores and sponsored places); asking for an item that is not listed.
+Offers: every category in the database (20 now, with small stays, chauffeurs, boats and vehicles), cars, rental shops, buying from listers, and listing your own items.
 
-Every public page in the `(site)` layout carries the header menu (`src/features/site/menu.ts:5-6`: rent, cars, stays boats and chauffeurs, shops, catalogue, buy, list) and the footer (`src/features/site/parts.tsx:36-40`: all categories, shops, buy, list). Verified in the live header of an item page and the footer of the sampled pages. So every family passes on "menu or links count". Store subdomain pages show only their owner's items by design.
+Every public page shows them all, linked, in its body (2027-01-02). The list is one: the categories from the database and `src/features/site/offers.ts`.
 
-The footer has no link to `/cars-for-rent` or `/stays-boats-chauffeurs` (`parts.tsx:40`). The header covers them.
+| Page family | Where the list is |
+|---|---|
+| `/`, `/rent`, `/rent/<category>`, `/rent/<category>/<town>`, `/in/<town>`, `/search` | the category list of the feed (`src/features/feed/Feed.tsx`) |
+| `/shops`, `/cars-for-rent`, `/stays-boats-chauffeurs` | the line under the grid (`Feed.tsx`) |
+| `/rent-a/...`, `/earn/...`, `/lend/...`, `/rent-vs-buy/...` | the line under the breadcrumbs (`Trail` in `src/features/seo/Blocks.tsx`) |
+| `/where/...`, `/catalogue/...`, `/collections/...`, `/shops/towns`, `/shops/<shop>`, `/buy`, `/pick`, `/guide/...`, `/blog/<post>`, `/notes/...` | the line under the breadcrumbs (`CategoryBar`) |
+| `/listing/<item>`, `/shop/<lister>` | the line at the end: the item itself comes first |
+| `/answers/...`, `/faq`, `/about`, `/how-it-works` and the other info pages | the line under the breadcrumbs (`src/features/site/Page.tsx`) |
 
-| Page family | In the page body | Passes with menu and footer |
-|---|---|---|
-| `/`, `/rent` | categories, cars, stays boats chauffeurs, shops | yes |
-| `/rent/<category>` | own category, shops or feed | yes |
-| `/rent/<category>/<town>`, `/in/<town>` | cars and shops; no stays, boats, jet ski or chauffeur strip (`rent/[category]/[place]/page.tsx:73`, `in/[place]/page.tsx:55`) | yes |
-| `/rent-a/<item>` and versions | shops for the item, listing pitch; no cars or feed | yes |
-| `/where/...` | shops only (`where/[[...path]]/page.tsx:122`) | yes |
-| `/earn`, `/lend`, `/rent-vs-buy` | own item only | yes |
-| `/catalogue`, `/shops`, `/buy`, `/faq`, `/about`, `/how-it-works` | own subject | yes |
-
-If the owner's rule means a list bar in the body of every SEO page, the last five rows fail it. One shared offers bar in `src/app/(site)/layout.tsx` would close that once.
+A store on its own address shows its own items only, by design. `tests/lint/offer-list.test.mjs` fails when a public page has no list.

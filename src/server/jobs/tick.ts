@@ -484,7 +484,7 @@ const JOB_LIST: Job[] = [
   { name: 'sourcing', every: 10, run: sourcing },
   // a kind renters can pick always has something, or Support hears (REQ-053)
   { name: 'pick_kinds', every: 60, run: async () => (await repo()).rpc('pick_watch', {}, { schema: 'app', context: { job: 'pick_kinds' } }) },
-  // pages of staff that opened slowly yesterday (0285): one To do for Admin at most
+  // pages of staff that opened slowly yesterday (0287): one To do for Admin at most
   { name: 'slow_pages', every: 60, run: async () => (await repo()).rpc('slow_pages_tick', {}, { schema: 'app', context: { job: 'slow_pages' } }) }
 ];
 // what each job did in its last run, for Site health: "it ran" and "it did something" are two things (0229)

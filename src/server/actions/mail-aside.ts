@@ -3,7 +3,7 @@ import { passMailOn } from '@almash/kit/mail-in';
 import { Refusal } from '@/lib/db/repo';
 import { asStaff, currentStaff } from '@/server/staff';
 
-/** "This is a customer" (0285): an email that was set aside goes on as if it had just come in. The database checks the role and does it once. The page
+/** "This is a customer" (0287): an email that was set aside goes on as if it had just come in. The database checks the role and does it once. The page
  *  is not read again: the row would go, and with it the link to the conversation. */
 export async function mailCustomer(id: string): Promise<{ ok: boolean; message?: string; url?: string }> {
   if (!(await currentStaff())) return { ok: false, message: 'Your session ended. Sign in again from the hub.' };

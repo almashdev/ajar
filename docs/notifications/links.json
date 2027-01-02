@@ -2,6 +2,7 @@
   "datesAfter": "0274",
   "pages": {
     "/admin/health app.api_tick_health": "it is about the site: the page shows each check",
+    "/admin/health app._slow_pages_todo": "it names the slow pages in its title: this page shows the times",
     "/account app.api_push_test": "it only says that alerts work, there is nothing to open",
     "/staff/alerts app.api_push_result": "it is about the phone: alerts are turned on from here",
     "/staff/money app.payreq_settle": "the link is closed and has no row: the charge is matched on this page",
