@@ -216,6 +216,11 @@ Returned | The item is back; the hold is released.
 3. Paid by card or from a bank email it is marked as paid by itself. Paid in another way: record it on **Money** with the invoice number.
 4. A late invoice becomes a to do. Press **Send a reminder**: nobody is reminded by itself.
 5. A sent invoice is not changed. Open **Cancel this invoice**, write why, and write a new one.
+6. The renter agreed that the deposit pays for it? On the draft, type the number of the rental, tick **Use the held deposit** and press **Save the draft**. The invoice must go to the email of that renter. We take what the invoice needs, at most what is held, and the deposit then waits for this invoice: it does not go back, and a claim cannot take it.
+7. Send it after the rental is closed. Press **Collect the deposit and send it**: the deposit pays its part, the bank lets the rest of the hold go, and the customer pays what is left. A deposit above the Finance limit is sent by an Admin.
+8. Cancel a draft and the hold is as it was before. Cancel an invoice whose deposit was collected and that money goes back to the card as a refund. A hold that was collected cannot be put back.
+
+> Example: an invoice of $339.00 and a deposit of $200.00 leaves $139.00 to pay. With a deposit of $500.00 the invoice is paid, and $161.00 of the hold goes back.
 
 ## Lister statements {#statements}
 > blurb: For Finance: what each lister earned and got in a month.
@@ -242,7 +247,7 @@ Returned | The item is back; the hold is released.
 3. **Hold refused** means that the card said no. It is tried again by itself: every 3 hours, and every 30 minutes in the last hour before a rental by the hour. The renter gets one email and can press **Try my card again** or **Use another card** on their rental page. After the last try Finance gets a To do. It closes when the hold is there.
 4. **Waits** means that the hold does not go back yet: a claim is open, a monthly payment is not paid, the cash is not confirmed, a return check says something is wrong, or somebody wrote about damage.
 5. Open the request and read each line under **Deposit**. If it is nothing to charge for, press **Not damage to charge**, write why and press **Clear it** (Trust and Safety, Finance or an Admin). If it is damage, open a claim.
-6. An Admin can press **Release the deposit anyway** and write why. An open claim has to be decided first.
+6. An Admin can press **Release the deposit anyway** and write why. An open claim has to be decided first, and a deposit that a draft invoice uses waits for that invoice (see [Invoices](#invoices)).
 7. **Lower the deposit** (Finance or an Admin) changes it on a booked rental. The new hold is placed first, then the old one goes back. If the card refuses the new one, the old one stays. It can never go above what the renter agreed to.
 8. A hold that the bank would let go before the rental is over is renewed by itself.
 
@@ -430,7 +435,7 @@ Listers pay to put a listing first in its category (featured) or in the Sponsore
 ## Leads {#leads}
 > blurb: Everyone who may want to rent or list, and the next step.
 
-1. Open Leads. Press **Take the next lead**, or **Take it** on one you see. Make contact soon: a lead you took and did not contact becomes free again.
+1. Open Leads. Press **Take the next lead**, or **Take it** on one you see. Make contact soon: a lead you took and did not contact becomes available again.
 2. After each call, text, email or visit, fill in **What came of it?** and press **Save**. Choose when to contact them again.
 3. Everyone who sends a form or leaves an email address in the chat gets an email at once that we have their message. Do not write the same again: answer the question. In an email to a lead, use only Ajar addresses and our own number. Another one is refused.
 4. Somebody who called may have left no email address. Ask for it, type it under **Their email address** and press **Save email address**. Then you can write to them from the lead.
@@ -607,7 +612,7 @@ The agent of your role answers people who wait, works some to-dos and checks a s
 2. Press **Upload and find the places**. The page marks what is to be filled in: names, dates, boxes and signatures. Check each one. Drag a place to move it, and choose who fills it in. Fill in the places that are **ours** yourself: they are printed on the PDF before it goes out.
 3. Write in **What we must do once it is signed** what your desk does next. It becomes a to do at that moment.
 4. Press **Send to be signed**. Each person gets an email with a private link. They read the PDF, fill in their places, agree and sign, typed or drawn, on a phone or a computer. A link works for 14 days (Settings).
-5. The page of the document shows who opened it and who signed. **Send a reminder** sends a new email, once a day at most. **Copy the link** is for a person who does not find the email: give it to that person only, because it opens the document.
+5. The page of the document shows who opened it and who signed. Who does not sign gets a reminder by itself after 2, 5 and 10 days. Four days after the last one you get a To do to call them. **Send a reminder** sends a new email, once a day at most. **Copy the link** is for a person who does not find the email: give it to that person only, because it opens the document.
 6. When everyone has signed, each person and you get the signed PDF by email. Its last page is the certificate: who signed, when and how. Download it on the page of the document.
 7. A document that was sent does not change. Nobody signed yet: **Withdraw it**, then **Change it and send again**. Somebody signed: write why, and that person is told. Everyone signed: it stays. For a longer period or new terms, press **Make a new one from it**. The first one stays valid for its own period.
 

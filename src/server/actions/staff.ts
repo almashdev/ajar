@@ -123,6 +123,20 @@ export async function staffDo(fd: FormData): Promise<Result> {
       if (!done.collected_cents) return { ok: false, message: `Nothing was collected: ${extraError ?? 'the card on file was not charged'}. The renter can pay it from their rental page.` };
       return { ok: true, message: extraError ? 'The deposit hold was collected. The card on file was declined for the rest: the renter was emailed and can pay it from their rental page.' : 'Collected. The renter and the lister were emailed.' };
     }
+    // an invoice with a held deposit: the part it needs is collected, then the books say what was collected and the invoice goes out
+    if (name === 'invoice_do' && r.collect) {
+      const c = r.collect as { intent_id: string | null; amount_cents: number };
+      try { if (c.intent_id) await captureHold(payments().adapter, await payDb(), c.intent_id, c.amount_cents); } catch (e) {
+        // only a hold the processor still has is a no: money it took and we did not hear about is finished with the next press
+        const now = await payments().adapter.retrieveIntent(String(c.intent_id)).catch(() => null);
+        await api('invoice_collected', { id: r.id, failed: !!now && now.status !== 'succeeded' });
+        console.error(`deposit not collected for an invoice: ${e instanceof Error ? e.name : 'error'}`);
+        return { ok: false, message: 'The card processor did not give us the deposit, so nothing was sent. Look at the deposit on the rental, then try again in two minutes.' };
+      }
+      const done = await api<{ notices: Notice[]; collected: boolean }>('invoice_collected', { id: r.id });
+      await sendAll(done.notices);
+      return done.collected ? { ok: true, message: 'The deposit was collected and the invoice was emailed.' } : { ok: false, message: 'The deposit was not collected yet. Press it again in two minutes.' };
+    }
     if (name === 'refund_decide') return { ok: true, message: r.status === 'approved' ? 'Approved. The refund goes to the card within a minute.' : 'Declined. The person who asked can see it on the rental.' };
     if (name === 'rental_cancel') { await afterCancel(r as Parameters<typeof afterCancel>[0]); return { ok: true, message: r.refund_waiting ? 'Cancelled. The renter and the lister were emailed. The refund is above the Finance limit: another Admin approves it.' : 'Cancelled. The renter and the lister were emailed, and the refund is on its way.' }; }
     if (name === 'deposit_release') {

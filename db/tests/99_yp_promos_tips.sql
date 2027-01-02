@@ -125,9 +125,11 @@ select app.api('text_stops_set', '{"numbers": ["+14165550151", "+14165550152"]}'
 select test.ok('a member and a lead who texted STOP get no marketing email', not app.email_may_send('StopMember-greet@example.test ', 'marketing') and not app.email_may_send('stoplead-greet@example.test', 'marketing'));
 select test.ok('email about a rental still goes', app.email_may_send('stopmember-greet@example.test', 'transactional'));
 select app.greeting_open('2027-05-24 11:00 America/Toronto');
-select test.eq('greeted: who said yes, not who owes, disputes, left, works here or never said yes', (select string_agg(email, ' ' order by email) from app.greeting_send), 'back-greet@example.test gina-greet@example.test');
+select test.eq('greeted: who said yes, not who owes, disputes, left, works here or never said yes', (select string_agg(email, ' ' order by email) from app.greeting_send where not partner), 'back-greet@example.test gina-greet@example.test');
 select app.greeting_next(20, '2027-05-24 11:01 America/Toronto') as sent \gset
-select test.ok('points are on the profile', (app.reward_points(:'g') ->> 'balance')::integer = 100 and (select bool_and((x ->> 'points')::integer = 100) from jsonb_array_elements(:'sent') x));
+select test.ok('points are on the profile', (app.reward_points(:'g') ->> 'balance')::integer = 100 and (select bool_and((x ->> 'points')::integer = 100) from jsonb_array_elements(:'sent') x where not (x ->> 'partner')::boolean));
+-- listers we work with get the words of the day (0299): no points and no code
+select test.ok('a lister is greeted without a gift', (select count(*) > 0 and bool_and((x ->> 'points')::integer = 0 and x -> 'offer' = '{}') from jsonb_array_elements(:'sent') x where (x ->> 'partner')::boolean));
 select app.greeting_next(20, '2027-05-24 11:02 America/Toronto');
 select test.ok('once, and they are not counted as earned', (select count(*) from app.reward_gift where account_id = :'g') = 1 and app.greeting_points('gina-greet@example.test', 100, (select key from app.reward_gift where account_id = :'g'), 'again') = 0 and (app.reward_points(:'g') ->> 'earned')::integer = 0);
 -- the code is a real one: from its first day, 5% with a cap, once for each person, one code on a rental
@@ -144,7 +146,7 @@ select test.throws('a second use is refused', format($$select app.api('request_c
 select test.throws('two codes on one rental are refused', format($$select pg_temp.check(%L, 'VICTORIADAYGIFT27 WEEK20', %L)$$, :'back', :'slug'), 'not valid');
 -- the email limit of the day keeps half its room for the emails about rentals
 update app.greeting_run set on_date = (now() at time zone 'America/Toronto')::date;
-select test.eq('people still wait', jsonb_array_length(app.api('greeting_next')), 2);
+select test.eq('people still wait', (select count(*) from jsonb_array_elements(app.api('greeting_next', '{"limit": 200}')) x where not (x ->> 'partner')::boolean), 2::bigint);
 update app.setting set value = '0' where key = 'email_ses_daily_cap';
 select test.eq('no room, no greeting', app.api('greeting_next'), '[]'::jsonb);
 update app.setting set value = '200' where key = 'email_ses_daily_cap';
@@ -169,7 +171,7 @@ select test.ok('stopped without a mailing address too, and nothing opens', pg_te
 delete from app.notification_outbox where to_address = 'held-greet@example.test';
 -- a deleted account leaves the list of who was greeted (0251)
 select app.account_erase(:'back');
-select test.eq('deleted: gone from the greetings, and only that person', (select string_agg(email, ' ' order by email) from app.greeting_send), 'gina-greet@example.test');
+select test.eq('deleted: gone from the greetings, and only that person', (select string_agg(email, ' ' order by email) from app.greeting_send where not partner), 'gina-greet@example.test');
 insert into app.notification_outbox (template, to_address, category, subject, html, body_text) values ('account_birthday_credit', 'stopmember-greet@example.test', 'transactional', 'STOP birthday', 'x', 'x');
 select test.eq('the birthday credit email is held too', (select status from app.notification_outbox where subject = 'STOP birthday'), 'suppressed');
 select app.api('text_stops_set', '{"numbers": []}');

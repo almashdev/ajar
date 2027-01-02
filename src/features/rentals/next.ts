@@ -30,7 +30,7 @@ export function nextStep(side: Side, status: string, x: { other: string; ends: s
     case 'new': return x.id === 'do' ? { mine: false, title: `Waiting for ${o} to answer`, body: 'We email you as soon as there is an answer. Nothing is charged. While you wait, verify your ID once: you need it before you can pay.', to: '/account/id', label: 'Verify my ID' }
       : wait(`Waiting for ${o} to answer`, 'We email you as soon as there is an answer. Nothing is charged.');
     case 'needs_info': return you(`${o} asked you a question`, 'Reply in the messages so the lister can decide.', '#messages', 'Reply');
-    case 'offered': if (x.past) return you('This offer has expired', 'Nobody answered it in time, so it closed. The item may still be free.', '#again', 'Ask again');
+    case 'offered': if (x.past) return you('This offer has expired', 'Nobody answered it in time, so it closed. The item may still be available.', '#again', 'Ask again');
       return you(`${o} made you an offer`, 'Accept it or decline it below.', '#offer', 'See the offer');
     case 'accepted': if (x.past) return you('The days of this rental have passed', 'It was not paid in time, and nothing was charged. Choose other days.', '#again', 'Choose new days');
       if (x.sent) return wait('Your e-Transfer is on its way', 'We email you when it arrives. Then your rental is confirmed.');
@@ -43,7 +43,7 @@ export function nextStep(side: Side, status: string, x: { other: string; ends: s
     case 'active': return you('Enjoy it', `Return it by ${endSentence(x.ends)} Take photos at the return check.`, '#handover', 'Return check');
     case 'returned': return wait('Returned', 'The rental closes after the return window, then the review opens.');
     case 'closed': return x.reviewed ? null : you('How was it?', 'This rental is finished. Your review helps the next renter.', '#review', 'Leave a review');
-    case 'expired': return you('This offer has expired', 'Nobody answered it in time, so it closed. The item may still be free.', '#again', 'Ask again');
+    case 'expired': return you('This offer has expired', 'Nobody answered it in time, so it closed. The item may still be available.', '#again', 'Ask again');
     case 'declined': return you('This request ended with a no', 'Nothing was charged. Other days may work.', '#again', 'Ask again');
     case 'cancelled': return you('This rental is cancelled', 'Money that comes back to you is listed below. Do you still need the item?', '#again', 'Ask again');
     default: return null;

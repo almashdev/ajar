@@ -21,7 +21,7 @@ export default async function InvoicePage({ params }: { params: Promise<{ key: s
       {i.status === 'paid' ? <p className="note ok" role="status" data-testid="invoice-paid">This invoice is paid. Thank you.</p>
         : i.status === 'void' ? <p className="note" role="status">This invoice was cancelled. There is nothing to pay.</p>
         : i.reported ? <p className="note ok" role="status">You told us your e-Transfer is on its way. We email you when it arrives.</p>
-        : <div className="card noprint"><Form action={payInvoice} submit={`Pay ${money(i.total_cents)}`} busyText="Opening the payment page" testId="invoice-pay"><input type="hidden" name="key" value={key} /></Form></div>}
+        : <div className="card noprint"><Form action={payInvoice} submit={`Pay ${money(i.left_cents)}`} busyText="Opening the payment page" testId="invoice-pay"><input type="hidden" name="key" value={key} /></Form></div>}
       <PrintButton />
       <p className="small muted noprint">Is something wrong on it? Answer the email this invoice came with.</p>
     </div>

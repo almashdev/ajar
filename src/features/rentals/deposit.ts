@@ -22,3 +22,8 @@ export function holdWords(h: Hold, currency: string): string {
 export const holdButtons = (h: Hold): { same: boolean; other: boolean } => ({ same: h.state === 'needed' && h.has_card, other: h.state === 'needed' || (h.state === 'later' && !h.has_card) });
 /** Why a deposit waits, in one line for staff. */
 export const waitLine = (w: HoldWait): string => `${w.label}${w.at ? ` (${when(w.at)})` : ''}${w.text ? `: ${w.text}` : ''}`;
+/** The invoice a deposit is kept for or was used on. */
+export interface DepositInvoice { id: string; number: string; status: string; cents: number; collected: boolean }
+export const depositInvoiceWords = (i: DepositInvoice, sum: (c: number) => string): string =>
+  !i.collected ? `${sum(i.cents)} of it is kept for invoice ${i.number}, which is not sent yet.`
+    : i.status === 'void' ? `${sum(i.cents)} of it was used for invoice ${i.number}. That invoice was cancelled, so the money goes back as a refund.` : `${sum(i.cents)} of it was used for invoice ${i.number}. The bank let the rest go.`;

@@ -7,6 +7,16 @@ export const notesFor = (role: string): StaffNote[] => STAFF_NOTES.filter((n) =>
 
 // What staff see once after a release (newest by date). Add a note when a release changes what staff do; the release name is unique.
 export const STAFF_NOTES: StaffNote[] = [
+  { release: 'p2027-01-02-deposit-invoice', date: '2027-01-02', summary: 'A held deposit can pay an invoice.', roles: ['admin', 'finance'],
+    items: [
+      'Invoices: type the number of the rental and tick Use the held deposit. We take what the invoice needs, at most what is held. It is collected when you send the invoice, after the rental is closed.',
+      'While a draft uses a deposit, it does not go back and a claim cannot take it. Cancel the draft and it is as before. Cancel a sent invoice and the money goes back as a refund.'
+    ] },
+  { release: 'p2027-01-02-documents-chased', date: '2027-01-02', summary: 'Documents to sign are chased by themselves.',
+    items: [
+      'Documents to sign: who has not signed gets a reminder after 2, 5 and 10 days. Four days later you get a To do to call them.',
+      'Offers by email: nobody gets two within two days. The second one waits for its turn.'
+    ] },
   { release: 'p2027-01-02-money-desks', date: '2027-01-02', summary: 'Invoices, lister statements, expenses and payments by hand.', roles: ['admin', 'finance'],
     items: [
       'Invoices: write an invoice to any person or company. They get a link to read and pay it. You press Send, and you press Send a reminder.',

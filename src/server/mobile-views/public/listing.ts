@@ -111,7 +111,7 @@ view({
       { t: 'badges', items: [{ text: l.category }, { text: CONDITIONS[l.condition] ?? '' }, { text: `Pickup in ${l.place}` }, ...(l.instant_book ? [{ text: 'Instant book', tone: 'ok' as const }] : [])] },
       ...(price.length ? [{ t: 'kv', rows: price } as Block] : []),
       ...(l.sale ? [{ t: 'note', tone: 'accent', text: `${money(l.sale.price_cents, cur)} to buy${l.sale.left === 0 ? ', sold out' : ''}. The app does not take payments.` } as Block] : []),
-      ...(!sellOnly && l.rent_mode === 'hourly' ? [{ t: 'quiet', text: 'This item is rented by the hour. Choose a day and a time to see if it is free.' } as Block] : []),
+      ...(!sellOnly && l.rent_mode === 'hourly' ? [{ t: 'quiet', text: 'This item is rented by the hour. Choose a day and a time to see if it is available.' } as Block] : []),
       ...(sellOnly || l.rent_mode === 'hourly' ? [] : [{ t: 'h2', text: 'Available days' } as Block, { t: 'kv', rows: monthLines(l.calendar, todayIso(), l.available_from) } as Block]),
       ...(live ? [{ t: 'custom', key: 'actions', props: { items: [...(l.mine ? [] : [{ label: l.saved ? 'Saved' : 'Save', icon: 'heart', on: l.saved, act: { act: 'save', label: 'Save' } }]), { label: 'Compare', icon: 'compare', to: `/compare?add=${l.slug}` }, { label: 'Share', icon: 'share', share: `${appUrl()}/listing/${l.slug}` }] } } as Block] : []),
       ...(l.mine ? [{ t: 'button', label: 'Edit my listing', to: `/account/listings/${l.id}` } as Block] : []),

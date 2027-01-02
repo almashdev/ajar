@@ -12,14 +12,14 @@ export interface Money { role: 'renter' | 'lister'; status: string; plan: string
   fee_cents: number | null; wallet_balance_cents: number; wallet_min_card_cents: number; monthly: boolean; months: number; pickup: boolean;
   id?: { on: boolean; ok: boolean; short?: { rental_ends: string } | null; current: { status: string } | null } | null;
   company: { name: string; offer?: boolean; net_days?: number; invoice?: string | null; due_on?: string | null; invoice_status?: string | null } | null; instalments: Array<{ seq: number; due_on: string; amount_cents: number; status: string }>;
-  deposit_state?: string | null; charges?: Charge[] | null; changes?: Change[] | null }
+  deposit_state?: string | null; deposit_invoice?: { number: string; cents: number; void: boolean } | null; charges?: Charge[] | null; changes?: Change[] | null }
 interface Charge { number: string; label: string; status: string; approved_cents: number; collected_cents: number }
 interface Change { at: string; note: string | null; before: { start: string; end: string; total: number }; after: { start: string; end: string; total: number } }
 /** The deposit hold after the return (before it, the Deposit part says it), the charges after the rental and the changes of its price, as lines (the website and the app show the same words). */
 const HOLD: Record<string, string> = { authorized: 'is held on your card, not charged', released: 'was let go', canceled: 'was let go', succeeded: 'was used for a charge', failed: 'could not be held' };
 export function moneyLines(m: Money): string[] {
   const $ = (n: number) => money(n, m.currency);
-  return [...(m.role === 'renter' && !['confirmed', 'active'].includes(m.status) && m.deposit_cents && m.deposit_state && HOLD[m.deposit_state] ? [`The deposit of ${$(m.deposit_cents)} ${HOLD[m.deposit_state]}.`] : []),
+  return [...(m.role === 'renter' && !['confirmed', 'active'].includes(m.status) && m.deposit_cents && m.deposit_state && (m.deposit_invoice || HOLD[m.deposit_state]) ? [m.deposit_invoice ? `${$(m.deposit_invoice.cents)} of the deposit was used for invoice ${m.deposit_invoice.number}${m.deposit_invoice.void ? ', which was cancelled: that money comes back as a refund' : m.deposit_invoice.cents < m.deposit_cents ? '. The rest was let go' : ''}.` : `The deposit of ${$(m.deposit_cents)} ${HOLD[m.deposit_state]}.`] : []),
     ...(m.charges ?? []).map((c) => `${c.label} charge ${c.number}: ${$(c.approved_cents)}, ${c.status === 'charged' ? (c.collected_cents < c.approved_cents ? `${$(c.collected_cents)} collected` : 'collected') : 'approved, not collected yet'}.`),
     ...(m.changes ?? []).map((c) => `Changed ${day(c.at)}: ${c.before.start !== c.after.start || c.before.end !== c.after.end ? `${dayRange(c.before.start, c.before.end)} is now ${dayRange(c.after.start, c.after.end)}, ` : ''}total ${$(c.before.total)} is now ${$(c.after.total)}.${c.note ? ` ${c.note}` : ''}`)];
 }

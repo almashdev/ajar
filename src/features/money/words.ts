@@ -2,10 +2,14 @@ import { MONTHS } from '../listing/earnings.ts';
 
 // The words and shapes of invoices to anyone, lister statements and expenses (0290). The website and the app read the same ones.
 export interface InvoiceLine { text: string; qty: number; unit_cents: number; cents: number }
-export interface Invoice { number: string; status: 'draft' | 'sent' | 'paid' | 'void'; to_name: string; to_company: string | null; to_address: string | null; lines: InvoiceLine[]; subtotal_cents: number; tax_bps: number; tax_cents: number; total_cents: number;
+export interface Invoice { number: string; status: 'draft' | 'sent' | 'paid' | 'void'; to_name: string; to_company: string | null; to_address: string | null; lines: InvoiceLine[]; subtotal_cents: number; tax_bps: number; tax_cents: number; total_cents: number; deposit_cents: number; left_cents: number; deposit_at: string | null; rental: string | null;
   due_on: string; note: string | null; sent_at: string | null; paid_at: string | null; how: string | null; gst_number: string | null; overdue: boolean; reported: boolean }
 export const INVOICE_STATE: Record<Invoice['status'], string> = { draft: 'Draft', sent: 'Waiting for payment', paid: 'Paid', void: 'Cancelled' };
 export const invoiceState = (i: Pick<Invoice, 'status' | 'overdue'>): string => (i.overdue ? 'Late' : INVOICE_STATE[i.status]);
+
+/** The lines under the total when a held deposit pays a part: one place for the website, the print and the app. */
+export const depositLines = (i: Pick<Invoice, 'deposit_cents' | 'left_cents' | 'deposit_at' | 'rental' | 'status'>, money: (c: number) => string): Array<[string, string]> =>
+  i.deposit_cents > 0 ? [[`${i.deposit_at ? 'Paid from the deposit' : 'From the held deposit'}${i.rental ? ` of rental ${i.rental}` : ''}`, `-${money(i.deposit_cents)}`], ...(i.status === 'void' ? [] : [['Left to pay (CAD)', money(i.left_cents)] as [string, string]])] : [];
 
 export interface StatementLine { id: string; kind: 'rental' | 'sale' | 'tip' | 'fee' | 'payout'; ref: string; title: string; on_day: string; gross_cents: number; commission_cents: number; cents: number; correction: boolean }
 export interface Statement { id: string; month: string; currency: string; status: 'draft' | 'sent'; carried_cents: number; net_cents: number; note: string | null; sent_at: string | null; lister: string; lines: StatementLine[]; waiting: Array<{ ref: string; title: string; cents: number; why: string }> }

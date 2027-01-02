@@ -72,3 +72,15 @@ test('a proposed change says what it does, until when, and how it ended', () => 
   const offer = mail('lister_price_changed', { ...x, offer: true, lister_earnings_cents: 9000, old_earnings_cents: 9000 }); assert.match(offer.subject, /We sent an offer/); assert.match(offer.text, /when the renter accepts and pays/); assert.doesNotMatch(offer.text, /kept before/i);
   assert.match(mail('lister_price_changed', { ...x, agreed: true, lister_earnings_cents: 9000, old_earnings_cents: 9000 }).text, /as you and the renter agreed/);
 });
+// 0299: a held deposit on an invoice, and a greeting for a lister
+test('an invoice says what the deposit paid, what is left and what went back', () => {
+  const d = { number: 'AJV-1', total_cents: 33900, currency: 'CAD', due_on: '2027-01-20', path: '/invoice/x', rental: 'AJ-1' };
+  const part = mail('invoice_sent', { ...d, deposit_cents: 20000, left_cents: 13900, rest_cents: 0 }).text, all = mail('invoice_sent', { ...d, deposit_cents: 33900, left_cents: 0, rest_cents: 16100 }).text;
+  assert.match(part, /\$200/); assert.match(part, /\$139/); assert.doesNotMatch(part, /hold go/);
+  assert.match(all, /nothing left to pay/); assert.match(all, /\$161/); assert.doesNotMatch(all, /Pay by/);
+  assert.doesNotMatch(mail('invoice_sent', d).text, /deposit/);
+});
+test('a lister gets the words of a holiday and nothing to buy', () => {
+  const d = { greeting: 'Happy holidays', hello: 'Hi Sam,', greeting_text: 'Enjoy the days off.', unsubscribe: 'https://ajar.rent/unsubscribe?e=x&t=y' };
+  assert.match(mail('holiday_greeting', d).text, /Visit Ajar/); assert.doesNotMatch(mail('holiday_greeting', { ...d, partner: true }).text, /Visit Ajar/);
+});

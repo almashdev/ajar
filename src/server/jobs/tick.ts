@@ -86,7 +86,7 @@ async function greetings(): Promise<unknown> {
   const o = await api<{ state: string; address: string }>('greeting_open');
   if (!o.address) return { held: o.state };
   return runGreetings({ open: async () => o.state, next: (limit) => api<GreetingRow[]>('greeting_next', { limit }), queue: async (row, w) => {
-    const m = renderEmail('holiday_greeting', { greeting: w.subject, hello: w.hello, greeting_text: w.message, gift: w.code, gift_points: w.points, unsubscribe: unsubscribeUrl(row.email) }, appUrl(), null, o.address);
+    const m = renderEmail('holiday_greeting', { greeting: w.subject, hello: w.hello, greeting_text: w.message, gift: w.code, gift_points: w.points, partner: row.partner, unsubscribe: unsubscribeUrl(row.email) }, appUrl(), null, o.address);
     return api<boolean>('greeting_queue', { run: row.run_id, email: row.email, subject: m.subject, html: m.html, text: m.text, unsubscribe: m.unsubscribe_url });
   } }, 15);
 }
@@ -524,6 +524,8 @@ const JOB_LIST: Job[] = [
   { name: 'sign_copies', every: 1, run: () => signDocs.copies() },
   { name: 'sign_files', every: 60, run: () => signDocs.clearFiles() },
   { name: 'sign_check', every: 1440, run: () => signDocs.check() },
+  // who has not signed yet hears it again, once a day in the morning: the database keeps the hour (0299)
+  { name: 'sign_chase', every: 15, run: () => signDocs.chase() },
   { name: 'sourcing', every: 10, run: sourcing },
   // a kind renters can pick always has something, or Support hears (REQ-053)
   { name: 'pick_kinds', every: 60, run: async () => (await repo()).rpc('pick_watch', {}, { schema: 'app', context: { job: 'pick_kinds' } }) },

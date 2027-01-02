@@ -14,7 +14,7 @@ import { REPORTS, isReport, reportTables } from '@/features/staff/reports';
 import { button, card, chips, date, dos, download, email, find, form, h2, kv, list, may, note, p, page, q, quiet, req, select, text, to, yesNo } from './kit';
 import { fileName } from './rules';
 import { statementBlocks } from '../statement';
-import { invoiceState, monthName, paidBy, type Expenses, type Invoice, type Statement } from '@/features/money/words';
+import { depositLines, invoiceState, monthName, paidBy, type Expenses, type Invoice, type Statement } from '@/features/money/words';
 
 // Money pages: the app shows the facts. Refunds, payouts, payments, credit and the books are done on the website
 // (rules.ts MONEY_ACTIONS); only terms, holds on a company account and rates are changed here.
@@ -199,7 +199,7 @@ page({
   get: async (c) => {
     const i = await asStaff<Inv | null>('staff_read', 'invoices', { id: c.params.id ?? '' });
     if (!i) return { title: 'Invoice', blocks: [note('bad', 'That invoice was not found.')] };
-    return { title: `Invoice ${i.number}`, blocks: [kv([['For', [i.to_company, i.to_name].filter(Boolean).join(', ')], ['Email', i.to_email], ['State', i.paid_at ? `Paid ${day(i.paid_at)}` : invoiceState(i)], ['Pay by', day(i.due_on)], ['GST/HST', money(i.tax_cents)], ['Total', money(i.total_cents)], ['Cancelled', i.void_why ?? '']]),
+    return { title: `Invoice ${i.number}`, blocks: [kv([['For', [i.to_company, i.to_name].filter(Boolean).join(', ')], ['Email', i.to_email], ['State', i.paid_at ? `Paid ${day(i.paid_at)}` : invoiceState(i)], ['Pay by', day(i.due_on)], ['GST/HST', money(i.tax_cents)], ['Total', money(i.total_cents)], ...depositLines(i, money), ['Cancelled', i.void_why ?? '']]),
       ...(i.status === 'paid' || i.status === 'void' ? [] : [website('It is sent, reminded or cancelled')]), list(i.lines.map((l, n) => ({ id: String(n), title: l.text, detail: `${l.qty} at ${money(l.unit_cents)}`, trailing: money(l.cents) })), '', 'Lines'), ...(i.note ? [p(i.note)] : [])] };
   }
 });
