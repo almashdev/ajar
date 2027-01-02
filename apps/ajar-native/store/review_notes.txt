@@ -11,7 +11,7 @@ What to try:
 
 People who write and list: every new lister and listing passes checks or a person before it is shown. Phone numbers and emails typed in messages and listings are hidden. Every listing and every rental has a Report button that reaches our team, who can hide a listing or suspend an account. A member can also block another (on a listing or a rental).
 
-Chat with us, under More, is our support chat: an automated assistant answers first and the person can ask for a person at any time.
+Chat with us, under More, is our support chat: an automated assistant answers first and the person can ask for a person at any time. Before the first words leave the phone, the app says that AI services run by Cloudflare and Anthropic read them and asks: "Allow and send" sends them, "Not now" sends nothing. "Talk to a person" needs no yes.
 
 The same app has a staff portal for our own team behind the company sign-in with a second step. Members never see it, and the review does not need it.
 

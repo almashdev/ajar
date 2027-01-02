@@ -33,7 +33,8 @@ const ok = async (name, p, fn) => {
 const see = (p, t) => p.getByText(t).filter({ visible: true }).first().waitFor();
 const tap = async (p, role, name) => { const b = p.getByRole(role, { name }).filter({ visible: true }).last(); await b.waitFor(); await b.click(); };
 const day = (k) => { const d = new Date(Date.now() + k * 86400000); return { m: d.toLocaleString('en-CA', { month: 'long' }), d: d.getDate(), later: (d.getFullYear() * 12 + d.getMonth()) - (new Date().getFullYear() * 12 + new Date().getMonth()) }; };
-const pick = async (p, label, k) => { const t = day(k); await tap(p, 'button', new RegExp(`^${label}`)); for (let i = 0; i < t.later; i++) await tap(p, 'button', 'Month after'); await tap(p, 'button', new RegExp(`^${t.m} ${t.d}$`)); };
+// the calendar of the last day opens on the first day's month, so the month is turned only until the day is there
+const pick = async (p, label, k) => { const t = day(k), name = new RegExp(`^${t.m} ${t.d}$`); await tap(p, 'button', new RegExp(`^${label}`)); await p.getByRole('button', { name: 'Month after' }).filter({ visible: true }).last().waitFor(); for (let i = 0; i < t.later && !(await p.getByRole('button', { name }).filter({ visible: true }).count()); i++) await tap(p, 'button', 'Month after'); await tap(p, 'button', name); };
 
 const g = await page(), email = `walk-${randomBytes(4).toString('hex')}@example.test`;
 await g.goto('/');
@@ -46,6 +47,9 @@ await ok('join on the way, and come back to the item', g, async () => {
 });
 await ok('send the rent request', g, async () => { await g.getByLabel('Message to the lister').last().fill('For a weekend at the lake.'); await tap(g, 'button', /^Send/); await see(g, /Request AJ-|Confirm your email|email/i); });
 await ok('back never returns to the sign-in form', g, async () => { for (let i = 0; i < 8 && !(await g.getByRole('tab', { name: 'My Ajar' }).filter({ visible: true }).count()); i++) { if (await g.getByRole('button', { name: 'Create my account' }).filter({ visible: true }).count()) throw new Error('the form came back'); await g.getByRole('button', { name: 'Back', exact: true }).filter({ visible: true }).last().click(); await g.waitForTimeout(400); } await tap(g, 'tab', 'My Ajar'); await see(g, 'Hi Wanda'); });
+
+const q = await page();
+await ok('the chat asks before an AI reads the words', q, async () => { await q.goto('/chat'); await q.getByLabel(/^Your message/).filter({ visible: true }).last().fill('Can I rent a drill for two days?'); await tap(q, 'button', 'Send'); await see(q, 'AI helps us answer here'); await tap(q, 'button', 'Allow and send'); await see(q, 'Can I rent a drill for two days?'); });
 
 const token = randomBytes(32).toString('base64url');
 await sql`select app.api('session_create', ${sql.json({ account_id: s.lister.id, token_hash: createHash('sha256').update(token).digest('hex') })})`;

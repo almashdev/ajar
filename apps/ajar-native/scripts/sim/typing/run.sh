@@ -29,7 +29,7 @@ hand() { node node_modules/@almash/kit/bin/sim-hand.mjs --id "$id" --bundle rent
 if [ "$KIND" = duo ]; then
   # the form folded first, then everything opened wide
   who lister; fold close; shape=-folded; flow form; fold open; duo rotate landscape; sleep 2
-  who guest; open_at chat; was="$(answers)"; hand '[["type","Your message","Can I rent a drill for two days?","typing-chat"],["tap","Send"]]'; answered "$was"
+  who guest; open_at chat; was="$(answers)"; hand '[["type","Your message","Can I rent a drill for two days?","typing-chat"],["tap","Send"],["tap","Allow and send"]]'; answered "$was"
   who lister; open_at "$listing"; hand '[["type","My rental terms (optional)","Bring it back clean and dry","typing-form-long-field-opened"]]'
   # closed and opened twice with the words typed and not saved: they stay, and the app stays open (an app closed by itself here until kit 0.121.16)
   for _ in 1 2; do fold close; fold open; done; duo rotate landscape; sleep 2; hand '[["shot","typed-and-folded-twice"]]'
