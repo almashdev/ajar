@@ -1,4 +1,5 @@
 import { StaleGuard } from '@almash/kit/client-error/StaleGuard';
+import { ReportErrors } from '@/lib/client-error/ReportErrors';
 import type { Metadata, Viewport } from 'next';
 import '@almash/kit/ui/tokens.css';
 import '@almash/kit/ui/pill.css';
@@ -42,7 +43,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   if (await storeHost()) return (
     <html lang="en-CA">
       <head><DomGuard /></head>
-      <body><StaleGuard /><a className="skip" href="#main">Skip to the content</a>{children}<ButtonMotion /><SelectSearch /><Amounts /></body>
+      <body><StaleGuard /><ReportErrors /><a className="skip" href="#main">Skip to the content</a>{children}<ButtonMotion /><SelectSearch /><Amounts /></body>
     </html>
   );
   return (
@@ -50,7 +51,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
       <head><link rel="preload" href="/fonts/outfit-latin.woff2" as="font" type="font/woff2" crossOrigin="anonymous" /><DomGuard />{/* inside the store app: mark <html> before the first paint, so web-only parts never flash */}
         <script nonce={nonce} dangerouslySetInnerHTML={{ __html: SHELL_MARK_SCRIPT }} /></head>
       <body>
-        <StaleGuard />
+        <StaleGuard /><ReportErrors />
         <a className="skip" href="#main">Skip to the content</a>
         {children}
         <ButtonMotion /><SelectSearch /><Amounts />
