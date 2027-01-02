@@ -1,3 +1,4 @@
+import { DateRangeField } from '@almash/kit/ui/date-field';
 import { count } from '@/lib/format';
 import type { FeedFilter, FilterOption } from './filters';
 import { DISTANCES, type FeedQuery } from './query';
@@ -19,7 +20,7 @@ export function FilterPanel({ q, filters, bands, categories, today, distance, da
         <div className="ff-body" key={JSON.stringify(q)}>{/* a new choice draws the fields again: a ticked box left from the last one would be lost or sent twice */}
           {categories?.length ? <div className="ff-g">{/* the filters below belong to this category: query.ts drops them when another one is chosen */}{q.category ? <input type="hidden" name="was" value={q.category} /> : null}<label className="field"><span className="ff-t">Category</span><select name="category" defaultValue={q.category ?? ''}><option value="">Everything</option>{categories.map((c) => <option key={c.id} value={c.id}>{c.name}{c.n ? ` (${count(c.n)})` : ''}</option>)}</select></label></div> : null}
           {dates ? <fieldset className="ff-g"><legend className="ff-t">Your days</legend><div className="grid2">
-            <label className="field"><span>First day</span><input type="date" name="start" min={today} defaultValue={q.start ?? ''} /></label><label className="field"><span>Last day</span><input type="date" name="end" min={today} defaultValue={q.end ?? ''} /></label></div>
+            <DateRangeField min={today} defaultStart={q.start ?? ''} defaultEnd={q.end ?? ''} /></div>
             <p className="muted small">People who list on Ajar keep a calendar, so the available ones come first. For the rest, send your dates.</p></fieldset> : null}
           <fieldset className="ff-g"><legend className="ff-t">Price a day</legend>
             {bands.length ? <ul className="ff-bands">{bands.map((b) => <li key={b.label}><a href={bandHref(b)} rel="nofollow" aria-current={b.on ? 'true' : undefined}>{b.label}{b.count !== null ? <small> {count(b.count)}</small> : null}</a></li>)}</ul> : null}

@@ -5,5 +5,5 @@
 - The shared phone number fills the empty setting, so Call us and Text us show on the contact page, in the footer and in the app. A number somebody typed stays. The setup step "Show the shared phone number" is done.
 - Tests: `db/tests/99_hub_bridge.sql`, `db/tests/99_r4_checkins_lister_steps.sql`.
 
-Migration: 0286_hub_reads (it was 0285, a number main used twice)
+Migration: 0286_hub_reads
 Guide: none, no step changed

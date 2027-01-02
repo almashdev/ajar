@@ -2,11 +2,11 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
-test('the Today tiles show three a row on a phone (ported from carmacars b7ac4b3f)', () => {
-  const css = readFileSync(new URL('./ajar.css', import.meta.url), 'utf8');
-  const m = css.match(/@media \(max-width: 39\.99rem\) \{ \.statgrid \{[^}]*\}/);
-  assert.ok(m, 'phone rule for .statgrid');
-  assert.ok(m[0].includes('repeat(3, minmax(0, 1fr))'));
+const css = readFileSync(new URL('./ajar.css', import.meta.url), 'utf8');
+
+test('the Today tiles leave no lone tile on a phone (ported from carmacars b7ac4b3f)', () => {
+  // the kit draws them three a row (today.css); two or four of ours go two by two
+  assert.match(css, /@media \(max-width: 47\.99rem\) \{ [^{]*:has\(> :nth-child\(2\):last-child\), [^{]*:has\(> :nth-child\(4\):last-child\) \{ grid-template-columns: repeat\(2, minmax\(0, 1fr\)\); \}/);
 });
 
 test('live refresh waits while the error panel is shown (ported from ddfd7354)', () => {

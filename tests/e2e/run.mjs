@@ -1010,6 +1010,21 @@ try {
       ok('a dispute message marks the payment', d === 200 && await books() === '4000:true', `${d} ${await books()}`);
     } finally { pay.kill('SIGTERM'); } }
 
+  // --- cards off: Canadian dollars by e-Transfer; another currency cannot be recorded that way, so the page says to write to us
+  { const port = PORT + 701, url = `http://127.0.0.1:${port}`, links = {};
+    await sql`update app.setting set value = '"pay@example.test"' where key = 'etransfer_email'`;
+    for (const cur of ['CAD', 'USD']) { links[cur] = `e2e-tip-off-${cur}-0000000000`;
+      await sql`with t as (insert into app.tip (request_id, renter_id, lister_id, cents, currency) select id, renter_id, lister_id, 500, ${cur} from app.rent_request where renter_id is not null and lister_id is not null order by created_at limit 1 returning *)
+        insert into app.payment_request (token_sha256, reference, party_id, kind, amount_cents, reason, expires_at) select encode(sha256(${links[cur]}::text::bytea), 'hex'), number, renter_id, 'charge', cents, 'Tip', now() + interval '1 hour' from t`; }
+    const off = spawn('node', ['.next/standalone/server.js'], { stdio: ['ignore', 'pipe', 'pipe'], env: { ...appEnv, PORT: String(port), APP_URL: url, PAYMENTS_PROVIDER: 'off' } });
+    off.stdout.on('data', (d) => { log += d; }); off.stderr.on('data', (d) => { log += d; });
+    try {
+      for (let i = 0; i < 80; i++) { try { if ((await fetch(`${url}/healthz`)).ok) break; } catch { /* starting */ } await new Promise((r) => setTimeout(r, 250)); }
+      const page = async (cur) => { const r = await fetch(`${url}/pay/${links[cur]}`); return `${r.status} ${await r.text()}`; }, cad = await page('CAD'), usd = await page('USD');
+      ok('cards off: a tip in Canadian dollars shows the e-Transfer steps', cad.startsWith('200') && cad.includes('data-testid="etransfer"') && cad.includes('pay@example.test'), cad.slice(0, 60));
+      ok('cards off: a tip in US dollars shows how to write to us, never an e-Transfer', usd.startsWith('200') && usd.includes('data-testid="pay-write"') && /href="\/contact"[^>]*>Write to us/.test(usd) && !usd.includes('pay@example.test'), usd.slice(0, 60));
+    } finally { off.kill('SIGTERM'); } }
+
   // no soft 404s and no meta-refresh redirects (docs/almash-port/design-rules-reels.md, HTTP status): a missing public
   // page is a real 404 and a redirect is a real 307 with a Location header, never a streamed 200. Run last: a place
   // page read primes the page layer's five-minute copy of the SEO gate, so an early read would go stale in the audit.

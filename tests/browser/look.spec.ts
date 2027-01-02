@@ -60,7 +60,7 @@ test('a listing: one tap picks the days and shows the full price with the fee; o
   await page.goto(`/listing/${S.listings[1]!.slug}`);
   await expect(page.getByTestId('quote')).toContainText('service fee');
   await page.getByRole('button', { name: 'Next weekend' }).click();
-  await expect(page.getByLabel('Last day')).not.toHaveValue('');
+  await expect(page.getByRole('textbox', { name: 'Last day' })).not.toHaveValue('');
   await expect(page.getByTestId('quote')).toContainText('Total');
   await expect(page.getByTestId('quote')).toContainText('Service fee');
   await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));

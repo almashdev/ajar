@@ -13,6 +13,7 @@ import { rentalTerms } from '@/server/rental-terms';
 import { AirwallexCard } from '@/features/pay/AirwallexCard';
 import { Protection } from '@/features/listing/Protection';
 import { ETransferPay } from '@/features/pay/ETransferPay';
+import { takesETransfer } from '@/features/pay/owed';
 import { PurchasePay, type PurchaseView } from '@/features/pay/PurchasePay';
 import { CartPay, type CartView } from '@/features/pay/CartPay';
 import { brandName, brandedMeta } from '@/server/store';
@@ -42,8 +43,8 @@ export default async function Pay({ params, searchParams }: { params: Promise<{ 
     // not a rental: something a lister buys from Ajar (sponsored listings, store and lister plans)
     // or an order for an item bought from a lister (YP-36)
     const h = await linkTokenHash(token);
-    // or one open amount of a rental: a monthly payment, extra days, a charge, a changed price
-    const pv = (await api<PurchaseView | null>('owed_view', { token_sha256: h })) ?? (await api<PurchaseView | null>('purchase_view', { token_sha256: h })) ?? (await api<PurchaseView | null>('sale_view', { token_sha256: h }));
+    // or one open amount of a rental: a monthly payment, extra days, a charge, a changed price; or a tip after it
+    const pv = (await api<PurchaseView | null>('owed_view', { token_sha256: h })) ?? (await api<PurchaseView | null>('purchase_view', { token_sha256: h })) ?? (await api<PurchaseView | null>('sale_view', { token_sha256: h })) ?? (await api<PurchaseView | null>('tip_view', { token_sha256: h }));
     if (!pv) {
       // or a cart: rentals from several listers paid together (YP-37)
       const cv = await api<CartView | null>('cart_view', { token_sha256: h });
@@ -118,7 +119,7 @@ export default async function Pay({ params, searchParams }: { params: Promise<{ 
           <div className="card stack"><p className="small">By paying you agree to the <Link href="/terms">{brand === 'Ajar' ? 'Ajar terms' : 'rental terms'}</Link>: you return the item on time and in the condition you got it, and you are responsible for loss or damage while you have it.</p>
             {/* both sets of terms are always named, so the renter knows when the lister added none */}
             <p className="small"><strong>The lister's own terms</strong></p>{v.lister_terms ? <p className="small" style={{ whiteSpace: 'pre-line' }}>{v.lister_terms}</p> : <p className="small muted">The lister has added no terms of their own.</p>}</div>
-          <h2>{ready.signed ? (setup ? 'Step 2 of 2: save a card' : provider === 'off' ? 'Step 2 of 2: pay by e-Transfer' : 'Step 2 of 2: pay by card') : 'Card'}</h2>
+          <h2>{ready.signed ? (setup ? 'Step 2 of 2: save a card' : provider !== 'off' ? 'Step 2 of 2: pay by card' : takesETransfer(v.currency) ? 'Step 2 of 2: pay by e-Transfer' : 'Step 2 of 2: pay') : 'Card'}</h2>
           {mode === 'fake' ? (
             <div className="card"><Form action={payWithTestCard} submit={setup ? 'Save card and book' : `Pay ${today}`} busyText="Paying" testId="pay-form"><input type="hidden" name="token" value={token} />
               <label className="field"><span>Test card</span><select name="card" defaultValue="4242424242424242"><option value="4242424242424242">Visa, approved</option><option value="4000000000000002">Declined</option><option value="4000000000009995">Not enough funds</option></select><small>Test mode: no real card is charged.</small></label></Form></div>

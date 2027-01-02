@@ -11,6 +11,7 @@ import { Form } from '@/features/forms/Form';
 import { payWithTestCard, signRentalTerms } from '@/server/actions/pay';
 import { AirwallexCard } from '@/features/pay/AirwallexCard';
 import { ETransferPay } from '@/features/pay/ETransferPay';
+import { takesETransfer } from '@/features/pay/owed';
 
 // One checkout for rentals from several listers (YP-37): every rental in the cart, its own terms signed one by one,
 // then one card payment for the sum. Each rental keeps its own deposit hold, cancellation and payout.
@@ -57,7 +58,7 @@ export async function CartPay({ token, status, now, cv }: { token: string; statu
       ) : (
         <>
           <p className="note ok small" data-testid="terms-signed">The terms of every rental are signed.</p>
-          <h2>Step 2 of 2: {provider === 'off' ? 'pay by Interac e-Transfer' : 'pay by card'}</h2>
+          <h2>Step 2 of 2: {provider !== 'off' ? 'pay by card' : takesETransfer(cv.currency) ? 'pay by Interac e-Transfer' : 'pay'}</h2>
           {mode === 'fake' ? (
             <div className="card"><Form action={payWithTestCard} submit={`Pay ${total}`} busyText="Paying" testId="pay-form"><input type="hidden" name="token" value={token} />
               <label className="field"><span>Test card</span><select name="card" defaultValue="4242424242424242"><option value="4242424242424242">Visa, approved</option><option value="4000000000000002">Declined</option></select><small>Test mode: no real card is charged.</small></label></Form></div>

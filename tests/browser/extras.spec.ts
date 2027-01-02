@@ -51,7 +51,7 @@ test('Marketing plans a holiday code; a code running now shows on the home page'
   const h = page.locator('details').filter({ hasText: /^(?!.*\(made\)).*Plan / }).nth(1);
   await h.locator('summary').click();
   const code = `HOME${viewport?.width}`, today = new Date(Date.now() - 86_400_000).toISOString().slice(0, 10);
-  await h.getByLabel('Code').fill(code); await h.getByLabel('First day').fill(today); await h.getByLabel('Last day').fill(new Date(Date.now() + 86_400_000 * 2).toISOString().slice(0, 10));
+  await h.getByLabel('Code').fill(code); await h.getByRole('textbox', { name: 'First day' }).fill(today); await h.getByRole('textbox', { name: 'Last day' }).fill(new Date(Date.now() + 86_400_000 * 2).toISOString().slice(0, 10));
   await h.getByRole('button', { name: /^Plan / }).click();
   await expect(page.getByRole('cell', { name: code })).toBeVisible();
   await page.goto('/');
