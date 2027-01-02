@@ -51,6 +51,8 @@ const WRITES: Record<string, DoorCall> = {
   shop_note_do: 'staff_do', shop_claim_do: 'staff_do', lead_call: 'staff_do', wanted_close: 'staff_do',
   // REQ-029: data checks (0113)
   data_check_answer: 'staff_do', data_check_remind: 'staff_do',
+  // booked calls, one email to everybody, lead finders (0292)
+  meeting_do: 'staff_do', promo_mail_do: 'staff_do', lead_finder_do: 'staff_do',
   // the item catalogue and the pages to refresh (0130)
   item_page_set: 'staff_do', item_model_set: 'staff_do', page_refresh_do: 'staff_do'
 };
@@ -131,6 +133,7 @@ export async function staffDo(fd: FormData): Promise<Result> {
     if (name === 'request_offer') return { ok: true, go: `/staff/requests/${String(p.id)}`, message: `Sent. The renter pays ${money(Number(r.total_cents), String(r.currency))} when they accept. The lister was told.` };
     if (name === 'request_collect') return { ok: true, message: `The renter was emailed to pay ${money(Number(r.cents), String(r.currency))}.` };
     if (r.planned && typeof r.starts_on === 'string') return { ok: true, message: `Planned for ${day(r.starts_on)}. Its listers get an email in about ten minutes.` };
+    if (name === 'promo_mail_do' && p.do === 'approve') return { ok: true, message: `Approved. It goes to ${plural(Number(r.people), 'person', 'people')} on its day, from 10 a.m.` };
     if (name === 'lead_followup_send') return { ok: true, message: r.sent ? `Sent to ${plural(Number(r.sent), 'person', 'people')}.` : 'Nobody was left to ask.' };
     if (name === 'listing_decide') await sendEmail(r.status === 'published' ? 'listing_published' : 'listing_not_approved', String(r.email), r);
     if (name === 'lister_decide' && r.status === 'approved') await sendEmail('lister_approved', String(r.email), { first: String(r.name).split(' ')[0], published: r.published });

@@ -2,6 +2,7 @@ import { holidaysAhead } from '@/lib/holidays-ahead';
 import 'server-only';
 import { LISTER_STATE, sayState } from '@/features/staff/words';
 import { amount, only, photo, upload } from '../account/common';
+import { approveAsk, mailState, whoGets, type PromoMail, type PromoMails } from '@/features/staff/PromoMails';
 import type { GreetingList } from '@almash/kit/greetings/model';
 import type { Block, Field } from '@almash/kit/native-app/view';
 import { asStaff } from '@/server/staff';
@@ -180,7 +181,18 @@ type Promo = { code: string; kind: 'percent' | 'flat' | 'fee_percent'; value: nu
 page({
   route: '/staff/promos',
   get: async (c) => {
-    const greetings = q(c, 'view') === 'greetings', tabs = chips([['Codes', '/staff/promos', !greetings], ['Holiday greetings', '/staff/promos?view=greetings', greetings]]);
+    const greetings = q(c, 'view') === 'greetings', writes = may(c, 'admin', 'marketing'), mails = writes && q(c, 'view') === 'mails';
+    const tabs = chips([['Codes', '/staff/promos', !greetings && !mails], ['Holiday greetings', '/staff/promos?view=greetings', greetings], ...(writes ? [['Email everybody', '/staff/promos?view=mails', mails] as [string, string, boolean]] : [])]);
+    if (mails) {
+      const d = await asStaff<PromoMails>('staff_read', 'promo_mails'), fields = (m?: PromoMail) => [text('subject', 'Subject', m?.subject, req), long('body', 'Message', m?.body, req), date('send_on', 'Day', m?.send_on, req), select('code', 'Promo code (optional)', [['', 'None'], ...[...new Set([...(m?.code ? [m.code] : []), ...d.codes])].map((x): [string, string] => [x, x])], m?.code ?? ''), text('link', 'The button opens (a page of this site)', m?.link ?? '/rent')];
+      return { title: 'Promo codes', blocks: [tabs, p(whoGets(d)), ...(d.address ? [] : [note('bad', 'Nothing can be approved yet: our mailing address is not in Settings.')]),
+        ...d.rows.map((m) => card([{ t: 'h3', text: m.subject }, quiet(`${mailState(m)} · ${day(m.send_on)} · ${m.author ?? 'somebody who left'}`), m.note ? note('warn', m.note) : null, p(m.body), quiet(`${m.code ? `Promo code ${m.code}. ` : ''}The button opens ${m.link}.`),
+          m.status === 'draft' ? button('Ask for approval', 'promo_mail_do', { do: 'ask', id: m.id }) : null, m.status === 'waiting' && !m.may_approve ? quiet('A colleague from Marketing or an Admin approves it.') : null,
+          m.may_approve ? button(`Approve for ${plural(d.people, 'person', 'people')}`, 'promo_mail_do', { do: 'approve', id: m.id }, { confirm: approveAsk(m, d.people) }) : null, m.may_approve ? form(`back-${m.id}`, 'promo_mail_do', 'Send it back', [text('note', 'What to change', '', req)], { do: 'decline', id: m.id }) : null,
+          m.status === 'draft' ? form(`change-${m.id}`, 'promo_mail_do', 'Save the change', fields(m), { do: 'save', id: m.id }) : null,
+          ['draft', 'waiting', 'approved', 'sending'].includes(m.status) ? button(m.status === 'draft' ? 'Throw it away' : 'Stop it', 'promo_mail_do', { do: 'stop', id: m.id }, { confirm: 'Stop this email? Nobody else gets it.', danger: true }) : null])),
+        h2('Write an email'), form('write', 'promo_mail_do', 'Save the draft', fields(), { do: 'save' })] };
+    }
     if (greetings) {
       const g = await asStaff<GreetingList & { address: boolean }>('staff_read', 'greetings'), s = g.settings;
       return { title: 'Promo codes', blocks: [tabs, ...(g.address ? [] : [note('bad', 'Nothing is sent yet: our mailing address is not in Settings.')]),
@@ -198,5 +210,5 @@ page({
         h2('Holidays ahead'), quiet('Plan a code now: it starts and stops by itself.'),
         ...holidaysAhead(new Date()).filter((h) => !r.rows.some((x) => x.code === h.code)).map((h) => form(`holiday-${h.code}`, 'promo_save', `Plan ${h.code}`, [{ ...text('value', `${h.name}, ${day(h.date)}: percent off`, '10', req), kind: 'number' } as Field, date('starts', 'First day', h.from), date('expires', 'Last day', h.to)], { code: h.code, kind: 'percent', label: `${h.name} rentals`, max_uses: '100', announce: true }))] : [])] };
   },
-  acts: dos('promo_save')
+  acts: dos('promo_save', 'promo_mail_do')
 });

@@ -29,6 +29,10 @@ Source: this repo's email catalogue plus the kit investor emails. Reference: the
 | `game_code_ending` | person | marketing | 3 days before a won code runs out, when it is not used (setting code_remind_days; follows the switch of Greetings) | yes |
 | `renter_rent_again` | renter | marketing | 7 days after a rental closed, when nothing else is booked; once in 30 days (setting rent_again_days; follows the switch of Greetings) | yes |
 | `member_new_listings` | member | marketing | Thursday from 10:00, when two or more new listings are within 50 km (setting new_listings_weekly_on; follows the switch of Greetings) | yes |
+| `call_booked` | person | transactional | At once after somebody books a call with us (only while the setting meetings_on is on) | yes |
+| `call_reminder` | person | transactional | The day before a booked call (setting meeting_remind_hours); once, and not when it was booked later than that | yes |
+| `call_cancelled` | person | transactional | At once when the person or the team cancels a booked call | yes |
+| `promo_mail` | person | marketing | An email written by Marketing and approved by a second person or an Admin, on its day between 10:00 and 20:00: once for each person who agreed, asked again at the moment of sending | yes |
 | `holiday_greeting` | member | marketing | On each holiday, between 10:00 and 18:00: once for a person and a holiday, never late, never to someone who unsubscribed, owes money or has an open claim | yes |
 | `account_created` | person | transactional |  | yes |
 | `account_password_reset` | person | transactional |  | yes |

@@ -52,10 +52,11 @@ function Mine({ c }: { c: Chain }) {
 }
 export default async function Leads() {
   const a = await requireAccount('/account/leads');
-  const l = await api<LeadsRead>('leads_mine', { account_id: a.id }), s = l.summary, lister = l.to_me.length > 0 || l.finish.length > 0 || !!l.business;
+  const [l, finder] = await Promise.all([api<LeadsRead>('leads_mine', { account_id: a.id }), api<object | null>('finder_mine', { account_id: a.id })]), s = l.summary, lister = l.to_me.length > 0 || l.finish.length > 0 || !!l.business;
   return (
     <div className="wrap narrow acct-page">
       <h1>Leads</h1>
+      {finder ? <p><Link href="/account/finder">Leads you bring</Link></p> : null}
       {l.business ? <p className="muted">{l.business.name}: {plural(l.business.items, 'kind')} of item on Ajar. Requests are free and come straight to this page.</p> : null}
       {lister ? <>
         <dl className="kv" data-testid="leads-summary"><dt>Waiting for you</dt><dd>{s.waiting}</dd><dt>They could earn you</dt><dd>{!s.waiting ? 'Nothing is waiting' : s.could_earn_cents ? earnWord(s.could_earn_cents, s.about, s.currency) : 'Your price decides'}</dd><dt>You said yes to</dt><dd>{s.answered}</dd><dt>Your usual answer time</dt><dd>{minutesWord(s.minutes)}</dd></dl>

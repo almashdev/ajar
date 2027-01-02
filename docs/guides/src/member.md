@@ -104,6 +104,7 @@ sort: 12
 3. **Items to finish** lists what still needs a price or photos. Renters can book a finished item right away.
 4. New requests come by email and as a phone alert. Answer soon: the first yes wins.
 5. **Interest in your items** lists what somebody looked at for a while, or started to request. It never says who.
+6. Did our team make you a lead finder? **Leads you bring** is then at the top: send us a business that agreed to a call, and read there where your fee stands.
 
 ## A listing that gets requests {#complete}
 > blurb: What renters look for before they ask.

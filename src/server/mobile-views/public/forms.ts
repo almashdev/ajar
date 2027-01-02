@@ -2,7 +2,7 @@ import type { Block, Field, Item } from '@almash/kit/native-app/view';
 import { linkTokenHash, isLinkToken } from '@almash/kit/src/payments/paylink.ts';
 import { api, said } from '@/lib/db/repo';
 import { appUrl } from '@/lib/env';
-import { CONDITIONS, day, dayRange, money, perDay, plural, dayWord } from '@/lib/format';
+import { CONDITIONS, day, dayRange, money, perDay, plural, dayWord, when } from '@/lib/format';
 import { invoiceState, type Invoice } from '@/features/money/words';
 import { boot, setting } from '@/server/site';
 import { validUnsub } from '@/server/unsub';
@@ -10,7 +10,11 @@ import { withinLimit } from '@/server/account';
 import { gateWords } from '@almash/kit/leads';
 import { appLead, boxRules } from '@/server/leads';
 import { sendLead } from '@/server/actions/lead';
-import { caught, done, formData, gone, refuse, view, type Ctx } from '../registry';
+import { bookCall, cancelCall } from '@/server/actions/call-booking';
+import { CALL_TOPICS } from '@/features/leads/names';
+import { slotDays, type CallSlots } from '@/features/leads/call-slots';
+import type { Booked } from '@/app/(site)/book-a-call/[id]/page';
+import { caught, done, formData, gone, refuse, run, view, type Ctx } from '../registry';
 
 const media = (key: string) => `${appUrl()}/media/${key}`;
 
@@ -32,10 +36,11 @@ export const sendAppLead = (form: string, path: string) => async (c: Ctx) => {
 view({
   route: '/contact', auth: 'public',
   get: async () => {
-    const line = setting(await boot(), 'shared_line_e164', '');
+    const b = await boot(), line = setting(b, 'shared_line_e164', '');
     return { title: 'Contact the team', path: '/contact', blocks: [
       { t: 'quiet', text: 'A person on our team reads every message.' },
       ...(line ? [{ t: 'button', label: 'Call us', to: `tel:${line}` } as Block, { t: 'button', label: 'Text us', to: `sms:${line}`, kind: 'quiet' } as Block] : []),
+      ...(setting(b, 'meetings_on', false) ? [{ t: 'button', label: 'Choose a time for a call', to: '/book-a-call', kind: 'quiet' } as Block] : []),
       leadForm('Send message', 'How can we help?'),
       { t: 'rich', quiet: true, parts: [{ text: 'We use this to reply and to send Ajar news now and then. Unsubscribe with one click. See the ' }, { text: 'privacy policy', to: '/privacy' }, { text: '.' }] },
       { t: 'quiet', text: 'About a live rental, a pickup or a return? Say so in your message and it goes to our Trust and Safety team first.' }
@@ -48,6 +53,38 @@ view({
     // the app has no cookie notice, so an unsent form is kept only for a member who has marketing messages on
     lead: async (c) => { if (c.body.op === 'typed' && !c.member?.marketing_email) return {}; const r = await appLead(c.body); return r.status >= 400 ? refuse(r.status === 429 ? 'rate' : 'bad_request', String(r.body.message ?? 'That did not work. Try again.'), r.status) : {}; }
   }
+});
+
+// A call with our team at a time the person chooses (0292), and the page our email about it opens.
+view({
+  route: '/book-a-call', auth: 'public',
+  get: async (c) => {
+    const s = await api<CallSlots>('meeting_slots'), times = slotDays(s.slots).flatMap((d) => d.times.map((t) => ({ value: t.at, label: `${d.day}, ${t.label}` }))), m = c.member;
+    return { title: 'Book a call', path: '/book-a-call', blocks: times.length ? [
+      { t: 'quiet', text: `Choose a time and we call you. It takes about ${s.minutes} minutes.` },
+      { t: 'form', id: 'call', submit: { act: 'book', label: 'Book the call' }, fields: [
+        { id: 'at', kind: 'select', label: 'Time (Toronto)', required: true, options: times },
+        { id: 'name', kind: 'text', label: 'Your name', required: true, value: m?.name ?? '' }, { id: 'phone', kind: 'text', label: 'Phone number we call', required: true, value: m?.phone ?? '' }, { id: 'email', kind: 'email', label: 'Email', required: true, value: m?.email ?? '' },
+        { id: 'topic', kind: 'select', label: 'What is it about?', value: 'renting', options: Object.entries(CALL_TOPICS).map(([value, label]) => ({ value, label })) },
+        { id: 'note', kind: 'long', label: 'Anything we should know first? (optional)' }] },
+      { t: 'quiet', text: 'We use this for the call only, and send one email with the time and a link to cancel.' }
+    ] : [{ t: 'p', text: 'No times are open now. Write to us and leave your number: a person calls you.' }, { t: 'button', label: 'Write to us', to: '/contact' }] };
+  },
+  acts: { book: async (c) => ((await withinLimit('app-call-all', 60, '1 hour', 'all')) ? run(bookCall)(c) : refuse('rate', 'Too many bookings just now. Wait a while and try again.', 429)) }
+});
+view({
+  route: '/book-a-call/:id', auth: 'public',
+  get: async (c) => {
+    const id = c.params.id ?? '', m = /^[0-9a-f-]{36}$/.test(id) ? await api<Booked | null>('meeting', { id }) : null;
+    if (!m) return gone();
+    const on = m.status === 'booked' && !m.over;
+    return { title: m.status === 'cancelled' ? 'This call is cancelled' : m.over ? 'This call is over' : 'Your call is booked', path: `/book-a-call/${id}`, blocks: [
+      ...(on ? [{ t: 'quiet', text: 'A person on our team calls the number you gave.' } as Block] : []),
+      { t: 'kv', rows: [['When', `${when(m.starts_at)}, Toronto time`], ['About', CALL_TOPICS[m.topic] ?? '']] },
+      on ? { t: 'button', label: 'Cancel the call', kind: 'quiet', act: { act: 'cancel', label: 'Cancel the call', params: { id }, confirm: 'Cancel this call?' } } : { t: 'button', label: 'Choose another time', to: '/book-a-call' }
+    ] };
+  },
+  acts: { cancel: run(cancelCall) }
 });
 
 // Report a listing, a person or a message (both stores ask for it in an app where people write to each other). It reaches the

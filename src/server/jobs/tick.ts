@@ -90,6 +90,20 @@ async function greetings(): Promise<unknown> {
   } }, 15);
 }
 
+/** One email to everybody who agreed (0292): written by a person, approved by another. The database says when and to whom. */
+async function promoMails(): Promise<unknown> {
+  const due = await api<{ address: string; rows: Array<{ mail_id: string; email: string; name: string | null; subject: string; body: string; code: string | null; link: string }> }>('promo_mail_next', { limit: 15 });
+  for (const r of due.rows) {
+    const m = renderEmail('promo_mail', { ...r, unsubscribe: unsubscribeUrl(r.email) }, appUrl(), null, due.address);
+    await api<boolean>('promo_mail_queue', { mail_id: r.mail_id, email: r.email, subject: m.subject, html: m.html, text: m.text, unsubscribe: m.unsubscribe_url });
+  }
+  return { queued: due.rows.length };
+}
+/** Booked calls: a reminder by email, and a To do ten minutes before. */
+async function meetings(): Promise<unknown> {
+  return { notices: await sendAll((await api<{ notices: Notice[] }>('meetings_due')).notices) };
+}
+
 async function outbox(): Promise<unknown> {
   const due = await api<Due>('outbox_due', { limit: 25 });
   if (!due.rows.length) return { sent: 0 };
@@ -436,6 +450,8 @@ const JOB_LIST: Job[] = [
   { name: 'upkeep', every: 1, run: upkeep },
   // before the outbox, every minute of every day: a greeting still held from an earlier day is stopped here, never sent late
   { name: 'greetings', every: 1, run: greetings },
+  { name: 'promo_mails', every: 1, run: promoMails },
+  { name: 'meetings', every: 1, run: meetings },
   { name: 'waits', every: 1, run: waits },
   { name: 'outbox', every: 1, run: outbox },
   { name: 'page_watch', every: 1440, run: watchPayPage },

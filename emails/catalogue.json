@@ -28,6 +28,13 @@
   "earned_cents": 20250,
   "next": [{"title": "Cordless drill with two batteries", "start_date": "2026-11-20"}],
   "photos": true,
+  "starts_at": "2026-11-20T15:00:00Z",
+  "minutes": 20,
+  "topic": "listing",
+  "meeting_id": "00000000-0000-4000-8000-000000000003",
+  "subject": "Tents and stoves for the long weekend",
+  "body": "The long weekend is close.\n\nTents, stoves and coolers are on the site now. Pick your days and send a request.",
+  "link": "/rent",
   "greeting": "Happy Thanksgiving",
   "greeting_text": "We are thankful for you. We wish you a full table and a good long weekend.",
   "hello": "Hi Sam,",
@@ -378,6 +385,26 @@
    "code": "staff_lead_new",
    "to": "staff",
    "category": "staff"
+  },
+  {
+   "code": "call_booked",
+   "to": "person",
+   "category": "transactional"
+  },
+  {
+   "code": "call_reminder",
+   "to": "person",
+   "category": "transactional"
+  },
+  {
+   "code": "call_cancelled",
+   "to": "person",
+   "category": "transactional"
+  },
+  {
+   "code": "promo_mail",
+   "to": "person",
+   "category": "marketing"
   },
   {
    "code": "holiday_greeting",

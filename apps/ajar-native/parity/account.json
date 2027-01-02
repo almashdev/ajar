@@ -38,5 +38,6 @@
   "/account/updates": "SiteView",
   "/account/gift-cards": "SiteView",
   "/account/wallet": "SiteView",
-  "/account/wanted": "SiteView"
+  "/account/wanted": "SiteView",
+  "/account/finder": "SiteView"
 }

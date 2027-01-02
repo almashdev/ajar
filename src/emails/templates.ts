@@ -62,6 +62,8 @@ const planName = (d: D) => PLAN_NAMES[s(d, 'product')] ?? 'plan';
 const planPage = (d: D) => (s(d, 'product') === 'store_domain' ? '/account/store' : '/account/plan');
 const planWhat = (d: D) => (s(d, 'product') === 'store_domain' ? 'Your store can open on your own domain as soon as its DNS records are found.' : 'Your plan\'s listing limit, lower commission and featured days apply now.');
 
+const callFacts = (d: D): Block => ({ kind: 'facts', rows: [['When', `${when(s(d, 'starts_at'))}, Toronto time`], ['How long', `About ${n(d, 'minutes')} minutes`], ['About', ({ listing: 'Listing your items', renting: 'Renting something' } as Record<string, string>)[s(d, 'topic')] ?? 'Your question']] });
+
 const changeDays = (d: D): Array<[string, string]> => (s(d, 'old_start') !== s(d, 'start_date') || s(d, 'old_end') !== s(d, 'end_date') ? [['Days now', dayRange(s(d, 'old_start'), s(d, 'old_end'))], ['Days asked', dayRange(s(d, 'start_date'), s(d, 'end_date'))]] : [['Days', dayRange(s(d, 'start_date'), s(d, 'end_date'))]]);
 const changeRows = (d: D, to: 'renter' | 'lister'): Block => { const c = s(d, 'currency') || 'CAD', now = money(n(d, 'old_cents'), c), then = money(n(d, 'new_cents'), c);
   return { kind: 'facts', rows: [['Item', s(d, 'title')], ...changeDays(d), ...(to === 'renter' ? [['Total now', now], ['New total', then]] : [['You keep now', now], ['You would keep', then]]) as Array<[string, string]>] }; };
@@ -252,6 +254,16 @@ export const TEMPLATES: Record<string, Make> = {
   // one email in all about a form that was not sent (almash REQ-123); the form and the page are the person's own
   renter_finish_request: (d, o) => ({ category: 'marketing', unsubscribeUrl: s(d, 'unsubscribe'), subject: d.form === 'signup' ? 'Finish your account' : 'Finish what you started', preheader: 'It takes about a minute.', heading: d.form === 'signup' ? 'Your account is almost ready' : 'You did not send your form',
     blocks: [p(`Hi, you started ${({ rent_request: 'a rent request', item_ask: 'a rent request', wanted: 'a request for an item', signup: 'an account', lister: 'a question about listing' } as Record<string, string>)[s(d, 'form')] ?? 'a message to our team'} and it did not reach us yet.`), btn('Finish it now', `${o}${s(d, 'path') || '/contact'}`), small('Changed your mind? Do nothing: we do not write about it again.')] }),
+  // a booked call (0292): the address was typed by anyone, so no name and none of their words
+  call_booked: (d, o) => ({ subject: `Your call with us: ${when(s(d, 'starts_at'))}`, preheader: 'We call the number you gave.', heading: 'Your call is booked',
+    blocks: [p('Hi, a person on our team calls you at this time. Keep your phone near you.'), callFacts(d), btn('See or cancel the call', `${o}/book-a-call/${s(d, 'meeting_id')}`), small('You can add it to your calendar from that page. You did not ask for a call? Cancel it there and we do not ring.')] }),
+  call_reminder: (d, o) => ({ subject: `Reminder: we call you ${when(s(d, 'starts_at'))}`, preheader: 'We call the number you gave.', heading: 'Your call with us is soon',
+    blocks: [p('Hi, this is a reminder of the call you booked with our team.'), callFacts(d), btn('See or cancel the call', `${o}/book-a-call/${s(d, 'meeting_id')}`)] }),
+  call_cancelled: (d, o) => ({ subject: 'Your call with us is cancelled', preheader: d.by === 'us' ? 'We could not keep this time.' : 'We do not ring.', heading: 'The call is cancelled',
+    blocks: [p(d.by === 'us' ? 'Hi, we could not keep the time of your call. Sorry about that. Choose another time and we call you then.' : 'Hi, you cancelled your call with our team, so we do not ring.'), callFacts(d), btn('Choose another time', `${o}/book-a-call`)] }),
+  // one email to everybody who agreed (0292): a person wrote it, another one approved it
+  promo_mail: (d, o) => ({ category: 'marketing', unsubscribeUrl: s(d, 'unsubscribe'), subject: s(d, 'subject'), preheader: 'From everyone at Ajar.', heading: s(d, 'subject'),
+    blocks: [p(d.name ? `Hi ${s(d, 'name')},` : 'Hi,'), ...s(d, 'body').split(/\n{2,}/).map((x) => p(x.trim())).filter((b) => 'text' in b && b.text), ...(d.code ? [{ kind: 'facts', rows: [['Promo code', s(d, 'code')]] } as Block] : []), btn('See it on Ajar', `${o}${s(d, 'link') || '/rent'}`)] }),
   // a greeting on a holiday (REQ-132): the words are written in Admin; the code and the points show only when this person has them
   holiday_greeting: (d, o) => { const g = d.gift && typeof d.gift === 'object' ? d.gift as { code: string; saves: string; until: string } : null, pts = s(d, 'gift_points');
     return { category: 'marketing', unsubscribeUrl: s(d, 'unsubscribe'), subject: s(d, 'greeting'), preheader: g ? `A small gift inside: ${g.saves}.` : pts ? `A small gift: ${pts}.` : 'From everyone at Ajar.', heading: s(d, 'greeting'),

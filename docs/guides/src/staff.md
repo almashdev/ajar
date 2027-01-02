@@ -418,6 +418,10 @@ Listers pay to put a listing first in its category (featured) or in the Sponsore
 10. **Gone quiet** lists people we wrote to who have been silent for two days or more. Read the list and the email, then press **Ask them all**. Each person is asked once. Who wrote, called, texted or used the chat since is not on it.
 11. Press **Dashboard** at the top of Leads to see where leads come from and what became of them: today, 7, 30 or 90 days, or all time. Admin, Support and Marketing have it. It also shows how often the phone box was shown, answered, skipped and closed.
 12. Narrow the list by how they came in, whose it is, age and order, or search by name, phone, email or page. Marketing sees only its own leads.
+13. **Call first.** When a person left a number and no message, take the lead, call, and save what came of it. Then you can write. Who wrote to us is answered at once. While a colleague has a lead, ask them before you write.
+14. A person who left only a phone number comes back as a To do after 1, 2 and 4 days when nobody picked up. After four tries we stop.
+15. **Booked calls** lists the calls people booked with us. Ten minutes before one, you get a To do. Support and Admin write the hours there.
+16. **Your turn** (Marketing) shows a lead that waits for you. Take it before the time is over, then the next person is asked too.
 
 ## Alerts and reports {#alerts}
 1. Open Alerts. Press **Mark read** on one or **Mark all as read**.
@@ -502,6 +506,14 @@ The agent of your role answers people who wait, works some to-dos and checks a s
 1. A renter can pay several accepted rentals, from different listers, in one checkout. The rental page shows the cart number (AJC-) it was paid in.
 2. Each rental is still its own booking: refunds, deposit holds, claims and payouts work per rental as usual.
 3. If a rental was cancelled while the cart link was open, its share is refunded automatically when the cart is paid.
+
+## Lead finders {#finders}
+> blurb: Members who bring us businesses, for a fixed fee.
+
+1. An Admin opens **Lead finders**, types the email address of a member and the fee, and presses **Add a lead finder**.
+2. The member brings businesses under **Leads you bring** in their account. Each one becomes a lead. A business we were in contact with already earns no fee.
+3. When the lead is won, Finance gets a To do with the fee. Send the money the usual way, then press **I paid it**. This page sends no money.
+4. No fee after all? Open **No fee** and say why. The member reads it.
 
 ## Accounting {#accounting}
 > blurb: Ajar's own books: reports, manual entries and closing a month.
@@ -616,6 +628,7 @@ The agent of your role answers people who wait, works some to-dos and checks a s
 4. Reward points (Settings): 1 point for each dollar of a finished rental, 500 points become $5 of wallet credit.
 5. Tips go to the lister in full: no fee, no commission, no tax. A tip at checkout is part of the rental's total; a tip after the rental is its own payment (AJT- numbers). The ledger holds tips in 2200 and moves them to the lister's payable (2000) when the rental closes, journal kind tip.
 6. New categories: Equipment hire, Vehicles and trailers (Admin approves listings), Boats and watercraft (Admin approves listings), Small stays and Chauffeurs (Admin approves listings), Adventure and sports, each with filters.
+7. **Email everybody** (Marketing and Admin) writes one email to everybody who agreed to news and offers. It shows how many people that is. Write it, choose the day, then press **Ask for approval**. A colleague from Marketing or an Admin approves it. It goes out on its day from 10 a.m. **Stop it** works until the last one has gone.
 
 ## Check-in visits and lister onboarding {#checkins}
 > blurb: Monthly check-in visits on long rentals, and every listing on its way to going live.

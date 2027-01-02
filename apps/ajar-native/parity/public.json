@@ -72,5 +72,7 @@
   "/update-password": "SiteView",
   "/verify-email": "SiteView",
   "/wanted/stop/[key]": "SiteView",
-  "/where/[[...path]]": "SiteView"
+  "/where/[[...path]]": "SiteView",
+  "/book-a-call": "SiteView",
+  "/book-a-call/[id]": "SiteView"
 }

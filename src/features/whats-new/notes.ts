@@ -23,6 +23,16 @@ export const STAFF_NOTES: StaffNote[] = [
       'Marketing opens Rent requests now: what is not booked yet, and the rentals they look after. Marketing can also book for a renter.',
       'Support and Trust and Safety: Put a step right changes or takes back a pickup or a return, with a reason. Nobody is told.'
     ] },
+  { release: 'p2027-01-02-call-first', date: '2027-01-02', summary: 'Call first, booked calls and no more forgotten phone numbers.', roles: ['admin', 'support', 'marketing'],
+    items: [
+      'Leads: when a person left a number and no message, take the lead and call before you write. Who wrote to us is answered at once, as before.',
+      'Leads: who left only a phone number comes back as a To do after 1, 2 and 4 days when nobody picked up. After four tries we stop.',
+      'Leads: Booked calls lists the calls people booked with us. It fills once an Admin lets people book.'
+    ] },
+  { release: 'p2027-01-02-email-everybody', date: '2027-01-02', summary: 'One email to everybody who agreed, checked by a second person.', roles: ['admin', 'marketing'],
+    items: ['Promo codes: Email everybody shows how many people agreed to news and offers. Write the email, choose the day and ask for approval. A colleague from Marketing or an Admin approves it, and you can stop it.'] },
+  { release: 'p2027-01-02-lead-finders', date: '2027-01-02', summary: 'Lead finders have a page.', roles: ['admin', 'finance'],
+    items: ['Lead finders: an Admin lets a member bring us businesses for a fixed fee. When one lists, Finance gets a To do with the fee. Send it the usual way, then press I paid it.'] },
   { release: 'p2027-01-02-one-inbox', date: '2027-01-02', summary: 'One inbox for the chat, emails, forms and missed calls.',
     items: [
       'Inbox: one conversation a person, who waits comes first. Answer there, and the reply comes back to the same conversation. You see what your role may see.',

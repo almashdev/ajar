@@ -69,5 +69,6 @@
   "/staff/tasks": "SiteView",
   "/staff/unanswered": "SiteView",
   "/staff/visitors": "SiteView",
-  "/staff/wallet": "SiteView"
+  "/staff/wallet": "SiteView",
+  "/staff/finders": "SiteView"
 }

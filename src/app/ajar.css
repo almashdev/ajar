@@ -617,6 +617,7 @@ summary.an-h { display: flex; align-items: center; justify-content: space-betwee
 main > nav.row + form.row { margin-top: 14px; }
 /* the bug form's choice of how bad it is: plain, like its other fields, not a white box with the words on its edge */
 fieldset.akbr-sev { background: none; }
+.call-day { border: 0; background: none; padding: 0; margin: 0 0 10px; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; max-width: 420px; } .call-day legend { grid-column: 1 / -1; float: none; margin: 0; padding: 0; font-weight: 700; } .call-day input { width: 100%; min-width: 0; }
 .grid2.wide { grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr)); }
 /* the Live map's list on a phone: the whole line is read, not cut */
 .portal .lm .lm-title { color: inherit; } .portal .lm .lm-row :is(b, small) { white-space: normal; overflow: visible; overflow-wrap: anywhere; }

@@ -14,7 +14,8 @@ import { kitCall } from '@/server/bug-guide';
 import { STATUS_WORDS, day, money, plural, when } from '@/lib/format';
 import { gone, refuse, type Ctx } from '../registry';
 import { AGAIN, gateTotals, heldLine, HOWS, LOST, lostWord, nextLine, RESULTS, sourceWords, type GateDay } from '@almash/kit/leads';
-import { AGE, FORM_WORDS, HOW_IN, SORT, WHOSE } from '@/features/leads/names';
+import { callsOff, type Calls } from '@/features/leads/CallDesk';
+import { AGE, CALL_TOPICS, WEEKDAYS, FORM_WORDS, HOW_IN, SORT, WHOSE } from '@/features/leads/names';
 import { EMAIL_STOPPED, LEAD_STATE, sayState } from '@/features/staff/words';
 import { STATE_WORD, stateLine, type DocRow, type DocView } from '@almash/kit/sign-docs';
 import { SIGN_WORDS } from '@/features/documents/words';
@@ -91,8 +92,15 @@ interface Side { id: string; name: string | null; email: string | null; phone: s
 page({
   route: '/staff/leads',
   get: async (c) => {
-    const status = q(c, 'status', 20), mayDash = !may(c, 'trust_safety'), dash = mayDash && q(c, 'view') === 'dashboard', mayAside = may(c, 'admin', 'support'), aside = mayAside && q(c, 'view') === 'aside';
-    const tabs = chips([...[['', 'Open'], ['new', 'New'], ['contacted', 'Contacted'], ['won', 'Won'], ['lost', 'Lost'], ['spam', 'Spam'], ['merged', 'Merged']].map(([k, l]): [string, string, boolean] => [l!, to('/staff/leads', { status: k! }), !dash && !aside && k === status]), ...(mayDash ? [['Dashboard', '/staff/leads?view=dashboard', dash] as [string, string, boolean]] : []), ...(mayAside ? [['Set aside', '/staff/leads?view=aside', aside] as [string, string, boolean]] : [])]);
+    const status = q(c, 'status', 20), mayDash = !may(c, 'trust_safety'), dash = mayDash && q(c, 'view') === 'dashboard', mayAside = may(c, 'admin', 'support'), aside = mayAside && q(c, 'view') === 'aside', calls = mayDash && q(c, 'view') === 'calls';
+    const tabs = chips([...[['', 'Open'], ['new', 'New'], ['contacted', 'Contacted'], ['won', 'Won'], ['lost', 'Lost'], ['spam', 'Spam'], ['merged', 'Merged']].map(([k, l]): [string, string, boolean] => [l!, to('/staff/leads', { status: k! }), !dash && !aside && !calls && k === status]), ...(mayDash ? [['Booked calls', '/staff/leads?view=calls', calls] as [string, string, boolean], ['Dashboard', '/staff/leads?view=dashboard', dash] as [string, string, boolean]] : []), ...(mayAside ? [['Set aside', '/staff/leads?view=aside', aside] as [string, string, boolean]] : [])]);
+    if (calls) {
+      const d = await asStaff<Calls>('staff_read', 'meetings'), sets = may(c, 'admin', 'support');
+      return { title: 'Leads', blocks: [tabs, ...(d.on ? [] : [quiet(callsOff)]),
+        ...(d.rows.length ? d.rows.map((m) => card([{ t: 'h3', text: when(m.starts_at) }, quiet(`${m.name ?? 'No name'} · ${CALL_TOPICS[m.topic]}${m.owner ? ` · ${m.owner}` : ''}`), m.note ? p(m.note) : null, link('Open the lead', `/staff/leads/${m.lead_id}`), button('Cancel', 'meeting_do', { do: 'cancel', id: m.id }, { confirm: 'Cancel this call? They get an email with a link to choose another time.', danger: true })])) : [quiet('No call is booked.')]),
+        h2('When we take calls'), ...(sets ? [quiet('Toronto time, for example 09:00 and 17:00. Leave a day empty when nobody calls.'), form('hours', 'meeting_do', 'Save the hours', WEEKDAYS.flatMap((w, n) => { const h = d.hours.find((x) => x.weekday === n); return [text(`opens_${n}`, `${w}, from`, h?.opens), text(`closes_${n}`, `${w}, to`, h?.closes)]; }), { do: 'hours' })]
+          : [quiet(d.hours.map((h) => `${WEEKDAYS[h.weekday]}, ${h.opens} to ${h.closes}`).join('. ') || 'No hours yet. Support sets them.')])] };
+    }
     if (aside) {
       const before = q(c, 'before', 40), { rows } = await asStaff<{ rows: MailRow[] }>('staff_read', 'mail_aside', Number.isNaN(Date.parse(before)) ? {} : { before });
       return { title: 'Leads', blocks: [tabs, quiet('Emails that need no answer, newest first.'), ...(rows.length ? [] : [quiet('No email is set aside.')]),
@@ -112,8 +120,9 @@ page({
         h2('Phone box, last 30 days'), kv([['Shown', box.shown], ['Gave a number', box.given], ['Skipped', box.skipped], ['Closed', box.closed]])] };
     }
     const f = { source: q(c, 'source', 20), owner: q(c, 'owner', 10), days: q(c, 'days', 3), sort: q(c, 'sort', 5), q: q(c, 'q', 80) }, now = Date.now();
-    const [rows, box, dup, silent] = await Promise.all([asStaff<Lead[]>('staff_read', 'leads', { status, ...f }), asStaff<{ waiting: number }>('staff_read', 'lead_box'), asStaff<{ rows: Array<{ keep: Side; other: Side; same: string }> }>('staff_read', 'lead_duplicates').catch(() => ({ rows: [] })), may(c, 'trust_safety') || status ? [] : asStaff<Quiet[]>('staff_read', 'lead_followups')]);
+    const [rows, box, dup, silent, offers] = await Promise.all([asStaff<Lead[]>('staff_read', 'leads', { status, ...f }), asStaff<{ waiting: number }>('staff_read', 'lead_box'), asStaff<{ rows: Array<{ keep: Side; other: Side; same: string }> }>('staff_read', 'lead_duplicates').catch(() => ({ rows: [] })), may(c, 'trust_safety') || status ? [] : asStaff<Quiet[]>('staff_read', 'lead_followups'), may(c, 'marketing') ? asStaff<Array<{ id: string; source: string; form: string; about: string | null; by_phone: boolean; created_at: string; until: string | null }>>('staff_read', 'lead_offers') : []]);
     return { title: 'Leads', search: true, blocks: [tabs,
+      ...(offers.length ? [h2('Your turn'), ...offers.map((o) => card([p(sourceWords(o, FORM_WORDS)), quiet([o.about || (o.by_phone ? 'They left a phone number.' : 'They left an email address.'), when(o.created_at), o.until && Date.parse(o.until) > now ? `yours to take until ${when(o.until)}` : 'others may take it now too'].join(' · ')), button('Take it', 'lead_take', { id: o.id })]))] : []),
       ...(box.waiting ? [button(`Take the next lead (${box.waiting} waiting)`, 'lead_take', {})] : []),
       // four groups of choices fill a phone's screen: they open when asked for, or while one is chosen, so the list comes first
       f.source || f.owner || f.days || f.sort || q(c, 'filters') ? form('filters', 'filter', 'Show', [select('source', 'How they came in', pairs(HOW_IN), f.source), ...(may(c, 'marketing') ? [] : [select('owner', 'Whose', pairs(WHOSE), f.owner)]), select('days', 'Came in', pairs(AGE), f.days), select('sort', 'Order', pairs(SORT), f.sort)], { status, q: f.q })
@@ -123,17 +132,18 @@ page({
         button('Ask them all', 'lead_followup_send', { ids: silent.map((x) => x.id).join(',') }, { confirm: `Email ${plural(silent.length, 'person', 'people')}: do you still need help?` })] : []),
       ...(dup.rows.length ? [h2(`Possible duplicates (${dup.rows.length})`), ...dup.rows.map((d) => card([quiet(`Same ${d.same}: ${d.same === 'email' ? d.keep.email : d.keep.phone}`), link(`${d.keep.name ?? 'No name'}, ${day(d.keep.created_at)}`, `/staff/leads/${d.keep.id}`), link(`${d.other.name ?? 'No name'}, ${day(d.other.created_at)}`, `/staff/leads/${d.other.id}`), button('Merge into the first', 'lead_merge', { keep: d.keep.id, other: d.other.id }, { confirm: 'Merge these two leads? The later one is closed as merged.' })]))] : [])] };
   },
-  acts: { ...dos('lead_merge', 'lead_take', 'lead_followup_send'), customer: async (c) => { const r = await mailCustomer(String(c.body.id ?? '')); return r.ok ? { to: r.url! } : refuse('refused', r.message!, 422); }, filter: find('/staff/leads', ['status', 'q', 'source', 'owner', 'days', 'sort']) }
+  acts: { ...dos('lead_merge', 'lead_take', 'lead_followup_send', 'meeting_do'), customer: async (c) => { const r = await mailCustomer(String(c.body.id ?? '')); return r.ok ? { to: r.url! } : refuse('refused', r.message!, 422); }, filter: find('/staff/leads', ['status', 'q', 'source', 'owner', 'days', 'sort']) }
 });
 
 page({
   route: '/staff/leads/:id',
   get: async (c) => {
-    const l = await asStaff<(Lead & { next_step: string | null; typed: Array<{ form: string; about: string | null; at: string; sent: boolean }>; notes: Array<{ at: string; body: string; author: string | null }>; staff: Array<{ id: string; name: string }> }) | null>('staff_read', 'lead', { id: idOf(c) });
+    const l = await asStaff<(Lead & { next_step: string | null; write_stop: string | null; offered: { names: string; until: string } | null; call: { starts_at: string; topic: string } | null; typed: Array<{ form: string; about: string | null; at: string; sent: boolean }>; notes: Array<{ at: string; body: string; author: string | null }>; staff: Array<{ id: string; name: string }> }) | null>('staff_read', 'lead', { id: idOf(c) });
     if (!l) return gone();
     return { title: l.name ?? l.phone ?? 'Lead', ...(l.phone ? { bar: [barCall('lead', l.id)] } : {}), blocks: [
-      kv([['Email', l.email ?? 'None'], ['Phone', l.phone ?? 'None'], ['From', `${sourceWords(l, FORM_WORDS)}${l.path ? ` on ${l.path}` : ''}`], ['Came in', when(l.created_at)], ['Status', `${sayState(LEAD_STATE, l.status)}${l.lost_why ? `: ${lostWord(l.lost_why).toLowerCase()}` : ''}`], ['Owner', heldLine(l)], ['Next step', [nextLine(l), l.next_step].filter(Boolean).join('. ') || 'None']]),
+      kv([['Email', l.email ?? 'None'], ['Phone', l.phone ?? 'None'], ['From', `${sourceWords(l, FORM_WORDS)}${l.path ? ` on ${l.path}` : ''}`], ['Came in', when(l.created_at)], ['Status', `${sayState(LEAD_STATE, l.status)}${l.lost_why ? `: ${lostWord(l.lost_why).toLowerCase()}` : ''}`], ['Owner', heldLine(l)], ...(l.offered ? [['Offered to', `${l.offered.names}, until ${when(l.offered.until)}`] as [string, string]] : []), ...(l.call ? [['Booked call', `${when(l.call.starts_at)}, ${CALL_TOPICS[l.call.topic]?.toLowerCase()}`] as [string, string]] : []), ['Next step', [nextLine(l), l.next_step].filter(Boolean).join('. ') || 'None']]),
       ...(l.message ? [p(l.message)] : []),
+      ...(l.email && l.write_stop ? [note('warn', l.write_stop)] : []),
       ...(l.email ? [link('Open in the inbox', `/staff/inbox?c=lead:${l.id}`)] : ['spam', 'merged'].includes(l.status) ? [] : [form('address', 'lead_email_add', 'Save email address', [email('email', 'Their email address', '', req)], { id: l.id })]), ...(l.phone ? [call(c, 'lead', l.id)] : []),
       ...(l.owner_id ? [] : [button('Take it', 'lead_take', { id: l.id })]), ...(l.owner_id && l.owner_id === c.staff?.id ? [button('Give it back', 'lead_give_back', { id: l.id }, { quiet: true })] : []),
       ...(['spam', 'merged'].includes(l.status) ? [] : [h2('What came of it?'), form('outcome', 'lead_outcome', 'Save', [select('how', 'How did you contact them?', pairs(HOWS), 'call'), select('result', 'What happened?', pairs(RESULTS), ''), select('again', 'Contact them again', pairs(AGAIN), ''), select('lost_why', 'Why, when it is lost', [['', 'Not lost'], ...pairs(LOST)], ''), long('note', 'Note (optional)')], { id: l.id })]),

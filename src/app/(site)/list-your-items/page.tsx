@@ -25,6 +25,7 @@ export default async function ListYourItems() {
       <CategoryTiles categories={b.categories} />
       <p>A cottage, a boat, a jet ski or a driving service? <Link href="/list-your-items/stays-and-boats">See how those are listed</Link></p>
       <h2>Have questions first?</h2>
+      {setting(b, 'meetings_on', false) ? <p><Link href="/book-a-call">Choose a time and we call you</Link></p> : null}
       <div className="card narrow"><LeadForm form="lister" path="/list-your-items" cta="Ask about listing" ask="What would you like to list?" /></div>
     </Page>
   );

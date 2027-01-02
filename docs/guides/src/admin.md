@@ -40,6 +40,7 @@ As an Admin you see every staff page plus the Admin section. Start at Setup: it 
 5. Offers by email (rent again, new listings near you, a code that ends) follow the switch of **Greetings**. They go only to people who said yes, and only when our mailing address is in Settings.
 6. The **Leads** group in Settings turns on or off the leads from unsent forms, the email to finish a form and the phone box on photos. It also sets the waiting times, the number of free photos and **Skip for now**.
 7. Two switches in Settings are worth knowing: the Almash account button on the sign-in page, and the photos of a shop's own website on its items.
+8. Three more in the **Leads** group: offer a new lead to Sales in turns (off), let people book a call with us (off), and call a person who left only a number before you write (on). Before people can book, write the hours under **Leads**, **Booked calls**.
 
 ## Categories and the lister form {#catalogue}
 1. Open **Categories**, change a name, blurb or examples and press **Save**.

@@ -17,7 +17,7 @@ import { paymentsReady } from '@/integrations/payments';
 const RENTER_CODES = /^(renter_|rent_request_(received|accepted|declined)|rent_offer_ready|rental_|account_)/;
 /** The link of these opens a document by itself, so it is only in the email: the updates on an account page belong to whoever
  *  registered the address, who may not have proven it. */
-const PRIVATE_LINK = /^document_/;
+const PRIVATE_LINK = /^(document|call)_/;
 async function mailBrand(code: string, data: Record<string, unknown>): Promise<MailBrand | null> {
   if (data._brand && typeof data._brand === 'object') return data._brand as MailBrand;
   if (!RENTER_CODES.test(code) || data.role === 'lister' || code.startsWith('account_')) return null;

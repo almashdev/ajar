@@ -6,6 +6,8 @@ import { asStaff } from '@/server/staff';
 import { said } from '@/lib/db/repo';
 import { inDays, todayIso } from '@/lib/dates';
 import { day, money, when } from '@/lib/format';
+import { FINDER_STATE } from '@/features/leads/names';
+import type { Finders } from '@/app/staff/finders/page';
 import { SALE_WORDS, type SaleStatus } from '@/lib/sale';
 import { VIEWS, isDay, isView, ledgerTables } from '@/features/staff/ledger';
 import { REPORTS, isReport, reportTables } from '@/features/staff/reports';
@@ -152,6 +154,17 @@ page({
 });
 
 interface Co { id: string; name: string; legal_name: string | null; tax_number: string | null; net_days: number; credit_limit_cents: number; open_cents: number; status: string; created_at: string; members: number; owner: string | null; note: string | null; to_invoice: number }
+// members who bring listers for a fixed fee (0292): read here, settled on the website
+page({
+  route: '/staff/finders',
+  get: async () => {
+    const d = await asStaff<Finders>('staff_read', 'lead_finders');
+    return { title: 'Lead finders', blocks: [quiet('Members who bring us businesses that want to list. They get a fixed fee for each one that lists.'), website('Add a lead finder, and write down a fee that was paid,'),
+      list(d.rows.map((r) => ({ id: r.id, title: r.business, detail: `${r.finder} · ${day(r.created_at)} · ${r.state === 'ready' ? 'the fee is to be paid' : FINDER_STATE[r.state]}${r.why ? `: ${r.why}` : ''}`, trailing: money(r.fee_cents) })), 'Nobody was brought yet.', 'Businesses they brought'),
+      list(d.finders.map((f) => ({ id: f.id, title: f.active ? f.name : `${f.name} (stopped)`, detail: `${f.email} · ${f.brought} brought, ${f.won} listed`, trailing: money(f.fee_cents) })), 'No lead finder yet.', 'Lead finders')] };
+  }
+});
+
 const CO: Record<string, string> = { pending: 'Waiting for approval', approved: 'Approved', on_hold: 'On hold', closed: 'Closed' };
 page({
   route: '/staff/companies',
