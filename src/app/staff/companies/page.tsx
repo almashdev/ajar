@@ -18,7 +18,7 @@ export default async function Companies() {
     <h1>Business accounts</h1>
     <p className="muted">One invoice a month, issued on the 1st. A company 15 days overdue is on hold until it pays.</p>
     <Table label="Companies" head={['Company', 'Owner', 'Tax number', 'Team', 'State', 'Terms', 'Unpaid', 'Since']} empty="No business accounts yet."
-      rows={d.rows.map((c) => [`${c.name}${c.legal_name ? ` (${c.legal_name})` : ''}`, c.owner ?? '', c.tax_number ?? '', String(c.members), `${STATUS[c.status] ?? c.status}${c.note ? `: ${c.note}` : ''}`,
+      ids={d.rows.map((r) => r.id)} rows={d.rows.map((c) => [`${c.name}${c.legal_name ? ` (${c.legal_name})` : ''}`, c.owner ?? '', c.tax_number ?? '', String(c.members), `${STATUS[c.status] ?? c.status}${c.note ? `: ${c.note}` : ''}`,
         `Net ${c.net_days}, limit ${money(c.credit_limit_cents)}`, `${money(c.open_cents)}${c.to_invoice ? `, ${c.to_invoice} to invoice` : ''}`, day(c.created_at)])} />
     {can && d.rows.length ? <>
       <h2>Approve or change terms</h2>
@@ -35,7 +35,7 @@ export default async function Companies() {
     </> : null}
     <h2>Invoices</h2>
     <Table label="Invoices" head={['Invoice', 'Company', 'Issued', 'Due', 'Total', 'State']} empty="No invoices yet."
-      rows={d.invoices.map((i) => [i.number, i.company, day(i.issued_at), day(i.due_on), money(i.total_cents, i.currency), i.status === 'paid' ? `Paid ${day(i.paid_at)}` : i.status === 'void' ? 'Cancelled' : i.overdue ? 'Overdue' : 'Open'])} />
+      ids={d.invoices.map((r) => r.id)} rows={d.invoices.map((i) => [i.number, i.company, day(i.issued_at), day(i.due_on), money(i.total_cents, i.currency), i.status === 'paid' ? `Paid ${day(i.paid_at)}` : i.status === 'void' ? 'Cancelled' : i.overdue ? 'Overdue' : 'Open'])} />
     {can && open.length ? <><h2>Record a payment</h2>
       <Do name="company_paid" label="Record the payment" done="Recorded. The rentals on it are paid and the company was emailed." confirm="Record this invoice as paid in full?">
         <div className="row"><label className="field"><span>Invoice</span><select name="id">{open.map((i) => <option key={i.id} value={i.id}>{i.number}, {i.company}, {money(i.total_cents, i.currency)}</option>)}</select></label>

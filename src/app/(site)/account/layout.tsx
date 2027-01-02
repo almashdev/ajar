@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { headers } from 'next/headers';
 import { redirect } from 'next/navigation';
+import { RowAsked } from '@almash/kit/list/tools';
 import { KeepPlace } from '@almash/kit/ui/keep-place';
 import { api } from '@/lib/db/repo';
 import { currentAccount } from '@/server/account';
@@ -28,7 +29,7 @@ export default async function AccountLayout({ children }: { children: React.Reac
   return (
     <div className="acct">
       <AccountNav status={a.lister_status} unread={unread} />
-      <div className="acct-main"><CheckLine checks={checks} />{children}</div>
+      <div className="acct-main"><CheckLine checks={checks} /><RowAsked />{children}</div>
       {notice}<KeepPlace /><TableCards />
     </div>
   );

@@ -40,13 +40,13 @@ export default async function Sourcing() {
       <h2>Requests</h2>
       <dl className="kv" data-testid="pass-totals"><dt>Requests followed</dt><dd>{q.asked}</dd><dt>Passed on</dt><dd>{q.passed_on} {q.passed_on === 1 ? 'time' : 'times'}</dd><dt>Answered with a yes</dt><dd>{q.answered}</dd><dt>Waiting now</dt><dd>{q.waiting}</dd></dl>
       {q.finish.length ? <><h3>Bookings to finish</h3><p className="small muted">A business said yes. Confirm the pickup and the price with both, then close the To do. Do not give either side the other’s details.</p>
-        <div className="stack">{q.finish.map((f) => <section key={f.chain_id} className="card stack" data-testid="book-finish"><h4 style={{ margin: 0 }}>{f.title}, {dayRange(f.start_date, f.end_date)}</h4>
+        <div className="stack">{q.finish.map((f) => <section key={f.chain_id} data-row={f.chain_id} className="card stack" data-testid="book-finish"><h4 style={{ margin: 0 }}>{f.title}, {dayRange(f.start_date, f.end_date)}</h4>
           <p className="small">{f.renter}{f.renter_phone ? <> · <a href={`tel:${f.renter_phone}`}>{sayPhone(f.renter_phone)}</a></> : null} · <a href={`mailto:${f.renter_email}`}>{f.renter_email}</a></p>
           <p className="small">{f.business}{f.business_phone ? <> · <a href={`tel:${f.business_phone.replace(/[^+0-9]/g, '')}`}>{sayPhone(f.business_phone)}</a></> : null}</p>
           <p className="small muted">{f.needs}</p></section>)}</div></> : null}
       <h3>Shops to phone for a renter</h3>
       <p className="small muted">These renters asked a shop that has not joined, or everyone on Ajar was asked. Phone the nearest shop, then press what it said: the renter is told at once.</p>
-      {q.calls.length ? <div className="stack">{q.calls.map((c) => <section key={c.chain_id} className="card stack" data-testid="lead-call"><h4 style={{ margin: 0 }}>{c.title}, {dayRange(c.start_date, c.end_date)}</h4>
+      {q.calls.length ? <div className="stack">{q.calls.map((c) => <section key={c.chain_id} data-row={c.chain_id} className="card stack" data-testid="lead-call"><h4 style={{ margin: 0 }}>{c.title}, {dayRange(c.start_date, c.end_date)}</h4>
         <p className="small muted">{c.renter} asked {stop(when(c.created_at))} {c.needs}</p>
         <p className="small">{c.renter_phone ? <><a href={`tel:${c.renter_phone}`}>{sayPhone(c.renter_phone)}</a> · </> : null}<a href={`mailto:${c.renter_email}`}>{c.renter_email}</a></p>
         {c.shops.length ? c.shops.map((s) => <div key={s.item_id} className="row"><span>{whoWord(s)} {s.phone ? <a href={`tel:${s.phone.replace(/[^+0-9]/g, '')}`}>{sayPhone(s.phone)}</a> : null}</span>
@@ -57,7 +57,7 @@ export default async function Sourcing() {
       {mail ? <details><summary>See the email</summary><p className="small muted">From {v.from}. Subject: {mail.subject}</p><iframe className="mail-preview" title="The invitation email" sandbox="" srcDoc={mail.html} data-testid="invite-preview" /></details> : null}
       <h2 id="claims">Claims</h2>
       <p className="small muted">{d.claims.length ? 'A shop takes over its page. Most prove it with a link to the address on their own website. For the others: find the phone number on the website of the shop, call it, and ask. Never use a number the person gives you.' : 'No claim yet. "Claim this business" on a shop page starts one.'}</p>
-      <div className="stack">{d.claims.map((c) => <section key={c.id} className="card stack" data-testid="claim-row" data-status={c.status}>
+      <div className="stack">{d.claims.map((c) => <section key={c.id} data-row={c.id} className="card stack" data-testid="claim-row" data-status={c.status}>
         <h3 style={{ margin: 0 }}><Link href={`/shops/${c.slug}`}>{c.business}</Link> <span className={`badge ${c.status === 'check' ? 'warn' : ''}`}>{CLAIM_WORDS[c.status]}</span></h3>
         <p className="small muted">{c.place ? `${c.place} · ` : ''}{when(c.created_at)}</p>
         <p style={{ overflowWrap: 'anywhere' }}>{claimLine(c)}</p>
@@ -67,7 +67,7 @@ export default async function Sourcing() {
       </section>)}</div>
       <h2>Notes about shops</h2>
       {d.notes.length ? <p className="small muted">Check who is asking before you act: call the shop on the phone number of its own website. Only the claim link is sent by email, to the address in the note.</p> : <p className="muted">No note yet. &ldquo;Is this your business?&rdquo; on a shop page sends one here.</p>}
-      <div className="stack">{d.notes.map((n) => <section key={n.id} className="card stack" data-testid="shop-note-row">
+      <div className="stack">{d.notes.map((n) => <section key={n.id} data-row={n.id} className="card stack" data-testid="shop-note-row">
         <h3 style={{ margin: 0 }}>{n.business} <span className={`badge ${n.status === 'open' ? 'warn' : ''}`}>{NOTE[n.status] ?? n.status}</span></h3>
         <p className="small muted">{ASK[n.kind]} · {n.place} · {when(n.created_at)}</p>
         <p>{n.name}, <a href={`mailto:${n.email}`} style={{ overflowWrap: 'anywhere' }}>{n.email}</a>{n.phone ? <> · shop phone {sayPhone(n.phone)}</> : null}{n.message ? <><br />{n.message}</> : null}</p>

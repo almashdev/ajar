@@ -15,7 +15,7 @@ export default async function Currencies() {
     <h1>Currencies</h1>
     <p className="muted">Ajar&rsquo;s base currency is {d.base}. A lister may price in any currency below; renters pay in it and reports add everything up in {d.base} at the rate of the day each rental was paid. {d.auto ? 'Rates are fetched once a day.' : 'Daily fetching is off in Settings, so type the rates here.'}</p>
     <Table label="Currencies" head={['Currency', `For 1 ${d.base}`, 'Rate date', 'Source', 'Listers using it']} empty="Only the base currency is on the list. Add currencies in Settings."
-      rows={d.rows.map((r) => [r.currency, r.per_base === null ? 'No rate yet' : String(Number(r.per_base)), r.day ? day(r.day) : '', r.source ? `${SRC[r.source] ?? r.source}${r.by ? ` (${r.by})` : ''}` : '', String(r.listers)])} />
+      ids={d.rows.map((r) => r.currency)} rows={d.rows.map((r) => [r.currency, r.per_base === null ? 'No rate yet' : String(Number(r.per_base)), r.day ? day(r.day) : '', r.source ? `${SRC[r.source] ?? r.source}${r.by ? ` (${r.by})` : ''}` : '', String(r.listers)])} />
     {(st.role === 'admin' || st.role === 'finance') && d.rows.length ? <><h2>Type today&rsquo;s rate</h2>
       <Do name="fx_set" label="Save the rate" done="Saved. Prices use it from now on.">
         <div className="row"><label className="field"><span>Currency</span><select name="currency">{d.rows.map((r) => <option key={r.currency} value={r.currency}>{r.currency}</option>)}</select></label>
