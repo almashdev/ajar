@@ -12,6 +12,8 @@ import { currentInvestor } from '@/server/investor';
 import { ApiRefusal, find, type Ctx } from './index';
 import { staffExchange, staffSignOut, staffStart } from './staff-signin';
 import { badSegment } from './staff/rules';
+import { pictureRows, type Pics } from './row-photos';
+import { appUrl } from '@/lib/env';
 import { uploadKey } from '@/server/uploads';
 import { glanceCard, glanceOpen } from '@/server/glance';
 import { alertSeen } from '@/server/alert-seen';
@@ -60,6 +62,7 @@ async function body(req: Request): Promise<Record<string, unknown>> {
 }
 
 const LIVE = /^\/account(\/(updates|leads|orders|payouts|requests\/[^/]+))?$/;
+const rowPics: Pics = (ask) => api<Record<string, string>>('listing_pics', ask);
 const signIn = () => new ApiRefusal('auth', 'Sign in to continue.', 401);
 
 async function answer(req: Request, url: URL, segments: string[], call: AppCall): Promise<unknown> {
@@ -113,7 +116,7 @@ async function answer(req: Request, url: URL, segments: string[], call: AppCall)
   if (req.method === 'GET') {
     // the page a staff member opened in the app reads the alerts that point at it, as on the website
     if (staff && (auth === 'staff' || auth === 'admin')) await alertSeen(staff.id, [], query.size ? `${path}?${query}` : path);
-    const doc = await hit.def.get(ctx);
+    const doc = await pictureRows(await hit.def.get(ctx), appUrl(), rowPics);
     // the pages of a member that change by themselves are read again while they are open, as on the website (0294)
     return auth === 'member' && LIVE.test(path) ? { live: 30, ...doc } : doc;
   }
