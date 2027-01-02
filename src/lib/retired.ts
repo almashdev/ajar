@@ -24,5 +24,7 @@ export function retiredSlug(slug: string): string | null {
   const w = world(), near = w.retired(slug) ?? slug, to = w.twins.get(near) ?? near;
   return to === slug ? null : to;
 }
+/** Is this the slug of a place with pages of its own? */
+export const isPlace = (slug: string): boolean => world().names.has(slug);
 /** What a page may call a place, the fullest first ("Windsor, Nova Scotia"): no two places share a name (almash REQ-134). */
 export const namesOf = (p: { slug: string; name: string }): string[] => world().names.get(p.slug) ?? [p.name];

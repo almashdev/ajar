@@ -22,6 +22,7 @@ import { boot, listingRecos, media, setting, type Card } from '@/server/site';
 import { CompareButton } from '@/features/market/Compare';
 import { currentAccount } from '@/server/account';
 import { Crumbs, JsonLd, ListingCard, Notice } from '@/features/site/parts';
+import { CategoryBar } from '@/features/site/CategoryBar';
 import { RentBar } from '@/features/rentals/RentBar';
 import { LookWatch } from '@almash/kit/leads/capture';
 import { Doorway } from '@/features/site/CatIcon';
@@ -158,6 +159,7 @@ export default async function ListingPage({ params, searchParams }: P) {
       {l.lister_items.length ? <><h2>More from {name}</h2><ul className="cards pair" data-testid="lister-items">{l.lister_items.map((c) => <ListingCard key={c.id} c={c} />)}</ul></> : null}
       <Suspense fallback={null}><Recos slug={l.slug} /></Suspense>
       {similar.length ? <><h2>Similar items</h2><ul className="cards pair">{similar.map((c) => <ListingCard key={c.id} c={c} />)}</ul></> : null}
+      <CategoryBar />
     </div>
   );
 }

@@ -16,10 +16,10 @@ export function fitDescription(lead: string, extras: string[]): string {
 /** What the figures on an item page are: where the rental price and the new price come from, in two plain sentences. */
 export const basisText = (rent: string | null | undefined, buy?: string | null): string => `Rental price: ${rent || 'Ajar estimate'}.${buy ? ` New price: ${buy}.` : ''}`;
 /** The first sentence of an item page: the answer to "what does it cost to rent one". */
-export function itemAnswer(o: { w: Words; dayCents: number | null; buyCents: number | null; breakEven: number | null; count: number; /** items of rental shops found for this name */ shops?: number; minCents: number | null; where: string; category: string }): string {
+export function itemAnswer(o: { w: Words; dayCents: number | null; weekCents?: number | null; buyCents: number | null; breakEven: number | null; count: number; /** items of rental shops found for this name */ shops?: number; minCents: number | null; where: string; category: string }): string {
   const live = o.count ? `${o.count} ${o.category} ${o.count === 1 ? 'listing is' : 'listings are'} live ${o.where}, from ${money(o.minCents)} a day.` : o.shops ? `${count(o.shops)} from rental shops ${o.shops === 1 ? 'is' : 'are'} listed on this page or in the search.` : `Nobody has listed ${o.w.many ? 'any' : 'one'} ${o.where} yet. Ask for one: say what you need and when, and people and shops nearby can answer.`;
   if (!o.dayCents) return o.count || o.shops ? `You can rent ${o.w.a} on Ajar from a person or a small business nearby. ${live}` : `Looking for ${o.w.a} to rent? ${live}`;
-  return `Renting ${o.w.a} costs an estimated ${money(o.dayCents)} a day.${o.buyCents && o.breakEven ? ` A new purchase is about ${money(o.buyCents)}, so renting is cheaper for fewer than ${o.breakEven} days of use.` : ''} ${live}`;
+  return `Renting ${o.w.a} costs an estimated ${money(o.dayCents)} a day${o.weekCents ? `, or about ${money(o.weekCents)} a week` : ''}.${o.buyCents && o.breakEven ? ` A new purchase is about ${money(o.buyCents)}, so renting is cheaper for fewer than ${o.breakEven} days of use.` : ''} ${live}`;
 }
 export interface QA { question: string; answer: string }
 export function itemFaq(o: { w: Words; dayCents: number | null; buyCents: number | null; breakEven: number | null; count: number; shops?: number; medianCents: number | null; where: string }): QA[] {
