@@ -134,6 +134,7 @@ test('the price of an extra day, or of a day in a long rental, is not the price 
     ['Daily Rate: $55 Weekend Rate: $100 Weekly Rate: $250', { day: 5500, weekend: 10000, week: 25000 }], ['Daily $45 Weekly $180', { day: 4500, week: 18000 }], ['Daily rate: $18 ($9 additional day) Weekend rate: $30 Weekly rate: $90', { day: 1800, weekend: 3000, week: 9000 }],
     ['45 $ 1 jour', { day: 4500 }], ['45$ 1 jour, 180$ 1 semaine', { day: 4500, week: 18000 }], ['45 $ 1 jour 70 $ 2 jours', { day: 4500 }], ['4 hours $30 daily $45 weekly $180', { day: 4500, week: 18000 }], ['Weekend $70 daily $45', { day: 4500, weekend: 7000 }], ['100$ 7 jours', { week: 10000 }], ['Day 1 $40 each day after $20', { day: 4000 }],
     ['1 day $40, following day $20', { day: 4000 }], ['Daily $40 Next day $20', { day: 4000 }], ['$40/day, $20/day after', { day: 4000 }], ['$20 each extra rental day', {}], ['Second day $20', {}], ['45 $ par jour, 20 $ la journée supplémentaire', { day: 4500 }], ['20 $ par jour de plus', {}],
+    ['1 Day $30 + 1 Day $15 1 Week $110', { day: 3000, week: 11000 }], ['1 Day $25 + Day $15 1 Week $105', { day: 2500, week: 10500 }], ['$45 + tax / day', { day: 4500 }],
     ['$100 per day for up to 3 days, $300 per week', { day: 10000, week: 30000 }],
     ['$45 daily $180 weekly', { day: 4500, week: 18000 }],
   ] as const) assert.deepEqual(pricesIn(t), p, t);
