@@ -75,12 +75,12 @@ export default async function ListingPage({ params, searchParams }: P) {
   const prices: Array<[string, string, string]> = [
     ...(l.rent_mode !== 'hourly' && l.price_day_cents ? [[`A ${unit}`, money(l.price_day_cents, cur), ''] as [string, string, string]] : []),
     ...(l.rent_mode !== 'daily' && l.price_hour_cents ? [['An hour', money(l.price_hour_cents, cur), ''] as [string, string, string]] : []),
-    ...(l.weekend ? [['A weekend', money(l.weekend.cents, cur), `${plural(2, unit)}, next free ${day(l.weekend.start)}`] as [string, string, string]] : []),
+    ...(l.weekend ? [['A weekend', money(l.weekend.cents, cur), `${plural(2, unit)}, next available ${day(l.weekend.start)}`] as [string, string, string]] : []),
     ...(l.price_week_cents ? [['A week', money(l.price_week_cents, cur), `${money(Math.round(l.price_week_cents / 7), cur)} a ${unit}`] as [string, string, string]] : []),
     ...(l.price_month_cents ? [['A month', money(l.price_month_cents, cur), `${money(Math.round(l.price_month_cents / 30), cur)} a ${unit}`] as [string, string, string]] : [])];
   const facts: Array<[string, string]> = [['Category', l.category], ['Condition', CONDITIONS[l.condition] ?? ''], ...l.attributes.map((x): [string, string] => [x.label, x.value === 'yes' ? 'Yes' : x.value === 'no' ? 'No' : x.value]), ...(rents && l.units > 1 ? [['How many', `${l.units} to rent`] as [string, string]] : [])].filter(([, v]) => v) as Array<[string, string]>;
   const asked = rents && live ? itemFaq({ title: l.title, place: l.place, nights: unit === 'night', minDays: l.min_days, deposit: l.deposit_cents ? money(l.deposit_cents, cur) : null, instant: l.instant_book, delivers: Boolean(l.handoff?.delivery), ships: Boolean(l.handoff?.shipping), hourly: l.rent_mode === 'hourly', feePercent: setting<number | undefined>(b, 'renter_fee_percent', undefined) }) : [];
-  const nav = [['about', 'About', true], ['dates', 'Free days', rents && l.rent_mode !== 'hourly'], ['pickup', 'Pickup', true], ['lister', 'The lister', true], ['questions', 'Questions', true], ['reviews', 'Reviews', true]].filter(([, , on]) => on) as Array<[string, string, boolean]>;
+  const nav = [['about', 'About', true], ['dates', 'Available days', rents && l.rent_mode !== 'hourly'], ['pickup', 'Pickup', true], ['lister', 'The lister', true], ['questions', 'Questions', true], ['reviews', 'Reviews', true]].filter(([, , on]) => on) as Array<[string, string, boolean]>;
   return (
     <div className="wrap">
       {live && !l.mine ? <><RememberView id={l.id} place={l.place_id ?? null} /><LookWatch about={`/listing/${l.slug}`} /></> : null}
@@ -127,7 +127,7 @@ export default async function ListingPage({ params, searchParams }: P) {
             {l.rules ? <><h3>Rules from the lister</h3><p className="lp-text">{l.rules}</p></> : null}
             {l.terms || l.store_terms ? <details className="lp-fold"><summary>The lister's rental terms</summary>{l.store_terms ? <p className="lp-text" data-testid="store-terms">{l.store_terms}</p> : null}{l.terms ? <p className="lp-text">{l.terms}</p> : null}<p className="small muted">You sign these with the rental agreement before you pay.</p></details> : null}
           </section>
-          {rents && l.rent_mode !== 'hourly' ? <section id="dates" className="lp-sec" aria-labelledby="dates-h"><h2 id="dates-h">Free days</h2>
+          {rents && l.rent_mode !== 'hourly' ? <section id="dates" className="lp-sec" aria-labelledby="dates-h"><h2 id="dates-h">Available days</h2>
             <AvailabilityCalendar cal={l.calendar} today={today} from={l.available_from} minDays={l.min_days} unit={unit} choose={live && !l.mine} />
             {l.turnaround_days ? <p className="small muted">The lister keeps {plural(l.turnaround_days, 'day')} after each return.</p> : null}</section> : null}
           <section id="pickup" className="lp-sec" aria-labelledby="pickup-h"><h2 id="pickup-h">{l.handoff?.delivery || l.handoff?.shipping ? 'Pickup and delivery' : 'Pickup'}</h2>

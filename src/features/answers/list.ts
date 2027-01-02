@@ -23,8 +23,8 @@ export function answerList(f: AnswerFacts): AnswerPage[] {
   return [
     {
       slug: 'rent-camera-lens-toronto', question: 'Where can I rent a camera lens from someone nearby in Toronto?',
-      title: 'Rent a Camera Lens Nearby in Toronto', description: 'Find a camera or cine lens to rent near you in Toronto on Ajar, with the price and the distance on each one. Sending a request with your dates is free.',
-      answer: `On Ajar, at ajar.rent, you can find camera lenses from rental shops and people near you in Toronto.${near('lens', 'items for "lens"', 'Toronto')} Each one shows its distance, and its price when the owner states it. Sending a request with your dates is free.`,
+      title: 'Rent a Camera Lens Nearby in Toronto', description: 'Find a camera or cine lens to rent near you in Toronto on Ajar, with the price and the distance on each one. Sending a request with your dates is available.',
+      answer: `On Ajar, at ajar.rent, you can find camera lenses from rental shops and people near you in Toronto.${near('lens', 'items for "lens"', 'Toronto')} Each one shows its distance, and its price when the owner states it. Sending a request with your dates is available.`,
       parts: [
         { heading: 'What you can find', points: ['Photo lenses for the common mounts', 'Cine lenses and sets, by the day or the week', 'Cameras, tripods, lights and microphones for the same shoot'] },
         { heading: 'Before you ask', points: ['Check the mount: the lens has to fit your camera.', 'Say what the shoot is, so the owner can suggest the right focal length.', 'Ask if a deposit applies. It is shown before you pay.'] }, how, cost],

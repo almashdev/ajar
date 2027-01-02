@@ -54,7 +54,7 @@ const addonsOf = (fd: FormData) => Object.fromEntries([...fd.entries()].filter((
 const tipOf = (fd: FormData) => { const c = String(fd.get('tip_choice') ?? 'none'); return /^\d{1,3}$/.test(c) ? { tip_percent: c } : c === 'custom' ? { tip: String(fd.get('tip_amount') ?? '').slice(0, 12) } : {}; };
 const lowUnits = async (l: Record<string, unknown> | null | undefined) => { if (l) await sendEmail('lister_low_units', String(l.email), l); };
 /** The price of a rental for the renter, as they choose days or hours (the renter's side only). */
-export interface QuoteOk { days: number; billable_days: number | null; hours: string | null; units: number; price_adjust_percent?: number; subtotal_cents: number; renter_fee_cents: number; tax_cents: number; total_cents: number; deposit_cents: number; currency: string; free_units: number; closed: string[]; rental_cents?: number; addons?: Array<{ id: string; name: string; qty: number; cents: number }>; addons_cents?: number; tip_cents?: number; /** when the days are taken: the nearest free ones, and similar items that are free */ near?: Array<{ start: string; end: string }>; like?: Array<{ slug: string; title: string; price_day_cents: number; currency: string }> }
+export interface QuoteOk { days: number; billable_days: number | null; hours: string | null; units: number; price_adjust_percent?: number; subtotal_cents: number; renter_fee_cents: number; tax_cents: number; total_cents: number; deposit_cents: number; currency: string; free_units: number; closed: string[]; rental_cents?: number; addons?: Array<{ id: string; name: string; qty: number; cents: number }>; addons_cents?: number; tip_cents?: number; /** when the days are taken: the nearest free ones, and similar items that are available */ near?: Array<{ start: string; end: string }>; like?: Array<{ slug: string; title: string; price_day_cents: number; currency: string }> }
 export type Quote = QuoteOk | { error: string };
 export async function priceFor(p: { slug: string; start: string; end: string; units: string; hours: string; addons?: Record<string, number>; tip_percent?: string; tip?: string }): Promise<Quote | null> {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(p.start) || !/^\d{4}-\d{2}-\d{2}$/.test(p.end)) return null;
@@ -62,14 +62,14 @@ export async function priceFor(p: { slug: string; start: string; end: string; un
   try { return (await api<QuoteOk | null>('quote', { slug: p.slug.slice(0, 120), start: p.start, end: p.end, units: p.units, hours: p.hours, tip_percent: /^\d{1,3}$/.test(p.tip_percent ?? '') ? p.tip_percent : '', tip: String(p.tip ?? '').slice(0, 12),
     addons: Object.fromEntries(Object.entries(p.addons ?? {}).filter(([k, v]) => /^[0-9a-f-]{36}$/.test(k) && Number.isInteger(v) && v > 0 && v <= 50).slice(0, 20).map(([k, v]) => [k, String(v)])) })) ?? { error: 'Those dates cannot be priced. Check them and try again.' }; } catch (e) { return { error: said(e) }; }
 }
-/** The lister takes back an offer nobody has answered: the days are free again and the renter is told. */
+/** The lister takes back an offer nobody has answered: the days are available again and the renter is told. */
 export async function withdrawOffer(fd: FormData): Promise<Result> {
   const a = await currentAccount();
   if (!a) return { ok: false, message: 'Sign in to continue.' };
   try {
     const r = await api<{ notices: Notice[] }>('request_offer_withdraw', { account_id: a.id, id: String(fd.get('id')), note: String(fd.get('note') ?? '').slice(0, 500) });
     await sendAll(r.notices);
-    return { ok: true, message: 'Taken back. The renter has been told and the days are free again.' };
+    return { ok: true, message: 'Taken back. The renter has been told and the days are available again.' };
   } catch (e) { return { ok: false, message: said(e) }; }
 }
 async function afterAnswer(r: Answered & { low_units?: Record<string, unknown> | null }) {
