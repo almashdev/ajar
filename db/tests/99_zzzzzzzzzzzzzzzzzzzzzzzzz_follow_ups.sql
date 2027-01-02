@@ -64,6 +64,17 @@ select test.eq('nor one that waits for a person', (select count(*) from app._age
 -- late ones are told, once, and the To do closes
 select app._agent_follow_watch(:'noon'::timestamptz + interval '4 days'); select app._agent_follow_watch(:'noon'::timestamptz + interval '4 days');
 select test.eq('late follow-ups make one To do', (select count(*) from app.todo where source = 'agent_handback:support:follow_ups_late' and done_at is null), 1::bigint);
+-- the round of the agents is silent: the site's own minute tick tells it (0286)
+begin;
+update app.todo set done_at = now() where source = 'agent_handback:support:follow_ups_late' and done_at is null;
+update app.agent_setting set swept_at = :'noon'::timestamptz + interval '4 days' - interval '5 minutes';
+select app.reply_watch(:'noon'::timestamptz + interval '4 days');
+select count(*) as tick_early from app.todo where source = 'agent_handback:support:follow_ups_late' and done_at is null \gset
+update app.agent_setting set swept_at = :'noon'::timestamptz + interval '4 days' - interval '1 hour';
+select app.reply_watch(:'noon'::timestamptz + interval '4 days'); select app.reply_watch(:'noon'::timestamptz + interval '4 days');
+select count(*) as tick_late from app.todo where source = 'agent_handback:support:follow_ups_late' and done_at is null \gset
+rollback;
+select test.eq('the minute tick leaves it to the agents while they run, and makes one To do when they are silent', :'tick_early' || ' ' || :'tick_late', '0 1');
 update app.lead set status = 'lost' where email like '%@example.test';
 select app._agent_follow_watch(:'noon'::timestamptz + interval '4 days');
 select test.eq('which closes when none is late', (select count(*) from app.todo where source = 'agent_handback:support:follow_ups_late' and done_at is null and not exists (select 1 from app._agent_follow_due(:'noon'::timestamptz + interval '4 days'))), 0::bigint);
