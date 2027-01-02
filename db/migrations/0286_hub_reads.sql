@@ -1,4 +1,4 @@
--- 0285_hub_reads: pages the hub could not show yet are on its list (platform REQ-038). See docs/changes/.
+-- 0286_hub_reads: pages the hub could not show yet are on its list (platform REQ-038). See docs/changes/.
 create function pg_temp.patch_fn(p_sig regprocedure, p_old text, p_new text) returns void
 language plpgsql as $$
 declare
@@ -29,4 +29,4 @@ select pg_temp.patch_fn('app.d_checkin_queue(jsonb)'::regprocedure, $o$jsonb_agg
 update app.setting set value = '"+16475753377"' where key = 'shared_line_e164' and coalesce(value #>> '{}', '') = '';
 update app.owner_step set done_at = now() where code = 'shared_line' and done_at is null;
 
-update app.schema_marker set version = 285, applied_at = now();
+update app.schema_marker set version = 286, applied_at = now();
