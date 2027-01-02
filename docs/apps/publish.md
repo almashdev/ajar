@@ -1,6 +1,6 @@
 # Publishing the Ajar app: the owner's steps
 
-Everything that can be done in code is done: the app shell (`apps/ajar`), the build workflow (`.github/workflows/apps.yml`), the store text (`apps/ajar/store`), the icons and the site's side (alerts, camera, unlock, links). These steps need the owner's accounts. Nothing here goes into the code: keys and files go into GitHub secrets or the server env file, never the repository.
+Everything that can be done in code is done: the app shell (`apps/ajar`), the build workflow (`.github/workflows/apps.yml`), the store text (`apps/ajar-native/store`), the icons and the site's side (alerts, camera, unlock, links). These steps need the owner's accounts. Nothing here goes into the code: keys and files go into GitHub secrets or the server env file, never the repository.
 
 | Step | Cost | Wait |
 |---|---|---|
@@ -13,7 +13,7 @@ The apps publish from Almash Inc.'s developer accounts (OPEN_QUESTIONS 6). The s
 ## 1. Apple
 
 1. Enroll the company at https://developer.apple.com/programs/enroll/ (needs the company's D-U-N-S number; Apple's lookup finds or requests it).
-2. In App Store Connect, My Apps, New App: platform iOS, name **Ajar**, bundle id `rent.ajar.app`, language English (Canada).
+2. In App Store Connect, My Apps, New App: platform iOS, name **Ajar: Rent Anything Nearby**, bundle id `rent.ajar.app`, language English (Canada).
 3. Users and Access, Integrations, App Store Connect API: create a key with the App Manager role. Note the key id and the issuer id and download the `.p8` file once.
 4. Your Team ID is under Membership details.
 

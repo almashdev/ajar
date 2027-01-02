@@ -47,5 +47,18 @@ export async function GET(req: Request) {
     const d = await door<{ key: string; type: string } | null>(s.id, 'staff_do', 'shop_claim_doc', { id }).catch(() => null);
     return d ? send(d.key, d.type) : no('Not found', 404);
   }
+  if (kind === 'receipt') {
+    const id = q.get('id') ?? '';
+    if (!/^[0-9a-f-]{36}$/.test(id)) return no('Not found', 404);
+    const d = await door<{ key: string; type: string } | null>(s.id, 'staff_read', 'expenses', { file: id }).catch(() => null);
+    return d ? send(d.key, d.type) : no('Not found', 404);
+  }
+  if (kind === 'listerdoc') {
+    const id = q.get('id') ?? '';
+    if (!/^[0-9a-f-]{36}$/.test(id)) return no('Not found', 404);
+    // the door checks the role and writes in the log who opened it
+    const d = await door<{ key: string; type: string } | null>(s.id, 'staff_do', 'lister_document_file', { id }).catch(() => null);
+    return d ? send(d.key, d.type) : no('Not found', 404);
+  }
   return no('Not found', 404);
 }

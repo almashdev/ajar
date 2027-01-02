@@ -1,4 +1,5 @@
 import type { Block, Item } from '@almash/kit/native-app/view';
+import type { ProgramTerms } from '@/features/people/words';
 import { api } from '@/lib/db/repo';
 import { STATUS_WORDS, REVIEW_WORDS, day, dayRange, endSentence, money, when, perDay } from '@/lib/format';
 import { boot } from '@/server/site';
@@ -20,15 +21,17 @@ view({
   route: '/account', auth: 'member',
   get: async (c) => {
     const a = me(c);
-    const [home, upd, saves, terms, checks, owed] = await Promise.all([
+    const [home, upd, saves, terms, checks, owed, program] = await Promise.all([
       api<{ listings: Array<{ id: string; title: string; status: string; category_id: string | null; price_day_cents: number; review_reason: string | null }>; received: Req[]; sent: Req[] }>('account_home', { account_id: a.id }),
       api<{ unread: number }>('updates', { account_id: a.id, limit: 1 }), api<Record<string, number>>('saved_counts', { account_id: a.id }),
       api<{ notice: { id: number; title: string; summary: string; url: string } | null }>('terms_pending', { account_id: a.id }).catch(() => ({ notice: null })),
-      api<{ checks: Array<{ code: string; level: string; title: string; body: string; fix_url: string; fix_label: string }> }>('data_checks', { account_id: a.id }).catch(() => ({ checks: [] })), stillToPay(a.id)]);
+      api<{ checks: Array<{ code: string; level: string; title: string; body: string; fix_url: string; fix_label: string }> }>('data_checks', { account_id: a.id }).catch(() => ({ checks: [] })), stillToPay(a.id),
+      a.lister_status === 'approved' ? api<ProgramTerms>('program_terms', { account_id: a.id }) : null]);
     const lister = a.lister_status === 'approved';
     const blocks: Block[] = owedBlocks(owed, owedOn('/account'));
     for (const d of checks.checks) blocks.push({ t: 'panel', tone: d.level === 'block' ? 'bad' : 'warn', title: d.title, blocks: [{ t: 'p', text: d.body }, { t: 'button', label: d.fix_label, to: d.fix_url, kind: 'quiet' }] });
     if (terms.notice) blocks.push({ t: 'panel', title: terms.notice.title, blocks: [{ t: 'p', text: terms.notice.summary }, { t: 'button', label: 'Read the changes', kind: 'quiet', to: terms.notice.url }, button('Got it', 'terms', { id: terms.notice.id }, { kind: 'primary' })] });
+    if (program?.asked) blocks.push({ t: 'panel', title: program.state === 'again' ? 'The program terms changed' : 'Sign the program terms', blocks: [{ t: 'p', text: 'The terms between you and Ajar for renting out your items.' }, { t: 'button', label: 'Read and sign', kind: 'primary', to: '/account/lister-terms' }] });
     if (!a.verified) blocks.push({ t: 'note', tone: 'warn', text: 'Confirm your email to publish listings. Check your inbox for the email from Ajar.' }, button('Send the email again', 'verify'));
     if (a.lister_status === 'pending') blocks.push({ t: 'note', tone: 'accent', text: 'Our team is reviewing your lister profile. Listings go live once it is approved.' });
     if (a.lister_status === 'rejected') blocks.push({ t: 'note', tone: 'bad', text: 'Your lister profile was not approved. Contact the team if you think this is a mistake.' });
@@ -39,10 +42,10 @@ view({
         detail: [l.price_day_cents ? perDay(l.price_day_cents, l.category_id) : '', saves[l.id] ? `Saved by ${saves[l.id]} ${saves[l.id] === 1 ? 'renter' : 'renters'}` : '', l.status === 'review' && l.review_reason ? REVIEW_WORDS[l.review_reason] ?? '' : '', l.status === 'rejected' ? l.review_reason ?? '' : ''].filter(Boolean).join('. ') })) },
       requests('Requests for my items', home.received, 'No requests yet. They arrive here and by email.'),
       requests('My rent requests', home.sent, 'You have not asked to rent anything yet.'),
-      { t: 'list', title: 'Renting out', items: links([['My calendar', '/account/calendar'], ['My payouts', '/account/payouts'], ['My earnings', '/account/earnings'], ['Add many items', '/account/listings/import'], ['Rental history', '/account/history'],
+      { t: 'list', title: 'Renting out', items: links([['My calendar', '/account/calendar'], ['My payouts', '/account/payouts'], ['My earnings', '/account/earnings'], ['Add many items', '/account/listings/import'], ['Rental history', '/account/history'], ...(a.lister_status === 'none' ? [] : [['My documents', '/account/lister-documents']] as Array<[string, string]>),
         ...(lister ? [['Promote my listings', '/account/promote'], ['My store', '/account/store'], ['My plan', '/account/plan'], ['My shop page', '/account/shop'], ['My checklists', '/account/checklists'], ['List from the catalog', '/account/catalog'], ['My pricing', '/account/pricing'], ['My shipping', '/account/shipping'], ['Item labels', '/account/labels'], ['Scan a label', '/account/scan']] as Array<[string, string]> : []),
         [a.lister_status === 'none' ? 'Set up my lister profile' : 'My lister profile', '/become-a-lister']]) },
-      { t: 'list', title: 'My account', items: links([['My profile', '/account/profile'], ['My ID', '/account/id'], ['Wallet', '/account/wallet'], ['Gift cards', '/account/gift-cards'], ['My discounts', '/account/discounts'], ['Quotes', '/account/quotes'], ['Wanted near you', '/account/wanted'], ['Business account', '/account/company'], ['Notifications', '/account/notifications'], ['My privacy and deleting my account', '/account/privacy']]) },
+      { t: 'list', title: 'My account', items: links([['My profile', '/account/profile'], ['Sign-in addresses', '/account/emails'], ['My ID', '/account/id'], ['Wallet', '/account/wallet'], ['Gift cards', '/account/gift-cards'], ['My discounts', '/account/discounts'], ['Quotes', '/account/quotes'], ['Wanted near you', '/account/wanted'], ['Business account', '/account/company'], ['Notifications', '/account/notifications'], ['My privacy and deleting my account', '/account/privacy']]) },
       button('Sign out', 'out'));
     return { title: `Hi ${a.first}`, path: '/account', blocks };
   },

@@ -32,6 +32,8 @@ const wantedLinks = (d: D, o: string, lead: string): Block[] => { const l = Arra
   return l.length ? [...(lead ? [p(lead)] : []), ...l.map((x) => btn(`${String(x.title ?? '')}, ${perDay(Number(x.price_cents ?? 0), x.category_id)}`, `${o}/listing/${String(x.slug ?? '')}`))] : []; };
 
 /** The message a person typed with an offer, an answer or a changed price: always in the email. */
+const DOC_WORDS: Record<string, string> = { ownership: 'the proof of ownership', insurance: 'the insurance', business: 'the business registration' };
+const docWord = (d: D): string => DOC_WORDS[s(d, 'kind')] ?? 'the document';
 const hi = (d: D): string => (d.first ? `Hi ${s(d, 'first')},` : 'Hi,');
 /** Who and where, for a start reminder. The database gives the place only to a person who may read it on the rental page (0264). */
 const startRows = (d: D): Array<[string, string]> => [['Item', s(d, 'title')], [d.start_at ? 'Starts' : 'Day', d.start_at ? when(s(d, 'start_at')) : dayRange(s(d, 'start_date'), s(d, 'start_date'))],
@@ -53,6 +55,11 @@ const saleFacts = (d: D): Block => ({ kind: 'facts', rows: [['Item', s(d, 'title
 const listerMoney = (d: D): Block => { const c = s(d, 'currency') || 'CAD'; return { kind: 'facts', rows: [['Item', s(d, 'title')],
   ...(d.subtotal_cents ? [['Rental price', money(n(d, 'subtotal_cents'), c)], ['Ajar commission', money(n(d, 'commission_cents'), c)]] as Array<[string, string]> : []), ['You keep', money(n(d, 'lister_earnings_cents'), c)]] }; };
 
+const DIGEST_WORDS: Record<string, string> = { requests: 'New rent requests', booked: 'Rentals booked', picked_up: 'Picked up', returned: 'Returned', cancelled: 'Cancelled', claims: 'New charges for damage and more', ids_sent: 'IDs sent for checking', refunds: 'Refunds asked',
+  payouts_sent: 'Payouts sent', leads: 'New leads', members: 'New members', listings_live: 'New listings live', requests_waiting: 'Requests waiting for an answer', late: 'Late to come back', pickups_next: 'Pickups tomorrow', returns_next: 'Returns tomorrow',
+  listings_review: 'Listings to review', ids_waiting: 'IDs to check', claims_open: 'Open charges to decide', refunds_waiting: 'Refunds waiting for approval', payouts_stuck: 'Payouts held or failed', disputes_open: 'Open card disputes', leads_new: 'Leads nobody answered yet' };
+const digestRows = (d: D): Array<[string, string]> => (Array.isArray(d.lines) ? (d.lines as Array<{ key?: string; n?: number; before?: number }>) : []).filter((x) => DIGEST_WORDS[x.key ?? '']).map((x) => [DIGEST_WORDS[x.key!]!, `${Number(x.n ?? 0)}${x.before === undefined ? '' : ` (week before: ${Number(x.before)})`}`]);
+
 const AREA_WORDS: Record<string, string> = { listings: 'listings', rentals: 'rentals', payments: 'payments', users: 'members and leads', content: 'content', settings: 'settings' };
 const LEVEL_WORDS: Record<string, string> = { none: 'no access', read: 'you can see it but not change it', write: 'you can see and change it', role: 'back to what your role allows' };
 const WALLET_WHY: Record<string, string> = { gift: 'our team added credit to your wallet', reimbursement: 'we paid you back into your wallet', refund: 'your refund went to your wallet, as you chose', returned: 'the credit you spent on a cancelled rental is back in your wallet', adjust: 'our team corrected your wallet' };
@@ -61,6 +68,28 @@ const PLAN_NAMES: Record<string, string> = { store_domain: 'own-domain store pla
 const planName = (d: D) => PLAN_NAMES[s(d, 'product')] ?? 'plan';
 const planPage = (d: D) => (s(d, 'product') === 'store_domain' ? '/account/store' : '/account/plan');
 const planWhat = (d: D) => (s(d, 'product') === 'store_domain' ? 'Your store can open on your own domain as soon as its DNS records are found.' : 'Your plan\'s listing limit, lower commission and featured days apply now.');
+
+const callFacts = (d: D): Block => ({ kind: 'facts', rows: [['When', `${when(s(d, 'starts_at'))}, Toronto time`], ['How long', `About ${n(d, 'minutes')} minutes`], ['About', ({ listing: 'Listing your items', renting: 'Renting something' } as Record<string, string>)[s(d, 'topic')] ?? 'Your question']] });
+
+const changeDays = (d: D): Array<[string, string]> => (s(d, 'old_start') !== s(d, 'start_date') || s(d, 'old_end') !== s(d, 'end_date') ? [['Days now', dayRange(s(d, 'old_start'), s(d, 'old_end'))], ['Days asked', dayRange(s(d, 'start_date'), s(d, 'end_date'))]] : [['Days', dayRange(s(d, 'start_date'), s(d, 'end_date'))]]);
+const changeRows = (d: D, to: 'renter' | 'lister'): Block => { const c = s(d, 'currency') || 'CAD', now = money(n(d, 'old_cents'), c), then = money(n(d, 'new_cents'), c);
+  return { kind: 'facts', rows: [['Item', s(d, 'title')], ...changeDays(d), ...(to === 'renter' ? [['Total now', now], ['New total', then]] : [['You keep now', now], ['You would keep', then]]) as Array<[string, string]>] }; };
+/** Somebody asks for other days or another price: the other side says yes or no on the rental page. */
+function changeAsked(d: D, o: string, to: 'renter' | 'lister'): Omit<EmailDoc, 'category'> {
+  const who = d.by === 'staff' ? 'Our team' : d.by === 'renter' ? 'Your renter' : 'The lister', diff = n(d, 'new_cents') - n(d, 'old_cents');
+  return { subject: `${d.again ? 'Still waiting for you' : `${who} asks for a change`}: ${s(d, 'title')}`, preheader: `Answer by ${when(s(d, 'expires_at'))}`, heading: d.again ? 'A change still waits for your answer' : 'Can this rental change?',
+    blocks: [p(`${hi(d)} ${who === 'Our team' ? 'our team' : who === 'The lister' ? 'the lister' : 'your renter'} asks to change rental ${s(d, 'number')}. Nothing changes until you say yes.`), ...noteBlock(d), changeRows(d, to),
+      ...(to === 'renter' && diff ? [p(diff > 0 ? `If you say yes, ${money(diff, s(d, 'currency') || 'CAD')} more shows under Still to pay. Nothing is charged by itself.` : 'If you say yes, our team checks the refund for the difference before it is sent.')] : []),
+      p(`Answer by ${endSentence(when(s(d, 'expires_at')))} After that the rental stays as it is.`), btn('Say yes or no', `${o}/account/requests/${s(d, 'id')}#change`)] };
+}
+function changeEnded(d: D, o: string, to: 'renter' | 'lister'): Omit<EmailDoc, 'category'> {
+  if (d.how === 'ended') return { subject: `The change you asked for is closed: ${s(d, 'title')}`, preheader: 'The rental changed before there was an answer.', heading: 'The change you asked for is closed',
+    blocks: [p(`${hi(d)} rental ${s(d, 'number')} changed before ${to === 'renter' ? 'the lister' : 'the renter'} answered you, so your ask is closed. Open the rental to see how it stands now.`), btn('Open the rental', `${o}/account/requests/${s(d, 'id')}`)] };
+  const other = to === 'renter' ? 'the lister' : 'the renter', what = d.how === 'declined' ? `${other} did not agree to the change you asked for` : d.how === 'withdrawn' ? 'the change you were asked about was taken back' : d.mine ? `${other} did not answer the change you asked for in time` : 'the time to answer the change you were asked about has passed';
+  return { subject: `Your rental stays as it is: ${s(d, 'title')}`, preheader: `${dayRange(s(d, 'old_start'), s(d, 'old_end'))}`, heading: 'Your rental stays as it is',
+    blocks: [p(`${hi(d)} ${what}. Rental ${s(d, 'number')} goes on as booked.`), { kind: 'facts', rows: [['Item', s(d, 'title')], ['Days', dayRange(s(d, 'old_start'), s(d, 'old_end'))]] },
+      ...(d.mine ? [p('You can write a message on the rental page to agree on something else.')] : []), btn('Open the rental', `${o}/account/requests/${s(d, 'id')}`)] };
+}
 
 type Make = (d: D, o: string) => Omit<EmailDoc, 'category'> & { category?: EmailDoc['category'] };
 /** What a cancellation gives back, to the card and to the wallet (older callers name only the whole amount: the card). */
@@ -109,6 +138,23 @@ export const TEMPLATES: Record<string, Make> = {
     blocks: [p(`Hi ${s(d, 'first')}, our team found a few details on your Ajar account that need a look:`), ...(Array.isArray(d.items) ? d.items : []).slice(0, 12).map((x) => p(String(x))), btn('Open my account', `${o}/account`), small('Each detail on your account page has a button that fixes it. Reply to this email if anything is unclear.')] }),
   account_sign_in_link: (d, o) => ({ subject: 'Your Ajar sign-in link', preheader: 'One tap signs you in.', heading: 'Sign in to Ajar',
     blocks: [p(`Hi ${s(d, 'first')}, use the button to sign in.`), btn('Sign in', `${o}/sign-in/link?token=${s(d, 'token')}`), small('The link works once and lasts 20 minutes.')] }),
+  // 0293: a link to another address of a member, what came of it, a lister's documents and the program terms
+  account_email_confirm: (d, o) => ({ subject: 'Confirm this address for your Ajar account', preheader: 'One step is left.', heading: 'Is this your address?',
+    blocks: [p(`Hi ${s(d, 'first')}, the member who signs in to Ajar as ${s(d, 'main')} wants to use this address too. Open the link in the browser where you are signed in, and choose how.`), btn('Go on', `${o}/account/link/${s(d, 'token')}`), small('The link works once and lasts an hour. If this was not you, do nothing: nothing changes.')] }),
+  account_email_changed: (d, o) => ({ subject: d.how === 'main' ? 'Your Ajar sign-in address was changed' : 'A second address was added to your Ajar account', preheader: 'If this was you, there is nothing to do.', heading: d.how === 'main' ? 'Your sign-in address was changed' : 'A second address was added',
+    blocks: [p(`Hi ${s(d, 'first')}, ${d.how === 'main' ? 'you sign in to Ajar with a new address from now on. The old one goes on working for now.' : 'you can sign in to Ajar with a second address now.'}`), { kind: 'facts', rows: d.how === 'main' ? [['Before', s(d, 'old')], ['Now', s(d, 'new')]] : [['Main address', s(d, 'old')], ['Second address', s(d, 'new')]] },
+      p('If this was you, there is nothing to do. If it was not, reset your password now with the address you know, then reply to this email: we put your account right.'), btn('See my addresses', `${o}/account/emails`)] }),
+  account_joined: (d, o) => ({ subject: 'Your two Ajar accounts are one now', preheader: 'Everything is in one place.', heading: 'Your accounts are joined',
+    blocks: [p(`Hi ${s(d, 'first')}, ${d.by_team ? 'our team joined your two Ajar accounts, as you asked' : 'you joined your two Ajar accounts'}. Your rentals, listings, reviews and credit are in one place.`), { kind: 'facts', rows: [['Your account', s(d, 'main')], ['Also signs you in', s(d, 'other')]] },
+      p('If you did not ask for this, reply to this email now.'), btn('Open my account', `${o}/account`)] }),
+  lister_document_approved: (d, o) => ({ subject: `Approved: ${docWord(d)}`, preheader: 'Our team looked at your document.', heading: 'Your document is approved',
+    blocks: [p(`Hi ${s(d, 'first')}, thank you. Our team looked at ${docWord(d)} you sent, and it is approved.${d.until ? ` It is good until ${day(s(d, 'until'))}.` : ''}`), btn('See my documents', `${o}/account/lister-documents`)] }),
+  lister_document_returned: (d, o) => ({ subject: `Please send it again: ${docWord(d)}`, preheader: s(d, 'reason'), heading: 'One thing to change',
+    blocks: [p(`Hi ${s(d, 'first')}, our team looked at ${docWord(d)} you sent and needs a change:`), { kind: 'quote', text: s(d, 'reason') }, btn('Send it again', `${o}/account/lister-documents`), small('Reply to this email if anything is unclear.')] }),
+  lister_document_expiring: (d, o) => ({ subject: d.over ? `Ran out: ${docWord(d)}` : `Runs out soon: ${docWord(d)}`, preheader: 'Send the new one when you have it.', heading: d.over ? 'Your document ran out' : 'Your document runs out soon',
+    blocks: [p(`Hi ${s(d, 'first')}, ${docWord(d)} you sent us ${d.over ? 'ran out' : 'runs out'} on ${day(s(d, 'until'))}. Send the new one when you have it.`), btn('Send the new one', `${o}/account/lister-documents`)] }),
+  lister_terms_reminder: (d, o) => ({ subject: d.again ? 'The Ajar program terms changed: please sign again' : 'Please sign the Ajar program terms', preheader: 'It takes a few minutes.', heading: d.again ? 'The program terms changed' : 'Your program terms are waiting',
+    blocks: [p(`Hi ${s(d, 'first')}, ${d.again ? 'the terms between you and Ajar for renting out your items changed. Please read the new ones and sign again. What you agreed with a renter stays as it is.' : 'please read and sign the terms between you and Ajar for renting out your items.'}`), btn('Read and sign', `${o}/account/lister-terms`), small('You get a signed copy.')] }),
   lister_welcome: (d, o) => ({ subject: d.status === 'approved' ? 'You are a lister on Ajar' : 'We got your lister profile', preheader: 'What happens next.', heading: d.status === 'approved' ? 'You can list now' : 'Thanks, we are reviewing your profile',
     blocks: [p(d.status === 'approved' ? `Hi ${s(d, 'first')}, your lister profile is active. Add your first item: it takes a few minutes from a phone.` : `Hi ${s(d, 'first')}, our team reviews new lister profiles. You can add your items now; they go live as soon as the profile is approved.`), btn('List an item', `${o}/account/listings/new`)] }),
   lister_approved: (d, o) => ({ subject: 'Your Ajar lister profile is approved', preheader: 'Your listings can go live.', heading: 'You are approved',
@@ -234,6 +280,16 @@ export const TEMPLATES: Record<string, Make> = {
   // one email in all about a form that was not sent (almash REQ-123); the form and the page are the person's own
   renter_finish_request: (d, o) => ({ category: 'marketing', unsubscribeUrl: s(d, 'unsubscribe'), subject: d.form === 'signup' ? 'Finish your account' : 'Finish what you started', preheader: 'It takes about a minute.', heading: d.form === 'signup' ? 'Your account is almost ready' : 'You did not send your form',
     blocks: [p(`Hi, you started ${({ rent_request: 'a rent request', item_ask: 'a rent request', wanted: 'a request for an item', signup: 'an account', lister: 'a question about listing' } as Record<string, string>)[s(d, 'form')] ?? 'a message to our team'} and it did not reach us yet.`), btn('Finish it now', `${o}${s(d, 'path') || '/contact'}`), small('Changed your mind? Do nothing: we do not write about it again.')] }),
+  // a booked call (0292): the address was typed by anyone, so no name and none of their words
+  call_booked: (d, o) => ({ subject: `Your call with us: ${when(s(d, 'starts_at'))}`, preheader: 'We call the number you gave.', heading: 'Your call is booked',
+    blocks: [p('Hi, a person on our team calls you at this time. Keep your phone near you.'), callFacts(d), btn('See or cancel the call', `${o}/book-a-call/${s(d, 'meeting_id')}`), small('You can add it to your calendar from that page. You did not ask for a call? Cancel it there and we do not ring.')] }),
+  call_reminder: (d, o) => ({ subject: `Reminder: we call you ${when(s(d, 'starts_at'))}`, preheader: 'We call the number you gave.', heading: 'Your call with us is soon',
+    blocks: [p('Hi, this is a reminder of the call you booked with our team.'), callFacts(d), btn('See or cancel the call', `${o}/book-a-call/${s(d, 'meeting_id')}`)] }),
+  call_cancelled: (d, o) => ({ subject: 'Your call with us is cancelled', preheader: d.by === 'us' ? 'We could not keep this time.' : 'We do not ring.', heading: 'The call is cancelled',
+    blocks: [p(d.by === 'us' ? 'Hi, we could not keep the time of your call. Sorry about that. Choose another time and we call you then.' : 'Hi, you cancelled your call with our team, so we do not ring.'), callFacts(d), btn('Choose another time', `${o}/book-a-call`)] }),
+  // one email to everybody who agreed (0292): a person wrote it, another one approved it
+  promo_mail: (d, o) => ({ category: 'marketing', unsubscribeUrl: s(d, 'unsubscribe'), subject: s(d, 'subject'), preheader: 'From everyone at Ajar.', heading: s(d, 'subject'),
+    blocks: [p(d.name ? `Hi ${s(d, 'name')},` : 'Hi,'), ...s(d, 'body').split(/\n{2,}/).map((x) => p(x.trim())).filter((b) => 'text' in b && b.text), ...(d.code ? [{ kind: 'facts', rows: [['Promo code', s(d, 'code')]] } as Block] : []), btn('See it on Ajar', `${o}${s(d, 'link') || '/rent'}`)] }),
   // a greeting on a holiday (REQ-132): the words are written in Admin; the code and the points show only when this person has them
   holiday_greeting: (d, o) => { const g = d.gift && typeof d.gift === 'object' ? d.gift as { code: string; saves: string; until: string } : null, pts = s(d, 'gift_points');
     return { category: 'marketing', unsubscribeUrl: s(d, 'unsubscribe'), subject: s(d, 'greeting'), preheader: g ? `A small gift inside: ${g.saves}.` : pts ? `A small gift: ${pts}.` : 'From everyone at Ajar.', heading: s(d, 'greeting'),
@@ -414,6 +470,11 @@ export const TEMPLATES: Record<string, Make> = {
     blocks: [{ kind: 'facts', rows: [['Your to dos', String(n(d, 'todos'))], ['Requests waiting for an answer', String(n(d, 'requests_waiting'))], ['Accepted, not paid', String(n(d, 'unpaid'))], ['Pickups today', String(n(d, 'pickups_today'))], ['Returns today', String(n(d, 'returns_today'))],
       ['Listings to review', String(n(d, 'listings_review'))], ['Lister profiles to review', String(n(d, 'listers_pending'))], ['Refunds waiting for approval', String(n(d, 'refunds_waiting'))], ['Deposit holds that failed', String(n(d, 'deposits_failed'))],
       ['Payouts held or failed', String(n(d, 'payouts_stuck'))], ['Open card disputes', String(n(d, 'disputes_open'))], ['New leads', String(n(d, 'leads_new'))]] }, btn('Open today', `${o}/staff`)] }),
+  // the evening and the weekly summary (0294), off by a setting: the database picks the lines of each role (app.staff_digest_keys)
+  staff_evening_digest: (d, o) => ({ category: 'staff', subject: `Your Ajar evening summary, ${day(s(d, 'on_day'))}`, preheader: `${plural(n(d, 'todos'), 'to do')} open.`, heading: `That was today, ${s(d, 'first')}`,
+    blocks: [{ kind: 'facts', rows: [...digestRows(d), ['To dos still open', String(n(d, 'todos'))]] }, btn('Open today', `${o}/staff`)] }),
+  staff_weekly_digest: (d, o) => ({ category: 'staff', subject: `Your week at Ajar: ${dayRange(s(d, 'week_from'), s(d, 'week_to'))}`, preheader: 'Last week in numbers, next to the week before.', heading: 'Last week in numbers',
+    blocks: [p(`Hi ${s(d, 'first')}, this was ${dayRange(s(d, 'week_from'), s(d, 'week_to'))}.`), { kind: 'facts', rows: [...digestRows(d), ['To dos open now', String(n(d, 'todos'))]] }, btn('Open today', `${o}/staff`)] }),
   // the Admin's daily email (0088, kit sql/admin-email-quiet.sql.tmpl): the staff emails held back since the last one, one
   // line per kind with how many more like it. data: first, items [{line, more}], count
   admin_digest: (d, o) => {
@@ -501,13 +562,16 @@ export const TEMPLATES: Record<string, Make> = {
     const left = first ? 'Sign the rental terms and pay the new total to book it. An older payment link no longer works.' : cash ? 'You pay the new total to the lister in cash at pickup.' : billed ? 'The new total goes on your company\'s next invoice.' : d.by_hand ? 'Our team tells you if there is something to settle.'
       : due > 0 ? `You still owe ${money(due, c)}. Pay it on your rental page.` : credit > 0 ? `Our team checks a refund of ${money(credit, c)} for the difference. The answer is on your rental page, and we email you when the money is sent.` : d.plan === 'monthly' && n(d, 'total_cents') < n(d, 'old_total_cents') ? 'The difference comes off your last monthly payments.' : 'There is nothing to pay.';
     return { subject: `${moved ? 'New days or price' : 'The price changed'}: ${s(d, 'title')}`, preheader: `The new total is ${money(n(d, 'total_cents'), c)}.`, heading: 'Your rental changed',
-      blocks: [p(`Hi ${s(d, 'first')}, rental ${s(d, 'number')} was changed.`), ...noteBlock(d), { kind: 'facts', rows: [['Item', s(d, 'title')], ...(moved ? [['Days before', dayRange(s(d, 'old_start'), s(d, 'old_end'))] as [string, string]] : []), ['Days', dayRange(s(d, 'start_date'), s(d, 'end_date'))],
+      blocks: [p(`Hi ${s(d, 'first')}, rental ${s(d, 'number')} was changed${d.agreed ? ', as both sides agreed' : ''}.`), ...noteBlock(d), { kind: 'facts', rows: [['Item', s(d, 'title')], ...(moved ? [['Days before', dayRange(s(d, 'old_start'), s(d, 'old_end'))] as [string, string]] : []), ['Days', dayRange(s(d, 'start_date'), s(d, 'end_date'))],
         ['Total before', money(n(d, 'old_total_cents'), c)], ['New total', money(n(d, 'total_cents'), c)], ...(!first && !cash && !billed && due > 0 ? [['Still to pay', money(due, c)] as [string, string]] : [])] }, p(left),
         btn(first ? 'Sign and pay' : due > 0 && !cash && !billed ? 'Pay what is left' : 'Open my rental', `${o}/account/requests/${s(d, 'id')}${!first && due > 0 && !cash && !billed ? '#owed' : ''}`)] }; },
   lister_price_changed: (d, o) => { const c = cur(d), moved = s(d, 'old_start') !== s(d, 'start_date') || s(d, 'old_end') !== s(d, 'end_date');
-    return { subject: `${moved ? 'New days or price' : 'The price changed'}: ${s(d, 'title')}`, preheader: `You keep ${money(n(d, 'lister_earnings_cents'), c)}.`, heading: 'Our team changed a rental',
-      blocks: [p(`Hi ${s(d, 'first')}, rental ${s(d, 'number')} was changed. The renter was told.`), { kind: 'facts', rows: [['Item', s(d, 'title')], ...(moved ? [['Days before', dayRange(s(d, 'old_start'), s(d, 'old_end'))] as [string, string]] : []), ['Days', dayRange(s(d, 'start_date'), s(d, 'end_date'))],
-        ['You kept before', money(n(d, 'old_earnings_cents'), c)], ['You keep now', money(n(d, 'lister_earnings_cents'), c)]] }, btn('Open the rental', `${o}/account/requests/${s(d, 'id')}`)] }; },
+    return { subject: d.offer ? `We sent an offer for ${s(d, 'title')}` : `${moved ? 'New days or price' : 'The price changed'}: ${s(d, 'title')}`, preheader: `You keep ${money(n(d, 'lister_earnings_cents'), c)}.`, heading: d.offer ? 'Our team sent your renter an offer' : d.agreed ? 'The change is agreed' : 'Our team changed a rental',
+      blocks: [p(d.offer ? `Hi ${s(d, 'first')}, as agreed with you, our team sent an offer for request ${s(d, 'number')}. It is booked when the renter accepts and pays.` : `Hi ${s(d, 'first')}, rental ${s(d, 'number')} was changed${d.agreed ? ', as you and the renter agreed' : ''}. The renter was told.`), { kind: 'facts', rows: [['Item', s(d, 'title')], ...(moved ? [['Days before', dayRange(s(d, 'old_start'), s(d, 'old_end'))] as [string, string]] : []), ['Days', dayRange(s(d, 'start_date'), s(d, 'end_date'))],
+        ...(d.offer ? [] : [['You kept before', money(n(d, 'old_earnings_cents'), c)] as [string, string]]), [d.offer ? 'You keep' : 'You keep now', money(n(d, 'lister_earnings_cents'), c)]] }, btn('Open the rental', `${o}/account/requests/${s(d, 'id')}`)] }; },
+  // 0291: a change to a booked rental that waits for a yes, and how it ended
+  renter_change_asked: (d, o) => changeAsked(d, o, 'renter'), lister_change_asked: (d, o) => changeAsked(d, o, 'lister'),
+  renter_change_ended: (d, o) => changeEnded(d, o, 'renter'), lister_change_ended: (d, o) => changeEnded(d, o, 'lister'),
   renter_balance_due: (d, o) => ({ subject: `Still to pay: ${money(n(d, 'amount_cents'), cur(d))} for ${s(d, 'title')}`, preheader: 'Pay it on your rental page.', heading: 'A charge is still open',
     blocks: [p(`Hi ${s(d, 'first')}, a ${s(d, 'kind_label').toLowerCase()} charge of ${money(n(d, 'approved_cents'), cur(d))} was approved on rental ${s(d, 'number')}. What we could collect did not cover all of it, so ${money(n(d, 'amount_cents'), cur(d))} is still to pay.`),
       ...(d.reason ? [{ kind: 'quote', text: s(d, 'reason') } as Block] : []), btn('Pay now', `${o}/account/requests/${s(d, 'id')}#owed`), small('Think this is wrong? Reply to this email within 14 days.')] }),
@@ -517,6 +581,19 @@ export const TEMPLATES: Record<string, Make> = {
     blocks: [p(`${hi(d)} your e-Transfer for ${s(d, 'reference')} did not work.`), { kind: 'quote', text: s(d, 'reason') },
       { kind: 'facts', rows: [['For', s(d, 'title')], ['Reference', s(d, 'reference')], ['Still to pay', money(n(d, 'amount_cents'), cur(d))], ...(d.pay_by ? [['Pay by', when(s(d, 'pay_by'))] as [string, string]] : [])] },
       p(`We received no money from it. Please pay it again: the page below shows how.${d.pay_by ? ' Without a payment by that time the extra days go back.' : ''}`), btn('See how to pay', `${o}${s(d, 'path')}`)] }),
+  // an e-Transfer the customer reported and nobody found (0290); sent only when etransfer_chase_on is on
+  renter_etransfer_not_found: (d, o) => ({ subject: `We did not find your e-Transfer: ${s(d, 'title')}`, preheader: `${money(n(d, 'amount_cents'), cur(d))} is still to pay.`, heading: 'We did not find your e-Transfer',
+    blocks: [p(`${hi(d)} on ${day(s(d, 'sent_on'))} you told us that your e-Transfer for ${s(d, 'reference')} was on its way. It is not in our account yet.`),
+      { kind: 'facts', rows: [['For', s(d, 'title')], ['Reference', s(d, 'reference')], ['Still to pay', money(n(d, 'amount_cents'), cur(d))], ...(d.send_to ? [['Send it to', s(d, 'send_to')] as [string, string]] : [])] },
+      p('Please look in your bank: was it sent, and to this address? If it was, answer this email with the date and the reference number from your bank. If it was not, the page below shows how to pay.'), btn('See how to pay', `${o}${s(d, 'path')}`)] }),
+  invoice_sent: (d, o) => ({ subject: d.again ? `Reminder: invoice ${s(d, 'number')} from Ajar` : `Invoice ${s(d, 'number')} from Ajar`, preheader: `${money(n(d, 'total_cents'), cur(d))}, to pay by ${day(s(d, 'due_on'))}.`, heading: d.again ? 'A reminder about your invoice' : 'Your invoice',
+    blocks: [p(`${hi(d)} ${d.again ? `invoice ${s(d, 'number')} is not paid yet.${d.overdue ? ` It was due on ${endSentence(day(s(d, 'due_on')))}` : ''} Did you pay it already? Thank you, then answer this email with the date.` : `here is invoice ${s(d, 'number')}. You can read it, print it and pay it on the page below.`}`),
+      { kind: 'facts', rows: [['Invoice', s(d, 'number')], ['Total', money(n(d, 'total_cents'), cur(d))], ['Pay by', day(s(d, 'due_on'))]] }, ...noteBlock(d), btn('See the invoice and pay', `${o}${s(d, 'path')}`), small('Is something wrong on it? Answer this email.')] }),
+  invoice_paid: (d, o) => ({ subject: `Thank you: invoice ${s(d, 'number')} is paid`, preheader: `We received ${money(n(d, 'total_cents'), cur(d))}.`, heading: 'Thank you, it is paid',
+    blocks: [p(`${hi(d)} we received your payment for invoice ${s(d, 'number')}.`), { kind: 'facts', rows: [['Invoice', s(d, 'number')], ['Paid', money(n(d, 'total_cents'), cur(d))], ...howRow(d)] }, btn('Open the invoice', `${o}${s(d, 'path')}`)] }),
+  lister_statement: (d, o) => ({ subject: `Your Ajar statement for ${s(d, 'month')}`, preheader: 'What you earned, and what we paid you.', heading: `Your statement for ${s(d, 'month')}`,
+    blocks: [p(`${hi(d)} your statement for ${s(d, 'month')} is ready. It lists each rental, sale and tip, and what we paid you.`), { kind: 'facts', rows: [[n(d, 'net_cents') < 0 ? 'Comes off your next earnings' : 'Still to be paid to you', money(Math.abs(n(d, 'net_cents')), cur(d))]] },
+      btn('Open my statement', `${o}/account/statements/${s(d, 'id')}`), small('Is something wrong? Answer this email.')] }),
   renter_payment_corrected: (d, o) => ({ subject: `We corrected a payment: ${s(d, 'title')}`, preheader: n(d, 'owed_cents') ? `${money(n(d, 'owed_cents'), cur(d))} is open again.` : 'There is nothing to pay.', heading: 'We corrected a payment',
     blocks: [p(`${hi(d)} we had written down a payment of ${money(n(d, 'amount_cents'), cur(d))} for ${s(d, 'reference')}. It is not in our account for that, so we took it off.`),
       { kind: 'facts', rows: [['For', s(d, 'title')], ['Reference', s(d, 'reference')], ['Still to pay', money(n(d, 'owed_cents'), cur(d))]] },

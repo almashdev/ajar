@@ -10,6 +10,7 @@ import { storeHost } from '@/server/store';
 import { settle } from '@/lib/settle';
 import { TermsNotice, type TermsNoticeData } from '@/features/account/Notices';
 import { AccountNav } from '@/features/account/AccountNav';
+import { AccountLive } from '@/features/account/AccountLive';
 import { CheckLine } from '@/features/account/CheckLine';
 import { TableCards } from '@/features/staff/TableCards';
 
@@ -25,12 +26,12 @@ export default async function AccountLayout({ children }: { children: React.Reac
     settle(api<{ notice: TermsNoticeData | null }>('terms_pending', { account_id: a.id }), { notice: null }, 'terms notice'),
     store ? [] : accountChecks(a.id), store ? 0 : unreadUpdates(a.id)]);
   const notice = a.acting ? null : <TermsNotice notice={t.notice} />;
-  if (store) return <><p className="wrap narrow" style={{ paddingTop: 16, marginBottom: 0 }}><Link href="/account">Back to my rentals</Link></p>{children}{notice}<KeepPlace /></>;
+  if (store) return <><p className="wrap narrow" style={{ paddingTop: 16, marginBottom: 0 }}><Link href="/account">Back to my rentals</Link></p>{children}{notice}<KeepPlace /><AccountLive /></>;
   return (
     <div className="acct">
       <AccountNav status={a.lister_status} unread={unread} />
       <div className="acct-main"><CheckLine checks={checks} /><RowAsked />{children}</div>
-      {notice}<KeepPlace /><TableCards />
+      {notice}<KeepPlace /><AccountLive /><TableCards />
     </div>
   );
 }

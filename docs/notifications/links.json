@@ -2,6 +2,7 @@
   "datesAfter": "0274",
   "pages": {
     "/admin/health app.api_tick_health": "it is about the site: the page shows each check",
+    "/admin/health app._slow_pages_todo": "it names the slow pages in its title: this page shows the times",
     "/account app.api_push_test": "it only says that alerts work, there is nothing to open",
     "/staff/alerts app.api_push_result": "it is about the phone: alerts are turned on from here",
     "/staff/money app.payreq_settle": "the link is closed and has no row: the charge is matched on this page",
@@ -10,6 +11,8 @@
     "/terms app.d_terms_publish": "the new terms are this page",
     "/admin/self-healing app.heal_alert_admins": "it is about the site as a whole: the page shows what was fixed and what is open",
     "/staff/sourcing app.invite_watch": "it is about all invitations, no single shop",
-    "/staff/sourcing app.pick_watch": "nothing of this kind exists yet: it is found on this page"
+    "/staff/sourcing app.pick_watch": "nothing of this kind exists yet: it is found on this page",
+    "/staff/statements app.api_tick_books": "it is about every draft of a month: the page lists them, drafts first",
+    "/staff/expenses app.api_tick_books": "it is the monthly look at all of them: the page says what is missing"
   }
 }

@@ -40,6 +40,7 @@ As an Admin you see every staff page plus the Admin section. Start at Setup: it 
 5. Offers by email (rent again, new listings near you, a code that ends) follow the switch of **Greetings**. They go only to people who said yes, and only when our mailing address is in Settings.
 6. The **Leads** group in Settings turns on or off the leads from unsent forms, the email to finish a form and the phone box on photos. It also sets the waiting times, the number of free photos and **Skip for now**.
 7. Two switches in Settings are worth knowing: the Almash account button on the sign-in page, and the photos of a shop's own website on its items.
+8. Three more in the **Leads** group: offer a new lead to Sales in turns (off), let people book a call with us (off), and call a person who left only a number before you write (on). Before people can book, write the hours under **Leads**, **Booked calls**.
 
 ## Categories and the lister form {#catalogue}
 1. Open **Categories**, change a name, blurb or examples and press **Save**.
@@ -69,6 +70,29 @@ As an Admin you see every staff page plus the Admin section. Start at Setup: it 
 2. Press **Publish the notice**. Each person sees it once and confirms it. It cannot be taken back.
 3. The list shows how many people confirmed each notice.
 
+## Program terms for listers {#program-terms}
+> blurb: What a lister signs, and who signed.
+
+1. Open **Program terms**. The text there is a draft. Let a lawyer read it, then press **Publish a new version** and paste their text.
+2. Turn on asking in **Settings**, under Documents to sign. Approved listers then see **Sign the program terms** on their account. Reminders by email have their own switch.
+3. A new version is signed again by everybody. The page shows who signed which version, with the signed copy.
+
+> Good to know: a lister who has not signed can go on renting out. Signing stops nothing.
+
+## Look at an account {#view-as}
+> blurb: See what the member sees and change nothing.
+
+1. Open the member in **Accounts** and press **Look at this account**. Write why.
+2. You see every page as the member does for 15 minutes. Every change is refused. Press **Stop looking** when you are done.
+3. Each look is in the audit log and on the account page.
+
+## Join two accounts {#join}
+> blurb: One person who has two accounts.
+
+1. Best: the member does it. They open **Sign-in addresses** in their account and send a link to the other address. That proves both.
+2. When they cannot, open the account that stays and press **Join with another account**. Enter the other address and read what it holds.
+3. Write how you know that both belong to one person, then press the button. It cannot be undone. Both addresses get an email.
+
 ## Open a member's account {#act-as}
 1. Open the member in **Accounts** and press **Open this account as the member**.
 2. Write why and press **Open the account**. A banner shows on every page while you act as them, for 30 minutes.
@@ -94,7 +118,7 @@ As an Admin you see every staff page plus the Admin section. Start at Setup: it 
 1. In **Settings** under returns: hours before the first late reminder, hours before the final notice, the suggested late claim per day and the most Finance collects alone.
 2. Under reviews: the days before a one-sided review shows.
 3. Under payments: how many times a refused deposit hold is tried by itself. Under rentals: the words that keep a deposit until a person reads the message, next to the usual damage words. A list that cannot be read is refused.
-4. Under rentals: **Extra days** are agreed at once while they are available, unless you turn that off. Set the hours a renter has to pay for them, and the most hours a later return can be.
+4. Under rentals: **Extra days** are agreed at once while they are available, unless you turn that off. Set the hours a renter has to pay for them, and the most hours a later return can be. **Changes to a booked rental: hours the other side has to answer** is how long a proposed change waits for a yes: 24. **Changes to a booked rental: hours before the time runs out that the other side is reminded (0: never)** sends one reminder. It starts at 0.
 5. Under approval: the exact fix a renter reads for each reason an ID is turned down.
 
 ## Pricing limits and quotes {#market}
@@ -150,7 +174,7 @@ Admin and Marketing see **Search Console**: searches, pages and index coverage. 
 7. A payout whose payment was taken back stays on hold. It can be released only after the money is recorded again, or after Finance let it go and decided about the lister's share on Money.
 
 ## Site health {#health}
-1. Open **Site health**. Data, Email and Jobs each show their state. For each job, **Last did work** is when it last sent, saved or changed something: a job can run well and have nothing to do.
+1. Open **Site health**. Data, Email and Jobs each show their state. A failed job stays there until it runs well again. For each job, **Last did work** is when it last sent, saved or changed something: a job can run well and have nothing to do.
 2. A job that keeps failing raises an alert. Fix the cause, then check the page again.
 3. The cars of CarmaCars.ca and the items of Boook.ca are read every few minutes. Each list has a line here. When a list stops, or is suddenly half its size, you get an alert and our pages keep the last good list.
 
@@ -183,6 +207,8 @@ The five are Olivia (customer service), Felix (sales), Gordon (operations), Vict
 1. Staff emails to an Admin come in one daily email at 07:00, except the kinds set to come at once (at most 3 an hour).
 2. Open **Settings**, **Emails to you**, and choose at once, daily email or off for each kind.
 3. Security codes, legal notices, pay and receipts always come at once.
+4. Two more summaries are off until you switch them on in **Settings**, under notices. The evening email tells each role what happened today and what comes tomorrow, at the hour you set. The Monday email shows last week next to the week before. Each role gets its own lines, with numbers only.
+5. In the same group is the calendar invite: emails about a booked rental carry an invite that follows changes and a cancellation. It is on.
 
 ## If something goes wrong {#problems}
 > kind: reference

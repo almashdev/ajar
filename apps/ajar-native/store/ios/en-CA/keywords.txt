@@ -1,1 +1,1 @@
-rent,rental,tools,camera,camping,party,gear,borrow,lend,neighbour,toronto,ontario,equipment
+rental,equipment,camping,tent,borrow,lend,neighbour,toronto,drill,projector,chair,table,hire,gta

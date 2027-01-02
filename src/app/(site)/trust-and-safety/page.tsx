@@ -18,7 +18,7 @@ export default function Trust() {
       <h2>Private contact details</h2>
       <p>Renters and listers never see each other's phone number or email. Messages go through the request page, and contact details typed into a message or a listing are hidden.</p>
       <h2>Payments and deposit holds on Ajar</h2>
-      <p>Renters pay on Ajar by card, and a deposit hold can be placed on the card for the rental. Listers are paid out through our payment processor after the rental closes.</p>
+      <p>Renters pay Ajar, never the lister: by Interac e-Transfer or by card, whichever the payment page offers. With a card, a deposit hold can be placed on it for the rental. Our team pays listers after the rental closes.</p>
       <h2>Who you rent from</h2>
       <p>Ajar is the marketplace; owners rent their own items. Each rental is between the renter and the lister: the lister owns the item, sets the price and rules, and hands it over. Ajar does not own, store, inspect, deliver or insure the items listed.</p>
       <h2>A team that helps both sides</h2>

@@ -351,6 +351,11 @@ try {
   const chatPage = await get('/staff/chat', { cookie: staffCookie });
   ok('staff open the live chat inbox', chatPage.status === 200 && (await chatPage.text()).includes('Live chat'), String(chatPage.status));
   ok('the staff chat route refuses a visitor', (await fetch(`${BASE}/api/staff/chat`, { method: 'POST', headers: { origin: BASE, 'content-type': 'application/json' }, body: JSON.stringify({ action: 'inbox' }) })).status === 401);
+  // one inbox (0289): the same chat waits there, and only staff read it
+  const inboxPost = (cookie) => fetch(`${BASE}/api/staff/inbox`, { method: 'POST', headers: { origin: BASE, 'content-type': 'application/json', ...(cookie ? { cookie } : {}) }, body: JSON.stringify({ action: 'read', what: 'list', tab: 'waiting' }) });
+  const inboxPage = await get('/staff/inbox', { cookie: staffCookie }), inboxList = await inboxPost(staffCookie), inboxText = await inboxList.text();
+  ok('staff open the inbox and the chat waits in it', inboxPage.status === 200 && (await inboxPage.text()).includes('Inbox') && inboxList.status === 200 && inboxText.includes('chat:'), inboxText.slice(0, 200));
+  ok('the inbox refuses a visitor', (await inboxPost()).status === 401);
   const t2 = await (await tickAll()).json();
   ok('the next tick syncs the search figures', t2.jobs.find((j) => j.name === 'search_console')?.ok && (await sql`select last_sync_day is not null as done, clicks from app.gsc_link`)[0].done, JSON.stringify(t2.jobs));
   const scPage = await (await get('/staff/search-console', { cookie: staffCookie })).text();
@@ -362,7 +367,7 @@ try {
   ok('acting as a member shows the banner and the member\'s account', actPage.includes('data-testid="acting"') && /Hi (<!-- -->)?Lena/.test(actPage), actPage.slice(0, 200));
   ok('every call made while acting is audited with the Admin as actor', (await sql`select count(*)::int n from app.audit_log where actor = ${ADMIN.id} and subject = ${lister.id} and action like 'act_as.%'`)[0].n >= 2);
   ok('the act-as cookie alone, without the Admin\'s staff session, opens nothing', (await get('/account', { cookie: `ajar_act_as=${actTok}` })).status === 307);
-  for (const p of ['/staff/documents', '/staff/id-checks', '/staff/companies', '/staff/accounting', '/staff/accounting?view=pl', '/staff/accounting?view=bs', '/staff/accounting?view=gl', '/staff/accounting?view=tax', '/staff/accounting?view=payouts', '/staff/accounting?view=journal', '/staff/sales', '/staff/sales?status=paid', '/staff/currencies', '/admin/checkout-steps', '/staff/reports', '/staff/reports?report=listings', '/staff/reports?report=inventory', '/staff/reports?report=listers', '/staff/reports?report=users', '/staff/wallet', '/staff/catalog', '/staff/quotes', '/staff/pricing', '/staff/collections', '/staff/sponsored', '/staff/stores', '/staff/plans', '/staff/fees', '/staff/book', '/staff/approvals', '/admin/attributes', '/admin/content', '/admin/rental-terms', '/staff/search-console', '/admin/health', '/staff', '/staff/listings', '/staff/listers', '/staff/leads', '/staff/alerts', '/staff/accounts', '/staff/visitors', '/staff/activity', '/staff/scripts', '/staff/guide', '/staff/academy', '/admin/academy', '/admin/deck', `/staff/requests/${req.id}`, `/staff/accounts/${renter.id}`, '/admin', '/admin/settings', '/admin/lister-fields', '/admin/categories', '/admin/game', '/admin/team', '/admin/agents', '/staff/agents', '/admin/audit', '/staff/privacy', '/admin/access', '/staff/claims', '/staff/checklists']) {
+  for (const p of ['/staff/documents', '/staff/lister-documents', '/staff/supplier-quotes', '/admin/lister-terms', '/staff/id-checks', '/staff/companies', '/staff/accounting', '/staff/accounting?view=pl', '/staff/accounting?view=bs', '/staff/accounting?view=gl', '/staff/accounting?view=tax', '/staff/accounting?view=payouts', '/staff/accounting?view=journal', '/staff/sales', '/staff/sales?status=paid', '/staff/currencies', '/admin/checkout-steps', '/staff/reports', '/staff/reports?report=listings', '/staff/reports?report=inventory', '/staff/reports?report=listers', '/staff/reports?report=users', '/staff/wallet', '/staff/catalog', '/staff/quotes', '/staff/pricing', '/staff/collections', '/staff/sponsored', '/staff/stores', '/staff/plans', '/staff/fees', '/staff/book', '/staff/approvals', '/admin/attributes', '/admin/content', '/admin/rental-terms', '/staff/search-console', '/admin/health', '/staff', '/staff/listings', '/staff/listers', '/staff/leads', '/staff/alerts', '/staff/accounts', '/staff/visitors', '/staff/activity', '/staff/scripts', '/staff/guide', '/staff/academy', '/admin/academy', '/admin/deck', `/staff/requests/${req.id}`, `/staff/accounts/${renter.id}`, '/admin', '/admin/settings', '/admin/lister-fields', '/admin/categories', '/admin/game', '/admin/team', '/admin/agents', '/staff/agents', '/admin/audit', '/staff/privacy', '/admin/access', '/staff/claims', '/staff/checklists']) {
     const r = await get(p, { cookie: staffCookie }); ok(`staff page ${p} opens`, r.status === 200, String(r.status));
   }
   // --- the agents (REQ-050, 0149): the page for an Admin and for a staff role, and the runner's address
@@ -813,6 +818,18 @@ try {
     ok('a member token opens no staff or Admin view', (await open('/staff', { token: rentToken })).status === 401 && (await open('/admin', { token: rentToken })).status === 401);
     ok('no staff view offers a refund', (await act(`/staff/requests/${requestId}`, 'refund_ask', {}, st)).status === 400);
     ok('a money setting cannot be changed from the app', (await act('/admin/settings', 'setting_set', { key: 'payout_auto', value_json: 'false' }, st)).status === 403);
+    { // 0291: a quote with what is missing and a draft, and a step put right, from the app
+      const qid = requestId.split('?')[0], qp = `/staff/requests/${qid}/quote`, was = (await sql`select status from app.rent_request where id = ${qid}`)[0].status, text = (x) => JSON.stringify(x.data);
+      await sql`update app.rent_request set status = 'new' where id = ${qid}`;
+      const q = await open(qp, st), seen = await act(qp, 'see', { agreed: 'The lister said yes on the phone' }, st), full = await open(String(seen.data?.to ?? qp), st), draft = await act(qp, 'draft', { agreed: 'The lister said yes on the phone' }, st);
+      ok('the app shows a quote, what is missing, and keeps a draft', text(q).includes('The renter pays') && !text(q).includes('Send the quote') && text(full).includes('Send the quote') && draft.status === 200 && text(await open(qp, st)).includes('Your draft was saved'), [q, seen, draft].map(text).join(' ').slice(0, 900));
+      const days = (await sql`select start_date::text s, end_date::text e from app.rent_request where id = ${qid}`)[0], today = new Date().toISOString().slice(0, 10);
+      await sql`update app.rent_request set status = 'confirmed', start_date = ${today}, end_date = ${today} where id = ${qid}`;
+      const put = await act(`/staff/requests/${qid}`, 'request_step', { id: qid, step: 'picked_up', day: '', time: '', reason: 'It left without a check' }, st), now = (await sql`select status from app.rent_request where id = ${qid}`)[0].status;
+      const back = await act(`/staff/requests/${qid}`, 'request_step', { id: qid, step: 'undo_picked_up', reason: 'It is the wrong rental' }, st);
+      ok('a step is put right and taken back from the app', put.status === 200 && now === 'active' && back.status === 200 && (await sql`select status from app.rent_request where id = ${qid}`)[0].status === 'confirmed', `${JSON.stringify(put)} ${JSON.stringify(back)}`);
+      await sql`update app.rent_request set status = ${was}, start_date = ${days.s}, end_date = ${days.e} where id = ${qid}`;
+    }
     const csv = await act('/staff/requests', 'csv', {}, st);
     const fileAt = String(csv.data?.file?.url ?? '');
     ok('a staff download is a signed link', fileAt.includes('sig='), JSON.stringify(csv).slice(0, 300));
@@ -882,6 +899,10 @@ try {
       ok('a problem is reported from the app, and the team has a to do that opens the rental', bad.status === 200 && (await sql`select url from app.todo where subject = ${`incident:${rid}`}`)[0]?.url === `/staff/requests/${rid}`, JSON.stringify(bad));
       const ask = await act(`/account/requests/${rid}`, 'extend', { id: rid, end: plus(4) }, R), x = (await sql`select status, no_card from app.rental_extension where request_id = ${rid}`)[0];
       ok('free extra days are agreed at once in the app, and nothing is charged', ask.status === 200 && x?.status === 'accepted' && x.no_card === true, JSON.stringify([ask, x]));
+      await sql`delete from app.rental_extension where request_id = ${rid}`;
+      const rp = `/account/requests/${rid}`, price = await act(rp, 'change_price', { end: plus(3) }, L), shown = JSON.stringify((await open(String(price.data?.to ?? rp), L)).data), send = await act(rp, 'change_send', { start: plus(-2), end: plus(3), note: 'Keep it for the weekend' }, L);
+      const askd = (await sql`select id, status from app.rental_proposal where request_id = ${rid}`)[0], reads = JSON.stringify((await open(rp, R)).data), no = await act(rp, 'change_answer', { proposal_id: askd?.id, accept: 'false' }, R);
+      ok('a change is asked for in the app with its price first, and the other side says no there', shown.includes('you would keep') && send.status === 200 && reads.includes('Yes, change it') && no.status === 200 && (await sql`select status, (select end_date::text from app.rent_request where id = ${rid}) e from app.rental_proposal where id = ${askd?.id ?? null}`)[0]?.status === 'declined', JSON.stringify([price, send, no]).slice(0, 500));
       await sql`delete from app.rental_extension where request_id = ${rid}`; await sql`update app.todo set done_at = now() where subject = ${`incident:${rid}`}`;
       await sql`update app.rent_request set status = ${was.status}, paid_at = ${was.paid_at}, start_date = ${was.s}, end_date = ${was.e}, return_by = null, return_agreed_at = null where id = ${rid}`;
     }

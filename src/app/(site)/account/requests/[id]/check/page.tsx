@@ -12,6 +12,8 @@ import { handoverFromLast } from '@/server/actions/trust';
 import { when } from '@/lib/format';
 import { GoodToGo } from '@almash/kit/ready';
 import type { Ready } from '@/features/rentals/deposit';
+import { CheckSerial } from '@/features/handover/Serial';
+import { serialWords } from '@/features/handover/serial-words';
 import { Results, STAGE, type Check, type LastReturn } from '@/features/handover/Results';
 
 // The pickup or return check (Handover, Condition reports, YP-20): the listing's checklist, each item fine or not,
@@ -42,6 +44,10 @@ export default async function CheckPage({ params, searchParams }: P) {
         <Form action={handoverFromLast} submit="This is accurate" busyText="Adding"><input type="hidden" name="id" value={id} /></Form></section> : null}
       {!done ? <section className="card stack" aria-labelledby="ph-h" style={{ marginBottom: 20 }}><h2 id="ph-h" style={{ marginTop: 0 }}>1. Take the photos</h2><p className="small muted">Choose several at once, or take them here. They are sent while you carry on. Take them together, before the item changes hands.</p>
         <CheckPhotos request={id} stage={stage} items={m.items} photos={m.photos.map((ph) => ({ key: ph.key, item: ph.item }))} /></section> : null}
+      {!done ? <details className="card" style={{ marginBottom: 20 }} open={!!m.serial} data-testid="check-serial-box"><summary>Serial number (optional)</summary>
+        <div className="stack" style={{ marginTop: 10 }}><p className="small muted">For an item with a serial number or an IMEI: read it here, so both of you know it is the same item that comes back.</p>
+          {m.serial ? <p className={m.serial_same === false ? 'note bad' : 'note'}>{serialWords(m)}</p> : null}
+          <CheckSerial request={id} stage={stage} serial={m.serial ?? null} /></div></details> : null}
       {!done ? <h2>2. Tick what you see</h2> : null}
       {done ? <Results c={m} title="Your check (complete)" /> : (
         <PhotoForm key={Object.keys(m.results).length ? 'answered' : 'new'} what="check" group={`check:${id}:${stage}`} label={`The ${stage} check of ${h.number}`} href={`/account/requests/${id}/check?stage=${stage}`} go={`/account/requests/${id}`} submit={`Finish the ${stage} check`} busyText="Saving" testId="handover-form"

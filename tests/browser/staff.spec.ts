@@ -1,5 +1,6 @@
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
+import postgres from 'postgres';
 import { test, expect } from '@playwright/test';
 import { pageIsSound, signInRole, signInStaff, state, tick } from './helpers';
 
@@ -7,7 +8,7 @@ import { pageIsSound, signInRole, signInStaff, state, tick } from './helpers';
 // a role), and the screens added after the first release work: the games table, Search Console with the test
 // adapter, site health and a listing's search copy.
 const S = state();
-const PAGES = ['/staff', '/staff/requests', `/staff/requests/${S.request.id}`, '/staff/listings', '/staff/listings?status=published', '/staff/listers', '/staff/leads', '/staff/alerts', '/staff/accounts', `/staff/accounts/${S.lister.id}`, '/staff/visitors', '/staff/activity', '/staff/documents',
+const PAGES = ['/staff', '/staff/requests', `/staff/requests/${S.request.id}`, '/staff/listings', '/staff/listings?status=published', '/staff/listers', '/staff/leads', '/staff/inbox', '/staff/messages', '/staff/alerts', '/staff/accounts', `/staff/accounts/${S.lister.id}`, '/staff/visitors', '/staff/activity', '/staff/documents',
   '/staff/scripts', '/staff/search-console', '/admin', '/admin/settings', '/admin/lister-fields', '/admin/categories', '/admin/attributes', '/admin/content', '/admin/rental-terms', '/staff/book', '/staff/approvals', '/admin/game', '/admin/health', '/admin/team', '/admin/agents', '/staff/agents', '/admin/audit'];
 
 test('the staff portal sends a visitor to the hub and back in as staff', async ({ page }) => {
@@ -81,10 +82,15 @@ test('Search Console: connect in test mode, the next tick brings the figures', a
   await expect(page.getByRole('cell', { name: '/rent/tools' }).first()).toBeVisible();
 });
 test('site health shows the jobs after a tick', async ({ page }) => {
+  // the seeded holds were never at the card company, so one that an earlier test lets go cannot go back there
+  const sql = postgres(process.env.DATABASE_URL!, { max: 1, onnotice: () => {} });
+  await sql`update app.payment set status = 'released' where kind = 'hold' and status = 'authorized' and intent_id like 'int_hold_%'`;
+  await sql.end();
   await signInStaff(page, '/admin/health');
   await tick(page);
   await page.reload();
   await expect(page.getByRole('cell', { name: 'outbox' })).toBeVisible();
+  expect(await page.locator('main .note.bad').allInnerTexts(), 'nothing needs attention').toEqual([]);
   await expect(page.getByText('Every check passes.')).toBeVisible();
 });
 test('Marketing copy for a listing: a short title is refused in plain words, a good one is saved', async ({ page }) => {

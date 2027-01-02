@@ -1,5 +1,6 @@
+import Link from 'next/link';
 import { redirect } from 'next/navigation';
-import { api } from '@/lib/db/repo';
+import { api, said } from '@/lib/db/repo';
 import { requireAccount } from '@/server/account';
 
 // Quick add: start (or pick up) an empty draft and open the one-page form. "List yours" on a wanted request brings the
@@ -10,6 +11,9 @@ export default async function NewListing({ searchParams }: { searchParams: Promi
   const title = one('title'), category = one('category');
   const back = new URLSearchParams({ ...(title ? { title } : {}), ...(category ? { category } : {}) }).toString();
   const a = await requireAccount(`/account/listings/new${back ? `?${back}` : ''}`);
-  const { id } = await api<{ id: string }>('listing_start', { account_id: a.id, title, category_id: category });
-  redirect(`/account/listings/${id}`);
+  let id = '', no = '';
+  try { ({ id } = await api<{ id: string }>('listing_start', { account_id: a.id, title, category_id: category })); } catch (e) { no = said(e, 'The form did not open. Try again in a moment.'); }
+  if (id) redirect(`/account/listings/${id}`);
+  // refused in words: an Admin who only looks at this account starts nothing
+  return <section className="page stack"><h1>List an item</h1><p className="note" role="alert">{no}</p><p><Link className="btn btn--ghost" href="/account/listings">My listings</Link></p></section>;
 }

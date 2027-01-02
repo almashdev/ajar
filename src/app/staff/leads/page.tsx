@@ -7,16 +7,27 @@ import { LeadDashboard } from '@almash/kit/lead-dashboard/view';
 import { rangeOf, type LeadDashboardData } from '@almash/kit/lead-dashboard';
 import '@almash/kit/lead-dashboard/lead-dashboard.css';
 import { gateTotals, heldLine, lostWord, nextLine, sourceWords, type GateDay } from '@almash/kit/leads';
+import { MailAside } from '@almash/kit/mail-in/MailAside';
+import type { MailRow } from '@almash/kit/mail-in/MailList';
+import { mailCustomer } from '@/server/actions/mail-aside';
+import { CallDesk, type Calls } from '@/features/leads/CallDesk';
 import { heatLine, type Heat } from '@/features/leads/heat';
 import { AGE, FORM_WORDS, HOW_IN, SORT, WHOSE } from '@/features/leads/names';
 
 interface Lead { id: string; created_at: string; status: string; source: string; form: string; name: string | null; email: string | null; phone: string | null; message: string | null; owner: string | null; owner_id: string | null; path: string | null; claim_until: string | null; follow_up_at: string | null; last_contact_at: string | null; lost_why: string | null; heat: Heat }
 interface Side { id: string; name: string | null; email: string | null; phone: string | null; source: string; created_at: string }
+interface Offer { id: string; source: string; form: string; path: string | null; about: string | null; by_phone: boolean; created_at: string; until: string | null }
 interface Quiet { id: string; name: string | null; email: string; last_contact_at: string }
 interface Dup { keep: Side; other: Side; same: string }
-export default async function Leads({ searchParams }: { searchParams: Promise<{ status?: string; view?: string; range?: string; source?: string; owner?: string; days?: string; sort?: string; q?: string }> }) {
-  const q = await searchParams, status = q.status ?? '', role = (await requireStaff('/staff/leads')).role, mayDash = role !== 'trust_safety', dash = mayDash && q.view === 'dashboard';
-  const chips = <ul className="chips">{[['', 'Open'], ['new', 'New'], ['contacted', 'Contacted'], ['won', 'Won'], ['lost', 'Lost'], ['spam', 'Spam'], ['merged', 'Merged']].map(([k, l]) => <li key={k}><Link href={k ? `/staff/leads?status=${k}` : '/staff/leads'} aria-current={!dash && k === status ? 'page' : undefined}>{l}</Link></li>)}{mayDash ? <li><Link href="/staff/leads?view=dashboard" aria-current={dash ? 'page' : undefined}>Dashboard</Link></li> : null}</ul>;
+export default async function Leads({ searchParams }: { searchParams: Promise<{ status?: string; view?: string; range?: string; source?: string; owner?: string; days?: string; sort?: string; q?: string; before?: string }> }) {
+  const q = await searchParams, status = q.status ?? '', role = (await requireStaff('/staff/leads')).role, mayDash = role !== 'trust_safety', dash = mayDash && q.view === 'dashboard', mayAside = role === 'admin' || role === 'support', aside = mayAside && q.view === 'aside', calls = mayDash && q.view === 'calls';
+  const chips = <ul className="chips">{[['', 'Open'], ['new', 'New'], ['contacted', 'Contacted'], ['won', 'Won'], ['lost', 'Lost'], ['spam', 'Spam'], ['merged', 'Merged']].map(([k, l]) => <li key={k}><Link href={k ? `/staff/leads?status=${k}` : '/staff/leads'} aria-current={!dash && !aside && !calls && k === status ? 'page' : undefined}>{l}</Link></li>)}{mayDash ? <li><Link href="/staff/leads?view=calls" aria-current={calls ? 'page' : undefined}>Booked calls</Link></li> : null}{mayDash ? <li><Link href="/staff/leads?view=dashboard" aria-current={dash ? 'page' : undefined}>Dashboard</Link></li> : null}{mayAside ? <li><Link href="/staff/leads?view=aside" aria-current={aside ? 'page' : undefined}>Set aside</Link></li> : null}</ul>;
+  if (calls) return <><h1>Leads</h1>{chips}<CallDesk d={await asStaff<Calls>('staff_read', 'meetings')} hours={role !== 'marketing'} /></>;
+  if (aside) {
+    const before = q.before && !Number.isNaN(Date.parse(q.before)) ? q.before : undefined, { rows } = await asStaff<{ rows: MailRow[] }>('staff_read', 'mail_aside', { before });
+    return <><h1>Leads</h1>{chips}<p className="muted">Emails that need no answer, newest first.</p>
+      <MailAside rows={rows} time={when} customer={mailCustomer} older={rows.length === 50 ? `/staff/leads?view=aside&before=${encodeURIComponent(rows[49]!.at)}` : undefined} look={{ list: 'mail-aside', row: 'card', title: 'mail-subject', note: 'small muted', warn: 'badge', body: 'small', main: 'btn sm', empty: 'muted' }} /></>;
+  }
   if (dash) {
     const [d, box] = await Promise.all([asStaff<LeadDashboardData>('staff_read', 'lead_dashboard', { range: rangeOf(q.range) }), asStaff<{ days: GateDay[] }>('staff_read', 'lead_box')]);
     const gates = ([['Photos', 'photos'], ['Calendar', 'dates']] as const).map(([l, g]) => [l, gateTotals(box.days.filter((x) => x.gate === g))] as const);
@@ -25,11 +36,13 @@ export default async function Leads({ searchParams }: { searchParams: Promise<{ 
   }
   const f = { source: q.source ?? '', owner: q.owner ?? '', days: q.days ?? '', sort: q.sort ?? '', q: (q.q ?? '').slice(0, 80) }, picked = Object.values(f).some(Boolean), now = new Date().getTime();
   const pick = (name: keyof typeof f, label: string, list: ReadonlyArray<readonly [string, string]>) => <label className="field"><span>{label}</span><select name={name} defaultValue={f[name]}>{list.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></label>;
-  const [rows, box, dup, silent] = await Promise.all([asStaff<Lead[]>('staff_read', 'leads', { status, ...f }), asStaff<{ waiting: number }>('staff_read', 'lead_box'), asStaff<{ rows: Dup[] }>('staff_read', 'lead_duplicates').catch(() => ({ rows: [] as Dup[] })), role === 'trust_safety' || status ? [] : asStaff<Quiet[]>('staff_read', 'lead_followups')]);
+  const [rows, box, dup, silent, offers] = await Promise.all([asStaff<Lead[]>('staff_read', 'leads', { status, ...f }), asStaff<{ waiting: number }>('staff_read', 'lead_box'), asStaff<{ rows: Dup[] }>('staff_read', 'lead_duplicates').catch(() => ({ rows: [] as Dup[] })), role === 'trust_safety' || status ? [] : asStaff<Quiet[]>('staff_read', 'lead_followups'), role === 'marketing' ? asStaff<Offer[]>('staff_read', 'lead_offers') : []]);
   return (
     <>
       <h1>Leads</h1>
       {chips}
+      {offers.length ? <section className="stack" data-testid="lead-offers"><h2>Your turn</h2>{offers.map((o) => <div className="card stack" key={o.id} data-row={o.id}><p style={{ margin: 0 }}><strong>{sourceWords(o, FORM_WORDS)}{o.path ? `, on ${o.path}` : ''}</strong><br />{o.about || (o.by_phone ? 'They left a phone number.' : 'They left an email address.')}</p>
+        <p className="small muted" style={{ margin: 0 }}>Came in {when(o.created_at)}{o.until && Date.parse(o.until) > now ? `. Yours to take until ${when(o.until)}` : '. Others may take it now too'}</p><Do name="lead_take" values={{ id: o.id }} label="Take it" /></div>)}</section> : null}
       {box.waiting ? <div className="row"><Do name="lead_take" label={`Take the next lead (${box.waiting} waiting)`} variant="" /></div> : null}
       <form method="get" action="/staff/leads" className="lead-filters" data-testid="lead-filters">{status ? <input type="hidden" name="status" value={status} /> : null}
         <label className="field"><span>Search</span><input type="search" name="q" defaultValue={f.q} maxLength={80} placeholder="Name, phone, email or page" /></label>

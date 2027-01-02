@@ -47,6 +47,18 @@ export default async function Money() {
         </Do>
         <Table label="Waiting for an e-Transfer" head={['Reference', 'From', 'Amount', 'Said sent']} empty="Nothing is waiting." ids={waiting.map((r) => r.reference)} rows={waiting.map((w) => [<span key="r">{w.reference}<br /><span className="small muted">{w.what}</span></span>, w.payer ?? '', money(w.amount_cents), w.declined_at ? `Did not work ${when(w.declined_at)}: ${w.declined_why}` : w.sent_at ? when(w.sent_at) : 'Not yet'])} />
       </details> : null}
+      {can ? <details className="card" data-testid="payment-hand"><summary><strong>Record cash, a cheque, a bank transfer or a split payment</strong></summary>
+        <Do name="payment_hand" label="Record it" confirm="Record this payment? It pays each line." done="Recorded. Each line is paid, and the payer gets a receipt by email.">
+          <p className="small muted">Is the money there? Each line takes exactly what is open on it. One payment for several rentals or invoices: use one line for each.</p>
+          <div className="grid2">
+            <label className="field"><span>How it was paid</span><select name="method" required defaultValue="cash"><option value="cash">Cash</option><option value="cheque">Cheque</option><option value="bank">Bank transfer</option><option value="etransfer">e-Transfer</option></select></label>
+            <label className="field"><span>Bank reference or cheque number</span><input name="bank_ref" maxLength={38} autoComplete="off" /></label>
+            <label className="field"><span>Note</span><input name="note" maxLength={300} /></label>
+          </div>
+          {[1, 2, 3, 4].map((n) => <div className="grid2" key={n} role="group" aria-label={`Line ${n}`}><label className="field"><span>Reference {n}</span><input name={`reference_${n}`} required={n === 1} maxLength={20} placeholder={n === 1 ? 'AJ-1001' : ''} list="et-refs" autoComplete="off" /></label><label className="field"><span>Amount {n} (CAD)</span><input name={`amount_${n}`} required={n === 1} inputMode="decimal" /></label></div>)}
+          <label className="check"><input type="checkbox" name="anyway" /> <span>Record it anyway</span> <small>It is not the one a bank email is about.</small></label>
+        </Do>
+      </details> : null}
       {can ? <details className="card" data-testid="etransfer-declined"><summary><strong>An e-Transfer did not work</strong></summary>
         <Do name="etransfer_declined" label="Tell the customer" done="They get an email with the reason and what is still to pay.">
           <div className="grid2">
@@ -82,7 +94,7 @@ export default async function Money() {
       <Table head={['Rental', 'What', 'Amount', 'State', 'Card', 'When', '']} empty="No payments yet." ids={m.payments.map((r) => r.id)} rows={m.payments.map((y) => [
         y.request_id ? <Link key="r" href={`/staff/requests/${y.request_id}`}>{y.reference}</Link> : y.reference, KIND[y.kind] ?? y.kind,
         <span key="a">{money(y.amount_cents)}{y.refunded_cents ? <><br /><span className="small muted">{money(y.refunded_cents)} refunded</span></> : null}</span>,
-        <span key="s" className={`badge ${y.status === 'succeeded' || y.status === 'authorized' ? 'ok' : y.status === 'failed' ? 'bad' : ''}`}>{sayState(PAY_STATE, y.status)}{y.disputed ? ', disputed' : ''}</span>, y.card ?? y.method, when(y.created_at),
+        <span key="s" className={`badge ${y.status === 'succeeded' || y.status === 'authorized' ? 'ok' : y.status === 'failed' ? 'bad' : ''}`}>{sayState(PAY_STATE, y.status)}{y.disputed ? ', disputed' : ''}</span>, y.card ?? HOW[y.method] ?? y.method, when(y.created_at),
         can && y.kind === 'charge' && y.status === 'succeeded' && y.refunded_cents < y.captured_cents && y.request_id ? <Link key="f" className="btn btn--ghost btn--sm ghost sm" href={`/staff/requests/${y.request_id}`}>Refund</Link> : ''])} />
       <p className="small muted">Refunds are made from the rental. Finance refunds up to {money(m.refund_admin_above_cents)} at once; above that, another Admin approves on <Link href="/staff/approvals">Refund approvals</Link>.</p>
       <h2>Payouts to listers</h2>

@@ -3,6 +3,7 @@
 -- site's own tools; who wants to list, whose number it is, the prices, and the weekly work of growth.
 select test.suite('five agents');
 update app.agent_item set status = 'failed' where status in ('queued', 'running'); -- what the files before this one left
+update app.staff set active = true where id in (select staff_id from app.agent_role); -- a file before this one switches the accounts of a role off
 select app._agent_setup_make((select jsonb_object_agg(role, md5(role) || md5(role)) from app.agent_role where gone_to is null));
 insert into app.academy_attempt (staff_id, section_id, correct, total, score_bps, passed, answers)
   select distinct r.staff_id, ps.section_id, 1, 1, 10000, true, '[]'::jsonb from app.agent_role r join app.academy_path p on app._agent_staff_role(r.role) = any (p.roles) join app.academy_path_section ps on ps.path_code = p.code;
@@ -100,6 +101,20 @@ select pg_temp.call('admin', :'i', 'todo', jsonb_build_object('id', test.id('fa:
 select test.ok('a payout To do stays with a person', pg_temp.does('admin', :'i', 'todo_close', jsonb_build_object('id', test.id('fa:pay'))) ~ 'about money');
 select test.throws('and no approval can be set free', $$update app.agent_tool set preview = false where role = 'marketing' and tool = 'catalog_yes'$$, 'agent_tool_preview');
 select pg_temp.op('admin', 'finish', jsonb_build_object('id', :'i', 'result', 'done', 'summary', 'Given to a person.'));
+
+-- ---- the evening: a follow-up that nobody sent waits for the morning, of Felix as of Olivia, and nobody gets it at night
+insert into app.agent_item (role, source, source_ref, kind, title, status) select r, 'routine', 'lead:' || test.id('fa:eve:' || r) || '@follow-1', 'follow_up', 'Follow-up of the evening', 'queued' from unnest(array['support', 'sales']) r;
+select pg_temp.item('sales', 'routine', 'lead:' || test.id('fa:eve:begun') || '@follow-1') as i \gset
+select pg_temp.call('sales', :'i', 'facts', '{}');
+update app.agent_item set status = 'queued' where id = :'i';
+select app._agent_follow_watch(pg_temp.at(15));
+select test.eq('in the afternoon they stay', (select count(*) from app.agent_item where status = 'queued' and source_ref like any (array['lead:' || test.id('fa:eve:support') || '@%', 'lead:' || test.id('fa:eve:sales') || '@%', 'lead:' || test.id('fa:eve:begun') || '@%'])), 3::bigint);
+select app._agent_follow_watch(pg_temp.at(21));
+select test.eq('at nine in the evening none is left, for Sales too', (select string_agg(role, ', ') from app.agent_item where source_ref like any (array['lead:' || test.id('fa:eve:support') || '@%', 'lead:' || test.id('fa:eve:sales') || '@%', 'lead:' || test.id('fa:eve:begun') || '@follow-1'])), null);
+select test.ok('the one that was begun keeps its record', (select status = 'cancelled' and source_ref like '%@evening-%' from app.agent_item where id = :'i'));
+
+-- ---- the page shows the five, with the Admin desk on the card of Operations
+select test.eq('the page has one card for each agent', (select string_agg(x ->> 'name', ', ' order by x ->> 'name') from jsonb_array_elements(app.agent_overview(test.id('fa:admin')) -> 'roles') x), 'Felix, Gordon, Olivia, Skye, Victoria');
 
 -- ---- who wants to list is no customer, whatever they typed
 select test.eq('the form says who wants to list', (select string_agg(coalesce(app._agent_supply(l), 'a customer'), ', ' order by l.form) from app.lead l where l.id in (test.id('fa:lead'), test.id('fa:list'))), 'a customer, somebody who may list their own items');

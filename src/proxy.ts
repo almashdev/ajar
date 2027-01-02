@@ -3,6 +3,7 @@ import { applySecurity } from '@almash/kit/src/security/headers.ts';
 import { crossSiteWriteRefused, CROSS_SITE_REFUSAL, unusedFrameworkPath } from '@almash/kit/src/security/request-guard.ts';
 import { createShield, DEFAULT_PORTAL_SEGMENTS } from '@almash/kit/src/security/bot-shield.ts';
 import { isStoreHost, storeHostName, storePath } from '@/lib/hosts';
+import { VIEW_MARK } from '@/lib/view-mark';
 
 // Before every page and route: the bot shield (scrapers refused, crawlers kept out of portals and off query views),
 // the cross-site write guard, and the security headers with a per-request nonce CSP.
@@ -30,11 +31,15 @@ export function proxy(req: NextRequest) {
   if (crossSiteWriteRefused(req.method, seenUrl, req.headers.get('origin'), req.headers.get('sec-fetch-site'), ['/internal/', '/api/tick', '/api/agent', '/api/webhooks/', '/api/unsubscribe', '/api/wanted/stop'])) {
     return new NextResponse(CROSS_SITE_REFUSAL, { status: 403 });
   }
+  // an Admin only looks at a member's account: nothing is sent from it. The signals of a visit are dropped, everything else gets the reason.
+  const looks = req.method !== 'GET' && req.method !== 'HEAD' && /^\/api\//.test(pathname) && !/^\/api\/(staff|tick|agent|webhooks)(\/|$)/.test(pathname)
+    && (req.cookies.get('__Host-ajar_act_as') ?? req.cookies.get('ajar_act_as'))?.value.startsWith(VIEW_MARK);
+  if (looks) return /^\/api\/(track|lens|vitals)/.test(pathname) ? new NextResponse(null, { status: 204 }) : NextResponse.json({ ok: false, message: 'You are only looking at this account. Nothing was changed.' }, { status: 403 });
   const dev = process.env.NODE_ENV === 'development';
   const reqHeaders = new Headers(req.headers);
   const out = new Headers();
   // the PDF pages: pdf.js reads some scanned pictures (JPEG 2000) with WebAssembly. Without it such a page shows blank.
-  const wasm = /^\/((sign|vendor\/pdfjs)\/|staff\/documents(\/|$))/.test(pathname);
+  const wasm = /^\/((sign|vendor\/pdfjs)\/|staff\/(documents|supplier-quotes)(\/|$))/.test(pathname);
   const { nonce } = applySecurity(out, { turnstile: true, wasm, ...cardCsp(pathname), upgrade: !dev && req.nextUrl.protocol === 'https:' });
   if (dev) out.set('Content-Security-Policy', out.get('Content-Security-Policy')!.replace("script-src ", "script-src 'unsafe-eval' "));
   reqHeaders.set('x-nonce', nonce);

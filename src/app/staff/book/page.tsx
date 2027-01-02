@@ -10,13 +10,13 @@ import { todayIso } from '@/lib/dates';
 // Book it now (ported in shape from the reference platform's book-it-now): a renter asks by phone or chat, staff find
 // the item and set up the rental in the renter's name. It waits for the renter to sign the terms and pay; nothing is
 // booked until they do. A form can be saved as a draft, and days can be held for a renter who is deciding.
-// Admin and Support book; Marketing may hold days (your default, confirm).
+// Admin, Support and Marketing (sales) book.
 interface Found { slug: string; category_id: string | null; title: string; lister: string; price_day_cents: number; rent_mode: string; units: number }
 interface Draft { id: string; title: string; data: Record<string, string>; updated_at: string }
 interface Hold { id: string; title: string; slug: string; start_date: string; end_date: string; units: number; note: string; expires_at: string; by: string | null }
 export default async function Book({ searchParams }: { searchParams: Promise<{ q?: string; draft?: string; saved?: string; slug?: string }> }) {
   const [sp, staff] = await Promise.all([searchParams, requireStaff('/staff/book')]);
-  const may = staff.role === 'admin' || staff.role === 'support';
+  const may = ['admin', 'support', 'marketing'].includes(staff.role);
   let found: Found[] = [], drafts: Draft[] = [], holds: Hold[] = [], problem = '';
   try { [found, drafts, holds] = await Promise.all([asStaff<Found[]>('staff_read', 'book_search', { q: sp.q ?? '' }), asStaff<Draft[]>('staff_read', 'drafts', { kind: 'book_now' }), asStaff<Hold[]>('staff_read', 'holds')]); } catch (e) { problem = said(e); }
   const d = drafts.find((x) => x.id === sp.draft)?.data ?? {};
@@ -50,7 +50,7 @@ export default async function Book({ searchParams }: { searchParams: Promise<{ q
               {['slug', 'renter_email', 'start', 'end', 'reason'].map((k) => <label key={k} className="field"><span>{({ slug: 'Listing address', renter_email: 'Renter email', start: 'First day', end: 'Last day', reason: 'Why' } as Record<string, string>)[k]}</span><input type={k === 'start' || k === 'end' ? 'date' : 'text'} name={k} defaultValue={v(k)} /></label>)}
             </Form></details>
         </div>
-      ) : <p className="note">Admin and Support book for renters. You can hold days below while a renter decides.</p>}
+      ) : <p className="note">Admin, Support and Marketing book for renters. You can hold days below while a renter decides.</p>}
       <h2>My drafts</h2>
       <Table label="Drafts" head={['Draft', 'Saved', '']} empty="No drafts." rows={drafts.map((x) => [<Link key="d" href={`/staff/book?draft=${x.id}`}>{x.title || 'Draft'}</Link>, when(x.updated_at), <Do key="c" name="draft_close" values={{ id: x.id }} label="Close" variant="ghost sm" done="Closed." />])} />
       <h2>Hold days while a renter decides</h2>

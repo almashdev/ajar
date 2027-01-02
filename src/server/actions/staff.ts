@@ -18,6 +18,7 @@ import { afterCancel } from '@/server/cancel-mail';
 import { SITE } from '@/lib/site-seo';
 import { forgetGood } from '@/lib/last-good';
 import { day, money, plural } from '@/lib/format';
+import { QUOTE_FIELDS } from '@/features/staff/quote';
 import { laterAt, torontoLocalToIso } from '@/lib/dates';
 
 // Staff and Admin actions. Each one is a name on the door's allow-list; the database checks the role again.
@@ -25,6 +26,8 @@ const WRITES: Record<string, DoorCall> = {
   request_answer: 'ops_do', request_confirm: 'ops_do', listing_decide: 'ops_do', lister_decide: 'ops_do', account_suspend: 'ops_do', order_note: 'staff_do', request_message: 'staff_do',
   lead_take: 'staff_do', lead_give_back: 'staff_do', lead_outcome: 'staff_do', lead_assign: 'staff_do', lead_status: 'staff_do', lead_note: 'staff_do', todo_close: 'staff_do', todo_snooze: 'staff_do', todo_assign: 'staff_do', alert_read: 'staff_do',
   setting_set: 'admin_do', lister_field_set: 'admin_do', category_set: 'admin_do', owner_step_done: 'admin_do', prize_set: 'admin_do', game_kind_set: 'admin_do', gsc_disconnect: 'admin_do', listing_seo_set: 'staff_do', request_mark: 'ops_do', request_later: 'ops_do', commission_set: 'staff_do', fee_change_cancel: 'staff_do', lead_followup_send: 'staff_do', closed_day_set: 'admin_do', review_hide: 'staff_do', question_hide: 'staff_do', refund_ask: 'staff_do', refund_decide: 'admin_do', deposit_release: 'staff_do', deposit_clear: 'staff_do', deposit_change: 'staff_do', payout_hold: 'staff_do',
+  // a quote, a change that waits for a yes, extra days, a request to pay, and a step put right (0291)
+  request_offer: 'ops_do', request_propose: 'ops_do', request_propose_end: 'ops_do', request_extend: 'ops_do', request_collect: 'ops_do', request_step: 'ops_do',
   rental_cancel: 'ops_do', request_change: 'ops_do', request_change_send: 'ops_do', hold_set: 'staff_do', draft_close: 'staff_do', attribute_set: 'admin_do', content_save: 'admin_do', nav_set: 'admin_do',
   // R3: these screens sent names that were missing here, so their buttons answered "not available" (fixed)
   feature_grant: 'staff_do', feature_package_set: 'admin_do', plan_grant: 'admin_do', lister_package_set: 'admin_do', sponsored_stop: 'staff_do', store_set: 'staff_do', ad_credit: 'staff_do',
@@ -42,12 +45,18 @@ const WRITES: Record<string, DoorCall> = {
   etransfer_record: 'staff_do',
   // the bank's emails about them, one that did not work, and a payment put right (0277)
   bank_receipt_settle: 'staff_do', bank_receipt_switch: 'staff_do', etransfer_declined: 'staff_do', payment_fix: 'staff_do',
+  // payments by hand, invoices to anyone, lister statements, expenses (0290)
+  payment_hand: 'staff_do', invoice_do: 'staff_do', statement_do: 'staff_do', expense_do: 'staff_do',
   // REQ-031: notes about a rental shop, wanted requests (0129)
   shop_note_do: 'staff_do', shop_claim_do: 'staff_do', lead_call: 'staff_do', wanted_close: 'staff_do',
   // REQ-029: data checks (0113)
   data_check_answer: 'staff_do', data_check_remind: 'staff_do',
+  // booked calls, one email to everybody, lead finders (0292)
+  meeting_do: 'staff_do', promo_mail_do: 'staff_do', lead_finder_do: 'staff_do',
   // the item catalogue and the pages to refresh (0130)
-  item_page_set: 'staff_do', item_model_set: 'staff_do', page_refresh_do: 'staff_do'
+  item_page_set: 'staff_do', item_model_set: 'staff_do', page_refresh_do: 'staff_do',
+  // joined accounts, a lister's documents and the program terms (0293)
+  account_join: 'admin_do', lister_document_decide: 'staff_do', program_terms_publish: 'admin_do'
 };
 type Notice = { code: string; to: string[]; data: Record<string, unknown> };
 const BOOL = new Set(['approve', 'on', 'requires_approval', 'active', 'remove', 'hide', 'hold', 'required', 'is_filter', 'checked']);
@@ -75,6 +84,7 @@ export async function staffDo(fd: FormData): Promise<Result> {
     // an unticked box is not sent: no tick means nobody is emailed
     if (name === 'request_change') p.tell = fd.get('tell') === 'on';
     if (name === 'todo_snooze') p.until = new Date(Date.now() + Number(p.days ?? 1) * 86_400_000).toISOString();
+    if (name === 'request_step' && (p.day || p.time)) { p.at = laterAt(p.day, p.time) ?? 'x'; delete p.day; delete p.time; }
     if (name === 'request_later') { p.at = laterAt(p.day, p.time) ?? ''; delete p.day; delete p.time; }
     if (name === 'content_save') p.publish_at = torontoLocalToIso(String(p.publish_at ?? '')) ?? '';
     if (name === 'category_set' && p.deposit !== undefined) { p.deposit_cents = Math.round(Number(p.deposit) * 100); delete p.deposit; }
@@ -122,13 +132,17 @@ export async function staffDo(fd: FormData): Promise<Result> {
     // the emails that follow a staff decision, in the Ajar theme
     if (Array.isArray(r.notices)) await sendAll((r.notices as Notice[]).map((x) => (token && x.code === 'account_privacy_export_ready' ? { ...x, data: { ...x.data, token } } : x)));
     if (name === 'request_change') return { ok: true, message: `Saved. The new total is ${money(Number(r.total_cents), String(r.currency))}.${Number(r.due_cents) > 0 ? ` The renter still owes ${money(Number(r.due_cents), String(r.currency))}.` : ''} ${r.told ? 'The renter and the lister were emailed.' : 'Nobody was emailed.'}` };
+    if (name === 'request_offer') return { ok: true, go: `/staff/requests/${String(p.id)}`, message: `Sent. The renter pays ${money(Number(r.total_cents), String(r.currency))} when they accept. The lister was told.` };
+    if (name === 'request_collect') return { ok: true, message: `The renter was emailed to pay ${money(Number(r.cents), String(r.currency))}.` };
     if (r.planned && typeof r.starts_on === 'string') return { ok: true, message: `Planned for ${day(r.starts_on)}. Its listers get an email in about ten minutes.` };
+    if (name === 'promo_mail_do' && p.do === 'approve') return { ok: true, message: `Approved. It goes to ${plural(Number(r.people), 'person', 'people')} on its day, from 10 a.m.` };
     if (name === 'lead_followup_send') return { ok: true, message: r.sent ? `Sent to ${plural(Number(r.sent), 'person', 'people')}.` : 'Nobody was left to ask.' };
     if (name === 'listing_decide') await sendEmail(r.status === 'published' ? 'listing_published' : 'listing_not_approved', String(r.email), r);
     if (name === 'lister_decide' && r.status === 'approved') await sendEmail('lister_approved', String(r.email), { first: String(r.name).split(' ')[0], published: r.published });
     if (name === 'request_confirm') await sendEmail('rent_request_confirmed', String(r.renter_email), r);
     if (name === 'request_answer') await sendEmail(r.status === 'accepted' ? 'rent_request_accepted' : r.status === 'declined' ? 'rent_request_declined' : 'renter_request_needs_info', String(r.renter_email), r);
-    return { ok: true, message: String(fd.get('_done') ?? 'Done.') };
+    if (name === 'statement_do' && r.count === 0) return { ok: true, message: 'Nothing new to draft: no lister earned or was paid in that month, or an older draft waits to be sent.' };
+    return { ok: true, message: String(fd.get('_done') ?? 'Done.'), ...(typeof r.go === 'string' ? { go: r.go } : {}) };
   } catch (e) { return { ok: false, message: said(e) }; }
 }
 
@@ -156,6 +170,16 @@ export async function saveDraft(fd: FormData): Promise<Result> {
   try {
     await asStaff('staff_do', 'draft_save', { id: String(fd.get('draft_id') ?? '') || null, kind: 'book_now', title: `${data.renter_email || 'Renter'}: ${data.slug || 'listing'}`.slice(0, 120), data });
     return { ok: true, go: '/staff/book?saved=1' };
+  } catch (e) { return { ok: false, message: said(e) }; }
+}
+
+/** Keep a half made quote to finish later (only the person who saved it sees it). */
+export async function saveQuote(fd: FormData): Promise<Result> {
+  if (!(await currentStaff())) return { ok: false, message: 'Your session ended. Sign in again from the hub.' };
+  const g = (k: string) => String(fd.get(k) ?? '').slice(0, 2000);
+  try {
+    await asStaff('staff_do', 'draft_save', { id: g('draft_id') || null, kind: 'quote', title: g('title').slice(0, 120), data: { request_id: g('id'), ...Object.fromEntries(QUOTE_FIELDS.map((k) => [k, g(k)])) } });
+    return { ok: true, go: `/staff/requests/${g('id')}/quote`, message: 'Draft saved. It is here when you come back.' };
   } catch (e) { return { ok: false, message: said(e) }; }
 }
 

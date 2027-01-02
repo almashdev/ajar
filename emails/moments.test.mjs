@@ -59,3 +59,16 @@ test('a new device is not a changed password', () => {
   assert.match(m.subject, /New sign-in/); assert.match(m.text, /Chrome on Windows/); assert.doesNotMatch(m.text, /was just changed/);
   assert.match(mail('account_security_notice', { at: '2027-01-01T15:00:00Z' }).subject, /password was changed/);
 });
+
+// 0291: a change to a booked rental that waits for a yes
+test('a proposed change says what it does, until when, and how it ended', () => {
+  const x = { ...R, by: 'lister', old_start: '2027-01-05', old_end: '2027-01-08', start_date: '2027-01-05', end_date: '2027-01-10', old_cents: 10000, new_cents: 15000, expires_at: '2027-01-04T17:00:00Z', note: 'I need it on Friday.' };
+  const asked = mail('renter_change_asked', x); assert.match(asked.subject, /The lister asks for a change/); assert.match(asked.text, /Nothing changes until you say yes/); assert.match(asked.text, /\$50 more/); assert.match(asked.text, /I need it on Friday/); assert.match(asked.html, new RegExp(`requests/${ID}#change`));
+  assert.match(mail('renter_change_asked', { ...x, new_cents: 8000 }).text, /checks the refund/); assert.match(mail('renter_change_asked', { ...x, again: true }).subject, /Still waiting/);
+  const lister = mail('lister_change_asked', { ...x, by: 'renter' }); assert.match(lister.text, /You would keep/); assert.doesNotMatch(lister.text, /total/i);
+  assert.match(mail('renter_change_ended', { ...x, how: 'declined', mine: true }).text, /the lister did not agree/); assert.match(mail('lister_change_ended', { ...x, how: 'withdrawn', mine: false }).text, /taken back/);
+  assert.match(mail('renter_change_ended', { ...x, how: 'expired', mine: true }).text, /did not answer/); assert.match(mail('lister_change_ended', { ...x, how: 'expired', mine: false }).text, /has passed/);
+  const gone = mail('renter_change_ended', { ...x, how: 'ended', mine: true }); assert.match(gone.text, /changed before the lister answered you/); assert.doesNotMatch(gone.subject + gone.text, /stays as it is|as booked/);
+  const offer = mail('lister_price_changed', { ...x, offer: true, lister_earnings_cents: 9000, old_earnings_cents: 9000 }); assert.match(offer.subject, /We sent an offer/); assert.match(offer.text, /when the renter accepts and pays/); assert.doesNotMatch(offer.text, /kept before/i);
+  assert.match(mail('lister_price_changed', { ...x, agreed: true, lister_earnings_cents: 9000, old_earnings_cents: 9000 }).text, /as you and the renter agreed/);
+});

@@ -1,3 +1,4 @@
+import { Fragment } from 'react';
 import { media } from '@/server/site';
 import { when } from '@/lib/format';
 
@@ -19,7 +20,7 @@ export function Evidence({ items, missing }: { items: Ev[]; missing: string[] })
       {items.length === 0 ? <p className="muted">No evidence yet.</p> : null}
       <ul className="thread">{rest.map((e) => (
         <li key={e.id}><small>{EV_KIND[e.kind] ?? e.kind} · {EV_SOURCE[e.source] ?? e.source} · {when(e.at)}</small>
-          {e.kind === 'timeline' ? <dl className="kv">{Object.entries(T_LABEL).map(([k, w]) => (e.detail[k] === null || e.detail[k] === undefined ? null : <span key={k} style={{ display: 'contents' }}><dt>{w}</dt><dd>{/_at$|due_back/.test(k) ? when(String(e.detail[k])) : String(e.detail[k])}</dd></span>))}</dl>
+          {e.kind === 'timeline' ? <dl className="kv">{Object.entries(T_LABEL).map(([k, w]) => (e.detail[k] === null || e.detail[k] === undefined ? null : <Fragment key={k}><dt>{w}</dt><dd>{/_at$|due_back/.test(k) ? when(String(e.detail[k])) : String(e.detail[k])}</dd></Fragment>))}</dl>
             : e.key ? <p><a href={media(e.key)}>{e.label} (PDF)</a></p> : <p style={{ whiteSpace: 'pre-line', overflowWrap: 'anywhere' }}>{e.label}</p>}</li>))}</ul>
       {photos.length ? <ul className="ev-grid">{photos.map((e) => (
         <li key={e.id}><a href={media(e.key!)}><img src={media(e.key!)} alt={e.label} width={160} height={120} loading="lazy" /></a><small>{e.label}<br />{EV_SOURCE[e.source] ?? e.source}</small></li>))}</ul> : null}

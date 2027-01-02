@@ -72,6 +72,17 @@ export function across(cls: string, width: number, fontScale = 1): number {
   return Math.max(1, n - (fontScale >= 1.3 ? 1 : 0) - (fontScale >= 2 ? 1 : 0));
 }
 
+/** The days of an item as the website's calendar has them: `booked` days are taken, `closed` days take no pickup or return
+ *  (a rental may run over them), and nothing before `min` or after `max`. */
+export type Days = { booked: Array<{ from: string; to: string }>; closed: Array<{ from: string; to: string }>; min: string; max: string };
+/** Why a day cannot be chosen, or null when it can. `first` is the chosen first day when this box asks for the last. */
+export function dayOff(day: string, days: Days, first = ''): 'not open' | 'taken' | 'no pickup or return' | null {
+  if (day < days.min || day > days.max || (first && day < first)) return 'not open';
+  // a last day past a taken day would rent over it
+  if (days.booked.some((r) => (first ? r.to >= first && r.from <= day : r.from <= day && day <= r.to))) return 'taken';
+  return days.closed.some((r) => r.from <= day && day <= r.to) ? 'no pickup or return' : null;
+}
+
 // Calendar days as plain "2026-12-24" text, never a Date with a time zone.
 export type Day = { y: number; m: number; d: number };
 export const dayText = (x: Day) => `${x.y}-${String(x.m).padStart(2, '0')}-${String(x.d).padStart(2, '0')}`;

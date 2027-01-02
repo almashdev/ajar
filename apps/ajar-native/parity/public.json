@@ -39,6 +39,7 @@
   "/offline": "none: the app shows its own message when there is no connection",
   "/pages/[slug]": "SiteView",
   "/pay/[token]": "SiteView",
+  "/invoice/[key]": "SiteView",
   "/photo-credits": "SiteView",
   "/pick": "SiteView",
   "/privacy": "SiteView",
@@ -71,5 +72,7 @@
   "/update-password": "SiteView",
   "/verify-email": "SiteView",
   "/wanted/stop/[key]": "SiteView",
-  "/where/[[...path]]": "SiteView"
+  "/where/[[...path]]": "SiteView",
+  "/book-a-call": "SiteView",
+  "/book-a-call/[id]": "SiteView"
 }

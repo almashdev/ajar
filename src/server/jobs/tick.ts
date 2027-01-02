@@ -5,6 +5,7 @@ import { signDocs } from '@/server/sign-docs';
 import { type Job } from '@almash/kit/src/platform/tick.ts';
 import { tickWithHeal } from '@almash/kit/heal';
 import { adminDigest, type DigestLine } from '@almash/kit/src/email/admin-digest.ts';
+import { rentalInvite, type RentalInvite } from '@/lib/ics';
 import { runOutbox, sesSender, type OutboxRow, type Senders } from '@almash/kit/src/email/outbox.ts';
 import { sesConfig } from '@almash/kit/src/email/ses.ts';
 import { runGscSyncNow } from '@almash/kit/src/seo/gsc-google.ts';
@@ -76,7 +77,7 @@ async function leadFollow(): Promise<unknown> {
 
 /** Emails about a moment (0264): offers, starts, leads, fees; and every quarter of an hour balances, payouts, the week and offers by email.
  *  The database decides who hears what, once. */
-async function notices(call: 'notice_moments' | 'notice_rounds'): Promise<unknown> {
+async function notices(call: 'notice_moments' | 'notice_rounds' | 'people_rounds'): Promise<unknown> {
   return { notices: await sendAll((await api<{ notices: Notice[] }>(call)).notices) };
 }
 
@@ -90,6 +91,20 @@ async function greetings(): Promise<unknown> {
   } }, 15);
 }
 
+/** One email to everybody who agreed (0292): written by a person, approved by another. The database says when and to whom. */
+async function promoMails(): Promise<unknown> {
+  const due = await api<{ address: string; rows: Array<{ mail_id: string; email: string; name: string | null; subject: string; body: string; code: string | null; link: string }> }>('promo_mail_next', { limit: 15 });
+  for (const r of due.rows) {
+    const m = renderEmail('promo_mail', { ...r, unsubscribe: unsubscribeUrl(r.email) }, appUrl(), null, due.address);
+    await api<boolean>('promo_mail_queue', { mail_id: r.mail_id, email: r.email, subject: m.subject, html: m.html, text: m.text, unsubscribe: m.unsubscribe_url });
+  }
+  return { queued: due.rows.length };
+}
+/** Booked calls: a reminder by email, and a To do ten minutes before. */
+async function meetings(): Promise<unknown> {
+  return { notices: await sendAll((await api<{ notices: Notice[] }>('meetings_due')).notices) };
+}
+
 async function outbox(): Promise<unknown> {
   const due = await api<Due>('outbox_due', { limit: 25 });
   if (!due.rows.length) return { sent: 0 };
@@ -99,13 +114,23 @@ async function outbox(): Promise<unknown> {
   if (!senders.ses) return { held: due.rows.length };
   const now = Date.now();
   // rows are sent in groups by sender: Ajar's own, each store's name for its renters' emails, and the invitations' own address
-  const groups = new Map<string, OutboxRow[]>();
-  for (const r of due.rows as Array<OutboxRow & { fromName?: string | null; fromAddress?: string | null }>) { const k = `${(r.fromName ?? due.from_name).replace(/[<>"]/g, '')} <${r.fromAddress ?? due.from_address}>`; groups.set(k, [...(groups.get(k) ?? []), r]); }
-  const outcomes = [];
-  for (const [from, rows] of groups) outcomes.push(...(await runOutbox(rows, from, senders, {
-    now, suppressed: new Set(due.suppressed), sesUsedToday: due.ses_today, sesDailyCap: due.ses_cap, sesEnabled: true,
+  type Row = OutboxRow & { fromName?: string | null; fromAddress?: string | null; invite?: RentalInvite | null };
+  const groups = new Map<string, Row[]>();
+  for (const r of due.rows as Row[]) { const k = `${(r.fromName ?? due.from_name).replace(/[<>"]/g, '')} <${r.fromAddress ?? due.from_address}>`; groups.set(k, [...(groups.get(k) ?? []), r]); }
+  const outcomes: Awaited<ReturnType<typeof runOutbox>> = [];
+  const send = async (rows: Row[], from: string, by: Senders) => { outcomes.push(...(await runOutbox(rows, from, by, {
+    now, suppressed: new Set(due.suppressed), sesUsedToday: due.ses_today + outcomes.filter((o) => o.status === 'sent').length, sesDailyCap: due.ses_cap, sesEnabled: true,
     quiet: { from: 21, until: 8, offsetMinutes: torontoOffsetMinutes() }, batch: 25
-  })));
+  }))); };
+  for (const [from, rows] of groups) {
+    await send(rows.filter((r) => !r.invite), from, senders);
+    // an email with a calendar invite goes by itself: the file belongs to this one email. A file that cannot be made never holds the email back
+    for (const r of rows.filter((x) => x.invite)) {
+      let file: ReturnType<typeof rentalInvite> | null = null;
+      try { file = rentalInvite(r.invite!, from, r.to); } catch { console.error('a calendar invite could not be made'); }
+      await send([r], from, file ? { ses: { send: (m) => senders.ses!.send({ ...m, attachments: [file] }) } } : senders);
+    }
+  }
   await api('outbox_result', { results: outcomes.map((o) => o.status === 'sent' ? { id: o.id, status: 'sent', provider: o.provider, message_id: o.messageId }
     : o.status === 'retry' ? { id: o.id, status: 'retry', error: o.error, delay_s: Math.round((o.retryAt - now) / 1000) }
     : o.status === 'failed' ? { id: o.id, status: 'failed', error: o.error } : o.status === 'suppressed' ? { id: o.id, status: 'suppressed' } : { id: o.id, status: 'later', delay_s: 300, error: `held: ${o.reason}` }) });
@@ -202,8 +227,8 @@ async function money(): Promise<unknown> {
       parts: [{ part: `instalment ${i.seq}`, openCents: i.amount_cents }], description: `Ajar rental ${i.number}, payment ${i.seq}`, chargeKey: `instalment:${i.id}:${i.try}` });
     await sendAll((await api<Notices>('instalment_result', x.ok ? { id: i.id, payment_id: x.paymentId } : { id: i.id, error: x.message })).notices);
   }
-  let kept = 0; // a hold that did not go back is tried again at the next tick, and the run says so
-  for (const x of m.releases) { try { await giveBack(x.id, x.intent_id); } catch { kept++; } }
+  const kept: string[] = []; // a hold that did not go back is tried again at the next tick, and the run says so
+  for (const x of m.releases) { try { await giveBack(x.id, x.intent_id); } catch { kept.push(x.id); } }
   // after the releases, so a hold that goes back is not taken again first
   // (one that breaks never stops the payouts below: the run is marked failed at the end)
   const renewed = await renewHolds().then(async (n) => { await dropHolds(); return n; }).catch((e: unknown) => { console.error(`holds were not renewed: ${e instanceof Error ? e.name : 'error'}`); return null; });
@@ -217,7 +242,7 @@ async function money(): Promise<unknown> {
   for (const n of sent.notices) await sendEmail(n.code, n.to, n.data);
   if (run.failed) throw new Error('payouts');
   if (renewed === null) throw new Error('holds');
-  if (kept) throw new Error(`${kept} deposit holds did not go back`);
+  if (kept.length) throw new Error(`${kept.length} deposit holds did not go back: ${kept.slice(0, 5).join(', ')}`);
   return { holds: m.holds.length, renewed, releases: m.releases.length, instalments: m.instalments.length, payouts: run.sent };
 }
 /** Approved refunds (within the Finance limit, approved by a second Admin, or given by the cancellation rules) go to the
@@ -275,7 +300,9 @@ async function upkeepR2(): Promise<unknown> {
   const h = await api<{ released: number }>('tick_holds');
   const c = await api<{ queued: number }>('tick_content');
   const g = await api<Notices>('digest_due'); await sendAll(g.notices);
-  return { disputes: d.notices.length, holds: h.released, content: c.queued, digests: g.notices.length };
+  // the evening and the weekly summary of each staff role (0294), when a switch is on
+  const e = await api<Notices>('staff_digests_due'); await sendAll(e.notices);
+  return { disputes: d.notices.length, holds: h.released, content: c.queued, digests: g.notices.length + e.notices.length };
 }
 /** Trust and safety upkeep (R3): saved-listing alerts, privacy requests close to their due date, and the jobs that
  *  join it (handovers, late returns, claims, reviews). */
@@ -290,8 +317,12 @@ async function trust(): Promise<unknown> {
   const gone: string[] = [];
   for (const k of await api<string[]>('bug_shots_due')) { try { await storage().delete(k); gone.push(k); } catch { stuck++; /* the next run tries again */ } }
   if (gone.length) await api('bug_shots_gone', { keys: gone });
+  // a lister's document that was taken back, or whose account is gone: the file first, then its row
+  const papers: string[] = [];
+  for (const k of await api<string[]>('lister_document_purge')) { try { await storage().delete(k); papers.push(k); } catch { stuck++; /* the next run tries again */ } }
+  if (papers.length) await api('lister_document_purge', { done: papers });
   if (stuck) throw new Error(`${stuck} old pictures could not be removed`);
-  return { notices: r.notices.length, ids_removed: p.purged, bug_pictures_removed: gone.length };
+  return { notices: r.notices.length, ids_removed: p.purged, bug_pictures_removed: gone.length, papers_removed: papers.length };
 }
 /** Sponsored listings: receipts for top-ups and featured placements, features that ended, promotions out of money. */
 async function sponsored(): Promise<unknown> {
@@ -353,6 +384,13 @@ async function ledger(): Promise<unknown> {
   const r = await api<Notices & { posted: number; failed: number }>('ledger_sweep', { limit: 500 });
   await sendAll(r.notices);
   return { posted: r.posted, failed: r.failed };
+}
+/** Money work that waits for a day: an e-Transfer that was reported and is not here, an invoice that is late, last month's lister statements
+ *  (off until Settings says so) and the monthly look at the expenses. */
+async function books(): Promise<unknown> {
+  const r = await api<Notices>('tick_books');
+  await sendAll(r.notices);
+  return { emails: r.notices.length };
 }
 async function health(): Promise<unknown> {
   const r = await api<Notices & { problems: number }>('tick_health');
@@ -429,6 +467,8 @@ const JOB_LIST: Job[] = [
   { name: 'upkeep', every: 1, run: upkeep },
   // before the outbox, every minute of every day: a greeting still held from an earlier day is stopped here, never sent late
   { name: 'greetings', every: 1, run: greetings },
+  { name: 'promo_mails', every: 1, run: promoMails },
+  { name: 'meetings', every: 1, run: meetings },
   { name: 'waits', every: 1, run: waits },
   { name: 'outbox', every: 1, run: outbox },
   { name: 'page_watch', every: 1440, run: watchPayPage },
@@ -465,6 +505,7 @@ const JOB_LIST: Job[] = [
   { name: 'extensions', every: 1, run: extensions },
   { name: 'members', every: 15, run: members },
   { name: 'ledger', every: 1, run: ledger },
+  { name: 'books', every: 5, run: books },
   { name: 'ical', every: 5, run: ical },
   { name: 'photo_renders', every: 1, run: photoRenders },
   // ported from carmacars release 50 (0088): crash To dos with no report for 24 hours close; the Admins' daily email from 07:00
@@ -475,6 +516,8 @@ const JOB_LIST: Job[] = [
   { name: 'lead_follow', every: 1, run: leadFollow },
   { name: 'notice_moments', every: 1, run: () => notices('notice_moments') },
   { name: 'notice_rounds', every: 15, run: () => notices('notice_rounds') },
+  // reminders to listers (each has its own switch, off until an Admin turns it on) and the next steps with suppliers (0293)
+  { name: 'people', every: 60, run: () => notices('people_rounds') },
   { name: 'lead_chase', every: 1, run: chase },
   { name: 'cars_send', every: 5, run: sendCars },
   { name: 'shop_claims', every: 5, run: claimsDue },
@@ -483,7 +526,9 @@ const JOB_LIST: Job[] = [
   { name: 'sign_check', every: 1440, run: () => signDocs.check() },
   { name: 'sourcing', every: 10, run: sourcing },
   // a kind renters can pick always has something, or Support hears (REQ-053)
-  { name: 'pick_kinds', every: 60, run: async () => (await repo()).rpc('pick_watch', {}, { schema: 'app', context: { job: 'pick_kinds' } }) }
+  { name: 'pick_kinds', every: 60, run: async () => (await repo()).rpc('pick_watch', {}, { schema: 'app', context: { job: 'pick_kinds' } }) },
+  // pages of staff that opened slowly yesterday (0289): one To do for Admin at most
+  { name: 'slow_pages', every: 60, run: async () => (await repo()).rpc('slow_pages_tick', {}, { schema: 'app', context: { job: 'slow_pages' } }) }
 ];
 // what each job did in its last run, for Site health: "it ran" and "it did something" are two things (0229)
 const did = new Map<string, number>();
@@ -507,9 +552,9 @@ export async function runTick(now = new Date(), all = false) {
   // self-healing (0088): each result is reported, a job a fix asked for runs again once, then the engine runs
   const out = await tickWithHeal(all ? JOBS.map((j) => ({ ...j, every: 1 })) : JOBS, {
     // the names of every job come first: a failed job that was taken out of the plan is forgotten (0279)
-    report: (r) => api<string[]>('heal_tick_report', { jobs: [{ plan: JOBS.map((j) => j.name) }, ...r.map((x) => ({ name: x.name, ok: x.ok, error: x.error }))] }),
+    report: (r, plan) => api<string[]>('heal_tick_report', { jobs: [{ plan }, ...r.map((x) => ({ name: x.name, ok: x.ok, error: x.error }))] }),
     heal: () => api('job_heal')
-  }, now, torontoOffsetMinutes(now), 'ajar');
+  }, now, torontoOffsetMinutes(now), 'ajar', JOBS);
   await api('job_report', { jobs: out.map((j) => ({ name: j.name, ok: j.ok, error: j.error, did: did.get(j.name) ?? 0 })) }).catch(() => undefined);
   return out;
 }

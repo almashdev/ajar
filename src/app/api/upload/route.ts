@@ -11,9 +11,9 @@ import { addOnce, failed, once, uploadKey } from '@/server/uploads';
 // bytes (a renamed .exe or a wrong extension is refused), and the storage key is built here, never from the name. Browsers and
 // the app send one request a file behind the person, each with its own key: the same key stores nothing twice (server/uploads.ts).
 export const dynamic = 'force-dynamic';
-type Kind = 'photo' | 'file' | 'logo' | 'banner' | 'handover' | 'id' | 'checkin' | 'draft';
+type Kind = 'photo' | 'file' | 'logo' | 'banner' | 'handover' | 'id' | 'checkin' | 'draft' | 'listerdoc';
 const RULE: Record<Kind, { kind: 'image' | 'image_or_pdf'; maxBytes: number; noun: string }> = {
-  photo: { kind: 'image', maxBytes: RULES.photo.maxBytes, noun: 'photo' }, draft: { kind: 'image', maxBytes: RULES.photo.maxBytes, noun: 'photo' }, file: { kind: 'image_or_pdf', maxBytes: RULES.document.maxBytes, noun: 'file' },
+  photo: { kind: 'image', maxBytes: RULES.photo.maxBytes, noun: 'photo' }, draft: { kind: 'image', maxBytes: RULES.photo.maxBytes, noun: 'photo' }, file: { kind: 'image_or_pdf', maxBytes: RULES.document.maxBytes, noun: 'file' }, listerdoc: { kind: 'image_or_pdf', maxBytes: RULES.document.maxBytes, noun: 'document' },
   logo: { kind: 'image', maxBytes: 5 * 1024 * 1024, noun: 'logo' }, handover: { kind: 'image', maxBytes: RULES.photo.maxBytes, noun: 'photo' }, checkin: { kind: 'image', maxBytes: RULES.photo.maxBytes, noun: 'photo' }, id: { kind: 'image', maxBytes: RULES.photo.maxBytes, noun: 'photo' }, banner: { kind: 'image', maxBytes: RULES.photo.maxBytes, noun: 'banner' }
 };
 const no = (message: string, status = 422) => Response.json({ ok: false, message }, { status });
@@ -54,13 +54,15 @@ export async function POST(req: Request) {
       listing = draft.id;
     }
     // ID images (ID checks): kept under id/, never served by /media; staff open them only through a one-minute link
-    const folder = kind === 'id' ? `id/${mine}/` : kind === 'checkin' ? `checkin/${visit.replace(/-/g, '')}/` : kind === 'handover' ? `handover/${request.replace(/-/g, '')}/` : kind === 'photo' || kind === 'draft' ? `listing/${listing.replace(/-/g, '')}/` : kind === 'file' ? `attach/${listing.replace(/-/g, '')}/` : `shop/${mine}/${kind}-`;
+    // a lister's own documents the same way: under listerdoc/, read by that lister and by the team through their own routes
+    const folder = kind === 'listerdoc' ? `listerdoc/${mine}/` : kind === 'id' ? `id/${mine}/` : kind === 'checkin' ? `checkin/${visit.replace(/-/g, '')}/` : kind === 'handover' ? `handover/${request.replace(/-/g, '')}/` : kind === 'photo' || kind === 'draft' ? `listing/${listing.replace(/-/g, '')}/` : kind === 'file' ? `attach/${listing.replace(/-/g, '')}/` : `shop/${mine}/${kind}-`;
     const { key, ...r } = await addOnce<Record<string, unknown>>({ who: a.id, place: `upload-${kind}`, key: sent, file: { bytes, contentType: check.contentType }, at: (name) => `${folder}${name}.${check.ext}` }, async (at) => {
       if (kind === 'id') {
         const x = await api<{ old_key: string | null }>('id_add', { account_id: a.id, side, key: at, ...file });
         if (x.old_key && x.old_key !== at) await storage().delete(x.old_key).catch(() => null);
         return {};
       }
+      if (kind === 'listerdoc') { await api('lister_document_add', { account_id: a.id, doc: u.searchParams.get('doc') ?? '', until: u.searchParams.get('until') ?? '', note: u.searchParams.get('note') ?? '', key: at, ...file }); return {}; }
       return kind === 'checkin' ? api('checkin_photo_add', { account_id: a.id, id: visit, key: at, ...file })
         : kind === 'handover' ? api('handover_photo_add', { account_id: a.id, id: request, stage: u.searchParams.get('stage') ?? '', item: u.searchParams.get('item') ?? '0', key: at, ...file })
         : kind === 'photo' || kind === 'draft' ? api('photo_add', { account_id: a.id, listing_id: listing, key: at, ...file, picked: u.searchParams.get('picked') ?? '' })
@@ -68,6 +70,6 @@ export async function POST(req: Request) {
         // only this picture: the logo and the banner can arrive together
         : api('shop_save', { ...(await api('shop_mine', { account_id: a.id })), logo_key: undefined, banner_key: undefined, account_id: a.id, [`${kind}_key`]: at });
     });
-    return Response.json({ ok: true, ...(kind === 'id' ? {} : { key }), ...r, ...draft });
+    return Response.json({ ok: true, ...(kind === 'id' || kind === 'listerdoc' ? {} : { key }), ...r, ...draft });
   } catch (e) { return failed(e, sent, `The ${rule.noun} could not be saved. Try again.`); }
 }
