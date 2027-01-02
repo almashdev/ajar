@@ -1,3 +1,4 @@
+import { askRow } from '@almash/kit/native-app/row-first';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { AppState, KeyboardAvoidingView, Platform, View, type HostInstance } from 'react-native';
 import { useIsFocused } from '@react-navigation/native';
@@ -31,6 +32,7 @@ const pages: typeof views = {
 // It keeps clear of the notch when the phone is on its side and of the keyboard, and reads the page again when the person
 // comes back to it (from another screen, another tab or another app), so an answered request never shows as waiting.
 export function ViewScreen({ path }: { path: string }) {
+  askRow(path);   // an alert's ?on=<id>: the lists of this page begin with that row
   const focused = useIsFocused(), tab = useContext(TabShown), shown = focused && tab;
   const [again, setAgain] = useState<Record<string, string> | undefined>(undefined);
   const was = useRef(shown);

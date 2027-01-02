@@ -10,8 +10,8 @@ import { money } from '@/lib/format';
 import { boot } from '@/server/site';
 import { seoItem, seoTerms, redirectIfHidden, isGone } from '@/server/seo';
 import { JsonLd } from '@/features/site/parts';
-import { parseItemRest, itemPath, vsPath, earnPath, rentVsBuyPath, SLUG } from '@/features/seo/grammar';
-import { rentDayCents, ladder, breakEvenDays } from '@/features/seo/estimate';
+import { parseItemRest, itemPath, vsPath, earnPath, lendPath, rentVsBuyPath, SLUG } from '@/features/seo/grammar';
+import { rentDayCents, rentFor, ladder, breakEvenDays, type Term } from '@/features/seo/estimate';
 import { inPool, termApplies } from '@/features/seo/gate';
 import { itemTitle, termTitle, versusTitle } from '@/features/seo/titles';
 import { ShopSection } from '@/features/shops/ShopCards';
@@ -53,6 +53,8 @@ const load = cache(async (item: string, rest: string[] | undefined) => {
   const stock = isVs || (d.place && !at) ? NO_STOCK : await readStock({ q: d.item.name, category: d.item.category_id, near: at, per: 12 });
   return { b, sr, shops, stock, d, route, terms, term, other, day, seasons, vs: d.item.kind !== 'book' && inPool(d.item.vs_rank, d.vs_pool) };
 });
+/** The estimate for a week, from the same table as the price list. */
+const weekCents = (day: number | null, terms: Term[]): number | null => { const days = terms.find((t) => t.kind === 'duration' && t.slug === 'week')?.days; return day && days ? rentFor(day, days) : null; };
 const heading = (name: string, r: NonNullable<Awaited<ReturnType<typeof load>>>) =>
   r.route.kind === 'place' ? `${name} rental in ${r.d.place!.name}`
   : r.route.kind === 'term' || r.route.kind === 'termplace' ? `${name} rental ${r.term!.kind === 'season' ? 'in' : 'for'} ${r.term!.name}${r.route.kind === 'termplace' ? ` in ${r.d.place!.name}` : ''}`
@@ -64,8 +66,12 @@ export async function generateMetadata({ params }: P) {
   const r = await load(item, rest);
   if (!r) return {};
   const name = r.d.item.name, w = words(name, r.d.item.kind), path = r.route.kind === 'vs' || r.route.kind === 'vsplace' ? vsPath(item, r.route.other, r.route.kind === 'vsplace' ? r.route.place : undefined) : itemPath(item, r.route);
-  const lead = r.d.place ? `Rent ${w.a} in ${r.d.place!.name} from people nearby.` : `Rent ${w.a} from people nearby on Ajar.`;
-  const extras = [r.day ? `Estimated ${money(r.day)} a day.` : '', r.d.live.count ? `${r.d.live.count} live ${r.d.live.count === 1 ? 'listing' : 'listings'}.` : '', r.d.item.facts.uses?.[0] ? `Good for ${r.d.item.facts.uses[0].toLowerCase()}.` : ''].filter(Boolean);
+  // the use and the other item are said, so no two pages of an item share a description
+  const near = r.d.place ? ` in ${r.d.place.name}` : '', use = r.term ? ` ${r.term.kind === 'season' ? 'in' : 'for'} ${r.term.name}` : '';
+  const lead = r.other ? `${words(name, r.d.item.kind).name} or ${words(r.other.item.name, r.other.item.kind).n}: which to rent${near}?` : `Rent ${w.a}${use}${near} from people nearby${near ? '' : ' on Ajar'}.`;
+  const week = r.other ? null : weekCents(r.day, r.terms);
+  const otherDay = r.other?.model ? rentDayCents(r.other.item.buy_cents, r.other.model) : null;
+  const extras = r.other ? [r.day && otherDay ? `Estimated ${money(r.day)} against ${money(otherDay)} a day.` : '', 'Compare the price, what each is good for and what is listed.'].filter(Boolean) : [r.day ? `Estimated ${money(r.day)} a day${week ? `, ${money(week)} a week` : ''}.` : '', r.d.live.count ? `${r.d.live.count} live ${r.d.live.count === 1 ? 'listing' : 'listings'}.` : '', r.d.item.facts.uses?.[0] ? `Good for ${r.d.item.facts.uses[0].toLowerCase()}.` : ''].filter(Boolean);
   const x = r.d.item, at = r.d.place && namesOf(r.d.place);
   const title = r.other ? versusTitle(x, r.other.item, at) : r.term ? termTitle(x, r.term, at) : itemTitle(x, at);
   return pageMeta(SITE, { title, rawTitle: true, description: fitDescription(lead, extras), path });
@@ -97,13 +103,17 @@ export default async function ItemPage({ params }: P) {
   const qa = itemFaq({ w, dayCents: day, buyCents: d.item.buy_cents, breakEven: be, count: d.live.count, shops: stock.total, medianCents: d.live.median_cents, where: `${where} in ${cat.name.toLowerCase()}` });
   const rows = day ? ladder(day, d.item.buy_cents, terms) : [];
   const f = d.item.facts;
+  // an item of the pool has all its pages in this place too, so a place page links to its own versions and not to the national ones
+  const here = r.vs ? d.place?.slug : undefined, lend = day && d.item.kind !== 'book' && inPool(d.item.vs_rank, d.lend_pool);
   const links = [
     ...(be ? [{ href: rentVsBuyPath(item), label: `Rent or buy ${w.a}?` }] : []),
-    { href: earnPath(item), label: `Earn from your ${w.n}` },
+    ...(d.model ? [{ href: earnPath(item, here), label: `Earn from your ${w.n}` }] : []),
+    ...(lend ? [{ href: lendPath(item, 'how-to-list', here), label: `How to list ${w.a}` }] : []),
+    ...(d.place && route.kind !== 'place' ? [{ href: itemPath(item, { kind: 'place', place: d.place.slug }), label: `${name} rental in ${d.place.name}` }] : []),
     { href: `/rent/${cat.id}`, label: `${cat.name} listings` },
     ...terms.filter((t) => t.kind !== 'duration' && termApplies(t, cat.id, seasons))
-      .map((t) => ({ href: itemPath(item, { kind: 'term', term: t.slug }), label: `${name} for ${t.name}` })),
-    ...(r.vs ? d.related.filter((x) => inPool(x.vs_rank, d.vs_pool)) : []).slice(0, 3).map((x) => ({ href: vsPath(item, x.slug), label: `${name} or ${x.name}` }))
+      .map((t) => ({ href: itemPath(item, here ? { kind: 'termplace', term: t.slug, place: here } : { kind: 'term', term: t.slug }), label: `${name} for ${t.name}` })),
+    ...(r.vs ? d.related.filter((x) => inPool(x.vs_rank, d.vs_pool)) : []).slice(0, 3).map((x) => ({ href: vsPath(item, x.slug, here), label: `${name} or ${x.name}` }))
   ];
   const otherDay = other?.model && other.item.buy_cents ? rentDayCents(other.item.buy_cents, other.model) : null;
   const sections: VizSection[] = isVs ? [{
@@ -119,14 +129,14 @@ export default async function ItemPage({ params }: P) {
     priceSection({ day, buy: d.item.buy_cents, be, rows, basis: basisText(d.model?.basis, d.item.buy_cents ? d.item.buy_basis : null), empty: 'We have no price estimate for this item yet. Live listings below show real prices.' }),
     liveSection({ heading: `Live ${cat.name.toLowerCase()} listings ${where}`, live: d.live, where, min: d.min_listings, links: [{ href: d.place ? `/where/${d.place.slug}` : `/rent/${cat.id}`, label: d.place ? 'Browse places nearby' : `Browse ${cat.name.toLowerCase()} listings` }] })
   ];
-  // what the place itself changes about the plan (long weekends, noise rules, the season), for the item's page in an open place only
-  const cards = d.place?.open && !isVs ? placeCards({ slug: d.place.slug, name: d.place.name, kind: d.place.feature }, { side: 'rent', category: cat.id, seasons }) : { sections: [], sources: [] };
+  // what the place itself changes about the plan (long weekends, noise rules, the season), for every page of the item in an open place
+  const cards = d.place?.open ? placeCards({ slug: d.place.slug, name: d.place.name, kind: d.place.feature, lat: d.place.lat, lng: d.place.lng }, { side: 'rent', category: cat.id, seasons: [...seasons, ...(other?.item.facts.season ?? [])] }) : { sections: [], sources: [] };
   return (
     <div className="wrap seo-body">
       <JsonLd trail={trail} path={path} nodes={[faqLd(qa)]} />
       <Crumb trail={trail} />
       <h1>{heading(name, r)}</h1>
-      <p className="lead" data-testid="answer">{isVs ? `${day && otherDay && day !== otherDay ? `${day < otherDay ? name : other!.item.name} is the cheaper one to rent, at an estimated ${money(Math.min(day, otherDay))} a day against ${money(Math.max(day, otherDay))}.` : `${name} and ${words(other!.item.name, other!.item.kind).n}: compare what each is good for, the price and what is listed.`}` : itemAnswer({ w, dayCents: day, buyCents: d.item.buy_cents, breakEven: be, count: d.live.count, shops: stock.total, minCents: d.live.min_cents, where, category: cat.name.toLowerCase() })}</p>
+      <p className="lead" data-testid="answer">{isVs ? `${day && otherDay && day !== otherDay ? `${day < otherDay ? name : other!.item.name} is the cheaper one to rent, at an estimated ${money(Math.min(day, otherDay))} a day against ${money(Math.max(day, otherDay))}.` : `${name} and ${words(other!.item.name, other!.item.kind).n}: compare what each is good for, the price and what is listed.`}` : itemAnswer({ w, dayCents: day, weekCents: weekCents(day, terms), buyCents: d.item.buy_cents, breakEven: be, count: d.live.count, shops: stock.total, minCents: d.live.min_cents, where, category: cat.name.toLowerCase() })}</p>
       <p className="muted">{term ? term.blurb : cat.blurb} {d.place ? `Pick up in ${d.place!.name} from a person or a small business nearby.` : ''}</p>
       {d.place && !d.place.open ? <p className="note warn" data-testid="coming-soon"><b>Coming soon.</b> Ajar is not open in {d.place!.name} yet. You can still read how it works, and list your {w.n} to be ready when we open.</p> : null}
 
@@ -154,7 +164,7 @@ export default async function ItemPage({ params }: P) {
       <ListYours w={w} href={earnPath(item)} />
       <VizFaq items={qa} title={`Questions about renting ${w.a}`} />
       <Related title="More from this page" links={links} />
-      {d.related.length ? <Related title={`Other ${cat.name.toLowerCase()} to rent`} links={d.related.slice(0, 8).map((x) => ({ href: `/rent-a/${x.slug}`, label: x.name }))} /> : null}
+      {d.related.length ? <Related title={`Other ${cat.name.toLowerCase()} to rent`} links={d.related.slice(0, 8).map((x) => ({ href: itemPath(x.slug, here && inPool(x.vs_rank, d.vs_pool) ? { kind: 'place', place: here } : { kind: 'item' }), label: x.name }))} /> : null}
     </div>
   );
 }

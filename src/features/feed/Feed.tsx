@@ -8,6 +8,8 @@ import { ShopsCredit } from '@/features/shops/ShopCards';
 import { StockNote } from '@/features/shops/StockList';
 import { paidRow, readFacets, readFeed, whereNow } from '@/server/feed';
 import { promoted, type Boot, type Card } from '@/server/site';
+import { CategoryBar } from '@/features/site/CategoryBar';
+import { OFFERS } from '@/features/site/offers';
 import { AutoSubmit } from './AutoSubmit';
 import { FeedCard } from './FeedCard';
 import { chipsOf, filtersOf, freeOf, keptAcross, mixed, priceBands } from './filters';
@@ -73,6 +75,7 @@ export async function Feed({ base, boot, sr, q, h1, fixed = {}, src, cats, lead,
       {side ? <nav className="feed-side" aria-label="Categories"><ul>
         <li><Link href={catHref()} aria-current={q.category ? undefined : 'page'} prefetch={false}>Everything{all ? <span>{count(all)}</span> : null}</Link></li>
         {[...shownCats, ...rest].map((c) => <li key={c.id}><Link href={catHref(c.id)} aria-current={c.id === q.category ? 'page' : undefined} prefetch={false}>{c.name}{n.get(c.id) ? <span>{count(n.get(c.id)!)}</span> : null}</Link></li>)}
+        {OFFERS.map(([name, href]) => <li key={href}><Link href={href} prefetch={false}>{name}</Link></li>)}
       </ul></nav> : null}
       <section className="feed-main" aria-labelledby="feed-h">
         {lead ? <p className="feed-lead muted small">{lead}</p> : null}
@@ -92,7 +95,7 @@ export async function Feed({ base, boot, sr, q, h1, fixed = {}, src, cats, lead,
         </div>
         {filtered(q) || q.q ? <ul className="feed-on" aria-label="Filters that are on" data-testid="filters-on">{on.map((c) => <li key={c.label}><Link href={c.href} rel="nofollow" prefetch={false}>{c.label}<span aria-hidden="true">{'\u00d7'}</span><span className="sr-only">, take off</span></Link></li>)}<li><Link className="feed-clear" href={hrefOf(base, { sort: 'near', page: 1 }, {}, fixed)} rel="nofollow" prefetch={false}>Clear</Link></li></ul> : null}
         <h2 id="feed-h" className="feed-count" aria-live="polite">{f.rows.length ? `${count(f.total)} ${f.total === 1 ? 'result' : 'results'}${q.q ? ` for \u201c${q.q}\u201d` : cat ? ` in ${cat.name.toLowerCase()}` : ''} ${spot}` : q.q ? `Nothing matches \u201c${q.q}\u201d ${spot}` : `Nothing here yet ${spot}`}</h2>
-        {q.start && f.rows.length ? <p className="muted small" data-testid="feed-days">{free ? `${count(free)} ${free === 1 ? 'is' : 'are'} free on ${dayRange(q.start, q.end ?? q.start)} and ${free === 1 ? 'stands' : 'stand'} first.` : `No listing with a calendar is free on ${dayRange(q.start, q.end ?? q.start)}.`}{f.total > free ? ` The other ${count(f.total - free)} have not told us their days: send your dates.` : ''}</p> : null}
+        {q.start && f.rows.length ? <p className="muted small" data-testid="feed-days">{free ? `${count(free)} ${free === 1 ? 'is' : 'are'} available on ${dayRange(q.start, q.end ?? q.start)} and ${free === 1 ? 'stands' : 'stand'} first.` : `No listing with a calendar is available on ${dayRange(q.start, q.end ?? q.start)}.`}{f.total > free ? ` The other ${count(f.total - free)} have not told us their days: send your dates.` : ''}</p> : null}
         {far ? <p className="muted small">Nothing is close by, so this looks farther out. The nearest comes first.</p> : null}
         {rows.length ? <>
           <ul className="fgrid" id="results" data-testid="results">{rows.map((r, i) => <FeedCard key={key(r)} r={r} eager={i < 4} />)}
@@ -105,6 +108,7 @@ export async function Feed({ base, boot, sr, q, h1, fixed = {}, src, cats, lead,
           <WantedForm boot={boot} start={{ title: q.q, category: q.category, place: q.place }} />
         </>}
         {children ? <div className="feed-foot">{children}</div> : null}
+        {side ? null : <CategoryBar />}
         {[...rows, ...near].some((r) => r.src === 'shop') ? <div className="feed-note"><StockNote /><ShopsCredit /></div> : null}
       </section>
     </div>

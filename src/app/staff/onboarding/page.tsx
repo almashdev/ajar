@@ -21,7 +21,7 @@ export default async function Onboarding() {
       const rows = open.filter((r) => r.stage === s.code);
       return <section key={s.code} className="card"><h2 style={{ marginTop: 0 }}>{s.label} ({rows.length})</h2>
         <p className="muted">Who acts: {WHO[s.actor]}. Usually {s.expected.toLowerCase()}.</p>
-        {rows.length ? <ul className="list">{rows.map((r) => <li key={r.subject_id}>
+        {rows.length ? <ul className="list">{rows.map((r) => <li key={r.subject_id} data-row={r.subject_id}>
           <p><Link href={r.owner_page}>{r.place}</Link> <span className="muted">{r.owner}, {r.days_in_stage} days{r.stalled ? ' (waiting too long)' : ''}{r.nudges ? `, nudged ${r.nudges}, last ${when(r.last_nudge_at)}` : ''}</span></p>
           <p>Next: {r.next_action}</p>
           <details><summary>Call script</summary><p>{fillScript(s.call_script, { first_name: r.first_name, agent: b.agent ?? '', place: r.place })}</p></details>

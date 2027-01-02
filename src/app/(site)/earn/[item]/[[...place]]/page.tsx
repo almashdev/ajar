@@ -9,18 +9,20 @@ import { JsonLd } from '@/features/site/parts';
 import { OwnerCalc } from '@/features/seo/OwnerCalc';
 import { rentDayCents, earned, START_DAYS } from '@/features/seo/estimate';
 import { earnTitle } from '@/features/seo/titles';
-import { earnPath, itemPath, SLUG } from '@/features/seo/grammar';
+import { earnPath, itemPath, lendPath, LEND_ANGLES, SLUG } from '@/features/seo/grammar';
 import { fitTitle, fitDescription, basisText, type QA } from '@/features/seo/copy';
 import { words } from '@/features/seo/words';
 import { placeCards } from '@/features/seo/place-cards';
 import { faq as faqLd } from '@almash/kit/src/seo/jsonld.ts';
-import { ListYours, PlaceSources, Trail } from '@/features/seo/Blocks';
+import { inPool } from '@/features/seo/gate';
+import { ListYours, PlaceSources, Related, Trail } from '@/features/seo/Blocks';
 import { VizBoard, VizFaq } from '@almash/kit/seo-viz';
 import { itemSection, priceSection, liveSection } from '@/features/seo/viz';
 import { boot } from '@/server/site';
 
 // What an owner can earn listing one of these (the supply side). Every one is offered to
 // search (almash REQ-134).
+const LEND_LABEL = { earnings: (a: string) => `What ${a} can earn`, 'how-to-list': (a: string) => `How to list ${a}`, rules: (a: string) => `Rules for renting out ${a}`, safety: (a: string) => `Renting out ${a} safely` };
 type P = { params: Promise<{ item: string; place?: string[] }> };
 async function load(p: P) {
   const { item, place } = await p.params;
@@ -44,7 +46,7 @@ export default async function Earn(p: P) {
   if (!r) notFound();
   const { d, day } = r, n = d.item.name, w = words(n, d.item.kind), where = d.place ? `near ${d.place.name}` : 'on Ajar';
   const six = day ? earned({ daysPerMonth: START_DAYS, dayCents: day, commissionPercent: d.commission_percent }) : null;
-  const cards = d.place?.open ? placeCards({ slug: d.place.slug, name: d.place.name, kind: d.place.feature }, { side: 'own', category: d.category.id, seasons: d.item.facts.season ?? [] }) : { sections: [], sources: [] };
+  const cards = d.place?.open ? placeCards({ slug: d.place.slug, name: d.place.name, kind: d.place.feature, lat: d.place.lat, lng: d.place.lng }, { side: 'own', category: d.category.id, seasons: d.item.facts.season ?? [] }) : { sections: [], sources: [] };
   const qa: QA[] = [
     ...(day && six ? [{ question: `How much can ${w.a} earn?`, answer: `We estimate a price of about ${money(day)} a day. At ${START_DAYS} rented days a month you would keep about ${money(six.netCents)} after Ajar’s ${d.commission_percent}% commission. It is an estimate, not a promise.` }] : []),
     { question: `What does it cost to list ${w.a}?`, answer: `Nothing. Listing is free. Ajar keeps a ${d.commission_percent}% commission when a rental is paid. You accept or decline each request.` }
@@ -67,6 +69,7 @@ export default async function Earn(p: P) {
       <PlaceSources sources={cards.sources} />
       <VizFaq items={qa} title={`Questions about renting out ${w.a}`} />
       <ListYours w={w} href={itemPath(d.item.slug)} />
+      {d.item.kind !== 'book' && inPool(d.item.vs_rank, d.lend_pool) ? <Related title={`Before you list ${w.a}`} links={LEND_ANGLES.map((a) => ({ href: lendPath(d.item.slug, a, inPool(d.item.vs_rank, d.vs_pool) ? d.place?.slug : undefined), label: LEND_LABEL[a](w.a) }))} /> : null}
     </div>
   );
 }

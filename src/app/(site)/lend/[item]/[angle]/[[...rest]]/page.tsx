@@ -31,7 +31,7 @@ const ANGLE: Record<LendAngle, { title: (a: string) => string; lead: (a: string)
   rules: { title: (a) => `Rules for renting out ${a}`, lead: (a) => `The rules for renting out ${a} on Ajar: fees, requests, cancellations and claims.`, h1: (a) => `The rules for renting out ${a}` },
   safety: { title: (a) => `Renting out ${a} safely`, lead: (a) => `How to rent out ${a} safely: checks at handover, condition photos and what protects you.`, h1: (a) => `Renting out ${a} safely` }
 };
-const SOURCE_OF: Record<string, RegExp> = { 'long-weekends': /holidays/, noise: /by-law/, season: /Climate/, homes: /Census/ };
+const SOURCE_OF: Record<string, RegExp> = { 'long-weekends': /holidays/, noise: /by-law/, season: /Climate/, homes: /Census/, people: /Census/ };
 const load = cache(async (item: string, angle: string, rest: string[] | undefined) => {
   const r = parseLendRest(rest);
   if (!r || !SLUG.test(item) || !isLendAngle(angle)) return null;
@@ -73,9 +73,9 @@ export default async function Lend({ params }: P) {
     ...LEND_ANGLES.filter((x) => x !== r.angle).map((x) => ({ href: lendPath(item, x, place?.slug), label: ANGLE[x].title(one) })),
     { href: `/rent/${cat.id}`, label: `${cat.name} listings` }
   ];
-  const all = place?.open ? placeCards({ slug: place.slug, name: place.name, kind: place.feature }, { side: 'own', category: cat.id, seasons: f.season ?? [] }) : { sections: [], sources: [] };
+  const all = place?.open ? placeCards({ slug: place.slug, name: place.name, kind: place.feature, lat: place.lat, lng: place.lng }, { side: 'own', category: cat.id, seasons: f.season ?? [] }) : { sections: [], sources: [] };
   // each angle shows only the cards that bear on it: the calendar and the season with the earnings, the noise rules with the rules
-  const pick: Record<LendAngle, string[]> = { earnings: ['long-weekends', 'season', 'homes'], 'how-to-list': ['long-weekends', 'season'], rules: ['noise'], safety: ['noise'] };
+  const pick: Record<LendAngle, string[]> = { earnings: ['long-weekends', 'season', 'homes', 'people'], 'how-to-list': ['long-weekends', 'season'], rules: ['noise'], safety: ['noise'] };
   const shown = all.sections.filter((x) => pick[r.angle as LendAngle].includes(x.id));
   const cards = { sections: shown, sources: shown.length ? all.sources.filter((x) => shown.some((y) => SOURCE_OF[y.id]?.test(x.name))) : [] };
   return (
@@ -104,7 +104,7 @@ export default async function Lend({ params }: P) {
             <li><b>Take clear photos</b>Show the whole {n}, the model or label, and any wear. Honest photos mean fewer questions and fewer disputes.</li>
             <li><b>Write what it is and what it is for</b>{f.uses?.length ? `People rent ${one} for ${f.uses.map((u) => u.toLowerCase()).join(', ')}. Say which of these yours suits.` : 'Say its make, size and condition, and what it comes with.'}</li>
             <li><b>Set your price</b>{day ? `Estimated rental prices start near ${money(day)} a day for this kind of item. ` : ''}Add a lower price for longer rentals if you like.</li>
-            <li><b>Mark when it is free and where to pick it up</b>Choose a pickup area. Renters see only the area until a rental is booked.</li>
+            <li><b>Mark when it is available and where to pick it up</b>Choose a pickup area. Renters see only the area until a rental is booked.</li>
             <li><b>Answer requests</b>Accept, decline or ask a question. You decide who rents it.</li>
           </ol>
           {f.options?.length ? <><h3>What to describe</h3><p className="muted small">The choices listings in this group usually state. Mention the ones that apply to yours.</p><ul>{f.options.map((o) => <li key={o}>{o}</li>)}</ul></> : null}

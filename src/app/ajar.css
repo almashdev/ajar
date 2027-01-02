@@ -761,6 +761,8 @@ details.act[open] > summary + * { margin-top: 10px; }
 .crumbs a, table[data-cards] td > a:only-child:where(:not(.btn)) { display: inline-block; padding-block: 3px; }
 span.stack { display: inline-flex; flex-direction: column; align-items: flex-start; }
 .seo-body > .vz-faq { margin-block: 24px; }
+/* a population of seven figures stays on one line in a phone card */
+@media (max-width: 30rem) { .vz-stat .vz-stat__v b { font-size: 1.0625rem; } .vz-stats--glance .vz-stat .vz-stat__v b { font-size: 1.25rem; } }
 :is(.main, .wrap) > :is(ul, .grid2, .tiles) + p { margin-top: 14px; }
 :is(.main, .wrap) > :is(section, details) + :is(details, p) { margin-top: 14px; }
 :is(.main, .wrap) > form.form + form.form { margin-top: 28px; }

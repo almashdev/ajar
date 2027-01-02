@@ -23,7 +23,7 @@ You sign in through the Almash hub with your own account. Every staff role uses 
 | --- | --- |
 | **Today** | What waits for you now, then your to-dos |
 | Rent requests | Every request between a renter and a lister |
-| **Which items are free** | Items free on the dates you choose |
+| **Which items are available** | Items available on the dates you choose |
 | Listings to review | New and changed listings waiting for a check |
 | Lister profiles | Lister profiles waiting for approval |
 | **Money** | Payments, deposit holds, refunds and lister payouts |

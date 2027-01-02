@@ -11,6 +11,7 @@ import { AreaMap } from '@/features/item/AreaMap';
 import { WhoCard } from '@/features/item/WhoCard';
 import { boot, setting } from '@/server/site';
 import { Crumbs, JsonLd, ListingCard } from '@/features/site/parts';
+import { CategoryBar } from '@/features/site/CategoryBar';
 
 // A lister's shop page (YP-05): name, logo, banner, introduction, area, response time, every live listing and the
 // reviews. Never a phone, an email or an address: the area is the centre of the lister's municipality.
@@ -53,6 +54,7 @@ export default async function ShopPage({ params }: P) {
       <p className="small muted">Phone numbers and emails stay private. Messages go through Ajar.</p>
       <p className="small"><Link href={`/report?about=${encodeURIComponent(path)}`} rel="nofollow">Report this lister</Link></p>
       <BlockMember who="this lister" by={{ handle: s.handle }} />
+      <CategoryBar />
     </div>
   );
 }
