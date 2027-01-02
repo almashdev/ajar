@@ -102,3 +102,10 @@ test('place cards: shared cards hide without data, every card has a source', asy
   assert.ok(r.sections.find((s) => s.id === 'nearby')!.links!.every((l) => l.href.startsWith('/where/')));
   assert.ok(r.sources.length >= 2 && r.sources.every((s) => s.name && s.url));
 });
+test('a neighbourhood shows the figures of its city, and a place on another clock no sunrise time', async () => {
+  const { placeSections } = await import('./place-sections.ts');
+  const at = (slug: string, feature: string, lat: number, lng: number) => placeSections({ place: { slug, name: 'X', feature, lat, lng }, nearby: [], region: { slug: 'canada-ontario', name: 'Ontario' } } as never).sections;
+  assert.ok(at('canada-ontario-toronto-leslieville', 'neighbourhood', 43.66, -79.33).some((s) => s.id === 'people'));
+  const light = (slug: string, lat: number, lng: number) => at(slug, 'city', lat, lng).find((s) => s.id === 'daylight')!.table!.head;
+  assert.equal(light('canada-ontario-toronto', 43.7, -79.4).length, 4); assert.deepEqual(light('canada-british-columbia-vancouver', 49.25, -123.12), ['Month', 'Daylight']);
+});

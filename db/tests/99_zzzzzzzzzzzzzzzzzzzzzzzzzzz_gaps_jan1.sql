@@ -179,8 +179,6 @@ create function pg_temp.link(p_ref text, r uuid, k text) returns jsonb language 
 create function pg_temp.said(j jsonb, q uuid, p_code text) returns boolean language sql as $$ select exists (select from jsonb_array_elements(j -> 'notices') x where x ->> 'code' = p_code and x -> 'data' ->> 'id' = q::text) $$;
 
 -- (1) "I sent it" counts once, and does not stop the late reminders
--- the item was due at last midnight: with grace hours the first reminder would depend on the hour this runs
-update app.setting set value = '0' where key = 'late_grace_hours';
 select pg_temp.out(:'l', :'r', 'Gj organ', 'gj8', -3, -1) as q8 \gset
 select pg_temp.longer(:'r', :'q8', 1);
 select number as x8 from app.rental_extension where request_id = :'q8' \gset
@@ -193,9 +191,11 @@ select test.ok('pressed again on the second day: the three days still count from
 update app.rental_extension set pay_by = now() - interval '1 minute' where request_id = :'q8';
 select app.api('extensions_due');
 select test.eq('the days are kept while the transfer is on its way', (select status from app.rental_extension where request_id = :'q8'), 'accepted');
+-- a day further back: an end at midnight is still inside the grace hours until 2:00 am Toronto, and this failed every night
+update app.rent_request set start_date = start_date - 1, end_date = end_date - 1 where id = :'q8';
 select app.api('tick_trust') as t8 \gset
 select test.ok('the time to pay is over: the reminder comes, also with a transfer that was reported, and not the final notice with it', pg_temp.said(:'t8', :'q8', 'renter_late_return_first') and not pg_temp.said(app.api('tick_trust'), :'q8', 'renter_late_return_final'));
-update app.setting set value = '2' where key = 'late_grace_hours';
+update app.rent_request set start_date = start_date + 1, end_date = end_date + 1 where id = :'q8';
 -- a new link, and the same button once more after the three days
 update app.payment_request set sent_at = now() - interval '4 days', expires_at = now() - interval '1 day' where token_sha256 = pg_temp.h('gj8a');
 select pg_temp.link(:'x8', :'r', 'gj8b');

@@ -4,6 +4,7 @@ import { SITE } from '@/lib/site-seo';
 import { boot } from '@/server/site';
 import { seoCatalogue } from '@/server/seo';
 import { Crumbs, JsonLd } from '@/features/site/parts';
+import { CategoryBar } from '@/features/site/CategoryBar';
 
 export const generateMetadata = () => pageMeta(SITE, { title: 'Catalogue: everything to rent, by category', description: 'Browse the catalogue of things to rent from people nearby, by category: tools, cameras, camping gear, party supplies, books and more.', path: '/catalogue' });
 export default async function Catalogue() {
@@ -14,7 +15,7 @@ export default async function Catalogue() {
   return (
     <div className="wrap seo-body">
       <JsonLd trail={trail} path="/catalogue" />
-      <Crumbs trail={trail} />
+      <Crumbs trail={trail} /><CategoryBar />
       <h1>Everything you can rent on Ajar</h1>
       <p className="lead" data-testid="answer">{all.toLocaleString('en-CA')} kinds of things in {lists.filter((l) => l.total > 0).length} categories. Pick one to see what a day costs, how renting it works and who lists it nearby.</p>
       <p className="muted">The catalogue says what can be rented. For what is listed right now, <Link href="/rent">browse rentals</Link>.</p>

@@ -3,6 +3,7 @@ import { pageMeta } from '@almash/kit/src/seo/meta.ts';
 import { SITE } from '@/lib/site-seo';
 import { collections, media } from '@/server/site';
 import { Crumbs, JsonLd } from '@/features/site/parts';
+import { CategoryBar } from '@/features/site/CategoryBar';
 
 // Collections (YP-28): hand-picked lists of rentals by our team.
 export const generateMetadata = () => pageMeta(SITE, { title: 'Rental collections and ideas', description: 'Hand-picked rentals for projects, trips and parties, chosen by the Ajar team from listings by people near you in the Greater Toronto Area.', path: '/collections' });
@@ -12,7 +13,7 @@ export default async function Collections() {
   return (
     <div className="wrap">
       <JsonLd trail={trail} path="/collections" />
-      <Crumbs trail={trail} />
+      <Crumbs trail={trail} /><CategoryBar />
       <h1>Collections</h1>
       <p className="lead">Ideas to get started: rentals that go well together, picked by our team from listings near you.</p>
       {rows.length ? <ul className="cards">{rows.map((c) => <li key={c.slug} className="lcard"><Link href={`/collections/${c.slug}`}>

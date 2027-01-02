@@ -5,6 +5,7 @@ import { BlogIndex } from '@almash/kit/blog/pages';
 import { pageMeta } from '@almash/kit/src/seo/meta.ts';
 import { Empty } from '@/features/site/Empty';
 import { JsonLd } from '@/features/site/parts';
+import { CategoryBar } from '@/features/site/CategoryBar';
 import { NOTES } from '@/features/notes/config';
 import { SITE } from '@/lib/site-seo';
 import { publishedNotes } from '@/server/notes';
@@ -17,7 +18,7 @@ const trail = [['Home', '/'], ['Notes']] as const;
 export default async function Notes() {
   if (await storeHost()) notFound();
   const posts = await publishedNotes();
-  return <><JsonLd trail={trail} path={NOTES.basePath} /><BlogIndex cfg={NOTES} posts={posts} />
+  return <><JsonLd trail={trail} path={NOTES.basePath} /><div className="wrap"><CategoryBar /></div><BlogIndex cfg={NOTES} posts={posts} />
     {posts.length ? null : <div className="wrap narrow"><Empty title="The first note is on its way" action={<Link className="btn btn--primary" href="/guide">Read the member guide</Link>}><p>Short pieces on how renting and listing work.</p></Empty></div>}
     <div className="wrap"><p className="small">Notes say how Ajar works. For tips on renting and listing, read <Link href="/blog">the Ajar blog</Link>; for each step with pictures, <Link href="/guide">the member guide</Link>.</p></div></>;
 }

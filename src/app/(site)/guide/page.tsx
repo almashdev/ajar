@@ -3,6 +3,7 @@ import { notFound } from 'next/navigation';
 import { pageMeta } from '@almash/kit/src/seo/meta.ts';
 import { GuideBook } from '@almash/kit/src/learn/ui.tsx';
 import { JsonLd, Crumbs } from '@/features/site/parts';
+import { CategoryBar } from '@/features/site/CategoryBar';
 import { learn } from '@/features/learn/server';
 import { SITE } from '@/lib/site-seo';
 import Link from 'next/link';
@@ -17,7 +18,7 @@ export default async function Guide() {
   return (
     <div className="wrap narrow">
       <JsonLd trail={trail} path="/guide" />
-      <Crumbs trail={trail} />
+      <Crumbs trail={trail} /><CategoryBar />
       <GuideBook guides={[g]} portal={g.portal} base="/guide" />
       <nav aria-label="Guide topics" data-testid="guide-topics"><h2>Each topic on its own page</h2><ul className="row">{g.sections.map((s) => <li key={s.slug}><Link href={`/guide/${s.slug}`}>{s.title}</Link></li>)}</ul></nav>
     </div>

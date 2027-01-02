@@ -14,7 +14,10 @@ import { readShops } from '@/server/shops';
 import { fitDescription, fitTitle } from '@/features/seo/copy';
 import { money, plural, rentalsOf } from '@/lib/format';
 import { placeCards } from '@/features/seo/place-cards';
-import { PlaceSources } from '@/features/seo/Blocks';
+import { PlaceSources, Related } from '@/features/seo/Blocks';
+import { itemPath } from '@/features/seo/grammar';
+import { isPlace } from '@/lib/retired';
+import { onePerCategory, popularItems } from '@/server/popular';
 
 // A place page: everything to rent in one municipality. The town's own items come first, then
 // the nearest around it. Every town is offered to search (almash REQ-134), also with nothing listed there yet: the page says so.
@@ -38,6 +41,7 @@ export default async function PlacePage({ params, searchParams }: P) {
   const cats = b.categories.filter((c) => seo.pairs.some((x) => x.place === pl.id && x.category === c.id) || countIn(sr, pl.id, c.id));
   // Ajar's own place ids are the last part of the shared place slug; a municipality the kit has no facts for shows no card
   const cards = placeCards({ slug: pl.slug, name: pl.name }, { side: 'rent' });
+  const items = isPlace(pl.slug) ? onePerCategory(popularItems()) : [];
   return (
     <div className="wrap wrap--feed">
       <JsonLd trail={trail} path={`/in/${pl.id}`} />
@@ -49,6 +53,7 @@ export default async function PlacePage({ params, searchParams }: P) {
         <ShopLinks title={`Rental shops in ${pl.name}`} shops={shops} all={`/shops/towns?place=${pl.id}`} />
         <ShopLinks title={far ? `Rental shops elsewhere in ${pl.region}` : `Nearest shops outside ${pl.name}`} shops={around} testId="shops-around" />
         {cards.sections.length ? <section aria-labelledby="plan-h"><h2 id="plan-h">Plan around {pl.name}</h2><VizBoard sections={cards.sections} /><PlaceSources sources={cards.sources} /></section> : null}
+        <Related title={`Things to rent in ${pl.name}`} links={items.map((x) => ({ href: itemPath(x.slug, { kind: 'place', place: pl.slug }), label: x.name }))} />
       </Feed>
     </div>
   );
