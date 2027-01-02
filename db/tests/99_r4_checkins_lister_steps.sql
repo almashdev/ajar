@@ -26,6 +26,7 @@ select test.mk_staff('R4Sup', 'support') as sup \gset
 select test.mk_staff('R4Fin', 'finance') as fin \gset
 select test.mk_staff('R4Adm', 'admin') as adm \gset
 select test.eq('Support sees the queue', jsonb_array_length(app.door(:'sup', 'aal2', 'staff_read', 'checkin_queue', '{}') -> 'visits') >= 1, true);
+select test.ok('the check-in list keeps notes, photos and checklists on the visit page', not exists (select 1 from jsonb_array_elements(app.door(:'sup', 'aal2', 'staff_read', 'checkin_queue', '{}') -> 'visits') v where v ?| array['notes', 'photos', 'checklist', 'done_by']));
 select test.throws('Finance does not', format($$select app.door(%L, 'aal2', 'staff_read', 'checkin_queue', '{}')$$, :'fin'), null);
 
 -- the lister pipeline
