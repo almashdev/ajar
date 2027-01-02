@@ -42,9 +42,9 @@ function quoteBlocks(q: Quote | null, slug: string, start: string, end: string, 
   const rows: [string, string][] = [['Rental', money(q.rental_cents ?? q.subtotal_cents, q.currency)], ...(q.addons ?? []).map((x): [string, string] => [x.name, money(x.cents, q.currency)]), ['Service fee', money(q.renter_fee_cents, q.currency)],
     ...(q.tax_cents ? [['Tax', money(q.tax_cents, q.currency)] as [string, string]] : []), ['Total', money(q.total_cents, q.currency)], ...(q.deposit_cents ? [['Deposit hold (returned)', money(q.deposit_cents, q.currency)] as [string, string]] : [])];
   const taken = q.free_units < units;
-  return [{ t: 'kv', rows }, ...(taken ? [{ t: 'note', tone: 'bad', text: q.free_units > 0 ? `Only ${q.free_units} free on those days.` : 'Those days are already booked.' } as Block] : []),
-    ...(q.near?.length ? [{ t: 'h3', text: 'The nearest free days' } as Block, { t: 'chips', items: q.near.map((n) => ({ label: dayRange(n.start, n.end), to: `/listing/${slug}?start=${n.start}&end=${n.end}${units > 1 ? `&units=${units}` : ''}` })) } as Block] : []),
-    ...(q.like?.length ? [{ t: 'list', title: 'Free on your days', items: q.like.map((x) => ({ id: x.slug, title: x.title, detail: perDay(x.price_day_cents), to: `/listing/${x.slug}?start=${start}&end=${end}` })) } as Block] : [])];
+  return [{ t: 'kv', rows }, ...(taken ? [{ t: 'note', tone: 'bad', text: q.free_units > 0 ? `Only ${q.free_units} available on those days.` : 'Those days are already booked.' } as Block] : []),
+    ...(q.near?.length ? [{ t: 'h3', text: 'The nearest available days' } as Block, { t: 'chips', items: q.near.map((n) => ({ label: dayRange(n.start, n.end), to: `/listing/${slug}?start=${n.start}&end=${n.end}${units > 1 ? `&units=${units}` : ''}` })) } as Block] : []),
+    ...(q.like?.length ? [{ t: 'list', title: 'Available on your days', items: q.like.map((x) => ({ id: x.slug, title: x.title, detail: perDay(x.price_day_cents), to: `/listing/${x.slug}?start=${start}&end=${end}` })) } as Block] : [])];
 }
 
 async function requestBlocks(l: Listing, c: Ctx): Promise<Block[]> {
@@ -108,7 +108,7 @@ view({
       { t: 'badges', items: [{ text: l.category }, { text: CONDITIONS[l.condition] ?? '' }, { text: `Pickup in ${l.place}` }, ...(l.instant_book ? [{ text: 'Instant book', tone: 'ok' as const }] : [])] },
       ...(price.length ? [{ t: 'kv', rows: price } as Block] : []),
       ...(l.sale ? [{ t: 'note', tone: 'accent', text: `${money(l.sale.price_cents, cur)} to buy${l.sale.left === 0 ? ', sold out' : ''}. The app does not take payments.` } as Block] : []),
-      ...(sellOnly || l.rent_mode === 'hourly' ? [] : [{ t: 'h2', text: 'Free days' } as Block, { t: 'kv', rows: monthLines(l.calendar, todayIso(), l.available_from) } as Block]),
+      ...(sellOnly || l.rent_mode === 'hourly' ? [] : [{ t: 'h2', text: 'Available days' } as Block, { t: 'kv', rows: monthLines(l.calendar, todayIso(), l.available_from) } as Block]),
       ...(live ? [{ t: 'custom', key: 'actions', props: { items: [...(l.mine ? [] : [{ label: l.saved ? 'Saved' : 'Save', icon: 'heart', on: l.saved, act: { act: 'save', label: 'Save' } }]), { label: 'Compare', icon: 'compare', to: `/compare?add=${l.slug}` }, { label: 'Share', icon: 'share', share: `${appUrl()}/listing/${l.slug}` }] } } as Block] : []),
       ...(l.mine ? [{ t: 'button', label: 'Edit my listing', to: `/account/listings/${l.id}` } as Block] : []),
       ...(live && !l.mine && !sellOnly ? await requestBlocks(l, c) : []),

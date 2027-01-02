@@ -864,7 +864,7 @@ try {
     const bid = (await sql`select id from app.member_block where blocker_id = ${lister.id}`)[0]?.id, mine_ = JSON.stringify((await open('/account/privacy', L)).data);
     const undo = await act('/account/privacy', 'unblock', { undo: bid }, L);
     ok('a member blocks and unblocks another in the app, and the blocked one cannot write', blk.status === 200 && shut.status !== 200 && !JSON.stringify(shut).includes('locked this') && mine_.includes(String(bid)) && undo.status === 200 && !(await sql`select 1 from app.member_block where blocker_id = ${lister.id}`).length, `${JSON.stringify(blk)} ${JSON.stringify(shut)} ${JSON.stringify(undo)}`.slice(0, 400));
-    { // while the item is out: when it is due back, a later return, a problem, and extra days that are free
+    { // while the item is out: when it is due back, a later return, a problem, and extra days that are available
       const was = (await sql`select status, start_date::text s, end_date::text e, paid_at from app.rent_request where id = ${rid}`)[0], plus = (n) => new Date(Date.now() + n * 86_400_000).toISOString().slice(0, 10);
       await sql`update app.rent_request set status = 'active', paid_at = now(), start_date = ${plus(-2)}, end_date = ${plus(1)}, return_by = 1080 where id = ${rid}`;
       const page = await (await get(`/account/requests/${rid}`, { cookie: renter.cookie })).text(), theirs = await (await get(`/account/requests/${rid}`, { cookie: lister.cookie })).text();

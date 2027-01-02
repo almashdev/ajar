@@ -14,7 +14,7 @@ export const STAFF_NOTES: StaffNote[] = [
       'Rent requests: Later return writes down a later time that the lister agreed to. Both sides get an email, and the late reminders wait for the new time. It works on the website and in the app.',
       'Rent requests: Back by shows the day and the time an item is due.',
       'A renter can report a problem while they have the item. You get an alert and a to do: call the renter.',
-      'Extra days are agreed at once while they are free, and count once the renter pays. A lister can ask to be asked first.',
+      'Extra days are agreed at once while they are available, and count once the renter pays. A lister can ask to be asked first.',
       'When the calendar of another site cannot be read, instant book on that listing is paused and renters send a request.'
     ] },
   { release: 'p2027-01-01-bank-etransfers', date: '2027-01-01', summary: 'e-Transfers find their rental, and a payment can be put right.', roles: ['admin', 'finance'],
@@ -206,7 +206,7 @@ export const STAFF_NOTES: StaffNote[] = [
   { release: 'p2026-12-25b', date: '2026-12-25', summary: 'Everything to rent stands in one list, with filters, and each page tells a renter more.',
     items: [
       'The home page and every browse page show the items of members, rental shops, CarmaCars.ca and Boook.ca in one list, nearest first. Filters narrow it, on the website and in the app.',
-      'The page of a member\'s listing shows the free days, all prices, what is included, the pickup area and who rents it out. Renters can ask the lister a question there. When we do not know something about a shop\'s item, the page says to ask.',
+      'The page of a member\'s listing shows the available days, all prices, what is included, the pickup area and who rents it out. Renters can ask the lister a question there. When we do not know something about a shop\'s item, the page says to ask.',
       'The items of rental shops come from their own websites, with the price the shop shows there. A drawing under an item says "Example picture": it is not the exact item.',
       'A renter now always reads the truth about a request: a shop that has not joined Ajar is contacted by a person on our team, and the page says so.',
       'The guide and the academy have new chapters and lessons. Nobody has to do a passed section again.',
