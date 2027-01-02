@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { pageMeta } from '@almash/kit/src/seo/meta.ts';
 import { JsonLd, Crumbs } from '@/features/site/parts';
+import { CategoryBar } from '@/features/site/CategoryBar';
 import { learn } from '@/features/learn/server';
 import { SITE } from '@/lib/site-seo';
 
@@ -30,7 +31,7 @@ export default async function GuideSection({ params }: P) {
   return (
     <div className="wrap narrow">
       <JsonLd trail={trail} path={`/guide/${s.slug}`} />
-      <Crumbs trail={trail} />
+      <Crumbs trail={trail} /><CategoryBar />
       <article className="lr-card lr-guide" data-testid="guide-section">
         <h1>{s.title}</h1>
         {s.blurb ? <p className="lr-muted">{s.blurb}</p> : null}

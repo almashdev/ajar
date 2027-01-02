@@ -8,6 +8,8 @@ import { ShopsCredit } from '@/features/shops/ShopCards';
 import { StockNote } from '@/features/shops/StockList';
 import { paidRow, readFacets, readFeed, whereNow } from '@/server/feed';
 import { promoted, type Boot, type Card } from '@/server/site';
+import { CategoryBar } from '@/features/site/CategoryBar';
+import { OFFERS } from '@/features/site/offers';
 import { AutoSubmit } from './AutoSubmit';
 import { FeedCard } from './FeedCard';
 import { chipsOf, filtersOf, freeOf, keptAcross, mixed, priceBands } from './filters';
@@ -73,6 +75,7 @@ export async function Feed({ base, boot, sr, q, h1, fixed = {}, src, cats, lead,
       {side ? <nav className="feed-side" aria-label="Categories"><ul>
         <li><Link href={catHref()} aria-current={q.category ? undefined : 'page'} prefetch={false}>Everything{all ? <span>{count(all)}</span> : null}</Link></li>
         {[...shownCats, ...rest].map((c) => <li key={c.id}><Link href={catHref(c.id)} aria-current={c.id === q.category ? 'page' : undefined} prefetch={false}>{c.name}{n.get(c.id) ? <span>{count(n.get(c.id)!)}</span> : null}</Link></li>)}
+        {OFFERS.map(([name, href]) => <li key={href}><Link href={href} prefetch={false}>{name}</Link></li>)}
       </ul></nav> : null}
       <section className="feed-main" aria-labelledby="feed-h">
         {lead ? <p className="feed-lead muted small">{lead}</p> : null}
@@ -105,6 +108,7 @@ export async function Feed({ base, boot, sr, q, h1, fixed = {}, src, cats, lead,
           <WantedForm boot={boot} start={{ title: q.q, category: q.category, place: q.place }} />
         </>}
         {children ? <div className="feed-foot">{children}</div> : null}
+        {side ? null : <CategoryBar />}
         {[...rows, ...near].some((r) => r.src === 'shop') ? <div className="feed-note"><StockNote /><ShopsCredit /></div> : null}
       </section>
     </div>

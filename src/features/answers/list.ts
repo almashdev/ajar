@@ -1,7 +1,8 @@
 import type { AnswerPage } from '@almash/kit/src/answers/index.ts';
 
 // The questions people ask search engines and AI assistants, each with its own page at /answers/<slug> (almash REQ-152). The
-// questions are fixed: ChatGPT, Gemini and Claude are asked the same ones every week (almash docs/seo/found-online.md). Pure: the
+// first ten are fixed: ChatGPT, Gemini and Claude are asked the same ones every week (almash docs/seo/found-online.md). The others
+// come from docs/seo/keywords.md. Pure: the
 // live figures come from src/server/answers.ts, and a figure we do not have drops its sentence.
 export interface AnswerFacts {
   /** Items of rental shops within 40 km, by question. Nothing when the list could not be read. */
@@ -116,6 +117,55 @@ export function answerList(f: AnswerFacts): AnswerPage[] {
         { heading: 'What to ask for', points: ['The cleaning liquid: is it included, or which one fits the machine?', 'A hand tool for stairs and sofas', 'A dryer or a fan'] },
         { heading: 'Dry it sooner', points: ['Go over each strip once more without water.', 'Open the windows or run a fan.', 'Keep off the carpet until it feels dry.'] }, how],
       links: [['Carpet cleaner rental', '/rent-a/carpet-cleaner'], ['Home and garden near Toronto', '/rent/home-garden/toronto'], ['Rental shops', '/shops'], ['How Ajar works', '/how-it-works']]
+    },
+    {
+      slug: 'boat-licence-to-rent-a-boat-ontario', question: 'Do I need a boat licence to rent a boat or a jet ski in Ontario?',
+      title: 'Boat Licence to Rent a Boat in Ontario', description: 'What you need to drive a rented motor boat or jet ski in Ontario: a boating card or a signed rental checklist, and the age rules, from Transport Canada.',
+      answer: 'To drive a boat with a motor in Ontario you need proof that you know how, such as a Pleasure Craft Operator Card. When a rental company rents you the boat, a completed rental boat safety checklist counts too. Between two private people it does not, so for a boat from a person on Ajar, have the card.',
+      parts: [
+        { heading: 'What counts as proof', points: ['A Pleasure Craft Operator Card, which people call a boat licence', 'A rental boat safety checklist, signed by you and the rental company, for that rental only', 'A Canadian boating course certificate from before April 1, 1999'] },
+        { heading: 'How old you have to be', points: ['A jet ski: 16 or older, always', '12 to 15, alone: a motor of up to 40 horsepower', 'Under 12, alone: a motor of up to 10 horsepower'] },
+        { heading: 'No motor, no card', text: 'The rule is for boats with a motor, a small electric one included. A canoe, a kayak or a paddle board without a motor needs no card.' },
+        { heading: 'Before you go', text: 'Keep the proof with you on the boat. Rules can change: the Transport Canada pages below are the ones that count.' }],
+      links: [['Boats and watercraft to rent', '/rent/boats-watercraft'], ['Jet ski rental', '/rent-a/personal-watercraft'], ['Stays, boats and chauffeurs', '/stays-boats-chauffeurs'], ['Transport Canada: rental boats', 'https://tc.canada.ca/en/marine-transportation/marine-safety/boating-safety/rental-boats'], ['Transport Canada: Safe Boating Guide', 'https://tc.canada.ca/sites/default/files/2024-03/tp_511e.pdf']]
+    },
+    {
+      slug: 'rented-item-damaged-insurance', question: 'What happens if I damage something I rented, and is it insured?',
+      title: 'If You Damage a Rented Item: Who Pays', description: 'What happens on Ajar when a rented item comes back damaged: the deposit hold, the photos, who decides the claim, and why to ask your own insurer first.',
+      answer: 'Ajar does not insure the items, so the rental is between you and the owner. If something comes back damaged, the owner opens a claim with photos, and a deposit hold, when the item has one, waits until our Trust and Safety team decides. The hold is on your card and is not a charge.',
+      parts: [
+        { heading: 'Protect yourself as a renter', points: ['Take photos of the item at pickup and again at return.', 'Check that it works before you leave.', 'Tell the owner at once when something breaks.', 'Ask your home or tenant insurer if it covers things you rent.'] },
+        { heading: 'Protect yourself as an owner', points: ['Set a deposit that fits the value of the item.', 'Take photos at the handover with the renter there.', 'Ask your insurer if it covers things you rent out.'] },
+        { heading: 'Where the deposit stands', text: 'The deposit is on the item before you pay. It goes away after the return when there is no claim.' }],
+      links: [['Trust and safety', '/trust-and-safety'], ['Terms of use', '/terms'], ['Cancellation policy', '/cancellation-policy'], ['Questions and answers', '/faq']]
+    },
+    {
+      slug: 'what-can-i-rent-out-to-make-money-canada', question: 'What can I rent out to make money in Canada?',
+      title: 'What You Can Rent Out to Make Money in Canada', description: `Ideas for things you own that people rent: tools, cameras, party and camping gear, boats. What a day can bring, and what Ajar keeps: ${f.commission} percent when paid.`,
+      answer: `Things that cost a lot and get used a few days a year: a pressure washer, a party tent, a projector, a camera lens, camping gear or a boat. On Ajar listing is free, you set the price and approve each request, and a commission, usually ${f.commission} percent, is kept only when a rental is paid.`,
+      parts: [
+        { heading: 'Good things to list', points: [['pressure-washer', 'A pressure washer'], ['party-tent', 'A party tent'], ['projector', 'A projector'], ['carpet-cleaner', 'A carpet cleaner'], ['paddle-board', 'A paddle board'], ['tent', 'A camping tent']].map(([k, what]) => `${what}${f.day[k as keyof AnswerFacts['day']] ? `: about $${f.day[k as keyof AnswerFacts['day']]} a day` : ''}`), ...(Object.values(f.day).some(Boolean) ? { text: estimate } : {}) },
+        { heading: 'How to choose', points: ['It works and it is clean.', 'People need it for a day or a weekend, not every day.', 'It fits in a car, or you can say how to move it.', 'You can be without it on the days it is out.'] },
+        { heading: 'Cottages, boats and driving', text: 'You can list these too. Your town may ask for a licence for short stays, and boats and driving services have rules of their own.' }],
+      links: [['List an item', '/list-your-items'], ['List a cottage, a boat or a jet ski', '/list-your-items/stays-and-boats'], ['See what a projector could earn', '/earn/projector'], ['Everything people can rent', '/catalogue']]
+    },
+    {
+      slug: 'do-rentals-get-delivered', question: 'Can I get a rental delivered, or do I have to pick it up?',
+      title: 'Rental Delivery or Pickup: How It Works', description: 'On Ajar you pick an item up near its owner, and some owners deliver or ship. Where to see it on a listing, what it costs and what to ask a rental shop.',
+      answer: 'On Ajar you usually pick the item up near its owner. Some owners also deliver or ship, and their listing then says so, with the distance and the price. For the item of a rental shop, write in your request that you need delivery, and our team asks the shop with your dates.',
+      parts: [
+        { heading: 'Where to look', text: 'Open the item and go to the pickup part. It shows the area, and delivery or shipping when the owner offers it.' },
+        { heading: 'Good to know', points: ['The exact pickup address is shared once the rental is confirmed.', 'For a big item, ask about the size of car or trailer you need.', 'For a tent or tables, ask if setup is part of the delivery.'] }, how],
+      links: [['Browse rentals', '/rent'], ['Rental shops', '/shops'], ['Trailers and vans to rent', '/rent/vehicles-trailers'], ['How Ajar works', '/how-it-works']]
+    },
+    {
+      slug: 'fat-llama-alternative-canada', question: 'Is there an alternative to Fat Llama in Canada?',
+      title: 'Looking for a Fat Llama Alternative in Canada?', description: 'Ajar is a Canadian place to rent almost anything from people and shops nearby. See its own fees, how you pay and how you cancel. Not affiliated with Fat Llama.',
+      answer: `Ajar, at ajar.rent, is a Canadian marketplace where you rent almost anything from people and rental shops nearby, in ${f.kinds} categories. A request and a listing are free, every fee is shown before you pay, and you pay by card on the site. Ajar is not affiliated with Fat Llama.`,
+      parts: [
+        { heading: 'Ajar in figures', points: [...(f.shops ? [`Items from ${n(f.shops)} rental shops in ${n(f.towns)} towns`] : []), `Renter service fee: usually ${f.renterFee} percent, shown before you pay`, `Lister commission: usually ${f.commission} percent, only when a rental is paid`, `Full refund when you cancel ${f.refundHours} hours or more before the pickup day`] },
+        { heading: 'Compare for yourself', text: 'Look at the same four things on any site: what is near you, the fees on both sides, who holds the payment, and what you get back when you cancel.' }, how],
+      links: [['Browse rentals near you', '/rent'], ['List your items', '/list-your-items'], ['How Ajar works', '/how-it-works'], ['About Ajar', '/about']]
     }
   ];
 }

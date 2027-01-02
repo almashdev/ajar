@@ -4,6 +4,7 @@ import { SITE } from '@/lib/site-seo';
 import { boot, search, setting } from '@/server/site';
 import { Browse, Facts, readQuery } from '@/features/browse/Browse';
 import { Crumbs, JsonLd, itemList } from '@/features/site/parts';
+import { CategoryBar } from '@/features/site/CategoryBar';
 
 // Items for sale (YP-36): gear listers sell outright, and clearance at a marked-down price. Bought on Ajar, handed
 // over or shipped by the seller, with a return window except on clearance.
@@ -21,7 +22,7 @@ export default async function Buy({ searchParams }: P) {
   return (
     <div className="wrap">
       <JsonLd trail={trail} path="/buy" nodes={[r.rows.length ? itemList('Items for sale on Ajar', r.rows) : null]} />
-      <Crumbs trail={trail} />
+      <Crumbs trail={trail} /><CategoryBar />
       <h1>Buy from listers near you</h1>
       <p className="lead">Some things are worth keeping. Listers sell gear they no longer rent out, spare stock and clearance. Pay on Ajar, pick it up or have it shipped, and send regular sales back within {setting(b, 'sale_return_days', 14)} days of handover for a full refund.</p>
       <p className="row"><Link className={`btn btn--primary ${clearance ? 'ghost' : ''} sm`} href="/buy">Everything for sale</Link><Link className={`btn btn--primary ${clearance ? '' : 'ghost'} sm`} href="/buy?sale=clearance">Clearance only</Link></p>

@@ -13,6 +13,11 @@ import { readShops } from '@/server/shops';
 import { Crumbs, JsonLd, itemList } from '@/features/site/parts';
 import { VizBoard, VizFaq } from '@almash/kit/seo-viz';
 import { searchSection } from '@/features/seo/viz';
+import { placeCards } from '@/features/seo/place-cards';
+import { PlaceSources, Related } from '@/features/seo/Blocks';
+import { itemPath } from '@/features/seo/grammar';
+import { isPlace } from '@/lib/retired';
+import { popularItems } from '@/server/popular';
 import { clip, fitDescription, pickTitle } from '@/features/seo/copy';
 
 // Category in place (SEO_PAGES family AJ2). The page is built from the live inventory and is offered to
@@ -52,6 +57,9 @@ export default async function CategoryPlacePage(p: P) {
   const towns = allTowns(sr, b.places), nearby = towns.filter((x) => x.region === pl.region).filter((x) => x.id !== pl.id).map((x) => ({ place: x.id, count: live(c.id, x.id), shops: countIn(sr, x.id, c.id) })).filter((x) => x.count || x.shops).sort((a, z) => z.count - a.count || z.shops - a.shops).slice(0, 8);
   const others = b.categories.filter((x) => x.id !== c.id && (live(x.id, pl.id) || countIn(sr, pl.id, x.id))).map((x) => ({ category: x.id }));
   const nameOf = (id: string) => towns.find((x) => x.id === id)?.name ?? id;
+  // what the town itself changes about the plan, and the category's best-known things in this town
+  const cards = placeCards({ slug: pl.slug, name: pl.name }, { side: 'rent', category: c.id });
+  const items = isPlace(pl.slug) ? popularItems().filter((x) => x.category === c.id) : [];
   return (
     <div className="wrap wrap--feed">
       <JsonLd trail={trail} path={path} nodes={[r.rows.length ? itemList(`${rentalsOf(c)} in ${pl.name}`, r.rows) : null, faqLd(qa)]} />
@@ -61,6 +69,8 @@ export default async function CategoryPlacePage(p: P) {
         <VizBoard sections={searchSection(f, `Rental facts for ${c.name} in ${pl.name}`, c.id)} />
         <ShopLinks title={`${c.name}: rental shops in ${pl.name}`} shops={shops} all={`/shops/towns?category=${c.id}&place=${pl.id}`} />
         <ShopLinks title={far ? `Rental shops elsewhere in ${pl.region}` : `Nearest shops outside ${pl.name}`} shops={around} testId="shops-around" />
+        {cards.sections.length ? <section aria-labelledby="plan-h"><h2 id="plan-h">Plan around {pl.name}</h2><VizBoard sections={cards.sections} /><PlaceSources sources={cards.sources} /></section> : null}
+        <Related title={`What people rent in ${pl.name}`} links={items.map((x) => ({ href: itemPath(x.slug, { kind: 'place', place: pl.slug }), label: x.name }))} />
         <VizFaq items={qa} title={`Questions about ${rentalsOf(c).toLowerCase()} in ${pl.name}`} />
         {nearby.length ? <><h2>{rentalsOf(c)} in other areas</h2><ul className="chips">{nearby.map((x) => <li key={x.place}><Link href={`/rent/${c.id}/${x.place}`}><span className="sr-only">{rentalsOf(c)} in </span>{nameOf(x.place)}</Link></li>)}</ul></> : null}
         {others.length ? <><h2>More to rent in {pl.name}</h2><ul className="chips">{others.map((x) => <li key={x.category}><Link href={`/rent/${x.category}/${pl.id}`}>{rentalsOf(b.categories.find((k) => k.id === x.category)!)}<span className="sr-only"> in {pl.name}</span></Link></li>)}</ul></> : null}
