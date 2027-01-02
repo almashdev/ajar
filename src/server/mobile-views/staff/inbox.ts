@@ -4,7 +4,7 @@ import { CHANNEL_WORD, INBOX_EMPTY, INBOX_TABS, answerSubject, inboxAction, newe
 import { inboxDeps } from '@/server/inbox';
 import { when } from '@/lib/format';
 import { refuse, type Ctx } from '../registry';
-import { button, chips, form, link, list, long, note, page, q, quiet, req, select, text, to } from './kit';
+import { button, chips, form, link, list, long, may, note, page, q, quiet, req, select, text, to } from './kit';
 
 // The inbox in the app (0281): the website's own reads and actions (kit inbox). The database decides what the person sees and may do.
 const KEY = /^[\w:-]{1,120}$/;
@@ -46,7 +46,8 @@ page({
     return { title: 'Inbox', live: 30, search: true, blocks: [
       ...(find ? [] : [chips(INBOX_TABS.filter(([k]) => k !== 'link' || n.link || tab === k).map(([k, w]) => [`${w}${n[k] ? ` ${n[k]}` : ''}`, to('/staff/inbox', { tab: k }), k === tab]))]),
       list(l.rows.map((r) => ({ id: r.c, title: r.name ?? 'Visitor', detail: [`${r.ours ? 'You: ' : ''}${r.words}`, r.channels.map((x) => CHANNEL_WORD[x]).join(', '), r.at && when(r.at), r.guess && `May be ${r.guess}`, r.with].filter(Boolean).join(' · '), to: to('/staff/inbox', { c: r.c }), ...(r.waits ? { badge: { text: `Waits ${waitFor(r.since)}`, tone: 'warn' as const } } : {}) })), find ? 'No conversation has that.' : INBOX_EMPTY[tab]),
-      ...(l.more ? [quiet('The first 50. Search for the others.')] : [])] };
+      ...(l.more ? [quiet('The first 50. Search for the others.')] : []),
+      ...(tab === 'aside' && !find && may(c, 'admin', 'support') ? [link('Was a customer set aside by mistake?', '/staff/leads?view=aside')] : [])] };
   },
   acts: {
     ...Object.fromEntries((['link', 'unlink', 'take', 'release', 'done'] as const).map((d) => [d, act((c) => ({ action: 'do', do: d, c: c.body.c, to: d === 'link' ? c.body.to : undefined, at: d === 'done' ? c.body.at : undefined }))])),
