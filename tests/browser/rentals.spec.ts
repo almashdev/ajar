@@ -126,7 +126,7 @@ test('a refused deposit: another card holds it, and both sides read whether it i
   await pageIsSound(R.p);
   await R.c.close();
 });
-test('days that are taken: the nearest free days and what else is free', async ({ page }) => {
+test('days that are taken: the nearest available days and what else is free', async ({ page }) => {
   await page.goto(`/listing/${S.listings[3]!.slug}?start=${day(90)}&end=${day(91)}`);
   const quote = page.getByTestId('quote');
   await expect(quote).toContainText('Those days are already booked.');

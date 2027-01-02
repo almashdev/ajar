@@ -94,7 +94,7 @@ As an Admin you see every staff page plus the Admin section. Start at Setup: it 
 1. In **Settings** under returns: hours before the first late reminder, hours before the final notice, the suggested late claim per day and the most Finance collects alone.
 2. Under reviews: the days before a one-sided review shows.
 3. Under payments: how many times a refused deposit hold is tried by itself. Under rentals: the words that keep a deposit until a person reads the message, next to the usual damage words. A list that cannot be read is refused.
-4. Under rentals: **Extra days** are agreed at once while they are free, unless you turn that off. Set the hours a renter has to pay for them, and the most hours a later return can be.
+4. Under rentals: **Extra days** are agreed at once while they are available, unless you turn that off. Set the hours a renter has to pay for them, and the most hours a later return can be.
 5. Under approval: the exact fix a renter reads for each reason an ID is turned down.
 
 ## Pricing limits and quotes {#market}
