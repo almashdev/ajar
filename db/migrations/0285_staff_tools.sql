@@ -4,7 +4,8 @@
 --    hub read it. The list is cut at 200 after it is ordered, so an old hot lead stays in it.
 -- 3. The To do of a waiting chat says the person's last three messages (kit sql/reply-words-all.sql.tmpl).
 -- 4. Staff answer inside a renter and lister conversation: both read it and both are emailed.
--- 5. The pay page of a tip reads the tip itself: its own currency, its rental, and an e-Transfer that was reported.
+-- 5. The pay page of a tip reads the tip itself: its own currency, its rental, and an e-Transfer that was reported. The renter
+--    gets a receipt for a tip (renter_balance_paid), as for every other payment.
 -- Test: db/tests/99_zzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_staff_tools.sql.
 create function pg_temp.patch_fn(p_sig regprocedure, p_old text, p_new text) returns void language plpgsql as $patch$
 declare d text := pg_get_functiondef(p_sig);
@@ -109,5 +110,19 @@ create function app.api_tip_view(p jsonb) returns jsonb language sql stable secu
   select jsonb_build_object('number', t.number, 'kind', 'tip', 'title', f.reason, 'amount_cents', f.amount_cents, 'currency', t.currency, 'status', f.status, 'request_id', t.request_id, 'sent', f.sent_at is not null)
     from app.payment_request f join app.tip t on t.number = f.reference where f.token_sha256 = p ->> 'token_sha256' $$;
 insert into app.api_allow (name) values ('tip_view');
+-- the lister is told and the renter gets a receipt, once
+create or replace function app.api_tip_notices(p jsonb) returns jsonb language plpgsql security definer set search_path = app, pg_temp as $$
+declare v jsonb;
+begin
+  with t as (update app.tip set noticed_at = now() where status = 'paid' and noticed_at is null returning *)
+  select coalesce(jsonb_agg(x.n), '[]'::jsonb) into v
+  from t join app.rent_request q on q.id = t.request_id join app.listing l on l.id = q.listing_id join app.account o on o.id = t.lister_id
+  cross join lateral (
+    select jsonb_build_object('code', 'lister_tip_received', 'to', jsonb_build_array(o.email),
+      'data', jsonb_build_object('first', app.first_name(o.name), 'title', l.title, 'number', q.number, 'tip_cents', t.cents, 'currency', t.currency, 'note', t.note, 'id', q.id))
+    union all
+    select jsonb_set(r.n, '{data}', (r.n -> 'data') || jsonb_build_object('title', 'your tip on ' || l.title, 'currency', t.currency)) from jsonb_array_elements(app.owed_receipt(q, t.number, t.cents)) r(n)) x(n);
+  return jsonb_build_object('notices', v);
+end $$;
 revoke all on function app.d_request_message(jsonb), app.api_tip_view(jsonb) from public, anon, authenticated;
 update app.schema_marker set version = 285, applied_at = now();

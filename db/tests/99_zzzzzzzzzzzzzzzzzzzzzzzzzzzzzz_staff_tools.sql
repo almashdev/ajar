@@ -91,3 +91,8 @@ select app.payreq_settle((:'tip'::jsonb ->> 'payreq_id')::uuid, '{"id": "pi_st_t
 select test.eq('paying again is the same payment', app.payreq_settle((:'tip'::jsonb ->> 'payreq_id')::uuid, '{"id": "pi_st_tip", "status": "succeeded", "amount": 1250, "amount_received": 1250, "currency": "usd", "charge_id": "ch_st_tip"}') ->> 'repeat', 'true');
 select test.ok('one tip, one payment', (select count(*) = 1 and sum(cents) = 1250 from app.tip where request_id = :'q' and status = 'paid') and (select count(*) = 1 from app.payment where reference = :'tip'::jsonb ->> 'reference'));
 select test.eq('the page says paid, in the same money', (select (v ->> 'status') || ' ' || (v ->> 'currency') from app.api('tip_view', jsonb_build_object('token_sha256', pg_temp.tok('st-tip'))) v), 'paid USD');
+select app.api('tip_notices') -> 'notices' as tn \gset
+select test.ok('the renter gets a receipt for the tip, in its own money', exists (select 1 from jsonb_array_elements(:'tn'::jsonb) x where x ->> 'code' = 'renter_balance_paid' and x -> 'to' = '["str@example.test"]'
+  and x -> 'data' @> jsonb_build_object('amount_cents', 1250, 'currency', 'USD', 'reference', :'tip'::jsonb ->> 'reference', 'id', :'q') and x #>> '{data,title}' like 'your tip on %'));
+select test.eq('one message to each of the two', (select string_agg(x ->> 'code', ' ' order by x ->> 'code') from jsonb_array_elements(:'tn'::jsonb) x where x #>> '{data,id}' = :'q'), 'lister_tip_received renter_balance_paid');
+select test.eq('and never again', jsonb_array_length(app.api('tip_notices') -> 'notices'), 0);

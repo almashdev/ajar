@@ -7,6 +7,7 @@ import { Form } from '@/features/forms/Form';
 import { payWithTestCard } from '@/server/actions/pay';
 import { AirwallexCard } from '@/features/pay/AirwallexCard';
 import { ETransferPay } from '@/features/pay/ETransferPay';
+import { takesETransfer } from '@/features/pay/owed';
 
 // The pay page for something a lister buys from Ajar (an ad balance top-up, a featured placement, a store or lister
 // plan): what it is, the price, the card. The same link, card frame and webhook as a rental payment.
@@ -28,7 +29,7 @@ export async function PurchasePay({ token, status, now, pv }: { token: string; s
       {status === 'paid' ? <div className="note ok" role="status" data-testid="paid"><p><strong>Paid: {total}.</strong> A receipt is on its way by email.{sale ? ' The seller has been told and will arrange the handover with you through Ajar messages.' : pv.kind === 'gift_card' ? ' The code goes to them by email on the day you chose.' : tip ? ' All of it goes to the lister.' : ''}</p><p><Link className="btn btn--primary" href={back}>{backText}</Link></p></div>
         : status !== 'open' ? <div className="note" role="status"><p>{owed ? (pv.still_cents ? `This payment link has closed, because a newer one was opened or the amount changed. ${money(pv.still_cents, pv.currency)} is still to pay.` : 'Nothing is left to pay here. Your rental page shows what was paid.') : 'This payment link is no longer open. Start again.'}</p><p><Link className="btn btn--primary" href={back}>{backText}</Link></p></div>
         : <>
-          <h2>{provider === 'off' ? 'Pay by Interac e-Transfer' : 'Pay by card'}</h2>
+          <h2>{provider !== 'off' ? 'Pay by card' : takesETransfer(pv.currency) ? 'Pay by Interac e-Transfer' : 'How to pay'}</h2>
           {mode === 'fake' ? (
             <div className="card"><Form action={payWithTestCard} submit={`Pay ${total}`} busyText="Paying" testId="pay-form"><input type="hidden" name="token" value={token} />
               <label className="field"><span>Test card</span><select name="card" defaultValue="4242424242424242"><option value="4242424242424242">Visa, approved</option><option value="4000000000000002">Declined</option></select><small>Test mode: no real card is charged.</small></label></Form></div>
