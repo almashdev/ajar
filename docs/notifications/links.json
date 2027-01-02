@@ -1,3 +1,15 @@
 {
-  "datesAfter": "0274"
+  "datesAfter": "0274",
+  "pages": {
+    "/admin/health app.api_tick_health": "it is about the site: the page shows each check",
+    "/account app.api_push_test": "it only says that alerts work, there is nothing to open",
+    "/staff/alerts app.api_push_result": "it is about the phone: alerts are turned on from here",
+    "/staff/money app.payreq_settle": "the link is closed and has no row: the charge is matched on this page",
+    "/staff/accounting app.api_acct_result": "the payment never reached the books, so it has no row there: the page lists what waits",
+    "/staff/accounting app.api_ledger_sweep": "the payment never reached the books, so it has no row there: the page lists what waits",
+    "/terms app.d_terms_publish": "the new terms are this page",
+    "/admin/self-healing app.heal_alert_admins": "it is about the site as a whole: the page shows what was fixed and what is open",
+    "/staff/sourcing app.invite_watch": "it is about all invitations, no single shop",
+    "/staff/sourcing app.pick_watch": "nothing of this kind exists yet: it is found on this page"
+  }
 }

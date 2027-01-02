@@ -22,7 +22,7 @@ export default async function Catalog() {
     <h1>Catalog</h1>
     <p className="muted">Common items listers can list in a few taps: the name, details, a price band and stock photos are filled in for them. Listers ask for new items here; approving one adds it for everyone.</p>
     <h2>Requests from listers</h2>
-    {d.requests.length ? d.requests.map((i) => <section key={i.id} className="card stack" data-testid="catalog-request"><h3 style={{ margin: 0 }}>{i.name} <span className="small muted">{i.category} · from {i.by ?? 'a lister'}</span></h3>
+    {d.requests.length ? d.requests.map((i) => <section key={i.id} data-row={i.id} className="card stack" data-testid="catalog-request"><h3 style={{ margin: 0 }}>{i.name} <span className="small muted">{i.category} · from {i.by ?? 'a lister'}</span></h3>
       <p className="small" style={{ whiteSpace: 'pre-line' }}>{i.specs || 'No details given.'}</p><p className="small muted">{band(i)}{i.request_note ? ` · note: ${i.request_note}` : ''}</p>
       {edit ? <div className="row"><Do name="catalog_decide" values={{ id: i.id, approve: 'true' }} label="Approve into the catalog" done="Approved. The lister is told."><label className="field"><span>Name in the catalog</span><input name="name" defaultValue={i.name} maxLength={90} /></label></Do>
         <Do name="catalog_decide" values={{ id: i.id, approve: 'false' }} label="Decline" variant="ghost sm" done="Declined. The lister is told."><label className="field"><span>Reason the lister reads</span><input name="note" required minLength={10} maxLength={1000} /></label></Do></div> : null}
