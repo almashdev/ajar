@@ -178,6 +178,16 @@ export const TEMPLATES: Record<string, Make> = {
   lister_offer_decided: (d, o) => ({ subject: `${s(d, 'renter_first')} said ${d.yes ? 'yes' : 'no'} to your offer`, preheader: s(d, 'title'), heading: d.yes ? 'Your offer was accepted' : 'Your offer was declined',
     blocks: [{ kind: 'facts', rows: [['Item', s(d, 'title')], ['Days', dayRange(s(d, 'start_date'), s(d, 'end_date'))], ...(d.price_cents ? [['Your price', money(n(d, 'price_cents'), s(d, 'currency') || 'CAD')] as [string, string]] : [])] },
       p(d.yes ? 'Our team finishes the booking with the renter and tells you the pickup and the payment.' : 'The renter chose not to take it. Your days are free.'), btn('See my leads', `${o}/account/leads`)] }),
+  // 0281: a real request for a business that has not joined. It names the days and never the renter.
+  business_request_new: (d, o) => ({ category: 'marketing', unsubscribeUrl: `${o}/api/unsubscribe/business?t=${s(d, 'remove')}`, subject: `A renter is asking for your ${s(d, 'title')}`,
+    preheader: 'Say yes or no. It is free.', heading: 'A renter wants your item',
+    blocks: [p(`Hi, this is Ajar (ajar.rent), a rental marketplace. A renter on Ajar asked ${s(d, 'business')} for the item below. We listed your business ourselves from public map data and your own website. You have not joined Ajar and have agreed to nothing.`),
+      { kind: 'facts', rows: [['Item', s(d, 'title')], ['Days', dayRange(s(d, 'start_date'), s(d, 'end_date'))]] }, ...(d.message ? [{ kind: 'quote', text: s(d, 'message') } as Block] : []),
+      p('To say yes or no, claim your page and open your leads page. It is free. After a yes, our team finishes the booking and payment with the renter and tells you.'),
+      btn('Claim my page and answer', `${o}/claim/${s(d, 'token')}`),
+      p('Do not want to be listed? Remove your business from Ajar with this button and we never write again. It always works.'), btn('Remove my business', `${o}/claim/${s(d, 'remove')}?remove=1`),
+      small(`We write to the address your business shows at ${s(d, 'found_url')}.`)],
+    address: s(d, 'address'), footer: ['Sent by Ajar. Questions: reply to this email.'] }),
   // the invitation (sent only while the Admin switch is on): who writes, why, where the address was found, a mailing address, one-click removal
   business_claim_invite: (d, o) => ({ category: 'marketing', unsubscribeUrl: `${o}/api/unsubscribe/business?t=${s(d, 'remove') || s(d, 'token')}`, subject: `${s(d, 'business')} is listed on Ajar: claim your page for free`,
     preheader: 'Renters nearby can already ask for your items.', heading: 'Claim your page on Ajar',

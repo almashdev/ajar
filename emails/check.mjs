@@ -19,7 +19,7 @@ for (const e of cat.emails) {
   for (const m of FOREIGN_MARKS) if (all.includes(m)) problems.push(`${e.code}: carries another brand's mark (${m})`);
   if (privateName(all)) problems.push(`${e.code}: names an owner (REQ-181)`);
   if (!r.html.includes('ajar-wordmark-mail.png') || !r.html.includes(BRAND.colors.accent) || !r.html.includes(BRAND.colors.ink)) problems.push(`${e.code}: not in the Ajar theme`);
-  const legal = legalLine(e.code === 'business_claim_invite' ? cat.sample.address : null);
+  const legal = legalLine(['business_claim_invite', 'business_request_new'].includes(e.code) ? cat.sample.address : null);
   if (!r.html.includes(legal) || !r.text.includes(legal)) problems.push(`${e.code}: legal line missing`);
   if (all.includes(String.fromCharCode(0x2014)) || all.includes(String.fromCharCode(0x2013))) problems.push(`${e.code}: long dash`);
   if (/undefined|NaN|\[object/.test(all)) problems.push(`${e.code}: an unfilled value`);
@@ -31,6 +31,8 @@ for (const e of cat.emails) {
 }
 // the mailing address of Settings is in the legal line of every email once it is written, and of a store's never
 for (const e of cat.emails) { const r = renderEmail(e.code, cat.sample, 'https://ajar.rent', null, '100 Sample Street, Toronto, Ontario M5V 0A0'); if (![r.html, r.text].every((x) => x.includes(', 100 Sample Street, Toronto, Ontario M5V 0A0.'))) problems.push(`${e.code}: the mailing address is not in the legal line`); }
+const ask = renderEmail('business_request_new', cat.sample, 'https://ajar.rent');
+if (![ask.html, ask.text].every((x) => x.includes('Sent by Ajar.') && x.includes('/api/unsubscribe/business?t=') && x.includes('Remove my business'))) problems.push('business_request_new: it must name Ajar and carry the removal link');
 const inv = renderEmail('business_claim_invite', cat.sample, 'https://ajar.rent');
 if (![inv.html, inv.text].every((x) => x.includes('Sent by Ajar.') && x.includes(cat.sample.contact) && x.includes('/api/unsubscribe/business?t='))) problems.push('business_claim_invite: the sender, the contact or the unsubscribe link is missing');
 if (![inv.html, inv.text].every((x) => x.includes('a copy of the photos from your own website') && /\/claim\/[^"\s]+\?do=photos/.test(x)) || renderEmail('business_claim_invite', { ...cat.sample, photos: false }, 'https://ajar.rent').text.includes('Remove my photos')) problems.push('business_claim_invite: the way to remove the photos must show, and only when the page has photos');
