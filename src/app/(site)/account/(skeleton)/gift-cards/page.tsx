@@ -1,3 +1,4 @@
+import { DateField } from '@almash/kit/ui/date-field';
 import { isoDay } from '@almash/kit/time';
 import Link from 'next/link';
 import { privateMeta } from '@/features/account/AuthShell';
@@ -35,7 +36,7 @@ export default async function GiftCardsPage({ searchParams }: { searchParams: Pr
           <label className="field"><span>Who it is for</span><input name="recipient_name" required maxLength={80} autoComplete="off" /></label>
           <label className="field"><span>Their email</span><input name="recipient_email" type="email" required maxLength={200} autoComplete="off" /></label>
           <label className="field"><span>A few words (optional)</span><textarea name="message" maxLength={300} rows={3} /></label>
-          <label className="field"><span>Send it on</span><input name="send_on" type="date" min={today} defaultValue={today} required /></label>
+          <label className="field"><span>Send it on</span><DateField name="send_on" min={today} defaultValue={today} required /></label>
         </Form>
       </section> : null}
       {g.bought.length ? <><h2>Cards I bought</h2><ul className="files" data-testid="gift-bought">{g.bought.map((x) => <li key={x.id}><strong>{money(x.amount_cents)}</strong> for {x.for}. {giftState(x)}.<br /><span className="small muted">{x.email}. Code {x.code}</span></li>)}</ul></> : null}
