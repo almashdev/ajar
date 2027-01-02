@@ -1,4 +1,4 @@
--- 0284 The shared staff tools say what the person wrote, and who to answer first (REQ-046, REQ-141).
+-- 0285 The shared staff tools say what the person wrote, and who to answer first (REQ-046, REQ-141).
 -- 1. The hub's feeds of leads and rent requests carry the person's own words; a lead also carries its heat.
 -- 2. How hot a lead is has one rule, here (kit sql/lead-heat.sql.tmpl). The leads page, the app, "take the next lead" and the
 --    hub read it. The list is cut at 200 after it is ordered, so an old hot lead stays in it.
@@ -110,4 +110,4 @@ create function app.api_tip_view(p jsonb) returns jsonb language sql stable secu
     from app.payment_request f join app.tip t on t.number = f.reference where f.token_sha256 = p ->> 'token_sha256' $$;
 insert into app.api_allow (name) values ('tip_view');
 revoke all on function app.d_request_message(jsonb), app.api_tip_view(jsonb) from public, anon, authenticated;
-update app.schema_marker set version = 284, applied_at = now();
+update app.schema_marker set version = 285, applied_at = now();

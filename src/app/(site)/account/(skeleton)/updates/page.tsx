@@ -16,7 +16,7 @@ export default async function Updates() {
       <h1>Updates</h1>
       <p className="muted">Everything we emailed you about your rentals, listings and payments. Urgent ones, like a cancelled rental, also come by text.</p>
       {u.rows.length ? <ul className="updates" data-testid="updates">{u.rows.map((x) => (
-        <li key={x.id} className={x.new ? 'new' : ''}><small>{when(x.at)}{x.new ? ' · new' : ''}</small><strong>{x.url ? <Link href={x.url}>{x.title}</Link> : x.title}</strong>{x.body ? <span className="small muted">{x.body}</span> : null}</li>
+        <li key={x.id} data-row={x.id} className={x.new ? 'new' : ''}><small>{when(x.at)}{x.new ? ' · new' : ''}</small><strong>{x.url ? <Link href={x.url}>{x.title}</Link> : x.title}</strong>{x.body ? <span className="small muted">{x.body}</span> : null}</li>
       ))}</ul> : <p className="muted">No updates yet. They appear here as soon as something happens on your account.</p>}
     </div>
   );

@@ -1,4 +1,4 @@
-# 0284: what they wrote, and who to answer first
+# 0285: what they wrote, and who to answer first
 
 - **The hub reads the person's words** (platform REQ-141). `/internal/v1/leads` carries `message` (one line, at most 500 characters) and `heat` (a whole number). `/internal/v1/orders` carries `message`, the note of the renter. A lead that wrote nothing says the item it came from. Both are null when there is nothing to say.
 - **One rule for the heat of a lead** (platform REQ-046), in the database: `app.lead_heat_of`. The leads page, the app, **Take the next lead** and the hub read it. The rule that was computed in TypeScript is gone. The list is ordered before it is cut at 200, so an old lead whose contact is due stays at the top. Take the next lead gives the hottest lead, then the one who waited longest.
