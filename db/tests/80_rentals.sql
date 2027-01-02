@@ -62,9 +62,9 @@ select app.api('request_create', jsonb_build_object('slug', :'chairs', 'account_
 select test.ok('the first accept sends no low-units alert', (app.api('request_answer', jsonb_build_object('account_id', :'lister', 'id', :'u1', 'action', 'accept')) ->> 'low_units') is null);
 select test.ok('dropping to the threshold sends one alert', (app.api('request_answer', jsonb_build_object('account_id', :'lister', 'id', :'u2', 'action', 'accept')) #>> '{low_units,free}') = '1');
 select test.ok('not one per booking', (app.api('request_answer', jsonb_build_object('account_id', :'lister', 'id', :'u3', 'action', 'accept')) ->> 'low_units') is null);
-select test.throws('3 units accept 3 overlapping rentals and refuse the 4th', format($$select app.api('request_answer', '{"account_id": "%s", "id": "%s", "action": "accept"}')$$, :'lister', :'u4'), 'Not enough are free');
+select test.throws('3 units accept 3 overlapping rentals and refuse the 4th', format($$select app.api('request_answer', '{"account_id": "%s", "id": "%s", "action": "accept"}')$$, :'lister', :'u4'), 'Not enough are available');
 select app.api('account_register', '{"email": "r2fifth@example.test", "name": "Faye Fifth", "password_hash": "x"}') ->> 'id' as fifth \gset
-select test.throws('a new request for more than is free is refused', format($$select app.api('request_create', '{"slug": "%s", "account_id": "%s", "start": "%s", "end": "%s", "units": "2"}')$$, :'chairs', :'fifth', pg_temp.d(31), pg_temp.d(31)), 'Not enough are free');
+select test.throws('a new request for more than is free is refused', format($$select app.api('request_create', '{"slug": "%s", "account_id": "%s", "start": "%s", "end": "%s", "units": "2"}')$$, :'chairs', :'fifth', pg_temp.d(31), pg_temp.d(31)), 'Not enough are available');
 select test.eq('free units by day are public', (select (d ->> 'free')::integer from jsonb_array_elements(app.api('availability', jsonb_build_object('slug', :'chairs', 'from', pg_temp.d(31), 'days', 1)) -> 'days') d), 0);
 select app.api('block_set', jsonb_build_object('account_id', :'lister', 'listing_id', :'chairs_id', 'start', pg_temp.d(40), 'end', pg_temp.d(41), 'units', '1')) ->> 'id' as blk \gset
 select test.eq('blocking 1 unit leaves 2', (select app.units_free(l, pg_temp.d(40)::date, pg_temp.d(41)::date) from app.listing l where id = :'chairs_id'), 2);

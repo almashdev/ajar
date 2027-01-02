@@ -60,7 +60,7 @@ page({
     const person = (who: string, x: StaffRequest['renter'], side: 'renter' | 'lister'): Block => card([{ t: 'h3', text: who }, p(x.name), quiet([x.email, x.phone].filter(Boolean).join(' · ')), ...(r.email_stopped[side] ? [note('warn', EMAIL_STOPPED[r.email_stopped[side]!]!)] : []), link('Account', `/staff/accounts/${x.id}`), x.phone ? call(c, 'request', r.id, side, `Call the ${side}`) : null]);
     return { title: `Request ${r.number}`, live: 60, bar: [...(r.renter.phone ? [barCall('request', r.id, 'renter', 'Call the renter')] : []), ...(r.lister.phone ? [barCall('request', r.id, 'lister', 'Call the lister')] : [])], blocks: [
       ...(c.query.get('booked') ? [note('ok', 'Booked for the renter. They were emailed to sign the rental terms and pay.')] : []),
-      ...(m?.conflicts.length ? [note('bad', `Other rentals on the same days (${plural(m.units, 'unit')}, ${m.free} free): ${m.conflicts.map((x) => `${x.number} ${STATUS_WORDS[x.status] ?? x.status}`).join(', ')}`), list(m.conflicts.map((x) => ({ id: x.id, title: x.number, detail: dayRange(x.start_date, x.end_date), to: `/staff/requests/${x.id}` })))] : []),
+      ...(m?.conflicts.length ? [note('bad', `Other rentals on the same days (${plural(m.units, 'unit')}, ${m.free} available): ${m.conflicts.map((x) => `${x.number} ${STATUS_WORDS[x.status] ?? x.status}`).join(', ')}`), list(m.conflicts.map((x) => ({ id: x.id, title: x.number, detail: dayRange(x.start_date, x.end_date), to: `/staff/requests/${x.id}` })))] : []),
       kv([['Status', STATUS_WORDS[r.status] ?? r.status], ['Item', r.title], ['Days', `${dayRange(r.start_date, r.end_date)} (${plural(r.days, 'day')})`], ...(r.back_by && ['accepted', 'confirmed', 'active'].includes(r.status) ? [['Back by', `${r.back_by.replace(/^the /, 'The ')}${r.return_agreed_at ? ' (later return agreed)' : ''}`] as [string, string]] : []), ['Rental', money(r.subtotal_cents, cur)], ['Renter pays', money(r.total_cents ?? r.subtotal_cents, cur)],
         ['Lister keeps', money(r.lister_earnings_cents ?? r.subtotal_cents, cur)], ...(r.deposit_cents ? [['Deposit hold', money(r.deposit_cents, cur)] as [string, string]] : []), ['Payment', `${pay}${r.deposit_state ? ` · deposit ${r.deposit_state}` : r.deposit_error ? ` · deposit failed: ${r.deposit_error}` : ''}${r.payout_state ? ` · payout ${r.payout_state}` : ''}`], ['Sent', when(r.created_at)]]),
       link('See the listing', `/listing/${r.slug}`),
@@ -85,7 +85,7 @@ page({
   acts: { ...dos('request_answer', 'request_mark', 'request_later', 'order_note', 'deposit_clear'), call: callAct }
 });
 
-// ---- which items are free
+// ---- which items are available
 page({
   route: '/staff/availability',
   get: async (c) => {
@@ -95,10 +95,10 @@ page({
     const WHY: Record<string, string> = { booked: 'Booked', blocked: 'Blocked by the lister', closed: 'Closed on one of those days', not_yet: 'Not available yet', still_out: 'Still out: mark that rental returned first' };
     let rows: Row[] = [], problem = '';
     try { rows = await asStaff<Row[]>('staff_read', 'availability', { from, to: till, category: q(c, 'category'), max_day: q(c, 'max_day') }); } catch (e) { problem = said(e); }
-    return { title: 'Which items are free', blocks: [
+    return { title: 'Which items are available', blocks: [
       form('dates', 'find', 'Show', [date('from', 'Pickup', from, req), date('to', 'Return', till, req), text('category', 'Category (optional)', q(c, 'category')), text('max_day', 'Highest price a day (optional)', q(c, 'max_day'))]),
-      problem ? note('bad', problem) : quiet(`${rows.filter((r) => r.free).length} of ${rows.length} live listings are free from ${day(from)} to ${day(till)}.`),
-      list(rows.map((r) => ({ id: r.id, title: r.title, detail: `${perDay(r.price_day_cents, r.category)} · ${r.free ? `Free (${r.free_units} of ${r.units})` : `${WHY[r.reason ?? ''] ?? r.reason ?? 'Not free'}, free next ${r.next_free ? day(r.next_free) : 'not in 90 days'}`}`, to: `/listing/${r.slug}`, badge: r.free ? { text: 'Free', tone: 'ok' as const } : { text: 'Not free', tone: 'warn' as const } })), 'No live listings match.')
+      problem ? note('bad', problem) : quiet(`${rows.filter((r) => r.free).length} of ${rows.length} live listings are available from ${day(from)} to ${day(till)}.`),
+      list(rows.map((r) => ({ id: r.id, title: r.title, detail: `${perDay(r.price_day_cents, r.category)} · ${r.free ? `Available (${r.free_units} of ${r.units})` : `${WHY[r.reason ?? ''] ?? r.reason ?? 'Not available'}, available next ${r.next_free ? day(r.next_free) : 'not in 90 days'}`}`, to: `/listing/${r.slug}`, badge: r.free ? { text: 'Available', tone: 'ok' as const } : { text: 'Not available', tone: 'warn' as const } })), 'No live listings match.')
     ] };
   },
   acts: { find: find('/staff/availability', ['from', 'to', 'category', 'max_day']) }

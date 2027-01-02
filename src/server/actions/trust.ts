@@ -101,7 +101,7 @@ export async function extensionAsk(fd: FormData): Promise<Result> {
   try {
     const r = await api<Notices & { extension: { status: string; pay_by: string | null } }>('extension_ask', { account_id: a.id, id: String(fd.get('id') ?? ''), end: String(fd.get('end') ?? ''), cards: !cardsOff });
     await sendAll(r.notices);
-    // agreed at once: the days are free and nobody has to be asked. Nothing is charged by itself
+    // agreed at once: the days are available and nobody has to be asked. Nothing is charged by itself
     if (r.extension.status === 'accepted') return { ok: true, message: `Agreed. Pay under Still to pay on this page${r.extension.pay_by ? ` by ${when(r.extension.pay_by)}` : ''} and the days are yours.`.replace('.m. and', '.m., and') };
     if (cardsOff) return { ok: true, message: 'Asked. When the lister agrees, you pay for the extra days by e-Transfer on this page.' };
     return { ok: true, message: 'Asked. The lister answers within a few hours; nothing is charged until they agree.' };
