@@ -1,11 +1,11 @@
 import { stop } from '@almash/kit/time';
-import { CallButton } from '@/features/staff/CallButton';
+import { PhoneLine } from '@/features/staff/CallButton';
 import { LEAD_STATE, sayState } from '@/features/staff/words';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { asStaff, currentStaff } from '@/server/staff';
 import { Do } from '@/features/staff/ui';
-import { when, sayPhone } from '@/lib/format';
+import { when } from '@/lib/format';
 import { LeadEmailBox } from '@almash/kit/ui/lead-email-box';
 import '@almash/kit/ui/lead-email.css';
 import { AGAIN, heldLine, HOWS, LOST, lostWord, nextLine, RESULTS, sourceWords } from '@almash/kit/leads';
@@ -23,10 +23,10 @@ export default async function LeadDetail({ params }: { params: Promise<{ id: str
   const me = await currentStaff(), now = new Date().getTime(), open = ['new', 'contacted', 'qualified', 'quoted'].includes(l.status), mine = !!l.owner_id && l.owner_id === me?.id;
   return (
     <>
-      <p className="row"><Link href="/staff/leads">All leads</Link>{me?.role === 'trust_safety' || ['spam', 'merged', 'unfinished_form', 'phone_box'].some((x) => x === l.status || x === l.source) ? null : <Link href={`/staff/inbox?c=lead:${l.id}`}>Open in the inbox</Link>}</p>
+      <p className="row"><Link href="/staff/leads">All leads</Link>{me?.role === 'trust_safety' || ['spam', 'merged', 'unfinished_form', 'phone_box'].some((x) => x === l.status || x === l.source) ? null : <Link href={`/staff/inbox?c=lead:${l.id}`}>Open in the inbox</Link>}{me && ['admin', 'support', 'marketing'].includes(me.role) ? <Link href={`/staff/supplier-quotes?lead=${l.id}`}>Ask suppliers for a price</Link> : null}</p>
       <h1>{l.name ?? l.phone ?? 'Lead'}</h1>
       <div className="grid2">
-        <div className="card"><dl className="kv"><dt>Email</dt><dd>{l.email || !['spam', 'merged'].includes(l.status) ? l.write_stop && l.email ? <>{l.email}<br /><span className="small" data-testid="write-stop">{l.write_stop}</span></> : <LeadEmailBox to={l.email} add={addLeadAddress.bind(null, l.id)} send={emailLead.bind(null, l.id)} /> : 'None'}</dd><dt>Phone</dt><dd>{l.phone ? <>{sayPhone(l.phone)} <CallButton kind="lead" id={l.id} /></> : 'None'}</dd>
+        <div className="card"><dl className="kv"><dt>Email</dt><dd>{l.email || !['spam', 'merged'].includes(l.status) ? l.write_stop && l.email ? <>{l.email}<br /><span className="small" data-testid="write-stop">{l.write_stop}</span></> : <LeadEmailBox to={l.email} add={addLeadAddress.bind(null, l.id)} send={emailLead.bind(null, l.id)} /> : 'None'}</dd><dt>Phone</dt><dd>{l.phone ? <><PhoneLine phone={l.phone} kind="lead" id={l.id} /></> : 'None'}</dd>
           <dt>From</dt><dd>{sourceWords(l, FORM_WORDS)}{l.path ? <> on {l.path.startsWith('/') ? <a href={l.path}>{l.path}</a> : l.path}</> : null}</dd><dt>Came in</dt><dd>{when(l.created_at)}</dd><dt>Status</dt><dd>{sayState(LEAD_STATE, l.status)}{l.lost_why ? `: ${lostWord(l.lost_why).toLowerCase()}` : ''}</dd><dt>Owner</dt><dd>{heldLine(l, now)}</dd>{l.offered ? <><dt>Offered to</dt><dd>{l.offered.names}, until {when(l.offered.until)}</dd></> : null}{l.call ? <><dt>Booked call</dt><dd>{when(l.call.starts_at)}, {CALL_TOPICS[l.call.topic]?.toLowerCase()}</dd></> : null}<dt>Next step</dt><dd>{[nextLine(l, now), l.next_step].filter(Boolean).join('. ') || 'None'}</dd></dl>
           {l.message ? <p style={{ whiteSpace: 'pre-line', marginTop: 12 }}>{l.message}</p> : null}</div>
         <div className="card stack">

@@ -84,6 +84,22 @@ sort: 12
 2. The renter signs on the pay page. A signed copy, with its certificate, is emailed to both sides.
 3. Open the rental and press **Download the signed copy** any time.
 
+## Sign-in addresses {#emails}
+> blurb: Change your email, or join two accounts.
+
+1. Open **Sign-in addresses** in your account and enter the other address. We send a link to it.
+2. Open the link where you are signed in. Press **Sign in with it from now on**, or **Keep it as a second address**.
+3. Does that address have an account of its own? You see what it holds. Press **Join the two accounts** to have everything in one place. It cannot be undone.
+
+> Good to know: after a change your old address goes on signing you in. You can remove it after a week.
+
+## Lister documents {#lister-documents}
+> blurb: Proof that an item is yours, insurance and your terms.
+
+1. Open **Documents** under Lending. Choose what the document is, write its last day when it has one, and add the file.
+2. Our team looks at it. You get an email: it is approved, or it says what to change.
+3. When there are program terms to sign, **Read and sign** is on the same page and on your account.
+
 ## Updates {#updates}
 1. Press **Updates** on **My account**. Every email we send you about rentals, listings and payments is listed there too, newest first.
 2. Urgent ones, like a cancelled rental or a declined card, also come by text to the phone on your profile.

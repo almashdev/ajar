@@ -238,7 +238,7 @@ create function app.account_join_stops(p_keep uuid, p_other uuid) returns table 
     ('same', 'Choose two different accounts.', false, k.id = o.id),
     ('closed', 'One of the accounts is closed. Write to us and we look at it.', false, k.suspended_at is not null or o.suspended_at is not null or k.deleted_at is not null or o.deleted_at is not null or k.fraud_at is not null or o.fraud_at is not null),
     ('confirm', 'Confirm the email address of this account first.', false, k.email_verified_at is null),
-    ('ours', 'The other account belongs to a shop page that is not claimed yet.', false, k.email like '%@sourced.ajar.rent' or o.email like '%@sourced.ajar.rent' or o.email like '%.invalid' or k.email like '%.invalid'),
+    ('ours', 'The other account belongs to a shop page that is not claimed yet.', false, split_part(k.email, '@', 2) = 'sourced.ajar.rent' or split_part(o.email, '@', 2) = 'sourced.ajar.rent' or o.email like '%.invalid' or k.email like '%.invalid'),
     ('deletion', 'One of the accounts is waiting to be deleted. Withdraw that first.', false, exists (select 1 from app.account_deletion_request r where r.account_id in (k.id, o.id) and r.status = 'requested') or exists (select 1 from app.privacy_request r where r.account_id in (k.id, o.id) and r.status = 'open')),
     ('between', 'The two accounts rented from, bought from, invited or blocked each other, so they stay apart.', false, exists (select 1 from app.rent_request q where (q.renter_id, q.lister_id) in ((k.id, o.id), (o.id, k.id)))
       or exists (select 1 from app.sale_order q where (q.buyer_id, q.lister_id) in ((k.id, o.id), (o.id, k.id))) or exists (select 1 from app.member_block q where (q.blocker_id, q.blocked_id) in ((k.id, o.id), (o.id, k.id)))
@@ -631,7 +631,7 @@ select pg_temp.patch_fn('app.api_document_access(jsonb)'::regprocedure, $o$   wh
       where d.id = app.uuid_of(p, 'id') and (s.party_id = app.uuid_of(p, 'account_id') or coalesce((p ->> 'staff')::boolean, false))), jsonb_build_object('ok', false))$n$);
 create function app.d_program_terms(p jsonb) returns jsonb language sql stable security definer set search_path = app, pg_temp as $$
   with v as (select id, version, title, body, published_at, published_by from app.agreement_version where kind = 'lister_terms'), c as (select * from v order by version desc limit 1),
-  l as (select a.id, a.name, app.program_terms_of(a.id) as t from app.account a where a.lister_status = 'approved' and a.suspended_at is null and a.deleted_at is null and a.email not like '%@sourced.ajar.rent')
+  l as (select a.id, a.name, app.program_terms_of(a.id) as t from app.account a where a.lister_status = 'approved' and a.suspended_at is null and a.deleted_at is null and split_part(a.email, '@', 2) <> 'sourced.ajar.rent')
   select jsonb_build_object('on', coalesce(app.setting_bool('lister_terms_on'), false), 'reminders', coalesce(app.setting_bool('lister_terms_reminders'), false), 'fields', app.program_terms_fields('The lister'),
     'current', (select jsonb_build_object('version', version, 'title', title, 'body', body, 'published_at', published_at) from c),
     'versions', (select jsonb_agg(jsonb_build_object('version', v.version, 'published_at', v.published_at, 'by', s.name, 'signed', (select count(*) from app.sign_request q where q.agreement_version_id = v.id and q.status = 'signed')) order by v.version desc) from v left join app.staff s on s.id = v.published_by),
@@ -1035,14 +1035,14 @@ declare n integer;
 begin
   update app.todo set done_at = now() where source = 'supplier_quotes' and done_at is null and subject not in (select d.subject from app.sourcing_due() d);
   insert into app.todo (title, priority, source, kind, role, url, subject, due)
-    select left(d.supplier || ': ' || d.words, 200), 2, 'supplier_quotes', 'supplier_quotes', 'support', '/staff/supplier-quotes', d.subject, d.due from app.sourcing_due() d where not exists (select 1 from app.todo t where t.subject = d.subject)
+    select left(d.supplier || ': ' || d.words, 200), 2, 'supplier_quotes', 'supplier_quotes', 'support', '/staff/supplier-quotes?on=' || d.supplier_id, d.subject, d.due from app.sourcing_due() d where not exists (select 1 from app.todo t where t.subject = d.subject)
     on conflict (subject) where done_at is null do nothing;
   get diagnostics n = row_count;
   return n;
 end $$;
 insert into app.todo_rule (src, role, url) values ('supplier_quotes', 'support', '/staff/supplier-quotes');
 create function app.d_quotes_board(p jsonb) returns jsonb language sql stable security definer set search_path = app, pg_temp as $$
-  select app.sourcing_door('sourcing', p, app.me(), current_setting('app.staff_role', true)) || jsonb_build_object('due', (select coalesce(jsonb_agg(jsonb_build_object('what', d.what, 'supplier', d.supplier, 'words', d.words, 'due', d.due) order by d.due), '[]') from app.sourcing_due() d)) $$;
+  select app.sourcing_door('sourcing', p, app.me(), current_setting('app.staff_role', true)) || jsonb_build_object('due', (select coalesce(jsonb_agg(jsonb_build_object('what', d.what, 'id', d.supplier_id, 'supplier', d.supplier, 'words', d.words, 'due', d.due) order by d.due), '[]') from app.sourcing_due() d)) $$;
 do $$ declare n text; begin
   foreach n in array array['sourcing_file', 'sourcing_item_save', 'sourcing_supplier_save', 'sourcing_quote_save', 'sourcing_quote_confirm', 'sourcing_quote_aside'] loop
     execute format('create function app.%I(p jsonb) returns jsonb language sql security definer set search_path = app, pg_temp as $f$ select app.sourcing_door(%L, p, app.me(), current_setting(''app.staff_role'', true)) $f$', 'd_' || n, n);
@@ -1076,7 +1076,7 @@ begin
   end if;
   if app.setting_bool('lister_terms_on') and app.setting_bool('lister_terms_reminders') then
     for r in select a.id, a.email, a.name, t.v from app.account a cross join lateral (select app.program_terms_of(a.id) as v) t
-              where a.lister_status = 'approved' and a.suspended_at is null and a.deleted_at is null and a.person_only_at is null and a.email_verified_at is not null and a.email not like '%@sourced.ajar.rent' and (t.v ->> 'asked')::boolean
+              where a.lister_status = 'approved' and a.suspended_at is null and a.deleted_at is null and a.person_only_at is null and a.email_verified_at is not null and split_part(a.email, '@', 2) <> 'sourced.ajar.rent' and (t.v ->> 'asked')::boolean
                 and (select count(*) < 3 and coalesce(max(z.at), '-infinity') <= p_now - make_interval(days => v_every) from app.notice_once z where z.code = 'lister_terms_reminder' and z.key like a.id || ':' || (t.v ->> 'version') || ':%') order by a.id limit 100 loop
       continue when not app.notice_first('lister_terms_reminder', r.id || ':' || (r.v ->> 'version') || ':' || v_day, r.email, p_now);
       v_n := v_n || jsonb_build_object('code', 'lister_terms_reminder', 'to', jsonb_build_array(r.email), 'data', jsonb_build_object('first', app.first_name(r.name), 'again', r.v ->> 'state' = 'again'));

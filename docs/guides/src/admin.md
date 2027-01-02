@@ -70,6 +70,29 @@ As an Admin you see every staff page plus the Admin section. Start at Setup: it 
 2. Press **Publish the notice**. Each person sees it once and confirms it. It cannot be taken back.
 3. The list shows how many people confirmed each notice.
 
+## Program terms for listers {#program-terms}
+> blurb: What a lister signs, and who signed.
+
+1. Open **Program terms**. The text there is a draft. Let a lawyer read it, then press **Publish a new version** and paste their text.
+2. Turn on asking in **Settings**, under Documents to sign. Approved listers then see **Sign the program terms** on their account. Reminders by email have their own switch.
+3. A new version is signed again by everybody. The page shows who signed which version, with the signed copy.
+
+> Good to know: a lister who has not signed can go on renting out. Signing stops nothing.
+
+## Look at an account {#view-as}
+> blurb: See what the member sees and change nothing.
+
+1. Open the member in **Accounts** and press **Look at this account**. Write why.
+2. You see every page as the member does for 15 minutes. Every change is refused. Press **Stop looking** when you are done.
+3. Each look is in the audit log and on the account page.
+
+## Join two accounts {#join}
+> blurb: One person who has two accounts.
+
+1. Best: the member does it. They open **Sign-in addresses** in their account and send a link to the other address. That proves both.
+2. When they cannot, open the account that stays and press **Join with another account**. Enter the other address and read what it holds.
+3. Write how you know that both belong to one person, then press the button. It cannot be undone. Both addresses get an email.
+
 ## Open a member's account {#act-as}
 1. Open the member in **Accounts** and press **Open this account as the member**.
 2. Write why and press **Open the account**. A banner shows on every page while you act as them, for 30 minutes.

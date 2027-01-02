@@ -20,7 +20,8 @@ import { EMAIL_STOPPED, LEAD_STATE, sayState } from '@/features/staff/words';
 import { STATE_WORD, stateLine, type DocRow, type DocView } from '@almash/kit/sign-docs';
 import { SIGN_WORDS } from '@/features/documents/words';
 import { signDocs } from '@/server/sign-docs';
-import { barCall, call, callAct } from './rentals';
+import { DOC_STAFF, DOC_STATE, TERMS_STATE, type ListerDoc, type ProgramTerms } from '@/features/people/words';
+import { barCall, call, phoneActs, showLine } from './rentals';
 import { button, card, chips, dos, download, email, fileUrl, find, form, h2, idOf, image, kv, link, list, long, may, note, p, page, q, quiet, req, select, staffDoIn, text, to, UUID } from './kit';
 
 const LISTER: Record<string, string> = { none: 'not a lister', pending: 'lister, waiting for approval', approved: 'lister, approved', rejected: 'lister, not approved' };
@@ -48,7 +49,7 @@ page({
 interface Risk { score: number; age_days: number; fraud_at: string | null; flags: Array<{ code: string; level: number; text: string }>; id: { status: string; valid_until: string | null } | null;
   payments: { paid: number; failed: number; paid_cents: number; refunded_cents: number }; disputes: number; claims: number; cancelled: number; late: number; rating: { count: number; average: number | null }; duplicates: number; timeline: Array<{ at: string; what: string; url?: string }> }
 const LEVEL = ['', 'Watch', 'Look now', 'Act'];
-interface Acc { id: string; name: string; email: string; phone: string | null; verified: boolean; lister_status: string; lister_type: string | null; lister_answers: Record<string, string>; suspended: boolean; suspended_reason: string | null; person_only: boolean; person_only_why: string | null; email_stopped: string | null; created_at: string;
+interface Acc { id: string; name: string; email: string; phone: string | null; verified: boolean; lister_status: string; lister_type: string | null; lister_answers: Record<string, string>; suspended: boolean; suspended_reason: string | null; person_only: boolean; person_only_why: string | null; email_stopped: string | null; created_at: string; emails: string[]; merged_into: string | null; terms: ProgramTerms | null; documents: ListerDoc[] | null;
   listings: Array<{ id: string; title: string; slug: string | null; status: string }>; requests: Array<{ id: string; number: string; status: string; as: string; created_at: string }> }
 page({
   route: '/staff/accounts/:id',
@@ -57,13 +58,15 @@ page({
     const [a, risk, dc] = await Promise.all([asStaff<Acc | null>('staff_read', 'account', { id }), asStaff<Risk | null>('staff_read', 'account_risk', { id }).catch(() => null), asStaff<{ issues: unknown }>('staff_read', 'data_checks', { id }).catch(() => ({ issues: [] }))]);
     if (!a) return gone();
     const act = may(c, 'admin', 'trust_safety'), issues = issuesOf(dc.issues, a.id);
-    const log = may(c, 'admin') ? await asStaff<Array<{ id: string; staff: string; reason: string; started_at: string; calls: number }>>('admin_read', 'act_as_log', { account_id: a.id }).catch(() => []) : [];
+    const log = may(c, 'admin') ? await asStaff<Array<{ id: string; staff: string; reason: string; started_at: string; calls: number; mode: string; pages: number }>>('admin_read', 'act_as_log', { account_id: a.id }).catch(() => []) : [];
     return { title: a.name, ...(a.phone ? { bar: [barCall('account', a.id)] } : {}), blocks: [
       ...(issues.length ? [h2('Data checks'), ...issues, remind(a.id)] : []),
-      kv([['Email', `${a.email} (${a.verified ? 'confirmed' : 'not confirmed'})`], ['Phone', a.phone ?? 'None'], ['Lister', `${LISTER[a.lister_status] ?? a.lister_status}${a.lister_type ? `, ${a.lister_type}` : ''}`], ...Object.entries(a.lister_answers).map(([k, v]): [string, string] => [k.replace(/_/g, ' '), v]), ['Joined', when(a.created_at)], ...(a.suspended ? [['Suspended', a.suspended_reason ?? ''] as [string, string]] : [])]),
+      ...(a.merged_into ? [note('accent', 'This account was joined with another one and is closed.'), link('Open the account that goes on', `/staff/accounts/${a.merged_into}`)] : []),
+      kv([['Email', `${a.email} (${a.verified ? 'confirmed' : 'not confirmed'})`], ...(a.emails.length ? [['Also signs in with', a.emails.join(', ')] as [string, string]] : []), ...(a.terms?.signed_at || a.terms?.asked ? [['Program terms', TERMS_STATE[a.terms.state]!] as [string, string]] : []), ['Phone', a.phone ?? 'None'], ['Lister', `${LISTER[a.lister_status] ?? a.lister_status}${a.lister_type ? `, ${a.lister_type}` : ''}`], ...Object.entries(a.lister_answers).map(([k, v]): [string, string] => [k.replace(/_/g, ' '), v]), ['Joined', when(a.created_at)], ...(a.suspended ? [['Suspended', a.suspended_reason ?? ''] as [string, string]] : [])]),
       ...(a.email_stopped ? [note('warn', EMAIL_STOPPED[a.email_stopped]!)] : []),
-      ...(a.phone ? [call(c, 'account', a.id)] : []),
+      ...(a.phone ? [call(c, 'account', a.id), ...showLine(a.phone, 'account', a.id)] : []),
       link('History', `/staff/inbox?person=${a.id}`),
+      ...(a.documents?.length ? [list(a.documents.map((d) => ({ id: d.id, title: DOC_STAFF[d.kind]!, detail: `${DOC_STATE[d.status]}${d.expires_on ? `, good until ${day(d.expires_on)}` : ''}`, to: `/staff/lister-documents?on=${d.id}` })), '', 'Lister documents')] : []),
       ...(!a.email_stopped && (act || may(c, 'support')) ? [form('email', 'email', 'Send email', [text('subject', 'Subject', 'Your message to Ajar', req), long('body', `Email to ${a.email}`, '', req)], { id })] : []),
       ...(act ? [a.suspended ? button('Lift the suspension', 'account_suspend', { id, on: 'false' }) : form('suspend', 'account_suspend', 'Suspend account', [text('reason', 'Reason', '', req)], { id, on: 'true' }, 'Suspend this account? It is signed out at once.')] : []),
       ...(act || may(c, 'support') ? a.person_only ? [note('warn', `Only a person writes to this customer. ${a.person_only_why ?? ''}`.trim()), button('Let the site write again', 'account_person_only', { id, on: 'false' })]
@@ -74,13 +77,13 @@ page({
           ['Disputes and claims', `${plural(risk.disputes, 'dispute')}, ${plural(risk.claims, 'claim')}`], ['Cancelled by them', risk.cancelled], ['Late returns', risk.late], ['Rated by listers', risk.rating.count ? `${risk.rating.average} of 5 from ${risk.rating.count}` : 'No ratings yet'], ['Copied listings', risk.duplicates]]),
         ...(act && !risk.fraud_at ? [form('fraud', 'account_fraud', 'Remove as fraud', [text('reason', 'Why (kept in the audit log)', '', req)], { id }, 'Remove as fraud? The person is suspended and signed out, every listing comes down and unpaid requests are cancelled.')] : []),
         list(risk.timeline.map((t, i) => ({ id: String(i), title: t.what, detail: when(t.at), to: t.url?.startsWith('/staff') ? t.url : undefined })), 'Nothing yet.', 'Timeline')] : []),
-      ...(may(c, 'admin') && !a.suspended ? [quiet('Opening this account as the member is done on the website.')] : []),
-      ...(log.length ? [list(log.map((x) => ({ id: x.id, title: `${x.staff}: ${x.reason}`, detail: `${when(x.started_at)} · ${x.calls} changes` })), '', 'Opened by an Admin')] : []),
+      ...(may(c, 'admin') && !a.suspended ? [quiet('Opening this account as the member, looking at it, and joining it with another one are done on the website.')] : []),
+      ...(log.length ? [list(log.map((x) => ({ id: x.id, title: `${x.staff}: ${x.reason}`, detail: `${when(x.started_at)} · ${x.mode === 'view' ? 'looked only' : plural(x.calls, 'change')}` })), '', 'Opened by an Admin')] : []),
       list(a.listings.map((l) => ({ id: l.id, title: l.title || 'Untitled draft', detail: STATUS_WORDS[l.status] ?? l.status, to: l.slug ? `/listing/${l.slug}` : undefined })), 'No listings.', 'Listings'),
       list(a.requests.map((r) => ({ id: r.id, title: r.number, detail: `As ${r.as} · ${STATUS_WORDS[r.status] ?? r.status} · ${when(r.created_at)}`, to: `/staff/requests/${r.id}` })), 'No requests.', 'Rent requests')
     ] };
   },
-  acts: { ...dos('account_suspend', 'account_person_only', 'account_fraud', 'data_check_answer', 'data_check_remind'), call: callAct,
+  acts: { ...dos('account_suspend', 'account_person_only', 'account_fraud', 'data_check_answer', 'data_check_remind'), ...phoneActs,
     email: async (c) => { const r = await emailLead(`inbox:${idOf(c)}`, { subject: String(c.body.subject ?? ''), body: String(c.body.body ?? '') }); return r.ok ? { message: r.message, reload: true } : refuse('refused', r.message, 422); } }
 });
 
@@ -144,7 +147,7 @@ page({
       kv([['Email', l.email ?? 'None'], ['Phone', l.phone ?? 'None'], ['From', `${sourceWords(l, FORM_WORDS)}${l.path ? ` on ${l.path}` : ''}`], ['Came in', when(l.created_at)], ['Status', `${sayState(LEAD_STATE, l.status)}${l.lost_why ? `: ${lostWord(l.lost_why).toLowerCase()}` : ''}`], ['Owner', heldLine(l)], ...(l.offered ? [['Offered to', `${l.offered.names}, until ${when(l.offered.until)}`] as [string, string]] : []), ...(l.call ? [['Booked call', `${when(l.call.starts_at)}, ${CALL_TOPICS[l.call.topic]?.toLowerCase()}`] as [string, string]] : []), ['Next step', [nextLine(l), l.next_step].filter(Boolean).join('. ') || 'None']]),
       ...(l.message ? [p(l.message)] : []),
       ...(l.email && l.write_stop ? [note('warn', l.write_stop)] : []),
-      ...(l.email ? [link('Open in the inbox', `/staff/inbox?c=lead:${l.id}`)] : ['spam', 'merged'].includes(l.status) ? [] : [form('address', 'lead_email_add', 'Save email address', [email('email', 'Their email address', '', req)], { id: l.id })]), ...(l.phone ? [call(c, 'lead', l.id)] : []),
+      ...(l.email ? [link('Open in the inbox', `/staff/inbox?c=lead:${l.id}`)] : ['spam', 'merged'].includes(l.status) ? [] : [form('address', 'lead_email_add', 'Save email address', [email('email', 'Their email address', '', req)], { id: l.id })]), ...(l.phone ? [call(c, 'lead', l.id), ...showLine(l.phone, 'lead', l.id)] : []),
       ...(l.owner_id ? [] : [button('Take it', 'lead_take', { id: l.id })]), ...(l.owner_id && l.owner_id === c.staff?.id ? [button('Give it back', 'lead_give_back', { id: l.id }, { quiet: true })] : []),
       ...(['spam', 'merged'].includes(l.status) ? [] : [h2('What came of it?'), form('outcome', 'lead_outcome', 'Save', [select('how', 'How did you contact them?', pairs(HOWS), 'call'), select('result', 'What happened?', pairs(RESULTS), ''), select('again', 'Contact them again', pairs(AGAIN), ''), select('lost_why', 'Why, when it is lost', [['', 'Not lost'], ...pairs(LOST)], ''), long('note', 'Note (optional)')], { id: l.id })]),
       ...(may(c, 'marketing') ? [] : [form('assign', 'lead_assign', 'Assign', [select('staff_id', 'Owner', l.staff.map((s): [string, string] => [s.id, s.name]), l.owner_id ?? l.staff[0]?.id)], { id: l.id })]),
@@ -154,7 +157,7 @@ page({
       form('note', 'lead_note', 'Add note', [long('text', 'Note', '', req)], { id: l.id })
     ] };
   },
-  acts: { ...dos('lead_take', 'lead_give_back', 'lead_outcome', 'lead_assign', 'lead_status', 'lead_note', 'lead_email_add'), call: callAct }
+  acts: { ...dos('lead_take', 'lead_give_back', 'lead_outcome', 'lead_assign', 'lead_status', 'lead_note', 'lead_email_add'), ...phoneActs }
 });
 
 // ---- lister profiles, data checks

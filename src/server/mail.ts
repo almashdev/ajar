@@ -15,9 +15,9 @@ import { paymentsReady } from '@/integrations/payments';
 /** A store's brand (white-label stores): given by the caller for account emails sent on a store, or found from the
  *  rental for a renter's emails about a rental booked on a store. Never for a lister's or a staff email. */
 const RENTER_CODES = /^(renter_|rent_request_(received|accepted|declined)|rent_offer_ready|rental_|account_)/;
-/** The link of these opens a document by itself, so it is only in the email: the updates on an account page belong to whoever
- *  registered the address, who may not have proven it. */
-const PRIVATE_LINK = /^(document|call)_/;
+/** The link of these opens a document by itself, or proves who reads the inbox, so it is only in the email: the updates on an account
+ *  page belong to whoever registered the address, who may not have proven it. */
+const PRIVATE_LINK = /^(document_|call_|account_email_confirm$)/;
 async function mailBrand(code: string, data: Record<string, unknown>): Promise<MailBrand | null> {
   if (data._brand && typeof data._brand === 'object') return data._brand as MailBrand;
   if (!RENTER_CODES.test(code) || data.role === 'lister' || code.startsWith('account_')) return null;

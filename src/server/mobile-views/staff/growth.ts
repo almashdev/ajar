@@ -20,6 +20,7 @@ import { reasonText } from '@/features/seo/refresh';
 import { itemPagesQuery, stateLine, PER, REASON, STATES, type ItemPages } from '@/features/seo/item-pages';
 import type { Refresh } from '@/app/staff/page-refresh/page';
 import { done, formData, gone, type Ctx } from '../registry';
+import { call, phoneActs, showLine } from './rentals';
 import { button, card, chips, dos, fileUrl, find, form, h2, image, kv, link, list, long, may, note, p, page, q, quiet, req, select, text, to, viaRedirect, yesNo } from './kit';
 
 // ---- Search Console. Connecting goes through Google's own consent screen, on the website.
@@ -173,8 +174,8 @@ page({
       kv([['Businesses', `${t.businesses} (${t.claimed} claimed, ${t.opted_out} removed)`], ['Hidden', t.hidden], ['Kinds of item', t.items], ['Real items from their websites', `${t.stock} (${t.read} shops read)`], ['Photos from their websites', `${t.photos} on ${t.photo_items} items of ${t.photo_shops} shops (${t.photos_off} shops said no)`]]),
       h2('Requests'), kv([['Requests followed', d.requests.asked], ['Passed on', d.requests.passed_on], ['Answered with a yes', d.requests.answered], ['Waiting now', d.requests.waiting]]),
       h2('Shops to phone for a renter'), quiet(d.requests.calls.length ? 'Phone the nearest shop, then press what it said: the renter is told at once.' : 'Nobody to phone.'),
-      ...d.requests.finish.map((f) => card([p(`Finish this booking: ${f.title}, ${dayRange(f.start_date, f.end_date)}`), p(`${f.renter} ${f.renter_phone ?? ''} ${f.renter_email}`), p(`${f.business} ${f.business_phone ?? ''}`), quiet(f.needs)])),
-      ...d.requests.calls.map((x) => card([p(`${x.title}, ${dayRange(x.start_date, x.end_date)}`), quiet(`${x.renter} asked ${stop(when(x.created_at))} ${x.needs}`), quiet([x.renter_phone, x.renter_email].filter(Boolean).join(', ')),
+      ...d.requests.finish.map((f) => card([p(`Finish this booking: ${f.title}, ${dayRange(f.start_date, f.end_date)}`), p(`${f.renter} ${f.renter_phone ?? ''} ${f.renter_email}`), p(`${f.business} ${f.business_phone ?? ''}`), quiet(f.needs), ...(f.renter_phone ? [call(c, 'ask', f.chain_id, '', 'Call the renter'), ...showLine(f.renter_phone, 'ask', f.chain_id)] : [])])),
+      ...d.requests.calls.map((x) => card([p(`${x.title}, ${dayRange(x.start_date, x.end_date)}`), quiet(`${x.renter} asked ${stop(when(x.created_at))} ${x.needs}`), quiet([x.renter_phone, x.renter_email].filter(Boolean).join(', ')), ...(x.renter_phone ? [call(c, 'ask', x.chain_id, '', 'Call the renter'), ...showLine(x.renter_phone, 'ask', x.chain_id)] : []),
         ...x.shops.flatMap((s) => [p(`${whoWord(s)} ${s.phone ?? ''}`), button('It said yes', 'lead_call', { chain_id: x.chain_id, item_id: s.item_id, answer: 'yes' }, { confirm: `Tell ${x.renter_first} that ${s.name} said yes?` }), button('It said no', 'lead_call', { chain_id: x.chain_id, item_id: s.item_id, answer: 'no' }, { quiet: true })])])),
       h2('Invitations'), quiet(inviteState(d.invites)), kv([['Ready', d.invites.ready], ['Held', d.invites.held], ['No email on record', d.invites.no_email], ...inviteRows(d.invites)]),
       h2('Claims'), quiet(d.claims.length ? 'To check a claim, find the phone number on the website of the shop, call it, and ask. Never use a number the person gives you.' : 'No claim yet. "Claim this business" on a shop page starts one.'),
@@ -187,7 +188,7 @@ page({
       list(d.regions.map((r) => ({ id: r.place, title: r.place, detail: `${when(r.last_run_at)} · ${r.outcome ?? ''}`, trailing: String(r.businesses) })), 'No area imported yet.', 'Imported areas'),
       list(d.businesses.map((b) => ({ id: b.id, title: b.name, detail: `${b.place} · ${b.items ?? ''} · email ${b.has_email ? b.mail ?? 'held' : 'none'} · ${b.opted_out_at ? 'Removed' : b.claimed_at ? 'Claimed' : 'Unclaimed'} · ${when(b.imported_at)}` })), 'No business yet.', 'Businesses')] };
   },
-  acts: dos('shop_note_do', 'shop_claim_do', 'lead_call')
+  acts: { ...dos('shop_note_do', 'shop_claim_do', 'lead_call'), ...phoneActs }
 });
 
 // ---- guide and academy (kit learn, every staff member for themselves)

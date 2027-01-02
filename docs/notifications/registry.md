@@ -39,6 +39,13 @@ Source: this repo's email catalogue plus the kit investor emails. Reference: the
 | `account_sign_in_link` | person | transactional |  | yes |
 | `account_security_notice` | person | transactional | The password was changed, or somebody signed in on a device that is new on the account (REQ-150, 0279) | yes |
 | `account_fix_details` | member | transactional | Staff email a member the details to fix (data checks, once a day at most) | yes |
+| `account_email_confirm` | person | transactional | A member asks to use another address: the link goes to that address, lasts an hour and works once (0293) | yes |
+| `account_email_changed` | member | transactional | To both addresses when a member changes or adds a sign-in address (0293) | yes |
+| `account_joined` | member | transactional | To both addresses when two accounts are joined, by the member or by an Admin (0293) | yes |
+| `lister_document_approved` | lister | transactional | Staff approved a document of a lister (0293) | yes |
+| `lister_document_returned` | lister | transactional | Staff sent a document back, with what to change (0293) | yes |
+| `lister_document_expiring` | lister | transactional | Once before an approved document runs out and once after (settings lister_document_reminders, off, and lister_document_days) | yes |
+| `lister_terms_reminder` | lister | transactional | While an approved lister has not signed the program terms in use (settings lister_terms_reminders, off, and lister_terms_remind_days) | yes |
 | `lister_welcome` | lister | transactional |  | yes |
 | `lister_approved` | lister | transactional |  | yes |
 | `listing_published` | lister | transactional |  | yes |

@@ -33,6 +33,21 @@ export const STAFF_NOTES: StaffNote[] = [
     items: ['Promo codes: Email everybody shows how many people agreed to news and offers. Write the email, choose the day and ask for approval. A colleague from Marketing or an Admin approves it, and you can stop it.'] },
   { release: 'p2027-01-02-lead-finders', date: '2027-01-02', summary: 'Lead finders have a page.', roles: ['admin', 'finance'],
     items: ['Lead finders: an Admin lets a member bring us businesses for a fixed fee. When one lists, Finance gets a To do with the fee. Send it the usual way, then press I paid it.'] },
+  { release: 'p2027-01-02-numbers', date: '2027-01-02', summary: 'Phone numbers of customers are shortened for Finance and Marketing.', roles: ['finance', 'marketing'],
+    items: ['You see the last two digits. Press Call to call on the shared line, or Show the number when you need it: that is in the log with your name.'] },
+  { release: 'p2027-01-02-lister-papers', date: '2027-01-02', summary: 'Listers send documents, and you answer them.', roles: ['admin', 'support', 'trust_safety'],
+    items: [
+      'Lister documents: approve proof of ownership, insurance and other papers, or send them back with what to change. The lister gets an email.',
+      'Accounts: you see the documents, the second sign-in address and the joined accounts of a member. A member changes their own address under Sign-in addresses.'
+    ] },
+  { release: 'p2027-01-02-supplier-quotes', date: '2027-01-02', summary: 'Prices of suppliers side by side.', roles: ['admin', 'support', 'marketing'],
+    items: ['Supplier quotes: write down each answer and compare. Do next shows the steps that are due and the answers that are late. A lead has a link to it.'] },
+  { release: 'p2027-01-02-look-and-join', date: '2027-01-02', summary: 'Look at an account, join two accounts, and program terms.', roles: ['admin'],
+    items: [
+      'Accounts: Look at this account shows every page as the member sees it. Every change is refused, and it ends after 15 minutes.',
+      'Accounts: Join with another account puts two accounts of one person together. Say how you know that both are theirs.',
+      'Program terms: a draft for listers to sign. Nobody is asked until a lawyer has read it and you turn it on in Settings.'
+    ] },
   { release: 'p2027-01-02-one-inbox', date: '2027-01-02', summary: 'One inbox for the chat, emails, forms and missed calls.',
     items: [
       'Inbox: one conversation a person, who waits comes first. Answer there, and the reply comes back to the same conversation. You see what your role may see.',

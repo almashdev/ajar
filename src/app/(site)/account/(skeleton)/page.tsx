@@ -3,6 +3,7 @@ import { MemberGuide } from '@/features/guide-me/Help';
 import { privateMeta } from '@/features/account/AuthShell';
 import { AccountMenu } from '@/features/account/AccountNav';
 import { DataChecks } from '@/features/account/Notices';
+import type { ProgramTerms } from '@/features/people/words';
 import { needsNow, type Req } from '@/features/account/now';
 import { api } from '@/lib/db/repo';
 import { todayToronto } from '@/features/games/rules';
@@ -36,8 +37,8 @@ function Requests({ rows, mine }: { rows: Req[]; mine: boolean }) {
 }
 export default async function AccountHome({ searchParams }: { searchParams: Promise<{ welcome?: string; lister?: string }> }) {
   const [a, sp] = await Promise.all([requireAccount('/account'), searchParams]);
-  const [home, unread, saves, checks, owed] = await Promise.all([api<{ listings: Array<Card & { review_reason: string | null }>; received: Req[]; sent: Req[] }>('account_home', { account_id: a.id }),
-    unreadUpdates(a.id), api<Record<string, number>>('saved_counts', { account_id: a.id }), accountChecks(a.id), stillToPay(a.id)]);
+  const [home, unread, saves, checks, owed, terms] = await Promise.all([api<{ listings: Array<Card & { review_reason: string | null }>; received: Req[]; sent: Req[] }>('account_home', { account_id: a.id }),
+    unreadUpdates(a.id), api<Record<string, number>>('saved_counts', { account_id: a.id }), accountChecks(a.id), stillToPay(a.id), a.lister_status === 'approved' ? api<ProgramTerms>('program_terms', { account_id: a.id }) : null]);
   const lends = a.lister_status !== 'none' || home.listings.length > 0;
   // a rental to sign and pay is under Still to pay, once
   const now = needsNow(home.received, home.sent, todayToronto()).filter((n) => !owed.some((o) => o.href === `${n.href}#pay`));
@@ -56,8 +57,9 @@ export default async function AccountHome({ searchParams }: { searchParams: Prom
         <h2 id="now-h">Needs you now</h2>
         {now.length ? <ul className="now">{now.map((n) => <li key={n.id} className="hot"><span><b>{n.title}</b><small>{n.detail}</small></span><Link className="btn btn--primary btn--sm sm" href={n.href}>{n.action}</Link></li>)}</ul> : null}
         {!a.verified ? <ul className="now"><li className="need"><span><b>Confirm your email</b><small>Press the button in the email from Ajar at {a.email}. You need it to publish a listing.</small></span><Form action={resendVerify} submit="Send it again" variant="ghost sm" className="" /></li></ul> : null}
+        {terms?.asked ? <ul className="now" data-testid="terms-asked"><li className="need"><span><b>{terms.state === 'again' ? 'The program terms changed' : 'Sign the program terms'}</b><small>{terms.state === 'again' ? 'Read the new ones and sign again.' : 'The terms between you and Ajar for renting out your items.'}</small></span><Link className="btn btn--primary btn--sm sm" href="/account/lister-terms">Read and sign</Link></li></ul> : null}
         {checks.length ? <DataChecks checks={checks} /> : null}
-        {!now.length && !checks.length && a.verified && !owed.length ? <p className="all-clear"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>All clear. Nothing is waiting for you.</p> : null}
+        {!now.length && !checks.length && !terms?.asked && a.verified && !owed.length ? <p className="all-clear"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>All clear. Nothing is waiting for you.</p> : null}
       </section>
 
       {lends ? <section aria-labelledby="in-h"><h2 id="in-h">Requests for my items</h2>

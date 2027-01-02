@@ -76,7 +76,7 @@ async function leadFollow(): Promise<unknown> {
 
 /** Emails about a moment (0264): offers, starts, leads, fees; and every quarter of an hour balances, payouts, the week and offers by email.
  *  The database decides who hears what, once. */
-async function notices(call: 'notice_moments' | 'notice_rounds'): Promise<unknown> {
+async function notices(call: 'notice_moments' | 'notice_rounds' | 'people_rounds'): Promise<unknown> {
   return { notices: await sendAll((await api<{ notices: Notice[] }>(call)).notices) };
 }
 
@@ -304,8 +304,12 @@ async function trust(): Promise<unknown> {
   const gone: string[] = [];
   for (const k of await api<string[]>('bug_shots_due')) { try { await storage().delete(k); gone.push(k); } catch { stuck++; /* the next run tries again */ } }
   if (gone.length) await api('bug_shots_gone', { keys: gone });
+  // a lister's document that was taken back, or whose account is gone: the file first, then its row
+  const papers: string[] = [];
+  for (const k of await api<string[]>('lister_document_purge')) { try { await storage().delete(k); papers.push(k); } catch { stuck++; /* the next run tries again */ } }
+  if (papers.length) await api('lister_document_purge', { done: papers });
   if (stuck) throw new Error(`${stuck} old pictures could not be removed`);
-  return { notices: r.notices.length, ids_removed: p.purged, bug_pictures_removed: gone.length };
+  return { notices: r.notices.length, ids_removed: p.purged, bug_pictures_removed: gone.length, papers_removed: papers.length };
 }
 /** Sponsored listings: receipts for top-ups and featured placements, features that ended, promotions out of money. */
 async function sponsored(): Promise<unknown> {
@@ -499,6 +503,8 @@ const JOB_LIST: Job[] = [
   { name: 'lead_follow', every: 1, run: leadFollow },
   { name: 'notice_moments', every: 1, run: () => notices('notice_moments') },
   { name: 'notice_rounds', every: 15, run: () => notices('notice_rounds') },
+  // reminders to listers (each has its own switch, off until an Admin turns it on) and the next steps with suppliers (0293)
+  { name: 'people', every: 60, run: () => notices('people_rounds') },
   { name: 'lead_chase', every: 1, run: chase },
   { name: 'cars_send', every: 5, run: sendCars },
   { name: 'shop_claims', every: 5, run: claimsDue },

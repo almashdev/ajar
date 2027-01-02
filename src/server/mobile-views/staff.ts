@@ -4,6 +4,7 @@ import './staff/today';
 import './staff/inbox';
 import './staff/rentals';
 import './staff/people';
+import './staff/papers';
 import './staff/listings';
 import './staff/money';
 import './staff/growth';

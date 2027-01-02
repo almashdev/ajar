@@ -120,3 +120,15 @@ export function EvidenceUpload({ claim, queue = 'member', kinds }: { claim: stri
 export const ReceiptUpload = ({ expense, again }: { expense: string; again: boolean }) => (
   <Files queue="staff" group={`receipt:${expense}`} sender="receipt" args={{ expense }} label={again ? 'Another receipt' : 'Photo or PDF of the receipt'} hint={again ? 'It takes the place of the one above.' : 'It is saved as soon as it has arrived.'} accept={PHOTO_OR_PDF} max={1} maxMb={15} chooseLabel="Choose a file" testId="receipt-file" />
 );
+/** A document of a lister for our team. What it is and its last day go with the file. */
+export function ListerDocUpload({ kinds }: { kinds: Array<[string, string]> }) {
+  const [doc, setDoc] = useState(''), [until, setUntil] = useState(''), [note, setNote] = useState('');
+  return (
+    <div className="stack" data-testid="lister-doc-upload">
+      <label className="field"><span>What the document is</span><select value={doc} onChange={(e) => setDoc(e.target.value)}><option value="">Choose</option>{kinds.map(([k, w]) => <option key={k} value={k}>{w}</option>)}</select></label>
+      <label className="field"><span>Last day it is good for (when it has one)</span><input type="date" value={until} onChange={(e) => setUntil(e.target.value)} /></label>
+      <label className="field"><span>Which item it is about (optional)</span><input value={note} onChange={(e) => setNote(e.target.value)} maxLength={300} placeholder="The red canoe" /></label>
+      {doc ? <Files group="listerdoc" sender="listerdoc" args={{ doc, until, note }} label="The document" hint="A PDF or a clear photo, 10 MB at most. Only our team opens it." accept={PHOTO_OR_PDF} max={5} maxMb={10} testId="lister-doc" /> : <p className="small muted">Choose what it is, then add the file.</p>}
+    </div>
+  );
+}

@@ -54,7 +54,9 @@ const WRITES: Record<string, DoorCall> = {
   // booked calls, one email to everybody, lead finders (0292)
   meeting_do: 'staff_do', promo_mail_do: 'staff_do', lead_finder_do: 'staff_do',
   // the item catalogue and the pages to refresh (0130)
-  item_page_set: 'staff_do', item_model_set: 'staff_do', page_refresh_do: 'staff_do'
+  item_page_set: 'staff_do', item_model_set: 'staff_do', page_refresh_do: 'staff_do',
+  // joined accounts, a lister's documents and the program terms (0293)
+  account_join: 'admin_do', lister_document_decide: 'staff_do', program_terms_publish: 'admin_do'
 };
 type Notice = { code: string; to: string[]; data: Record<string, unknown> };
 const BOOL = new Set(['approve', 'on', 'requires_approval', 'active', 'remove', 'hide', 'hold', 'required', 'is_filter', 'checked']);

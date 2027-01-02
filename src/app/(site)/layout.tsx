@@ -28,8 +28,8 @@ export default async function SiteLayout({ children }: { children: React.ReactNo
   return (
     <>
       <Leads rules={boxRules(b)} />{account ? null : <PhotoBox rules={boxRules(b)} />}
-      {account?.acting ? <div className="acting" role="status" data-testid="acting"><div className="wrap"><span><strong>{account.acting.staff_name}</strong> (Admin) is acting as <strong>{account.name}</strong> until {stop(when(account.acting.expires_at))} Every change is logged. Payments, payouts and passwords are read-only.</span>
-        <StopActing /></div></div> : null}
+      {account?.acting ? <div className="acting" role="status" data-testid="acting"><div className="wrap"><span><strong>{account.acting.staff_name}</strong> (Admin) {account.acting.view ? 'is looking at the account of' : 'is acting as'} <strong>{account.name}</strong> until {stop(when(account.acting.expires_at))} {account.acting.view ? 'You see what the member sees. Every change is refused.' : 'Every change is logged. Payments, payouts and passwords are read-only.'}</span>
+        <StopActing view={account.acting.view} /></div></div> : null}
       <Header account={account} nav={b.nav} />
       <main id="main">{children}</main>
       <Footer boot={b} />
@@ -38,7 +38,7 @@ export default async function SiteLayout({ children }: { children: React.ReactNo
       <CookieNotice />
       <Lens />
       {/* photos of an Admin who acts for a member stay apart from the member's own */}
-      {account ? <TrayMount queue="member" user={account.acting ? `act.${account.id}` : account.id} /> : null}
+      {account ? <TrayMount queue="member" user={account.acting ? `${account.acting.view ? 'view' : 'act'}.${account.id}` : account.id} /> : null}
       {cfg.on ? <GameGate cfg={cfg} /> : null}
     </>
   );

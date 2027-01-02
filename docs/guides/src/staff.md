@@ -284,6 +284,29 @@ Listers pay to put a listing first in its category (featured) or in the Sponsore
 3. For a serious breach of the rules, press **Suspend account**. The member is signed out at once. **Lift the suspension** gives access back. To write to somebody only by hand, press **Only a person writes to them** and say why: reminders, news, texts, phone alerts and our agents stop. Sign-in, money, request and booking notices still go.
 4. Members can block each other. They no longer get requests, offers or messages from each other, and the other person is not told. A rental that is already booked goes on: pass on what each side needs to know, and do not say that someone was blocked.
 
+## Phone numbers of customers {#numbers}
+> blurb: Who sees a whole number, and how to call.
+
+1. Support, Trust and Safety and Admin see the whole number. Finance and Marketing see its last two digits.
+2. Press **Call** to call on the shared line. You do not need to see the number for that.
+3. When you need the number itself, press **Show the number**. It is in the log with your name.
+
+## Lister documents {#lister-documents}
+> blurb: For Support and Trust and Safety.
+
+1. Open **Lister documents**. Who waits comes first. Press **Open the file** and check that it is readable, in the name of the lister and still good.
+2. Write the last day it is good for and press **Approve**. Insurance always has a last day.
+3. To ask for a change, open **Send back**, write what to change and press **Send it back**. The lister gets your words by email.
+
+## Supplier quotes {#supplier-quotes}
+> blurb: For Support and Marketing: prices side by side.
+
+1. Open **Supplier quotes**, or press **Ask suppliers for a price** on a lead.
+2. Add what you need, then the answer of each supplier. You can paste an email or add a PDF: check what was read, then confirm it.
+3. The prices stand side by side. **Do next** lists the steps that are due and the answers that are late.
+
+> Good to know: nothing is sent to a supplier from here.
+
 ## Data checks {#data-checks}
 > blurb: Accounts with a detail that is missing or wrong.
 

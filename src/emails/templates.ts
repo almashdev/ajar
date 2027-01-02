@@ -32,6 +32,8 @@ const wantedLinks = (d: D, o: string, lead: string): Block[] => { const l = Arra
   return l.length ? [...(lead ? [p(lead)] : []), ...l.map((x) => btn(`${String(x.title ?? '')}, ${perDay(Number(x.price_cents ?? 0), x.category_id)}`, `${o}/listing/${String(x.slug ?? '')}`))] : []; };
 
 /** The message a person typed with an offer, an answer or a changed price: always in the email. */
+const DOC_WORDS: Record<string, string> = { ownership: 'the proof of ownership', insurance: 'the insurance', business: 'the business registration' };
+const docWord = (d: D): string => DOC_WORDS[s(d, 'kind')] ?? 'the document';
 const hi = (d: D): string => (d.first ? `Hi ${s(d, 'first')},` : 'Hi,');
 /** Who and where, for a start reminder. The database gives the place only to a person who may read it on the rental page (0264). */
 const startRows = (d: D): Array<[string, string]> => [['Item', s(d, 'title')], [d.start_at ? 'Starts' : 'Day', d.start_at ? when(s(d, 'start_at')) : dayRange(s(d, 'start_date'), s(d, 'start_date'))],
@@ -129,6 +131,23 @@ export const TEMPLATES: Record<string, Make> = {
     blocks: [p(`Hi ${s(d, 'first')}, our team found a few details on your Ajar account that need a look:`), ...(Array.isArray(d.items) ? d.items : []).slice(0, 12).map((x) => p(String(x))), btn('Open my account', `${o}/account`), small('Each detail on your account page has a button that fixes it. Reply to this email if anything is unclear.')] }),
   account_sign_in_link: (d, o) => ({ subject: 'Your Ajar sign-in link', preheader: 'One tap signs you in.', heading: 'Sign in to Ajar',
     blocks: [p(`Hi ${s(d, 'first')}, use the button to sign in.`), btn('Sign in', `${o}/sign-in/link?token=${s(d, 'token')}`), small('The link works once and lasts 20 minutes.')] }),
+  // 0293: a link to another address of a member, what came of it, a lister's documents and the program terms
+  account_email_confirm: (d, o) => ({ subject: 'Confirm this address for your Ajar account', preheader: 'One step is left.', heading: 'Is this your address?',
+    blocks: [p(`Hi ${s(d, 'first')}, the member who signs in to Ajar as ${s(d, 'main')} wants to use this address too. Open the link in the browser where you are signed in, and choose how.`), btn('Go on', `${o}/account/link/${s(d, 'token')}`), small('The link works once and lasts an hour. If this was not you, do nothing: nothing changes.')] }),
+  account_email_changed: (d, o) => ({ subject: d.how === 'main' ? 'Your Ajar sign-in address was changed' : 'A second address was added to your Ajar account', preheader: 'If this was you, there is nothing to do.', heading: d.how === 'main' ? 'Your sign-in address was changed' : 'A second address was added',
+    blocks: [p(`Hi ${s(d, 'first')}, ${d.how === 'main' ? 'you sign in to Ajar with a new address from now on. The old one goes on working for now.' : 'you can sign in to Ajar with a second address now.'}`), { kind: 'facts', rows: d.how === 'main' ? [['Before', s(d, 'old')], ['Now', s(d, 'new')]] : [['Main address', s(d, 'old')], ['Second address', s(d, 'new')]] },
+      p('If this was you, there is nothing to do. If it was not, reset your password now with the address you know, then reply to this email: we put your account right.'), btn('See my addresses', `${o}/account/emails`)] }),
+  account_joined: (d, o) => ({ subject: 'Your two Ajar accounts are one now', preheader: 'Everything is in one place.', heading: 'Your accounts are joined',
+    blocks: [p(`Hi ${s(d, 'first')}, ${d.by_team ? 'our team joined your two Ajar accounts, as you asked' : 'you joined your two Ajar accounts'}. Your rentals, listings, reviews and credit are in one place.`), { kind: 'facts', rows: [['Your account', s(d, 'main')], ['Also signs you in', s(d, 'other')]] },
+      p('If you did not ask for this, reply to this email now.'), btn('Open my account', `${o}/account`)] }),
+  lister_document_approved: (d, o) => ({ subject: `Approved: ${docWord(d)}`, preheader: 'Our team looked at your document.', heading: 'Your document is approved',
+    blocks: [p(`Hi ${s(d, 'first')}, thank you. Our team looked at ${docWord(d)} you sent, and it is approved.${d.until ? ` It is good until ${day(s(d, 'until'))}.` : ''}`), btn('See my documents', `${o}/account/lister-documents`)] }),
+  lister_document_returned: (d, o) => ({ subject: `Please send it again: ${docWord(d)}`, preheader: s(d, 'reason'), heading: 'One thing to change',
+    blocks: [p(`Hi ${s(d, 'first')}, our team looked at ${docWord(d)} you sent and needs a change:`), { kind: 'quote', text: s(d, 'reason') }, btn('Send it again', `${o}/account/lister-documents`), small('Reply to this email if anything is unclear.')] }),
+  lister_document_expiring: (d, o) => ({ subject: d.over ? `Ran out: ${docWord(d)}` : `Runs out soon: ${docWord(d)}`, preheader: 'Send the new one when you have it.', heading: d.over ? 'Your document ran out' : 'Your document runs out soon',
+    blocks: [p(`Hi ${s(d, 'first')}, ${docWord(d)} you sent us ${d.over ? 'ran out' : 'runs out'} on ${day(s(d, 'until'))}. Send the new one when you have it.`), btn('Send the new one', `${o}/account/lister-documents`)] }),
+  lister_terms_reminder: (d, o) => ({ subject: d.again ? 'The Ajar program terms changed: please sign again' : 'Please sign the Ajar program terms', preheader: 'It takes a few minutes.', heading: d.again ? 'The program terms changed' : 'Your program terms are waiting',
+    blocks: [p(`Hi ${s(d, 'first')}, ${d.again ? 'the terms between you and Ajar for renting out your items changed. Please read the new ones and sign again. What you agreed with a renter stays as it is.' : 'please read and sign the terms between you and Ajar for renting out your items.'}`), btn('Read and sign', `${o}/account/lister-terms`), small('You get a signed copy.')] }),
   lister_welcome: (d, o) => ({ subject: d.status === 'approved' ? 'You are a lister on Ajar' : 'We got your lister profile', preheader: 'What happens next.', heading: d.status === 'approved' ? 'You can list now' : 'Thanks, we are reviewing your profile',
     blocks: [p(d.status === 'approved' ? `Hi ${s(d, 'first')}, your lister profile is active. Add your first item: it takes a few minutes from a phone.` : `Hi ${s(d, 'first')}, our team reviews new lister profiles. You can add your items now; they go live as soon as the profile is approved.`), btn('List an item', `${o}/account/listings/new`)] }),
   lister_approved: (d, o) => ({ subject: 'Your Ajar lister profile is approved', preheader: 'Your listings can go live.', heading: 'You are approved',

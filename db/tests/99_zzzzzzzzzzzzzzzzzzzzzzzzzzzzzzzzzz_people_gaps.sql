@@ -136,7 +136,7 @@ select test.eq('the bank account of the kept account is the one that is paid', (
 select test.eq('the other bank account is kept, not in use', (select count(*) from app.payout_bank where party_id = :'a'), 2::bigint);
 select test.ok('the saved card came along', exists (select 1 from app.payment_customer where party_id = :'a' and customer_id = 'cus_pgb'));
 select test.ok('every address signs in to the one account, each with its own password', pg_temp.who('pgtwo@example.test') = :'a' and app.api('account_lookup', '{"email": "pgtwo@example.test"}') ->> 'password_hash' = 'hash-pgtwo@example.test' and pg_temp.who('pgfresh@example.test') = :'a');
-select test.ok('the closed account has no session, no address and no password', not exists (select 1 from app.account_session where account_id = :'b') and (select email like 'joined-%@deleted.invalid' and password_hash is null and deleted_at is not null and merged_into = :'a' from app.account where id = :'b'));
+select test.ok('the closed account has no session, no address and no password', not exists (select 1 from app.account_session where account_id = :'b') and (select email like 'joined-%.invalid' and password_hash is null and deleted_at is not null and merged_into = :'a' from app.account where id = :'b'));
 select test.eq('both addresses hear about it', :'j'::jsonb #>> '{notices,0,code}' || ' ' || (:'j'::jsonb #>> '{notices,0,to}'), 'account_joined ["pgfresh@example.test", "pgtwo@example.test"]');
 select test.ok('it is in the log with what moved', exists (select 1 from app.audit_log where action = 'account.join' and subject = :'a' and detail ->> 'by' = 'member' and detail -> 'moved' ? 'listing.account_id'));
 -- whatever still points at the closed account is named here on purpose

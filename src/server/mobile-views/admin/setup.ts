@@ -5,10 +5,11 @@ import type { EmailRuleRow } from '@almash/kit/src/ui/AdminEmailRules.tsx';
 import { esign } from '@/integrations/esign';
 import { asStaff } from '@/server/staff';
 import { emailRuleSet } from '@/server/actions/heal';
+import { TERMS_STATE, type AdminTerms } from '@/features/people/words';
 import { day, when } from '@/lib/format';
 import { formData, gone, refuse } from '../registry';
 import { websiteOnlySetting } from '../staff/rules';
-import { button, card, date, dos, form, h2, link, list, long, note, p, page, q, quiet, req, select, staffDoIn, text, to, toggle, yesNo } from '../staff/kit';
+import { button, card, date, dos, form, h2, kv, link, list, long, note, p, page, q, quiet, req, select, staffDoIn, text, to, toggle, yesNo } from '../staff/kit';
 
 // The Admin's configuration pages. auth "admin": the handler refuses every other role, and the door checks again.
 const GROUPS: Record<string, string> = { approval: 'Verification and approval', listing: 'Listings', requests: 'Rent requests', fees: 'Fees', leads: 'Leads', seo: 'Search engines', game: 'Prize game', email: 'Email', phone: 'Phone', brand: 'Brand', careers: 'Careers' };
@@ -111,6 +112,18 @@ page({
     return { title: 'Rental terms', blocks: [quiet('What every renter signs on the pay page, with sample values.'), quiet(`Version ${a.version}${a.published_at ? `, in use since ${when(a.published_at)}` : ''}`),
       ...content.blocks.map((b): Block => (b.t === 'title' ? h2(b.text) : b.t === 'h' ? { t: 'h3', text: b.text } : p(b.t === 'li' ? `• ${b.text}` : b.text))),
       note('accent', 'A lawyer\'s review is recommended before launch. To change the text, ask for a new version.')] };
+  }
+});
+
+page({
+  route: '/admin/lister-terms', admin: true,
+  get: async () => {
+    const d = await asStaff<AdminTerms>('admin_read', 'program_terms'), c = await prepareContent(d.current, d.fields);
+    return { title: 'Program terms', blocks: [quiet('What a lister signs to rent out on Ajar. A new version is published on the website, and everybody signs again.'),
+      ...(d.on ? [] : [note('accent', 'Nobody is asked to sign yet. This text is a draft: let a lawyer read it first, then turn on asking in Settings.')]),
+      kv([['Signed', d.counts.signed], ['Signed an earlier version', d.counts.again], ['Not signed', d.counts.never], ['In use', `Version ${d.current.version}, since ${when(d.current.published_at)}`]]),
+      ...c.blocks.map((b): Block => (b.t === 'title' ? h2(b.text) : b.t === 'h' ? { t: 'h3', text: b.text } : p(b.t === 'li' ? `• ${b.text}` : b.text))),
+      list(d.listers.map((l) => ({ id: l.id, title: l.name, detail: `${TERMS_STATE[l.state]}${l.signed_at ? `, version ${l.version}, ${when(l.signed_at)}` : ''}`, to: `/staff/accounts/${l.id}` })), 'No approved lister yet.', 'Listers')] };
   }
 });
 

@@ -5,7 +5,7 @@ import { asStaff, mayChange } from '@/server/staff';
 import { staffDb } from '@/server/chat';
 import { replyReach, staffAction, tasteLine } from '@almash/kit/chat';
 import { bookNow, saveDraft, saveQuote } from '@/server/actions/staff';
-import { callOnSharedLine } from '@/server/actions/call';
+import { callOnSharedLine, showNumber } from '@/server/actions/call';
 import { POST as addEvidence } from '@/app/api/evidence/route';
 import { appUrl } from '@/lib/env';
 import { said } from '@/lib/db/repo';
@@ -30,7 +30,10 @@ import { fileName } from './rules';
 export const call = (c: Ctx, kind: string, id: string, side = '', label = 'Call'): Block => button(label, 'call', { kind, id, side }, { quiet: true });
 /** The same call as a button of the app's bar, for the one or two people a page is about. The page keeps its own button. */
 export const barCall = (kind: string, id: string, side = '', label = 'Call'): BarButton => ({ key: 'callthem', label, act: { act: 'call', label, params: { kind, id, side } } });
-export const callAct = async (c: Ctx): Promise<ActResult> => done(await callOnSharedLine(formData({ kind: c.body.kind, id: c.body.id, side: c.body.side })));
+const whom = (c: Ctx) => formData({ kind: c.body.kind, id: c.body.id, side: c.body.side });
+/** The acts of every page that shows a customer's number: call it, and show it to a role that sees only its end. */
+export const phoneActs = { call: async (c: Ctx): Promise<ActResult> => done(await callOnSharedLine(whom(c))), show_number: async (c: Ctx): Promise<ActResult> => done(await showNumber(whom(c))) };
+export const showLine = (phone: string, kind: string, id: string, side = ''): Block[] => (phone.includes('•') ? [button('Show the number', 'show_number', { kind, id, side }, { quiet: true })] : []);
 
 // ---- rent requests
 const TABS: Array<[string, string]> = [['', 'Open'], ['new', 'Waiting'], ['accepted', 'Accepted'], ['confirmed', 'Confirmed'], ['declined', 'Declined'], ['cancelled', 'Cancelled'], ['expired', 'Expired']];
@@ -60,7 +63,7 @@ page({
     const ops = may(c, 'admin', 'support', 'trust_safety'), sells = ops || may(c, 'marketing'), out = ['confirmed', 'active'].includes(r.status);
     const cur = r.currency, open = r.status === 'new' || r.status === 'needs_info';
     const pay = r.paid_at ? `Paid by card ${when(r.paid_at)}` : r.payment_mode === 'manual' ? 'Confirmed by hand' : r.payment_mode === 'pickup' ? 'Cash at pickup' : r.status === 'accepted' ? 'Waiting for the renter to pay' : 'Not yet';
-    const person = (who: string, x: StaffRequest['renter'], side: 'renter' | 'lister'): Block => card([{ t: 'h3', text: who }, p(x.name), quiet([x.email, x.phone].filter(Boolean).join(' · ')), ...(r.email_stopped[side] ? [note('warn', EMAIL_STOPPED[r.email_stopped[side]!]!)] : []), may(c, 'admin', 'support', 'trust_safety', 'finance') ? link('Account', `/staff/accounts/${x.id}`) : null, x.phone ? call(c, 'request', r.id, side, `Call the ${side}`) : null]);
+    const person = (who: string, x: StaffRequest['renter'], side: 'renter' | 'lister'): Block => card([{ t: 'h3', text: who }, p(x.name), quiet([x.email, x.phone].filter(Boolean).join(' · ')), ...(r.email_stopped[side] ? [note('warn', EMAIL_STOPPED[r.email_stopped[side]!]!)] : []), may(c, 'admin', 'support', 'trust_safety', 'finance') ? link('Account', `/staff/accounts/${x.id}`) : null, x.phone ? call(c, 'request', r.id, side, `Call the ${side}`) : null, ...(x.phone ? showLine(x.phone, 'request', r.id, side) : [])]);
     return { title: `Request ${r.number}`, live: 60, bar: [...(r.renter.phone ? [barCall('request', r.id, 'renter', 'Call the renter')] : []), ...(r.lister.phone ? [barCall('request', r.id, 'lister', 'Call the lister')] : [])], blocks: [
       ...(c.query.get('booked') ? [note('ok', 'Booked for the renter. They were emailed to sign the rental terms and pay.')] : []),
       ...(m?.conflicts.length ? [note('bad', `Other rentals on the same days (${plural(m.units, 'unit')}, ${m.free} available): ${m.conflicts.map((x) => `${x.number} ${STATUS_WORDS[x.status] ?? x.status}`).join(', ')}`), list(m.conflicts.map((x) => ({ id: x.id, title: x.number, detail: dayRange(x.start_date, x.end_date), to: `/staff/requests/${x.id}` })))] : []),
@@ -92,7 +95,7 @@ page({
       form('note', 'order_note', 'Add note', [long('text', 'Staff note (never shown to customers)', '', req)], { id })
     ] };
   },
-  acts: { ...dos('request_answer', 'request_mark', 'request_later', 'order_note', 'deposit_clear', 'request_propose', 'request_propose_end', 'request_extend', 'request_collect', 'request_step'), call: callAct }
+  acts: { ...dos('request_answer', 'request_mark', 'request_later', 'order_note', 'deposit_clear', 'request_propose', 'request_propose_end', 'request_extend', 'request_collect', 'request_step'), ...phoneActs }
 });
 
 // a request becomes a quote: fill what you know, see what the renter gets and what is missing, send it or keep a draft

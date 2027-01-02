@@ -17,7 +17,7 @@ export interface Account {
   id: string; email: string; name: string; first: string; phone: string | null; place_id: string | null; bio: string | null; verified: boolean;
   lister_status: 'none' | 'pending' | 'approved' | 'rejected'; lister_type: string | null; lister_answers: Record<string, string>; marketing_email: boolean; suspended: boolean;
   /** set while an Admin acts as this member (YP-16): who, and until when */
-  acting?: { staff_name: string; expires_at: string };
+  acting?: { staff_name: string; expires_at: string; /** only looks (REQ-150): the database refuses every change */ view: boolean };
 }
 const secure = () => appUrl().startsWith('https://');
 export const SESSION_COOKIE = () => (secure() ? '__Host-ajar_session' : 'ajar_session');
@@ -25,16 +25,18 @@ const DAYS = 30;
 
 export const ACT_AS_COOKIE = () => (secure() ? '__Host-ajar_act_as' : 'ajar_act_as');
 /** An Admin acting as a member: the act-as cookie, checked against the Admin's own live staff session and the window. */
-const actingAs = cache(async (): Promise<{ account: Account; staff_id: string } | null> => {
+const actingAs = cache(async (): Promise<{ account: Account; staff_id: string; view: boolean; staffPage: boolean } | null> => {
   if (appCall()) return null; // acting as a member is a website feature only
   const t = (await cookies()).get(ACT_AS_COOKIE())?.value;
   if (!t || t.length < 20) return null;
   const s = await currentStaff();
   if (!s || s.role !== 'admin') return null;
-  const x = await api<{ staff_id: string; staff_name: string; expires_at: string; account: Account } | null>('act_as_get', { token_hash: sha256(t), staff_id: s.id });
-  return x ? { account: { ...x.account, acting: { staff_name: x.staff_name, expires_at: x.expires_at } }, staff_id: x.staff_id } : null;
+  const x = await api<{ staff_id: string; staff_name: string; expires_at: string; mode: string; account: Account } | null>('act_as_get', { token_hash: sha256(t), staff_id: s.id });
+  if (!x) return null;
+  const view = x.mode === 'view', path = (await headers()).get('x-path') ?? '';
+  return { account: { ...x.account, acting: { staff_name: x.staff_name, expires_at: x.expires_at, view } }, staff_id: x.staff_id, view, staffPage: /^\/(staff|admin|sso|internal|api\/(staff|tick|agent|webhooks))(\/|$)/.test(path) };
 });
-setActAsResolver(async () => { const x = await actingAs(); return x ? { account_id: x.account.id, staff_id: x.staff_id } : null; });
+setActAsResolver(async () => { const x = await actingAs(); return x ? { account_id: x.account.id, staff_id: x.staff_id, view: x.view, staffPage: x.staffPage } : null; });
 
 export const currentAccount = cache(async (): Promise<Account | null> => {
   const acting = await actingAs().catch(() => null);
