@@ -799,3 +799,5 @@ span.stack { display: inline-flex; flex-direction: column; align-items: flex-sta
 :root { --gm-accent: var(--jade); }
 .alerts-all { margin-bottom: 12px; }
 .top-staff .nav > .small { margin-right: 12px; }
+/* an invoice or a statement on paper: the page alone, no menus */
+@media print { .top, .side, .noprint, .lt, footer, nav { display: none !important; } .card { border: 0; box-shadow: none; } }

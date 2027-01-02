@@ -3,6 +3,9 @@ import { api } from '@/lib/db/repo';
 import { day, money, plural, when } from '@/lib/format';
 import { boot } from '@/server/site';
 import { MONTHS, total, type Earnings } from '@/features/listing/earnings';
+import { monthName, type Statement } from '@/features/money/words';
+import { statementBlocks } from '../statement';
+import { gone } from '../registry';
 import { KIND_WORDS, ruleSays, type Rule } from '@/features/market/RuleFields';
 import { POST as uploadRoute } from '@/app/api/upload/route';
 import { saveShop } from '@/server/actions/listing';
@@ -29,6 +32,7 @@ view({
       onWebsite('Withdrawing money or changing your bank account', '/account/payouts'),
       download('Download my statement (spreadsheet)', '/account/payouts/statement.csv', 'ajar-statement.csv'),
       { t: 'button', label: 'My earnings by month', kind: 'quiet', to: '/account/earnings' },
+      { t: 'button', label: 'My monthly statements', kind: 'quiet', to: '/account/statements' },
       { t: 'list', title: 'Rentals', empty: 'No paid rentals yet.', items: b.rows.map((r) => ({ id: r.number, title: r.title, detail: `${r.number}, ended ${day(r.end_date)}, rental ${money(r.rental_cents)}, commission ${money(r.commission_cents)}, ${STATE[r.state] ?? r.state}`, trailing: money(r.earnings_cents), to: `/account/requests/${r.id}` })) }
     ] };
   },
@@ -48,6 +52,22 @@ view({
       ...(e.rows.length ? [download(`Download ${e.year} for my taxes`, `/account/earnings/earnings.csv?year=${e.year}`, `ajar-earnings-${e.year}.csv`)] : []) ] };
   },
   acts: { file }
+});
+
+// the monthly statements our team sent (0290): the lines are the ones of the website
+view({
+  route: '/account/statements', auth: 'member',
+  get: async (c) => {
+    const rows = await api<Array<{ id: string; month: string; currency: string; net_cents: number; sent_at: string }>>('statements', { account_id: me(c).id });
+    return { title: 'My statements', path: '/account/statements', blocks: [{ t: 'list', empty: 'No statement yet. Our team sends one for a month in which you earned or were paid.', items: rows.map((r) => ({ id: r.id, title: monthName(r.month), detail: `Sent ${day(r.sent_at)}`, trailing: money(r.net_cents, r.currency), to: `/account/statements/${r.id}` })) }] };
+  }
+});
+view({
+  route: '/account/statements/:id', auth: 'member',
+  get: async (c) => {
+    const id = c.params.id ?? '', s = /^[0-9a-f-]{36}$/.test(id) ? await api<Statement | null>('statement', { account_id: me(c).id, id }) : null;
+    return s ? { title: `Statement for ${monthName(s.month)}`, blocks: statementBlocks(s) } : gone();
+  }
 });
 
 view({

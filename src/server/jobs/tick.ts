@@ -354,6 +354,13 @@ async function ledger(): Promise<unknown> {
   await sendAll(r.notices);
   return { posted: r.posted, failed: r.failed };
 }
+/** Money work that waits for a day: an e-Transfer that was reported and is not here, an invoice that is late, last month's lister statements
+ *  (off until Settings says so) and the monthly look at the expenses. */
+async function books(): Promise<unknown> {
+  const r = await api<Notices>('tick_books');
+  await sendAll(r.notices);
+  return { emails: r.notices.length };
+}
 async function health(): Promise<unknown> {
   const r = await api<Notices & { problems: number }>('tick_health');
   for (const n of r.notices) await sendEmail(n.code, n.to, n.data);
@@ -465,6 +472,7 @@ const JOB_LIST: Job[] = [
   { name: 'extensions', every: 1, run: extensions },
   { name: 'members', every: 15, run: members },
   { name: 'ledger', every: 1, run: ledger },
+  { name: 'books', every: 5, run: books },
   { name: 'ical', every: 5, run: ical },
   { name: 'photo_renders', every: 1, run: photoRenders },
   // ported from carmacars release 50 (0088): crash To dos with no report for 24 hours close; the Admins' daily email from 07:00

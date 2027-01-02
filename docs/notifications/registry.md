@@ -122,6 +122,10 @@ Source: this repo's email catalogue plus the kit investor emails. Reference: the
 | `renter_balance_due` | renter | transactional |  | yes |
 | `renter_balance_paid` | renter | transactional |  | yes |
 | `renter_etransfer_declined` | renter | transactional | Finance says an e-Transfer did not work, with the reason and what is still to pay; once in ten minutes for one record | yes |
+| `renter_etransfer_not_found` | renter | transactional | A reported e-Transfer is not in our account after the days in Settings; once for each report. Off until etransfer_chase_on is on | yes |
+| `invoice_sent` | member | transactional | Finance sends an invoice, or presses Send a reminder | yes |
+| `invoice_paid` | member | transactional | An invoice is paid | yes |
+| `lister_statement` | lister | transactional | Finance approves and sends a monthly statement | yes |
 | `renter_payment_corrected` | renter | transactional | Finance took back or moved a recorded payment: what is open again | yes |
 | `renter_late_return_first` | renter | transactional |  | yes |
 | `renter_late_return_final` | renter | transactional |  | yes |

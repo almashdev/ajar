@@ -57,7 +57,7 @@ sort: 12
 4. Open **My payouts** and add your Canadian bank account under **Payout account**. We keep the number encrypted. Our team checks the account with you; until then we pay you by e-Transfer.
 5. Not sure what to ask? Open **Suggest a price**, write what the item costs new and press **Show a price**. You get a price for a day, a week and a month to start from; you decide.
 6. To list a similar item, open a listing and press **Copy this listing**. To add many at once, open **Add many items** and choose a spreadsheet or your photos: each one becomes a draft you check and publish.
-7. Your listing shows your commission rate. **My payouts** lists every paid rental with the rental price, the Ajar commission and what you keep. Press **Download my statement (spreadsheet)** for your records. **My earnings** shows each month and has a year summary to download for your taxes.
+7. Your listing shows your commission rate. **My payouts** lists every paid rental with the rental price, the Ajar commission and what you keep. Press **Download my statement (spreadsheet)** for your records. **My earnings** shows each month and has a year summary to download for your taxes. **My statements** has the monthly statements our team sent you: what you earned, what we paid out and what is still open.
 
 ## Cancel a rental {#cancel}
 > blurb: What comes back and when.

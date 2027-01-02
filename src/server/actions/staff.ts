@@ -42,6 +42,8 @@ const WRITES: Record<string, DoorCall> = {
   etransfer_record: 'staff_do',
   // the bank's emails about them, one that did not work, and a payment put right (0277)
   bank_receipt_settle: 'staff_do', bank_receipt_switch: 'staff_do', etransfer_declined: 'staff_do', payment_fix: 'staff_do',
+  // payments by hand, invoices to anyone, lister statements, expenses (0290)
+  payment_hand: 'staff_do', invoice_do: 'staff_do', statement_do: 'staff_do', expense_do: 'staff_do',
   // REQ-031: notes about a rental shop, wanted requests (0129)
   shop_note_do: 'staff_do', shop_claim_do: 'staff_do', lead_call: 'staff_do', wanted_close: 'staff_do',
   // REQ-029: data checks (0113)
@@ -128,7 +130,8 @@ export async function staffDo(fd: FormData): Promise<Result> {
     if (name === 'lister_decide' && r.status === 'approved') await sendEmail('lister_approved', String(r.email), { first: String(r.name).split(' ')[0], published: r.published });
     if (name === 'request_confirm') await sendEmail('rent_request_confirmed', String(r.renter_email), r);
     if (name === 'request_answer') await sendEmail(r.status === 'accepted' ? 'rent_request_accepted' : r.status === 'declined' ? 'rent_request_declined' : 'renter_request_needs_info', String(r.renter_email), r);
-    return { ok: true, message: String(fd.get('_done') ?? 'Done.') };
+    if (name === 'statement_do' && r.count === 0) return { ok: true, message: 'Nothing new to draft: no lister earned or was paid in that month, or an older draft waits to be sent.' };
+    return { ok: true, message: String(fd.get('_done') ?? 'Done.'), ...(typeof r.go === 'string' ? { go: r.go } : {}) };
   } catch (e) { return { ok: false, message: said(e) }; }
 }
 

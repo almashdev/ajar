@@ -116,3 +116,7 @@ export function EvidenceUpload({ claim, queue = 'member', kinds }: { claim: stri
     </div>
   );
 }
+/** The receipt of an expense (Finance): one photo or PDF. A new one takes the place of the old. */
+export const ReceiptUpload = ({ expense, again }: { expense: string; again: boolean }) => (
+  <Files queue="staff" group={`receipt:${expense}`} sender="receipt" args={{ expense }} label={again ? 'Another receipt' : 'Photo or PDF of the receipt'} hint={again ? 'It takes the place of the one above.' : 'It is saved as soon as it has arrived.'} accept={PHOTO_OR_PDF} max={1} maxMb={15} chooseLabel="Choose a file" testId="receipt-file" />
+);

@@ -2,7 +2,8 @@ import type { Block, Field, Item } from '@almash/kit/native-app/view';
 import { linkTokenHash, isLinkToken } from '@almash/kit/src/payments/paylink.ts';
 import { api, said } from '@/lib/db/repo';
 import { appUrl } from '@/lib/env';
-import { CONDITIONS, dayRange, money, perDay, plural, dayWord } from '@/lib/format';
+import { CONDITIONS, day, dayRange, money, perDay, plural, dayWord } from '@/lib/format';
+import { invoiceState, type Invoice } from '@/features/money/words';
 import { boot, setting } from '@/server/site';
 import { validUnsub } from '@/server/unsub';
 import { withinLimit } from '@/server/account';
@@ -115,6 +116,19 @@ view({
       ...(v ? [{ t: 'kv', rows: [['Item', v.title], ['Days', dayRange(v.start_date, v.end_date)], ['Total', money(v.total_cents, v.currency)], ['Request', v.number]] } as Block, { t: 'button', label: 'See the listing', kind: 'quiet', to: `/listing/${v.slug}` } as Block] : []),
       { t: 'note', tone: 'accent', text: 'The app does not take payments. To sign the terms and pay, open the payment link from your email in your phone’s browser.' }
     ] };
+  }
+});
+
+// an invoice from Finance: read here, paid on the website (0290)
+view({
+  route: '/invoice/:key', auth: 'public',
+  get: async (c) => {
+    const key = c.params.key ?? '', i = /^[0-9a-f-]{36}$/.test(key) ? await api<Invoice | null>('invoice_view', { key }) : null;
+    if (!i) return gone();
+    return { title: `Invoice ${i.number}`, blocks: [
+      { t: 'kv', rows: [['For', [i.to_company, i.to_name].filter(Boolean).join(', ')], ...i.lines.map((l): [string, string] => [l.qty === 1 ? l.text : `${l.text} (${l.qty} at ${money(l.unit_cents)})`, money(l.cents)]), ['GST/HST', money(i.tax_cents)], ['Total', money(i.total_cents)], ['Pay by', day(i.due_on)], ['State', i.paid_at ? `Paid ${day(i.paid_at)}` : invoiceState(i)], ...(i.gst_number ? [['GST/HST number', i.gst_number] as [string, string]] : [])] },
+      ...(i.note ? [{ t: 'p', text: i.note } as Block] : []),
+      ...(i.status === 'sent' ? [{ t: 'note', tone: 'accent', text: 'The app does not take payments. To pay, open the link from your email in your phone’s browser.' } as Block] : []) ] };
   }
 });
 

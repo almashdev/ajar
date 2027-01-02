@@ -184,9 +184,36 @@ Returned | The item is back; the hold is released.
 11. Open **An e-Transfer did not work** when the bank sent one back. Write the reference and what went wrong. The customer gets an email with your words, the amount and how to pay.
 12. Open **Put a recorded payment right** to take a payment back, to move it to the right record, or to correct its bank reference. No money moves. The amount is open again and the customer gets an email. The lister is not paid for that rental until it is in: a payout that waits is put on hold, and for one that was sent you get a to do.
 13. **Payments taken back** keeps every correction with its reason. When it is paid again, lift the hold on the payout. When it will never come, press **Let it go** and write why: the charge, the month or the rest after a price change is dropped. When the lister was to be paid out of it, the same line then asks you: press **Pay the lister** and we carry it, or **No share for the lister** and it comes off their payout. Their payout waits for your answer.
-14. An e-Transfer that is in a bank email is not recorded a second time by hand. Tick **Record it anyway** only when it is another one.
+14. For cash, a cheque, a bank transfer or one payment for several rentals, open **Record cash, a cheque, a bank transfer or a split payment**. Use one line for each rental or invoice, with exactly what is open on it. All lines are recorded, or none.
+15. When a customer says an e-Transfer was sent and it is not here after two days, you get a to do. Look in the bank once more, then open **An e-Transfer did not work**. An Admin can let Ajar ask the customer first, in Settings under Payments.
+16. An e-Transfer that is in a bank email is not recorded a second time by hand. Tick **Record it anyway** only when it is another one.
 
 > Important: a refund cannot be taken back. Check the request and its messages first.
+
+## Invoices {#invoices}
+> blurb: For Finance: a bill to any person or company.
+
+1. Open **Invoices** and press **Write an invoice**. Fill in who it is for, one line for each thing, the tax and the day to pay by, then press **Save the draft**.
+2. Read it as the customer will, then press **Send it**. They get an email with a link to read, print and pay it. No account is needed.
+3. Paid by card or from a bank email it is marked as paid by itself. Paid in another way: record it on **Money** with the invoice number.
+4. A late invoice becomes a to do. Press **Send a reminder**: nobody is reminded by itself.
+5. A sent invoice is not changed. Open **Cancel this invoice**, write why, and write a new one.
+
+## Lister statements {#statements}
+> blurb: For Finance: what each lister earned and got in a month.
+
+1. Open **Lister statements**, choose the month and press **Draft the statements**. Each rental, sale, tip, fee and payout is on one statement only. What changed after a statement was sent is on the next one.
+2. Open a draft and check it. **Not collected yet** shows what the customer has not paid: it is not in the total. Add a note if the lister needs one.
+3. Press **Approve and send**, or send all drafts of a month at once. The lister gets an email and finds it under **My statements**. No money moves.
+4. A month waits until the month before it is sent.
+
+## Expenses {#expenses}
+> blurb: For Finance: what Ajar spends, with receipts.
+
+1. Open **Expenses**, press **Add an expense**, and choose who paid. Then add a photo or PDF of the receipt. It goes to the books by itself.
+2. A team member paid: send them the money, then open the expense and press **It is paid back**. Another person does this for your own expenses.
+3. Add each subscription once. When it is paid, press **Record this payment**, and add the receipt.
+4. Each month you get a to do with the receipts, subscriptions and paybacks that are missing. Compare the list with the bank account.
 
 ## Deposits {#deposits}
 > blurb: Holds on renters' cards.

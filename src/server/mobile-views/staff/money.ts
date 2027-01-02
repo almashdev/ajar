@@ -11,6 +11,8 @@ import { VIEWS, isDay, isView, ledgerTables } from '@/features/staff/ledger';
 import { REPORTS, isReport, reportTables } from '@/features/staff/reports';
 import { button, card, chips, date, dos, download, email, find, form, h2, kv, list, may, note, p, page, q, quiet, req, select, text, to, yesNo } from './kit';
 import { fileName } from './rules';
+import { statementBlocks } from '../statement';
+import { invoiceState, monthName, paidBy, type Expenses, type Invoice, type Statement } from '@/features/money/words';
 
 // Money pages: the app shows the facts. Refunds, payouts, payments, credit and the books are done on the website
 // (rules.ts MONEY_ACTIONS); only terms, holds on a company account and rates are changed here.
@@ -31,7 +33,7 @@ page({
       totals: { charged_cents: number; holds_cents: number; paid_out_cents: number; owed_cents: number } }>('staff_read', 'money');
     const KIND: Record<string, string> = { charge: 'Charge', hold: 'Deposit hold', refund: 'Refund', manual: 'By hand', setup: 'Card saved' };
     return { title: 'Money', blocks: [stats([['Charged, less refunds', money(m.totals.charged_cents)], ['In deposit holds', money(m.totals.holds_cents)], ['Paid to listers', money(m.totals.paid_out_cents)], ['Owed to listers', money(m.totals.owed_cents)]]),
-      website('Refunds, payout holds and e-Transfers are recorded'),
+      website('Refunds, payout holds and payments by hand are recorded'),
       ...(bank.length ? [list(bank.map((b) => ({ id: b.id, title: `${money(b.amount_cents)}${b.sender ? ` from ${b.sender}` : ''}`, detail: [b.number ? `Likely ${b.number}` : '', b.why, when(b.at)].filter(Boolean).join(' · '), badge: { text: b.verified ? 'Waits' : 'Not proven', tone: 'warn' as const } })), '', 'e-Transfers from the bank')] : []),
       ...(back.length ? [list(back.map((b) => ({ id: b.id, title: b.share === 'ask' ? `${b.reference}: does the lister still get ${money(b.share_cents ?? 0, b.currency)}?` : `${b.reference}: ${money(b.owed_cents ?? 0, b.currency)} open`, detail: b.reason, to: b.request_id ? `/staff/requests/${b.request_id}` : undefined, badge: { text: 'Taken back', tone: 'warn' as const } })), '', 'Payments taken back')] : []),
       ...(owed.length ? [list(owed.map((b) => ({ id: b.id, title: `${b.number}: ${money(b.cents, b.currency)}`, detail: owedLine(b), to: `/staff/requests/${b.id}`, badge: b.sent ? { text: 'Says sent', tone: 'accent' as const } : { text: 'Owed', tone: 'warn' as const } })), '', 'Money owed to us')] : []),
@@ -166,6 +168,62 @@ page({
       list(d.invoices.map((i) => ({ id: i.id, title: `${i.number}: ${i.company} ${money(i.total_cents, i.currency)}`, detail: `Issued ${day(i.issued_at)}, due ${day(i.due_on)} · ${i.status === 'paid' ? `Paid ${day(i.paid_at)}` : i.status === 'void' ? 'Cancelled' : i.overdue ? 'Overdue' : 'Open'}` })), 'No invoices yet.', 'Invoices')] };
   },
   acts: dos('company_decide')
+});
+
+// ---- invoices to anyone, lister statements, expenses (0290): read here, done on the website
+type Inv = Invoice & { id: string; to_email: string; void_why: string | null };
+const tone = (i: Pick<Invoice, 'status' | 'overdue'>) => (i.overdue ? 'bad' as const : i.status === 'paid' ? 'ok' as const : 'accent' as const);
+page({
+  route: '/staff/invoices',
+  get: async () => {
+    const d = await asStaff<{ open_cents: number; late_cents: number; rows: Inv[] }>('staff_read', 'invoices');
+    return { title: 'Invoices', blocks: [stats([['Waiting for payment', money(d.open_cents)], ['Of it late', money(d.late_cents)]]), website('An invoice is written, sent and cancelled'),
+      list(d.rows.map((i) => ({ id: i.id, title: `${i.number}: ${i.to_company ?? i.to_name}`, detail: `${money(i.total_cents)}, pay by ${day(i.due_on)}`, to: `/staff/invoices/${i.id}`, badge: { text: invoiceState(i), tone: tone(i) } })), 'No invoices yet.')] };
+  }
+});
+page({
+  route: '/staff/invoices/:id',
+  get: async (c) => {
+    const i = await asStaff<Inv | null>('staff_read', 'invoices', { id: c.params.id ?? '' });
+    if (!i) return { title: 'Invoice', blocks: [note('bad', 'That invoice was not found.')] };
+    return { title: `Invoice ${i.number}`, blocks: [kv([['For', [i.to_company, i.to_name].filter(Boolean).join(', ')], ['Email', i.to_email], ['State', i.paid_at ? `Paid ${day(i.paid_at)}` : invoiceState(i)], ['Pay by', day(i.due_on)], ['GST/HST', money(i.tax_cents)], ['Total', money(i.total_cents)], ['Cancelled', i.void_why ?? '']]),
+      ...(i.status === 'paid' || i.status === 'void' ? [] : [website('It is sent, reminded or cancelled')]), list(i.lines.map((l, n) => ({ id: String(n), title: l.text, detail: `${l.qty} at ${money(l.unit_cents)}`, trailing: money(l.cents) })), '', 'Lines'), ...(i.note ? [p(i.note)] : [])] };
+  }
+});
+page({
+  route: '/staff/statements',
+  get: async () => {
+    const d = await asStaff<{ rows: Array<{ id: string; month: string; lister: string; currency: string; net_cents: number; sent_at: string | null; waiting_cents: number }> }>('staff_read', 'statements');
+    return { title: 'Lister statements', blocks: [website('Statements are drafted, approved and sent'),
+      list(d.rows.map((r) => ({ id: r.id, title: `${r.lister}, ${monthName(r.month)}`, detail: `${money(r.net_cents, r.currency)} open${r.waiting_cents ? `, ${money(r.waiting_cents, r.currency)} not collected` : ''}`, to: `/staff/statements/${r.id}`, badge: r.sent_at ? { text: 'Sent', tone: 'ok' as const } : { text: 'Draft', tone: 'accent' as const } })), 'No statements yet.')] };
+  }
+});
+page({
+  route: '/staff/statements/:id',
+  get: async (c) => {
+    const s = await asStaff<Statement | null>('staff_read', 'statements', { id: c.params.id ?? '' });
+    if (!s) return { title: 'Statement', blocks: [note('bad', 'That statement was not found.')] };
+    return { title: `${s.lister}, ${monthName(s.month)}`, blocks: [...(s.status === 'draft' ? [website('This draft is approved and sent')] : [quiet(`Sent ${when(s.sent_at)}`)]), ...statementBlocks(s)] };
+  }
+});
+page({
+  route: '/staff/expenses',
+  get: async () => {
+    const d = await asStaff<Expenses>('staff_read', 'expenses');
+    return { title: 'Expenses', blocks: [stats([['Spent this month', money(d.month_cents)], ['To pay back to the team', money(d.owed.reduce((n, o) => n + o.cents, 0))], ['Without a receipt', String(d.no_receipt)]]), website('Expenses and receipts are added'),
+      list(d.plans.map((x) => ({ id: x.id, title: x.vendor, detail: `${x.what}, next ${day(x.next_on)}`, trailing: `${money(x.amount_cents)} a ${x.every}`, ...(x.due ? { badge: { text: 'To record', tone: 'warn' as const } } : {}) })), 'No subscriptions yet.', 'Subscriptions'),
+      list(d.rows.map((e) => ({ id: e.id, title: `${e.vendor}: ${money(e.amount_cents)}`, detail: `${e.what}, ${day(e.spent_on)}, ${paidBy(e, day)}`, to: `/staff/expenses/${e.id}`, ...(e.has_receipt || e.voided ? {} : { badge: { text: 'No receipt', tone: 'warn' as const } }) })), 'No expenses yet.', 'All expenses')] };
+  }
+});
+page({
+  route: '/staff/expenses/:id',
+  get: async (c) => {
+    const e = await asStaff<{ number: string; spent_on: string; vendor: string; what: string; account: string; amount_cents: number; tax_cents: number; by_staff: boolean; staff: string | null; paid_back_on: string | null; has_receipt: boolean; receipt_type: string | null; voided_at: string | null; void_why: string | null } | null>('staff_read', 'expenses', { id: c.params.id ?? '' });
+    if (!e) return { title: 'Expense', blocks: [note('bad', 'That expense was not found.')] };
+    return { title: `${e.number}: ${e.vendor}`, blocks: [kv([['What for', e.what], ['Kind of cost', e.account], ['Day', day(e.spent_on)], ['Amount', money(e.amount_cents)], ['GST/HST in it', money(e.tax_cents)], ['Who paid', paidBy({ ...e, voided: !!e.voided_at }, day)], ['Taken off', e.void_why ?? '']]),
+      e.has_receipt ? button('Open the receipt', 'file', { type: e.receipt_type ?? '' }, { quiet: true }) : quiet('No receipt yet.'), website('A receipt is added and money is marked as paid back')] };
+  },
+  acts: { file: (c) => { const t = c.body.type === 'application/pdf' ? 'application/pdf' : c.body.type === 'image/png' ? 'image/png' : 'image/jpeg'; return download(c, `/staff/file?kind=receipt&id=${encodeURIComponent(c.params.id ?? '')}`, fileName('receipt', t.split('/')[1]!.replace('jpeg', 'jpg')), t); } }
 });
 
 // ---- fees, both ends of a rental

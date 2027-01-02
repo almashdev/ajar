@@ -19,6 +19,8 @@
   "/account/notifications": "SiteView",
   "/account/orders": "SiteView",
   "/account/payouts": "SiteView",
+  "/account/statements": "SiteView",
+  "/account/statements/[id]": "SiteView",
   "/account/plan": "SiteView",
   "/account/pricing": "SiteView",
   "/account/privacy": "SiteView",
