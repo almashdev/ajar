@@ -18,7 +18,7 @@ select pg_temp.patch_fn('app.refund_add(uuid,bigint,text,uuid,boolean)'::regproc
 select pg_temp.patch_fn('app.refund_add(uuid,bigint,text,uuid,boolean)'::regprocedure, $o$'/staff/approvals', 'money'
   $o$, $n$'/staff/approvals?on=' || v_first.id, 'money'
   $n$);
-select pg_temp.patch_fn('app.api_refund_result(jsonb)'::regprocedure, $o$'/staff/sales'$o$, $n$'/staff/sales?on=' || a.id$n$);
+select pg_temp.patch_fn('app.api_refund_result(jsonb)'::regprocedure, $o$'/staff/sales'$o$, $n$'/staff/sales?on=' || a.sale_order_id$n$);
 select pg_temp.patch_fn('app.dispute_opened()'::regprocedure, $o$'/staff/money'$o$, $n$'/staff/money?on=' || new.dispute_id$n$);
 select pg_temp.patch_fn('app.api_privacy_ask(jsonb)'::regprocedure, $o$'/staff/privacy'$o$, $n$'/staff/privacy?on=' || r.id$n$);
 select pg_temp.patch_fn('app.api_catalog_request(jsonb)'::regprocedure, $o$'/staff/catalog', 'catalog:'$o$, $n$'/staff/catalog?on=' || c.id, 'catalog:'$n$);
@@ -50,9 +50,16 @@ select pg_temp.patch_fn('app.id_waiting_alert(app.id_check,boolean)'::regprocedu
 select pg_temp.patch_fn('app._bank_todo(text,text,text)'::regprocedure, $o$'/staff/money#bank'$o$, $n$'/staff/money' || case when p_ref = 'unproven' then '' else '?on=' || p_ref end || '#bank'$n$);
 select pg_temp.patch_fn('app.back_todo(text,text,text)'::regprocedure, $o$'/staff/money#taken-back'$o$, $n$'/staff/money' || coalesce('?on=' || (select b.id from app.payment_back b where b.id::text = split_part(p_subject, ':', 2) or b.reference = split_part(p_subject, ':', 2) order by b.id limit 1), '') || '#taken-back'$n$);
 
+-- these two mark the alert read once no refund waits: they know its new address too
+select pg_temp.patch_fn('app.change_credit_sync(uuid,uuid)'::regprocedure, $o$url = '/staff/approvals'$o$, $n$url like '/staff/approvals%'$n$);
+select pg_temp.patch_fn('app.d_refund_decide(jsonb)'::regprocedure, $o$url = '/staff/approvals'$o$, $n$url like '/staff/approvals%'$n$);
+-- a refund that failed is mended on its order
+update app.todo t set url = '/staff/sales?on=' || a.sale_order_id from app.refund_ask a
+ where t.done_at is null and t.url = '/staff/sales' and t.subject = 'refund:' || a.id and a.sale_order_id is not null;
+
 -- what is still open from before: the same rule, where the To do says which row it was made for
 update app.todo t set url = split_part(t.url, '#', 1) || case when t.url like '%?%' then '&' else '?' end || 'on=' || split_part(t.subject, ':', 2) || coalesce('#' || nullif(split_part(t.url, '#', 2), ''), '')
-  from (values ('lister', '/staff/listers'), ('listing', '/staff/listings'), ('refund_returned', '/staff/money'), ('dispute', '/staff/money'), ('refund', '/staff/approvals'), ('refund', '/staff/sales'), ('privacy', '/staff/privacy'), ('catalog', '/staff/catalog'), ('fx', '/staff/currencies'), ('oversold', '/staff/sales'), ('sale-refund', '/staff/sales'), ('sale-stuck', '/staff/sales'), ('sale-return', '/staff/sales'), ('company', '/staff/companies'), ('company_invoice', '/staff/companies'), ('id', '/staff/id-checks'), ('chase', '/staff/sourcing'), ('shop-note', '/staff/sourcing'), ('etransfer', '/staff/money'), ('shop-claim-undone', '/staff/sourcing#claims'), ('paid_for_nothing', '/staff/money'), ('book', '/staff/sourcing')) v(made_for, page)
+  from (values ('lister', '/staff/listers'), ('listing', '/staff/listings'), ('refund_returned', '/staff/money'), ('dispute', '/staff/money'), ('refund', '/staff/approvals'), ('privacy', '/staff/privacy'), ('catalog', '/staff/catalog'), ('fx', '/staff/currencies'), ('oversold', '/staff/sales'), ('sale-refund', '/staff/sales'), ('sale-stuck', '/staff/sales'), ('sale-return', '/staff/sales'), ('company', '/staff/companies'), ('company_invoice', '/staff/companies'), ('id', '/staff/id-checks'), ('chase', '/staff/sourcing'), ('shop-note', '/staff/sourcing'), ('etransfer', '/staff/money'), ('shop-claim-undone', '/staff/sourcing#claims'), ('paid_for_nothing', '/staff/money'), ('book', '/staff/sourcing')) v(made_for, page)
  where t.done_at is null and t.url = v.page and split_part(t.subject, ':', 1) = v.made_for and split_part(t.subject, ':', 2) not in ('', 'unproven');
 
 update app.schema_marker set version = 281, applied_at = now();
