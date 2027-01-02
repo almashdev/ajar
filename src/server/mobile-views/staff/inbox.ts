@@ -18,8 +18,10 @@ const act = (body: (c: Ctx) => Record<string, unknown> | Promise<Record<string, 
   return r?.c && r.c !== c.body.c ? { to: to('/staff/inbox', { c: r.c }) } : { reload: true };
 };
 
+/** can_take, can_done: who may answer it (0281) */
+type Thread = InboxThread & { can_take?: boolean; can_done?: boolean };
 async function thread(c: Ctx, key: string) {
-  const t = await ask<InboxThread>(c, { action: 'read', what: 'thread', c: key }), at = { c: t.c }, by = wayFirst(t), mail = t.ways.find((w) => w.channel === 'email');
+  const t = await ask<Thread>(c, { action: 'read', what: 'thread', c: key }), at = { c: t.c }, by = wayFirst(t), mail = t.ways.find((w) => w.channel === 'email');
   return { title: t.name ?? 'Visitor', live: 15, blocks: [
     quiet([t.waits ? `Waits ${waitFor(t.since)}` : 'Nobody waits', t.with && `with ${t.with}`].filter(Boolean).join(' · ')),
     ...(t.card?.url ? [link('Open the account', t.card.url)] : t.lead && c.staff!.role !== 'trust_safety' ? [link('Open the lead', `/staff/leads/${t.lead}`)] : []),
@@ -28,8 +30,8 @@ async function thread(c: Ctx, key: string) {
     list(t.lines.map((l, i) => ({ id: String(i), title: l.body ?? '', detail: [l.note ? 'Only staff' : l.sent ? l.who ?? 'Us' : 'Them', CHANNEL_WORD[l.channel], when(l.at), l.state].filter(Boolean).join(' · ') })), 'No messages yet.'),
     ...(by ? [form('answer', 'answer', 'Send', [...(t.ways.length > 1 ? [select('by', 'Answer by', t.ways.map((w): [string, string] => [w.channel, CHANNEL_WORD[w.channel]]), by.channel)] : []),
       ...(mail ? [text('subject', t.ways.length > 1 ? 'Subject, for an email' : `Subject of the email to ${mail.to}`, answerSubject(t.lines, 'Your message to Ajar'))] : []), long('body', 'Your answer', '', req)], { ...at, way: by.channel, to: mail?.to ?? '' })] : []),
-    ...(t.ways.length || t.can_link ? [t.mine ? button('Give back', 'release', at, { quiet: true }) : button(t.with ? `Take from ${t.with}` : 'Take it', 'take', at, { quiet: true }),
-      ...(t.waits ? [button('No answer needed', 'done', { ...at, at: newestShown(t.lines) ?? '' }, { quiet: true })] : [])] : [])
+    ...(t.can_take ? [t.mine ? button('Give back', 'release', at, { quiet: true }) : button(t.with ? `Take from ${t.with}` : 'Take it', 'take', at, { quiet: true })] : []),
+    ...(t.waits && t.can_done ? [button('No answer needed', 'done', { ...at, at: newestShown(t.lines) ?? '' }, { quiet: true })] : [])
   ] as Block[] };
 }
 page({

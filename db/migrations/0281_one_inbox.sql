@@ -130,6 +130,10 @@ create function app._inbox_opened(p_staff uuid, p_convs text[]) returns void lan
 -- a lead was answered from the inbox by another way than an email to the lead. Change the lead only: where a trigger on the lead closes its
 -- To do, a second update of app.todo in the same statement fails with "tuple to be updated was already modified"
 create function app._inbox_lead_answered(p_staff uuid, p_lead text) returns void language sql set search_path = app, pg_temp as $$ select $$;
+-- somebody took a conversation with this lead, gave it back, or said it needs no answer. p_do: take, release, done or undone. Call your own
+-- functions for a lead: take and release set its owner by the rules of the Leads page (a lead a colleague holds is refused, which undoes the
+-- whole step); done ends its waiting everywhere, undone brings it back. Act only on a lead that is open: every lead of the conversation comes by
+create function app._inbox_lead_do(p_staff uuid, p_lead text, p_do text) returns void language sql set search_path = app, pg_temp as $$ select $$;
 -- a business with its own chat tables writes these five again
 create function app._inbox_chats_near(p_convs text[]) returns setof text language sql stable set search_path = app, pg_temp as $$ select 'chat:' || c.id from app.chat_conversation c where 'lead:' || c.lead_ref = any (p_convs) $$;
 create function app._inbox_chats(p_convs text[] default null) returns setof app.inbox_conv language sql stable set search_path = app, pg_temp as $$
@@ -146,9 +150,19 @@ create function app._inbox_chat_lines(p_convs text[]) returns setof app.inbox_li
     from app.chat_message m left join app.staff s on s.id = m.staff_id
    where m.conversation_id = any (select substr(c, 6)::uuid from unnest(p_convs) c where c like 'chat:%') and (m.sender <> 'system' or m.staff_id is not null) $$;
 create function app._inbox_chat_read(p_staff uuid, p_chat text) returns void language sql set search_path = app, pg_temp as $$ select app.chat_thread(p_staff, jsonb_build_object('id', p_chat)) $$;
--- p_do: reply, take or release. An answer opens a closed chat again. Take also takes it from a colleague, as the button says
+-- p_do: reply, take, release, done or undone. An answer opens a closed chat again. Take also takes it from a colleague, as the button says.
+-- done: p_body is the time they read up to. A chat that waits is closed as by the button Close, so no agent, number or reminder has it. What
+-- the visitor writes later makes it wait again (app.chat_visitor_message, below)
 create function app._inbox_chat_do(p_staff uuid, p_chat text, p_do text, p_body text) returns void language plpgsql set search_path = app, pg_temp as $$
+declare v_asked timestamptz;
 begin
+  if p_do in ('done', 'undone') then
+    select max(m.at) into v_asked from app.chat_message m where m.conversation_id = p_chat::uuid and m.sender = 'visitor' and not app.message_is_closing(m.body)
+      and m.at > coalesce((select max(x.at) from app.chat_message x where x.conversation_id = m.conversation_id and x.sender = 'staff'), '-infinity');
+    if p_do = 'done' and v_asked <= p_body::timestamptz and exists (select 1 from app.chat_conversation where id = p_chat::uuid and status in ('waiting', 'human')) then perform app.chat_staff_do(p_staff, 'close', jsonb_build_object('id', p_chat)); end if;
+    if p_do = 'undone' and v_asked is not null and exists (select 1 from app.chat_conversation where id = p_chat::uuid and status = 'closed' and closed_reason = 'staff') then perform app.chat_staff_do(p_staff, 'reopen', jsonb_build_object('id', p_chat)); end if;
+    return;
+  end if;
   if p_do = 'take' then update app.chat_conversation set assigned_to = p_staff where id = p_chat::uuid and status = 'human' and assigned_to is distinct from p_staff; end if;
   if p_do in ('take', 'release') and not exists (select 1 from app.chat_conversation where id = p_chat::uuid and (p_do = 'take' and status = 'waiting' or p_do = 'release' and status = 'human' and assigned_to = p_staff)) then return; end if;
   if exists (select 1 from app.chat_conversation where id = p_chat::uuid and status = 'closed') then perform app.chat_staff_do(p_staff, 'reopen', jsonb_build_object('id', p_chat)); end if;
@@ -309,6 +323,12 @@ create function app._inbox_ways(p_staff uuid, p_key text, p_rows app.inbox_at[])
       cross join lateral (select app._inbox_to(e.conv, p_rows) as "to") t where t."to" is not null order by e.wrote_at desc nulls last, e.n limit 1))
   select coalesce(jsonb_agg(jsonb_build_object('channel', w.channel, 'id', w.id, 'to', w."to") order by w.last_at desc nulls last), '[]') from w $$;
 
+-- may they take it, give it back or say it needs no answer (p_do: take, release, done or undone): who may answer it. Where there is no way to
+-- answer, because we have no address, who could write to them if there were one. To read it, or to link it, is not enough
+create function app._inbox_may(p_staff uuid, p_do text, p_key text, p_rows app.inbox_at[]) returns boolean language sql stable set search_path = app, pg_temp as $$
+  select app._inbox_ways(p_staff, p_key, p_rows) <> '[]' or coalesce((select bool_and(a.channel <> 'chat' and a.email is null) and bool_or(app._inbox_can(p_staff, 'email', case when app._inbox_is_person(a.key) then a.key end, a.lead))
+    from unnest(p_rows) a where a.key = p_key), false) $$;
+
 create function app._inbox_row(t record) returns jsonb language plpgsql stable set search_path = app, pg_temp as $$
 declare v_card jsonb := case when app._inbox_is_person(t.key) then app._inbox_card(t.key) end;
 begin
@@ -377,7 +397,7 @@ begin
   end if;
   select g.person into v_guess from app._inbox_guesses(v_all) g;
   return app._inbox_row(t) || jsonb_build_object('person', v_person, 'card', app._inbox_card(v_person), 'email', t.email, 'phone', t.phone, 'lead', v_lead, 'ways', v_ways, 'can_link', app._inbox_can(p_staff, 'link', v_person, v_lead),
-    'mine', coalesce(t.assigned_to = p_staff, false),
+    'can_take', app._inbox_may(p_staff, 'take', v_key, v_all), 'can_done', app._inbox_may(p_staff, 'done', v_key, v_all), 'mine', coalesce(t.assigned_to = p_staff, false),
     'guess', case when v_guess is not null then jsonb_build_object('key', v_guess, 'label', coalesce(app._inbox_card(v_guess) ->> 'label', 'this lead')) end,
     'parts', (select coalesce(jsonb_agg(jsonb_build_object('conv', q.conv, 'channel', q.channel, 'at', q.at, 'link', q.link) order by q.at desc), '[]') from (select a.conv, min(a.channel) as channel, max(a.last_at) as at, max(a.link) as link from unnest(v_all) a where a.conv = any (v_convs) group by a.conv) q),
     'lines', (select coalesce(jsonb_agg(jsonb_strip_nulls(to_jsonb(l)) order by l.at), '[]') from (select * from app._inbox_lines(v_convs) x order by x.at desc limit 200) l),
@@ -433,11 +453,22 @@ begin
   perform app.live_bump(array['messages', 'todos']);
 end $$;
 
+-- what the reply watch counts for a conversation: an email under its key, all else under its id
+create function app._inbox_event_of(p_channel text, p_ref text, p_conv text) returns boolean language sql immutable set search_path = pg_catalog as $$ select p_ref = case when p_channel = 'email' then p_conv else split_part(p_conv, ':', 2) end $$;
+-- a visitor whose chat was closed as needing no answer writes again: it waits for a person, as before. A bare "thanks" does not
+do $do$ begin
+  if to_regprocedure('app.chat_visitor_message(text, text)') is not null then
+    perform pg_temp.patch_fn('app.chat_visitor_message(text, text)'::regprocedure, $old$set status = 'ai', closed_at = null, closed_reason = null where id = c.id returning * into c;$old$,
+      $new$set status = case when w.again then 'waiting' else 'ai' end, human_requested_at = case when w.again then now() else human_requested_at end, closed_at = null, closed_reason = null
+      from (select c.closed_reason = 'staff' and not app.message_is_closing(v_body) and exists (select 1 from app.inbox_state s where s.conv = 'chat:' || c.id and s.done_at is not null) as again) w where id = c.id returning app.chat_conversation.* into c;$new$);
+  end if;
+end $do$;
+
 -- p.do: link (c, to), unlink (conv), take, release, done (no answer needed; at: the newest message the person saw), undone, reply (channel chat or text, id, body)
 -- An email goes through app.lead_email_send with the id of app._inbox_ways.
 create function app.inbox_do(p_staff uuid, p jsonb) returns jsonb
 language plpgsql security definer set search_path = app, pg_temp as $$
-declare v_do text := p ->> 'do'; v_key text; v_person text; v_lead text; v_convs text[]; v_to text := p ->> 'to'; v_was text; v_chat text; v_seen timestamptz; v_rows app.inbox_at[];
+declare v_do text := p ->> 'do'; v_key text; v_person text; v_lead text; v_convs text[]; v_to text := p ->> 'to'; v_was text; v_chat text; v_conv text; v_seen timestamptz; v_rows app.inbox_at[];
 begin
   if p_staff is null or app._inbox_agent(p_staff) then raise exception 'The inbox is for people.' using errcode = '42501'; end if;
   select array_agg(a), min(a.key) into v_rows, v_key from app._inbox_thread(coalesce(p ->> 'conv', p ->> 'c')) a;
@@ -447,7 +478,7 @@ begin
   if v_convs is null then raise exception 'That conversation was not found.' using errcode = 'P0001'; end if;
   if v_do in ('link', 'unlink') then
     if not app._inbox_can(p_staff, 'link', v_person, v_lead) then raise exception 'You can read this conversation, not change it.' using errcode = '42501'; end if;
-  elsif app._inbox_ways(p_staff, v_key, v_rows) = '[]' and not app._inbox_can(p_staff, 'link', v_person, v_lead) then raise exception 'You can read this conversation, not answer it.' using errcode = '42501';
+  elsif not app._inbox_may(p_staff, v_do, v_key, v_rows) then raise exception 'You can read this conversation, not answer it.' using errcode = '42501';
   end if;
   insert into app.inbox_state (conv) select unnest(v_convs) on conflict do nothing;
   case v_do
@@ -470,15 +501,26 @@ begin
     when 'take' then
       update app.inbox_state set assigned_to = p_staff where conv = any (v_convs);
       for v_chat in select substr(c, 6) from unnest(v_convs) c where c like 'chat:%' loop perform app._inbox_chat_do(p_staff, v_chat, 'take', null); end loop;
+      for v_conv in select c from unnest(v_convs) c where c like 'lead:%' loop perform app._inbox_lead_do(p_staff, substr(v_conv, 6), v_do); end loop;
     when 'release' then
       update app.inbox_state set assigned_to = null where conv = any (v_convs);
       for v_chat in select substr(c, 6) from unnest(v_convs) c where c like 'chat:%' loop perform app._inbox_chat_do(p_staff, v_chat, 'release', null); end loop;
+      for v_conv in select c from unnest(v_convs) c where c like 'lead:%' loop perform app._inbox_lead_do(p_staff, substr(v_conv, 6), v_do); end loop;
     when 'done' then
       -- a message that came in while they read still waits
       v_seen := least(coalesce((p ->> 'at')::timestamptz, now()), now());
       update app.inbox_state set done_at = v_seen where conv = any (v_convs);
-      perform app.reply_out(jsonb_build_object('channel', 'email', 'ref', c, 'by', 'person', 'at', v_seen)) from unnest(v_convs) c;
-    when 'undone' then update app.inbox_state set done_at = null where conv = any (v_convs);
+      for v_conv in select a.conv from unnest(v_rows) a where a.conv = any (v_convs) group by a.conv having coalesce(max(a.in_at), '-infinity') <= v_seen loop
+        -- the reminder of the email, and that of a chat or a text, which is under the id alone
+        perform app.reply_out(jsonb_build_object('channel', e.channel, 'ref', e.ref, 'by', 'person', 'at', v_seen)) from app.reply_event e where e.replied_at is null and app._inbox_event_of(e.channel, e.ref, v_conv);
+        if v_conv like 'lead:%' then perform app._inbox_lead_do(p_staff, substr(v_conv, 6), v_do); elsif v_conv like 'chat:%' then perform app._inbox_chat_do(p_staff, substr(v_conv, 6), v_do, v_seen::text); end if;
+      end loop;
+    when 'undone' then
+      for v_conv, v_seen in select s.conv, s.done_at from app.inbox_state s where s.conv = any (v_convs) and s.done_at is not null loop
+        update app.reply_event e set replied_at = null, replied_by = null, alerted = false where e.replied_at = v_seen and e.replied_by = 'person' and app._inbox_event_of(e.channel, e.ref, v_conv);
+        if v_conv like 'lead:%' then perform app._inbox_lead_do(p_staff, substr(v_conv, 6), v_do); elsif v_conv like 'chat:%' then perform app._inbox_chat_do(p_staff, substr(v_conv, 6), v_do, null); end if;
+      end loop;
+      update app.inbox_state set done_at = null where conv = any (v_convs);
     when 'reply' then
       if not exists (select 1 from jsonb_array_elements(app._inbox_ways(p_staff, v_key, v_rows)) w where w ->> 'channel' = p ->> 'channel' and w ->> 'id' = p ->> 'id') or p ->> 'channel' = 'email' then raise exception 'This conversation cannot be answered that way.' using errcode = 'P0001'; end if;
       if length(btrim(coalesce(p ->> 'body', ''))) not between 1 and 2000 then raise exception 'Write a message of up to 2,000 characters.' using errcode = 'P0001'; end if;
@@ -716,6 +758,34 @@ begin
   update app.lead set status = 'contacted', owner_id = coalesce(owner_id, case when app._inbox_role(p_staff) <> 'trust_safety' then p_staff end), last_contact_at = now(), claim_until = null, follow_up_at = null, updated_at = now() where id = p_lead::uuid and status = 'new';
   if found then perform app.lead_todo(p_lead::uuid, null); perform app.live_bump(array['leads']); end if;
 end $$;
+-- take, give back and "No answer needed" on a lead, as on Leads: a lead a colleague holds is refused. Trust and Safety has no Leads page: it
+-- takes the conversation, not the lead. No answer needed: moved on from new with no contact, so Unanswered, the agents, the reminders and
+-- "Take the next lead" leave it. Nobody was in touch, so no email asks later whether they still need help
+create or replace function app._inbox_lead_do(p_staff uuid, p_lead text, p_do text) returns void language plpgsql set search_path = app, pg_temp as $$
+declare l app.lead; v_leads boolean := app._inbox_role(p_staff) <> 'trust_safety';
+begin
+  select * into l from app.lead where id = p_lead::uuid and status in ('new', 'contacted', 'qualified', 'quoted');
+  if not found then return; end if;
+  if p_do = 'take' and v_leads and l.owner_id is distinct from p_staff then perform app.d_lead_take(jsonb_build_object('id', p_lead));
+  elsif p_do = 'release' and v_leads and l.owner_id = p_staff then perform app.d_lead_give_back(jsonb_build_object('id', p_lead));
+  elsif p_do = 'done' then
+    update app.lead set status = case when l.status = 'new' and l.last_contact_at is null then 'contacted' else l.status end, claim_until = null, follow_up_at = null, updated_at = now() where id = l.id;
+    if l.status = 'new' then perform app.lead_say(l.id, p_staff, 'No answer needed.'); end if;
+    perform app.lead_todo(l.id, null);
+    update app.todo set done_at = now() where done_at is null and source like 'agent\_handback:%' and right(source, 41) = 'lead:' || l.id;
+    update app.alert set read_at = now() where url = '/staff/leads/' || l.id and read_at is null;
+    perform app.live_bump(array['leads', 'alerts']);
+  elsif p_do = 'undone' and l.status = 'contacted' and l.last_contact_at is null then
+    update app.lead set status = 'new', follow_up_at = now(), updated_at = now() where id = l.id;
+    perform app.live_bump(array['leads']);
+  end if;
+end $$;
+select pg_temp.patch_fn('app.lead_take(uuid, jsonb)'::regprocedure, $o$where l.owner_id is null and l.status in ('new', 'contacted') and$o$, $n$where l.owner_id is null and (l.status = 'new' or l.status = 'contacted' and l.last_contact_at is not null) and$n$);
+-- who reads a part of a conversation and may not answer it (Trust and Safety a chat) cannot say that it needs no answer
+alter function app._inbox_may(uuid, text, text, app.inbox_at[]) rename to _inbox_may_any;
+create function app._inbox_may(p_staff uuid, p_do text, p_key text, p_rows app.inbox_at[]) returns boolean language sql stable set search_path = app, pg_temp as $$
+  select app._inbox_may_any(p_staff, p_do, p_key, p_rows) and not (p_do in ('done', 'undone') and exists (select 1 from unnest(p_rows) w where w.key = p_key and w.channel = 'chat' and (p_do = 'undone' or w.in_at > coalesce(greatest(w.out_at, w.done_at), '-infinity'))
+    and not app._inbox_can(p_staff, 'chat', case when app._inbox_is_person(w.key) then w.key end, w.lead))) $$;
 select pg_temp.patch_fn('app._lead_email_done(uuid, text, text, text)'::regprocedure, $o$owner_id = coalesce(owner_id, p_staff)$o$, $n$owner_id = coalesce(owner_id, case when app._inbox_role(p_staff) <> 'trust_safety' then p_staff end)$n$);
 -- Trust and Safety emails a lead only in the conversation of a member
 select pg_temp.patch_fn('app._lead_email_to(uuid, text)'::regprocedure, $o$begin
@@ -740,7 +810,9 @@ insert into app.door_role (name, roles) values
   ('lead_email', '{support,trust_safety,marketing}')
 on conflict (name) do update set roles = excluded.roles;
 insert into app.door_area (name, area) values ('inbox', 'users'), ('inbox_do', 'users') on conflict (name) do update set area = excluded.area;
-update app.hub_door_allow set name = 'messages', path = '/staff/messages' where call = 'staff_read' and name = 'inbox';
+-- the hub reads the list of doors and keeps links to them: the name it knows opens the inbox now, and the messages have their own
+insert into app.hub_door_allow (call, name, area, label, path) values ('staff_read', 'messages', 'inbox', 'Messages on rentals', '/staff/messages');
+update app.hub_door_allow set label = 'Inbox' where call = 'staff_read' and name = 'inbox';
 -- what somebody does in the inbox is logged by the inbox itself, in more words
 select pg_temp.patch_fn('app.audit_skips(text)'::regprocedure, $o$'draft_close')$o$, $n$'draft_close', 'inbox_do')$n$);
 -- the number in the menu
@@ -892,9 +964,9 @@ begin
 end $$;
 
 -- ---- Ajar: set aside mail and slow pages
--- the list for who works all leads, with no words of a sign-in code or of the bank for anybody
+-- the list for who works all leads, with no words of a sign-in code or of the bank for anybody, also not in the subject
 create function app.d_mail_aside(p jsonb) returns jsonb language sql stable security definer set search_path = app, pg_temp as $$
-  select r || jsonb_build_object('rows', (select coalesce(jsonb_agg(case when x ->> 'why' in ('code', 'bank') then x || '{"body": ""}' else x end order by n), '[]') from jsonb_array_elements(r -> 'rows') with ordinality y(x, n)))
+  select r || jsonb_build_object('rows', (select coalesce(jsonb_agg(case when x ->> 'why' in ('code', 'bank') then x || jsonb_build_object('body', '', 'subject', case x ->> 'why' when 'code' then 'A sign-in code' else 'An email from a bank' end) else x end order by n), '[]') from jsonb_array_elements(r -> 'rows') with ordinality y(x, n)))
     from app.inbound_mail_list('aside', nullif(p ->> 'before', '')::timestamptz) r $$;
 create function app.d_mail_customer(p jsonb) returns jsonb language sql security definer set search_path = app, pg_temp as $$ select app.inbound_mail_customer(p, app.me()) $$;
 revoke all on function app.d_mail_aside(jsonb), app.d_mail_customer(jsonb) from public, anon, authenticated;

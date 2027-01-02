@@ -71,7 +71,7 @@ You sign in through the Almash hub with your own account. Every staff role uses 
 1. Open **Inbox**. Who waits for an answer is first, then the newest. The number beside it in the menu says how many wait.
 2. Tap a conversation. Emails, the website chat, forms and missed calls of that person are in one list, oldest at the top.
 3. Write your answer and press **Send**. It goes out the way they wrote. When there is more than one way, choose **Chat** or **Email** first. Their reply comes back to the same conversation.
-4. **Take it** shows the others that you have it. Press **No answer needed** when there is nothing to say.
+4. **Take it** shows the others that you have it. A lead in it is then yours under **Leads** too. **Give back** frees both. Press **No answer needed** when there is nothing to say: nobody is reminded of it, and when they write again, they wait again.
 5. A typed address proves nothing. When it is the address of a member you read **Is this** and their name. Press **Yes, link** only when you are sure, or **Not them**. Linking sends nothing and can be undone under **Linked conversations**.
 6. To write first, open the member in Accounts or a rent request and press the button with their email address. **History** on the account lists messages, rentals, updates and site visits, newest first.
 
@@ -80,9 +80,9 @@ Newsletters, receipts, sign-in codes and sales emails need no answer. They wait 
 
 1. Support and Admin: open **Leads**, then **Set aside**. Each email shows why it is there.
 2. When it is a customer, press **This is a customer**. The email becomes a lead, the sender gets our usual answer, and it stands in the inbox. This works once.
-3. The words of a sign-in code or of the bank are not shown there.
+3. The words and the subject of a sign-in code or of the bank are not shown there.
 
-Support and Admin see every conversation. Trust and Safety sees those of members and answers by email. Finance reads those of members with money in a rental or a sale. Marketing sees its own leads.
+Support and Admin see every conversation. Trust and Safety sees those of members and answers by email. A chat that waits stays for Support. Finance reads those of members with money in a rental or a sale. Marketing sees its own leads.
 
 > Good to know: what renters and listers write to each other is not in the inbox. It is under **Messages** and on the rent request.
 

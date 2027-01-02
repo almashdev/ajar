@@ -78,6 +78,34 @@ select test.eq('answered in the chat: the lead was reached', (select status || (
 select pg_temp.d('support', 'staff_do', 'inbox_do', jsonb_build_object('do', 'link', 'c', 'lead:' || pg_temp.a('l3'), 'to', pg_temp.a('ray'))), pg_temp.d('trust_safety', 'staff_do', 'inbox_do', jsonb_build_object('do', 'take', 'c', pg_temp.a('ray')));
 select test.ok('Trust and Safety reads it on the member, but the chat is answered from Live chat', pg_temp.lines('trust_safety', pg_temp.a('ray')) like '%Yes, ibis.%' and pg_temp.ways('trust_safety', pg_temp.a('ray')) = 'email' and pg_temp.ways('support', pg_temp.a('ray')) = 'chat email');
 
+-- ---- No answer needed: who may not answer the chat cannot say it, and then nobody is asked for an answer any more
+insert into app.chat_conversation (id, name, email, status, created_at, last_message_at) values (test.id('ib:chat2'), 'Dana Chat', 'ib-dana@example.test', 'waiting', now() - interval '20 minutes', now());
+insert into app.chat_message (conversation_id, sender, body, at) values (test.id('ib:chat2'), 'visitor', 'Ibis, is this free?', now());
+select pg_temp.d('support', 'staff_do', 'inbox_do', jsonb_build_object('do', 'link', 'c', 'chat:' || pg_temp.a('chat2'), 'to', pg_temp.a('lil')));
+create function pg_temp.agent_has(p_ref text) returns bigint language sql as $$ select count(*) from app._agent_inbox('support', now() + interval '2 hours') i where i.ref like p_ref || '@%' $$;
+select test.eq('Trust and Safety reads the chat of a member, and cannot say that it needs no answer', pg_temp.ways('trust_safety', pg_temp.a('lil')) || ' ' || pg_temp.say('trust_safety', 'staff_do', 'inbox_do', jsonb_build_object('do', 'done', 'c', pg_temp.a('lil'))) || ' ' || (pg_temp.th('support', pg_temp.a('lil')) ->> 'waits') || pg_temp.agent_has('chat:' || pg_temp.a('chat2')),
+  'email You can read this conversation, not answer it. true1');
+select pg_temp.d('support', 'staff_do', 'inbox_do', jsonb_build_object('do', 'done', 'c', pg_temp.a('lil')));
+select test.eq('Support can: no agent, no reminder and no live chat waits', (pg_temp.th('support', pg_temp.a('lil')) ->> 'waits') || pg_temp.agent_has('chat:' || pg_temp.a('chat2')) || (select status from app.chat_conversation where id = test.id('ib:chat2'))
+  || (select count(*) from app.reply_event where channel = 'chat' and ref = pg_temp.a('chat2') and replied_at is null), 'false0closed0');
+-- a lead: take, give back, no answer needed
+insert into app.lead (id, name, email, message, source, form, created_at) values (test.id('ib:l5'), 'Nia Nothing', 'ib-nia@example.test', 'Ibis, nothing to ask.', 'website', 'contact', now() - interval '3 hours');
+select app.lead_todo(test.id('ib:l5'), 'Contact a new lead: Nia');
+create function pg_temp.l5() returns text language sql as $$ select concat_ws('|', l.status, (select s.name from app.staff s where s.id = l.owner_id), 'todo ' || (select count(*) from app.todo where subject = 'lead:' || l.id and done_at is null), 'unanswered ' || (select count(*) from jsonb_array_elements(pg_temp.d('support', 'staff_read', 'unanswered')) u where u ->> 'id' = l.id::text), 'agent ' || pg_temp.agent_has('lead:' || l.id)) from app.lead l where l.id = test.id('ib:l5') $$;
+create function pg_temp.l5_do(p_who text, p_do text) returns text language sql as $$ select pg_temp.say(p_who, 'staff_do', 'inbox_do', jsonb_build_object('do', p_do, 'c', 'lead:' || pg_temp.a('l5'))) $$;
+select test.eq('a new lead is on Unanswered, with the agent and with its To do', pg_temp.l5(), 'new|todo 1|unanswered 1|agent 1');
+select pg_temp.l5_do('support', 'take');
+select test.eq('Take it takes the lead', pg_temp.l5(), 'new|Support Inbox|todo 1|unanswered 0|agent 0');
+select test.eq('a lead a colleague holds is refused as on Leads', pg_temp.l5_do('admin', 'take') || (pg_temp.th('support', 'lead:' || pg_temp.a('l5')) ->> 'mine'), 'Somebody took this lead just before you.true');
+select pg_temp.l5_do('support', 'release');
+select test.eq('Give back frees it', pg_temp.l5(), 'new|todo 1|unanswered 1|agent 1');
+select pg_temp.l5_do('support', 'done');
+select test.eq('No answer needed: nowhere any more, and nobody was in touch', pg_temp.l5() || (select last_contact_at is null from app.lead where id = test.id('ib:l5')) || (pg_temp.th('support', 'lead:' || pg_temp.a('l5')) ->> 'waits') || (select count(*) from app.lead_followups() f where f::text like '%' || pg_temp.a('l5') || '%'), 'contacted|todo 0|unanswered 0|agent 0truefalse0');
+update app.lead set owner_id = test.id('ib:admin') where owner_id is null and status in ('new', 'contacted') and id <> test.id('ib:l5');
+select test.eq('and Take the next lead does not give it', pg_temp.say('support', 'staff_do', 'lead_take', '{}'), 'No lead is waiting. Well done.');
+select pg_temp.l5_do('support', 'undone');
+select test.eq('taken back: it waits again', pg_temp.l5() || (pg_temp.th('support', 'lead:' || pg_temp.a('l5')) ->> 'waits'), 'new|todo 0|unanswered 1|agent 1true');
+
 -- ---- what renters and listers write to each other
 insert into app.rent_request_message (request_id, from_role, body, staff_only, at) values (test.id('ib:rent'), 'lister', 'Ibis gate code 4411', false, now() - interval '2 minutes'), (test.id('ib:rent'), 'renter', 'Ibis at nine?', false, now() - interval '1 minute'), (test.id('ib:rent'), 'staff', 'Ibis only for staff', true, now());
 select test.eq('is no conversation with us', pg_temp.find('admin', 'ibis gate code') || pg_temp.find('admin', 'ibis at nine'), '');
@@ -100,6 +128,8 @@ select test.eq('only an Admin reads them in the inbox', pg_temp.find('admin', 'i
   'ib-bank@example.test support: trust_safety: finance: marketing: That conversation was not found.');
 select test.eq('the list of Support has the reasons, and no words of the bank', pg_temp.aside('support'), 'bank, pitch|Ibis newsletter idea (old words)');
 select test.eq('the other roles have no list and no button', pg_temp.say('marketing', 'staff_read', 'mail_aside', '{}') || pg_temp.customer('trust_safety', '<ib7>'), 'Your role cannot do this.Your role cannot do this.');
+select pg_temp.mail('<ib8>', 'ib-code@example.test', 'Ibis words', '{"why": "code", "subject": "Ibis code 482913"}');
+select test.ok('a code or the name of a payer does not stand in the subject there either', not exists (select 1 from jsonb_array_elements(pg_temp.d('support', 'staff_read', 'mail_aside') -> 'rows') r where r::text ~ '482913' or r ->> 'why' = 'bank' and r ->> 'subject' ~ 'Ibis') and exists (select 1 from jsonb_array_elements(pg_temp.d('support', 'staff_read', 'mail_aside') -> 'rows') r where r ->> 'subject' = 'A sign-in code'));
 select test.eq('This is a customer: a lead with their words, in the inbox of Support, and a second press is refused', (pg_temp.customer('support', '<ib7>')::jsonb ->> 'ok') || ' ' || pg_temp.find('support', 'ibis newsletter idea') || ' ' || pg_temp.customer('support', '<ib7>'),
   'true ib-lost@example.test|waits That email is with the team already.');
 select test.eq('one lead', (select count(*) from app.lead where email = 'ib-lost@example.test'), 1::bigint);
@@ -137,3 +167,4 @@ select app.account_erase(test.id('ib:ray'));
 select test.eq('a deleted account leaves no words of its emails', (select count(*) from app.inbound_mail where from_address = 'ib-ray@example.test') + (select count(*) from app.lead where email = 'ib-ray@example.test' and source = 'email') + (select count(*) from app.lead_email_sent where lead_id = 'inbox:' || pg_temp.a('ray')) + (select count(*) from app.lead where message like 'Ibis mail one%' or message like 'Ibis answers the page%'), 0::bigint);
 select test.eq('and is nobody in the inbox', pg_temp.find('admin', 'ray ibis') || pg_temp.find('admin', 'ibis form one'), '');
 select test.throws('an agent does not read it', format($$select app.inbox_read(%L, '{}')$$, (select staff_id from app.agent_role where staff_id is not null limit 1)), 'The inbox is for people.') where exists (select 1 from app.agent_role where staff_id is not null);
+select test.eq('the hub opens the inbox by the name it knows, and the messages by theirs', (select string_agg(name || ' ' || path, ', ' order by name) from app.hub_door_allow where call = 'staff_read' and name in ('inbox', 'messages')) || (app.hub_door(test.id('ib:support'), 'staff_read', 'inbox', '{}') -> 'result' ? 'rows'), 'inbox /staff/inbox, messages /staff/messagestrue');
