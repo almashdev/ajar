@@ -75,7 +75,8 @@ select app.payreq_attach((:'tp'::jsonb ->> 'payreq_id')::uuid, 'pi_pt_tip');
 select app.payreq_settle((:'tp'::jsonb ->> 'payreq_id')::uuid, jsonb_build_object('id', 'pi_pt_tip', 'status', 'succeeded', 'amount', 1000, 'amount_received', 1000, 'currency', 'cad', 'charge_id', 'ch_pt_tip',
   'customer_id', 'cus_pt', 'method_id', 'pm_pt', 'card', '{"brand": "visa", "last4": "4242", "exp_month": 12, "exp_year": 2030, "funding": "credit"}'::jsonb));
 select test.ok('the tip is paid', (select status = 'paid' and payment_id is not null from app.tip where request_id = :'q'));
-select test.eq('the lister is told once', jsonb_array_length(app.api('tip_notices') -> 'notices'), 1);
+select test.eq('the lister is told and the renter gets a receipt', (select string_agg(x ->> 'code', ' ' order by x ->> 'code') from jsonb_array_elements(app.api('tip_notices') -> 'notices') x), 'lister_tip_received renter_balance_paid');
+select test.eq('once', jsonb_array_length(app.api('tip_notices') -> 'notices'), 0);
 select test.ok('the balance shows it as available', exists (select 1 from jsonb_array_elements(app.lister_balance(:'l') -> 'rows') x where x ->> 'kind' = 'tip' and (x ->> 'earnings_cents')::integer = 1000 and x ->> 'state' = 'available'));
 select test.eq('the tips total counts both tips', (app.lister_balance(:'l') ->> 'tips_cents')::integer, 3400);
 select app.api('ledger_sweep');

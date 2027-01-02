@@ -58,7 +58,7 @@ You sign in through the Almash hub with your own account. Every staff role uses 
 > blurb: Unanswered, Messages and Live chat.
 
 1. A new request or lead that nobody takes alerts the team again and again, every half an hour in the daytime, until somebody takes it or answers. **Unanswered** lists rent requests nobody answered, messages with no reply for an hour and new leads nobody owns. The longest wait is first. Open one and answer it there. **Also:** on a To do means that the same person has more than one thing waiting. Do them all in one contact, then press **Done**.
-2. **Messages** lists what renters and listers wrote on a rent request, newest first. **Needs a reply** means that one of them wrote last.
+2. **Messages** lists what renters and listers wrote on a rent request, newest first. **Needs a reply** means that one of them wrote last. Open it and answer under **Messages and notes**: the renter and the lister both read your message, and both get it by email.
 3. **Live chat** is for Support. The assistant answers first. Press **Take this chat** when a person is needed, and **Hand back** when the assistant can go on. A chat that waits for a person stays open until somebody answers. After 3 hours the team is alerted again, and a visitor who left an email gets one note that says we have the question. The assistant shows items for rent as cards in the live chat. A visitor can press I like it or Not for me on each. You read both beside the chat, as Likes and Not for them: offer what they liked and leave out the rest.
 4. A visitor who left the page and gave an email gets your answer by email.
 
@@ -94,7 +94,7 @@ A list with 8 rows or more has tools above it.
 > blurb: Help a renter and a lister agree, hand over and return.
 
 1. Open Rent requests and open the request.
-2. Read the messages and notes. Add your own with **Add note**.
+2. Read the messages and notes. **Send the message** writes to the renter and the lister together, from the Ajar team; phone numbers and emails are hidden. **Add note** is only for staff.
 3. To speak to someone, press **Call the renter** or **Call the lister**.
 4. If the lister asked you to, press **Accept for the lister** or **Decline for the lister**.
 5. A renter who paid another way: Finance records an e-Transfer on **Money**. Press **Confirm without a payment** only when no money goes through Ajar at all.
