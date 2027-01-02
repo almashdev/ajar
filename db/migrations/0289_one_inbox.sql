@@ -915,7 +915,15 @@ create or replace function app._inbox_find(p_text text) returns table (key text,
 create or replace function app._inbox_people() returns table (person text, email text, phone text) language sql stable set search_path = app, pg_temp as $$
   select a.id::text, lower(a.email), a.phone from app.account a where a.deleted_at is null and app._inbox_role(app.me()) is distinct from 'marketing' $$;
 -- a large inbox keeps its rows for everybody: they are made as by nobody, whoever's look started it
-alter function app._inbox_refresh(text[]) set app.staff_id = '';
+-- (a function setting, "set app.staff_id", is refused to the server's own postgres role, so it is set and put back by hand)
+alter function app._inbox_refresh(text[]) rename to _inbox_refresh_rows;
+create function app._inbox_refresh(p_convs text[]) returns void language plpgsql set search_path = app, pg_temp as $$
+declare v_me text := coalesce(current_setting('app.staff_id', true), '');
+begin
+  perform set_config('app.staff_id', '', true);
+  perform app._inbox_refresh_rows(p_convs);
+  perform set_config('app.staff_id', v_me, true);
+end $$;
 -- rentals and what was written on them (the member's own words and ours, never the other side's and never a staff note), sales, updates and
 -- texts we sent, and the visits of the browser a form of theirs was sent from
 create or replace function app._inbox_events(p_person text, p_before timestamptz) returns table (at timestamptz, kind text, title text, detail text, url text) language sql stable set search_path = app, pg_temp as $$
