@@ -7,6 +7,8 @@ export const notesFor = (role: string): StaffNote[] => STAFF_NOTES.filter((n) =>
 
 // What staff see once after a release (newest by date). Add a note when a release changes what staff do; the release name is unique.
 export const STAFF_NOTES: StaffNote[] = [
+  { release: 'p2027-01-02-hottest-leads', date: '2027-01-02', summary: 'Leads come hottest first, with the reason.', roles: ['admin', 'support', 'marketing'],
+    items: ['Leads: the person to contact now is at the top, and the line under the name says why. Choose Newest first under Order for the old order. It works on the website and in the app.'] },
   { release: 'p2027-01-01-during-the-rental', date: '2027-01-01', summary: 'Later returns, extra days and problems during a rental.', roles: ['admin', 'support', 'trust_safety'],
     items: [
       'Rent requests: Later return writes down a later time that the lister agreed to. Both sides get an email, and the late reminders wait for the new time. It works on the website and in the app.',

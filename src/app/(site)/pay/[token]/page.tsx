@@ -16,6 +16,7 @@ import { ETransferPay } from '@/features/pay/ETransferPay';
 import { PurchasePay, type PurchaseView } from '@/features/pay/PurchasePay';
 import { CartPay, type CartView } from '@/features/pay/CartPay';
 import { brandName, brandedMeta } from '@/server/store';
+import { tipView } from '@/server/tip-view';
 import { currentAccount } from '@/server/account';
 import { holdWords, type Ready } from '@/features/rentals/deposit';
 
@@ -39,6 +40,7 @@ export default async function Pay({ params, searchParams }: { params: Promise<{ 
   f = now.facts;
   const v = await api<V | null>('pay_view', { token_sha256: await linkTokenHash(token) });
   if (!v) {
+    if (f.reference.startsWith('AJT-')) return <PurchasePay token={token} status={f.status} now={now} pv={await tipView(f, now)} />; // a tip after the rental
     // not a rental: something a lister buys from Ajar (sponsored listings, store and lister plans)
     // or an order for an item bought from a lister (YP-36)
     const h = await linkTokenHash(token);

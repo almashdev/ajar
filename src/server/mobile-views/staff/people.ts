@@ -11,6 +11,7 @@ import { STATUS_WORDS, day, money, plural, when } from '@/lib/format';
 import { gone, refuse, type Ctx } from '../registry';
 import { AGAIN, gateTotals, heldLine, HOWS, LOST, lostWord, nextLine, RESULTS, sourceWords, type GateDay } from '@almash/kit/leads';
 import { AGE, FORM_WORDS, HOW_IN, SORT, WHOSE } from '@/features/leads/names';
+import { HEAT_WORD, hottest } from '@/features/leads/heat';
 import { EMAIL_STOPPED, LEAD_STATE, sayState } from '@/features/staff/words';
 import { STATE_WORD, stateLine, type DocRow, type DocView } from '@almash/kit/sign-docs';
 import { SIGN_WORDS } from '@/features/documents/words';
@@ -77,7 +78,7 @@ page({
 });
 
 // ---- leads
-interface Lead { id: string; created_at: string; status: string; source: string; form: string; name: string | null; email: string | null; phone: string | null; message: string | null; owner: string | null; owner_id: string | null; path: string | null; claim_until: string | null; follow_up_at: string | null; lost_why: string | null }
+interface Lead { id: string; created_at: string; status: string; source: string; form: string; name: string | null; email: string | null; phone: string | null; message: string | null; owner: string | null; owner_id: string | null; path: string | null; claim_until: string | null; follow_up_at: string | null; last_contact_at: string | null; lost_why: string | null }
 const pairs = (l: ReadonlyArray<readonly [string, string]>) => l.map(([k, w]): [string, string] => [k, w]);
 interface Quiet { id: string; name: string | null; email: string; last_contact_at: string }
 interface Side { id: string; name: string | null; email: string | null; phone: string | null; source: string; created_at: string }
@@ -105,7 +106,7 @@ page({
       // four groups of choices fill a phone's screen: they open when asked for, or while one is chosen, so the list comes first
       f.source || f.owner || f.days || f.sort || q(c, 'filters') ? form('filters', 'filter', 'Show', [select('source', 'How they came in', pairs(HOW_IN), f.source), ...(may(c, 'marketing') ? [] : [select('owner', 'Whose', pairs(WHOSE), f.owner)]), select('days', 'Came in', pairs(AGE), f.days), select('sort', 'Order', pairs(SORT), f.sort)], { status, q: f.q })
         : chips([['Filter and sort', to('/staff/leads', { status, q: f.q, filters: '1' })]]),
-      list(rows.map((l) => ({ id: l.id, title: l.name ?? l.phone ?? l.email ?? 'No name', detail: [sourceWords(l, FORM_WORDS), (l.message ?? l.path ?? '').slice(0, 100), heldLine(l, now), nextLine(l, now), when(l.created_at)].filter(Boolean).join(' · '), to: `/staff/leads/${l.id}`, badge: { text: sayState(LEAD_STATE, l.status) } })), 'No lead fits.'),
+      list(hottest(rows, f.sort, now).map((l) => ({ id: l.id, title: l.name ?? l.phone ?? l.email ?? 'No name', detail: [l.heat.why.length ? `${HEAT_WORD[l.heat.level]}: ${l.heat.why.join(', ').toLowerCase()}` : '', sourceWords(l, FORM_WORDS), (l.message ?? l.path ?? '').slice(0, 100), heldLine(l, now), nextLine(l, now), when(l.created_at)].filter(Boolean).join(' · '), to: `/staff/leads/${l.id}`, badge: { text: sayState(LEAD_STATE, l.status) } })), 'No lead fits.'),
       ...(silent.length ? [h2(`Gone quiet (${silent.length})`), quiet('We wrote to them, and they have been quiet for two days or more. Each person is asked once.'), list(silent.map((x) => ({ id: x.id, title: x.name ?? x.email, detail: `${x.email} · last contact ${day(x.last_contact_at)}`, to: `/staff/leads/${x.id}` })), ''),
         button('Ask them all', 'lead_followup_send', { ids: silent.map((x) => x.id).join(',') }, { confirm: `Email ${plural(silent.length, 'person', 'people')}: do you still need help?` })] : []),
       ...(dup.rows.length ? [h2(`Possible duplicates (${dup.rows.length})`), ...dup.rows.map((d) => card([quiet(`Same ${d.same}: ${d.same === 'email' ? d.keep.email : d.keep.phone}`), link(`${d.keep.name ?? 'No name'}, ${day(d.keep.created_at)}`, `/staff/leads/${d.keep.id}`), link(`${d.other.name ?? 'No name'}, ${day(d.other.created_at)}`, `/staff/leads/${d.other.id}`), button('Merge into the first', 'lead_merge', { keep: d.keep.id, other: d.other.id }, { confirm: 'Merge these two leads? The later one is closed as merged.' })]))] : [])] };
