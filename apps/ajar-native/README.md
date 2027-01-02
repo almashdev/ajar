@@ -32,7 +32,8 @@ A browser build of the app (React Native Web, installed in a throwaway folder, n
 node apps/ajar-native/scripts/walk/build.mjs <port>          # after each app change
 node apps/ajar-native/scripts/walk/walk.mjs . <out> --size phone   # every route as every role: fails on a script error, cut text, an empty screen or a small target
 node apps/ajar-native/scripts/walk/flows.mjs . <out>          # the main jobs by tapping
-node apps/ajar-native/scripts/walk/shots.mjs . apps/ajar-native/store/screenshots   # the stores' pictures (fresh stack)
+node apps/ajar-native/scripts/walk/shots.mjs . /tmp/captures   # the captures for the stores (fresh stack)
+node node_modules/@almash/kit/bin/native-store-frame.mjs /tmp/captures   # captioned, into store/screenshots
 ```
 
 Sizes: phone, small, landscape, split, fold, ipad, iphone-6.9, ipad-13, android-phone. Add `--dark`, or `--only <regex>`.

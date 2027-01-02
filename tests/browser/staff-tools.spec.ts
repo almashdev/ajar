@@ -30,7 +30,7 @@ async function chat(page: Page, role: Role) {
 }
 async function messages(page: Page, role: Role) {
   const r = S.desks.rentals.pickup;
-  await page.goto('/staff/inbox');
+  await page.goto('/staff/messages');
   const row = page.locator('tbody tr').filter({ hasText: r.number });
   await expect(row).toContainText('Needs a reply');
   await row.getByRole('link', { name: r.number }).click();
@@ -46,7 +46,7 @@ async function messages(page: Page, role: Role) {
   await team.getByRole('button', { name: 'Send the message' }).click();
   await expect(page.locator('ul.thread')).toContainText(`Six is fine, says ${role}. Write to [hidden].`);
   await expect.poll(async () => (await sql`select 1 from app.notification_outbox where template = 'rental_team_message' and body_text like ${`%Six is fine, says ${role}.%`}`).length).toBe(2);
-  await page.goto('/staff/inbox');
+  await page.goto('/staff/messages');
   await expect(page.locator('tbody tr').filter({ hasText: r.number })).not.toContainText('Needs a reply');
   await sql`insert into app.rent_request_message (request_id, from_role, body) values (${r.id}, 'renter', 'Thank you!')`;
 }
@@ -103,7 +103,7 @@ for (const role of ROLES) test(`${role} works with every shared tool it has`, as
   expect(scripts.length).toBeGreaterThan(3);
   for (const s of scripts) await expect(main(page).getByRole('heading', { level: 3, name: s.title, exact: true })).toBeVisible();
   await expect(main(page).locator('.card ol li').first()).not.toBeEmpty();
-  if (roleOpens(role, '/staff/inbox')) await messages(page, role);
+  if (roleOpens(role, '/staff/messages')) await messages(page, role);
   if (roleOpens(role, '/staff/chat')) await chat(page, role);
   if (roleOpens(role, '/staff/leads')) await leads(page, role);
   await document(page, browser, role);

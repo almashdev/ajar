@@ -1,5 +1,6 @@
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
+import postgres from 'postgres';
 import { test, expect } from '@playwright/test';
 import { pageIsSound, signInRole, signInStaff, state, tick } from './helpers';
 
@@ -81,6 +82,10 @@ test('Search Console: connect in test mode, the next tick brings the figures', a
   await expect(page.getByRole('cell', { name: '/rent/tools' }).first()).toBeVisible();
 });
 test('site health shows the jobs after a tick', async ({ page }) => {
+  // the seeded holds were never at the card company, so one that an earlier test lets go cannot go back there
+  const sql = postgres(process.env.DATABASE_URL!, { max: 1, onnotice: () => {} });
+  await sql`update app.payment set status = 'released' where kind = 'hold' and status = 'authorized' and intent_id like 'int_hold_%'`;
+  await sql.end();
   await signInStaff(page, '/admin/health');
   await tick(page);
   await page.reload();

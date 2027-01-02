@@ -227,8 +227,8 @@ async function money(): Promise<unknown> {
       parts: [{ part: `instalment ${i.seq}`, openCents: i.amount_cents }], description: `Ajar rental ${i.number}, payment ${i.seq}`, chargeKey: `instalment:${i.id}:${i.try}` });
     await sendAll((await api<Notices>('instalment_result', x.ok ? { id: i.id, payment_id: x.paymentId } : { id: i.id, error: x.message })).notices);
   }
-  let kept = 0; // a hold that did not go back is tried again at the next tick, and the run says so
-  for (const x of m.releases) { try { await giveBack(x.id, x.intent_id); } catch { kept++; } }
+  const kept: string[] = []; // a hold that did not go back is tried again at the next tick, and the run says so
+  for (const x of m.releases) { try { await giveBack(x.id, x.intent_id); } catch { kept.push(x.id); } }
   // after the releases, so a hold that goes back is not taken again first
   // (one that breaks never stops the payouts below: the run is marked failed at the end)
   const renewed = await renewHolds().then(async (n) => { await dropHolds(); return n; }).catch((e: unknown) => { console.error(`holds were not renewed: ${e instanceof Error ? e.name : 'error'}`); return null; });
@@ -242,7 +242,7 @@ async function money(): Promise<unknown> {
   for (const n of sent.notices) await sendEmail(n.code, n.to, n.data);
   if (run.failed) throw new Error('payouts');
   if (renewed === null) throw new Error('holds');
-  if (kept) throw new Error(`${kept} deposit holds did not go back`);
+  if (kept.length) throw new Error(`${kept.length} deposit holds did not go back: ${kept.slice(0, 5).join(', ')}`);
   return { holds: m.holds.length, renewed, releases: m.releases.length, instalments: m.instalments.length, payouts: run.sent };
 }
 /** Approved refunds (within the Finance limit, approved by a second Admin, or given by the cancellation rules) go to the

@@ -12,7 +12,8 @@ import { lockDue } from '@almash/kit/native/shell';
 import { ThemeProvider, useTheme, Screen, H1, P, Button, Skeleton } from './src/ui';
 import { api, biometricOn, getToken, lastRoles, saveRoles, setToken, unlock, views } from './src/session';
 import { onAlertOpened, refreshAlerts, setBadge } from './src/push';
-import { go, navReady, navRef } from './src/nav';
+import { go, navReady, navRef, openLinkedTab } from './src/nav';
+import { isTab } from './src/portals';
 import { glance } from './src/glance';
 import { QUICK } from './src/quick';
 import { onSessionChange, sessionSettled } from './src/changes';
@@ -30,11 +31,14 @@ import { barFor } from './src/bar';
 type Stack = { Portals: undefined; View: { path: string } };
 const S = createNativeStackNavigator<Stack>();
 // Links from emails and texts (universal links and app links on ajar.rent) open the same path in the app.
+// Who is signed in, for a link that names a tab: kept current each time the server says.
+const linked = { roles: [] as string[] };
 const linking: LinkingOptions<Stack> = {
   prefixes: ['https://ajar.rent', 'https://www.ajar.rent', 'ajar://', Linking.createURL('/')],
   getStateFromPath: (p) => {
-    const path = appPath(p.startsWith('/') ? p : `/${p}`) ?? '/';
-    return { routes: path === '/' || path === '/app' ? [{ name: 'Portals' }] : [{ name: 'Portals' }, { name: 'View', params: { path } }] };
+    const asked = appPath(p.startsWith('/') ? p : `/${p}`) ?? '/', path = asked === '/app' ? '/' : asked;
+    if (isTab(path, linked.roles)) { openLinkedTab(path); return undefined; }
+    return { routes: [{ name: 'Portals' }, { name: 'View', params: { path } }] };
   }
 };
 type Who = { roles: string[]; unread: number; people: number; /** the site's phone line, where it has one */ phone: string | null };
@@ -77,6 +81,7 @@ function Root() {
       if (roles.includes('member') || roles.includes('staff')) refreshAlerts().catch(() => {});
     }
     read.current = true;
+    linked.roles = roles;
     await saveRoles(roles);
     setBadge(unread);
     setWho((w) => ({ roles: w.roles.join() === roles.join() ? w.roles : roles, unread, people: w.people + (changed ? 1 : 0), phone: m.ok ? m.data.phone ?? null : w.phone }));

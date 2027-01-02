@@ -11,5 +11,7 @@ appId: rent.ajar.app
 - inputText: Can I rent a drill for two days?
 - takeScreenshot: typing-chat
 - tapOn: Send
+# the first words of a new install: the app asks before an AI reads them
+- tapOn: { text: Allow and send, optional: true }
 - extendedWaitUntil: { visible: 'Can I rent a drill for two days\?', timeout: 20000 }
 - takeScreenshot: typing-chat-sent

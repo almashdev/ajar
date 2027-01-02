@@ -53,9 +53,11 @@ async function requestBlocks(l: Listing, c: Ctx): Promise<Block[]> {
   const chosen = v.start && (hourly ? v.start_time && v.hours : v.end);
   const out: Block[] = [{ t: 'h2', text: 'Choose your days', id: 'request' }];
   if (l.rent_mode === 'both') out.push({ t: 'chips', items: [{ label: 'By the day', to: `/listing/${l.slug}`, on: !hourly }, { label: 'By the hour', to: `/listing/${l.slug}?by=hour`, on: hourly }] });
-  const dates: Field[] = hourly
+  // the days the website's calendar offers, for the app's
+  const today = todayIso(), days = { booked: l.calendar.booked, closed: l.calendar.closed, min: l.available_from && l.available_from > today ? l.available_from : today, max: l.calendar.until };
+  const dates: Array<Field & { days?: typeof days }> = hourly
     ? [{ id: 'start', kind: 'date', label: 'Day', value: v.start, required: true }, { id: 'start_time', kind: 'text', label: 'Start time (24 hour, like 14:30)', value: v.start_time, required: true }, { id: 'hours', kind: 'number', label: 'Hours', value: v.hours, required: true }]
-    : [{ id: 'start', kind: 'date', label: 'First day', value: v.start, required: true }, { id: 'end', kind: 'date', label: 'Last day', value: v.end, required: true }];
+    : [{ id: 'start', kind: 'date', label: 'First day', value: v.start, required: true, days }, { id: 'end', kind: 'date', label: 'Last day', value: v.end, required: true, days }];
   if (l.units > 1) dates.push({ id: 'units', kind: 'number', label: `How many (of ${l.units})`, value: v.units || '1' });
   out.push({ t: 'form', id: 'when', fields: dates, submit: { act: 'price', label: 'See the price', ...(hourly ? { params: { by: 'hour' } } : {}) } });
   if (!chosen) return out;
@@ -104,10 +106,12 @@ view({
     const blocks: Block[] = [
       ...pickedNote(c.query),
       ...(!live ? [{ t: 'note', tone: 'warn', text: `Only you can see this page. Status: ${STATUS_WORDS[l.status] ?? l.status}.` } as Block] : []),
+      ...(l.photos.length ? [] : [{ t: 'quiet', text: 'No photos yet.' } as Block]),
       ...l.photos.map((p, i): Block => ({ t: 'image', src: media(p.key), alt: p.alt || `${l.title}, photo ${i + 1}`, ratio: 1.33 })),
       { t: 'badges', items: [{ text: l.category }, { text: CONDITIONS[l.condition] ?? '' }, { text: `Pickup in ${l.place}` }, ...(l.instant_book ? [{ text: 'Instant book', tone: 'ok' as const }] : [])] },
       ...(price.length ? [{ t: 'kv', rows: price } as Block] : []),
       ...(l.sale ? [{ t: 'note', tone: 'accent', text: `${money(l.sale.price_cents, cur)} to buy${l.sale.left === 0 ? ', sold out' : ''}. The app does not take payments.` } as Block] : []),
+      ...(!sellOnly && l.rent_mode === 'hourly' ? [{ t: 'quiet', text: 'This item is rented by the hour. Choose a day and a time to see if it is free.' } as Block] : []),
       ...(sellOnly || l.rent_mode === 'hourly' ? [] : [{ t: 'h2', text: 'Available days' } as Block, { t: 'kv', rows: monthLines(l.calendar, todayIso(), l.available_from) } as Block]),
       ...(live ? [{ t: 'custom', key: 'actions', props: { items: [...(l.mine ? [] : [{ label: l.saved ? 'Saved' : 'Save', icon: 'heart', on: l.saved, act: { act: 'save', label: 'Save' } }]), { label: 'Compare', icon: 'compare', to: `/compare?add=${l.slug}` }, { label: 'Share', icon: 'share', share: `${appUrl()}/listing/${l.slug}` }] } } as Block] : []),
       ...(l.mine ? [{ t: 'button', label: 'Edit my listing', to: `/account/listings/${l.id}` } as Block] : []),
