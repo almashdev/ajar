@@ -67,7 +67,7 @@ test('a changed offer, a dearer price after payment and a cheaper one', async ({
   const change = async (price: string, note: string) => {
     await A.goto(`${S.base}/staff/requests/${id}`);
     await A.getByText('Change the days or the price', { exact: true }).click();
-    await A.getByLabel(/price for the whole rental/i).fill(price);
+    await A.getByLabel(/price for the whole rental, before fees \(now/i).fill(price);
     await A.getByLabel(/message to the renter/i).fill(note);
     if (price === '120') { await pageIsSound(A); await shot(A, 'staff-change'); }
     await A.getByRole('button', { name: 'Save the change' }).click();
