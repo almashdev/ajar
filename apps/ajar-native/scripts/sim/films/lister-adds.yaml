@@ -49,6 +49,7 @@ appId: rent.ajar.app
 - tapOn: Save my item
 - extendedWaitUntil: { visible: 'Saved.*', timeout: 30000 }
 - runScript: pause.js
-- scrollUntilVisible: { element: Publish, timeout: 120000, speed: 70, centerElement: true }
-- tapOn: Publish
+# the heading above the button has the same word: the second one is the button
+- scrollUntilVisible: { element: { text: Publish, index: 1 }, timeout: 120000, speed: 70, centerElement: true }
+- tapOn: { text: Publish, index: 1 }
 - runScript: { file: pause.js, env: { MS: '5000' } }
