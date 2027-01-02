@@ -85,6 +85,7 @@ test('site health shows the jobs after a tick', async ({ page }) => {
   await tick(page);
   await page.reload();
   await expect(page.getByRole('cell', { name: 'outbox' })).toBeVisible();
+  expect(await page.locator('main .note.bad').allInnerTexts(), 'nothing needs attention').toEqual([]);
   await expect(page.getByText('Every check passes.')).toBeVisible();
 });
 test('Marketing copy for a listing: a short title is refused in plain words, a good one is saved', async ({ page }) => {

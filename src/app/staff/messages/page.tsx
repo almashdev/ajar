@@ -11,7 +11,7 @@ export default async function Messages() {
   return (
     <>
       <h1>Messages</h1>
-      <p className="muted">Conversations between renters and listers on a rent request, newest first. Open one to reply.</p>
+      <p className="muted">Conversations between renters and listers on a rent request, newest first. Open one to read it all and answer it.</p>
       <Table head={['Latest', 'Request', 'Item', 'Last message', '']} empty="No messages yet." label="Messages"
         rows={rows.map((m) => [when(m.at), <Link key="r" href={`/staff/requests/${m.id}`}>{m.number}</Link>, m.listing,
           <span key="b"><span className="small muted">{plainWords(m.last_from)}:</span> {m.last_body}<br /><span className="small muted">{plural(m.messages, 'message')}</span></span>,

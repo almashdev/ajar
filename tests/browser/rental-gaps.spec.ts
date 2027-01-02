@@ -17,7 +17,7 @@ async function rental(status: string, from: number, tag: string): Promise<{ id: 
 }
 
 test('Marketing turns a request into a quote: what is missing, a draft, then sent', async ({ page, context }) => {
-  const r = await rental('new', phone() ? 40 : 50, '1');
+  const r = await rental('new', phone() ? 44 : 50, '1');
   await signInRole(context, 'marketing');
   await page.goto(`/staff/requests/${r.id}`);
   await readNews(page);

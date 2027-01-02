@@ -23,7 +23,7 @@ import { laterAt, torontoLocalToIso } from '@/lib/dates';
 
 // Staff and Admin actions. Each one is a name on the door's allow-list; the database checks the role again.
 const WRITES: Record<string, DoorCall> = {
-  request_answer: 'ops_do', request_confirm: 'ops_do', listing_decide: 'ops_do', lister_decide: 'ops_do', account_suspend: 'ops_do', order_note: 'staff_do',
+  request_answer: 'ops_do', request_confirm: 'ops_do', listing_decide: 'ops_do', lister_decide: 'ops_do', account_suspend: 'ops_do', order_note: 'staff_do', request_message: 'staff_do',
   lead_take: 'staff_do', lead_give_back: 'staff_do', lead_outcome: 'staff_do', lead_assign: 'staff_do', lead_status: 'staff_do', lead_note: 'staff_do', todo_close: 'staff_do', todo_snooze: 'staff_do', todo_assign: 'staff_do', alert_read: 'staff_do',
   setting_set: 'admin_do', lister_field_set: 'admin_do', category_set: 'admin_do', owner_step_done: 'admin_do', prize_set: 'admin_do', game_kind_set: 'admin_do', gsc_disconnect: 'admin_do', listing_seo_set: 'staff_do', request_mark: 'ops_do', request_later: 'ops_do', commission_set: 'staff_do', fee_change_cancel: 'staff_do', lead_followup_send: 'staff_do', closed_day_set: 'admin_do', review_hide: 'staff_do', question_hide: 'staff_do', refund_ask: 'staff_do', refund_decide: 'admin_do', deposit_release: 'staff_do', deposit_clear: 'staff_do', deposit_change: 'staff_do', payout_hold: 'staff_do',
   // a quote, a change that waits for a yes, extra days, a request to pay, and a step put right (0291)

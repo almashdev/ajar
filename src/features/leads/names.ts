@@ -18,6 +18,6 @@ export const finishPath = (form: string, about: string | null): string => {
 export const HOW_IN = [['', 'Any way in'], ['sent', 'Sent a form'], ['unfinished_form', 'Form not sent'], ['phone_box', 'Phone box'], ['missed_call', 'Missed call']] as const;
 export const WHOSE = [['', 'Anyone'], ['free', 'Nobody yet'], ['mine', 'Mine'], ['due', 'To contact today']] as const;
 export const AGE = [['', 'Any time'], ['1', 'Last 24 hours'], ['7', 'Last 7 days'], ['30', 'Last 30 days']] as const;
-export const SORT = [['', 'Newest first'], ['due', 'Next contact first'], ['old', 'Oldest first']] as const;
+export const SORT = [['', 'Hottest first'], ['new', 'Newest first'], ['due', 'Next contact first'], ['old', 'Oldest first']] as const;
 /** What a lead finder reads on their own page. */
 export interface FinderPage { active: boolean; fee_cents: number; rows: Array<{ id: string; business: string; state: string; why: string | null; fee_cents: number; created_at: string }> }

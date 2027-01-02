@@ -11,9 +11,10 @@ import { MailAside } from '@almash/kit/mail-in/MailAside';
 import type { MailRow } from '@almash/kit/mail-in/MailList';
 import { mailCustomer } from '@/server/actions/mail-aside';
 import { CallDesk, type Calls } from '@/features/leads/CallDesk';
+import { heatLine, type Heat } from '@/features/leads/heat';
 import { AGE, FORM_WORDS, HOW_IN, SORT, WHOSE } from '@/features/leads/names';
 
-interface Lead { id: string; created_at: string; status: string; source: string; form: string; name: string | null; email: string | null; phone: string | null; message: string | null; owner: string | null; owner_id: string | null; path: string | null; claim_until: string | null; follow_up_at: string | null; lost_why: string | null }
+interface Lead { id: string; created_at: string; status: string; source: string; form: string; name: string | null; email: string | null; phone: string | null; message: string | null; owner: string | null; owner_id: string | null; path: string | null; claim_until: string | null; follow_up_at: string | null; last_contact_at: string | null; lost_why: string | null; heat: Heat }
 interface Side { id: string; name: string | null; email: string | null; phone: string | null; source: string; created_at: string }
 interface Offer { id: string; source: string; form: string; path: string | null; about: string | null; by_phone: boolean; created_at: string; until: string | null }
 interface Quiet { id: string; name: string | null; email: string; last_contact_at: string }
@@ -48,7 +49,7 @@ export default async function Leads({ searchParams }: { searchParams: Promise<{ 
         {pick('source', 'How they came in', HOW_IN)}{role === 'marketing' ? null : pick('owner', 'Whose', WHOSE)}{pick('days', 'Came in', AGE)}{pick('sort', 'Order', SORT)}
         <div className="row"><button className="btn sm">Show</button>{picked ? <Link href={status ? `/staff/leads?status=${status}` : '/staff/leads'}>Clear</Link> : null}</div></form>
       <Table list={{ tools: false }} empty={picked ? 'No lead fits these filters.' : 'No leads here.'} head={['Lead', 'How they came in', 'About', 'Status', 'Owner', 'Next', 'Came in', '']}
-        rows={rows.map((l) => [<Link key="l" href={`/staff/leads/${l.id}`}>{l.name ?? l.phone ?? l.email ?? 'No name'}</Link>, sourceWords(l, FORM_WORDS), <span key="m" className="small">{(l.message ?? l.path ?? '').slice(0, 120)}</span>, l.lost_why ? `Lost: ${lostWord(l.lost_why).toLowerCase()}` : sayState(LEAD_STATE, l.status), heldLine(l, now), nextLine(l, now) ?? '', when(l.created_at),
+        rows={rows.map((l) => [<span key="l"><Link href={`/staff/leads/${l.id}`}>{l.name ?? l.phone ?? l.email ?? 'No name'}</Link>{l.heat.why.length ? <span className="small muted" style={{ display: 'block' }} data-testid="lead-heat">{heatLine(l.heat)}</span> : null}</span>, sourceWords(l, FORM_WORDS), <span key="m" className="small">{(l.message ?? l.path ?? '').slice(0, 120)}</span>, l.lost_why ? `Lost: ${lostWord(l.lost_why).toLowerCase()}` : sayState(LEAD_STATE, l.status), heldLine(l, now), nextLine(l, now) ?? '', when(l.created_at),
           l.owner_id ? null : <Do key="t" name="lead_take" values={{ id: l.id }} label="Take it" />])} />
       {silent.length ? <details className="card" data-testid="lead-followups"><summary><strong>Gone quiet ({silent.length})</strong></summary>
         <p className="small muted">We wrote to them, and they have been quiet for two days or more. Each person is asked once.</p>

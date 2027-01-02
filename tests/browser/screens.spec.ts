@@ -52,8 +52,9 @@ test('twelve looks at once are one look in the database, and a stranger gets not
   expect(keys[0]).toMatch(/^\{"key":"[0-9a-f]{32}"\}$/);
 });
 
-test('a serial number is read by the camera and compared at the pickup', async ({ page, context }) => {
-  const r = state().desks.rentals.pickup, wide = test.info().project.name === 'desktop-1440', no = wide ? 'CAM-7781-W' : 'CAM-7781-P';
+test('a serial number is read by the camera and compared at the pickup and the return', async ({ page, context }) => {
+  // another rental at each width: uploads.spec.ts finishes the check of each one at the same width, later
+  const wide = test.info().project.name === 'desktop-1440', stage = wide ? 'return' : 'pickup', r = state().desks.rentals[wide ? 'out' : 'pickup'], no = wide ? 'CAM-7781-W' : 'CAM-7781-P';
   const [q] = await sql`select r.lister_id from app.rent_request r where r.id = ${r.id}`;
 const token = randomBytes(32).toString('base64url');
   await sql`insert into app.account_session (token_hash, account_id, expires_at) values (${createHash('sha256').update(token).digest('hex')}, ${q!.lister_id}, now() + interval '1 hour')`;
@@ -73,8 +74,8 @@ const token = randomBytes(32).toString('base64url');
   await expect(page.getByRole('cell', { name: no })).toBeVisible();
   await pageIsSound(page);
   await shot(page, 'labels');
-  await page.goto(`/account/requests/${r.id}/check?stage=pickup`);
-  await expect(page.locator('h1')).toContainText('Pickup check');
+  await page.goto(`/account/requests/${r.id}/check?stage=${stage}`);
+  await expect(page.locator('h1')).toContainText(wide ? 'Return check' : 'Pickup check');
   if (!await page.getByTestId('check-serial').isVisible()) await page.getByText('Serial number (optional)').click();
   const check = page.getByTestId('check-serial');
   await check.getByLabel('Serial number or IMEI').fill('other 123');

@@ -1,3 +1,4 @@
+import { Fragment } from 'react';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { api, said } from '@/lib/db/repo';
@@ -180,7 +181,7 @@ export default async function RequestPage({ params, searchParams }: { params: Pr
       {v.discount || v.tip?.checkout_cents || v.tip?.after.length || (v.role === 'renter' && v.tip?.can_add) ? <div className="card stack" id="tip" data-testid="tip-view"><h2 style={{ marginTop: 0 }}>Tip and discount</h2>
         <dl className="kv">{v.discount ? <><dt>Code {v.discount.code}</dt><dd>-{money(v.discount.cents, r.currency)} (paid by Ajar)</dd></> : null}
           {v.tip?.checkout_cents ? <><dt>Tip in the total{v.tip.percent ? ` (${v.tip.percent}%)` : ''}</dt><dd>{money(v.tip.checkout_cents, r.currency)}</dd></> : null}
-          {v.tip?.after.map((t) => <span key={t.number} style={{ display: 'contents' }}><dt>Tip {t.number}</dt><dd>{money(t.cents, r.currency)}, {when(t.paid_at)}</dd></span>)}</dl>
+          {v.tip?.after.map((t) => <Fragment key={t.number}><dt>Tip {t.number}</dt><dd>{money(t.cents, r.currency)}, {when(t.paid_at)}</dd></Fragment>)}</dl>
         {v.role === 'lister' && (v.tip?.checkout_cents || v.tip?.after.length) ? <p className="small muted">Tips are all yours: no commission, and they are paid out with your earnings.</p> : null}
         {v.role === 'renter' && v.tip?.on && v.tip.can_add ? <Form action={tipSet} submit={r.status === 'returned' || r.status === 'closed' ? 'Tip the lister' : 'Save the tip'} busyText="Saving" className="stack"><input type="hidden" name="id" value={r.id} />
           <div className="row" role="radiogroup" aria-label="Tip">{['none', ...v.tip.percents.map(String), 'custom'].map((c) => <label key={c} className="check"><input type="radio" name="tip_choice" value={c} defaultChecked={c === (v.tip?.percent ? String(v.tip.percent) : 'none')} /> <span>{c === 'none' ? 'No tip' : c === 'custom' ? 'Other amount' : `${c}%`}</span></label>)}</div>

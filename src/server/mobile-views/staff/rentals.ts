@@ -11,7 +11,7 @@ import { appUrl } from '@/lib/env';
 import { said } from '@/lib/db/repo';
 import { settle } from '@/lib/settle';
 import { CLAIM_KIND, CLAIM_STATE } from '@/features/handover/words';
-import { EMAIL_STOPPED, plainWords } from '@/features/staff/words';
+import { EMAIL_STOPPED, plainWords, talks } from '@/features/staff/words';
 import { EV_KIND, EV_NEED, EV_SOURCE, type Ev } from '@/features/handover/Evidence';
 import { serialWords } from '@/features/handover/serial-words';
 import { STAGE, type Check } from '@/features/handover/Results';
@@ -93,10 +93,11 @@ page({
       note('accent', 'Refunds, cancellations with a refund, deposit releases and payments taken another way are done on the website.'),
       h2('Messages and notes'),
       list((r.messages ?? []).map((x, i) => ({ id: String(i), title: x.body, detail: `${x.staff_only ? 'Staff note' : plainWords(x.from)} · ${when(x.at)}` })), 'No messages yet.'),
+      ...(talks(r.status) && may(c, 'admin', 'support', 'trust_safety') ? [form('message', 'request_message', 'Send the message', [long('text', 'Write to both: the renter and the lister read it', '', req)], { id })] : []),
       form('note', 'order_note', 'Add note', [long('text', 'Staff note (never shown to customers)', '', req)], { id })
     ] };
   },
-  acts: { ...dos('request_answer', 'request_mark', 'request_later', 'order_note', 'deposit_clear', 'request_propose', 'request_propose_end', 'request_extend', 'request_collect', 'request_step'), ...phoneActs }
+  acts: { ...dos('request_answer', 'request_mark', 'request_later', 'request_message', 'order_note', 'deposit_clear', 'request_propose', 'request_propose_end', 'request_extend', 'request_collect', 'request_step'), ...phoneActs }
 });
 
 // a request becomes a quote: fill what you know, see what the renter gets and what is missing, send it or keep a draft

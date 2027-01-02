@@ -1,3 +1,4 @@
+import { Fragment } from 'react';
 import { stop } from '@almash/kit/time';
 import { PhoneLine } from '@/features/staff/CallButton';
 import { DOC_STAFF, DOC_STATE, hasLine, TERMS_STATE, type Has, type ListerDoc, type ProgramTerms } from '@/features/people/words';
@@ -47,7 +48,7 @@ export default async function AccountDetail({ params, searchParams }: { params: 
       {a.merged_into ? <p className="note" data-testid="merged-into">This account was joined with another one and is closed. <Link href={`/staff/accounts/${a.merged_into}`}>Open the account that goes on</Link>.</p> : null}
       <StaffDataChecks issues={dc.issues} who={a.name} id={a.id} />
       <div className="card"><dl className="kv"><dt>Email</dt><dd>{mail ? <LeadEmailBox to={a.email} send={emailLead.bind(null, `inbox:${a.id}`)} /> : a.email} ({a.verified ? 'confirmed' : 'not confirmed'})</dd>{a.emails.length ? <><dt>Also signs in with</dt><dd>{a.emails.join(', ')}</dd></> : null}<dt>Phone</dt><dd>{a.phone ? <PhoneLine phone={a.phone} kind="account" id={a.id} /> : 'None'}</dd>
-        <dt>Lister</dt><dd>{sayState(LISTER_STATE, a.lister_status)}{a.lister_type ? `: ${sayState(LISTER_TYPE, a.lister_type)}` : ''}</dd>{Object.entries(a.lister_answers).map(([k, v]) => <span key={k} style={{ display: 'contents' }}><dt>{plainWords(k)}</dt><dd>{v}</dd></span>)}
+        <dt>Lister</dt><dd>{sayState(LISTER_STATE, a.lister_status)}{a.lister_type ? `: ${sayState(LISTER_TYPE, a.lister_type)}` : ''}</dd>{Object.entries(a.lister_answers).map(([k, v]) => <Fragment key={k}><dt>{plainWords(k)}</dt><dd>{v}</dd></Fragment>)}
         {a.email_stopped ? <><dt>Email works</dt><dd><strong>No. {EMAIL_STOPPED[a.email_stopped]}</strong></dd></> : null}<dt>Joined</dt><dd>{when(a.created_at)}</dd>{a.suspended ? <><dt>Suspended</dt><dd>{a.suspended_reason}</dd></> : null}</dl></div>
       {may ? <div className="card" style={{ marginTop: 14, maxWidth: 560 }}>{a.suspended
         ? <Do name="account_suspend" values={{ id: a.id, on: 'false' }} label="Lift the suspension" confirm="Let this person sign in again?" done="The account can sign in again." />

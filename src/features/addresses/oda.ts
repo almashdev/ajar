@@ -62,7 +62,8 @@ export function odaRow(f: string[], idx: Record<string, number>, fallbackProvinc
     num: clip(g('street_no'), 20),
     street: titleCase(street),
     unit: clip(g('unit'), 20),
-    city: (() => { const c = clip(g('city') || g('csdname'), 80); return c ? titleCase(c) : null; })(),
+    city: (() => { const own = g('city') ?? ''; const c = clip((/^\s*former /i.test(own) ? '' : own) || g('csdname'), 80); // the file calls downtown Toronto "Former Toronto"
+      return c ? titleCase(c) : null; })(),
     postal: pm ? `${pm[1]} ${pm[2]}` : null,
     lat: lat !== null && lat >= 40 && lat <= 84 ? lat : null,
     lng: lng !== null && lng >= -142 && lng <= -52 ? lng : null
