@@ -3,6 +3,7 @@
 -- side by side (kit supplier-quotes). Nothing is switched on here: the program terms, their reminders and the reminders of documents are off.
 -- The one thing that starts at once is the hiding of phone numbers for Finance and Marketing (setting phone_full_roles).
 -- Test: db/tests/99_zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_people_gaps.sql
+-- locks-ok: new columns without a rewrite and one row of text, the whole file takes under a second
 create function pg_temp.patch_fn(p_sig regprocedure, p_old text, p_new text) returns void
 language plpgsql as $$
 declare
