@@ -367,7 +367,7 @@ try {
   }
   // --- the agents (REQ-050, 0149): the page for an Admin and for a staff role, and the runner's address
   const agentsAdmin = await (await get('/admin/agents', { cookie: staffCookie })).text();
-  ok('an Admin sees an agent for every staff role, all off', ['admin', 'support', 'trust_safety', 'finance', 'marketing'].every((r) => agentsAdmin.includes(`data-testid="agent-${r}"`)) && agentsAdmin.includes('No agent is switched on'), agentsAdmin.slice(0, 200));
+  ok('an Admin sees the five agents, all off, and the Admin desk is not a sixth one', ['support', 'sales', 'trust_safety', 'finance', 'marketing'].every((r) => agentsAdmin.includes(`data-testid="agent-${r}"`)) && !agentsAdmin.includes('data-testid="agent-admin"') && agentsAdmin.includes('No agent is switched on'), agentsAdmin.slice(0, 200));
   await sql`update app.staff set role = 'support', owner = false where id = ${ADMIN.id}`;
   const agentsStaff = await get('/staff/agents', { cookie: staffCookie }); const agentsStaffHtml = await agentsStaff.text();
   ok('Support opens the Agents page and sees its own agent only', agentsStaff.status === 200 && agentsStaffHtml.includes('data-testid="agent-support"') && !agentsStaffHtml.includes('data-testid="agent-finance"'), String(agentsStaff.status));
@@ -593,6 +593,12 @@ try {
   const stopsBody = JSON.stringify({ numbers: ['+14165550159'] });
   const stops = await fetch(BASE + '/internal/v1/comms/stops', { method: 'POST', headers: { 'content-type': 'application/json', origin: BASE, ...signRequest({ keyId: KEY.id, secret: KEY.secret, method: 'POST', pathAndQuery: '/internal/v1/comms/stops', body: stopsBody }) }, body: stopsBody });
   ok('the hub sets the STOP list with a signed call', stops.status === 200 && (await sql`select 1 from app.text_stop where phone_key = '4165550159'`).length === 1, `got ${stops.status}`);
+  // what was agreed in a call (REQ-162): a signed call is read, a stranger's number is nobody here, and an unsigned one is refused
+  const callBody = JSON.stringify({ event_id: '00000000-0000-4000-8000-0000000ca110', phone: '+14165550158', ended_at: new Date().toISOString(), steps: ['Send the link'] });
+  const callSteps = (sig = {}) => fetch(BASE + '/internal/v1/calls/steps', { method: 'POST', headers: { 'content-type': 'application/json', origin: BASE, ...sig }, body: callBody });
+  const steps = await callSteps(signRequest({ keyId: KEY.id, secret: KEY.secret, method: 'POST', pathAndQuery: '/internal/v1/calls/steps', body: callBody }));
+  ok('the hub sends the steps of a call, and an unknown number is nobody', steps.status === 200 && (await steps.json()).data?.why === 'unknown', `got ${steps.status}`);
+  ok('without a signature it is refused', (await callSteps()).status === 401);
   await tickAll();
   ok('without a mailing address no greeting opens', (await sql`select 1 from app.greeting_run`).length === 0 && (await greetings()).length === 0);
   await sql`update app.setting set value = '"1 Test Street, Toronto"'::jsonb where key = 'invite_mail_address'`;

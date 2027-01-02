@@ -44,7 +44,7 @@ You sign in through the Almash hub with your own account. Every staff role uses 
 | **Accounts** | Members, their listings and their requests |
 | **Visitors** | The Live map: who is on the site now, today and in the last 7 days, with leads and rentals |
 | **Call helper** | Situations and quick answers for the shared line |
-| **Agents** | Ask the agent of your role to do a piece of work |
+| **Agents** | Ask the agent of your team to do a piece of work |
 | **Book it now** | Set up a rental for a renter who asked by phone or chat; drafts and held days |
 | **Refund approvals** | Refunds above the Finance limit, for Admin and Finance |
 | **Pickups and returns** | Late items first, then today's and tomorrow's pickups and returns |
@@ -395,14 +395,26 @@ After a release, **What's new** opens by itself. Read it to its end, then press 
 > Good to know: Lens keeps only visitors who said yes to analytics. It never keeps what they type, and it never shows the pages of signed-in people.
 
 ## Agents {#agents}
-> blurb: The agent of your role helps with ordinary work.
+> blurb: Five agents help with ordinary work.
 
-The agent of your role answers people who wait, works some to-dos and checks a short list every morning. It never moves money and never decides about damage, an ID or an account.
+Five agents answer people who wait, work some to-dos and check a short list every morning. They never move money and never decide about damage, an ID or an account. The names are for us only: to customers they are the Ajar team.
+
+| Agent | Team | What it does |
+| --- | --- | --- |
+| Olivia | Support | Live chats, requests until they are paid, accounts and listings |
+| Felix | Support | New questions, leads that did not answer, and people who want to list |
+| Gordon | Trust and Safety, Admin | Rentals from payment to return, late items, site faults, and plain work for an Admin |
+| Victoria | Finance | Payouts, refunds, deposits and invoices that need a look |
+| Skye | Marketing | Search copy, the catalog, posts, and where leads come from |
+
+Until Felix is switched on, Olivia does his work. An agent can give a piece of work to another one, twice at most. Then a person gets it.
+
 
 1. Open **Agents**. Under **Ask an agent**, say what it should do, with the number of the rental or lead, and press **Ask**.
 2. Your requests are below, with the answer when it is ready. Press **Cancel** to stop one.
 3. A to-do that says **needs a person** comes from an agent. It has the facts and the one thing you must decide.
 4. You can take over a live chat from an agent at any time: answer in the chat.
+5. When you tell a customer something we did not have on record, the agents learn it. An Admin decides if the website may say it too.
 
 ## If something goes wrong {#problems}
 > kind: reference
