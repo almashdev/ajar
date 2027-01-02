@@ -7,6 +7,11 @@ export const notesFor = (role: string): StaffNote[] => STAFF_NOTES.filter((n) =>
 
 // What staff see once after a release (newest by date). Add a note when a release changes what staff do; the release name is unique.
 export const STAFF_NOTES: StaffNote[] = [
+  { release: 'p2027-01-02-today-screen', date: '2027-01-02', summary: 'A new Today screen, and one calendar for days.',
+    items: [
+      'Today: the greeting shows how many things need you, with your most used pages and the figures right under it. Press a line to open it.',
+      'Days on the site and in your account are picked from one calendar. You can still type a day as 2027-01-18.'
+    ] },
   { release: 'p2027-01-01-during-the-rental', date: '2027-01-01', summary: 'Later returns, extra days and problems during a rental.', roles: ['admin', 'support', 'trust_safety'],
     items: [
       'Rent requests: Later return writes down a later time that the lister agreed to. Both sides get an email, and the late reminders wait for the new time. It works on the website and in the app.',
