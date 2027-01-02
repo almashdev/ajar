@@ -1,3 +1,4 @@
+import { stop } from '@almash/kit/time';
 import type { Block, Field } from '@almash/kit/native-app/view';
 import { actionWords, progressWords, STATE_WORDS, waitsOn, type Track } from '@almash/kit/steps';
 import { api } from '@/lib/db/repo';
@@ -79,10 +80,11 @@ view({
     if (asked.length) out.push({ t: 'h2', text: 'Questions from renters', id: 'questions' }, { t: 'quiet', text: 'Your answer stands on the listing for everyone, without the name of who asked.' },
       ...asked.flatMap((q): Block[] => [{ t: 'h3', text: q.body }, form(`q-${q.id}`, q.answer ? 'Save the answer' : 'Answer', 'answer', [long('answer', 'Your answer', q.answer ?? '', true)], { question_id: q.id }), button('Take it away', 'answer', { question_id: q.id, action: 'hide' }, { confirm: 'Take this question off your listing?' })]));
     out.push({ t: 'h2', text: 'How complete it is' }, { t: 'p', text: meter.next.length ? `${meter.done} of ${meter.of} things renters look for. To add:` : 'This listing says everything renters ask for.' }, ...(meter.next.length ? [{ t: 'bullets', items: meter.next } as Block] : []));
-    out.push({ t: 'h2', text: 'Your item' }, form('basics', 'Save my item', 'save', basics), ...(v.category_id ? [form('suggest', 'Show a price', 'suggest', [text('value', 'Suggest a price: what it costs new (CAD)')])] : []), { t: 'quiet', text: 'Only the area is public. Your renter sees the address once a rental is booked.' });
+    out.push({ t: 'h2', text: 'Your item' }, form('basics', 'Save my item', 'save', basics), ...(v.category_id ? [form('suggest', 'Show a price', 'suggest', [amount('value', 'Suggest a price: what it costs new (CAD)')])] : []), { t: 'quiet', text: 'Only the area is public. Your renter sees the address once a rental is booked.' });
     const hours = (v.open_hours ?? {}) as Record<string, [number, number]>;
     out.push({ t: 'h2', text: 'Renting options' }, form('rental', 'Save renting options', 'rental', [amount('units', 'How many of this item you have', s('units') || '1', true), text('low_units_alert', 'Alert me when this few are free (optional)', v.low_units_alert),
-      toggle('instant_book', 'Instant book: renters with a checked ID or an earlier rental are accepted at once', v.instant_book), select('rent_mode', 'Rent by', [['daily', 'The day'], ['hourly', 'The hour'], ['both', 'The day or the hour']], s('rent_mode') || 'daily'),
+      toggle('instant_book', 'Instant book: renters with a checked ID or an earlier rental are accepted at once', v.instant_book), toggle('extend_ask', 'Ask me before extra days. Off: free days are agreed at once, and count once paid', v.extend_ask),
+      text('return_by', 'Items are due back by (optional)', typeof v.return_by === 'number' ? hhmm(v.return_by) : '', false, 'For example 18:00. Empty: the end of the last day'), select('rent_mode', 'Rent by', [['daily', 'The day'], ['hourly', 'The hour'], ['both', 'The day or the hour']], s('rent_mode') || 'daily'),
       amount('price_hour', 'Price per hour (CAD)', dollars(v.price_hour_cents)), select('slot_minutes', 'Hourly rentals come in blocks of', [['30', '30 minutes'], ['60', '1 hour'], ['120', '2 hours'], ['180', '3 hours'], ['240', '4 hours']], s('slot_minutes') || '60'),
       ...DAYS.flatMap((d, i): Field[] => { const h = hours[String(i)]; return [toggle(`day_${i}`, `${d}: pickups and returns (hourly)`, h), text(`open_${i}`, `${d} opens`, h ? hhmm(h[0]) : '09:00'), text(`close_${i}`, `${d} closes`, h ? hhmm(h[1]) : '18:00')]; }),
       select('turnaround_days', 'Days held after each return', [0, 1, 2, 3, 4, 5, 6, 7].map((d): [string, string] => [String(d), d === 0 ? 'None' : d === 1 ? '1 day' : `${d} days`]), s('turnaround_days') || '0'),
@@ -105,7 +107,7 @@ view({
     }
     if (cal?.on) out.push({ t: 'h2', text: 'Calendar sync' }, { t: 'quiet', text: 'Share this listing’s busy days, and read other calendars here so an item booked elsewhere cannot be booked twice.' },
       button(cal.linked ? 'Make a new link' : 'Make my calendar link', 'icallink', {}, cal.linked ? { confirm: 'Make a new link? The old one stops working.' } : {}),
-      ...(cal.linked ? [{ t: 'quiet', text: `You have a link${cal.link_read_at ? `, last read ${when(cal.link_read_at)}` : ', not read yet'}. Lost it? Make a new one.` } as Block] : []),
+      ...(cal.linked ? [{ t: 'quiet', text: `You have a link${cal.link_read_at ? `, last read ${stop(when(cal.link_read_at))}` : ', not read yet.'} Lost it? Make a new one.` } as Block] : []),
       ...cal.rows.flatMap((x): Block[] => [{ t: 'p', text: `${x.name} (${x.host}): ${x.error ?? (x.ok_at ? `${x.events} busy ${x.events === 1 ? 'period' : 'periods'}, read ${when(x.ok_at)}` : 'waiting for the first read')}` }, button(`Remove ${x.name}`, 'ical', { import_id: x.id, action: 'delete' }, { confirm: 'Stop reading this calendar?' })]),
       ...(cal.rows.length < cal.max ? [form(`ical-${cal.rows.length}`, 'Add calendar', 'ical', [text('url', 'Calendar link (.ics)', '', true), text('name', 'Name (optional)')])] : []));
     if (setting(b, 'pay_at_pickup_on', true)) out.push({ t: 'h2', text: 'How renters pay' }, form('pay', 'Save how renters pay', 'payopts', [toggle('pay_at_pickup', 'Renters may pay me in cash at pickup', v.pay_at_pickup)]));

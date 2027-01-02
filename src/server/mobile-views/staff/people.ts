@@ -1,3 +1,4 @@
+import { stop } from '@almash/kit/time';
 import 'server-only';
 import { questionState, type Question, type Review } from '@/features/staff/reviews';
 import type { Block } from '@almash/kit/native-app/view';
@@ -5,7 +6,10 @@ import { readIssues } from '@almash/kit/data-checks';
 import { fillScript, type Board, type BoardRow } from '@almash/kit/steps';
 import { BUG_SEVERITY_LABEL, BUG_STATUS_LABEL } from '@almash/kit/src/bug-report/server.ts';
 import { asStaff } from '@/server/staff';
+import { asideRows } from '@almash/kit/mail-in';
+import type { MailRow } from '@almash/kit/mail-in/MailList';
 import { emailLead } from '@/server/actions/staff';
+import { mailCustomer } from '@/server/actions/mail-aside';
 import { kitCall } from '@/server/bug-guide';
 import { STATUS_WORDS, day, money, plural, when } from '@/lib/format';
 import { gone, refuse, type Ctx } from '../registry';
@@ -18,10 +22,12 @@ import { signDocs } from '@/server/sign-docs';
 import { barCall, call, callAct } from './rentals';
 import { button, card, chips, dos, download, email, fileUrl, find, form, h2, idOf, image, kv, link, list, long, may, note, p, page, q, quiet, req, select, staffDoIn, text, to, UUID } from './kit';
 
+const LISTER: Record<string, string> = { none: 'not a lister', pending: 'lister, waiting for approval', approved: 'lister, approved', rejected: 'lister, not approved' };
+
 /** The open data checks of one account, each with its answers (a blocking one has to be fixed). */
 function issuesOf(raw: unknown, id: string): Block[] {
   return readIssues(raw).map((i) => card([
-    { t: 'badges', items: [i.severity === 'blocking' ? { text: 'Must fix', tone: 'bad' } : { text: 'Check', tone: 'warn' }] }, p(`${i.label}. ${i.message}`), quiet(i.fix),
+    { t: 'badges', items: [i.severity === 'blocking' ? { text: 'Must fix', tone: 'bad' } : { text: 'Check', tone: 'warn' }] }, p(`${i.label}. ${i.message}`), quiet(i.fix.replace(/ \(\/[^)]*\)/g, '')),
     i.severity === 'blocking' ? quiet('It cannot be put off.') : button('Remind me later', 'data_check_answer', { id, key: i.key, answer: 'later' }, { quiet: true }),
     i.severity === 'blocking' ? null : form(`correct-${id}-${i.key}`, 'data_check_answer', 'It is correct', [text('reason', 'Why it is correct', '', req)], { id, key: i.key, answer: 'correct' })
   ]));
@@ -34,7 +40,7 @@ page({
   get: async (c) => {
     const rows = await asStaff<Array<{ id: string; name: string; email: string; phone: string | null; lister_status: string; verified: boolean; suspended: boolean; created_at: string }>>('staff_read', 'accounts', { q: q(c, 'q') });
     return { title: 'Accounts', search: true, blocks: [
-      list(rows.map((a) => ({ id: a.id, title: a.name, detail: `${a.email}${a.phone ? ` · ${a.phone}` : ''} · lister ${a.lister_status} · ${a.verified ? 'confirmed' : 'not confirmed'} · ${when(a.created_at)}`, to: `/staff/accounts/${a.id}`, ...(a.suspended ? { badge: { text: 'Suspended', tone: 'bad' as const } } : {}) })), 'No account matches. Search by name, email or phone in +1 form.')] };
+      list(rows.map((a) => ({ id: a.id, title: a.name, detail: `${a.email}${a.phone ? ` · ${a.phone}` : ''} · ${LISTER[a.lister_status] ?? a.lister_status} · ${a.verified ? 'confirmed' : 'not confirmed'} · ${when(a.created_at)}`, to: `/staff/accounts/${a.id}`, ...(a.suspended ? { badge: { text: 'Suspended', tone: 'bad' as const } } : {}) })), 'No account matches. Search by name, email or phone in +1 form.')] };
   }
 });
 
@@ -53,7 +59,7 @@ page({
     const log = may(c, 'admin') ? await asStaff<Array<{ id: string; staff: string; reason: string; started_at: string; calls: number }>>('admin_read', 'act_as_log', { account_id: a.id }).catch(() => []) : [];
     return { title: a.name, ...(a.phone ? { bar: [barCall('account', a.id)] } : {}), blocks: [
       ...(issues.length ? [h2('Data checks'), ...issues, remind(a.id)] : []),
-      kv([['Email', `${a.email} (${a.verified ? 'confirmed' : 'not confirmed'})`], ['Phone', a.phone ?? 'None'], ['Lister', `${a.lister_status}${a.lister_type ? `, ${a.lister_type}` : ''}`], ...Object.entries(a.lister_answers).map(([k, v]): [string, string] => [k.replace(/_/g, ' '), v]), ['Joined', when(a.created_at)], ...(a.suspended ? [['Suspended', a.suspended_reason ?? ''] as [string, string]] : [])]),
+      kv([['Email', `${a.email} (${a.verified ? 'confirmed' : 'not confirmed'})`], ['Phone', a.phone ?? 'None'], ['Lister', `${LISTER[a.lister_status] ?? a.lister_status}${a.lister_type ? `, ${a.lister_type}` : ''}`], ...Object.entries(a.lister_answers).map(([k, v]): [string, string] => [k.replace(/_/g, ' '), v]), ['Joined', when(a.created_at)], ...(a.suspended ? [['Suspended', a.suspended_reason ?? ''] as [string, string]] : [])]),
       ...(a.email_stopped ? [note('warn', EMAIL_STOPPED[a.email_stopped]!)] : []),
       ...(a.phone ? [call(c, 'account', a.id)] : []),
       link('History', `/staff/inbox?person=${a.id}`),
@@ -61,7 +67,7 @@ page({
       ...(act ? [a.suspended ? button('Lift the suspension', 'account_suspend', { id, on: 'false' }) : form('suspend', 'account_suspend', 'Suspend account', [text('reason', 'Reason', '', req)], { id, on: 'true' }, 'Suspend this account? It is signed out at once.')] : []),
       ...(act || may(c, 'support') ? a.person_only ? [note('warn', `Only a person writes to this customer. ${a.person_only_why ?? ''}`.trim()), button('Let the site write again', 'account_person_only', { id, on: 'false' })]
         : [form('person-only', 'account_person_only', 'Only a person writes to them', [text('reason', 'Why (reminders, news, texts, alerts and agents stop)', '', req)], { id, on: 'true' })] : []),
-      ...(risk ? [h2('Risk panel'), quiet(`Score ${risk.score}: Watch 1, Look now 2, Act 3.`), ...(risk.fraud_at ? [note('bad', `Removed as fraud on ${when(risk.fraud_at)}.`)] : []),
+      ...(risk ? [h2('Risk panel'), quiet(`Score ${risk.score}: Watch 1, Look now 2, Act 3.`), ...(risk.fraud_at ? [note('bad', `Removed as fraud on ${stop(when(risk.fraud_at))}`)] : []),
         risk.flags.length ? { t: 'bullets' as const, items: risk.flags.map((f) => `${LEVEL[f.level]}: ${f.text}`) } : quiet('No warning signs.'),
         kv([['Account age', plural(risk.age_days, 'day')], ['ID', risk.id ? `${risk.id.status}${risk.id.valid_until ? `, good until ${day(risk.id.valid_until)}` : ''}` : 'Not sent'], ['Card payments', `${risk.payments.paid} paid (${money(risk.payments.paid_cents)}), ${risk.payments.failed} failed, ${money(risk.payments.refunded_cents)} refunded`],
           ['Disputes and claims', `${plural(risk.disputes, 'dispute')}, ${plural(risk.claims, 'claim')}`], ['Cancelled by them', risk.cancelled], ['Late returns', risk.late], ['Rated by listers', risk.rating.count ? `${risk.rating.average} of 5 from ${risk.rating.count}` : 'No ratings yet'], ['Copied listings', risk.duplicates]]),
@@ -85,8 +91,14 @@ interface Side { id: string; name: string | null; email: string | null; phone: s
 page({
   route: '/staff/leads',
   get: async (c) => {
-    const status = q(c, 'status', 20), mayDash = !may(c, 'trust_safety'), dash = mayDash && q(c, 'view') === 'dashboard';
-    const tabs = chips([...[['', 'Open'], ['new', 'New'], ['contacted', 'Contacted'], ['won', 'Won'], ['lost', 'Lost'], ['spam', 'Spam'], ['merged', 'Merged']].map(([k, l]): [string, string, boolean] => [l!, to('/staff/leads', { status: k! }), !dash && k === status]), ...(mayDash ? [['Dashboard', '/staff/leads?view=dashboard', dash] as [string, string, boolean]] : [])]);
+    const status = q(c, 'status', 20), mayDash = !may(c, 'trust_safety'), dash = mayDash && q(c, 'view') === 'dashboard', mayAside = may(c, 'admin', 'support'), aside = mayAside && q(c, 'view') === 'aside';
+    const tabs = chips([...[['', 'Open'], ['new', 'New'], ['contacted', 'Contacted'], ['won', 'Won'], ['lost', 'Lost'], ['spam', 'Spam'], ['merged', 'Merged']].map(([k, l]): [string, string, boolean] => [l!, to('/staff/leads', { status: k! }), !dash && !aside && k === status]), ...(mayDash ? [['Dashboard', '/staff/leads?view=dashboard', dash] as [string, string, boolean]] : []), ...(mayAside ? [['Set aside', '/staff/leads?view=aside', aside] as [string, string, boolean]] : [])]);
+    if (aside) {
+      const before = q(c, 'before', 40), { rows } = await asStaff<{ rows: MailRow[] }>('staff_read', 'mail_aside', Number.isNaN(Date.parse(before)) ? {} : { before });
+      return { title: 'Leads', blocks: [tabs, quiet('Emails that need no answer, newest first.'), ...(rows.length ? [] : [quiet('No email is set aside.')]),
+        ...asideRows(rows).map((m) => card([{ t: 'badges', items: [{ text: m.reason }] }, p(m.subject), quiet(`${m.from} · ${when(m.at)}`), m.body ? quiet(m.body.slice(0, 400)) : null, m.button ? button(m.button, 'customer', { id: m.id }) : null])),
+        ...(rows.length === 50 ? [link('Older emails', to('/staff/leads', { view: 'aside', before: rows[49]!.at }))] : [])] };
+    }
     if (dash) {
       const { rangeOf, RANGES, share, bucketLabel } = await import('@almash/kit/lead-dashboard');
       const d = await asStaff<import('@almash/kit/lead-dashboard').LeadDashboardData>('staff_read', 'lead_dashboard', { range: rangeOf(q(c, 'range')) });
@@ -111,7 +123,7 @@ page({
         button('Ask them all', 'lead_followup_send', { ids: silent.map((x) => x.id).join(',') }, { confirm: `Email ${plural(silent.length, 'person', 'people')}: do you still need help?` })] : []),
       ...(dup.rows.length ? [h2(`Possible duplicates (${dup.rows.length})`), ...dup.rows.map((d) => card([quiet(`Same ${d.same}: ${d.same === 'email' ? d.keep.email : d.keep.phone}`), link(`${d.keep.name ?? 'No name'}, ${day(d.keep.created_at)}`, `/staff/leads/${d.keep.id}`), link(`${d.other.name ?? 'No name'}, ${day(d.other.created_at)}`, `/staff/leads/${d.other.id}`), button('Merge into the first', 'lead_merge', { keep: d.keep.id, other: d.other.id }, { confirm: 'Merge these two leads? The later one is closed as merged.' })]))] : [])] };
   },
-  acts: { ...dos('lead_merge', 'lead_take', 'lead_followup_send'), filter: find('/staff/leads', ['status', 'q', 'source', 'owner', 'days', 'sort']) }
+  acts: { ...dos('lead_merge', 'lead_take', 'lead_followup_send'), customer: async (c) => { const r = await mailCustomer(String(c.body.id ?? '')); return r.ok ? { to: r.url! } : refuse('refused', r.message!, 422); }, filter: find('/staff/leads', ['status', 'q', 'source', 'owner', 'days', 'sort']) }
 });
 
 page({
@@ -122,7 +134,7 @@ page({
     return { title: l.name ?? l.phone ?? 'Lead', ...(l.phone ? { bar: [barCall('lead', l.id)] } : {}), blocks: [
       kv([['Email', l.email ?? 'None'], ['Phone', l.phone ?? 'None'], ['From', `${sourceWords(l, FORM_WORDS)}${l.path ? ` on ${l.path}` : ''}`], ['Came in', when(l.created_at)], ['Status', `${sayState(LEAD_STATE, l.status)}${l.lost_why ? `: ${lostWord(l.lost_why).toLowerCase()}` : ''}`], ['Owner', heldLine(l)], ['Next step', [nextLine(l), l.next_step].filter(Boolean).join('. ') || 'None']]),
       ...(l.message ? [p(l.message)] : []),
-      ...(l.email ? [link('Email from the site', `/staff/leads/${l.id}`)] : ['spam', 'merged'].includes(l.status) ? [] : [form('address', 'lead_email_add', 'Save email address', [email('email', 'Their email address', '', req)], { id: l.id })]), ...(l.phone ? [call(c, 'lead', l.id)] : []),
+      ...(l.email ? [link('Open in the inbox', `/staff/inbox?c=lead:${l.id}`)] : ['spam', 'merged'].includes(l.status) ? [] : [form('address', 'lead_email_add', 'Save email address', [email('email', 'Their email address', '', req)], { id: l.id })]), ...(l.phone ? [call(c, 'lead', l.id)] : []),
       ...(l.owner_id ? [] : [button('Take it', 'lead_take', { id: l.id })]), ...(l.owner_id && l.owner_id === c.staff?.id ? [button('Give it back', 'lead_give_back', { id: l.id }, { quiet: true })] : []),
       ...(['spam', 'merged'].includes(l.status) ? [] : [h2('What came of it?'), form('outcome', 'lead_outcome', 'Save', [select('how', 'How did you contact them?', pairs(HOWS), 'call'), select('result', 'What happened?', pairs(RESULTS), ''), select('again', 'Contact them again', pairs(AGAIN), ''), select('lost_why', 'Why, when it is lost', [['', 'Not lost'], ...pairs(LOST)], ''), long('note', 'Note (optional)')], { id: l.id })]),
       ...(may(c, 'marketing') ? [] : [form('assign', 'lead_assign', 'Assign', [select('staff_id', 'Owner', l.staff.map((s): [string, string] => [s.id, s.name]), l.owner_id ?? l.staff[0]?.id)], { id: l.id })]),
@@ -156,7 +168,7 @@ page({
   get: async () => {
     const d = await asStaff<{ accounts: Array<{ id: string; name: string; lister_status: string; issues: unknown; reminded_at: string | null }> }>('staff_read', 'data_checks', {});
     return { title: 'Data checks', blocks: [quiet('Accounts of listers and renting members with something to fix, the 50 newest first.'),
-      ...(d.accounts.length ? d.accounts.flatMap((a): Block[] => [h2(a.name), quiet(`${a.lister_status !== 'none' ? `Lister ${a.lister_status}. ` : ''}${a.reminded_at ? `Emailed ${when(a.reminded_at)}.` : ''}`), link('Account', `/staff/accounts/${a.id}`), ...issuesOf(a.issues, a.id), remind(a.id)]) : [quiet('Every lister and renting member account is in order.')])] };
+      ...(d.accounts.length ? d.accounts.flatMap((a): Block[] => [h2(a.name), quiet(`${a.lister_status !== 'none' ? `Lister ${a.lister_status}. ` : ''}${a.reminded_at ? `Emailed ${stop(when(a.reminded_at))}` : ''}`), link('Account', `/staff/accounts/${a.id}`), ...issuesOf(a.issues, a.id), remind(a.id)]) : [quiet('Every lister and renting member account is in order.')])] };
   },
   acts: dos('data_check_answer', 'data_check_remind')
 });

@@ -1,3 +1,4 @@
+import { stop } from '@almash/kit/time';
 import 'server-only';
 import type { ActResult, BarButton, Block, Field } from '@almash/kit/native-app/view';
 import { asStaff, mayChange } from '@/server/staff';
@@ -60,7 +61,7 @@ page({
     return { title: `Request ${r.number}`, live: 60, bar: [...(r.renter.phone ? [barCall('request', r.id, 'renter', 'Call the renter')] : []), ...(r.lister.phone ? [barCall('request', r.id, 'lister', 'Call the lister')] : [])], blocks: [
       ...(c.query.get('booked') ? [note('ok', 'Booked for the renter. They were emailed to sign the rental terms and pay.')] : []),
       ...(m?.conflicts.length ? [note('bad', `Other rentals on the same days (${plural(m.units, 'unit')}, ${m.free} free): ${m.conflicts.map((x) => `${x.number} ${STATUS_WORDS[x.status] ?? x.status}`).join(', ')}`), list(m.conflicts.map((x) => ({ id: x.id, title: x.number, detail: dayRange(x.start_date, x.end_date), to: `/staff/requests/${x.id}` })))] : []),
-      kv([['Status', STATUS_WORDS[r.status] ?? r.status], ['Item', r.title], ['Days', `${dayRange(r.start_date, r.end_date)} (${plural(r.days, 'day')})`], ['Rental', money(r.subtotal_cents, cur)], ['Renter pays', money(r.total_cents ?? r.subtotal_cents, cur)],
+      kv([['Status', STATUS_WORDS[r.status] ?? r.status], ['Item', r.title], ['Days', `${dayRange(r.start_date, r.end_date)} (${plural(r.days, 'day')})`], ...(r.back_by && ['accepted', 'confirmed', 'active'].includes(r.status) ? [['Back by', `${r.back_by.replace(/^the /, 'The ')}${r.return_agreed_at ? ' (later return agreed)' : ''}`] as [string, string]] : []), ['Rental', money(r.subtotal_cents, cur)], ['Renter pays', money(r.total_cents ?? r.subtotal_cents, cur)],
         ['Lister keeps', money(r.lister_earnings_cents ?? r.subtotal_cents, cur)], ...(r.deposit_cents ? [['Deposit hold', money(r.deposit_cents, cur)] as [string, string]] : []), ['Payment', `${pay}${r.deposit_state ? ` · deposit ${r.deposit_state}` : r.deposit_error ? ` · deposit failed: ${r.deposit_error}` : ''}${r.payout_state ? ` · payout ${r.payout_state}` : ''}`], ['Sent', when(r.created_at)]]),
       link('See the listing', `/listing/${r.slug}`),
       ...(m?.ready ? readyBlocks(m.ready, 'the pickup') : []),
@@ -74,13 +75,14 @@ page({
       ...(open ? [button('Accept for the lister', 'request_answer', { id, action: 'accept' }, { confirm: 'Accept this request for the lister?' }), button('Decline for the lister', 'request_answer', { id, action: 'decline' }, { confirm: 'Decline this request?', danger: true })] : []),
       ...(r.status === 'confirmed' ? [button('Mark picked up', 'request_mark', { id, what: 'picked_up' })] : []),
       ...(r.status === 'active' ? [button('Mark returned', 'request_mark', { id, what: 'returned' })] : []),
+      ...((r.status === 'confirmed' || r.status === 'active') && may(c, 'admin', 'support', 'trust_safety') ? [form('later', 'request_later', 'Save the later return', [date('day', 'Later return: back on', r.end_date, req), text('time', 'Back by (18:00)', '', req), text('reason', 'Who agreed, and how', '', req)], { id })] : []),
       note('accent', 'Refunds, cancellations with a refund, deposit releases and payments taken another way are done on the website.'),
       h2('Messages and notes'),
       list((r.messages ?? []).map((x, i) => ({ id: String(i), title: x.body, detail: `${x.staff_only ? 'Staff note' : plainWords(x.from)} · ${when(x.at)}` })), 'No messages yet.'),
       form('note', 'order_note', 'Add note', [long('text', 'Staff note (never shown to customers)', '', req)], { id })
     ] };
   },
-  acts: { ...dos('request_answer', 'request_mark', 'order_note', 'deposit_clear'), call: callAct }
+  acts: { ...dos('request_answer', 'request_mark', 'request_later', 'order_note', 'deposit_clear'), call: callAct }
 });
 
 // ---- which items are free
@@ -180,7 +182,7 @@ page({
     const v = await visit(c), open = v.status === 'due' || v.status === 'booked';
     return { title: `Check-in visit ${v.seq}: ${v.title}`, blocks: [
       link(`Rental ${v.number}`, `/staff/requests/${v.request_id}`),
-      p(`${v.renter_first} (renter) and ${v.lister_first} (lister). Due ${day(v.due_on)}. ${v.slot_at ? `Booked for ${when(v.slot_at)}.` : 'No time yet.'}`),
+      p(`${v.renter_first} (renter) and ${v.lister_first} (lister). Due ${day(v.due_on)}. ${v.slot_at ? `Booked for ${stop(when(v.slot_at))}` : 'No time yet.'}`),
       ...(open && v.slots.length ? [form('time', 'book', 'Save the time', [select('at', 'Set the time after a call', v.slots.map((s): [string, string] => [s, when(s)]), v.slot_at ?? v.slots[0])])] : []),
       h2(`Photos (${v.photos.length})`),
       ...(v.photos.length ? await Promise.all(v.photos.map(async (ph) => image(await mediaUrl(c, ph.key), 'Check-in visit photo'))) : [quiet('The lister adds them on the rental page.')]),
@@ -282,7 +284,7 @@ page({
     if (one && edit) return { title: one.name, blocks: [quiet(cat(one.category_id)), form(`edit-${one.id}`, 'checklist_save', 'Save', fieldsOf(one), { id: one.id }),
       ...(one.category_id ? [button('Remove', 'checklist_save', { id: one.id, remove: 'true' }, { confirm: 'Remove this checklist?', danger: true })] : []), link('All checklists', '/staff/checklists')] };
     return { title: 'Checklists', blocks: [quiet(`Used at every pickup and return. Listers have made ${d.listers} of their own.`),
-      ...d.team.map((x) => card([{ t: 'h3', text: x.name }, quiet(cat(x.category_id)), { t: 'bullets', items: x.items.map((i) => `${i.label}${i.photo ? ' (photo)' : ''}`) }, edit ? link('Edit', `/staff/checklists?edit=${x.id}`) : null])),
+      ...d.team.map((x) => card([{ t: 'h3', text: x.name }, quiet(cat(x.category_id)), { t: 'bullets', items: x.items.map((i) => `${i.label}${i.photo && !/photo/i.test(i.label) ? ' (photo)' : ''}`) }, edit ? link('Edit', `/staff/checklists?edit=${x.id}`) : null])),
       ...(edit ? [h2('Add a checklist'), form('add', 'checklist_save', 'Add', [select('category_id', 'Category', [['', 'Every category'], ...d.categories.map((x): [string, string] => [x.id, x.name])]), ...fieldsOf()])] : [])] };
   },
   acts: dos('checklist_save')

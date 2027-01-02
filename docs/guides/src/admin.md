@@ -94,7 +94,8 @@ As an Admin you see every staff page plus the Admin section. Start at Setup: it 
 1. In **Settings** under returns: hours before the first late reminder, hours before the final notice, the suggested late claim per day and the most Finance collects alone.
 2. Under reviews: the days before a one-sided review shows.
 3. Under payments: how many times a refused deposit hold is tried by itself. Under rentals: the words that keep a deposit until a person reads the message, next to the usual damage words. A list that cannot be read is refused.
-4. Under approval: the exact fix a renter reads for each reason an ID is turned down.
+4. Under rentals: **Extra days** are agreed at once while they are free, unless you turn that off. Set the hours a renter has to pay for them, and the most hours a later return can be.
+5. Under approval: the exact fix a renter reads for each reason an ID is turned down.
 
 ## Pricing limits and quotes {#market}
 > blurb: Settings for price rules, quotes and compare.
@@ -149,7 +150,7 @@ Admin and Marketing see **Search Console**: searches, pages and index coverage. 
 7. A payout whose payment was taken back stays on hold. It can be released only after the money is recorded again, or after Finance let it go and decided about the lister's share on Money.
 
 ## Site health {#health}
-1. Open **Site health**. Data, Email and Jobs each show their state. For each job, **Last did work** is when it last sent, saved or changed something: a job can run well and have nothing to do.
+1. Open **Site health**. Data, Email and Jobs each show their state. A failed job stays there until it runs well again. For each job, **Last did work** is when it last sent, saved or changed something: a job can run well and have nothing to do.
 2. A job that keeps failing raises an alert. Fix the cause, then check the page again.
 3. The cars of CarmaCars.ca and the items of Boook.ca are read every few minutes. Each list has a line here. When a list stops, or is suddenly half its size, you get an alert and our pages keep the last good list.
 

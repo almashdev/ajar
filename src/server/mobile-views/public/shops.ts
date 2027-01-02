@@ -20,7 +20,7 @@ export async function wantedBlocks(start: Record<string, unknown>, member: boole
       { id: 'title', kind: 'text', label: 'What do you need?', value: s(start.title), required: true },
       { id: 'place_id', kind: 'select', label: 'Where?', value: s(start.place), options: [{ value: '', label: 'Anywhere' }, ...b.places.map((p) => ({ value: p.id, label: p.name }))] },
       { id: 'start', kind: 'date', label: 'First day', required: true }, { id: 'end', kind: 'date', label: 'Last day' },
-      { id: 'budget', kind: 'text', label: 'Most you want to pay a day (optional)' } ] }, 'wanted', true)];
+      { id: 'budget', kind: 'number', label: 'Most you want to pay a day (optional)' } ] }, 'wanted', true)];
 }
 export const sendWanted = async (c: Ctx) => { await limited(); return { ...done(await wantedCreate(formData(c.body))), reload: false }; };
 

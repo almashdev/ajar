@@ -18,7 +18,7 @@ const KEYS: Partial<Record<F['kind'], TextInputProps>> = {
   email: { keyboardType: 'email-address', autoCapitalize: 'none', autoCorrect: false, autoComplete: 'email', textContentType: 'emailAddress' },
   password: { secureTextEntry: true, autoCapitalize: 'none', autoCorrect: false },
   code: { keyboardType: 'number-pad', autoComplete: 'one-time-code', textContentType: 'oneTimeCode' },
-  number: { keyboardType: 'decimal-pad' }
+  number: { keyboardType: 'decimal-pad' } // a phone set to French types a comma there: the box turns it into the point our prices use
 };
 /** A field that belongs to one choice (`only` in src/server/mobile-views/account/common.ts). */
 type When = { when?: { on: string; values: string[] } };
@@ -79,7 +79,7 @@ export function Form({ b, run, busy, go }: { b: FormBlock & { capture?: string; 
     const long = f.kind === 'long';
     return (
       <View key={f.id} style={{ gap: space.xs }}>
-        <Field label={f.label} value={value} onChangeText={set(f.id)} onBlur={keep} multiline={long} numberOfLines={long ? 4 : 1} {...(long ? { textAlignVertical: 'top' as const } : {})} {...KEYS[f.kind]} />
+        <Field label={f.label} value={value} onChangeText={f.kind === 'number' ? (x) => set(f.id)(x.replace(',', '.')) : set(f.id)} onBlur={keep} multiline={long} numberOfLines={long ? 4 : 1} {...(long ? { textAlignVertical: 'top' as const } : {})} {...KEYS[f.kind]} />
         {f.hint ? <Text style={{ color: c.text2, fontSize: type.small }}>{f.hint}</Text> : null}
       </View>);
   };

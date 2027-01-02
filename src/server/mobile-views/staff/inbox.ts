@@ -6,7 +6,7 @@ import { when } from '@/lib/format';
 import { refuse, type Ctx } from '../registry';
 import { button, chips, form, link, list, long, note, page, q, quiet, req, select, text, to } from './kit';
 
-// The inbox in the app (0273): the website's own reads and actions (kit inbox). The database decides what the person sees and may do.
+// The inbox in the app (0281): the website's own reads and actions (kit inbox). The database decides what the person sees and may do.
 const KEY = /^[\w:-]{1,120}$/;
 const ask = async <T>(c: Ctx, body: Record<string, unknown>): Promise<T> => {
   const r = await inboxAction(inboxDeps(c.staff!), body);

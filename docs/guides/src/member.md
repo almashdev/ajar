@@ -201,6 +201,8 @@ Before a pickup, the rental page and the pickup check say **Good to go** or **No
 2. Take the photos first: each item that says photo needed must have one (the others are optional). Press **Choose photos** to add many from your phone at once, or **Take a photo**. Then mark each item **Fine** or **Not fine** and add a note if needed. Listers: when the item came back before, the pickup check shows the photos of that last return. Press **This is accurate** to use them, or take your own.
 3. Press **Finish the pickup check**. You do not wait for the photos: if some are still being sent, the check finishes by itself when the last one is in, and a line at the bottom of the page says so. When the lister finishes it, the rental shows as out (or returned). Both of you can do your own check, and each can read the other's.
 
+**Back by** on the rental says the day and the time it is due. Listers: set a return time under **Renting options** on the listing. To give a renter more time for free, press **Agree on a later return** on the rental. The renter is emailed, and the late reminders wait for the new time.
+
 If you are at the pickup or the return and nobody is there, write "I'm here" in the messages. The other person gets an alert until somebody answers, and our team is told too. A check that is missing is asked for by email.
 
 > Good to know: photos are seen only by the two of you and Ajar's Trust and Safety team.
@@ -293,7 +295,7 @@ Each listing page shows **Your steps to go live**: every step, whose turn it is 
 6. When card payments are paused, the pay page shows the e-Transfer steps. Send the exact amount with the reference in the message, then press **I sent it**. Your rental is booked when it is recorded, and the receipt says how you paid. If your e-Transfer did not work, we email you the reason and what is still to pay.
 7. **Still to pay** on **My account** and on the rental lists what is open: an offer you accepted, extra days, a monthly payment, a charge, the rest after a change, or a payment that was taken back. Each line has its own **Pay** button. Pressing **Pay** again is safe: the link before it closes, and you never pay twice.
 8. When our team changes the days or the price of a paid rental, a higher price puts the rest under **Still to pay**. For a lower price our team checks the refund first: the rental page shows the answer, and we email you when the money is sent.
-9. Extra days cost the price a day you booked at. Each day is charged once.
+9. Keep it longer: open the rental, choose the new last day and press **Ask to extend**. While the days are free they are agreed at once. Pay for them under **Still to pay** within a day, or they are free for others again. Some listers want to be asked first. Extra days cost the price a day you booked at, and each day is charged once.
 10. **Gift cards**: add a code to put its whole value in your wallet, or buy a card for someone. They get the code by email on the day you choose, and it does not expire.
 
 ## Cash at pickup for listers {#cash}
@@ -341,6 +343,9 @@ Each listing page shows **Your steps to go live**: every step, whose turn it is 
 | Your bank refused the deposit | Open the rental and press **Try my card again** or **Use another card** under **Deposit**. |
 | The card window stays empty, or the page is old | Press the button on the page to load the form again. The link in our email still works later, and you are never charged twice. |
 | A refund has not arrived | Refunds reach the card in 5 to 10 business days. Open the rental to see where it is. |
+| The item broke, was damaged or is gone while you have it | Open the rental and press **Something went wrong with the item**. Is someone hurt? Call 911 first. |
+| You need an hour more | Ask the lister in the messages. They press **Agree on a later return** and the new time shows under **Back by**. |
+| An email about a sign-in you do not know | Press **Reset my password** in it. That signs out every device. |
 | The item was not there at pickup | Do not press **Mark as picked up**. Contact the team from your rental. |
 | You did not get paid | Open **My payouts** and check your payout account is set up. |
 
@@ -425,7 +430,7 @@ Each listing page shows **Your steps to go live**: every step, whose turn it is 
 
 1. On a listing, open **Calendar sync** and choose **Make my calendar link**. Copy the link shown: it is shown once. Add it to Google, Apple or Outlook calendar, or to another rental site, as a calendar to subscribe to.
 2. To read another site's bookings, paste its calendar link (it often ends in .ics) and **Add calendar**. We read it every hour; its busy days block your Ajar calendar so nothing is booked twice.
-3. If a calendar cannot be read three times in a row we email you. Remove it, or add a fresh link from the other site.
+3. If a calendar cannot be read three times in a row we email you. Instant book is paused on that listing until it reads again, so renters send a request. Remove the calendar, or add a fresh link from the other site.
 4. Lost your link? **Make a new link**. The old one stops working at once.
 
 ## Tips for the lister {#tips}

@@ -18,7 +18,7 @@ const routes = customerLoginRoutes({
     const a = await api<{ id: string | null; closed: boolean }>('almash_signin', { email });
     if (a.closed) return { ok: false, reason: 'closed' };
     if (!a.id) return { ok: false, reason: 'no_account' };
-    await startSession(a.id);
+    await startSession(a.id, { tell: {} });
     return { ok: true, setCookies: [] };
   }
 });

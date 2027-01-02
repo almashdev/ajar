@@ -7,6 +7,7 @@ import { appCall } from '@/server/app-context';
 import { later, once, UploadLater, uploadKey } from '@/server/uploads';
 import type { Result } from '@/features/forms/Form';
 import { done, formData, gone, refuse, view, type Ctx } from '../registry';
+import { numberField } from '../number-fields';
 import { sealFile } from './seal';
 
 export { done, formData, gone, refuse, view, type Ctx };
@@ -51,7 +52,7 @@ export const button = (label: string, act: string, params: Record<string, string
   ({ t: 'button', label, kind: o.kind ?? 'quiet', act: { act, label, params, ...(o.confirm ? { confirm: o.confirm } : {}) } });
 export const form = (fid: string, label: string, act: string, fields: Field[], params: Record<string, string | number | boolean | null> = {}, confirm?: string): Block =>
   ({ t: 'form', id: fid, fields, submit: { act, label, params, ...(confirm ? { confirm } : {}) } });
-export const text = (fid: string, label: string, value: unknown = '', required_ = false, hint?: string): Field => ({ id: fid, kind: 'text', label, value: value === null || value === undefined ? '' : String(value), required: required_, ...(hint ? { hint } : {}) });
+export const text = (fid: string, label: string, value: unknown = '', required_ = false, hint?: string): Field => ({ id: fid, kind: numberField(fid) ? 'number' : 'text', label, value: value === null || value === undefined ? '' : String(value), required: required_, ...(hint ? { hint } : {}) });
 /** Money and counts: the same field with the phone's number keyboard. */
 export const amount = (...a: Parameters<typeof text>): Field => ({ ...text(...a), kind: 'number' }) as Field;
 /** Fields that only matter for one choice: the app shows them while the field `on` holds one of `values` (apps/ajar-native/src/blocks/Form.tsx). An older app shows them always, as the website does. */

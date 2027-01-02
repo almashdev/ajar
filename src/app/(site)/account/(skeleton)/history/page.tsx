@@ -24,7 +24,7 @@ export default async function History({ searchParams }: { searchParams: Promise<
     <div className="wrap narrow acct-page">
       <h1>Rental history</h1>
       <ul className="stats" data-testid="history-totals"><li><strong>{h.count}</strong> rentals</li><li><strong>{h.days}</strong> rental days</li><li><strong>{money(h.earnings_cents)}</strong> you earn</li></ul>
-      <form className="form row" method="get" aria-label="Filter">
+      <form className="form row" method="get" aria-label="Filter" style={{ marginBottom: 18 }}>
         <label className="field"><span>Listing</span><select name="listing" defaultValue={listing}><option value="">All listings</option>{h.listings.map((l) => <option key={l.id} value={l.id}>{l.title}</option>)}</select></label>
         <label className="field"><span>Order</span><select name="order" defaultValue={order}><option value="newest">Newest first</option><option value="oldest">Oldest first</option></select></label>
         <button className="btn btn--primary btn--sm sm">Show</button>

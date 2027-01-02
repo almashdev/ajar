@@ -1,5 +1,7 @@
 -- 0134: duplicate, add many, price suggestion, answer badges, instant book with a checked ID, a year of earnings, late offers.
 select test.suite('lister_tools');
+-- here the lister is asked about extra days and the card on file is charged (0279 made that the other way)
+update app.setting set value = 'false' where key = 'extensions_at_once';
 update app.setting set value = 'false' where key in ('id_check_on', 'require_lister_approval', 'payout_auto');
 select app.api('account_register', '{"email": "ltl@example.test", "name": "Lt Lister", "password_hash": "x"}') ->> 'id' as l \gset
 select app.api('account_register', '{"email": "ltr@example.test", "name": "Lt Renter", "password_hash": "x"}') ->> 'id' as r \gset
@@ -84,3 +86,4 @@ select test.eq('another member sees nothing of it', jsonb_array_length(app.api('
 insert into app.listing_photo (listing_id, sort, storage_key, content_type, bytes) values (:'lid', 90, 'listing/lt/cover-a.jpg', 'image/jpeg', 10), (:'lid', 91, 'listing/lt/cover-b.jpg', 'image/jpeg', 10);
 select app.api('photo_update', jsonb_build_object('account_id', (select account_id from app.listing where id = :'lid'), 'id', (select id from app.listing_photo where storage_key = 'listing/lt/cover-b.jpg'), 'sort', -5));
 select test.eq('the chosen photo is the cover', app.api('listing_get', jsonb_build_object('slug', (select slug from app.listing where id = :'lid'), 'account_id', (select account_id from app.listing where id = :'lid'))) -> 'photos' -> 0 ->> 'key', 'listing/lt/cover-b.jpg');
+update app.setting set value = 'true' where key = 'extensions_at_once';

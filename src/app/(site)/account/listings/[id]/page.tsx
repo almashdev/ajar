@@ -1,3 +1,4 @@
+import { stop } from '@almash/kit/time';
 import { progressWords, type Track } from '@almash/kit/steps';
 import { ListerSteps } from '@/features/steps/ListerSteps';
 import Link from 'next/link';
@@ -86,7 +87,7 @@ export default async function EditListing({ params, searchParams }: { params: Pr
           <h2 id="cal-h" style={{ marginTop: 0 }}>Calendar sync</h2>
           <p className="small muted">Share this listing&rsquo;s busy days with your own calendar or another rental site, and read their calendars here so an item booked elsewhere cannot be booked twice. We read other calendars every hour.</p>
           <Form action={icalLink} submit={cal.linked ? 'Make a new link' : 'Make my calendar link'} variant="ghost sm" className="" confirm={cal.linked ? 'Make a new link? The old one stops working.' : undefined}><input type="hidden" name="id" value={l.id} /></Form>
-          {cal.linked ? <p className="small muted">You have a link{cal.link_read_at ? `, last read ${when(cal.link_read_at)}` : ', not read yet'}. Lost it? Make a new one.</p> : null}
+          {cal.linked ? <p className="small muted">You have a link{cal.link_read_at ? `, last read ${stop(when(cal.link_read_at))}` : ', not read yet.'} Lost it? Make a new one.</p> : null}
           {cal.rows.length ? <ul className="files">{cal.rows.map((x) => <li key={x.id} className="row"><span>{x.name} ({x.host}): {x.error ? <span className="bad">{x.error}</span> : x.ok_at ? `${x.events} busy ${x.events === 1 ? 'period' : 'periods'}, read ${when(x.ok_at)}` : 'waiting for the first read'}</span>
             <Form action={icalImportSave} submit="Remove" variant="ghost sm" className="" confirm="Stop reading this calendar?"><input type="hidden" name="id" value={l.id} /><input type="hidden" name="import_id" value={x.id} /><input type="hidden" name="action" value="delete" /></Form></li>)}</ul> : null}
           {cal.rows.length < cal.max ? <Form action={icalImportSave} submit="Add calendar" className="stack"><input type="hidden" name="id" value={l.id} />

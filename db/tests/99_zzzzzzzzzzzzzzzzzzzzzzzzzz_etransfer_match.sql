@@ -1,8 +1,8 @@
--- 0271 (REQ-150): a bank email finds what it pays, Finance puts a payment right, and no lister is paid on money that was taken back.
+-- 0277 (REQ-150): a bank email finds what it pays, Finance puts a payment right, and no lister is paid on money that was taken back.
 select test.suite('e-Transfer match');
 -- the settings the other tests find are put back at the end
-create temp table et_settings as select key, value from app.setting where key in ('id_check_on', 'require_lister_approval', 'payout_auto', 'rental_terms_required', 'skip_closed_days', 'wallet_on', 'extensions_on', 'payout_min_cents', 'payout_min_days', 'request_max_days', 'price_drop_max_pct', 'cancel_late_refund_percent');
-update app.setting set value = 'false' where key in ('id_check_on', 'require_lister_approval', 'payout_auto', 'rental_terms_required', 'skip_closed_days');
+create temp table et_settings as select key, value from app.setting where key in ('id_check_on', 'require_lister_approval', 'payout_auto', 'rental_terms_required', 'skip_closed_days', 'wallet_on', 'extensions_on', 'extensions_at_once', 'payout_min_cents', 'payout_min_days', 'request_max_days', 'price_drop_max_pct', 'cancel_late_refund_percent');
+update app.setting set value = 'false' where key in ('id_check_on', 'require_lister_approval', 'payout_auto', 'rental_terms_required', 'skip_closed_days', 'extensions_at_once');
 update app.setting set value = 'true' where key in ('wallet_on', 'extensions_on');
 update app.setting set value = '0' where key in ('payout_min_cents', 'payout_min_days');
 update app.setting set value = '90' where key = 'request_max_days';
@@ -46,7 +46,7 @@ select test.ok('nothing was recorded, and the page names the rental and the reas
 select test.throws('Support does not see the bank', format($$select app.door(%L, 'aal2', 'staff_read', 'bank_receipts')$$, :'sup'), 'role');
 update app.bank_receipt set received_at = now() - interval '30 minutes' where bank_reference = 'ETBANK001';
 select app.bank_receipt_tick(); select app.bank_receipt_tick();
-select test.eq('Finance gets one To do', (select count(*) from app.todo where subject = 'bank_receipt:' || (pg_temp.got('ETBANK001')).id and role = 'finance' and url = '/staff/money'), 1::bigint);
+select test.eq('Finance gets one To do', (select count(*) from app.todo where subject = 'bank_receipt:' || (pg_temp.got('ETBANK001')).id and role = 'finance' and url = '/staff/money#bank'), 1::bigint);
 select test.throws('typing the same money is refused while its email waits', format($$select pg_temp.rec(%L, %L, %s, 'TYPED001', '{}')$$, :'fin', :'an', :at), 'waits on Money, under e-Transfers from the bank');
 select test.throws('nobody is told it did not work while its email waits', format($$select app.door(%L, 'aal2', 'staff_do', 'etransfer_declined', jsonb_build_object('reference', %L, 'reason', 'It was sent back.'))$$, :'fin', :'an'), 'does not pay twice');
 select test.throws('another amount on it is refused', format($$select pg_temp.settle(%L, 'ETBANK001', '{"do": "record", "item": "AJ-1"}')$$, :'fin'), 'still owed');

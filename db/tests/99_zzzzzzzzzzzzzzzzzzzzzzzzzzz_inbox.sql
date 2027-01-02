@@ -1,4 +1,4 @@
--- 0273 One inbox (REQ-150): one conversation a person over chat, emails and forms; a typed address opens no account; each role sees and answers
+-- 0281 One inbox (REQ-150): one conversation a person over chat, emails and forms; a typed address opens no account; each role sees and answers
 -- what it may; the answer comes back to the same conversation; what renters and listers write to each other stays on their rental.
 select test.suite('one inbox');
 insert into app.staff (id, email, name, role, active) select test.id('ib:' || r), 'ib-' || r || '@example.test', initcap(r) || ' Inbox', r, true from unnest(array['support', 'trust_safety', 'finance', 'marketing']) r;
@@ -91,6 +91,32 @@ select test.eq('and no chat for who may only look at it', pg_temp.ways('support'
 update app.staff_permission set area = 'users' where staff_id in (test.id('ib:trust_safety'), test.id('ib:support'));
 select test.eq('people turned off: no inbox; only to look: no answer', pg_temp.say('trust_safety', 'staff_read', 'inbox', '{}') || ' ' || pg_temp.ways('support', pg_temp.a('ray')) || pg_temp.say('support', 'staff_do', 'inbox_do', '{"do": "take"}'), 'Your access to users is turned off. Ask an Admin if you need it. You can see users but not change it. Ask an Admin if you need to.');
 delete from app.staff_permission where staff_id in (test.id('ib:trust_safety'), test.id('ib:support'));
+
+-- ---- set aside: the bank and codes are for Admin; Support has the list without their words, and passes a customer on, once
+select pg_temp.mail('<ib6>', 'ib-bank@example.test', 'Ibis bank statement', '{"why": "bank"}'), pg_temp.mail('<ib7>', 'ib-lost@example.test', 'Ibis newsletter idea', '{"why": "pitch"}');
+create function pg_temp.aside(p_who text) returns text language sql as $$ select string_agg(concat_ws('|', r ->> 'why', nullif(r ->> 'body', '')), ', ' order by r ->> 'why') from jsonb_array_elements(pg_temp.d(p_who, 'staff_read', 'mail_aside') -> 'rows') r where r ->> 'from' in ('ib-bank@example.test', 'ib-lost@example.test') $$;
+create function pg_temp.customer(p_who text, p_id text) returns text language sql as $$ select pg_temp.say(p_who, 'staff_do', 'mail_customer', jsonb_build_object('id', (select id from app.inbound_mail where message_id = p_id))) $$;
+select test.eq('only an Admin reads them in the inbox', pg_temp.find('admin', 'ibis bank') || ' ' || pg_temp.all_of('ibis bank') || ' ' || pg_temp.say('support', 'staff_read', 'inbox', jsonb_build_object('what', 'thread', 'c', (select conv from app.inbound_mail where message_id = '<ib6>'))),
+  'ib-bank@example.test support: trust_safety: finance: marketing: That conversation was not found.');
+select test.eq('the list of Support has the reasons, and no words of the bank', pg_temp.aside('support'), 'bank, pitch|Ibis newsletter idea (old words)');
+select test.eq('the other roles have no list and no button', pg_temp.say('marketing', 'staff_read', 'mail_aside', '{}') || pg_temp.customer('trust_safety', '<ib7>'), 'Your role cannot do this.Your role cannot do this.');
+select test.eq('This is a customer: a lead with their words, in the inbox of Support, and a second press is refused', (pg_temp.customer('support', '<ib7>')::jsonb ->> 'ok') || ' ' || pg_temp.find('support', 'ibis newsletter idea') || ' ' || pg_temp.customer('support', '<ib7>'),
+  'true ib-lost@example.test|waits That email is with the team already.');
+select test.eq('one lead', (select count(*) from app.lead where email = 'ib-lost@example.test'), 1::bigint);
+select test.eq('the bank has nobody to answer', pg_temp.customer('admin', '<ib6>'), 'Nobody can be answered at that address.');
+select test.eq('in the log once', (select count(*) from app.audit_log where actor = test.id('ib:support')::text and (action = 'mail.customer' or subject = 'mail_customer')), 1::bigint);
+
+-- ---- slow pages: one To do for Admin with the page to open, by the limits in Settings
+insert into app.page_time (at, route, ms) select '2027-01-05 15:00+00', '/staff/ibis', 5000 from generate_series(1, 5);
+set role service_role;
+select test.eq('five slow openings are one slow page', app.slow_pages_tick('2027-01-06 12:00+00'), 1);
+reset role;
+select test.eq('Admin gets one To do', (select string_agg(concat_ws('|', title, role, url), ' ') from app.todo where source = 'slow_pages'), 'Slow staff pages on Jan 5: /staff/ibis 5.0 s (opened 5 times)|admin|/admin/health');
+update app.setting set value = '6' where key = 'slow_page_seconds';
+insert into app.page_time (at, route, ms) select '2027-01-06 15:00+00', '/staff/ibis', 5000 from generate_series(1, 5);
+select test.eq('not with a limit of 6 seconds', app.slow_pages_tick('2027-01-07 12:00+00'), 0);
+update app.setting set value = '4' where key = 'slow_page_seconds';
+update app.todo set done_at = now() where source = 'slow_pages';
 
 -- ---- the number in the menu is that of the list, for every role; one thread is the same alone as in the whole
 select app.inbox_wait_fill();

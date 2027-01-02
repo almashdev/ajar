@@ -4,6 +4,8 @@ import { appUrl } from '@/lib/env';
 import { mailAddress } from '@/server/legal';
 import { unsubscribeUrl } from '@/server/unsub';
 import { renderEmail, type MailBrand } from '@/emails/templates';
+import { needsFacts, rentalId, withFacts, type RentalFacts } from '@/emails/facts';
+import { paymentsReady } from '@/integrations/payments';
 
 // Queue a notice. Every email is rendered in the Ajar theme and written to the outbox (the minute tick sends it); a
 // member also gets it as an update on their account page, and the codes the urgent setting names also go by text on
@@ -22,10 +24,14 @@ async function mailBrand(code: string, data: Record<string, unknown>): Promise<M
   const id = typeof data.request_id === 'string' ? data.request_id : typeof data.id === 'string' ? data.id : null;
   return id && /^[0-9a-f-]{36}$/.test(id) ? api<MailBrand | null>('email_brand', { request_id: id }).catch(() => null) : null;
 }
-export async function sendEmail(code: string, to: string | string[] | null | undefined, data: Record<string, unknown>): Promise<boolean> {
+/** When the item is due back and the deposit that is really held (src/emails/facts.ts). */
+const facts = async (code: string, data: Record<string, unknown>): Promise<Record<string, unknown>> =>
+  withFacts(code, data, needsFacts(code, data) ? await api<RentalFacts | null>('rental_facts', { id: rentalId(data) }).catch(() => null) : null, !paymentsReady());
+export async function sendEmail(code: string, to: string | string[] | null | undefined, given: Record<string, unknown>): Promise<boolean> {
   const list = [...new Set((Array.isArray(to) ? to : [to]).filter((x): x is string => typeof x === 'string' && x.includes('@')))];
   if (!list.length) return false;
   try {
+    const data = await facts(code, given);
     const brand = await mailBrand(code, data);
     const r = renderEmail(code, data, brand?.origin ?? appUrl(), brand, await mailAddress());
     const q = await api<{ queued?: number; digest?: number }>('notify', { rows: list.map((addr) => ({ from_name: brand?.name ?? null, to: addr, subject: r.subject, html: r.html, text: r.text, category: r.category, unsubscribe_url: r.unsubscribe_url, code, note: r.note, link: PRIVATE_LINK.test(code) ? null : r.link, sms: r.sms })) });

@@ -1,6 +1,7 @@
--- 0273 One inbox (almash REQ-150): website chat, emails to our desks, contact forms and missed calls of one person in one conversation, who
+-- 0281 One inbox (almash REQ-150): website chat, emails to our desks, contact forms and missed calls of one person in one conversation, who
 -- waits on top, tied to the member, the lead and the rentals. Staff answer there or email a member from the account page; the answer comes
 -- back to the same conversation. Kit template inbox, then the parts that are ours (marked "Ajar"). Messages between renters and listers stay on their rentals.
+-- Also: emails that were set aside get a page with "This is a customer" (kit mail-aside), and slow staff pages are told once a day (kit slow-pages).
 -- locks-ok: lead_email_sent holds only emails staff typed by hand, a few hundred rows at most, and the words come from indexed notes
 -- Test: db/tests/99_zzzzzzzzzzzzzzzzzzzzzzzzzzz_inbox.sql
 -- Put at the top of any migration that changes a function in place. Migrations are history (spec section 4): an applied
@@ -70,7 +71,7 @@ grant select on app.inbox_wait to service_role;
 
 -- answers: the email of ours this one answers. automated: a machine sent it (an out of office answer). words: what they wrote now, without the quoted rest
 alter table app.inbound_mail add column if not exists lead_id uuid references app.lead (id) on delete cascade, add column if not exists why text check (length(why) <= 40),
-  add column answers uuid, add column automated boolean not null default false, add column words text check (length(words) <= 20000),
+  add column answers uuid, add column automated boolean not null default false, add column if not exists words text check (length(words) <= 20000),
   add column conv text generated always as (case when proven then 'mail:' else 'mailx:' end || md5(from_address)) stored;
 create index if not exists inbound_mail_lead on app.inbound_mail (lead_id);
 create index inbound_mail_conv on app.inbound_mail (conv, received_at desc);
@@ -110,6 +111,8 @@ create function app._inbox_joined() returns table (conv text, parent text) langu
 create function app._inbox_card(p_person text) returns jsonb language sql stable set search_path = app, pg_temp as $$ select null::jsonb $$;
 -- may this person read a conversation of this customer and this lead (either may be null)
 create function app._inbox_sees(p_staff uuid, p_person text, p_lead text) returns boolean language sql stable set search_path = app, pg_temp as $$ select exists (select 1 from app.staff s where s.id = p_staff) $$;
+-- and what was set aside (sign-in codes, bank notices, advertising) and belongs to nobody: for a business that keeps it from some roles
+create function app._inbox_sees_aside(p_staff uuid) returns boolean language sql stable set search_path = app, pg_temp as $$ select true $$;
 -- and answer it: p_what is chat, email, text or link
 create function app._inbox_can(p_staff uuid, p_what text, p_person text, p_lead text) returns boolean language sql stable set search_path = app, pg_temp as $$ select app._inbox_sees(p_staff, p_person, p_lead) $$;
 -- customers and leads by name, address or number: key is the key of the person, or lead:<id>
@@ -143,10 +146,11 @@ create function app._inbox_chat_lines(p_convs text[]) returns setof app.inbox_li
     from app.chat_message m left join app.staff s on s.id = m.staff_id
    where m.conversation_id = any (select substr(c, 6)::uuid from unnest(p_convs) c where c like 'chat:%') and (m.sender <> 'system' or m.staff_id is not null) $$;
 create function app._inbox_chat_read(p_staff uuid, p_chat text) returns void language sql set search_path = app, pg_temp as $$ select app.chat_thread(p_staff, jsonb_build_object('id', p_chat)) $$;
--- p_do: reply or take. An answer opens a closed chat again
+-- p_do: reply, take or release. An answer opens a closed chat again. Take also takes it from a colleague, as the button says
 create function app._inbox_chat_do(p_staff uuid, p_chat text, p_do text, p_body text) returns void language plpgsql set search_path = app, pg_temp as $$
 begin
-  if p_do = 'take' and not exists (select 1 from app.chat_conversation where id = p_chat::uuid and status = 'waiting') then return; end if;
+  if p_do = 'take' then update app.chat_conversation set assigned_to = p_staff where id = p_chat::uuid and status = 'human' and assigned_to is distinct from p_staff; end if;
+  if p_do in ('take', 'release') and not exists (select 1 from app.chat_conversation where id = p_chat::uuid and (p_do = 'take' and status = 'waiting' or p_do = 'release' and status = 'human' and assigned_to = p_staff)) then return; end if;
   if exists (select 1 from app.chat_conversation where id = p_chat::uuid and status = 'closed') then perform app.chat_staff_do(p_staff, 'reopen', jsonb_build_object('id', p_chat)); end if;
   perform app.chat_staff_do(p_staff, p_do, jsonb_build_object('id', p_chat, 'body', p_body));
 end $$;
@@ -262,7 +266,8 @@ language sql stable set search_path = app, pg_temp as $$
               (array_agg(a.email order by a.last_at desc) filter (where a.email is not null))[1] as email, (array_agg(a.phone order by a.last_at desc) filter (where a.phone is not null))[1] as phone,
               max(a.last_at) as last_at, (array_agg(a.words order by a.last_at desc))[1] as words, (array_agg(a.ours_last order by a.last_at desc))[1] as ours_last, max(a.in_at) as in_at, max(a.out_at) as out_at, max(a.done_at) as done_at,
               max(a.seen_at) as seen_at, (array_agg(a.assigned_to) filter (where a.assigned_to is not null))[1] as assigned_to, bool_or(a.apart) as apart, bool_and(a.aside) as aside
-            from unnest(p_rows) a where app._inbox_sees(p_staff, case when app._inbox_is_person(a.key) then a.key end, a.sees) group by a.key) t
+            from unnest(p_rows) a where app._inbox_sees(p_staff, case when app._inbox_is_person(a.key) then a.key end, a.sees)
+              and (not a.aside or a.sees is not null or app._inbox_is_person(a.key) or app._inbox_sees_aside(p_staff)) group by a.key) t
     cross join lateral (select t.in_at is not null and t.in_at > coalesce(greatest(t.out_at, t.done_at), '-infinity') as waits) w $$;
 
 -- whom a thread of nobody may belong to: an answer from another address than we wrote to, or the address or number they gave
@@ -291,8 +296,8 @@ create function app._inbox_to(p_conv text, p_rows app.inbox_at[]) returns text l
   select lower(btrim(case when app._inbox_is_person(p_conv) then app._inbox_card(p_conv) ->> 'email' else (select r.email from unnest(p_rows) r where r.conv = p_conv and r.email is not null
     order by p_conv like 'lead:%' and r.channel = 'form' desc, r.channel = 'email' desc, r.last_at desc limit 1) end)) $$;
 
--- the ways this thread can be answered: [{channel, id, to}]. Email: id is what app.lead_email_send takes, in the conversation their newest
--- email is in; without one that of the newest form or chat, and last the address of the customer. Our own messages never decide it
+-- the ways this thread can be answered: [{channel, id, to}]. Email: id is what app.lead_email_send takes, in the conversation they
+-- wrote in last with an address (an email, a form or a chat), and last the address of the customer. Our own messages never decide it
 create function app._inbox_ways(p_staff uuid, p_key text, p_rows app.inbox_at[]) returns jsonb language sql stable set search_path = app, pg_temp as $$
   with a as materialized (select x.*, case when app._inbox_is_person(x.key) then x.key end as person from unnest(p_rows) x where x.key = p_key),
   w as (
@@ -301,7 +306,7 @@ create function app._inbox_ways(p_staff uuid, p_key text, p_rows app.inbox_at[])
     union all (select 'email', case when e.conv like 'lead:%' then substr(e.conv, 6) else 'inbox:' || e.conv end, t."to", e.last_at from (
         select a.conv, a.last_at, case when a.channel = 'email' then 1 else 2 end as n, case when a.channel = 'email' then a.last_at else coalesce(a.in_at, a.last_at) end as wrote_at from a where a.email is not null and app._inbox_can(p_staff, 'email', a.person, a.lead)
         union all select p_key, null, 3, null where app._inbox_is_person(p_key) and app._inbox_can(p_staff, 'email', p_key, null)) e
-      cross join lateral (select app._inbox_to(e.conv, p_rows) as "to") t where t."to" is not null order by e.n, e.wrote_at desc limit 1))
+      cross join lateral (select app._inbox_to(e.conv, p_rows) as "to") t where t."to" is not null order by e.wrote_at desc nulls last, e.n limit 1))
   select coalesce(jsonb_agg(jsonb_build_object('channel', w.channel, 'id', w.id, 'to', w."to") order by w.last_at desc nulls last), '[]') from w $$;
 
 create function app._inbox_row(t record) returns jsonb language plpgsql stable set search_path = app, pg_temp as $$
@@ -350,7 +355,7 @@ begin
   select array_agg(a), min(a.key) into v_all, v_key from app._inbox_thread(coalesce(p ->> 'c', p ->> 'person')) a;
   if v_key is null and v_what = 'history' and app._inbox_is_person(p ->> 'person') then v_key := p ->> 'person'; end if;
   v_person := case when app._inbox_is_person(v_key) then v_key end;
-  select coalesce(array_agg(distinct a.conv), '{}'), max(a.lead) into v_convs, v_lead from unnest(v_all) a where app._inbox_sees(p_staff, v_person, a.sees);
+  select coalesce(array_agg(distinct a.conv), '{}'), max(a.lead) into v_convs, v_lead from unnest(v_all) a where app._inbox_sees(p_staff, v_person, a.sees) and (not a.aside or a.sees is not null or v_person is not null or app._inbox_sees_aside(p_staff));
   if v_key is null or (v_convs = '{}' and not (v_what = 'history' and app._inbox_sees(p_staff, v_person, null))) then raise exception 'That conversation was not found.' using errcode = 'P0001'; end if;
 
   if v_what = 'history' then
@@ -437,7 +442,8 @@ begin
   if p_staff is null or app._inbox_agent(p_staff) then raise exception 'The inbox is for people.' using errcode = '42501'; end if;
   select array_agg(a), min(a.key) into v_rows, v_key from app._inbox_thread(coalesce(p ->> 'conv', p ->> 'c')) a;
   v_person := case when app._inbox_is_person(v_key) then v_key end;
-  select array_agg(distinct a.conv), max(a.lead) into v_convs, v_lead from unnest(v_rows) a where (p ->> 'conv' is null or a.conv = p ->> 'conv') and app._inbox_sees(p_staff, v_person, a.sees);
+  select array_agg(distinct a.conv), max(a.lead) into v_convs, v_lead from unnest(v_rows) a where (p ->> 'conv' is null or a.conv = p ->> 'conv') and app._inbox_sees(p_staff, v_person, a.sees)
+    and (not a.aside or a.sees is not null or v_person is not null or app._inbox_sees_aside(p_staff));
   if v_convs is null then raise exception 'That conversation was not found.' using errcode = 'P0001'; end if;
   if v_do in ('link', 'unlink') then
     if not app._inbox_can(p_staff, 'link', v_person, v_lead) then raise exception 'You can read this conversation, not change it.' using errcode = '42501'; end if;
@@ -464,7 +470,9 @@ begin
     when 'take' then
       update app.inbox_state set assigned_to = p_staff where conv = any (v_convs);
       for v_chat in select substr(c, 6) from unnest(v_convs) c where c like 'chat:%' loop perform app._inbox_chat_do(p_staff, v_chat, 'take', null); end loop;
-    when 'release' then update app.inbox_state set assigned_to = null where conv = any (v_convs);
+    when 'release' then
+      update app.inbox_state set assigned_to = null where conv = any (v_convs);
+      for v_chat in select substr(c, 6) from unnest(v_convs) c where c like 'chat:%' loop perform app._inbox_chat_do(p_staff, v_chat, 'release', null); end loop;
     when 'done' then
       -- a message that came in while they read still waits
       v_seen := least(coalesce((p ->> 'at')::timestamptz, now()), now());
@@ -604,7 +612,7 @@ end $$;
 create or replace function app.inbound_mail_clean() returns integer
 language sql security definer set search_path = app, pg_temp as $$
   with d as (delete from app.inbound_mail m where m.status = 'system' and m.received_at < now() - interval '30 days' or m.status in ('waiting', 'set aside') and m.received_at < now() - interval '180 days'
-      and not exists (select 1 from app.inbox_state s where s.conv = m.conv and s.link_to is not null) and not exists (select 1 from app._inbox_mails() x where x.id = m.id and (x.home <> m.conv or x.parent is not null)) returning 1) select count(*)::int from d $$;
+      and not exists (select 1 from app.inbox_state s where s.conv = m.conv and s.link_to is not null) and m.id not in (select x.id from app._inbox_mails() x join app.inbound_mail y on y.id = x.id where x.home <> y.conv or x.parent is not null) returning 1) select count(*)::int from d $$;
 
 do $$
 declare f regprocedure;
@@ -664,6 +672,9 @@ begin
     else return false;
   end case;
 end $$;
+-- what was set aside and belongs to nobody (bank notices, sign-in codes, advertising): Admin only. Support has the list Set aside on Leads,
+-- where the words of a code or of the bank do not stand
+create or replace function app._inbox_sees_aside(p_staff uuid) returns boolean language sql stable set search_path = app, pg_temp as $$ select coalesce(app._inbox_role(p_staff) = 'admin', false) $$;
 -- Finance reads. The website chat is answered by who has the Live chat page
 create or replace function app._inbox_can(p_staff uuid, p_what text, p_person text, p_lead text) returns boolean language sql stable set search_path = app, pg_temp as $$
   select app._inbox_sees(p_staff, p_person, p_lead) and app._inbox_area(p_staff, 'users', true) and case app._inbox_role(p_staff)
@@ -671,8 +682,8 @@ create or replace function app._inbox_can(p_staff uuid, p_what text, p_person te
     when 'trust_safety' then p_what in ('email', 'link') when 'marketing' then p_what in ('email', 'link') else false end $$;
 -- Trust and Safety reads the chat of a member, and does not mark it read or take it for those who answer there
 create or replace function app._inbox_chat_read(p_staff uuid, p_chat text) returns void language plpgsql set search_path = app, pg_temp as $$ begin if app._inbox_can(p_staff, 'chat', null, null) then perform app.chat_thread(p_staff, jsonb_build_object('id', p_chat)); end if; end $$;
-select pg_temp.patch_fn('app._inbox_chat_do(uuid, text, text, text)'::regprocedure, $o$  if p_do = 'take' and not exists ($o$, $n$  if p_do = 'take' and not app._inbox_can(p_staff, 'chat', null, null) then return; end if;
-  if p_do = 'take' and not exists ($n$);
+select pg_temp.patch_fn('app._inbox_chat_do(uuid, text, text, text)'::regprocedure, $o$  if p_do = 'take' then update$o$, $n$  if p_do in ('take', 'release') and not app._inbox_can(p_staff, 'chat', null, null) then return; end if;
+  if p_do = 'take' then update$n$);
 create or replace function app._inbox_find(p_text text) returns table (key text, label text, detail text) language sql stable set search_path = app, pg_temp as $$
   with q as (select '%' || replace(replace(replace(p_text, '\', '\\'), '%', '\%'), '_', '\_') || '%' as t, nullif(right(regexp_replace(p_text, '\D', '', 'g'), 10), '') as n)
   (select a.id::text, a.name, a.email from app.account a, q where a.deleted_at is null and app._inbox_role(app.me()) is distinct from 'marketing'
@@ -741,7 +752,7 @@ delete from app.reply_channel where channel = 'email';
 -- kept as long as before: 30 days what a machine sent, 180 days the rest, but longer when it is part of a conversation of ours
 create or replace function app.inbound_mail_clean() returns integer language sql security definer set search_path = app, pg_temp as $$
   with d as (delete from app.inbound_mail m where m.created_at < now() - case m.status when 'system' then interval '30 days' else interval '180 days' end
-      and not exists (select 1 from app.inbox_state s where s.conv = m.conv and s.link_to is not null) and not exists (select 1 from app._inbox_mails() x where x.id = m.id and (x.home not in (m.conv, coalesce('lead:' || m.lead_id, '')) or x.parent is not null)) returning 1) select count(*)::int from d $$;
+      and not exists (select 1 from app.inbox_state s where s.conv = m.conv and s.link_to is not null) and m.id not in (select x.id from app._inbox_mails() x join app.inbound_mail y on y.id = x.id where x.home not in (y.conv, coalesce('lead:' || y.lead_id, '')) or x.parent is not null) returning 1) select count(*)::int from d $$;
 -- a deleted account takes its emails away, and our answers in the notes
 select pg_temp.patch_fn('app.account_erase(uuid)'::regprocedure, $o$  update app.listing set status = 'archived'$o$, $n$  delete from app.lead_note n using app.lead l, app.account a where a.id = p_account and n.lead_id = l.id and n.body like 'Emailed: %' and (l.account_id = a.id or l.email = lower(a.email));
   perform app.inbox_forget(a.email, a.id::text, (select array_agg(l.id::text) from app.lead l where l.account_id = a.id)) from app.account a where a.id = p_account;
@@ -761,7 +772,151 @@ end $$;
 -- the server hands in an email itself; everything else goes through the door
 grant execute on function app.inbox_mail_in(jsonb) to service_role;
 
+-- Emails that were set aside stand on a page, and a person can say "This is a customer" (REQ-150): a customer put there by mistake was lost.
+-- Apply after mail-answer.sql.tmpl, with pg_temp.patch_fn (patch-fn.sql.tmpl) in front. It uses the brand's own app._mail_people and
+-- app._mail_lead; there is nothing to write again. The page: src/mail-in/MailAside.tsx.
+
+-- what they wrote now, without the earlier emails quoted below it: kept when the email comes in, so the lead never holds the quoted rest
+alter table app.inbound_mail add column if not exists words text check (length(words) <= 20000);
+select pg_temp.patch_fn('app._mail_desk(text,jsonb)'::regprocedure, $o$  perform app.inbound_mail_clean();
+$o$, $n$  perform app.inbound_mail_clean();
+  update app.inbound_mail set words = case when v_why = 'code' then null else left(nullif(btrim(p ->> 'words'), ''), 20000) end where id = m.id;
+$n$);
+
+-- app.inbound_mail_list('aside'): what was set aside and what a machine sent, newest first, fifty at a time, each with its reason
+select pg_temp.patch_fn('app._mail_row(app.inbound_mail)'::regprocedure, $o$'status', m.status,$o$, $n$'status', m.status, 'why', m.why,$n$);
+select pg_temp.patch_fn('app.inbound_mail_list(text,timestamptz)'::regprocedure, $o$where status = p_status and$o$, $n$where (status = p_status or p_status = 'aside' and status in ('set aside', 'system')) and$n$);
+
+-- "too many in a day" stops two machines that answer each other. It never stops a person who read the email
+select pg_temp.patch_fn('app._mail_desk(text,jsonb)'::regprocedure, $o$if v_today >= 20 then$o$, $n$if v_today >= 20 and p ->> 'by_person' is distinct from 'yes' then$n$);
+
+-- "This is a customer": the email goes on as if it had just come in, by the same function: a lead with the same note, and the same answer.
+-- p: id, words. Once only: the row is locked, and an email that has its lead is refused. An email from before its words were kept changes
+-- nothing and answers { ok: false, cut: <the whole text> }: passMailOn (src/mail-in/aside.ts) cuts the quoted rest as the intake does and asks again.
+create function app.inbound_mail_customer(p jsonb, p_staff uuid) returns jsonb
+language plpgsql security definer set search_path = app, pg_temp as $$
+declare m app.inbound_mail; v_lead uuid; v_words text;
+begin
+  if not exists (select 1 from app.staff where id = p_staff and active) then raise exception 'You do not have access.' using errcode = '42501'; end if;
+  select * into m from app.inbound_mail where id = (p ->> 'id')::uuid for update;
+  if not found then raise exception 'There is no such email.' using errcode = 'P0002'; end if;
+  if m.lead_id is not null or m.status not in ('set aside', 'system') then raise exception 'That email is with the team already.' using errcode = '22023'; end if;
+  if m.why in ('code', 'bank') then raise exception 'Nobody can be answered at that address.' using errcode = '22023'; end if;
+  v_words := coalesce(m.words, nullif(btrim(p ->> 'words'), ''));
+  if v_words is null and btrim(m.body) <> '' then return jsonb_build_object('ok', false, 'cut', m.body); end if;
+  -- it counts as an email of now: the hour a colleague gets for it, and the day it is cleared, start here. The day it was sent stays
+  update app.inbound_mail set status = 'filed', why = null, how = 'by a person', filed_by = p_staff, filed_at = now(), created_at = now(),
+         person = (select case when count(distinct x.person) = 1 then min(x.person) end from app._mail_people(m.from_address) x) where id = m.id;
+  perform app._mail_desk(m.message_id, jsonb_build_object('body', m.body, 'words', v_words, 'by_person', 'yes'));
+  select lead_id into v_lead from app.inbound_mail where id = m.id;
+  if v_lead is null then raise exception 'That did not work. Try again.' using errcode = 'P0001'; end if;
+  insert into app.audit_log (actor, action, subject, detail) values (p_staff::text, 'mail.customer', m.id::text, jsonb_build_object('lead', v_lead, 'why', m.why));
+  return jsonb_build_object('ok', true, 'lead', v_lead);
+end $$;
+revoke all on function app.inbound_mail_customer(jsonb, uuid) from public, anon, authenticated;
+grant execute on function app.inbound_mail_customer(jsonb, uuid) to service_role;
+
+-- Slow staff pages (REQ-150): how long each page took to open, by its pattern and nothing else: no person, no number of a record, no search.
+-- Once a day one To do names the slowest pages of the day before. Apply after alerts.sql.tmpl.
+-- The server's side: src/page-time. Kept seven days.
+create table app.page_time (
+  id    bigint generated always as identity primary key,
+  at    timestamptz not null default now(),
+  route text not null check (route ~ '^/[A-Za-z0-9/_.\[\]-]{1,119}$'),
+  ms    integer not null check (ms between 0 and 600000)
+);
+create index page_time_at on app.page_time (at);
+-- the days that were looked at, with the pages that were slow: a day is never told twice
+create table app.page_time_day (
+  day   date primary key,
+  pages jsonb not null,
+  at    timestamptz not null default now()
+);
+alter table app.page_time enable row level security;
+alter table app.page_time_day enable row level security;
+revoke all on app.page_time, app.page_time_day from public, anon, authenticated;
+grant select on app.page_time, app.page_time_day to service_role;
+
+-- ---- the business writes these again (same signatures)
+-- from how many milliseconds a page is slow, and how many openings it needs. Read them from the settings table, for instance slow_page_seconds (4)
+create function app._slow_pages_rule() returns table (limit_ms integer, openings integer)
+language sql stable set search_path = app, pg_temp as $$ select 4000, 5 $$;
+-- a new To do for an Admin. Its source is slow_pages
+create function app._slow_pages_todo(p_title text) returns void
+language sql security definer set search_path = app, pg_temp as $$ insert into app.todo (title, priority, source) values (p_title, 2, 'slow_pages') $$;
+
+-- p: [{route, ms}], at most 1000 in one call. What is no route or no time is left out.
+create function app.page_time_add(p jsonb) returns integer
+language plpgsql security definer set search_path = app, pg_temp as $$
+declare n integer;
+begin
+  insert into app.page_time (route, ms)
+  select x ->> 'route', least((x ->> 'ms')::numeric, 600000)::integer
+    from (select x from jsonb_array_elements(case when jsonb_typeof(p) = 'array' then p else '[]' end) x limit 1000) q
+   where x ->> 'route' ~ '^/[A-Za-z0-9/_.\[\]-]{1,119}$' and case when jsonb_typeof(x -> 'ms') = 'number' then (x ->> 'ms')::numeric >= 0 else false end;
+  get diagnostics n = row_count;
+  return n;
+end $$;
+
+-- The job, every hour: looks once at the day before. A page is slow when a quarter of its openings took longer than the limit, so one cold
+-- start does not count. While the last To do is open it gets the new words: there is never a second one. Answers how many pages were slow.
+create function app.slow_pages_tick(p_now timestamptz default now()) returns integer
+language plpgsql security definer set search_path = app, pg_temp as $$
+declare v_day date := (p_now at time zone 'America/Toronto')::date - 1; v_pages jsonb; v_title text; r record;
+begin
+  select * into r from app._slow_pages_rule();
+  select coalesce(jsonb_agg(jsonb_build_object('route', q.route, 'ms', q.ms, 'openings', q.n) order by q.ms desc, q.route), '[]') into v_pages
+    from (select t.route, count(*) as n, round(percentile_cont(0.75) within group (order by t.ms))::integer as ms from app.page_time t
+           where t.at >= v_day::timestamp at time zone 'America/Toronto' and t.at < (v_day + 1)::timestamp at time zone 'America/Toronto'
+           group by t.route having count(*) >= r.openings) q where q.ms > r.limit_ms;
+  insert into app.page_time_day (day, pages) values (v_day, v_pages) on conflict (day) do nothing;
+  if not found then return 0; end if;
+  delete from app.page_time where at < p_now - interval '7 days';
+  delete from app.page_time_day where day < v_day - 30;
+  if v_pages = '[]' then return 0; end if;
+  select left(format('Slow staff pages on %s: %s', to_char(v_day, 'Mon FMDD'), string_agg(format('%s %s s (opened %s times)', x ->> 'route', round((x ->> 'ms')::numeric / 1000, 1), x ->> 'openings'), ', ' order by n)), 200)
+    into v_title from jsonb_array_elements(v_pages) with ordinality y(x, n) where n <= 3;
+  update app.todo set title = v_title where source = 'slow_pages' and done_at is null;
+  if not found then perform app._slow_pages_todo(v_title); end if;
+  return jsonb_array_length(v_pages);
+end $$;
+
+do $$
+declare f regprocedure;
+begin
+  for f in select p.oid::regprocedure from pg_proc p where p.pronamespace = 'app'::regnamespace and p.proname in ('_slow_pages_rule', '_slow_pages_todo', 'page_time_add', 'slow_pages_tick') loop
+    execute format('revoke all on function %s from public, anon, authenticated', f);
+    -- a business that pins what the server may call keeps only page_time_add and slow_pages_tick
+    execute format('grant execute on function %s to service_role', f);
+  end loop;
+end $$;
+
+-- ---- Ajar: set aside mail and slow pages
+-- the list for who works all leads, with no words of a sign-in code or of the bank for anybody
+create function app.d_mail_aside(p jsonb) returns jsonb language sql stable security definer set search_path = app, pg_temp as $$
+  select r || jsonb_build_object('rows', (select coalesce(jsonb_agg(case when x ->> 'why' in ('code', 'bank') then x || '{"body": ""}' else x end order by n), '[]') from jsonb_array_elements(r -> 'rows') with ordinality y(x, n)))
+    from app.inbound_mail_list('aside', nullif(p ->> 'before', '')::timestamptz) r $$;
+create function app.d_mail_customer(p jsonb) returns jsonb language sql security definer set search_path = app, pg_temp as $$ select app.inbound_mail_customer(p, app.me()) $$;
+revoke all on function app.d_mail_aside(jsonb), app.d_mail_customer(jsonb) from public, anon, authenticated;
+grant execute on function app.d_mail_aside(jsonb), app.d_mail_customer(jsonb) to service_role;
+insert into app.door_allow (call, name) values ('staff_read', 'mail_aside'), ('staff_do', 'mail_customer');
+insert into app.door_role (name, roles) values ('mail_aside', '{support}'), ('mail_customer', '{support}');
+insert into app.door_area (name, area) values ('mail_aside', 'users'), ('mail_customer', 'users');
+-- it writes its own line in the log
+select pg_temp.patch_fn('app.audit_skips(text)'::regprocedure, $o$'inbox_do')$o$, $n$'inbox_do', 'mail_customer')$n$);
+revoke all on function app.inbound_mail_customer(jsonb, uuid) from service_role;
+
+insert into app.setting (key, value, label, grp, is_public) values
+  ('slow_page_seconds', '4', 'Slow staff pages: seconds from which an opening counts as slow', 'health', false),
+  ('slow_page_openings', '5', 'Slow staff pages: openings in a day a page needs before it is told', 'health', false);
+insert into app.todo_rule (src, role, admin_only, url) values ('slow_pages', 'admin', 'Only an Admin sees the site health page.', '/admin/health');
+create or replace function app._slow_pages_rule() returns table (limit_ms integer, openings integer) language sql stable set search_path = app, pg_temp as $$
+  select greatest(coalesce(app.setting_int('slow_page_seconds'), 4), 1) * 1000, greatest(coalesce(app.setting_int('slow_page_openings'), 5), 1) $$;
+create or replace function app._slow_pages_todo(p_title text) returns void language sql security definer set search_path = app, pg_temp as $$
+  insert into app.todo (title, priority, source, role, url) values (p_title, 2, 'slow_pages', 'admin', '/admin/health') $$;
+revoke all on function app._slow_pages_rule(), app._slow_pages_todo(text) from service_role;
+
 -- conversations older than a week do not wait on the first day
 select app.inbox_start();
 
-update app.schema_marker set version = 273, applied_at = now();
+update app.schema_marker set version = 281, applied_at = now();

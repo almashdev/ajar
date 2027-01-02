@@ -14,7 +14,7 @@ export default async function Alerts() {
     <>
       <h1>Alerts</h1>
       <AppAlertsCard />
-      {rows.some((a) => !a.read_at) ? <Do name="alert_read" label="Mark all as read" variant="ghost sm" /> : null}
+      {rows.some((a) => !a.read_at) ? <div className="alerts-all"><Do name="alert_read" label="Mark all as read" variant="ghost sm" /></div> : null}
       <OpenedSeen cards={groupPerson(rows).map((g) => g.lines.map((l) => l.id))} seen={seeAlerts}><AlertList items={rows} empty="No alerts. Quiet is good." acts={(g) => (g.unread ? <Do name="alert_read" values={{ ids: g.lines.map((l) => l.id).join(',') }} label="Mark read" variant="ghost sm" /> : <span className="small muted">Read</span>)} /></OpenedSeen>
     </>
   );

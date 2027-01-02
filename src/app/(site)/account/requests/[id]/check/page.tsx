@@ -1,3 +1,4 @@
+import { stop } from '@almash/kit/time';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { privateMeta } from '@/features/account/AuthShell';
@@ -25,7 +26,7 @@ export default async function CheckPage({ params, searchParams }: P) {
   const stage = sp.stage === 'return' ? 'return' : 'pickup';
   let h: H;
   try { h = await api<H>('handover_get', { account_id: a.id, id, stage, unit: sp.unit ?? '' }); }
-  catch (e) { return <div className="wrap narrow acct-page"><p><Link href={`/account/requests/${id}`}>Back to the rental</Link></p><h1>{STAGE[stage]} check</h1><Notice kind="bad">{said(e)}</Notice></div>; }
+  catch (e) { return <div className="wrap narrow acct-page"><p><Link href="/account">Back to my account</Link></p><h1>{STAGE[stage]} check</h1><Notice kind="bad">{said(e)}</Notice></div>; }
   const m = h.mine; const done = !!m.completed_at;
   // is the renter ready? Read before the item changes hands (REQ-112)
   const ready = stage === 'pickup' && !done ? await api<Ready | null>('rental_ready', { account_id: a.id, id }).catch(() => null) : null;
@@ -36,7 +37,7 @@ export default async function CheckPage({ params, searchParams }: P) {
       <p className="muted">Checklist: {m.checklist}. {m.by_role === 'lister' ? `Finishing it marks the item as ${stage === 'pickup' ? 'picked up' : 'returned'}.` : 'Your own record of the item, kept with the rental.'} Photos are seen only by the two of you and our Trust and Safety team.</p>
       {ready ? <div style={{ marginBottom: 20 }} data-testid="ready"><GoodToGo lines={ready.lines.map((l) => (l.href?.startsWith('#') ? { ...l, href: `/account/requests/${id}${l.href}` } : l))} what="the pickup" /></div> : null}
       {h.last && !m.photos.length ? <section className="card stack" aria-labelledby="last-h" style={{ marginBottom: 20 }} data-testid="last-return"><h2 id="last-h" style={{ marginTop: 0 }}>Still like at the last return?</h2>
-        <p className="small muted">Your check of {when(h.last.at)}. If the item still looks like this, use these photos and answers. If not, take your own below.</p>
+        <p className="small muted">Your check of {stop(when(h.last.at))} If the item still looks like this, use these photos and answers. If not, take your own below.</p>
         <div className="row">{h.last.photos.map((ph) => <img key={ph.key} src={media(ph.key)} alt={`${m.items[ph.item]?.label ?? 'The item'}, at the last return`} width={120} height={90} loading="lazy" style={{ objectFit: 'cover' }} />)}</div>
         <Form action={handoverFromLast} submit="This is accurate" busyText="Adding"><input type="hidden" name="id" value={id} /></Form></section> : null}
       {!done ? <section className="card stack" aria-labelledby="ph-h" style={{ marginBottom: 20 }}><h2 id="ph-h" style={{ marginTop: 0 }}>1. Take the photos</h2><p className="small muted">Choose several at once, or take them here. They are sent while you carry on. Take them together, before the item changes hands.</p>

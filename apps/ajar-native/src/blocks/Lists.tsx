@@ -83,7 +83,7 @@ export function Cards({ title, more, rail, cards: first, next, go }: { title?: s
   return (
     <View style={{ gap: space.m }}>
       {title ? <Head title={title} more={more} go={go} /> : null}
-      {rail ? <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -space.l }} contentContainerStyle={{ paddingHorizontal: space.l, gap: space.m }}>{cards.map((x) => <CardFace key={x.to} x={x} go={go} width={Math.min(280, Math.round(168 * Math.max(1, fontScale)))} />)}</ScrollView>
+      {rail ? <ScrollView horizontal keyboardShouldPersistTaps="handled" showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -space.l }} contentContainerStyle={{ paddingHorizontal: space.l, gap: space.m }}>{cards.map((x) => <CardFace key={x.to} x={x} go={go} width={Math.min(280, Math.round(168 * Math.max(1, fontScale)))} />)}</ScrollView>
         : <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginHorizontal: -space.s, rowGap: space.l }}>{cards.map((x, i) => <View key={`${x.to}-${i}`} style={{ width: `${100 / across}%`, paddingHorizontal: space.s }}><CardFace x={x} go={go} width="100%" /></View>)}</View>}
       {next ? <View ref={end} collapsable={false} style={{ minHeight: 1 }}>{state === 'busy' || auto ? <Quiet>Loading more</Quiet> : further ? <Button kind="quiet" title={state === 'failed' ? 'That did not load. Try again' : 'Show more'} onPress={() => void load()} /> : null}</View> : null}
     </View>
@@ -112,7 +112,7 @@ export function Gallery({ photos, ratio, go }: { photos: Array<{ src: string; al
   const back = () => { setAsking(false); if (box) strip.current?.scrollTo({ x: w * (Math.max(1, Math.floor(box.rules.free)) - 1), animated: true }); };
   return (
     <View onLayout={(e) => setW(e.nativeEvent.layout.width)} style={{ gap: space.s }}>
-      <ScrollView horizontal pagingEnabled showsHorizontalScrollIndicator={false} scrollEventThrottle={32} onScroll={(e) => { if (w) seen(Math.max(0, Math.min(photos.length - 1, Math.round(e.nativeEvent.contentOffset.x / w)))); }} ref={strip}>
+      <ScrollView horizontal keyboardShouldPersistTaps="handled" pagingEnabled showsHorizontalScrollIndicator={false} scrollEventThrottle={32} onScroll={(e) => { if (w) seen(Math.max(0, Math.min(photos.length - 1, Math.round(e.nativeEvent.contentOffset.x / w)))); }} ref={strip}>
         {w ? photos.map((p, i) => <View key={i} style={{ width: w }}>{gated && photoLocked(i, photos.length, box.rules) ? <View style={{ aspectRatio: ratio, backgroundColor: c.surface, borderRadius: radius.outer }} /> : <Photo uri={p.src} alt={`${p.alt} (${i + 1} of ${photos.length})`} ratio={ratio} />}</View>) : null}
       </ScrollView>
       <View accessible={false} style={{ flexDirection: 'row', justifyContent: 'center', gap: 6 }}>{photos.slice(0, 12).map((_, i) => <View key={i} style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: i === at ? c.ink : c.line }} />)}</View>
@@ -125,7 +125,7 @@ export function Gallery({ photos, ratio, go }: { photos: Array<{ src: string; al
 export function Chips({ items, go }: { items: Array<{ label: string; to: string; on?: boolean }>; go: Go }) {
   // a few stay in view, a label longer than the phone wraps inside its button; many slide sideways
   if (items.length <= 4) return <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.s }}>{items.map((x) => <View key={x.to} style={{ maxWidth: '100%' }}><Button kind={x.on ? 'primary' : 'quiet'} title={x.label} onPress={() => go(x.to)} /></View>)}</View>;
-  return <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -space.l }} contentContainerStyle={{ paddingHorizontal: space.l, gap: space.s }}>{items.map((x) => <Button key={x.to} kind={x.on ? 'primary' : 'quiet'} title={x.label} onPress={() => go(x.to)} />)}</ScrollView>;
+  return <ScrollView horizontal keyboardShouldPersistTaps="handled" showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -space.l }} contentContainerStyle={{ paddingHorizontal: space.l, gap: space.s }}>{items.map((x) => <Button key={x.to} kind={x.on ? 'primary' : 'quiet'} title={x.label} onPress={() => go(x.to)} />)}</ScrollView>;
 }
 export type Stat = { label: string; value: string; unit?: string; tone?: 'ok' | 'warn' | 'bad' | 'accent' };
 /** Figures in an even grid, two across on a phone. */
