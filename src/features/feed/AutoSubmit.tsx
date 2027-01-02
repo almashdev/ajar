@@ -11,6 +11,7 @@ export function AutoSubmit({ form }: { form: string }) {
     const key = (e: KeyboardEvent) => { if (e.key === 'Escape') for (const d of open()) { d.open = false; d.querySelector('summary')?.focus(); } };
     const press = (e: MouseEvent) => {
       const t = e.target as Element, close = t.closest('[data-close]');
+      if (t.closest('.df-pop, .df-scrim')) return; // the calendar is drawn beside the page, and belongs to the panel
       for (const d of open()) if (close ? d.contains(close) : t === d || !d.contains(t)) { d.open = false; if (close) d.querySelector('summary')?.focus(); }
     };
     f?.addEventListener('change', go); f?.addEventListener('formdata', tidy); document.addEventListener('keydown', key); document.addEventListener('click', press);

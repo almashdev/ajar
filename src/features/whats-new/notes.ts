@@ -14,6 +14,11 @@ export const STAFF_NOTES: StaffNote[] = [
       'Admin: the Admin agent is now a desk of Gordon. It answers, adds a note, gives a lead to a person and closes a To do. Approvals, refunds and access stay with you.',
       'Admin: What we tell customers, on Agents setup, lists what the agents learned from your answers. You say what the website may use.'
     ] },
+  { release: 'p2027-01-02-today-screen', date: '2027-01-02', summary: 'A new Today screen, and one calendar for days.',
+    items: [
+      'Today: the greeting shows how many things need you, with your most used pages and the figures right under it. Press a line to open it.',
+      'Days on the site and in your account are picked from one calendar. You can still type a day as 2027-01-18.'
+    ] },
   { release: 'p2027-01-02-hottest-leads', date: '2027-01-02', summary: 'Leads come hottest first, with the reason.', roles: ['admin', 'support', 'marketing'],
     items: ['Leads: the person to contact now is at the top, and the line under the name says why. Choose Newest first under Order for the old order. It works on the website and in the app.'] },
   { release: 'p2027-01-02-team-message', date: '2027-01-02', summary: 'Answer inside a renter and lister conversation.', roles: ['admin', 'support', 'trust_safety'],

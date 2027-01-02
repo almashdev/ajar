@@ -17,8 +17,8 @@ async function request(browser: Browser, viewport: ViewportSize | null, slug: st
   const { c, p } = await as(browser, viewport, S.renter);
   await p.goto(`${S.base}/listing/${slug}`);
   const form = p.getByTestId('request-form');
-  await form.getByLabel(/first day/i).fill(day(from));
-  await form.getByLabel(/last day/i).fill(day(to));
+  await form.getByRole('textbox', { name: /first day/i }).fill(day(from));
+  await form.getByRole('textbox', { name: /last day/i }).fill(day(to));
   await form.getByLabel(/message/i).fill('For a weekend project.');
   await form.getByRole('button', { name: 'Send rent request' }).click();
   await expect(p).toHaveURL(/\/account\/requests\//);

@@ -1,3 +1,4 @@
+import { DateField } from '@almash/kit/ui/date-field';
 import { privateMeta } from '@/features/account/AuthShell';
 import { api } from '@/lib/db/repo';
 import { day, endSentence } from '@/lib/format';
@@ -33,7 +34,7 @@ export default async function MyId() {
         <PhotoForm what="id" group="id" label="Your ID" href="/account/id" keep={false} submit="Send for checking" testId="id-submit" className="stack"
           needs={[{ item: 'front', have: saved('front') ? 1 : 0, min: 1, words: 'Add a photo of your ID.' }, ...(s.selfie ? [{ item: 'selfie', have: saved('selfie') ? 1 : 0, min: 1, words: 'Add a selfie holding your ID.' }] : [])]}>
           <div className="row"><label className="field"><span>Kind of ID</span><select name="doc_kind" defaultValue={kept?.doc_kind ?? 'drivers_licence'}><option value="drivers_licence">Driver&rsquo;s licence</option><option value="passport">Passport</option><option value="id_card">ID card</option></select></label>
-            <label className="field"><span>Expiry date (as on the ID)</span><input type="date" name="expires_on" defaultValue={kept?.expires_on ?? ''} /></label></div>
+            <label className="field"><span>Expiry date (as on the ID)</span><DateField name="expires_on" defaultValue={kept?.expires_on ?? ''} /></label></div>
         </PhotoForm>
         <p className="small muted">Use a clear photo with all four corners. The selfie shows your face and the same ID.</p>
       </div> : null}
