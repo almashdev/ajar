@@ -3642,6 +3642,7 @@ export interface SourceClaimMail {
   complained_at: string | null;
   page_sure: string | null;
   proof: unknown | null;
+  ask_token: string | null;
 }
 
 export interface SourceItem {

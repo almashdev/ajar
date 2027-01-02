@@ -1,4 +1,4 @@
--- 0281_alert_rows: every alert, To do and notice opens the exact row it is about (platform REQ-156). See docs/changes.
+-- 0282_alert_rows: every alert, To do and notice opens the exact row it is about (platform REQ-156). See docs/changes.
 create function pg_temp.patch_fn(p_sig regprocedure, p_old text, p_new text) returns void
 language plpgsql as $$
 declare
@@ -62,4 +62,4 @@ update app.todo t set url = split_part(t.url, '#', 1) || case when t.url like '%
   from (values ('lister', '/staff/listers'), ('listing', '/staff/listings'), ('refund_returned', '/staff/money'), ('dispute', '/staff/money'), ('refund', '/staff/approvals'), ('privacy', '/staff/privacy'), ('catalog', '/staff/catalog'), ('fx', '/staff/currencies'), ('oversold', '/staff/sales'), ('sale-refund', '/staff/sales'), ('sale-stuck', '/staff/sales'), ('sale-return', '/staff/sales'), ('company', '/staff/companies'), ('company_invoice', '/staff/companies'), ('id', '/staff/id-checks'), ('chase', '/staff/sourcing'), ('shop-note', '/staff/sourcing'), ('etransfer', '/staff/money'), ('shop-claim-undone', '/staff/sourcing#claims'), ('paid_for_nothing', '/staff/money'), ('book', '/staff/sourcing')) v(made_for, page)
  where t.done_at is null and t.url = v.page and split_part(t.subject, ':', 1) = v.made_for and split_part(t.subject, ':', 2) not in ('', 'unproven');
 
-update app.schema_marker set version = 281, applied_at = now();
+update app.schema_marker set version = 282, applied_at = now();
