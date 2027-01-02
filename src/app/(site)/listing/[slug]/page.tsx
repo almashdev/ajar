@@ -134,7 +134,7 @@ export default async function ListingPage({ params, searchParams }: P) {
             <table className="spec"><tbody>{getItRows({ place: l.place, handoff: l.handoff, currency: cur }).map(([k, v]) => <tr key={k}><th scope="row">{k}</th><td>{v}</td></tr>)}</tbody></table>
             {l.area ? <AreaMap lat={Number(l.area.lat)} lng={Number(l.area.lng)} tiles={setting(b, 'map_tiles_url', '')} label={`Map of ${l.place}. The exact place is shared once a rental is booked.`} /> : null}</section>
           {rents ? <section id="protection" className="lp-sec" aria-labelledby="prot-h"><h2 id="prot-h">Deposit and cancelling</h2>
-            <p>{l.deposit_cents ? <><strong>{money(l.deposit_cents, cur)} deposit hold.</strong> It is a hold on your card, not a charge, and goes away after the return.</> : <strong>No deposit hold.</strong>}</p>
+            <p>{l.deposit_cents ? <><strong>{money(l.deposit_cents, cur)} deposit hold.</strong> When you pay by card it is a hold on that card, not a charge, and goes away after the return.</> : <strong>No deposit hold.</strong>}</p>
             <Protection cents={l.deposit_cents} currency={cur} />
             <h3>If you cancel</h3><ul className="lp-list">{cancelLines(setting(b, 'cancel_full_refund_hours', 48), setting(b, 'cancel_late_refund_percent', 50)).map((x) => <li key={x}>{x}</li>)}</ul>
             <p className="small"><Link href="/cancellation-policy">Read the cancellation policy</Link></p></section> : null}

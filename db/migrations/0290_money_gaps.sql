@@ -283,6 +283,7 @@ select pg_temp.patch_fn('app.d_payment_fix(jsonb)'::regprocedure, $o$set status 
     elsif v_k = 'AJV' then update app.invoice set status = 'void', void_why = v_why where number = b.reference and status = 'sent';$n$);
 
 -- ================================================================== a reported e-Transfer that is not found
+-- locks-ok: payment_request holds a few hundred rows, and what is put in hand_payout below is one row for each payout Finance made by hand
 alter table app.payment_request add column chased_at timestamptz;
 create function app.etransfer_chase() returns jsonb language plpgsql security definer set search_path = app, pg_temp as $$
 declare f record; v_out jsonb := '[]'; v_days integer := greatest(coalesce(app.setting_int('etransfer_chase_days'), 2), 1); v_mail boolean := coalesce(app.setting_bool('etransfer_chase_on'), false);

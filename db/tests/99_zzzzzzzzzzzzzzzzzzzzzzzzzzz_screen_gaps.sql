@@ -28,7 +28,7 @@ create function pg_temp.mail(p_to text, p_code text, p_id uuid default test.id('
 declare v jsonb;
 begin
   perform app.api('notify', jsonb_build_object('rows', jsonb_build_array(jsonb_build_object('to', p_to, 'subject', 'S', 'html', 'H', 'text', 'T', 'category', 'transactional', 'code', p_code, 'request_id', p_id, 'request_url', 'https://ajar.example.test/account/requests/' || p_id))));
-  select coalesce(invite, '{}') into v from app.notification_outbox where to_address = p_to order by ctid desc limit 1;
+  select coalesce(invite, '{}') into v from app.notification_outbox where to_address = p_to order by created_at desc, ctid desc limit 1;
   return v;
 end $$;
 select test.eq('a request that is not booked carries no invite', pg_temp.mail('sg-ray@example.test', 'rent_request_accepted'), '{}'::jsonb);

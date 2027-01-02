@@ -19,7 +19,7 @@ export function BuyBox({ slug, sale, currency, live, mine, about }: { slug: stri
             {sale.left > 1 ? <label className="field"><span>How many</span><input type="number" name="qty" min={1} max={Math.min(sale.left, 100)} defaultValue={1} inputMode="numeric" /><small>{sale.left} left.</small></label> : <p className="small muted">The last one.</p>}
           </Form>
         ) : null}
-      <p className="small muted">Pay by card on Ajar. The seller hands it over in the pickup area or ships it, and you arrange it through Ajar messages.</p>
+      <p className="small muted">You pay Ajar, by Interac e-Transfer or by card, whichever the payment page offers. The seller hands it over in the pickup area or ships it, and you arrange it through Ajar messages.</p>
     </div>
   );
 }

@@ -42,7 +42,7 @@ sort: 12
 ## Rent an item {#rent}
 1. Open a listing and choose the days (or the hours, when the lister rents by the hour). One tap on **Tomorrow**, **This weekend**, **Next weekend** or **A week** fills both days. The full price, with the service fee, shows before you send.
 2. Write a message to the lister and press **Send rent request**. On an instant-book listing choose **Book instantly** (accepted at once) or **Request to book** (the lister answers), then press the button with the same words.
-3. When the lister accepts, press **Sign and pay**. Read the rental terms, type your full name, tick the box and press **Sign and continue to payment**. Then pay by card on the same page. A deposit hold may be placed on your card the morning of pickup and is released after the return.
+3. When the lister accepts, press **Sign and pay**. Read the rental terms, type your full name, tick the box and press **Sign and continue to payment**. Then pay on the same page, by Interac e-Transfer or by card, whichever it offers. When you pay by card, a deposit hold may be placed on it the morning of pickup and is released after the return.
 4. If the lister offers other days or another price, press **Accept the offer** or **Decline**. The lister can change the offer while it waits: you get an email, and only the last offer counts. We remind you before an offer runs out. A request that ended without a rental has **Ask again**.
 5. On the day, press **Mark as picked up**. After the rental, leave a review and press **Send my review**.
 6. When your days are taken, the form shows **The nearest available days**: press one to choose it. Under **Available on your days** you find similar items that are available.
@@ -384,7 +384,7 @@ Each listing page shows **Your steps to go live**: every step, whose turn it is 
 > blurb: Buy instead of rent, with a return window on regular sales.
 
 1. Some listings show **For sale** or **Also for sale** with a price to buy. Clearance items show the old price too. You can also open **Buy from listers** at the bottom of any page.
-2. Press **Buy**, choose how many and pay by card on Ajar. The seller is told at once.
+2. Press **Buy**, choose how many and pay on Ajar. The seller is told at once.
 3. Agree the pickup or shipping in the messages on **My orders**. Phone numbers and emails stay private.
 4. The seller hands it over within the handover days. If they do not, you can cancel for a full refund.
 5. Not right? On a regular sale, press **Ask to return it** within the return window after handover. You get a full refund once the seller confirms it came back. Clearance items are final sale.

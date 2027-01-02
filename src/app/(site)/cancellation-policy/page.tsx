@@ -21,7 +21,7 @@ export default async function Cancellation() {
       <h2>If the lister cancels</h2>
       <p>You get a full refund, including the service fee.</p>
       <h2>The deposit</h2>
-      <p>A deposit is a hold on your card, not a charge. It is released after the item is returned and checked.</p>
+      <p>When you pay by card, a deposit is a hold on that card, not a charge. It is released after the item is returned and checked.</p>
       <h2>How to cancel</h2>
       <p>Open the request from your <Link href="/account">account</Link> and choose cancel. Refunds return to the card you paid with. Questions? <Link href="/contact">Contact the team</Link> or read the <Link href="/faq">questions and answers</Link>.</p>
     </Page>
