@@ -2,7 +2,7 @@ import 'server-only';
 import { cache } from 'react';
 import { cookies, headers } from 'next/headers';
 import { redirect } from 'next/navigation';
-import { open, cookieName, standing, type StaffSession, type CheckReply } from '@almash/kit/src/sso/session.ts';
+import { open, cookieName, standing, SESSION_LIFETIME_S, type StaffSession, type CheckReply } from '@almash/kit/src/sso/session.ts';
 import type { DoorCall } from '@almash/kit/src/db/door.ts';
 import { api, door, Refusal } from '@/lib/db/repo';
 import { roleOpens, ROLE_NAME } from '@/features/staff/menu';
@@ -16,7 +16,10 @@ import { appCall } from '@/server/app-context';
 export const HUB_ROLE_MAP: Record<string, string> = { admin: 'admin', service: 'support', field: 'trust_safety', finance: 'finance', sales: 'marketing' };
 export const ROLES = ['admin', 'support', 'trust_safety', 'finance', 'marketing'] as const;
 export const ROLE_WORDS = ROLE_NAME;
-export interface Staff { id: string; role: string; name: string; owner: boolean; sid: string; grace: boolean }
+export interface Staff { id: string; role: string; name: string; owner: boolean; sid: string; began: string; grace: boolean }
+
+/** When this session was made: an ending from a later moment ends it (0297). */
+export const startedAt = (s: StaffSession) => new Date((s.exp - SESSION_LIFETIME_S) * 1000).toISOString();
 
 const checked = new Map<string, { at: number; ok: boolean }>();
 async function hubSays(s: StaffSession): Promise<boolean | undefined> {
@@ -37,7 +40,7 @@ export const currentStaff = cache(async (): Promise<Staff | null> => {
   const raw = app ? app.staff : (await cookies()).get(cookieName(SLUG))?.value;
   const s = await open(raw, required('SESSION_SECRET'));
   if (!s) return null;
-  const gate = await api<{ revoked: boolean; active: boolean; role: string | null; name: string | null; owner: boolean }>('staff_gate', { sid: s.sid, staff_id: s.staff_id });
+  const gate = await api<{ revoked: boolean; active: boolean; role: string | null; name: string | null; owner: boolean }>('staff_gate', { sid: s.sid, staff_id: s.staff_id, started: startedAt(s) });
   if (gate.revoked || !gate.active || !gate.role) return null;
   const nowS = Math.floor(Date.now() / 1000);
   let st = standing(s, false, nowS);
@@ -48,7 +51,7 @@ export const currentStaff = cache(async (): Promise<Staff | null> => {
     if (ok === undefined) { st = standing(s, false, nowS, false); if (st.state === 'ended') return null; grace = true; }
   }
   if (st.state === 'ended') return null;
-  return { id: s.staff_id, role: gate.owner ? 'admin' : gate.role, name: gate.name ?? 'Staff', owner: gate.owner, sid: s.sid, grace };
+  return { id: s.staff_id, role: gate.owner ? 'admin' : gate.role, name: gate.name ?? 'Staff', owner: gate.owner, sid: s.sid, began: startedAt(s), grace };
 });
 // A page this person's role does not open goes to Today, which says in plain words who opens it. The path is the one being
 // shown (src/proxy.ts writes x-path); the phone app has its own check in mobile-views/staff/kit.ts.

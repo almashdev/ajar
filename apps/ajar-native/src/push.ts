@@ -3,6 +3,7 @@ import * as SecureStore from 'expo-secure-store';
 import * as Device from 'expo-device';
 import { getInitialNotification, getMessaging, getToken, onMessage, onNotificationOpenedApp, onTokenRefresh, registerDeviceForRemoteMessages } from '@react-native-firebase/messaging';
 import { alertPath } from './alerts';
+import { theme } from './theme';
 import { api, platform } from './session';
 
 // Phone alerts: the site sends through Firebase Cloud Messaging on both platforms (@almash/kit/push; iPhone through
@@ -15,7 +16,7 @@ export async function fcmToken(): Promise<string> {
   return getToken(getMessaging());
 }
 // The site sends every alert to this Android channel (@almash/kit/push); without it Android shows them quietly under "Miscellaneous".
-const channel = () => (platform === 'android' ? Notifications.setNotificationChannelAsync('alerts', { name: 'Rentals and messages', importance: Notifications.AndroidImportance.HIGH, lightColor: '#E8A33D' }) : Promise.resolve(null));
+const channel = () => (platform === 'android' ? Notifications.setNotificationChannelAsync('alerts', { name: 'Rentals and messages', importance: Notifications.AndroidImportance.HIGH, lightColor: theme.light.accent }) : Promise.resolve(null));
 /** The number on the app's icon: updates not read yet. */
 export const setBadge = (n: number) => { Notifications.setBadgeCountAsync(n).catch(() => {}); };
 /** Opens the page of a tapped alert, whether it opened the app, brought it back, or arrived while it was open. */

@@ -27,6 +27,7 @@ export function Panel({ open, onClose, title, tall, children }: { open: boolean;
   const { c, reduce } = useTheme();
   const inset = useSafeAreaInsets();
   return (
+    // style-allow: none when Reduce Motion is on
     <Modal visible={open} transparent animationType={reduce ? 'none' : 'slide'} onRequestClose={onClose} supportedOrientations={['portrait', 'landscape']}>
       <View style={{ flex: 1, justifyContent: 'flex-end', alignItems: 'center', backgroundColor: 'rgba(0,0,0,0.4)' }}>
         <Pressable accessibilityLabel="Close" style={{ position: 'absolute', top: 0, bottom: 0, left: 0, right: 0 }} onPress={onClose} />

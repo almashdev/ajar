@@ -47,10 +47,10 @@ function CardFace({ x, go, width }: { x: Card; go: Go; width: number | `${number
     <Pressy role="link" label={[x.price && [x.price, x.unit].filter(Boolean).join(' '), x.title, ...x.lines, x.tag].filter(Boolean).join('. ')} onPress={() => go(x.to)} style={{ width }}>
       <View style={{ gap: 2 }}>
         <View>{x.image ? <Photo uri={x.image} alt={x.alt ?? x.title} ratio={shape} /> : <View style={{ aspectRatio: shape, borderRadius: radius.inner, backgroundColor: c.surface, alignItems: 'center', justifyContent: 'center' }}><Icon name="bag" color={c.text2} size={32} /></View>}
-          {x.tag ? <Text numberOfLines={1} maxFontSizeMultiplier={1.2} style={{ position: 'absolute', maxWidth: '94%', left: space.xs, bottom: space.xs, overflow: 'hidden', borderRadius: 4, paddingHorizontal: 6, paddingVertical: 2, fontSize: 11, backgroundColor: c.card, color: c.text2 }}>{x.tag}</Text> : null}</View>
+          {x.tag ? <Text numberOfLines={1} maxFontSizeMultiplier={1.2} style={{ position: 'absolute', maxWidth: '94%', left: space.xs, bottom: space.xs, overflow: 'hidden', borderRadius: 4, paddingHorizontal: 6, paddingVertical: 2, fontSize: type.small, backgroundColor: c.card, color: c.text2 }}>{x.tag}</Text> : null}</View>
         {x.price ? <Text style={{ color: c.text, fontSize: type.body, fontWeight: '700', marginTop: space.xs }}>{x.price}{x.unit ? <Text style={{ fontSize: type.small, fontWeight: '400', color: c.text2 }}> {x.unit}</Text> : null}</Text> : null}
         <Text numberOfLines={x.price ? 2 : undefined} style={x.price ? { color: c.text, fontSize: type.small, lineHeight: 18 } : { color: c.text, fontSize: type.body, fontWeight: '600', marginTop: space.xs }}>{x.title}</Text>
-        {x.lines.map((l, i) => <Text key={i} numberOfLines={x.price ? 1 : undefined} style={{ color: i || x.price ? c.text2 : c.text, fontSize: x.price ? 12 : type.small }}>{l}</Text>)}
+        {x.lines.map((l, i) => <Text key={i} numberOfLines={x.price ? 1 : undefined} style={{ color: i || x.price ? c.text2 : c.text, fontSize: type.small }}>{l}</Text>)}
       </View>
     </Pressy>
   );
@@ -178,7 +178,7 @@ export function Tiles({ title, items, go }: { title: string; items: Array<{ id: 
           <Pressy key={x.id} role="link" label={x.label} onPress={() => go(x.to)} style={{ width: `${100 / across}%` }}>
             <View style={{ alignItems: 'center', gap: space.xs, paddingHorizontal: 2 }}>
               <View style={{ width: 60, height: 60, borderRadius: radius.outer, backgroundColor: c.surface, alignItems: 'center', justifyContent: 'center' }}><Icon name={hasIcon(x.id) ? x.id : 'bag'} color={c.ink} size={28} /></View>
-              <Text maxFontSizeMultiplier={1.3} style={{ color: c.text, fontSize: 12, lineHeight: 15, textAlign: 'center' }}>{x.label}</Text>
+              <Text maxFontSizeMultiplier={1.3} style={{ color: c.text, fontSize: type.small, lineHeight: 16, textAlign: 'center' }}>{x.label}</Text>
             </View>
           </Pressy>))}
       </View>

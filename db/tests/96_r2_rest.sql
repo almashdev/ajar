@@ -95,6 +95,13 @@ select test.eq('with texts off, no text', (app.api('notify', jsonb_build_object(
 update app.setting set value = 'true' where key = 'texts_urgent_on';
 select test.eq('the text queue hands out each text once', jsonb_array_length(app.api('text_due')), 1);
 select test.eq('and nothing more', jsonb_array_length(app.api('text_due')), 0);
+-- 0296: a long text ends with a whole sentence and keeps its link; one that cannot fit is not sent, the email still is
+select app.api('notify', jsonb_build_object('rows', jsonb_build_array(
+  jsonb_build_object('to', 'shoprenter@example.test', 'subject', 'Card declined', 'html', 'x', 'text', 'x', 'code', 'renter_payment_failed', 'sms', 'Ajar: your payment did not go through. ' || repeat('Please use another card for it. ', 12) || 'Pay here: https://example.test/p/1'),
+  jsonb_build_object('to', 'shoprenter@example.test', 'subject', 'Card declined', 'html', 'x', 'text', 'x', 'code', 'renter_payment_failed', 'sms', repeat('a', 400))))) as nt2 \gset
+select test.eq('two emails, one text', (:'nt2'::jsonb ->> 'queued') || ' ' || (:'nt2'::jsonb ->> 'texts'), '2 1');
+select test.ok('at most 300 letters, whole sentences, with the link (app.text_fit)', (select length(body) <= 300 and body ~ '^Ajar: your payment did not go through\. (Please use another card for it\. )+Pay here: https://example\.test/p/1$' from app.text_outbox where body like 'Ajar: your payment did not go through%'));
+delete from app.text_outbox where body like 'Ajar: your payment did not go through%';
 
 -- ------------------------------------------------------------------ the shop page (YP-05)
 select app.api('shop_save', jsonb_build_object('account_id', :'lister', 'handle', 'sams-gear', 'name', 'Sam''s gear', 'bio', 'Camping and tools for weekend projects across the GTA.', 'place_id', 'toronto'));

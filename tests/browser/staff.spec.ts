@@ -82,16 +82,19 @@ test('Search Console: connect in test mode, the next tick brings the figures', a
   await expect(page.getByRole('cell', { name: '/rent/tools' }).first()).toBeVisible();
 });
 test('site health shows the jobs after a tick', async ({ page }) => {
-  // the seeded holds were never at the card company, so one that an earlier test lets go cannot go back there
+  // the seeded holds were never at the card company, so one that an earlier test lets go cannot go back there: out of sight for this
+  // one run, and back after it (the deposit tests need them)
   const sql = postgres(process.env.DATABASE_URL!, { max: 1, onnotice: () => {} });
-  await sql`update app.payment set status = 'released' where kind = 'hold' and status = 'authorized' and intent_id like 'int_hold_%'`;
-  await sql.end();
-  await signInStaff(page, '/admin/health');
-  await tick(page);
-  await page.reload();
-  await expect(page.getByRole('cell', { name: 'outbox' })).toBeVisible();
-  expect(await page.locator('main .note.bad').allInnerTexts(), 'nothing needs attention').toEqual([]);
-  await expect(page.getByText('Every check passes.')).toBeVisible();
+  const seeded = (from: string, to: string) => sql`update app.payment set status = ${to} where kind = 'hold' and status = ${from} and intent_id like 'int_hold_%'`;
+  await seeded('authorized', 'released');
+  try {
+    await signInStaff(page, '/admin/health');
+    await tick(page);
+    await page.reload();
+    await expect(page.getByRole('cell', { name: 'outbox' })).toBeVisible();
+    expect(await page.locator('main .note.bad').allInnerTexts(), 'nothing needs attention').toEqual([]);
+    await expect(page.getByText('Every check passes.')).toBeVisible();
+  } finally { await seeded('released', 'authorized'); await sql.end(); }
 });
 test('Marketing copy for a listing: a short title is refused in plain words, a good one is saved', async ({ page }) => {
   await signInStaff(page, '/staff/listings?status=published');

@@ -1,5 +1,6 @@
 import { createInternalHandler, healthPayload, ApiFailure, REQUIRED_ACTIONS, type Route, type RouteContext } from '@almash/kit/src/internal/handler.ts';
 import { decodeCursor, page } from '@almash/kit/src/internal/envelope.ts';
+import { staffRoutes } from '@almash/kit/src/internal/staff-routes.ts';
 import { textStopsRoute } from '@almash/kit/src/comms/text-stops.ts';
 import { APPROVAL_ACTIONS, bridgeFailure, parseApprovalAction, parseDoorCall } from '@almash/kit/src/internal/bridge.ts';
 import { api, Refusal } from '@/lib/db/repo';
@@ -7,7 +8,7 @@ import { env, SLUG } from '@/lib/env';
 import { SCHEMA_MARKER } from '@/lib/schema-marker';
 import { hubKeys } from '@/integrations/hub';
 import { liveMap } from '@/server/live-map';
-import { ROLES, ROLE_WORDS } from '@/server/staff';
+import { HUB_ROLE_MAP, ROLES, ROLE_WORDS } from '@/server/staff';
 
 // The hub contract, v1 (orders kind `rental`). The kit checks the signature, the actor, the rate limit and the
 // envelope; each route here is one read model in the database (app.api int_*), one query per list.
@@ -103,8 +104,13 @@ const routes: Record<string, Route> = {
   // the hub's own Live map: every business on one map, for its Admins (REQ-112)
   'GET /live-map': { actor: true, roles: ['admin'], async handle() { return { data: await liveMap.hub() }; } },
   'GET /staff': { async handle(c) { return { data: (await api<Row[]>('int_staff', { limit: c.limit })).slice(0, c.limit), next_cursor: null }; } },
-  'POST /staff/sync': { async handle(c) { try { return { data: await api<Row>('int_staff_sync', (c.body ?? {}) as Row) }; } catch (e) { return refusal(e); } } },
-  'POST /staff/revoke': { async handle(c) { return { data: await api<Row>('int_revoke', (c.body ?? {}) as Row) }; } },
+  // the hub's list of staff (kit internal/staff-routes.ts): who is staff here, and which sessions end (REQ-150)
+  ...staffRoutes({
+    mv: async (id) => (await api<{ mv: number | null }>('int_staff_mv', { staff_id: id })).mv,
+    save: (p) => api('int_staff_sync', { ...p, role: p.role && (HUB_ROLE_MAP[p.role] ?? p.role) }),
+    endPerson: (id, before) => api('int_revoke', { staff_id: id, before: before?.toISOString() ?? null }),
+    endSession: (sid) => api('int_revoke', { sid })
+  }),
   // the shared line's whole STOP list: those people get no marketing email here either (REQ-132)
   'POST /comms/stops': textStopsRoute((numbers) => api('text_stops_set', { numbers })),
   // the hub's admin bridge (kit internal/bridge.ts): approvals, and this business's own door for the names it lists

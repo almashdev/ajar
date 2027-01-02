@@ -18,7 +18,7 @@ export const fields = (body: Record<string, unknown>): Record<string, unknown> =
 
 /** The path and query a signed file link covers, without the signature's own parts, in one fixed order. */
 export function canonicalFilePath(u: URL): string {
-  const q = new URLSearchParams([...u.searchParams].filter(([k]) => !['st', 'sid', 'exp', 'sig', 'fn'].includes(k)).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))).toString();
+  const q = new URLSearchParams([...u.searchParams].filter(([k]) => !['st', 'sid', 'began', 'exp', 'sig', 'fn'].includes(k)).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))).toString();
   return `${u.pathname}${q ? `?${q}` : ''}`;
 }
 /** A file name the phone can keep: letters, digits, dot, dash and underscore only, with the given extension. */

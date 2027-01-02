@@ -546,7 +546,7 @@ try {
   ok('a forged staff cookie is refused', [302, 307].includes((await get('/staff', { cookie: staffCookie.slice(0, -6) + 'AAAAAA' })).status));
   await api('int_revoke', { staff_id: ADMIN.id });
   ok('a hub revoke ends the staff session at once', [302, 307].includes((await get('/staff', { cookie: staffCookie })).status));
-  await sql`delete from app.revoked_sessions where sid = ${'staff:' + ADMIN.id}`;
+  await sql`update app.staff set sessions_from = null where id = ${ADMIN.id}`;
 
   // --- the hub contract and the shared phone line
   const signed = (path) => fetch(BASE + path, { headers: signRequest({ keyId: KEY.id, secret: KEY.secret, method: 'GET', pathAndQuery: path }) });
@@ -848,7 +848,6 @@ try {
       ok('a visitor cannot register a phone', (await m('POST', 'push', { body: { token: phone.token } })).status === 401);
     }
     ok('staff sign out revokes it', (await m('POST', 'auth/staff/sign-out', { token: staffToken, body: {} })).status === 200 && !(await m('GET', 'session', { token: staffToken })).data.roles.includes('staff'));
-    await sql`delete from app.revoked_sessions where sid like 'staff:%'`;
 
     // the customer portal in the app: every account screen, ownership, messages, privacy, deletion, files and the money rule
     const listerToken = randomBytes(32).toString('base64url');

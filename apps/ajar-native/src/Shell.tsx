@@ -8,7 +8,7 @@ import { Icon } from './icons';
 import { onTab, setTabs, takeTab } from './nav';
 import { portalsFor } from './portals';
 import { Pressy, useTheme } from './ui';
-import { HIT, space } from './theme';
+import { HIT, space, type } from './theme';
 import { TabShown, ViewScreen } from './ViewScreen';
 
 // The app's frame: the portals of this person and the tabs of the open one, along the bottom on a phone and down the side
@@ -40,9 +40,9 @@ export function Shell({ roles, unread, people }: { roles: string[]; unread: numb
         <View accessibilityState={{ selected: on }} style={{ minHeight: HIT + 8, alignItems: 'center', justifyContent: 'center', gap: 2, paddingVertical: side ? space.m : 0 }}>
           <View>
             <Icon name={t.icon} color={on ? c.ink : c.text2} width={on ? 2.3 : 1.7} />
-            {n ? <View style={{ position: 'absolute', top: -4, left: 14, minWidth: 18, height: 18, borderRadius: 9, paddingHorizontal: 4, backgroundColor: c.bad, alignItems: 'center', justifyContent: 'center' }}><Text maxFontSizeMultiplier={1} style={{ color: '#FFFFFF', fontSize: 11, fontWeight: '700' }}>{n > 99 ? '99' : n}</Text></View> : null}
+            {n ? <View style={{ position: 'absolute', top: -4, left: 14, minWidth: 18, height: 18, borderRadius: 9, paddingHorizontal: 4, backgroundColor: c.bad, alignItems: 'center', justifyContent: 'center' }}><Text maxFontSizeMultiplier={1} style={{ color: c.onInk, fontSize: type.small, lineHeight: 18, fontWeight: '700' }}>{n > 99 ? '99' : n}</Text></View> : null}
           </View>
-          <Text maxFontSizeMultiplier={1.2} style={{ color: on ? c.ink : c.text2, fontSize: 12, fontWeight: on ? '700' : '500' }}>{t.label}</Text>
+          <Text maxFontSizeMultiplier={1.2} style={{ color: on ? c.ink : c.text2, fontSize: type.small, fontWeight: on ? '700' : '500' }}>{t.label}</Text>
         </View>
       </Pressy>);
   });

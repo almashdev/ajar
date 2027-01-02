@@ -24,9 +24,30 @@ select test.ok('with the open items for the pop-up', jsonb_array_length(app.api(
 select test.ok('an unknown number is found nowhere', app.api('int_customer', '{"phone": "+14165550000"}') is null);
 select test.ok('the phone lookup uses the index', (select count(*) from pg_indexes where schemaname = 'app' and indexname in ('account_phone', 'lead_phone')) = 2);
 select test.lives('staff sync adds a person', $$select app.api('int_staff_sync', '{"staff_id": "11111111-1111-4111-8111-111111111111", "email": "new@example.test", "name": "New", "role": "finance", "status": "active"}')$$);
-select test.throws('with a role this business knows', $$select app.api('int_staff_sync', '{"staff_id": "11111111-1111-4111-8111-111111111112", "email": "n2@example.test", "name": "N", "role": "wizard"}')$$, 'not known');
+select app.api('int_staff_sync', '{"staff_id": "11111111-1111-4111-8111-111111111112", "email": "n2@example.test", "name": "N", "role": "wizard", "status": "active"}');
+select test.ok('a role this business does not know opens nothing', not (app.api('staff_gate', '{"sid": "s", "staff_id": "11111111-1111-4111-8111-111111111112"}') ->> 'active')::boolean);
 select app.api('int_staff_sync', '{"staff_id": "11111111-1111-4111-8111-111111111111", "email": "new@example.test", "name": "New", "role": "finance", "status": "ended"}');
 select test.ok('ended removes access and revokes sessions', (app.api('staff_gate', '{"sid": "s", "staff_id": "11111111-1111-4111-8111-111111111111"}') ->> 'revoked')::boolean);
+-- staff access follows the hub's list (0297)
+\set lee '11111111-1111-4111-8111-111111111111'
+create function pg_temp.gate(p_start timestamptz) returns boolean language sql as $$ select not (g ->> 'revoked')::boolean and (g ->> 'active')::boolean from app.api('staff_gate', jsonb_build_object('sid', 's', 'staff_id', '11111111-1111-4111-8111-111111111111', 'started', p_start)) g $$;
+create function pg_temp.hub(p_mv integer, p_status text) returns jsonb language sql as $$ select app.api('int_staff_sync', jsonb_build_object('staff_id', '11111111-1111-4111-8111-111111111111', 'email', 'new@example.test', 'name', 'New', 'role', 'finance', 'mv', p_mv, 'status', p_status)) $$;
+create function pg_temp.enter(p_id text, p_mv integer) returns jsonb language sql as $$ select app.api('staff_signin', jsonb_build_object('sub', p_id, 'email', p_id || '@example.test', 'name', 'New', 'role', 'finance', 'mv', p_mv, 'sid', 's2')) $$;
+select pg_temp.hub(5, 'active');
+select test.ok('back on the list: a new sign-in opens the portal', pg_temp.gate(now() + interval '1 second'));
+select test.ok('and a session from before the end stays closed', not pg_temp.gate(now() - interval '1 minute'));
+select pg_temp.hub(4, 'ended');
+select test.ok('an older message changes nothing', pg_temp.gate(now() + interval '1 second'));
+select app.api('int_revoke', jsonb_build_object('staff_id', :'lee', 'before', now() + interval '1 hour'));
+select test.ok('a new authenticator: still staff, a new sign-in works', pg_temp.gate(now() + interval '1 second'));
+select app.api('int_revoke', jsonb_build_object('staff_id', :'lee', 'before', now() - interval '1 day'));
+select test.ok('the same message again, later, frees no old session', not pg_temp.gate(now() - interval '1 minute'));
+select pg_temp.hub(6, 'ended');
+select test.throws('a sign-in under way while the hub ended the person opens nothing', $$select pg_temp.enter('11111111-1111-4111-8111-111111111111', 5)$$, 'do not have access');
+select test.throws('nor one with the same membership', $$select pg_temp.enter('11111111-1111-4111-8111-111111111111', 6)$$, 'do not have access');
+select test.lives('a newer one does', $$select pg_temp.enter('11111111-1111-4111-8111-111111111111', 7)$$);
+select app.api('int_staff_sync', '{"staff_id": "11111111-1111-4111-8111-111111111113", "email": "n3@example.test", "role": "finance", "mv": 2, "status": "ended"}');
+select test.throws('ended before they ever came: the sign-in under way opens nothing', $$select pg_temp.enter('11111111-1111-4111-8111-111111111113', 2)$$, 'do not have access');
 select test.lives('revoke is idempotent', $$select app.api('int_revoke', '{"sid": "abc"}'), app.api('int_revoke', '{"sid": "abc"}')$$);
 select (select id from app.todo where done_at is null and kind = 'rent_request' limit 1) as todo \gset
 select test.throws('a to-do that closes itself cannot be closed by hand', format($$select app.api('int_action', '{"key": "k1", "staff_id": "%s", "action": "todo.close", "target": {"kind": "todo", "id": "%s"}}')$$, :'sam', :'todo'), 'closes by itself');

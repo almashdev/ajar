@@ -3,7 +3,7 @@ import { cookies } from 'next/headers';
 import { clearCookieHeader, cookieName, open as openSession, seal as sealSession, SESSION_LIFETIME_S, type StaffSession } from '@almash/kit/src/sso/session.ts';
 import { api } from '@/lib/db/repo';
 import { appUrl, required, SLUG } from '@/lib/env';
-import { currentStaff } from '@/server/staff';
+import { currentStaff, startedAt } from '@/server/staff';
 import { ApiRefusal } from './registry';
 import { challengeOf, CODE_S, newId, newVerifier, open, seal, sealFlow, type Flow } from './staff-token';
 
@@ -30,7 +30,7 @@ export async function staffExchange(body: Record<string, unknown>): Promise<{ to
   const code = open<Code>('code', body.code, secret());
   if (!code || typeof body.verifier !== 'string' || body.verifier.length > 100 || challengeOf(body.verifier) !== code.c) return bad();
   const once = await api<{ fresh: boolean }>('jti', { jti: `app:${code.j}`, expires: new Date(Date.now() + 10 * 60_000).toISOString() });
-  const gate = await api<{ revoked: boolean; active: boolean }>('staff_gate', { sid: code.s.sid, staff_id: code.s.staff_id });
+  const gate = await api<{ revoked: boolean; active: boolean }>('staff_gate', { sid: code.s.sid, staff_id: code.s.staff_id, started: startedAt(code.s) });
   if (!once.fresh || gate.revoked || !gate.active) return bad();
   return { token: `s.${await sealSession(code.s, secret())}` };
 }
