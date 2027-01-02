@@ -1,4 +1,5 @@
 'use client';
+import { DateField } from '@almash/kit/ui/date-field';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { publishListing, removePhoto, coverPhoto, saveListing, sendCar, saveRentalSettings, updatePhoto, pauseListing, duplicateListing, type Mine } from '@/server/actions/listing';
@@ -121,7 +122,7 @@ export function ListingEditor({ initial, categories, places, maxPhotos, verified
       </div>
         {v.category_id ? <PriceSuggest id={l.id} unit={dayWord(v.category_id)} onUse={(p) => { set('price_day', p.day); set('price_week', p.week); set('price_month', p.month); }} /> : <p className="small muted">Choose a category to see a suggested price.</p>}</fieldset>
       <fieldset><legend>Availability</legend><div className="grid2">
-        <label className="field"><span>Available from (optional)</span><input type="date" value={v.available_from} onChange={(e) => set('available_from', e.target.value)} /></label>
+        <label className="field"><span>Available from (optional)</span><DateField value={v.available_from} onChange={(e) => set('available_from', e.target.value)} /></label>
         <label className="field"><span>{stay ? 'Shortest stay, in nights' : 'Shortest rental, in days'}</span><input type="number" inputMode="numeric" min="1" max="30" value={v.min_days} onChange={(e) => set('min_days', e.target.value)} /></label>
       </div></fieldset>
       <fieldset><legend>Rules</legend>

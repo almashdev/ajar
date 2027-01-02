@@ -1,4 +1,5 @@
 'use client';
+import { DateField, DateRangeField } from '@almash/kit/ui/date-field';
 import { Fragment, useEffect, useRef, useState } from 'react';
 import { Form } from '@/features/forms/Form';
 import { priceFor, sendRequest, type Quote } from '@/server/actions/request';
@@ -125,12 +126,12 @@ export function RentForm({ slug, today, units, mode, slot, hours, instant, steps
       {by === 'day' ? (
         <><div className="quick" role="group" aria-label="Quick choice of days">{quickDays({ today, minDays, from, booked, closed }).map((d) => <button key={d.label} type="button" aria-pressed={v.start === d.start && v.end === d.end} onClick={() => days(d.start, d.end)}>{d.label}</button>)}</div>
         <div className="grid2" ref={box}>
-          <label className="field"><span>{nights ? 'First night' : 'First day'}</span><input type="date" name="start" min={from && from > today ? from : today} required value={v.start} onChange={(e) => { const s = e.target.value, last = now.current.end; days(s, s && (!last || last < s) ? addDays(s, minDays - 1) : last); }} /></label>
-          <label className="field"><span>{nights ? 'Last night' : 'Last day'}</span><input type="date" name="end" min={v.start || today} required value={v.end} onChange={(e) => days(now.current.start, e.target.value)} /></label>
+          <DateRangeField startLabel={nights ? 'First night' : 'First day'} endLabel={nights ? 'Last night' : 'Last day'} min={from && from > today ? from : today} required start={v.start} end={v.end}
+            onChange={({ from: s, to: e }) => days(s, s && s !== now.current.start && (!e || e < s) ? addDays(s, minDays - 1) : e)} />
         </div></>
       ) : (
         <>
-          <label className="field"><span>Day</span><input type="date" name="start" min={today} required value={v.start} onChange={(e) => setV((o) => ({ ...o, start: e.target.value, start_time: '', hours: '' }))} /></label>
+          <label className="field"><span>Day</span><DateField name="start" min={today} required value={v.start} onChange={(e) => { const start = e.target.value; setV((o) => ({ ...o, start, start_time: '', hours: '' })); }} /></label>
           {v.start && !open ? <p className="note">This item is not rented on that day. Choose another day.</p> : null}
           <div className="grid2">
             <label className="field"><span>Start time</span><select name="start_time" required value={v.start_time} onChange={(e) => setV((o) => ({ ...o, start_time: e.target.value, hours: '' }))} disabled={!starts.length}><option value="">Choose</option>{starts.map((m) => <option key={m} value={hhmm(m)}>{clock(m)}</option>)}</select></label>

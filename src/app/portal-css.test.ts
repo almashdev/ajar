@@ -5,8 +5,8 @@ import { readFileSync } from 'node:fs';
 const css = readFileSync(new URL('./ajar.css', import.meta.url), 'utf8');
 
 test('the Today tiles leave no lone tile on a phone (ported from carmacars b7ac4b3f)', () => {
-  // the kit draws them three a row (today.css); four of ours go two by two
-  assert.match(css, /\.today-hero__tiles:has\(> :nth-child\(4\):last-child\) \{ grid-template-columns: repeat\(2, minmax\(0, 1fr\)\); \}/);
+  // the kit draws them three a row (today.css); two or four of ours go two by two
+  assert.match(css, /@media \(max-width: 47\.99rem\) \{ [^{]*:has\(> :nth-child\(2\):last-child\), [^{]*:has\(> :nth-child\(4\):last-child\) \{ grid-template-columns: repeat\(2, minmax\(0, 1fr\)\); \}/);
 });
 
 test('live refresh waits while the error panel is shown (ported from ddfd7354)', () => {

@@ -19,8 +19,8 @@ test('a listing has photos, prices, a calendar, the lister and its facts, and a 
   const free = cal.locator('.cal-m').first().locator('button.cal-d--free');
   await free.nth(9).click();
   await free.nth(11).click();
-  await expect(rent.getByLabel('First day')).not.toHaveValue('');
-  const [a, b] = [await rent.getByLabel('First day').inputValue(), await rent.getByLabel('Last day').inputValue()];
+  await expect(rent.getByRole('textbox', { name: 'First day' })).not.toHaveValue('');
+  const [a, b] = [await rent.locator('input[name=start]').inputValue(), await rent.locator('input[name=end]').inputValue()];
   expect((Date.parse(b) - Date.parse(a)) / DAY).toBe(2);
   await expect(rent.getByText(/Total/).first()).toBeVisible();
   await noOverflow(page); await pageIsSound(page);
@@ -58,7 +58,7 @@ test('the page of a shop item gives an estimate from the published price only, a
   await expect(page).toHaveURL(/\/request\//);
   await expect(page.locator('h1')).toContainText('Sample frame tent');
   const d = (n: number) => new Date(Date.now() + n * DAY).toISOString().slice(0, 10);
-  await page.getByLabel('First day').fill(d(20)); await page.getByLabel('Last day').fill(d(21));
+  await page.getByRole('textbox', { name: 'First day' }).fill(d(20)); await page.getByRole('textbox', { name: 'Last day' }).fill(d(21));
   await expect(page.getByTestId('estimate')).toContainText('$900');
   await expect(page.getByTestId('estimate')).toContainText('before tax and any deposit');
   await expect(page.getByTestId('calendar')).toHaveCount(0);

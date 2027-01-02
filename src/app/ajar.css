@@ -646,7 +646,7 @@ fieldset.akbr-sev { background: none; }
 .ff-head, .ff-foot { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 16px; border-bottom: 1px solid var(--line); } .ff-head h2 { margin: 0; font-size: 1.12rem; }
 .ff-foot { border: 0; border-top: 1px solid var(--line); padding-bottom: max(12px, env(safe-area-inset-bottom)); } .ff-foot .btn { flex: 1; min-height: 48px; }
 .ff-body { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 0 16px; }
-.ff-g { min-width: 0; margin: 0; padding: 16px 0; border: 0; border-bottom: 1px solid var(--line); } .ff-g:last-child { border: 0; } .ff-g p { margin: 8px 0 0; } .ff-g .field { margin: 0; } .ff-g :is(input[type=date], input[inputmode], select) { width: 100%; max-width: none; min-width: 0; min-height: 46px; border-radius: 12px; }
+.ff-g { min-width: 0; margin: 0; padding: 16px 0; border: 0; border-bottom: 1px solid var(--line); } .ff-g:last-child { border: 0; } .ff-g p { margin: 8px 0 0; } .ff-g .field { margin: 0; } .ff-g :is(input[inputmode], select) { width: 100%; max-width: none; min-width: 0; min-height: 46px; border-radius: 12px; }
 .ff-g > legend.ff-t { padding-top: 16px; } fieldset.ff-g { padding-top: 0; border-radius: 0; }
 .ff-t { display: block; padding: 0; margin: 0 0 10px; font: 700 1rem var(--ff-text); color: var(--ink); } .ff-g .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .ff-os, .ff-bands { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; list-style: none; } .ff-bands { margin-bottom: 12px; }
@@ -794,8 +794,8 @@ span.stack { display: inline-flex; flex-direction: column; align-items: flex-sta
 /* our own heading and link colours would turn the head's words dark */
 .portal .today-hero__title { color: inherit; }
 @media (hover: hover) { .portal .today-hero__action:hover { color: #fff; } .portal .today-hero__action:first-child:hover { color: #2A1B00; } .portal .today-tile:hover { color: var(--ink); } }
-/* to-dos and three figures at most: two by two on a phone, one row on a wide screen */
-.portal .today-hero__tiles:has(> :nth-child(4):last-child) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+/* two or four tiles go two by two on a phone, so no slot is left empty; a wide screen has them in one row */
+@media (max-width: 47.99rem) { .portal .today-hero__tiles:has(> :nth-child(2):last-child), .portal .today-hero__tiles:has(> :nth-child(4):last-child) { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (min-width: 48rem) { .portal .today-hero__tiles { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); } }
 .today-list.today-rows.card { padding: 2px 14px; margin-bottom: 14px; }
 .today-list p { margin: 0; }
@@ -808,3 +808,7 @@ span.stack { display: inline-flex; flex-direction: column; align-items: flex-sta
 @media (min-width: 1100px) { .today-list[data-testid="now"] { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 32px; } .today-list[data-testid="now"] > .today-row:nth-child(2) { border-top: 0; } }
 /* on a phone a link that stands alone in a row (a card row's title, a contents line) is tall enough to press */
 @media (max-width: 899.98px) { .main table[data-cards] td > a:only-child:where(:not(.btn)), .main :is(p.small, .lr-toc li) > a:only-child:where(:not(.btn)) { display: inline-block; padding-block: 10px; } }
+/* the kit's date fields in our own colours, their labels like any field's */
+:root { --df-accent: var(--jade); --df-accent-ink: #fff; --df-range: var(--jade-soft); --df-bg: var(--card); --df-ink: var(--text); --df-muted: var(--text-2); --df-line: rgb(18 50 43 / 0.24); --df-radius: 10px; }
+.df-field { display: grid; gap: 5px; align-content: start; } .df-field > label { font-weight: 600; font-size: .95rem; }
+.row > .df-field { flex: 1 1 160px; }
