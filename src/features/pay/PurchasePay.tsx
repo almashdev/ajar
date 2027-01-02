@@ -11,13 +11,13 @@ import { ETransferPay } from '@/features/pay/ETransferPay';
 // The pay page for something a lister buys from Ajar (an ad balance top-up, a featured placement, a store or lister
 // plan): what it is, the price, the card. The same link, card frame and webhook as a rental payment.
 export interface PurchaseView { number: string; kind: string; title: string; amount_cents: number; currency: string; status: string; final_sale?: boolean; return_days?: number; subtotal_cents?: number; fee_cents?: number; tax_cents?: number;
-  /** kind 'owed': one open amount of a rental (still to pay) */ request_id?: string; still_cents?: number; sent?: boolean }
+  /** kind 'owed': one open amount of a rental (still to pay) */ request_id?: string | null; still_cents?: number; sent?: boolean }
 const BACK: Record<string, [string, string]> = { ad_topup: ['/account/promote', 'Back to my promotions'], featured: ['/account/promote', 'Back to my promotions'], store_plan: ['/account/store', 'Back to my store'], lister_plan: ['/account/plan', 'Back to my plan'], gift_card: ['/account/gift-cards', 'See my gift cards'], sale: ['/account/orders', 'Open my orders'] };
 export async function PurchasePay({ token, status, now, pv }: { token: string; status: string; now: PayLinkNow; pv: PurchaseView }) {
   const { mode, provider } = payments();
   const total = money(pv.amount_cents, pv.currency);
   const owed = pv.kind === 'owed';
-  const [back, backText] = owed ? [`/account/requests/${pv.request_id}${status === 'paid' || !pv.still_cents ? '' : '#owed'}`, 'Open my rental'] : BACK[pv.kind] ?? ['/account', 'Back to my account'];
+  const [back, backText] = owed && !pv.request_id ? BACK.sale! : owed ? [`/account/requests/${pv.request_id}${status === 'paid' || !pv.still_cents ? '' : '#owed'}`, 'Open my rental'] : BACK[pv.kind] ?? ['/account', 'Back to my account'];
   const sale = pv.kind === 'sale';
   return (
     <div className="wrap narrow" style={{ paddingTop: 24 }}>

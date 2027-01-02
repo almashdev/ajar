@@ -54,7 +54,7 @@ select app.api('renter_review_create', jsonb_build_object('account_id', :'hl', '
 select test.eq('both answered: both publish', (select w.status || '/' || x.status from app.review w join app.renter_review x using (request_id) where request_id = :'rq'), 'published/published');
 -- late returns
 insert into app.rent_request (number, listing_id, renter_id, lister_id, start_date, end_date, status, price_day_cents, subtotal_cents)
-  values ('AJ-HO-2', :'tent', :'hr', :'hl', current_date - 5, current_date - 4, 'active', 4000, 8000) returning id as late \gset
+  values ('AJ-HO-2', :'tent', :'hr', :'hl', (now() at time zone 'America/Toronto')::date - 5, (now() at time zone 'America/Toronto')::date - 4, 'active', 4000, 8000) returning id as late \gset
 select test.ok('a late rental gets the first reminder', app.api('tick_trust', '{}') -> 'notices' @> '[{"code": "renter_late_return_first"}]');
 update app.rent_request set late_first_at = now() - interval '1 day' where id = :'late';
 select test.ok('then the final notice', app.api('tick_trust', '{}') -> 'notices' @> '[{"code": "renter_late_return_final"}]');

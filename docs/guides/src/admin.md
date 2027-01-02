@@ -94,7 +94,8 @@ As an Admin you see every staff page plus the Admin section. Start at Setup: it 
 1. In **Settings** under returns: hours before the first late reminder, hours before the final notice, the suggested late claim per day and the most Finance collects alone.
 2. Under reviews: the days before a one-sided review shows.
 3. Under payments: how many times a refused deposit hold is tried by itself. Under rentals: the words that keep a deposit until a person reads the message, next to the usual damage words. A list that cannot be read is refused.
-4. Under approval: the exact fix a renter reads for each reason an ID is turned down.
+4. Under rentals: **Extra days** are agreed at once while they are free, unless you turn that off. Set the hours a renter has to pay for them, and the most hours a later return can be.
+5. Under approval: the exact fix a renter reads for each reason an ID is turned down.
 
 ## Pricing limits and quotes {#market}
 > blurb: Settings for price rules, quotes and compare.
@@ -145,6 +146,8 @@ Admin and Marketing see **Search Console**: searches, pages and index coverage. 
 3. A lister with no verified account stays on the e-Transfer to do. **Sending** turns Airwallex payouts off for everyone.
 4. **Payouts that did not go** lists what failed, is on hold, was tried without an answer, or was not approved in Airwallex. Open **Release or cancel**. **Release** sends it back to be approved again. **Cancel the payout** ends it and asks why.
 5. A payout that was tried shows its request id. Look for that id in Airwallex before you cancel, then tick the box. For a transfer Airwallex did not approve, cancel it in Airwallex first, then tick the box.
+6. An e-Transfer our bank writes about waits on **Money** for Finance. The owner can press Record proven ones by itself there. Then one is recorded at once when the email is proven to be from the bank, the money is in the account, and the amount and the person fit one open amount only. Everything else still waits for a person.
+7. A payout whose payment was taken back stays on hold. It can be released only after the money is recorded again, or after Finance let it go and decided about the lister's share on Money.
 
 ## Site health {#health}
 1. Open **Site health**. Data, Email and Jobs each show their state. For each job, **Last did work** is when it last sent, saved or changed something: a job can run well and have nothing to do.

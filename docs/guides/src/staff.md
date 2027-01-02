@@ -99,19 +99,21 @@ A list with 8 rows or more has tools above it.
 4. If the lister asked you to, press **Accept for the lister** or **Decline for the lister**.
 5. A renter who paid another way: Finance records an e-Transfer on **Money**. Press **Confirm without a payment** only when no money goes through Ajar at all.
 6. On the day, press **Mark picked up**, and when it comes back, **Mark returned**.
-7. The hold goes back by itself after a rental closes. To let it go earlier, press **Release the deposit hold**. When something is still open, **Deposit** on the same page says what (see [Deposits](#deposits)).
-8. A red box at the top lists other rentals on the same item and days. Check there are enough units before you accept.
-9. The request shows whether the rental terms are signed; staff can open the signed copy.
-10. To cancel a confirmed rental, press **Cancel the rental**, write why (both sides read it) and press **Cancel and refund**. Leave the refund empty to give back everything paid.
-11. **Good to go** or **Not yet** shows for an accepted or booked rental: the signed terms, the payment, the ID until the last day, the deposit and the address. It lists only what is missing and who has to do it. Read it before you tell anybody to come.
-12. To change a rental, press **Change the days or the price**, fill what changes, write the message to the renter and press **Save the change**. Before payment the renter signs and pays the new total, and the older payment link closes. After payment a higher price goes under **Still to pay**, and a lower one makes one refund that waits on **Refund approvals** for an Admin who did not change the price. Money that was not paid by card goes back through a Finance to do. The lister's share follows. A price more than 30 percent below the agreed one needs an Admin; an Admin sets that percent in Settings.
-13. To save a change without an email, untick **Tell the renter and the lister by email**. Press **Email the last change** when they may know.
-14. **Still to pay** on the request lists what the renter has open.
+7. The lister agreed to a later return? Press **Later return**, choose the day and the time and write who agreed. Both sides are emailed, and **Back by** shows the new time. It is free of charge and can be up to 48 hours.
+8. **Problem on rental** in your to dos: the renter reported that someone is hurt, or that the item broke, was damaged or is gone. Call the renter first. Then tell the lister what happens next, and close the to do. When the two blocked each other the to do says so: the lister has not seen the report.
+9. The hold goes back by itself after a rental closes. To let it go earlier, press **Release the deposit hold**. When something is still open, **Deposit** on the same page says what (see [Deposits](#deposits)).
+10. A red box at the top lists other rentals on the same item and days. Check there are enough units before you accept.
+11. The request shows whether the rental terms are signed; staff can open the signed copy.
+12. To cancel a confirmed rental, press **Cancel the rental**, write why (both sides read it) and press **Cancel and refund**. Leave the refund empty to give back everything paid.
+13. **Good to go** or **Not yet** shows for an accepted or booked rental: the signed terms, the payment, the ID until the last day, the deposit and the address. It lists only what is missing and who has to do it. Read it before you tell anybody to come.
+14. To change a rental, press **Change the days or the price**, fill what changes, write the message to the renter and press **Save the change**. Before payment the renter signs and pays the new total, and the older payment link closes. After payment a higher price goes under **Still to pay**, and a lower one makes one refund that waits on **Refund approvals** for an Admin who did not change the price. Money that was not paid by card goes back through a Finance to do. The lister's share follows. A price more than 30 percent below the agreed one needs an Admin; an Admin sets that percent in Settings.
+15. To save a change without an email, untick **Tell the renter and the lister by email**. Press **Email the last change** when they may know.
+16. **Still to pay** on the request lists what the renter has open.
 
 ### The last day before a start
-1. A rental that starts within 24 hours and is not ready makes one urgent To do and an alert, for Support (terms or payment) or for Trust and Safety (ID or deposit). From two hours before the start the alert comes back every 10 minutes. It closes by itself when everything is done.
-2. When one side writes or texts "I'm here", or calls twice, and nobody answers, Trust and Safety gets an alert every 10 minutes and the other side is told on their phone. Call both. It stops when somebody answers.
-3. A pickup or a return that nobody recorded: the lister is asked once a day for two days, then you get a To do. Ask the lister what happened, then mark it on the request.
+3. A rental that starts within 24 hours and is not ready makes one urgent To do and an alert, for Support (terms or payment) or for Trust and Safety (ID or deposit). From two hours before the start the alert comes back every 10 minutes. It closes by itself when everything is done.
+4. When one side writes or texts "I'm here", or calls twice, and nobody answers, Trust and Safety gets an alert every 10 minutes and the other side is told on their phone. Call both. It stops when somebody answers.
+5. A pickup or a return that nobody recorded: the lister is asked once a day for two days, then you get a To do. Ask the lister what happened, then mark it on the request.
 
 :::flow
 Request | The renter asks for dates.
@@ -156,6 +158,11 @@ Returned | The item is back; the hold is released.
 7. An e-Transfer arrived: open **Record an e-Transfer**, enter the reference, the exact amount and the bank's reference, and press **Record it**. The rental is booked and the lister's share is worked out the same way as for a card. Each bank reference works once.
 8. A payout held by the risk check says why. Only an Admin lifts it, after looking at the account; while an account is suspended nobody can.
 9. **Money owed to us** lists every rental with an amount that is late. The renter gets a reminder every few days with each open amount, until it is paid or they say an e-Transfer was sent. Finance gets the list by email each morning. A renter who was reminded several times needs a call.
+10. **e-Transfers from the bank** lists each email our bank sent about an e-Transfer. The likely rental is chosen already: check it and press **Record**. To put one aside, open Close it without recording and write why. An email that is not proven to be from the bank says so: look in the bank account first.
+11. Open **An e-Transfer did not work** when the bank sent one back. Write the reference and what went wrong. The customer gets an email with your words, the amount and how to pay.
+12. Open **Put a recorded payment right** to take a payment back, to move it to the right record, or to correct its bank reference. No money moves. The amount is open again and the customer gets an email. The lister is not paid for that rental until it is in: a payout that waits is put on hold, and for one that was sent you get a to do.
+13. **Payments taken back** keeps every correction with its reason. When it is paid again, lift the hold on the payout. When it will never come, press **Let it go** and write why: the charge, the month or the rest after a price change is dropped. When the lister was to be paid out of it, the same line then asks you: press **Pay the lister** and we carry it, or **No share for the lister** and it comes off their payout. Their payout waits for your answer.
+14. An e-Transfer that is in a bank email is not recorded a second time by hand. Tick **Record it anyway** only when it is another one.
 
 > Important: a refund cannot be taken back. Check the request and its messages first.
 
@@ -235,7 +242,7 @@ Listers pay to put a listing first in its category (featured) or in the Sponsore
 2. Open a claim to see the lister's words, the renter's answer and the pickup and return checks side by side.
 3. Trust and Safety or Admin: write the reason both sides will read, then press **Approve** (with the amount) or **Decline**. A charge cannot be approved while a kind of evidence it needs is missing: the pickup and return photos and the timeline are gathered by themselves, anything else becomes a Trust and Safety task. Add your own photos and PDFs under **Evidence**, many at once: they are sent while you carry on.
 4. Finance or Admin: press **Collect the charge** on an approved claim. It comes from the deposit hold first, then from the renter's card on file. When the card pays only a part or declines, the rest is under **Still to pay** for the renter until Finance closes its to do. Above the Finance limit, an Admin collects it.
-5. Late returns: the renter is reminded 2 hours after the end, and a to do is made after 24 hours. Call the renter and note the call.
+5. Late returns: the renter is reminded 2 hours after the end, and a to do is made after 24 hours. Call the renter and note the call. A later return that was agreed counts: the item is late only after that time.
 
 ## Checklists {#checklists}
 > blurb: The pickup and return lists per category.

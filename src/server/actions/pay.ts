@@ -61,8 +61,8 @@ export async function payOwed(fd: FormData): Promise<Result> {
   try {
     const { adapter, provider } = payments(); const db = await payDb();
     const token = newLinkToken();
-    const b = await api<Begin & { request_id: string; nothing?: boolean }>('owed_begin', { account_id: a.id, reference: String(fd.get('reference')), token_sha256: await linkTokenHash(token) });
-    if (b.nothing) return { ok: true, go: `/account/requests/${b.request_id}?paid=1` };
+    const b = await api<Begin & { request_id: string | null; nothing?: boolean }>('owed_begin', { account_id: a.id, reference: String(fd.get('reference')), token_sha256: await linkTokenHash(token) });
+    if (b.nothing) return { ok: true, go: b.request_id ? `/account/requests/${b.request_id}?paid=1` : '/account/orders' };
     if (provider === 'off') return { ok: true, go: `/pay/${token}` };
     const intent = await adapter.createIntent({ amountCents: b.amount_cents, currency: b.currency, customerId: await ensureCustomer(adapter, db, b.party, b.customer_id), capture: 'manual', saveCard: true, description: `Ajar payment ${b.reference}`,
       metadata: { reference: b.reference, payment_request_id: b.payreq_id, purpose: 'link_charge' }, idempotencyKey: `payreq:${b.payreq_id}`, transferGroup: b.reference });

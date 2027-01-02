@@ -35,6 +35,7 @@ import { runNotes } from '../notes';
 import { watchPayPage } from '@/server/page-watch';
 import { didOf } from './did';
 import { readBoook } from '@/server/supply';
+import { matchEtransfers } from '@/server/etransfers';
 import { saveCars, sendCars } from '@/server/cars';
 import { parseFeed } from '@/lib/ical';
 import { readPublicText } from '@/server/public-fetch';
@@ -441,6 +442,7 @@ const JOB_LIST: Job[] = [
   { name: 'rentals', every: 5, run: rentals },
   { name: 'lead_interest', every: 30, run: interest },
   { name: 'money', every: 5, run: money },
+  { name: 'etransfers', every: 1, run: matchEtransfers },
   { name: 'rental_watch', every: 1, run: rentalWatch },
   { name: 'chat_auto_close', every: 5, run: async () => (await repo()).rpc('job_chat_auto_close', {}, { schema: 'app', context: { job: 'chat_auto_close' } }) },
   { name: 'signals', every: 5, run: () => api('tick_signals') },
@@ -504,7 +506,8 @@ export async function sendAdminDigests(): Promise<number> {
 export async function runTick(now = new Date(), all = false) {
   // self-healing (0088): each result is reported, a job a fix asked for runs again once, then the engine runs
   const out = await tickWithHeal(all ? JOBS.map((j) => ({ ...j, every: 1 })) : JOBS, {
-    report: (r) => api<string[]>('heal_tick_report', { jobs: r.map((x) => ({ name: x.name, ok: x.ok, error: x.error })) }),
+    // the names of every job come first: a failed job that was taken out of the plan is forgotten (0279)
+    report: (r) => api<string[]>('heal_tick_report', { jobs: [{ plan: JOBS.map((j) => j.name) }, ...r.map((x) => ({ name: x.name, ok: x.ok, error: x.error }))] }),
     heal: () => api('job_heal')
   }, now, torontoOffsetMinutes(now), 'ajar');
   await api('job_report', { jobs: out.map((j) => ({ name: j.name, ok: j.ok, error: j.error, did: did.get(j.name) ?? 0 })) }).catch(() => undefined);

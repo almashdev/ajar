@@ -42,7 +42,7 @@ export async function signIn(fd: FormData): Promise<Result> {
   const good = await verifyPassword(password, a?.password_hash);
   if (!a || !good) return { ok: false, message: 'That email and password do not match. Try again or reset your password.' };
   if (a.suspended) return { ok: false, message: 'This account is suspended. Contact support.' };
-  try { await startSession(a.id); } catch (e) { return { ok: false, message: said(e) }; }
+  try { await startSession(a.id, { tell: await storeMailBrand() }); } catch (e) { return { ok: false, message: said(e) }; }
   return { ok: true, go: safeNext(str(fd, 'next', 300), '/account') };
 }
 

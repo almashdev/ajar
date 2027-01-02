@@ -1,6 +1,10 @@
 {
  "brand": "Ajar",
  "sample": {
+  "back_by": "Nov 22, 6:00 p.m.",
+  "pay_by": "2026-11-21T17:00:00Z",
+  "text": "The drill stopped and does not start again.",
+  "held_cents": 5000,
   "with": "Omar",
   "handoff": "pickup",
   "start_at": "2026-11-20T15:00:00Z",
@@ -737,6 +741,16 @@
    "category": "transactional"
   },
   {
+   "code": "renter_etransfer_declined",
+   "to": "renter",
+   "category": "transactional"
+  },
+  {
+   "code": "renter_payment_corrected",
+   "to": "renter",
+   "category": "transactional"
+  },
+  {
    "code": "renter_late_return_first",
    "to": "renter",
    "category": "transactional"
@@ -1080,6 +1094,31 @@
    "code": "renter_extension_declined",
    "to": "renter",
    "category": "transactional"
+  },
+  {
+   "code": "renter_extension_payment",
+   "to": "renter",
+   "category": "transactional"
+  },
+  {
+   "code": "renter_return_agreed",
+   "to": "renter",
+   "category": "transactional"
+  },
+  {
+   "code": "lister_return_agreed",
+   "to": "lister",
+   "category": "transactional"
+  },
+  {
+   "code": "lister_rental_incident",
+   "to": "lister",
+   "category": "transactional"
+  },
+  {
+   "code": "staff_rental_incident",
+   "to": "staff",
+   "category": "staff"
   },
   {
    "code": "renter_extension_failed",
