@@ -4,7 +4,7 @@ import { Do, Table } from '@/features/staff/ui';
 import { day, money } from '@/lib/format';
 import { paidBy, type Expenses } from '@/features/money/words';
 
-// What Ajar spends (0290): each expense with its receipt, who paid and whether they have it back, and the subscriptions. Every one goes to the books.
+// What Ajar spends (0288): each expense with its receipt, who paid and whether they have it back, and the subscriptions. Every one goes to the books.
 export const dynamic = 'force-dynamic';
 export default async function ExpensesPage() {
   await requireStaff('/staff/expenses');

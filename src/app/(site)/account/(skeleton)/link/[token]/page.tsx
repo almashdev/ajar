@@ -8,7 +8,7 @@ import { sha256 } from '@almash/kit/src/auth/crypto.ts';
 import { emailUse } from '@/server/actions/people';
 import { requireAccount } from '@/server/account';
 
-// Where the link to another address leads (0293). Opening it changes nothing (mail programs open links): a button does.
+// Where the link to another address leads (0291). Opening it changes nothing (mail programs open links): a button does.
 export const metadata = privateMeta('Your other address');
 export default async function OtherAddress({ params }: { params: Promise<{ token: string }> }) {
   const { token } = await params, a = await requireAccount(`/account/link/${encodeURIComponent(token)}`);

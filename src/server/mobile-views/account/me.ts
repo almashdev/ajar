@@ -118,7 +118,7 @@ const chainCard = (x: Chain): Block => ({ t: 'card', blocks: [
   ...(x.open && x.passing && !x.stopped && x.state !== 'ended' ? [button('This item only', 'chain', { chain_id: x.chain_id, do: 'stop' })] : []),
   ...(x.open ? [button('Cancel my request', 'chain', { chain_id: x.chain_id, do: 'cancel' }, { confirm: 'Cancel this request?' })] : [])
 ] });
-// a member an Admin made a lead finder (0292)
+// a member an Admin made a lead finder (0290)
 view({
   route: '/account/finder', auth: 'member',
   get: async (c) => {

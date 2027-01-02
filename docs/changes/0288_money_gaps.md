@@ -1,4 +1,4 @@
-# 0290: the rest of the money desks (almash REQ-150)
+# 0288: the rest of the money desks (almash REQ-150)
 
 - **Payments by hand.** Before, Finance recorded only e-Transfers by hand. Now Money also takes cash, a cheque and a bank transfer, and one payment over up to four rentals or invoices: every line takes exactly what is open, and all are recorded or none (`d_payment_hand`). The parts of one e-Transfer keep its bank reference, the second with `-2` behind it. The bank's own email for it must have the same total and is closed. Cash, a cheque and a bank transfer are moved to another record too (`d_payment_fix`).
 - **A reported e-Transfer that is not here.** After `etransfer_chase_days` (2) Finance gets a to do that says so. With `etransfer_chase_on` (off) the customer is also asked once, between 9:00 and 20:00 Toronto. Nothing is said while a bank email for it waits for a person.

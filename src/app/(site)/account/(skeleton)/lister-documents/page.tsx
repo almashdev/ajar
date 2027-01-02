@@ -9,7 +9,7 @@ import { day } from '@/lib/format';
 import { listerDocWithdraw } from '@/server/actions/people';
 import { requireAccount } from '@/server/account';
 
-// A lister's own papers: what they sent us, where each stands, and the program terms once there are some to sign (0293).
+// A lister's own papers: what they sent us, where each stands, and the program terms once there are some to sign (0291).
 export const metadata = privateMeta('My lister documents');
 export default async function ListerDocuments() {
   const a = await requireAccount('/account/lister-documents');

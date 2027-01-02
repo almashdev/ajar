@@ -3,7 +3,7 @@ import postgres from 'postgres';
 import { test, expect, type Page } from '@playwright/test';
 import { pageIsSound, readNews, signInAs, signInRole, signInStaff, state, type Who } from './helpers';
 
-// Accounts and lister papers (0293) at both widths: two accounts of one person become one, a lister's document is sent back and sent
+// Accounts and lister papers (0291) at both widths: two accounts of one person become one, a lister's document is sent back and sent
 // again, program terms are signed, an Admin looks at every page and changes nothing, and Finance sees the end of a number.
 const sql = postgres(process.env.DATABASE_URL!, { max: 1, onnotice: () => {} });
 test.afterAll(() => sql.end());

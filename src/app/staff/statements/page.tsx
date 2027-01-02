@@ -4,7 +4,7 @@ import { Do, Table } from '@/features/staff/ui';
 import { day, money } from '@/lib/format';
 import { monthName } from '@/features/money/words';
 
-// The monthly statement of each lister (0290): drafted from the same rentals, fees and payouts as their balance, checked by a person, then sent.
+// The monthly statement of each lister (0288): drafted from the same rentals, fees and payouts as their balance, checked by a person, then sent.
 export const dynamic = 'force-dynamic';
 interface D { on: boolean; last_month: string; rows: Array<{ id: string; month: string; lister: string; account_id: string; currency: string; status: 'draft' | 'sent'; carried_cents: number; net_cents: number; sent_at: string | null; waiting_cents: number }> }
 export default async function Statements() {

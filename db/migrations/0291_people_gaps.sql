@@ -1,4 +1,4 @@
--- 0293 People (almash REQ-150): phone numbers hidden by role, looking at a member's account without changing anything, one account
+-- 0291 People (almash REQ-150): phone numbers hidden by role, looking at a member's account without changing anything, one account
 -- instead of several and another sign-in address, documents a lister sends us, the program terms a lister signs, and prices of suppliers
 -- side by side (kit supplier-quotes). Nothing is switched on here: the program terms, their reminders and the reminders of documents are off.
 -- The one thing that starts at once is the hiding of phone numbers for Finance and Marketing (setting phone_full_roles).
@@ -1107,4 +1107,4 @@ begin
   end loop;
 end $$;
 
-update app.schema_marker set version = 293, applied_at = now();
+update app.schema_marker set version = 291, applied_at = now();

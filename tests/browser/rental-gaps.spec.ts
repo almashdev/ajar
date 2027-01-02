@@ -2,7 +2,7 @@ import postgres from 'postgres';
 import { test, expect } from '@playwright/test';
 import { pageIsSound, readNews, signInAs, signInRole, state } from './helpers';
 
-// A quote by Marketing, a change that waits for a yes, and a step put right (0291), at both widths.
+// A quote by Marketing, a change that waits for a yes, and a step put right (0289), at both widths.
 const sql = postgres(process.env.DATABASE_URL!, { max: 1, onnotice: () => {} });
 test.afterAll(() => sql.end());
 const shot = (page: import('@playwright/test').Page, name: string) => (process.env.SHOTS ? page.screenshot({ path: `${process.env.SHOTS}/${name}-${test.info().project.name}.png`, fullPage: true }) : null);

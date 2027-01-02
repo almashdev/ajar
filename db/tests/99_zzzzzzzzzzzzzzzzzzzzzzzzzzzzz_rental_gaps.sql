@@ -1,4 +1,4 @@
--- 0291 Changes both sides agree to, a quote in one guided step, a step put right, Rent requests for Marketing (REQ-150).
+-- 0289 Changes both sides agree to, a quote in one guided step, a step put right, Rent requests for Marketing (REQ-150).
 select test.suite('rental gaps');
 update app.setting set value = 'false' where key in ('id_check_on', 'require_lister_approval', 'payout_auto', 'rental_terms_required', 'skip_closed_days');
 update app.setting set value = 'true' where key in ('extensions_on', 'extensions_at_once');

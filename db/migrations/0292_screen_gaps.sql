@@ -1,4 +1,4 @@
--- 0294 Screens that keep up (almash REQ-150): pages of renters and listers update by themselves, rental emails carry a calendar invite
+-- 0292 Screens that keep up (almash REQ-150): pages of renters and listers update by themselves, rental emails carry a calendar invite
 -- that follows changes and a cancellation, a serial number is read by the camera, and staff can get an evening and a weekly summary.
 -- Nothing new is sent on release: the two summaries are off, and an invite only rides on a rental email that goes out anyway.
 -- Test: db/tests/99_zzzzzzzzzzzzzzzzzzzzzzzzzzz_screen_gaps.sql
@@ -209,4 +209,4 @@ begin
   end loop;
 end $$;
 
-update app.schema_marker set version = 294, applied_at = now();
+update app.schema_marker set version = 292, applied_at = now();

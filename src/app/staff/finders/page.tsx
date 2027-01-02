@@ -4,7 +4,7 @@ import { Do, Table } from '@/features/staff/ui';
 import { FINDER_STATE } from '@/features/leads/names';
 import { day, money } from '@/lib/format';
 
-// Members who bring listers for a fixed fee (0292). The fee is a To do for Finance when the lead is won; it is paid outside this page.
+// Members who bring listers for a fixed fee (0290). The fee is a To do for Finance when the lead is won; it is paid outside this page.
 export interface Finders { finders: Array<{ id: string; name: string; email: string; fee_cents: number; active: boolean; brought: number; won: number }>; rows: Array<{ id: string; lead_id: string | null; business: string; state: string; why: string | null; fee_cents: number; created_at: string; finder: string; finder_email: string }> }
 export default async function LeadFinders() {
   const s = await requireStaff('/staff/finders'), [d, write] = await Promise.all([asStaff<Finders>('staff_read', 'lead_finders'), mayChange('payments')]), admin = s.role === 'admin';

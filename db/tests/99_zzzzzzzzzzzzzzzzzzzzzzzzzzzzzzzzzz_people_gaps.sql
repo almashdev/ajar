@@ -1,4 +1,4 @@
--- 0293 People (REQ-150): phone numbers by role, View as, one account from several, lister documents, program terms, supplier quotes.
+-- 0291 People (REQ-150): phone numbers by role, View as, one account from several, lister documents, program terms, supplier quotes.
 select test.suite('people gaps');
 select encode(sha256('pg-any'), 'hex') as h1 \gset
 update app.setting set value = 'false' where key in ('id_check_on', 'require_lister_approval', 'rental_terms_required');

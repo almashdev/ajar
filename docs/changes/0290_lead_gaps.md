@@ -1,4 +1,4 @@
-# 0292: leads in turns, call first, booked calls, one email to everybody, lead finders
+# 0290: leads in turns, call first, booked calls, one email to everybody, lead finders
 
 Nothing is switched on and nobody is written to by this release (REQ-150).
 

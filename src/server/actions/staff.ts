@@ -26,7 +26,7 @@ const WRITES: Record<string, DoorCall> = {
   request_answer: 'ops_do', request_confirm: 'ops_do', listing_decide: 'ops_do', lister_decide: 'ops_do', account_suspend: 'ops_do', order_note: 'staff_do',
   lead_take: 'staff_do', lead_give_back: 'staff_do', lead_outcome: 'staff_do', lead_assign: 'staff_do', lead_status: 'staff_do', lead_note: 'staff_do', todo_close: 'staff_do', todo_snooze: 'staff_do', todo_assign: 'staff_do', alert_read: 'staff_do',
   setting_set: 'admin_do', lister_field_set: 'admin_do', category_set: 'admin_do', owner_step_done: 'admin_do', prize_set: 'admin_do', game_kind_set: 'admin_do', gsc_disconnect: 'admin_do', listing_seo_set: 'staff_do', request_mark: 'ops_do', request_later: 'ops_do', commission_set: 'staff_do', fee_change_cancel: 'staff_do', lead_followup_send: 'staff_do', closed_day_set: 'admin_do', review_hide: 'staff_do', question_hide: 'staff_do', refund_ask: 'staff_do', refund_decide: 'admin_do', deposit_release: 'staff_do', deposit_clear: 'staff_do', deposit_change: 'staff_do', payout_hold: 'staff_do',
-  // a quote, a change that waits for a yes, extra days, a request to pay, and a step put right (0291)
+  // a quote, a change that waits for a yes, extra days, a request to pay, and a step put right (0289)
   request_offer: 'ops_do', request_propose: 'ops_do', request_propose_end: 'ops_do', request_extend: 'ops_do', request_collect: 'ops_do', request_step: 'ops_do',
   rental_cancel: 'ops_do', request_change: 'ops_do', request_change_send: 'ops_do', hold_set: 'staff_do', draft_close: 'staff_do', attribute_set: 'admin_do', content_save: 'admin_do', nav_set: 'admin_do',
   // R3: these screens sent names that were missing here, so their buttons answered "not available" (fixed)
@@ -45,17 +45,17 @@ const WRITES: Record<string, DoorCall> = {
   etransfer_record: 'staff_do',
   // the bank's emails about them, one that did not work, and a payment put right (0277)
   bank_receipt_settle: 'staff_do', bank_receipt_switch: 'staff_do', etransfer_declined: 'staff_do', payment_fix: 'staff_do',
-  // payments by hand, invoices to anyone, lister statements, expenses (0290)
+  // payments by hand, invoices to anyone, lister statements, expenses (0288)
   payment_hand: 'staff_do', invoice_do: 'staff_do', statement_do: 'staff_do', expense_do: 'staff_do',
   // REQ-031: notes about a rental shop, wanted requests (0129)
   shop_note_do: 'staff_do', shop_claim_do: 'staff_do', lead_call: 'staff_do', wanted_close: 'staff_do',
   // REQ-029: data checks (0113)
   data_check_answer: 'staff_do', data_check_remind: 'staff_do',
-  // booked calls, one email to everybody, lead finders (0292)
+  // booked calls, one email to everybody, lead finders (0290)
   meeting_do: 'staff_do', promo_mail_do: 'staff_do', lead_finder_do: 'staff_do',
   // the item catalogue and the pages to refresh (0130)
   item_page_set: 'staff_do', item_model_set: 'staff_do', page_refresh_do: 'staff_do',
-  // joined accounts, a lister's documents and the program terms (0293)
+  // joined accounts, a lister's documents and the program terms (0291)
   account_join: 'admin_do', lister_document_decide: 'staff_do', program_terms_publish: 'admin_do'
 };
 type Notice = { code: string; to: string[]; data: Record<string, unknown> };

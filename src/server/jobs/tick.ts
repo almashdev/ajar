@@ -91,7 +91,7 @@ async function greetings(): Promise<unknown> {
   } }, 15);
 }
 
-/** One email to everybody who agreed (0292): written by a person, approved by another. The database says when and to whom. */
+/** One email to everybody who agreed (0290): written by a person, approved by another. The database says when and to whom. */
 async function promoMails(): Promise<unknown> {
   const due = await api<{ address: string; rows: Array<{ mail_id: string; email: string; name: string | null; subject: string; body: string; code: string | null; link: string }> }>('promo_mail_next', { limit: 15 });
   for (const r of due.rows) {
@@ -300,7 +300,7 @@ async function upkeepR2(): Promise<unknown> {
   const h = await api<{ released: number }>('tick_holds');
   const c = await api<{ queued: number }>('tick_content');
   const g = await api<Notices>('digest_due'); await sendAll(g.notices);
-  // the evening and the weekly summary of each staff role (0294), when a switch is on
+  // the evening and the weekly summary of each staff role (0292), when a switch is on
   const e = await api<Notices>('staff_digests_due'); await sendAll(e.notices);
   return { disputes: d.notices.length, holds: h.released, content: c.queued, digests: g.notices.length + e.notices.length };
 }
@@ -516,7 +516,7 @@ const JOB_LIST: Job[] = [
   { name: 'lead_follow', every: 1, run: leadFollow },
   { name: 'notice_moments', every: 1, run: () => notices('notice_moments') },
   { name: 'notice_rounds', every: 15, run: () => notices('notice_rounds') },
-  // reminders to listers (each has its own switch, off until an Admin turns it on) and the next steps with suppliers (0293)
+  // reminders to listers (each has its own switch, off until an Admin turns it on) and the next steps with suppliers (0291)
   { name: 'people', every: 60, run: () => notices('people_rounds') },
   { name: 'lead_chase', every: 1, run: chase },
   { name: 'cars_send', every: 5, run: sendCars },

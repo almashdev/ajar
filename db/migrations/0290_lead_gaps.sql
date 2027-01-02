@@ -1,4 +1,4 @@
--- 0292 Leads, calls, one email to everybody and lead finders (almash REQ-150). See docs/changes/0292_lead_gaps.md.
+-- 0290 Leads, calls, one email to everybody and lead finders (almash REQ-150). See docs/changes/0290_lead_gaps.md.
 -- 1. a new lead is offered to Sales in waves (off until an Admin switches it on);
 -- 2. call first: a person who left only a number is called before somebody writes, and one person answers a lead at a time;
 -- 3. a person books a call with us from weekly hours (off until an Admin switches it on);
@@ -505,4 +505,4 @@ insert into app.door_allow (call, name) values ('staff_read', 'lead_offers'), ('
 insert into app.door_role (name, roles) values ('lead_offers', '{marketing}'), ('meetings', '{support,marketing}'), ('meeting_do', '{support,marketing}'), ('promo_mails', '{marketing}'), ('promo_mail_do', '{marketing}'), ('lead_finders', '{finance}'), ('lead_finder_do', '{finance}');
 insert into app.door_area (name, area) values ('lead_offers', 'users'), ('meetings', 'users'), ('meeting_do', 'users'), ('promo_mails', 'content'), ('promo_mail_do', 'content'), ('lead_finders', 'payments'), ('lead_finder_do', 'payments');
 
-update app.schema_marker set version = 292, applied_at = now();
+update app.schema_marker set version = 290, applied_at = now();

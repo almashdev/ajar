@@ -8,7 +8,7 @@ import { emailAsk, emailRemove } from '@/server/actions/people';
 import { requireAccount } from '@/server/account';
 
 // The addresses a member signs in with, and the one way to change them or to join a second account: a link to the other address,
-// opened by somebody who is signed in here, proves both (0293).
+// opened by somebody who is signed in here, proves both (0291).
 export const metadata = privateMeta('Sign-in addresses');
 export default async function SignInAddresses() {
   const a = await requireAccount('/account/emails'), e = await api<Emails>('emails', { account_id: a.id });

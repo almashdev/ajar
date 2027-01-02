@@ -5,7 +5,7 @@ import { day, money } from '@/lib/format';
 import { invoiceState, type Invoice } from '@/features/money/words';
 import { InvoiceFields } from './Fields';
 
-// Invoices Finance writes to any person or company (0290). The monthly invoices of business accounts are on their own page.
+// Invoices Finance writes to any person or company (0288). The monthly invoices of business accounts are on their own page.
 export const dynamic = 'force-dynamic';
 interface D { tax_bps: number; due_on: string; open_cents: number; late_cents: number; rows: Array<Pick<Invoice, 'number' | 'status' | 'to_name' | 'to_company' | 'total_cents' | 'due_on' | 'paid_at' | 'overdue'> & { id: string; created_at: string }> }
 export default async function Invoices() {

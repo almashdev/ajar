@@ -60,7 +60,7 @@ test('a new device is not a changed password', () => {
   assert.match(mail('account_security_notice', { at: '2027-01-01T15:00:00Z' }).subject, /password was changed/);
 });
 
-// 0291: a change to a booked rental that waits for a yes
+// 0289: a change to a booked rental that waits for a yes
 test('a proposed change says what it does, until when, and how it ended', () => {
   const x = { ...R, by: 'lister', old_start: '2027-01-05', old_end: '2027-01-08', start_date: '2027-01-05', end_date: '2027-01-10', old_cents: 10000, new_cents: 15000, expires_at: '2027-01-04T17:00:00Z', note: 'I need it on Friday.' };
   const asked = mail('renter_change_asked', x); assert.match(asked.subject, /The lister asks for a change/); assert.match(asked.text, /Nothing changes until you say yes/); assert.match(asked.text, /\$50 more/); assert.match(asked.text, /I need it on Friday/); assert.match(asked.html, new RegExp(`requests/${ID}#change`));

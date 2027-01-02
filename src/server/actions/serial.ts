@@ -3,7 +3,7 @@ import { api, said } from '@/lib/db/repo';
 import { currentAccount } from '@/server/account';
 import type { Result } from '@/features/forms/Form';
 
-// A serial number on the lister's own item, and on a pickup or return check (0294). The database cleans it, compares it and decides.
+// A serial number on the lister's own item, and on a pickup or return check (0292). The database cleans it, compares it and decides.
 const s = (fd: FormData, k: string) => String(fd.get(k) ?? '');
 export async function unitSerial(fd: FormData): Promise<Result> {
   const a = await currentAccount();

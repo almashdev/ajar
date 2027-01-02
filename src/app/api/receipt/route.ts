@@ -3,7 +3,7 @@ import { storage } from '@/integrations/storage';
 import { asStaff, currentStaff } from '@/server/staff';
 import { addOnce, failed, uploadKey } from '@/server/uploads';
 
-// The receipt of an expense, a photo or a PDF, from Finance (0290). The type is read from the file itself, the key is built here, and the
+// The receipt of an expense, a photo or a PDF, from Finance (0288). The type is read from the file itself, the key is built here, and the
 // database decides who may add it. A new one takes the place of the old.
 export const dynamic = 'force-dynamic';
 const MAX = RULES.document.maxBytes;

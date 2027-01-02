@@ -44,7 +44,7 @@ select test.ok('the platform clauses are fixed text that a lister cannot replace
 select test.ok('a signed copy is queued once', exists (select 1 from app.pdf_job where kind = 'signed_copy' and ref = :'sr'));
 
 -- ------------------------------------------------------------------ Book it now, drafts and holds
--- 0291: Marketing is sales, and books too
+-- 0289: Marketing is sales, and books too
 select test.throws('Finance cannot book for a renter', format($$select app.door(%L, 'aal2', 'staff_do', 'book_now', '{"slug": "%s", "renter_email": "shoprenter@example.test", "start": "%s", "end": "%s", "reason": "asked by phone"}')$$, test.mk_staff('BookFin', 'finance'), :'s2', pg_temp.d(9), pg_temp.d(10)), 'role cannot');
 select test.throws('a reason is needed', format($$select app.door(%L, 'aal2', 'staff_do', 'book_now', '{"slug": "%s", "renter_email": "shoprenter@example.test", "start": "%s", "end": "%s", "reason": ""}')$$, :'sup', :'s2', pg_temp.d(9), pg_temp.d(10)), 'Write why');
 select app.door(:'sup', 'aal2', 'staff_do', 'book_now', jsonb_build_object('slug', :'s2', 'renter_email', 'shoprenter@example.test', 'start', pg_temp.d(9), 'end', pg_temp.d(10), 'reason', 'Asked by phone', 'price', '70')) as bn \gset

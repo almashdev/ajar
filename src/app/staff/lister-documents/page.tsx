@@ -5,7 +5,7 @@ import { DOC_STAFF, DOC_STATE, DOC_TONE, type StaffDoc } from '@/features/people
 import { day, when } from '@/lib/format';
 import { asStaff, requireStaff } from '@/server/staff';
 
-// What listers sent us: proof that an item is theirs, insurance, a registration (0293). Who waits comes first. Opening a file is logged.
+// What listers sent us: proof that an item is theirs, insurance, a registration (0291). Who waits comes first. Opening a file is logged.
 export const dynamic = 'force-dynamic';
 export default async function ListerDocuments({ searchParams }: { searchParams: Promise<{ on?: string }> }) {
   await requireStaff('/staff/lister-documents');

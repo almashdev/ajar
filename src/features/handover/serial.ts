@@ -1,7 +1,7 @@
 // A serial number read from a barcode or a QR code: what was read, and what it is for certain. Nothing is looked up or filled in: a code
 // that is not a serial number is said to be that, and no make or model is ever guessed from a number.
 export interface SerialRead { /** the number to keep, or null when this code is no serial number */ value: string | null; words: string }
-export const SERIAL = /^[A-Z0-9][A-Z0-9 ./_-]{2,39}$/; // the same rule as app.serial_clean (0294)
+export const SERIAL = /^[A-Z0-9][A-Z0-9 ./_-]{2,39}$/; // the same rule as app.serial_clean (0292)
 export const SERIAL_FORMATS = ['code_128', 'code_39', 'code_93', 'codabar', 'itf', 'data_matrix', 'qr_code', 'ean_13', 'ean_8', 'upc_a', 'upc_e'];
 /** The check digit of an IMEI (3GPP TS 23.003, annex B): the same sum as on a card number. */
 export function luhn(digits: string): boolean {

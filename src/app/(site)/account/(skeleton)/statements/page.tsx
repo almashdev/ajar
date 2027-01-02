@@ -5,7 +5,7 @@ import { api } from '@/lib/db/repo';
 import { day, money } from '@/lib/format';
 import { requireAccount } from '@/server/account';
 
-// The monthly statements our team sent to this lister (0290).
+// The monthly statements our team sent to this lister (0288).
 export const metadata = privateMeta('My statements');
 export default async function Statements() {
   const a = await requireAccount('/account/statements');

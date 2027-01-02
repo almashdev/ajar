@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import postgres from 'postgres';
 import { noOverflow, pageIsSound, readNews, signInAs, signInRole, signInStaff, state } from './helpers';
 
-// 0292: booked calls, call first, one email to everybody, lead finders.
+// 0290: booked calls, call first, one email to everybody, lead finders.
 const sql = postgres(process.env.DATABASE_URL!, { max: 1, onnotice: () => {} });
 test.afterAll(async () => { await sql.end(); });
 test.beforeEach(async ({ context }) => { await context.addInitScript(() => { try { localStorage.setItem('ajar.game', JSON.stringify({ claimedAt: Date.now() })); localStorage.setItem('ajar-cookie-choice', 'essential'); } catch { /* no storage */ } }); });
