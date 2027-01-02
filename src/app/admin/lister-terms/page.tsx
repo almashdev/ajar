@@ -17,7 +17,7 @@ export default async function ProgramTermsAdmin() {
     <>
       <h1>Program terms</h1>
       <p className="muted">What a lister signs to rent out on Ajar: their duties, how either side ends it, and how the terms change. A new version is signed again by everybody.</p>
-      {d.on ? <p>Approved listers are asked to sign. Reminders are {d.reminders ? 'on' : 'off'}.</p> : <p className="note" data-testid="terms-off">Nobody is asked to sign yet. This text is a draft: let a lawyer read it, publish their version below, then turn on &ldquo;Ask listers to sign the program terms&rdquo; in <Link href="/admin/settings">Settings</Link>, under Documents to sign.</p>}
+      {d.on ? <p>Approved listers are asked to sign. Reminders are {d.reminders ? 'on' : 'off'}.</p> : <p className="note" data-testid="terms-off">Nobody is asked to sign yet. Let a lawyer read this draft, publish their version below, then turn on &ldquo;Ask listers to sign the program terms&rdquo; in <Link href="/admin/settings">Settings</Link>, under Documents to sign.</p>}
       <dl className="kv" data-testid="terms-counts"><dt>Signed</dt><dd>{d.counts.signed}</dd><dt>Signed an earlier version</dt><dd>{d.counts.again}</dd><dt>Not signed</dt><dd>{d.counts.never}</dd></dl>
       <h2>In use: version {d.current.version}</h2><p className="small muted">Since {stop(when(d.current.published_at))} The days come from Settings.</p>
       <details><summary>Read it</summary><TermsText blocks={c.blocks} /></details>

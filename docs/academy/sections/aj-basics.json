@@ -42,7 +42,7 @@
       "title": "Your agent and your news",
       "scenes": [
         {
-          "caption": "Every role has an agent for ordinary work. Open Agents and say what it should do, with the number of the rental or the lead.",
+          "caption": "Five agents do ordinary work: Olivia, Felix, Gordon, Victoria and Skye. Open Agents and say what the one of your team should do, with the number of the rental or the lead.",
           "points": [
             "It never moves money",
             "It never decides about damage, an ID or an account",

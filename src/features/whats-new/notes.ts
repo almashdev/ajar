@@ -7,6 +7,13 @@ export const notesFor = (role: string): StaffNote[] => STAFF_NOTES.filter((n) =>
 
 // What staff see once after a release (newest by date). Add a note when a release changes what staff do; the release name is unique.
 export const STAFF_NOTES: StaffNote[] = [
+  { release: 'p2027-01-02-five-agents', date: '2027-01-02', summary: 'Five agents with names: Olivia, Felix, Gordon, Victoria and Skye.',
+    items: [
+      'Agents: Olivia answers customers, Felix takes new questions and leads, Gordon works the rentals that are paid, Victoria checks the money and Skye the search copy and posts. Customers never see the names.',
+      'An agent gives work to the one it belongs to. After two times a person gets it.',
+      'Admin: the Admin agent is now a desk of Gordon. It answers, adds a note, gives a lead to a person and closes a To do. Approvals, refunds and access stay with you.',
+      'Admin: What we tell customers, on Agents setup, lists what the agents learned from your answers. You say what the website may use.'
+    ] },
   { release: 'p2027-01-02-money-desks', date: '2027-01-02', summary: 'Invoices, lister statements, expenses and payments by hand.', roles: ['admin', 'finance'],
     items: [
       'Invoices: write an invoice to any person or company. They get a link to read and pay it. You press Send, and you press Send a reminder.',

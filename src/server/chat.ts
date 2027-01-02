@@ -3,6 +3,7 @@ import { codeThenAi, percentsIn, siteAnswer, type BrandChat, type StaffDb, type 
 import { cleanLead, dedupeKey } from '@almash/kit/src/track/leads.ts';
 import { api, repo } from '@/lib/db/repo';
 import { env } from '@/lib/env';
+import { lastGood } from '@/lib/last-good';
 import { visitorKey, withinLimit } from '@/server/account';
 import { sendEmail } from '@/server/mail';
 import { siteAi } from '@/server/site-ai';
@@ -41,8 +42,11 @@ export const staffDb: StaffDb = {
   away: async (m) => { if (await withinLimit(m.once, 1, '1 hour', 'mail')) await sendEmail('customer_chat_reply', m.email, { name: m.name, message: m.body }); }
 };
 
+/** What our people tell customers, and an Admin let the website say (app.site_knowledge, REQ-162). Without it the assistant says what it always did. */
+const siteKnowledge = () => lastGood('known', () => call<NonNullable<BrandChat['known']>>('site_knowledge', {}));
+
 export async function ajarChat(): Promise<BrandChat> {
-  const [b, faq] = await Promise.all([boot(), faqItems()]);
+  const [b, faq, known] = await Promise.all([boot(), faqItems(), siteKnowledge().catch(() => [])]);
   const categories = b.categories.map((c) => c.name);
   return {
     brand: 'Ajar',
@@ -62,7 +66,7 @@ export async function ajarChat(): Promise<BrandChat> {
     // Instant reply (REQ-103): an insurance, damage or payment question reads a fixed answer at once, then a person replies.
     escalate: ESCALATE, hold: HOLD,
     tools: {},
-    faqs: FAQS,
+    faqs: FAQS, known,
     // items as the marketplace shows them, near the town that was named, else near the visitor (REQ-136). Only pages of this site.
     async items({ text, passed }) {
       const shops = await readShops(), ask = chatAsk(text, allTowns(shops, b.places));

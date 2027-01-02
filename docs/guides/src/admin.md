@@ -23,7 +23,7 @@ As an Admin you see every staff page plus the Admin section. Start at Setup: it 
 | **Payout approvals** | Verify lister bank accounts and approve each payout |
 | **Site health** | Data, email and scheduled jobs |
 | **Self-healing** | What the site fixed by itself, and what needs you |
-| **Agents setup** | An agent for every staff role: what it did, extra instructions, on or off |
+| **Agents setup** | The five agents: what each did, extra instructions, on or off |
 | **Team** | Who is on staff and their role |
 | **Audit log** | Every sensitive change in plain words; pick a person under Who |
 | **Academy setup** | Pass mark, the gate, lessons and progress |
@@ -190,17 +190,18 @@ Admin and Marketing see **Search Console**: searches, pages and index coverage. 
 **Reply channels** lists each way customers write to us (now the live chat). For each one it shows when the last message came in, when the last reply went out, who answered this week (code, the assistant or a person) and how many messages waited past the window. A message with no reply in 10 minutes also opens a To do for Admins. Answer the guest, and the row is good again.
 
 ## Agents {#agents}
-> blurb: One agent for every staff role. You switch each one on or off.
+> blurb: Five agents. You switch each one on or off.
 
-An agent does the ordinary work of one staff role. It reads our records, previews every change before it makes it, and gives a person anything about money, access or an upset customer. No agent can move money. The Admin agent only prepares: a person makes the change.
+The five are Olivia (customer service), Felix (sales), Gordon (operations), Victoria (finance) and Skye (growth). An agent reads our records, previews every change before it makes it, and gives a person anything about money, access or an upset customer. No agent can move money. Gordon also works the desk for Admins: he answers, adds a note, gives a lead to a person and closes or puts off a To do. Approvals, refunds and access stay with you.
 
-1. Open **Agents setup**. Each card says what an agent still needs: a key, or the academy sections of its role.
+1. Open **Agents setup**. Each card says what an agent still needs: a key, or the academy sections of its role. Felix takes the leads from Olivia when he is on, and she keeps them until then.
 2. Press **Switch on** when a card says it is ready. Press **Switch off** at any time: it takes no new work.
 3. Open **Extra instructions** to tell an agent something for the time being, such as a pickup place that is closed this week.
 4. To give an agent one task, choose it under **Ask an agent**, say what it should do and press **Ask**.
 5. **What the agents did** lists each piece of work and its steps. **Needs a person** means that you decide: the To do has the facts.
 6. **What the agents changed** lists each change with a link to the record and what it was before. **Undo** puts it back once. Without a button the line says why: a message is already sent, a note stays, or somebody changed the record since.
 7. Press **Run again** if a piece of work stopped for a reason that is gone.
+8. **What we tell customers** lists what the agents learned from our people's answers. Press **Yes** to let the website say a line too. When two answers differ, a To do asks you which one is the rule.
 
 ## Emails to you {#emails-to-you}
 1. Staff emails to an Admin come in one daily email at 07:00, except the kinds set to come at once (at most 3 an hour).

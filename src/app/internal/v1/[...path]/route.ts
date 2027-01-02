@@ -1,8 +1,9 @@
 import { createInternalHandler, healthPayload, ApiFailure, REQUIRED_ACTIONS, type Route, type RouteContext } from '@almash/kit/src/internal/handler.ts';
 import { decodeCursor, page } from '@almash/kit/src/internal/envelope.ts';
 import { textStopsRoute } from '@almash/kit/src/comms/text-stops.ts';
+import { callStepsRoute } from '@almash/kit/src/internal/call-steps.ts';
 import { APPROVAL_ACTIONS, bridgeFailure, parseApprovalAction, parseDoorCall } from '@almash/kit/src/internal/bridge.ts';
-import { api, Refusal } from '@/lib/db/repo';
+import { api, Refusal, repo } from '@/lib/db/repo';
 import { env, SLUG } from '@/lib/env';
 import { SCHEMA_MARKER } from '@/lib/schema-marker';
 import { hubKeys } from '@/integrations/hub';
@@ -107,6 +108,8 @@ const routes: Record<string, Route> = {
   'POST /staff/revoke': { async handle(c) { return { data: await api<Row>('int_revoke', (c.body ?? {}) as Row) }; } },
   // the shared line's whole STOP list: those people get no marketing email here either (REQ-132)
   'POST /comms/stops': textStopsRoute((numbers) => api('text_stops_set', { numbers })),
+  // what our person agreed in a call on the shared line, for the agent who serves that customer (REQ-162)
+  'POST /calls/steps': callStepsRoute(async (steps) => (await repo()).rpc('_agent_call_steps', { p: steps }, { schema: 'app', context: { agents: 'call_steps' } })),
   // the hub's admin bridge (kit internal/bridge.ts): approvals, and this business's own door for the names it lists
   'GET /approvals': { actor: true, async handle() { return { data: await api('int_approvals') }; } },
   'GET /door/catalog': { actor: true, async handle() { return { data: await api('int_hub_catalog') }; } },
