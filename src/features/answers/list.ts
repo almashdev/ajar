@@ -124,7 +124,7 @@ export function answerList(f: AnswerFacts): AnswerPage[] {
       answer: 'To drive a boat with a motor in Ontario you need proof that you know how, such as a Pleasure Craft Operator Card. When a rental company rents you the boat, a completed rental boat safety checklist counts too. Between two private people it does not, so for a boat from a person on Ajar, have the card.',
       parts: [
         { heading: 'What counts as proof', points: ['A Pleasure Craft Operator Card, which people call a boat licence', 'A rental boat safety checklist, signed by you and the rental company, for that rental only', 'A Canadian boating course certificate from before April 1, 1999'] },
-        { heading: 'How old you have to be', points: ['A jet ski: 16 or older, always', '12 to 15, alone: a motor of up to 40 horsepower', 'Under 12, alone: a motor of up to 10 horsepower'] },
+        { heading: 'How old you have to be', points: ['A jet ski: 16 or older, always', '12 to 15, with no one 16 or older in the boat to supervise: a motor of up to 40 horsepower', 'Under 12, with no one 16 or older in the boat to supervise: a motor of up to 10 horsepower'] },
         { heading: 'No motor, no card', text: 'The rule is for boats with a motor, a small electric one included. A canoe, a kayak or a paddle board without a motor needs no card.' },
         { heading: 'Before you go', text: 'Keep the proof with you on the boat. Rules can change: the Transport Canada pages below are the ones that count.' }],
       links: [['Boats and watercraft to rent', '/rent/boats-watercraft'], ['Jet ski rental', '/rent-a/personal-watercraft'], ['Stays, boats and chauffeurs', '/stays-boats-chauffeurs'], ['Transport Canada: rental boats', 'https://tc.canada.ca/en/marine-transportation/marine-safety/boating-safety/rental-boats'], ['Transport Canada: Safe Boating Guide', 'https://tc.canada.ca/sites/default/files/2024-03/tp_511e.pdf']]
@@ -132,16 +132,16 @@ export function answerList(f: AnswerFacts): AnswerPage[] {
     {
       slug: 'rented-item-damaged-insurance', question: 'What happens if I damage something I rented, and is it insured?',
       title: 'If You Damage a Rented Item: Who Pays', description: 'What happens on Ajar when a rented item comes back damaged: the deposit hold, the photos, who decides the claim, and why to ask your own insurer first.',
-      answer: 'Ajar does not insure the items, so the rental is between you and the owner. If something comes back damaged, the owner opens a claim with photos, and a deposit hold, when the item has one, waits until our Trust and Safety team decides. The hold is on your card and is not a charge.',
+      answer: 'You are responsible for loss or damage while you have the item, and Ajar does not insure it. If something comes back damaged, the owner can open a claim with photos, you can answer it, and our Trust and Safety team decides. A deposit hold, when the item has one, is not a charge unless a claim is approved.',
       parts: [
         { heading: 'Protect yourself as a renter', points: ['Take photos of the item at pickup and again at return.', 'Check that it works before you leave.', 'Tell the owner at once when something breaks.', 'Ask your home or tenant insurer if it covers things you rent.'] },
         { heading: 'Protect yourself as an owner', points: ['Set a deposit that fits the value of the item.', 'Take photos at the handover with the renter there.', 'Ask your insurer if it covers things you rent out.'] },
-        { heading: 'Where the deposit stands', text: 'The deposit is on the item before you pay. It goes away after the return when there is no claim.' }],
+        { heading: 'Where the deposit stands', text: 'The item page shows the deposit before you pay. With no claim, the hold is released after the return. For vehicles it can stay longer, for tolls and tickets.' }],
       links: [['Trust and safety', '/trust-and-safety'], ['Terms of use', '/terms'], ['Cancellation policy', '/cancellation-policy'], ['Questions and answers', '/faq']]
     },
     {
       slug: 'what-can-i-rent-out-to-make-money-canada', question: 'What can I rent out to make money in Canada?',
-      title: 'What You Can Rent Out to Make Money in Canada', description: `Ideas for things you own that people rent: tools, cameras, party and camping gear, boats. What a day can bring, and what Ajar keeps: ${f.commission} percent when paid.`,
+      title: 'What You Can Rent Out to Make Money in Canada', description: `Ideas for things you own that people rent: tools, cameras, party and camping gear, boats. What a day can bring, and what Ajar keeps: usually ${f.commission} percent.`,
       answer: `Things that cost a lot and get used a few days a year: a pressure washer, a party tent, a projector, a camera lens, camping gear or a boat. On Ajar listing is free, you set the price and approve each request, and a commission, usually ${f.commission} percent, is kept only when a rental is paid.`,
       parts: [
         { heading: 'Good things to list', points: [['pressure-washer', 'A pressure washer'], ['party-tent', 'A party tent'], ['projector', 'A projector'], ['carpet-cleaner', 'A carpet cleaner'], ['paddle-board', 'A paddle board'], ['tent', 'A camping tent']].map(([k, what]) => `${what}${f.day[k as keyof AnswerFacts['day']] ? `: about $${f.day[k as keyof AnswerFacts['day']]} a day` : ''}`), ...(Object.values(f.day).some(Boolean) ? { text: estimate } : {}) },
@@ -152,7 +152,7 @@ export function answerList(f: AnswerFacts): AnswerPage[] {
     {
       slug: 'do-rentals-get-delivered', question: 'Can I get a rental delivered, or do I have to pick it up?',
       title: 'Rental Delivery or Pickup: How It Works', description: 'On Ajar you pick an item up near its owner, and some owners deliver or ship. Where to see it on a listing, what it costs and what to ask a rental shop.',
-      answer: 'On Ajar you usually pick the item up near its owner. Some owners also deliver or ship, and their listing then says so, with the distance and the price. For the item of a rental shop, write in your request that you need delivery, and our team asks the shop with your dates.',
+      answer: 'On Ajar you usually pick the item up near its owner. Some owners also deliver or ship, and their listing then says so. You see that cost before you send your request. For the item of a rental shop, choose delivery in the request and give the address, and our team asks the shop if it can.',
       parts: [
         { heading: 'Where to look', text: 'Open the item and go to the pickup part. It shows the area, and delivery or shipping when the owner offers it.' },
         { heading: 'Good to know', points: ['The exact pickup address is shared once the rental is confirmed.', 'For a big item, ask about the size of car or trailer you need.', 'For a tent or tables, ask if setup is part of the delivery.'] }, how],
@@ -161,7 +161,7 @@ export function answerList(f: AnswerFacts): AnswerPage[] {
     {
       slug: 'fat-llama-alternative-canada', question: 'Is there an alternative to Fat Llama in Canada?',
       title: 'Looking for a Fat Llama Alternative in Canada?', description: 'Ajar is a Canadian place to rent almost anything from people and shops nearby. See its own fees, how you pay and how you cancel. Not affiliated with Fat Llama.',
-      answer: `Ajar, at ajar.rent, is a Canadian marketplace where you rent almost anything from people and rental shops nearby, in ${f.kinds} categories. A request and a listing are free, every fee is shown before you pay, and you pay by card on the site. Ajar is not affiliated with Fat Llama.`,
+      answer: `Ajar, at ajar.rent, is a Canadian marketplace where you rent almost anything from people and rental shops nearby, in ${f.kinds} categories. A request and a listing are free, and every fee is shown before you pay. Ajar is not affiliated with Fat Llama.`,
       parts: [
         { heading: 'Ajar in figures', points: [...(f.shops ? [`Items from ${n(f.shops)} rental shops in ${n(f.towns)} towns`] : []), `Renter service fee: usually ${f.renterFee} percent, shown before you pay`, `Lister commission: usually ${f.commission} percent, only when a rental is paid`, `Full refund when you cancel ${f.refundHours} hours or more before the pickup day`] },
         { heading: 'Compare for yourself', text: 'Look at the same four things on any site: what is near you, the fees on both sides, who holds the payment, and what you get back when you cancel.' }, how],
