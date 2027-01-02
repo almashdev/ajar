@@ -22,7 +22,7 @@ sort: 12
 
 1. Open **Browse rentals**, or type what you need in the search box. Everything stands in one list, nearest first: items of people, rental shops, cars, stays and boats.
 2. Press **Change** beside the town to look somewhere else, or press **Use my location**.
-3. Press **Filters** to choose your days, price, distance, kind and more, then press **Show results**. With days chosen, listings that are free come first. Press a filter above the list to take it off, or **Clear** to take off everything.
+3. Press **Filters** to choose your days, price, distance, kind and more, then press **Show results**. With days chosen, listings that are available come first. Press a filter above the list to take it off, or **Clear** to take off everything.
 4. **Price on request** means that there is no price yet. Send a request with your days: we email you to confirm the price and the dates.
 5. A car opens on CarmaCars.ca, and some stays, boats and chauffeurs open on Boook.ca. You book and pay on that site.
 6. You do not mind which drill or tent you get? Open **Pick a kind**, choose the kind and your days, then press **Show me the pick**. We pick the lowest price a day near you, and your days are already in the request.
@@ -33,7 +33,7 @@ sort: 12
 > blurb: Where boats come from, where you book them and what a driver needs.
 
 1. Open **Stays, boats and chauffeurs** from the menu and press **Boats** or **Jet skis**.
-2. Many boats come from Boook.ca, our sister site. A card of one opens on Boook.ca: you see the free days and book there. Ask Boook.ca about that booking.
+2. Many boats come from Boook.ca, our sister site. A card of one opens on Boook.ca: you see the available days and book there. Ask Boook.ca about that booking.
 3. A boat that a member posted on Ajar is booked and paid on Ajar, like any item. A boat of a rental shop is confirmed by the shop.
 4. Listers: post your boat or jet ski like any item, in **Boats and watercraft**. Say its length, how many people it takes and if a captain comes with it. Our team checks it before it goes live. Boats have rules and insurance of their own: check yours first.
 
@@ -45,9 +45,9 @@ sort: 12
 3. When the lister accepts, press **Sign and pay**. Read the rental terms, type your full name, tick the box and press **Sign and continue to payment**. Then pay by card on the same page. A deposit hold may be placed on your card the morning of pickup and is released after the return.
 4. If the lister offers other days or another price, press **Accept the offer** or **Decline**. The lister can change the offer while it waits: you get an email, and only the last offer counts. We remind you before an offer runs out. A request that ended without a rental has **Ask again**.
 5. On the day, press **Mark as picked up**. After the rental, leave a review and press **Send my review**.
-6. When your days are taken, the form shows **The nearest free days**: press one to choose it. Under **Free on your days** you find similar items that are free.
+6. When your days are taken, the form shows **The nearest available days**: press one to choose it. Under **Available on your days** you find similar items that are available.
 7. When a few more days reach the lister's weekly price, the price shows a tip: press **Add days** to move the last day. An email with Apple's Hide My Email may not get our messages: use your real address.
-8. The listing shows its free days, all prices, what is included, the pickup area and who rents it out. Press a first and a last day in **Free days** to fill the form. Under **Questions**, ask the lister: the answer stands there for everyone, without your name. Our team can hide a question that breaks the rules.
+8. The listing shows its available days, all prices, what is included, the pickup area and who rents it out. Press a first and a last day in **Available days** to fill the form. Under **Questions**, ask the lister: the answer stands there for everyone, without your name. Our team can hide a question that breaks the rules.
 9. Something wrong on a listing or a shop? Press **Report this listing** or **Report this lister**.
 
 ## List an item {#list}
@@ -100,7 +100,7 @@ sort: 12
 
 1. Add clear photos of your own item: the whole thing, the parts that come with it, and any mark or wear.
 2. Set a price for a day, and for a week if you rent longer. Say what the deposit is.
-3. Keep **My calendar** up to date. A renter asks sooner when the free days are right.
+3. Keep **My calendar** up to date. A renter asks sooner when the available days are right.
 4. Fill in **What is included**, one thing a line, the details of your category and your rules. The bar at the top shows what renters still look for.
 5. Finish your profile: your first name, your area and your ID check.
 6. Answer **Questions from renters** on your listing page. Your answer stands on the listing for everyone. Press **Take it away** to remove a question.
@@ -108,7 +108,7 @@ sort: 12
 ## Answer a rent request {#answer}
 1. Open the request under Requests for my items.
 2. Press **Accept** or **Decline**, or offer other days or another price and press **Send the offer**. A price far below your listing is asked about once: if it is right, send it again.
-3. You can no longer do an offer you sent? On the request open **Change the offer** and press **Take back the offer**. The renter is told and the days are free again.
+3. You can no longer do an offer you sent? On the request open **Change the offer** and press **Take back the offer**. The renter is told and the days are available again.
 4. To change an offer that waits, press **Change the offer**, then **Send the new offer**. The offer before it no longer counts.
 5. Ask a question with **Ask the renter**. Reply with **Send message**.
 6. When the item comes back, press **Mark as returned**.
@@ -295,7 +295,7 @@ Each listing page shows **Your steps to go live**: every step, whose turn it is 
 6. When card payments are paused, the pay page shows the e-Transfer steps. Send the exact amount with the reference in the message, then press **I sent it**. Your rental is booked when it is recorded, and the receipt says how you paid. If your e-Transfer did not work, we email you the reason and what is still to pay.
 7. **Still to pay** on **My account** and on the rental lists what is open: an offer you accepted, extra days, a monthly payment, a charge, the rest after a change, or a payment that was taken back. Each line has its own **Pay** button. Pressing **Pay** again is safe: the link before it closes, and you never pay twice.
 8. When our team changes the days or the price of a paid rental, a higher price puts the rest under **Still to pay**. For a lower price our team checks the refund first: the rental page shows the answer, and we email you when the money is sent.
-9. Keep it longer: open the rental, choose the new last day and press **Ask to extend**. While the days are free they are agreed at once. Pay for them under **Still to pay** within a day, or they are free for others again. Some listers want to be asked first. Extra days cost the price a day you booked at, and each day is charged once.
+9. Keep it longer: open the rental, choose the new last day and press **Ask to extend**. While the days are available they are agreed at once. Pay for them under **Still to pay** within a day, or they are available for others again. Some listers want to be asked first. Extra days cost the price a day you booked at, and each day is charged once.
 10. **Gift cards**: add a code to put its whole value in your wallet, or buy a card for someone. They get the code by email on the day you choose, and it does not expire.
 
 ## Cash at pickup for listers {#cash}
@@ -416,7 +416,7 @@ Each listing page shows **Your steps to go live**: every step, whose turn it is 
 1. Listers: under **Add-ons** on a listing, add extras such as a helmet or set-up with a price per rental, per hour, day, week or month, then **Add it**. Tick "Included with every rental" for an extra every renter gets.
 2. Renters tick the add-ons they want on the rent form and see each one in the price before they send. Add-ons are part of the rental price, so the service fee applies to them as to the item.
 3. Add a price per month as well as per day and week. Long rentals are priced in months of 30 days, then weeks, then days, and a remainder never costs more than the next period up.
-4. Set **Days held after each return** in the renting options to keep time for cleaning and checks. The calendar keeps those days free after every return.
+4. Set **Days held after each return** in the renting options to keep time for cleaning and checks. The calendar keeps those days available after every return.
 
 ## Your own rental terms {#lister-terms}
 > blurb: Terms for every item you rent out.

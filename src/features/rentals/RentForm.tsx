@@ -159,10 +159,10 @@ export function RentForm({ slug, today, units, mode, slot, hours, instant, steps
         ) : null}
         {q && !('error' in q) && q.price_adjust_percent ? <p className="small muted" data-testid="price-adjust">Includes {q.price_adjust_percent > 0 ? 'busy-day pricing' : 'a discount'} for these days ({q.price_adjust_percent > 0 ? '+' : ''}{q.price_adjust_percent}%).</p> : null}
         {q && !('error' in q) && q.closed.length && q.billable_days !== null && q.billable_days < q.days ? <p className="small muted">Closed days in between are not charged.</p> : null}
-        {q && !('error' in q) && q.free_units < Number(v.units || 1) ? <p className="note bad">{units > 1 ? `Only ${q.free_units} free on those days.` : 'Those days are already booked.'}</p> : null}
-        {q && !('error' in q) && by === 'day' && q.near?.length ? <div className="stack" data-testid="near-days"><p className="small"><strong>The nearest free days</strong></p>
-          <div className="quick" role="group" aria-label="The nearest free days">{q.near.map((n) => <button key={n.start} type="button" onClick={() => days(n.start, n.end)}>{dayRange(n.start, n.end)}</button>)}</div></div> : null}
-        {q && !('error' in q) && q.like?.length ? <div className="stack" data-testid="like-items"><p className="small"><strong>Free on your days</strong></p>
+        {q && !('error' in q) && q.free_units < Number(v.units || 1) ? <p className="note bad">{units > 1 ? `Only ${q.free_units} available on those days.` : 'Those days are already booked.'}</p> : null}
+        {q && !('error' in q) && by === 'day' && q.near?.length ? <div className="stack" data-testid="near-days"><p className="small"><strong>The nearest available days</strong></p>
+          <div className="quick" role="group" aria-label="The nearest available days">{q.near.map((n) => <button key={n.start} type="button" onClick={() => days(n.start, n.end)}>{dayRange(n.start, n.end)}</button>)}</div></div> : null}
+        {q && !('error' in q) && q.like?.length ? <div className="stack" data-testid="like-items"><p className="small"><strong>Available on your days</strong></p>
           <ul className="small">{q.like.map((x) => <li key={x.slug}><a href={`/listing/${x.slug}?start=${v.start}&end=${v.end}`}>{x.title}</a>, {money(x.price_day_cents, x.currency)} a {nights ? 'night' : 'day'}</li>)}</ul></div> : null}
       </div>
       {addons.length ? <AddonsField list={addons} by={by} sel={sel} setSel={setSel} currency={q && !('error' in q) ? q.currency : currency} /> : null}

@@ -1,4 +1,4 @@
-# 0284 Repairs come back by themselves (almash REQ-158)
+# 0285 Repairs come back by themselves (almash REQ-158)
 
 - A repair that switched itself off after failures in a row is on again after seven days, and its To do closes. One more failure switches it off again. What an Admin switched off stays off.
 - A job's failures are counted for 24 hours (`app.heal_tick_fail`, one row for each job and hour).
