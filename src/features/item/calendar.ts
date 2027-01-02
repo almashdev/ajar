@@ -38,7 +38,7 @@ export function monthLines(cal: Calendar, today: string, from: string | null = n
     if (!days.length) break;
     const taken = days.filter((d) => dayState(d, cal, today, from) === 'booked' || (from !== null && d < from)), rows: Range[] = [];
     for (const d of taken) { const last = rows.at(-1); if (last && shift(last.to, 1) === d) last.to = d; else rows.push({ from: d, to: d }); }
-    out.push([monthName(ym), !taken.length ? 'Free' : taken.length === days.length ? 'Taken' : `Taken ${rows.map(rangeWords).join(', ')}`]);
+    out.push([monthName(ym), !taken.length ? 'Available' : taken.length === days.length ? 'Taken' : `Taken ${rows.map(rangeWords).join(', ')}`]);
   }
   return out;
 }

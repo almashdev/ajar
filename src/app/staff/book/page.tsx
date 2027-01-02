@@ -59,7 +59,7 @@ export default async function Book({ searchParams }: { searchParams: Promise<{ q
         <div className="grid2"><label className="field"><span>First day</span><input type="date" name="start" min={today} required /></label><label className="field"><span>Last day</span><input type="date" name="end" min={today} /></label></div>
         <label className="field"><span>Note</span><input type="text" name="note" maxLength={150} /></label></Do></div>
       <Table label="Holds" head={['Listing', 'Days', 'Until', 'By', '']} empty="No days are held." rows={holds.map((h) => [<Link key="l" href={`/listing/${h.slug}`}>{h.title}</Link>, dayRange(h.start_date, h.end_date), when(h.expires_at), h.by ?? '',
-        <Do key="r" name="hold_set" values={{ id: h.id, remove: 'true' }} label="Let go" variant="ghost sm" done="The days are free again." />])} />
+        <Do key="r" name="hold_set" values={{ id: h.id, remove: 'true' }} label="Let go" variant="ghost sm" done="The days are available again." />])} />
     </>
   );
 }

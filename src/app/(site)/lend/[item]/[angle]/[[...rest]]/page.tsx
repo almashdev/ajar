@@ -104,7 +104,7 @@ export default async function Lend({ params }: P) {
             <li><b>Take clear photos</b>Show the whole {n}, the model or label, and any wear. Honest photos mean fewer questions and fewer disputes.</li>
             <li><b>Write what it is and what it is for</b>{f.uses?.length ? `People rent ${one} for ${f.uses.map((u) => u.toLowerCase()).join(', ')}. Say which of these yours suits.` : 'Say its make, size and condition, and what it comes with.'}</li>
             <li><b>Set your price</b>{day ? `Estimated rental prices start near ${money(day)} a day for this kind of item. ` : ''}Add a lower price for longer rentals if you like.</li>
-            <li><b>Mark when it is free and where to pick it up</b>Choose a pickup area. Renters see only the area until a rental is booked.</li>
+            <li><b>Mark when it is available and where to pick it up</b>Choose a pickup area. Renters see only the area until a rental is booked.</li>
             <li><b>Answer requests</b>Accept, decline or ask a question. You decide who rents it.</li>
           </ol>
           {f.options?.length ? <><h3>What to describe</h3><p className="muted small">The choices listings in this group usually state. Mention the ones that apply to yours.</p><ul>{f.options.map((o) => <li key={o}>{o}</li>)}</ul></> : null}
