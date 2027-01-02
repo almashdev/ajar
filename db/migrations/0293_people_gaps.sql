@@ -146,6 +146,13 @@ select pg_temp.patch_fn('app.api(text, jsonb)'::regprocedure, $o$  execute forma
   end if;
   execute format('select app.%I($1)', 'api_' || p_name)$n$);
 
+-- this page gives a member their code to share when it first opens, and locks the row for that: not while somebody only looks
+select pg_temp.patch_fn('app.api_my_discounts(jsonb)'::regprocedure, $o$  select * into a from app.account where id = app.uuid_of(p, 'account_id') for update;$o$,
+  $n$  if current_setting('transaction_read_only') = 'off' then perform 1 from app.account where id = app.uuid_of(p, 'account_id') for update; end if;
+  select * into a from app.account where id = app.uuid_of(p, 'account_id');$n$);
+select pg_temp.patch_fn('app.api_my_discounts(jsonb)'::regprocedure, $o$app.setting_bool('referral_on') and a.referral_code is null then$o$, $n$app.setting_bool('referral_on') and a.referral_code is null and current_setting('transaction_read_only') = 'off' then$n$);
+select pg_temp.patch_fn('app.api_my_discounts(jsonb)'::regprocedure, $o$case when app.setting_bool('referral_on') then jsonb_build_object('code'$o$, $n$case when app.setting_bool('referral_on') and a.referral_code is not null then jsonb_build_object('code'$n$);
+
 -- ======== 3. One account, several sign-in addresses, and a changed sign-in address
 -- An address here was proven by a link that was opened in its inbox. Signing in with it opens this account.
 create table app.account_alias (

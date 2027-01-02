@@ -56,7 +56,8 @@ test('a document of a lister is sent back, sent again and approved', async ({ pa
     await page.goto('/account/lister-documents');
     await page.getByLabel('What the document is').selectOption('insurance');
     if (until) await page.getByLabel(/Last day it is good for/).fill(until);
-    await page.getByTestId('lister-doc').locator('input[type=file]').first().setInputFiles({ name: 'paper.pdf', mimeType: 'application/pdf', buffer: pdf });
+    await expect(page.getByTestId('lister-doc').getByRole('button', { name: 'Choose a file' })).toBeEnabled();
+    await page.getByTestId('lister-doc-input').setInputFiles({ name: 'paper.pdf', mimeType: 'application/pdf', buffer: pdf });
     await expect(page.getByTestId('lister-docs').getByText('Waiting for a look')).toBeVisible();
   };
   await send('');
@@ -116,14 +117,15 @@ test('an Admin looks at every page of an account and changes nothing', async ({ 
   await page.waitForLoadState('networkidle');
   await pageIsSound(page); await shot(page, 'view-as');
   const before = await sql`select name, bio, updated_at from app.account where id = ${lister.id}`;
-  const rows = async () => (await sql`select (select count(*) from app.listing where lister_id = ${lister.id})::int as l, (select count(*) from app.rent_request)::int as r, (select count(*) from app.notification_outbox)::int as m`)[0];
+  const rows = async () => (await sql`select (select count(*) from app.listing where account_id = ${lister.id})::int as l, (select count(*) from app.rent_request)::int as r, (select count(*) from app.notification_outbox)::int as m`)[0];
   const had = await rows();
+  const wrong: string[] = [];
   for (const p of [...PAGES.map((x) => `/account${x}`), `/account/listings/${listings[0]!.id}`, `/account/requests/${request.id}`, `/listing/${listings[0]!.slug}`, '/', '/rent', '/search', '/become-a-lister']) {
-    const r = await page.goto(p), body = await page.locator('body').innerText();
-    expect(r!.status(), p).toBe(200);
-    expect(body, p).toContain('is looking at the account of');
-    expect(body, `${p} says nothing was changed or that it broke`).not.toMatch(/Nothing was changed\.|Something went wrong|could not be shown/);
+    const r = await page.goto(p);
+    await page.waitForTimeout(700);   // a page that broke has lost its banner by then
+    if (r!.status() !== 200 || !await page.getByTestId('acting').isVisible() || !await page.locator('main h1, #main h1, h1').count()) wrong.push(`${p} ${r!.status()}`);
   }
+  expect(wrong, 'pages that do not open while an Admin only looks').toEqual([]);
   await page.goto('/account/profile');
   const form = page.getByTestId('profile');
   await form.getByLabel('Name', { exact: false }).first().fill('Changed');

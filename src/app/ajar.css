@@ -199,7 +199,7 @@ html[data-shell="app"] .web-only { display: none !important; }
 .terms-doc h3 { margin: 0 0 4px; } .terms-doc h4 { margin: 14px 0 2px; font-size: 1rem; } .terms-doc p { margin: 2px 0; }
 .acting { position: sticky; top: 0; z-index: 50; background: #7c2d12; color: #fff; padding: 8px 16px; font-size: .9rem; }
 .acting .wrap { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; justify-content: space-between; }
-.acting button { background: #fff; color: #7c2d12; border: 0; border-radius: 8px; padding: 4px 10px; font-weight: 600; cursor: pointer; }
+.acting .btn.btn--primary { background: #fff; color: #7c2d12; border: 0; border-radius: 8px; padding: 4px 10px; font-weight: 600; cursor: pointer; }
 .shop-banner { width: 100%; aspect-ratio: 4 / 1; object-fit: cover; border-radius: 14px; background: var(--paper, #f6f3ee); }
 .shop-head { display: flex; gap: 16px; align-items: center; flex-wrap: wrap; margin: 16px 0; }
 .shop-head img { width: 84px; height: 84px; border-radius: 50%; object-fit: cover; }

@@ -128,7 +128,7 @@ export function ListerDocUpload({ kinds }: { kinds: Array<[string, string]> }) {
       <label className="field"><span>What the document is</span><select value={doc} onChange={(e) => setDoc(e.target.value)}><option value="">Choose</option>{kinds.map(([k, w]) => <option key={k} value={k}>{w}</option>)}</select></label>
       <label className="field"><span>Last day it is good for (when it has one)</span><input type="date" value={until} onChange={(e) => setUntil(e.target.value)} /></label>
       <label className="field"><span>Which item it is about (optional)</span><input value={note} onChange={(e) => setNote(e.target.value)} maxLength={300} placeholder="The red canoe" /></label>
-      {doc ? <Files group="listerdoc" sender="listerdoc" args={{ doc, until, note }} label="The document" hint="A PDF or a clear photo, 10 MB at most. Only our team opens it." accept={PHOTO_OR_PDF} max={5} maxMb={10} testId="lister-doc" /> : <p className="small muted">Choose what it is, then add the file.</p>}
+      {doc ? <Files group="listerdoc" sender="listerdoc" args={{ doc, until, note }} label="The document" hint="A PDF or a clear photo, 10 MB at most. Only our team opens it." accept={PHOTO_OR_PDF} max={5} maxMb={10} chooseLabel="Choose a file" testId="lister-doc" /> : <p className="small muted">Choose what it is, then add the file.</p>}
     </div>
   );
 }
