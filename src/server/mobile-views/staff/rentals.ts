@@ -13,6 +13,7 @@ import { settle } from '@/lib/settle';
 import { CLAIM_KIND, CLAIM_STATE } from '@/features/handover/words';
 import { EMAIL_STOPPED, plainWords } from '@/features/staff/words';
 import { EV_KIND, EV_NEED, EV_SOURCE, type Ev } from '@/features/handover/Evidence';
+import { serialWords } from '@/features/handover/serial';
 import { STAGE, type Check } from '@/features/handover/Results';
 import { STATUS_WORDS, day, dayRange, money, plural, when, perDay } from '@/lib/format';
 import { todayIso } from '@/lib/dates';
@@ -270,6 +271,7 @@ page({
     const handovers: Block[] = [];
     for (const h of d.handovers) {
       const inside: Block[] = [{ t: 'h3', text: `${STAGE[h.stage]} check by the ${h.by_role}` }];
+      if (h.serial) inside.push(quiet(serialWords(h)!));
       for (const [i, it] of h.items.entries()) {
         inside.push(p(`${it.label}: ${h.results[i]?.ok === false ? 'Not fine' : 'Fine'}${h.results[i]?.note ? `, ${h.results[i]!.note}` : ''}`));
         for (const ph of h.photos.filter((x) => x.item === i)) inside.push(image(await mediaUrl(c, ph.key), `${it.label}, ${STAGE[h.stage]} photo`));

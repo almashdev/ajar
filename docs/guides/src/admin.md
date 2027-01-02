@@ -206,6 +206,8 @@ An agent does the ordinary work of one staff role. It reads our records, preview
 1. Staff emails to an Admin come in one daily email at 07:00, except the kinds set to come at once (at most 3 an hour).
 2. Open **Settings**, **Emails to you**, and choose at once, daily email or off for each kind.
 3. Security codes, legal notices, pay and receipts always come at once.
+4. Two more summaries are off until you switch them on in **Settings**, under notices. The evening email tells each role what happened today and what comes tomorrow, at the hour you set. The Monday email shows last week next to the week before. Each role gets its own lines, with numbers only.
+5. In the same group is the calendar invite: emails about a booked rental carry an invite that follows changes and a cancellation. It is on.
 
 ## If something goes wrong {#problems}
 > kind: reference

@@ -17,6 +17,8 @@ import { blockOf } from '@/server/blocks';
 import { requestShip } from '@/server/actions/shipping';
 import { tipSet } from '@/server/actions/tips';
 import { checkinPick, claimAnswer, claimNote, claimOpen, claimWithdraw, changeAnswer, changePropose, extensionAnswer, extensionAsk, memberBlock, rateRenter, rentalLater, rentalProblem } from '@/server/actions/trust';
+import { handoverSerial } from '@/server/actions/serial';
+import { serialWords } from '@/features/handover/serial';
 import { finishVisit, saveCheck, useLastReturn as fromLastReturn } from '@/server/handover';
 import { appUrl } from '@/lib/env';
 import { CONSENT_TEXT } from '@almash/kit/src/esign/content.ts';
@@ -252,9 +254,9 @@ function checkinBlocks(rid: string, ci: Checkin, picture: (key: string) => strin
   return b;
 }
 
-interface Check { stage: 'pickup' | 'return'; by_role: string; checklist: string; items: Array<{ label: string; photo: boolean }>; results: Record<string, { ok: boolean; note: string }>; completed_at: string | null; photos: Array<{ item: number; key: string }> }
+interface Check { stage: 'pickup' | 'return'; by_role: string; checklist: string; items: Array<{ label: string; photo: boolean }>; results: Record<string, { ok: boolean; note: string }>; completed_at: string | null; serial?: string | null; serial_read?: string | null; serial_same?: boolean | null; photos: Array<{ item: number; key: string }> }
 const STAGE = { pickup: 'Pickup', return: 'Return' } as const;
-const results = (c: Check, title: string, picture: (key: string) => string): Block[] => [{ t: 'h3', text: title }, ...c.items.map((it, i): Block => ({ t: 'card', blocks: [{ t: 'quiet', text: it.label }, { t: 'p', text: `${c.results[i]?.ok === false ? 'Not fine' : 'Fine'} ${c.results[i]?.note ?? ''}`.trim() }, ...c.photos.filter((p) => p.item === i).map((p): Block => ({ t: 'image', src: picture(p.key), alt: `${it.label}, photo`, ratio: 1.33 }))] }))];
+const results = (c: Check, title: string, picture: (key: string) => string): Block[] => [{ t: 'h3', text: title }, ...(c.serial ? [{ t: 'quiet', text: serialWords(c)! } as Block] : []), ...c.items.map((it, i): Block => ({ t: 'card', blocks: [{ t: 'quiet', text: it.label }, { t: 'p', text: `${c.results[i]?.ok === false ? 'Not fine' : 'Fine'} ${c.results[i]?.note ?? ''}`.trim() }, ...c.photos.filter((p) => p.item === i).map((p): Block => ({ t: 'image', src: picture(p.key), alt: `${it.label}, photo`, ratio: 1.33 }))] }))];
 
 view({
   route: '/account/requests/:id/check', auth: 'member',
@@ -275,6 +277,8 @@ view({
       if (h.last && !m.photos.length) b.push({ t: 'card', blocks: [{ t: 'h3', text: 'Still like at the last return?' }, { t: 'quiet', text: `Your check of ${stop(when(h.last.at))} If the item still looks like this, use these photos and answers. If not, take your own below.` },
         ...h.last.photos.map((p): Block => ({ t: 'image', src: picture(p.key), alt: `${m.items[p.item]?.label ?? 'The item'}, at the last return`, ratio: 1.33 })), button('This is accurate', 'last')] });
       b.push({ t: 'h2', text: 'Photos' }, ...m.items.flatMap((it, i): Block[] => [...m.photos.filter((p) => p.item === i).map((p): Block => ({ t: 'image', src: picture(p.key), alt: `${it.label}, photo`, ratio: 1.33 })), photo(`Photos: ${it.label}${it.photo ? ' (needed)' : ''}`, 'photo', { item: String(i), stage }, { group, max: 60, already: m.photos.length, keys: m.photos.map((p) => p.key), hold: true, by: 'item' })]));
+      b.push({ t: 'h2', text: 'Serial number (optional)' }, m.serial ? { t: 'note', tone: m.serial_same === false ? 'bad' : 'accent', text: serialWords(m)! } : { t: 'quiet', text: 'For an item with a serial number or an IMEI: write it here, so both of you know it is the same item that comes back.' },
+        form('serial', 'Save the number', 'serial', [text('serial', 'Serial number or IMEI', m.serial ?? '')], { stage }));
       const fields: Field[] = m.items.flatMap((it, i) => {
         const before = h.pickup ? (h.pickup.results[i]?.ok === false ? `not fine${h.pickup.results[i]?.note ? `, ${h.pickup.results[i]!.note}` : ''}` : 'fine') : '';
         return [select(`ok_${i}`, `${it.label}${before ? ` (at pickup: ${before})` : ''}`, [['yes', 'Fine'], ['no', 'Not fine']], m.results[i] ? (m.results[i]!.ok ? 'yes' : 'no') : '', true), text(`note_${i}`, `${it.label}: note (optional)`, m.results[i]?.note ?? '')];
@@ -285,7 +289,7 @@ view({
     if (h.other) b.push(...results(h.other, 'The other side’s check', picture));
     return { title: `${STAGE[stage]} check: ${h.title}`, blocks: [...b, back] };
   },
-  acts: { last: finish('check-last', fromLastReturn, (fd, c) => fd.set('id', id(c))), save: finish('check', saveCheck, (fd, c) => fd.set('id', id(c))), photo: upload(uploadRoute, (c) => ({ kind: 'handover', request: id(c), stage: String(c.body.stage ?? ''), item: String(c.body.item ?? '0') }), 'Photo added.') }
+  acts: { serial: run(handoverSerial, (fd, c) => fd.set('id', id(c))), last: finish('check-last', fromLastReturn, (fd, c) => fd.set('id', id(c))), save: finish('check', saveCheck, (fd, c) => fd.set('id', id(c))), photo: upload(uploadRoute, (c) => ({ kind: 'handover', request: id(c), stage: String(c.body.stage ?? ''), item: String(c.body.item ?? '0') }), 'Photo added.') }
 });
 
 interface Claim { id: string; number: string; kind: string; kind_label: string | null; status: string; amount_cents: number; approved_cents: number | null; description: string; renter_note: string | null; decision_note: string | null; answer_by: string | null; created_at: string; missing: string[];

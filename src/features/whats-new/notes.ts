@@ -48,6 +48,15 @@ export const STAFF_NOTES: StaffNote[] = [
       'Accounts: Join with another account puts two accounts of one person together. Say how you know that both are theirs.',
       'Program terms: a draft for listers to sign. Nobody is asked until a lawyer has read it and you turn it on in Settings.'
     ] },
+  { release: 'p2027-01-02-evening-and-week', date: '2027-01-02', summary: 'An evening and a weekly summary for each role, when you switch them on.', roles: ['admin'],
+    items: [
+      'Settings, notices: switch on the evening email (today and tomorrow) or the Monday email (last week next to the week before). Each role gets its own lines. Both are off now.',
+      'Emails about a booked rental carry a calendar invite. A change or a cancellation updates the calendar. You can switch it off in the same place.'
+    ] },
+  { release: 'p2027-01-02-serial-numbers', date: '2027-01-02', summary: 'Serial numbers on pickup and return checks.', roles: ['admin', 'trust_safety', 'support'],
+    items: [
+      'Claims: a pickup or return check can have a serial number, read by the camera or typed. It says when it is not the number the lister saved or the one read at the pickup.'
+    ] },
   { release: 'p2027-01-02-one-inbox', date: '2027-01-02', summary: 'One inbox for the chat, emails, forms and missed calls.',
     items: [
       'Inbox: one conversation a person, who waits comes first. Answer there, and the reply comes back to the same conversation. You see what your role may see.',

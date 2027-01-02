@@ -34,7 +34,9 @@ export async function sendEmail(code: string, to: string | string[] | null | und
     const data = await facts(code, given);
     const brand = await mailBrand(code, data);
     const r = renderEmail(code, data, brand?.origin ?? appUrl(), brand, await mailAddress());
-    const q = await api<{ queued?: number; digest?: number }>('notify', { rows: list.map((addr) => ({ from_name: brand?.name ?? null, to: addr, subject: r.subject, html: r.html, text: r.text, category: r.category, unsubscribe_url: r.unsubscribe_url, code, note: r.note, link: PRIVATE_LINK.test(code) ? null : r.link, sms: r.sms })) });
+    // a rental email carries a calendar invite when its days or its state changed (app.rental_invite): the database decides
+    const rental = rentalId(data), invite = rental ? { request_id: rental, request_url: `${brand?.origin ?? appUrl()}/account/requests/${rental}` } : {};
+    const q = await api<{ queued?: number; digest?: number }>('notify', { rows: list.map((addr) => ({ from_name: brand?.name ?? null, to: addr, subject: r.subject, html: r.html, text: r.text, category: r.category, unsubscribe_url: r.unsubscribe_url, code, note: r.note, link: PRIVATE_LINK.test(code) ? null : r.link, sms: r.sms, ...invite })) });
     return !!(q.queued || q.digest);
   } catch (e) { console.error(`email ${code} was not queued: ${e instanceof Error ? e.name : 'error'}`); return false; }
 }

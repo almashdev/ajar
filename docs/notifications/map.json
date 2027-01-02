@@ -90,6 +90,8 @@
   "card_payment_refused": {"roles": ["admin", "finance"], "channels": ["email", "push", "inbox"], "surfaces": ["alert"], "opens": "/staff/requests/:id"},
   "staff_dispute_opened": {"roles": ["admin", "finance"], "channels": ["email", "push", "inbox"], "surfaces": ["alert"], "opens": "/staff/requests/:id"},
   "staff_digest": {"roles": ["admin", "support", "trust_safety", "finance", "marketing"], "channels": ["email"], "surfaces": [], "opens": "/staff"},
+  "staff_evening_digest": {"roles": ["admin", "support", "trust_safety", "finance", "marketing"], "channels": ["email"], "surfaces": [], "opens": "/staff"},
+  "staff_weekly_digest": {"roles": ["admin", "support", "trust_safety", "finance", "marketing"], "channels": ["email"], "surfaces": [], "opens": "/staff"},
   "admin_digest": {"roles": ["admin"], "channels": ["email"], "surfaces": [], "opens": "/admin"},
   "lister_ad_topup_receipt": {"roles": ["lister"], "channels": ["email", "inbox"], "surfaces": [], "opens": "/account/promote"},
   "gift_card_receipt": {"roles": ["renter"], "channels": ["email", "inbox"], "surfaces": [], "opens": "/account/gift-cards"},

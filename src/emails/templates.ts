@@ -55,6 +55,11 @@ const saleFacts = (d: D): Block => ({ kind: 'facts', rows: [['Item', s(d, 'title
 const listerMoney = (d: D): Block => { const c = s(d, 'currency') || 'CAD'; return { kind: 'facts', rows: [['Item', s(d, 'title')],
   ...(d.subtotal_cents ? [['Rental price', money(n(d, 'subtotal_cents'), c)], ['Ajar commission', money(n(d, 'commission_cents'), c)]] as Array<[string, string]> : []), ['You keep', money(n(d, 'lister_earnings_cents'), c)]] }; };
 
+const DIGEST_WORDS: Record<string, string> = { requests: 'New rent requests', booked: 'Rentals booked', picked_up: 'Picked up', returned: 'Returned', cancelled: 'Cancelled', claims: 'New charges for damage and more', ids_sent: 'IDs sent for checking', refunds: 'Refunds asked',
+  payouts_sent: 'Payouts sent', leads: 'New leads', members: 'New members', listings_live: 'New listings live', requests_waiting: 'Requests waiting for an answer', late: 'Late to come back', pickups_next: 'Pickups tomorrow', returns_next: 'Returns tomorrow',
+  listings_review: 'Listings to review', ids_waiting: 'IDs to check', claims_open: 'Open charges to decide', refunds_waiting: 'Refunds waiting for approval', payouts_stuck: 'Payouts held or failed', disputes_open: 'Open card disputes', leads_new: 'Leads nobody answered yet' };
+const digestRows = (d: D): Array<[string, string]> => (Array.isArray(d.lines) ? (d.lines as Array<{ key?: string; n?: number; before?: number }>) : []).filter((x) => DIGEST_WORDS[x.key ?? '']).map((x) => [DIGEST_WORDS[x.key!]!, `${Number(x.n ?? 0)}${x.before === undefined ? '' : ` (week before: ${Number(x.before)})`}`]);
+
 const AREA_WORDS: Record<string, string> = { listings: 'listings', rentals: 'rentals', payments: 'payments', users: 'members and leads', content: 'content', settings: 'settings' };
 const LEVEL_WORDS: Record<string, string> = { none: 'no access', read: 'you can see it but not change it', write: 'you can see and change it', role: 'back to what your role allows' };
 const WALLET_WHY: Record<string, string> = { gift: 'our team added credit to your wallet', reimbursement: 'we paid you back into your wallet', refund: 'your refund went to your wallet, as you chose', returned: 'the credit you spent on a cancelled rental is back in your wallet', adjust: 'our team corrected your wallet' };
@@ -463,6 +468,11 @@ export const TEMPLATES: Record<string, Make> = {
     blocks: [{ kind: 'facts', rows: [['Your to dos', String(n(d, 'todos'))], ['Requests waiting for an answer', String(n(d, 'requests_waiting'))], ['Accepted, not paid', String(n(d, 'unpaid'))], ['Pickups today', String(n(d, 'pickups_today'))], ['Returns today', String(n(d, 'returns_today'))],
       ['Listings to review', String(n(d, 'listings_review'))], ['Lister profiles to review', String(n(d, 'listers_pending'))], ['Refunds waiting for approval', String(n(d, 'refunds_waiting'))], ['Deposit holds that failed', String(n(d, 'deposits_failed'))],
       ['Payouts held or failed', String(n(d, 'payouts_stuck'))], ['Open card disputes', String(n(d, 'disputes_open'))], ['New leads', String(n(d, 'leads_new'))]] }, btn('Open today', `${o}/staff`)] }),
+  // the evening and the weekly summary (0294), off by a setting: the database picks the lines of each role (app.staff_digest_keys)
+  staff_evening_digest: (d, o) => ({ category: 'staff', subject: `Your Ajar evening summary, ${day(s(d, 'on_day'))}`, preheader: `${plural(n(d, 'todos'), 'to do')} open.`, heading: `That was today, ${s(d, 'first')}`,
+    blocks: [{ kind: 'facts', rows: [...digestRows(d), ['To dos still open', String(n(d, 'todos'))]] }, btn('Open today', `${o}/staff`)] }),
+  staff_weekly_digest: (d, o) => ({ category: 'staff', subject: `Your week at Ajar: ${dayRange(s(d, 'week_from'), s(d, 'week_to'))}`, preheader: 'Last week in numbers, next to the week before.', heading: 'Last week in numbers',
+    blocks: [p(`Hi ${s(d, 'first')}, this was ${dayRange(s(d, 'week_from'), s(d, 'week_to'))}.`), { kind: 'facts', rows: [...digestRows(d), ['To dos open now', String(n(d, 'todos'))]] }, btn('Open today', `${o}/staff`)] }),
   // the Admin's daily email (0088, kit sql/admin-email-quiet.sql.tmpl): the staff emails held back since the last one, one
   // line per kind with how many more like it. data: first, items [{line, more}], count
   admin_digest: (d, o) => {

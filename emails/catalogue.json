@@ -5,6 +5,10 @@
   "send_to": "pay@example.test",
   "how": "declined",
   "mine": true,
+  "on_day": "2026-11-20",
+  "week_from": "2026-11-16",
+  "week_to": "2026-11-22",
+  "lines": [{"key": "requests", "n": 4, "before": 6}, {"key": "booked", "n": 2}],
   "back_by": "Nov 22, 6:00 p.m.",
   "pay_by": "2026-11-21T17:00:00Z",
   "text": "The drill stopped and does not start again.",
@@ -685,6 +689,16 @@
    "code": "lister_plan_receipt",
    "to": "lister",
    "category": "transactional"
+  },
+  {
+   "code": "staff_evening_digest",
+   "to": "staff",
+   "category": "staff"
+  },
+  {
+   "code": "staff_weekly_digest",
+   "to": "staff",
+   "category": "staff"
   },
   {
    "code": "lister_plan_renewed",

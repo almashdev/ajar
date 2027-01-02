@@ -100,6 +100,8 @@ Source: this repo's email catalogue plus the kit investor emails. Reference: the
 | `card_payment_refused` | staff | staff |  | yes |
 | `staff_dispute_opened` | staff | staff |  | yes |
 | `staff_digest` | staff | staff |  | yes |
+| `staff_evening_digest` | staff | staff | In the evening to every staff role, its own lines: what happened today and what tomorrow brings (off; settings staff_evening_digest_on, staff_evening_digest_hour) | yes |
+| `staff_weekly_digest` | staff | staff | Monday morning to every staff role, its own lines: last week next to the week before (off; setting staff_weekly_digest_on) | yes |
 | `admin_digest` | staff | staff |  | yes |
 | `lister_ad_topup_receipt` | lister | transactional |  | yes |
 | `gift_card_receipt` | renter | transactional |  | yes |

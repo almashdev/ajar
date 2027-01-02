@@ -5,6 +5,7 @@ import { signDocs } from '@/server/sign-docs';
 import { type Job } from '@almash/kit/src/platform/tick.ts';
 import { tickWithHeal } from '@almash/kit/heal';
 import { adminDigest, type DigestLine } from '@almash/kit/src/email/admin-digest.ts';
+import { rentalInvite, type RentalInvite } from '@/lib/ics';
 import { runOutbox, sesSender, type OutboxRow, type Senders } from '@almash/kit/src/email/outbox.ts';
 import { sesConfig } from '@almash/kit/src/email/ses.ts';
 import { runGscSyncNow } from '@almash/kit/src/seo/gsc-google.ts';
@@ -113,13 +114,23 @@ async function outbox(): Promise<unknown> {
   if (!senders.ses) return { held: due.rows.length };
   const now = Date.now();
   // rows are sent in groups by sender: Ajar's own, each store's name for its renters' emails, and the invitations' own address
-  const groups = new Map<string, OutboxRow[]>();
-  for (const r of due.rows as Array<OutboxRow & { fromName?: string | null; fromAddress?: string | null }>) { const k = `${(r.fromName ?? due.from_name).replace(/[<>"]/g, '')} <${r.fromAddress ?? due.from_address}>`; groups.set(k, [...(groups.get(k) ?? []), r]); }
-  const outcomes = [];
-  for (const [from, rows] of groups) outcomes.push(...(await runOutbox(rows, from, senders, {
-    now, suppressed: new Set(due.suppressed), sesUsedToday: due.ses_today, sesDailyCap: due.ses_cap, sesEnabled: true,
+  type Row = OutboxRow & { fromName?: string | null; fromAddress?: string | null; invite?: RentalInvite | null };
+  const groups = new Map<string, Row[]>();
+  for (const r of due.rows as Row[]) { const k = `${(r.fromName ?? due.from_name).replace(/[<>"]/g, '')} <${r.fromAddress ?? due.from_address}>`; groups.set(k, [...(groups.get(k) ?? []), r]); }
+  const outcomes: Awaited<ReturnType<typeof runOutbox>> = [];
+  const send = async (rows: Row[], from: string, by: Senders) => { outcomes.push(...(await runOutbox(rows, from, by, {
+    now, suppressed: new Set(due.suppressed), sesUsedToday: due.ses_today + outcomes.filter((o) => o.status === 'sent').length, sesDailyCap: due.ses_cap, sesEnabled: true,
     quiet: { from: 21, until: 8, offsetMinutes: torontoOffsetMinutes() }, batch: 25
-  })));
+  }))); };
+  for (const [from, rows] of groups) {
+    await send(rows.filter((r) => !r.invite), from, senders);
+    // an email with a calendar invite goes by itself: the file belongs to this one email. A file that cannot be made never holds the email back
+    for (const r of rows.filter((x) => x.invite)) {
+      let file: ReturnType<typeof rentalInvite> | null = null;
+      try { file = rentalInvite(r.invite!, from, r.to); } catch { console.error('a calendar invite could not be made'); }
+      await send([r], from, file ? { ses: { send: (m) => senders.ses!.send({ ...m, attachments: [file] }) } } : senders);
+    }
+  }
   await api('outbox_result', { results: outcomes.map((o) => o.status === 'sent' ? { id: o.id, status: 'sent', provider: o.provider, message_id: o.messageId }
     : o.status === 'retry' ? { id: o.id, status: 'retry', error: o.error, delay_s: Math.round((o.retryAt - now) / 1000) }
     : o.status === 'failed' ? { id: o.id, status: 'failed', error: o.error } : o.status === 'suppressed' ? { id: o.id, status: 'suppressed' } : { id: o.id, status: 'later', delay_s: 300, error: `held: ${o.reason}` }) });
@@ -289,7 +300,9 @@ async function upkeepR2(): Promise<unknown> {
   const h = await api<{ released: number }>('tick_holds');
   const c = await api<{ queued: number }>('tick_content');
   const g = await api<Notices>('digest_due'); await sendAll(g.notices);
-  return { disputes: d.notices.length, holds: h.released, content: c.queued, digests: g.notices.length };
+  // the evening and the weekly summary of each staff role (0294), when a switch is on
+  const e = await api<Notices>('staff_digests_due'); await sendAll(e.notices);
+  return { disputes: d.notices.length, holds: h.released, content: c.queued, digests: g.notices.length + e.notices.length };
 }
 /** Trust and safety upkeep (R3): saved-listing alerts, privacy requests close to their due date, and the jobs that
  *  join it (handovers, late returns, claims, reviews). */

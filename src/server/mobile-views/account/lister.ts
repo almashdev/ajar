@@ -16,6 +16,7 @@ import { usePlanFeatured } from '@/server/actions/plan';
 import { savePromo } from '@/server/actions/sponsored';
 import { catalogRequest, catalogUse, priceRuleSave } from '@/server/actions/market';
 import { shipProfileSave } from '@/server/actions/shipping';
+import { unitSerial } from '@/server/actions/serial';
 import { checklistSave, listingChecklist } from '@/server/actions/trust';
 import { amount, button, date, dollars, download, file, form, long, me, onWebsite, photo, pictures, run, select, text, toggle, upload, view, only } from './common';
 
@@ -243,12 +244,14 @@ view({
 view({
   route: '/account/labels', auth: 'member',
   get: async (c) => {
-    const units = await api<Array<{ listing_id: string; title: string; n: number; code: string; units: number }>>('units_mine', { account_id: me(c).id });
+    const units = await api<Array<{ listing_id: string; title: string; n: number; code: string; units: number; serial: string | null }>>('units_mine', { account_id: me(c).id });
     return { title: 'Item labels', path: '/account/labels', blocks: [
       { t: 'p', text: 'Each unit of each item has its own code. Stick the label on the item: at pickup and return, scan it to open that rental’s check.' },
       download('Print all labels (PDF)', '/account/labels/labels.pdf', 'item-labels.pdf'), { t: 'button', label: 'Scan a label', kind: 'quiet', to: '/account/scan' },
-      ...(units.length ? units.flatMap((u): Block[] => [{ t: 'p', text: `${u.title || 'Untitled draft'}, unit ${u.n} of ${u.units}: ${u.code}` }, ...(u.n === 1 ? [download(`Print labels for ${u.title || 'this item'}`, `/account/labels/labels.pdf?listing=${u.listing_id}`, 'item-labels.pdf')] : [])]) : [{ t: 'quiet', text: 'List an item first; its code appears here.' } as Block])
+      ...(units.length ? units.flatMap((u): Block[] => [{ t: 'p', text: `${u.title || 'Untitled draft'}, unit ${u.n} of ${u.units}: ${u.code}${u.serial ? `, serial number ${u.serial}` : ''}` }, ...(u.n === 1 ? [download(`Print labels for ${u.title || 'this item'}`, `/account/labels/labels.pdf?listing=${u.listing_id}`, 'item-labels.pdf')] : [])]) : [{ t: 'quiet', text: 'List an item first; its code appears here.' } as Block]),
+      ...(units.length ? [{ t: 'h2', text: 'Serial numbers' } as Block, { t: 'quiet', text: 'Keep the serial number or IMEI of an item with it, as it is printed. Only you see it here. At a pickup or a return, the number read there is compared with it. Leave it empty to take it off.' } as Block,
+        form('serial', 'Save the number', 'serial', [select('code', 'Item', units.map((u): [string, string] => [u.code, `${u.title || 'Untitled draft'}${u.units > 1 ? `, unit ${u.n}` : ''}`]), units[0]!.code, true), text('serial', 'Serial number or IMEI')])] : [])
     ] };
   },
-  acts: { file }
+  acts: { file, serial: run(unitSerial) }
 });

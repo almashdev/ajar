@@ -226,7 +226,8 @@ Before a pickup, the rental page and the pickup check say **Good to go** or **No
 
 1. On the day, open the rental and press **Pickup check** (or **Return check**). Scanning the item's label opens the same page.
 2. Take the photos first: each item that says photo needed must have one (the others are optional). Press **Choose photos** to add many from your phone at once, or **Take a photo**. Then mark each item **Fine** or **Not fine** and add a note if needed. Listers: when the item came back before, the pickup check shows the photos of that last return. Press **This is accurate** to use them, or take your own.
-3. Press **Finish the pickup check**. You do not wait for the photos: if some are still being sent, the check finishes by itself when the last one is in, and a line at the bottom of the page says so. When the lister finishes it, the rental shows as out (or returned). Both of you can do your own check, and each can read the other's.
+3. For an item with a serial number, open **Serial number** on the check and read or type it. The page says whether it is the number the lister saved, or the one read at the pickup. A camera that cannot read a barcode says so: type the number then.
+4. Press **Finish the pickup check**. You do not wait for the photos: if some are still being sent, the check finishes by itself when the last one is in, and a line at the bottom of the page says so. When the lister finishes it, the rental shows as out (or returned). Both of you can do your own check, and each can read the other's.
 
 **Back by** on the rental says the day and the time it is due. Listers: set a return time under **Renting options** on the listing. To give a renter more time for free, press **Agree on a later return** on the rental. The renter is emailed, and the late reminders wait for the new time.
 
@@ -259,7 +260,8 @@ Each listing page shows **Your steps to go live**: every step, whose turn it is 
 
 1. Open **Item labels** and press **Print all labels (PDF)**. Stick each label on its item.
 2. At pickup and return, press **Scan a label** (or use the phone's camera app) to open that rental's check.
-3. Open **My checklists** to write your own list for a category: one item per line, and end a line with (photo) to ask for a photo. Choose which list each listing uses: choosing saves it.
+3. An item with a serial number or an IMEI: under **Serial numbers**, choose the item and press **Read it with the camera**, or type it. Check what was read, press **Use**, then **Save the number**. Only you see it there.
+4. Open **My checklists** to write your own list for a category: one item per line, and end a line with (photo) to ask for a photo. Choose which list each listing uses: choosing saves it.
 
 ## Reviews both ways {#reviews}
 > blurb: Renters rate the item; listers rate the renter.
@@ -357,6 +359,8 @@ Each listing page shows **Your steps to go live**: every step, whose turn it is 
 1. Open **My calendar**.
 2. Choose days and press **Block these days**, or set the days you are closed and press **Add closed days**.
 3. **Unblock** frees blocked days again.
+4. The email that confirms a rental carries an invite for your own calendar. When the days change, or the rental is cancelled, the email about it updates your calendar or takes the event off. In some calendars you open the attached file first.
+5. The pages of your account update by themselves while you look at them. While you fill in a form they wait.
 
 ## If something goes wrong {#problems}
 > kind: reference
