@@ -43,7 +43,7 @@ select test.ok('no notice goes to the shop', (:'ask'::jsonb -> 'notices')::text 
 -- "is this your business?"
 select app.api('shop_note_create', jsonb_build_object('slug', :'pslug', 'kind', 'claim', 'name', 'Pat Sample', 'email', 'Owner@Example.test', 'message', 'I own it')) as nt \gset
 select id as note from app.shop_note where business_id = :'party' \gset
-select test.ok('a note makes a To do for Support', exists (select 1 from app.todo where subject = 'shop-note:' || :'note' and role = 'support' and done_at is null and url = '/staff/sourcing'));
+select test.ok('a note makes a To do for Support', exists (select 1 from app.todo where subject = 'shop-note:' || :'note' and role = 'support' and done_at is null and url = '/staff/sourcing?on=' || :'note'));
 select test.eq('the same note twice is one note', app.api('shop_note_create', jsonb_build_object('slug', :'pslug', 'kind', 'claim', 'name', 'Pat Sample', 'email', 'owner@example.test')) ->> 'again', 'true');
 select test.ok('a note makes no lead and no marketing consent', not exists (select 1 from app.lead where email = 'owner@example.test'));
 select test.throws('a note needs an email', format($$select app.api('shop_note_create', '{"slug": "%s", "kind": "remove", "name": "Pat", "email": "none"}')$$, :'pslug'), 'email');

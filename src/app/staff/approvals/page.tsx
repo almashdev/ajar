@@ -16,7 +16,7 @@ export default async function Approvals() {
       <h1>Refund approvals</h1>
       <p className="muted">Finance refunds up to {money(a.limit_cents)} at once. Above that, an Admin other than the person who asked approves it here.</p>
       <h2>Waiting</h2>
-      <Table label="Waiting" head={['Rental', 'Amount', 'Why', 'Asked by', 'When', '']} empty="Nothing waits for approval." rows={a.refunds.map((r) => [<Link key="r" href={`/staff/requests/${r.request_id}`}>{r.number}</Link>, money(r.amount_cents), r.reason, r.asked_by ?? '', when(r.created_at),
+      <Table label="Waiting" head={['Rental', 'Amount', 'Why', 'Asked by', 'When', '']} empty="Nothing waits for approval." ids={a.refunds.map((r) => r.id)} rows={a.refunds.map((r) => [<Link key="r" href={`/staff/requests/${r.request_id}`}>{r.number}</Link>, money(r.amount_cents), r.reason, r.asked_by ?? '', when(r.created_at),
         a.admin && !r.mine ? <span key="d" className="row"><Do name="refund_decide" values={{ id: r.id, approve: 'true' }} label="Approve" confirm={`Refund ${money(r.amount_cents)} to the renter's card?`} /><Do name="refund_decide" values={{ id: r.id, approve: 'false' }} label="Decline" variant="ghost sm" confirm="Decline this refund?" /></span>
           : <span key="d" className="small muted">{r.mine ? 'You asked for it or lowered the price: another Admin decides' : 'An Admin decides'}</span>])} />
       <h2>Recent</h2>
