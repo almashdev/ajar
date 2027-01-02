@@ -41,3 +41,10 @@ select test.ok('the decision is in the audit log as from the hub', exists (selec
 select test.throws('an ID check is decided in the portal', $$select app.internal_approval_decide(test.id('staff:hubowner'), 'id_check:' || gen_random_uuid(), true, null)$$, 'EJAR');
 select test.throws('a refund is decided in the portal', $$select app.internal_approval_decide(test.id('staff:hubowner'), 'refund:' || gen_random_uuid(), true, null)$$, 'portal');
 select test.eq('the server reaches the queue through app.api', jsonb_typeof(app.api('int_approvals')), 'array');
+
+-- 0285: the shared phone number shows, and its setup step is done
+select test.eq('the shared phone number is set', (select value #>> '{}' from app.setting where key = 'shared_line_e164'), '+16475753377');
+select test.ok('its setup step is done', (select done_at is not null from app.owner_step where code = 'shared_line'));
+
+-- 0285: pages the hub could not show yet
+select test.eq('the hub lists the pages of 0285', (select count(*)::int from app.hub_door_allow where call like '%\_read' and name in ('audit', 'site_health', 'checkin_queue', 'data_checks', 'listings', 'search_console')), 6);
