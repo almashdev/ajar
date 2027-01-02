@@ -9,6 +9,8 @@ export const notesFor = (role: string): StaffNote[] => STAFF_NOTES.filter((n) =>
 export const STAFF_NOTES: StaffNote[] = [
   { release: 'p2027-01-02-hottest-leads', date: '2027-01-02', summary: 'Leads come hottest first, with the reason.', roles: ['admin', 'support', 'marketing'],
     items: ['Leads: the person to contact now is at the top, and the line under the name says why. Choose Newest first under Order for the old order. It works on the website and in the app.'] },
+  { release: 'p2027-01-02-team-message', date: '2027-01-02', summary: 'Answer inside a renter and lister conversation.', roles: ['admin', 'support', 'trust_safety'],
+    items: ['Rent requests: Send the message writes to the renter and the lister together. Both read it on the rental page and get it by email. Phone numbers and emails are hidden.', 'To do: a chat that waits now shows the last three things the person wrote.'] },
   { release: 'p2027-01-01-during-the-rental', date: '2027-01-01', summary: 'Later returns, extra days and problems during a rental.', roles: ['admin', 'support', 'trust_safety'],
     items: [
       'Rent requests: Later return writes down a later time that the lister agreed to. Both sides get an email, and the late reminders wait for the new time. It works on the website and in the app.',

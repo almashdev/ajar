@@ -16,7 +16,6 @@ import { ETransferPay } from '@/features/pay/ETransferPay';
 import { PurchasePay, type PurchaseView } from '@/features/pay/PurchasePay';
 import { CartPay, type CartView } from '@/features/pay/CartPay';
 import { brandName, brandedMeta } from '@/server/store';
-import { tipView } from '@/server/tip-view';
 import { currentAccount } from '@/server/account';
 import { holdWords, type Ready } from '@/features/rentals/deposit';
 
@@ -40,12 +39,11 @@ export default async function Pay({ params, searchParams }: { params: Promise<{ 
   f = now.facts;
   const v = await api<V | null>('pay_view', { token_sha256: await linkTokenHash(token) });
   if (!v) {
-    if (f.reference.startsWith('AJT-')) return <PurchasePay token={token} status={f.status} now={now} pv={await tipView(f, now)} />; // a tip after the rental
     // not a rental: something a lister buys from Ajar (sponsored listings, store and lister plans)
     // or an order for an item bought from a lister (YP-36)
     const h = await linkTokenHash(token);
-    // or one open amount of a rental: a monthly payment, extra days, a charge, a changed price
-    const pv = (await api<PurchaseView | null>('owed_view', { token_sha256: h })) ?? (await api<PurchaseView | null>('purchase_view', { token_sha256: h })) ?? (await api<PurchaseView | null>('sale_view', { token_sha256: h }));
+    // or one open amount of a rental: a monthly payment, extra days, a charge, a changed price; or a tip after it
+    const pv = (await api<PurchaseView | null>('owed_view', { token_sha256: h })) ?? (await api<PurchaseView | null>('purchase_view', { token_sha256: h })) ?? (await api<PurchaseView | null>('sale_view', { token_sha256: h })) ?? (await api<PurchaseView | null>('tip_view', { token_sha256: h }));
     if (!pv) {
       // or a cart: rentals from several listers paid together (YP-37)
       const cv = await api<CartView | null>('cart_view', { token_sha256: h });

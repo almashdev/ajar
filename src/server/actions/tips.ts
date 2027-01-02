@@ -25,7 +25,7 @@ export async function tipSet(fd: FormData): Promise<Result> {
     if (provider === 'off') return { ok: true, go: `/pay/${token}` };
     const customerId = await ensureCustomer(adapter, db, r.party, r.customer_id);
     const intent = await adapter.createIntent({ amountCents: r.amount_cents, currency: r.currency, customerId, capture: 'manual', saveCard: true, description: `Ajar ${r.title}`.slice(0, 200),
-      metadata: { reference: r.reference, payment_request_id: r.payreq_id, purpose: 'link_charge', request_id: String(fd.get('id') ?? '') }, idempotencyKey: `payreq:${r.payreq_id}` });
+      metadata: { reference: r.reference, payment_request_id: r.payreq_id, purpose: 'link_charge' }, idempotencyKey: `payreq:${r.payreq_id}` });
     await db.rpc('payreq_attach', { p_id: r.payreq_id, p_intent: intent.id });
     return { ok: true, go: `/pay/${token}` };
   } catch (e) { return { ok: false, message: said(e, 'That could not be started. Try again in a moment.') }; }

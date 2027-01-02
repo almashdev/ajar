@@ -39,6 +39,16 @@ async function messages(page: Page, role: Role) {
   await page.getByRole('button', { name: 'Add note' }).click();
   await expect(page.locator('ul.thread')).toContainText(`six is fine. ${role}`);
   expect(await sql`select 1 from app.rent_request_message where request_id = ${r.id} and staff_only and body like ${`%${role}`}`).toHaveLength(1);
+  // the answer to both sides: in the conversation, and one email each, with contact details hidden
+  const team = page.getByTestId('team-message');
+  if (!['admin', 'support', 'trust_safety'].includes(role)) return void await expect(team).toHaveCount(0);
+  await team.getByLabel(/^Write to both/).fill(`Six is fine, says ${role}. Write to sam@example.test.`);
+  await team.getByRole('button', { name: 'Send the message' }).click();
+  await expect(page.locator('ul.thread')).toContainText(`Six is fine, says ${role}. Write to [hidden].`);
+  await expect.poll(async () => (await sql`select 1 from app.notification_outbox where template = 'rental_team_message' and body_text like ${`%Six is fine, says ${role}.%`}`).length).toBe(2);
+  await page.goto('/staff/inbox');
+  await expect(page.locator('tbody tr').filter({ hasText: r.number })).not.toContainText('Needs a reply');
+  await sql`insert into app.rent_request_message (request_id, from_role, body) values (${r.id}, 'renter', 'Thank you!')`;
 }
 async function leads(page: Page, role: Role) {
   // one that just called, and one that came in later but was answered: the later one is not first
