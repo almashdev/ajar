@@ -1,5 +1,5 @@
 import { media } from '@/server/site';
-import { serialWords } from './serial';
+import { serialWords } from './serial-words';
 
 // One completed check, read-only: each item fine or not, its note and its photos. Used side by side for claims.
 export interface Check { id: string; stage: 'pickup' | 'return'; by_role: 'lister' | 'renter'; checklist: string; items: Array<{ label: string; photo: boolean }>; results: Record<string, { ok: boolean; note: string }>; completed_at: string | null; serial?: string | null; serial_read?: string | null; serial_same?: boolean | null; photos: Array<{ item: number; key: string }> }

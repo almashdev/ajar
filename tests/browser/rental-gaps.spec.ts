@@ -70,7 +70,7 @@ test('the lister asks for other days and the renter says yes', async ({ page, co
 });
 
 test('Support puts a pickup right without telling anybody', async ({ page, context }) => {
-  const r = await rental('confirmed', phone() ? 80 : 90, '3');
+  const r = await rental('confirmed', 0, '3');
   await signInRole(context, 'support');
   await page.goto(`/staff/requests/${r.id}`);
   await readNews(page);

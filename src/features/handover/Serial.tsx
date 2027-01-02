@@ -3,7 +3,7 @@ import { useCallback, useState } from 'react';
 import { Form } from '@/features/forms/Form';
 import { handoverSerial, unitSerial } from '@/server/actions/serial';
 import { Camera, canScan, type Code } from './Camera';
-import { readSerial, SERIAL_FORMATS, type SerialRead } from './serial';
+import { readSerial, SERIAL_FORMATS, type SerialRead } from './serial-words';
 
 /** The number of one item: typed, or read by the camera. Several codes stand on one label, so the person picks the number and sees what was read. */
 function SerialField({ value }: { value: string | null }) {

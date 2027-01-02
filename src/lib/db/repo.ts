@@ -3,8 +3,10 @@ import { createRepo, DbError, type Repo, type SqlClient } from '@almash/kit/src/
 import { createDoor, type DoorCall } from '@almash/kit/src/db/door.ts';
 import { jsonbSafe } from '@almash/kit/src/db/postgres.ts';
 import { required } from '@/lib/env';
+import { lookFields, type Look } from '@/lib/view-mark';
 
 export const VIEW_ONLY = 'You are only looking at this account. Nothing was changed.';
+const VIEW_ENDED = 'Looking at this account has ended. Nothing was changed. Open it again from the staff portal.';
 
 // The only place the database driver is used. Everything the site does is one of three calls:
 //   api(name, params)   app.api: visitors, customers, the tick and the hub contract (the server passes verified ids)
@@ -39,18 +41,18 @@ function rethrow(e: unknown): never {
 
 /** While an Admin acts as a member (YP-16), every call made for that member carries the Admin's id, so the database
  *  checks the window, refuses money, payout and password calls, and audits the call with the Admin as the actor. */
-type ActAs = () => Promise<{ account_id: string; staff_id: string; /** only looks: no call may write */ view?: boolean; /** the page is one of the staff portal */ staffPage?: boolean } | null>;
+type ActAs = () => Promise<Look>;
 let actAs: ActAs | null = null;
 export function setActAsResolver(f: ActAs): void { actAs = f; }
 // who signed in, how often, and what broke: about the browser and never about the member, so a page can open while somebody looks
 const NOT_THE_MEMBER = new Set(['staff_gate', 'rate', 'site_error_log']);
-async function viewing(): Promise<boolean> { const x = actAs ? await actAs().catch(() => null) : null; return !!x?.view && !x.staffPage; }
+async function viewing(): Promise<boolean> { const x = actAs ? await actAs().catch(() => null) : null; if (x?.ended && !x.staffPage) throw new Refusal(VIEW_ENDED, '42501'); return !!x?.view && !x.staffPage; }
 export async function api<T = Record<string, unknown>>(name: string, p: Record<string, unknown> = {}): Promise<T> {
   if (actAs && !name.startsWith('act_as_') && !NOT_THE_MEMBER.has(name)) {
-    const x = await actAs().catch(() => null);
     // View as: every call of every page, with or without the member's id, goes through the read-only gate of app.api
-    if (x?.view) { if (!x.staffPage || x.account_id === p.account_id) p = { ...p, _view_as: x.staff_id, _view_account: x.account_id }; }
-    else if (x && x.account_id === p.account_id) p = { ...p, _act_as: x.staff_id };
+    const q = lookFields(await actAs().catch(() => null), p);
+    if (!q) throw new Refusal(VIEW_ENDED, '42501');
+    p = q;
   }
   try { return await (await repo()).rpc<T>('api', { p_name: name, p }, { schema: 'app', context: { api: name } }); } catch (e) { rethrow(e); }
 }

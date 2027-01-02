@@ -10,7 +10,7 @@ export const STAFF_NOTES: StaffNote[] = [
   { release: 'p2027-01-02-money-desks', date: '2027-01-02', summary: 'Invoices, lister statements, expenses and payments by hand.', roles: ['admin', 'finance'],
     items: [
       'Invoices: write an invoice to any person or company. They get a link to read and pay it. You press Send, and you press Send a reminder.',
-      'Lister statements: draft a month, check each one and send it. The lister finds it in the account.',
+      'Lister statements: draft a month, check each one and send it. The lister finds it in the account. Money that came in after a payout is listed there: pay it at the bank, then press I paid it.',
       'Expenses: add what we spend with the receipt, who paid and what is paid back, and keep the subscriptions in one list. It goes to the books by itself.',
       'Money: record cash, a cheque, a bank transfer or one payment for several rentals. A payment on the wrong record is moved, also when it was cash.',
       'To do: an e-Transfer that a customer reported and that is not here after two days.'

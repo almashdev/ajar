@@ -7,7 +7,7 @@ import { test } from 'node:test';
 const ROOT = new URL('../../', import.meta.url), SITE = new URL('src/app/(site)/', ROOT);
 const read = (f) => readFileSync(new URL(f, ROOT), 'utf8');
 // sign-in, one person's own pages and the steps of one request: none is offered to search
-const PRIVATE = /^(account|answer|claim|create-account|pay|request|reset-password|review|sign|sign-in|unsubscribe|update-password|verify-email|wanted|offline|compare|become-a-lister)\//;
+const PRIVATE = /^(account|answer|claim|create-account|invoice|pay|request|reset-password|review|sign|sign-in|unsubscribe|update-password|verify-email|wanted|offline|compare|become-a-lister)\//;
 const shows = (t) => /<CategoryBar \/>/.test(t) || /<(Page|Feed)[ \n]/.test(t) || (/import \{[^}]*\bTrail\b[^}]*\} from '@\/features\/seo\/Blocks'/.test(t) && /<(Trail|Crumb) trail=/.test(t));
 
 test('every public page shows the full list of what Ajar offers', () => {

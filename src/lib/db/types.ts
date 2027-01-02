@@ -1551,6 +1551,21 @@ export interface GuideSection {
   html: string;
 }
 
+export interface HandPayout {
+  id: string;
+  number: string;
+  request_id: string;
+  item: string;
+  payment_id: string | null;
+  cents: number;
+  paid_to: string | null;
+  paid_on: string | null;
+  bank_ref: string | null;
+  recorded_by: string | null;
+  recorded_at: string | null;
+  created_at: string;
+}
+
 export interface Handover {
   id: string;
   request_id: string;
@@ -2135,6 +2150,7 @@ export interface Lead {
   claim_until: string | null;
   follow_up_at: string | null;
   lost_why: string | null;
+  signed_in: string | null;
   wave_until: string | null;
   called_at: string | null;
   unanswered: number;
@@ -3468,6 +3484,7 @@ export interface RentalProposal {
   expires_at: string;
   reminded_at: string | null;
   answered_at: string | null;
+  told_at: string | null;
   created_at: string;
 }
 

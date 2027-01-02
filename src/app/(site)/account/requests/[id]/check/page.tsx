@@ -13,7 +13,7 @@ import { when } from '@/lib/format';
 import { GoodToGo } from '@almash/kit/ready';
 import type { Ready } from '@/features/rentals/deposit';
 import { CheckSerial } from '@/features/handover/Serial';
-import { serialWords } from '@/features/handover/serial';
+import { serialWords } from '@/features/handover/serial-words';
 import { Results, STAGE, type Check, type LastReturn } from '@/features/handover/Results';
 
 // The pickup or return check (Handover, Condition reports, YP-20): the listing's checklist, each item fine or not,

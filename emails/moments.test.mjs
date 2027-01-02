@@ -68,6 +68,7 @@ test('a proposed change says what it does, until when, and how it ended', () => 
   const lister = mail('lister_change_asked', { ...x, by: 'renter' }); assert.match(lister.text, /You would keep/); assert.doesNotMatch(lister.text, /total/i);
   assert.match(mail('renter_change_ended', { ...x, how: 'declined', mine: true }).text, /the lister did not agree/); assert.match(mail('lister_change_ended', { ...x, how: 'withdrawn', mine: false }).text, /taken back/);
   assert.match(mail('renter_change_ended', { ...x, how: 'expired', mine: true }).text, /did not answer/); assert.match(mail('lister_change_ended', { ...x, how: 'expired', mine: false }).text, /has passed/);
+  const gone = mail('renter_change_ended', { ...x, how: 'ended', mine: true }); assert.match(gone.text, /changed before the lister answered you/); assert.doesNotMatch(gone.subject + gone.text, /stays as it is|as booked/);
   const offer = mail('lister_price_changed', { ...x, offer: true, lister_earnings_cents: 9000, old_earnings_cents: 9000 }); assert.match(offer.subject, /We sent an offer/); assert.match(offer.text, /when the renter accepts and pays/); assert.doesNotMatch(offer.text, /kept before/i);
   assert.match(mail('lister_price_changed', { ...x, agreed: true, lister_earnings_cents: 9000, old_earnings_cents: 9000 }).text, /as you and the renter agreed/);
 });

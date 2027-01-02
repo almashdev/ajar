@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { luhn, readSerial, serialWords } from './serial.ts';
+import { luhn, readSerial, serialWords } from './serial-words.ts';
 
 test('a serial number is kept as it is printed, in capitals, without its label', () => {
   assert.equal(readSerial('c02xk1abjgh5', 'code_128').value, 'C02XK1ABJGH5');

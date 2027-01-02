@@ -3,7 +3,7 @@ import { pageField } from '@almash/kit/track';
 import { cleanLead, dedupeKey } from '@almash/kit/src/track/leads.ts';
 import { headers } from 'next/headers';
 import { api, said } from '@/lib/db/repo';
-import { visitorKey, withinLimit } from '@/server/account';
+import { currentAccount, visitorKey, withinLimit } from '@/server/account';
 import { sendEmail } from '@/server/mail';
 import { human } from '@/server/human';
 import type { Result } from '@/features/forms/Form';
@@ -26,7 +26,9 @@ export async function sendLead(fd: FormData): Promise<Result> {
   } catch { /* no referrer: the lead is still taken */ }
   const tagged = Boolean(origin.utm_source || origin.gclid || origin.fbclid);
   try {
-    const r = await api<{ id: string; new: boolean; staff: string[] }>('lead_create', { ...c.lead, ...(tagged ? { source: '' } : {}), origin, path: pageField(fd.get('path'), 200) ?? '', visitor: await visitorKey(), dedupe: dedupeKey({ ...c.lead, brand: 'ajar' }) });
+    // who was signed in when it was sent: the typed address proves nothing (0289)
+    const me = await currentAccount();
+    const r = await api<{ id: string; new: boolean; staff: string[] }>('lead_create', { ...c.lead, ...(tagged ? { source: '' } : {}), origin, ...(me && !me.acting ? { signed_in: me.id } : {}), path: pageField(fd.get('path'), 200) ?? '', visitor: await visitorKey(), dedupe: dedupeKey({ ...c.lead, brand: 'ajar' }) });
     if (r.new) await sendEmail('staff_lead_new', r.staff, { id: r.id, form: c.lead.form });
     return { ok: true, message: 'Thanks. A person on our team will reply soon.' };
   } catch (e) { return { ok: false, message: said(e) }; }

@@ -50,12 +50,27 @@ select test.ok('a colleague is calling now: nobody else writes', pg_temp.write(:
 select pg_temp.go(:'sup', 'staff_do', 'lead_outcome', jsonb_build_object('id', test.id('lg:c1'), 'how', 'call', 'result', 'no_answer'));
 select test.eq('after the call they may write', pg_temp.write(:'sup', test.id('lg:c1')), 'ok');
 select test.ok('a colleague asks first', pg_temp.write(:'sup2', test.id('lg:c1')) like 'Lg Support% has this lead%');
-insert into app.staff (id, email, name, role) values (test.id('lg:agent'), 'lg-bot@agents.invalid', 'Lg Bot', 'support') on conflict do nothing;
+select app._agent_account('support', 'Support agent') as bot \gset
 update app.lead set called_at = null, owner_id = null where id = test.id('lg:c1');
-select test.ok('the automatic agents are not stopped', app.lead_write_stop(test.id('lg:agent'), test.id('lg:c1')) is null and app.lead_write_stop(:'sup', test.id('lg:c1')) is not null);
+select test.ok('the automatic agents are not stopped', app.lead_write_stop(:'bot', test.id('lg:c1')) is null and app.lead_write_stop(:'sup', test.id('lg:c1')) is not null);
 update app.setting set value = 'false' where key = 'lead_call_first';
 select test.ok('an Admin can switch the rule off', app.lead_write_stop(:'sup', test.id('lg:c1')) is null);
 update app.setting set value = 'true' where key = 'lead_call_first';
+
+-- who wrote to us is never kept waiting: on the lead and from the inbox, also while a colleague holds it
+insert into app.lead (id, name, email, phone, message, source, form, brand_id, owner_id, claim_until) values
+  (test.id('lg:r1'), 'Form', 'lg-r1@example.test', '+15550100221', 'Do you have a tent?', 'website', 'contact', 'ajar', :'sup', now() + interval '1 hour'),
+  (test.id('lg:r2'), 'Chat', 'lg-r2@example.test', '+15550100222', null, 'chat', 'chat', 'ajar', :'sup', now() + interval '1 hour'),
+  (test.id('lg:r3'), 'Mail', 'lg-r3@example.test', '+15550100223', null, 'email', 'contact', 'ajar', :'sup', now() + interval '1 hour'),
+  (test.id('lg:r4'), 'Wrote before', 'lg-r4@example.test', '+15550100224', null, 'website', 'phone', 'ajar', :'sup', now() + interval '1 hour'),
+  (test.id('lg:r5'), 'Wrote nothing', 'lg-r5@example.test', '+15550100225', null, 'website', 'phone', 'ajar', null, null);
+insert into app.inbound_mail (message_id, from_address, to_address, subject, body, received_at, status) values ('<lg-r4@example.test>', 'lg-r4@example.test', 'help@example.test', 'Tents', 'Hello, do you have tents?', now(), 'filed');
+select test.eq('a form with words, a chat, an email, and who emailed before: never stopped', (select string_agg(coalesce(app.lead_write_stop(:'sup2', test.id('lg:' || x)), 'ok'), ' ' order by x) from unnest(array['r1', 'r2', 'r3', 'r4']) x), 'ok ok ok ok');
+select test.ok('a number and no words: still called first', app.lead_write_stop(:'sup2', test.id('lg:r5')) like 'Call them first.%');
+create function pg_temp.way(p_lead uuid) returns text language sql as $$ select w ->> 'id' from app._inbox_thread('lead:' || p_lead) a cross join lateral jsonb_array_elements(app._inbox_ways(current_setting('lg.sup2')::uuid, a.key, (select array_agg(t) from app._inbox_thread('lead:' || p_lead) t))) w where w ->> 'channel' = 'email' limit 1 $$;
+select set_config('lg.sup2', :'sup2', false);
+select test.eq('the inbox gives an email answer for each of them', (select count(pg_temp.way(test.id('lg:' || x))) from unnest(array['r1', 'r2', 'r3']) x), 3::bigint);
+select test.eq('and the answer from the inbox goes out', (select string_agg(pg_temp.try(:'sup2', 'lead_email', jsonb_build_object('id', pg_temp.way(test.id('lg:' || x)), 'subject', 'Your question', 'body', 'Yes, we have them.', 'html', '<p>Yes</p>', 'text', 'Yes')), ' ') from unnest(array['r1', 'r2', 'r3']) x), 'ok ok ok');
 
 -- ---- 4. only a phone number
 insert into app.lead (id, name, phone, source, form, brand_id) values (test.id('lg:p'), 'Pam Phone', '+15550100205', 'website', 'phone', 'ajar');
@@ -183,5 +198,28 @@ update app.lead set status = 'won' where id = test.id('lg:keep');
 select test.eq('merged with another lead: the fee follows the one that stays', (select state from app.finder_lead where lead_id = test.id('lg:keep')), 'ready');
 select pg_temp.go(:'adm', 'staff_do', 'lead_finder_do', jsonb_build_object('do', 'stop', 'id', :'finder'));
 select test.ok('stopped: they read their list and bring no more', (app.api('finder_mine', jsonb_build_object('account_id', :'finder')) ->> 'active') = 'false' and pg_temp.bring(:'finder', '+15550100211') like 'This page is not open%');
+-- an address anyone can type ties a booked call to no account; who is signed in does
+update app.setting set value = 'true' where key = 'meetings_on';
+select s::text as at3, (s + interval '20 minutes')::text as at4 from app.meeting_slots() s where (s at time zone 'America/Toronto')::time = '10:40' and s > now() + interval '5 days' order by s limit 1 \gset
+select pg_temp.book(:'at3', 'lg-yes@example.test', '+15550100231') as t1 \gset
+select pg_temp.book(:'at4', 'lg-other@example.test', '+15550100232', jsonb_build_object('account_id', :'yes')) as t2 \gset
+select test.ok('typed: nobody, signed in: the member', (select account_id is null and signed_in is null from app.lead where id = (:'t1'::jsonb ->> 'lead_id')::uuid) and (select account_id = :'yes' and signed_in = :'yes' from app.lead where id = (:'t2'::jsonb ->> 'lead_id')::uuid));
+update app.setting set value = 'false' where key = 'meetings_on';
+-- an Admin who opened the account of a member earns them no fee
+select test.throws('no business is brought while staff act as the member', format($$select app.act_as_guard('finder_bring', '{"_act_as": "%s", "account_id": "%s"}')$$, :'adm', :'finder'), 'ended');
+insert into app.act_as (staff_id, account_id, mode, token_hash, reason, expires_at) values (:'adm', :'finder', 'act', encode(sha256('lg-window'), 'hex'), 'Help with the page', now() + interval '10 minutes');
+select test.throws('also while the window is open', format($$select app.api('finder_bring', '{"_act_as": "%s", "account_id": "%s", "business": "Example Kayaks", "phone": "+15550100233", "agreed": true}')$$, :'adm', :'finder'), 'read-only');
+-- two accounts of one member joined: the finder and the fees go along, also when both were finders
+select pg_temp.member('findertwo', false) as f2, pg_temp.member('finderthree', false) as f3 \gset
+select count(*) as brought from app.finder_lead where account_id = :'finder' \gset
+begin;
+select app.account_join(:'f2', :'finder', null, 'the same person');
+select exists (select 1 from app.lead_finder where account_id = :'f2') and (select count(*) from app.finder_lead where account_id = :'f2') = :brought as joined \gset
+insert into app.lead_finder (account_id, fee_cents) values (:'f3', 2500);
+select app.account_join(:'f3', :'f2', null, 'the same person');
+select (select count(*) from app.finder_lead where account_id = :'f3') = :brought and (app.api('finder_mine', jsonb_build_object('account_id', :'f3')) ->> 'fee_cents')::integer = 2500 as both \gset
+rollback;
+select test.ok('joined: the kept account is the finder and has every fee', :brought > 0 and :'joined');
+select test.ok('both were finders: the fees still go along', :'both');
 -- what the next files expect
 update app.staff set active = false where name like 'Lg %';

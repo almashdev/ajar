@@ -5,7 +5,8 @@ select test.ok('what is automatic and new ships off', not app.setting_bool('etra
 update app.setting set value = 'false' where key in ('id_check_on', 'require_lister_approval', 'payout_auto', 'rental_terms_required', 'skip_closed_days');
 update app.setting set value = '90' where key = 'request_max_days';
 select app.api('account_register', '{"email": "mglister@example.test", "name": "Lena Lister", "password_hash": "x"}') ->> 'id' as l \gset
-select app.api('account_register', '{"email": "mgrenter@example.test", "name": "Remy Nordal", "password_hash": "x"}') ->> 'id' as r \gset
+-- a name no other test file has: a bank email of the same name and amount would leave this customer alone, as it must
+select app.api('account_register', '{"email": "mgrenter@example.test", "name": "Odalys Brenk", "password_hash": "x"}') ->> 'id' as r \gset
 select app.api('account_register', '{"email": "mgother@example.test", "name": "Tova Quill", "password_hash": "x"}') ->> 'id' as z \gset
 update app.account set email_verified_at = now() where id in (:'l', :'r', :'z');
 select test.mk_staff('MgFin', 'finance') as fin \gset
@@ -50,13 +51,19 @@ select test.throws('and it is not paid twice', format($$select pg_temp.hand(%L, 
 select test.throws('one line wrong: nothing is recorded', format($$select pg_temp.hand(%L, '{"method": "cheque", "bank_ref": "104", "reference_1": "%s", "amount_1": "%s", "reference_2": "%s", "amount_2": "2"}')$$, :'fin', :'bn', app.dollars(:bt), :'cn'), 'waiting for exactly');
 select test.ok('the first line is not recorded either', (pg_temp.q(:'b')).status = 'accepted');
 select test.throws('one reference on two lines', format($$select pg_temp.hand(%L, '{"method": "cash", "reference_1": "%s", "amount_1": "%s", "reference_2": "%s", "amount_2": "%s"}')$$, :'fin', :'bn', app.dollars(:bt), :'bn', app.dollars(:bt)), 'two lines');
-select app.bank_receipt_take(jsonb_build_object('ref', 'mg1@bank.example.test', 'amount_cents', :bt + :ct + 100, 'sender_name', 'REMY NORDAL', 'memo', 'two rentals', 'bank_reference', 'MGBANK001', 'sent_at', now(), 'verified', true, 'deposited', true));
+select app.bank_receipt_take(jsonb_build_object('ref', 'mg1@bank.example.test', 'amount_cents', :bt + :ct + 100, 'sender_name', 'ODALYS BRENK', 'memo', 'two rentals', 'bank_reference', 'MGBANK001', 'sent_at', now(), 'verified', true, 'deposited', true));
 select test.throws('the bank''s email says another total', format($$select pg_temp.hand(%L, '{"method": "etransfer", "bank_ref": "MGBANK001", "anyway": "on", "reference_1": "%s", "amount_1": "%s", "reference_2": "%s", "amount_2": "%s"}')$$, :'fin', :'bn', app.dollars(:bt), :'cn', app.dollars(:ct)), 'add up to');
 update app.bank_receipt set amount_cents = :bt + :ct where bank_reference = 'MGBANK001';
 select pg_temp.hand(:'fin', jsonb_build_object('method', 'etransfer', 'bank_ref', 'MGBANK001', 'anyway', 'on', 'reference_1', :'bn', 'amount_1', app.dollars(:bt), 'reference_2', :'cn', 'amount_2', app.dollars(:ct)));
 select test.ok('one e-Transfer pays two rentals of two people', (pg_temp.q(:'b')).status = 'confirmed' and (pg_temp.q(:'c')).status = 'confirmed' and (select array_agg(bank_ref order by bank_ref) from app.payment where id in ((pg_temp.q(:'b')).payment_id, (pg_temp.q(:'c')).payment_id)) = array['MGBANK001', 'MGBANK001-2']);
 select test.ok('its bank email is settled and says what it paid', (select status = 'ignored' and note like 'Split over ' || :'bn' || ', ' || :'cn' || '%' from app.bank_receipt where bank_reference = 'MGBANK001'));
 select test.throws('the same e-Transfer does not pay again', format($$select pg_temp.hand(%L, '{"method": "etransfer", "bank_ref": "MGBANK001", "anyway": "on", "reference_1": "AJ-1", "amount_1": "5"}')$$, :'fin'), 'already recorded');
+
+-- another currency
+select pg_temp.rental(:'l', :'z', 'Shure set', 44) as u \gset
+update app.rent_request set currency = 'USD' where id = :'u' returning number as un, total_cents as ut \gset
+select test.throws('cash for a price in another currency: the words are about cash', format($$select pg_temp.hand(%L, '{"method": "cash", "reference_1": "%s", "amount_1": "%s"}')$$, :'fin', :'un', app.dollars(:ut)), 'is in USD, and a payment recorded by hand is in Canadian dollars');
+select test.throws('an e-Transfer keeps its own', format($$select pg_temp.hand(%L, '{"method": "etransfer", "bank_ref": "MGUSD01", "anyway": "on", "reference_1": "%s", "amount_1": "%s"}')$$, :'fin', :'un', app.dollars(:ut)), 'Interac e-Transfer is in Canadian dollars');
 
 -- ---------- 3. cash on the wrong record is moved
 select pg_temp.rental(:'l', :'r', 'Stage piano', 32) as e \gset
@@ -81,7 +88,7 @@ select app.api('tick_books') -> 'notices' as n4 \gset
 select test.ok('with it on the customer is asked once, by day', case when :'daytime'::boolean then jsonb_array_length(:'n4'::jsonb) = 1 and :'n4'::jsonb #>> '{0,code}' = 'renter_etransfer_not_found' and :'n4'::jsonb #>> '{0,to,0}' = 'mgrenter@example.test' else :'n4'::jsonb = '[]' end);
 select test.eq('and not a second time', case when :'daytime'::boolean then app.api('tick_books') -> 'notices' else '[]' end, '[]'::jsonb);
 update app.payment_request set chased_at = null where reference = :'fn';
-select app.bank_receipt_take(jsonb_build_object('ref', 'mg2@bank.example.test', 'amount_cents', :ft, 'sender_name', 'REMY NORDAL', 'memo', :'fn', 'bank_reference', 'MGBANK002', 'sent_at', now(), 'verified', false, 'deposited', true));
+select app.bank_receipt_take(jsonb_build_object('ref', 'mg2@bank.example.test', 'amount_cents', :ft, 'sender_name', 'ODALYS BRENK', 'memo', :'fn', 'bank_reference', 'MGBANK002', 'sent_at', now(), 'verified', false, 'deposited', true));
 select test.ok('while its bank email waits for a person, the customer is left alone', app.api('tick_books') -> 'notices' = '[]' and (select chased_at is null from app.payment_request where reference = :'fn'));
 update app.setting set value = 'false' where key = 'etransfer_chase_on';
 
@@ -174,6 +181,63 @@ update app.setting set value = 'true' where key = 'statements_on';
 select app.api('tick_books'); select app.api('tick_books');
 select test.ok('with it on the month is drafted once, and a person is asked to approve', (pg_temp.st(:'l', 1)).status = 'draft' and (select count(*) from app.todo where subject = 'statements:' || to_char(pg_temp.m(1), 'YYYY-MM')) = 1);
 
+-- a parallel Approve and send: the redraft leaves a sent statement alone (the race itself needs two connections)
+select test.ok('a draft written beside Approve and send never changes a sent statement', (select prosrc like '%where app.statement.status = ''draft'' returning * into s;%continue when s.id is null;%' from pg_proc where oid = 'app.statement_draft(uuid,date,uuid)'::regprocedure));
+
+-- ---------- 6b. collected after the payout: the team pays the lister by hand
+create function pg_temp.bal_of(l uuid, k text) returns bigint language sql as $$ select (app.lister_balance(l) ->> k)::bigint $$;
+create function pg_temp.hp(p_item text) returns app.hand_payout language sql as $$ select h from app.hand_payout h where item = p_item order by created_at desc, number desc limit 1 $$;
+create function pg_temp.owes(l uuid) returns bigint language sql as $$ select coalesce(sum(cents), 0)::bigint from app.statement_items(l) $$;
+create function pg_temp.back(s uuid, p_ref text) returns jsonb language sql as $$
+  select pg_temp.staff(s, 'staff_do', 'payment_fix', jsonb_build_object('payment_id', (select id from app.payment where reference = p_ref and status = 'succeeded'), 'do', 'back', 'reason', 'The cheque did not clear.')) $$;
+create function pg_temp.charge(q uuid, p_cents integer, p_words text) returns text language plpgsql as $$
+declare c app.claim; begin
+  insert into app.claim (request_id, kind, amount_cents, description, status, approved_cents, decided_at) values (q, 'damage', p_cents, p_words, 'approved', p_cents, now()) returning * into c;
+  insert into app.todo (title, priority, source, kind, role, url, subject) values ('Collect it', 1, 'claim', 'claim_capture', 'finance', '/staff/claims/' || c.id, 'claim-capture:' || c.id);
+  return c.number; end $$;
+update app.rent_request set payout_id = (select id from app.payout where reference = 'PO-MG1') where id = :'b';
+select pg_temp.owes(:'l') as ow, pg_temp.bal_of(:'l', 'withdrawn_cents') as wd, pg_temp.bal_of(:'l', 'sent_cents') as se \gset
+select pg_temp.charge(:'b', 4000, 'One pad was broken when it came back.') as k1n \gset
+select id as k1 from app.claim where number = :'k1n' \gset
+select pg_temp.hand(:'fin', jsonb_build_object('method', 'cash', 'reference_1', :'k1n', 'amount_1', '40'));
+select test.ok('a late charge paid after the payout: an open line, and a To do that leads to it', (select h.cents = 4000 and h.paid_on is null and h.request_id = :'b' from pg_temp.hp(:'k1n') h) and (select url from app.todo where subject = 'claim-payout:' || :'k1' and done_at is null) = '/staff/statements?on=' || :'k1n');
+select test.ok('the lister is owed it, and it does not read as withdrawn', pg_temp.owes(:'l') = :ow + 4000 and pg_temp.bal_of(:'l', 'withdrawn_cents') = :wd and pg_temp.bal_of(:'l', 'by_hand_cents') = 4000);
+select test.ok('Finance has it in the list', (select count(*) = 1 and bool_and(x ->> 'cents' = '4000' and x ->> 'rental' = :'bn' and x ->> 'lister' = 'Lena Lister' and x ->> 'wait' = 'false') from jsonb_array_elements(pg_temp.staff(:'fin', 'staff_read', 'statements', '{}') -> 'by_hand') x where x ->> 'item' = :'k1n'));
+select (pg_temp.hp(:'k1n')).id as h1 \gset
+select test.throws('Support records no payout', format($$select pg_temp.sdo(%L, '{"do": "paid", "id": "%s", "bank_ref": "TR-1"}')$$, :'sup', :'h1'), 'role');
+select test.throws('it needs a reference', format($$select pg_temp.sdo(%L, '{"do": "paid", "id": "%s"}')$$, :'fin', :'h1'), 'Enter the reference');
+select test.throws('not a day to come', format($$select pg_temp.sdo(%L, jsonb_build_object('do', 'paid', 'id', %L, 'bank_ref', 'TR-1', 'day', pg_temp.d(1)))$$, :'fin', :'h1'), 'the day you paid it');
+select test.throws('not a day before the money was there', format($$select pg_temp.sdo(%L, jsonb_build_object('do', 'paid', 'id', %L, 'bank_ref', 'TR-1', 'day', pg_temp.d(-1)))$$, :'fin', :'h1'), 'the day you paid it');
+select pg_temp.sdo(:'fin', jsonb_build_object('do', 'paid', 'id', :'h1', 'bank_ref', 'TR-1', 'day', pg_temp.d(0)));
+select test.ok('recorded: who, when and its reference, and the To do is done', (select h.paid_on = pg_temp.d(0) and h.bank_ref = 'TR-1' and h.recorded_by = :'fin' and h.paid_to = :'l' from pg_temp.hp(:'k1n') h) and not app.todo_open('claim-payout:' || :'k1'));
+select test.throws('once', format($$select pg_temp.sdo(%L, '{"do": "paid", "id": "%s", "bank_ref": "TR-2"}')$$, :'fin', :'h1'), 'paid already');
+select test.ok('nothing is owed for ever: the statement and the balance count it', pg_temp.owes(:'l') = :ow and pg_temp.bal_of(:'l', 'by_hand_cents') = 0 and pg_temp.bal_of(:'l', 'withdrawn_cents') = :wd + 4000 and pg_temp.bal_of(:'l', 'sent_cents') = :se + 4000);
+select test.ok('no payout is made for it, and the books have it', not exists (select 1 from app.payout where party_id = :'l' and amount_cents = 4000) and pg_temp.bal('2000', 'hand_payout:' || :'h1') = 4000 and pg_temp.bal('1010', 'hand_payout:' || :'h1') = -4000);
+select pg_temp.sdo(:'fin', jsonb_build_object('do', 'send', 'id', (pg_temp.st(:'l', 1)).id));
+select app.statement_draft(:'l', pg_temp.m(0), null);
+select test.ok('the next statement has the charge and the payment, each as its own line', (select array_agg(l.kind || ':' || l.cents order by l.kind) filter (where l.ref in (:'bn', (pg_temp.hp(:'k1n')).number)) from app.statement_line l where l.statement_id = (pg_temp.st(:'l', 0)).id) = array['payout:-4000', 'rental:4000']
+  and (select title like '%by hand for ' || :'k1n' || '%TR-1%' from app.statement_line where statement_id = (pg_temp.st(:'l', 0)).id and ref = (pg_temp.hp(:'k1n')).number));
+select pg_temp.back(:'fin', :'k1n');
+select test.ok('the customer''s payment is taken back after that: we know the lister has it', (select in_payout from app.payment_back where reference = :'k1n' and settled_at is null));
+select pg_temp.hand(:'fin', jsonb_build_object('method', 'cash', 'reference_1', :'k1n', 'amount_1', '40'));
+select test.eq('paid again by the customer: the lister is not paid twice', (select count(*) from app.hand_payout where item = :'k1n'), 1::bigint);
+-- taken back before the lister was paid
+select pg_temp.charge(:'b', 1500, 'The power lead was not in the bag.') as k2n \gset
+select id as k2 from app.claim where number = :'k2n' \gset
+select pg_temp.hand(:'fin', jsonb_build_object('method', 'cash', 'reference_1', :'k2n', 'amount_1', '15'));
+select pg_temp.back(:'fin', :'k2n');
+select test.ok('taken back before the lister was paid: nobody pays it', (pg_temp.hp(:'k2n')).id is null and not app.todo_open('claim-payout:' || :'k2') and pg_temp.owes(:'l') = :ow);
+-- extra days
+insert into app.rental_extension (request_id, old_end, new_end, total_cents, currency, status, quote, pay_by, no_card)
+  select id, end_date, end_date + 1, 6215, currency, 'accepted', '{"subtotal_cents": 5000, "renter_fee_cents": 500, "tax_cents": 715, "total_cents": 6215, "commission_cents": 500, "lister_earnings_cents": 4500, "billable_days": 1}', now(), true from app.rent_request where id = :'b' returning id as x1i, number as x1n \gset
+select pg_temp.hand(:'fin', jsonb_build_object('method', 'cash', 'reference_1', :'x1n', 'amount_1', '62.15'));
+select test.ok('extra days paid after the payout are an open line too', (pg_temp.hp(:'x1n')).cents = 4500 and pg_temp.owes(:'l') = :ow + 4500 and app.todo_open('extra-days-payout:' || :'x1i'));
+select pg_temp.back(:'fin', :'x1n');
+select test.throws('not paid while the customer''s money is not there', format($$select pg_temp.sdo(%L, '{"do": "paid", "id": "%s", "bank_ref": "TR-3"}')$$, :'fin', (pg_temp.hp(:'x1n')).id), 'taken back');
+select pg_temp.staff(:'fin', 'staff_do', 'payment_fix', jsonb_build_object('do', 'close', 'back_id', (select id from app.payment_back where reference = :'x1n' and settled_at is null), 'reason', 'They will not pay it.'));
+select test.ok('let go: the lister does not earn it, and nothing stays owed', (pg_temp.hp(:'x1n')).id is null and pg_temp.owes(:'l') = :ow and not app.todo_open('extra-days-payout:' || :'x1i') and (select amount_cents = :be and status = 'sent' from app.payout where reference = 'PO-MG1'));
+select test.ok('one person is paid once: the lines lock with the rental', (select prosrc like '%from app.rent_request where id = (select x.request_id%for update;%from app.hand_payout where id%for update;%' from pg_proc where proname = 'hand_payout_paid'));
+
 -- ---------- 7. expenses
 create function pg_temp.ex(s uuid, p jsonb) returns jsonb language sql as $$ select app.door(s, 'aal2', 'staff_do', 'expense_do', p) $$;
 select test.throws('Support adds no expense', format($$select pg_temp.ex(%L, '{"do": "add"}')$$, :'sup'), 'role');
@@ -181,6 +245,7 @@ select pg_temp.ex(:'fin', '{"do": "add", "vendor": "Paper Shop", "what": "Labels
 select :'x1'::jsonb ->> 'id' as xid \gset
 select test.ok('it is in the books: cost, tax, bank', pg_temp.bal('5120', 'expense:' || :'xid') = 10000 and pg_temp.bal('1300', 'expense:' || :'xid') = 1300 and pg_temp.bal('1010', 'expense:' || :'xid') = -11300);
 select test.throws('the same one twice is asked about', format($$select pg_temp.ex(%L, '{"do": "add", "vendor": "paper shop", "what": "Labels", "account": "5120", "amount": "113"}')$$, :'fin'), 'there already');
+select test.ok('pressed twice at once: one waits for the other before it looks', (select strpos(prosrc, 'pg_advisory_xact_lock(hashtext(''app.expense''))') between 1 and strpos(prosrc, 'exists (select 1 from app.expense x') from pg_proc where oid = 'app.d_expense_do(jsonb)'::regprocedure));
 select test.throws('no day in the future', format($$select pg_temp.ex(%L, jsonb_build_object('do', 'add', 'vendor', 'Paper Shop', 'what', 'Labels', 'account', '5120', 'amount', '9', 'day', pg_temp.d(1)))$$, :'fin'), 'today or before');
 select test.throws('the tax is a part of it', format($$select pg_temp.ex(%L, '{"do": "add", "vendor": "Paper Shop", "what": "Labels", "account": "5120", "amount": "9", "tax": "9"}')$$, :'fin'), 'less than it');
 select test.throws('a made up file is refused', format($$select pg_temp.staff(%L, 'staff_do', 'expense_receipt', '{"id": "%s", "key": "listing/x.jpg", "content_type": "image/jpeg"}')$$, :'fin', :'xid'), 'did not arrive');
@@ -203,6 +268,6 @@ select app.api('tick_books'); select app.api('tick_books');
 select test.eq('and it comes once', (select count(*) from app.todo where subject = 'expenses:' || to_char(pg_temp.m(1), 'YYYY-MM')), 1::bigint);
 select pg_temp.ex(:'fin', jsonb_build_object('do', 'plan_end', 'id', :'pl'));
 select test.ok('the books are in balance', not exists (select 1 from app.journal_line group by journal_id having sum(debit_cents) <> sum(credit_cents)));
-select test.ok('no browser role reads any of it', (select bool_and(not has_table_privilege(r, t, 'select')) from unnest(array['anon', 'authenticated', 'service_role']) r, unnest(array['app.invoice', 'app.statement', 'app.statement_line', 'app.expense', 'app.expense_plan', 'app.books_month']) t));
+select test.ok('no browser role reads any of it', (select bool_and(not has_table_privilege(r, t, 'select')) from unnest(array['anon', 'authenticated', 'service_role']) r, unnest(array['app.invoice', 'app.statement', 'app.statement_line', 'app.expense', 'app.expense_plan', 'app.books_month', 'app.hand_payout']) t));
 
 update app.setting s set value = o.value from mg_settings o where o.key = s.key;

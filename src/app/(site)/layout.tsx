@@ -10,20 +10,23 @@ import { boot } from '@/server/site';
 import { currentAccount } from '@/server/account';
 import { StopActing, TrayMount } from '@/features/uploads/leave';
 import { when } from '@/lib/format';
-import { notFound } from 'next/navigation';
+import { notFound, unstable_rethrow } from 'next/navigation';
 import { currentStore, storeHost } from '@/server/store';
 import { Leads, PhotoBox } from '@/features/leads/Setup';
 import { boxRules } from '@/server/leads';
 import { StoreChrome } from '@/features/store/Chrome';
 
+// a look at an account that ended sends the Admin back to the staff portal; any other trouble opens the page signed out
+const nobody = (e: unknown) => { unstable_rethrow(e); return null; };
+
 // The public site: header, footer, the first-party beacon and the prize game.
 export default async function SiteLayout({ children }: { children: React.ReactNode }) {
   if (await storeHost()) {
-    const [store, acc] = await Promise.all([currentStore(), currentAccount().catch(() => null)]);
+    const [store, acc] = await Promise.all([currentStore(), currentAccount().catch(nobody)]);
     if (!store) notFound();
     return <StoreChrome store={store} account={acc}>{children}{acc ? <TrayMount queue="member" user={acc.id} /> : null}</StoreChrome>;
   }
-  const [b, account] = await Promise.all([boot(), currentAccount().catch(() => null)]); // a public page still opens; an account page asks again and says so
+  const [b, account] = await Promise.all([boot(), currentAccount().catch(nobody)]); // a public page still opens; an account page asks again and says so
   const cfg = (b.settings.game_cfg ?? { on: false }) as { on: boolean; pages: number; seconds: number; exit: boolean };
   return (
     <>

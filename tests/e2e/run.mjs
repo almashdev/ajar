@@ -817,11 +817,12 @@ try {
       await sql`update app.rent_request set status = 'new' where id = ${qid}`;
       const q = await open(qp, st), seen = await act(qp, 'see', { agreed: 'The lister said yes on the phone' }, st), full = await open(String(seen.data?.to ?? qp), st), draft = await act(qp, 'draft', { agreed: 'The lister said yes on the phone' }, st);
       ok('the app shows a quote, what is missing, and keeps a draft', text(q).includes('The renter pays') && !text(q).includes('Send the quote') && text(full).includes('Send the quote') && draft.status === 200 && text(await open(qp, st)).includes('Your draft was saved'), [q, seen, draft].map(text).join(' ').slice(0, 900));
-      await sql`update app.rent_request set status = 'confirmed' where id = ${qid}`;
+      const days = (await sql`select start_date::text s, end_date::text e from app.rent_request where id = ${qid}`)[0], today = new Date().toISOString().slice(0, 10);
+      await sql`update app.rent_request set status = 'confirmed', start_date = ${today}, end_date = ${today} where id = ${qid}`;
       const put = await act(`/staff/requests/${qid}`, 'request_step', { id: qid, step: 'picked_up', day: '', time: '', reason: 'It left without a check' }, st), now = (await sql`select status from app.rent_request where id = ${qid}`)[0].status;
       const back = await act(`/staff/requests/${qid}`, 'request_step', { id: qid, step: 'undo_picked_up', reason: 'It is the wrong rental' }, st);
       ok('a step is put right and taken back from the app', put.status === 200 && now === 'active' && back.status === 200 && (await sql`select status from app.rent_request where id = ${qid}`)[0].status === 'confirmed', `${JSON.stringify(put)} ${JSON.stringify(back)}`);
-      await sql`update app.rent_request set status = ${was} where id = ${qid}`;
+      await sql`update app.rent_request set status = ${was}, start_date = ${days.s}, end_date = ${days.e} where id = ${qid}`;
     }
     const csv = await act('/staff/requests', 'csv', {}, st);
     const fileAt = String(csv.data?.file?.url ?? '');

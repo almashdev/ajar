@@ -14,7 +14,7 @@ const Fields = ({ d, m }: { d: PromoMails; m?: PromoMail }) => (
     <div className="grid2">
       <label className="field"><span>Day</span><input type="date" name="send_on" required min={todayIso()} max={inDays(todayIso(), 365)} defaultValue={m?.send_on} /></label>
       <label className="field"><span>Promo code (optional)</span><select name="code" defaultValue={m?.code ?? ''}><option value="">None</option>{[...new Set([...(m?.code ? [m.code] : []), ...d.codes])].map((c) => <option key={c}>{c}</option>)}</select></label>
-      <label className="field"><span>The button opens</span><input name="link" defaultValue={m?.link ?? '/rent'} pattern="/[a-z0-9/_\-]*" maxLength={190} /><small>A page of this site, for example /rent/camping.</small></label>
+      <label className="field"><span>The button opens</span><input name="link" defaultValue={m?.link ?? '/rent'} pattern="\/[a-z0-9\/_\-]*" maxLength={190} /><small>A page of this site, for example /rent/camping.</small></label>
     </div>
   </>
 );

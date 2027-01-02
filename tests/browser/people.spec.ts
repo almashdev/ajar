@@ -139,6 +139,37 @@ test('an Admin looks at every page of an account and changes nothing', async ({ 
   await expect(page).toHaveURL(/\/staff\/accounts/);
   await page.goto(`/staff/accounts/${lister.id}`);
   await expect(page.getByText(/Looked only/).first()).toBeVisible();
+  // the look ends while a page is open: what is pressed then does not land on the Admin's own member account, and no page opens as it
+  const own = await member('Ada Own');
+  await box.locator('summary').click();
+  await box.getByLabel(/Why/).fill('Member says a page is empty');
+  await box.getByRole('button', { name: 'Look at the account' }).click();
+  await expect(page.getByTestId('acting')).toBeVisible();
+  await signInAs(page.context(), own);
+  await page.goto('/account/profile');
+  await expect(page.getByTestId('acting')).toBeVisible();
+  await form.getByLabel('Name', { exact: false }).first().fill('Changed');
+  await sql`update app.act_as set ended_at = now() where ended_at is null`;
+  await form.getByRole('button', { name: 'Save' }).click();
+  await expect(page).toHaveURL(/\/staff\/accounts/);
+  expect((await sql`select name from app.account where id = ${own.id}`)[0]!.name).toBe('Ada Own');
+  expect((await page.context().cookies()).filter((c) => c.name.endsWith('ajar_act_as'))).toEqual([]);
+  await page.goto('/account/profile');
+  await expect(form.getByLabel('Name', { exact: false }).first()).toHaveValue('Ada Own');
+  // the same for a link that is pressed, and for an address that is opened
+  for (const go of [() => page.getByRole('link', { name: 'My account' }).first().click(), () => page.goto('/')]) {
+    await page.goto(`/staff/accounts/${lister.id}`);
+    await box.locator('summary').click();
+    await box.getByLabel(/Why/).fill('Member says a page is empty');
+    await box.getByRole('button', { name: 'Look at the account' }).click();
+    await expect(page.getByTestId('acting')).toBeVisible();
+    await page.goto('/account/profile');
+    await sql`update app.act_as set ended_at = now() where ended_at is null`;
+    await go();
+    await expect(page).toHaveURL(/\/staff\/accounts/);
+    await expect(page.locator('h1').first()).toHaveText('Accounts');
+    expect((await page.context().cookies()).filter((c) => c.name.endsWith('ajar_act_as'))).toEqual([]);
+  }
 });
 
 test('Finance sees the end of a number and can show it', async ({ page, context }) => {

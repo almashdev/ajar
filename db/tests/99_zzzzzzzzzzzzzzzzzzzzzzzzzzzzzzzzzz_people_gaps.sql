@@ -20,6 +20,8 @@ select test.mk_staff('PgTs', 'trust_safety') as ts \gset
 select test.eq('the usual spellings of a number are hidden, the last two digits stay', app.mask_phone_text('Call (416) 555-0123, +14165550145 or 416.555.0167.'), 'Call •••-•••-••23, •••-•••-••45 or •••-•••-••67.');
 select test.eq('a number of another country too', app.mask_phone_text('Ring +44 20 7946 0958 now'), 'Ring •••-•••-••58 now');
 select test.eq('a link to call is hidden with its number', app.mask_phone_text('tel:+14165550123'), 'tel:•••-•••-••23');
+select test.eq('other signs between its parts: spaced, long dashes, strokes, a word or wa.me before it', app.mask_phone_text(E'416 - 555 - 0123, 416\u2013555\u20130145, 416 \u2014 555 \u2014 0167, 416/555/0189, Tel.4165550123, wa.me/14165550145, (416) / 555-0167, 416-555-0189-call me'), '•••-•••-••23, •••-•••-••45, •••-•••-••67, •••-•••-••89, Tel.•••-•••-••23, wa.me/•••-•••-••45, •••-•••-••67, •••-•••-••89-call me');
+select test.eq('also inside a field', app.mask_phones(jsonb_build_object('body', E'Ring 416 \u2013 555 \u2013 0123')) ->> 'body', 'Ring •••-•••-••23');
 select test.eq('ids, keys, dates, money and booking numbers stay', app.mask_phone_text('AJ-10001 2026-05-02T10:00:00Z $1,250.00 7b1c4165-5501-4165-8550-416555012345 listing/4165550123.jpg x4165550123'), 'AJ-10001 2026-05-02T10:00:00Z $1,250.00 7b1c4165-5501-4165-8550-416555012345 listing/4165550123.jpg x4165550123');
 select test.eq('a number inside a list inside a field is found', app.mask_phones('{"id": "4165550123", "n": 4165550123, "a": [{"phone": "+14165550123"}]}'), '{"id": "4165550123", "n": 4165550123, "a": [{"phone": "•••-•••-••23"}]}'::jsonb);
 select pg_temp.mk('pgphone@example.test', 'Pia Phone') as ph \gset
@@ -49,7 +51,16 @@ update app.setting set value = '"support, trust_safety"' where key = 'phone_full
 select test.eq('Show number gives one number', app.door(:'mkt', 'aal2', 'staff_do', 'phone_show', jsonb_build_object('kind', 'lead', 'id', :'ld')) ->> 'phone', '+14165550199');
 select test.ok('and writes who opened which', exists (select 1 from app.audit_log where actor = :'mkt' and action = 'phone.show' and subject = :'ld' and detail ->> 'kind' = 'lead'));
 select test.throws('a role that cannot open accounts cannot open their number', format('select app.door(%L, ''aal2'', ''staff_do'', ''phone_show'', %L)', :'mkt', jsonb_build_object('kind', 'account', 'id', :'ph')), 'Your role cannot do this.');
-select test.throws('and cannot call them', format('select app.door(%L, ''aal2'', ''staff_read'', ''call_target'', %L)', :'mkt', jsonb_build_object('kind', 'request', 'id', :'rq', 'side', 'renter')), 'Your role cannot do this.');
+select test.throws('and cannot call them from there', format('select app.door(%L, ''aal2'', ''staff_read'', ''call_target'', %L)', :'mkt', jsonb_build_object('kind', 'account', 'id', :'ph')), 'Your role cannot do this.');
+-- Marketing opens Rent requests (0289), so it calls the two people of one through the shared line, and the page shows the end of the number
+select test.ok('a role that opens a rent request calls its people and does not read the number', app.door(:'mkt', 'aal2', 'staff_read', 'call_target', jsonb_build_object('kind', 'request', 'id', :'rq', 'side', 'renter')) ->> 'phone' = '+14165550123' and not pg_temp.sees(:'mkt', 'request', jsonb_build_object('id', :'rq'), '0(123|188)'));
+-- a part of a hidden number finds nobody, so its digits cannot be tried one by one
+create function pg_temp.found(s uuid, q text) returns boolean language plpgsql as $$ begin perform set_config('app.staff_id', s::text, true); return exists (select 1 from app._inbox_find(q) f where f.label = 'Lee Lead'); end $$;
+select test.ok('a part of a number finds its owner only for who sees numbers', not pg_temp.found(:'mkt', '0199') and not pg_temp.found(:'mkt', '416555019') and pg_temp.found(:'mkt', '(416) 555-0199') and pg_temp.found(:'mkt', 'lee lead') and pg_temp.found(:'sup', '0199'));
+create function pg_temp.desk(s uuid, q text) returns boolean language sql as $$ select app.door(s, 'aal2', 'staff_read', 'desk_search', jsonb_build_object('q', q))::text like '%Pia Phone%' $$;
+select test.ok('also in the search of the menu', not pg_temp.desk(:'fin', '0123') and pg_temp.desk(:'fin', '4165550123') and pg_temp.desk(:'sup', '0123'));
+create function pg_temp.listed(s uuid, q text) returns boolean language plpgsql as $$ declare r app.inbox_at[]; begin perform set_config('app.staff_id', s::text, true); select array_agg(a) into r from app._inbox_all() a; return app._inbox_list(s, 'all', q, 0, r)::text like '%Lee Lead%'; end $$;
+select test.ok('and in the list of the inbox, also when the number stands in the words', not pg_temp.listed(:'mkt', '5550199') and not pg_temp.listed(:'mkt', '555-019') and pg_temp.listed(:'mkt', '4165550199') and pg_temp.listed(:'mkt', 'lee lead') and pg_temp.listed(:'sup', '5550199'));
 select test.eq('Finance calls through the site: our server gets the number, the page does not', app.door(:'fin', 'aal2', 'staff_read', 'call_target', jsonb_build_object('kind', 'account', 'id', :'ph')) ->> 'phone', '+14165550123');
 update app.setting set value = '1' where key = 'phone_show_daily';
 select test.throws('a day has a limit', format('select app.door(%L, ''aal2'', ''staff_do'', ''phone_show'', %L)', :'mkt', jsonb_build_object('kind', 'lead', 'id', :'ld')), null);
@@ -122,6 +133,18 @@ insert into app.terms_ack (notice_id, who) select id, 'a:' || :'b' from app.term
 select app.ledger_post('pg-test-1', 'adjust', app.toronto_today(), null, 'Owed to a lister', jsonb_build_array(jsonb_build_object('a', '1000', 'cents', 7000), jsonb_build_object('a', '2000', 'party', :'b', 'cents', -7000)));
 insert into app.account_session (token_hash, account_id, expires_at) values (pg_temp.h('sb'), :'b', now() + interval '1 day');
 create function pg_temp.owed(p uuid) returns bigint language sql as $$ select coalesce(sum(credit_cents - debit_cents), 0)::bigint from app.journal_line where party_id = p and account_code = '2000' $$;
+-- what one person has in the inbox, in text columns
+insert into app.inbound_mail (message_id, from_address, to_address, subject, body, received_at, proven, known, status, person, how) values ('<pg-1@example.test>', 'pgtwo@example.test', 'support@example.test', 'My cello', 'Where is it', now(), true, true, 'filed', :'b', 'address');
+insert into app.inbox_state (conv, link_to, answered_at) values ('mail:' || md5('pgother@example.test'), :'b', null), (:'b', null, now());
+insert into app.lead_email_sent (lead_id, subject, body_hash) values ('inbox:' || :'b', 'About your cello', 'pg');
+-- both find leads; b brought one
+insert into app.lead_finder (account_id, fee_cents) values (:'a', 2000), (:'b', 3000);
+insert into app.finder_lead (account_id, lead_id, business, fee_cents) values (:'b', :'ld', 'Pg Drums', 3000);
+-- both have statements: a for two months back and one back, b for two back; and a draft of b
+create function pg_temp.mon(n integer) returns date language sql as $$ select (date_trunc('month', app.toronto_today()) - make_interval(months => n))::date $$;
+insert into app.statement (id, account_id, month, currency, status, carried_cents, net_cents, sent_at) values (md5('pgs1')::uuid, :'a', pg_temp.mon(3), 'CAD', 'sent', 0, 700, now()), (md5('pgs2')::uuid, :'a', pg_temp.mon(2), 'CAD', 'sent', 700, 900, now()), (md5('pgs3')::uuid, :'b', pg_temp.mon(3), 'CAD', 'sent', 100, 5100, now()), (md5('pgs4')::uuid, :'b', pg_temp.mon(1), 'CAD', 'draft', 5100, 9999, null);
+insert into app.statement_line (statement_id, kind, ref, title, on_day, cents, before) values (md5('pgs1')::uuid, 'rental', 'PG-1', 'One', pg_temp.mon(3), 700, false), (md5('pgs2')::uuid, 'rental', 'PG-2', 'Two', pg_temp.mon(2), 200, false),
+  (md5('pgs3')::uuid, 'rental', 'PG-0', 'Before', pg_temp.mon(4), 100, true), (md5('pgs3')::uuid, 'rental', 'PG-3', 'Three', pg_temp.mon(3), 5000, false);
 create temp table pg_total as select (select count(*) from app.listing) as listings, (select count(*) from app.saved_listing) as saved, (select sum(amount_cents) from app.wallet_entry) as wallet, (select sum(amount_cents) from app.ad_ledger) as ads, (select sum(debit_cents) - sum(credit_cents) from app.journal_line) as books;
 select pg_temp.ask(:'a', 'pgtwo@example.test', 'j1');
 select test.ok('the page shows what the other account has', (pg_temp.peek(:'a', 'j1') #>> '{other,has,listings}') = '1' and (pg_temp.peek(:'a', 'j1') #>> '{other,has,wallet_cents}') = '1250' and pg_temp.peek(:'a', 'j1') ->> 'stop' is null);
@@ -139,14 +162,37 @@ select test.ok('every address signs in to the one account, each with its own pas
 select test.ok('the closed account has no session, no address and no password', not exists (select 1 from app.account_session where account_id = :'b') and (select email like 'joined-%.invalid' and password_hash is null and deleted_at is not null and merged_into = :'a' from app.account where id = :'b'));
 select test.eq('both addresses hear about it', :'j'::jsonb #>> '{notices,0,code}' || ' ' || (:'j'::jsonb #>> '{notices,0,to}'), 'account_joined ["pgfresh@example.test", "pgtwo@example.test"]');
 select test.ok('it is in the log with what moved', exists (select 1 from app.audit_log where action = 'account.join' and subject = :'a' and detail ->> 'by' = 'member' and detail -> 'moved' ? 'listing.account_id'));
+select test.ok('the emails, the links and the answers of the closed account are in the conversation of the kept one', (select person from app.inbound_mail where message_id = '<pg-1@example.test>') = :'a' and (select link_to from app.inbox_state where conv = 'mail:' || md5('pgother@example.test')) = :'a'
+  and exists (select 1 from app.inbox_state where conv = :'a' and answered_at is not null) and exists (select 1 from app.lead_email_sent where lead_id = 'inbox:' || :'a') and (select full_at is null from app.inbox_sync));
+select test.ok('the inbox shows one thread of this person', (select count(*) filter (where x.key = :'a') >= 2 and count(*) filter (where x.key = :'b') = 0 from app._inbox_all() x));
+select test.ok('what they brought as a lead finder is with the kept account, at the fee of then', (select account_id::text || fee_cents from app.finder_lead where business = 'Pg Drums') = :'a' || '3000' and not (select active from app.lead_finder where account_id = :'b'));
+select test.ok('both sent statements of one month are there to read, also the one of the closed account', (select count(*) = 3 and count(*) filter (where x ->> 'month' = pg_temp.mon(3)::text) = 2 from jsonb_array_elements(app.api('statements', jsonb_build_object('account_id', :'a'))) x) and app.api('statement', jsonb_build_object('account_id', :'a', 'id', md5('pgs3')::uuid)) ->> 'net_cents' = '5100');
+-- the items above are made up, so the next one takes them back; what is carried is the 900 and the 5100, and the end is the true total: what the items say
+select app.statement_draft(:'a', pg_temp.mon(1), null);
+select test.ok('the next statement carries both, and ends at the true total', (select s.carried_cents = 6000 and s.net_cents = (select coalesce(sum(i.cents), 0) from app.statement_items(:'a') i where i.currency = 'CAD' and i.on_day < pg_temp.mon(0)) from app.statement s where s.account_id = :'a' and s.month = pg_temp.mon(1)), (select s.carried_cents || ' ' || s.net_cents from app.statement s where s.account_id = :'a' and s.month = pg_temp.mon(1)));
+select test.ok('the draft of the closed account is not sent', not exists (select 1 from app.statement where account_id = :'b' and status = 'draft'));
+update app.statement set status = 'sent', sent_at = now() where account_id = :'a' and month = pg_temp.mon(1);
+select app.statement_draft(:'a', pg_temp.mon(0), null);
+select test.eq('and it is carried once, not again a month later', (select count(*) from app.statement where account_id = :'a' and month = pg_temp.mon(0) and carried_cents <> 0), 0::bigint);
 -- whatever still points at the closed account is named here on purpose
 do $$ declare c record; v bigint; v_left text := ''; b uuid := (select id from app.account where merged_into is not null limit 1); begin
   for c in select f.conrelid::regclass::text as tab, a.attname::text as col from pg_constraint f join pg_attribute a on a.attrelid = f.conrelid and a.attnum = f.conkey[1] where f.confrelid = 'app.account'::regclass and f.contype = 'f' union all select 'app.' || tab, col from app.account_soft_refs() loop
     execute format('select count(*) from %s where %I = $1', c.tab, c.col) into v using b;
     if v > 0 then v_left := v_left || ' ' || c.tab || '.' || c.col || '=' || v; end if;
   end loop;
-  perform test.eq('only the record of the join and the double saved listing point at the closed account', btrim(v_left), 'app.account_merge.other_id=1 app.saved_listing.account_id=1');
+  perform test.eq('only the record of the join, the double saved listing, its sent statement and its own finder row point at the closed account', (select string_agg(x, ' ' order by x) from unnest(string_to_array(btrim(v_left), ' ')) x), 'app.account_merge.other_id=1 app.lead_finder.account_id=1 app.saved_listing.account_id=1 app.statement.account_id=1');
+  -- and every text column of every table, whatever its name
+  v_left := '';
+  for c in select format('%I.%I', k.table_schema, k.table_name) as tab, k.column_name::text as col from information_schema.columns k join information_schema.tables t using (table_schema, table_name) where k.table_schema = 'app' and t.table_type = 'BASE TABLE' and k.data_type = 'text' and k.table_name not in ('audit_log', 'activity') order by 1, 2 loop
+    execute format('select count(*) from %s where %I like $1', c.tab, c.col) into v using '%' || b || '%';
+    if v > 0 then v_left := v_left || ' ' || c.tab || '.' || c.col; end if;
+  end loop;
+  perform test.eq('no text column holds the closed account, except the log of what happened', btrim(v_left), '');
 end $$;
+select test.eq('a new text column for a person is moved by app.account_join, or named here with why not', (select coalesce(string_agg(c.table_name || '.' || c.column_name, ', ' order by c.table_name, c.column_name), '') from information_schema.columns c join information_schema.tables t using (table_schema, table_name) where c.table_schema = 'app' and t.table_type = 'BASE TABLE' and c.data_type = 'text' and c.column_name in ('person', 'who', 'conv', 'link_to', 'owner', 'lead_id', 'person_ref', 'member', 'customer')
+  and c.table_name || '.' || c.column_name not in ('inbound_mail.person', 'inbox_state.conv', 'inbox_state.link_to', 'lead_email_sent.lead_id', 'push_pref.who', 'terms_ack.who', 'glance_phone.who',
+    -- a hash of an address or a chat; rows made again by the next look; staff; receipts of an upload, gone in two weeks
+    'inbound_mail.conv', 'agent_person_only.conv', 'inbox_row.conv', 'inbox_sig.conv', 'list_sort.person', 'upload_receipt.owner')), '');
 -- a new column that holds a person is named in app.account_soft_refs, or here with why not
 select test.eq('no column with a person in it is forgotten by a join', (select coalesce(string_agg(c.table_name || '.' || c.column_name, ', ' order by 1), '') from information_schema.columns c join pg_class k on k.relnamespace = 'app'::regnamespace and k.relname = c.table_name and k.relkind = 'r'
    where c.table_schema = 'app' and c.data_type = 'uuid' and c.column_name ~ '(party|person|subject|account|member|owner|lister|renter|buyer|author|asker)' and not exists (select 1 from pg_constraint f join pg_attribute a on a.attrelid = f.conrelid and a.attnum = any (f.conkey) where f.contype = 'f' and f.conrelid = k.oid and a.attname = c.column_name)
@@ -225,7 +271,13 @@ select app.door(:'adm', 'aal2', 'admin_do', 'program_terms_publish', jsonb_build
 select test.eq('a new version asks for a new signature', app.api('program_terms', jsonb_build_object('account_id', :'a')) ->> 'state', 'again');
 select test.ok('the Admin page counts who signed', (select x #>> '{counts,again}' = '1' and x #>> '{current,version}' = '2' and x #>> '{versions,1,signed}' = '1' from app.door(:'adm', 'aal2', 'admin_read', 'program_terms', '{}') x));
 update app.setting set value = 'true' where key = 'lister_terms_reminders';
-create function pg_temp.r(n integer) returns integer language sql as $$ select count(*)::integer from jsonb_array_elements(app.people_rounds(((app.toronto_today() + n) + time '12:00') at time zone 'America/Toronto')) x where x -> 'to' ->> 0 = 'pgfresh@example.test' and x ->> 'code' = 'lister_terms_reminder' $$;
+-- a round writes to 100 listers at most and the next hour goes on, so one day here is as many rounds as it takes; the hour differs from day to day
+create function pg_temp.r(n integer) returns integer language plpgsql as $$ declare v jsonb; c integer := 0; begin
+  loop
+    v := app.people_rounds(((app.toronto_today() + n) + make_interval(hours => 9 + (n * 7) % 10)) at time zone 'America/Toronto'); exit when v = '[]'::jsonb;
+    c := c + (select count(*) from jsonb_array_elements(v) x where x -> 'to' ->> 0 = 'pgfresh@example.test' and x ->> 'code' = 'lister_terms_reminder');
+  end loop;
+  return c; end $$;
 select test.eq('reminded every seven days, three times, then no more', concat(pg_temp.r(1), pg_temp.r(2), pg_temp.r(8), pg_temp.r(9), pg_temp.r(15), pg_temp.r(22), pg_temp.r(40)), '1010100');
 insert into app.document (kind, subject, storage_key, sha256, bytes) values ('signed_lister_terms', 'lister-terms:' || :'a', 'documents/signed/pg.pdf', pg_temp.h('pdf'), 10) returning id as dc \gset
 update app.sign_request set document_id = :'dc' where party_id = :'a' and subject like 'lister-terms:%';
@@ -252,5 +304,10 @@ select test.ok('the answer closes its To do', (select done_at is not null from a
 select test.ok('the phone number of a supplier is not hidden, and never saved back hidden', app.door(:'mkt', 'aal2', 'staff_do', 'sourcing_supplier_save', jsonb_build_object('name', 'Tents C', 'kind', 'shop', 'contact_phone', '416 555 0111')) ? 'id' and app.door(:'mkt', 'aal2', 'staff_read', 'quotes_board', '{}')::text ~ '416 555 0111');
 
 -- ---------- a member who is erased takes all of this along
+insert into app.shop (account_id, handle, name, bio, tagline) values (:'a', 'pg-una', 'Una Shop', 'I am Una', 'Una lends'), (:'b', 'pg-una-two', 'Una Two', 'Also Una', 'Una again')
+  on conflict (account_id) do update set name = excluded.name, bio = excluded.bio, tagline = excluded.tagline;
+insert into app.promo_mail (subject, body, send_on) values ('Pg news', 'Hello to everybody who lends', app.toronto_today()) returning id as pm \gset
+insert into app.promo_mail_send (mail_id, email) values (:'pm', 'pgone@example.test'), (:'pm', 'pgtwo@example.test'), (:'pm', 'pgfresh@example.test');
 select app.account_erase(:'a');
+select test.ok('nobody reads who they were: the shop of both accounts, and the emails to everybody at each address', (select count(*) = 2 and bool_and(name = 'Deleted member' and bio = '' and tagline is null) from app.shop where account_id in (:'a', :'b')) and not exists (select 1 from app.promo_mail_send where email in ('pgone@example.test', 'pgtwo@example.test', 'pgfresh@example.test')));
 select test.ok('the second addresses, the record of who they were and the documents go too', not exists (select 1 from app.account_alias where account_id = :'a') and (select before = '{}' from app.account_merge where keep_id = :'a') and not exists (select 1 from app.lister_document where account_id = :'a' and purge_after is null));

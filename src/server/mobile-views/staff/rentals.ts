@@ -13,7 +13,7 @@ import { settle } from '@/lib/settle';
 import { CLAIM_KIND, CLAIM_STATE } from '@/features/handover/words';
 import { EMAIL_STOPPED, plainWords } from '@/features/staff/words';
 import { EV_KIND, EV_NEED, EV_SOURCE, type Ev } from '@/features/handover/Evidence';
-import { serialWords } from '@/features/handover/serial';
+import { serialWords } from '@/features/handover/serial-words';
 import { STAGE, type Check } from '@/features/handover/Results';
 import { STATUS_WORDS, day, dayRange, money, plural, when, perDay } from '@/lib/format';
 import { todayIso } from '@/lib/dates';

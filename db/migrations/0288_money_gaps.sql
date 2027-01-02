@@ -209,6 +209,8 @@ select pg_temp.patch_fn('app.d_etransfer_record(jsonb)'::regprocedure, $o$  if l
 select pg_temp.patch_fn('app.d_etransfer_record(jsonb)'::regprocedure, $o$'^AJ[MEXD]-'$o$, $n$'^AJ[MEXDV]-'$n$);
 select pg_temp.patch_fn('app.d_etransfer_record(jsonb)'::regprocedure, $o$  if not app._bank_writing() then perform app._bank_twice($o$, $n$  if not app._bank_writing() and v_method in ('etransfer', 'bank') then perform app._bank_twice($n$);
 select pg_temp.patch_fn('app.d_etransfer_record(jsonb)'::regprocedure, $o$'method', 'etransfer', 'amount_cents', v_amount, 'note', 'e-Transfer ' || v_bank, 'bank_ref'$o$, $n$'method', v_method, 'amount_cents', v_amount, 'note', v_label, 'bank_ref'$n$);
+select pg_temp.patch_fn('app.d_etransfer_record(jsonb)'::regprocedure, $o$  if upper(v_cur) <> 'CAD' then raise$o$, $n$  if upper(v_cur) <> 'CAD' and v_method <> 'etransfer' then raise exception '% is in %, and a payment recorded by hand is in Canadian dollars. Ask the customer to pay % by card.', v_ref, upper(v_cur), v_ref using errcode = 'P0001'; end if;
+  if upper(v_cur) <> 'CAD' then raise$n$);
 select pg_temp.patch_fn('app.d_company_paid(jsonb)'::regprocedure, $o$case when app._bank_writing() then nullif(p ->> 'bank_ref', '') end$o$, $n$nullif(p ->> 'bank_ref', '')$n$);
 
 -- one amount for one record: {payment_id, notices}
@@ -221,6 +223,7 @@ begin
   end if;
   select * into i from app.company_invoice where number = p_ref for update;
   if i.id is null or i.status <> 'open' then raise exception 'Nothing is open on %.', p_ref using errcode = 'P0001'; end if;
+  if upper(i.currency) <> 'CAD' then raise exception '% is in %, and the amounts here are in Canadian dollars. Record it on Companies.', p_ref, upper(i.currency) using errcode = 'P0001'; end if;
   if i.total_cents <> p_cents then raise exception '% is waiting for exactly $%.', p_ref, app.dollars(i.total_cents) using errcode = 'P0001'; end if;
   if p_method = 'etransfer' and length(v_bank) not between 4 and 40 then raise exception 'Enter the bank''s reference number of the e-Transfer.' using errcode = 'P0001'; end if;
   if exists (select 1 from app.payment where upper(bank_ref) = v_bank) then raise exception 'That e-Transfer is already recorded.' using errcode = 'P0001'; end if;
@@ -346,6 +349,109 @@ create table app.books_month (month date primary key, drafted_at timestamptz, ex
 alter table app.books_month enable row level security;
 revoke all on app.books_month from public, anon, authenticated, service_role;
 
+-- ================================================================== what the team pays a lister by hand
+-- A late charge or extra days collected after the payout have no payout of their own. Each one is a line here: open, then paid by a person.
+create sequence app.hand_payout_number start 1001;
+create table app.hand_payout (
+  id          uuid primary key default gen_random_uuid(),
+  number      text not null unique default 'PH-' || nextval('app.hand_payout_number'),
+  request_id  uuid not null references app.rent_request (id) on delete cascade,
+  item        text not null check (item ~ '^AJ[XE]-[0-9]+$'), -- the charge or the extra days
+  payment_id  uuid references app.payment (id) on delete set null, -- what the customer paid it with; null: from the deposit hold
+  cents       bigint not null check (cents > 0),
+  paid_to     uuid references app.account (id) on delete set null,
+  paid_on     date,
+  bank_ref    text check (length(bank_ref) between 2 and 80),
+  recorded_by uuid references app.staff (id) on delete set null,
+  recorded_at timestamptz,
+  created_at  timestamptz not null default now(),
+  check ((paid_on is null) = (recorded_at is null)),
+  check ((paid_on is null) = (bank_ref is null))
+);
+create index hand_payout_request on app.hand_payout (request_id);
+create index hand_payout_payment on app.hand_payout (payment_id);
+create index hand_payout_paid_to on app.hand_payout (paid_to);
+create index hand_payout_recorded_by on app.hand_payout (recorded_by);
+create index hand_payout_open on app.hand_payout (item) where paid_on is null;
+alter table app.hand_payout enable row level security;
+revoke all on app.hand_payout from public, anon, authenticated, service_role;
+revoke all on sequence app.hand_payout_number from public, anon, authenticated, service_role;
+-- what was asked for before this: the amounts are in the to do; a to do that is done means it was paid
+insert into app.hand_payout (request_id, item, cents, paid_to, paid_on, bank_ref, recorded_at, created_at)
+  select x.request_id, x.item, x.cents, case when x.done_at is not null then q.lister_id end, (x.done_at at time zone 'America/Toronto')::date, case when x.done_at is not null then 'To do done' end, x.done_at, x.created_at
+    from (select t.done_at, t.created_at, coalesce(c.request_id, e.request_id) as request_id, coalesce(c.number, e.number) as item,
+              (select sum(case when m[1] = 'Not the ' then -1 else 1 end * app.cents_of(replace(m[2], ',', ''))) from regexp_matches(split_part(t.title, 'pay the lister ', 2), '(Not the )?\$?([0-9][0-9,]*\.[0-9]{2})', 'g') m) as cents
+            from app.todo t left join app.claim c on t.subject = 'claim-payout:' || c.id left join app.rental_extension e on t.subject = 'extra-days-payout:' || e.id
+           where t.kind in ('claim_payout', 'extra_days_payout') and not exists (select 1 from app.payment_back b where b.reference = coalesce(c.number, e.number) and b.at = t.done_at)) x
+    join app.rent_request q on q.id = x.request_id where x.cents > 0;
+update app.todo t set url = '/staff/statements?on=' || x.number from (select 'claim-payout:' || id as subject, number from app.claim union all select 'extra-days-payout:' || id, number from app.rental_extension) x
+ where x.subject = t.subject and t.kind in ('claim_payout', 'extra_days_payout') and t.done_at is null;
+
+select pg_temp.patch_fn('app.api_claim_captured(jsonb)'::regprocedure, $o$  if v_paid_out then
+$o$, $n$  if v_paid_out then
+    insert into app.hand_payout (request_id, item, payment_id, cents) values (c.request_id, c.number, y.id, v_got);
+$n$);
+select pg_temp.patch_fn('app.api_claim_captured(jsonb)'::regprocedure, $o$'claim_payout', 'finance', '/staff/claims/' || c.id$o$, $n$'claim_payout', 'finance', '/staff/statements?on=' || c.number$n$);
+select pg_temp.patch_fn('app.owed_paid()'::regprocedure, $o$        if q.payout_id is not null then
+$o$, $n$        if q.payout_id is not null and coalesce((e.quote ->> 'lister_earnings_cents')::bigint, 0) > 0 then
+          insert into app.hand_payout (request_id, item, payment_id, cents) values (q.id, e.number, y.id, (e.quote ->> 'lister_earnings_cents')::bigint);
+$n$);
+select pg_temp.patch_fn('app.owed_paid()'::regprocedure, $o$'extra_days_payout', 'finance', '/staff/requests/' || q.id$o$, $n$'extra_days_payout', 'finance', '/staff/statements?on=' || e.number$n$);
+select pg_temp.patch_fn('app.owed_paid()'::regprocedure, $o$b.settled_payment = y.id and b.in_payout) then
+$o$, $n$b.settled_payment = y.id and b.in_payout) then
+        insert into app.hand_payout (request_id, item, payment_id, cents) values (q.id, c.number, y.id, y.captured_cents);
+$n$);
+select pg_temp.patch_fn('app.owed_paid()'::regprocedure, $o$'claim_payout', 'finance', '/staff/claims/' || c.id$o$, $n$'claim_payout', 'finance', '/staff/statements?on=' || c.number$n$);
+-- the customer's payment is taken back: a part the lister has is known from its record, a part that is not paid yet is not paid
+select pg_temp.patch_fn('app.d_payment_fix(jsonb)'::regprocedure, $o$where k.settled_payment = y.id order by k.at desc limit 1), false);
+$o$, $n$where k.settled_payment = y.id order by k.at desc limit 1), false) or exists (select 1 from app.hand_payout h where h.payment_id = y.id and h.paid_on is not null);
+$n$);
+select pg_temp.patch_fn('app.d_payment_fix(jsonb)'::regprocedure, $o$where subject = 'claim-payout:' || m.id and done_at is null;
+$o$, $n$where subject = 'claim-payout:' || m.id and done_at is null;
+      delete from app.hand_payout where payment_id = y.id and paid_on is null;
+      update app.todo set done_at = now() where subject = 'claim-payout:' || m.id and done_at is null and not exists (select 1 from app.hand_payout h where h.item = v_ref and h.paid_on is null);
+$n$);
+-- extra days that are let go and were not in the payout: the lister does not earn them, and the payout stays as it is
+select pg_temp.patch_fn('app.d_payment_fix(jsonb)'::regprocedure, $o$b app.payment_back; i app.company_invoice;$o$, $n$b app.payment_back; v_hp app.hand_payout; i app.company_invoice;$n$);
+select pg_temp.patch_fn('app.d_payment_fix(jsonb)'::regprocedure, $o$    perform app.back_ask(b.id);
+$o$, $n$    if v_k = 'AJE' then
+      perform 1 from app.rent_request where id = b.request_id for update;
+      delete from app.hand_payout where item = b.reference and paid_on is null returning * into v_hp;
+      if v_hp.id is not null then
+        update app.rent_request set lister_earnings_cents = greatest(coalesce(lister_earnings_cents, 0) - v_hp.cents, 0) where id = v_hp.request_id;
+        update app.todo set done_at = now() where subject = 'extra-days-payout:' || (select e.id from app.rental_extension e where e.number = b.reference) and done_at is null;
+      end if;
+    end if;
+    if v_hp.id is null then perform app.back_ask(b.id); end if;
+$n$);
+-- the balance counts it: not withdrawn while it is open, paid out once it is recorded
+select pg_temp.patch_fn('app.lister_balance(uuid)'::regprocedure, $o$where o.id = e.payout_id) <> 'canceled'), 0),$o$, $n$where o.id = e.payout_id) <> 'canceled'), 0)
+      - (select coalesce(sum(h.cents), 0) from app.hand_payout h join app.rent_request q on q.id = h.request_id join app.payout o on o.id = q.payout_id where q.lister_id = p_lister and h.paid_on is null and o.status <> 'canceled'),
+    'by_hand_cents', (select coalesce(sum(h.cents), 0) from app.hand_payout h join app.rent_request q on q.id = h.request_id where q.lister_id = p_lister and h.paid_on is null),$n$);
+select pg_temp.patch_fn('app.lister_balance(uuid)'::regprocedure, $o$where o.party_id = p_lister and o.status = 'sent'), 0),$o$, $n$where o.party_id = p_lister and o.status = 'sent'), 0) + (select coalesce(sum(h.cents), 0) from app.hand_payout h where h.paid_to = p_lister and h.paid_on is not null),$n$);
+
+-- Finance paid it: a record only. p: id, day, bank_ref
+create function app.hand_payout_paid(p jsonb) returns jsonb language plpgsql security definer set search_path = app, pg_temp as $$
+declare h app.hand_payout; q app.rent_request; v_day date; v_ref text := btrim(left(coalesce(p ->> 'bank_ref', ''), 80));
+begin
+  begin v_day := coalesce(nullif(p ->> 'day', '')::date, app.toronto_today()); exception when others then raise exception 'Enter the date as a day, like 2027-01-31.' using errcode = 'P0001'; end;
+  -- the rental first, as every payment does
+  select * into q from app.rent_request where id = (select x.request_id from app.hand_payout x where x.id = app.uuid_of(p, 'id')) for update;
+  select * into h from app.hand_payout where id = app.uuid_of(p, 'id') for update;
+  if h.id is null then raise exception 'That is not open any more.' using errcode = 'P0001'; end if;
+  if h.paid_on is not null then raise exception 'This is recorded as paid already.' using errcode = 'P0001'; end if;
+  if app.back_open(q.number) then raise exception 'The customer''s payment was taken back. Settle that on Money first.' using errcode = 'P0001'; end if;
+  if v_day > app.toronto_today() or v_day < (h.created_at at time zone 'America/Toronto')::date then raise exception 'Enter the day you paid it: from the day the customer paid to today.' using errcode = 'P0001'; end if;
+  if length(v_ref) < 2 then raise exception 'Enter the reference of your payment.' using errcode = 'P0001'; end if;
+  update app.hand_payout set paid_on = v_day, bank_ref = v_ref, paid_to = q.lister_id, recorded_by = app.me(), recorded_at = now() where id = h.id;
+  update app.todo t set done_at = now() where t.done_at is null and t.subject in (select 'claim-payout:' || c.id from app.claim c where c.number = h.item union all select 'extra-days-payout:' || e.id from app.rental_extension e where e.number = h.item)
+    and not exists (select 1 from app.hand_payout x where x.item = h.item and x.paid_on is null);
+  perform app.ledger_post('hand_payout:' || h.id, 'payout', v_day, h.number, 'Paid to the lister by hand for ' || h.item, jsonb_build_array(jsonb_build_object('a', '2000', 'party', q.lister_id, 'cents', app.ledger_base(h.cents, q.currency, v_day)),
+    jsonb_build_object('a', '1010', 'cents', -app.ledger_base(h.cents, q.currency, v_day))), app.me());
+  insert into app.audit_log (actor, action, subject, detail) values (app.me()::text, 'payout.by_hand', h.id::text, jsonb_build_object('number', h.number, 'item', h.item, 'rental', q.number, 'amount_cents', h.cents, 'day', v_day, 'bank_ref', v_ref));
+  return jsonb_build_object('ok', true);
+end $$;
+
 -- what the lister earned and got, as it stands now: the same rows as their balance and their payouts
 create function app.statement_items(p_lister uuid) returns table (currency text, kind text, ref text, title text, on_day date, gross bigint, commission bigint, cents bigint)
 language sql stable security definer set search_path = app, pg_temp as $$
@@ -358,7 +464,9 @@ language sql stable security definer set search_path = app, pg_temp as $$
   union all select upper(q.currency), 'fee', q.number, 'Ajar fees on ' || q.number || ', paid to you in cash', (f.created_at at time zone 'America/Toronto')::date, 0::bigint, 0::bigint, -f.amount_cents
     from app.lister_fee_due f join app.rent_request q on q.id = f.rent_request_id where f.lister_id = p_lister
   union all select upper(y.currency), 'payout', y.reference, 'Paid out for ' || y.reference, (y.sent_at at time zone 'America/Toronto')::date, 0::bigint, 0::bigint, -(y.amount_cents - y.reversed_cents)
-    from app.payout y where y.party_id = p_lister and y.status in ('sent', 'reversed') and y.sent_at is not null $$;
+    from app.payout y where y.party_id = p_lister and y.status in ('sent', 'reversed') and y.sent_at is not null
+  union all select upper(q.currency), 'payout', h.number, 'Paid out by hand for ' || h.item || ' on ' || q.number || ' (' || h.bank_ref || ')', h.paid_on, 0::bigint, 0::bigint, -h.cents
+    from app.hand_payout h join app.rent_request q on q.id = h.request_id where h.paid_to = p_lister and h.paid_on is not null $$;
 
 create function app.statement_waiting(p_lister uuid, p_currency text, p_end date) returns jsonb language sql stable security definer set search_path = app, pg_temp as $$
   select coalesce(jsonb_agg(jsonb_build_object('ref', q.number, 'title', (select l.title from app.listing l where l.id = q.listing_id), 'cents', q.lister_earnings_cents, 'why', case when app.back_open(q.number) then 'The payment did not reach us.'
@@ -376,7 +484,8 @@ begin
     continue when exists (select 1 from app.statement x where x.account_id = p_account and x.currency = r.currency and (x.month > p_month or (x.month < p_month and x.status = 'draft') or (x.month = p_month and x.status = 'sent')));
     select * into v_prev from app.statement x where x.account_id = p_account and x.currency = r.currency and x.month < p_month order by x.month desc limit 1;
     insert into app.statement (account_id, month, currency, made_by) values (p_account, p_month, r.currency, p_staff)
-      on conflict (account_id, currency, month) do update set created_at = now(), made_by = excluded.made_by returning * into s;
+      on conflict (account_id, currency, month) do update set created_at = now(), made_by = excluded.made_by where app.statement.status = 'draft' returning * into s;
+    continue when s.id is null;  -- approved and sent this moment: it stays as it is
     delete from app.statement_line where statement_id = s.id;
     insert into app.statement_line (statement_id, kind, ref, title, on_day, gross_cents, commission_cents, cents, before, correction)
       select s.id, coalesce(i.kind, o.kind), coalesce(i.ref, o.ref), left(coalesce(i.title, o.title), 300), case when o.ref is null then i.on_day else v_end - 1 end,
@@ -410,11 +519,13 @@ create function app.d_statements(p jsonb) returns jsonb language plpgsql stable 
 begin
   perform app.need_role('admin', 'finance');
   if p ? 'id' then return (select app.statement_json(s) || jsonb_build_object('account_id', s.account_id, 'email', a.email, 'approved_by', (select t.name from app.staff t where t.id = s.sent_by)) from app.statement s join app.account a on a.id = s.account_id where s.id = app.uuid_of(p, 'id')); end if;
-  return jsonb_build_object('on', coalesce(app.setting_bool('statements_on'), false), 'last_month', (date_trunc('month', app.toronto_today()) - interval '1 month')::date,
+  return jsonb_build_object('on', coalesce(app.setting_bool('statements_on'), false), 'last_month', (date_trunc('month', app.toronto_today()) - interval '1 month')::date, 'today', app.toronto_today(),
+    'by_hand', (select coalesce(jsonb_agg(jsonb_build_object('id', h.id, 'item', h.item, 'rental', q.number, 'request_id', q.id, 'lister', a.name, 'account_id', a.id, 'cents', h.cents, 'currency', upper(q.currency), 'since', (h.created_at at time zone 'America/Toronto')::date, 'wait', app.back_open(q.number)) order by h.created_at), '[]')
+      from app.hand_payout h join app.rent_request q on q.id = h.request_id join app.account a on a.id = q.lister_id where h.paid_on is null),
     'rows', (select coalesce(jsonb_agg(jsonb_build_object('id', s.id, 'month', s.month, 'lister', a.name, 'account_id', a.id, 'currency', s.currency, 'status', s.status, 'carried_cents', s.carried_cents, 'net_cents', s.net_cents, 'sent_at', s.sent_at,
         'waiting_cents', (select coalesce(sum((w ->> 'cents')::bigint), 0) from jsonb_array_elements(s.waiting) w)) order by s.status, s.month desc, a.name), '[]') from (select * from app.statement order by status, month desc, created_at desc limit 500) s join app.account a on a.id = s.account_id));
 end $$;
--- p.do: draft (month as 2027-01: everybody), again (one draft), note, send (one), send_all (month)
+-- p.do: draft (month as 2027-01: everybody), again (one draft), note, send (one), send_all (month), paid (a payout by hand: id, day, bank_ref)
 create function app.d_statement_do(p jsonb) returns jsonb language plpgsql security definer set search_path = app, pg_temp as $$
 declare s app.statement; v_do text := coalesce(p ->> 'do', ''); v_month date; n integer; v_notices jsonb;
 begin
@@ -423,7 +534,10 @@ begin
     if coalesce(p ->> 'month', '') !~ '^20[0-9]{2}-(0[1-9]|1[0-2])' then raise exception 'Choose a month.' using errcode = 'P0001'; end if;
     v_month := (left(p ->> 'month', 7) || '-01')::date;
     if v_month >= date_trunc('month', app.toronto_today())::date then raise exception 'That month is not over yet.' using errcode = 'P0001'; end if;
+  elsif v_do = 'paid' then return app.hand_payout_paid(p);
   else
+    -- in the order the drafting takes them
+    if v_do = 'again' then perform pg_advisory_xact_lock(hashtext('app.statement:' || (select x.account_id from app.statement x where x.id = app.uuid_of(p, 'id')))); end if;
     select * into s from app.statement where id = app.uuid_of(p, 'id') for update;
     if s.id is null then raise exception 'That statement was not found.' using errcode = 'P0001'; end if;
     if s.status <> 'draft' then raise exception 'This statement is sent, so it stays as it is. What changed since is on the next one.' using errcode = 'P0001'; end if;
@@ -558,6 +672,7 @@ begin
   end if;
   if v_do in ('add', 'plan_record') then
     if v_day > app.toronto_today() or v_day < app.toronto_today() - 730 then raise exception 'Enter the day it was paid: today or before.' using errcode = 'P0001'; end if;
+    perform pg_advisory_xact_lock(hashtext('app.expense'));  -- the same one pressed twice at once: the second sees the first
     if coalesce(p ->> 'anyway', '') not in ('true', 'on') and exists (select 1 from app.expense x where x.voided_at is null and lower(x.vendor) = lower(v_vendor) and x.amount_cents = v_cents and x.spent_on = v_day) then
       raise exception 'The same amount for % on that day is there already. Is this another one? Tick "Record it anyway".', v_vendor using errcode = 'P0001'; end if;
     insert into app.expense (spent_on, vendor, what, account_code, amount_cents, tax_cents, by_staff, staff_id, plan_id, recorded_by) values (v_day, v_vendor, v_what, v_code, v_cents, v_tax, v_staff is not null, v_staff, l.id, app.me()) returning * into e;
@@ -648,7 +763,7 @@ insert into app.push_code (code, topic, urgent, why) values ('renter_etransfer_n
 do $$
 declare f regprocedure;
 begin
-  for f in select x.oid::regprocedure from pg_proc x where x.pronamespace = 'app'::regnamespace and x.proname in ('invoice_json', 'd_invoices', 'd_invoice_do', 'api_invoice_view', 'api_invoice_begin', 'invoice_paid', 'hand_one', 'd_payment_hand', 'etransfer_chase', 'statement_items', 'statement_waiting', 'statement_draft',
+  for f in select x.oid::regprocedure from pg_proc x where x.pronamespace = 'app'::regnamespace and x.proname in ('invoice_json', 'd_invoices', 'd_invoice_do', 'api_invoice_view', 'api_invoice_begin', 'invoice_paid', 'hand_one', 'd_payment_hand', 'etransfer_chase', 'hand_payout_paid', 'statement_items', 'statement_waiting', 'statement_draft',
       'statement_draft_all', 'statement_json', 'd_statements', 'd_statement_do', 'api_statements', 'api_statement', 'd_expenses', 'd_expense_do', 'd_expense_receipt', 'api_tick_books') loop
     execute format('revoke all on function %s from public, anon, authenticated, service_role', f);
   end loop;

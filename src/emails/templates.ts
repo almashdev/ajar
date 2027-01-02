@@ -83,6 +83,8 @@ function changeAsked(d: D, o: string, to: 'renter' | 'lister'): Omit<EmailDoc, '
       p(`Answer by ${endSentence(when(s(d, 'expires_at')))} After that the rental stays as it is.`), btn('Say yes or no', `${o}/account/requests/${s(d, 'id')}#change`)] };
 }
 function changeEnded(d: D, o: string, to: 'renter' | 'lister'): Omit<EmailDoc, 'category'> {
+  if (d.how === 'ended') return { subject: `The change you asked for is closed: ${s(d, 'title')}`, preheader: 'The rental changed before there was an answer.', heading: 'The change you asked for is closed',
+    blocks: [p(`${hi(d)} rental ${s(d, 'number')} changed before ${to === 'renter' ? 'the lister' : 'the renter'} answered you, so your ask is closed. Open the rental to see how it stands now.`), btn('Open the rental', `${o}/account/requests/${s(d, 'id')}`)] };
   const other = to === 'renter' ? 'the lister' : 'the renter', what = d.how === 'declined' ? `${other} did not agree to the change you asked for` : d.how === 'withdrawn' ? 'the change you were asked about was taken back' : d.mine ? `${other} did not answer the change you asked for in time` : 'the time to answer the change you were asked about has passed';
   return { subject: `Your rental stays as it is: ${s(d, 'title')}`, preheader: `${dayRange(s(d, 'old_start'), s(d, 'old_end'))}`, heading: 'Your rental stays as it is',
     blocks: [p(`${hi(d)} ${what}. Rental ${s(d, 'number')} goes on as booked.`), { kind: 'facts', rows: [['Item', s(d, 'title')], ['Days', dayRange(s(d, 'old_start'), s(d, 'old_end'))]] },

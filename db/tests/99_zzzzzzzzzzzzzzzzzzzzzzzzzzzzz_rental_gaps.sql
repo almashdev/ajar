@@ -111,6 +111,12 @@ select test.throws('the limit on a lower price holds for what our team asks', fo
 select pg_temp.wants(:'l', :'q1', 5, 6, '140') as c7 \gset
 select pg_temp.staff(:'adm', 'ops_do', 'request_change', :'q1', '{"price": "145", "tell": false}');
 select test.eq('a change by our team ends the one that waited', (pg_temp.pr(:'c7')).status, 'ended');
+select jsonb_build_object('notices', app.proposals_due()) as x7 \gset
+select test.ok('the side that asked hears it, once, and the other side nothing', pg_temp.codes(:'x7') = 'lister_change_ended' and :'x7'::jsonb #>> '{notices,0,data,how}' = 'ended' and app.proposals_due() = '[]');
+select pg_temp.staff(:'sup', 'ops_do', 'request_propose', :'q1', '{"to": "renter", "price": "150"}') as c8 \gset
+select pg_temp.staff(:'adm', 'ops_do', 'request_change', :'q1', '{"price": "146", "tell": false}');
+select test.eq('no member is told of an ask of our team', app.proposals_due(), '[]'::jsonb);
+select test.ok('what our team asked is a to do for Support', exists (select from app.todo where subject = 'change_no:' || (:'c8'::jsonb ->> 'id') and done_at is null and role = 'support' and title ~ 'changed before'));
 select test.throws('our way to save at once still needs the role', format($$select pg_temp.staff(%L, 'ops_do', 'request_change', %L, '{"price": "140", "by": "lister"}')$$, :'mkt', :'q1'), 'role cannot');
 select test.throws('and its limit holds whatever is sent', format($$select pg_temp.staff(%L, 'ops_do', 'request_change', %L, '{"price": "20", "by": "lister"}')$$, :'sup', :'q1'), 'needs an Admin');
 -- two people who blocked each other
@@ -158,6 +164,26 @@ select test.ok('sales adds days for the renter: agreed at once, and the renter p
 select test.throws('sales marks no step', format($$select pg_temp.staff(%L, 'ops_do', 'request_step', %L, '{"step": "picked_up", "reason": "by phone"}')$$, :'mkt', :'q2'), 'role cannot');
 select test.ok('sales books for a renter', (app.door(:'mkt', 'aal2', 'staff_do', 'book_now', jsonb_build_object('slug', :'s2', 'renter_email', 'rgother@example.test', 'start', pg_temp.d(20), 'end', pg_temp.d(21), 'reason', 'Asked by phone')) ->> 'number') is not null);
 
+-- a lead opens the booked rental of a member only when it is proven to be theirs
+update app.rent_request set created_at = now() - interval '2 hours' where id = :'q1';
+create function pg_temp.sees(s uuid, q uuid) returns boolean language sql as $$ select coalesce(pg_temp.staff(s, 'staff_read', 'request', q) ->> 'id' = q::text, false) $$;
+select app.api('lead_create', '{"name": "X", "email": "rgrenter@example.test", "message": "hi", "form": "contact", "dedupe": "rg-typed"}') ->> 'id' as ld \gset
+update app.lead set owner_id = :'mk2', created_at = now() - interval '3 days' where id = :'ld';
+select test.ok('an address that was typed on a form opens nothing, whatever the age of the lead', not pg_temp.sees(:'mk2', :'q1') and (select account_id = :'r' and signed_in is null from app.lead where id = :'ld'));
+select test.throws('nor the actions on it', format($$select pg_temp.staff(%L, 'ops_do', 'request_propose', %L, '{"to": "renter"}')$$, :'mk2', :'q1'), 'colleague');
+insert into app.inbox_state (conv, link_to, linked_by, linked_at) values ('lead:' || :'ld', :'r', :'mk2', now());
+select test.ok('a link that Marketing made opens nothing', not pg_temp.sees(:'mk2', :'q1'));
+update app.inbox_state set linked_by = :'sup' where conv = 'lead:' || :'ld';
+select test.ok('a link that Support made opens it', pg_temp.sees(:'mk2', :'q1'));
+update app.lead set created_at = now() where id = :'ld';
+select test.ok('not when the lead is younger than the rental', not pg_temp.sees(:'mk2', :'q1'));
+delete from app.inbox_state where conv = 'lead:' || :'ld';
+select app.api('lead_create', jsonb_build_object('name', 'Rae', 'email', 'other@example.test', 'message', 'hi', 'form', 'contact', 'dedupe', 'rg-signed', 'signed_in', :'r')) ->> 'id' as ls \gset
+update app.lead set owner_id = :'mk2', created_at = now() - interval '3 days' where id = :'ls';
+select test.ok('a form that was sent while signed in opens it', pg_temp.sees(:'mk2', :'q1'));
+update app.lead set created_at = now() where id = :'ls';
+select test.ok('also only when it came before the rental', not pg_temp.sees(:'mk2', :'q1'));
+
 -- ---------- a step put right
 select pg_temp.item(:'l', 'Rg mixer') as s3 \gset
 select pg_temp.paid(:'l', :'r', :'s3', 0, 1, 'rg3') as q3 \gset
@@ -178,5 +204,20 @@ select test.throws('a return before the pickup is refused', format($$select pg_t
 select pg_temp.step(:'sup', :'q3', 'undo_returned', null);
 select test.ok('still out after all', (pg_temp.q(:'q3')).status = 'active' and (pg_temp.q(:'q3')).returned_at is null);
 select test.ok('each one is in the audit log with the reason and what it was before', (select count(*) = 4 and bool_and(detail ->> 'reason' = 'The lister told us by phone' and detail #>> '{before,status}' is not null) from app.audit_log where action = 'rental.step' and subject = :'q3'));
+select test.throws('a pickup long before the first day is refused', format($$select pg_temp.step(%L, %L, 'picked_up', now() - interval '7 days')$$, :'sup', :'q3'), 'before the rental starts');
+select test.throws('a rental that starts later is not picked up yet', format($$select pg_temp.step(%L, %L, 'picked_up', null)$$, :'sup', :'q1'), 'starts on');
+select test.throws('nor back', format($$select pg_temp.step(%L, %L, 'returned', null)$$, :'sup', :'q1'), 'starts on');
+-- a return of 40 days ago that is written down today, where charges can arrive late
+update app.rent_request set created_at = now() - interval '60 days', start_date = pg_temp.d(-45), end_date = pg_temp.d(-40), picked_up_at = now() - interval '45 days' where id = :'q3';
+select pg_temp.wants(:'l', :'q3', -45, -39) as c9 \gset
+select pg_temp.step(:'sup', :'q3', 'returned', now() - interval '40 days');
+select test.ok('a step put right ends the change that waited and tells nobody', (pg_temp.pr(:'c9')).status = 'ended' and app.proposals_due() = '[]');
+update app.category set traits = array_append(traits, 'late_charges') where id = 'music-gear' and not 'late_charges' = any (traits);
+insert into app.payment (reference, party_id, kind, status, amount_cents, intent_id) values ('RG-HOLD', :'r', 'hold', 'authorized', 20000, 'int_rg_hold') returning id as hold \gset
+update app.rent_request set deposit_payment_id = :'hold', deposit_cents = 20000 where id = :'q3';
+create function pg_temp.given(q uuid) returns boolean language sql as $$ select jsonb_path_exists(app.api('tick_money') -> 'releases', '$[*] ? (@.id == $i)', jsonb_build_object('i', q)) $$;
 update app.rent_request set status = 'closed' where id = :'q3';
+select test.ok('a charge that arrives late can still be opened, and the deposit stays: both count from the day it was written down', app.claim_window(pg_temp.q(:'q3'), true) and not pg_temp.given(:'q3'));
+update app.rent_request set returned_noted_at = now() - interval '40 days' where id = :'q3';
+select test.ok('after those days both are over', not app.claim_window(pg_temp.q(:'q3'), true) and pg_temp.given(:'q3'));
 select test.throws('a finished rental keeps its steps', format($$select pg_temp.step(%L, %L, 'undo_returned', null)$$, :'adm', :'q3'), 'finished');

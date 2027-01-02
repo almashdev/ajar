@@ -4,7 +4,7 @@ import { randomToken, sha256 } from '@almash/kit/src/auth/crypto.ts';
 import { api, said } from '@/lib/db/repo';
 import { appUrl } from '@/lib/env';
 import { VIEW_MARK } from '@/lib/view-mark';
-import { ACT_AS_COOKIE } from '@/server/account';
+import { ACT_AS_COOKIE, dropActAs } from '@/server/account';
 import { asStaff, currentStaff } from '@/server/staff';
 import type { Result } from '@/features/forms/Form';
 
@@ -25,6 +25,6 @@ export async function endActAs(): Promise<Result> {
   const jar = await cookies();
   const t = jar.get(ACT_AS_COOKIE())?.value;
   if (t) await api('act_as_end', { token_hash: sha256(t) }).catch(() => null);
-  jar.delete(ACT_AS_COOKIE());
+  await dropActAs();
   return { ok: true, go: '/staff/accounts' };
 }

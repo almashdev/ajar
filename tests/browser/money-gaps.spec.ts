@@ -94,8 +94,17 @@ test('a statement is drafted, sent and read by the lister', async ({ page, conte
     select ${`AJT-9${phone ? 1 : 2}001`}, q.id, ${who.id}, q.renter_id, 2500, 'CAD', 'paid', date_trunc('month', now()) - make_interval(months => ${month}) + interval '9 days' from app.rent_request q limit 1`;
   await signInRole(context, 'finance');
   page.on('dialog', (d) => d.accept());
+  const item = `AJX-9${phone ? 1 : 2}001`;
+  await sql`insert into app.hand_payout (request_id, item, cents) select q.id, ${item}, 4000 from app.rent_request q limit 1`;
   await page.goto('/staff/statements');
   await readNews(page);
+  const line = page.getByTestId('by-hand').locator('tr', { hasText: item });
+  await pageIsSound(page);
+  await shot(page, 'pay-by-hand');
+  await line.getByLabel('Reference of your payment').fill('TR-1');
+  await line.getByRole('button', { name: 'I paid it' }).click();
+  await expect(line).toHaveCount(0);
+  expect((await sql`select bank_ref, paid_on is not null as paid from app.hand_payout where item = ${item}`)[0]).toEqual({ bank_ref: 'TR-1', paid: true });
   await page.getByLabel('Month').fill((await sql`select to_char(date_trunc('month', now()) - make_interval(months => ${month}), 'YYYY-MM') m`)[0]!.m as string);
   await page.getByRole('button', { name: 'Draft the statements' }).click();
   await expect(page.getByText('Draft', { exact: true }).filter({ visible: true }).first()).toBeVisible();

@@ -30,6 +30,7 @@ create table app.rental_proposal (
   expires_at  timestamptz not null,
   reminded_at timestamptz,
   answered_at timestamptz,
+  told_at     timestamptz,           -- ended because the rental changed: when the side that asked heard it
   created_at  timestamptz not null default clock_timestamp(),
   check (by_role <> to_role), check (end_date >= start_date)
 );
@@ -37,6 +38,7 @@ create unique index rental_proposal_one_open on app.rental_proposal (request_id)
 create index rental_proposal_request on app.rental_proposal (request_id, created_at desc);
 create index rental_proposal_staff on app.rental_proposal (by_staff);
 create index rental_proposal_due on app.rental_proposal (expires_at) where status = 'open';
+create index rental_proposal_untold on app.rental_proposal (answered_at) where status = 'ended' and told_at is null;
 alter table app.rental_proposal enable row level security;
 revoke all on app.rental_proposal from public, anon, authenticated, service_role;
 -- locks-ok: a new column without a rewrite, and a check on a small table
@@ -92,10 +94,11 @@ create function app.proposal_over(r app.rental_proposal) returns jsonb language 
 declare v jsonb := '[]'; q app.rent_request; v_more jsonb := jsonb_build_object('how', r.status);
 begin
   select * into q from app.rent_request where id = r.request_id;
-  if r.status <> 'declined' then v := v || app.proposal_note(r, r.to_role, 'change_ended', v_more || jsonb_build_object('mine', false)); end if;
+  -- the rental changed another way: the side that asked hears it
+  if r.status not in ('declined', 'ended') then v := v || app.proposal_note(r, r.to_role, 'change_ended', v_more || jsonb_build_object('mine', false)); end if;
   if r.by_role <> 'staff' and r.status <> 'withdrawn' then v := v || app.proposal_note(r, r.by_role, 'change_ended', v_more || jsonb_build_object('mine', true));
   elsif r.by_role = 'staff' and r.status <> 'withdrawn' then
-    insert into app.todo (title, priority, source, kind, role, url, subject) values (case r.status when 'declined' then 'The ' || r.to_role || ' said no to the change on ' || q.number else 'Nobody answered the change on ' || q.number end || ': agree on what happens next', 2, 'request', 'change_unanswered', 'support', '/staff/requests/' || q.id, 'change_no:' || r.id)
+    insert into app.todo (title, priority, source, kind, role, url, subject) values (case r.status when 'declined' then 'The ' || r.to_role || ' said no to the change on ' || q.number when 'ended' then q.number || ' changed before the ' || r.to_role || ' answered our ask' else 'Nobody answered the change on ' || q.number end || ': agree on what happens next', 2, 'request', 'change_unanswered', 'support', '/staff/requests/' || q.id, 'change_no:' || r.id)
       on conflict (subject) where done_at is null do nothing;
   end if;
   perform app.live_bump(array['requests']);
@@ -158,7 +161,7 @@ end $$;
 create function app.rental_proposal_over() returns trigger language plpgsql security definer set search_path = 'app', 'pg_temp' as $$
 begin
   if new.status not in ('confirmed', 'active') or new.start_date <> old.start_date or new.end_date <> old.end_date or new.total_cents is distinct from old.total_cents then
-    update app.rental_proposal set status = 'ended', answered_at = now() where request_id = new.id and status = 'open'; end if;
+    update app.rental_proposal set status = 'ended', answered_at = now(), told_at = case when current_setting('app.quiet_step', true) = 'on' then now() end where request_id = new.id and status = 'open'; end if;
   return null;
 end $$;
 create trigger rent_request_proposal after update of status, start_date, end_date, total_cents on app.rent_request for each row
@@ -168,6 +171,7 @@ create function app.proposals_due(p_now timestamptz default now()) returns jsonb
 declare v jsonb := '[]'; r app.rental_proposal; v_h integer := coalesce(app.setting_int('change_remind_hours'), 0);
 begin
   for r in update app.rental_proposal x set status = 'expired', answered_at = p_now where x.status = 'open' and x.expires_at < p_now returning * loop v := v || app.proposal_over(r); end loop;
+  for r in update app.rental_proposal x set told_at = p_now where x.status = 'ended' and x.told_at is null returning * loop v := v || app.proposal_over(r); end loop;
   if v_h > 0 and extract(hour from p_now at time zone 'America/Toronto') between 8 and 20 then
     for r in update app.rental_proposal x set reminded_at = p_now where x.status = 'open' and x.reminded_at is null and x.created_at < p_now - interval '1 hour' and x.expires_at <= p_now + make_interval(hours => v_h) returning * loop
       v := v || app.proposal_note(r, r.to_role, 'change_asked', '{"again": true}');
@@ -213,9 +217,19 @@ create function app.api_change_answer(p jsonb) returns jsonb language sql securi
 select pg_temp.patch_fn('app.act_as_guard(text,jsonb)'::regprocedure, $a$'request_offer_answer',$a$, $b$'request_offer_answer', 'change_answer', 'change_propose',$b$);
 
 -- ---- Rent requests for Marketing (sales): what is not booked yet, and what they sold themselves
+/* an address typed on a form proves nothing: anybody can type it. A lead belongs to a member when it was sent while they were signed in,
+   or when a person of Support or an Admin linked its conversation to them, and it is older than the rental */
+alter table app.lead add column signed_in uuid references app.account (id) on delete set null;
+create index lead_signed_in on app.lead (signed_in) where signed_in is not null;
+select pg_temp.patch_fn('app.lead_create(jsonb)'::regprocedure, '  if v_new then
+', $b$  if v_new then
+    update app.lead set signed_in = (select a.id from app.account a where a.id = app.uuid_of(p, 'signed_in') and a.suspended_at is null and a.deleted_at is null) where id = v and p ? 'signed_in';
+$b$);
+select pg_temp.patch_fn('app.lead_open(jsonb)'::regprocedure, 'v_new := true;', 'v_new := true; update app.lead set signed_in = a.id where id = v and a.id is not null;');
 create function app.sales_may(q app.rent_request) returns boolean language sql stable security definer set search_path = 'app', 'pg_temp' as $$
   select current_setting('app.staff_role', true) is distinct from 'marketing' or q.status in ('new', 'needs_info', 'offered', 'accepted') or coalesce(app.me() = q.booked_by, false) or coalesce(app.me() = q.assignee_staff_id, false)
-    or exists (select from app.lead l where l.owner_id = app.me() and (l.account_id = q.renter_id or l.email = (select a.email from app.account a where a.id = q.renter_id))) $$;
+    or exists (select from app.lead l where l.owner_id = app.me() and l.created_at <= q.created_at and l.status not in ('merged', 'spam') and (l.signed_in = q.renter_id
+      or exists (select from app.inbox_state i join app.staff s on s.id = i.linked_by where i.conv = 'lead:' || l.id and i.link_to = q.renter_id::text and (s.owner or s.role in ('admin', 'support'))))) $$;
 create function app.sales_request(p jsonb) returns app.rent_request language plpgsql stable security definer set search_path = 'app', 'pg_temp' as $$
 declare q app.rent_request;
 begin
@@ -340,6 +354,9 @@ select pg_temp.patch_fn('app.push_on_request()'::regprocedure, 'begin
 $b$);
 -- an item that was back days ago and is written down today: the days to open a claim count from today
 select pg_temp.patch_fn('app.claim_window(app.rent_request,boolean)'::regprocedure, $a$q.status = 'returned' and q.returned_at >$a$, $b$q.status = 'returned' and coalesce(q.returned_noted_at, q.returned_at) >$b$);
+select pg_temp.patch_fn('app.claim_window(app.rent_request,boolean)'::regprocedure, $a$q.status in ('returned', 'closed') and q.returned_at >$a$, $b$q.status in ('returned', 'closed') and coalesce(q.returned_noted_at, q.returned_at) >$b$);
+-- and so do the days a deposit is kept where charges arrive late
+select pg_temp.patch_fn('app.api_tick_money(jsonb)'::regprocedure, 'coalesce(q.returned_at, q.closed_at) <', 'coalesce(q.returned_noted_at, q.returned_at, q.closed_at) <');
 select pg_temp.patch_fn('app.api_tick_rentals(jsonb)'::regprocedure, 'q.returned_at < now() - make_interval', 'coalesce(q.returned_noted_at, q.returned_at) < now() - make_interval');
 select pg_temp.patch_fn('app.api_claim_view(jsonb)'::regprocedure, 'q.returned_at <= now() - make_interval', 'coalesce(q.returned_noted_at, q.returned_at) <= now() - make_interval');
 create function app.d_request_step(p jsonb) returns jsonb language plpgsql security definer set search_path = 'app', 'pg_temp' as $$
@@ -353,6 +370,8 @@ begin
   v_at := coalesce(nullif(p ->> 'at', '')::timestamptz, now());
   if v_step in ('picked_up', 'returned') and v_at > now() + interval '1 minute' then raise exception 'Choose a time that has passed.' using errcode = 'P0001'; end if;
   if v_step in ('picked_up', 'returned') and v_at < q.created_at then raise exception 'That is before the renter asked for it. Check the day.' using errcode = 'P0001'; end if;
+  if v_step in ('picked_up', 'returned') and q.start_date > app.toronto_today() + 1 then raise exception 'This rental starts on %. It cannot be picked up before.', to_char(q.start_date, 'FMMonth FMDD') using errcode = 'P0001'; end if;
+  if (v_step = 'picked_up' or v_step = 'returned' and q.picked_up_at is null) and (v_at at time zone 'America/Toronto')::date < q.start_date - 1 then raise exception 'That is more than a day before the rental starts, on %. Check the day, or change the days of the rental first.', to_char(q.start_date, 'FMMonth FMDD') using errcode = 'P0001'; end if;
   if v_step in ('undo_picked_up', 'undo_returned') and exists (select from app.claim c where c.request_id = q.id and c.status in ('open', 'approved', 'charged')) then raise exception 'There is a claim on this rental. Settle it first, then take the step back.' using errcode = 'P0001'; end if;
   n := q;
   case v_step

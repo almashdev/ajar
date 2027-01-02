@@ -18,7 +18,7 @@ import { requestShip } from '@/server/actions/shipping';
 import { tipSet } from '@/server/actions/tips';
 import { checkinPick, claimAnswer, claimNote, claimOpen, claimWithdraw, changeAnswer, changePropose, extensionAnswer, extensionAsk, memberBlock, rateRenter, rentalLater, rentalProblem } from '@/server/actions/trust';
 import { handoverSerial } from '@/server/actions/serial';
-import { serialWords } from '@/features/handover/serial';
+import { serialWords } from '@/features/handover/serial-words';
 import { finishVisit, saveCheck, useLastReturn as fromLastReturn } from '@/server/handover';
 import { appUrl } from '@/lib/env';
 import { CONSENT_TEXT } from '@almash/kit/src/esign/content.ts';

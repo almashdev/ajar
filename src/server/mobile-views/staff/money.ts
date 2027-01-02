@@ -206,8 +206,9 @@ page({
 page({
   route: '/staff/statements',
   get: async () => {
-    const d = await asStaff<{ rows: Array<{ id: string; month: string; lister: string; currency: string; net_cents: number; sent_at: string | null; waiting_cents: number }> }>('staff_read', 'statements');
-    return { title: 'Lister statements', blocks: [website('Statements are drafted, approved and sent'),
+    const d = await asStaff<{ by_hand: Array<{ id: string; item: string; rental: string; request_id: string; lister: string; cents: number; currency: string; since: string }>; rows: Array<{ id: string; month: string; lister: string; currency: string; net_cents: number; sent_at: string | null; waiting_cents: number }> }>('staff_read', 'statements');
+    return { title: 'Lister statements', blocks: [website('Statements are drafted, approved and sent, and a payout by hand is recorded'),
+      ...(d.by_hand.length ? [list(d.by_hand.map((h) => ({ id: h.id, title: `${h.lister}, ${money(h.cents, h.currency)}`, detail: `For ${h.item} on rental ${h.rental}, since ${day(h.since)}`, to: `/staff/requests/${h.request_id}`, badge: { text: 'Pay by hand', tone: 'accent' as const } })), 'Nothing to pay by hand.')] : []),
       list(d.rows.map((r) => ({ id: r.id, title: `${r.lister}, ${monthName(r.month)}`, detail: `${money(r.net_cents, r.currency)} open${r.waiting_cents ? `, ${money(r.waiting_cents, r.currency)} not collected` : ''}`, to: `/staff/statements/${r.id}`, badge: r.sent_at ? { text: 'Sent', tone: 'ok' as const } : { text: 'Draft', tone: 'accent' as const } })), 'No statements yet.')] };
   }
 });

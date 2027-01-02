@@ -224,6 +224,7 @@ Returned | The item is back; the hold is released.
 2. Open a draft and check it. **Not collected yet** shows what the customer has not paid: it is not in the total. Add a note if the lister needs one.
 3. Press **Approve and send**, or send all drafts of a month at once. The lister gets an email and finds it under **My statements**. No money moves.
 4. A month waits until the month before it is sent.
+5. **Pay these by hand** lists late charges and extra days that came in after the lister was paid out. Pay the lister at the bank, then press **I paid it** with the day and the reference. It is a record only, and it is on their next statement.
 
 ## Expenses {#expenses}
 > blurb: For Finance: what Ajar spends, with receipts.
@@ -441,7 +442,7 @@ Listers pay to put a listing first in its category (featured) or in the Sponsore
 10. **Gone quiet** lists people we wrote to who have been silent for two days or more. Read the list and the email, then press **Ask them all**. Each person is asked once. Who wrote, called, texted or used the chat since is not on it.
 11. Press **Dashboard** at the top of Leads to see where leads come from and what became of them: today, 7, 30 or 90 days, or all time. Admin, Support and Marketing have it. It also shows how often the phone box was shown, answered, skipped and closed.
 12. Narrow the list by how they came in, whose it is, age and order, or search by name, phone, email or page. Marketing sees only its own leads.
-13. **Call first.** When a person left a number and no message, take the lead, call, and save what came of it. Then you can write. Who wrote to us is answered at once. While a colleague has a lead, ask them before you write.
+13. **Call first.** When a person left a number and no message, take the lead, call, and save what came of it. Then you can write. Who wrote to us is answered at once. While a colleague has a lead of somebody who did not write, ask them first.
 14. A person who left only a phone number comes back as a To do after 1, 2 and 4 days when nobody picked up. After four tries we stop.
 15. **Booked calls** lists the calls people booked with us. Ten minutes before one, you get a To do. Support and Admin write the hours there.
 16. **Your turn** (Marketing) shows a lead that waits for you. Take it before the time is over, then the next person is asked too.

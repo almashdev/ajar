@@ -107,17 +107,23 @@ create function app.d_lead_offers(p jsonb) returns jsonb language sql stable sec
     from app.lead_offer o join app.lead l on l.id = o.lead_id where o.staff_id = app.me() and l.owner_id is null and l.status = 'new' and l.created_at > now() - interval '2 days' and app.setting_bool('lead_waves_on') $$;
 
 -- ---------------------------------------------------------------- 2. call first, and one person at a time
--- Why this person may not write to this lead now; null when they may. Somebody who wrote to us is answered without a call.
+-- did this person write to us: words on this lead, an email, a chat, or another lead of the same address or number with words
+create function app.lead_wrote(l app.lead) returns boolean language sql stable security definer set search_path = app, pg_temp as $$
+  select nullif(btrim(l.message), '') is not null or l.source in ('email', 'chat')
+    or exists (select 1 from app.inbound_mail m where not m.automated and (m.lead_id = l.id or m.from_address = lower(btrim(l.email))))
+    or exists (select 1 from app.chat_conversation c where (c.lead_ref = l.id::text or lower(btrim(c.email)) = lower(btrim(l.email))) and exists (select 1 from app.chat_message x where x.conversation_id = c.id and x.sender = 'visitor'))
+    or exists (select 1 from app.lead o where o.id <> l.id and o.status <> 'spam' and (o.merged_into = l.id or lower(btrim(o.email)) = lower(btrim(l.email)) or o.phone = l.phone) and (nullif(btrim(o.message), '') is not null or o.source in ('email', 'chat'))) $$;
+-- Why this person may not write to this lead now; null when they may. Somebody who wrote to us is never kept waiting: no call first, no claim of a colleague.
 create function app.lead_write_stop(p_staff uuid, p_lead uuid) returns text language plpgsql stable security definer set search_path = app, pg_temp as $$
 declare l app.lead; s app.staff; v_name text;
 begin
   select * into l from app.lead where id = p_lead;
   select * into s from app.staff where id = p_staff;
-  if l.id is null or s.id is null or s.email like '%agents.invalid' then return null; end if;
+  if l.id is null or s.id is null or s.email like '%agents.invalid' or app.lead_wrote(l) then return null; end if;
   if l.owner_id <> p_staff then select name into v_name from app.staff where id = l.owner_id and active; end if;
   if v_name is not null and l.claim_until > now() and s.role <> 'admin' then
     return v_name || ' took this lead and contacts them now. It is open again at ' || to_char(l.claim_until at time zone 'America/Toronto', 'FMHH12:MI am') || ' if they do not.'; end if;
-  if not app.setting_bool('lead_call_first') or l.phone is null or nullif(btrim(l.message), '') is not null or l.source in ('email', 'chat') or exists (select 1 from app.inbound_mail m where m.lead_id = l.id) then return null; end if;
+  if not app.setting_bool('lead_call_first') or l.phone is null then return null; end if;
   if v_name is not null then return v_name || ' has this lead. Ask them, or have it assigned to you first.'; end if;
   if l.owner_id is null or l.called_at is null then return 'Call them first. Take this lead, call, and save what came of it. Then you can write.'; end if;
   return null;
@@ -191,18 +197,20 @@ create function app.meeting_mail(p_code text, m app.meeting, p_more jsonb defaul
   select coalesce((select jsonb_build_array(jsonb_build_object('code', p_code, 'to', jsonb_build_array(l.email), 'data', jsonb_build_object('meeting_id', m.id, 'starts_at', m.starts_at, 'minutes', round(extract(epoch from m.ends_at - m.starts_at) / 60), 'topic', m.topic) || p_more))
     from app.lead l where l.id = m.lead_id and l.email is not null), '[]'::jsonb) $$;
 create function app.api_meeting_book(p jsonb) returns jsonb language plpgsql security definer set search_path = app, pg_temp as $$
-declare v_at timestamptz; v_email text := lower(btrim(coalesce(p ->> 'email', ''))); v_phone text := coalesce(p ->> 'phone', ''); v_name text := left(btrim(coalesce(p ->> 'name', '')), 80); v_topic text := coalesce(p ->> 'topic', 'other'); m app.meeting; v_lead uuid;
+declare v_at timestamptz; v_email text := lower(btrim(coalesce(p ->> 'email', ''))); v_phone text := coalesce(p ->> 'phone', ''); v_name text := left(btrim(coalesce(p ->> 'name', '')), 80); v_topic text := coalesce(p ->> 'topic', 'other'); m app.meeting; v_lead uuid; v_account uuid;
 begin
   if not app.setting_bool('meetings_on') then raise exception 'Calls cannot be booked now. Write to us instead.' using errcode = 'P0001'; end if;
   if v_name = '' or v_email !~ '^[^@\s<>,;"]+@[^@\s<>,;"]+\.[a-z]{2,}$' or length(v_email) > 254 or not app.is_e164(v_phone) then raise exception 'Give your name, email address and phone number.' using errcode = 'P0001'; end if;
   if v_topic not in ('listing', 'renting', 'other') then raise exception 'Choose what the call is about.' using errcode = 'P0001'; end if;
   begin v_at := (p ->> 'at')::timestamptz; exception when others then v_at := null; end;
+  -- only the server says who is signed in: an address anyone can type ties the call to nobody
+  select id into v_account from app.account where id = app.uuid_of(p, 'account_id') and suspended_at is null and deleted_at is null;
   perform pg_advisory_xact_lock(hashtextextended('app.meeting', 0));
   if v_at is null or not exists (select 1 from app.meeting_slots() s where s = v_at) then raise exception 'That time was just taken. Choose another one.' using errcode = 'P0001'; end if;
   if exists (select 1 from app.meeting x join app.lead l on l.id = x.lead_id where x.status = 'booked' and x.starts_at > now() and (lower(l.email) = v_email or l.phone = v_phone)) then
     raise exception 'A call is booked with this address or number already. Our email about it has the link to cancel it, then choose a new time.' using errcode = 'P0001'; end if;
-  insert into app.lead (name, email, phone, message, source, form, path, visitor, status, last_contact_at, follow_up_at, next_step, brand_id, account_id)
-  values (v_name, v_email, v_phone, nullif(left(btrim(coalesce(p ->> 'note', '')), 1000), ''), 'website', 'call', '/book-a-call', nullif(p ->> 'visitor', ''), 'contacted', now(), v_at, 'Call them at the booked time', 'ajar', (select id from app.account where email = v_email)) returning id into v_lead;
+  insert into app.lead (name, email, phone, message, source, form, path, visitor, status, last_contact_at, follow_up_at, next_step, brand_id, account_id, signed_in)
+  values (v_name, v_email, v_phone, nullif(left(btrim(coalesce(p ->> 'note', '')), 1000), ''), 'website', 'call', '/book-a-call', nullif(p ->> 'visitor', ''), 'contacted', now(), v_at, 'Call them at the booked time', 'ajar', v_account, v_account) returning id into v_lead;
   insert into app.meeting (lead_id, starts_at, ends_at, topic) values (v_lead, v_at, v_at + make_interval(mins => greatest(app.setting_int('meeting_minutes'), 5)), v_topic) returning * into m;
   perform app.lead_say(v_lead, null, 'They booked a call for ' || to_char(v_at at time zone 'America/Toronto', 'FMMonth FMDD "at" FMHH12:MI am') || '.');
   perform app.act('lead', 'A call was booked', '/staff/leads/' || v_lead, 'created', 'lead', v_lead::text);
@@ -402,7 +410,7 @@ create table app.lead_finder (
 create index lead_finder_added_by on app.lead_finder (added_by);
 create table app.finder_lead (
   id         uuid primary key default gen_random_uuid(),
-  account_id uuid not null references app.lead_finder (account_id) on delete cascade,
+  account_id uuid not null references app.account (id) on delete cascade,   -- straight to the account: joining two accounts moves it (0291)
   lead_id    uuid unique references app.lead (id) on delete set null,
   business   text not null check (length(business) between 2 and 80),
   fee_cents  integer not null,                              -- the fee agreed on the day they brought it
@@ -495,7 +503,7 @@ do $$ declare t text; f regprocedure; begin
     execute format('alter table app.%I enable row level security', t);
     execute format('revoke all on app.%I from public, anon, authenticated', t);
   end loop;
-  for f in select p.oid::regprocedure from pg_proc p where p.pronamespace = 'app'::regnamespace and p.proname in ('lead_waving', 'lead_turn', 'lead_waves', 'lead_staff', 'd_lead_offers', 'lead_write_stop', 'meeting_slots', 'api_meeting_slots', 'meeting_mail', 'api_meeting_book', 'meeting_cancel',
+  for f in select p.oid::regprocedure from pg_proc p where p.pronamespace = 'app'::regnamespace and p.proname in ('lead_waving', 'lead_turn', 'lead_waves', 'lead_staff', 'd_lead_offers', 'lead_wrote', 'lead_write_stop', 'meeting_slots', 'api_meeting_slots', 'meeting_mail', 'api_meeting_book', 'meeting_cancel',
       'api_meeting', 'api_meeting_cancel', 'api_meetings_due', 'd_meetings', 'd_meeting_do', 'meeting_ahead', 'promo_mail_people', 'promo_mail_code_ok', 'd_promo_mails', 'd_promo_mail_do', 'promo_mail_next', 'api_promo_mail_next', 'api_promo_mail_queue', 'api_finder_mine', 'api_finder_bring', 'finder_lead_moved', 'd_lead_finders', 'd_lead_finder_do') loop
     execute format('revoke all on function %s from public, anon, authenticated', f);
   end loop;
@@ -504,5 +512,9 @@ insert into app.api_allow (name) values ('meeting_slots'), ('meeting_book'), ('m
 insert into app.door_allow (call, name) values ('staff_read', 'lead_offers'), ('staff_read', 'meetings'), ('staff_do', 'meeting_do'), ('staff_read', 'promo_mails'), ('staff_do', 'promo_mail_do'), ('staff_read', 'lead_finders'), ('staff_do', 'lead_finder_do');
 insert into app.door_role (name, roles) values ('lead_offers', '{marketing}'), ('meetings', '{support,marketing}'), ('meeting_do', '{support,marketing}'), ('promo_mails', '{marketing}'), ('promo_mail_do', '{marketing}'), ('lead_finders', '{finance}'), ('lead_finder_do', '{finance}');
 insert into app.door_area (name, area) values ('lead_offers', 'users'), ('meetings', 'users'), ('meeting_do', 'users'), ('promo_mails', 'content'), ('promo_mail_do', 'content'), ('lead_finders', 'payments'), ('lead_finder_do', 'payments');
+
+-- what the phone does for the new emails of 0290, and what an Admin who opened a member's account cannot do
+insert into app.push_code (code, topic, urgent, why) values ('call_booked', null, false, 'most people who book a call have no account'), ('call_reminder', null, false, 'most people who book a call have no account'), ('call_cancelled', null, false, 'most people who book a call have no account');
+select pg_temp.patch_fn('app.act_as_guard(text, jsonb)'::regprocedure, $o$array['pay_begin',$o$, $n$array['pay_begin', 'finder_bring',$n$);
 
 update app.schema_marker set version = 290, applied_at = now();

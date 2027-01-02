@@ -41,9 +41,9 @@ insert into app.setting (key, value, label, grp, is_public) values
 
 -- ======== 1. Phone numbers by role
 -- A text with a phone number in it: +1 and ten digits in the usual spellings, or + and a number of another country. Part of an id, a key or a
--- longer number is not one. The last two digits stay, so a person can tell two numbers apart. The number of a shop on its public page and our own line stay.
+-- longer number is not one. Up to three signs stand between its parts (416 - 555 - 0123, 416/555/0123, long dashes). The last two digits stay, so a person can tell two numbers apart. The number of a shop on its public page and our own line stay.
 create function app.mask_phone_text(p text) returns text language plpgsql stable set search_path = app, pg_temp as $$
-declare m text; v text := p; v_re constant text := '(?<![0-9A-Za-z_/+.-])(?:(?:\+?1[ .-]?)?\(?[2-9][0-9]{2}\)?[ .-]{0,2}[2-9][0-9]{2}[ .-]?[0-9]{4}|\+[1-9][0-9](?:[ .()-]{0,2}[0-9]){6,13})(?![0-9A-Za-z_-])'; k text; v_own text;
+declare m text; v text := p; v_re constant text := '(?:(?<![0-9A-Za-z_/+.-])|(?<=[A-Za-z][.])|(?<=wa\.me/))(?:(?:\+?1[ .\-/()\u00a0\u2010-\u2015\u2212]{0,3})?\(?[2-9][0-9]{2}\)?[ .\-/()\u00a0\u2010-\u2015\u2212]{0,3}[2-9][0-9]{2}[ .\-/()\u00a0\u2010-\u2015\u2212]{0,3}[0-9]{4}|\+[1-9][0-9](?:[ .\-/()\u00a0\u2010-\u2015\u2212]{0,3}[0-9]){6,13})(?![0-9A-Za-z_]|-[0-9a-f]{4})'; k text; v_own text;
 begin
   if p !~ v_re then return p; end if;
   v_own := right(regexp_replace(coalesce(app.setting('shared_line_e164') #>> '{}', ''), '\D', '', 'g'), 10);
@@ -56,7 +56,7 @@ begin
 end $$;
 create function app.mask_phones(p jsonb) returns jsonb language plpgsql stable set search_path = app, pg_temp as $$
 begin
-  if p is null or p::text !~ '[0-9]{3}[) .-]{0,2}[0-9]{3}[ .-]?[0-9]{4}|\+[1-9][0-9]' then return p; end if;
+  if p is null or p::text !~ '[0-9]{3}\)?[ .\-/()\u00a0\u2010-\u2015\u2212]{0,3}[0-9]{3}[ .\-/()\u00a0\u2010-\u2015\u2212]{0,3}[0-9]{4}|\+[1-9][0-9]' then return p; end if;
   case jsonb_typeof(p)
     when 'string' then return to_jsonb(app.mask_phone_text(p #>> '{}'));
     when 'array' then return (select coalesce(jsonb_agg(app.mask_phones(x) order by n), '[]') from jsonb_array_elements(p) with ordinality y(x, n));
@@ -84,6 +84,14 @@ select pg_temp.patch_fn('app.chat_thread(uuid, jsonb)'::regprocedure, $o$coalesc
 select pg_temp.patch_fn('app.agent_overview(uuid)'::regprocedure, $o$return jsonb_build_object('admin', v_admin$o$, $n$return app.phones_seen(p_staff, jsonb_build_object('admin', v_admin$n$);
 select pg_temp.patch_fn('app.agent_overview(uuid)'::regprocedure, $o$order by i.created_at desc limit 80) q));$o$, $n$order by i.created_at desc limit 80) q)));$n$);
 set check_function_bodies = on;
+-- Who sees a number hidden does not find its digits by trying parts of it: only the whole number finds its owner.
+create function app.phone_find(p_digits text) returns boolean language sql stable set search_path = app, pg_temp as $$
+  select length(p_digits) = 10 or length(p_digits) >= 4 and coalesce(app.phone_full(app._inbox_role(app.me())), true) $$;
+select pg_temp.patch_fn('app._inbox_find(text)'::regprocedure, $o$length(q.n) >= 4 and regexp_replace(a.phone$o$, $n$app.phone_find(q.n) and regexp_replace(a.phone$n$);
+select pg_temp.patch_fn('app._inbox_find(text)'::regprocedure, $o$length(q.n) >= 4 and regexp_replace(l.phone$o$, $n$app.phone_find(q.n) and regexp_replace(l.phone$n$);
+select pg_temp.patch_fn('app.d_desk_search(jsonb)'::regprocedure, $o$and length(regexp_replace(v_q, '\D', '', 'g')) >= 4 then$o$, $n$and app.phone_find(right(regexp_replace(v_q, '\D', '', 'g'), 10)) then$n$);
+select pg_temp.patch_fn('app._inbox_list(uuid, text, text, integer, app.inbox_at[], integer)'::regprocedure, $o$lower(concat_ws(' ', h.name, h.email, h.phone, h.words))$o$,
+  $n$lower(case when (select app.phone_full(app._inbox_role(p_staff)) or length(regexp_replace(p_q, '\D', '', 'g')) between 10 and 11) then concat_ws(' ', h.name, h.email, h.phone, h.words) else concat_ws(' ', h.name, h.email, app.mask_phone_text(h.words)) end)$n$);
 -- A call and an opened number follow the page they are on: who may not open the record gets neither.
 create function app.phone_may(p_kind text) returns void language plpgsql stable security definer set search_path = app, pg_temp as $$
 declare v_name text := case p_kind when 'lead' then 'lead' when 'account' then 'account' when 'request' then 'request' when 'ask' then 'sourcing' end; v_role text := current_setting('app.staff_role', true);
@@ -274,7 +282,7 @@ create function app.account_soft_refs() returns table (tab text, col text) langu
 -- Joins two accounts of one person. Nothing is deleted except sign-ins: every row of the other account moves, and a row that the kept account has
 -- already (the same saved listing, its own card) stays on the closed account and is counted. Called only after both addresses were proven, or by an Admin with a reason.
 create function app.account_join(p_keep uuid, p_other uuid, p_staff uuid, p_reason text) returns jsonb language plpgsql security definer set search_path = app, pg_temp as $$
-declare k app.account; o app.account; r record; c record; v_say text; v_n integer; v_all integer; v_moved jsonb := '{}'; v_stayed jsonb := '{}'; v_merge uuid := gen_random_uuid(); v_lines jsonb; t tid; v_first text;
+declare k app.account; o app.account; r record; c record; v_say text; v_n integer; v_all integer; v_moved jsonb := '{}'; v_stayed jsonb := '{}'; v_merge uuid := gen_random_uuid(); v_lines jsonb; t tid; v_first text; v_months date[]; v_month date;
 begin
   perform pg_advisory_xact_lock(hashtextextended('account-join', 0));
   perform 1 from app.account where id in (p_keep, p_other) order by id for update;
@@ -291,6 +299,18 @@ begin
   delete from app.push_device where account_id = o.id; delete from app.glance_phone where who = 'member:' || o.id;
   delete from app.email_link where account_id = o.id;
   update app.act_as set ended_at = now() where account_id = o.id and ended_at is null;
+  -- their emails, chats and forms, and what staff did with them, before the records they belong to move
+  perform app.inbox_moved(o.id::text, k.id::text);
+  update app.inbox_state set conv = k.id::text where conv = o.id::text and not exists (select 1 from app.inbox_state y where y.conv = k.id::text);
+  -- a lead finder: what they brought goes to the kept account, which finds leads for its own fee when it did already
+  if exists (select 1 from app.lead_finder where account_id = o.id) then
+    insert into app.lead_finder (account_id, fee_cents, active, added_by, created_at) select k.id, f.fee_cents, f.active, f.added_by, f.created_at from app.lead_finder f where f.account_id = o.id on conflict (account_id) do nothing;
+    update app.finder_lead set account_id = k.id where account_id = o.id;
+    update app.lead_finder set active = false where account_id = o.id;
+  end if;
+  -- an unsent statement is made again below, for both accounts as one; what was sent stays as it was sent, and the lister reads both
+  select array_agg(distinct x.month order by x.month) into v_months from app.statement x where x.account_id in (k.id, o.id) and x.status = 'draft';
+  delete from app.statement where account_id in (k.id, o.id) and status = 'draft';
   -- the bank account of the kept account goes on being the one that is paid
   if exists (select 1 from app.payout_bank where party_id = k.id and is_current) then update app.payout_bank set is_current = false where party_id = o.id and is_current; end if;
   -- the books: a balance moves with two lines of one entry, what was posted stays as it was
@@ -299,7 +319,7 @@ begin
   if v_lines is not null then perform app.ledger_post('account_join:' || v_merge, 'account_join', app.toronto_today(), null, 'Two accounts of one member joined', v_lines, p_staff); end if;
 
   for c in select conrelid::regclass::text as tab, a.attname::text as col from pg_constraint f join pg_attribute a on a.attrelid = f.conrelid and a.attnum = f.conkey[1]
-            where f.confrelid = 'app.account'::regclass and f.contype = 'f' and f.conrelid::regclass::text not in ('app.account', 'app.account_session', 'app.account_device', 'app.account_token', 'app.push_device', 'app.act_as', 'app.email_link', 'app.account_merge')
+            where f.confrelid = 'app.account'::regclass and f.contype = 'f' and f.conrelid::regclass::text not in ('app.account', 'app.account_session', 'app.account_device', 'app.account_token', 'app.push_device', 'app.act_as', 'app.email_link', 'app.account_merge', 'app.statement', 'app.lead_finder')
            union all select 'app.' || s.tab, s.col from app.account_soft_refs() s order by 1, 2 loop
     execute format('select count(*) from %s where %I = $1', c.tab, c.col) into v_all using o.id;
     continue when v_all = 0;
@@ -325,7 +345,6 @@ begin
   update app.push_pref set who = 'a:' || k.id where who = 'a:' || o.id and not exists (select 1 from app.push_pref y where y.who = 'a:' || k.id);
   update app.todo x set subject = 'lister:' || k.id where x.subject = 'lister:' || o.id and not exists (select 1 from app.todo y where y.subject = 'lister:' || k.id and y.done_at is null);
   update app.todo set url = replace(url, o.id::text, k.id::text) where done_at is null and url like '%' || o.id || '%';
-  update app.inbox_state set link_to = k.id::text where link_to = o.id::text;
   update app.fee_change x set ref = k.id::text where x.scope = 'lister' and x.ref = o.id::text and x.applied_at is null and x.cancelled_at is null and not exists (select 1 from app.fee_change y where y.scope = 'lister' and y.ref = k.id::text and y.applied_at is null and y.cancelled_at is null);
   update app.promo_code set email = k.email where lower(email) = o.email and redeemed_at is null;
 
@@ -336,6 +355,7 @@ begin
   update app.account set email = 'joined-' || replace(o.id::text, '-', '') || '@deleted.invalid', password_hash = null, phone = null, phone_verified_at = null, referral_code = null, marketing_email = false, merged_into = k.id, deleted_at = now(), suspended_at = now(), suspended_reason = 'Joined with another account of the same person'
    where id = o.id;
   insert into app.account_alias (email, account_id, password_hash) values (o.email, k.id, o.password_hash);
+  update app.account set merged_into = k.id where merged_into = o.id;
   update app.account set phone = coalesce(phone, o.phone), phone_verified_at = case when phone is null then o.phone_verified_at else phone_verified_at end, bio = coalesce(nullif(bio, ''), o.bio), place_id = coalesce(place_id, o.place_id), currency = coalesce(currency, o.currency),
       rental_terms = case when rental_terms = '' then o.rental_terms else rental_terms end, referral_code = coalesce(referral_code, o.referral_code), marketing_email = marketing_email and o.marketing_email,
       birth_month = coalesce(birth_month, o.birth_month), birth_day = case when birth_month is null then o.birth_day else birth_day end, birthday_set_at = coalesce(birthday_set_at, o.birthday_set_at), birthday_credit_year = greatest(birthday_credit_year, o.birthday_credit_year),
@@ -346,12 +366,24 @@ begin
       lister_status = case when 'approved' in (lister_status, o.lister_status) then 'approved' when 'pending' in (lister_status, o.lister_status) then 'pending' when lister_status = 'none' then o.lister_status else lister_status end
    where id = k.id;
   perform set_config('app.account_join', '', true);
+  foreach v_month in array coalesce(v_months, '{}') loop perform app.statement_draft(k.id, v_month, p_staff); end loop;
   insert into app.audit_log (actor, action, subject, detail) values (coalesce(p_staff, k.id)::text, 'account.join', k.id::text, jsonb_build_object('other', o.id, 'by', case when p_staff is null then 'member' else 'staff' end, 'reason', left(p_reason, 300), 'moved', v_moved, 'stayed', v_stayed));
   perform app.act('account', 'Two accounts of one member were joined', '/staff/accounts/' || k.id, 'joined', 'account', k.id::text);
   perform app.live_bump(array['listings', 'requests', 'messages', 'leads']);
   return jsonb_build_object('ok', true, 'moved', v_moved, 'stayed', v_stayed, 'notices', jsonb_build_array(
     jsonb_build_object('code', 'account_joined', 'to', jsonb_build_array(k.email, o.email), 'data', jsonb_build_object('first', app.first_name(k.name), 'main', k.email, 'other', o.email, 'by_team', p_staff is not null))));
 end $$;
+
+-- ---- statements of an account that others were joined to. The sent ones stay with the account they were sent to; together they are one
+-- chain: an item is counted once, and what is carried is the sum of every line sent before, so it is right after any join.
+create function app.account_all(p_account uuid) returns uuid[] language sql stable security definer set search_path = app, pg_temp as $$
+  select array_agg(a.id) from app.account a where a.id = p_account or a.merged_into = p_account $$;
+select pg_temp.patch_fn('app.statement_draft(uuid, date, uuid)'::regprocedure, $o$declare r record;$o$, $n$declare v_all uuid[] := app.account_all(p_account); r record;$n$);
+select pg_temp.patch_fn('app.statement_draft(uuid, date, uuid)'::regprocedure, $o$where x.account_id = p_account$o$, $n$where x.account_id = any (v_all)$n$);
+select pg_temp.patch_fn('app.statement_draft(uuid, date, uuid)'::regprocedure, $o$carried_cents = case when v_prev.id is null then coalesce((select sum(l.cents) from app.statement_line l where l.statement_id = s.id and l.before), 0) else v_prev.net_cents end$o$,
+  $n$carried_cents = coalesce((select sum(l.cents) from app.statement_line l join app.statement x on x.id = l.statement_id where x.account_id = any (v_all) and x.currency = r.currency and (x.id <> s.id or l.before)), 0)$n$);
+select pg_temp.patch_fn('app.api_statements(jsonb)'::regprocedure, $o$where s.account_id = app.uuid_of(p, 'account_id')$o$, $n$where s.account_id = any (app.account_all(app.uuid_of(p, 'account_id')))$n$);
+select pg_temp.patch_fn('app.api_statement(jsonb)'::regprocedure, $o$s.account_id = app.uuid_of(p, 'account_id')$o$, $n$s.account_id = any (app.account_all(app.uuid_of(p, 'account_id')))$n$);
 
 -- ---- the member's own page
 create function app.api_emails(p jsonb) returns jsonb language sql stable security definer set search_path = app, pg_temp as $$
@@ -553,10 +585,12 @@ insert into app.todo_rule (src, role, url) values ('lister_document', 'support',
 
 -- erased with the account, and part of the copy a member asks for
 select pg_temp.patch_fn('app.account_erase(uuid)'::regprocedure, $o$  delete from app.saved_listing where account_id = p_account;$o$, $n$  delete from app.greeting_send w using app.account_alias x where x.account_id = p_account and w.email = x.email;
+  delete from app.promo_mail_send w using app.account_alias x where x.account_id = p_account and w.email = x.email;
   delete from app.lead_capture c using app.account_alias x where x.account_id = p_account and c.email = x.email;
   perform app.inbox_forget(x.email, p_account::text, null), app.biz_forget(x.email, null), app.sign_doc_email_gone(x.email) from app.account_alias x where x.account_id = p_account;
   delete from app.account_alias where account_id = p_account; delete from app.email_link where account_id = p_account;
-  update app.account_merge set before = '{}', reason = null where p_account in (keep_id, other_id);
+  update app.account_merge set before = '{}', reason = null where keep_id = any (app.account_all(p_account)) or other_id = any (app.account_all(p_account));
+  update app.shop set name = 'Deleted member', bio = '', tagline = null, store_on = false where account_id = any (app.account_all(p_account));
   update app.account set name = 'Deleted member', bio = null, lister_answers = '{}'::jsonb where merged_into = p_account;
   update app.lister_document set purge_after = now(), note = null where account_id = p_account and purged_at is null;
   delete from app.saved_listing where account_id = p_account;$n$);
@@ -1085,7 +1119,7 @@ begin
   if app.setting_bool('lister_terms_on') and app.setting_bool('lister_terms_reminders') then
     for r in select a.id, a.email, a.name, t.v from app.account a cross join lateral (select app.program_terms_of(a.id) as v) t
               where a.lister_status = 'approved' and a.suspended_at is null and a.deleted_at is null and a.person_only_at is null and a.email_verified_at is not null and split_part(a.email, '@', 2) <> 'sourced.ajar.rent' and (t.v ->> 'asked')::boolean
-                and (select count(*) < 3 and coalesce(max(z.at), '-infinity') <= p_now - make_interval(days => v_every) from app.notice_once z where z.code = 'lister_terms_reminder' and z.key like a.id || ':' || (t.v ->> 'version') || ':%') order by a.id limit 100 loop
+                and (select count(*) < 3 and coalesce(max((z.at at time zone 'America/Toronto')::date), '-infinity') <= v_day - v_every from app.notice_once z where z.code = 'lister_terms_reminder' and z.key like a.id || ':' || (t.v ->> 'version') || ':%') order by a.id limit 100 loop
       continue when not app.notice_first('lister_terms_reminder', r.id || ':' || (r.v ->> 'version') || ':' || v_day, r.email, p_now);
       v_n := v_n || jsonb_build_object('code', 'lister_terms_reminder', 'to', jsonb_build_array(r.email), 'data', jsonb_build_object('first', app.first_name(r.name), 'again', r.v ->> 'state' = 'again'));
     end loop;
@@ -1098,7 +1132,7 @@ insert into app.api_allow (name) values ('people_rounds');
 do $$
 declare f regprocedure;
 begin
-  for f in select p.oid::regprocedure from pg_proc p where p.pronamespace = 'app'::regnamespace and p.proname in ('mask_phone_text', 'mask_phones', 'phone_full', 'phones_seen', 'phone_may', 'd_phone_show', 'view_as_guard', 'account_email_one', 'account_main_email', 'account_join_stops', 'account_join_counts', 'account_soft_refs', 'account_join',
+  for f in select p.oid::regprocedure from pg_proc p where p.pronamespace = 'app'::regnamespace and p.proname in ('mask_phone_text', 'mask_phones', 'phone_full', 'phones_seen', 'phone_may', 'phone_find', 'd_phone_show', 'view_as_guard', 'account_email_one', 'account_main_email', 'account_join_stops', 'account_join_counts', 'account_soft_refs', 'account_join', 'account_all',
       'api_emails', 'api_email_ask', 'email_link_of', 'api_email_look', 'api_email_use', 'api_email_remove', 'd_account_join_look', 'd_account_join', 'lister_document_json', 'api_lister_document_add', 'api_lister_documents', 'api_lister_document_file', 'api_lister_document_withdraw', 'api_lister_document_purge',
       'd_lister_documents', 'd_lister_document_file', 'd_lister_document_decide', 'program_terms_of', 'api_program_terms', 'program_terms_fields', 'api_program_terms_begin', 'd_program_terms', 'd_program_terms_publish', 'sourcing_may', 'sourcing_known', 'sourcing_about', 'sourcing_said', 'sourcing_due', 'sourcing_remind', 'd_quotes_board',
       'd_sourcing_file', 'd_sourcing_item_save', 'd_sourcing_supplier_save', 'd_sourcing_quote_save', 'd_sourcing_quote_confirm', 'd_sourcing_quote_aside', 'people_rounds', 'api_people_rounds') loop
