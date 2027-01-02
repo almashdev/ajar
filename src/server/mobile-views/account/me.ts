@@ -13,7 +13,9 @@ import { giftState, type GiftCards } from '@/features/listing/gift-cards';
 import { answerLead, chainDo, decideOffer, finishItem } from '@/server/actions/sourcing';
 import { answerRequest, offerRequest } from '@/server/actions/request';
 import { earnWord, minutesWord, offerWord, STATE, stepWord, INTEREST, TO_ME, type Chain, type LeadsRead, type Step } from '@/features/leads/leads';
-import { button, date, finish, form, me, onWebsite, photo, run, select, text, upload, view, waits } from './common';
+import { bringBusiness } from '@/server/actions/call-booking';
+import { FINDER_STATE, type FinderPage } from '@/features/leads/names';
+import { button, date, finish, form, gone, me, onWebsite, photo, run, select, text, upload, view, waits } from './common';
 
 view({
   route: '/account/id', auth: 'member',
@@ -116,11 +118,26 @@ const chainCard = (x: Chain): Block => ({ t: 'card', blocks: [
   ...(x.open && x.passing && !x.stopped && x.state !== 'ended' ? [button('This item only', 'chain', { chain_id: x.chain_id, do: 'stop' })] : []),
   ...(x.open ? [button('Cancel my request', 'chain', { chain_id: x.chain_id, do: 'cancel' }, { confirm: 'Cancel this request?' })] : [])
 ] });
+// a member an Admin made a lead finder (0292)
+view({
+  route: '/account/finder', auth: 'member',
+  get: async (c) => {
+    const d = await api<FinderPage | null>('finder_mine', { account_id: me(c).id });
+    if (!d) return gone();
+    return { title: 'Leads you bring', path: '/account/finder', blocks: [
+      ...(d.active ? [{ t: 'quiet', text: `Bring us a business that wants to rent out its items. When it lists with us, you get ${money(d.fee_cents)}. A person on our team contacts them and prepares your fee.` } as Block,
+        form('bring', 'Send', 'bring', [text('business', 'Name of the business', '', true), text('phone', 'Their phone number', '', true), { id: 'note', kind: 'long', label: 'What do they rent out? (optional)' }, { id: 'agreed', kind: 'switch', label: 'I asked them, and they agreed that Ajar calls them', value: false }])] : [{ t: 'quiet', text: 'You cannot bring new businesses now. Your list stays here.' } as Block]),
+      { t: 'list', title: 'What you brought', empty: 'Nothing yet.', items: d.rows.map((r) => ({ id: r.id, title: r.business, detail: `${day(r.created_at)}. ${FINDER_STATE[r.state]}${r.state === 'none' ? '' : `. Fee: ${money(r.fee_cents)}`}${r.why ? `. ${r.why}` : ''}` })) }
+    ] };
+  },
+  acts: { bring: run(bringBusiness) }
+});
 view({
   route: '/account/leads', auth: 'member',
   get: async (c) => {
-    const l = await api<LeadsRead>('leads_mine', { account_id: me(c).id }), s = l.summary, lister = l.to_me.length > 0 || l.finish.length > 0 || !!l.business;
+    const [l, finder] = await Promise.all([api<LeadsRead>('leads_mine', { account_id: me(c).id }), api<object | null>('finder_mine', { account_id: me(c).id })]), s = l.summary, lister = l.to_me.length > 0 || l.finish.length > 0 || !!l.business;
     return { title: 'Leads', path: '/account/leads', blocks: [
+      ...(finder ? [{ t: 'button', label: 'Leads you bring', kind: 'quiet', to: '/account/finder' } as Block] : []),
       ...(l.business ? [{ t: 'quiet', text: `${l.business.name}: ${plural(l.business.items, 'kind')} of item on Ajar.` } as Block] : []),
       ...(lister ? [{ t: 'stats', items: [{ label: 'Waiting for you', value: String(s.waiting) }, { label: 'They could earn you', value: s.waiting && s.could_earn_cents ? earnWord(s.could_earn_cents, s.about, s.currency)! : 'Nothing yet' }, { label: 'You said yes to', value: String(s.answered) }, { label: 'Your usual answer time', value: minutesWord(s.minutes) }] } as Block,
         { t: 'button', label: 'Choose your alerts', kind: 'quiet', to: '/account/notifications' } as Block] : []),

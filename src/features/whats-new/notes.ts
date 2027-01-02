@@ -7,6 +7,71 @@ export const notesFor = (role: string): StaffNote[] => STAFF_NOTES.filter((n) =>
 
 // What staff see once after a release (newest by date). Add a note when a release changes what staff do; the release name is unique.
 export const STAFF_NOTES: StaffNote[] = [
+  { release: 'p2027-01-02-money-desks', date: '2027-01-02', summary: 'Invoices, lister statements, expenses and payments by hand.', roles: ['admin', 'finance'],
+    items: [
+      'Invoices: write an invoice to any person or company. They get a link to read and pay it. You press Send, and you press Send a reminder.',
+      'Lister statements: draft a month, check each one and send it. The lister finds it in the account. Money that came in after a payout is listed there: pay it at the bank, then press I paid it.',
+      'Expenses: add what we spend with the receipt, who paid and what is paid back, and keep the subscriptions in one list. It goes to the books by itself.',
+      'Money: record cash, a cheque, a bank transfer or one payment for several rentals. A payment on the wrong record is moved, also when it was cash.',
+      'To do: an e-Transfer that a customer reported and that is not here after two days.'
+    ] },
+  { release: 'p2027-01-02-quotes-and-changes', date: '2027-01-02', summary: 'Quotes in one step, and changes that wait for a yes.', roles: ['admin', 'support', 'trust_safety', 'marketing'],
+    items: [
+      'Rent requests: Make a quote shows what the renter gets and what is missing before you send it. Keep a draft when you are not ready.',
+      'Rent requests: Ask for a yes first sends a change to the renter or the lister. Renters and listers can ask each other too.',
+      'Rent requests: Add days for the renter and Ask the renter to pay, for a renter who calls.',
+      'Marketing opens Rent requests now: what is not booked yet, and the rentals they look after. Marketing can also book for a renter.',
+      'Support and Trust and Safety: Put a step right changes or takes back a pickup or a return, with a reason. Nobody is told.'
+    ] },
+  { release: 'p2027-01-02-call-first', date: '2027-01-02', summary: 'Call first, booked calls and no more forgotten phone numbers.', roles: ['admin', 'support', 'marketing'],
+    items: [
+      'Leads: when a person left a number and no message, take the lead and call before you write. Who wrote to us is answered at once, as before.',
+      'Leads: who left only a phone number comes back as a To do after 1, 2 and 4 days when nobody picked up. After four tries we stop.',
+      'Leads: Booked calls lists the calls people booked with us. It fills once an Admin lets people book.'
+    ] },
+  { release: 'p2027-01-02-email-everybody', date: '2027-01-02', summary: 'One email to everybody who agreed, checked by a second person.', roles: ['admin', 'marketing'],
+    items: ['Promo codes: Email everybody shows how many people agreed to news and offers. Write the email, choose the day and ask for approval. A colleague from Marketing or an Admin approves it, and you can stop it.'] },
+  { release: 'p2027-01-02-lead-finders', date: '2027-01-02', summary: 'Lead finders have a page.', roles: ['admin', 'finance'],
+    items: ['Lead finders: an Admin lets a member bring us businesses for a fixed fee. When one lists, Finance gets a To do with the fee. Send it the usual way, then press I paid it.'] },
+  { release: 'p2027-01-02-numbers', date: '2027-01-02', summary: 'Phone numbers of customers are shortened for Finance and Marketing.', roles: ['finance', 'marketing'],
+    items: ['You see the last two digits. Press Call to call on the shared line, or Show the number when you need it: that is in the log with your name.'] },
+  { release: 'p2027-01-02-lister-papers', date: '2027-01-02', summary: 'Listers send documents, and you answer them.', roles: ['admin', 'support', 'trust_safety'],
+    items: [
+      'Lister documents: approve proof of ownership, insurance and other papers, or send them back with what to change. The lister gets an email.',
+      'Accounts: you see the documents, the second sign-in address and the joined accounts of a member. A member changes their own address under Sign-in addresses.'
+    ] },
+  { release: 'p2027-01-02-supplier-quotes', date: '2027-01-02', summary: 'Prices of suppliers side by side.', roles: ['admin', 'support', 'marketing'],
+    items: ['Supplier quotes: write down each answer and compare. Do next shows the steps that are due and the answers that are late. A lead has a link to it.'] },
+  { release: 'p2027-01-02-look-and-join', date: '2027-01-02', summary: 'Look at an account, join two accounts, and program terms.', roles: ['admin'],
+    items: [
+      'Accounts: Look at this account shows every page as the member sees it. Every change is refused, and it ends after 15 minutes.',
+      'Accounts: Join with another account puts two accounts of one person together. Say how you know that both are theirs.',
+      'Program terms: a draft for listers to sign. Nobody is asked until a lawyer has read it and you turn it on in Settings.'
+    ] },
+  { release: 'p2027-01-02-evening-and-week', date: '2027-01-02', summary: 'An evening and a weekly summary for each role, when you switch them on.', roles: ['admin'],
+    items: [
+      'Settings, notices: switch on the evening email (today and tomorrow) or the Monday email (last week next to the week before). Each role gets its own lines. Both are off now.',
+      'Emails about a booked rental carry a calendar invite. A change or a cancellation updates the calendar. You can switch it off in the same place.'
+    ] },
+  { release: 'p2027-01-02-serial-numbers', date: '2027-01-02', summary: 'Serial numbers on pickup and return checks.', roles: ['admin', 'trust_safety', 'support'],
+    items: [
+      'Claims: a pickup or return check can have a serial number, read by the camera or typed. It says when it is not the number the lister saved or the one read at the pickup.'
+    ] },
+  { release: 'p2027-01-02-one-inbox', date: '2027-01-02', summary: 'One inbox for the chat, emails, forms and missed calls.',
+    items: [
+      'Inbox: one conversation a person, who waits comes first. Answer there, and the reply comes back to the same conversation. You see what your role may see.',
+      'Inbox: a typed address is only suggested. Press Yes, link when you are sure who it is.',
+      'Accounts: History shows messages, rentals, updates and site visits of a member in one list. Email a member from there or from a rent request.',
+      'Messages between renters and listers are still under Messages.'
+    ] },
+  { release: 'p2027-01-02-set-aside', date: '2027-01-02', summary: 'Emails that were set aside have their own list.', roles: ['admin', 'support'],
+    items: [
+      'Leads: Set aside lists newsletters, receipts and other emails that need no answer, with the reason. Press This is a customer when one was put there by mistake: it goes to the inbox and gets our usual answer.'
+    ] },
+  { release: 'p2027-01-02-slow-pages', date: '2027-01-02', summary: 'Slow staff pages and failed jobs tell you themselves.', roles: ['admin'],
+    items: [
+      'To do: when a staff page opened slowly yesterday, you get one to do with the three slowest pages. Change what counts as slow in Settings, under Health.'
+    ] },
   { release: 'p2027-01-02-today-screen', date: '2027-01-02', summary: 'A new Today screen, and one calendar for days.',
     items: [
       'Today: the greeting shows how many things need you, with your most used pages and the figures right under it. Press a line to open it.',

@@ -1,4 +1,5 @@
 'use client';
+import { DateField } from '@almash/kit/ui/date-field';
 import '@almash/kit/uploads/uploads.css';
 import { useRouter } from 'next/navigation';
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type ComponentProps } from 'react';
@@ -113,6 +114,22 @@ export function EvidenceUpload({ claim, queue = 'member', kinds }: { claim: stri
       {kinds ? <label className="field"><span>What it shows</span><select value={kind} onChange={(e) => setKind(e.target.value)}>{kinds.map(([k, w]) => <option key={k} value={k}>{w}</option>)}</select></label> : null}
       <label className="field"><span>What is in the files (a few words)</span><input value={label} onChange={(e) => setLabel(e.target.value)} maxLength={200} placeholder="Ticket notice, repair invoice, photo of the dent" /></label>
       <Files queue={queue} group={`evidence:${claim}`} sender="evidence" args={{ claim, label, kind, ...(queue === 'staff' ? { as: 'staff' } : {}) }} label="Photos or PDFs" hint="Each one joins the evidence when it has arrived." accept={PHOTO_OR_PDF} max={20} maxMb={15} testId="evidence" />
+    </div>
+  );
+}
+/** The receipt of an expense (Finance): one photo or PDF. A new one takes the place of the old. */
+export const ReceiptUpload = ({ expense, again }: { expense: string; again: boolean }) => (
+  <Files queue="staff" group={`receipt:${expense}`} sender="receipt" args={{ expense }} label={again ? 'Another receipt' : 'Photo or PDF of the receipt'} hint={again ? 'It takes the place of the one above.' : 'It is saved as soon as it has arrived.'} accept={PHOTO_OR_PDF} max={1} maxMb={15} chooseLabel="Choose a file" testId="receipt-file" />
+);
+/** A document of a lister for our team. What it is and its last day go with the file. */
+export function ListerDocUpload({ kinds }: { kinds: Array<[string, string]> }) {
+  const [doc, setDoc] = useState(''), [until, setUntil] = useState(''), [note, setNote] = useState('');
+  return (
+    <div className="stack" data-testid="lister-doc-upload">
+      <label className="field"><span>What the document is</span><select value={doc} onChange={(e) => setDoc(e.target.value)}><option value="">Choose</option>{kinds.map(([k, w]) => <option key={k} value={k}>{w}</option>)}</select></label>
+      <label className="field"><span>Last day it is good for (when it has one)</span><DateField value={until} onChange={(e) => setUntil(e.target.value)} /></label>
+      <label className="field"><span>Which item it is about (optional)</span><input value={note} onChange={(e) => setNote(e.target.value)} maxLength={300} placeholder="The red canoe" /></label>
+      {doc ? <Files group="listerdoc" sender="listerdoc" args={{ doc, until, note }} label="The document" hint="A PDF or a clear photo, 10 MB at most. Only our team opens it." accept={PHOTO_OR_PDF} max={5} maxMb={10} chooseLabel="Choose a file" testId="lister-doc" /> : <p className="small muted">Choose what it is, then add the file.</p>}
     </div>
   );
 }

@@ -3,6 +3,9 @@ import { api } from '@/lib/db/repo';
 import { day, money, plural, when } from '@/lib/format';
 import { boot } from '@/server/site';
 import { MONTHS, total, type Earnings } from '@/features/listing/earnings';
+import { monthName, type Statement } from '@/features/money/words';
+import { statementBlocks } from '../statement';
+import { gone } from '../registry';
 import { KIND_WORDS, ruleSays, type Rule } from '@/features/market/RuleFields';
 import { POST as uploadRoute } from '@/app/api/upload/route';
 import { saveShop } from '@/server/actions/listing';
@@ -13,22 +16,24 @@ import { usePlanFeatured } from '@/server/actions/plan';
 import { savePromo } from '@/server/actions/sponsored';
 import { catalogRequest, catalogUse, priceRuleSave } from '@/server/actions/market';
 import { shipProfileSave } from '@/server/actions/shipping';
+import { unitSerial } from '@/server/actions/serial';
 import { checklistSave, listingChecklist } from '@/server/actions/trust';
 import { amount, button, date, dollars, download, file, form, long, me, onWebsite, photo, pictures, run, select, text, toggle, upload, view, only } from './common';
 
 view({
   route: '/account/payouts', auth: 'member',
   get: async (c) => {
-    const [b, bank] = await Promise.all([api<{ tips_cents?: number; fees_owed_cents: number; pending_cents: number; available_cents: number; withdrawn_cents: number; auto: boolean; min_cents: number; min_days: number; rows: Array<{ id: string; number: string; title: string; end_date: string; earnings_cents: number; rental_cents: number; commission_cents: number; state: string }> }>('balance', { account_id: me(c).id }),
+    const [b, bank] = await Promise.all([api<{ tips_cents?: number; fees_owed_cents: number; pending_cents: number; available_cents: number; withdrawn_cents: number; by_hand_cents: number; auto: boolean; min_cents: number; min_days: number; rows: Array<{ id: string; number: string; title: string; end_date: string; earnings_cents: number; rental_cents: number; commission_cents: number; state: string }> }>('balance', { account_id: me(c).id }),
       api<{ holder: string; last4: string; verified: boolean } | null>('bank', { account_id: me(c).id })]);
     const STATE: Record<string, string> = { pending: 'Pending', available: 'Available', sending: 'On its way', sent: 'Paid out', held: 'On hold', failed: 'Being retried', reversed: 'Reversed', canceled: 'Cancelled' };
     return { title: 'My payouts', path: '/account/payouts', blocks: [
-      { t: 'stats', items: [{ label: 'pending', value: money(b.pending_cents) }, { label: 'available', value: money(b.available_cents) }, { label: 'withdrawn', value: money(b.withdrawn_cents) }, ...(b.tips_cents ? [{ label: 'in tips, all yours', value: money(b.tips_cents) }] : []), ...(b.fees_owed_cents ? [{ label: 'owed from cash rentals', value: money(b.fees_owed_cents) }] : [])] },
+      { t: 'stats', items: [{ label: 'pending', value: money(b.pending_cents) }, { label: 'available', value: money(b.available_cents) }, { label: 'withdrawn', value: money(b.withdrawn_cents) }, ...(b.by_hand_cents ? [{ label: 'came in after a payout, our team sends it to you', value: money(b.by_hand_cents) }] : []), ...(b.tips_cents ? [{ label: 'in tips, all yours', value: money(b.tips_cents) }] : []), ...(b.fees_owed_cents ? [{ label: 'owed from cash rentals', value: money(b.fees_owed_cents) }] : [])] },
       { t: 'quiet', text: `Pending is money from paid rentals that are not finished yet. It becomes available when a rental closes, after the return window.${b.auto ? ' Available money is paid out by itself.' : ''}${b.min_cents ? ` The smallest withdrawal is ${money(b.min_cents)}.` : ''}${b.min_days ? ` One withdrawal every ${b.min_days} days.` : ''}` },
       { t: 'p', text: bank ? `${bank.holder}, account ending ${bank.last4}. ${bank.verified ? 'Verified.' : 'Our team is checking it.'}` : 'No bank account added. Payouts go by Interac e-Transfer to the email on your account.' },
       onWebsite('Withdrawing money or changing your bank account', '/account/payouts'),
       download('Download my statement (spreadsheet)', '/account/payouts/statement.csv', 'ajar-statement.csv'),
       { t: 'button', label: 'My earnings by month', kind: 'quiet', to: '/account/earnings' },
+      { t: 'button', label: 'My monthly statements', kind: 'quiet', to: '/account/statements' },
       { t: 'list', title: 'Rentals', empty: 'No paid rentals yet.', items: b.rows.map((r) => ({ id: r.number, title: r.title, detail: `${r.number}, ended ${day(r.end_date)}, rental ${money(r.rental_cents)}, commission ${money(r.commission_cents)}, ${STATE[r.state] ?? r.state}`, trailing: money(r.earnings_cents), to: `/account/requests/${r.id}` })) }
     ] };
   },
@@ -48,6 +53,22 @@ view({
       ...(e.rows.length ? [download(`Download ${e.year} for my taxes`, `/account/earnings/earnings.csv?year=${e.year}`, `ajar-earnings-${e.year}.csv`)] : []) ] };
   },
   acts: { file }
+});
+
+// the monthly statements our team sent (0290): the lines are the ones of the website
+view({
+  route: '/account/statements', auth: 'member',
+  get: async (c) => {
+    const rows = await api<Array<{ id: string; month: string; currency: string; net_cents: number; sent_at: string }>>('statements', { account_id: me(c).id });
+    return { title: 'My statements', path: '/account/statements', blocks: [{ t: 'list', empty: 'No statement yet. Our team sends one for a month in which you earned or were paid.', items: rows.map((r) => ({ id: r.id, title: monthName(r.month), detail: `Sent ${day(r.sent_at)}`, trailing: money(r.net_cents, r.currency), to: `/account/statements/${r.id}` })) }] };
+  }
+});
+view({
+  route: '/account/statements/:id', auth: 'member',
+  get: async (c) => {
+    const id = c.params.id ?? '', s = /^[0-9a-f-]{36}$/.test(id) ? await api<Statement | null>('statement', { account_id: me(c).id, id }) : null;
+    return s ? { title: `Statement for ${monthName(s.month)}`, blocks: statementBlocks(s) } : gone();
+  }
 });
 
 view({
@@ -223,12 +244,14 @@ view({
 view({
   route: '/account/labels', auth: 'member',
   get: async (c) => {
-    const units = await api<Array<{ listing_id: string; title: string; n: number; code: string; units: number }>>('units_mine', { account_id: me(c).id });
+    const units = await api<Array<{ listing_id: string; title: string; n: number; code: string; units: number; serial: string | null }>>('units_mine', { account_id: me(c).id });
     return { title: 'Item labels', path: '/account/labels', blocks: [
       { t: 'p', text: 'Each unit of each item has its own code. Stick the label on the item: at pickup and return, scan it to open that rental’s check.' },
       download('Print all labels (PDF)', '/account/labels/labels.pdf', 'item-labels.pdf'), { t: 'button', label: 'Scan a label', kind: 'quiet', to: '/account/scan' },
-      ...(units.length ? units.flatMap((u): Block[] => [{ t: 'p', text: `${u.title || 'Untitled draft'}, unit ${u.n} of ${u.units}: ${u.code}` }, ...(u.n === 1 ? [download(`Print labels for ${u.title || 'this item'}`, `/account/labels/labels.pdf?listing=${u.listing_id}`, 'item-labels.pdf')] : [])]) : [{ t: 'quiet', text: 'List an item first; its code appears here.' } as Block])
+      ...(units.length ? units.flatMap((u): Block[] => [{ t: 'p', text: `${u.title || 'Untitled draft'}, unit ${u.n} of ${u.units}: ${u.code}${u.serial ? `, serial number ${u.serial}` : ''}` }, ...(u.n === 1 ? [download(`Print labels for ${u.title || 'this item'}`, `/account/labels/labels.pdf?listing=${u.listing_id}`, 'item-labels.pdf')] : [])]) : [{ t: 'quiet', text: 'List an item first; its code appears here.' } as Block]),
+      ...(units.length ? [{ t: 'h2', text: 'Serial numbers' } as Block, { t: 'quiet', text: 'Keep the serial number or IMEI of an item with it, as it is printed. Only you see it here. At a pickup or a return, the number read there is compared with it. Leave it empty to take it off.' } as Block,
+        form('serial', 'Save the number', 'serial', [select('code', 'Item', units.map((u): [string, string] => [u.code, `${u.title || 'Untitled draft'}${u.units > 1 ? `, unit ${u.n}` : ''}`]), units[0]!.code, true), text('serial', 'Serial number or IMEI')])] : [])
     ] };
   },
-  acts: { file }
+  acts: { file, serial: run(unitSerial) }
 });

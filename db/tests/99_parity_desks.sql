@@ -16,11 +16,11 @@ insert into app.rent_request (number, listing_id, renter_id, lister_id, start_da
   values ('AJ-PD-1', :'li', :'r', :'l', current_date + 5, current_date + 6, 'new', 5000, 10000, 12000, 10000) returning id as q1 \gset
 select test.ok('a new request nobody answered is unanswered', app.door(:'sup', 'aal2', 'staff_read', 'unanswered')::text like '%AJ-PD-1%');
 insert into app.rent_request_message (request_id, from_role, body, at) values (:'q1', 'renter', 'Is it still free that weekend?', now() - interval '3 hours');
-select test.ok('the message shows in the inbox as needing a reply', (select (j ->> 'needs_reply')::boolean from jsonb_array_elements(app.door(:'sup', 'aal2', 'staff_read', 'inbox')) j where j ->> 'number' = 'AJ-PD-1'));
+select test.ok('the message shows in the inbox as needing a reply', (select (j ->> 'needs_reply')::boolean from jsonb_array_elements(app.door(:'sup', 'aal2', 'staff_read', 'messages')) j where j ->> 'number' = 'AJ-PD-1'));
 insert into app.rent_request_message (request_id, from_role, body, staff_only, at) values (:'q1', 'staff', 'A private note.', true, now());
-select test.ok('a private staff note is not the last message', (select j ->> 'last_body' from jsonb_array_elements(app.door(:'sup', 'aal2', 'staff_read', 'inbox')) j where j ->> 'number' = 'AJ-PD-1') = 'Is it still free that weekend?');
+select test.ok('a private staff note is not the last message', (select j ->> 'last_body' from jsonb_array_elements(app.door(:'sup', 'aal2', 'staff_read', 'messages')) j where j ->> 'number' = 'AJ-PD-1') = 'Is it still free that weekend?');
 insert into app.rent_request_message (request_id, from_role, body, at) values (:'q1', 'staff', 'Yes, it is free.', now());
-select test.ok('after a staff answer it no longer needs a reply', not (select (j ->> 'needs_reply')::boolean from jsonb_array_elements(app.door(:'sup', 'aal2', 'staff_read', 'inbox')) j where j ->> 'number' = 'AJ-PD-1'));
+select test.ok('after a staff answer it no longer needs a reply', not (select (j ->> 'needs_reply')::boolean from jsonb_array_elements(app.door(:'sup', 'aal2', 'staff_read', 'messages')) j where j ->> 'number' = 'AJ-PD-1'));
 update app.rent_request set status = 'accepted', answered_at = now() where id = :'q1';
 select test.ok('an answered request leaves the unanswered list', app.door(:'sup', 'aal2', 'staff_read', 'unanswered')::text not like '%AJ-PD-1%');
 insert into app.lead (source, message) values ('contact form', 'Do you rent trailers?');
@@ -40,4 +40,4 @@ select test.ok('after the return it is ready to release', (select (j ->> 'ready'
 update app.rent_request set deposit_released_at = now() where number = 'AJ-PD-2';
 select test.ok('a released deposit leaves the desk', app.door(:'adm', 'aal2', 'staff_read', 'deposits')::text not like '%AJ-PD-2%');
 select test.throws('a stranger cannot read a desk', $$select app.door('00000000-0000-0000-0000-00000000dead', 'aal2', 'staff_read', 'live')$$);
-select test.eq('the hub can open all four desks', (select count(*) from app.hub_door_allow where call = 'staff_read' and name in ('unanswered', 'inbox', 'live', 'deposits')), 4::bigint);
+select test.eq('the hub can open all four desks', (select count(*) from app.hub_door_allow where call = 'staff_read' and name in ('unanswered', 'messages', 'live', 'deposits')), 4::bigint);

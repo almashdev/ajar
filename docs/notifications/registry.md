@@ -29,12 +29,23 @@ Source: this repo's email catalogue plus the kit investor emails. Reference: the
 | `game_code_ending` | person | marketing | 3 days before a won code runs out, when it is not used (setting code_remind_days; follows the switch of Greetings) | yes |
 | `renter_rent_again` | renter | marketing | 7 days after a rental closed, when nothing else is booked; once in 30 days (setting rent_again_days; follows the switch of Greetings) | yes |
 | `member_new_listings` | member | marketing | Thursday from 10:00, when two or more new listings are within 50 km (setting new_listings_weekly_on; follows the switch of Greetings) | yes |
+| `call_booked` | person | transactional | At once after somebody books a call with us (only while the setting meetings_on is on) | yes |
+| `call_reminder` | person | transactional | The day before a booked call (setting meeting_remind_hours); once, and not when it was booked later than that | yes |
+| `call_cancelled` | person | transactional | At once when the person or the team cancels a booked call | yes |
+| `promo_mail` | person | marketing | An email written by Marketing and approved by a second person or an Admin, on its day between 10:00 and 20:00: once for each person who agreed, asked again at the moment of sending | yes |
 | `holiday_greeting` | member | marketing | On each holiday, between 10:00 and 18:00: once for a person and a holiday, never late, never to someone who unsubscribed, owes money or has an open claim | yes |
 | `account_created` | person | transactional |  | yes |
 | `account_password_reset` | person | transactional |  | yes |
 | `account_sign_in_link` | person | transactional |  | yes |
 | `account_security_notice` | person | transactional | The password was changed, or somebody signed in on a device that is new on the account (REQ-150, 0279) | yes |
 | `account_fix_details` | member | transactional | Staff email a member the details to fix (data checks, once a day at most) | yes |
+| `account_email_confirm` | person | transactional | A member asks to use another address: the link goes to that address, lasts an hour and works once (0293) | yes |
+| `account_email_changed` | member | transactional | To both addresses when a member changes or adds a sign-in address (0293) | yes |
+| `account_joined` | member | transactional | To both addresses when two accounts are joined, by the member or by an Admin (0293) | yes |
+| `lister_document_approved` | lister | transactional | Staff approved a document of a lister (0293) | yes |
+| `lister_document_returned` | lister | transactional | Staff sent a document back, with what to change (0293) | yes |
+| `lister_document_expiring` | lister | transactional | Once before an approved document runs out and once after (settings lister_document_reminders, off, and lister_document_days) | yes |
+| `lister_terms_reminder` | lister | transactional | While an approved lister has not signed the program terms in use (settings lister_terms_reminders, off, and lister_terms_remind_days) | yes |
 | `lister_welcome` | lister | transactional |  | yes |
 | `lister_approved` | lister | transactional |  | yes |
 | `listing_published` | lister | transactional |  | yes |
@@ -89,6 +100,8 @@ Source: this repo's email catalogue plus the kit investor emails. Reference: the
 | `card_payment_refused` | staff | staff |  | yes |
 | `staff_dispute_opened` | staff | staff |  | yes |
 | `staff_digest` | staff | staff |  | yes |
+| `staff_evening_digest` | staff | staff | In the evening to every staff role, its own lines: what happened today and what tomorrow brings (off; settings staff_evening_digest_on, staff_evening_digest_hour) | yes |
+| `staff_weekly_digest` | staff | staff | Monday morning to every staff role, its own lines: last week next to the week before (off; setting staff_weekly_digest_on) | yes |
 | `admin_digest` | staff | staff |  | yes |
 | `lister_ad_topup_receipt` | lister | transactional |  | yes |
 | `gift_card_receipt` | renter | transactional |  | yes |
@@ -119,9 +132,17 @@ Source: this repo's email catalogue plus the kit investor emails. Reference: the
 | `renter_extra_charge` | renter | transactional |  | yes |
 | `renter_price_changed` | renter | transactional |  | yes |
 | `lister_price_changed` | lister | transactional |  | yes |
+| `renter_change_asked` | renter | transactional | The lister or our team asks for other days or another price on a booked rental; one reminder when `change_remind_hours` is set (0291) | yes |
+| `lister_change_asked` | lister | transactional | The renter or our team asks for other days on a booked rental; the same reminder (0291) | yes |
+| `renter_change_ended` | renter | transactional | That change was not agreed, was taken back or ran out of time (0291) | yes |
+| `lister_change_ended` | lister | transactional | The same, to the lister (0291) | yes |
 | `renter_balance_due` | renter | transactional |  | yes |
 | `renter_balance_paid` | renter | transactional |  | yes |
 | `renter_etransfer_declined` | renter | transactional | Finance says an e-Transfer did not work, with the reason and what is still to pay; once in ten minutes for one record | yes |
+| `renter_etransfer_not_found` | renter | transactional | A reported e-Transfer is not in our account after the days in Settings; once for each report. Off until etransfer_chase_on is on | yes |
+| `invoice_sent` | member | transactional | Finance sends an invoice, or presses Send a reminder | yes |
+| `invoice_paid` | member | transactional | An invoice is paid | yes |
+| `lister_statement` | lister | transactional | Finance approves and sends a monthly statement | yes |
 | `renter_payment_corrected` | renter | transactional | Finance took back or moved a recorded payment: what is open again | yes |
 | `renter_late_return_first` | renter | transactional |  | yes |
 | `renter_late_return_final` | renter | transactional |  | yes |

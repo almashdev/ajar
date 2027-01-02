@@ -15,9 +15,9 @@ import { paymentsReady } from '@/integrations/payments';
 /** A store's brand (white-label stores): given by the caller for account emails sent on a store, or found from the
  *  rental for a renter's emails about a rental booked on a store. Never for a lister's or a staff email. */
 const RENTER_CODES = /^(renter_|rent_request_(received|accepted|declined)|rent_offer_ready|rental_|account_)/;
-/** The link of these opens a document by itself, so it is only in the email: the updates on an account page belong to whoever
- *  registered the address, who may not have proven it. */
-const PRIVATE_LINK = /^document_/;
+/** The link of these opens a document by itself, or proves who reads the inbox, so it is only in the email: the updates on an account
+ *  page belong to whoever registered the address, who may not have proven it. */
+const PRIVATE_LINK = /^(document_|call_|account_email_confirm$)/;
 async function mailBrand(code: string, data: Record<string, unknown>): Promise<MailBrand | null> {
   if (data._brand && typeof data._brand === 'object') return data._brand as MailBrand;
   if (!RENTER_CODES.test(code) || data.role === 'lister' || code.startsWith('account_')) return null;
@@ -34,7 +34,9 @@ export async function sendEmail(code: string, to: string | string[] | null | und
     const data = await facts(code, given);
     const brand = await mailBrand(code, data);
     const r = renderEmail(code, data, brand?.origin ?? appUrl(), brand, await mailAddress());
-    const q = await api<{ queued?: number; digest?: number }>('notify', { rows: list.map((addr) => ({ from_name: brand?.name ?? null, to: addr, subject: r.subject, html: r.html, text: r.text, category: r.category, unsubscribe_url: r.unsubscribe_url, code, note: r.note, link: PRIVATE_LINK.test(code) ? null : r.link, sms: r.sms })) });
+    // a rental email carries a calendar invite when its days or its state changed (app.rental_invite): the database decides
+    const rental = rentalId(data), invite = rental ? { request_id: rental, request_url: `${brand?.origin ?? appUrl()}/account/requests/${rental}` } : {};
+    const q = await api<{ queued?: number; digest?: number }>('notify', { rows: list.map((addr) => ({ from_name: brand?.name ?? null, to: addr, subject: r.subject, html: r.html, text: r.text, category: r.category, unsubscribe_url: r.unsubscribe_url, code, note: r.note, link: PRIVATE_LINK.test(code) ? null : r.link, sms: r.sms, ...invite })) });
     return !!(q.queued || q.digest);
   } catch (e) { console.error(`email ${code} was not queued: ${e instanceof Error ? e.name : 'error'}`); return false; }
 }

@@ -42,7 +42,7 @@ sort: 12
 ## Rent an item {#rent}
 1. Open a listing and choose the days (or the hours, when the lister rents by the hour). One tap on **Tomorrow**, **This weekend**, **Next weekend** or **A week** fills both days. The full price, with the service fee, shows before you send.
 2. Write a message to the lister and press **Send rent request**. On an instant-book listing choose **Book instantly** (accepted at once) or **Request to book** (the lister answers), then press the button with the same words.
-3. When the lister accepts, press **Sign and pay**. Read the rental terms, type your full name, tick the box and press **Sign and continue to payment**. Then pay by card on the same page. A deposit hold may be placed on your card the morning of pickup and is released after the return.
+3. When the lister accepts, press **Sign and pay**. Read the rental terms, type your full name, tick the box and press **Sign and continue to payment**. Then pay on the same page, by Interac e-Transfer or by card, whichever it offers. When you pay by card, a deposit hold may be placed on it the morning of pickup and is released after the return.
 4. If the lister offers other days or another price, press **Accept the offer** or **Decline**. The lister can change the offer while it waits: you get an email, and only the last offer counts. We remind you before an offer runs out. A request that ended without a rental has **Ask again**.
 5. On the day, press **Mark as picked up**. After the rental, leave a review and press **Send my review**.
 6. When your days are taken, the form shows **The nearest available days**: press one to choose it. Under **Available on your days** you find similar items that are available.
@@ -57,7 +57,17 @@ sort: 12
 4. Open **My payouts** and add your Canadian bank account under **Payout account**. We keep the number encrypted. Our team checks the account with you; until then we pay you by e-Transfer.
 5. Not sure what to ask? Open **Suggest a price**, write what the item costs new and press **Show a price**. You get a price for a day, a week and a month to start from; you decide.
 6. To list a similar item, open a listing and press **Copy this listing**. To add many at once, open **Add many items** and choose a spreadsheet or your photos: each one becomes a draft you check and publish.
-7. Your listing shows your commission rate. **My payouts** lists every paid rental with the rental price, the Ajar commission and what you keep. Press **Download my statement (spreadsheet)** for your records. **My earnings** shows each month and has a year summary to download for your taxes.
+7. Your listing shows your commission rate. **My payouts** lists every paid rental with the rental price, the Ajar commission and what you keep. Press **Download my statement (spreadsheet)** for your records. **My earnings** shows each month and has a year summary to download for your taxes. **My statements** has the monthly statements our team sent you: what you earned, what we paid out and what is still open.
+
+## Change a booked rental {#change}
+> blurb: Ask for other days, and answer when somebody asks you.
+
+1. Open the rental and press **Ask for other days**. A lister can also ask for another price. Fill the days and press **See the new price**.
+2. Write why, if you like, and press **Ask the lister** or **Ask the renter**. They get an email. Until they answer, the rental stays as it is.
+3. Somebody asks you? The email opens the change on your rental. You see the days and the money before and after. Press **Yes, change it** or **No, keep it as it is**.
+4. Each ask has a time to answer, and the page shows it. When it passes, nothing changes and both of you are told. You can press **Take it back** while it waits.
+5. A higher price shows under **Still to pay**. Nothing is charged by itself. For a lower one, our team checks the refund before it is sent.
+6. Only more days at the end? Use **Keep it longer**.
 
 ## Cancel a rental {#cancel}
 > blurb: What comes back and when.
@@ -73,6 +83,22 @@ sort: 12
 1. Every rental has one short agreement: Ajar's terms for both sides and the lister's own terms as they were when the renter signed.
 2. The renter signs on the pay page. A signed copy, with its certificate, is emailed to both sides.
 3. Open the rental and press **Download the signed copy** any time.
+
+## Sign-in addresses {#emails}
+> blurb: Change your email, or join two accounts.
+
+1. Open **Sign-in addresses** in your account and enter the other address. We send a link to it.
+2. Open the link where you are signed in. Press **Sign in with it from now on**, or **Keep it as a second address**.
+3. Does that address have an account of its own? You see what it holds. Press **Join the two accounts** to have everything in one place. It cannot be undone.
+
+> Good to know: after a change your old address goes on signing you in. You can remove it after a week.
+
+## Lister documents {#lister-documents}
+> blurb: Proof that an item is yours, insurance and your terms.
+
+1. Open **Documents** under Lending. Choose what the document is, write its last day when it has one, and add the file.
+2. Our team looks at it. You get an email: it is approved, or it says what to change.
+3. When there are program terms to sign, **Read and sign** is on the same page and on your account.
 
 ## Updates {#updates}
 1. Press **Updates** on **My account**. Every email we send you about rentals, listings and payments is listed there too, newest first.
@@ -94,6 +120,7 @@ sort: 12
 3. **Items to finish** lists what still needs a price or photos. Renters can book a finished item right away.
 4. New requests come by email and as a phone alert. Answer soon: the first yes wins.
 5. **Interest in your items** lists what somebody looked at for a while, or started to request. It never says who.
+6. Did our team make you a lead finder? **Leads you bring** is then at the top: send us a business that agreed to a call, and read there where your fee stands.
 
 ## A listing that gets requests {#complete}
 > blurb: What renters look for before they ask.
@@ -199,7 +226,8 @@ Before a pickup, the rental page and the pickup check say **Good to go** or **No
 
 1. On the day, open the rental and press **Pickup check** (or **Return check**). Scanning the item's label opens the same page.
 2. Take the photos first: each item that says photo needed must have one (the others are optional). Press **Choose photos** to add many from your phone at once, or **Take a photo**. Then mark each item **Fine** or **Not fine** and add a note if needed. Listers: when the item came back before, the pickup check shows the photos of that last return. Press **This is accurate** to use them, or take your own.
-3. Press **Finish the pickup check**. You do not wait for the photos: if some are still being sent, the check finishes by itself when the last one is in, and a line at the bottom of the page says so. When the lister finishes it, the rental shows as out (or returned). Both of you can do your own check, and each can read the other's.
+3. For an item with a serial number, open **Serial number** on the check and read or type it. The page says whether it is the number the lister saved, or the one read at the pickup. A camera that cannot read a barcode says so: type the number then.
+4. Press **Finish the pickup check**. You do not wait for the photos: if some are still being sent, the check finishes by itself when the last one is in, and a line at the bottom of the page says so. When the lister finishes it, the rental shows as out (or returned). Both of you can do your own check, and each can read the other's.
 
 **Back by** on the rental says the day and the time it is due. Listers: set a return time under **Renting options** on the listing. To give a renter more time for free, press **Agree on a later return** on the rental. The renter is emailed, and the late reminders wait for the new time.
 
@@ -232,7 +260,8 @@ Each listing page shows **Your steps to go live**: every step, whose turn it is 
 
 1. Open **Item labels** and press **Print all labels (PDF)**. Stick each label on its item.
 2. At pickup and return, press **Scan a label** (or use the phone's camera app) to open that rental's check.
-3. Open **My checklists** to write your own list for a category: one item per line, and end a line with (photo) to ask for a photo. Choose which list each listing uses: choosing saves it.
+3. An item with a serial number or an IMEI: under **Serial numbers**, choose the item and press **Read it with the camera**, or type it. Check what was read, press **Use**, then **Save the number**. Only you see it there.
+4. Open **My checklists** to write your own list for a category: one item per line, and end a line with (photo) to ask for a photo. Choose which list each listing uses: choosing saves it.
 
 ## Reviews both ways {#reviews}
 > blurb: Renters rate the item; listers rate the renter.
@@ -330,6 +359,8 @@ Each listing page shows **Your steps to go live**: every step, whose turn it is 
 1. Open **My calendar**.
 2. Choose days and press **Block these days**, or set the days you are closed and press **Add closed days**.
 3. **Unblock** frees blocked days again.
+4. The email that confirms a rental carries an invite for your own calendar. When the days change, or the rental is cancelled, the email about it updates your calendar or takes the event off. In some calendars you open the attached file first.
+5. The pages of your account update by themselves while you look at them. While you fill in a form they wait.
 
 ## If something goes wrong {#problems}
 > kind: reference
@@ -353,7 +384,7 @@ Each listing page shows **Your steps to go live**: every step, whose turn it is 
 > blurb: Buy instead of rent, with a return window on regular sales.
 
 1. Some listings show **For sale** or **Also for sale** with a price to buy. Clearance items show the old price too. You can also open **Buy from listers** at the bottom of any page.
-2. Press **Buy**, choose how many and pay by card on Ajar. The seller is told at once.
+2. Press **Buy**, choose how many and pay on Ajar. The seller is told at once.
 3. Agree the pickup or shipping in the messages on **My orders**. Phone numbers and emails stay private.
 4. The seller hands it over within the handover days. If they do not, you can cancel for a full refund.
 5. Not right? On a regular sale, press **Ask to return it** within the return window after handover. You get a full refund once the seller confirms it came back. Clearance items are final sale.

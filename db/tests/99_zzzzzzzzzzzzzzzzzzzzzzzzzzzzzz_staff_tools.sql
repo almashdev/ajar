@@ -56,7 +56,7 @@ select test.ok('both are emailed, as the team', jsonb_array_length(:'sent'::json
 select test.ok('each at their own address', :'sent'::jsonb -> 'notices' @> '[{"to": ["stl@example.test"], "data": {"role": "lister"}}, {"to": ["str@example.test"], "data": {"role": "renter"}}]');
 select test.ok('contact details are hidden in the thread and in the email', (select body from app.rent_request_message where request_id = :'q' and from_role = 'staff') = 'Nine works. Write to [hidden] or [hidden].' and :'sent' not like '%sam@%' and :'sent' not like '%0100%');
 select test.ok('the renter reads it from the team, with no name of the staff member', (app.api('request_view', jsonb_build_object('account_id', :'r', 'id', :'q')))::text like '%Nine works.%' and (app.api('request_view', jsonb_build_object('account_id', :'r', 'id', :'q')))::text not like '%St Support%');
-select test.eq('the inbox no longer asks for a reply', (select (e ->> 'needs_reply')::boolean from jsonb_array_elements(app.door(:'ts', 'aal2', 'staff_read', 'inbox')) e where e ->> 'id' = :'q'), false);
+select test.eq('the inbox no longer asks for a reply', (select (e ->> 'needs_reply')::boolean from jsonb_array_elements(app.door(:'ts', 'aal2', 'staff_read', 'messages')) e where e ->> 'id' = :'q'), false);
 select test.eq('the feed still has the first note of the renter', (select app.order_row(q) ->> 'message' from app.rent_request q where id = :'q'), 'Can I have it by nine?');
 select app.door(:'ts', 'aal2', 'staff_do', 'request_message', jsonb_build_object('id', :'q', 'text', 'Trust and safety writes too.'));
 

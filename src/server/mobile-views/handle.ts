@@ -59,6 +59,7 @@ async function body(req: Request): Promise<Record<string, unknown>> {
   return v && typeof v === 'object' && !Array.isArray(v) ? (v as Record<string, unknown>) : {};
 }
 
+const LIVE = /^\/account(\/(updates|leads|orders|payouts|requests\/[^/]+))?$/;
 const signIn = () => new ApiRefusal('auth', 'Sign in to continue.', 401);
 
 async function answer(req: Request, url: URL, segments: string[], call: AppCall): Promise<unknown> {
@@ -112,7 +113,9 @@ async function answer(req: Request, url: URL, segments: string[], call: AppCall)
   if (req.method === 'GET') {
     // the page a staff member opened in the app reads the alerts that point at it, as on the website
     if (staff && (auth === 'staff' || auth === 'admin')) await alertSeen(staff.id, [], query.size ? `${path}?${query}` : path);
-    return hit.def.get(ctx);
+    const doc = await hit.def.get(ctx);
+    // the pages of a member that change by themselves are read again while they are open, as on the website (0294)
+    return auth === 'member' && LIVE.test(path) ? { live: 30, ...doc } : doc;
   }
   const fn = act && hit.def.acts && Object.hasOwn(hit.def.acts, act) ? hit.def.acts[act] : null;
   if (!fn) throw new ApiRefusal('bad_request', 'Unknown action.', 400);

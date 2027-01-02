@@ -22,7 +22,7 @@ You sign in through the Almash hub with your own account. Every staff role uses 
 | Menu item | What it is for |
 | --- | --- |
 | **Today** | What waits for you now, then your to-dos |
-| Rent requests | Every request between a renter and a lister |
+| Rent requests | Every request between a renter and a lister. Marketing sees what is not booked yet, and what they look after |
 | **Which items are available** | Items available on the dates you choose |
 | Listings to review | New and changed listings waiting for a check |
 | Lister profiles | Lister profiles waiting for approval |
@@ -31,6 +31,7 @@ You sign in through the Almash hub with your own account. Every staff role uses 
 | **Sponsored listings** | Featured and promoted listings, their numbers, ad credit and packages |
 | **Stores** | Listers' own stores, their own domains and plans |
 | **Plans** | Who is on a paid plan, the monthly total, and the lister plans |
+| **Inbox** | Chat, emails, forms and missed calls, one conversation a person |
 | **Unanswered** | Everyone who waits for us, the longest wait first |
 | **Live chat** | Visitors who write on the website, for Support |
 | **Messages** | What renters and listers wrote on a rent request |
@@ -63,6 +64,27 @@ You sign in through the Almash hub with your own account. Every staff role uses 
 4. A visitor who left the page and gave an email gets your answer by email.
 
 > Good to know: a name or a rental number in a chat is only what the visitor typed. Ask them to sign in before you talk about their rental.
+
+## The inbox {#inbox}
+> blurb: Every conversation with a person, in one place.
+
+1. Open **Inbox**. Who waits for an answer is first, then the newest. The number beside it in the menu says how many wait.
+2. Tap a conversation. Emails, the website chat, forms and missed calls of that person are in one list, oldest at the top.
+3. Write your answer and press **Send**. It goes out the way they wrote. When there is more than one way, choose **Chat** or **Email** first. Their reply comes back to the same conversation.
+4. **Take it** shows the others that you have it. A lead in it is then yours under **Leads** too. **Give back** frees both. Press **No answer needed** when there is nothing to say: nobody is reminded of it, and when they write again, they wait again.
+5. A typed address proves nothing. When it is the address of a member you read **Is this** and their name. Press **Yes, link** only when you are sure, or **Not them**. Linking sends nothing and can be undone under **Linked conversations**.
+6. To write first, open the member in Accounts or a rent request and press the button with their email address. **History** on the account lists messages, rentals, updates and site visits, newest first.
+
+### An email that was set aside
+Newsletters, receipts, sign-in codes and sales emails need no answer. They wait for nobody.
+
+1. Support and Admin: open **Leads**, then **Set aside**. Each email shows why it is there.
+2. When it is a customer, press **This is a customer**. The email becomes a lead, the sender gets our usual answer, and it stands in the inbox. This works once.
+3. The words and the subject of a sign-in code or of the bank are not shown there.
+
+Support and Admin see every conversation. Trust and Safety sees those of members and answers by email. A chat that waits stays for Support. Finance reads those of members with money in a rental or a sale. Marketing sees its own leads.
+
+> Good to know: what renters and listers write to each other is not in the inbox. It is under **Messages** and on the rent request.
 
 ## Find, filter and sort a list {#lists}
 > blurb: The tools above each list, and the sort that stays yours.
@@ -115,6 +137,24 @@ A list with 8 rows or more has tools above it.
 4. When one side writes or texts "I'm here", or calls twice, and nobody answers, Trust and Safety gets an alert every 10 minutes and the other side is told on their phone. Call both. It stops when somebody answers.
 5. A pickup or a return that nobody recorded: the lister is asked once a day for two days, then you get a To do. Ask the lister what happened, then mark it on the request.
 
+### Make a quote
+1. Open the request and press **Make a quote**. Support, Trust and Safety and Marketing have it.
+2. Fill what you know: the days, a price for the whole rental, a message, and who agreed for the lister. Press **See the quote**.
+3. You see what the renter gets, line by line, and what is still missing. Missing something? Press **Save as a draft** and finish it later.
+4. Press **Send the quote**. The renter gets the offer by email, and the lister is told.
+
+### Ask for a yes, extra days and the money
+1. **Change the days or the price** changes a rental at once. Use it when both sides agreed already.
+2. Not agreed yet? Press **Ask for a yes first** and choose who has to say yes. They answer on their rental page. Nobody answers, or the answer is no: Support gets a to do.
+3. **Add days for the renter** asks for extra days for a renter who calls. The renter pays for them on their own page.
+4. **Ask the renter to pay** emails what is still to pay, with the button. It goes at most once a day.
+
+### Put a step right
+1. A pickup or a return was written down late or by mistake? Press **Put a step right**. Support and Trust and Safety have it.
+2. Choose what is right, the day and the time, and write why. **It was not picked up yet** and **It is still out** take a step back.
+3. Nobody gets an email, a text or a phone alert. The reason stays with the rental.
+4. A finished rental, or one with a claim on it, cannot be taken back.
+
 :::flow
 Request | The renter asks for dates.
 Answer | The lister accepts, declines or offers other days.
@@ -124,7 +164,7 @@ Returned | The item is back; the hold is released.
 :::
 
 ## Book it now {#book}
-> blurb: For Support and Admin: a renter asks by phone or chat.
+> blurb: For Support, Marketing and Admin: a renter asks by phone or chat.
 
 1. Open **Book it now** and search for the item. Press **Choose**.
 2. Fill the renter's email (their Ajar account), the days, a price for the whole rental if it differs, and why you are booking for them.
@@ -162,9 +202,37 @@ Returned | The item is back; the hold is released.
 11. Open **An e-Transfer did not work** when the bank sent one back. Write the reference and what went wrong. The customer gets an email with your words, the amount and how to pay.
 12. Open **Put a recorded payment right** to take a payment back, to move it to the right record, or to correct its bank reference. No money moves. The amount is open again and the customer gets an email. The lister is not paid for that rental until it is in: a payout that waits is put on hold, and for one that was sent you get a to do.
 13. **Payments taken back** keeps every correction with its reason. When it is paid again, lift the hold on the payout. When it will never come, press **Let it go** and write why: the charge, the month or the rest after a price change is dropped. When the lister was to be paid out of it, the same line then asks you: press **Pay the lister** and we carry it, or **No share for the lister** and it comes off their payout. Their payout waits for your answer.
-14. An e-Transfer that is in a bank email is not recorded a second time by hand. Tick **Record it anyway** only when it is another one.
+14. For cash, a cheque, a bank transfer or one payment for several rentals, open **Record cash, a cheque, a bank transfer or a split payment**. Use one line for each rental or invoice, with exactly what is open on it. All lines are recorded, or none.
+15. When a customer says an e-Transfer was sent and it is not here after two days, you get a to do. Look in the bank once more, then open **An e-Transfer did not work**. An Admin can let Ajar ask the customer first, in Settings under Payments.
+16. An e-Transfer that is in a bank email is not recorded a second time by hand. Tick **Record it anyway** only when it is another one.
 
 > Important: a refund cannot be taken back. Check the request and its messages first.
+
+## Invoices {#invoices}
+> blurb: For Finance: a bill to any person or company.
+
+1. Open **Invoices** and press **Write an invoice**. Fill in who it is for, one line for each thing, the tax and the day to pay by, then press **Save the draft**.
+2. Read it as the customer will, then press **Send it**. They get an email with a link to read, print and pay it. No account is needed.
+3. Paid by card or from a bank email it is marked as paid by itself. Paid in another way: record it on **Money** with the invoice number.
+4. A late invoice becomes a to do. Press **Send a reminder**: nobody is reminded by itself.
+5. A sent invoice is not changed. Open **Cancel this invoice**, write why, and write a new one.
+
+## Lister statements {#statements}
+> blurb: For Finance: what each lister earned and got in a month.
+
+1. Open **Lister statements**, choose the month and press **Draft the statements**. Each rental, sale, tip, fee and payout is on one statement only. What changed after a statement was sent is on the next one.
+2. Open a draft and check it. **Not collected yet** shows what the customer has not paid: it is not in the total. Add a note if the lister needs one.
+3. Press **Approve and send**, or send all drafts of a month at once. The lister gets an email and finds it under **My statements**. No money moves.
+4. A month waits until the month before it is sent.
+5. **Pay these by hand** lists late charges and extra days that came in after the lister was paid out. Pay the lister at the bank, then press **I paid it** with the day and the reference. It is a record only, and it is on their next statement.
+
+## Expenses {#expenses}
+> blurb: For Finance: what Ajar spends, with receipts.
+
+1. Open **Expenses**, press **Add an expense**, and choose who paid. Then add a photo or PDF of the receipt. It goes to the books by itself.
+2. A team member paid: send them the money, then open the expense and press **It is paid back**. Another person does this for your own expenses.
+3. Add each subscription once. When it is paid, press **Record this payment**, and add the receipt.
+4. Each month you get a to do with the receipts, subscriptions and paybacks that are missing. Compare the list with the bank account.
 
 ## Deposits {#deposits}
 > blurb: Holds on renters' cards.
@@ -216,6 +284,29 @@ Listers pay to put a listing first in its category (featured) or in the Sponsore
 2. Open the account to see its listings and rent requests.
 3. For a serious breach of the rules, press **Suspend account**. The member is signed out at once. **Lift the suspension** gives access back. To write to somebody only by hand, press **Only a person writes to them** and say why: reminders, news, texts, phone alerts and our agents stop. Sign-in, money, request and booking notices still go.
 4. Members can block each other. They no longer get requests, offers or messages from each other, and the other person is not told. A rental that is already booked goes on: pass on what each side needs to know, and do not say that someone was blocked.
+
+## Phone numbers of customers {#numbers}
+> blurb: Who sees a whole number, and how to call.
+
+1. Support, Trust and Safety and Admin see the whole number. Finance and Marketing see its last two digits.
+2. Press **Call** to call on the shared line. You do not need to see the number for that.
+3. When you need the number itself, press **Show the number**. It is in the log with your name.
+
+## Lister documents {#lister-documents}
+> blurb: For Support and Trust and Safety.
+
+1. Open **Lister documents**. Who waits comes first. Press **Open the file** and check that it is readable, in the name of the lister and still good.
+2. Write the last day it is good for and press **Approve**. Insurance always has a last day.
+3. To ask for a change, open **Send back**, write what to change and press **Send it back**. The lister gets your words by email.
+
+## Supplier quotes {#supplier-quotes}
+> blurb: For Support and Marketing: prices side by side.
+
+1. Open **Supplier quotes**, or press **Ask suppliers for a price** on a lead.
+2. Add what you need, then the answer of each supplier. You can paste an email or add a PDF: check what was read, then confirm it.
+3. The prices stand side by side. **Do next** lists the steps that are due and the answers that are late.
+
+> Good to know: nothing is sent to a supplier from here.
 
 ## Data checks {#data-checks}
 > blurb: Accounts with a detail that is missing or wrong.
@@ -351,6 +442,10 @@ Listers pay to put a listing first in its category (featured) or in the Sponsore
 10. **Gone quiet** lists people we wrote to who have been silent for two days or more. Read the list and the email, then press **Ask them all**. Each person is asked once. Who wrote, called, texted or used the chat since is not on it.
 11. Press **Dashboard** at the top of Leads to see where leads come from and what became of them: today, 7, 30 or 90 days, or all time. Admin, Support and Marketing have it. It also shows how often the phone box was shown, answered, skipped and closed.
 12. Narrow the list by how they came in, whose it is, age and order, or search by name, phone, email or page. Marketing sees only its own leads.
+13. **Call first.** When a person left a number and no message, take the lead, call, and save what came of it. Then you can write. Who wrote to us is answered at once. While a colleague has a lead of somebody who did not write, ask them first.
+14. A person who left only a phone number comes back as a To do after 1, 2 and 4 days when nobody picked up. After four tries we stop.
+15. **Booked calls** lists the calls people booked with us. Ten minutes before one, you get a To do. Support and Admin write the hours there.
+16. **Your turn** (Marketing) shows a lead that waits for you. Take it before the time is over, then the next person is asked too.
 
 ## Alerts and reports {#alerts}
 1. Open Alerts. Press **Mark read** on one or **Mark all as read**.
@@ -435,6 +530,14 @@ The agent of your role answers people who wait, works some to-dos and checks a s
 1. A renter can pay several accepted rentals, from different listers, in one checkout. The rental page shows the cart number (AJC-) it was paid in.
 2. Each rental is still its own booking: refunds, deposit holds, claims and payouts work per rental as usual.
 3. If a rental was cancelled while the cart link was open, its share is refunded automatically when the cart is paid.
+
+## Lead finders {#finders}
+> blurb: Members who bring us businesses, for a fixed fee.
+
+1. An Admin opens **Lead finders**, types the email address of a member and the fee, and presses **Add a lead finder**.
+2. The member brings businesses under **Leads you bring** in their account. Each one becomes a lead. A business we were in contact with already earns no fee.
+3. When the lead is won, Finance gets a To do with the fee. Send the money the usual way, then press **I paid it**. This page sends no money.
+4. No fee after all? Open **No fee** and say why. The member reads it.
 
 ## Accounting {#accounting}
 > blurb: Ajar's own books: reports, manual entries and closing a month.
@@ -549,6 +652,7 @@ The agent of your role answers people who wait, works some to-dos and checks a s
 4. Reward points (Settings): 1 point for each dollar of a finished rental, 500 points become $5 of wallet credit.
 5. Tips go to the lister in full: no fee, no commission, no tax. A tip at checkout is part of the rental's total; a tip after the rental is its own payment (AJT- numbers). The ledger holds tips in 2200 and moves them to the lister's payable (2000) when the rental closes, journal kind tip.
 6. New categories: Equipment hire, Vehicles and trailers (Admin approves listings), Boats and watercraft (Admin approves listings), Small stays and Chauffeurs (Admin approves listings), Adventure and sports, each with filters.
+7. **Email everybody** (Marketing and Admin) writes one email to everybody who agreed to news and offers. It shows how many people that is. Write it, choose the day, then press **Ask for approval**. A colleague from Marketing or an Admin approves it. It goes out on its day from 10 a.m. **Stop it** works until the last one has gone.
 
 ## Check-in visits and lister onboarding {#checkins}
 > blurb: Monthly check-in visits on long rentals, and every listing on its way to going live.

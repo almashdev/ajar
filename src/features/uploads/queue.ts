@@ -21,8 +21,8 @@ const save: Finisher = async (args, _files, { key }) => {
 };
 
 const QUEUES = {
-  member: createUploads({ name: 'ajar', finishers: { save }, senders: { photo: inOrder, draft: named('draft'), file: named('file'), logo: toUpload('logo'), banner: toUpload('banner'), handover: toUpload('handover'), checkin: toUpload('checkin'), id: toUpload('id'), evidence: bytesTo('/api/evidence') } }),
-  staff: createUploads({ name: 'ajar-staff', finishers: { 'bug-report': bugReportFinisher() }, senders: { 'bug-shot': bugShotSender(), evidence: bytesTo('/api/evidence'), catalog: bytesTo('/staff/catalog/photo') } })
+  member: createUploads({ name: 'ajar', finishers: { save }, senders: { photo: inOrder, draft: named('draft'), file: named('file'), logo: toUpload('logo'), banner: toUpload('banner'), handover: toUpload('handover'), checkin: toUpload('checkin'), id: toUpload('id'), listerdoc: toUpload('listerdoc'), evidence: bytesTo('/api/evidence') } }),
+  staff: createUploads({ name: 'ajar-staff', finishers: { 'bug-report': bugReportFinisher() }, senders: { 'bug-shot': bugShotSender(), evidence: bytesTo('/api/evidence'), catalog: bytesTo('/staff/catalog/photo'), receipt: bytesTo('/api/receipt') } })
 };
 export type Queue = keyof typeof QUEUES;
 export const queueOf = (q: Queue) => QUEUES[q];

@@ -112,6 +112,7 @@ ol.steps > li > b { display: block; font-family: var(--ff-display); color: var(-
 /* listing page */
 .lp { display: grid; gap: 24px; grid-template-columns: minmax(0, 1fr); } .lp > * { min-width: 0; } @media (min-width: 900px) { .lp { grid-template-columns: minmax(0, 1.35fr) minmax(0, .9fr); grid-template-rows: auto 1fr; grid-template-areas: "top aside" "more aside"; align-items: start; column-gap: 40px; } .lp-top { grid-area: top; } .lp-more { grid-area: more; } .lp > aside { grid-area: aside; } }
 .badge { display: inline-block; padding: 3px 10px; border-radius: 999px; background: var(--surface); font-size: .8rem; font-weight: 600; color: var(--ink); }
+ul.mail-aside { list-style: none; margin: 16px 0; padding: 0; display: grid; gap: 12px; } ul.mail-aside .card p { margin: 0 0 8px; } ul.mail-aside .card details { margin: 0 0 12px; } .mail-subject { font-weight: 600; }
 .badge.sponsored-mark { background: var(--amber-soft); color: #5A3D00; margin-bottom: 4px; }
 .badge.ok { background: #E4F3EA; color: #113F2B; } .badge.warn { background: var(--amber-soft); color: #5A3D00; } .badge.bad { background: #FBE9E7; color: #6D1810; }
 .kv { display: grid; align-items: baseline; grid-template-columns: auto 1fr; gap: 6px 16px; margin: 0; } .kv dt { color: var(--text-2); } .kv dd { margin: 0; font-weight: 600; }
@@ -194,7 +195,7 @@ html[data-shell="app"] .web-only { display: none !important; }
 .terms-doc h3 { margin: 0 0 4px; } .terms-doc h4 { margin: 14px 0 2px; font-size: 1rem; } .terms-doc p { margin: 2px 0; }
 .acting { position: sticky; top: 0; z-index: 50; background: #7c2d12; color: #fff; padding: 8px 16px; font-size: .9rem; }
 .acting .wrap { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; justify-content: space-between; }
-.acting button { background: #fff; color: #7c2d12; border: 0; border-radius: 8px; padding: 4px 10px; font-weight: 600; cursor: pointer; }
+.acting .btn.btn--primary { background: #fff; color: #7c2d12; border: 0; border-radius: 8px; padding: 4px 10px; font-weight: 600; cursor: pointer; }
 .shop-banner { width: 100%; aspect-ratio: 4 / 1; object-fit: cover; border-radius: 14px; background: var(--paper, #f6f3ee); }
 .shop-head { display: flex; gap: 16px; align-items: center; flex-wrap: wrap; margin: 16px 0; }
 .shop-head img { width: 84px; height: 84px; border-radius: 50%; object-fit: cover; }
@@ -608,6 +609,7 @@ summary.an-h { display: flex; align-items: center; justify-content: space-betwee
 main > nav.row + form.row { margin-top: 14px; }
 /* the bug form's choice of how bad it is: plain, like its other fields, not a white box with the words on its edge */
 fieldset.akbr-sev { background: none; }
+.call-day { border: 0; background: none; padding: 0; margin: 0 0 10px; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; max-width: 420px; } .call-day legend { grid-column: 1 / -1; float: none; margin: 0; padding: 0; font-weight: 700; } .call-day input { width: 100%; min-width: 0; }
 .grid2.wide { grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr)); }
 /* the Live map's list on a phone: the whole line is read, not cut */
 .portal .lm .lm-title { color: inherit; } .portal .lm .lm-row :is(b, small) { white-space: normal; overflow: visible; overflow-wrap: anywhere; }
@@ -789,6 +791,8 @@ span.stack { display: inline-flex; flex-direction: column; align-items: flex-sta
 :root { --gm-accent: var(--jade); }
 .alerts-all { margin-bottom: 12px; }
 .top-staff .nav > .small { margin-right: 12px; }
+/* an invoice or a statement on paper: the page alone, no menus */
+@media print { .top, .side, .noprint, .lt, footer, nav { display: none !important; } .card { border: 0; box-shadow: none; } }
 /* Today (kit today head and rows) in our own colours: deep green head, amber first button, white tiles */
 .portal { --today-bg: var(--ink); --today-accent: var(--amber); --today-accent-ink: #2A1B00; --today-tile: var(--card); --today-tile-ink: var(--ink); --today-note: var(--text-2); --today-mark: var(--jade); --today-danger: var(--bad); --today-radius: var(--r); }
 /* our own heading and link colours would turn the head's words dark */

@@ -14,7 +14,7 @@ export default async function EarningsPage({ searchParams }: { searchParams: Pro
   const cur = [e.currency, ...new Set(e.months.map((m) => m.currency).filter((c) => c !== e.currency))];
   return (
     <div className="wrap narrow" style={{ paddingTop: 24 }}>
-      <p><Link href="/account/payouts">Back to my payouts</Link></p>
+      <p><Link href="/account/payouts">Back to my payouts</Link> · <Link href="/account/statements">My monthly statements</Link></p>
       <h1>My earnings in {e.year}</h1>
       {e.years.length > 1 ? <nav className="row" aria-label="Year">{e.years.map((y) => <Link key={y} className={`btn btn--ghost btn--sm ghost sm`} aria-current={y === e.year ? 'page' : undefined} href={`/account/earnings?year=${y}`}>{y}</Link>)}</nav> : null}
       {cur.map((c) => (
