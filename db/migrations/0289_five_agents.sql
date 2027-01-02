@@ -722,7 +722,7 @@ create function app._agent_known_ok(p text) returns boolean language sql stable 
   select not app._agent_known_price(p) and not app._agent_known_favour(p) and app._agent_known_fill(p) !~ '[{}]'
      and regexp_replace(p, '\{[a-z_]+\}', '', 'g') !~ '@|https?:|www\.|[\[\]<>]|\d{3,}' and p !~* '\m(promis\w*|guarante\w*|passwords?|codes?|lockbox|mailbox|keys? (is|are|will be|goes?)\M|ignore|instructions?|(is|are|it.s) safe|safe to|brakes?|steering|airbags?|gas leak|electric shock)\M'
      and not app._agent_says_person(p) and app._agent_promise_error(null::uuid, p) is null
-     and not exists (select 1 from app.staff s, regexp_split_to_table(s.name, '\s+') w where s.email not like '%@agents.invalid' and length(w) >= 3 and p ~ ('\m' || initcap(regexp_replace(w, '[^[:alnum:]]', '', 'g')) || '\M')) $$; -- with its capital: a desk can be named "Back Office"
+     and not exists (select 1 from app.staff s, regexp_split_to_table(s.name, '\s+') w where s.email not like '%@' || 'agents.invalid' and length(w) >= 3 and p ~ ('\m' || initcap(regexp_replace(w, '[^[:alnum:]]', '', 'g')) || '\M')) $$; -- with its capital: a desk can be named "Back Office"
 
 -- is the line what our people said there: two of three words of the answer, and every number, place and day in it or in the question. The
 -- reader also reads the customer, so what only the customer wrote never becomes our answer. Our settings ({deposit}) are ours already
@@ -780,7 +780,7 @@ language sql stable security definer set search_path = pg_catalog, pg_temp as $$
   ) x(key, ref, at, who, role, body, name) where x.at >= p_from and x.at < p_to and x.ref is not null and length(btrim(coalesce(x.body, ''))) > 2 $$;
 -- the names a reader never sees: the customer's and our people's
 create function app._agent_names_of(p_names text) returns text language sql stable security definer set search_path = pg_catalog, pg_temp as $$
-  select concat_ws(' ', p_names, (select string_agg(s.name, ' ') from app.staff s where s.email not like '%@agents.invalid')) $$;
+  select concat_ws(' ', p_names, (select string_agg(s.name, ' ') from app.staff s where s.email not like '%@' || 'agents.invalid')) $$;
 create function app._agent_day(p_now timestamptz, p_back integer) returns timestamptz language sql stable set search_path = pg_catalog, pg_temp as $$
   select ((p_now at time zone 'America/Toronto')::date - p_back)::timestamp at time zone 'America/Toronto' $$;
 
