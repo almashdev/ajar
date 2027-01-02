@@ -55,7 +55,7 @@ test('a document of a lister is sent back, sent again and approved', async ({ pa
   const send = async (until: string) => {
     await page.goto('/account/lister-documents');
     await page.getByLabel('What the document is').selectOption('insurance');
-    if (until) await page.getByLabel(/Last day it is good for/).fill(until);
+    if (until) await page.getByRole('textbox', { name: /Last day it is good for/ }).fill(until);
     await expect(page.getByTestId('lister-doc').getByRole('button', { name: 'Choose a file' })).toBeEnabled();
     await page.getByTestId('lister-doc-input').setInputFiles({ name: 'paper.pdf', mimeType: 'application/pdf', buffer: pdf });
     await expect(page.getByTestId('lister-docs').getByText('Waiting for a look')).toBeVisible();

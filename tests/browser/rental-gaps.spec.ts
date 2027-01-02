@@ -47,7 +47,7 @@ test('the lister asks for other days and the renter says yes', async ({ page, co
   await page.goto(`/account/requests/${r.id}`);
   const part = page.getByTestId('change');
   await part.getByText('Ask for other days or another price').click();
-  await part.getByLabel('Last day').fill(day((phone() ? 60 : 70) + 3));
+  await part.getByRole('textbox', { name: 'Last day' }).fill(day((phone() ? 60 : 70) + 3));
   await part.getByRole('button', { name: 'See the new price' }).click();
   await expect(page.getByTestId('change-price')).toContainText('you would keep');
   await pageIsSound(page);

@@ -20,8 +20,8 @@ test('a changed offer, a dearer price after payment and a cheaper one', async ({
   const R = await as(browser, viewport, S.renter), L = await as(browser, viewport, S.lister), A = await as(browser, viewport);
   await R.goto(`${S.base}/listing/${S.listings[0]!.slug}`);
   const form = R.getByTestId('request-form');
-  await form.getByLabel(/first day/i).fill(day(from));
-  await form.getByLabel(/last day/i).fill(day(from + 2));
+  await form.getByRole('textbox', { name: /first day/i }).fill(day(from));
+  await form.getByRole('textbox', { name: /last day/i }).fill(day(from + 2));
   await form.getByLabel(/message/i).fill('For a weekend project.');
   await form.getByRole('button', { name: 'Send rent request' }).click();
   await expect(R).toHaveURL(/\/account\/requests\//);

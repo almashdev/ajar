@@ -72,6 +72,11 @@ export const STAFF_NOTES: StaffNote[] = [
     items: [
       'To do: when a staff page opened slowly yesterday, you get one to do with the three slowest pages. Change what counts as slow in Settings, under Health.'
     ] },
+  { release: 'p2027-01-02-today-screen', date: '2027-01-02', summary: 'A new Today screen, and one calendar for days.',
+    items: [
+      'Today: the greeting shows how many things need you, with your most used pages and the figures right under it. Press a line to open it.',
+      'Days on the site and in your account are picked from one calendar. You can still type a day as 2027-01-18.'
+    ] },
   { release: 'p2027-01-02-hottest-leads', date: '2027-01-02', summary: 'Leads come hottest first, with the reason.', roles: ['admin', 'support', 'marketing'],
     items: ['Leads: the person to contact now is at the top, and the line under the name says why. Choose Newest first under Order for the old order. It works on the website and in the app.'] },
   { release: 'p2027-01-02-team-message', date: '2027-01-02', summary: 'Answer inside a renter and lister conversation.', roles: ['admin', 'support', 'trust_safety'],

@@ -39,12 +39,12 @@ test('a renter picks a kind and days, and lands on the item we picked with the d
   await page.goto('/pick');
   await sound(page);
   await page.getByTestId('kinds').getByRole('link', { name: /Party tent/ }).click();
-  await page.getByLabel('First day').fill(day(20)); await page.getByLabel('Last day').fill(day(21));
+  await page.getByRole('textbox', { name: 'First day' }).fill(day(20)); await page.getByRole('textbox', { name: 'Last day' }).fill(day(21));
   await sound(page);
   await page.getByRole('button', { name: 'Show me the pick' }).click();
   await expect(page).toHaveURL(/\/(request|listing)\/.*pick=party_tent/);
   await expect(page.getByTestId('picked')).toContainText('Our pick');
-  await expect(page.getByLabel('First day')).toHaveValue(day(20));
+  await expect(page.locator('input[name=start]')).toHaveValue(day(20));
   await sound(page);
   if (process.env.PICK_SHOTS) for (const [n, u] of [['home', '/'], ['pick', '/pick'], ['kind', '/pick?kind=party_tent'], ['picked', page.url()]] as const) { await page.goto(u); await page.screenshot({ path: `${process.env.PICK_SHOTS}/aj-${n}-${page.viewportSize()!.width}.png` }); }
 });
@@ -202,8 +202,8 @@ test('asking as a guest: the whole request on Ajar, Support gets the To do, the 
   await expect(page).toHaveURL(/\/request\//);
   await sound(page);
   expect(await page.locator('main a[href^="tel:"], main a[href^="mailto:"]').count(), 'no way to reach the shop').toBe(0);
-  await page.getByLabel('First day').fill(day(20));
-  await page.getByLabel('Last day').fill(day(22));
+  await page.getByRole('textbox', { name: 'First day' }).fill(day(20));
+  await page.getByRole('textbox', { name: 'Last day' }).fill(day(22));
   await expect(page.getByLabel('First name')).toBeHidden();
   await page.getByRole('button', { name: 'Continue' }).click();
   await page.getByLabel(/^Note/).fill('Two tents for forty people');
@@ -262,8 +262,8 @@ test('wanted: a guest asks, a lister nearby sees it without a name and lists it,
   await sound(page);
   await f.getByLabel('What do you need?').fill(what);
   await f.getByLabel('Where?').selectOption('toronto');
-  await f.getByLabel('First day').fill(day(30));
-  await expect(f.getByLabel('Last day')).toHaveValue(day(30));
+  await f.getByRole('textbox', { name: 'First day' }).fill(day(30));
+  await expect(f.locator('input[name=end]')).toHaveValue(day(30));
   await f.getByLabel(/Most you want to pay/).fill('40');
   await f.getByLabel('Your email').fill(email);
   await f.getByRole('button', { name: 'Tell me when one is listed' }).click();

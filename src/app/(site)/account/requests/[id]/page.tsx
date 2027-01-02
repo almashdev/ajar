@@ -1,4 +1,5 @@
 import { Fragment } from 'react';
+import { DateField, DateRangeField } from '@almash/kit/ui/date-field';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { api, said } from '@/lib/db/repo';
@@ -49,7 +50,7 @@ interface Ext { role: 'lister' | 'renter'; on: boolean; end_date: string; back_b
 function OfferForm({ r, price, note, submit }: { r: R; price?: number; note?: string | null; submit: string }) {
   return (
     <Form action={offerRequest} submit={submit} testId="offer-form"><input type="hidden" name="id" value={r.id} />
-      <div className="grid2"><label className="field"><span>First day</span><input type="date" name="start" defaultValue={r.start_date} /></label><label className="field"><span>Last day</span><input type="date" name="end" defaultValue={r.end_date} /></label></div>
+      <div className="grid2"><DateRangeField defaultStart={r.start_date} defaultEnd={r.end_date} /></div>
       <label className="field"><span>Price for the whole rental (CAD, optional)</span><input type="number" name="price" min="1" step="0.50" inputMode="decimal" />{price ? <small>Now {money(price, r.currency)}. Empty keeps the price a day.</small> : null}</label>
       <label className="field"><span>Note to the renter (optional)</span><textarea name="note" maxLength={2000} defaultValue={note ?? ''} /></label></Form>
   );
@@ -156,14 +157,14 @@ export default async function RequestPage({ params, searchParams }: { params: Pr
         {ext.late?.length ? <div className="note stack" data-testid="late-offer"><p><strong>It was due back by {endSentence(ext.back_by)}</strong> Need it a little longer? Ask with one tap. {ext.at_once ? 'You pay on this page; nothing is charged by itself.' : 'Nothing is charged until the lister agrees.'}</p>
           <div className="row">{ext.late.map((o) => <Form key={o.end} action={extensionAsk} submit={`Until ${dayRange(o.end, o.end)}: ${money(o.total_cents, o.currency)}`} variant="sm" className="" busyText="Asking"><input type="hidden" name="id" value={r.id} /><input type="hidden" name="end" value={o.end} /></Form>)}</div></div> : null}
         {ext.can_ask ? <Form action={extensionAsk} submit="Ask to extend" busyText="Asking" testId="ext-form"><input type="hidden" name="id" value={r.id} />
-          <label className="field"><span>New last day (now {dayRange(ext.end_date, ext.end_date)})</span><input type="date" name="end" min={ext.end_date} required /></label>
+          <label className="field"><span>New last day (now {dayRange(ext.end_date, ext.end_date)})</span><DateField name="end" min={ext.end_date} required /></label>
           <p className="small muted">{extensionLead(ext.at_once)}</p></Form> : null}
       </section> : null}
       {change && (change.can_ask || change.list.length) ? <ChangePart id={r.id} v={change} ask={ask} price={askPrice} problem={askProblem} closed={!!a.acting} /> : null}
       {v.back?.can_later ? <details className="card act" id="later" data-testid="later"><summary>Agree on a later return</summary>
         <Form action={rentalLater} submit="Save the later return" busyText="Saving" testId="later-form"><input type="hidden" name="id" value={r.id} />
           <p className="small muted">{laterLead(v.back)}</p>
-          <div className="grid2"><label className="field"><span>Back on</span><input type="date" name="day" min={r.end_date} required /></label><label className="field"><span>Back by</span><input type="time" name="time" required /></label></div></Form></details> : null}
+          <div className="grid2"><label className="field"><span>Back on</span><DateField name="day" min={r.end_date} required /></label><label className="field"><span>Back by</span><input type="time" name="time" required /></label></div></Form></details> : null}
       {v.back?.can_report ? <details className="card act" id="problem" data-testid="problem"><summary>Something went wrong with the item</summary>
         <ol className="small">{PROBLEM_STEPS.map((x) => <li key={x}>{x}</li>)}</ol>
         <Form action={rentalProblem} submit="Send to our team" busyText="Sending" testId="problem-form"><input type="hidden" name="id" value={r.id} />

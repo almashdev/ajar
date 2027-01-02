@@ -1,3 +1,4 @@
+import { DateField, DateRangeField } from '@almash/kit/ui/date-field';
 import { Form } from '@/features/forms/Form';
 import { changeAnswer, changePropose } from '@/server/actions/trust';
 import { changeAsk, changeDays, changeLead, changeMoney, changeState, changeWho, changeYes, priceWords, type ChangePrice, type ChangeView } from './change';
@@ -15,7 +16,8 @@ export function ChangePart({ id, v, ask, price, problem, closed }: { id: string;
       {v.can_ask && !closed ? <details className="act" open={asked}><summary className="btn btn--ghost ghost">{changeAsk(v)}</summary>
         <p className="small muted">{changeLead(v)}</p>
         <form className="form" method="get" action={`/account/requests/${id}#change`} data-testid="change-form">
-          {v.hourly ? null : <div className="grid2"><label className="field"><span>First day</span><input type="date" name="cs" defaultValue={ask.start || v.start_date} readOnly={v.out} required /></label><label className="field"><span>Last day</span><input type="date" name="ce" defaultValue={ask.end || v.end_date} required /></label></div>}
+          {v.hourly ? null : <div className="grid2">{v.out ? <><label className="field"><span>First day</span><input name="cs" value={v.start_date} readOnly /></label><label className="field"><span>Last day</span><DateField name="ce" min={v.start_date} defaultValue={ask.end || v.end_date} required /></label></>
+            : <DateRangeField startName="cs" endName="ce" defaultStart={ask.start || v.start_date} defaultEnd={ask.end || v.end_date} required />}</div>}
           {v.role === 'lister' ? <label className="field"><span>Price for the whole rental, before fees (CAD, optional)</span><input type="number" name="cp" min="1" step="0.01" inputMode="decimal" defaultValue={ask.price} /><small>Empty keeps the agreed price a day.</small></label> : null}
           <div><button className="btn btn--ghost ghost">See the new price</button></div></form>
         {problem ? <p className="note bad" role="alert">{problem}</p> : null}

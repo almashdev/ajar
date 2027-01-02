@@ -61,8 +61,8 @@ test('a renter sends a rent request; the lister reads it without the renter cont
   await rp.goto(`${S.base}/listing/${item.slug}`);
   const day = (n: number) => new Date(Date.now() + n * 86400000).toISOString().slice(0, 10);
   const form = rp.getByTestId('request-form');
-  await form.getByLabel(/first day/i).fill(day(20));
-  await form.getByLabel(/last day/i).fill(day(22));
+  await form.getByRole('textbox', { name: /first day/i }).fill(day(20));
+  await form.getByRole('textbox', { name: /last day/i }).fill(day(22));
   await form.getByLabel(/message/i).fill('For the weekend. My number is 416 555 0143.');
   await form.getByRole('button', { name: 'Send rent request' }).click();
   await expect(rp).toHaveURL(/\/account\/requests\//);

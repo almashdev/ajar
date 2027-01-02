@@ -1,3 +1,4 @@
+import { DateRangeField } from '@almash/kit/ui/date-field';
 import Link from 'next/link';
 import { privateMeta } from '@/features/account/AuthShell';
 import { Form } from '@/features/forms/Form';
@@ -24,7 +25,7 @@ function Answers({ x }: { x: Ask }) {
       <details><summary>Suggest a price or other days</summary>
         <Form action={ask ? answerLead : offerRequest} submit="Send my offer" variant="sm" testId="lead-offer"><H v={{ id: x.id, ...(ask ? { action: 'offer' } : {}) }} />
           <label className="field"><span>Price for all the days ($)</span><input name="price" inputMode="decimal" /></label>
-          <div className="grid2"><label className="field"><span>First day</span><input type="date" name="start" defaultValue={x.start_date} /></label><label className="field"><span>Last day</span><input type="date" name="end" defaultValue={x.end_date} /></label></div>
+          <div className="grid2"><DateRangeField defaultStart={x.start_date} defaultEnd={x.end_date} /></div>
           <label className="field"><span>Note to the renter (optional)</span><input name="note" maxLength={2000} /><small>Phone numbers and emails are hidden.</small></label></Form></details>
     </div>
   );
