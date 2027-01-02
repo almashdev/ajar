@@ -24,7 +24,7 @@ How to use this file:
   - [x] ddfd7354 live refresh on an error panel. Proof: src/features/staff/Live.tsx:13 (no refresh while [data-testid="error-panel"] is shown), src/lib/client-error/Recover.tsx:22 (the panel carries it; src/app/error.tsx:7 uses it). Test: src/app/portal-css.test.ts:12.
   - [~] ddfd7354 deploy SES line: STRUCK here. Deploy is the platform's forced command (.github/workflows/ci.yml:61); the SES line is in the platform repo (infra/lib/deploy.sh:181).
   - [x] ee7f4cfc sitemap fails with a reason. Proof: src/lib/sitemap-guard.ts:13 (503, Retry-After, x-ajar-reason, logged), src/app/sitemap.xml/route.ts:11, src/app/sitemap-files/[kind]/[file]/route.ts:9. Test: src/lib/sitemap-guard.test.ts:12.
-  - [x] b7ac4b3f phone tiles 3 a row. Proof: src/app/ajar.css:139 (three a row under 40rem, a lone last tile takes the row). Test: src/app/portal-css.test.ts:5. Account menu part STRUCK: Sign out is a visible button in the staff bar (src/features/staff/ui.tsx:26).
+  - [x] b7ac4b3f phone tiles 3 a row. Proof: the kit's today head (three tiles a row on a phone) and src/app/ajar.css (four go two by two, no lone tile). Test: src/app/portal-css.test.ts:5. Account menu part STRUCK: Sign out is a visible button in the staff bar (src/features/staff/ui.tsx:26).
   - [~] 14892176 top bar direct buttons: STRUCK. The staff top bar (src/features/staff/ui.tsx:26) has no Alerts or Account icons hiding pages; every page is a link in the side menu (src/features/staff/ui.tsx:29).
   - [ ] 2ed6b22f design kit guard: OPEN, waiting. Only on the reference platform's hotfix-design branch, not on its main branch (Dec 20: the commit is not in the main history); port when it merges.
   - [x] 7d669f9e and 088cdae2 usage notices and Cloudflare wording: no usage banners or digests name a provider here. Wording check: no Worker, Cloudflare Email or Resend-limit text in src, emails, scripts, infra or .github (only service-worker code and src/content/deck-updates.json:76 'no Cloudflare Workers'). Test: GAP (a grep, no code).
@@ -483,3 +483,12 @@ How to use this file:
 - Owner: "we need a feature across all Almash builds ... to have a book or purchase by category. So, for example, for Zillions, it would be t-shirt, and you can just pick the cheapest t-shirt. We'll pick it for you."
 - Rule: a renter picks a kind of thing and the days, near the town they chose, and lands on the item with the lowest price a day that fits, the whole thing and never a part, a service or a game for it (Jan 1: "Ladder" had picked a ladder frame), with the days filled in. The price shows before they send. The request stays the same short request (REQ-052). If the item has to change, the next one is of the same kind, and a dearer one only after the renter says yes. A kind with nothing near says so, and Support gets one To do. Cars are picked on the cars page.
 - Done when: live on the website and in the app, a kind opens our pick with its price and days filled in, a request from it is passed on only to the same kind, and a kind with nothing says so.
+
+### REQ-054 A Today screen and staff lists as good as the reference platform's (platform REQ-159)
+- Status: in progress
+- Proof: src/app/staff/page.tsx (kit today head, rows for the queues and to-dos), src/app/ajar.css (our colours). Still to do: publish it and look at the live site; put the kit version with the today head on main.
+- Test: tests/browser/desks.spec.ts, src/app/portal-css.test.ts
+- Asked: Jan 2 2027 (owner)
+- Owner: "The Karma Cars app and website just looks way better than the rest. It seems like they haven't gone through the same level of testing." Approved: "Yes, roll it out"
+- Rule: shared parts go in the kit, Ajar keeps its own name, colours and voice.
+- Done when: every site, portal and app is beside the reference platform on a phone and a computer, and each difference is fixed or has a written reason.

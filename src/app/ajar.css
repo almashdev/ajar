@@ -137,10 +137,6 @@ fieldset { min-width: 0; border: 1px solid var(--line); border-radius: var(--r);
 .side > nav { display: grid; gap: 2px; align-content: start; } @media (min-width: 900px) { .side { min-height: calc(100vh - 61px); min-height: calc(100dvh - 61px); } }
 .side h2 { color: #CFC8B8; font: 600 .75rem var(--ff-text); letter-spacing: .08em; text-transform: uppercase; margin: 14px 10px 6px; width: 100%; }
 .main { padding: 22px 20px 60px; min-width: 0; }
-.statgrid { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); margin: 0 0 20px; padding: 0; list-style: none; }
-/* (CarmaCars b7ac4b3f) a phone shows three Today tiles a row, not one; a lone last tile takes the row */
-@media (max-width: 39.99rem) { .statgrid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; } .statgrid > li:last-child:nth-child(3n+1) { grid-column: 1 / -1; } .stat { padding: 10px 8px; font-size: .8rem; overflow-wrap: break-word; hyphens: none; } .stat b { font-size: 1.4rem; } }
-.stat { display: block; background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 14px; text-decoration: none; } .stat b { display: block; font: 700 1.7rem var(--ff-display); color: var(--ink); } .stat.hot { border-color: var(--amber); background: var(--amber-soft); }
 details.act { display: inline-block; } details.act summary { list-style: none; cursor: pointer; } details.act summary::-webkit-details-marker { display: none; } details.act[open] { display: block; margin-top: 8px; }
 
 /* prize game */
@@ -282,7 +278,7 @@ input, select, textarea { font-size: max(16px, 1rem); }
 @keyframes spin { to { transform: rotate(1turn); } }
 .btn.done-flash { animation: done-flash var(--t-3) var(--ease-out); }
 @keyframes done-flash { 40% { transform: scale(1.05); } }
-a, .chips a, .lcard, .stat { transition: border-color var(--t-2) var(--ease), background-color var(--t-2) var(--ease), box-shadow var(--t-2) var(--ease), transform var(--t-2) var(--ease); }
+a, .chips a, .lcard { transition: border-color var(--t-2) var(--ease), background-color var(--t-2) var(--ease), box-shadow var(--t-2) var(--ease), transform var(--t-2) var(--ease); }
 @media (hover: hover) { .lcard:hover { transform: translateY(-2px); box-shadow: 0 2px 4px rgb(18 50 43 / 0.08), 0 14px 32px rgb(18 50 43 / 0.1); } }
 .lcard:active { transform: scale(.985); }
 /* nested corners: the picture inside a card uses the card radius less its inset */
@@ -335,7 +331,7 @@ html[data-motion="off"] *, html[data-motion="off"] *::before, html[data-motion="
    surface and white cards. States: ok (green), warn (burnt orange), bad (red), info (sky). Every text pairing is AA. */
 a { color: var(--jade); }
 @media (hover: hover) { a:hover { color: var(--jade-2); } }
-.brand, .foot a, .nav a, .tile, .lcard a, .side a, .chips a, .stat { color: inherit; }
+.brand, .foot a, .nav a, .tile, .lcard a, .side a, .chips a { color: inherit; }
 .brand { color: var(--ink); } .nav a { color: var(--ink); } .foot a { color: var(--paper); } .side a { color: var(--paper); }
 .top { border-bottom: 1px solid var(--line); box-shadow: inset 0 3px 0 var(--amber); }
 .btn { background: var(--jade); border-color: var(--jade); color: #fff; }
@@ -354,9 +350,7 @@ ol.steps > li:nth-child(even) { background: var(--jade-soft); }
 @media (hover: hover) { .chips a:hover { background: var(--jade-soft); border-color: var(--jade); } }
 .foot { border-top: 4px solid var(--amber); }
 .foot h2 { color: var(--amber); }
-.price, .facts b, .stat b { color: var(--jade); }
-.stat { border-top: 4px solid var(--jade); }
-.statgrid > li:nth-child(4n+2) .stat { border-top-color: var(--amber); } .statgrid > li:nth-child(4n+3) .stat { border-top-color: var(--sky); } .statgrid > li:nth-child(4n+4) .stat { border-top-color: var(--clay); }
+.price, .facts b { color: var(--jade); }
 .tbl th { background: var(--jade-soft); color: var(--ink); }
 @media (min-width: 900px) { .side { border-right: 4px solid var(--amber); } }
 @media (hover: hover) { .side a:hover, .side a[aria-current=page] { background: rgba(251, 246, 236, .14); box-shadow: inset 3px 0 0 var(--amber); } }
@@ -410,8 +404,6 @@ body:has(.nav-phone[open]) .game { display: none; }
 .side-foot { display: grid; gap: 2px; margin-top: 12px; padding-top: 10px; border-top: 1px solid rgb(251 246 236 / .2); color: #CFC8B8; } .side-foot .nav-form button { color: #FBF6EC; text-align: left; min-height: 44px; } .side-who { margin: 0 10px; }
 .side-alerts { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 4px 10px; font-size: .9rem; } .side-alerts button { color: #FBF6EC; background: rgb(251 246 236 / .1); border: 1px solid rgb(251 246 236 / .35); border-radius: 10px; min-height: 44px; min-width: 44px; padding: 6px 10px; font: inherit; cursor: pointer; }
 @media (min-width: 900px) { .side-foot > .side-who, .side-foot > a, .side-foot > .nav-form { display: none; } .side > nav { position: sticky; top: 74px; max-height: calc(100vh - 88px); max-height: calc(100dvh - 88px); overflow-y: auto; } .portal { grid-template-columns: 236px minmax(0, 1fr); } }
-.desk-now { list-style: none; margin: 0 0 24px; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 400px), 1fr)); gap: 8px; } .desk-now a { display: flex; align-items: center; gap: 14px; min-height: 52px; padding: 10px 14px; border: 1px solid var(--line); border-left: 4px solid var(--jade); border-radius: 12px; background: var(--card); color: inherit; text-decoration: none; }
-.desk-now a.urgent { border-left-color: var(--bad); } .desk-now b { font: 700 1.4rem var(--ff-display); min-width: 1.6em; text-align: center; color: var(--ink); } .desk-now span { min-width: 0; } .desk-now small { display: block; color: var(--text-2); }
 @media (max-width: 899.98px) {
   .top-staff .wrap { flex-wrap: nowrap; min-height: 56px; gap: 8px; } .top-staff .nav { flex-wrap: nowrap; gap: 6px; } .top-staff .top-wide { display: none; }
   .top-staff .nav .btn { width: 44px; height: 44px; min-height: 44px; padding: 0; font-size: 0; gap: 0; } .top-staff .nav .row { flex-wrap: nowrap; } .top-staff .nav .btn svg { width: 20px; height: 20px; }
@@ -765,8 +757,7 @@ body:has(.wrap--feed) :is(.top, .foot) > .wrap { max-width: 90rem; }
 details.act[open] > summary + * { margin-top: 10px; }
 /* a list card with no link around it lies on its side like the rest: picture beside the words */
 .cards.list .lcard:not(:has(> a)) { flex-direction: row; align-items: flex-start; } .cards.list .lcard:not(:has(> a)) .body { flex: 1; min-width: 0; }
-/* tiles of one row are one height, and links that stand alone are tall enough to tap */
-.statgrid > li { display: grid; }
+/* links that stand alone are tall enough to tap */
 .crumbs a, table[data-cards] td > a:only-child:where(:not(.btn)) { display: inline-block; padding-block: 3px; }
 span.stack { display: inline-flex; flex-direction: column; align-items: flex-start; }
 .seo-body > .vz-faq { margin-block: 24px; }
@@ -796,3 +787,22 @@ span.stack { display: inline-flex; flex-direction: column; align-items: flex-sta
 :root { --gm-accent: var(--jade); }
 .alerts-all { margin-bottom: 12px; }
 .top-staff .nav > .small { margin-right: 12px; }
+/* Today (kit today head and rows) in our own colours: deep green head, amber first button, white tiles */
+.portal { --today-bg: var(--ink); --today-accent: var(--amber); --today-accent-ink: #2A1B00; --today-tile: var(--card); --today-tile-ink: var(--ink); --today-note: var(--text-2); --today-mark: var(--jade); --today-danger: var(--bad); --today-radius: var(--r); }
+/* our own heading and link colours would turn the head's words dark */
+.portal .today-hero__title { color: inherit; }
+@media (hover: hover) { .portal .today-hero__action:hover { color: #fff; } .portal .today-hero__action:first-child:hover { color: #2A1B00; } .portal .today-tile:hover { color: var(--ink); } }
+/* to-dos and three figures at most: two by two on a phone, one row on a wide screen */
+.portal .today-hero__tiles:has(> :nth-child(4):last-child) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@media (min-width: 48rem) { .portal .today-hero__tiles { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); } }
+.today-list.today-rows.card { padding: 2px 14px; margin-bottom: 14px; }
+.today-list p { margin: 0; }
+.today-list .today-row__open b { display: inline-block; min-width: 1.5em; font: 700 1.2rem var(--ff-display); }
+.today-list .urgent .today-row__open b { color: var(--bad); }
+.today-list .today-row__main { min-height: 44px; }
+/* the row's buttons stay above the row link and are full height to a thumb */
+.today-list .today-row__acts { flex-wrap: wrap; } .today-list .today-row__acts .btn.sm { min-height: 44px; }
+.main h2#todos { scroll-margin-top: 80px; }
+@media (min-width: 1100px) { .today-list[data-testid="now"] { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 32px; } .today-list[data-testid="now"] > .today-row:nth-child(2) { border-top: 0; } }
+/* on a phone a link that stands alone in a row (a card row's title, a contents line) is tall enough to press */
+@media (max-width: 899.98px) { .main table[data-cards] td > a:only-child:where(:not(.btn)), .main :is(p.small, .lr-toc li) > a:only-child:where(:not(.btn)) { display: inline-block; padding-block: 10px; } }

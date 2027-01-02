@@ -65,7 +65,7 @@ test('a task links to its record, can be taken and finished', async ({ page, con
   await signInRole(context, 'trust_safety');
   await page.goto('/staff');
   await readNews(page);
-  const task = row(page, 'Call Dana about the torn speaker cover');
+  const task = page.getByTestId('todos').locator('li').filter({ hasText: 'Call Dana about the torn speaker cover' });
   await expect(task.getByRole('link')).toHaveAttribute('href', `/staff/claims/${S.desks.claim}`);
   await task.getByRole('button', { name: 'Take it' }).click();
   await expect(task).toContainText('Tia Trust');
