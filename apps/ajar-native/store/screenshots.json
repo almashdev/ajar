@@ -8,12 +8,24 @@
       2064,
       2752
     ],
+    "iphone-duo-outer": [
+      1398,
+      2034
+    ],
+    "iphone-duo-inner": [
+      2007,
+      2853
+    ],
     "android-phone": [
       1080,
       1920
+    ],
+    "android-tablet": [
+      1600,
+      2560
     ]
   },
-  "how": "Made from the real app by apps/ajar-native/scripts/walk/shots.mjs (build.mjs first, on a fresh test stack) with made-up people and drawn sample items. Files are store/screenshots/<device>/01.png and so on, in this order.",
+  "how": "Made from the app's own screens running in a browser against a test stack (apps/ajar-native/scripts/walk/shots.mjs, build.mjs first) with made-up people and listings and CC0 or public domain photos. Files are store/screenshots/<device>/01.png and so on, in this order. Compare them with the first build on real phones.",
   "shots": [
     {
       "screen": "Home",
