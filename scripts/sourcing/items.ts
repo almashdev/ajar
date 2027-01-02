@@ -31,9 +31,11 @@ const NO_TERM = /(?<!\p{L})(?:ready|available|ships?|shipped|shipping|deliver\w*
 const cents = (whole: string, dec?: string) => Number(whole.replace(/[ ,]/g, '')) * 100 + Number(dec ?? 0);
 /** "$90 / day from 28 days" is the price of a long rental. */
 const LONGER = /^\s*(?:from|over|after|when|if|[àa] partir de|d[eè]s)\s(?:\p{L}+\s){0,2}(?!1\s?\p{L})\d{1,3}\s?\+?\s?(?:or more )?(?:days?|weeks?|months?|jours?|semaines?|mois)(?!\p{L})/iu;
+/** "1 Day $30 + 1 Day $15": the second is the price of an extra day. */
+const PLUS_DAY = /\+ ?(?:1 |one |une? )?(?=(?:days?|jours?|24 ?(?:hours?|hrs?|h))(?!\p{L}))/giu;
 /** The day, weekend and week prices a short piece of text states, in cents. A price with no time beside it is not one of them. */
 export function pricesIn(text: string): Prices {
-  const t = text.slice(0, 4000).replace(/[\u00a0\u202f]/g, ' ').replace(NO_TERM, ' ; ');
+  const t = text.slice(0, 4000).replace(/[\u00a0\u202f]/g, ' ').replace(NO_TERM, ' ; ').replace(PLUS_DAY, 'extra ');
   const toks = [...t.matchAll(TOKEN)].map((m) => (m[5] ? { u: LONGER.test(t.slice(m.index + m[0].length, m.index + m[0].length + 40)) ? 'other' : unitOf(m[5]), from: m.index, to: m.index + m[0].length } : { c: cents(m[1] ?? m[3]!, m[2] ?? m[4]), from: m.index, to: m.index + m[0].length })) as Array<{ u?: Unit; c?: number; from: number; to: number }>;
   const out: Prices = {}, used = new Set<number>();
   const put = (u: Unit, c: number, before: string) => {
