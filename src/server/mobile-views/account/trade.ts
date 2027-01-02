@@ -78,7 +78,7 @@ view({
     return { title: 'Rental history', path: '/account/history', blocks: [
       { t: 'stats', items: [{ label: 'rentals', value: String(h.count) }, { label: 'rental days', value: String(h.days) }, { label: 'you earn', value: money(h.earnings_cents) }] },
       form('filter', 'Show', 'filter', [select('listing', 'Listing', [['', 'All listings'], ...h.listings.map((l): [string, string] => [l.id, l.title])], listing), select('order', 'Order', [['newest', 'Newest first'], ['oldest', 'Oldest first']], order_)]),
-      { t: 'list', empty: 'No rentals on your listings yet.', items: h.rows.map((r) => ({ id: r.id, title: r.title, detail: `${r.number}, ${day(r.start_date)} to ${day(r.end_date)}, ${plural(r.days, 'day')}, ${HSTATUS[r.status] ?? r.status}`, trailing: money(r.earnings_cents) })) },
+      { t: 'list', empty: 'No rentals on your listings yet.', items: h.rows.map((r) => ({ id: r.id, title: r.title, detail: `${r.number}, ${day(r.start_date)} to ${day(r.end_date)}, ${plural(r.days, 'day')}, ${HSTATUS[r.status] ?? r.status}`, trailing: money(r.earnings_cents), to: `/account/requests/${r.id}` })) },
       { t: 'chips', items: [...(page > 1 ? [{ label: 'Previous 50', to: q({ page: String(page - 1) }) }] : []), ...(h.rows.length === 50 ? [{ label: 'Next 50', to: q({ page: String(page + 1) }) }] : [])] }
     ] };
   },

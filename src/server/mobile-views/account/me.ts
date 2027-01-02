@@ -1,4 +1,5 @@
 import type { Block } from '@almash/kit/native-app/view';
+import { rowPhoto } from '../row-photos';
 import { api } from '@/lib/db/repo';
 import { appUrl } from '@/lib/env';
 import { day, endSentence, dayRange, money, plural, when, perDay } from '@/lib/format';
@@ -94,10 +95,13 @@ view({
   route: '/account/saved', auth: 'member',
   get: async (c) => {
     const m = await api<{ alerts: boolean; listings: Array<{ id: string; slug: string; title: string; status: string; category_id: string | null; price_day_cents: number | null; price_hour_cents: number | null }> }>('saved_mine', { account_id: me(c).id });
+    // cards, not list rows, so the photos are put in here: the same one read and the same small public picture
+    const pics = await api<Record<string, string>>('listing_pics', { slugs: m.listings.map((l) => l.slug) }).catch((): Record<string, string> => ({}));
     return { title: 'Saved listings', path: '/account/saved', blocks: [
       { t: 'p', text: m.alerts ? 'We email you when a saved listing drops its price or is back to rent.' : 'Want an email when a saved listing drops its price or is back to rent?' },
       button(m.alerts ? 'Turn emails off' : 'Turn emails on', 'alerts', { on: String(!m.alerts) }),
       ...(m.listings.length ? m.listings.map((l): Block => ({ t: 'card', blocks: [
+        ...(pics[l.slug] ? [{ t: 'image', src: rowPhoto(appUrl(), pics[l.slug]!), alt: l.title, ratio: 1.33 } as Block] : []),
         { t: 'h3', text: l.title }, { t: 'p', text: l.status !== 'published' ? 'Not available right now' : l.price_day_cents ? perDay(l.price_day_cents, l.category_id) : `${money(l.price_hour_cents ?? 0)} an hour` },
         { t: 'button', label: 'Open', to: `/listing/${l.slug}`, kind: 'quiet' }, button('Remove', 'remove', { slug: l.slug })
       ] })) : [{ t: 'quiet', text: 'Nothing saved yet. Press Save on any listing to keep it here.' } as Block, { t: 'button', label: 'Browse rentals', to: '/rent' } as Block])
