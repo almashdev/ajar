@@ -1,5 +1,5 @@
 import { CallButton } from '@/features/staff/CallButton';
-import { EMAIL_STOPPED, PAY_STATE, PAYOUT_STATE, plainWords, sayState } from '@/features/staff/words';
+import { EMAIL_STOPPED, PAY_STATE, PAYOUT_STATE, plainWords, sayState, talks } from '@/features/staff/words';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { asStaff, currentStaff, mayChange } from '@/server/staff';
@@ -91,6 +91,7 @@ export default async function RequestDetail({ params, searchParams }: { params: 
       <h2>Messages and notes</h2>
       {r.messages?.length ? null : <p className="muted">No messages yet.</p>}
       <ul className="thread">{(r.messages ?? []).map((m, i) => <li key={i} className={m.staff_only ? 'me' : ''}><small>{m.staff_only ? 'Staff note' : plainWords(m.from)} · {when(m.at)}</small>{m.body}</li>)}</ul>
+      {ops && talks(r.status) ? <div className="card" style={{ marginTop: 14, maxWidth: 560 }} data-testid="team-message"><Do name="request_message" values={{ id: r.id }} label="Send the message" variant="" done="Sent. The renter and the lister get it by email."><label className="field"><span>Write to both: the renter and the lister read it</span><textarea name="text" maxLength={2000} required /><small>Phone numbers and emails are hidden.</small></label></Do></div> : null}
       <div className="card" style={{ marginTop: 14, maxWidth: 560 }}><Do name="order_note" values={{ id: r.id }} label="Add note" done="Note added."><label className="field"><span>Staff note (never shown to customers)</span><textarea name="text" maxLength={2000} required /></label></Do></div>
     </>
   );
