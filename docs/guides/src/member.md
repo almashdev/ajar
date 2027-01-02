@@ -59,6 +59,16 @@ sort: 12
 6. To list a similar item, open a listing and press **Copy this listing**. To add many at once, open **Add many items** and choose a spreadsheet or your photos: each one becomes a draft you check and publish.
 7. Your listing shows your commission rate. **My payouts** lists every paid rental with the rental price, the Ajar commission and what you keep. Press **Download my statement (spreadsheet)** for your records. **My earnings** shows each month and has a year summary to download for your taxes. **My statements** has the monthly statements our team sent you: what you earned, what we paid out and what is still open.
 
+## Change a booked rental {#change}
+> blurb: Ask for other days, and answer when somebody asks you.
+
+1. Open the rental and press **Ask for other days**. A lister can also ask for another price. Fill the days and press **See the new price**.
+2. Write why, if you like, and press **Ask the lister** or **Ask the renter**. They get an email. Until they answer, the rental stays as it is.
+3. Somebody asks you? The email opens the change on your rental. You see the days and the money before and after. Press **Yes, change it** or **No, keep it as it is**.
+4. Each ask has a time to answer, and the page shows it. When it passes, nothing changes and both of you are told. You can press **Take it back** while it waits.
+5. A higher price shows under **Still to pay**. Nothing is charged by itself. For a lower one, our team checks the refund before it is sent.
+6. Only more days at the end? Use **Keep it longer**.
+
 ## Cancel a rental {#cancel}
 > blurb: What comes back and when.
 

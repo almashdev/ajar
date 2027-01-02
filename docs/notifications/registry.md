@@ -119,6 +119,10 @@ Source: this repo's email catalogue plus the kit investor emails. Reference: the
 | `renter_extra_charge` | renter | transactional |  | yes |
 | `renter_price_changed` | renter | transactional |  | yes |
 | `lister_price_changed` | lister | transactional |  | yes |
+| `renter_change_asked` | renter | transactional | The lister or our team asks for other days or another price on a booked rental; one reminder when `change_remind_hours` is set (0291) | yes |
+| `lister_change_asked` | lister | transactional | The renter or our team asks for other days on a booked rental; the same reminder (0291) | yes |
+| `renter_change_ended` | renter | transactional | That change was not agreed, was taken back or ran out of time (0291) | yes |
+| `lister_change_ended` | lister | transactional | The same, to the lister (0291) | yes |
 | `renter_balance_due` | renter | transactional |  | yes |
 | `renter_balance_paid` | renter | transactional |  | yes |
 | `renter_etransfer_declined` | renter | transactional | Finance says an e-Transfer did not work, with the reason and what is still to pay; once in ten minutes for one record | yes |

@@ -128,6 +128,28 @@ export async function rentalLater(fd: FormData): Promise<Result> {
     return { ok: true, message: `Saved. It is due back by ${r.back_by.replace(/\.$/, '')}. The renter was emailed.` };
   } catch (e) { return { ok: false, message: said(e) }; }
 }
+/** Other days or another price on a booked rental: the other side says yes or no. */
+export async function changePropose(fd: FormData): Promise<Result> {
+  const a = await currentAccount();
+  if (!a) return SIGN_IN;
+  if (a.acting) return { ok: false, message: 'Only the member can ask for this, not a team member acting for them.' };
+  try {
+    const r = await api<Notices & { expires_at: string }>('change_propose', { account_id: a.id, id: String(fd.get('id') ?? ''), start: String(fd.get('start') ?? ''), end: String(fd.get('end') ?? ''), price: String(fd.get('price') ?? ''), note: String(fd.get('note') ?? '') });
+    await sendAll(r.notices);
+    return { ok: true, message: `Asked. They have until ${when(r.expires_at)} to answer, and you get an email. Until then the rental stays as it is.` };
+  } catch (e) { return { ok: false, message: said(e) }; }
+}
+/** Yes or no to it. The side that asked takes it back. */
+export async function changeAnswer(fd: FormData): Promise<Result> {
+  const a = await currentAccount();
+  if (!a) return SIGN_IN;
+  if (a.acting) return { ok: false, message: 'Only the member can answer this, not a team member acting for them.' };
+  try {
+    const r = await api<Notices & { status: string }>('change_answer', { account_id: a.id, proposal_id: String(fd.get('proposal_id') ?? ''), accept: fd.get('accept') === 'true' });
+    await sendAll(r.notices);
+    return { ok: true, message: r.status === 'accepted' ? 'Changed. You both get an email with the new details.' : r.status === 'withdrawn' ? 'Taken back. The rental stays as it is.' : 'You said no. The rental stays as it is, and they were told.' };
+  } catch (e) { return { ok: false, message: said(e) }; }
+}
 /** The renter reports that something went wrong while they have the item. */
 export async function rentalProblem(fd: FormData): Promise<Result> {
   const a = await currentAccount();

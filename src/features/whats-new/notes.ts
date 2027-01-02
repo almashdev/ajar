@@ -15,6 +15,14 @@ export const STAFF_NOTES: StaffNote[] = [
       'Money: record cash, a cheque, a bank transfer or one payment for several rentals. A payment on the wrong record is moved, also when it was cash.',
       'To do: an e-Transfer that a customer reported and that is not here after two days.'
     ] },
+  { release: 'p2027-01-02-quotes-and-changes', date: '2027-01-02', summary: 'Quotes in one step, and changes that wait for a yes.', roles: ['admin', 'support', 'trust_safety', 'marketing'],
+    items: [
+      'Rent requests: Make a quote shows what the renter gets and what is missing before you send it. Keep a draft when you are not ready.',
+      'Rent requests: Ask for a yes first sends a change to the renter or the lister. Renters and listers can ask each other too.',
+      'Rent requests: Add days for the renter and Ask the renter to pay, for a renter who calls.',
+      'Marketing opens Rent requests now: what is not booked yet, and the rentals they look after. Marketing can also book for a renter.',
+      'Support and Trust and Safety: Put a step right changes or takes back a pickup or a return, with a reason. Nobody is told.'
+    ] },
   { release: 'p2027-01-02-one-inbox', date: '2027-01-02', summary: 'One inbox for the chat, emails, forms and missed calls.',
     items: [
       'Inbox: one conversation a person, who waits comes first. Answer there, and the reply comes back to the same conversation. You see what your role may see.',

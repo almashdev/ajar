@@ -4,7 +4,7 @@ import type { ActResult, BarButton, Block, Field } from '@almash/kit/native-app/
 import { asStaff, mayChange } from '@/server/staff';
 import { staffDb } from '@/server/chat';
 import { replyReach, staffAction, tasteLine } from '@almash/kit/chat';
-import { bookNow, saveDraft } from '@/server/actions/staff';
+import { bookNow, saveDraft, saveQuote } from '@/server/actions/staff';
 import { callOnSharedLine } from '@/server/actions/call';
 import { POST as addEvidence } from '@/app/api/evidence/route';
 import { appUrl } from '@/lib/env';
@@ -19,6 +19,8 @@ import { todayIso } from '@/lib/dates';
 import type { ReadyLine } from '@almash/kit/ready/model';
 import { waitLine, type Hold, type HoldWait } from '@/features/rentals/deposit';
 import { readyBlocks } from '../ready';
+import { changeDays, changeMoney, changeState, changeWho, type Proposal } from '@/features/rentals/change';
+import { QUOTE_FIELDS, quoteRows, type QuoteView } from '@/features/staff/quote';
 import type { StaffRequest } from '@/app/staff/requests/page';
 import { done, formData, gone, refuse, type Ctx } from '../registry';
 import { button, card, chips, date, dos, download, email, find, form, h2, idOf, image, kv, link, list, long, may, mediaUrl, note, p, page, q, quiet, req, select, staffDoIn, text, to, toggle, UUID } from './kit';
@@ -46,7 +48,7 @@ page({
   acts: { csv: (c) => download(c, `/staff/requests/export.csv?${new URLSearchParams({ status: String(c.body.status ?? ''), q: String(c.body.q ?? '') })}`, 'ajar-rentals.csv', 'text/csv') }
 });
 
-interface More { ready?: ReadyLine[] | null; hold?: Hold | null; hold_waits?: HoldWait[] | null; answers?: Array<{ label: string; value: string }>; conflicts: Array<{ id: string; number: string; status: string; start_date: string; end_date: string; units: number }>; units: number; free: number; signed_at: string | null; booked_by: string | null; book_now_reason: string | null;
+interface More { proposals?: Proposal[]; picked_up_at: string | null; returned_at: string | null; owed?: unknown[]; ready?: ReadyLine[] | null; hold?: Hold | null; hold_waits?: HoldWait[] | null; answers?: Array<{ label: string; value: string }>; conflicts: Array<{ id: string; number: string; status: string; start_date: string; end_date: string; units: number }>; units: number; free: number; signed_at: string | null; booked_by: string | null; book_now_reason: string | null;
   cancelled_at: string | null; cancelled_by: string | null; cancel_reason: string | null; refunds: Array<{ id: string; amount_cents: number; reason: string; status: string; asked_by: string; decided_by: string | null; error: string | null }> }
 const REFUND: Record<string, string> = { waiting: 'Waiting for an Admin', approved: 'Approved, sending', sending: 'Sending', done: 'Refunded', declined: 'Declined', failed: 'Failed at the provider' };
 page({
@@ -55,9 +57,10 @@ page({
     const id = idOf(c);
     const [r, m] = await Promise.all([asStaff<StaffRequest | null>('staff_read', 'request', { id }), settle(asStaff<More | null>('staff_read', 'request_more', { id }), null, 'request more')]);
     if (!r) return gone();
+    const ops = may(c, 'admin', 'support', 'trust_safety'), sells = ops || may(c, 'marketing'), out = ['confirmed', 'active'].includes(r.status);
     const cur = r.currency, open = r.status === 'new' || r.status === 'needs_info';
     const pay = r.paid_at ? `Paid by card ${when(r.paid_at)}` : r.payment_mode === 'manual' ? 'Confirmed by hand' : r.payment_mode === 'pickup' ? 'Cash at pickup' : r.status === 'accepted' ? 'Waiting for the renter to pay' : 'Not yet';
-    const person = (who: string, x: StaffRequest['renter'], side: 'renter' | 'lister'): Block => card([{ t: 'h3', text: who }, p(x.name), quiet([x.email, x.phone].filter(Boolean).join(' · ')), ...(r.email_stopped[side] ? [note('warn', EMAIL_STOPPED[r.email_stopped[side]!]!)] : []), link('Account', `/staff/accounts/${x.id}`), x.phone ? call(c, 'request', r.id, side, `Call the ${side}`) : null]);
+    const person = (who: string, x: StaffRequest['renter'], side: 'renter' | 'lister'): Block => card([{ t: 'h3', text: who }, p(x.name), quiet([x.email, x.phone].filter(Boolean).join(' · ')), ...(r.email_stopped[side] ? [note('warn', EMAIL_STOPPED[r.email_stopped[side]!]!)] : []), may(c, 'admin', 'support', 'trust_safety', 'finance') ? link('Account', `/staff/accounts/${x.id}`) : null, x.phone ? call(c, 'request', r.id, side, `Call the ${side}`) : null]);
     return { title: `Request ${r.number}`, live: 60, bar: [...(r.renter.phone ? [barCall('request', r.id, 'renter', 'Call the renter')] : []), ...(r.lister.phone ? [barCall('request', r.id, 'lister', 'Call the lister')] : [])], blocks: [
       ...(c.query.get('booked') ? [note('ok', 'Booked for the renter. They were emailed to sign the rental terms and pay.')] : []),
       ...(m?.conflicts.length ? [note('bad', `Other rentals on the same days (${plural(m.units, 'unit')}, ${m.free} available): ${m.conflicts.map((x) => `${x.number} ${STATUS_WORDS[x.status] ?? x.status}`).join(', ')}`), list(m.conflicts.map((x) => ({ id: x.id, title: x.number, detail: dayRange(x.start_date, x.end_date), to: `/staff/requests/${x.id}` })))] : []),
@@ -71,18 +74,46 @@ page({
       quiet('Never read one side\'s phone or email to the other. Pass messages on.'),
       ...(m ? [kv([['Rental terms', m.signed_at ? `Signed ${when(m.signed_at)}` : 'Not signed'], ...(m.answers ?? []).map((x): [string, string] => [x.label, x.value]), ...(m.booked_by ? [['Booked by', `${m.booked_by}: ${m.book_now_reason}`] as [string, string]] : []),
         ...(m.cancelled_at ? [['Cancelled', `${when(m.cancelled_at)} by ${m.cancelled_by}${m.cancel_reason ? `: ${m.cancel_reason}` : ''}`] as [string, string]] : []), ...m.refunds.map((x): [string, string] => [`Refund ${money(x.amount_cents, cur)}`, `${REFUND[x.status] ?? x.status}: ${x.reason}`])])] : []),
+      ...(m?.proposals?.length ? [h2('Changes that need a yes'), ...m.proposals.map((x) => card([p(`${changeWho(x, 'staff')}, ${changeState(x)}`), quiet(`${changeDays(x)}: ${changeMoney(x, cur)}.${x.note ? ` ${x.note}` : ''}`), x.can_withdraw && sells ? button('Take it back', 'request_propose_end', { id }, { quiet: true }) : null]))] : []),
       h2('Actions'),
-      ...(open ? [button('Accept for the lister', 'request_answer', { id, action: 'accept' }, { confirm: 'Accept this request for the lister?' }), button('Decline for the lister', 'request_answer', { id, action: 'decline' }, { confirm: 'Decline this request?', danger: true })] : []),
-      ...(r.status === 'confirmed' ? [button('Mark picked up', 'request_mark', { id, what: 'picked_up' })] : []),
-      ...(r.status === 'active' ? [button('Mark returned', 'request_mark', { id, what: 'returned' })] : []),
+      ...(sells && ['new', 'needs_info', 'offered'].includes(r.status) ? [link(r.status === 'offered' ? 'Change the quote' : 'Make a quote', `/staff/requests/${id}/quote`)] : []),
+      ...(open && ops ? [button('Accept for the lister', 'request_answer', { id, action: 'accept' }, { confirm: 'Accept this request for the lister?' }), button('Decline for the lister', 'request_answer', { id, action: 'decline' }, { confirm: 'Decline this request?', danger: true })] : []),
+      ...(r.status === 'confirmed' && ops ? [button('Mark picked up', 'request_mark', { id, what: 'picked_up' })] : []),
+      ...(r.status === 'active' && ops ? [button('Mark returned', 'request_mark', { id, what: 'returned' })] : []),
       ...((r.status === 'confirmed' || r.status === 'active') && may(c, 'admin', 'support', 'trust_safety') ? [form('later', 'request_later', 'Save the later return', [date('day', 'Later return: back on', r.end_date, req), text('time', 'Back by (18:00)', '', req), text('reason', 'Who agreed, and how', '', req)], { id })] : []),
+      ...(sells && out && !m?.proposals?.some((x) => x.status === 'open') ? [h2('Ask for a yes first'), form('propose', 'request_propose', 'Ask them', [select('to', 'Who has to say yes', [['', 'Choose'], ['renter', 'The renter'], ['lister', 'The lister']], '', req), ...(r.hours ? [] : [...(r.status === 'active' ? [] : [date('start', 'First day', r.start_date)]), date('end', 'Last day', r.end_date)]), text('price', 'Price for the whole rental, before fees (empty keeps the price a day)'), long('note', 'Message to them')], { id })] : []),
+      ...(sells && out && !r.hours ? [h2('Add days for the renter'), form('extend', 'request_extend', 'Ask for the extra days', [date('end', 'New last day', '', req)], { id }), quiet('The same rules as on the renter\'s own page. The days count once they are paid.')] : []),
+      ...((sells || may(c, 'finance')) && m?.owed?.length ? [button('Ask the renter to pay', 'request_collect', { id }, { confirm: 'Email the renter what is still to pay, with the button to pay it?', quiet: true })] : []),
+      ...(ops && ['confirmed', 'active', 'returned'].includes(r.status) ? [h2('Put a step right'), quiet(`For a step that was written down late or by mistake. Nobody is told.${m?.picked_up_at ? ` Picked up ${when(m.picked_up_at)}` : ''}${m?.returned_at ? ` Back ${when(m.returned_at)}` : ''}`),
+        form('step', 'request_step', 'Save it, tell nobody', [select('step', 'What is right', [['', 'Choose'], ['picked_up', 'Picked up at this time'], ...(r.status === 'confirmed' ? [] : [['returned', 'Back at this time'] as [string, string]]), ...(r.status === 'active' ? [['undo_picked_up', 'It was not picked up yet'] as [string, string]] : r.status === 'returned' ? [['undo_returned', 'It is still out'] as [string, string]] : [])], '', req), date('day', 'Day (empty is now)'), text('time', 'Time (18:00)'), text('reason', 'Why (kept with the rental)', '', req)], { id })] : []),
       note('accent', 'Refunds, cancellations with a refund, deposit releases and payments taken another way are done on the website.'),
       h2('Messages and notes'),
       list((r.messages ?? []).map((x, i) => ({ id: String(i), title: x.body, detail: `${x.staff_only ? 'Staff note' : plainWords(x.from)} · ${when(x.at)}` })), 'No messages yet.'),
       form('note', 'order_note', 'Add note', [long('text', 'Staff note (never shown to customers)', '', req)], { id })
     ] };
   },
-  acts: { ...dos('request_answer', 'request_mark', 'request_later', 'order_note', 'deposit_clear'), call: callAct }
+  acts: { ...dos('request_answer', 'request_mark', 'request_later', 'order_note', 'deposit_clear', 'request_propose', 'request_propose_end', 'request_extend', 'request_collect', 'request_step'), call: callAct }
+});
+
+// a request becomes a quote: fill what you know, see what the renter gets and what is missing, send it or keep a draft
+page({
+  route: '/staff/requests/:id/quote', roles: ['admin', 'support', 'trust_safety', 'marketing'],
+  get: async (c) => {
+    const id = idOf(c), typed = Object.fromEntries(QUOTE_FIELDS.filter((k) => c.query.has(k)).map((k) => [k, c.query.get(k)!.slice(0, 2000)]));
+    let v: QuoteView;
+    try { v = await asStaff<QuoteView>('staff_read', 'request_quote', { id, ...typed }); } catch (e) { return { title: 'Make a quote', blocks: [note('bad', said(e)), link('Back to the request', `/staff/requests/${id}`)] }; }
+    const f = v.form, values = { start: f.start, end: f.end, price: f.price ?? '', note: f.note ?? '', agreed: f.agreed ?? '' }, ready = v.lines.every((x) => x.done || x.optional);
+    return { title: `${v.again ? 'Change the quote' : 'Make a quote'} for ${v.number}`, blocks: [
+      quiet(`${v.title}. Asked for ${dayRange(v.asked.start_date, v.asked.end_date)}, ${money(v.asked.total_cents, v.asked.currency)} in all.${v.saved_at ? ` Your draft was saved ${when(v.saved_at)}` : ''}`),
+      form('quote', 'see', 'See the quote', [...(v.hourly ? [] : [date('start', 'First day', f.start), date('end', 'Last day', f.end)]), text('price', 'Price for the whole rental, before fees (empty keeps the listing\'s price)', f.price), long('note', 'Message to the renter (optional)', f.note), text('agreed', 'Who agreed for the lister, and how', f.agreed)]),
+      h2('What the renter gets'), v.quote.problem ? note('bad', v.quote.problem) : kv(quoteRows(v)),
+      ...readyBlocks(v.lines, 'the quote'),
+      ...(ready ? [button(v.again ? 'Send the new quote' : 'Send the quote', 'send', values, { confirm: 'Email this quote to the renter and tell the lister?' })] : [quiet('It can be sent once the lines above are done. Press See the quote after you filled them.')]),
+      button('Save as a draft', 'draft', { ...values, draft_id: v.draft_id ?? '', title: `${v.number}: ${v.title}` }, { quiet: true })
+    ] };
+  },
+  acts: { see: (c) => Promise.resolve({ to: `/staff/requests/${idOf(c)}/quote?${new URLSearchParams(QUOTE_FIELDS.map((k) => [k, String(c.body[k] ?? '').slice(0, 2000)]))}` }),
+    send: (c) => staffDoIn('request_offer', { ...c.body, id: idOf(c) }), draft: async (c) => done(await saveQuote(formData({ ...c.body, id: idOf(c) }))) }
 });
 
 // ---- which items are available
@@ -121,9 +152,9 @@ page({
       ...(c.query.get('saved') ? [note('ok', 'Draft saved. It is below whenever you come back.')] : []),
       form('find', 'find', 'Search', [text('q', 'Find a live listing', q(c, 'q'))]),
       list(found.map((f) => ({ id: f.slug, title: f.title, detail: `${f.lister} · ${f.rent_mode === 'hourly' ? 'by the hour' : perDay(f.price_day_cents, f.category_id)}`, to: to('/staff/book', { slug: f.slug, q: q(c, 'q') }) })), 'No live listing matches.'),
-      ...(may(c, 'admin', 'support') ? [h2('The rental'), form('book', 'book', 'Book it for the renter', rental, { draft_id: draft }, 'Set up this rental and email the renter to sign and pay?'),
+      ...(may(c, 'admin', 'support', 'marketing') ? [h2('The rental'), form('book', 'book', 'Book it for the renter', rental, { draft_id: draft }, 'Set up this rental and email the renter to sign and pay?'),
         form('draft', 'draft', 'Save as a draft', [text('slug', 'Listing address', v('slug')), email('renter_email', 'Renter email', v('renter_email')), date('start', 'First day', v('start')), date('end', 'Last day', v('end')), text('reason', 'Why', v('reason'))], { draft_id: draft })]
-        : [note('accent', 'Admin and Support book for renters. You can hold days below while a renter decides.')]),
+        : [note('accent', 'Admin, Support and Marketing book for renters. You can hold days below while a renter decides.')]),
       h2('My drafts'), ...(drafts.length ? drafts.flatMap((x) => [list([{ id: x.id, title: x.title || 'Draft', detail: when(x.updated_at), to: `/staff/book?draft=${x.id}` }]), button('Close the draft', 'draft_close', { id: x.id }, { quiet: true })]) : [quiet('No drafts.')]),
       h2('Hold days while a renter decides'),
       form('hold', 'hold_set', 'Hold the days', [text('slug', 'Listing address', v('slug'), req), date('start', 'First day', '', req), date('end', 'Last day'), text('note', 'Note')]),
@@ -131,7 +162,7 @@ page({
     ] };
   },
   acts: { ...dos('draft_close', 'hold_set'), find: find('/staff/book', ['q']),
-    book: async (c) => (may(c, 'admin', 'support') ? done(await bookNow(formData(c.body))) : refuse('refused', 'Admin and Support book for renters.', 403)),
+    book: async (c) => (may(c, 'admin', 'support', 'marketing') ? done(await bookNow(formData(c.body))) : refuse('refused', 'Admin, Support and Marketing book for renters.', 403)),
     draft: async (c) => done(await saveDraft(formData(c.body))) }
 });
 

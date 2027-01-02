@@ -812,6 +812,17 @@ try {
     ok('a member token opens no staff or Admin view', (await open('/staff', { token: rentToken })).status === 401 && (await open('/admin', { token: rentToken })).status === 401);
     ok('no staff view offers a refund', (await act(`/staff/requests/${requestId}`, 'refund_ask', {}, st)).status === 400);
     ok('a money setting cannot be changed from the app', (await act('/admin/settings', 'setting_set', { key: 'payout_auto', value_json: 'false' }, st)).status === 403);
+    { // 0291: a quote with what is missing and a draft, and a step put right, from the app
+      const qid = requestId.split('?')[0], qp = `/staff/requests/${qid}/quote`, was = (await sql`select status from app.rent_request where id = ${qid}`)[0].status, text = (x) => JSON.stringify(x.data);
+      await sql`update app.rent_request set status = 'new' where id = ${qid}`;
+      const q = await open(qp, st), seen = await act(qp, 'see', { agreed: 'The lister said yes on the phone' }, st), full = await open(String(seen.data?.to ?? qp), st), draft = await act(qp, 'draft', { agreed: 'The lister said yes on the phone' }, st);
+      ok('the app shows a quote, what is missing, and keeps a draft', text(q).includes('The renter pays') && !text(q).includes('Send the quote') && text(full).includes('Send the quote') && draft.status === 200 && text(await open(qp, st)).includes('Your draft was saved'), [q, seen, draft].map(text).join(' ').slice(0, 900));
+      await sql`update app.rent_request set status = 'confirmed' where id = ${qid}`;
+      const put = await act(`/staff/requests/${qid}`, 'request_step', { id: qid, step: 'picked_up', day: '', time: '', reason: 'It left without a check' }, st), now = (await sql`select status from app.rent_request where id = ${qid}`)[0].status;
+      const back = await act(`/staff/requests/${qid}`, 'request_step', { id: qid, step: 'undo_picked_up', reason: 'It is the wrong rental' }, st);
+      ok('a step is put right and taken back from the app', put.status === 200 && now === 'active' && back.status === 200 && (await sql`select status from app.rent_request where id = ${qid}`)[0].status === 'confirmed', `${JSON.stringify(put)} ${JSON.stringify(back)}`);
+      await sql`update app.rent_request set status = ${was} where id = ${qid}`;
+    }
     const csv = await act('/staff/requests', 'csv', {}, st);
     const fileAt = String(csv.data?.file?.url ?? '');
     ok('a staff download is a signed link', fileAt.includes('sig='), JSON.stringify(csv).slice(0, 300));
@@ -881,6 +892,10 @@ try {
       ok('a problem is reported from the app, and the team has a to do that opens the rental', bad.status === 200 && (await sql`select url from app.todo where subject = ${`incident:${rid}`}`)[0]?.url === `/staff/requests/${rid}`, JSON.stringify(bad));
       const ask = await act(`/account/requests/${rid}`, 'extend', { id: rid, end: plus(4) }, R), x = (await sql`select status, no_card from app.rental_extension where request_id = ${rid}`)[0];
       ok('free extra days are agreed at once in the app, and nothing is charged', ask.status === 200 && x?.status === 'accepted' && x.no_card === true, JSON.stringify([ask, x]));
+      await sql`delete from app.rental_extension where request_id = ${rid}`;
+      const rp = `/account/requests/${rid}`, price = await act(rp, 'change_price', { end: plus(3) }, L), shown = JSON.stringify((await open(String(price.data?.to ?? rp), L)).data), send = await act(rp, 'change_send', { start: plus(-2), end: plus(3), note: 'Keep it for the weekend' }, L);
+      const askd = (await sql`select id, status from app.rental_proposal where request_id = ${rid}`)[0], reads = JSON.stringify((await open(rp, R)).data), no = await act(rp, 'change_answer', { proposal_id: askd?.id, accept: 'false' }, R);
+      ok('a change is asked for in the app with its price first, and the other side says no there', shown.includes('you would keep') && send.status === 200 && reads.includes('Yes, change it') && no.status === 200 && (await sql`select status, (select end_date::text from app.rent_request where id = ${rid}) e from app.rental_proposal where id = ${askd?.id ?? null}`)[0]?.status === 'declined', JSON.stringify([price, send, no]).slice(0, 500));
       await sql`delete from app.rental_extension where request_id = ${rid}`; await sql`update app.todo set done_at = now() where subject = ${`incident:${rid}`}`;
       await sql`update app.rent_request set status = ${was.status}, paid_at = ${was.paid_at}, start_date = ${was.s}, end_date = ${was.e}, return_by = null, return_agreed_at = null where id = ${rid}`;
     }

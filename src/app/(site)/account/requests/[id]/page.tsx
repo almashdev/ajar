@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { api } from '@/lib/db/repo';
+import { api, said } from '@/lib/db/repo';
 import { STATUS_WORDS, dayRange, endSentence, money, plural, when } from '@/lib/format';
 import { requireAccount } from '@/server/account';
 import { Form } from '@/features/forms/Form';
@@ -24,6 +24,8 @@ import { requestShip } from '@/server/actions/shipping';
 import { tipSet } from '@/server/actions/tips';
 import { extensionAnswer, extensionAsk, rentalLater, rentalProblem } from '@/server/actions/trust';
 import { PROBLEMS, PROBLEM_STEPS, extensionLead, extensionState, laterLead, problemLead, type RentalBack } from '@/features/rentals/problem';
+import { ChangePart } from '@/features/rentals/ChangePart';
+import type { ChangePrice, ChangeView } from '@/features/rentals/change';
 import { RentalCheckin, type CheckinView } from '@/features/checkins/RentalCheckin';
 export const generateMetadata = brandedMeta('Rent request');
 export const dynamic = 'force-dynamic';
@@ -51,12 +53,15 @@ function OfferForm({ r, price, note, submit }: { r: R; price?: number; note?: st
       <label className="field"><span>Note to the renter (optional)</span><textarea name="note" maxLength={2000} defaultValue={note ?? ''} /></label></Form>
   );
 }
-export default async function RequestPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ sent?: string; check?: string; paid?: string }> }) {
+export default async function RequestPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ sent?: string; check?: string; paid?: string; cs?: string; ce?: string; cp?: string }> }) {
   const [{ id }, sp] = await Promise.all([params, searchParams]);
   const a = await requireAccount(`/account/requests/${id}`);
   if (!/^[0-9a-f-]{36}$/.test(id)) notFound();
-  const [v, rs, money_, ext, ci, owed, ready] = await Promise.all([api<View | null>('request_view', { account_id: a.id, id }), api<RS | null>('review_state', { account_id: a.id, id }), rentalMoney(a.id, id), api<Ext | null>('extension_view', { account_id: a.id, id }).catch(() => null), api<CheckinView | null>('checkin_view', { account_id: a.id, id }).catch(() => null), stillToPay(a.id, id),
-    api<Ready | null>('rental_ready', { account_id: a.id, id }).catch(() => null)]);
+  const ask = { start: String(sp.cs ?? '').slice(0, 10), end: String(sp.ce ?? '').slice(0, 10), price: String(sp.cp ?? '').slice(0, 12) };
+  let askPrice: ChangePrice | null = null, askProblem = '';
+  if (ask.start || ask.end || ask.price) try { askPrice = await api<ChangePrice>('change_price', { account_id: a.id, id, ...ask }); } catch (e) { askProblem = said(e); }
+  const [v, rs, money_, ext, ci, owed, ready, change] = await Promise.all([api<View | null>('request_view', { account_id: a.id, id }), api<RS | null>('review_state', { account_id: a.id, id }), rentalMoney(a.id, id), api<Ext | null>('extension_view', { account_id: a.id, id }).catch(() => null), api<CheckinView | null>('checkin_view', { account_id: a.id, id }).catch(() => null), stillToPay(a.id, id),
+    api<Ready | null>('rental_ready', { account_id: a.id, id }).catch(() => null), api<ChangeView | null>('change_view', { account_id: a.id, id }).catch(() => null)]);
   if (!v) notFound();
   const r = v.request, open = r.status === 'new' || r.status === 'needs_info';
   // an offer past its time and an accepted rental whose days are over have ended, also before the next clean-up marks them
@@ -153,6 +158,7 @@ export default async function RequestPage({ params, searchParams }: { params: Pr
           <label className="field"><span>New last day (now {dayRange(ext.end_date, ext.end_date)})</span><input type="date" name="end" min={ext.end_date} required /></label>
           <p className="small muted">{extensionLead(ext.at_once)}</p></Form> : null}
       </section> : null}
+      {change && (change.can_ask || change.list.length) ? <ChangePart id={r.id} v={change} ask={ask} price={askPrice} problem={askProblem} closed={!!a.acting} /> : null}
       {v.back?.can_later ? <details className="card act" id="later" data-testid="later"><summary>Agree on a later return</summary>
         <Form action={rentalLater} submit="Save the later return" busyText="Saving" testId="later-form"><input type="hidden" name="id" value={r.id} />
           <p className="small muted">{laterLead(v.back)}</p>

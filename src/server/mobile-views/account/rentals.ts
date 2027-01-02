@@ -16,13 +16,14 @@ import { answerOffer, answerRequest, askAgain, cancelRequest, markRental, offerR
 import { blockOf } from '@/server/blocks';
 import { requestShip } from '@/server/actions/shipping';
 import { tipSet } from '@/server/actions/tips';
-import { checkinPick, claimAnswer, claimNote, claimOpen, claimWithdraw, extensionAnswer, extensionAsk, memberBlock, rateRenter, rentalLater, rentalProblem } from '@/server/actions/trust';
+import { checkinPick, claimAnswer, claimNote, claimOpen, claimWithdraw, changeAnswer, changePropose, extensionAnswer, extensionAsk, memberBlock, rateRenter, rentalLater, rentalProblem } from '@/server/actions/trust';
 import { finishVisit, saveCheck, useLastReturn as fromLastReturn } from '@/server/handover';
 import { appUrl } from '@/lib/env';
 import { CONSENT_TEXT } from '@almash/kit/src/esign/content.ts';
 import { isLinkToken, linkTokenHash } from '@almash/kit/src/payments/paylink.ts';
 import { idStep } from '@/features/rentals/next';
 import { PROBLEMS, PROBLEM_STEPS, extensionLead, extensionState, laterLead, problemLead, type RentalBack } from '@/features/rentals/problem';
+import { changeAsk, changeDays, changeLead, changeMoney, changeState, changeWho, changeYes, priceWords, type ChangePrice, type ChangeView } from '@/features/rentals/change';
 import { signRentalTerms, startPayment } from '@/server/actions/pay';
 import { rentalTerms } from '@/server/rental-terms';
 import { holdButtons, holdWords, type Ready } from '@/features/rentals/deposit';
@@ -46,12 +47,30 @@ const TALK = ['new', 'needs_info', 'offered', 'accepted', 'confirmed', 'active',
 const INST: Record<string, string> = { due: 'Due', paid: 'Paid', failed: 'Declined', cancelled: 'Not needed' };
 const STARS: Array<[string, string]> = [5, 4, 3, 2, 1].map((n) => [String(n), `${n} of 5`]);
 
+/** A change that waits for a yes, and the form to ask for one: the price first, then it is sent (features/rentals/ChangePart.tsx). */
+async function changePart(account: string, rid: string, v: ChangeView, query: URLSearchParams): Promise<Block[]> {
+  const b: Block[] = [{ t: 'h2', text: 'Change the rental', id: 'change' }], other = v.role === 'renter' ? 'lister' : 'renter';
+  for (const x of v.list) {
+    b.push({ t: 'p', text: `${changeWho(x, v.role)}, ${changeState(x)}. ${changeDays(x)}: ${changeMoney(x, v.currency)}.` }, ...(x.note ? [{ t: 'quiet', text: x.note } as Block] : []));
+    if (x.can_answer) b.push({ t: 'quiet', text: changeYes(x) }, button('Yes, change it', 'change_answer', { proposal_id: x.id, accept: 'true' }, { kind: 'primary' }), button('No, keep it as it is', 'change_answer', { proposal_id: x.id, accept: 'false' }));
+    if (x.can_withdraw) b.push(button('Take it back', 'change_answer', { proposal_id: x.id, accept: 'false' }));
+  }
+  if (!v.can_ask) return b;
+  const ask = { start: (query.get('cs') ?? '').slice(0, 10), end: (query.get('ce') ?? '').slice(0, 10), price: (query.get('cp') ?? '').slice(0, 12) };
+  b.push({ t: 'h3', text: changeAsk(v) }, { t: 'quiet', text: changeLead(v) }, form('change', 'See the new price', 'change_price', [...(v.hourly ? [] : [...(v.out ? [] : [date('start', 'First day', ask.start || v.start_date, true)]), date('end', 'Last day', ask.end || v.end_date, true)]), ...(v.role === 'lister' ? [amount('price', 'Price for the whole rental, before fees (empty keeps the price a day)', ask.price)] : [])]));
+  if (!ask.start && !ask.end && !ask.price) return b;
+  try {
+    const p = await api<ChangePrice>('change_price', { account_id: account, id: rid, ...ask });
+    b.push({ t: 'note', tone: 'accent', text: priceWords(p, v.role) }, form('change_send', `Ask the ${other}`, 'change_send', [long('note', `Why, for the ${other} (optional)`)], { start: p.start_date, end: p.end_date, price: ask.price }));
+  } catch (e) { b.push({ t: 'note', tone: 'bad', text: said(e) }); }
+  return b;
+}
 view({
   route: '/account/requests/:id', auth: 'member',
   get: async (c) => {
     const a = me(c), rid = id(c);
-    const [blk, v, rs, m, ext, ci, owed, ready] = await Promise.all([blockOf(a.id, { request_id: rid }), api<View | null>('request_view', { account_id: a.id, id: rid }), api<RS | null>('review_state', { account_id: a.id, id: rid }), api<Money | null>('rental_money', { account_id: a.id, id: rid }),
-      api<Ext | null>('extension_view', { account_id: a.id, id: rid }).catch(() => null), api<Checkin | null>('checkin_view', { account_id: a.id, id: rid }).catch(() => null), stillToPay(a.id, rid), api<Ready | null>('rental_ready', { account_id: a.id, id: rid }).catch(() => null)]);
+    const [blk, v, rs, m, ext, ci, owed, ready, change] = await Promise.all([blockOf(a.id, { request_id: rid }), api<View | null>('request_view', { account_id: a.id, id: rid }), api<RS | null>('review_state', { account_id: a.id, id: rid }), api<Money | null>('rental_money', { account_id: a.id, id: rid }),
+      api<Ext | null>('extension_view', { account_id: a.id, id: rid }).catch(() => null), api<Checkin | null>('checkin_view', { account_id: a.id, id: rid }).catch(() => null), stillToPay(a.id, rid), api<Ready | null>('rental_ready', { account_id: a.id, id: rid }).catch(() => null), api<ChangeView | null>('change_view', { account_id: a.id, id: rid }).catch(() => null)]);
     if (!v) return gone();
     const r = v.request, open = r.status === 'new' || r.status === 'needs_info', renter = v.role === 'renter', $ = (n: number) => money(n, r.currency), rid_ = { id: r.id };
     const b: Block[] = [];
@@ -127,6 +146,7 @@ view({
       // agreed at once: nothing is charged by asking, so it is done here. Else the card on file pays once the lister agrees, which stays on the website
       if (ext.can_ask) b.push(...(ext.at_once ? [form('extend', 'Ask to extend', 'extend', [date('end', `New last day (now ${dayRange(ext.end_date, ext.end_date)})`, '', true)], rid_), { t: 'quiet', text: extensionLead(true) } as Block] : [onWebsite('Asking to keep it longer (your card on file is charged once agreed)', `/account/requests/${r.id}`)]));
     }
+    if (change && (change.can_ask || change.list.length)) b.push(...await changePart(a.id, rid, change, c.query));
     if (v.back?.can_later) b.push({ t: 'h2', text: 'Agree on a later return', id: 'later' }, { t: 'quiet', text: laterLead(v.back) }, form('later', 'Save the later return', 'later', [date('day', 'Back on', r.end_date, true), text('time', 'Back by', '', true, 'For example 18:00')], rid_));
     if (v.back?.can_report) b.push({ t: 'h2', text: 'Something went wrong with the item', id: 'problem' }, { t: 'bullets', items: PROBLEM_STEPS }, form('problem', 'Send to our team', 'problem', [select('kind', 'What happened', [['', 'Choose'], ...PROBLEMS], '', true), long('text', 'In a few words')], rid_), { t: 'quiet', text: problemLead(v.back.team_only) });
     if (v.handoff && v.handoff.method !== 'pickup') {
@@ -158,6 +178,8 @@ view({
       const x = await api<Ext | null>('extension_view', { account_id: me(c).id, id: id(c) });
       return x?.at_once ? run(extensionAsk)(c) : refuse('refused', 'Ask for more days on the website: your card on file is charged once the lister agrees.', 403);
     },
+    change_price: async (c) => ({ to: `/account/requests/${id(c)}?${new URLSearchParams(Object.entries({ cs: String(c.body.start ?? ''), ce: String(c.body.end ?? ''), cp: String(c.body.price ?? '') }).filter(([, x]) => x))}` }),
+    change_send: async (c) => { const r = await run(changePropose, (fd) => fd.set('id', id(c)))(c); return r.reload ? { message: r.message, to: `/account/requests/${id(c)}` } : r; }, change_answer: run(changeAnswer),
     later: run(rentalLater), problem: run(rentalProblem),
     ship: run(requestShip), message: run(replyRequest), answer: run(answerRequest), offer: run(offerRequest), offer_withdraw: run(withdrawOffer), cancel: run(cancelRequest), again: run(askAgain), block: run(memberBlock), file,
     // a tip after the rental is a card payment, which the app does not take

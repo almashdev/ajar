@@ -18,6 +18,7 @@ import { afterCancel } from '@/server/cancel-mail';
 import { SITE } from '@/lib/site-seo';
 import { forgetGood } from '@/lib/last-good';
 import { day, money, plural } from '@/lib/format';
+import { QUOTE_FIELDS } from '@/features/staff/quote';
 import { laterAt, torontoLocalToIso } from '@/lib/dates';
 
 // Staff and Admin actions. Each one is a name on the door's allow-list; the database checks the role again.
@@ -25,6 +26,8 @@ const WRITES: Record<string, DoorCall> = {
   request_answer: 'ops_do', request_confirm: 'ops_do', listing_decide: 'ops_do', lister_decide: 'ops_do', account_suspend: 'ops_do', order_note: 'staff_do',
   lead_take: 'staff_do', lead_give_back: 'staff_do', lead_outcome: 'staff_do', lead_assign: 'staff_do', lead_status: 'staff_do', lead_note: 'staff_do', todo_close: 'staff_do', todo_snooze: 'staff_do', todo_assign: 'staff_do', alert_read: 'staff_do',
   setting_set: 'admin_do', lister_field_set: 'admin_do', category_set: 'admin_do', owner_step_done: 'admin_do', prize_set: 'admin_do', game_kind_set: 'admin_do', gsc_disconnect: 'admin_do', listing_seo_set: 'staff_do', request_mark: 'ops_do', request_later: 'ops_do', commission_set: 'staff_do', fee_change_cancel: 'staff_do', lead_followup_send: 'staff_do', closed_day_set: 'admin_do', review_hide: 'staff_do', question_hide: 'staff_do', refund_ask: 'staff_do', refund_decide: 'admin_do', deposit_release: 'staff_do', deposit_clear: 'staff_do', deposit_change: 'staff_do', payout_hold: 'staff_do',
+  // a quote, a change that waits for a yes, extra days, a request to pay, and a step put right (0291)
+  request_offer: 'ops_do', request_propose: 'ops_do', request_propose_end: 'ops_do', request_extend: 'ops_do', request_collect: 'ops_do', request_step: 'ops_do',
   rental_cancel: 'ops_do', request_change: 'ops_do', request_change_send: 'ops_do', hold_set: 'staff_do', draft_close: 'staff_do', attribute_set: 'admin_do', content_save: 'admin_do', nav_set: 'admin_do',
   // R3: these screens sent names that were missing here, so their buttons answered "not available" (fixed)
   feature_grant: 'staff_do', feature_package_set: 'admin_do', plan_grant: 'admin_do', lister_package_set: 'admin_do', sponsored_stop: 'staff_do', store_set: 'staff_do', ad_credit: 'staff_do',
@@ -77,6 +80,7 @@ export async function staffDo(fd: FormData): Promise<Result> {
     // an unticked box is not sent: no tick means nobody is emailed
     if (name === 'request_change') p.tell = fd.get('tell') === 'on';
     if (name === 'todo_snooze') p.until = new Date(Date.now() + Number(p.days ?? 1) * 86_400_000).toISOString();
+    if (name === 'request_step' && (p.day || p.time)) { p.at = laterAt(p.day, p.time) ?? 'x'; delete p.day; delete p.time; }
     if (name === 'request_later') { p.at = laterAt(p.day, p.time) ?? ''; delete p.day; delete p.time; }
     if (name === 'content_save') p.publish_at = torontoLocalToIso(String(p.publish_at ?? '')) ?? '';
     if (name === 'category_set' && p.deposit !== undefined) { p.deposit_cents = Math.round(Number(p.deposit) * 100); delete p.deposit; }
@@ -124,6 +128,8 @@ export async function staffDo(fd: FormData): Promise<Result> {
     // the emails that follow a staff decision, in the Ajar theme
     if (Array.isArray(r.notices)) await sendAll((r.notices as Notice[]).map((x) => (token && x.code === 'account_privacy_export_ready' ? { ...x, data: { ...x.data, token } } : x)));
     if (name === 'request_change') return { ok: true, message: `Saved. The new total is ${money(Number(r.total_cents), String(r.currency))}.${Number(r.due_cents) > 0 ? ` The renter still owes ${money(Number(r.due_cents), String(r.currency))}.` : ''} ${r.told ? 'The renter and the lister were emailed.' : 'Nobody was emailed.'}` };
+    if (name === 'request_offer') return { ok: true, go: `/staff/requests/${String(p.id)}`, message: `Sent. The renter pays ${money(Number(r.total_cents), String(r.currency))} when they accept. The lister was told.` };
+    if (name === 'request_collect') return { ok: true, message: `The renter was emailed to pay ${money(Number(r.cents), String(r.currency))}.` };
     if (r.planned && typeof r.starts_on === 'string') return { ok: true, message: `Planned for ${day(r.starts_on)}. Its listers get an email in about ten minutes.` };
     if (name === 'lead_followup_send') return { ok: true, message: r.sent ? `Sent to ${plural(Number(r.sent), 'person', 'people')}.` : 'Nobody was left to ask.' };
     if (name === 'listing_decide') await sendEmail(r.status === 'published' ? 'listing_published' : 'listing_not_approved', String(r.email), r);
@@ -159,6 +165,16 @@ export async function saveDraft(fd: FormData): Promise<Result> {
   try {
     await asStaff('staff_do', 'draft_save', { id: String(fd.get('draft_id') ?? '') || null, kind: 'book_now', title: `${data.renter_email || 'Renter'}: ${data.slug || 'listing'}`.slice(0, 120), data });
     return { ok: true, go: '/staff/book?saved=1' };
+  } catch (e) { return { ok: false, message: said(e) }; }
+}
+
+/** Keep a half made quote to finish later (only the person who saved it sees it). */
+export async function saveQuote(fd: FormData): Promise<Result> {
+  if (!(await currentStaff())) return { ok: false, message: 'Your session ended. Sign in again from the hub.' };
+  const g = (k: string) => String(fd.get(k) ?? '').slice(0, 2000);
+  try {
+    await asStaff('staff_do', 'draft_save', { id: g('draft_id') || null, kind: 'quote', title: g('title').slice(0, 120), data: { request_id: g('id'), ...Object.fromEntries(QUOTE_FIELDS.map((k) => [k, g(k)])) } });
+    return { ok: true, go: `/staff/requests/${g('id')}/quote`, message: 'Draft saved. It is here when you come back.' };
   } catch (e) { return { ok: false, message: said(e) }; }
 }
 

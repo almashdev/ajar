@@ -62,6 +62,24 @@ const planName = (d: D) => PLAN_NAMES[s(d, 'product')] ?? 'plan';
 const planPage = (d: D) => (s(d, 'product') === 'store_domain' ? '/account/store' : '/account/plan');
 const planWhat = (d: D) => (s(d, 'product') === 'store_domain' ? 'Your store can open on your own domain as soon as its DNS records are found.' : 'Your plan\'s listing limit, lower commission and featured days apply now.');
 
+const changeDays = (d: D): Array<[string, string]> => (s(d, 'old_start') !== s(d, 'start_date') || s(d, 'old_end') !== s(d, 'end_date') ? [['Days now', dayRange(s(d, 'old_start'), s(d, 'old_end'))], ['Days asked', dayRange(s(d, 'start_date'), s(d, 'end_date'))]] : [['Days', dayRange(s(d, 'start_date'), s(d, 'end_date'))]]);
+const changeRows = (d: D, to: 'renter' | 'lister'): Block => { const c = s(d, 'currency') || 'CAD', now = money(n(d, 'old_cents'), c), then = money(n(d, 'new_cents'), c);
+  return { kind: 'facts', rows: [['Item', s(d, 'title')], ...changeDays(d), ...(to === 'renter' ? [['Total now', now], ['New total', then]] : [['You keep now', now], ['You would keep', then]]) as Array<[string, string]>] }; };
+/** Somebody asks for other days or another price: the other side says yes or no on the rental page. */
+function changeAsked(d: D, o: string, to: 'renter' | 'lister'): Omit<EmailDoc, 'category'> {
+  const who = d.by === 'staff' ? 'Our team' : d.by === 'renter' ? 'Your renter' : 'The lister', diff = n(d, 'new_cents') - n(d, 'old_cents');
+  return { subject: `${d.again ? 'Still waiting for you' : `${who} asks for a change`}: ${s(d, 'title')}`, preheader: `Answer by ${when(s(d, 'expires_at'))}`, heading: d.again ? 'A change still waits for your answer' : 'Can this rental change?',
+    blocks: [p(`${hi(d)} ${who === 'Our team' ? 'our team' : who === 'The lister' ? 'the lister' : 'your renter'} asks to change rental ${s(d, 'number')}. Nothing changes until you say yes.`), ...noteBlock(d), changeRows(d, to),
+      ...(to === 'renter' && diff ? [p(diff > 0 ? `If you say yes, ${money(diff, s(d, 'currency') || 'CAD')} more shows under Still to pay. Nothing is charged by itself.` : 'If you say yes, our team checks the refund for the difference before it is sent.')] : []),
+      p(`Answer by ${endSentence(when(s(d, 'expires_at')))} After that the rental stays as it is.`), btn('Say yes or no', `${o}/account/requests/${s(d, 'id')}#change`)] };
+}
+function changeEnded(d: D, o: string, to: 'renter' | 'lister'): Omit<EmailDoc, 'category'> {
+  const other = to === 'renter' ? 'the lister' : 'the renter', what = d.how === 'declined' ? `${other} did not agree to the change you asked for` : d.how === 'withdrawn' ? 'the change you were asked about was taken back' : d.mine ? `${other} did not answer the change you asked for in time` : 'the time to answer the change you were asked about has passed';
+  return { subject: `Your rental stays as it is: ${s(d, 'title')}`, preheader: `${dayRange(s(d, 'old_start'), s(d, 'old_end'))}`, heading: 'Your rental stays as it is',
+    blocks: [p(`${hi(d)} ${what}. Rental ${s(d, 'number')} goes on as booked.`), { kind: 'facts', rows: [['Item', s(d, 'title')], ['Days', dayRange(s(d, 'old_start'), s(d, 'old_end'))]] },
+      ...(d.mine ? [p('You can write a message on the rental page to agree on something else.')] : []), btn('Open the rental', `${o}/account/requests/${s(d, 'id')}`)] };
+}
+
 type Make = (d: D, o: string) => Omit<EmailDoc, 'category'> & { category?: EmailDoc['category'] };
 /** What a cancellation gives back, to the card and to the wallet (older callers name only the whole amount: the card). */
 const cur = (d: D) => s(d, 'currency') || 'CAD';
@@ -501,13 +519,16 @@ export const TEMPLATES: Record<string, Make> = {
     const left = first ? 'Sign the rental terms and pay the new total to book it. An older payment link no longer works.' : cash ? 'You pay the new total to the lister in cash at pickup.' : billed ? 'The new total goes on your company\'s next invoice.' : d.by_hand ? 'Our team tells you if there is something to settle.'
       : due > 0 ? `You still owe ${money(due, c)}. Pay it on your rental page.` : credit > 0 ? `Our team checks a refund of ${money(credit, c)} for the difference. The answer is on your rental page, and we email you when the money is sent.` : d.plan === 'monthly' && n(d, 'total_cents') < n(d, 'old_total_cents') ? 'The difference comes off your last monthly payments.' : 'There is nothing to pay.';
     return { subject: `${moved ? 'New days or price' : 'The price changed'}: ${s(d, 'title')}`, preheader: `The new total is ${money(n(d, 'total_cents'), c)}.`, heading: 'Your rental changed',
-      blocks: [p(`Hi ${s(d, 'first')}, rental ${s(d, 'number')} was changed.`), ...noteBlock(d), { kind: 'facts', rows: [['Item', s(d, 'title')], ...(moved ? [['Days before', dayRange(s(d, 'old_start'), s(d, 'old_end'))] as [string, string]] : []), ['Days', dayRange(s(d, 'start_date'), s(d, 'end_date'))],
+      blocks: [p(`Hi ${s(d, 'first')}, rental ${s(d, 'number')} was changed${d.agreed ? ', as both sides agreed' : ''}.`), ...noteBlock(d), { kind: 'facts', rows: [['Item', s(d, 'title')], ...(moved ? [['Days before', dayRange(s(d, 'old_start'), s(d, 'old_end'))] as [string, string]] : []), ['Days', dayRange(s(d, 'start_date'), s(d, 'end_date'))],
         ['Total before', money(n(d, 'old_total_cents'), c)], ['New total', money(n(d, 'total_cents'), c)], ...(!first && !cash && !billed && due > 0 ? [['Still to pay', money(due, c)] as [string, string]] : [])] }, p(left),
         btn(first ? 'Sign and pay' : due > 0 && !cash && !billed ? 'Pay what is left' : 'Open my rental', `${o}/account/requests/${s(d, 'id')}${!first && due > 0 && !cash && !billed ? '#owed' : ''}`)] }; },
   lister_price_changed: (d, o) => { const c = cur(d), moved = s(d, 'old_start') !== s(d, 'start_date') || s(d, 'old_end') !== s(d, 'end_date');
-    return { subject: `${moved ? 'New days or price' : 'The price changed'}: ${s(d, 'title')}`, preheader: `You keep ${money(n(d, 'lister_earnings_cents'), c)}.`, heading: 'Our team changed a rental',
-      blocks: [p(`Hi ${s(d, 'first')}, rental ${s(d, 'number')} was changed. The renter was told.`), { kind: 'facts', rows: [['Item', s(d, 'title')], ...(moved ? [['Days before', dayRange(s(d, 'old_start'), s(d, 'old_end'))] as [string, string]] : []), ['Days', dayRange(s(d, 'start_date'), s(d, 'end_date'))],
-        ['You kept before', money(n(d, 'old_earnings_cents'), c)], ['You keep now', money(n(d, 'lister_earnings_cents'), c)]] }, btn('Open the rental', `${o}/account/requests/${s(d, 'id')}`)] }; },
+    return { subject: d.offer ? `We sent an offer for ${s(d, 'title')}` : `${moved ? 'New days or price' : 'The price changed'}: ${s(d, 'title')}`, preheader: `You keep ${money(n(d, 'lister_earnings_cents'), c)}.`, heading: d.offer ? 'Our team sent your renter an offer' : d.agreed ? 'The change is agreed' : 'Our team changed a rental',
+      blocks: [p(d.offer ? `Hi ${s(d, 'first')}, as agreed with you, our team sent an offer for request ${s(d, 'number')}. It is booked when the renter accepts and pays.` : `Hi ${s(d, 'first')}, rental ${s(d, 'number')} was changed${d.agreed ? ', as you and the renter agreed' : ''}. The renter was told.`), { kind: 'facts', rows: [['Item', s(d, 'title')], ...(moved ? [['Days before', dayRange(s(d, 'old_start'), s(d, 'old_end'))] as [string, string]] : []), ['Days', dayRange(s(d, 'start_date'), s(d, 'end_date'))],
+        ...(d.offer ? [] : [['You kept before', money(n(d, 'old_earnings_cents'), c)] as [string, string]]), [d.offer ? 'You keep' : 'You keep now', money(n(d, 'lister_earnings_cents'), c)]] }, btn('Open the rental', `${o}/account/requests/${s(d, 'id')}`)] }; },
+  // 0291: a change to a booked rental that waits for a yes, and how it ended
+  renter_change_asked: (d, o) => changeAsked(d, o, 'renter'), lister_change_asked: (d, o) => changeAsked(d, o, 'lister'),
+  renter_change_ended: (d, o) => changeEnded(d, o, 'renter'), lister_change_ended: (d, o) => changeEnded(d, o, 'lister'),
   renter_balance_due: (d, o) => ({ subject: `Still to pay: ${money(n(d, 'amount_cents'), cur(d))} for ${s(d, 'title')}`, preheader: 'Pay it on your rental page.', heading: 'A charge is still open',
     blocks: [p(`Hi ${s(d, 'first')}, a ${s(d, 'kind_label').toLowerCase()} charge of ${money(n(d, 'approved_cents'), cur(d))} was approved on rental ${s(d, 'number')}. What we could collect did not cover all of it, so ${money(n(d, 'amount_cents'), cur(d))} is still to pay.`),
       ...(d.reason ? [{ kind: 'quote', text: s(d, 'reason') } as Block] : []), btn('Pay now', `${o}/account/requests/${s(d, 'id')}#owed`), small('Think this is wrong? Reply to this email within 14 days.')] }),

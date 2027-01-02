@@ -22,7 +22,7 @@ You sign in through the Almash hub with your own account. Every staff role uses 
 | Menu item | What it is for |
 | --- | --- |
 | **Today** | What waits for you now, then your to-dos |
-| Rent requests | Every request between a renter and a lister |
+| Rent requests | Every request between a renter and a lister. Marketing sees what is not booked yet, and what they look after |
 | **Which items are available** | Items available on the dates you choose |
 | Listings to review | New and changed listings waiting for a check |
 | Lister profiles | Lister profiles waiting for approval |
@@ -137,6 +137,24 @@ A list with 8 rows or more has tools above it.
 4. When one side writes or texts "I'm here", or calls twice, and nobody answers, Trust and Safety gets an alert every 10 minutes and the other side is told on their phone. Call both. It stops when somebody answers.
 5. A pickup or a return that nobody recorded: the lister is asked once a day for two days, then you get a To do. Ask the lister what happened, then mark it on the request.
 
+### Make a quote
+1. Open the request and press **Make a quote**. Support, Trust and Safety and Marketing have it.
+2. Fill what you know: the days, a price for the whole rental, a message, and who agreed for the lister. Press **See the quote**.
+3. You see what the renter gets, line by line, and what is still missing. Missing something? Press **Save as a draft** and finish it later.
+4. Press **Send the quote**. The renter gets the offer by email, and the lister is told.
+
+### Ask for a yes, extra days and the money
+1. **Change the days or the price** changes a rental at once. Use it when both sides agreed already.
+2. Not agreed yet? Press **Ask for a yes first** and choose who has to say yes. They answer on their rental page. Nobody answers, or the answer is no: Support gets a to do.
+3. **Add days for the renter** asks for extra days for a renter who calls. The renter pays for them on their own page.
+4. **Ask the renter to pay** emails what is still to pay, with the button. It goes at most once a day.
+
+### Put a step right
+1. A pickup or a return was written down late or by mistake? Press **Put a step right**. Support and Trust and Safety have it.
+2. Choose what is right, the day and the time, and write why. **It was not picked up yet** and **It is still out** take a step back.
+3. Nobody gets an email, a text or a phone alert. The reason stays with the rental.
+4. A finished rental, or one with a claim on it, cannot be taken back.
+
 :::flow
 Request | The renter asks for dates.
 Answer | The lister accepts, declines or offers other days.
@@ -146,7 +164,7 @@ Returned | The item is back; the hold is released.
 :::
 
 ## Book it now {#book}
-> blurb: For Support and Admin: a renter asks by phone or chat.
+> blurb: For Support, Marketing and Admin: a renter asks by phone or chat.
 
 1. Open **Book it now** and search for the item. Press **Choose**.
 2. Fill the renter's email (their Ajar account), the days, a price for the whole rental if it differs, and why you are booking for them.
