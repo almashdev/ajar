@@ -1,4 +1,4 @@
--- 0288 The rest of the money ledger lines (almash REQ-150): Finance records cash, a cheque, a bank transfer or an e-Transfer and splits one payment
+-- 0290 The rest of the money ledger lines (almash REQ-150): Finance records cash, a cheque, a bank transfer or an e-Transfer and splits one payment
 -- over several records; a reported e-Transfer that is not found is chased; an invoice to any person or company with a pay link; monthly statements
 -- for listers, drafted and approved by a person; expenses with a receipt, who paid, what is paid back, and subscriptions.
 -- Nothing is emailed by itself: the two automatic parts that are new (etransfer_chase_on, statements_on) ship off.
@@ -768,4 +768,4 @@ begin
     execute format('revoke all on function %s from public, anon, authenticated, service_role', f);
   end loop;
 end $$;
-update app.schema_marker set version = 288, applied_at = now();
+update app.schema_marker set version = 290, applied_at = now();

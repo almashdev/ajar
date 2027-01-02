@@ -7,7 +7,7 @@ import { requireAccount } from '@/server/account';
 import { bringBusiness } from '@/server/actions/call-booking';
 import { FINDER_STATE, type FinderPage } from '@/features/leads/names';
 
-// Leads you bring (0290): only for a member an Admin made a lead finder. They bring a business, we contact it, and read here where the fee stands.
+// Leads you bring (0292): only for a member an Admin made a lead finder. They bring a business, we contact it, and read here where the fee stands.
 export const metadata = privateMeta('Leads you bring');
 export const dynamic = 'force-dynamic';
 export default async function Finder() {

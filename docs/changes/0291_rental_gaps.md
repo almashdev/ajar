@@ -1,4 +1,4 @@
-# 0289: changes that wait for a yes, quotes in one step, steps put right, and Rent requests for Marketing (REQ-150)
+# 0291: changes that wait for a yes, quotes in one step, steps put right, and Rent requests for Marketing (REQ-150)
 
 - **A change to a booked rental waits for a yes.** The renter asks for other days, the lister for other days or another price, and our team for either. The other side sees the money before and after, and says yes or no on the rental page or in the app. It waits `change_answer_hours` (24), and never past the morning of the pickup or the last day. Both sides hear how it ends. What our team asked and nobody agreed to becomes a to do for Support. One change waits at a time. A rental that changes or ends another way closes it, and the side that asked hears it (a to do for Support when our team asked). A step that is put right tells nobody, so here nobody hears it either.
   One reminder can go out before the time is up: `change_remind_hours`, 0 (off) at release.

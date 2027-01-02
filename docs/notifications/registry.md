@@ -39,11 +39,11 @@ Source: this repo's email catalogue plus the kit investor emails. Reference: the
 | `account_sign_in_link` | person | transactional |  | yes |
 | `account_security_notice` | person | transactional | The password was changed, or somebody signed in on a device that is new on the account (REQ-150, 0279) | yes |
 | `account_fix_details` | member | transactional | Staff email a member the details to fix (data checks, once a day at most) | yes |
-| `account_email_confirm` | person | transactional | A member asks to use another address: the link goes to that address, lasts an hour and works once (0291) | yes |
-| `account_email_changed` | member | transactional | To both addresses when a member changes or adds a sign-in address (0291) | yes |
-| `account_joined` | member | transactional | To both addresses when two accounts are joined, by the member or by an Admin (0291) | yes |
-| `lister_document_approved` | lister | transactional | Staff approved a document of a lister (0291) | yes |
-| `lister_document_returned` | lister | transactional | Staff sent a document back, with what to change (0291) | yes |
+| `account_email_confirm` | person | transactional | A member asks to use another address: the link goes to that address, lasts an hour and works once (0293) | yes |
+| `account_email_changed` | member | transactional | To both addresses when a member changes or adds a sign-in address (0293) | yes |
+| `account_joined` | member | transactional | To both addresses when two accounts are joined, by the member or by an Admin (0293) | yes |
+| `lister_document_approved` | lister | transactional | Staff approved a document of a lister (0293) | yes |
+| `lister_document_returned` | lister | transactional | Staff sent a document back, with what to change (0293) | yes |
 | `lister_document_expiring` | lister | transactional | Once before an approved document runs out and once after (settings lister_document_reminders, off, and lister_document_days) | yes |
 | `lister_terms_reminder` | lister | transactional | While an approved lister has not signed the program terms in use (settings lister_terms_reminders, off, and lister_terms_remind_days) | yes |
 | `lister_welcome` | lister | transactional |  | yes |
@@ -132,10 +132,10 @@ Source: this repo's email catalogue plus the kit investor emails. Reference: the
 | `renter_extra_charge` | renter | transactional |  | yes |
 | `renter_price_changed` | renter | transactional |  | yes |
 | `lister_price_changed` | lister | transactional |  | yes |
-| `renter_change_asked` | renter | transactional | The lister or our team asks for other days or another price on a booked rental; one reminder when `change_remind_hours` is set (0289) | yes |
-| `lister_change_asked` | lister | transactional | The renter or our team asks for other days on a booked rental; the same reminder (0289) | yes |
-| `renter_change_ended` | renter | transactional | That change was not agreed, was taken back or ran out of time (0289) | yes |
-| `lister_change_ended` | lister | transactional | The same, to the lister (0289) | yes |
+| `renter_change_asked` | renter | transactional | The lister or our team asks for other days or another price on a booked rental; one reminder when `change_remind_hours` is set (0291) | yes |
+| `lister_change_asked` | lister | transactional | The renter or our team asks for other days on a booked rental; the same reminder (0291) | yes |
+| `renter_change_ended` | renter | transactional | That change was not agreed, was taken back or ran out of time (0291) | yes |
+| `lister_change_ended` | lister | transactional | The same, to the lister (0291) | yes |
 | `renter_balance_due` | renter | transactional |  | yes |
 | `renter_balance_paid` | renter | transactional |  | yes |
 | `renter_etransfer_declined` | renter | transactional | Finance says an e-Transfer did not work, with the reason and what is still to pay; once in ten minutes for one record | yes |

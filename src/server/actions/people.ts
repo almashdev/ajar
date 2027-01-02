@@ -14,7 +14,7 @@ import type { TermsBegin } from '@/server/program-terms';
 import { asStaff, currentStaff } from '@/server/staff';
 import type { Result } from '@/features/forms/Form';
 
-// A member's sign-in addresses, joined accounts, documents and program terms (0291). An Admin who acts as the member, or only looks,
+// A member's sign-in addresses, joined accounts, documents and program terms (0293). An Admin who acts as the member, or only looks,
 // can do none of it: the pages do not offer it and the database refuses it.
 const str = (fd: FormData, k: string, max = 300) => String(fd.get(k) ?? '').trim().slice(0, max);
 const SIGN_IN: Result = { ok: false, message: 'Sign in to continue.' };

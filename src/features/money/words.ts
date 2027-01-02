@@ -1,6 +1,6 @@
 import { MONTHS } from '../listing/earnings.ts';
 
-// The words and shapes of invoices to anyone, lister statements and expenses (0288). The website and the app read the same ones.
+// The words and shapes of invoices to anyone, lister statements and expenses (0290). The website and the app read the same ones.
 export interface InvoiceLine { text: string; qty: number; unit_cents: number; cents: number }
 export interface Invoice { number: string; status: 'draft' | 'sent' | 'paid' | 'void'; to_name: string; to_company: string | null; to_address: string | null; lines: InvoiceLine[]; subtotal_cents: number; tax_bps: number; tax_cents: number; total_cents: number;
   due_on: string; note: string | null; sent_at: string | null; paid_at: string | null; how: string | null; gst_number: string | null; overdue: boolean; reported: boolean }

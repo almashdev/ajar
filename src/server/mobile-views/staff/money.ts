@@ -154,7 +154,7 @@ page({
 });
 
 interface Co { id: string; name: string; legal_name: string | null; tax_number: string | null; net_days: number; credit_limit_cents: number; open_cents: number; status: string; created_at: string; members: number; owner: string | null; note: string | null; to_invoice: number }
-// members who bring listers for a fixed fee (0290): read here, settled on the website
+// members who bring listers for a fixed fee (0292): read here, settled on the website
 page({
   route: '/staff/finders',
   get: async () => {
@@ -183,7 +183,7 @@ page({
   acts: dos('company_decide')
 });
 
-// ---- invoices to anyone, lister statements, expenses (0288): read here, done on the website
+// ---- invoices to anyone, lister statements, expenses (0290): read here, done on the website
 type Inv = Invoice & { id: string; to_email: string; void_why: string | null };
 const tone = (i: Pick<Invoice, 'status' | 'overdue'>) => (i.overdue ? 'bad' as const : i.status === 'paid' ? 'ok' as const : 'accent' as const);
 page({

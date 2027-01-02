@@ -6,7 +6,7 @@ import { day } from '@/lib/format';
 import { todayToronto } from '@/features/games/rules';
 import { asStaff, requireStaff } from '@/server/staff';
 
-// Prices of suppliers side by side (kit supplier-quotes, 0291): what a renter or a lead needs, each answer beside the others, and the
+// Prices of suppliers side by side (kit supplier-quotes, 0293): what a renter or a lead needs, each answer beside the others, and the
 // next step with each supplier. Staff write to the supplier themselves; nothing is sent from here.
 export const dynamic = 'force-dynamic';
 export default async function Quotes({ searchParams }: { searchParams: Promise<{ lead?: string; on?: string }> }) {

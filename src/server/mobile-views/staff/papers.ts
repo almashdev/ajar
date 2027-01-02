@@ -7,7 +7,7 @@ import { day, when } from '@/lib/format';
 import { asStaff } from '@/server/staff';
 import { card, date, dos, download, form, h2, link, list, note, p, page, q, quiet, req, text, UUID } from './kit';
 
-// Lister documents and supplier quotes for the app (0291).
+// Lister documents and supplier quotes for the app (0293).
 const ext = (type: string) => (type === 'application/pdf' ? 'pdf' : type === 'image/png' ? 'png' : 'jpg');
 page({
   route: '/staff/lister-documents',

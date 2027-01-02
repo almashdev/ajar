@@ -8,7 +8,7 @@ import { api } from '@/lib/db/repo';
 import { money } from '@/lib/format';
 import { payInvoice } from '@/server/actions/invoice';
 
-// An invoice Finance wrote to a person or a company (0288). The link in the email is the key: no account is needed, and nothing on it can be changed.
+// An invoice Finance wrote to a person or a company (0290). The link in the email is the key: no account is needed, and nothing on it can be changed.
 export const metadata = privateMeta('Your invoice');
 export const dynamic = 'force-dynamic';
 export default async function InvoicePage({ params }: { params: Promise<{ key: string }> }) {

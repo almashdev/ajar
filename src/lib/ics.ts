@@ -16,7 +16,7 @@ export function ics(e: IcsInput): string {
 }
 export const icsFile = (e: IcsInput): Attachment => ({ filename: e.method === 'CANCEL' ? 'cancelled.ics' : 'invite.ics', content: Buffer.from(ics(e), 'utf8').toString('base64'), content_type: `text/calendar; method=${e.method}; charset=UTF-8` });
 
-/** What the database writes beside a rental email (app.rental_invite, 0292). */
+/** What the database writes beside a rental email (app.rental_invite, 0294). */
 export interface RentalInvite { method: IcsMethod; uid: string; sequence: number; start: string; end: string; all_day: boolean; summary: string; number: string; back_by: string | null; url: string | null }
 /** `from` is the sender as in the email: Name <address>. */
 export function rentalInvite(i: RentalInvite, from: string, to: string): Attachment {

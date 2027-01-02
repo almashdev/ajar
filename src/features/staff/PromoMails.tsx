@@ -18,7 +18,7 @@ const Fields = ({ d, m }: { d: PromoMails; m?: PromoMail }) => (
     </div>
   </>
 );
-/** One email to everybody who agreed (0290): written here, approved by a second person or an Admin, sent on its day. */
+/** One email to everybody who agreed (0292): written here, approved by a second person or an Admin, sent on its day. */
 export function PromoMailDesk({ d }: { d: PromoMails }) {
   return (
     <>

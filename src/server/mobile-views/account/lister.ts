@@ -55,7 +55,7 @@ view({
   acts: { file }
 });
 
-// the monthly statements our team sent (0288): the lines are the ones of the website
+// the monthly statements our team sent (0290): the lines are the ones of the website
 view({
   route: '/account/statements', auth: 'member',
   get: async (c) => {

@@ -1,4 +1,4 @@
--- 0289 Four rental gaps (REQ-150): a change that either side proposes and the other agrees to, a quote our team makes in one guided step,
+-- 0291 Four rental gaps (REQ-150): a change that either side proposes and the other agrees to, a quote our team makes in one guided step,
 -- a step put right with a reason and without a message, and Rent requests for Marketing (sales).
 -- Test: db/tests/99_zzzzzzzzzzzzzzzzzzzzzzzzzzzzz_rental_gaps.sql
 create function pg_temp.patch_fn(p_sig regprocedure, p_old text, p_new text) returns void
@@ -423,4 +423,4 @@ begin
     execute format('revoke all on function %s from public, anon, authenticated, service_role', f);
   end loop;
 end $$;
-update app.schema_marker set version = 289, applied_at = now();
+update app.schema_marker set version = 291, applied_at = now();

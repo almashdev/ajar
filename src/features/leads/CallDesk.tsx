@@ -5,7 +5,7 @@ import { CALL_TOPICS, WEEKDAYS } from './names';
 
 export interface Calls { on: boolean; hours: Array<{ weekday: number; opens: string; closes: string }>; rows: Array<{ id: string; lead_id: string; name: string | null; phone: string | null; topic: string; note: string | null; starts_at: string; owner: string | null }> }
 export const callsOff = 'People cannot book a call now. An Admin switches it on in Settings (Let people book a call with us).';
-/** Booked calls and the weekly hours they fall in (0290). Support and an Admin set the hours. */
+/** Booked calls and the weekly hours they fall in (0292). Support and an Admin set the hours. */
 export function CallDesk({ d, hours }: { d: Calls; hours: boolean }) {
   return (
     <>

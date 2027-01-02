@@ -2,7 +2,7 @@ import postgres from 'postgres';
 import { test, expect } from '@playwright/test';
 import { pageIsSound, readNews, signInRole } from './helpers';
 
-// One inbox and the emails that were set aside (0287), at both widths: Support reads why each is there, says "This is a customer" once, and
+// One inbox and the emails that were set aside (0289), at both widths: Support reads why each is there, says "This is a customer" once, and
 // answers that person in the inbox.
 const sql = postgres(process.env.DATABASE_URL!, { max: 1, onnotice: () => {} });
 test.afterAll(() => sql.end());

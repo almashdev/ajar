@@ -2,7 +2,7 @@ import postgres from 'postgres';
 import { test, expect } from '@playwright/test';
 import { pageIsSound, readNews, signInAs, signInRole, state } from './helpers';
 
-// Invoices to anyone, lister statements, expenses and a payment by hand (0288), at both widths: Finance writes, sends and records, the customer
+// Invoices to anyone, lister statements, expenses and a payment by hand (0290), at both widths: Finance writes, sends and records, the customer
 // pays without an account, and the lister reads the statement.
 const sql = postgres(process.env.DATABASE_URL!, { max: 1, onnotice: () => {} });
 test.afterAll(() => sql.end());

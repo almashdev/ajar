@@ -1,6 +1,6 @@
 import { money, plural } from '../../lib/format.ts';
 
-// The words of a member's addresses, documents and program terms, for the website and the app alike (0291).
+// The words of a member's addresses, documents and program terms, for the website and the app alike (0293).
 export interface Has { listings: number; rentals: number; orders: number; saved: number; wallet_cents: number; ad_cents: number; currency: string }
 export interface Emails { main: string; verified: boolean; has_password: boolean; others: Array<{ email: string; added_at: string; remove_from: string; removable: boolean }> }
 export interface EmailLook { ok: boolean; email: string; main: string; mine: boolean; other: { name: string; since: string; has: Has; second: boolean } | null; stop: string | null }

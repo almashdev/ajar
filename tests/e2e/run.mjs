@@ -351,7 +351,7 @@ try {
   const chatPage = await get('/staff/chat', { cookie: staffCookie });
   ok('staff open the live chat inbox', chatPage.status === 200 && (await chatPage.text()).includes('Live chat'), String(chatPage.status));
   ok('the staff chat route refuses a visitor', (await fetch(`${BASE}/api/staff/chat`, { method: 'POST', headers: { origin: BASE, 'content-type': 'application/json' }, body: JSON.stringify({ action: 'inbox' }) })).status === 401);
-  // one inbox (0287): the same chat waits there, and only staff read it
+  // one inbox (0289): the same chat waits there, and only staff read it
   const inboxPost = (cookie) => fetch(`${BASE}/api/staff/inbox`, { method: 'POST', headers: { origin: BASE, 'content-type': 'application/json', ...(cookie ? { cookie } : {}) }, body: JSON.stringify({ action: 'read', what: 'list', tab: 'waiting' }) });
   const inboxPage = await get('/staff/inbox', { cookie: staffCookie }), inboxList = await inboxPost(staffCookie), inboxText = await inboxList.text();
   ok('staff open the inbox and the chat waits in it', inboxPage.status === 200 && (await inboxPage.text()).includes('Inbox') && inboxList.status === 200 && inboxText.includes('chat:'), inboxText.slice(0, 200));
@@ -812,7 +812,7 @@ try {
     ok('a member token opens no staff or Admin view', (await open('/staff', { token: rentToken })).status === 401 && (await open('/admin', { token: rentToken })).status === 401);
     ok('no staff view offers a refund', (await act(`/staff/requests/${requestId}`, 'refund_ask', {}, st)).status === 400);
     ok('a money setting cannot be changed from the app', (await act('/admin/settings', 'setting_set', { key: 'payout_auto', value_json: 'false' }, st)).status === 403);
-    { // 0289: a quote with what is missing and a draft, and a step put right, from the app
+    { // 0291: a quote with what is missing and a draft, and a step put right, from the app
       const qid = requestId.split('?')[0], qp = `/staff/requests/${qid}/quote`, was = (await sql`select status from app.rent_request where id = ${qid}`)[0].status, text = (x) => JSON.stringify(x.data);
       await sql`update app.rent_request set status = 'new' where id = ${qid}`;
       const q = await open(qp, st), seen = await act(qp, 'see', { agreed: 'The lister said yes on the phone' }, st), full = await open(String(seen.data?.to ?? qp), st), draft = await act(qp, 'draft', { agreed: 'The lister said yes on the phone' }, st);

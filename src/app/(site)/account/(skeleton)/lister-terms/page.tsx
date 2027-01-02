@@ -8,7 +8,7 @@ import { signProgramTerms } from '@/server/actions/people';
 import { requireAccount } from '@/server/account';
 import { programTerms } from '@/server/program-terms';
 
-// The program terms of a lister (0291): read, sign, and sign again when they change. Nothing is asked until an Admin turns it on.
+// The program terms of a lister (0293): read, sign, and sign again when they change. Nothing is asked until an Admin turns it on.
 export const metadata = privateMeta('Program terms');
 export default async function ListerTerms() {
   const a = await requireAccount('/account/lister-terms'), { terms: t, text } = await programTerms(a.id);

@@ -6,7 +6,7 @@ import { when } from '@/lib/format';
 import { refuse, type Ctx } from '../registry';
 import { button, chips, form, link, list, long, may, note, page, q, quiet, req, select, text, to } from './kit';
 
-// The inbox in the app (0287): the website's own reads and actions (kit inbox). The database decides what the person sees and may do.
+// The inbox in the app (0289): the website's own reads and actions (kit inbox). The database decides what the person sees and may do.
 const KEY = /^[\w:-]{1,120}$/;
 const ask = async <T>(c: Ctx, body: Record<string, unknown>): Promise<T> => {
   const r = await inboxAction(inboxDeps(c.staff!), body);
@@ -18,7 +18,7 @@ const act = (body: (c: Ctx) => Record<string, unknown> | Promise<Record<string, 
   return r?.c && r.c !== c.body.c ? { to: to('/staff/inbox', { c: r.c }) } : { reload: true };
 };
 
-/** can_take, can_done: who may answer it (0287) */
+/** can_take, can_done: who may answer it (0289) */
 type Thread = InboxThread & { can_take?: boolean; can_done?: boolean };
 async function thread(c: Ctx, key: string) {
   const t = await ask<Thread>(c, { action: 'read', what: 'thread', c: key }), at = { c: t.c }, by = wayFirst(t), mail = t.ways.find((w) => w.channel === 'email');

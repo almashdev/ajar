@@ -7,7 +7,7 @@ import { TERMS_STATE, type AdminTerms } from '@/features/people/words';
 import { plural, when } from '@/lib/format';
 import { asStaff, requireAdmin } from '@/server/staff';
 
-// The program terms every lister signs (0291): the text in use, a new version, and who signed which. Nobody is asked until the setting
+// The program terms every lister signs (0293): the text in use, a new version, and who signed which. Nobody is asked until the setting
 // is on, and a lawyer reads the text first.
 export const dynamic = 'force-dynamic';
 export default async function ProgramTermsAdmin() {

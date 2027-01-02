@@ -1,4 +1,4 @@
--- 0291 People (REQ-150): phone numbers by role, View as, one account from several, lister documents, program terms, supplier quotes.
+-- 0293 People (REQ-150): phone numbers by role, View as, one account from several, lister documents, program terms, supplier quotes.
 select test.suite('people gaps');
 select encode(sha256('pg-any'), 'hex') as h1 \gset
 update app.setting set value = 'false' where key in ('id_check_on', 'require_lister_approval', 'rental_terms_required');
@@ -52,7 +52,7 @@ select test.eq('Show number gives one number', app.door(:'mkt', 'aal2', 'staff_d
 select test.ok('and writes who opened which', exists (select 1 from app.audit_log where actor = :'mkt' and action = 'phone.show' and subject = :'ld' and detail ->> 'kind' = 'lead'));
 select test.throws('a role that cannot open accounts cannot open their number', format('select app.door(%L, ''aal2'', ''staff_do'', ''phone_show'', %L)', :'mkt', jsonb_build_object('kind', 'account', 'id', :'ph')), 'Your role cannot do this.');
 select test.throws('and cannot call them from there', format('select app.door(%L, ''aal2'', ''staff_read'', ''call_target'', %L)', :'mkt', jsonb_build_object('kind', 'account', 'id', :'ph')), 'Your role cannot do this.');
--- Marketing opens Rent requests (0289), so it calls the two people of one through the shared line, and the page shows the end of the number
+-- Marketing opens Rent requests (0291), so it calls the two people of one through the shared line, and the page shows the end of the number
 select test.ok('a role that opens a rent request calls its people and does not read the number', app.door(:'mkt', 'aal2', 'staff_read', 'call_target', jsonb_build_object('kind', 'request', 'id', :'rq', 'side', 'renter')) ->> 'phone' = '+14165550123' and not pg_temp.sees(:'mkt', 'request', jsonb_build_object('id', :'rq'), '0(123|188)'));
 -- a part of a hidden number finds nobody, so its digits cannot be tried one by one
 create function pg_temp.found(s uuid, q text) returns boolean language plpgsql as $$ begin perform set_config('app.staff_id', s::text, true); return exists (select 1 from app._inbox_find(q) f where f.label = 'Lee Lead'); end $$;

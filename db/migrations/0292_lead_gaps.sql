@@ -1,4 +1,4 @@
--- 0290 Leads, calls, one email to everybody and lead finders (almash REQ-150). See docs/changes/0290_lead_gaps.md.
+-- 0292 Leads, calls, one email to everybody and lead finders (almash REQ-150). See docs/changes/0292_lead_gaps.md.
 -- 1. a new lead is offered to Sales in waves (off until an Admin switches it on);
 -- 2. call first: a person who left only a number is called before somebody writes, and one person answers a lead at a time;
 -- 3. a person books a call with us from weekly hours (off until an Admin switches it on);
@@ -410,7 +410,7 @@ create table app.lead_finder (
 create index lead_finder_added_by on app.lead_finder (added_by);
 create table app.finder_lead (
   id         uuid primary key default gen_random_uuid(),
-  account_id uuid not null references app.account (id) on delete cascade,   -- straight to the account: joining two accounts moves it (0291)
+  account_id uuid not null references app.account (id) on delete cascade,   -- straight to the account: joining two accounts moves it (0293)
   lead_id    uuid unique references app.lead (id) on delete set null,
   business   text not null check (length(business) between 2 and 80),
   fee_cents  integer not null,                              -- the fee agreed on the day they brought it
@@ -513,8 +513,8 @@ insert into app.door_allow (call, name) values ('staff_read', 'lead_offers'), ('
 insert into app.door_role (name, roles) values ('lead_offers', '{marketing}'), ('meetings', '{support,marketing}'), ('meeting_do', '{support,marketing}'), ('promo_mails', '{marketing}'), ('promo_mail_do', '{marketing}'), ('lead_finders', '{finance}'), ('lead_finder_do', '{finance}');
 insert into app.door_area (name, area) values ('lead_offers', 'users'), ('meetings', 'users'), ('meeting_do', 'users'), ('promo_mails', 'content'), ('promo_mail_do', 'content'), ('lead_finders', 'payments'), ('lead_finder_do', 'payments');
 
--- what the phone does for the new emails of 0290, and what an Admin who opened a member's account cannot do
+-- what the phone does for the new emails of 0292, and what an Admin who opened a member's account cannot do
 insert into app.push_code (code, topic, urgent, why) values ('call_booked', null, false, 'most people who book a call have no account'), ('call_reminder', null, false, 'most people who book a call have no account'), ('call_cancelled', null, false, 'most people who book a call have no account');
 select pg_temp.patch_fn('app.act_as_guard(text, jsonb)'::regprocedure, $o$array['pay_begin',$o$, $n$array['pay_begin', 'finder_bring',$n$);
 
-update app.schema_marker set version = 290, applied_at = now();
+update app.schema_marker set version = 292, applied_at = now();

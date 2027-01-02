@@ -1,4 +1,4 @@
--- 0287 One inbox (almash REQ-150): website chat, emails to our desks, contact forms and missed calls of one person in one conversation, who
+-- 0289 One inbox (almash REQ-150): website chat, emails to our desks, contact forms and missed calls of one person in one conversation, who
 -- waits on top, tied to the member, the lead and the rentals. Staff answer there or email a member from the account page; the answer comes
 -- back to the same conversation. Kit template inbox, then the parts that are ours (marked "Ajar"). Messages between renters and listers stay on their rentals.
 -- Also: emails that were set aside get a page with "This is a customer" (kit mail-aside), and slow staff pages are told once a day (kit slow-pages).
@@ -1172,4 +1172,4 @@ revoke all on function app._slow_pages_rule(), app._slow_pages_todo(text) from s
 -- conversations older than a week do not wait on the first day
 select app.inbox_start();
 
-update app.schema_marker set version = 287, applied_at = now();
+update app.schema_marker set version = 289, applied_at = now();

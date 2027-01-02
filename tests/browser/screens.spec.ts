@@ -3,7 +3,7 @@ import postgres from 'postgres';
 import { test, expect, type Page } from '@playwright/test';
 import { pageIsSound, signInAs, state, tick } from './helpers';
 
-// Screens that keep up (0292), at both widths: an open account page shows what is new without a reload and leaves a form alone, and a
+// Screens that keep up (0294), at both widths: an open account page shows what is new without a reload and leaves a form alone, and a
 // serial number is read by the camera on the lister's item and on a pickup check.
 const sql = postgres(process.env.DATABASE_URL!, { max: 1, onnotice: () => {} });
 test.afterAll(() => sql.end());

@@ -1,4 +1,4 @@
--- 0290 (REQ-150): leads in turns, call first, calls for who left only a number, booked calls, one email to everybody, lead finders.
+-- 0292 (REQ-150): leads in turns, call first, calls for who left only a number, booked calls, one email to everybody, lead finders.
 select test.suite('lead gaps');
 select test.mk_staff('Lg Admin', 'admin') as adm, test.mk_staff('Lg Support', 'support') as sup, test.mk_staff('Lg Sale One', 'marketing') as s1, test.mk_staff('Lg Sale Two', 'marketing') as s2, test.mk_staff('Lg Fin', 'finance') as fin \gset
 create function pg_temp.go(p_staff uuid, p_call text, p_name text, p jsonb default '{}') returns jsonb language sql as $$ select app.door(p_staff, 'aal2', p_call, p_name, p) $$;

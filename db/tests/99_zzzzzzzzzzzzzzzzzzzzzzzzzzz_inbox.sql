@@ -1,4 +1,4 @@
--- 0287 One inbox (REQ-150): one conversation a person over chat, emails and forms; a typed address opens no account; each role sees and answers
+-- 0289 One inbox (REQ-150): one conversation a person over chat, emails and forms; a typed address opens no account; each role sees and answers
 -- what it may; the answer comes back to the same conversation; what renters and listers write to each other stays on their rental.
 select test.suite('one inbox');
 insert into app.staff (id, email, name, role, active) select test.id('ib:' || r), 'ib-' || r || '@example.test', initcap(r) || ' Inbox', r, true from unnest(array['support', 'trust_safety', 'finance', 'marketing']) r;

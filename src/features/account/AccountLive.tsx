@@ -4,7 +4,7 @@ import { usePathname, useRouter } from 'next/navigation';
 import { poller } from '@almash/kit/live';
 import { next, Typed } from './live';
 
-// The pages of a renter or a lister update without a reload (0292): every 10 seconds the page asks for one short key, and reads itself again
+// The pages of a renter or a lister update without a reload (0294): every 10 seconds the page asks for one short key, and reads itself again
 // only when the key is new, in place, so nothing flashes and what is open stays open. Once a minute when nobody touches it, never on a
 // hidden tab, and never while a form is being filled in: the update then comes when the form is sent or left.
 const EVERY_MS = 10_000;

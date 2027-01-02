@@ -26,7 +26,7 @@ export async function sendLead(fd: FormData): Promise<Result> {
   } catch { /* no referrer: the lead is still taken */ }
   const tagged = Boolean(origin.utm_source || origin.gclid || origin.fbclid);
   try {
-    // who was signed in when it was sent: the typed address proves nothing (0289)
+    // who was signed in when it was sent: the typed address proves nothing (0291)
     const me = await currentAccount();
     const r = await api<{ id: string; new: boolean; staff: string[] }>('lead_create', { ...c.lead, ...(tagged ? { source: '' } : {}), origin, ...(me && !me.acting ? { signed_in: me.id } : {}), path: pageField(fd.get('path'), 200) ?? '', visitor: await visitorKey(), dedupe: dedupeKey({ ...c.lead, brand: 'ajar' }) });
     if (r.new) await sendEmail('staff_lead_new', r.staff, { id: r.id, form: c.lead.form });

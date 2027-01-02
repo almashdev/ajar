@@ -1,4 +1,4 @@
--- 0288 (REQ-150): payments by hand, a split, the chase of an e-Transfer, invoices to anyone, lister statements, expenses.
+-- 0290 (REQ-150): payments by hand, a split, the chase of an e-Transfer, invoices to anyone, lister statements, expenses.
 select test.suite('Money gaps');
 create temp table mg_settings as select key, value from app.setting where key in ('id_check_on', 'require_lister_approval', 'payout_auto', 'rental_terms_required', 'skip_closed_days', 'request_max_days', 'etransfer_chase_on', 'etransfer_chase_days', 'statements_on', 'statements_day', 'expense_remind_on', 'invoice_tax_bps', 'gst_number', 'etransfer_email');
 select test.ok('what is automatic and new ships off', not app.setting_bool('etransfer_chase_on') and not app.setting_bool('statements_on'));

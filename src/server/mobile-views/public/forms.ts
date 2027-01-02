@@ -55,7 +55,7 @@ view({
   }
 });
 
-// A call with our team at a time the person chooses (0290), and the page our email about it opens.
+// A call with our team at a time the person chooses (0292), and the page our email about it opens.
 view({
   route: '/book-a-call', auth: 'public',
   get: async (c) => {
@@ -156,7 +156,7 @@ view({
   }
 });
 
-// an invoice from Finance: read here, paid on the website (0288)
+// an invoice from Finance: read here, paid on the website (0290)
 view({
   route: '/invoice/:key', auth: 'public',
   get: async (c) => {
