@@ -1,9 +1,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import type { Block } from '@almash/kit/native-app/view';
-import { across, adaptBlocks, addMonths, dayText, monthGrid, once, pageOf, readDay } from './adapt.ts';
+import { across, adaptBlocks, addMonths, dayOff, dayText, monthGrid, once, pageOf, readDay } from './adapt.ts';
 import { alertPath, appPath } from './alerts.ts';
-import { portalsFor } from './portals.ts';
+import { isTab, portalsFor } from './portals.ts';
 
 const keys = (b: Block[]) => adaptBlocks(b).map((x) => (x.t === 'custom' ? x.key : x.t));
 test('photos in a row become one gallery, listing cards one grid', () => {
@@ -58,4 +58,16 @@ test('each role sees its own portals, and an Admin without a member account no m
   assert.deepEqual(portalsFor(['staff', 'admin']).map((p) => p.id), ['staff', 'admin', 'site']);
   assert.ok(!portalsFor(['staff', 'admin']).flatMap((p) => p.tabs).some((t) => t.path === '/account'));
   assert.equal(portalsFor(['member'])[0]!.tabs.length, 5);
+});
+test('the calendar does not offer a taken day, a day with no pickup or a rental over a taken day', () => {
+  const days = { booked: [{ from: '2027-03-10', to: '2027-03-12' }], closed: [{ from: '2027-03-07', to: '2027-03-07' }], min: '2027-03-02', max: '2027-06-30' };
+  assert.deepEqual(['2027-03-01', '2027-03-02', '2027-03-07', '2027-03-10', '2027-03-12', '2027-03-13', '2027-07-01'].map((d) => dayOff(d, days)), ['not open', null, 'no pickup or return', 'taken', 'taken', null, 'not open']);
+  assert.deepEqual(['2027-03-04', '2027-03-09', '2027-03-13'].map((d) => dayOff(d, days, '2027-03-05')), ['not open', null, 'taken'], 'the last day: not before the first, not past a taken day, over a closed day');
+  assert.equal(dayOff('2027-03-20', days, '2027-03-13'), null, 'a booking before the first day does not count');
+});
+test('a link to a tab is that tab, for the person who has it', () => {
+  assert.equal(isTab('/account', ['member']), true);
+  assert.equal(isTab('/account', []), false);
+  assert.equal(isTab('/', []), true);
+  assert.equal(isTab('/listing/tent', ['member']), false);
 });

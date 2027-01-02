@@ -13,8 +13,8 @@
       2034
     ],
     "iphone-duo-inner": [
-      2007,
-      2853
+      2853,
+      2007
     ],
     "android-phone": [
       1080,
@@ -25,7 +25,7 @@
       2560
     ]
   },
-  "how": "Made from the app's own screens running in a browser against a test stack (apps/ajar-native/scripts/walk/shots.mjs, build.mjs first) with made-up people and listings and CC0 or public domain photos. Files are store/screenshots/<device>/01.png and so on, in this order. Compare them with the first build on real phones.",
+  "how": "Made from the app's own screens running in a browser against a test stack (apps/ajar-native/scripts/walk/shots.mjs, build.mjs first, into /tmp) with made-up people and listings and CC0 or public domain photos, then captioned by the kit's native-store-frame.mjs. Compare them with the first build on real phones.",
   "shots": [
     {
       "screen": "Home",
@@ -41,15 +41,15 @@
     },
     {
       "screen": "Request",
-      "caption": "Answer requests with one tap."
+      "caption": "Accept, decline or offer other days."
     },
     {
       "screen": "My Ajar",
       "caption": "Your listings and rentals in one place."
-    },
-    {
-      "screen": "Settings on this device",
-      "caption": "Alerts and face unlock, on your phone."
     }
-  ]
+  ],
+  "frame": {
+    "background": "#12322B",
+    "text": "#FBF6EC"
+  }
 }

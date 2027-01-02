@@ -27,7 +27,7 @@ Data is encrypted on the way (HTTPS). Google Play "Data shared": none. Our hosti
 | Photos | Yes, the ones the person adds (listings, handover, ID check) | Yes | App functions, safety |
 | Government ID (App Store: Sensitive information or Other user content; Google: Other personal info) | Yes, when an ID check is asked for. The pictures are deleted 90 days after the check | Yes | Fraud prevention and security |
 | Messages between members (App Store: Emails or text messages) | Yes | Yes | App functions |
-| Support chat (App Store: Customer support). An automated assistant answers first; when the site has an AI model set, the words go to that AI provider (Cloudflare unless changed) | Yes | Yes | App functions, support |
+| Support chat (App Store: Customer support). An automated assistant answers first; the words are read by AI services run by Cloudflare and Anthropic to write answers | Yes | Yes | App functions, support |
 | Listings, reviews, questions (App Store: Other user content) | Yes | Yes | App functions |
 | Account number (App Store: User ID) | Yes | Yes | App functions |
 | Crash and error reports (App Store: Crash data; Google: Crash logs): the message, the screen, the app version and phone system, with contact details masked | Yes | No | App functions |

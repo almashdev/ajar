@@ -5,7 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Button, Field, Pressy, useTheme } from '../ui';
 import { HIT, radius, space, type } from '../theme';
 import { Icon } from '../icons';
-import { MONTHS, addMonths, dayText, longDay, monthGrid, readDay } from '../adapt';
+import { MONTHS, addMonths, dayText, longDay, monthGrid, readDay, dayOff, type Days } from '../adapt';
 
 /** What a choice or a date looks like in a form: a box with the value, which opens a panel. */
 export function PickBox({ label, value, hint, icon, onPress }: { label: string; value: string; hint: string; icon: string; onPress: () => void }) {
@@ -68,7 +68,7 @@ export function ChoiceField({ label, value, options, onChange }: { label: string
 }
 const today = () => { const d = new Date(); return { y: d.getFullYear(), m: d.getMonth() + 1, d: d.getDate() }; };
 /** `near` is the day before it in the same form: an empty last day opens at the month of the first day, not at today. */
-export function DateField({ label, value, near, required, onChange }: { label: string; value: string; near?: string; required?: boolean; onChange: (v: string) => void }) {
+export function DateField({ label, value, near, required, days, onChange }: { label: string; value: string; near?: string; required?: boolean; days?: Days; onChange: (v: string) => void }) {
   const { c } = useTheme();
   const [open, setOpen] = useState(false);
   const picked = readDay(value), now = today(), from = picked ?? readDay(near ?? '') ?? now;
@@ -89,6 +89,11 @@ export function DateField({ label, value, near, required, onChange }: { label: s
             <View key={i} style={{ flexDirection: 'row' }}>{w.map((d, j) => {
               if (!d) return <View key={j} style={{ flex: 1 }} />;
               const day = dayText({ ...at, d }), on = day === value, isNow = day === dayText(now);
+              const off = days ? dayOff(day, days, near) : null;
+              if (off) return (
+                <View key={j} accessible accessibilityLabel={`${MONTHS[at.m - 1]} ${d}, ${off}`} accessibilityState={{ disabled: true }} style={{ flex: 1, height: HIT, alignItems: 'center', justifyContent: 'center' }}>
+                  <Text maxFontSizeMultiplier={1.4} style={{ fontSize: type.body, color: c.text2, opacity: 0.5, textDecorationLine: off === 'not open' ? 'none' : 'line-through' }}>{d}</Text>
+                </View>);
               return (
                 <Pressy key={j} style={{ flex: 1 }} label={`${MONTHS[at.m - 1]} ${d}${on ? ', chosen' : ''}`} onPress={() => { onChange(day); setOpen(false); }}>
                   <View style={{ height: HIT, alignItems: 'center', justifyContent: 'center', borderRadius: radius.inner, backgroundColor: on ? c.ink : 'transparent', borderWidth: isNow && !on ? 1 : 0, borderColor: c.ink }}>
@@ -97,6 +102,7 @@ export function DateField({ label, value, near, required, onChange }: { label: s
                 </Pressy>);
             })}</View>))}
         </View>
+        {days && (days.booked.length || days.closed.length) ? <Text style={{ color: c.text2, fontSize: type.small }}>A crossed out day is taken or takes no pickup or return.</Text> : null}
         {value && !required ? <Button kind="quiet" title="Clear" onPress={() => { onChange(''); setOpen(false); }} /> : null}
       </Panel>
     </>

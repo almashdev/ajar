@@ -53,9 +53,11 @@ async function requestBlocks(l: Listing, c: Ctx): Promise<Block[]> {
   const chosen = v.start && (hourly ? v.start_time && v.hours : v.end);
   const out: Block[] = [{ t: 'h2', text: 'Choose your days', id: 'request' }];
   if (l.rent_mode === 'both') out.push({ t: 'chips', items: [{ label: 'By the day', to: `/listing/${l.slug}`, on: !hourly }, { label: 'By the hour', to: `/listing/${l.slug}?by=hour`, on: hourly }] });
-  const dates: Field[] = hourly
+  // the days the website's calendar offers, for the app's
+  const today = todayIso(), days = { booked: l.calendar.booked, closed: l.calendar.closed, min: l.available_from && l.available_from > today ? l.available_from : today, max: l.calendar.until };
+  const dates: Array<Field & { days?: typeof days }> = hourly
     ? [{ id: 'start', kind: 'date', label: 'Day', value: v.start, required: true }, { id: 'start_time', kind: 'text', label: 'Start time (24 hour, like 14:30)', value: v.start_time, required: true }, { id: 'hours', kind: 'number', label: 'Hours', value: v.hours, required: true }]
-    : [{ id: 'start', kind: 'date', label: 'First day', value: v.start, required: true }, { id: 'end', kind: 'date', label: 'Last day', value: v.end, required: true }];
+    : [{ id: 'start', kind: 'date', label: 'First day', value: v.start, required: true, days }, { id: 'end', kind: 'date', label: 'Last day', value: v.end, required: true, days }];
   if (l.units > 1) dates.push({ id: 'units', kind: 'number', label: `How many (of ${l.units})`, value: v.units || '1' });
   out.push({ t: 'form', id: 'when', fields: dates, submit: { act: 'price', label: 'See the price', ...(hourly ? { params: { by: 'hour' } } : {}) } });
   if (!chosen) return out;
