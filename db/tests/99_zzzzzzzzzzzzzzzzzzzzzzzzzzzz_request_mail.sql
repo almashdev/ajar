@@ -37,6 +37,9 @@ update app.setting set value = 'true' where key = 'request_mail_on';
 insert into app.email_suppression (address, reason) values ('info@oak-asked.example.test', 'unsubscribe');
 select test.eq('an address that said no is never written to', jsonb_array_length(pg_temp.told(pg_temp.ask((select oak from s), 80))), 0);
 delete from app.email_suppression where address = 'info@oak-asked.example.test';
+update app.source_claim_mail set to_email = 'hello@oak-asked.example.test' where to_email = 'info@oak-asked.example.test';
+select test.ok('a new address on record stops the link sent to the old one', (select app.source_claim_peek(jsonb_build_object('token', pg_temp.told(x) #>> '{0,data,token}')) is null from a));
+update app.source_claim_mail set to_email = 'info@oak-asked.example.test' where to_email = 'hello@oak-asked.example.test';
 -- the business claims its page and says yes on the request it was emailed about
 select app.source_give(b.id, 'info@oak-asked.example.test') from app.source_business b where b.source_ref = 'ask-oak';
 select test.eq('after claiming, it answers yes', (select app.item_ask_answer(jsonb_build_object('id', (select x ->> 'id' from a), 'account_id', (select lister_id from app.item_ask where id = (select (x ->> 'id')::uuid from a)), 'action', 'yes')) ->> 'status'), 'answered');
