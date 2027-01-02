@@ -168,3 +168,19 @@ select test.eq('a deleted account leaves no words of its emails', (select count(
 select test.eq('and is nobody in the inbox', pg_temp.find('admin', 'ray ibis') || pg_temp.find('admin', 'ibis form one'), '');
 select test.throws('an agent does not read it', format($$select app.inbox_read(%L, '{}')$$, (select staff_id from app.agent_role where staff_id is not null limit 1)), 'The inbox is for people.') where exists (select 1 from app.agent_role where staff_id is not null);
 select test.eq('the hub opens the inbox by the name it knows, and the messages by theirs', (select string_agg(name || ' ' || path, ', ' order by name) from app.hub_door_allow where call = 'staff_read' and name in ('inbox', 'messages')) || (app.hub_door(test.id('ib:support'), 'staff_read', 'inbox', '{}') -> 'result' ? 'rows'), 'inbox /staff/inbox, messages /staff/messagestrue');
+
+-- a large inbox keeps its rows (app.inbox_row) for everybody: each role reads there what it reads in a small one, whoever's look filled it
+create function pg_temp.looks() returns text language sql as $$ select string_agg(w || t || (r ->> 'counts') || (select coalesce(string_agg(concat_ws(' ', x ->> 'c', x ->> 'waits', x ->> 'guess'), ',' order by o), '') from jsonb_array_elements(r -> 'rows') with ordinality y(x, o)), E'\n' order by w, t)
+  from unnest(array['admin', 'support', 'trust_safety', 'finance', 'marketing']) w, unnest(array['waiting', 'all', 'aside', 'link']) t, lateral (select pg_temp.d(w, 'staff_read', 'inbox', jsonb_build_object('tab', t)) as r) z $$;
+create temp table small as select pg_temp.looks() as a;
+create or replace function app._inbox_big() returns integer language sql immutable set search_path = pg_catalog as $$ select 0 $$;
+select app.inbox_minute();
+select test.eq('a large inbox shows every role the same', pg_temp.looks(), (select a from small));
+select test.ok('and it was the large one', app._inbox_ready() and exists (select 1 from app.inbox_row));
+-- an email from the address of a member, first looked at by Marketing, who is shown no members
+select pg_temp.mail('<ib21>', 'ib-lil@example.test', 'Ibis asks late');
+select test.eq('what just came in shows at once, with who it may be for Support', pg_temp.find('marketing', 'ibis asks late') || pg_temp.find('support', 'ibis asks late'), 'ib-lil@example.test|waits|Lil Ibis');
+create or replace function app._inbox_big() returns integer language sql immutable set search_path = pg_catalog as $$ select 2000 $$;
+update app.inbox_sync set full_at = now() - interval '2 hours' where one;
+select app.inbox_minute();
+select test.eq('a small one keeps nothing', (select count(*) from app.inbox_row), 0::bigint);

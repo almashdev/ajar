@@ -14,6 +14,7 @@
 - Texts that customers send to the shared line stay in the hub: they never reach this site.
 - **Set aside.** Newsletters, receipts, sign-in codes and bank notices are for an Admin in the inbox. Support and Admin have a list of them under Leads, Set aside, each with its reason, on the website and in the app. **This is a customer** passes an email on once, as if it had just come in: a lead, our usual answer, and its place in the inbox. The words and the subject of a code or of the bank are not in that list. Marketing has no such list.
 - **Slow pages.** The server times each staff page by the pattern of its address, with no person. When a page was slow yesterday (a quarter of its openings over 4 seconds, at least 5 openings), Admin gets one To do with the three slowest. Two new settings under Health: `slow_page_seconds`, `slow_page_openings`. The times are kept for seven days.
+- **A large inbox** (more than 2,000 conversations) is kept in `inbox_row`, and the minute job reads again only what changed, so the list stays fast. What came in since then shows at once. A change on another page shows within a minute. A smaller inbox is built for each look and keeps nothing.
 - **Failed jobs.** The tick hands the full list of jobs to self-healing by the kit's own argument (0279 had the patch).
 
 Test: db/tests/99_zzzzzzzzzzzzzzzzzzzzzzzzzzz_inbox.sql, tests/e2e/run.mjs

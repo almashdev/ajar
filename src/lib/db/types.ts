@@ -1744,6 +1744,40 @@ export interface InboundMail {
   conv: string | null;
 }
 
+export interface InboxLinks {
+  staff: string;
+  n: number;
+  at: string;
+}
+
+export interface InboxRow {
+  key: string | null;
+  lead: string | null;
+  link: string | null;
+  apart: boolean | null;
+  assigned_to: string | null;
+  done_at: string | null;
+  conv: string | null;
+  channel: string | null;
+  name: string | null;
+  email: string | null;
+  phone: string | null;
+  in_at: string | null;
+  out_at: string | null;
+  last_at: string | null;
+  words: string | null;
+  ours_last: boolean | null;
+  seen_at: string | null;
+  aside: boolean | null;
+  sees: string | null;
+  guess: string | null;
+}
+
+export interface InboxSig {
+  conv: string;
+  sig: number;
+}
+
 export interface InboxState {
   conv: string;
   link_to: string | null;
@@ -1753,6 +1787,12 @@ export interface InboxState {
   assigned_to: string | null;
   done_at: string | null;
   read_at: string | null;
+}
+
+export interface InboxSync {
+  one: boolean;
+  full_at: string | null;
+  ticked_at: string | null;
 }
 
 export interface InboxWait {

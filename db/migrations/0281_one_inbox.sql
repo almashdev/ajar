@@ -69,6 +69,32 @@ alter table app.inbox_wait enable row level security;
 revoke all on app.inbox_wait from public, anon, authenticated;
 grant select on app.inbox_wait to service_role;
 
+-- a large inbox (over app._inbox_big() conversations) is read from here, not built for every look: the rows of app._inbox_all, with whom a
+-- thread may belong to (guess), what each conversation was made of when it was read (sig), and when that was. app.inbox_minute keeps it and
+-- a look at the list adds what came in since. A small inbox leaves it empty. Nobody writes here but the functions below
+create type app.inbox_at as (key text, lead text, link text, apart boolean, assigned_to uuid, done_at timestamptz, conv text, channel text, name text, email text, phone text, in_at timestamptz, out_at timestamptz,
+  last_at timestamptz, words text, ours_last boolean, seen_at timestamptz, aside boolean, sees text);
+create table app.inbox_row (like app.inbox_at);
+alter table app.inbox_row add column guess text;
+create index inbox_row_key on app.inbox_row (key);
+create index inbox_row_conv on app.inbox_row (conv);
+create index inbox_row_newest on app.inbox_row (last_at desc nulls last);
+create index inbox_row_aside on app.inbox_row (last_at desc nulls last) where aside;
+create index inbox_row_guess on app.inbox_row (last_at desc nulls last) where guess is not null;
+create index inbox_row_assigned on app.inbox_row (assigned_to) where assigned_to is not null;
+create index inbox_row_sees on app.inbox_row (sees) where sees is not null;
+create table app.inbox_sig (conv text primary key, sig bigint not null);
+create table app.inbox_sync (one boolean primary key default true check (one), full_at timestamptz, ticked_at timestamptz);
+insert into app.inbox_sync default values;
+-- how many suggestions a person may see: counted once a minute, and again when one changes
+create table app.inbox_links (staff uuid primary key references app.staff (id) on delete cascade, n integer not null, at timestamptz not null);
+alter table app.inbox_links enable row level security;
+alter table app.inbox_row enable row level security;
+alter table app.inbox_sig enable row level security;
+alter table app.inbox_sync enable row level security;
+revoke all on app.inbox_row, app.inbox_sig, app.inbox_sync, app.inbox_links from public, anon, authenticated;
+grant select on app.inbox_row, app.inbox_sig, app.inbox_sync, app.inbox_links to service_role;
+
 -- answers: the email of ours this one answers. automated: a machine sent it (an out of office answer). words: what they wrote now, without the quoted rest
 alter table app.inbound_mail add column if not exists lead_id uuid references app.lead (id) on delete cascade, add column if not exists why text check (length(why) <= 40),
   add column answers uuid, add column automated boolean not null default false, add column if not exists words text check (length(words) <= 20000),
@@ -86,9 +112,7 @@ create type app.inbox_conv as (conv text, channel text, name text, email text, p
   words text, ours_last boolean, seen_at timestamptz, aside boolean);
 -- sees: the lead whose seller may read it. Also of an email that belongs to nobody yet, when it answers our email to one lead or comes from
 -- the address of exactly one lead: then it is suggested like any other, but not shown to the other sellers
--- the same with the key of its thread and what we keep about it. link: person (staff linked it) or sure (it joined by itself)
-create type app.inbox_at as (key text, lead text, link text, apart boolean, assigned_to uuid, done_at timestamptz, conv text, channel text, name text, email text, phone text, in_at timestamptz, out_at timestamptz,
-  last_at timestamptz, words text, ours_last boolean, seen_at timestamptz, aside boolean, sees text);
+-- app.inbox_at, above, is the same with the key of its thread and what we keep about it. link: person (staff linked it) or sure (it joined by itself)
 -- one message. sent: by us. note: only staff read it. state: a few words when it did not arrive
 create type app.inbox_line as (conv text, at timestamptz, channel text, sent boolean, who text, subject text, body text, note boolean, state text);
 
@@ -99,7 +123,8 @@ create function app._inbox_ids(p_convs text[], p_kind text) returns uuid[] langu
 -- its contact forms (lead:<id>), texts and calls (text:<id>), one row each, and their messages. person only when it is certain: staff or the
 -- signed-in customer set that number or made that request, or the form itself made the customer. What a visitor typed is never enough:
 -- leave person empty, and the address or number is suggested by app._inbox_people
--- p_convs: only these conversations, null for all. Read no more than asked: an answer reads one thread, not the whole inbox
+-- p_convs: only these conversations, null for all. Read no more than asked: an answer reads one thread, not the whole inbox. What it gives is
+-- the same whoever asks: a large inbox keeps it for everybody
 create function app._inbox_own(p_convs text[] default null) returns setof app.inbox_conv language sql stable set search_path = app, pg_temp as $$ select null::app.inbox_conv where false $$;
 -- which of them may belong to one of these customers or conversations (too many is fine, a missing one is not): the forms of a customer, the
 -- texts from their number, the forms that repeat a form
@@ -134,16 +159,19 @@ create function app._inbox_lead_answered(p_staff uuid, p_lead text) returns void
 -- functions for a lead: take and release set its owner by the rules of the Leads page (a lead a colleague holds is refused, which undoes the
 -- whole step); done ends its waiting everywhere, undone brings it back. Act only on a lead that is open: every lead of the conversation comes by
 create function app._inbox_lead_do(p_staff uuid, p_lead text, p_do text) returns void language sql set search_path = app, pg_temp as $$ select $$;
--- a business with its own chat tables writes these five again
-create function app._inbox_chats_near(p_convs text[]) returns setof text language sql stable set search_path = app, pg_temp as $$ select 'chat:' || c.id from app.chat_conversation c where 'lead:' || c.lead_ref = any (p_convs) $$;
+-- a business with its own chat tables writes these six again
+create function app._inbox_chats_near(p_convs text[]) returns setof text language sql stable set search_path = app, pg_temp as $$ select 'chat:' || c.id from app.chat_conversation c where c.lead_ref = any ((select array_agg(substr(x, 6)) from unnest(p_convs) x where x like 'lead:%')::text[]) $$;
+create index if not exists chat_conversation_lead_ref on app.chat_conversation (lead_ref) where lead_ref is not null;
+-- chats with a message since then
+create function app._inbox_chats_since(p_since timestamptz) returns setof text language sql stable set search_path = app, pg_temp as $$ select 'chat:' || c.id from app.chat_conversation c where c.last_message_at >= p_since $$;
 create function app._inbox_chats(p_convs text[] default null) returns setof app.inbox_conv language sql stable set search_path = app, pg_temp as $$
   select 'chat:' || c.id, 'chat', nullif(btrim(c.name), ''), nullif(lower(btrim(c.email)), ''), nullif(btrim(c.phone), ''), null::text,
       case when c.lead_ref ~ '^[0-9a-f]{8}-[0-9a-f-]{27}$' then 'lead:' || c.lead_ref end, m.asked, m.answered, m.newest, l.body, l.sender <> 'visitor', m.seen, false
     from app.chat_conversation c
-    cross join lateral (select bool_or(x.sender = 'visitor') as wrote, max(x.at) as newest, max(x.at) filter (where x.sender = 'staff') as answered, max(x.at) filter (where x.id <= c.staff_read_id) as seen,
+    cross join lateral (select bool_or(x.sender = 'visitor') as wrote, max(x.at) as newest, max(x.at) filter (where x.sender = 'staff') as answered, max(x.at) filter (where x.id <= c.staff_read_id) as seen, max(x.id) as last,
         max(case when x.sender = 'visitor' and c.status in ('waiting', 'human') then case when not app.message_is_closing(x.body) then x.at end end) as asked
       from app.chat_message x where x.conversation_id = c.id and coalesce(x.meta ->> 'staff_only', '') <> 'true') m
-    cross join lateral (select x.body, x.sender from app.chat_message x where x.conversation_id = c.id and coalesce(x.meta ->> 'staff_only', '') <> 'true' order by x.id desc limit 1) l
+    cross join lateral (select x.body, x.sender from app.chat_message x where x.id = m.last) l
    where m.wrote and (p_convs is null or c.id = any ((select app._inbox_ids(p_convs, 'chat'))::uuid[])) $$;
 create function app._inbox_chat_lines(p_convs text[]) returns setof app.inbox_line language sql stable set search_path = app, pg_temp as $$
   select 'chat:' || m.conversation_id, m.at, 'chat', m.sender <> 'visitor', case m.sender when 'staff' then split_part(s.name, ' ', 1) when 'ai' then 'Assistant' end, null::text, m.body, coalesce(m.meta ->> 'staff_only', '') = 'true', null::text
@@ -181,6 +209,16 @@ begin
   return v;
 end $$;
 
+-- what lead_email_sent calls these conversations
+create function app._inbox_sent_ids(p_convs text[]) returns text[] language sql immutable set search_path = pg_catalog as $$ select array_agg(case when c like 'lead:%' then substr(c, 6) else 'inbox:' || c end) from unnest(p_convs) c $$;
+-- the emails that carried an answer in one of these chats. An outbox without dedupe_key has none
+create function app._inbox_chat_sent(p_convs text[]) returns setof uuid language plpgsql stable set search_path = app, pg_temp as $$
+declare v_ids text[] := (select array_agg(substr(c, 6)) from unnest(p_convs) c where c like 'chat:%');
+begin
+  if v_ids is null or not exists (select 1 from pg_attribute where attrelid = 'app.notification_outbox'::regclass and attname = 'dedupe_key' and not attisdropped) then return; end if;
+  return query execute 'select o.id from app.notification_outbox o where o.dedupe_key like ''chat\_reply:%'' and split_part(o.dedupe_key, '':'', 2) = any ($1)' using v_ids;
+end $$;
+
 -- jit = off: these read a few rows many ways, and compiling the plan costs more than running it
 -- where an email is. An answer from the address we wrote to is in the conversation we wrote in (the lead, the chat, the customer), so what
 -- belongs to one lead is never shown with another lead of the same address. Every other email is under its address.
@@ -198,9 +236,9 @@ create function app._inbox_mails(p_convs text[] default null) returns table (id 
       from (select x.* from app.inbound_mail x where p_convs is null
           union all select x.* from app.inbound_mail x where p_convs is not null and x.id in (
             select y.id from app.inbound_mail y where y.conv = any (p_convs) union select y.id from app.inbound_mail y where y.person = any (p_convs)
-            union select y.id from app.inbound_mail y where y.lead_id::text = any (select substr(c, 6) from unnest(p_convs) c where c like 'lead:%')
-            union select y.id from app.lead_email_sent s join app.inbound_mail y on y.answers = s.outbox_id where s.lead_id = any (select case when c like 'lead:%' then substr(c, 6) else 'inbox:' || c end from unnest(p_convs) c)
-            union select y.id from app.inbound_mail y join app.notification_outbox z on z.id = y.answers where exists (select 1 from unnest(p_convs) c where c like 'chat:%') and to_jsonb(z) ->> 'dedupe_key' like 'chat\_reply:%')) m
+            union select y.id from app.inbound_mail y where y.lead_id = any ((select app._inbox_ids(p_convs, 'lead'))::uuid[])
+            union select y.id from app.lead_email_sent s join app.inbound_mail y on y.answers = s.outbox_id where s.lead_id = any ((select app._inbox_sent_ids(p_convs))::text[])
+            union select y.id from app._inbox_chat_sent(p_convs) z(id) join app.inbound_mail y on y.answers = z.id)) m
       left join app.notification_outbox o on o.id = m.answers
       offset 0) h $$;
 
@@ -213,43 +251,45 @@ create function app._inbox_raw(p_convs text[] default null) returns setof app.in
         (array_agg(m.person order by m.received_at desc) filter (where m.person is not null and m.how in ('address', 'number') and (m.proven or p.ok)))[1]),
       max(x.parent), max(case when m.status in ('waiting', 'filed') and m.lead_id is null and not m.automated then case when not app.message_is_closing(coalesce(m.words, m.body)) then m.received_at end end),
       null, max(m.received_at), (array_agg(coalesce(nullif(btrim(m.words), ''), nullif(btrim(m.body), ''), m.subject) order by m.received_at desc))[1], false, null, bool_and(m.status in ('system', 'set aside'))
-    from app.inbound_mail m join app._inbox_mails(p_convs) x on x.id = m.id
-    left join lateral (select true as ok from app.inbound_mail x join app.lead_email_sent s on s.outbox_id = x.answers where not m.proven and x.conv = 'mail:' || substr(m.conv, 7) and s.lead_id = 'inbox:' || m.conv limit 1) p on true
+    from app._inbox_mails(p_convs) x cross join lateral (select y.* from app.inbound_mail y where y.id = x.id offset 0) m
+    left join lateral (select true as ok from app.inbound_mail x join app.lead_email_sent s on s.outbox_id = x.answers where not m.proven and m.person is not null and m.how in ('address', 'number') and x.conv = 'mail:' || substr(m.conv, 7) and s.lead_id = 'inbox:' || m.conv limit 1) p on true
    where p_convs is null or x.home = any (p_convs) group by x.home
   -- emails staff sent. A lead that is gone is not a conversation
   union all
   select app._inbox_sent_conv(s.lead_id), 'email', null, null, null, null, null, null, max(s.sent_at), max(s.sent_at), (array_agg(coalesce(s.body, s.subject) order by s.sent_at desc))[1], true, null, false
-    from app.lead_email_sent s where (s.lead_id like 'inbox:%' or 'lead:' || s.lead_id in (select o.conv from own o)) and (p_convs is null or app._inbox_sent_conv(s.lead_id) = any (p_convs)) group by s.lead_id $$;
+    from (select x.* from app.lead_email_sent x where p_convs is null union all select x.* from app.lead_email_sent x where p_convs is not null and x.lead_id = any ((select app._inbox_sent_ids(p_convs))::text[])) s
+   where s.lead_id like 'inbox:%' or 'lead:' || s.lead_id in (select o.conv from own o) group by s.lead_id $$;
 
 -- every conversation with the key of its thread: the person, or the conversation it belongs to, or itself. p_convs: as above, with what they belong to
 create function app._inbox_all(p_convs text[] default null) returns setof app.inbox_at language sql stable set search_path = app, pg_temp set jit = off as $$
   with recursive raw as materialized (select * from app._inbox_raw(p_convs)),
-  mails as materialized (select x.home, x.sent, m.from_address, 'lead:' || m.lead_id as made from app.inbound_mail m join app._inbox_mails(p_convs) x on x.id = m.id where p_convs is null or x.home = any (p_convs)),
+  mails as materialized (select x.home, x.sent, m.from_address, 'lead:' || m.lead_id as made from app._inbox_mails(p_convs) x cross join lateral (select y.from_address, y.lead_id from app.inbound_mail y where y.id = x.id offset 0) m where p_convs is null or x.home = any (p_convs)),
   -- the lead an email became belongs to the conversation the email is in
   made as materialized (select m.made as conv, min(m.home) filter (where m.home <> m.made) as home from mails m where m.made is not null group by 1),
   one as materialized (
     select c.conv, coalesce(s.apart, false) as apart, s.link_to, s.assigned_to, s.done_at, s.read_at, d.conv is not null as made,
-        coalesce(case when app._inbox_is_person(s.link_to) then s.link_to end, case when app._inbox_is_person(c.conv) then c.conv end, case when s.apart is not true and s.link_to is null then c.person end) as person,
+        coalesce(case when app._inbox_is_person(s.link_to) then s.link_to end, case when split_part(c.conv, ':', 1) not in ('chat', 'mail', 'mailx', 'lead', 'text') and app._inbox_is_person(c.conv) then c.conv end, case when s.apart is not true and s.link_to is null then c.person end) as person,
         coalesce(case when s.link_to like 'lead:%' then s.link_to end, case when s.apart is not true then coalesce(c.parent, d.home, j.parent) end) as parent
       from (select r.conv, max(r.person) as person, max(r.parent) as parent from raw r group by r.conv) c
       left join app.inbox_state s on s.conv = c.conv left join made d on d.conv = c.conv left join (select x.conv, max(x.parent) as parent from app._inbox_joined() x group by 1) j on j.conv = c.conv),
   -- from each conversation up to the person, or to the one that belongs to nobody
   up as (
-    select o.conv as start, o.conv, o.person, o.parent, o.made, array[o.conv] as way from one o
+    select o.conv as start, o.conv, o.person, o.parent, o.made, array[o.conv] as way from one o where o.person is null and o.parent is not null
     union all select u.start, o.conv, o.person, o.parent, o.made, u.way || o.conv from up u join one o on o.conv = u.parent where u.person is null and o.conv <> all (u.way) and cardinality(u.way) < 50),
   -- lead: whose it is. A lead an email became and that belongs to an older one has the seller of the older one
   k as materialized (
-    select o.*, t.key, t.lead from one o join (select u.start, (array_agg(coalesce(u.person, u.conv) order by cardinality(u.way) desc))[1] as key,
+    select o.*, coalesce(o.person, o.conv) as key, case when o.conv like 'lead:%' then substr(o.conv, 6) end as lead, o.person is not null as known from one o where o.person is not null or o.parent is null
+    union all select o.*, t.key, t.lead, t.known from one o join (select u.start, (array_agg(coalesce(u.person, u.conv) order by cardinality(u.way) desc))[1] as key, bool_or(u.person is not null) as known,
         substr(coalesce((array_agg(u.conv order by cardinality(u.way)) filter (where u.conv like 'lead:%' and not (u.made and u.parent is not null)))[1], (array_agg(u.conv order by cardinality(u.way)) filter (where u.conv like 'lead:%'))[1]), 6) as lead
       from up u group by u.start) t on t.start = o.conv),
-  answers as (select m.home, min(k.lead) as lead from mails m join k on k.conv = m.sent where m.sent <> m.home and k.lead is not null group by 1 having count(distinct k.lead) = 1),
+  answers as (select m.home, min(k.lead) as lead from mails m join k on k.conv = m.sent where m.sent <> m.home and k.lead is not null group by 1 having min(k.lead) = max(k.lead)),
   -- a form that repeats another is the same lead
   addresses as (select m.home, min(w.lead) as lead from (select distinct home, from_address from mails where home ~ '^mailx?:') m join app.lead l on lower(btrim(l.email)) = m.from_address join k on k.conv = 'lead:' || l.id
       cross join lateral (select case when k.parent like 'lead:%' then substr(k.parent, 6) else k.lead end as lead) w
-    group by 1 having count(distinct w.lead) = 1)
+    group by 1 having min(w.lead) = max(w.lead))
   select k.key, k.lead, case when k.link_to is not null then 'person' when k.key <> k.conv then 'sure' end, k.apart, k.assigned_to, k.done_at, r.conv, r.channel, r.name, r.email, r.phone, r.in_at, r.out_at, r.last_at, r.words, r.ours_last,
       greatest(r.seen_at, k.read_at), coalesce(r.aside, false),
-      coalesce(case when k.made and 'lead:' || k.lead = k.conv then n.lead end, k.lead, n.lead, case when not app._inbox_is_person(k.key) then d.lead end)
+      coalesce(case when k.made and 'lead:' || k.lead = k.conv then n.lead end, k.lead, n.lead, case when not k.known then d.lead end)
     from raw r join k on k.conv = r.conv left join answers n on n.home = r.conv left join addresses d on d.home = r.conv $$;
 
 -- one thread, read without the others: from a conversation to all it may belong to and all that may belong to it, until nothing is added
@@ -258,8 +298,9 @@ create function app._inbox_near(p_convs text[]) returns setof text language sql 
   union select unnest(array[s.conv, s.link_to]) from app.inbox_state s where s.conv = any (p_convs) or s.link_to = any (p_convs)
   union select unnest(array[j.conv, j.parent]) from app._inbox_joined() j where j.conv = any (p_convs) or j.parent = any (p_convs)
   union select * from app._inbox_chats_near(p_convs) union select * from app._inbox_own_near(p_convs)
-  union select unnest(array[x.home, x.sent, 'lead:' || m.lead_id]) from app.inbound_mail m join app._inbox_mails(p_convs) x on x.id = m.id where x.home = any (p_convs) or x.sent = any (p_convs) or m.person = any (p_convs) or 'lead:' || m.lead_id = any (p_convs)
+  union select unnest(array[x.home, x.sent, 'lead:' || m.lead_id]) from app._inbox_mails(p_convs) x cross join lateral (select y.person, y.lead_id from app.inbound_mail y where y.id = x.id offset 0) m where x.home = any (p_convs) or x.sent = any (p_convs) or m.person = any (p_convs) or 'lead:' || m.lead_id = any (p_convs)
   union select 'lead:' || l.id from app.inbound_mail m join app.lead l on lower(btrim(l.email)) = m.from_address where m.conv = any (p_convs) $$;
+create index if not exists inbox_lead_email on app.lead (lower(btrim(email)));
 create function app._inbox_thread(p_conv text) returns setof app.inbox_at language plpgsql stable set search_path = app, pg_temp set jit = off as $$
 declare v_all text[] := array[p_conv]; v_new text[] := v_all;
 begin
@@ -274,36 +315,43 @@ end $$;
 -- one row a thread, of what this person may read. p_rows: of these conversations
 create function app._inbox_threads(p_staff uuid, p_rows app.inbox_at[]) returns table (key text, lead text, channels text[], name text, email text, phone text, last_at timestamptz, words text, ours_last boolean,
   waits boolean, since timestamptz, unread boolean, assigned_to uuid, apart boolean, aside boolean)
-language sql stable set search_path = app, pg_temp as $$
+language sql stable set search_path = app, pg_temp set jit = off set enable_nestloop = off as $$
+  -- who may read it is asked once for each customer and lead, not for each row
+  with r as materialized (select a.*, k.person from unnest(p_rows) a join (select q.key, case when app._inbox_is_person(q.key) then q.key end as person from (select distinct x.key from unnest(p_rows) x) q) k on k.key = a.key),
+  v as materialized (select coalesce(q.person, '') as person, coalesce(q.sees, '') as sees from (select distinct x.person, x.sees from r x) q where app._inbox_sees(p_staff, q.person, q.sees))
   select t.key, t.lead, t.channels, t.name, t.email, t.phone, t.last_at, t.words, t.ours_last, w.waits, case when w.waits then t.in_at end, w.waits and t.in_at > coalesce(t.seen_at, '-infinity'), t.assigned_to, t.apart, t.aside
     from (select a.key, max(a.lead) as lead, array_agg(distinct a.channel) as channels, (array_agg(a.name order by a.last_at desc) filter (where a.name is not null))[1] as name,
               (array_agg(a.email order by a.last_at desc) filter (where a.email is not null))[1] as email, (array_agg(a.phone order by a.last_at desc) filter (where a.phone is not null))[1] as phone,
               max(a.last_at) as last_at, (array_agg(a.words order by a.last_at desc))[1] as words, (array_agg(a.ours_last order by a.last_at desc))[1] as ours_last, max(a.in_at) as in_at, max(a.out_at) as out_at, max(a.done_at) as done_at,
               max(a.seen_at) as seen_at, (array_agg(a.assigned_to) filter (where a.assigned_to is not null))[1] as assigned_to, bool_or(a.apart) as apart, bool_and(a.aside) as aside
-            from unnest(p_rows) a where app._inbox_sees(p_staff, case when app._inbox_is_person(a.key) then a.key end, a.sees)
-              and (not a.aside or a.sees is not null or app._inbox_is_person(a.key) or app._inbox_sees_aside(p_staff)) group by a.key) t
+            from r a join v on v.person = coalesce(a.person, '') and v.sees = coalesce(a.sees, '')
+             where not a.aside or a.sees is not null or a.person is not null or (select app._inbox_sees_aside(p_staff)) group by a.key) t
     cross join lateral (select t.in_at is not null and t.in_at > coalesce(greatest(t.out_at, t.done_at), '-infinity') as waits) w $$;
 
 -- whom a thread of nobody may belong to: an answer from another address than we wrote to, or the address or number they gave
 create function app._inbox_digits(p text) returns text language sql immutable set search_path = pg_catalog as $$ select case when length(d) >= 10 then right(d, 10) end from regexp_replace(p, '\D', '', 'g') d $$;
 create function app._inbox_guesses(p_rows app.inbox_at[]) returns table (key text, person text) language sql stable set search_path = app, pg_temp set jit = off set enable_nestloop = off as $$
-  with a as materialized (select x.key, x.email, app._inbox_digits(x.phone) as phone, x.apart from unnest(p_rows) x where not app._inbox_is_person(x.key) and not x.aside and x.last_at > now() - interval '60 days'),
-  o as (select a.key from a group by a.key having not bool_or(a.apart)),
-  p as materialized (select * from app._inbox_people()),
-  e as (select p.email, min(p.person) as person from p where p.email is not null group by 1 having count(distinct p.person) = 1),
-  n as (select app._inbox_digits(p.phone) as phone, min(p.person) as person from p where p.phone is not null group by 1 having count(distinct p.person) = 1),
-  w as materialized (select distinct x.home as conv, x.sent from app._inbox_mails() x where x.parent is null and x.sent <> x.home and x.home in (select o.key from o)),
+  with a as materialized (select x.key, x.email, app._inbox_digits(x.phone) as phone, x.apart from unnest(p_rows) x where not x.aside and x.last_at > now() - interval '60 days' and not app._inbox_is_person(x.key)),
+  o as materialized (select a.key from a group by a.key having not bool_or(a.apart)),
+  p as materialized (select * from app._inbox_people() where exists (select 1 from a where a.email is not null or a.phone is not null)),
+  e as (select p.email, min(p.person) as person from p where p.email is not null group by 1 having min(p.person) = max(p.person)),
+  n as (select app._inbox_digits(p.phone) as phone, min(p.person) as person from p where p.phone is not null and exists (select 1 from a where a.phone is not null) group by 1 having min(p.person) = max(p.person)),
+  -- of a few threads only their emails are read
+  w as materialized (select distinct x.home as conv, x.sent from app._inbox_mails((select case when count(*) <= 100 then coalesce(array_agg(o.key), '{}') end from o)) x where x.parent is null and x.sent <> x.home and x.home in (select o.key from o)),
   f as materialized (select y.conv, min(y.key) as key from unnest(p_rows) y where y.conv in (select w.sent from w) group by 1),
-  r as (select k.conv, k.key from (select w.conv, coalesce(f.key, (select min(y.key) from app._inbox_thread(w.sent) y)) as key from w left join f on f.conv = w.sent) k where app._inbox_is_person(k.key) or k.key like 'lead:%')
-  select o.key, coalesce((select min(r.key) from r where r.conv = o.key), min(e.person), min(n.person)) from o join a using (key) left join e on e.email = a.email left join n on n.phone = a.phone group by o.key
-  having (select min(r.key) from r where r.conv = o.key) is not null or min(e.person) is not null or min(n.person) is not null $$;
+  -- what we answered is not among these rows: looked up, once each, when it is a conversation of the inbox at all
+  m as materialized (select coalesce(array_agg(distinct w.sent), '{}') as convs from w where w.sent not in (select f.conv from f)),
+  z as materialized (select q.conv, (select min(y.key) from app._inbox_thread(q.conv) y) as key from (select distinct x.conv from m cross join lateral app._inbox_raw(m.convs) x where m.convs <> '{}' and x.conv = any (m.convs)) q),
+  r as (select k.conv, min(k.key) as key from (select w.conv, coalesce(f.key, z.key) as key from w left join f on f.conv = w.sent left join z on z.conv = w.sent) k where app._inbox_is_person(k.key) or k.key like 'lead:%' group by 1)
+  select o.key, coalesce(min(r.key), min(e.person), min(n.person)) from o join a using (key) left join r on r.conv = o.key left join e on e.email = a.email left join n on n.phone = a.phone group by o.key
+  having coalesce(min(r.key), min(e.person), min(n.person)) is not null $$;
 
 create function app._inbox_lines(p_convs text[]) returns setof app.inbox_line language sql stable set search_path = app, pg_temp as $$
   select * from app._inbox_chat_lines(p_convs) union all select * from app._inbox_own_lines(p_convs)
-  union all select x.home, m.received_at, 'email', false, m.from_name, m.subject, coalesce(nullif(btrim(m.words), ''), m.body), false, case when m.status in ('system', 'set aside') then 'Set aside' end from app.inbound_mail m join app._inbox_mails(p_convs) x on x.id = m.id where x.home = any (p_convs)
+  union all select x.home, m.received_at, 'email', false, m.from_name, m.subject, coalesce(nullif(btrim(m.words), ''), m.body), false, case when m.status in ('system', 'set aside') then 'Set aside' end from app._inbox_mails(p_convs) x cross join lateral (select y.* from app.inbound_mail y where y.id = x.id offset 0) m where x.home = any (p_convs)
   union all select app._inbox_sent_conv(s.lead_id), s.sent_at, 'email', true, split_part(t.name, ' ', 1), s.subject, coalesce(s.body, ''), false, case o.status when 'failed' then 'Did not arrive' when 'suppressed' then 'Not sent' when 'queued' then 'On its way' end
     from app.lead_email_sent s left join app.staff t on t.id = s.staff_id left join app.notification_outbox o on o.id = s.outbox_id
-   where s.lead_id = any (select case when c like 'lead:%' then substr(c, 6) else 'inbox:' || c end from unnest(p_convs) c) $$;
+   where s.lead_id = any ((select app._inbox_sent_ids(p_convs))::text[]) $$;
 
 -- where an email in this conversation goes: a customer to their own address, a lead to the one on the lead, all else to who wrote last
 create function app._inbox_to(p_conv text, p_rows app.inbox_at[]) returns text language sql stable set search_path = app, pg_temp as $$
@@ -337,18 +385,105 @@ begin
 end $$;
 
 -- the rows come from arrays, whose size the planner does not know: without this it compares every row with every other
-create function app._inbox_list(p_staff uuid, p_tab text, p_q text, p_from int, p_rows app.inbox_at[]) returns jsonb language plpgsql stable set search_path = app, pg_temp set jit = off set enable_nestloop = off as $$
+-- p_link: how many have a suggestion, of a large inbox, where p_rows are only the threads this look may show and the suggestions are kept
+create function app._inbox_list(p_staff uuid, p_tab text, p_q text, p_from int, p_rows app.inbox_at[], p_link int default null) returns jsonb language plpgsql stable set search_path = app, pg_temp set jit = off set enable_nestloop = off as $$
 begin
   return (
     with h as materialized (select x.*, x.assigned_to is not distinct from p_staff and x.assigned_to is not null as mine from app._inbox_threads(p_staff, p_rows) x),
-    g as materialized (select x.* from app._inbox_guesses(p_rows) x join h on h.key = x.key),
+    g as materialized (select x.key, x.person from app._inbox_guesses(case when p_link is null then p_rows end) x join h on h.key = x.key
+      union all select h.key, min(x.guess) from h join app.inbox_row x on x.key = h.key where p_link is not null and x.guess is not null and (x.guess like 'lead:%' or x.guess in (select q.person from app._inbox_people() q)) group by 1),
     f as materialized (select f.key from app._inbox_find(p_q) f where p_q is not null),
     s as (select h.*, g.person as guess from h left join g on g.key = h.key
       where case when p_q is not null then h.key in (select f.key from f) or lower(concat_ws(' ', h.name, h.email, h.phone, h.words)) like '%' || replace(replace(p_q, '\', '\\'), '%', '\%') || '%'
         else case p_tab when 'waiting' then h.waits when 'mine' then h.mine when 'link' then g.person is not null when 'aside' then h.aside else not h.aside end end
       order by h.waits desc, h.last_at desc nulls last, h.key offset p_from limit 51)
     select jsonb_build_object('rows', (select coalesce(jsonb_agg(app._inbox_row(x) || jsonb_build_object('guess', coalesce(app._inbox_card(x.guess) ->> 'label', case when x.guess is not null then 'a lead' end)) order by x.waits desc, x.last_at desc nulls last, x.key), '[]') from (select * from s limit 50) x), 'more', (select count(*) > 50 from s),
-      'counts', jsonb_build_object('waiting', (select count(*) from h where h.waits), 'mine', (select count(*) from h where h.mine and h.waits), 'link', (select count(*) from g))));
+      'counts', jsonb_build_object('waiting', (select count(*) from h where h.waits), 'mine', (select count(*) from h where h.mine and h.waits), 'link', coalesce(p_link, (select count(*) from g)))));
+end $$;
+
+-- ---- a large inbox. app.inbox_row holds it; a small one, or one whose minute job stopped, is built for each look as before
+create function app._inbox_big() returns integer language sql immutable set search_path = pg_catalog as $$ select 2000 $$;
+create function app._inbox_ready() returns boolean language sql stable set search_path = app, pg_temp as $$ select exists (select 1 from app.inbox_sync where full_at is not null and ticked_at > now() - interval '5 minutes') $$;
+create function app._inbox_sigs(p_convs text[] default null) returns table (conv text, sig bigint) language sql stable set search_path = app, pg_temp set jit = off as $$ select r.conv, bit_xor(hash_record_extended(r, 0)) # count(*) from app._inbox_raw(p_convs) r group by r.conv $$;
+
+-- these conversations changed: their threads, and all that depends on them, are read again
+create function app._inbox_refresh(p_convs text[]) returns void language plpgsql set search_path = app, pg_temp as $$
+declare v_all text[]; v_new text[]; v_rows app.inbox_at[]; v_keys text[]; v_guess boolean;
+begin
+  perform pg_advisory_xact_lock(hashtext('app.inbox_wait'));
+  select array_agg(distinct c) into v_all from (select unnest(p_convs) union select x.conv from app.inbox_row x where x.key in (select y.key from app.inbox_row y where y.conv = any (p_convs))) q(c) where c is not null;
+  -- an email is for the seller of the lead with its address: also when that lead has another address now, or is gone
+  select v_all || coalesce(array_agg(distinct x.conv), '{}') into v_all from app.inbox_row x where x.sees = any (select substr(c, 6) from unnest(v_all) c where c like 'lead:%') and x.conv <> all (v_all);
+  v_new := v_all;
+  while cardinality(v_all) <= 2000 loop
+    select array_agg(distinct n) into v_new from (select * from app._inbox_near(v_new)
+      -- an email from the address of one lead is for the seller of that lead
+      union select m.conv from app.lead l join app.inbound_mail m on m.from_address = lower(btrim(l.email)) where l.id = any ((select app._inbox_ids(v_new, 'lead'))::uuid[])) x(n) where n <> all (v_all);
+    exit when v_new is null;
+    v_all := v_all || v_new;
+  end loop;
+  -- too many hang together: all of it again, by the next minute
+  if v_new is not null then update app.inbox_sync set full_at = null where full_at is not null; return; end if;
+  select array_agg(a) into v_rows from app._inbox_all(v_all) a;
+  with d as (delete from app.inbox_row x where x.conv = any (v_all) returning x.key, x.guess) select array_agg(distinct d.key), count(d.guess) > 0 into v_keys, v_guess from d;
+  insert into app.inbox_row select a.*, null from unnest(v_rows) a;
+  update app.inbox_row x set guess = g.person from app._inbox_guesses(v_rows) g where x.key = g.key;
+  if v_guess or found then delete from app.inbox_links where true; end if;
+  delete from app.inbox_sig x where x.conv = any (v_all);
+  insert into app.inbox_sig select g.conv, g.sig from app._inbox_sigs(v_all) g where g.conv = any (v_all);
+  perform app._inbox_wait_fill(v_rows, (select array_agg(distinct k) from (select unnest(v_keys) union select a.key from unnest(v_rows) a) q(k)));
+end $$;
+-- all of it. Null: the inbox is small, nothing is kept
+create function app._inbox_fill(p_rows app.inbox_at[]) returns void language plpgsql set search_path = app, pg_temp as $$
+begin
+  perform pg_advisory_xact_lock(hashtext('app.inbox_wait'));
+  delete from app.inbox_row where true;
+  delete from app.inbox_sig where true;
+  delete from app.inbox_links where true;
+  if p_rows is not null then
+    insert into app.inbox_row select a.*, g.person from unnest(p_rows) a left join app._inbox_guesses(p_rows) g on g.key = a.key;
+    insert into app.inbox_sig select * from app._inbox_sigs();
+  end if;
+  update app.inbox_sync set full_at = case when p_rows is not null then now() end, ticked_at = now() where one;
+end $$;
+-- what came in since the last minute, and is not in yet
+create function app._inbox_fresh() returns void language plpgsql set search_path = app, pg_temp as $$
+declare v_since timestamptz := (select least(ticked_at, now()) - interval '1 minute' from app.inbox_sync); v_mails text[]; v_new text[];
+begin
+  select array_agg(distinct m.conv) into v_mails from app.inbound_mail m where m.received_at >= v_since or m.created_at >= v_since or m.filed_at >= v_since;
+  select array_agg(distinct c) into v_new from (select app._inbox_chats_since(v_since) union select o.conv from app._inbox_own() o where greatest(o.in_at, o.out_at, o.last_at) >= v_since
+    union select x.home from app._inbox_mails(v_mails) x where v_mails is not null union select unnest(v_mails) union select app._inbox_sent_conv(s.lead_id) from app.lead_email_sent s where s.sent_at >= v_since) q(c);
+  -- a flood is for the minute job
+  if v_new is null or cardinality(v_new) > 500 then return; end if;
+  select array_agg(n.conv) into v_new from app._inbox_sigs(v_new) n left join app.inbox_sig g on g.conv = n.conv where n.conv = any (v_new) and g.sig is distinct from n.sig;
+  -- somebody else is at it: this look goes without
+  if v_new is not null and pg_try_advisory_xact_lock(hashtext('app.inbox_wait')) then perform app._inbox_refresh(v_new); end if;
+end $$;
+-- one look at the list: who waits (app.inbox_wait) and the newest, as many as this page needs, and only those are put together
+create function app._inbox_look(p_staff uuid, p_tab text, p_q text, p_from int) returns jsonb language plpgsql set search_path = app, pg_temp set jit = off as $$
+declare v_rows app.inbox_at[]; v_keys text[]; v_cut timestamptz; v_seen int; v_need int := p_from + 51; v_limit int := greatest(200, (p_from + 51) * 3); v_link int;
+begin
+  select x.n into v_link from app.inbox_links x where x.staff = p_staff and x.at > now() - interval '1 minute';
+  if v_link is null then
+    with r as materialized (select distinct x.key, x.sees, x.aside from app.inbox_row x where x.guess is not null and (x.guess like 'lead:%' or x.guess in (select q.person from app._inbox_people() q))),
+    v as materialized (select coalesce(q.sees, '') as sees from (select distinct r.sees from r) q where app._inbox_sees(p_staff, null, q.sees))
+    select count(distinct r.key) into v_link from r join v on v.sees = coalesce(r.sees, '') where not r.aside or r.sees is not null or (select app._inbox_sees_aside(p_staff));
+    insert into app.inbox_links values (p_staff, v_link, now()) on conflict (staff) do update set n = excluded.n, at = excluded.at;
+  end if;
+  if p_q is not null then select array_agg(row(x.key, x.lead, x.link, x.apart, x.assigned_to, x.done_at, x.conv, x.channel, x.name, x.email, x.phone, x.in_at, x.out_at, x.last_at, x.words, x.ours_last, x.seen_at, x.aside, x.sees)::app.inbox_at) into v_rows from app.inbox_row x;
+    return app._inbox_list(p_staff, p_tab, p_q, p_from, v_rows, v_link);
+  end if;
+  loop
+    select array_agg(distinct q.key), min(q.last_at), count(*) into v_keys, v_cut, v_seen from (
+      (select x.key, x.last_at from app.inbox_row x where p_tab not in ('waiting', 'mine', 'link', 'aside') order by x.last_at desc nulls last limit v_limit)
+      union all (select x.key, x.last_at from app.inbox_row x where p_tab = 'link' and x.guess is not null order by x.last_at desc nulls last limit v_limit)
+      union all (select x.key, x.last_at from app.inbox_row x where p_tab = 'aside' and x.aside order by x.last_at desc nulls last limit v_limit)) q;
+    select array_agg(row(x.key, x.lead, x.link, x.apart, x.assigned_to, x.done_at, x.conv, x.channel, x.name, x.email, x.phone, x.in_at, x.out_at, x.last_at, x.words, x.ours_last, x.seen_at, x.aside, x.sees)::app.inbox_at) into v_rows
+      from app.inbox_row x where x.key in (select unnest(v_keys) union select w.key from app.inbox_wait w union select y.key from app.inbox_row y where p_tab = 'mine' and y.assigned_to = p_staff);
+    exit when v_seen < v_limit or (select count(*) from app._inbox_threads(p_staff, v_rows) t where t.last_at > v_cut and t.key = any (v_keys) and t.aside = (p_tab = 'aside')) >= v_need;
+    v_limit := v_limit * 4;
+  end loop;
+  return app._inbox_list(p_staff, p_tab, null, p_from, v_rows, v_link);
 end $$;
 
 -- ---- what a door calls. p.what:
@@ -366,6 +501,10 @@ begin
     if length(coalesce(v_q, '')) < 2 then return '[]'; end if;
     return (select coalesce(jsonb_agg(jsonb_build_object('key', f.key, 'label', f.label, 'detail', f.detail)), '[]') from (select x.* from app._inbox_find(v_q) x
       where app._inbox_sees(p_staff, case when x.key not like 'lead:%' then x.key end, case when x.key like 'lead:%' then substr(x.key, 6) end) limit 12) f);
+  end if;
+  if v_what = 'list' and app._inbox_ready() then
+    perform app._inbox_fresh();
+    if app._inbox_ready() then return app._inbox_look(p_staff, v_tab, v_q, v_from); end if;
   end if;
   if v_what = 'list' then
     select array_agg(a) into v_all from app._inbox_all() a;
@@ -392,6 +531,7 @@ begin
   -- a person who only reads leaves it unread for those who answer
   if v_ways <> '[]' then
     insert into app.inbox_state as s (conv, read_at) select c, now() from unnest(v_convs) c on conflict (conv) do update set read_at = now();
+    update app.inbox_row set seen_at = now() where conv = any (v_convs);
     for r in select substr(c, 6) as id from unnest(v_convs) c where c like 'chat:%' loop perform app._inbox_chat_read(p_staff, r.id); end loop;
     perform app._inbox_opened(p_staff, v_convs);
   end if;
@@ -416,9 +556,16 @@ begin
 end $$;
 create function app.inbox_wait_fill() returns void language sql security definer set search_path = app, pg_temp as $$ select app._inbox_wait_fill((select array_agg(a) from app._inbox_all() a)) $$;
 -- after something was done: the threads these conversations are in now
-create function app._inbox_wait_of(p_convs text[]) returns void language sql set search_path = app, pg_temp as $$
-  with t as materialized (select distinct a from unnest(p_convs) c cross join lateral app._inbox_thread(c) a where c is not null)
-  select app._inbox_wait_fill((select array_agg(t.a) from t), (select array_agg(x) from (select unnest(p_convs) union select (t.a).key from t) k(x))) $$;
+create function app._inbox_wait_of(p_convs text[]) returns void language plpgsql set search_path = app, pg_temp as $$
+declare v_rows app.inbox_at[];
+begin
+  if app._inbox_ready() then
+    perform app._inbox_refresh(p_convs);
+    if app._inbox_ready() then return; end if;
+  end if;
+  select array_agg(distinct a) into v_rows from unnest(p_convs) c cross join lateral app._inbox_thread(c) a where c is not null;
+  perform app._inbox_wait_fill(v_rows, (select array_agg(x) from (select unnest(p_convs) union select a.key from unnest(v_rows) a) k(x)));
+end $$;
 create function app.inbox_waiting(p_staff uuid) returns integer language sql stable security definer set search_path = app, pg_temp as $$
   select count(*)::int from (select w.key from app.inbox_wait w where app._inbox_sees(p_staff, case when app._inbox_is_person(w.key) then w.key end, nullif(w.lead, ''))
     group by w.key having max(w.in_at) > coalesce(max(w.out_at), '-infinity')) t $$;
@@ -432,6 +579,7 @@ begin
     on conflict (conv) do update set done_at = greatest(s.done_at, excluded.done_at);
   get diagnostics n = row_count;
   perform app.inbox_wait_fill();
+  update app.inbox_sync set full_at = null where one;
   return n;
 end $$;
 
@@ -450,6 +598,7 @@ begin
     perform app.reply_out(jsonb_build_object('channel', 'email', 'ref', r.c, 'by', case when app._inbox_agent(p_staff) then 'assistant' else 'person' end));
     if r.c like 'lead:%' and r.c is distinct from p_skip and app._inbox_sees(p_staff, case when app._inbox_is_person(v_key) then v_key end, r.sees) then perform app._inbox_lead_answered(p_staff, substr(r.c, 6)); end if;
   end loop;
+  if app._inbox_ready() then perform app._inbox_refresh(v_convs); end if;
   perform app.live_bump(array['messages', 'todos']);
 end $$;
 
@@ -605,19 +754,35 @@ begin
   with l as materialized (select a.conv, max(a.sees) as lead from unnest(p_rows) a group by a.conv),
   w as (select t.id, '/staff/inbox?c=' || c.conv as url, case when exists (select 1 from l where l.conv = c.conv and l.lead is not null) then 'About a lead. Open it to read it.' else 'They wrote: ' || case when length(m.body) > 300 then left(m.body, 297) || '...' else m.body end end as detail
       from app.todo t cross join lateral (select substr(t.source, 24) as conv) c
-      left join lateral (select nullif(btrim(regexp_replace(coalesce(nullif(x.words, ''), x.body), '\s+', ' ', 'g')), '') as body from app.inbound_mail x join app._inbox_mails() h on h.id = x.id where h.home = c.conv and x.status in ('waiting', 'filed') order by x.received_at desc limit 1) m on true
+      left join lateral (select nullif(btrim(regexp_replace(coalesce(nullif(x.words, ''), x.body), '\s+', ' ', 'g')), '') as body from app._inbox_mails(array[c.conv]) h join app.inbound_mail x on x.id = h.id where h.home = c.conv and x.status in ('waiting', 'filed') order by x.received_at desc limit 1) m on true
      where t.done_at is null and t.source like 'reply_unanswered:email:%' and coalesce(jsonb_array_length(nullif(to_jsonb(t) -> 'merged', 'null')), 0) = 0)
   update app.todo t set url = w.url, detail = coalesce(w.detail, t.detail) from w where t.id = w.id and (t.url is distinct from w.url or (w.detail is not null and t.detail is distinct from w.detail));
   get diagnostics n = row_count;
   return n;
 end $$;
--- every minute: the inbox is read once for both
+-- every minute: the inbox is read once for both. A large one is read whole once an hour; in between only what each conversation is made of is
+-- compared with the last time, and what changed is read again
 create function app.inbox_minute() returns void language plpgsql security definer set search_path = app, pg_temp as $$
-declare v_all app.inbox_at[];
+declare v_all app.inbox_at[]; v_changed text[]; v_large boolean := (select full_at > now() - interval '1 hour' from app.inbox_sync);
 begin
+  if v_large then
+    select array_agg(coalesce(n.conv, g.conv)) into v_changed from app._inbox_sigs() n full join app.inbox_sig g on g.conv = n.conv where n.sig is distinct from g.sig;
+    if v_changed is not null and cardinality(v_changed) <= 1000 then perform app._inbox_refresh(v_changed); end if;
+    v_large := coalesce(cardinality(v_changed), 0) <= 1000 and (select full_at is not null from app.inbox_sync);
+  end if;
+  if v_large then
+    select array_agg(row(x.key, x.lead, x.link, x.apart, x.assigned_to, x.done_at, x.conv, x.channel, x.name, x.email, x.phone, x.in_at, x.out_at, x.last_at, x.words, x.ours_last, x.seen_at, x.aside, x.sees)::app.inbox_at) into v_all
+      from app.inbox_row x where x.key in (select y.key from app.inbox_row y where y.conv in (select e.ref from app.reply_event e where e.channel = 'email' and e.replied_at is null union select substr(t.source, 24) from app.todo t where t.done_at is null and t.source like 'reply_unanswered:email:%'));
+    begin perform app._inbox_todo_words(v_all); exception when others then raise warning 'words of a waiting email: %', sqlerrm; end;
+    update app.inbox_sync set ticked_at = now() where one;
+    return;
+  end if;
   select array_agg(a) into v_all from app._inbox_all() a;
   begin perform app._inbox_todo_words(v_all); exception when others then raise warning 'words of a waiting email: %', sqlerrm; end;
   begin perform app._inbox_wait_fill(v_all); exception when others then raise warning 'who waits in the inbox: %', sqlerrm; end;
+  begin
+    if cardinality(v_all) > app._inbox_big() then perform app._inbox_fill(v_all); elsif (select full_at is not null or ticked_at is not null from app.inbox_sync) then perform app._inbox_fill(null); update app.inbox_sync set ticked_at = null where one; end if;
+  exception when others then raise warning 'the large inbox: %', sqlerrm; end;
 end $$;
 select pg_temp.patch_fn('app.reply_watch(timestamptz)'::regprocedure, $old$  return n;$old$, $new$  begin perform app.inbox_minute(); exception when others then raise warning 'the inbox: %', sqlerrm; end;
   return n;$new$);
@@ -631,7 +796,8 @@ create function app.inbox_moved(p_from text, p_into text) returns void language 
       and coalesce(app.inbox_state.link_to, '') not like 'lead:%';
   update app.inbox_state set link_to = p_into where link_to = p_from;
   update app.inbound_mail set person = p_into where person = p_from;
-  update app.lead_email_sent set lead_id = 'inbox:' || p_into where lead_id = 'inbox:' || p_from $$;
+  update app.lead_email_sent set lead_id = 'inbox:' || p_into where lead_id = 'inbox:' || p_from;
+  update app.inbox_sync set full_at = null where one $$;
 -- p_leads: the ids of their leads. Everything in their conversations goes, also what staff linked to them from another address. A lead an
 -- email of theirs became loses who and what, its row stays for the numbers
 create function app.inbox_forget(p_address text, p_person text, p_leads text[] default '{}') returns void language plpgsql security definer set search_path = app, pg_temp as $$
@@ -648,6 +814,9 @@ begin
   delete from app.reply_event where channel = 'email' and ref = any (v_convs);
   delete from app.inbox_state where link_to = p_person or conv = any (v_convs);
   delete from app.inbox_wait where key = p_person or key = any (v_convs);
+  -- nothing of theirs is kept, and a large inbox is read whole again
+  delete from app.inbox_row where key = p_person or key = any (v_convs) or conv = any (v_convs);
+  update app.inbox_sync set full_at = null where one;
 end $$;
 
 -- once a day, as before, but what staff linked and what belongs to a conversation of ours is kept with it
@@ -736,6 +905,8 @@ create or replace function app._inbox_find(p_text text) returns table (key text,
       and (lower(concat_ws(' ', l.name, l.email)) like q.t or length(q.n) >= 4 and regexp_replace(l.phone, '\D', '', 'g') like '%' || q.n || '%') order by l.created_at desc limit 20) $$;
 create or replace function app._inbox_people() returns table (person text, email text, phone text) language sql stable set search_path = app, pg_temp as $$
   select a.id::text, lower(a.email), a.phone from app.account a where a.deleted_at is null and app._inbox_role(app.me()) is distinct from 'marketing' $$;
+-- a large inbox keeps its rows for everybody: they are made as by nobody, whoever's look started it
+alter function app._inbox_refresh(text[]) set app.staff_id = '';
 -- rentals and what was written on them (the member's own words and ours, never the other side's and never a staff note), sales, updates and
 -- texts we sent, and the visits of the browser a form of theirs was sent from
 create or replace function app._inbox_events(p_person text, p_before timestamptz) returns table (at timestamptz, kind text, title text, detail text, url text) language sql stable set search_path = app, pg_temp as $$
