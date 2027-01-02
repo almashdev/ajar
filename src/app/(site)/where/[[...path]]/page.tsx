@@ -6,7 +6,8 @@ import { cache } from 'react';
 import { pageMeta } from '@almash/kit/src/seo/meta.ts';
 import { SITE } from '@/lib/site-seo';
 import { money } from '@/lib/format';
-import { seoGeo, seoCatalogue, type PlaceData, type RegionList, type CountryData, type CountriesData } from '@/server/seo';
+import { onePerCategory, popularItems } from '@/server/popular';
+import { seoGeo, type PlaceData, type RegionList, type CountryData, type CountriesData } from '@/server/seo';
 import { whereSlug, itemPath, letterOf } from '@/features/seo/grammar';
 import { whereTitle } from '@/features/seo/titles';
 import { ShopSection } from '@/features/shops/ShopCards';
@@ -14,7 +15,8 @@ import { shopsAround } from '@/features/shops/match';
 import { readShops } from '@/server/shops';
 import { fitDescription } from '@/features/seo/copy';
 import { Crumbs, JsonLd } from '@/features/site/parts';
-import { PlaceSources } from '@/features/seo/Blocks';
+import { CategoryBar } from '@/features/site/CategoryBar';
+import { PlaceSources, Related } from '@/features/seo/Blocks';
 import { placeCards } from '@/features/seo/place-cards';
 import { VizBoard, type VizSection } from '@almash/kit/seo-viz';
 import { liveSection } from '@/features/seo/viz';
@@ -56,7 +58,7 @@ export default async function Where(p: P) {
   if (d.kind === 'countries') {
     const t = [['Home', '/'], ['Where']] as const;
     return (
-      <div className="wrap seo-body"><JsonLd trail={t} path="/where" /><Crumbs trail={t} />
+      <div className="wrap seo-body"><JsonLd trail={t} path="/where" /><Crumbs trail={t} /><CategoryBar />
         <h1>Where you can rent on Ajar</h1>
         <p className="muted">Ajar started in the Greater Toronto Area and is open in Canada. Today a listing can have its pickup area anywhere in Ontario. Other countries are coming soon, shown here by state or province.</p>
         <VizBoard sections={[
@@ -69,7 +71,7 @@ export default async function Where(p: P) {
   if (d.kind === 'country') {
     const t = [['Home', '/'], ['Where', '/where'], [d.country.name]] as const;
     return (
-      <div className="wrap seo-body"><JsonLd trail={t} path={`/where/${d.country.slug}`} /><Crumbs trail={t} />
+      <div className="wrap seo-body"><JsonLd trail={t} path={`/where/${d.country.slug}`} /><Crumbs trail={t} /><CategoryBar />
         <h1>Rent anything in {d.country.name}{d.open ? '' : ': coming soon'}</h1>
         {d.open ? <p className="muted">Pick a province or territory to find your city or neighbourhood.</p> : <Soon name={d.country.name} />}
         <VizBoard sections={[{ id: 'regions', heading: `Regions of ${d.country.name}`, icon: 'pin', paras: [], stats: [{ value: String(d.regions.length), label: d.regions.length === 1 ? 'region' : 'regions', icon: 'globe' }], links: d.regions.map((x) => ({ href: `/where/${x.slug}`, label: `${x.name}${d.open && x.places ? ` (${x.places})` : d.open ? '' : ' (coming soon)'}` })) }]} />
@@ -77,25 +79,29 @@ export default async function Where(p: P) {
     );
   }
   if (d.kind === 'region') {
+    const cards = d.open ? placeCards({ slug: d.region.slug, name: d.region.name }, { side: 'rent' }) : { sections: [], sources: [] };
     const t = [['Home', '/'], ['Where', '/where'], ...(d.country ? [[d.country.name, `/where/${d.country.slug}`] as const] : []), [d.region.name]] as const;
     const pages = Math.max(1, Math.ceil(d.total / PER)), base = `/where/${d.region.slug}`;
     const q = (n: number, l?: string) => `${base}?${new URLSearchParams({ ...(l ? { letter: l } : {}), ...(n > 1 ? { page: String(n) } : {}) }).toString()}`.replace(/\?$/, '');
     return (
-      <div className="wrap seo-body"><JsonLd trail={t} path={base} /><Crumbs trail={t} />
+      <div className="wrap seo-body"><JsonLd trail={t} path={base} /><Crumbs trail={t} /><CategoryBar />
         <h1>Rent anything in {d.region.name}{d.open ? '' : ': coming soon'}</h1>
         {d.open ? <p className="muted">{d.total} cities and neighbourhoods. Pick yours to see what people nearby are renting out.</p> : <Soon name={d.region.name} />}
         {d.letters.length > 1 ? <nav aria-label="Places by first letter"><ul className="chips">{d.letters.map((l) => <li key={l.letter}><Link href={q(1, l.letter)}>{l.letter} ({l.n})</Link></li>)}</ul></nav> : null}
-        <VizBoard sections={[{ id: 'places', heading: `Places in ${d.region.name}`, icon: 'pin', paras: [], stats: d.open ? [{ value: String(d.total), label: 'cities and neighbourhoods', icon: 'building' }] : undefined, links: d.places.map((pl) => ({ href: `/where/${pl.slug}`, label: pl.name })) }]} />
+        <VizBoard sections={[{ id: 'places', heading: `Places in ${d.region.name}`, icon: 'pin', paras: [], stats: d.open ? [{ value: String(d.total), label: 'cities and neighbourhoods', icon: 'building' }] : undefined, links: d.places.map((pl) => ({ href: `/where/${pl.slug}`, label: pl.name })) }, ...cards.sections]} />
+        <PlaceSources sources={cards.sources} />
         {pages > 1 ? <nav className="pager" aria-label="Pages">{r.page > 1 ? <Link className="btn btn--ghost btn--sm ghost sm" href={q(r.page - 1, r.letter)} rel="prev">Previous page</Link> : null}{r.page < pages ? <Link className="btn btn--ghost btn--sm ghost sm" href={q(r.page + 1, r.letter)} rel="next">Next page</Link> : null}</nav> : null}
       </div>
     );
   }
   const pl = d.place;
   const gated = d.by_category.filter((c) => d.open && c.live.count >= d.min_listings);
-  const items = await Promise.all(gated.slice(0, 6).map((c) => seoCatalogue({ category: c.id, limit: 6 })));
+  // where people list, the best-known things of those categories; of every other category, one
+  const known = popularItems(), busy = new Set(gated.slice(0, 6).map((c) => c.id)), near = known.filter((x) => busy.has(x.category)), ideas = onePerCategory(known.filter((x) => !busy.has(x.category)));
+  const inPlace = (x: { slug: string; name: string }) => ({ href: itemPath(x.slug, { kind: 'place', place: pl.slug }), label: `${x.name} rental in ${pl.name}` });
   const sr = await readShops();
   const shops = d.open && pl.lat !== null && pl.lng !== null ? shopsAround(sr, { lat: Number(pl.lat), lng: Number(pl.lng) }, d.km) : [];
-  const cards = d.open ? placeCards({ slug: pl.slug, name: pl.name, kind: pl.feature }, { side: 'rent' }) : { sections: [], sources: [] };
+  const cards = d.open ? placeCards({ slug: pl.slug, name: pl.name, kind: pl.feature, lat: pl.lat, lng: pl.lng }, { side: 'rent' }) : { sections: [], sources: [] };
   const made = new Set(cards.sections.map((s) => s.id)), full = placeSections(d);
   // the decision card takes the place of the plain one that says the same thing
   const board = { ...full, sections: full.sections.filter((s) => !(s.id === 'holidays' && made.has('long-weekends')) && !(s.id === 'bylaws' && made.has('noise'))) };
@@ -103,7 +109,7 @@ export default async function Where(p: P) {
   const t = [['Home', '/'], ['Where', '/where'], ...(d.region ? [[d.region.name, `/where/${d.region.slug}`] as const] : []), [pl.name]] as const;
   return (
     <div className="wrap seo-body">
-      <JsonLd trail={t} path={`/where/${pl.slug}`} /><Crumbs trail={t} />
+      <JsonLd trail={t} path={`/where/${pl.slug}`} /><Crumbs trail={t} /><CategoryBar />
       <h1>Rent anything in {pl.name}{d.open ? '' : ': coming soon'}</h1>
       {d.open ? <p className="lead" data-testid="answer">{d.live?.count ? `${d.live.count} ${d.live.count === 1 ? 'listing is' : 'listings are'} live within ${d.km} km of ${pl.name}, from ${money(d.live.min_cents)} a day.` : `Nobody has listed anything within ${d.km} km of ${pl.name} yet. You could be the first.`}</p> : null}
       <p className="muted">{pl.name} is a {pl.feature === 'neighbourhood' ? 'neighbourhood' : pl.feature === 'city' ? 'city or town' : 'place'}{pl.region ? ` in ${pl.region}` : ''}{pl.population ? `, population about ${pl.population.toLocaleString('en-CA')}` : ''}. Place data from {pl.source === 'geonames' ? <a href="https://www.geonames.org" rel="noopener">GeoNames</a> : pl.source}.</p>
@@ -112,13 +118,14 @@ export default async function Where(p: P) {
         ...(d.live ? [liveSection({ heading: `Live listings within ${d.km} km of ${pl.name}`, live: d.live, where: `within ${d.km} km of ${pl.name}`, min: d.min_listings })] : []),
         ...(gated.length ? [{ id: 'rent-near', heading: `What people rent near ${pl.name}`, icon: 'box', paras: [],
           chart: { caption: 'Live listings by category', bars: gated.map((c) => ({ label: c.name, value: c.live.count, text: `${c.live.count} from ${money(c.live.min_cents)} a day` })) },
-          links: [...gated.map((c) => ({ href: `/catalogue/${c.id}`, label: c.name })), ...items.flatMap((l) => l.items.filter((x) => x.popular).slice(0, 4)).map((x) => ({ href: itemPath(x.slug, { kind: 'place', place: pl.slug }), label: `${x.name} rental in ${pl.name}` }))] } satisfies VizSection] : []),
+          links: [...gated.map((c) => ({ href: `/catalogue/${c.id}`, label: c.name })), ...near.map(inPlace)] } satisfies VizSection] : []),
         ...cards.sections,
         ...board.sections,
         ...(pl.population ? [{ id: 'place', heading: `About ${pl.name}`, icon: 'building', paras: [], stats: [{ value: pl.population.toLocaleString('en-CA'), label: 'population, about', icon: 'users' }] } satisfies VizSection] : [])
       ]} />
       <ShopSection r={sr} title={`Rental shops within ${d.km} km of ${pl.name}`} shops={shops} all="/shops" />
       <PlaceSources sources={cards.sections.length || board.sections.length ? sources : []} />
+      <Related title={`Things to rent in ${pl.name}`} links={ideas.map(inPlace)} />
       <p className="row"><Link className="btn btn--primary amber" href="/list-your-items">List your items{d.open ? '' : ' to be first when we open'}</Link><Link className="btn btn--ghost ghost" href="/catalogue">Browse the catalogue</Link></p>
     </div>
   );

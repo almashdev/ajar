@@ -4,6 +4,7 @@ import { pageMeta } from '@almash/kit/src/seo/meta.ts';
 import { article } from '@almash/kit/src/seo/jsonld.ts';
 import { SITE } from '@/lib/site-seo';
 import { JsonLd, Crumbs } from '@/features/site/parts';
+import { CategoryBar } from '@/features/site/CategoryBar';
 import { Blocks } from '@/features/site/Blocks';
 import { contentGet, media } from '@/server/site';
 import { when } from '@/lib/format';
@@ -21,7 +22,7 @@ export default async function Post({ params }: { params: Promise<{ slug: string 
   return (
     <article className="wrap narrow">
       <JsonLd trail={trail} path={c.path} nodes={[article(SITE, { headline: c.title, path: c.path, description: c.meta_description ?? undefined, image: c.image ? media(c.image) : undefined, published: c.published_at, modified: c.updated_at, author: 'The Ajar team' })]} />
-      <Crumbs trail={trail} />
+      <Crumbs trail={trail} /><CategoryBar />
       <h1>{c.title}</h1>
       <p className="small muted">By the Ajar team, {when(c.published_at)}</p>
       {c.image ? <img src={media(c.image)} alt="" className="shop-banner" width={1200} height={300} /> : null}

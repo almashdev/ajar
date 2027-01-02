@@ -191,8 +191,11 @@ select test.ok('pressed again on the second day: the three days still count from
 update app.rental_extension set pay_by = now() - interval '1 minute' where request_id = :'q8';
 select app.api('extensions_due');
 select test.eq('the days are kept while the transfer is on its way', (select status from app.rental_extension where request_id = :'q8'), 'accepted');
+-- a day further back: an end at midnight is still inside the grace hours until 2:00 am Toronto, and this failed every night
+update app.rent_request set start_date = start_date - 1, end_date = end_date - 1 where id = :'q8';
 select app.api('tick_trust') as t8 \gset
 select test.ok('the time to pay is over: the reminder comes, also with a transfer that was reported, and not the final notice with it', pg_temp.said(:'t8', :'q8', 'renter_late_return_first') and not pg_temp.said(app.api('tick_trust'), :'q8', 'renter_late_return_final'));
+update app.rent_request set start_date = start_date + 1, end_date = end_date + 1 where id = :'q8';
 -- a new link, and the same button once more after the three days
 update app.payment_request set sent_at = now() - interval '4 days', expires_at = now() - interval '1 day' where token_sha256 = pg_temp.h('gj8a');
 select pg_temp.link(:'x8', :'r', 'gj8b');
