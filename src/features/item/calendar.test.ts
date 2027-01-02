@@ -21,5 +21,5 @@ test('two presses choose days, never over a taken day, and never shorter than th
   assert.equal(pick('2027-01-17', { start: '', end: '' }, cal, 1), null, 'no pickup either');
 });
 test('the calendar in words', () => {
-  assert.deepEqual(monthLines(cal, today), [['December 2026', 'Free'], ['January 2027', 'Taken Jan 3 to 9, Jan 30 to 31'], ['February 2027', 'Taken Feb 1 to 2']]);
+  assert.deepEqual(monthLines(cal, today), [['December 2026', 'Available'], ['January 2027', 'Taken Jan 3 to 9, Jan 30 to 31'], ['February 2027', 'Taken Feb 1 to 2']]);
 });

@@ -31,7 +31,7 @@ function Answers({ x }: { x: Ask }) {
 }
 function Mine({ c }: { c: Chain }) {
   return (
-    <li data-testid="chain" data-state={c.state}>
+    <li data-testid="chain" data-row={c.chain_id} data-state={c.state}>
       <small>{when(c.created_at)} · {STATE[c.state]}</small>
       <strong>{c.title}</strong>
       <span className="small muted">{dayRange(c.start_date, c.end_date)}</span>
@@ -62,7 +62,7 @@ export default async function Leads() {
         <p className="small muted">New requests come by email and as a phone alert in the app. <Link href="/account/notifications">Choose your alerts</Link>. The first yes wins, so answer soon.</p></> : null}
       {lister || !l.from_me.length ? <><h2>Requests for your items</h2>
       {l.to_me.length ? <ul className="updates" data-testid="leads-to-me">{l.to_me.map((x) => { const e = earnWord(x.earn_cents, x.about, s.currency); return (
-        <li key={x.id}><small>{when(x.created_at)} · {TO_ME[x.status] ?? x.status}</small>
+        <li key={x.id} data-row={x.id}><small>{when(x.created_at)} · {TO_ME[x.status] ?? x.status}</small>
           <strong>{x.request_id ? <Link href={`/account/requests/${x.request_id}`}>{x.title}</Link> : x.title}</strong>
           <span className="small muted">{x.renter_first}, {dayRange(x.start_date, x.end_date)}{e ? `, ${x.about ? 'similar items earn ' : 'you earn '}${e}` : ''}{x.message ? `: ${x.message}` : ''}</span>
           {x.can_answer ? <Answers x={x} /> : null}

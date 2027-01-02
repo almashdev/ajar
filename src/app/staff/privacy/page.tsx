@@ -14,7 +14,7 @@ export default async function Privacy() {
   return (<>
     <h1>Privacy requests</h1>
     <p className="muted">Answer each one before its due date. A copy is built from the member&rsquo;s own records only. A deletion waits until their open rentals close and keeps payment records without their name.</p>
-    <Table label="Open privacy requests" empty="No open privacy requests." head={['Member', 'Asked for', 'Asked', 'Due', ...(can ? ['Answer'] : [])]} rows={p.open.map((r) => [
+    <Table label="Open privacy requests" empty="No open privacy requests." head={['Member', 'Asked for', 'Asked', 'Due', ...(can ? ['Answer'] : [])]} ids={p.open.map((r) => r.id)} rows={p.open.map((r) => [
       <span key="m"><Link href={`/staff/accounts/${r.account_id}`}>{r.name}</Link><br /><span className="small muted">{r.email}</span></span>, KIND[r.kind], day(r.created_at),
       <span key="d" className={r.days_left !== undefined && r.days_left < 5 ? 'badge bad' : ''}>{day(r.due_at)} ({r.days_left} days)</span>,
       ...(can ? [<div key="a" className="stack">

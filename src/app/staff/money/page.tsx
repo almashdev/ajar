@@ -31,7 +31,7 @@ export default async function Money() {
       <h1>Money</h1>
       <ul className="stats"><li><strong>{money(m.totals.charged_cents)}</strong> charged, less refunds</li><li><strong>{money(m.totals.holds_cents)}</strong> in deposit holds</li><li><strong>{money(m.totals.paid_out_cents)}</strong> paid to listers</li><li><strong>{money(m.totals.owed_cents)}</strong> owed to listers</li></ul>
       {m.disputes.length ? <section id="disputes" data-testid="disputes"><h2>Card disputes to answer</h2>
-        <Table label="Card disputes" head={['Rental', 'Amount', 'What the renter says', 'Answer before']} rows={m.disputes.map((d) => [d.request_id ? <Link key="r" href={`/staff/requests/${d.request_id}`}>{d.reference}</Link> : d.reference ?? 'No rental found', money(d.amount_cents), d.reason ?? 'No reason given', d.due_at ? <span key="d" className="badge bad">{day(d.due_at)}</span> : 'No date given'])} />
+        <Table label="Card disputes" head={['Rental', 'Amount', 'What the renter says', 'Answer before']} ids={m.disputes.map((r) => r.id)} rows={m.disputes.map((d) => [d.request_id ? <Link key="r" href={`/staff/requests/${d.request_id}`}>{d.reference}</Link> : d.reference ?? 'No rental found', money(d.amount_cents), d.reason ?? 'No reason given', d.due_at ? <span key="d" className="badge bad">{day(d.due_at)}</span> : 'No date given'])} />
         <p className="small muted">Open the rental for the signed terms, the photos and the messages. The answer is sent in Airwallex: Payments, Disputes.</p></section> : null}
       {bank && (bank.waiting.length || bank.settled.length || bank.owner) ? <BankBox data={bank} /> : null}
       {can ? <details className="card" open={waiting.some((w) => w.sent_at) || undefined} data-testid="etransfers"><summary><strong>Record an e-Transfer</strong>{waiting.length ? ` (${waiting.length} waiting)` : ''}</summary>
@@ -45,7 +45,7 @@ export default async function Money() {
           <label className="check"><input type="checkbox" name="anyway" /> <span>Record it anyway</span> <small>It is not the one the bank email is about.</small></label>
           <datalist id="et-refs">{waiting.map((w) => <option key={w.reference} value={w.reference}>{money(w.amount_cents)}</option>)}</datalist>
         </Do>
-        <Table label="Waiting for an e-Transfer" head={['Reference', 'From', 'Amount', 'Said sent']} empty="Nothing is waiting." rows={waiting.map((w) => [<span key="r">{w.reference}<br /><span className="small muted">{w.what}</span></span>, w.payer ?? '', money(w.amount_cents), w.declined_at ? `Did not work ${when(w.declined_at)}: ${w.declined_why}` : w.sent_at ? when(w.sent_at) : 'Not yet'])} />
+        <Table label="Waiting for an e-Transfer" head={['Reference', 'From', 'Amount', 'Said sent']} empty="Nothing is waiting." ids={waiting.map((r) => r.reference)} rows={waiting.map((w) => [<span key="r">{w.reference}<br /><span className="small muted">{w.what}</span></span>, w.payer ?? '', money(w.amount_cents), w.declined_at ? `Did not work ${when(w.declined_at)}: ${w.declined_why}` : w.sent_at ? when(w.sent_at) : 'Not yet'])} />
       </details> : null}
       {can ? <details className="card" data-testid="etransfer-declined"><summary><strong>An e-Transfer did not work</strong></summary>
         <Do name="etransfer_declined" label="Tell the customer" done="They get an email with the reason and what is still to pay.">
@@ -68,7 +68,7 @@ export default async function Money() {
         </Do>
       </details> : null}
       {et?.back.length ? <details className="card" id="taken-back" open={et.back.some((b) => !b.settled_at || b.share === 'ask') || undefined} data-testid="taken-back"><summary><strong>Payments taken back</strong></summary>
-        <Table label="Payments taken back" head={['Reference', 'From', 'Amount', 'Why', 'Now', '']} rows={et.back.map((b) => [b.request_id ? <Link key="r" href={`/staff/requests/${b.request_id}`}>{b.reference}</Link> : b.reference, b.payer ?? '', money(b.amount_cents, b.currency),
+        <Table label="Payments taken back" head={['Reference', 'From', 'Amount', 'Why', 'Now', '']} ids={et.back.map((r) => r.id)} rows={et.back.map((b) => [b.request_id ? <Link key="r" href={`/staff/requests/${b.request_id}`}>{b.reference}</Link> : b.reference, b.payer ?? '', money(b.amount_cents, b.currency),
           <span key="w">{b.reason}<br /><span className="small muted">{[b.by, when(b.at)].filter(Boolean).join(', ')}</span></span>, backState(b),
           !b.settled_at ? <Do key="c" name="payment_fix" values={{ do: 'close', back_id: b.id }} label="Let it go" variant="ghost sm" confirm="Stop asking for this money?" done="Nobody asks for it any more. When the lister's share waits, decide it in the same line."><label className="field"><span>Why</span><input name="reason" required minLength={5} maxLength={300} /></label></Do>
             : b.share === 'ask' ? <div key="s" className="stack">
@@ -79,14 +79,14 @@ export default async function Money() {
         <p className="small muted">The renter is reminded every few days until it is paid. Finance gets this list each morning.</p>
         <Table label="Money owed" head={['Rental', 'Amount', 'What we know']} rows={owed.map((b) => [<Link key="r" href={`/staff/requests/${b.id}`}>{b.number}</Link>, money(b.cents, b.currency), owedLine(b)])} /></section> : null}
       <h2>Payments</h2>
-      <Table head={['Rental', 'What', 'Amount', 'State', 'Card', 'When', '']} empty="No payments yet." rows={m.payments.map((y) => [
+      <Table head={['Rental', 'What', 'Amount', 'State', 'Card', 'When', '']} empty="No payments yet." ids={m.payments.map((r) => r.id)} rows={m.payments.map((y) => [
         y.request_id ? <Link key="r" href={`/staff/requests/${y.request_id}`}>{y.reference}</Link> : y.reference, KIND[y.kind] ?? y.kind,
         <span key="a">{money(y.amount_cents)}{y.refunded_cents ? <><br /><span className="small muted">{money(y.refunded_cents)} refunded</span></> : null}</span>,
         <span key="s" className={`badge ${y.status === 'succeeded' || y.status === 'authorized' ? 'ok' : y.status === 'failed' ? 'bad' : ''}`}>{sayState(PAY_STATE, y.status)}{y.disputed ? ', disputed' : ''}</span>, y.card ?? y.method, when(y.created_at),
         can && y.kind === 'charge' && y.status === 'succeeded' && y.refunded_cents < y.captured_cents && y.request_id ? <Link key="f" className="btn btn--ghost btn--sm ghost sm" href={`/staff/requests/${y.request_id}`}>Refund</Link> : ''])} />
       <p className="small muted">Refunds are made from the rental. Finance refunds up to {money(m.refund_admin_above_cents)} at once; above that, another Admin approves on <Link href="/staff/approvals">Refund approvals</Link>.</p>
       <h2>Payouts to listers</h2>
-      <Table head={['Rental', 'Lister', 'Amount', 'State', 'When', '']} empty="No payouts yet." rows={m.payouts.map((o) => [o.reference, <Link key="l" href={`/staff/accounts/${o.lister_id}`}>{o.lister}</Link>, money(o.amount_cents),
+      <Table head={['Rental', 'Lister', 'Amount', 'State', 'When', '']} empty="No payouts yet." ids={m.payouts.map((r) => r.id)} rows={m.payouts.map((o) => [o.reference, <Link key="l" href={`/staff/accounts/${o.lister_id}`}>{o.lister}</Link>, money(o.amount_cents),
         payoutLine(o), when(o.sent_at ?? o.eligible_at),
         can && o.status === 'pending' ? <Do key="h" name="payout_hold" values={{ id: o.id, hold: 'true' }} label="Hold" variant="ghost sm" done="On hold until someone lifts it."><label className="field"><span>Why</span><input type="text" name="reason" maxLength={200} required /></label></Do>
           : can && (o.status === 'held' || o.status === 'failed') ? <Do key="h" name="payout_hold" values={{ id: o.id, hold: 'false' }} label={o.status === 'failed' ? 'Release to send again' : 'Lift the hold'} variant="ghost sm" /> : ''])} />

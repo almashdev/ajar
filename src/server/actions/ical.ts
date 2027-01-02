@@ -23,6 +23,6 @@ export async function icalImportSave(fd: FormData): Promise<Result> {
   const del = f(fd, 'action') === 'delete';
   try {
     await api('ical_import_save', { account_id: a.id, id: f(fd, 'id'), import_id: f(fd, 'import_id') || null, action: del ? 'delete' : null, url: f(fd, 'url'), name: f(fd, 'name').slice(0, 60) });
-    return { ok: true, message: del ? 'Removed. Its busy days are free again.' : 'Added. We read it within the hour and block its busy days.' };
+    return { ok: true, message: del ? 'Removed. Its busy days are available again.' : 'Added. We read it within the hour and block its busy days.' };
   } catch (e) { return { ok: false, message: said(e) }; }
 }

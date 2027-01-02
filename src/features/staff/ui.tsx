@@ -69,9 +69,9 @@ function wordsOf(n: React.ReactNode): string | null {
 // keyboard can reach (tabIndex) and a screen reader names. TableCards.tsx gives the kit's tables the same labels.
 // The roles are written out because a phone draws the row as a card (display: grid), and a browser then drops them.
 // A list of 8 rows or more can be searched, filtered and sorted (@almash/kit/list); `list` says what the columns do not.
-export function Table({ head, rows, empty = 'Nothing here right now.', label = 'Table', list }: { head: string[]; rows: React.ReactNode[][]; empty?: string; label?: string; list?: ListOptions }) {
+export function Table({ head, rows, empty = 'Nothing here right now.', label = 'Table', list, ids }: { head: string[]; rows: React.ReactNode[][]; ids?: string[]; empty?: string; label?: string; list?: ListOptions }) {
   if (!rows.length) return <p className="muted">{empty}</p>;
-  const drawn = rows.map((r, i) => <tr key={i} role="row">{r.map((c, j) => {
+  const drawn = rows.map((r, i) => <tr key={ids?.[i] ?? i} role="row">{r.map((c, j) => {
     const w = wordsOf(c);
     return <td key={j} role="cell" data-label={head[j] ?? ''} data-wide={j === 0 || w === null || longCell(w) ? '' : undefined} data-none={w === '' ? '' : undefined}>{c}</td>;
   })}</tr>);
