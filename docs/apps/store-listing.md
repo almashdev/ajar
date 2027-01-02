@@ -11,6 +11,10 @@ The store pack of the app is `apps/ajar-native/store`. It is checked against eac
 | Privacy, data safety, age rating, category and permission answers | `console_answers.md` |
 | Notes for the reviewers | `review_notes.txt` |
 
+## Name, subtitle and keywords (Canada)
+
+Name "Ajar: Rent Anything Nearby", subtitle "Tools, cameras and party gear": people search for the thing and for "rent" or "rental", not for a brand they do not know yet. Keywords add rental, equipment, items and Toronto words that the name and subtitle do not hold. No place in the results is promised.
+
 ## One app for every role
 
 One app, **Ajar**, on both stores. A signed-in person lands on their home screen (one account lists and rents); staff land on the staff portal after the hub sign-in. The listing speaks to renters and listers only.
@@ -21,4 +25,4 @@ Every screen is native. There is no web view. The app adds alerts with topics th
 
 ## Content made by members (Apple guideline 1.2)
 
-Listings and new listers are checked before they show. Contact details in messages are hidden. Every listing and rental has a Report button (`/report` in the app), which reaches the team as a lead. Staff can hide a listing and suspend an account. One member cannot block another yet.
+Listings and new listers are checked before they show. Contact details in messages are hidden. Every listing and rental has a Report button (`/report` in the app), which reaches the team as a lead. Staff can hide a listing and suspend an account. A member can block another on a listing or a rental.

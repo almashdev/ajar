@@ -1,18 +1,21 @@
-Ajar is the neighbourhood marketplace for renting things instead of buying them. Need a drill for a Saturday, a tent for the long weekend or tables for a birthday? Find it nearby, send a rent request with your dates and pick it up locally.
+Ajar is a marketplace in Canada for renting things from people near you instead of buying them. Need a drill for a Saturday, a tent for the long weekend or tables for a birthday? Find it, send a rent request with your dates and pick it up locally.
 
-Have things sitting in a closet or garage? List them in a few minutes from your phone and earn when neighbours rent them.
+Have things sitting in a closet or garage? List them from your phone and earn when neighbours rent them.
 
 In the app:
-- Browse rentals by category and by area across Canada, starting with the Greater Toronto Area.
+- Browse rentals by category and by area, starting with the Greater Toronto Area.
+- See the photos, the price, the condition, the free days and who you rent from before you ask.
 - Send a rent request with your dates. Nothing is charged to ask.
-- Get an alert the moment someone asks to rent your item, answers your request or sends a message.
+- Turn on alerts to hear when someone asks to rent your item, answers your request or sends a message.
 - List an item with photos straight from your camera.
-- Answer requests with one tap: accept, decline, make an offer or ask a question.
+- Answer a request: accept, decline, offer other days or a price, or ask a question.
 - See your rentals, payouts, calendar and messages in one place.
 - Take the pickup and return photos in the app, so both sides agree on the condition.
 - Unlock with your face or fingerprint.
-- Share a listing with friends from the share sheet.
+- Share a listing with friends.
 
-Both sides stay private: renters and listers see first names only, and messages go through Ajar. You can report a listing or a person from any page about them.
+Signing the rental terms and paying happen on ajar.rent, not in the app.
+
+Messages go through Ajar, and phone numbers and emails typed in them are hidden. Every listing and rental has a Report button, and you can block a person you do not want to deal with.
 
 The name: Ajar comes from the Arabic for rent, and a door left ajar is an invitation in.

@@ -23,6 +23,8 @@ function openTab(path: string) {
   navRef.dispatch(StackActions.popTo('Portals'));
   for (const fn of [...listeners]) fn();
 }
+/** A link from an email or a text that names a tab. It waits for the tabs when the app is only starting. */
+export const openLinkedTab = (path: string) => { if (navRef.isReady()) openTab(path); else wanted = path; };
 /** The home screen: the portals. */
 export const goHome = () => { if (navRef.isReady()) openTab('/'); };
 let waiting: string | null = null;
