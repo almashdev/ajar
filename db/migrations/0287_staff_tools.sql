@@ -1,4 +1,4 @@
--- 0285 The shared staff tools say what the person wrote, and who to answer first (REQ-046, REQ-141).
+-- 0287 The shared staff tools say what the person wrote, and who to answer first (REQ-046, REQ-141).
 -- 1. The hub's feeds of leads and rent requests carry the person's own words; a lead also carries its heat.
 -- 2. How hot a lead is has one rule, here (kit sql/lead-heat.sql.tmpl). The leads page, the app, "take the next lead" and the
 --    hub read it. The list is cut at 200 after it is ordered, so an old hot lead stays in it.
@@ -63,16 +63,16 @@ select pg_temp.patch_fn('app.order_row(app.rent_request)'::regprocedure, $o$'url
   $n$'url', '/staff/requests/' || q.id,
     'message', (select app.one_line(m.body) from app.rent_request_message m where m.request_id = q.id and m.from_role = 'renter' and not m.staff_only order by m.at, m.id limit 1))$n$);
 
--- 3. the waiting chat
+-- 3. the waiting chat. Each message is cut by itself, so long older ones never push the newest out.
 create or replace function app.reply_todo_words() returns integer
 language plpgsql security definer set search_path = app, pg_temp as $$
 declare n integer;
 begin
   with w as (
-    select t.id, '/staff/chat?c=' || c.ref as url, 'They wrote: ' || nullif(case when length(m.body) > 400 then left(m.body, 397) || '...' else m.body end, '') as detail
+    select t.id, '/staff/chat?c=' || c.ref as url, 'They wrote: ' || nullif(m.body, '') as detail
       from app.todo t
       cross join lateral (select case when split_part(t.source, ':', 3) ~ '^[0-9a-f]{8}-[0-9a-f-]{27}$' then split_part(t.source, ':', 3)::uuid end as ref) c
-      left join lateral (select string_agg(y.body, ' / ' order by y.id) as body
+      left join lateral (select string_agg(case when length(y.body) > 120 then left(y.body, 117) || '...' else y.body end, ' / ' order by y.id) as body
                            from (select x.id, x.at, max(x.at) over () as last, btrim(regexp_replace(x.body, '\s+', ' ', 'g')) as body from app.chat_message x
                                   where x.conversation_id = c.ref and x.sender = 'visitor' order by x.id desc limit 3) y
                           where y.body <> '' and y.at > y.last - interval '1 day') m on true
@@ -125,4 +125,4 @@ begin
   return jsonb_build_object('notices', v);
 end $$;
 revoke all on function app.d_request_message(jsonb), app.api_tip_view(jsonb) from public, anon, authenticated;
-update app.schema_marker set version = 285, applied_at = now();
+update app.schema_marker set version = 287, applied_at = now();

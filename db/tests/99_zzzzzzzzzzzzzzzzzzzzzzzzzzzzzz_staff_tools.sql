@@ -1,4 +1,4 @@
--- 0285: what they wrote and how hot, for the hub and the list; hottest first; three messages of a chat; staff in a conversation; the tip page.
+-- 0287: what they wrote and how hot, for the hub and the list; hottest first; three messages of a chat; staff in a conversation; the tip page.
 select test.suite('staff_tools');
 select test.mk_staff('St Support', 'support') as sup \gset
 select test.mk_staff('St Trust', 'trust_safety') as ts \gset
@@ -96,3 +96,10 @@ select test.ok('the renter gets a receipt for the tip, in its own money', exists
   and x -> 'data' @> jsonb_build_object('amount_cents', 1250, 'currency', 'USD', 'reference', :'tip'::jsonb ->> 'reference', 'id', :'q') and x #>> '{data,title}' like 'your tip on %'));
 select test.eq('one message to each of the two', (select string_agg(x ->> 'code', ' ' order by x ->> 'code') from jsonb_array_elements(:'tn'::jsonb) x where x #>> '{data,id}' = :'q'), 'lister_tip_received renter_balance_paid');
 select test.eq('and never again', jsonb_array_length(app.api('tip_notices') -> 'notices'), 0);
+
+-- each message is cut by itself: two long older ones never push the newest out
+insert into app.chat_conversation (id) values ('00000000-0000-4000-8000-0000000231c2');
+insert into app.chat_message (conversation_id, sender, body, at) values ('00000000-0000-4000-8000-0000000231c2', 'visitor', repeat('a', 400), now() - interval '5 hours'), ('00000000-0000-4000-8000-0000000231c2', 'visitor', repeat('b', 400), now() - interval '4 hours'), ('00000000-0000-4000-8000-0000000231c2', 'visitor', 'Can I still come today?', now() - interval '3 hours');
+update app.reply_event set received_at = now() - interval '3 hours' where ref = '00000000-0000-4000-8000-0000000231c2';
+select app.reply_watch();
+select test.eq('the newest of three is in the To do, whole, after two long ones', (select detail from app.todo where source = 'reply_unanswered:chat:00000000-0000-4000-8000-0000000231c2' and done_at is null), 'They wrote: ' || repeat('a', 117) || '... / ' || repeat('b', 117) || '... / Can I still come today?');
