@@ -812,3 +812,4 @@ span.stack { display: inline-flex; flex-direction: column; align-items: flex-sta
 :root { --df-accent: var(--jade); --df-accent-ink: #fff; --df-range: var(--jade-soft); --df-bg: var(--card); --df-ink: var(--text); --df-muted: var(--text-2); --df-line: rgb(18 50 43 / 0.24); --df-radius: 10px; }
 .df-field { display: grid; gap: 5px; align-content: start; } .df-field > label { font-weight: 600; font-size: .95rem; }
 .row > .df-field { flex: 1 1 160px; }
+@media (max-width: 43.99rem) { .df-pop[role="dialog"] { max-width: none; } } /* the kit calendar is a sheet across the whole phone */
